@@ -1175,11 +1175,6 @@
 }
 
 .cod-outils-tel { display: none; }
-/* Le jumeau de « Skip », dans le coin haut GAUCHE, avec le masque — les
-   deux ne s'y croisent jamais, voir le gabarit. Caché partout ailleurs,
-   comme le jumeau du masque : sur un écran large il vit dans le chapeau
-   de mon rang. */
-.cod-stop-tel { display: none; }
 
 /* ════════════════════════════════════════════════════════════════
    LE TITRE DU CAMP — son nom, un filet, et ce qu'il lui reste
@@ -3219,15 +3214,12 @@
        facile à atteindre du pouce gauche. Mettre la commande au-dessus
        de la consultation, c'était ranger par ordre d'arrivée dans le
        code, pas par ordre d'usage. */
-    /* ⚠️ LE SKIP ET L'ŒIL OCCUPENT LA MÊME CASE, la seconde de la
-       colonne de gauche — et ils ne s'y croisent jamais : le Skip
-       appartient aux agents, l'œil à l'espion. Le Skip était en
-       PREMIÈRE case, collé au bouton du journal, et deux pastilles de
-       même taille l'une sur l'autre se lisaient comme une paire
-       d'outils du même genre alors que l'une quitte le tour et
-       l'autre ouvre une liste. */
-    .cod-masque-tel,
-    .cod-stop-tel {
+    /* ⚠️ L'ŒIL EST SEUL DANS CETTE CASE DEPUIS QUE LE SKIP EST PARTI
+       dans le bandeau de son camp — voir le chapeau, plus bas. Les deux
+       la partageaient sans jamais s'y croiser (le Skip aux agents, l'œil
+       à l'espion) ; l'œil garde la seconde rangée, la plus facile à
+       atteindre du pouce gauche, et la première reste aux règles. */
+    .cod-masque-tel {
         display: grid; margin: 0;
         position: absolute; left: 0.6rem; top: calc(0.6rem + 2rem + 0.4rem); z-index: 5;
         width: 2rem; height: 2rem; border-radius: 0.5rem;
@@ -3278,14 +3270,117 @@
     .cod.histo .cod-histo-l em { font-size: 0.66rem; }
     .cod.histo .cod-histo-v { font-size: 0.62rem; }
 
-    /* ── LE CHAPEAU DES RANGS N'EXISTE PAS ICI ──
-       ⚠️ Et il ne « n'existait pas » qu'à moitié : les colonnes tombent à
-       zéro de large sous 640 px, donc son contenu se rendait HORS DE
-       L'ÉCRAN — « Skip » mesuré à x = −89 px. Un agent ne pouvait pas
-       rendre la main sur téléphone, et rien ne le disait. Ses deux
-       boutons ont leur jumeau dans le coin ; les trois points d'attente,
-       eux, ne manquent pas : la ligne d'état dit déjà qui réfléchit. */
-    .cod-chapeau { display: none; }
+    /* ── LE CHAPEAU DES RANGS, RÉDUIT À « SKIP » ────────────────────
+       Il a d'abord disparu d'ici, et pour une bonne raison : les colonnes
+       tombent à zéro de large sous 640 px, si bien que son contenu se
+       rendait HORS DE L'ÉCRAN — « Skip » mesuré à x = −89 px. Un agent ne
+       pouvait pas rendre la main sur téléphone, et rien ne le disait.
+       Le Skip a donc vécu un temps en pastille dans le coin haut gauche.
+
+       ⚠️ IL REVIENT DANS LE BANDEAU DE SON CAMP, juste après « BLEUE » /
+       « ROUGE ». Le coin marchait, mais il rangeait la commande avec les
+       outils de consultation (règles, journal, œil) alors qu'elle
+       n'appartient pas à la même famille : les quatre coins disent « voir
+       quelque chose », le Skip dit « je rends la main ». Contre le nom de
+       son camp, il dit en plus DE QUI il est — et c'est la question qu'on
+       se pose en le voyant.
+
+       ⚠️ CE QUI RENDAIT LE CHAPEAU INUTILISABLE N'EXISTE PLUS ICI : la
+       colonne est couchée (`flex-direction: row` plus haut), le chapeau
+       est en `display: contents`, donc ses enfants sont des cases de la
+       BANDE et non d'une colonne de zéro pixel.
+
+       ⚠️ LES DEUX AUTRES PIÈCES RESTENT CACHÉES. Les trois points
+       d'attente ne manquent pas — la ligne d'état dit déjà qui réfléchit ;
+       l'œil du masque garde son jumeau dans le coin, où il ne dispute pas
+       sa largeur aux avatars. */
+    .cod-chapeau .cod-songe,
+    .cod-chapeau .cod-masque { display: none; }
+    /* ⚠️ LES TROIS ORDRES SONT ÉCRITS ENSEMBLE. `.cod-cote-t` et
+       `.cod-rang` valent déjà 1 et 2 ; poser le Skip à 1 aussi aurait
+       marché — l'égalité se tranche par l'ordre du document, et il y est
+       déjà au bon endroit — mais ç'aurait été tenir sur une coïncidence.
+       Trois valeurs distinctes disent la bande telle qu'on la lit :
+       le camp, sa commande, ses visages. */
+    .cod-cote-t { order: 0; }
+    .cod-cote .cod-stop { order: 1; }
+    .cod-rang { order: 2; }
+    /* ⚠️ IL RÉTRÉCIT BEAUCOUP. Le gabarit de grand écran le pose sous le
+       rang, seul au milieu d'une colonne, avec 0,82 rem de souffle en
+       haut et en bas ; ici il partage une bande de 2,1 rem de haut avec
+       les avatars. À sa taille d'origine il poussait la file hors de
+       l'écran. Le biseau suit : un coin de 9 px sur un bouton de 28 en
+       rogne le tiers. */
+    .cod-cote .cod-stop {
+        flex: 0 0 auto; margin: 0 0 0 0.45rem;
+        height: 1.7rem; padding: 0 0.5rem; gap: 0.28rem;
+        font-size: 0.74rem; letter-spacing: 0.09em;
+        clip-path: polygon(0 5px, 5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%);
+    }
+    .cod-cote .cod-stop b { font-size: 0.64rem; }
+
+    /* ════════════════════════════════════════════════════════════════
+       ⚠️⚠️ LA BANDE EST BORNÉE À LA LARGEUR DE L'ÉCRAN, et il a fallu
+       mesurer pour le voir : elle ne l'était pas. `.cod-cote` portait
+       bien `width: 100%`, mais rien ne l'empêchait de grandir avec son
+       contenu — relevé à 390 px, la bande d'un camp de quatre faisait
+       464 px et sortait de 37 px DE CHAQUE CÔTÉ, le parent `.cod` la
+       rognant en silence (il est en `overflow: hidden` et centre ses
+       enfants). Le quatrième visage était donc déjà à moitié dehors
+       avant qu'on ajoute quoi que ce soit, et le retrait de 2,9 rem du
+       titre ne servait qu'à ramener « BLEUE » dans l'écran — un
+       pansement sur la fuite de gauche.
+
+       Avec la borne, le débordement redevient une CONTRAINTE : la file
+       est le seul bloc élastique (`flex: 1 1 auto; min-width: 0`), donc
+       c'est elle qui cède, et elle cède chez elle. D'où le retrait du
+       titre ramené à presque rien : il n'a plus rien à compenser.
+
+       ℹ️ CE QUI DÉPASSE EST COUPÉ, ET C'EST ACCEPTABLE ICI : la bande
+       est un coup d'œil, pas le trombinoscope. Le bouton « voir les
+       camps », en haut à droite, montre les deux rangs en entier — il
+       existe exactement pour ça. Quatre par camp est d'ailleurs le
+       maximum du mode (AGENTS_MAX = 3, plus l'espion).
+       ════════════════════════════════════════════════════════════════ */
+    .cod-cote { max-width: 100%; }
+    /* ⚠️ LE BLOC DU NOM N'EST PLUS DE LARGEUR FIXE, et les deux défauts
+       qu'il causait tombent ensemble. Il réservait 8,4 rem pour que les
+       deux files d'avatars commencent au même endroit quel que soit le
+       nom d'équipe ; « BLEUE » n'en remplit que les deux tiers, si bien
+       que le Skip démarrait après trois centimètres de vide — collé à
+       rien, et loin de la couleur qu'il accompagne.
+       ⚠️ ET CET ALIGNEMENT N'EXISTE PLUS DE TOUTE FAÇON : le Skip ne
+       paraît que dans MON camp, donc les deux bandes diffèrent déjà.
+       Défendre une symétrie que le bouton vient de rompre coûtait ici
+       une cinquantaine de pixels — exactement ce qui manquait au
+       quatrième visage.
+       ⚠️ `max-width` QUAND MÊME : les noms d'équipe sont libres, et
+       « Les Chevaliers du Zodiaque » pousserait la file hors de l'écran.
+       Le nom se tronque dedans (ellipse), il ne pousse pas. */
+    /* ⚠️ `0 0 auto` ET SURTOUT PAS `0 1 auto` : laissé rétrécissable, le
+       bloc du nom cédait AVANT la file — mesuré à 42 px, « BLEUE » se
+       rendait « BI » et « ROUGE » « ROUI ». Entre un nom d'équipe
+       amputé et un pseudo d'avatar raccourci, c'est le nom qui doit
+       tenir : il légende le compteur, et il n'y en a qu'un par bande. */
+    .cod-cote-t {
+        padding-left: 0.2rem;
+        flex: 0 0 auto; width: auto; max-width: 8.4rem;
+    }
+    /* ⚠️ LA FILE EST LE SEUL BLOC QUI CÈDE, et on lui en donne les
+       moyens : son retrait et ses écarts se resserrent, et les pseudos
+       se tronquent un peu plus tôt. Compté pour le cas le pire — quatre
+       par camp, soit le maximum du mode — où il manquait une
+       quarantaine de pixels. Elle n'en perd rien à deux ou trois
+       joueurs, où la place ne manque pas. */
+    .cod-cote .cod-rang { overflow: hidden; gap: 0.42rem; padding-left: 0.55rem; }
+    .cod-siege { min-width: 0; }
+    .cod-siege-n { max-width: 3.4rem; }
+    /* ⚠️ LA PLACE RESTE PRISE QUAND LE BOUTON EST ÉTEINT (`.vide` le
+       grise sans le sortir du flux). C'est voulu : `codSkipIci` ne le
+       montre qu'aux AGENTS et seulement dans LEUR camp, donc un joueur
+       donné voit la même bande du début à la fin de la partie. Le faire
+       disparaître entre deux tours aurait fait glisser toute la file
+       d'avatars à chaque changement de phase. */
 
     .cod-outils-tel {
         display: flex; flex-direction: column; align-items: flex-end;
@@ -3310,38 +3405,13 @@
     }
     .cod-outil svg { width: 1.1rem; height: 1.1rem; }
     .cod-outil.on { background: var(--cod-brun); border-color: var(--cod-brun); color: #15171d; }
-    /* Le jumeau de « Skip » : il porte son compte, donc il est plus large
-       que carré. La pile est alignée à DROITE, les deux restent donc
-       accrochés au même bord. */
-    .cod-outil-stop {
-        display: inline-flex; align-items: center; gap: 0.35rem;
-        /* 2 rem, exactement la hauteur du masque : ils se relaient dans le
-           même coin selon qu'on est agent ou espion, et deux pixels
-           d'écart se verraient d'une partie à l'autre. */
-        width: auto; height: 2rem; padding: 0 0.5rem;
-        font: inherit; font-size: 0.66rem; font-weight: 700; line-height: 1;
-        white-space: nowrap;
-    }
-    .cod-outil-stop b { font-variant-numeric: tabular-nums; font-size: 0.6rem; opacity: 0.6; }
-    /* ⚠️ APRÈS les deux règles ci-dessus, et c'est ce qui le sort de la
-       pile de droite : `.cod-outil` y pose `display: grid`, et les trois
-       sélecteurs pèsent le même poids — c'est donc l'ORDRE qui tranche.
-       Aligné sur le masque au pixel près : les deux occupent le même coin
-       selon qu'on est espion ou agent, et un décalage de deux pixels se
-       verrait d'une partie à l'autre. */
-    /* ⚠️ `top` REPRIS ICI : cette règle vient APRÈS celle qui place les
-       deux outils de gauche, donc c'est elle qui gagne — et elle
-       remettait le Skip en première case, contre le bouton du journal.
-       À spécificité égale, la dernière écrite l'emporte. */
-    .cod-stop-tel {
-        display: inline-flex;
-        position: absolute; left: 0.6rem; top: calc(0.6rem + 2rem + 0.4rem); z-index: 42;
-    }
-    .cod-outil-stop.on {
-        border-color: var(--cod-brun);
-        background: rgba(191, 138, 95, 0.16);
-        color: var(--cod-brun);
-    }
+    /* ⚠️ LA PASTILLE « SKIP » DU COIN A ÉTÉ RETIRÉE, avec ses règles
+       (`.cod-outil-stop`, `.cod-stop-tel`) et son bouton dans le
+       gabarit. Elle vivait ici parce que le chapeau des rangs ne se
+       rendait pas sur téléphone ; le chapeau y est revenu, réduit au
+       seul Skip, dans le bandeau de son camp. Deux Skip à l'écran, l'un
+       dans un coin et l'autre contre « BLEUE », auraient demandé au
+       joueur de comprendre lequel est lequel — il n'y en a qu'un. */
 
     /* ── LE PANNEAU DES DEUX CAMPS ──────────────────────────────────
        Les rangs reviennent le temps d'un coup d'œil, par-dessus le

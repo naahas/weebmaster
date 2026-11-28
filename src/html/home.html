@@ -4506,23 +4506,22 @@
                             </button>
                         </div>
 
-                        <!-- Le jumeau de « Skip » : même méthode, même compte
-                             d'unanimité. `cod.monEquipe` suffit en argument —
-                             la condition exige déjà que ce soit mon camp ET
-                             que ce soit son tour.
+                        <!-- ⚠️ LE JUMEAU DE « SKIP » N'EST PLUS ICI. Il tenait
+                             le coin haut gauche avec le masque, parce que le
+                             chapeau des rangs ne se rendait pas sur téléphone
+                             — ses colonnes y tombent à zéro de large et leur
+                             contenu partait hors de l'écran.
 
-                             ⚠️ IL PARTAGE LE COIN HAUT GAUCHE AVEC LE MASQUE,
-                             et les deux ne peuvent pas s'y croiser : le masque
-                             demande `jeSuisEspion`, « Skip » demande
-                             `!jeSuisEspion`. C'est le même drapeau, lu dans
-                             les deux sens — un espion n'a jamais de tour à
-                             arrêter, un agent n'a aucune couleur à masquer. -->
-                        <button class="cod-outil cod-outil-stop cod-stop-tel"
-                                v-if="codPasseIci(cod.monEquipe)"
-                                :class="{ on: codJaiPasse() }" @click.stop="codPasser"
-                                :aria-label="codJaiPasse() ? 'Revenir sur ta décision' : 'Proposer d’arrêter le tour'">
-                            <span>Skip</span><b v-if="codPasseCompte()">{{ codPasseCompte() }}</b>
-                        </button>
+                             Le chapeau y est revenu, réduit au seul Skip, DANS
+                             LE BANDEAU DE SON CAMP, juste après « BLEUE » /
+                             « ROUGE » : la commande y dit de QUI elle est, ce
+                             qu'un coin ne pouvait pas dire, et elle quitte la
+                             famille des outils de consultation (règles,
+                             journal, œil) à laquelle elle n'appartient pas.
+                             Voir le chapeau en requête de média dans
+                             `home-codanime.css`. Le masque, lui, garde sa
+                             case : un espion n'a jamais de tour à arrêter, un
+                             agent n'a aucune couleur à masquer. -->
 
                         <!-- Les deux compteurs, de part et d'autre. Celui de
                              l'équipe qui joue s'allume : à quatre contre
