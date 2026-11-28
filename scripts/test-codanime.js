@@ -350,13 +350,59 @@ titre('Le réglage « série »');
     }
     dire(m.seriesJouables(vivier).some(s => s.id === 'protago'),
         'le groupe est proposé dans le tiroir');
-    dire(m.vivierPour(vivier, 'overall').length === vivier.length, 'Overall ne filtre rien');
+    // ⚠️ « NE FILTRE RIEN » VEUT DIRE « RIEN SAUF LES `serieSeule` ». Ces
+    // portraits sont réservés à leur propre série ; Overall est justement le
+    // seul réglage qui ne la demande jamais.
+    const ouvert = vivier.filter(m.horsMelange);
+    dire(m.vivierPour(vivier, 'overall').length === ouvert.length,
+        'Overall prend tout le vivier ouvert');
     // ⚠️ LE REPLI. Une série qui n'a plus de quoi jouer ne doit pas rendre un
     // salon impossible à démarrer — surtout un salon ouvert avant le retrait.
-    dire(m.vivierPour(vivier, 'tokyoghoul').length === vivier.length,
-        'une série trop courte retombe sur tout le vivier');
+    dire(m.vivierPour(vivier, 'tokyoghoul').length === ouvert.length,
+        'une série trop courte retombe sur le vivier ouvert');
     dire(m.serieValide(vivier, 'naruto') && !m.serieValide(vivier, 'tokyoghoul'),
         'et elle n\'est pas acceptée par la route');
+
+    // ── `serieSeule` : le portrait qui ne sort que chez lui ──
+    //
+    // ⚠️ SUR UN VIVIER FABRIQUÉ, PAS SUR LES DONNÉES. Le drapeau se pose à la
+    // main, entrée par entrée : un test qui compterait les portraits réellement
+    // marqués tomberait en panne au prochain ajout, et dirait « cassé » là où
+    // il n'y a qu'un choix éditorial. Ici on vérifie la RÈGLE, qui, elle, ne
+    // doit jamais bouger.
+    {
+        const faux = [];
+        for (let i = 0; i < 30; i++) {
+            faux.push({ id: 'n' + i, nom: 'N' + i, anime: 'Naruto', img: 'n' + i + '.webp',
+                        // Six réservés, dont un héros : le drapeau doit primer
+                        // sur `protago`, sinon « Protagonistes » les repêche.
+                        ...(i < 6 ? { serieSeule: true } : {}),
+                        ...(i === 0 || i === 20 ? { protago: true } : {}) });
+            faux.push({ id: 'o' + i, nom: 'O' + i, anime: 'One Piece', img: 'o' + i + '.webp' });
+        }
+        const tiroir = Object.fromEntries(m.seriesJouables(faux).map(s => [s.id, s.n]));
+        dire(tiroir.overall === 54, 'Overall ne compte pas les réservés', '54 attendus, ' + tiroir.overall);
+        dire(tiroir.naruto === 30, 'mais leur série les compte tous', '30 attendus, ' + tiroir.naruto);
+
+        const aucun = (l) => l.every(p => !p.serieSeule);
+        dire(aucun(m.vivierPour(faux, [])) && m.vivierPour(faux, []).length === 54,
+            'un tirage mélangé n\'en voit aucun');
+        dire(aucun(m.vivierPour(faux, 'overall')), 'Overall non plus');
+        dire(aucun(m.vivierPour(faux, 'big3')), 'ni Big 3, qui contient pourtant Naruto');
+        dire(aucun(m.vivierPour(faux, 'protago')), 'ni Protagonistes, drapeau ou pas');
+        dire(aucun(m.membresDuGroupe(faux, m.GROUPES.big3)), 'aucun groupe ne les prend, à la source');
+
+        const chezEux = m.vivierPour(faux, 'naruto');
+        dire(chezEux.length === 30 && chezEux.filter(p => p.serieSeule).length === 6,
+            'leur propre série, elle, les prend tous');
+        dire(m.vivierPour(faux, ['naruto', 'onepiece']).filter(p => p.serieSeule).length === 6,
+            'et une réunion de séries aussi, du moment que la leur en est');
+        // ⚠️ Le filet de secours RETOMBE SUR L'OUVERT, pas sur tout : un salon
+        // dont le filtre ne tient plus doit démarrer en mélangé — et un
+        // mélangé ne contient pas de réservés.
+        dire(aucun(m.vivierPour(faux, 'serieinventee')),
+            'et le repli d\'une série introuvable reste un mélangé propre');
+    }
 
     // ⚠️ LE PLAFOND PAR SÉRIE DOIT SAUTER SUR UN VIVIER D'UNE SEULE SÉRIE.
     // Sinon le tour de table n'en prend que trois et les vingt-deux autres

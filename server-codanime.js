@@ -108,15 +108,45 @@ const GROUPES = {
 // clef — on ne reconstruit jamais le nom depuis lui.
 const clefSerie = (anime) => String(anime).toLowerCase().replace(/[^a-z0-9]+/g, '');
 
+// ════════════════════════════════════════════════════════════════
+// ⚠️ `serieSeule` — LE PORTRAIT QUI NE SORT QUE CHEZ LUI
+// ════════════════════════════════════════════════════════════════
+// Un personnage marqué ainsi n'est tiré QUE si sa propre série est cochée. Il
+// n'entre ni dans Overall, ni dans Big 3, ni dans aucun groupe.
+//
+// Il existe pour une raison précise : pousser une série jusqu'à vingt-cinq
+// demande d'aller chercher des SECONDS RÔLES, et un second rôle est une bonne
+// carte entre gens qui connaissent la série, une carte muette ailleurs. Versés
+// dans Overall, ces portraits-là ne font pas grandir le jeu, ils le diluent —
+// une grille mélangée où trois visages sur vingt-cinq ne parlent à personne
+// rend l'indice impossible à donner autant qu'à lire. Le drapeau permet donc
+// d'approfondir une série SANS toucher au vivier commun.
+//
+// ⚠️ IL NE SE DEVINE PAS DEPUIS LES DONNÉES et ne doit pas essayer : « ce
+// personnage est-il connu ? » n'est pas une question que le code peut trancher.
+// C'est un choix porté à la main, entrée par entrée.
+//
+// ℹ️ LES CINQUANTE-ET-UNE VIGNETTES D'AVANT N'EN PORTENT PAS. Demon Slayer,
+// JoJo, Attack on Titan et Hunter Hunter ont été menés à vingt-six par des
+// seconds rôles qui, eux, sont bien dans Overall. On ne les rattrape pas
+// rétroactivement : c'est du jeu déjà éprouvé, et le drapeau ne vaut que pour
+// la suite. Le jour où l'on voudra trancher, c'est une passe de données, pas
+// une passe de code.
+const horsMelange = (p) => !p.serieSeule;
+
 // ⚠️ UN GROUPE SE DIT DE DEUX FAÇONS, et il faut les deux : par ses SÉRIES
 // (Big 3) ou par un DRAPEAU porté par le personnage (Protagonistes). Écrit
 // deux fois — une fois pour compter, une fois pour filtrer — le jour où l'on
 // ajoute un genre de groupe, le tiroir proposerait une entrée que le tirage ne
 // saurait pas remplir. Une seule fonction, lue par les deux.
+// ⚠️ UN GROUPE NE PREND JAMAIS UN `serieSeule`, quelle que soit sa façon de
+// se dire : c'est ici, à l'entrée unique, que la règle se tient. L'écrire
+// dans chaque appelant aurait laissé passer le prochain groupe ajouté.
 function membresDuGroupe(vivier, g) {
     if (!g) return [];
-    if (g.drapeau) return vivier.filter(p => p[g.drapeau]);
-    return vivier.filter(p => g.animes.includes(p.anime));
+    const ouvert = vivier.filter(horsMelange);
+    if (g.drapeau) return ouvert.filter(p => p[g.drapeau]);
+    return ouvert.filter(p => g.animes.includes(p.anime));
 }
 
 // Ce que le tiroir a le droit de proposer, vivier en main.
@@ -124,7 +154,13 @@ function seriesJouables(vivier, taille = TAILLE) {
     const parAnime = new Map();
     for (const p of vivier) parAnime.set(p.anime, (parAnime.get(p.anime) || 0) + 1);
 
-    const liste = [{ id: SERIE_DEFAUT, nom: 'Overall', n: vivier.length }];
+    // ⚠️ OVERALL NE COMPTE QUE CE QU'IL TIRE. Compter tout le vivier ici
+    // annoncerait « Overall (317) » pour un tirage qui n'en voit que 312 — et
+    // ce genre d'écart ne se remarque jamais, il se subit.
+    // ℹ️ Les SÉRIES, elles, comptent tout : cocher Naruto donne bien ses
+    // quarante-et-un portraits, drapeau ou pas. C'est exactement l'asymétrie
+    // que le drapeau existe pour produire.
+    const liste = [{ id: SERIE_DEFAUT, nom: 'Overall', n: vivier.filter(horsMelange).length }];
     for (const [id, g] of Object.entries(GROUPES)) {
         const n = membresDuGroupe(vivier, g).length;
         if (n >= taille) liste.push({ id, nom: g.nom, n });
@@ -162,7 +198,10 @@ function seriesJouables(vivier, taille = TAILLE) {
 // ════════════════════════════════════════════════════════════════
 function vivierPour(vivier, series, taille = TAILLE) {
     const liste = (Array.isArray(series) ? series : [series]).filter(Boolean);
-    if (!liste.length || liste.includes(SERIE_DEFAUT)) return vivier;
+    // Le vivier commun, celui d'« Overall » : tout sauf les portraits réservés
+    // à leur série. C'est aussi le filet de secours plus bas.
+    const ouvert = vivier.filter(horsMelange);
+    if (!liste.length || liste.includes(SERIE_DEFAUT)) return ouvert;
 
     const vus = new Set();
     const reduit = [];
@@ -177,7 +216,10 @@ function vivierPour(vivier, series, taille = TAILLE) {
             reduit.push(p);
         }
     }
-    return reduit.length >= taille ? reduit : vivier;
+    // ⚠️ LE FILET RETOMBE SUR LE VIVIER OUVERT, pas sur tout. Un salon dont le
+    // filtre ne donne plus de quoi jouer doit pouvoir démarrer — mais en
+    // mélangé, et un mélangé ne contient pas de `serieSeule`.
+    return reduit.length >= taille ? reduit : ouvert;
 }
 
 const serieValide = (vivier, serie) => seriesJouables(vivier).some(s => s.id === serie);
@@ -1310,6 +1352,7 @@ module.exports = {
     revelerCarte, vainqueur, equipeAdverse,
     grillePourAgent, grillePourEspion, estEspion, equipeDe, agentsPresents,
     seriesJouables, vivierPour, serieValide, seriesValides, clefSerie, membresDuGroupe,
+    horsMelange,
     dureeIndiceValide, DUREE_INDICE_MIN, DUREE_INDICE_MAX, DUREE_INDICE_PAS, DUREE_INDICE_DEFAUT,
     SERIE_DEFAUT, GROUPES,
     TAILLE, CAMP_PREMIER, CAMP_SECOND, NEUTRES,

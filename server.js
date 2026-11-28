@@ -3386,11 +3386,15 @@ app.get('/prototypes/codanime-series/data', (req, res) => {
     res.json({
         taille: codanimeMoteur.TAILLE,
         personnages: [].concat(
+            // ⚠️ `serieSeule` DOIT REMONTER, sinon la page compte un Overall
+            // qui n'existe pas : un portrait réservé à sa série gonfle le
+            // total sans jamais être tiré en mélangé.
             cod.map(p => ({ id: p.id, nom: p.nom, anime: p.anime, img: p.img,
-                            dedans: true, protago: !!p.protago })),
+                            dedans: true, protago: !!p.protago,
+                            serieSeule: !!p.serieSeule })),
             rush.filter(p => !dansCod.has(p.id))
                 .map(p => ({ id: p.id, nom: p.nom, anime: p.anime, img: p.img,
-                             dedans: false, protago: false }))),
+                             dedans: false, protago: false, serieSeule: false }))),
     });
 });
 

@@ -108,6 +108,16 @@ h1 { font-size: 1.15rem; margin: 0 0 0.35rem; }
 /* Le héros de sa série : il porte le drapeau « protago ». */
 .perso.heros { border-color: rgba(251,191,36,0.65); }
 .perso.heros span { color: var(--or); }
+/* ⚠️ RÉSERVÉ À SA SÉRIE (`serieSeule`) : il n'est tiré que si sa série est
+   cochée, jamais en Overall ni dans un groupe. Un liseré brun et un point,
+   parce qu'il faut le distinguer d'un portrait du vivier commun en balayant
+   la grille — c'est ce qui dit pourquoi Naruto a 41 et Overall 312. */
+.perso.sienne { border-color: rgba(191,138,95,0.7); }
+.perso.sienne::before {
+    content: ''; position: absolute; top: 0.3rem; left: 0.3rem;
+    width: 0.4rem; height: 0.4rem; border-radius: 99px;
+    background: var(--brun); box-shadow: 0 0 0 2px rgba(0,0,0,0.55);
+}
 body.choix .perso { cursor: pointer; }
 body.choix .perso.pris { border-color: var(--brun); box-shadow: 0 0 0 2px rgba(191,138,95,0.5); }
 body.choix .perso.pris span { color: var(--brun); }
@@ -127,7 +137,9 @@ body.choix .perso.pris span { color: var(--brun); }
     portraits, elle apparaît toute seule. Les portraits <b>pleins</b> sont dans Codanime ; ceux
     <b style="color:#2f9bff">en creux, marqués d'un +</b>, dorment dans le vivier du Rush et ne
     coûteraient qu'une ligne de données — <b>aucune image à dessiner</b>. Le cadre doré marque le
-    héros de la série, celui que le filtre « Protagonistes » retient.
+    héros de la série, celui que le filtre « Protagonistes » retient. Le <b style="color:#bf8a5f">point
+    brun</b> marque un portrait <b>réservé à sa série</b> : il compte pour elle, jamais pour Overall
+    ni pour un groupe — c'est ainsi qu'on approfondit une série sans diluer le vivier mélangé.
 </p>
 
 <div class="barre">
@@ -183,10 +195,15 @@ function parAnime() {
 
 function dessinerDemandes() {
     const groupes = parAnime();
-    const total = PERSOS.filter(p => p.dedans).length;
-    const heros = PERSOS.filter(p => p.protago).length;
+    // ⚠️ OVERALL ET LES GROUPES NE COMPTENT PAS LES `serieSeule` : ces
+    // portraits-là ne sont tirés que si leur propre série est cochée. Les
+    // additionner ici annoncerait un vivier mélangé plus riche qu'il ne l'est.
+    const total = PERSOS.filter(p => p.dedans && !p.serieSeule).length;
+    const reserves = PERSOS.filter(p => p.dedans && p.serieSeule).length;
+    const heros = PERSOS.filter(p => p.protago && !p.serieSeule).length;
     const puces = [
-        '<span class="puce ok"><b>' + total + '</b> Overall</span>',
+        '<span class="puce ok"><b>' + total + '</b> Overall'
+            + (reserves ? ' <em>+' + reserves + ' réservés à leur série</em>' : '') + '</span>',
         '<span class="puce ' + (heros >= CIBLE ? 'ok' : 'ko') + '"><b>' + heros + '</b> Protagonistes</span>',
     ];
     for (const s of groupes) {
@@ -225,8 +242,10 @@ function dessinerSeries() {
             '<div class="grille">' + cartes.map((p, k) =>
                 '<figure class="perso' + (p.dedans ? '' : ' dehors')
                     + (p.protago ? ' heros' : '')
+                    + (p.serieSeule ? ' sienne' : '')
                     + (k >= CIBLE ? ' sous-barre' : '')
-                    + (PRIS.has(p.id) ? ' pris' : '') + '" data-id="' + ech(p.id) + '">' +
+                    + (PRIS.has(p.id) ? ' pris' : '') + '" data-id="' + ech(p.id) + '"'
+                    + (p.serieSeule ? ' title="Réservé à sa série — jamais tiré en Overall ni dans un groupe"' : '') + '>' +
                 '<img src="/rushpic/' + ech(p.img) + '" alt="" loading="lazy">' +
                 '<span title="' + ech(p.nom) + '">' + ech(p.nom) + '</span></figure>').join('') +
             '</div></section>';

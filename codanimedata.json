@@ -773,6 +773,20 @@
    "img": "jiraiya.webp"
   },
   {
+   "id": "jugo",
+   "nom": "Jugo",
+   "anime": "Naruto",
+   "img": "jugo.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "kabuto",
+   "nom": "Kabuto",
+   "anime": "Naruto",
+   "img": "kabuto.webp",
+   "serieSeule": true
+  },
+  {
    "id": "kakashi",
    "nom": "Kakashi",
    "anime": "Naruto",
@@ -894,6 +908,13 @@
    "img": "shikamaru.webp"
   },
   {
+   "id": "suigetsu",
+   "nom": "Suigetsu",
+   "anime": "Naruto",
+   "img": "suigetsu.webp",
+   "serieSeule": true
+  },
+  {
    "id": "tayuya",
    "nom": "Tayuya",
    "anime": "Naruto",
@@ -912,10 +933,24 @@
    "img": "tsunade.webp"
   },
   {
+   "id": "utakata",
+   "nom": "Utakata",
+   "anime": "Naruto",
+   "img": "utakata.webp",
+   "serieSeule": true
+  },
+  {
    "id": "yagura",
    "nom": "Yagura",
    "anime": "Naruto",
    "img": "yagura.webp"
+  },
+  {
+   "id": "yugito",
+   "nom": "Yugito",
+   "anime": "Naruto",
+   "img": "yugito.webp",
+   "serieSeule": true
   },
   {
    "id": "ace",
