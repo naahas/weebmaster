@@ -39,12 +39,13 @@
 //                /admin, comme les autres. Le champ existe pour que le jour
 //                ou l on branche les conditions, on sache lesquels sont
 //                censes s obtenir tout seuls.
-//   'boutique' — s achetera en rubis. ⚠️ `prix: null` partout : la boutique
-//                est VIDE pour l instant, les prix de la v1 (100 a 55 000)
-//                ne tiennent plus face au nouveau bareme et seront refaits.
-//                Un prix `null` veut dire « pas encore en vente », jamais
-//                « gratuit » — c est ce que le panneau et la boutique doivent
-//                tester.
+//   'boutique' — s achete en rubis. ⚠️ Le `prix: null` ecrit sur chaque ligne
+//                est une VALEUR DE DEPART, pas le prix final : il est remplace
+//                plus bas par celui de la rarete du titre (voir RARETES).
+//                Un prix reste `null` quand aucune rarete ne lui a ete
+//                attribuee, et veut alors dire « pas encore en vente »,
+//                jamais « gratuit » — c est ce que le panneau et la boutique
+//                doivent tester.
 //
 // ⚠️ L `id` est ce qui est STOCKE en base, pas le nom. Il ne change jamais :
 // corriger un nom (comme « Capitale ») doit pouvoir se faire sans que les
@@ -163,6 +164,122 @@ const TITRES_CATALOGUE = [
 ];
 
 // ════════════════════════════════════════════════════════════════
+// 💎 LES CINQ RARETES — ce qui fixe le prix, et ce qui le dessine
+// ════════════════════════════════════════════════════════════════
+//
+// ⚠️ UNE RARETE PLUTOT QU UN PRIX PAR TITRE, et la raison n est pas la
+// paresse : un prix est un nombre, une rarete est un LANGAGE. La boutique
+// doit poser soixante-cinq cartes cote a cote ; sans paliers elles seraient
+// toutes identiques a un chiffre pres, et rien a l ecran ne dirait laquelle
+// vaut le detour. Avec cinq paliers, la bordure, la lueur et le mot suffisent
+// — on lit la valeur avant de lire le prix.
+//
+// ⚠️ ET SURTOUT : soixante-cinq prix ecrits a la main DERIVENT. Le jour ou le
+// bareme des rubis bouge, il faudrait rouvrir soixante-cinq lignes et esperer
+// n en oublier aucune. Ici, cinq nombres.
+//
+// ⚠️ LES PRIX SONT ANCRES SUR CE QU UNE PARTIE RAPPORTE, pas choisis au
+// hasard : une partie rend 200 a 2 000 rubis selon le mode et la victoire
+// (voir `BAREME` dans server-comptes.js). Donc, en parties de Classic :
+//
+//     Commun       2 500   ~2 a 5 parties      le premier achat du soir
+//     Rare         8 000   ~5 a 16 parties     une soiree
+//     Epique      25 000   ~15 a 50 parties    une semaine
+//     Legendaire  60 000   ~30 a 120 parties   un mois
+//     Mythique   150 000   ~75 a 300 parties   on en portera un, pas quatre
+//
+// ⚠️ Les prix de la v1 (100 a 55 000, ou 500 a 260 000 selon l endroit ou on
+// les lisait) ne sont PAS repris : ils etaient adosses a une autre economie.
+const RARETES = [
+    { id: 'commun',     nom: 'Commun',     prix:   2500, couleur: '#9a9aa2' },
+    { id: 'rare',       nom: 'Rare',       prix:   8000, couleur: '#4ea8ff' },
+    { id: 'epique',     nom: 'Épique',     prix:  25000, couleur: '#b56cff' },
+    { id: 'legendaire', nom: 'Légendaire', prix:  60000, couleur: '#FFA500' },
+    // ⚠️ Le mythique est le SEUL a porter deux couleurs. C est voulu : il doit
+    // se reconnaitre de loin, sans lire le mot, au milieu d une grille.
+    { id: 'mythique',   nom: 'Mythique',   prix: 150000, couleur: '#ff3d71', couleur2: '#FFD700' },
+];
+
+const RARETES_PAR_ID = {};
+for (const r of RARETES) RARETES_PAR_ID[r.id] = r;
+
+// ⚠️ UNE TABLE A PART, ET PAS UN CHAMP SUR CHAQUE LIGNE DU CATALOGUE.
+// Ecrire `rarete:` sur soixante-cinq lignes marche aussi — jusqu au jour ou
+// l une d elles est oubliee. Rien ne l aurait signale : le titre serait
+// simplement reste invisible en boutique, et il aurait fallu le remarquer a
+// l œil. Rassembles ici, les cinq groupes se COMPTENT, et `TITRES_SANS_RARETE`
+// plus bas nomme ceux qui manquent.
+//
+// ⚠️ LA PYRAMIDE EST VOULUE : 21 communs, 16 rares, 14 epiques, 10
+// legendaires, 4 mythiques. Un catalogue plat ou tout est legendaire ne
+// recompense plus rien.
+//
+// ⚠️ LE CRITERE EST CE QU ON A ENVIE DE PORTER, pas la longueur du mot ni
+// l ordre alphabetique. « Idiot » et « chauve » sont des blagues qu on
+// s offre tout de suite ; « Empereur » et « divin » sont ce vers quoi on
+// joue. Un titre qu on porte s affiche sous son pseudo devant les autres
+// joueurs : c est la seule echelle qui compte.
+const RARETE_DES_TITRES = {
+    commun: [
+        // Prefixes — les titres qu on prend pour rire, ou pour commencer.
+        'idiot', 'singe', 'etudiant', 'deux', 'garcon', 'fille', 'ami',
+        // Suffixes — les couleurs simples et les traits de caractere.
+        'cool', 'delaplebe', 'triste', 'paisible_s', 'constant', 'capillaire',
+        'bipolaire', 'chauve', 'gris', 'rose', 'vert', 'jaune', 'detous', 'adorable',
+    ],
+    rare: [
+        'expert', 'renegat', 'clan', 'espace', 'symbole', 'flingue', 'paisible',
+        'renegat_s', 'duclan', 'riche', 'delapaix', 'noir', 'blanc', 'rouge', 'bleu', 'violet',
+    ],
+    epique: [
+        'sensei', 'sauveur', 'purificateur', 'magicien', 'etoile', 'fantome', 'requin',
+        'maudit', 'defeu', 'delombre', 'dufutur', 'deloyaute', 'etoile_s', 'delavie',
+    ],
+    legendaire: [
+        'demon', 'ange', 'heros', 'genie', 'ultime_p',
+        'supreme', 'ultime_s', 'celeste', 'delamort', 'desabysses',
+    ],
+    mythique: [
+        // ⚠️ QUATRE, ET PAS UN DE PLUS. Le sommet d une echelle cesse d etre un
+        // sommet des qu on y met du monde. Deux prefixes, deux suffixes : de
+        // quoi composer « Le plus grand divin » si on y tient vraiment.
+        'empereur', 'leplusgrand',
+        'divin', 'delinfini',
+    ],
+};
+
+// ── Application, et le filet ──────────────────────────────────────
+// ⚠️ ON N ECRIT QUE SUR LES TITRES DE LA BOUTIQUE. Un titre qui se GAGNE n a
+// pas de prix : lui en poser un le mettrait en vente par accident, et la
+// recompense d un exploit s acheterait au comptant.
+const TITRES_SANS_RARETE = [];   // ceux de la boutique qu on a oublies
+const RARETES_INCONNUES = [];    // les identifiants de la table qui n existent pas
+
+for (const [idRarete, ids] of Object.entries(RARETE_DES_TITRES)) {
+    for (const id of ids) {
+        const t = TITRES_CATALOGUE.find((x) => x.id === id);
+        // Une faute de frappe dans la table ci-dessus donnerait un titre
+        // introuvable, et donc un titre du catalogue sans prix a l autre bout.
+        // On la nomme plutot que de la laisser passer en silence.
+        if (!t) { RARETES_INCONNUES.push(id); continue; }
+        if (t.source !== 'boutique') { RARETES_INCONNUES.push(id + ' (n est pas en boutique)'); continue; }
+        t.rarete = idRarete;
+        t.prix = RARETES_PAR_ID[idRarete].prix;
+    }
+}
+
+for (const t of TITRES_CATALOGUE) {
+    if (t.source === 'boutique' && t.prix === null) TITRES_SANS_RARETE.push(t.id);
+}
+
+// ⚠️ ON NE LEVE PAS. Un titre sans rarete garde `prix: null`, c est-a-dire
+// « pas encore en vente » — l etat sain que la boutique sait deja traiter.
+// Lever ici casserait l accueil du site pour une faute de frappe dans une
+// liste de courses. Le serveur, lui, le dit tout haut au demarrage.
+// ⚠️ Et c est bien le SERVEUR qui crie : ce fichier est aussi charge par le
+// navigateur, ou un `throw` laisserait une page blanche aux joueurs.
+
+// ════════════════════════════════════════════════════════════════
 // 🎁 LE TITRE DE DEPART — « Vagabond de l'aube »
 // ════════════════════════════════════════════════════════════════
 // Tout compte neuf arrive avec ces deux pieces : il les PORTE et il les
@@ -210,5 +327,8 @@ function composerTitre(idPrefixe, idSuffixe) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { TITRES_CATALOGUE, TITRES_PAR_ID, TITRE_DEPART, composerTitre };
+    module.exports = {
+        TITRES_CATALOGUE, TITRES_PAR_ID, TITRE_DEPART, composerTitre,
+        RARETES, RARETES_PAR_ID, TITRES_SANS_RARETE, RARETES_INCONNUES,
+    };
 }

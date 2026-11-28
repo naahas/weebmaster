@@ -901,22 +901,34 @@ d extreme, et Bleach n en a AUCUNE — son barème est donc impossible a honorer
 quatre, Naruto et Dragon Ball trois : epuises en une ou deux parties. « Big 3 » reste, il
 reunit 218 questions et sept extreme.
 
-## Le mode Classique et son plancher de huit joueurs
+## Le mode Classique et son plancher de trois joueurs
 
 Le Classique **s'ouvre librement**. Le mot de passe (`ADMIN_PASSWORD`) qui le fermait a été
 retiré le **3 octobre 2026** et remplacé par un **plancher au lancement** : `MIN_CLASSIQUE`
 dans `app.js`.
 
-⚠️ **Il a valu DIX, puis TROIS, il vaut HUIT** — les trois le 7 novembre 2026, et les trois
-disent la même tension. Le quiz est le mode qui demande du monde : à deux ou trois il se joue
-en quelques questions et donne de lui une idée bien plus pauvre que ce qu'il est à quinze.
-Mais dix, c'est un salon qu'on ne remplit pas en montrant le site à un ami, et un mode qu'on
-ne peut pas essayer ne se fait pas connaître. Trois a été essayé pour débloquer une tablée de
-trois amis ; huit est le point d'équilibre retenu.
+⚠️ **Il a valu DIX, puis TROIS, puis HUIT, il vaut TROIS** — les trois premiers le 7 novembre
+2026, le dernier le **25 novembre**, et tous disent la même tension. Le quiz est le mode qui
+demande du monde : à deux ou trois il se joue en quelques questions et donne de lui une idée
+bien plus pauvre que ce qu'il est à quinze. Mais dix, c'est un salon qu'on ne remplit pas en
+montrant le site à un ami, et un mode qu'on ne peut pas essayer ne se fait pas connaître.
+Huit était le point d'équilibre théorique ; la première soirée avec de vrais joueurs a tranché
+autrement — on ne réunit pas huit personnes pour essayer un site, et le mode phare restait
+fermé à ceux qui venaient le voir.
 
 ℹ️ **C'est un chiffre de PRODUIT, pas une constante de calcul** : rien ne s'en déduit ailleurs,
-il se change d'une ligne quand l'usage le demande — ce qui est arrivé deux fois dans la même
-journée. Inutile de chercher la raison dans le code, elle est dans le salon.
+il se change d'une ligne quand l'usage le demande — ce qui est arrivé quatre fois.
+Inutile de chercher la raison dans le code, elle est dans le salon.
+
+⚠️ **Il n'est PLUS égal au seuil d'XP du mode, et c'est voulu.** `BAREME.classic.seuil`
+(`server-comptes.js`) garde **huit**. Les deux ont été le même chiffre jusqu'au 25 novembre, et
+cette page disait « ils se changent ensemble ou pas du tout » : la boutique les a séparés. Le
+plancher invite à **essayer** le mode ; le seuil décide quand une victoire **paye**. À trois, une
+partie gagnée rapporterait 1500 rubis en soixante secondes, là où le titre le plus cher en vaut
+150 000 — trois onglets suffiraient. Une porte et un robinet ne s'ouvrent pas du même cran.
+
+⚠️ **Conséquence à connaître, ce n'est pas un bug** : un Classique à 3–7 joueurs **se lance**, et
+la victoire n'y rapporte **pas** son bonus (ni XP ni rubis). L'XP de base, elle, tombe toujours.
 
 ⚠️ **Le plancher vit dans l'INTERFACE, pas dans le serveur**, comme celui de deux joueurs qu'il
 remplace pour ce mode (`canStart` / `minPourDemarrer`). Le serveur accepterait une partie à deux.
@@ -1087,8 +1099,10 @@ seuls, BombAnime a son bot : un plancher posé sur toute l'XP aurait rendu le so
 que c'est par là qu'on découvre le site. Mais « gagner » à deux ne veut rien dire, et c'est
 exactement ce qu'un joueur aurait envie de forcer — d'où la porte, posée là et seulement là.
 
-⚠️ Le Classique est à **huit**, comme `MIN_CLASSIQUE`. Même chiffre de produit, pas une
-coïncidence : le quiz n'est le quiz qu'à partir de là. Les deux se changent ensemble ou pas du tout.
+⚠️ Le Classique est à **huit**, et son plancher de lancement (`MIN_CLASSIQUE`) est à **trois**
+depuis le 25 novembre 2026. L'écart est **voulu** : le plancher invite à essayer le mode, le seuil
+décide quand une victoire paye, et à trois le second ouvrirait une ferme à trois onglets face aux
+prix de la boutique. Un Classique à 3–7 joueurs se lance donc sans payer son bonus de victoire.
 
 ⚠️ **Collect est à trois, et c'est son PLAFOND qui le décide** — le mode se joue à cinq au maximum.
 À quatre, la fenêtre où une victoire paye n'aurait fait que deux valeurs sur quatre, alors que la

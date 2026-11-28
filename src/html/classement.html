@@ -22,6 +22,14 @@
          leurs constantes dans la page. -->
     <script src="/niveaux.js"></script>
     <script src="/titres.js"></script>
+    <!-- ⚠️ LA MEME COUPE QUE L'ACCUEIL, PAS UNE IMITATION. La feuille
+         est celle que `home.html` charge aussi ; le script se contente
+         d'en poser le balisage et les classes.
+         ⚠️ LE SCRIPT N'EST PAS `defer` : la moitie d'ARRIVEE doit
+         peindre avant le premier rendu, sinon elle couvre un ecran
+         que le joueur a deja vu. -->
+    <link rel="stylesheet" href="/transition.css">
+    <script src="/transition-page.js"></script>
 </head>
 
 <body>

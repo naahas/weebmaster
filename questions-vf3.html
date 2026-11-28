@@ -33,9 +33,18 @@
   .filtres button:hover{color:var(--texte)}
   .filtres button.on{color:#14100a;background:var(--or);border-color:var(--or);font-weight:700}
 
-  .alerte{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.4);
-          color:#ffb0b0;border-radius:.5rem;padding:.7rem .9rem;margin-bottom:1.2rem;
-          font-size:.85rem}
+  /* Le code du back-office. Il n'ouvre plus la page — il n'autorise que les
+     envois — d'ou un champ discret, qui ne se signale en rouge que vide. */
+  .codeboite{display:flex;align-items:center;gap:.7rem;background:var(--carte);
+             border:1px solid var(--bord);border-radius:.5rem;padding:.6rem .9rem;
+             margin-bottom:1.2rem;font-size:.85rem}
+  .codeboite label{color:var(--pale);white-space:nowrap}
+  .codeboite input{flex:1;min-width:0;background:rgba(0,0,0,.35);color:var(--texte);
+                   border:1px solid var(--bord);border-radius:.4rem;
+                   padding:.4rem .6rem;font:inherit;letter-spacing:.08em}
+  .codeboite input:focus{outline:none;border-color:rgba(255,210,74,.5)}
+  .codeboite.manque{border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.08)}
+  .codeboite.manque label{color:#ffb0b0}
   .note{background:rgba(255,210,74,.06);border-left:3px solid rgba(255,210,74,.5);
         border-radius:.3rem;padding:.7rem .9rem;margin-bottom:1.6rem;
         font-size:.82rem;color:var(--pale);line-height:1.6}
@@ -217,7 +226,21 @@ const ORDRE = ['veryeasy','easy','medium','hard','veryhard','extreme'];
 // (`saisie-vf:<lot>`). Le laisser à « vf1 » ferait relire à ce lot-ci le
 // travail en cours de l'autre, et écraserait l'un avec l'autre.
 const LOT = 'vf3';
-const CODE = new URLSearchParams(location.search).get('code') || '';
+// ⚠️ Le code du back-office n'est plus exige pour OUVRIR la page, seulement
+// pour ENVOYER. On le prend dans l'adresse (?code=…) si elle en porte un,
+// sinon dans ce navigateur : colle une fois dans le champ du haut, il est
+// retenu, et les lots suivants s'ouvrent par /saisie/<lot> tout court.
+//
+// ⚠️ Retenu DANS LE NAVIGATEUR, jamais renvoye par le serveur : la page
+// servie ne contient pas le code, donc l'ouvrir ne le donne a personne.
+// ⚠️ `let` et non `const` : le champ le change en cours de route, et chaque
+// envoi doit lire la valeur du moment, pas celle du chargement.
+const CLEF_CODE = 'saisie:code';
+let CODE = new URLSearchParams(location.search).get('code') || '';
+try {
+    if (CODE) localStorage.setItem(CLEF_CODE, CODE);
+    else CODE = localStorage.getItem(CLEF_CODE) || '';
+} catch (e) {}
 const CLEF = 'saisie-vf:' + LOT;
 
 // ── l'état de travail ───────────────────────────────────────────────
@@ -244,10 +267,32 @@ function el(b, c, t) {
 }
 function grandir(ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; }
 
-if (!CODE) {
-    document.getElementById('alerte').innerHTML =
-        '<div class="alerte">Pas de code dans l’adresse : les envois seront refusés. '
-        + 'Ouvre la page par <b>/saisie/vf3?code=…</b></div>';
+// ── le code du back-office : un champ, retenu par le navigateur ──────
+// Il ne bloque plus l'ouverture de la page. Vide, la boite passe en rouge :
+// les envois seraient refuses, mais la relecture, elle, reste possible.
+{
+    const boite = document.createElement('div');
+    boite.className = 'codeboite' + (CODE ? '' : ' manque');
+    const etiq = document.createElement('label');
+    etiq.textContent = 'Code du back-office';
+    etiq.setAttribute('for', 'champ-code');
+    const champ = document.createElement('input');
+    champ.id = 'champ-code';
+    champ.type = 'password';
+    champ.autocomplete = 'off';
+    champ.placeholder = 'colle une fois, retenu ensuite';
+    champ.value = CODE;
+    champ.addEventListener('input', () => {
+        CODE = champ.value.trim();
+        try {
+            if (CODE) localStorage.setItem(CLEF_CODE, CODE);
+            else localStorage.removeItem(CLEF_CODE);
+        } catch (e) {}
+        boite.classList.toggle('manque', !CODE);
+    });
+    boite.appendChild(etiq);
+    boite.appendChild(champ);
+    document.getElementById('alerte').appendChild(boite);
 }
 
 // ── ce qui interdit l'envoi ─────────────────────────────────────────

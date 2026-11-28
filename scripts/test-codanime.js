@@ -153,8 +153,38 @@ titre('⚠️ Ce qu\'un AGENT reçoit — aucune couleur ne doit fuiter');
     const brut = JSON.stringify(vue);
     dire(!/assassin/.test(brut) || vue[3].camp === 'assassin',
         'le mot « assassin » n\'apparaît pas dans la charge d\'un agent');
-    dire(!vue.some(c => c.nom || c.anime || c.id),
-        'ni le nom, ni la série, ni l\'identifiant ne partent chez l\'agent');
+    // ⚠️ CE CONTRÔLE A CHANGÉ DE SENS, ET C'EST UNE DÉCISION DE JEU.
+    // Il exigeait que NI le nom, NI la série ne partent chez l'agent :
+    // les portraits arrivaient sous jeton pour que même le nom du
+    // fichier ne dise pas qui était le personnage. Le plateau affiche
+    // maintenant « Nom — Série » au survol, dans la place vide que
+    // laisse l'indice pendant que l'espion cherche son mot ; les deux
+    // sont donc publics par construction.
+    // Ce qui reste protégé n'a pas bougé d'un pouce, et c'est tout
+    // l'objet de cette section : la COULEUR. Un agent qui connaît les
+    // vingt-cinq noms ne sait toujours pas lesquels sont à lui.
+    dire(vue.every(c => c.nom && c.anime),
+        'le nom et la série partent chez l\'agent — ils s\'affichent au survol');
+    dire(!vue.some(c => c.id),
+        'mais pas l\'identifiant : rien ne s\'en sert à l\'écran');
+
+    // ⚠️ ET LE RÉGLAGE COUPE À LA SOURCE. « Noms : non » doit vouloir dire
+    // que les noms ne SORTENT PAS du serveur : les masquer à l'affichage
+    // aurait laissé les vingt-cinq identités dans la charge réseau, à
+    // portée d'un onglet de développement. Même règle que pour les
+    // couleurs, et pour la même raison.
+    etat.noms = false;
+    const muet = m.grillePourAgent(etat);
+    const muetEspion = m.grillePourEspion(etat);
+    dire(!muet.some(c => c.nom || c.anime),
+        'réglage « Noms : non » — plus un seul nom dans la vue de l\'agent');
+    dire(!muetEspion.some(c => c.nom || c.anime),
+        'ni dans celle de l\'espion : le réglage vaut pour le salon entier');
+    dire(muet.every(c => c.img) && muet[3].camp === etat.grille[3].camp,
+        'et le reste de la carte est intact — portrait et couleur révélée');
+    etat.noms = true;
+    dire(m.grillePourAgent(etat).every(c => c.nom),
+        'rallumé, le nom revient');
     const espion = m.grillePourEspion(etat);
     dire(espion.every(c => c.camp), 'l\'espion, lui, voit les 25 camps');
 }
@@ -171,22 +201,32 @@ titre('Les votes : UNE VOIX PAR AGENT, qui se déplace');
     dire(m.voixDe(etat, 0).length === 1, 'la carte porte une voix');
     dire(vote('a', 0).ok && m.voixDe(etat, 0).length === 0, 're-cliquer retire la voix');
 
-    // ⚠️ LE CŒUR DE LA NOUVELLE RÈGLE. On désigne UNE carte ; cliquer
-    // ailleurs DÉPLACE sa voix. Pouvoir en marquer plusieurs n'avait de sens
-    // que dans l'ancien modèle, où l'équipe préparait une salve.
+    // ⚠️ LE CŒUR DE LA RÈGLE ACTUELLE : ON MARQUE AUTANT DE CARTES QU'ON
+    // VEUT. C'était exactement l'inverse dans la version d'avant, où
+    // cliquer ailleurs DÉPLAÇAIT sa voix — ces trois lignes testaient ce
+    // déplacement. Marquer ne risque plus rien parce que marquer ne
+    // retourne plus rien : c'est la validation, séparée, qui engage.
     vote('a', 3);
     vote('a', 7);
-    dire(m.voixDe(etat, 3).length === 0, 'cliquer ailleurs vide la carte d\'avant');
-    dire(m.voixDe(etat, 7).length === 1, 'et la voix se retrouve sur la nouvelle');
-    dire(m.voixAilleurs(etat, 'a') === 7, 'un agent n\'a jamais qu\'une voix posée');
+    dire(m.voixDe(etat, 3).length === 1, 'marquer ailleurs ne vide pas la carte d\'avant');
+    dire(m.voixDe(etat, 7).length === 1, 'et la nouvelle porte sa propre marque');
+    vote('a', 3);
+    dire(m.voixDe(etat, 3).length === 0 && m.voixDe(etat, 7).length === 1,
+        'démarquer n\'agit que sur la carte qu\'on reclique');
 
-    // ⚠️ Sans le retrait AVANT la pose, deux cartes pourraient atteindre
-    // l'unanimité avec le même joueur compté deux fois.
     vote('b', 7); vote('c', 7);
     dire(m.voixDe(etat, 7).length === 3, 'trois agents sur la même carte');
     vote('b', 2);
-    dire(m.voixDe(etat, 7).length === 2 && m.voixDe(etat, 2).length === 1,
-        'celui qui change d\'avis ne laisse rien derrière lui');
+    dire(m.voixDe(etat, 7).length === 3 && m.voixDe(etat, 2).length === 1,
+        'marquer une seconde piste ne retire pas la première');
+
+    // ⚠️ MÛRE N'EST PAS RÉVÉLÉE. `carteMure` dit seulement que le bouton a
+    // le droit de paraître ; rien ne part tant que `valider` n'est pas
+    // appelé. C'est la distinction que tout le reste du mode repose dessus.
+    dire(m.carteMure(etat, 7, 3), 'trois marques sur trois agents : la carte est mûre');
+    dire(!m.carteMure(etat, 2, 3), 'une seule marque sur trois agents : elle ne l\'est pas');
+    dire(m.carteMure(etat, 2, 1), 'mais à un seul agent, une marque suffit');
+    dire(!etat.grille[7].revelee, 'et une carte mûre reste retournée face cachée');
 
     etat.phase = 'revelation';
     dire(!vote('b', 5).ok, 'hors de la phase de vote, aucune voix ne passe');

@@ -6790,6 +6790,303 @@ body.game-active:has(.poll-game-container) #particles-js {
     background: radial-gradient(120% 90% at 50% 0%, #14100a 0%, #0c0c0e 45%, #08080a 100%);
 }
 
+/* ════════════════════════════════════════════════════════════════
+   🎨 LE DÉCOR DE L'ACCUEIL — UNE ILLUSTRATION, UNE TEINTE, UNE MÉTÉO
+   ════════════════════════════════════════════════════════════════
+   ⚠️ LES AURORES ET LA GRILLE NE SONT PAS SUPPRIMÉES, ELLES SONT
+   ÉTEINTES. Elles servent toujours au salon et aux écrans de partie,
+   qui partagent le même calque `.v2-bg`. Les retirer du gabarit
+   aurait demandé de dupliquer le fond ; une classe sur le parent
+   suffit, et le retour en arrière tient en une ligne.
+   ⚠️ ET LE FOND DE BASE DEVIENT NOIR. Le dégradé chaud par défaut
+   remontait derrière l'illustration et réchauffait ses noirs : sur
+   une image qui est à 70 % du noir, ça se voit tout de suite. */
+.v2-bg.decor { background: #080b11; }
+.v2-bg.decor .v2-bg-aurora,
+.v2-bg.decor .v2-bg-grid,
+.v2-bg.decor .v2-bg-vignette { display: none; }
+
+.sm-plan { position: absolute; inset: 0; overflow: hidden; }
+.sm-plan img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: center;
+    /* Les trois réglages vont ensemble : remonter la luminosité en
+       gardant un contraste fort rouvre les blancs du ciel sans rendre
+       ses noirs au personnage. C'est le contraste qui écrasait. */
+    filter: saturate(0.94) contrast(1) brightness(1.03);
+}
+
+/* ⚠️ LE VOILE EST DIRECTIONNEL, PAS UNIFORME. Un assombrissement
+   général éteindrait l'illustration pour rien : ce qu'on protège,
+   c'est la MOITIÉ DROITE, là où le bloc de contenu se pose. À gauche
+   il n'y a rien à lire, donc rien à voiler. */
+.sm-plan::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(265deg,
+        rgba(8, 11, 17, 0.86) 20%, rgba(8, 11, 17, 0.78) 36%,
+        rgba(8, 11, 17, 0.36) 52%, rgba(8, 11, 17, 0.08) 66%, transparent 76%);
+}
+
+/* ── LES CADRAGES PROPRES À CERTAINES IMAGES ─────────────────────
+   ⚠️ UN CADRAGE SE RÈGLE PAR IMAGE, JAMAIS PAR GABARIT. Les quatre
+   illustrations n'ont ni le même format ni la même composition :
+   celles qui n'ont pas de classe sont justes en `cover` centré, les
+   deux autres demandent chacune leur réglage.
+
+   neofond4 (Usagi) : fichier en 4:3 dans un cadre en 1,92:1 — en
+   `cover` plein, on jette 441 px de hauteur et la branche de cerisier
+   et les marches, qui FONT l'image, sortent du cadre. À 78 % de large
+   il n'en reste que 124. Calée à gauche, son bord droit se dissout
+   sur 150 px : les pixels libérés tombent là où le bloc se pose. */
+.sm-plan.f4 img {
+    width: 78%; left: 0; right: auto;
+    object-position: center 42%;
+    -webkit-mask-image: linear-gradient(270deg, transparent 0, #000 150px);
+            mask-image: linear-gradient(270deg, transparent 0, #000 150px);
+}
+
+/* neofond5 (Piccolo) : deux bords le contraignent. Sa cape s'étend
+   jusqu'à 90 % de la largeur du fichier — elle ne doit pas atteindre
+   le bloc — et sa tête ne doit pas remonter dans le bandeau.
+   ⚠️ `height: 104%` AGRANDIT, LE `translateX` DÉCALE, ET LES DEUX SONT
+   NÉCESSAIRES : grandir seul rapprocherait la cape du bloc, décaler
+   seul creuserait l'écart sans gagner en présence. C'est le décalage
+   qui paye l'agrandissement.
+   ⚠️ `top: 3%` parce qu'à cette hauteur l'image fait exactement celle
+   de sa boîte : il n'y a plus de rognage vertical, donc
+   `object-position` sur Y ne produit plus rien. */
+.sm-plan.f5 img {
+    width: 70%; height: 104%; top: 3%; left: 0; right: auto;
+    transform: translateX(-190px);
+    object-position: center top;
+    -webkit-mask-image: linear-gradient(270deg, transparent 0, #000 150px);
+            mask-image: linear-gradient(270deg, transparent 0, #000 150px);
+}
+/* Sa cape passe quand même derrière le bloc : un drapé blanc sous un
+   champ de saisie se lit même à travers le voile standard, qui n'est
+   qu'à 0,36 à cet endroit. Le rapetisser encore le rendrait minuscule
+   — c'est donc le voile qui monte. */
+.sm-plan.f5::after {
+    background: linear-gradient(265deg,
+        rgba(8, 11, 17, 0.94) 34%, rgba(8, 11, 17, 0.74) 46%,
+        rgba(8, 11, 17, 0.26) 62%, transparent 74%);
+}
+
+/* neofond2 (Thorfinn) : les épées plantées traversent tout le bas de
+   l'image jusqu'à 86 % de sa largeur. En `cover` plein elles arrivent
+   à 1 648 px et forment un fouillis derrière le bloc, là où le voile
+   n'est encore qu'à 0,36. À 66 % de large, la hauteur reprend la main
+   et l'échelle tombe à 0,558 : la dernière épée s'arrête à 1 112 px,
+   juste avant le bloc. Le masque de droite achève de l'éteindre. */
+/* ⚠️ 74 % ET NON 66 : à 66 la hauteur reprenait la main et l'échelle
+   tombait à 0,558 — Thorfinn devenait petit dans un très grand vide.
+   À 74 % c'est de nouveau la largeur qui contraint, l'image grandit
+   de 13 %, et les épées s'arrêtent encore avant le bloc grâce au
+   masque de droite. */
+.sm-plan.f2 img {
+    width: 74%; left: 0; right: auto;
+    object-position: center 42%;
+    -webkit-mask-image: linear-gradient(270deg, transparent 0, #000 150px);
+            mask-image: linear-gradient(270deg, transparent 0, #000 150px);
+}
+
+/* ⚠️ `width: 100%` EN PLUS DE `inset: 0`, ET C'EST OBLIGATOIRE SUR UN
+   CANVAS. Un <canvas> est un élément REMPLACÉ : avec `width: auto`,
+   la largeur utilisée est sa largeur intrinsèque (300 × 150 par
+   défaut), et le navigateur résout la contradiction avec `right: 0`
+   en ignorant purement et simplement `right`. Le calque mesurait donc
+   300 × 150 dans le coin supérieur gauche — mesuré — et toute la
+   pluie tombait dans cette petite boîte au lieu de traverser l'écran.
+   C'est exactement ce qui ne « s'écoulait pas bien ». Le même piège
+   attend n'importe quelle image ou vidéo posée en `inset: 0`. */
+.sm-meteo {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none;
+}
+
+/* ⚠️ LES ANCIENNES PARTICULES S'ÉTEIGNENT SUR L'ACCUEIL. `#particles-js`
+   tourne encore et peint ses points ambrés PAR-DESSUS le décor (il est
+   à z-index 0, le fond est à −1) : deux systèmes de particules sur le
+   même écran, avec deux cadences et deux couleurs, ça ne fait pas plus
+   riche, ça fait brouillon. Il reste pour les écrans de partie.
+   ⚠️ ET IL CONTINUE DE TOURNER DERRIÈRE. Le masquer en CSS l'empêche
+   de se voir, pas de calculer : la bibliothèque n'expose pas d'arrêt
+   propre sans la détruire, et la détruire casserait les écrans qui
+   s'en servent. À reprendre si le coût se mesure. */
+body:has(.v2-bg.decor) #particles-js { display: none; }
+
+/* ════════════════════════════════════════════════════════════════
+   🦶 LE PIED DE PAGE DE L'ACCUEIL
+   ════════════════════════════════════════════════════════════════
+   ⚠️ LES RÉSEAUX QUITTENT LA LIGNE DES MENTIONS. Discord y était rangé
+   avec Règles et Conditions, c'est-à-dire avec le juridique — alors
+   que c'est le seul lien de la page qui emmène quelque part où il se
+   passe quelque chose. Dans le coin opposé, isolé et en marque, il
+   redevient une invitation au lieu d'une ligne de bas de page.
+   ⚠️ X EST MASQUÉ, PAS SUPPRIMÉ. Le compte existe et le lien est
+   juste ; c'est une décision de présentation, et elle se reprend en
+   effaçant une ligne plutôt qu'en retrouvant une URL.
+   ⚠️ CONFIDENTIALITÉ ET CONDITIONS RESTENT, contrairement à la
+   maquette. Elle n'avait jamais eu à les porter ; le site, si — ces
+   deux pages doivent être joignables depuis l'accueil. Si tu les veux
+   ailleurs, elles peuvent descendre dans le tiroir mobile, mais elles
+   ne peuvent pas disparaître. */
+/* ⚠️ TROIS RÉGLAGES POUR ALIGNER À GAUCHE, PAS UN. `justify-content`
+   seul ne suffisait pas : la rangée est posée dans un conteneur
+   centré par `margin: 0 auto` et borné par un `max-width`. Aligner le
+   contenu à l'intérieur d'une boîte elle-même centrée ne le déplace
+   pas — mesuré, le texte restait au milieu. Il faut relâcher la
+   largeur ET la marge pour que la justification ait un effet. */
+/* ⚠️ ET PLUS DE BANDE NOIRE SOUS LE PIED. Elle fermait la page d'un
+   trait d'un bord à l'autre — c'est ce que fait un pied de page de
+   site, pas celui d'un écran de jeu posé sur une illustration. Sans
+   elle, l'image descend jusqu'en bas et les mentions flottent dessus,
+   ce qui est exactement le rapport qu'on cherche partout ailleurs sur
+   cet écran. */
+.v2-home .v2-pied { justify-content: flex-start; background: none; border: 0; }
+.v2-home .v2-pied::before, .v2-home .v2-pied::after { display: none; }
+.v2-home .v2-pied-dedans { justify-content: flex-start; max-width: none; margin-left: 0; }
+/* La typographie du prototype : chasse fixe, très petit, très espacé,
+   et presque éteint. Les mentions légales se lisent quand on les
+   cherche ; le reste du temps elles ne doivent pas exister. */
+.v2-home .v2-pied-marque,
+.v2-home .v2-pied-liens a,
+.v2-home .v2-pied-liens span {
+    font-family: 'Rajdhani', monospace;
+    font-size: 0.66rem; font-weight: 600; letter-spacing: 0.14em;
+    /* ⚠️ BLANC ASSOURDI, PLUS LE GRIS BLEUTÉ. « Les mentions légales se
+       lisent quand on les cherche » — vrai, mais à `#5a6676` sur une
+       pastille sombre elles ne se lisaient même pas une fois trouvées :
+       on devinait la forme des mots. Le blanc à 68 % les rend lisibles
+       sans les rendre voyantes ; c'est l'opacité qui fait la
+       discrétion, pas l'illisibilité. */
+    text-transform: uppercase; color: rgba(233, 238, 245, 0.68);
+    /* ⚠️ SANS LA BANDE, LA LISIBILITÉ NE DÉPEND PLUS DE NOUS MAIS DE
+       L'IMAGE DU JOUR. Le pied tombe sur l'herbe de Giyû, le pavage
+       d'Usagi, la terre de Thorfinn — trois valeurs différentes. Deux
+       ombres superposées, une dure et serrée, une large et diffuse,
+       refabriquent le contraste que le fond donnait. C'est le même
+       prix que pour le bandeau « nu » : à revérifier à chaque
+       nouvelle illustration. */
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.8);
+}
+/* ⚠️ DES PASTILLES, PARCE QUE LE TEXTE NU NE TENAIT PAS. Sans la bande
+   noire, les mentions tombent sur l'herbe, le pavage ou la terre
+   selon l'image du jour : deux ombres portées ne suffisaient pas, on
+   les devinait plus qu'on ne les lisait. Un fond propre à chaque lien
+   rend la lisibilité indépendante de l'illustration — et comme il est
+   à peine plus clair que le noir, l'ensemble reste discret.
+   ⚠️ LE FOND EST SUR LE LIEN, PAS SUR LA RANGÉE. Une barre derrière
+   les cinq redonnerait exactement la bande qu'on vient d'enlever. */
+.v2-home .v2-pied-liens a {
+    padding: 0.3rem 0.68rem;
+    background: rgba(10, 14, 20, 0.72);
+    border: 1px solid rgba(190, 215, 255, 0.08);
+    clip-path: polygon(0 6px, 6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
+    transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+.v2-home .v2-pied-liens a:hover {
+    color: #FFD700;
+    background: rgba(255, 215, 0, 0.1);
+    border-color: rgba(255, 215, 0, 0.35);
+}
+/* 0,3rem : les pastilles se touchent presque. Elles forment une seule
+   rangée de mentions, pas cinq boutons indépendants — et un écart
+   large les faisait lire comme une navigation. */
+.v2-home .v2-pied-liens { gap: 0.3rem; align-items: center; }
+/* La mention de marque garde son fond elle aussi : seule sans
+   pastille à côté de cinq qui en ont une, elle disparaîtrait. */
+.v2-home .v2-pied-marque {
+    /* Le même écart que celui des pastilles entre elles : la mention
+       de marque est la première d'une rangée, pas un groupe à part. */
+    padding: 0.3rem 0.68rem; margin-right: 0;
+    background: rgba(10, 14, 20, 0.72);
+    border: 1px solid rgba(190, 215, 255, 0.08);
+    clip-path: polygon(0 6px, 6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
+}
+/* Les points de séparation disparaissent : à cet interlettrage,
+   l'espace sépare déjà. Un point entre deux mots très espacés se lit
+   comme un troisième mot. */
+.v2-home .v2-pied-liens span[aria-hidden] { display: none; }
+/* ⚠️ C'EST ICI QUE L'ÉCART SE RÈGLE, ET NULLE PART AILLEURS. J'avais
+   posé un second `gap: 0.3rem` plus haut dans le fichier en croyant
+   corriger celui-ci : à spécificité égale, c'est le DERNIER écrit qui
+   gagne, donc le 1,6rem d'origine — mesuré à 25,6 px alors que je
+   venais de demander 4,8. Deux règles pour la même propriété sur le
+   même sélecteur, c'est toujours une de trop.
+   ⚠️ Et la marge de la mention de marque passe à zéro : l'écart entre
+   elle et la première pastille est celui du conteneur, pas le sien.
+   En gardant les deux, ils s'additionnaient. */
+.v2-home .v2-pied-liens { display: flex; gap: 0.3rem; }
+.v2-home .v2-pied-dedans { gap: 0.3rem; }
+/* ⚠️ QUATRE CLASSES : ma propre règle juste en dessous repose
+   `display: grid` sur `.v2-home .v2-pied-sign .v2-reseau`, à
+   spécificité égale et plus bas — X restait affiché. Se faire battre
+   par soi-même est le cas le plus facile à ne pas voir. */
+.v2-home .v2-pied-sign .v2-reseau.x { display: none; }
+.v2-home .v2-pied-sign {
+    position: fixed; right: 26px; bottom: 22px; z-index: 12;
+    display: flex; gap: 0.5rem; margin: 0;
+}
+.v2-home .v2-pied-sign .v2-reseau {
+    display: grid; place-items: center; width: 36px; height: 36px;
+    color: #8b97a8;
+    background: rgba(190, 215, 255, 0.045);
+    border: 1px solid rgba(190, 215, 255, 0.1);
+    clip-path: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+    transition: color 0.18s ease, background 0.18s ease,
+                border-color 0.18s ease, transform 0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+}
+.v2-home .v2-pied-sign .v2-reseau svg { width: 17px; height: 17px; fill: currentColor; display: block; }
+.v2-home .v2-pied-sign .v2-reseau:hover {
+    color: #FFD700; background: rgba(255, 215, 0, 0.1);
+    border-color: rgba(255, 215, 0, 0.42); transform: translateY(-2px);
+}
+
+/* ── LA MATIÈRE ──────────────────────────────────────────────────
+   ⚠️ DU GRAIN, PAS UNE GRILLE. Une grille dit « interface technique »
+   avant de dire quoi que ce soit sur le jeu, et surtout elle est
+   RÉGULIÈRE : l'œil en suit les lignes et les compare au bloc posé
+   dessus. Le bruit n'a aucun motif, donc aucun rythme — on ne peut
+   pas le lire, il ne fait que retirer au noir son aspect numérique
+   plat. C'est le défaut le plus courant d'un fond très sombre : un
+   aplat sur 1 000 px se voit comme du vide, pas comme une matière.
+   ⚠️ GÉNÉRÉ EN SVG plutôt que chargé en image : zéro requête, et il
+   reste net à n'importe quelle densité d'écran. 5,5 % — au-delà,
+   ça gratte.
+   ⚠️ ET IL EST MASQUÉ DU CÔTÉ DE L'IMAGE. Du grain sur le visage du
+   personnage, c'est une salissure ; il n'existe que là où le fond
+   est nu, c'est-à-dire du côté du contenu. */
+.sm-trame { position: absolute; inset: 0; pointer-events: none; }
+.sm-trame::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(64% 66% at 74% 46%, rgba(255, 190, 80, 0.06), transparent 70%);
+}
+.sm-trame::after {
+    content: ''; position: absolute; inset: 0; opacity: 0.055;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23b)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+    -webkit-mask-image: linear-gradient(95deg, transparent 28%, rgba(0, 0, 0, 0.45) 52%, #000 76%);
+            mask-image: linear-gradient(95deg, transparent 28%, rgba(0, 0, 0, 0.45) 52%, #000 76%);
+}
+
+/* ── LA TEINTE DE L'IMAGE ────────────────────────────────────────
+   ⚠️ ELLE NE TOUCHE PAS LE FOND, ELLE TOUCHE LES BOUTONS. Posée en
+   lueur d'ambiance sur 1 200 px, même à basse opacité, un rouge ou un
+   vert devient une AMBIANCE : on ne voit plus du noir teinté, on voit
+   du rouge sombre, et ça vire au néon. Sur le bas du dégradé d'un
+   bouton, la même couleur occupe cent fois moins de surface et se lit
+   comme un détail. L'or, lui, ne bouge jamais — c'est lui qu'on
+   reconnaît, et un site dont la couleur principale change avec
+   l'image n'a plus d'identité, il a un thème par image. */
+body { --acc: #FFA500; --plinthe: #a06d00; }
+body.a-itachi  { --acc: #9e2626; --plinthe: #6e3410; }
+body.a-giyu    { --acc: #6c8a42; --plinthe: #6b6413; }
+body.a-usagi   { --acc: #ffc93c; --plinthe: #b07f10; }
+body.a-piccolo  { --acc: #3f9b58; --plinthe: #3c6b2a; }
+/* Thorfinn : l'ocre de la boue et de la toile usée. */
+body.a-thorfinn { --acc: #8a6a3a; --plinthe: #6a4f22; }
+
 .v2-bg-aurora {
     position: absolute;
     border-radius: 50%;
@@ -7228,6 +7525,185 @@ html.rendu-logiciel .v2-dust { display: none; }
     pointer-events: none;
 }
 
+/* ════════════════════════════════════════════════════════════════
+   🧭 LE BANDEAU « RAILS » — SUR L'ACCUEIL SEULEMENT
+   ════════════════════════════════════════════════════════════════
+   ⚠️ TOUT EST PORTÉ PAR `.v2-home`, ET C'EST VOLONTAIRE. Le salon
+   porte la même classe `.v2-topbar` : sans ce préfixe, sa barre
+   changerait de hauteur et de fond en même temps que celle de
+   l'accueil. Un seul sélecteur de plus, et les deux écrans restent
+   indépendants.
+
+   ⚠️ LE BANDEAU DEVIENT UN BORD, PLUS UN OBJET POSÉ. Il était un
+   ruban centré avec un filet net en dessous ; le filet coupait la
+   page en deux et le transformait en panneau collé. Un fond qui
+   S'ÉTEINT le fait appartenir à l'image — c'est la seule différence,
+   et elle change tout le rapport entre la barre et l'illustration.
+
+   ⚠️ LES MARGES NÉGATIVES VALENT EXACTEMENT LA GOUTTIÈRE. `.v2-home`
+   met un padding horizontal ; la barre le reprend à l'identique pour
+   aller d'un bord à l'autre, puis se redonne son propre retrait de
+   2,4rem. Écrire une valeur en dur ici désalignerait la barre du
+   reste de la page au premier changement de gouttière.
+
+   ⚠️ 100 px DE HAUT, ET C'EST CE QUI REND DEUX CHOSES POSSIBLES À LA
+   FOIS. Centré dedans, le contenu tombe à 36–64 px : l'air en haut
+   est là, et le dégradé a la place de mourir proprement en dessous
+   sans toucher au texte. */
+.v2-home .v2-topbar.site {
+    height: 100px;
+    margin-top: calc(var(--home-pad-y) * -1);
+    margin-left: calc(var(--gouttiere) * -1);
+    margin-right: calc(var(--gouttiere) * -1);
+    padding: 0 2.4rem;
+    justify-content: flex-start;
+}
+.v2-home .v2-topbar.site::before {
+    top: 0; left: 0; right: 0;
+    background: linear-gradient(180deg,
+        rgba(9, 12, 18, 0.97) 0%, rgba(9, 12, 18, 0.82) 46%, rgba(9, 12, 18, 0) 100%);
+}
+/* Le filet net disparaît : c'est le dégradé qui ferme la barre. */
+.v2-home .v2-topbar.site::after { display: none; }
+/* La marque cesse de pousser la navigation ; c'est le profil qui
+   prend l'espace libre et se cale à droite. */
+/* ⚠️ QUATRE CLASSES, ET IL EN FAUT QUATRE. Plus bas dans ce fichier,
+   une section entière centre le bandeau en un seul groupe :
+   `.v2-topbar.site .v2-moi-grp { margin: 0 var(--moi-marge) }`, qui
+   pèse (0,3,0) et se trouve APRÈS. Écrit avec deux classes, mon
+   `margin-left: auto` perdait des deux côtés — mesuré à 7 px au lieu
+   de prendre tout l'espace libre, et le profil restait collé aux
+   liens au milieu de la barre. C'est le seul endroit où le réglage
+   « rails » entre en conflit avec le réglage « groupe centré » : la
+   justification, elle, passe sans rien forcer. */
+.v2-home .v2-topbar.site .v2-moi-grp { margin: 0 0 0 auto; }
+/* ⚠️ C'EST LE PREMIER DES DEUX QUI DOIT PORTER LA MARGE AUTOMATIQUE.
+   Depuis que le solde est sorti du groupe, il le PRÉCÈDE dans la
+   barre : avec l'auto sur le groupe seul, tout l'espace libre
+   s'insérait entre le solde et la plaque et les deux se retrouvaient
+   aux deux bouts. L'auto passe donc au solde quand il existe, et le
+   groupe le suit à distance fixe. Pour un invité le solde n'est pas
+   rendu du tout, et la règle du dessus reprend la main.
+   ⚠️ `order: 0` ANNULE UN RÉGLAGE DEVENU FAUX. `order: 1` servait à
+   placer le solde à droite du portrait QUAND IL ÉTAIT DANS le groupe.
+   Resté tel quel, il le renvoyait maintenant après la plaque. */
+.v2-home .v2-topbar.site .v2-moi-rubis { order: 0; margin: 0 0 0 auto; }
+.v2-home .v2-topbar.site .v2-moi-grp:not(.invite) { margin-left: 0.95rem; }
+
+/* ── LE SCEAU ────────────────────────────────────────────────────
+   ⚠️ LE DÉGRADÉ DÉCOUPÉ DANS LE TEXTE DOIT ÊTRE DÉFAIT EN TROIS
+   PROPRIÉTÉS, PAS UNE. `background-image: none` ne suffit pas : tant
+   que `background-clip: text` et `-webkit-text-fill-color:
+   transparent` tiennent, les lettres restent invisibles et on se
+   retrouve avec un hexagone tout seul. Les trois ensemble, ou
+   aucune.
+   ⚠️ RAJDHANI ET NON UNE POLICE DE PLUS. Le prototype employait
+   Chakra Petch ; Rajdhani est déjà chargée pour le reste du site et
+   tient exactement le même rôle — une grotesque technique qui
+   supporte un gros interlettrage. Une famille entière pour onze
+   lettres ne se justifie pas. */
+.v2-home .v2-marque {
+    display: inline-flex; align-items: center; gap: 0.58rem;
+    font-family: 'Rajdhani', 'Poppins', sans-serif;
+    font-size: 0.95rem; font-weight: 700; letter-spacing: 0.25em;
+    text-transform: none;
+    background-image: none;
+    -webkit-background-clip: border-box;
+            background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+    color: #e9eef5;
+    transition: transform 0.16s cubic-bezier(0.2, 1.55, 0.35, 1), filter 0.18s ease;
+}
+/* ⚠️ PAS DE SOULIGNEMENT POUR DIRE QUE C'EST CLIQUABLE. Un logo
+   souligné n'est plus un logo. Ce qui l'annonce, c'est qu'il
+   S'ALLUME : la lueur se pose derrière les lettres et l'ensemble
+   gagne 2,5 %. */
+.v2-home .v2-marque:hover {
+    transform: scale(1.025);
+    filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.45)) brightness(1.1);
+}
+.v2-home .v2-marque:active { transform: scale(1.005); }
+.v2-home .v2-marque-mot b { font-weight: 700; color: #FFD700; }
+/* ── LA PLAQUE DE PROFIL ─────────────────────────────────────────
+   ⚠️ LA PLAQUE EST UN PSEUDO-ÉLÉMENT, PAS UN CADRE SUR LE GROUPE, ET
+   C'EST UNE CONTRAINTE, PAS UN GOÛT. La coupe à 10 px se fait au
+   `clip-path` — et un clip-path rogne TOUS les descendants, y compris
+   les éléments positionnés en absolu. Or le panneau de profil
+   s'ancre dans ce groupe : posée sur le conteneur, la coupe l'aurait
+   décapité à l'ouverture. En `::before`, elle ne rogne qu'elle-même.
+   ⚠️ L'AVATAR PASSE DEVANT LE PSEUDO PAR `order`, PAS DANS LE
+   GABARIT. Le panneau et sa pointe se calculent depuis `.v2-moi-ancre`,
+   dont les commentaires disent qu'elle « épouse » l'avatar : la
+   déplacer dans le document, c'est risquer de casser des formules qui
+   marchent. `order` ne change que l'ordre visuel.
+   ⚠️ SUR UN COMPTE CONNECTÉ, LE SOLDE SE RETROUVE DANS LA PLAQUE. Il
+   n'apparaît que si `estConnecte`, donc pour un invité la plaque
+   n'entoure bien que l'avatar et le pseudo. À regarder une fois
+   connecté : soit on l'assume (une seule capsule), soit il faudra le
+   sortir du groupe. */
+/* 1,05rem et non 0,72 : l'avatar touchait presque le pseudo. Entre un
+   portrait rond et une capitale, il faut plus d'air qu'entre deux
+   mots — la rondeur rapproche optiquement ce que la mesure sépare. */
+.v2-home .v2-moi-grp {
+    position: relative;
+    gap: 1.05rem;
+    padding: 0.62rem 1.35rem 0.62rem 0.72rem;
+}
+.v2-home .v2-moi-grp::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    background: rgba(190, 215, 255, 0.05);
+    border: 1px solid rgba(190, 215, 255, 0.1);
+    clip-path: polygon(0 10px, 10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+.v2-home .v2-moi-grp:hover::before {
+    background: rgba(255, 215, 0, 0.08);
+    border-color: rgba(255, 215, 0, 0.35);
+}
+/* ⚠️ TROIS CLASSES, PARCE QU'UN ORDRE EST DÉJÀ POSÉ PLUS BAS.
+   `.v2-moi-grp .v2-moi-ancre { order: 0 }` existe — c'est ce qui fait
+   passer le solde à DROITE du portrait — et il pèse autant que deux
+   classes tout en se trouvant après. Écrit avec deux classes, mon
+   `order: -1` ne s'appliquait pas du tout : mesuré à 0, et l'avatar
+   restait derrière le pseudo. */
+.v2-home .v2-moi-grp .v2-moi-ancre { order: -1; }
+
+/* Le pseudo cesse d'être une ligne : deux rangs serrés, le nom et son
+   état. `line-height: 1` sur les deux, sinon les interlignes par
+   défaut ajoutent six pixels invisibles qui déséquilibrent la plaque. */
+.v2-home .v2-moi-log {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    padding: 0; background: none; border: 0; text-align: left;
+}
+.v2-home .v2-moi-nom {
+    font-family: 'Bebas Neue', 'Poppins', sans-serif; font-weight: 400;
+    font-size: 1.05rem; letter-spacing: 0.05em; line-height: 1; color: #e9eef5;
+}
+.v2-home .v2-moi-etat {
+    font-size: 0.56rem; font-weight: 700; letter-spacing: 0.15em;
+    line-height: 1; color: #FFD700; text-transform: uppercase;
+}
+.v2-home .v2-moi-etat.hors { color: #3a4553; }
+
+/* ⚠️ LES LIENS DU BANDEAU SONT REVENUS À LEUR ÉTAT D'ORIGINE. J'avais
+   remplacé le filet glissant par un trait par lien, en redéclarant au
+   passage leur `padding` à `0.45rem 0` — or c'est le padding
+   HORIZONTAL qui les espaçait. Résultat :
+   « CLASSEMENTRANGSBOUTIQUE », trois mots collés. Refaire la forme
+   d'un élément en repartant de zéro, c'est écraser tout ce qu'on
+   n'avait pas regardé ; ici il aurait fallu n'ajouter que le survol.
+   Le filet qui glisse est de toute façon le meilleur des deux : il
+   RELIE les deux positions au lieu de constater le changement. */
+
+.v2-home .v2-marque-sceau {
+    display: grid; place-items: center; flex: 0 0 auto;
+    width: 28px; height: 28px;
+    font-style: normal; font-size: 0.84rem; font-weight: 600; letter-spacing: 0;
+    color: #16100a;
+    background: linear-gradient(140deg, #FFD700, #FFA500);
+    clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+}
+
 /* ⚠️ L avatar et le solde rentrent un peu : colles au bord, ils sortaient
    de la bande que le filet dessine maintenant. */
 .v2-topbar.site .v2-moi-grp { margin-right: 0.4rem; }
@@ -7369,17 +7845,75 @@ html.rendu-logiciel .v2-dust { display: none; }
    l ordre du fichier, et lui seul, qui decide lequel gagne. */
 @media (max-width: 768px) {
     .v2-topbar.site { justify-content: flex-end; gap: 1rem; }
-    /* ⚠️ LE NOM ECRIT DISPARAIT SUR TELEPHONE. Il y disait trois fois la
-       meme chose : le logotype geant occupe le milieu de l accueil, et
-       l embleme tient le bas de la barre depuis la refonte mobile. Un nom
-       repete trois fois sur un ecran de 390 px ne renforce rien, il prend
-       la place du solde.
-       ⚠️ ET IL EMPORTE `margin-right: auto` AVEC LUI — c est elle qui
-       poussait tout le reste a droite et tenait le burger au bord gauche.
-       Elle passe donc au burger, sinon il se recolle au groupe de droite et
-       quitte le seul endroit ou on va le chercher. */
-    .v2-topbar.site .v2-marque { display: none; }
     .v2-topbar.site .v2-burger { margin-right: auto; }
+
+    /* ⚠️ LE NOM ÉCRIT EST REVENU SUR TÉLÉPHONE, et la raison de son
+       absence est morte avant lui. Il avait été masqué parce qu'il
+       « disait trois fois la même chose » : un logotype géant occupait
+       alors le milieu de l'accueil mobile. Ce logotype a disparu avec la
+       refonte — depuis, le nom du site n'était écrit NULLE PART sur
+       téléphone, et le masquage était devenu un oubli déguisé en
+       décision.
+       ⚠️ IL EST POSITIONNÉ, PAS CENTRÉ PAR LE FLEX. Un `margin: 0 auto`
+       entre trois objets de largeurs différentes — un burger de 2,2 rem
+       d'un côté, un portrait de l'autre, et le solde de rubis quand on
+       est connecté — ne donne jamais le vrai milieu de l'écran, mais le
+       milieu de ce qui reste. Or un mot PRESQUE centré se voit tout de
+       suite, et c'est exactement le défaut que la barre de bureau a déjà
+       eu une fois (voir `.v2-burger`, qui a perdu son `margin-right`
+       pour ça). `left: 50%` plus `translateX(-50%)` le pose sur l'axe de
+       l'écran quoi qu'il arrive à ses voisins.
+       ⚠️ ET IL EST HORS DU FLUX, donc il ne pousse personne : le burger
+       garde son bord gauche, le groupe de droite son bord droit. Ce
+       qu'il faut surveiller n'est plus l'alignement mais le
+       CHEVAUCHEMENT — d'où les deux réglages qui suivent. */
+    .v2-topbar.site .v2-marque {
+        display: inline-flex;
+        position: absolute; left: 50%; top: 50%;
+        transform: translate(-50%, -50%);
+        margin: 0;
+        font-size: 0.76rem; letter-spacing: 0.16em; gap: 0.38rem;
+        pointer-events: auto;
+        /* ⚠️ SANS CECI LE MOT SE COUPE EN DEUX. Un élément en position
+           absolue se dimensionne au contenu, mais sa largeur maximale
+           reste celle du bloc englobant : « SHONEN » et « MASTER » sont
+           deux balises, donc deux points de coupure, et au moindre
+           pixel manquant — une police qui arrive après coup, un
+           téléphone plus étroit — le second passe à la ligne. Vu sur
+           appareil réel avant de l'être à la mesure. */
+        white-space: nowrap;
+    }
+    .v2-home .v2-topbar.site .v2-marque-mot { white-space: nowrap; }
+    .v2-home .v2-marque-sceau { width: 1.5rem; height: 1.5rem; font-size: 0.78rem; }
+    /* Le survol reprend le décalage, sinon le `transform` du grossissement
+       remplace celui du centrage et la marque saute d'une demi-largeur. */
+    .v2-home .v2-topbar.site .v2-marque:hover { transform: translate(-50%, -50%) scale(1.04); }
+    .v2-home .v2-topbar.site .v2-marque:active { transform: translate(-50%, -50%) scale(1.005); }
+
+    /* ⚠️ LA PASTILLE SE RÉDUIT À L'AVATAR, et c'est le prix de la marque :
+       à 402 px, le pseudo écrit plus son état occupaient 164 px à droite,
+       le burger 45 à gauche, et il ne restait pas de quoi poser le mot au
+       milieu sans le toucher. Ce qu'on perd est un doublon — le pseudo est
+       en capitales de 3,6 rem quarante pixels plus bas, et c'est la
+       première chose qu'on lit sur cet écran. */
+    .v2-home .v2-moi-log { display: none; }
+    .v2-home .v2-topbar.site .v2-moi-grp { margin: 0 0.4rem 0 0; padding: 0.5rem 0.6rem; gap: 0; }
+
+    /* ⚠️ LE SOLDE QUITTE LA BARRE DE L'ACCUEIL MOBILE, ET C'EST MESURÉ.
+       Premier essai : le recoller au groupe de droite, en lui retirant le
+       `margin-left: auto` qui le faisait flotter au milieu. Insuffisant —
+       à 402 px le bloc-marque fait 134 px, donc il court de 134 à 268,
+       et le groupe de droite commence à 241 une fois le solde dedans. Il
+       aurait fallu descendre la marque à 64 px de large pour les séparer,
+       c'est-à-dire la rendre illisible.
+       C'est donc le solde qui part. Il n'est pas perdu : le panneau de
+       profil le porte, sur la ligne « Boutique », à un geste d'ici — et
+       c'est là qu'on va quand on s'y intéresse. Sur le bandeau d'un
+       téléphone, il occupait la seule place qui restait pour dire le nom
+       du site.
+       ℹ️ Sur ordinateur il ne bouge pas : la barre y a toute la largeur
+       voulue, et ce bloc ne s'applique qu'en dessous de 768 px. */
+    .v2-home .v2-topbar.site .v2-moi-rubis { display: none; }
 }
 
 .v2-topbar .v2-logo { margin-right: auto; }
@@ -9271,6 +9805,428 @@ html.rendu-logiciel .v2-dust { display: none; }
 
 
 /* ── Écran 2 : créer / rejoindre ──────────── */
+/* ════════════════════════════════════════════════════════════════
+   🏠 LE BLOC D'ACCUEIL — UN SEUL RECTANGLE, POSÉ À DROITE
+   ════════════════════════════════════════════════════════════════
+   ⚠️ LE HUB N'EST PLUS CENTRÉ, IL EST ALIGNÉ À DROITE. L'illustration
+   occupe la gauche ; un bloc centré se serait posé sur le personnage.
+   `max-width` saute avec le centrage — c'est le bloc lui-même qui
+   porte sa largeur, et le hub n'est plus qu'une colonne.
+
+   ⚠️ 34rem, ET C'EST LE BLOC QUI VA CHERCHER LE VIDE. Une rangée qui
+   déborderait à gauche pour combler l'écart ne se lirait pas comme un
+   escalier mais comme un défaut d'alignement. 544 px posent son bord
+   gauche là où s'arrêtent la cape de Piccolo et les cheveux d'Usagi.
+
+   ⚠️ ET TOUT PENCHE DE LA MÊME FAÇON. Trois tuiles inclinées sous des
+   barres d'aplomb, ça ne fait pas une composition penchée, ça fait
+   une erreur. La pente est en `clip-path` et non en `skewX` : `skewX`
+   penche aussi le CONTENU, le libellé devient faux-italique et le
+   kanji se déforme. Avec un clip-path, seuls les bords penchent.
+   ════════════════════════════════════════════════════════════════ */
+.sm-bloc {
+    width: 34rem;
+    display: flex; flex-direction: column;
+    animation: v2Rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* ── LA FICHE ────────────────────────────────────────────────── */
+.sm-fiche {
+    display: flex; align-items: center; gap: 0.85rem;
+    margin-bottom: 1.3rem; padding-bottom: 1.05rem;
+    border-bottom: 1px solid rgba(190, 215, 255, 0.09);
+}
+/* L'anneau est un conic-gradient qui MESURE l'XP, et l'avatar est
+   posé dedans en retrait de 3 px : c'est ce retrait qui fait
+   l'anneau, pas une bordure — une bordure ne sait pas suivre un
+   hexagone. Sans compte, `--p` vaut 0 et l'anneau reste gris. */
+/* ⚠️ 66 px, APRÈS DEUX PASSES. Il valait 48 : plus petit que le bloc de
+   texte qu'il accompagne (45 px pour le pseudo et sa ligne de rang), et
+   un portrait qui n'atteint pas la hauteur de ce qu'il introduit se lit
+   comme une vignette posée là, pas comme le sujet de la fiche. Passé à
+   58 il l'égalait tout juste, ce qui ne suffisait pas non plus : à
+   égalité, rien ne mène. À 74 il dépasse franchement et redevient
+   l'ancre du bloc.
+   ⚠️ LE RETRAIT SUIT LA TAILLE : c'est lui qui FAIT l'anneau d'XP, et
+   un retrait fixe maigrit en proportion à mesure que le disque grandit.
+   3 px sur 48, 4 sur 58, 6 sur 74. */
+.sm-av {
+    position: relative; flex: 0 0 auto; width: 74px; height: 74px;
+    display: grid; place-items: center;
+    background: conic-gradient(from 180deg, #FFD700 calc(var(--p, 0) * 1%), rgba(190, 215, 255, 0.16) 0);
+    clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+    /* ⚠️ C'EST UN `<button>` DEPUIS QU'IL OUVRE LE PANNEAU, donc il
+       arrive avec le fond, la bordure et le padding du navigateur. Les
+       trois sont remis à zéro ici — sans quoi l'hexagone se retrouve
+       dans une boîte grise dont le `clip-path` ne découpe que le
+       milieu. */
+    padding: 0; border: 0; -webkit-appearance: none; appearance: none;
+    cursor: pointer;
+    transition: transform 0.16s cubic-bezier(0.2, 1.5, 0.35, 1), filter 0.18s ease;
+}
+/* ⚠️ IL S'ALLUME, IL NE SE SOULIGNE PAS. Même règle que la marque du
+   bandeau : un portrait souligné n'est plus un portrait. Les 4 % de
+   grossissement suffisent à dire « ça se clique », et le halo doré
+   reprend la couleur de l'anneau d'XP qui l'entoure déjà. */
+.sm-av:hover { transform: scale(1.04); filter: drop-shadow(0 0 9px rgba(255, 215, 0, 0.4)); }
+.sm-av:active { transform: scale(0.99); transition-duration: 0.07s; }
+.sm-av:focus-visible { outline: 2px solid rgba(255, 215, 0, 0.75); outline-offset: 3px; }
+.sm-av img {
+    position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px);
+    object-fit: cover; object-position: center top; background: #121820;
+    clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+}
+/* La pastille MORD sur l'hexagone au lieu de se poser à côté :
+   collée au bord elle se lirait comme un second objet. */
+.sm-niv {
+    position: absolute; right: -5px; bottom: -4px; z-index: 2;
+    min-width: 18px; height: 18px; padding: 0 3px; display: grid; place-items: center;
+    font-family: 'Rajdhani', sans-serif; font-style: normal; font-size: 0.64rem; font-weight: 700;
+    color: #16100a; background: linear-gradient(140deg, #FFD700, #FFA500);
+    clip-path: polygon(0 4px, 4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%);
+    box-shadow: 0 0 0 2px rgba(10, 13, 19, 0.95);
+}
+.sm-id { flex: 1; min-width: 0; }
+
+/* ⚠️ LE CRAYON N'APPARAÎT QU'AU SURVOL, ET IL N'Y A PAS DE
+   SOULIGNEMENT. Un pseudo souligné en permanence se lirait comme un
+   lien vers ailleurs ; ce qu'on veut dire, c'est « ça se change ». */
+.sm-nom {
+    display: inline-flex; align-items: baseline; gap: 0.45rem;
+    padding: 0; background: none; border: 0; cursor: pointer;
+    font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 1.42rem;
+    letter-spacing: 0.04em; line-height: 1.05; color: #e9eef5;
+    transition: color 0.18s ease;
+}
+.sm-nom i { font-style: normal; font-size: 0.72rem; color: #3a4553; opacity: 0; transition: opacity 0.18s ease; }
+.sm-nom:hover { color: #FFD700; }
+.sm-nom:hover i { opacity: 1; }
+.sm-nom-champ {
+    width: 100%; background: none; border: 0; outline: none; padding: 0 0 2px;
+    font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 1.42rem;
+    letter-spacing: 0.04em; line-height: 1.05; color: #FFD700;
+    border-bottom: 1px solid #FFD700;
+}
+
+/* ⚠️ DEUX CHOSES DIFFÉRENTES, DITES SANS CADRE. Le niveau se gagne en
+   jouant : l'or franc. L'XP se vérifie : la chasse fixe, à droite. Un
+   filet vertical entre eux, et rien d'autre — une étiquette encadrée
+   leur donnerait le même poids qu'au pseudo. */
+.sm-etat { display: flex; align-items: baseline; gap: 0.55rem; margin-top: 0.34rem; }
+.sm-etat em {
+    font-style: normal; font-size: 0.6rem; font-weight: 700;
+    letter-spacing: 0.19em; text-transform: uppercase; color: #FFD700;
+}
+.sm-etat.hors em { color: #8b97a8; }
+.sm-titre {
+    padding-left: 0.55rem; border-left: 1px solid rgba(190, 215, 255, 0.2);
+    font-size: 0.6rem; font-weight: 700; letter-spacing: 0.15em;
+    text-transform: uppercase; color: #3a4553;
+}
+.sm-xp {
+    margin-left: auto; font-family: 'Rajdhani', monospace; font-variant-numeric: tabular-nums;
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; color: #8b97a8;
+}
+.sm-cnx {
+    margin-left: auto; padding: 0; background: none; border: 0; cursor: pointer;
+    font-size: 0.6rem; font-weight: 700; letter-spacing: 0.15em;
+    text-transform: uppercase; color: #FFD700;
+    transition: color 0.18s ease, transform 0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+}
+.sm-cnx:hover { color: #fff3bf; transform: translateX(2px); }
+.sm-jauge { margin-top: 0.42rem; height: 3px; background: rgba(190, 215, 255, 0.1); }
+.sm-jauge i { display: block; height: 100%; background: linear-gradient(90deg, #FFA500, #FFD700); }
+.sm-err { margin-top: 0.4rem; font-size: 0.68rem; color: #ff8e8e; }
+
+/* ── CRÉER SALON ─────────────────────────────────────────────────
+   ⚠️ LE FILET EST UN MASQUE, PAS UNE `border`. Une bordure suit le
+   rectangle ; une fois le coin coupé en biseau, il resterait deux
+   bouts de trait et une diagonale vide. Le filet est une SURFACE à
+   laquelle on retire son propre intérieur (`mask-composite: exclude`
+   sur deux calques décalés d'un pixel) : ce qui reste épouse le
+   biseau. Et c'est ce masque qui permet le dégradé — une `border`
+   n'en accepte pas, or un filet d'une couleur unique à cette finesse
+   ne fait qu'entourer, alors qu'un filet dont la luminosité varie se
+   lit comme une arête que la lumière accroche.
+   ⚠️ LE BISEAU GRANDIT AVEC L'ÉCART : le pavé coupe à 14 px, un cadre
+   posé 7 px plus loin doit couper à 21, sinon les diagonales ne sont
+   plus parallèles et le cadre a l'air de travers.
+   ⚠️ ET L'ÉCART EST LE MÊME SUR LES QUATRE CÔTÉS. C'est ce qui a
+   coûté le plus de temps dans la maquette : un bas plus éloigné pour
+   laisser passer la plinthe suffit à casser le parallélisme. C'est
+   donc la plinthe qui a cédé, pas le cadre. */
+/* ⚠️ 1,75rem ET NON 1,25 : le cadre doré déborde du pavé de 7 px vers
+   le bas, donc l'écart RÉEL entre les deux boutons valait 1,25rem
+   moins ces 7 px. Le creux mesuré était de 13 px là où l'œil en
+   attendait vingt — les deux commandes paraissaient collées. */
+.sm-cadre { position: relative; display: block; margin-bottom: 1.75rem; }
+.sm-cadre::before {
+    content: ''; position: absolute; pointer-events: none; padding: 1px;
+    inset: -7px; --nc: 21px;
+    clip-path: polygon(0 var(--nc), var(--nc) 0, 100% 0,
+                       100% calc(100% - var(--nc)), calc(100% - var(--nc)) 100%, 0 100%);
+    background: linear-gradient(100deg, rgba(255,215,0,0.9), rgba(255,215,0,0.16) 34%,
+                                        rgba(255,215,0,0.1) 56%, rgba(255,215,0,0.62) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask-composite: exclude;
+    transition: background 0.18s ease, inset 0.18s ease;
+}
+.sm-cadre:hover::before {
+    inset: -10px; --nc: 24px;
+    background: linear-gradient(100deg, #FFD700, rgba(255,215,0,0.55) 40%,
+                                        rgba(255,215,0,0.5) 60%, #FFD700 100%);
+}
+
+/* ⚠️ `isolation: isolate` POUR QUE LE REMPLISSAGE PASSE DERRIÈRE LE
+   LIBELLÉ. Un élément positionné se peint après le contenu en flux :
+   sans contexte d'empilement, le calque d'or recouvrirait le mot. Un
+   z-index négatif seul ne suffit pas non plus — il passerait derrière
+   le fond du bouton, donc nulle part. */
+.sm-creer {
+    position: relative; overflow: hidden; isolation: isolate;
+    display: flex; align-items: center; gap: 1rem; width: 100%;
+    padding: 2.1rem 1.7rem; cursor: pointer; border: 0;
+    background: linear-gradient(100deg, #FFD700, color-mix(in srgb, #FFA500 66%, var(--acc)));
+    color: #16100a; font-family: 'Rajdhani', sans-serif;
+    font-size: 1.12rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    clip-path: polygon(0 14px, 14px 0, 100% 0,
+                       100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+    /* ⚠️ `drop-shadow` ET NON `box-shadow` : un clip-path ROGNE les
+       ombres portées, la plinthe serait coupée net aux deux angles.
+       `drop-shadow` travaille sur la forme alpha, elle épouse le
+       biseau. Deux plinthes et non une : le bas du dégradé est déjà
+       orange foncé, un brun seul s'y fond et on ne voit qu'une
+       bordure. Les drop-shadow se composent en chaîne. */
+    filter: drop-shadow(0 4px 0 var(--plinthe)) drop-shadow(0 1px 0 rgba(6,8,12,0.92))
+            drop-shadow(0 11px 18px color-mix(in srgb, var(--acc) 55%, transparent));
+    transition: transform 0.16s cubic-bezier(0.2, 1.55, 0.35, 1), filter 0.18s ease;
+}
+.sm-creer:hover {
+    transform: translateY(-3px);
+    filter: drop-shadow(0 6px 0 var(--plinthe)) drop-shadow(0 1px 0 rgba(6,8,12,0.92))
+            drop-shadow(0 15px 24px color-mix(in srgb, var(--acc) 70%, transparent));
+}
+.sm-creer:active {
+    transform: translateY(5px); transition-duration: 0.07s;
+    filter: drop-shadow(0 1px 0 var(--plinthe)) drop-shadow(0 1px 0 rgba(6,8,12,0.92));
+}
+.sm-kj { font-size: 1.5rem; line-height: 1; opacity: 0.45; }
+.sm-fl { margin-left: auto; font-size: 1.2rem; transition: transform 0.16s ease; }
+.sm-creer:hover .sm-fl { transform: translateX(5px); }
+
+/* ⚠️ CE QU'ON VOIT D'UN BALAYAGE, C'EST SON BORD — PAS SON FOND. Sur
+   un pavé déjà doré, deux ors proches qui se remplacent ne produisent
+   aucun mouvement visible : c'est l'arête claire du front de l'onde,
+   dans les douze derniers pour cent, qu'on suit des yeux. */
+.sm-creer::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    transform: scaleX(0); transform-origin: left;
+    transition: transform 0.5s cubic-bezier(0.3, 0.9, 0.3, 1);
+    background: linear-gradient(100deg, #ffd21f 0%, #ffdf63 52%, #fffbe8 88%, #ffeeae 100%);
+}
+.sm-creer:hover::before { transform: scaleX(1); }
+
+/* L'or ne marche pas sur l'or : sur ce fond les braises sont BLANCHES
+   et plus grosses. Une tache sombre sur un aplat jaune se lit comme
+   une salissure, jamais comme une étincelle. */
+.sm-braises { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.sm-braises i {
+    position: absolute; bottom: -0.5rem;
+    width: 0.3rem; height: 0.3rem; border-radius: 50%; opacity: 0;
+    background: #fff; box-shadow: 0 0 6px rgba(255,255,255,0.95), 0 0 13px rgba(255,240,190,0.75);
+}
+.sm-creer:hover .sm-braises i { animation: v2Braise 1.5s ease-out infinite; }
+
+/* ── LE CODE, SUR PLACE ─────────────────────────────────────────── */
+/* ⚠️ LA LIGNE DÉBORDE DE 7 px DE CHAQUE CÔTÉ, ET C'EST POUR S'ALIGNER.
+   Le pavé « Créer salon » mesure 34 rem, mais son CADRE doré est posé
+   7 px plus loin : ce qu'on voit au-dessus de cette ligne est donc
+   large de 34 rem + 14 px. À 34 rem pile, la ligne du code paraissait
+   rentrée — pas d'une erreur de calcul, d'une différence entre la
+   largeur du bouton et la largeur de ce qu'on voit du bouton. */
+/* ⚠️ 16 px DE DÉBORD, PLUS 7. Le premier réglage calait la ligne sur
+   le cadre doré du pavé « Créer salon », qui déborde de 7 px — un
+   alignement juste, mais qui ne donnait que 5 px au champ et 8 au
+   bouton. Le code est la seule chose qu'on TAPE sur cet écran : il
+   gagne à être plus large que ce que l'alignement seul lui concède,
+   quitte à dépasser un peu le cadre du pavé. */
+.sm-entree { display: flex; gap: 0.5rem; margin: 0 -16px; }
+.sm-champ {
+    /* ⚠️ 1,45rem DE HAUT ET NON 0,9. La ligne du code est la seule de
+       l'écran où l'on TAPE : à côté d'un pavé « Créer salon » de
+       2,1 rem, elle paraissait une note de bas de page. Elle en fait
+       maintenant les trois quarts, ce qui la pose comme la seconde
+       commande et non comme un pied de bloc. Le bouton suit
+       automatiquement — il est étiré par le flex. */
+    flex: 1; min-width: 0; position: relative;
+    display: flex; align-items: center; gap: 0.9rem; padding: 1.45rem 1rem;
+    cursor: text;
+    background: rgba(190, 215, 255, 0.045);
+    /* ⚠️ UN FILET D'OR TRÈS BAS, PAS UN TRAIT BLEUTÉ. Le champ était
+       cerné d'un gris froid à 10 % qu'on ne voyait pas : la ligne du
+       code paraissait un creux dans le panneau plutôt qu'une pièce à
+       remplir. À 22 % d'or, le bord existe sans crier — et il annonce
+       la couleur que le cadre prend à la mise au point. */
+    border: 1px solid color-mix(in srgb, var(--or, #FFD700) 22%, transparent);
+    clip-path: polygon(0 10px, 10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+.sm-champ:focus-within { border-color: #FFD700; background: rgba(255, 215, 0, 0.06); }
+.sm-champ-lab {
+    font-size: 0.64rem; font-weight: 700; letter-spacing: 0.2em;
+    text-transform: uppercase; color: #8b97a8; white-space: nowrap;
+}
+.sm-champ.ko .sm-champ-lab { color: #ff8e8e; }
+/* ⚠️ LE CHAMP EST VISIBLE, PLUS SUPERPOSÉ À DES CASES. L'écran dédié
+   avait raison d'avoir des cases ; sur l'accueil, la maquette montre
+   un champ plat très espacé, et c'est elle qui fait foi.
+   ⚠️ 1rem MINIMUM : en dessous de 16 px, iOS zoome l'écran à la mise
+   au point du champ et ne revient jamais. */
+.sm-champ-saisie {
+    flex: 1; min-width: 0; background: none; border: 0; outline: none;
+    padding: 0; color: #e9eef5; cursor: text;
+    font-family: 'Rajdhani', monospace; font-variant-numeric: tabular-nums;
+    /* ⚠️ 0,72em D'INTERLETTRAGE, SOIT PRESQUE UN CARACTÈRE DE VIDE
+       ENTRE DEUX. C'est ce qui fait qu'un champ plat se lit comme
+       QUATRE EMPLACEMENTS et non comme un mot de quatre lettres. À
+       0,34 on voyait « XXXX » ; à 0,72 on voit quatre cases sans en
+       dessiner aucune.
+       ⚠️ Et l'interlettrage s'ajoute APRÈS le dernier caractère : d'où
+       le retrait négatif à droite, sinon le texte paraît décalé vers
+       la gauche dans son champ. */
+    font-size: 1.1rem; font-weight: 700; letter-spacing: 0.72em; text-transform: uppercase;
+    text-indent: 0.1em; margin-right: -0.72em;
+}
+/* ⚠️ LE GABARIT PASSE AU BLANC ASSOURDI. À `#2e3845`, les quatre X se
+   confondaient avec le fond du champ : on voyait une case vide, pas
+   « quatre caractères, ici ». Assez clair pour se lire, assez
+   transparent pour qu'on ne le prenne pas pour une saisie déjà
+   faite — c'est toute la difficulté d'un gabarit. */
+.sm-champ-saisie::placeholder { color: rgba(233, 238, 245, 0.42); }
+/* ⚠️ `isolation: isolate` ET UN CALQUE EN z-index NÉGATIF, exactement
+   comme sur « Créer salon » : sans contexte d'empilement, le calque
+   d'or passerait DEVANT le mot « Rejoindre ». */
+.sm-rejoindre {
+    position: relative; overflow: hidden; isolation: isolate;
+    /* ⚠️ LE PARTAGE RESTE LE PRINCIPE. La ligne gagne 32 px au lieu de
+       14 ; le bouton en prend une petite moitié par son remplissage et
+       laisse le reste au champ, qui est ce qu'on remplit. À padding
+       égal, le bouton aurait tout pris et le champ n'aurait pas
+       bougé — c'est exactement ce qui s'était passé au premier essai. */
+    flex: 0 0 auto; padding: 0 2.05rem; cursor: pointer;
+    background: none; color: #FFD700;
+    border: 1px solid color-mix(in srgb, var(--acc) 38%, rgba(255, 215, 0, 0.42));
+    clip-path: polygon(0 10px, 10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+    font-family: 'Rajdhani', sans-serif; font-size: 0.82rem; font-weight: 700;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    transition: color 0.22s ease, border-color 0.18s ease, transform 0.16s ease;
+}
+/* ⚠️ LE REMPLISSAGE TRAVERSE, DE LA GAUCHE VERS LA DROITE. Il montait,
+   pour ne pas refaire le geste du pavé « Créer » juste au-dessus —
+   mais une barre horizontale qui se remplit par le bas se lit comme
+   une jauge, c'est-à-dire comme un état et non comme une action. Le
+   même sens que le pavé, sur un bouton six fois plus petit, ne crée
+   aucune confusion : c'est la taille qui dit lequel est le principal.
+   ⚠️ ET LE TEXTE CHANGE DE COULEUR UN PEU APRÈS (0,22 s contre 0,34) :
+   à durées égales, le mot vire au brun sur un fond encore sombre et
+   devient illisible pendant un dixième de seconde, au milieu du
+   survol. Le fond doit arriver EN PREMIER. */
+.sm-rejoindre::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    transform: scaleX(0); transform-origin: left;
+    transition: transform 0.34s cubic-bezier(0.3, 0.9, 0.3, 1);
+    background: linear-gradient(100deg, #FFA500, #FFD700 55%, #ffe877);
+}
+.sm-rejoindre:hover::before { transform: scaleX(1); }
+.sm-rejoindre:hover {
+    color: #16100a; border-color: #FFD700; transform: translateY(-2px);
+}
+.sm-rejoindre:active { transform: translateY(1px); transition-duration: 0.07s; }
+@keyframes smSecousse {
+    10%, 90% { transform: translateX(-2px); }
+    30%, 70% { transform: translateX(4px); }
+    50%      { transform: translateX(-5px); }
+}
+.sm-entree.ko { animation: smSecousse 0.4s both; }
+
+/* ── LE PROCHAIN MODE ───────────────────────────────────────────── */
+.sm-teaser {
+    display: flex; align-items: center; gap: 1.1rem;
+    margin-top: 0.9rem; padding: 0.9rem 1.1rem;
+    background: linear-gradient(100deg, rgba(26, 22, 12, 0.92), rgba(14, 17, 23, 0.78));
+    border: 1px solid rgba(255, 215, 0, 0.26);
+    clip-path: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
+/* ⚠️ LE KANJI NE SE RÈGLE PAS COMME LE CHIFFRE QU'IL REMPLACE. À
+   0,84rem en Rajdhani, « 07 » remplissait l'hexagone ; un idéogramme
+   à la même taille n'en occupe que le tiers et flotte au milieu d'un
+   vide. Et Rajdhani n'a pas de glyphes japonais : laissé tel quel, le
+   navigateur serait allé chercher une police de repli au hasard du
+   système, donc un rendu différent sur chaque machine. */
+/* ⚠️ L'HEXAGONE A SAUTÉ AVEC LE CHIFFRE, ET C'EST LIÉ. Il existait pour
+   donner une forme à « 07 » — deux caractères étroits ont besoin d'un
+   contenant pour peser quelque chose. Un idéogramme EST une forme : à
+   l'intérieur du cadre il n'en occupait que le tiers et flottait, et le
+   cadre lui-même se réduisait à deux traits parce que le clip-path lui
+   coupait les six angles. Posé seul et en grand, le kanji se lit comme
+   un sceau, ce qu'il est.
+   ⚠️ Rajdhani n'a pas de glyphes japonais : sans pile explicite, le
+   navigateur serait allé chercher un repli au hasard du système, donc
+   un dessin différent sur chaque machine. */
+.sm-teaser-num {
+    flex: 0 0 auto; width: 2.1rem; display: grid; place-items: center;
+    font-family: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+    font-size: 1.65rem; font-weight: 500; line-height: 1;
+    color: #FFD700; opacity: 0.85;
+}
+.sm-teaser-txt { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.sm-teaser-txt em {
+    font-style: normal; font-size: 0.58rem; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; color: #FFD700;
+}
+/* Le nom est flouté, pas remplacé par des barres : il tient ainsi la
+   place exacte d'un vrai nom sans en promettre un. */
+.sm-caviard {
+    font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 1.1rem;
+    letter-spacing: 0.05em; color: #e9eef5; filter: blur(5px); user-select: none;
+}
+.sm-teaser-tag {
+    margin-left: auto; flex: 0 0 auto; padding: 0.3rem 0.7rem;
+    font-size: 0.56rem; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: #FFD700;
+    border: 1px solid rgba(255, 215, 0, 0.4);
+}
+
+/* ⚠️ LES RÈGLES DE `.sm-acces` ET `.sm-tuile` ONT ÉTÉ SUPPRIMÉES AVEC
+   LEUR BALISAGE. Les trois tuiles doublonnaient les trois liens du
+   bandeau ; garder leur feuille de style « au cas où » aurait ajouté
+   quarante règles mortes à un fichier qui en traîne déjà cent quatre-
+   vingts. Si elles reviennent un jour, c'est dans l'historique. */
+
+/* ── LA PENTE ───────────────────────────────────────────────────── */
+.sm-bloc.penche .sm-creer {
+    clip-path: polygon(10px 0, calc(100% - 14px) 0, 100% 14px,
+                       calc(100% - 10px) 100%, 14px 100%, 0 calc(100% - 14px));
+}
+.sm-bloc.penche .sm-cadre::before {
+    clip-path: polygon(14px 0, calc(100% - 20px) 0, 100% 20px,
+                       calc(100% - 14px) 100%, 20px 100%, 0 calc(100% - 20px));
+}
+.sm-bloc.penche .sm-champ,
+.sm-bloc.penche .sm-rejoindre {
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.sm-bloc.penche .sm-teaser {
+    clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+}
+
+/* ⚠️ LA RÈGLE D'ORIGINE RESTE INTACTE, ET LA MIENNE LA SURCHARGE PLUS
+   HAUT. J'avais commencé par la renommer : c'était une erreur — elle
+   porte aussi le `flex: 1`, le `display` et l'animation d'entrée, qui
+   n'ont rien à voir avec le centrage et dont le bloc a besoin. On ne
+   désactive pas une règle pour en changer deux propriétés. */
 .v2-hub {
     flex: 1;
     display: flex;
@@ -9282,6 +10238,19 @@ html.rendu-logiciel .v2-dust { display: none; }
     margin: 0 auto;
     animation: v2Rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+/* Posée APRÈS, donc elle gagne à spécificité égale.
+   ⚠️ 13,4rem ET NON 16 : mesuré côte à côte avec la maquette, le bloc
+   tombait 42 px trop à gauche. La valeur ne se devine pas — elle
+   dépend de la gouttière de `.v2-home`, qui s'ajoute à ce retrait.
+   ⚠️ ET 2,5rem DE MARGE BASSE POUR LE REMONTER DE 40 px. Le bloc est
+   centré verticalement : on ne le déplace donc pas en le poussant par
+   le haut, on déséquilibre le centrage en lui donnant du poids en
+   bas. Un `margin-top` négatif aurait marché aussi, mais il aurait
+   menti sur l'intention. */
+.v2-hub { justify-content: flex-end; max-width: none; padding-right: 13.4rem; }
+/* 5rem : le bloc étant centré, une marge basse de M le remonte de
+   M/2. Mesuré, 2,5rem l'avaient remonté de 20 px — il en fallait 40. */
+.sm-bloc { margin-bottom: 5rem; }
 
 .v2-hub-left {
     display: flex;
@@ -9534,8 +10503,17 @@ html.rendu-logiciel .v2-dust { display: none; }
 }
 
 /* ── Écran 3 : choix du mode ──────────────── */
-.v2-modes-screen,
-.v2-join-screen {
+/* ⚠️ TOUT CE QUI SUIT JUSQU'AUX BOUTONS EST MORT DEPUIS LE PORTAGE DE
+   L'ÉCRAN DES MODES, sauf la règle ci-dessous, que l'écran des modes
+   utilise encore comme boîte. Le balisage `v2-modes-layout` /
+   `v2-mode-row` / `v2-mode-preview` a été remplacé par celui du
+   prototype (classes `sm-`, en fin de feuille) : plus aucun nœud ne
+   porte ces classes, sur aucune largeur. On les garde le temps de la
+   passe mobile — elles portent des réglages de cadrage par mode qui
+   serviront de point de départ — puis à retirer.
+   ℹ️ `.v2-join-screen` partageait cette règle ; l'écran des quatre
+   cases a été supprimé, et avec lui tout le bloc « Écran 4 ». */
+.v2-modes-screen {
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -9858,126 +10836,6 @@ html.rendu-logiciel .v2-dust { display: none; }
 
 /* L'ancienne illustration disparaît vite, la nouvelle entre juste après :
    jamais deux personnages opaques en même temps, et jamais de cadre vide. */
-
-/* ── Écran 4 : rejoindre ──────────────────── */
-.v2-join-box {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1.1rem;
-    width: min(22rem, 90vw);
-    /* Un peu plus bas que haut : sans bouton ni ligne d erreur, la carte se
-       terminait trop court sous les cases. */
-    padding: 2rem 1.6rem 2.6rem;
-    cursor: text;
-    background: rgba(255, 255, 255, 0.025);
-    border: 0.09rem solid rgba(255, 255, 255, 0.08);
-    border-radius: 1rem;
-    backdrop-filter: blur(0.6rem);
-}
-
-/* Le libelle porte AUSSI le message d erreur : il lui faut de l air au-dessus
-   des cases, sinon « code de salon invalide » se lit comme une etiquette collee
-   au champ plutot que comme un refus. */
-.v2-join-label {
-    margin-bottom: 0.55rem;
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    text-align: center;
-    color: var(--text-secondary);
-    transition: color 0.25s ease;
-}
-
-/* Le message prend la place du libelle au lieu de s ajouter dessous : rien ne
-   bouge, et il n y a plus de vide a reserver sous les cases. */
-.v2-join-label.ko { color: #ff8a8a; }
-
-/* ── Les quatre cases du code ──
-   Une case par caractere : on voit d un coup d oeil combien il en reste, et
-   chacune se remplit sous les doigts. Le champ reel est pose par-dessus,
-   transparent — il porte la frappe et fait sortir le clavier du telephone,
-   mais ce sont les cases qu on regarde. */
-.v2-code {
-    position: relative;
-    display: flex;
-    gap: 0.5rem;
-}
-
-.v2-code-case {
-    width: 3.3rem;
-    height: 4rem;
-    display: grid;
-    place-items: center;
-    font-family: 'Space Grotesk', monospace;
-    font-size: 1.9rem;
-    font-weight: 700;
-    line-height: 1;
-    color: var(--text-primary);
-    background: rgba(0, 0, 0, 0.35);
-    border: 0.1rem solid rgba(255, 255, 255, 0.09);
-    border-radius: 0.6rem;
-    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.25s ease;
-}
-
-.v2-code-case.pleine {
-    border-color: rgba(255, 215, 0, 0.5);
-    background: rgba(255, 215, 0, 0.06);
-}
-
-/* La case en attente porte un curseur : sans lui, le champ etant invisible,
-   rien ne disait ou l on en etait. */
-.v2-code-case.active {
-    border-color: var(--neon-primary);
-    box-shadow: 0 0 0 0.2rem rgba(255, 215, 0, 0.13);
-}
-
-.v2-code-case.active::after {
-    content: '';
-    width: 0.1rem;
-    height: 1.7rem;
-    background: var(--neon-primary);
-    animation: v2CodeBat 1.1s steps(2, start) infinite;
-}
-
-@keyframes v2CodeBat { 50% { opacity: 0; } }
-
-/* Transparent, mais bien la : c est lui qui a le focus */
-.v2-code-vrai {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    opacity: 0;
-    border: none;
-    background: none;
-    outline: none;
-    font-size: 1rem;
-    cursor: text;
-}
-
-/* L erreur ne s ecrit pas sous les cases : la carte tremble, les cases
-   rougissent, et le libelle dit le pourquoi a sa place habituelle. */
-.v2-join-box.ko { animation: v2CodeSecousse 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
-
-.v2-join-box.ko .v2-code-case {
-    border-color: rgba(255, 90, 110, 0.75);
-    background: rgba(255, 90, 110, 0.07);
-}
-
-.v2-join-box.ko .v2-code-case.active { box-shadow: 0 0 0 0.2rem rgba(255, 90, 110, 0.15); }
-
-@keyframes v2CodeSecousse {
-    10%, 90% { transform: translateX(-0.13rem); }
-    20%, 80% { transform: translateX(0.26rem); }
-    30%, 50%, 70% { transform: translateX(-0.4rem); }
-    40%, 60% { transform: translateX(0.4rem); }
-}
-
-@media (max-width: 768px) {
-    .v2-code { gap: 0.42rem; }
-    .v2-code-case { width: 3rem; height: 3.7rem; font-size: 1.75rem; }
-}
 
 /* ── Boutons ──────────────────────────────── */
 .v2-btn {
@@ -11078,7 +11936,17 @@ input, textarea,
     opacity: 0.85;
 }
 
+/* ⚠️ NI LE LIBELLÉ NI LA VALEUR NE SE COMPRIMENT — SEULE LA JAUGE LE
+   FAIT. En flex, le défaut est `shrink: 1` : sur une ligne qui porte un
+   curseur, le libellé, la jauge ET la valeur rétrécissaient ensemble
+   quand la place manquait, et c'est la valeur qui disparaissait la
+   première — on réglait un chrono sans voir le nombre qu'on posait.
+   Mesuré avec « Réflexion de l'espion », un libellé de vingt
+   caractères : le « 40s » sortait du panneau.
+   La jauge, elle, est faite pour s'étirer et se tasser ; c'est à elle
+   d'absorber, et son `min-width` la protège d'être réduite à rien. */
 .v2-set-label {
+    flex: 0 0 auto;
     font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.14em;
@@ -11088,6 +11956,7 @@ input, textarea,
 }
 
 .v2-set-value {
+    flex: 0 0 auto;
     margin-left: auto;
     font-size: 0.92rem;
     font-weight: 700;
@@ -11451,11 +12320,22 @@ input, textarea,
 .v2-room-layout.guest .v2-room-players-grid { justify-content: center; }
 
 /* Curseur de réglage (temps, nombre de questions) */
+/* ⚠️ PLUS DE MARGE HORIZONTALE : ELLE DOUBLAIT LE `gap` DE LA LIGNE.
+   `.v2-set` est un flex avec `gap: 0.65rem` ; les 0,5rem de marge de
+   chaque côté du curseur s'y ajoutaient, soit 18,4 px d'écart là où la
+   ligne en demande 10,4. Trente-deux pixels perdus par curseur — et
+   c'est ce qui faisait sortir la valeur du panneau sur la ligne au
+   libellé le plus long (« Chrono espion » : le « 40s » finissait 21 px
+   au-delà du bord). Le `gap` espace déjà, il n'y a rien à ajouter.
+   ⚠️ ET LE PLANCHER DESCEND À 3rem. Le curseur est le seul élément de
+   la ligne qui ait le droit de se tasser ; à 64 px il refusait de
+   descendre plus bas et c'est la valeur qui débordait à sa place. À
+   48 px il reste visable au doigt. */
 .v2-range {
     flex: 1 1 auto;
-    min-width: 4rem;
+    min-width: 3rem;
     height: 0.28rem;
-    margin: 0 0.5rem;
+    margin: 0;
     appearance: none;
     -webkit-appearance: none;
     background: linear-gradient(90deg, var(--neon-primary), var(--accent-color));
@@ -13036,8 +13916,13 @@ input, textarea,
     .v2-token { width: 2.7rem; height: 2.7rem; }
     .v2-token img { width: 1.35rem; height: 1.35rem; }
 
-    .v2-hoststop { left: 0.9rem; bottom: 0.9rem; width: 2.7rem; height: 2.7rem; }
-    .v2-hoststop svg { width: 1.15rem; height: 1.15rem; }
+    /* ⚠️ 2,2rem ET NON 2,7. Sur un plateau de Codanime, ce bouton est le
+       seul objet rond du bas de l'écran et il pesait plus lourd que les
+       quatre outils du haut, qui en font 2 — or quitter la partie n'est
+       pas l'action qu'on vise. Il reste au-dessus du seuil tactile de
+       44 px avec sa zone de clic. */
+    .v2-hoststop { left: 0.9rem; bottom: 0.9rem; width: 2.2rem; height: 2.2rem; }
+    .v2-hoststop svg { width: 1rem; height: 1rem; }
 
     .v2-hostbar {
         left: auto;
@@ -14432,7 +15317,6 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 @media (max-width: 768px) {
     /* Ces conteneurs sont animés en transform : tant que l'animation vit, ils
        servent de référentiel et les éléments fixés ne descendent pas au bord. */
-    .v2-join-screen,
     .v2-modes-screen { animation: none; }
 
     .v2-room-guest-title { font-size: 1.7rem; }
@@ -14613,18 +15497,11 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     .v2-room-players { padding-bottom: 0.3rem; }
 }
 
-/* Refus de connexion : un mot sous le champ, en plus de la secousse */
-.v2-join-err {
-    min-height: 1.1rem;
-    margin-top: 0.7rem;
-    font-size: 0.76rem;
-    color: #ff8a8a;
-    text-align: center;
-    opacity: 0;
-    transition: opacity 0.25s ease;
-}
-
-.v2-join-err.vu { opacity: 1; }
+/* ℹ️ LE REFUS DE CONNEXION A CHANGÉ DE PLACE. Il tenait sur une ligne
+   sous les quatre cases ; ces cases n'existent plus, et le refus se dit
+   maintenant DANS l'étiquette du champ de l'accueil (`.sm-champ-lab`,
+   qui affiche `joinError` à la place du mot « Code »). Rien ne s'ajoute
+   sous le champ, donc rien n'a de place à réserver. */
 
 /* ============================================
    🆕 v2 — EFFETS DES BONUS SUR LES RÉPONSES
@@ -18943,4 +19820,2213 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
        glissement disparait. */
     .v2-fin-invite { animation: v2FinInviteSobre 0.01s 1.8s both; }
     @keyframes v2FinInviteSobre { from { opacity: 0; } to { opacity: 1; } }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   🗡️ L'ÉCRAN DES MODES — PORTÉ DU PROTOTYPE, TEL QUEL
+   ════════════════════════════════════════════════════════════════
+   Deux colonnes : 29rem de bandelettes à gauche, la scène prend le
+   reste. Les bandelettes sont passées de 20,5 à 23,5 puis à 29rem au
+   fil du prototype, et la scène a perdu exactement ces rem : la colonne
+   de droite est en minmax(0, 1fr), donc tout ce que la gauche prend, la
+   droite le rend. Les lignes ont gagné en hauteur et en corps du même
+   mouvement — sinon une colonne plus large ne donne que du vide à
+   droite du texte au lieu de bandelettes plus présentes.
+
+   ⚠️ LES VARIABLES SONT POSÉES SUR LE BLOC, PAS SUR :root. Le prototype
+   les déclarait globalement ; ici `--doux`, `--faible`, `--texte`,
+   `--vite` et `--zoom` n'existent nulle part dans les 650 Ko de cette
+   feuille, et les exposer à l'ensemble du jeu reviendrait à inviter une
+   collision qu'on ne verrait qu'un jour de régression. `--mc` porte une
+   valeur de repli : le bloc a besoin d'une couleur avant que le gabarit
+   n'ait posé celle du mode.
+   ════════════════════════════════════════════════════════════════ */
+.sm-modes {
+    --mc: #ffd24a;
+    --texte: #e9eef5;
+    --doux: #8b97a8;
+    --faible: #3a4553;
+    --vite: 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    --zoom: 0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 29rem minmax(0, 1fr);
+    gap: 1.6rem;
+    color: var(--texte);
+}
+
+/* ⚠️ LE PROTOTYPE POSE SES MARGES À 26 px, PAS À LA GOUTTIÈRE DU JEU.
+   `--gouttiere` monte jusqu'à 41,6 px sur un grand écran : la grille
+   serait 15 px plus étroite de chaque côté que celle qu'on a réglée, et
+   la scène d'autant. On annule donc la gouttière et on repose 26 px —
+   exactement ce que la barre du haut fait déjà pour se mettre à fond
+   perdu. Et l'écran cesse d'être centré : la grille occupe toute la
+   place disponible, il n'y a plus rien à centrer. */
+.v2-home .v2-modes-screen {
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    margin: 0 calc(-1 * var(--gouttiere)) calc(-1 * var(--home-pad-y));
+    padding: 0 26px 26px;
+}
+
+/* ⚠️ LES BANDELETTES PRENNENT LA HAUTEUR DISPONIBLE (flex: 1), ELLES NE
+   SONT PLUS CALÉES EN HAUT. Avant, sept lignes de 68 px laissaient
+   250 px de vide sous la colonne pendant que la scène de droite faisait
+   toute la hauteur : la liste avait l'air d'un reste à côté d'une
+   image. Maintenant les deux colonnes se terminent à la même ligne. */
+/* ════════════════════════════════════════════════════════════════
+   ⚠️ LA COLONNE SE MESURE EN HAUTEUR D'ÉCRAN, PAS EN REM FIXES — ET
+   C'EST UN BUG CORRIGÉ, PAS UN RAFFINEMENT. Sept bandelettes à 4,4rem
+   de plancher, plus le filtre et le retour, demandent 711 px. Sur un
+   portable 1366×768 il en reste 612 une fois la barre du haut et les
+   marges retirées : la dernière bandelette finissait à 918 px pour une
+   fenêtre de 768. Codanime était coupé, Choice n'existait plus à
+   l'écran, et `flex: 1` ne pouvait rien comprimer puisque le plancher
+   l'en empêchait. Mesuré aussi à 2560×1440 : 6 px de trop.
+   ⚠️ CHAQUE `clamp` VAUT EXACTEMENT SON ANCIENNE VALEUR À 1080 px DE
+   HAUT. Le terme du milieu est calculé pour ça (1,778vh = 19,2 px =
+   1,2rem à 1080), donc le rendu de référence ne bouge pas d'un pixel,
+   et rien ne change non plus au-dessus de 1080 — le maximum prend le
+   relais. En dessous, tout descend ensemble : marges internes, corps du
+   nom, kanji et écarts. Faire maigrir le plancher seul aurait donné des
+   bandelettes plates au texte inchangé, donc du vide en moins et un
+   texte qui touche les bords.
+   ════════════════════════════════════════════════════════════════ */
+.sm-colg {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.5rem, 1.185vh, 0.8rem);
+    min-height: 0;
+}
+
+/* ── LE RETOUR, DANS LA BARRE DU HAUT ──
+   ⚠️ IL REPREND `.v2-nav-lien` EN ENTIER — la police, la graisse,
+   l'interlettrage, le filet qui glisse au survol. C'est un lien de la
+   navigation, pas un bouton déguisé en lien : la seule chose qui le
+   distingue est sa COULEUR, l'or du site, parce qu'il ne mène pas
+   ailleurs, il ramène. Et comme c'est un `<button>` et non un `<a>`,
+   il faut lui redonner ce que le navigateur retire aux boutons. */
+/* ⚠️ `font-family: inherit` ET SURTOUT PAS `font: inherit`. Le
+   raccourci remet TOUTES les propriétés de police à leur valeur
+   héritée, y compris celles que `.v2-nav-lien` vient de poser : la
+   taille repassait de 0,67rem à 1rem et la graisse de 600 à 400.
+   « RETOUR » arrivait une fois et demie plus gros que « CLASSEMENT »
+   juste à côté. Un bouton n'a besoin que de récupérer la famille — le
+   reste, il le tient déjà de la classe qu'il partage avec les liens. */
+.v2-nav-retour {
+    font-family: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    color: #ffd24a;
+}
+
+.v2-nav-retour i {
+    font-style: normal;
+    margin-right: 0.12rem;
+    /* Le chevron recule d'un cheveu au survol : le geste dit le sens
+       avant que le mot ne soit lu. */
+    display: inline-block;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.v2-nav-retour:hover { color: #ffe9a0; }
+.v2-nav-retour:hover i { transform: translateX(-0.18rem); }
+
+/* ⚠️ LE BURGER NE SE COMPRIME JAMAIS. En flex, le défaut est
+   `shrink: 1` : l'arrivée de « ◂ Retour » dans la barre du téléphone
+   l'a fait passer de 35 px à 10 px de large — mesuré — c'est-à-dire
+   invisible, et avec lui le seul accès aux trois pages du site. Un
+   bouton de navigation ne négocie pas sa largeur. */
+.v2-topbar.site .v2-burger { flex: 0 0 auto; }
+
+/* ── LE FILTRE ──
+   ⚠️ DEUX RANGS, PAS UN. Le champ et les trois bascules côte à côte
+   demandaient 430 px pour 464 : ça tenait, mais au millimètre, et la
+   moindre traduction plus longue cassait la ligne. Deux rangs coûtent
+   34 px de hauteur, que la colonne a largement.
+   ⚠️ ET « TOUS » EST UN BOUTON, PAS L'ABSENCE DES DEUX AUTRES. Sans
+   lui, pour revenir à la liste complète il faudrait deviner qu'on
+   reclique sur le filtre actif — un état qu'on ne peut pas voir. */
+.sm-filtre { display: flex; flex-direction: column; gap: 0.45rem; flex: none; }
+
+.sm-cherche {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.54rem 0.85rem;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(190, 215, 255, 0.1);
+    transition: border-color var(--vite), background var(--vite);
+}
+
+.sm-cherche:focus-within { border-color: rgba(255, 215, 0, 0.5); background: rgba(255, 215, 0, 0.05); }
+.sm-cherche > span { color: var(--faible); font-size: 0.95rem; line-height: 1; }
+
+.sm-cherche input {
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: 0;
+    outline: none;
+    color: var(--texte);
+    font-family: inherit;
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
+}
+
+.sm-cherche input::placeholder { color: var(--faible); }
+.sm-bascules { display: flex; gap: 0.35rem; }
+
+.sm-bsc {
+    flex: 1;
+    padding: 0.44rem 0.2rem;
+    font-family: inherit;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--doux);
+    background: rgba(255, 255, 255, 0.035);
+    border: 0;
+    cursor: pointer;
+    transition: color var(--vite), background var(--vite), transform var(--zoom);
+}
+
+.sm-bsc:hover { color: var(--texte); background: rgba(255, 255, 255, 0.07); transform: scale(1.03); }
+.sm-bsc.on { color: #15171d; background: linear-gradient(100deg, #ffd700, #ffa500); }
+.sm-vide { padding: 1.4rem 0.4rem; font-size: 0.74rem; letter-spacing: 0.1em; color: var(--faible); }
+
+/* ⚠️ LES BORNES DE HAUTEUR NE SONT PAS DÉCORATIVES : sans max-height,
+   sur un écran très haut une bandelette atteindrait 160 px et
+   deviendrait une carte ; sans min-height, sur un portable elle
+   tomberait sous son propre texte. */
+.sm-liste {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.4rem, 0.918vh, 0.62rem);
+    min-height: 0;
+    flex: 1;
+}
+
+/* ⚠️ LE FILET DE SÉCURITÉ, ET SEULEMENT LÀ OÙ IL SERT. En dessous de
+   640 px de haut, même tout rétréci au minimum la liste ne tient plus :
+   on la fait défiler plutôt que de la laisser sortir de l'écran.
+   `overflow-x: hidden` va avec, sinon le `scale(1.028)` du survol
+   fabrique une barre horizontale. Au-dessus de 640 px, pas de
+   débordement possible — donc pas de conteneur défilant, qui rognerait
+   ce même survol pour rien. */
+@media (max-height: 640px) {
+    .sm-liste { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+}
+
+.sm-ligne {
+    position: relative;
+    flex: 1;
+    min-height: clamp(3.1rem, 6.52vh, 4.4rem);
+    max-height: 7.1rem;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    width: 100%;
+    text-align: left;
+    padding: clamp(0.62rem, 1.778vh, 1.2rem) 1.6rem clamp(0.62rem, 1.778vh, 1.2rem) 1.8rem;
+    font: inherit;
+    color: inherit;
+    background: rgba(255, 255, 255, 0.03);
+    border: 0;
+    cursor: pointer;
+    overflow: hidden;
+    transition: background var(--vite), transform var(--zoom), opacity 0.35s ease;
+    /* ⚠️ « backwards », PAS « both ». Une animation en `both` continue
+       d'imposer son image de fin après coup : les bandelettes refusaient
+       de se ternir pendant l'aperçu, parce que le `to` implicite de
+       `sm-monte` leur rendait opacity:1 à chaque image. `backwards` ne
+       pose que l'état d'AVANT le départ, qui est tout ce dont une
+       animation d'entrée a besoin. */
+    animation: sm-monte 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   SURVOL ≠ VERROUILLÉ — deux états, deux signaux différents
+   ⚠️ LA BARRE DE GAUCHE PORTE LA DIFFÉRENCE, ET ELLE LA PORTE PAR SA
+   TAILLE, PAS PAR SA COULEUR. Au survol elle monte à 42 % et reste
+   mate : « on regarde ». Au verrouillage elle fait toute la hauteur et
+   s'allume : « on a choisi ». Un œil distingue deux longueurs
+   instantanément ; deux nuances de la même couleur, non — et surtout la
+   couleur est déjà prise, puisqu'elle désigne le MODE.
+   ════════════════════════════════════════════════════════════════ */
+.sm-ligne::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: linear-gradient(180deg, var(--mc), color-mix(in srgb, var(--mc) 58%, #000));
+    transform: scaleY(0);
+    transition: transform var(--vite), opacity var(--vite), box-shadow var(--vite);
+}
+
+.sm-ligne:hover { background: rgba(255, 255, 255, 0.07); transform: scale(1.028); transform-origin: left center; }
+.sm-ligne:hover::before { transform: scaleY(0.42); opacity: 0.55; }
+
+.sm-ligne.verrou {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--mc) 17%, transparent), transparent 74%);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mc) 22%, transparent);
+}
+
+.sm-ligne.verrou::before {
+    transform: scaleY(1);
+    opacity: 1;
+    box-shadow: 0 0 14px color-mix(in srgb, var(--mc) 65%, transparent);
+}
+
+/* Plus de mot « VERROUILLÉ » : la barre pleine, le fond teinté et le
+   kanji en couleur disent déjà l'état trois fois. */
+.sm-ligne-kj {
+    flex: 0 0 auto;
+    font-size: clamp(1.4rem, 2.963vh, 2rem);
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1.3px color-mix(in srgb, var(--mc) 42%, transparent);
+    transition: all var(--vite);
+}
+
+.sm-ligne:hover .sm-ligne-kj { -webkit-text-stroke-color: color-mix(in srgb, var(--mc) 70%, transparent); }
+.sm-ligne.verrou .sm-ligne-kj { -webkit-text-stroke: 0; color: var(--mc); }
+
+/* Le nom est ce qu'on vient lire ici : c'est lui qui grossit, pas la
+   boîte. Une bandelette plus large dont le texte n'a pas bougé, c'est
+   juste du vide à droite du mot. */
+.sm-ligne-txt { min-width: 0; }
+
+.sm-ligne-txt b {
+    display: block;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(1.2rem, 2.548vh, 1.72rem);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    line-height: 1.05;
+    text-transform: uppercase;
+}
+
+.sm-ligne-txt i {
+    display: block;
+    margin-top: 0.12rem;
+    font-style: normal;
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--doux);
+}
+
+/* ⚠️ C'EST L'ŒIL QUI PORTE LA MARGE AUTOMATIQUE QUAND IL EST LÀ, PAS LE
+   COMPTEUR. Deux marges `auto` sur la même rangée se partageraient
+   l'espace libre et sépareraient les deux éléments ; une seule, posée
+   sur le premier des deux, les pousse ENSEMBLE contre le bord droit —
+   et c'est bien « juste à gauche du x – y » qu'on veut l'œil. Le
+   compteur garde la sienne pour les modes sans aperçu, où il est seul. */
+.sm-nb {
+    margin-left: auto;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--doux);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    letter-spacing: 0.06em;
+}
+
+/* ── L'ŒIL D'APERÇU ──────────────────────────────────────────────
+   ⚠️ IL OCCUPE SA PLACE MÊME INVISIBLE, ET C'EST VOLONTAIRE. Un bouton
+   qui apparaît en poussant le compteur de 34 px ferait sauter la ligne
+   sous le curseur une seconde après qu'on s'y est posé — le genre de
+   mouvement qu'on ne comprend pas et qui donne envie de partir. En
+   réservant la place dès le départ, seule l'opacité change.
+   ⚠️ ET `pointer-events` SUIT L'OPACITÉ. Invisible, il doit être
+   intraversable : sinon on déclencherait l'aperçu en passant sur une
+   cible qu'on ne voit pas. */
+.sm-oeil {
+    flex: 0 0 auto;
+    margin-left: auto;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    font-size: 0.58rem;
+    line-height: 1;
+    color: var(--mc);
+    background: color-mix(in srgb, var(--mc) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--mc) 38%, transparent);
+    clip-path: polygon(0 6px, 6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
+    opacity: 0;
+    transform: scale(0.6) translateX(8px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.2, 1.6, 0.4, 1),
+                background var(--vite), color var(--vite);
+}
+
+.sm-ligne.pret .sm-oeil { opacity: 1; transform: none; pointer-events: auto; }
+.sm-ligne.pret .sm-oeil:hover { background: var(--mc); color: #0a0d13; transform: scale(1.14); }
+
+/* L'œil garde sa place dans la rangée, donc le compteur ne colle plus
+   au bord : 0,9rem le ramène à la même distance qu'avant, et sa marge
+   automatique lui est retirée — deux `auto` se partageraient l'espace. */
+.sm-oeil + .sm-nb { margin-left: 0.9rem; }
+.sm-ligne.verrou .sm-nb { color: var(--mc); }
+.sm-ligne.bientot { opacity: 0.4; }
+
+/* ── LA SCÈNE, TEINTÉE PAR LE MODE ──
+   ⚠️ LA COULEUR DU MODE REMPLACE L'OR PARTOUT DANS CETTE COLONNE, pas
+   seulement sur un liseré. Si seul le bord changeait, sept modes
+   donneraient sept fois le même écran avec un détail différent ; ici le
+   filet du haut, la lueur du fond, l'étiquette, le trait, le kanji
+   géant, les libellés de faits et le bouton basculent ensemble. L'or
+   reste la couleur du SITE, la couleur du mode est celle de l'écran. */
+.sm-scene {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, rgba(20, 19, 15, 0.86), rgba(10, 10, 13, 0.96));
+    border: 1px solid rgba(190, 215, 255, 0.08);
+    border-top: 2px solid var(--mc);
+    clip-path: polygon(0 14px, 14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+    transition: border-color 0.3s ease;
+}
+
+.sm-scene::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(74% 62% at 74% 48%, color-mix(in srgb, var(--mc) 13%, transparent), transparent 72%);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   L'APERÇU VIDÉO
+   ⚠️ NI BOUTON PERMANENT, NI LECTURE IMMÉDIATE — UN DÉLAI PUIS UN ŒIL.
+   Un bouton « prévisualiser » posé en dur ajouterait une troisième
+   chose à cliquer sur un écran qui en a déjà deux (la bandelette, puis
+   Créer), et il faudrait l'expliquer. Une lecture qui part au premier
+   pixel survolé fait clignoter la moitié de l'écran dès qu'on balaie la
+   liste — sept vidéos lancées et coupées en deux secondes. Le délai
+   règle les deux : il ne coûte RIEN à celui qui passe, et il ne demande
+   rien à celui qui veut voir.
+   ⚠️ preload="none" ET src POSÉ AU DERNIER MOMENT : déclarée en dur
+   dans le balisage, la vidéo partirait au chargement de la page, pour
+   un aperçu que personne n'a demandé.
+   ════════════════════════════════════════════════════════════════ */
+.sm-aper {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+    opacity: 0;
+    transition: opacity 0.55s ease;
+    pointer-events: none;
+}
+
+.sm-scene.video .sm-aper { opacity: 1; }
+
+/* L'illustration s'efface pendant la vidéo : les deux superposées
+   donneraient deux personnages en transparence l'un sur l'autre. */
+.sm-scene.video .sm-art,
+.sm-scene.video .sm-art-kj { opacity: 0; }
+.sm-art, .sm-art-kj { transition: opacity 0.45s ease, filter 0.45s ease; }
+
+/* ⚠️ ET L'OMBRE PORTÉE PART AVEC. `drop-shadow` sur une image de 800 px
+   de haut est un filtre recalculé À CHAQUE IMAGE composée ; invisible
+   ou pas, le navigateur continue de la produire tant que la propriété
+   est là. Pendant la vidéo, c'est 30 fois par seconde de travail pour
+   quelque chose à opacité zéro — et c'est exactement le budget qui
+   manque à la vidéo. La transition est déclarée sur `filter` aussi,
+   sinon l'ombre disparaîtrait d'un coup au début du fondu. */
+.sm-scene.video .sm-art { filter: none; }
+
+/* ════════════════════════════════════════════════════════════════
+   PENDANT LA VIDÉO, LE TEXTE S'EFFACE — PAS LES BANDELETTES
+   ⚠️ C'EST UNE MISE EN RETRAIT, PAS UN ASSOMBRISSEMENT DU CADRE. On
+   pourrait croire qu'il suffit de noircir la gauche de la scène ; ça
+   ferait l'inverse de ce qu'on veut, puisque le voile mord sur la vidéo
+   elle-même. Ce qu'on retire, ce sont les ÉLÉMENTS qui se superposent à
+   la vidéo — l'illustration, son ombre portée et le bloc de
+   description — et le voile de la scène, qui se retire entièrement.
+   ⚠️ LA COLONNE DE GAUCHE, ELLE, RESTE ALLUMÉE. Elle avait été mise à
+   zéro ; c'était une erreur de cadrage. La liste n'est pas « par-dessus »
+   la vidéo, elle est À CÔTÉ : la scène commence à 29rem et la vidéo ne
+   va jamais plus à gauche. En éteignant la colonne on ne découvrait donc
+   pas un pixel de vidéo de plus — on fabriquait 540 px de noir, et on
+   retirait le seul repère qui dit où l'on est dans la liste.
+   ⚠️ LA CLASSE `en-apercu` EST GARDÉE SANS RÈGLE, et c'est volontaire :
+   c'est le crochet d'état qui permet de rebaisser la colonne en UNE
+   ligne si l'envie revient
+   (`.sm-modes.en-apercu .sm-colg { opacity: .45 }`), sans retoucher le
+   JavaScript.
+   ════════════════════════════════════════════════════════════════ */
+.sm-scene.video .sm-mtxt { opacity: 0; }
+
+/* ⚠️ LE VOILE EST SUR `.sm-panneau` ET NON SUR `.sm-scene`, ET CE N'EST
+   PAS UN DÉTAIL. Le panneau doit être au-dessus de la vidéo (z-index 2) ;
+   mais l'illustration est DEDANS, donc un voile resté à z-index 1 sur la
+   scène se serait retrouvé SOUS elle — et la description repassait sous
+   le personnage, exactement le bug qu'il réglait. En ::before du
+   panneau, il reste coincé entre l'illustration (0) et le texte (2),
+   qui est sa seule place correcte. Bonus : il couvre aussi la vidéo,
+   donc le texte reste lisible pendant l'aperçu. */
+.sm-panneau { position: absolute; inset: 0; z-index: 2; }
+
+.sm-panneau::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    /* ⚠️ PLUS DE NOIR PUR SUR LE PREMIER TIERS. Le voile partait à
+       #0a0c12 opaque jusqu'à 18 % : sur les illustrations étroites ça ne
+       se voyait pas, mais sur Collect — la plus large des sept — le
+       personnage entre dans cette zone et s'y éteint complètement. Un
+       voile réglé sur le sujet le plus petit assombrit tous les autres.
+       0,96 au lieu de 1, et les trois paliers remontés de quatre
+       points : le texte garde la même lisibilité (il vit entre 0 et
+       33 %, où l'on est encore au-dessus de 0,9) et l'illustration
+       récupère sa moitié gauche. */
+    background: linear-gradient(96deg, rgba(10, 12, 18, 0.96) 14%, rgba(10, 12, 18, 0.8) 34%,
+                                       rgba(10, 12, 18, 0.16) 60%, transparent 76%);
+}
+
+/* ⚠️ LE VOILE DISPARAÎT COMPLÈTEMENT PENDANT LA VIDÉO. Il est réglé
+   pour une illustration dont le sujet est à droite ; une capture de jeu,
+   elle, occupe TOUT le cadre. Et il n'a plus rien à protéger, puisque le
+   panneau de texte est à zéro : le garder, même en ombre de bord,
+   c'était noircir un tiers de l'image pour personne. */
+.sm-scene.video .sm-panneau::before { background: none; }
+
+/* ⚠️ LE RECADRAGE EST PAR MODE, PAS GLOBAL. Les sept illustrations ne
+   sont pas cadrées pareil : Kenshin et Esdeath occupent tout le cadre,
+   Nagi et Ranpo sont plus petits dedans. Un décalage unique en
+   rapprocherait quatre du texte et en pousserait trois dans le vide.
+   `--dx` et `--sh` sont donc posés par le gabarit, mode par mode, depuis
+   les champs du même nom dans la table `modes`. */
+.sm-art {
+    position: absolute;
+    right: var(--dx, -1%);
+    bottom: 0;
+    height: var(--sh, 100%);
+    object-fit: contain;
+    object-position: bottom right;
+    filter: drop-shadow(-30px 14px 50px rgba(0, 0, 0, 0.75));
+    /* « backwards », pas « both » — même cause, même correctif que sur
+       les bandelettes et sur l'image de fond de l'accueil. */
+    animation: sm-entre-art 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes sm-entre-art { from { opacity: 0; transform: translateX(46px) scale(1.03); } }
+
+.sm-art-kj {
+    position: absolute;
+    right: 2.5rem;
+    top: 46%;
+    transform: translateY(-50%);
+    font-size: 24rem;
+    line-height: 0.78;
+    color: transparent;
+    -webkit-text-stroke: 2px color-mix(in srgb, var(--mc) 15%, transparent);
+    pointer-events: none;
+    animation: sm-entre-kj 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes sm-entre-kj { from { opacity: 0; transform: translateY(-50%) scale(0.9); } }
+
+/* Le texte se rapproche de l'image : 2,8 → 4,2rem à gauche. Le
+   max-width descend d'autant, sinon la colonne ne se décale pas, elle
+   s'élargit — et la description repasserait sous le personnage, ce que
+   le voile venait justement de régler. */
+.sm-mtxt {
+    position: relative;
+    z-index: 2;
+    max-width: 24.4rem;
+    padding: 2.6rem 2.6rem 2.6rem 4.2rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    transition: opacity 0.45s ease;
+}
+
+.sm-chips {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    animation: sm-monte 0.45s 0.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sm-tag {
+    padding: 0.3rem 0.75rem;
+    background: var(--mc);
+    color: #14161c;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+.sm-mnom {
+    margin: 0;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4.2rem;
+    line-height: 0.92;
+    letter-spacing: 0.02em;
+    font-weight: 400;
+    text-transform: uppercase;
+    animation: sm-monte 0.5s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sm-mtrait {
+    width: 5rem;
+    height: 2px;
+    margin: 0.9rem 0 1.1rem;
+    background: linear-gradient(90deg, var(--mc), transparent);
+    animation: sm-etire 0.6s 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sm-mdesc {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.6;
+    color: #b9c0cc;
+    /* Les retours à la ligne écrits dans la donnée sont rendus tels
+       quels : une description peut être un couplet. Aucune des sept n'en
+       contient aujourd'hui — la règle est là pour que la première qui en
+       portera un s'affiche comme elle est écrite, sans qu'on ait à y
+       repenser. L'ancien panneau la portait déjà, on ne la perd pas. */
+    white-space: pre-line;
+    animation: sm-monte 0.5s 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sm-faits {
+    display: flex;
+    gap: 1.6rem;
+    margin: 1.5rem 0 1.8rem;
+    animation: sm-monte 0.5s 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sm-fait small {
+    display: block;
+    font-size: 0.56rem;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--mc) 72%, transparent);
+}
+
+.sm-fait b { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ⚠️ PLUS AUCUN MOT NE DIT L'ÉTAT. Le libellé du bouton ne change
+   JAMAIS — « Créer un salon » dans les deux états. C'est ce qui fait
+   qu'on comprend : la même action, pas encore disponible. Un libellé
+   qui change à chaque survol donnerait une page qui bavarde. */
+.sm-lancer {
+    position: relative;
+    align-self: flex-start;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.62rem;
+    padding: 0.95rem 2.3rem;
+    font-family: inherit;
+    background: linear-gradient(135deg, var(--mc), color-mix(in srgb, var(--mc) 74%, #000));
+    color: #14161c;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.17em;
+    text-transform: uppercase;
+    border: 0;
+    cursor: pointer;
+    box-shadow: 0 14px 34px -14px color-mix(in srgb, var(--mc) 85%, transparent);
+    transition: transform var(--zoom), box-shadow var(--zoom);
+    animation: sm-monte 0.5s 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sm-lancer svg { flex: 0 0 auto; }
+.sm-lancer:hover { transform: scale(1.05); box-shadow: 0 20px 42px -14px color-mix(in srgb, var(--mc) 95%, transparent); }
+.sm-lancer:active { transform: scale(1.01); transition-duration: 0.07s; }
+
+.sm-lancer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(104deg, transparent 38%, rgba(255, 255, 255, 0.5) 50%, transparent 62%);
+    transform: translateX(-130%);
+}
+
+.sm-lancer:hover::after { animation: sm-balaie 0.7s ease; }
+
+/* ⚠️ TANT QUE LE MODE SURVOLÉ N'EST PAS CELUI QUI EST CHOISI, LE BOUTON
+   N'EN EST PAS UN. Il garde la place exacte du vrai bouton — sinon toute
+   la colonne remonterait de 50 px au premier clic — mais il est évidé,
+   et il porte un cadenas. Un bouton plein qui ne fait rien est un
+   mensonge ; un bouton plein qu'on grise est un mur. Celui-ci est une
+   consigne. */
+.sm-lancer.attente {
+    background: none;
+    box-shadow: none;
+    cursor: default;
+    color: color-mix(in srgb, var(--mc) 88%, #fff);
+    border: 1px solid color-mix(in srgb, var(--mc) 42%, transparent);
+    padding: calc(0.95rem - 1px) calc(2.3rem - 1px);
+}
+
+.sm-lancer.attente:hover { transform: none; box-shadow: none; }
+.sm-lancer.attente::after { display: none; }
+
+@keyframes sm-monte  { from { opacity: 0; transform: translateY(16px); } }
+@keyframes sm-etire  { from { transform: scaleX(0); transform-origin: left; } }
+@keyframes sm-balaie { to   { transform: translateX(130%); } }
+
+/* ════════════════════════════════════════════════════════════════
+   🪪 LE PANNEAU DE PROFIL — PORTÉ DU PROTOTYPE
+   ════════════════════════════════════════════════════════════════
+   ⚠️ IL N'ÉCRASE QUE L'APPARENCE DE `.v2-profil`, JAMAIS SON CALAGE.
+   L'ancien panneau porte un positionnement payé cher : `top` déduit de
+   `--moi-av` et de la marge négative du bandeau, `right` réglé par
+   `.v2-topbar.site .v2-profil` pour que son bord droit soit celui de
+   l'avatar, et un `z-index: 901` qui ne tient que parce que ni la barre
+   ni le groupe ne créent de contexte d'empilement. Tout cela reste.
+   Le sélecteur à deux classes passe devant `.v2-profil` seul sans
+   toucher aux règles plus spécifiques qui font le calage.
+   ⚠️ L'ENTRÉE EST « LE CRAN » : 190 ms, un dépassement de 10 % et ça se
+   cale. C'est la mécanique d'un bouton de machine, pas d'une fenêtre —
+   et c'est le plus rapide des huit essayés. Un panneau de profil doit
+   être LÀ ; l'ancien prenait 680 ms entre le clic et la dernière ligne
+   posée, soit le temps qu'on accorde à une page, pas à un menu.
+   ════════════════════════════════════════════════════════════════ */
+/* ⚠️ LE CALAGE EST REPRIS, ET IL FAUT QUATRE CLASSES POUR LE FAIRE.
+   `.v2-topbar.site .v2-profil` (0,3,0) centre le panneau sous l'avatar
+   avec `left: calc(--moi-av / 2 - --profil-l / 2)`. Ce calcul était
+   juste pour 16rem ; à 23,5rem il poussait le panneau 74 px hors de
+   l'écran — mesuré. Le panneau est maintenant le dernier enfant de la
+   PLAQUE et non de l'ancre du portrait : `right: 0` suffit, son bord
+   droit est celui de la plaque par construction, et la largeur peut
+   changer sans qu'on recalcule quoi que ce soit.
+   `top` part du bas de la plaque, plus du milieu de l'avatar. */
+.v2-topbar.site .v2-profil.sm-pnl {
+    top: calc(100% + 0.55rem);
+    left: auto;
+    right: 0;
+}
+
+.v2-profil.sm-pnl {
+    --or: #ffd700;
+    --or2: #ffa500;
+    --texte: #e9eef5;
+    --doux: #8b97a8;
+    --faible: #3a4553;
+    --vite: 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    --zoom: 0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+
+    display: block;
+    width: 23.5rem;
+    max-width: calc(100vw - 2.5rem);
+    padding: 0;
+    gap: 0;
+    color: var(--texte);
+    border-radius: 0;
+    background: linear-gradient(165deg, rgba(20, 27, 38, 0.985), rgba(10, 14, 20, 0.985));
+    border: 1px solid rgba(190, 215, 255, 0.12);
+    box-shadow: 0 34px 80px -26px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    clip-path: polygon(0 18px, 18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%);
+    overflow: hidden;
+    /* ⚠️ 0,13 s ET UN REBOND PLUS SERRÉ. Ce panneau n'est pas une
+       annonce, c'est un tiroir : on l'ouvre pour y prendre quelque
+       chose, souvent plusieurs fois de suite. À 0,19 s avec un
+       dépassement à 1,7, il « arrivait » — et ce qui arrive se
+       regarde. À 0,13 s avec un dépassement à 1,4, il est juste là.
+       ⚠️ Et l'échelle part de 0,94 et non 0,9 : moins le geste est
+       long, moins il peut partir de loin sans paraître sauter. */
+    animation: sm-cran 0.13s cubic-bezier(0.15, 1.4, 0.4, 1) both;
+}
+
+@keyframes sm-cran { from { opacity: 0; transform: scale(0.94); } }
+
+/* ⚠️ LA POINTE DE BULLE DE L'ANCIEN PANNEAU EST REMPLACÉE, PAS MASQUÉE.
+   `.v2-profil::before` dessinait un petit losange pointant vers
+   l'avatar ; une entaille à 18 px le couperait en deux de toute façon.
+   Le même pseudo-élément porte maintenant le filet d'or, qui se trace
+   de la droite vers la gauche — c'est lui qui donne la direction du
+   mouvement d'ouverture. */
+.v2-profil.sm-pnl::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+    transform: none;
+    border: 0;
+    border-radius: 0;
+    background: linear-gradient(90deg, transparent, var(--or));
+    transform-origin: right;
+    /* ⚠️ LE RETARD DE 50 ms A SAUTÉ, et c'est lui qui faisait le plus
+       de mal : le filet est la pièce qui donne la direction de
+       l'ouverture, et il partait APRÈS le panneau. On voyait donc la
+       boîte se poser, puis un trait se tracer dessus — deux gestes à
+       la suite au lieu d'un seul. Il part maintenant avec le reste et
+       finit juste après, ce qui est tout l'effet recherché. */
+    animation: sm-etire-d 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sm-etire-d { from { transform: scaleX(0); } }
+
+/* ⚠️ LE DÉCALAGE DES RANGÉES SE MESURE EN DIZAINES DE MILLISECONDES,
+   PAS EN DIXIÈMES DE SECONDE. Il reste — c'est lui qui donne
+   l'impression de construction — mais à 18 ms par rangée la dernière
+   est posée à 88 ms, pas à 400. */
+/* ⚠️ LA CASCADE DES RANGÉES EST SUPPRIMÉE. Elle donnait l'impression
+   d'une construction, mais elle posait une animation sur chacun des
+   quatre blocs du panneau — donc quatre calques de composition à
+   créer au moment précis où le navigateur monte déjà 142 nœuds et
+   61 images. Mesuré : le gestionnaire de clic coûte 2 ms, la première
+   image en met 41. Ce n'est pas énorme, mais c'est exactement la
+   « micro-latence » qu'on sent, et rien de ce qu'elle achetait ne
+   vaut ces millisecondes-là.
+   La boîte, elle, garde son entrée : une seule animation sur un seul
+   élément, c'est le prix d'un panneau qui ne surgit pas. */
+
+.sm-pnl-tete {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1.3rem 1.3rem 1.15rem;
+    border-bottom: 1px solid rgba(190, 215, 255, 0.09);
+}
+
+/* L'anneau d'XP est un conic-gradient sous l'image, pas un SVG : une
+   seule propriété porte la progression, et l'hexagone est le même
+   découpage que sur la fiche de l'accueil. */
+.sm-pnl-av {
+    position: relative;
+    flex: 0 0 auto;
+    width: 58px;
+    height: 58px;
+    background: conic-gradient(from 180deg, var(--or) calc(var(--p, 0) * 1%), rgba(190, 215, 255, 0.16) 0);
+    clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+}
+
+.sm-pnl-av img {
+    position: absolute;
+    inset: 3px;
+    width: calc(100% - 6px);
+    height: calc(100% - 6px);
+    object-fit: cover;
+    object-position: center top;
+    background: #121820;
+    clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+}
+
+.sm-pnl-id { min-width: 0; flex: 1; }
+
+/* Le nom EST le champ : pas de boîte, pas de bouton « Valider ».
+   Entrée vaut confirmation, sortir du champ valide sans refermer. Le
+   crayon est DANS le label, donc cliquer dessus pose le curseur dans le
+   champ sans une ligne de script. */
+.sm-pnl-nom {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: text;
+}
+
+.sm-pnl-nom input {
+    min-width: 0;
+    flex: 1;
+    padding: 0;
+    font-family: 'Bebas Neue', sans-serif;
+    font-weight: 400;
+    font-size: 1.55rem;
+    letter-spacing: 0.04em;
+    line-height: 1.05;
+    color: var(--texte);
+    background: none;
+    border: 0;
+    outline: none;
+}
+
+.sm-pnl-nom i {
+    flex: 0 0 auto;
+    font-style: normal;
+    font-size: 0.78rem;
+    color: var(--faible);
+    transition: color var(--vite);
+}
+
+.sm-pnl-nom:hover i,
+.sm-pnl-nom:focus-within i { color: var(--or); }
+
+.sm-pnl-lig { display: flex; align-items: center; gap: 0.55rem; margin-top: 0.34rem; }
+.sm-pnl-lig b { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.19em; }
+.sm-pnl-lig.hors b { color: var(--doux); }
+.sm-pnl-lig.hors em { color: var(--faible); }
+
+/* Le titre porté, derrière un filet : deux informations de même rang
+   visuel se liraient comme une seule phrase. */
+.sm-pnl-lig em {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-style: normal;
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #a79263;
+    padding-left: 0.55rem;
+    border-left: 1px solid rgba(190, 215, 255, 0.2);
+}
+
+.sm-pnl-xp { padding: 1rem 1.3rem 1.1rem; }
+
+.sm-pnl-xp-l {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+
+.sm-pnl-xp-l span { font-size: 0.55rem; font-weight: 700; letter-spacing: 0.17em; color: var(--faible); }
+
+.sm-pnl-xp-l b {
+    font-family: 'Share Tech Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--doux);
+}
+
+.sm-pnl-barre { height: 3px; background: rgba(190, 215, 255, 0.1); }
+.sm-pnl-barre i { display: block; height: 100%; background: linear-gradient(90deg, var(--or2), var(--or)); }
+
+.sm-pnl-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.9rem;
+    padding: 0 1.3rem 1.2rem;
+}
+
+.sm-rel { display: flex; flex-direction: column; gap: 0.2rem; }
+.sm-rel span { font-size: 0.55rem; font-weight: 700; letter-spacing: 0.17em; color: var(--faible); }
+.sm-rel b { font-size: 1.12rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.sm-pnl-appel { padding: 1.1rem 1.3rem 1.3rem; }
+.sm-pnl-appel p { margin: 0; font-size: 0.78rem; line-height: 1.5; color: var(--doux); }
+.sm-pnl-ronds { display: flex; gap: 0.5rem; margin-top: 0.9rem; }
+
+.sm-pnl-cnx {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.7rem 0.6rem;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #fff;
+    border: 0;
+    clip-path: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+    transition: transform var(--zoom), filter var(--vite);
+}
+
+.sm-pnl-cnx svg { width: 1rem; height: 1rem; fill: currentColor; flex: 0 0 auto; }
+.sm-pnl-cnx.d { background: #5865f2; }
+.sm-pnl-cnx.t { background: #9146ff; }
+.sm-pnl-cnx:hover { transform: scale(1.015); filter: brightness(1.12); }
+
+.sm-pnl-choix { padding: 0 1.3rem 1.2rem; }
+
+.sm-pnl-inter {
+    margin-bottom: 0.6rem;
+    font-size: 0.55rem;
+    font-weight: 700;
+    letter-spacing: 0.17em;
+    color: var(--faible);
+}
+
+.sm-pnl-inter em { font-style: normal; color: rgba(139, 151, 168, 0.75); letter-spacing: 0.08em; }
+
+/* ⚠️ LA GRILLE EST BORNÉE ET DÉFILE. Le prototype en montrait neuf ;
+   le jeu en sert autant que la base en contient, et une grille libre
+   ferait sortir le pied du panneau de l'écran. Quatre rangées visibles,
+   le reste au défilement. */
+/* ⚠️ QUATRE COLONNES ET NON CINQ. Le panneau fait 23,5 rem : à cinq,
+   chaque vignette tombait sous 4 rem, et un portrait d'anime à cette
+   taille ne se reconnaît plus — or c'est exactement ce qu'on vient y
+   faire, reconnaître un personnage parmi cinquante-neuf. On en voit
+   une de moins par rangée, on les distingue toutes. Le défilement
+   était déjà là, il n'y a donc rien de perdu. */
+.sm-pnl-grille {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.4rem;
+    max-height: 13rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 215, 0, 0.35) transparent;
+}
+
+/* ⚠️ LA VIGNETTE RETENUE N'EST PAS « PLUS CLAIRE », ELLE EST LA SEULE
+   ALLUMÉE. Les autres descendent à 45 % : distinguer un choix en
+   montant l'élu oblige l'œil à comparer toutes les valeurs, en
+   éteignant les autres il n'en reste qu'une à trouver. */
+.sm-pnl-vig {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    cursor: pointer;
+    padding: 0;
+    background: rgba(190, 215, 255, 0.05);
+    border: 1px solid rgba(190, 215, 255, 0.09);
+    clip-path: polygon(0 7px, 7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+    opacity: 0.45;
+    transition: opacity var(--vite), border-color var(--vite), transform var(--zoom);
+}
+
+.sm-pnl-vig img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+.sm-pnl-vig:hover { opacity: 0.85; transform: translateY(-2px); }
+.sm-pnl-vig.on { opacity: 1; border-color: var(--or); box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.5); }
+
+.sm-pnl-pied { border-top: 1px solid rgba(190, 215, 255, 0.09); padding: 0.5rem 0; }
+
+.sm-pnl-l {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    width: 100%;
+    text-align: left;
+    padding: 0.6rem 1.3rem;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--doux);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    /* BOUTIQUE est un vrai lien : sans ça il arrive souligné, seul de
+       son espèce entre deux boutons qui ne le sont pas. */
+    text-decoration: none;
+    transition: background var(--vite), color var(--vite), padding-left var(--vite);
+}
+
+.sm-pnl-l i { font-style: normal; font-size: 0.92rem; width: 1.1rem; text-align: center; color: var(--faible); transition: color var(--vite); }
+
+.sm-pnl-l em {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-left: auto;
+    font-style: normal;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 400;
+    color: var(--or);
+}
+
+.sm-pnl-l em img { width: 0.8rem; height: 0.8rem; object-fit: contain; }
+.sm-pnl-l:hover { background: rgba(255, 215, 0, 0.06); color: var(--texte); padding-left: 1.55rem; }
+.sm-pnl-l:hover i { color: var(--or); }
+.sm-pnl-l.sortie:hover { background: rgba(239, 68, 68, 0.08); color: #ff8080; }
+.sm-pnl-l.sortie:hover i { color: #ff8080; }
+
+/* Hors du flux : une ligne qui paraît ne doit pas faire grandir le
+   panneau au moment précis où l'on tape son nom. */
+.sm-pnl-err {
+    position: absolute;
+    left: 1.3rem;
+    right: 1.3rem;
+    bottom: 0.3rem;
+    font-size: 0.68rem;
+    color: #ff8080;
+}
+
+/* Le voile prend le flou du prototype : un panneau net sur un fond net
+   a l'air posé dessus, un panneau net sur un fond flou a l'air devant. */
+.v2-profil-voile { backdrop-filter: blur(4px); }
+
+/* ════════════════════════════════════════════════════════════════
+   ⏳ LA SALLE D'ATTENTE — CÔTÉ JOUEUR
+   ════════════════════════════════════════════════════════════════
+   ⚠️ ELLE PORTE LA COULEUR DU MODE, PAS L'OR DU SITE. Même règle que
+   la scène de l'écran des modes : on vient de rejoindre un salon, et
+   l'écran doit dire LEQUEL sans qu'on lise une étiquette. Le filet du
+   haut, la puce, le kanji en filigrane, le pouls et le cadre du code
+   basculent ensemble sur `--mc`, posée par le gabarit.
+   ⚠️ UN SEUL BLOC, PAS TROIS. L'ancien écran empilait une coche dans un
+   halo, un titre, une ligne d'attente et un compteur, chacun flottant
+   dans le vide au centre de la page : quatre objets sans cadre, qui ne
+   formaient rien. Ici tout tient dans un panneau — c'est ce qui fait
+   qu'une page d'attente ressemble à une page et non à un message
+   d'erreur bien habillé.
+   ════════════════════════════════════════════════════════════════ */
+.sm-att {
+    --mc: #ffd24a;
+    --texte: #e9eef5;
+    --doux: #8b97a8;
+    --faible: #3a4553;
+    --vite: 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    --zoom: 0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+
+    position: relative;
+    overflow: hidden;
+    width: min(32rem, 92vw);
+    padding: 2.4rem 2.4rem 2.2rem;
+    text-align: left;
+    color: var(--texte);
+    background: linear-gradient(165deg, rgba(20, 27, 38, 0.97), rgba(10, 14, 20, 0.97));
+    border: 1px solid rgba(190, 215, 255, 0.1);
+    border-top: 2px solid var(--mc);
+    box-shadow: 0 34px 80px -26px rgba(0, 0, 0, 0.9);
+    clip-path: polygon(0 16px, 16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+    animation: sm-monte 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.sm-att::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(78% 64% at 82% 34%, color-mix(in srgb, var(--mc) 12%, transparent), transparent 70%);
+}
+
+/* Le kanji du mode, en filigrane : il déborde du cadre par la droite,
+   comme l'illustration de la scène des modes. */
+.sm-att-kj {
+    position: absolute;
+    right: -1.2rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13rem;
+    line-height: 0.78;
+    color: transparent;
+    -webkit-text-stroke: 2px color-mix(in srgb, var(--mc) 13%, transparent);
+    pointer-events: none;
+}
+
+.sm-att > *:not(.sm-att-kj) { position: relative; z-index: 1; }
+
+.sm-att-tag {
+    display: inline-block;
+    padding: 0.3rem 0.75rem;
+    background: var(--mc);
+    color: #14161c;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+.sm-att-titre {
+    margin: 0.9rem 0 0;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3rem;
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.sm-att-sous {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0.65rem 0 0;
+    font-size: 0.82rem;
+    color: var(--doux);
+}
+
+/* Le pouls dit « ça vit toujours » sans un mot de plus. Il bat à la
+   couleur du mode, comme le reste. */
+.sm-att-pouls {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--mc);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--mc) 60%, transparent);
+    animation: sm-pouls 1.9s ease-out infinite;
+}
+
+@keyframes sm-pouls {
+    0%        { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mc) 55%, transparent); }
+    70%, 100% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--mc) 0%, transparent); }
+}
+
+/* ⚠️ LE CODE EST UN BOUTON ENTIER, pas un texte avec une icône à côté.
+   La cible la plus facile à viser est celle qui occupe toute la ligne,
+   et il n'y a qu'une chose à faire avec un code de salon : le passer à
+   quelqu'un. Le clic copie le LIEN, pas les quatre caractères — l'ami
+   colle une adresse cliquable au lieu de les épeler. */
+.sm-att-copie {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    width: 100%;
+    margin-top: 1.5rem;
+    padding: 0.8rem 1rem;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid color-mix(in srgb, var(--mc) 26%, transparent);
+    clip-path: polygon(0 8px, 8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+    transition: background var(--vite), border-color var(--vite);
+}
+
+.sm-att-copie:hover { background: color-mix(in srgb, var(--mc) 9%, transparent); border-color: color-mix(in srgb, var(--mc) 52%, transparent); }
+
+.sm-att-code-lab {
+    flex: 0 0 auto;
+    font-size: 0.55rem;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--faible);
+}
+
+.sm-att-code { display: flex; gap: 0.3rem; }
+
+.sm-att-code i {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 2rem;
+    font-style: normal;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0;
+    color: var(--mc);
+    background: rgba(0, 0, 0, 0.35);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mc) 22%, transparent);
+}
+
+.sm-att-copie-mot {
+    margin-left: auto;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--doux);
+    transition: color var(--vite);
+}
+
+.sm-att-copie.fait .sm-att-copie-mot { color: var(--mc); }
+
+.sm-att-gens { margin-top: 1.4rem; }
+
+.sm-att-gens-tete {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+    font-size: 0.55rem;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--faible);
+}
+
+.sm-att-gens-tete b { font-size: 0.8rem; letter-spacing: 0.04em; color: var(--mc); font-variant-numeric: tabular-nums; }
+
+.sm-att-vigs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+/* Les portraits répondent à la seule question qu'on se pose en
+   attendant : est-ce que mes amis sont arrivés ? Un compteur qui monte
+   tout seul ne le dit pas. */
+.sm-att-vig {
+    width: 2.3rem;
+    height: 2.3rem;
+    background: rgba(190, 215, 255, 0.08);
+    clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+    animation: sm-monte 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.sm-att-vig img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+}
+
+/* Se reconnaître dans la grille vaut mieux que compter les têtes. */
+.sm-att-vig.moi { background: var(--mc); padding: 2px; }
+
+.sm-att-bouton {
+    display: block;
+    margin-top: 1.8rem;
+    padding: 0.7rem 1.6rem;
+    font-family: inherit;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--doux);
+    background: none;
+    border: 1px solid rgba(190, 215, 255, 0.16);
+    cursor: pointer;
+    clip-path: polygon(0 7px, 7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+    transition: color var(--vite), border-color var(--vite), background var(--vite);
+}
+
+.sm-att-bouton:hover { color: #ff8080; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.07); }
+
+/* ════════════════════════════════════════════════════════════════
+   📱 LE TÉLÉPHONE — ACCUEIL, MODES, SALLE D'ATTENTE
+   ════════════════════════════════════════════════════════════════
+   768 px, le seuil de tout le reste du jeu : c'est aussi celui de
+   `isMobile` dans app.js, donc le CSS et le gabarit basculent ensemble.
+   Au-dessus, rien ne change — tout ce qui suit est additif.
+
+   ⚠️ CE N'EST PAS UNE RÉDUCTION, C'EST UN AUTRE AGENCEMENT. Le bloc de
+   l'accueil fait 34rem, soit 544 px : sur un écran de 390 il sortait de
+   77 px DE CHAQUE CÔTÉ — le bouton « Créer salon » à fond perdu, le
+   champ de code et les trois tuiles coupés. Et l'écran des modes garde
+   sa grille à deux colonnes, dont la seconde commençait à 516 px, hors
+   cadre. Mesures prises en rendant la page, pas en calculant.
+   ════════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+
+    /* ── L'ACCUEIL ── */
+    /* Le décalage vers la droite n'a plus d'objet : il servait à laisser
+       respirer l'illustration de fond, qui tient toute la largeur ici. */
+    .v2-hub {
+        justify-content: center;
+        padding-right: 0;
+        /* ⚠️ `.v2-barre-bas` est en `position: fixed` : sans cette place
+           réservée, les trois tuiles passent dessous et le dernier lien
+           devient intouchable. 1,2rem × 2 de marge interne plus son
+           contenu, arrondi au-dessus. */
+        padding-bottom: 4.6rem;
+    }
+
+    .sm-bloc { width: 100%; max-width: 26rem; margin-bottom: 0; }
+
+    /* ⚠️ LA PENTE PART, LE BISEAU RESTE. L'inclinaison coûte 28 px de
+       largeur utile à chaque bouton — sur 544 px c'est un détail, sur
+       358 c'est le mot « Rejoindre » qui entre dans le biseau. On garde
+       un petit chanfrein symétrique : la maison est toujours là, elle ne
+       mange plus rien. */
+    .sm-bloc.penche .sm-creer,
+    .sm-bloc.penche .sm-cadre::before,
+    .sm-bloc.penche .sm-champ,
+    .sm-bloc.penche .sm-rejoindre,
+    .sm-bloc.penche .sm-teaser {
+        clip-path: polygon(0 6px, 6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
+    }
+
+    /* ⚠️ LES TROIS TUILES PERDENT LEUR SOUS-TITRE, ELLES NE S'EMPILENT
+       PAS. En colonne, elles prenaient 240 px de hauteur pour trois
+       liens secondaires — plus que la fiche et le bouton réunis. Côte à
+       côte il reste 110 px chacune : « Avatars & bannières » y tiendrait
+       sur trois lignes, le nom seul sur une. Le nom suffit, c'est lui
+       qu'on vient chercher. */
+    .sm-tuile { min-height: 3.5rem; padding: 0.55rem 0.6rem 0.5rem 0.75rem; }
+    .sm-tuile em { display: none; }
+    .sm-tuile b { font-size: 0.82rem; }
+    /* Le kanji est un filigrane : à 2,4rem sur une tuile de 110 px il
+       passait devant le mot au lieu de rester derrière. */
+    .sm-tuile i { font-size: 1.9rem; }
+
+    /* ⚠️ « NON CONNECTÉ » DISPARAÎT DE LA FICHE, PAS DU SITE. Sur une
+       ligne de 290 px, « Profil local · Non connecté · Se connecter ▸ »
+       passait à la ligne et venait buter dans le bouton. Des trois,
+       c'est le doublon qui part : « Profil local » dit déjà où vivent
+       les données, et le bouton dit quoi faire. Le bandeau du haut,
+       lui, garde la mention en toutes lettres. */
+    .sm-etat.hors .sm-titre { display: none; }
+    .sm-etat { flex-wrap: wrap; row-gap: 0.15rem; }
+
+    /* « RETOUR » se serre : la plaque du profil fait 164 px à elle seule,
+       et à 320 px de large il ne reste pas de quoi lui offrir les 1,15rem
+       de marge interne de chaque côté que portent les liens du bureau.
+       Moins d'interlettrage et des marges réduites : 70 px au lieu de 103,
+       et la plaque garde ses 31 px de dégagement. */
+    .v2-nav-retour { padding-left: 0.2rem; padding-right: 0.2rem; letter-spacing: 0.1em; }
+
+    /* ⚠️ ET LE BURGER S'EFFACE SUR L'ÉCRAN DES MODES. Burger (35) +
+       retour (70) + plaque (164) et leurs écarts dépassent encore les
+       320 px du plus étroit des téléphones, et c'est la plaque du profil
+       qui se faisait rogner. Des trois, le burger est celui qui ne sert à rien ICI —
+       on ne part pas vers Classement depuis le choix d'un mode, on
+       revient d'abord à l'accueil, et c'est précisément ce que le lien
+       d'à côté propose. `:has` lit la présence du retour, donc la règle
+       suit l'écran sans qu'on ait à poser une classe de plus. */
+    .v2-topbar.site:has(.v2-nav-retour) .v2-burger { display: none; }
+
+    /* ════════════════════════════════════════════════════════════
+       📱 L'ACCUEIL DU TÉLÉPHONE — « LE FIL »
+       ════════════════════════════════════════════════════════════
+       ⚠️ IL DÉFILE, ET C'EST LE CHOIX. L'accueil mobile précédent
+       comprimait cinq blocs pour tenir dans une hauteur de pouce :
+       c'est ce qui le rendait illisible. Ici le premier écran ne montre
+       que le joueur et le bouton, chaque section prend la place qu'il
+       lui faut, et le reste vient au défilement.
+       ⚠️ `.v2-home` EST DÉJÀ EN `overflow-y: auto` : il n'y a donc rien
+       à poser pour que ça défile, seulement à cesser de centrer. */
+    /* ════════════════════════════════════════════════════════════
+       L'ACCUEIL DU TÉLÉPHONE — tout tient, rien ne défile
+
+       ⚠️ LE FIL EST ABANDONNÉ. Il assumait le défilement, et c'était
+       défendable — sauf qu'un accueil n'est pas un article : on y
+       arrive pour ouvrir un salon ou en rejoindre un, et faire
+       défiler pour trouver le bouton est le contraire d'un accueil.
+       Les modes ont leur écran, les liens ont le menu : il ne reste
+       ici que le joueur et deux gestes.
+       ⚠️ ET TOUT EST POUSSÉ EN BAS. Le haut de l'écran est le plus
+       loin du pouce et le plus visible : il revient au décor. Le bas
+       porte les deux boutons, à portée sans changer la prise.
+       ════════════════════════════════════════════════════════════ */
+    .smm {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        width: 100%;
+        min-height: 0;
+        /* ⚠️ MARGE NÉGATIVE POUR REPRENDRE LE PADDING DU PARENT. `.v2-home`
+           réserve 84,8 px en bas — la place de la barre fixe qui portait
+           l'emblème et deux liens, et qui n'existe plus depuis que le
+           pied est passé dans le menu. Les boutons flottaient donc à
+           cent pixels du bord. On ne touche pas au padding du parent,
+           qui sert aux autres écrans : c'est cet écran-ci qui le
+           reprend, et lui seul. */
+        margin-bottom: -4.3rem;
+        padding-bottom: 1.1rem;
+        /* ⚠️ L'ANIMATION D'ENTRÉE A ÉTÉ RETIRÉE D'ICI, et ce n'est pas
+           un choix esthétique : `v2Rise` pose un `transform`, et un
+           ancêtre transformé devient le bloc conteneur de tous ses
+           descendants en `position: fixed`. Le ciel, qui doit partir
+           des quatre bords de l'écran, se calait donc sur `.smm` et
+           sur ses marges — l'image restait encadrée à deux
+           centimètres de chaque bord, quoi qu'on écrive dedans.
+           L'entrée est reprise plus bas, sur le hero et les deux
+           boutons, où elle ne piège rien. */
+    }
+    .smm-hero  { animation: v2Rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    .smm-actes { animation: v2Rise 0.45s 0.06s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+    /* ── LE CIEL ──
+       ⚠️ LES GRAINS SONT EN CSS, PAS EN CANVAS, et c'est une décision
+       de batterie avant d'être une décision de code : l'accueil est
+       l'écran où l'on reste le plus longtemps sans rien faire, et une
+       boucle de dessin à soixante images par seconde y tourne pour
+       rien. Une animation de `transform` est composée par le GPU et
+       ne réveille pas le fil principal.
+       ⚠️ Douze grains, pas cinquante : au-delà, on ne lit plus une
+       chute mais une texture — et le pseudo passe derrière. */
+    /* ⚠️ L'IMAGE EST DANS LE CIEL, et le fondu est un MASQUE, pas un
+       dégradé posé par-dessus. Un voile noir en surimpression suppose
+       de connaître la couleur du fond pour s'y accorder ; un masque
+       rend la zone transparente, quelle que soit la page dessous —
+       c'est ce qui fait que l'image se fond au lieu de se poser.
+       ⚠️ Le fondu commence à 38 % et non à 55 : les deux boutons et le
+       pseudo occupent le tiers bas, et l'image devait être éteinte
+       bien avant d'y arriver, pas juste derrière.
+       ⚠️ `object-position: 50% 18%` : les illustrations ont leur sujet
+       dans le haut du cadre, et un recadrage centré leur coupe la
+       tête sur un écran deux fois plus haut que large. */
+    /* ⚠️ `fixed` ET NON `absolute` : en absolu, le ciel se cale sur
+       `.smm`, qui hérite des marges latérales de `.v2-home` — l'image
+       s'arrêtait à deux centimètres de chaque bord et à cent pixels du
+       haut, encadrée comme une photo posée sur la page au lieu d'être
+       la page. Fixé, il part des quatre bords de l'écran. */
+    /* ⚠️ LE CIEL PREND TOUTE LA HAUTEUR, et c'est ce qui rend son format
+       juste. À 68 %, le cadre valait 9:13 et une image 9:16 y perdait
+       ses bords ; sur toute la hauteur, le cadre d'un téléphone vaut
+       environ 9:19 et c'est l'image qui est trop large — elle est donc
+       rognée sur les CÔTÉS, là où il n'y a que du décor, au lieu de
+       l'être en haut, là où il y a le visage.
+       ⚠️ ET LE FONDU DESCEND AVEC. Il doit s'éteindre juste avant le
+       pseudo, pas au milieu de l'illustration : il commence à 46 % et
+       finit à 86 %, c'est-à-dire au-dessus du premier bouton. */
+    /* ⚠️ LE BANDEAU DOIT PASSER AU-DESSUS DU CIEL, ET CE N'EST PAS
+       ACQUIS. `.smm-ciel` est en `position: fixed; z-index: 0` et se
+       trouve APRÈS la barre dans le document ; la barre, elle, est
+       positionnée mais en `z-index: auto`. À valeur égale, c'est
+       l'ordre du DOM qui tranche — donc l'illustration recouvrait le
+       pseudo et son état. Seul l'avatar y échappait, parce qu'il porte
+       son propre `z-index: 1`.
+       ⚠️ LE SYMPTÔME A MIS DU TEMPS À SE VOIR : tant que l'image était
+       à 0,85 puis 0,9 d'opacité, le texte transparaissait faiblement
+       au travers et passait pour « un peu sombre ». C'est en montant à
+       1 qu'il a disparu net — le défaut était là depuis le début.
+       ⚠️⚠️ ET LA CORRECTION ÉVIDENTE EST UN PIÈGE : monter la barre à
+       `z-index: 2` règle bien l'affichage, mais lui fait CRÉER UN
+       CONTEXTE D'EMPILEMENT. Or le panneau de profil vit dedans, en
+       `z-index: 901`, et ce 901 ne vaut alors plus que vis-à-vis de
+       ses frères : face au voile du panneau, posé à 900 directement
+       sous `.v2-home`, c'est la barre tout entière qui est comparée —
+       donc 2 contre 900, et le voile passait DEVANT le panneau, qu'il
+       floutait avec son `backdrop-filter`.
+       C'est le ciel qu'il faut abaisser, pas la barre qu'il faut
+       monter : un z négatif se peint juste après le FOND de son
+       contexte, et celui de `.v2-home` est transparent — l'image
+       reste donc visible, simplement dessous.
+       ⚠️ ET C'EST `-2`, PAS `-1`. La plaque biseautée de la pastille
+       est un `::before` en `z-index: -1`, et comme `.v2-moi-grp` est
+       en `z-index: auto` elle ne crée pas de contexte : cette plaque
+       remonte donc dans celui de `.v2-home`, exactement là où le ciel
+       venait de se poser. À égalité, l'ordre du DOM tranche — et le
+       ciel, plus bas dans la page, effaçait le cadre du profil. */
+    /* L'état du profil sort du gris ardoise pour la même raison que les
+       mentions du pseudo : `#3a4553` ne tient que sur un fond uni. */
+    .v2-home .v2-moi-etat.hors { color: rgba(233, 238, 245, 0.5); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+    .smm-ciel {
+        position: fixed; left: 0; right: 0; top: 0; height: 100%;
+        pointer-events: none; overflow: hidden; z-index: -2;
+        /* ⚠️ LE FONDU DESCEND, ET C'EST UN ARBITRAGE ASSUMÉ. Le pseudo
+           commence à 58 % de la hauteur : en éteignant l'image dès 52,
+           on le protégeait parfaitement mais on coupait l'illustration
+           en pleine poitrine. À 44-64-82, elle respire jusque sous le
+           nom — qui reste lisible grâce à son ombre portée et à sa
+           graisse, pas grâce au fond. Les boutons, eux, sont opaques :
+           ils n'ont jamais eu besoin du fondu. */
+        /* ⚠️ LE FONDU NE VA PLUS JUSQU'AU NOIR. Il s'arrêtait à 82 %,
+           donc les quinze derniers pour cent de l'écran étaient vides
+           — et comme les boutons flottent dessus sans les toucher, on
+           voyait une bande noire sous eux. Il descend jusqu'en bas et
+           garde un fond d'image à 14 % : assez pour que le bas de
+           l'écran appartienne encore à l'illustration, trop peu pour
+           disputer quoi que ce soit aux deux pavés. */
+        /* ⚠️ UN FONDU LARGE, MAIS QUI PART D'EN BAS — ET LA DISTINCTION
+           EST TOUTE L'HISTOIRE DE CE RÉGLAGE. Une première version
+           éteignait l'image à 45 % dès 70 % de la hauteur : ce qu'on
+           lisait alors n'était pas un fondu mais une BANDE NOIRE, parce
+           que l'illustration mourait au milieu et que les derniers
+           quinze pour cent étaient vides sous des pavés qui flottent.
+           Ici l'image descend jusqu'au bord et le dégradé ne fait que
+           la dissoudre dans la nuit : plein jusqu'à 40 %, puis quatre
+           paliers jusqu'au noir, atteint dès 93 %. C'est long — plus
+           de la moitié de l'écran — et c'est voulu : un fondu court
+           sur une montagne enneigée se voit comme un trait.
+           ⚠️ IL EST CALÉ SUR LE PSEUDO, PAS SUR LES BOUTONS, ET IL
+           PASSE MÊME AU-DESSUS. Le nom tombe à 68-72 % de la hauteur ;
+           à 68 % l'image n'est déjà plus qu'à 26 %. Autrement dit le
+           fondu a fini l'essentiel de son travail AVANT qu'on arrive
+           au pseudo — c'est ce qui fait que le nom se détache sur de
+           la nuit et non sur de la neige, et que la montagne se perd
+           progressivement au lieu de buter sur une arête.
+           ℹ️ C'est aussi pour ça que le voile de `::after` peut rester
+           discret : ici les deux font le même travail au même endroit,
+           et doubler la dose vire à la boue.
+           ⚠️ IL SE COMPOSE AVEC LE VOILE. Le dégradé de `::after` est
+           À L'INTÉRIEUR de l'élément masqué : son opacité est donc
+           multipliée par celle du masque. C'est pour ça que le voile
+           est redescendu à 0,3 — à 0,58 sous ce fondu-là, le tiers bas
+           tournait à la boue. */
+        -webkit-mask-image: linear-gradient(#000 40%, rgba(0,0,0,0.58) 55%,
+                                            rgba(0,0,0,0.26) 68%,
+                                            rgba(0,0,0,0.08) 82%, transparent 93%);
+                mask-image: linear-gradient(#000 40%, rgba(0,0,0,0.58) 55%,
+                                            rgba(0,0,0,0.26) 68%,
+                                            rgba(0,0,0,0.08) 82%, transparent 93%);
+    }
+    .smm-ciel::before {
+        content: ''; position: absolute; inset: 0;
+        /* ⚠️ `auto 112%` ET NON `cover`, ET LES DEUX VALEURS SONT LIÉES.
+           Sous `cover`, l'image (ratio 0,563, plus large que le cadre
+           d'un téléphone à ≈0,45) se cale sur la HAUTEUR : elle tombe
+           pile en haut et en bas, et `background-position-y` n'a alors
+           AUCUNE prise — pas de débord vertical, rien à déplacer. Les
+           24 % de hauteur en plus ne servent donc pas qu'à zoomer :
+           ils FABRIQUENT la marge que la position dépense ensuite.
+           ⚠️ ET 0 % DESCEND, IL NE MONTE PAS. Une position basse aligne
+           le HAUT de l'image sur le haut du cadre et rejette TOUT le
+           débord vers le bas : c'est ce qui fait descendre le
+           personnage. 100 % ferait l'inverse. À 124/0 le sujet tombe
+           d'environ 7 % — le visage quitte le bandeau, le ciel respire
+           au-dessus de l'épée.
+           ⚠️ CE QUI PART EN BAS NE COÛTE RIEN, ce qui part sur les
+           côtés, si. Le débord inférieur tombe dans le fondu, qui
+           l'aurait éteint de toute façon ; en revanche on ne voit plus
+           que 65 % de la largeur (contre 71 à 112 %), et c'est la lame
+           de l'épée qui s'en approche le plus. C'est la limite dure de
+           ce cadrage : descendre davantage couperait l'épée. */
+        /* ⚠️ LE .webp, PAS LE .png. Le PNG source pèse 7 Mo : c'est la
+           PREMIÈRE chose que charge un téléphone en arrivant sur le
+           site, et sur un réseau mobile il fait attendre l'écran
+           d'accueil entier. Le WebP à 84 % fait 0,5 Mo pour les mêmes
+           1536×2730 — et c'est bien 2730 qu'il faut garder, pas une
+           version réduite : `cover` cale l'image sur la HAUTEUR, donc
+           un écran de 900 px en DPR 3 en réclame 2700. */
+        background: url('/mobilefond3.webp') center 0% / auto 124% no-repeat;
+        /* Pleine opacité depuis que le fond de l'image est noir : le
+           voile servait à l'asseoir sur la couleur de la page, qui est
+           désormais la même que la sienne. Le retirer ne change que
+           l'armure, qui y gagne. */
+        opacity: 1;
+    }
+    /* ⚠️ UN VOILE LOCAL, ET SON RÉGLAGE DÉPEND DU FOND. Le bloc du nom
+       tombe à 66-75 % de la hauteur : si l'illustration y est claire,
+       du texte blanc dessus disparaît. C'est le cas ici — le ciel est
+       noir en haut mais la montagne enneigée occupe tout le bas. Le
+       dégradé culmine donc pile sur le pseudo, puis relâche avant les
+       pavés, qui sont opaques et n'en veulent pas.
+       ⚠️ SI LE FOND CHANGE, CE CHIFFRE CHANGE. Sur une image noire de
+       bout en bout, 0,58 éteint surtout du noir, c'est-à-dire l'image
+       pour rien. Sur un bas clair, 0,34 laissait « PROFIL LOCAL » se
+       déliter — il a donc fallu remonter.
+       ⚠️ ET DEPUIS QUE LE FONDU DU MASQUE EST LARGE, 0,3 SUFFIT À
+       NOUVEAU : ce voile est à l'intérieur de l'élément masqué, donc
+       son opacité se multiplie par celle du masque. Les deux se
+       cumulent sur exactement la même bande. */
+    .smm-ciel::after {
+        content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 52%;
+        background: linear-gradient(rgba(4, 8, 14, 0) 0%, rgba(4, 8, 14, 0.26) 34%,
+                                    rgba(4, 8, 14, 0.3) 50%, rgba(4, 8, 14, 0.18) 72%,
+                                    rgba(4, 8, 14, 0.08) 100%);
+    }
+    /* ⚠️ DE LA NEIGE, PLUS DES ÉTINCELLES D'OR. Les grains dorés
+       lisaient comme des braises montant d'un feu — c'est le langage
+       du pavé « Créer salon », qui a ses propres braises, et deux
+       feux sur le même écran n'en font aucun. Des flocons blancs,
+       plus gros et plus flous, tombent simplement : ils donnent de la
+       profondeur à l'image sans raconter autre chose qu'elle.
+       ⚠️ ILS DÉRIVENT ET TOURNENT, parce qu'une chute strictement
+       verticale se lit comme de la pluie. Le `translateX` du bout est
+       ce qui fait le vent. */
+    /* ⚠️ DES FORMES DÉCOUPÉES, PLUS DES PASTILLES. Un disque reste un
+       disque à toutes les tailles : grossir des ronds ne donnait pas
+       de la neige, ça donnait des bulles. Quatre familles alternent
+       donc — une étoile à six branches, un éclat allongé, un cristal
+       irrégulier, et un petit point flou qui tient le plan lointain.
+       ⚠️ ET LE HALO PASSE EN `drop-shadow`, CE N'EST PAS UN DÉTAIL :
+       `clip-path` rogne les ombres EXTERNES d'un élément, donc le
+       `box-shadow` d'avant aurait disparu avec la découpe. Seul un
+       filtre, qui s'applique APRÈS le rendu de la forme, en épouse le
+       contour — et c'est aussi lui qui porte le cerne sombre qui tient
+       les flocons blancs là où ils croisent l'armure. */
+    .smm-grain {
+        position: absolute; top: -6%; left: var(--x);
+        width: var(--sz); height: var(--sz);
+        background: #fff; opacity: 0;
+        filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.5))
+                drop-shadow(0 0 1px rgba(10, 18, 30, 0.6));
+        animation: smm-chute var(--d) linear var(--r) infinite;
+        will-change: transform;
+    }
+    /* L'étoile à six branches : la seule forme qu'on lit vraiment comme
+       un flocon, donc réservée aux plus gros, un sur quatre. */
+    .smm-grain:nth-child(4n+1) {
+        clip-path: polygon(50% 0%, 60% 30%, 93% 25%, 73% 50%, 93% 75%,
+                           60% 70%, 50% 100%, 40% 70%, 7% 75%, 27% 50%,
+                           7% 25%, 40% 30%);
+    }
+    /* L'éclat : deux fois plus haut que large, il raconte la vitesse. */
+    .smm-grain:nth-child(4n+2) {
+        width: calc(var(--sz) * 0.42);
+        clip-path: polygon(50% 0%, 100% 42%, 50% 100%, 0% 58%);
+    }
+    /* Le point lointain : petit, flou, à peine là — c'est lui qui donne
+       la profondeur, les trois autres étant tous au premier plan. */
+    .smm-grain:nth-child(4n+3) {
+        width: calc(var(--sz) * 0.4); height: calc(var(--sz) * 0.4);
+        border-radius: 50%;
+        filter: blur(0.7px) drop-shadow(0 0 3px rgba(255, 255, 255, 0.4));
+    }
+    /* Le cristal cassé : volontairement asymétrique. Une forme régulière
+       de plus et les quatre familles se ressembleraient. */
+    .smm-grain:nth-child(4n) {
+        clip-path: polygon(50% 0%, 68% 26%, 100% 34%, 76% 60%, 84% 100%,
+                           50% 78%, 18% 97%, 26% 58%, 0% 36%, 34% 30%);
+    }
+    /* ⚠️ QUATRE ÉTAPES DE BALANCEMENT, PAS UNE DÉRIVE. L'ancienne chute
+       allait tout droit vers la droite : sur douze secondes, ça se lit
+       comme un élément qui glisse, pas comme un flocon. Le `--sw`
+       change de signe au milieu du parcours, et la rotation tourne dans
+       un sens propre à chaque grain — c'est la combinaison des deux qui
+       donne l'air de l'air. */
+    @keyframes smm-chute {
+        0%   { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+        8%   { opacity: var(--t); }
+        30%  { transform: translate3d(var(--sw), 24vh, 0) rotate(calc(var(--rt) * 0.3)); }
+        55%  { transform: translate3d(calc(var(--sw) * -0.55), 45vh, 0) rotate(calc(var(--rt) * 0.55)); }
+        80%  { transform: translate3d(var(--sw), 65vh, 0) rotate(calc(var(--rt) * 0.8)); opacity: var(--t); }
+        100% { transform: translate3d(calc(var(--sw) * 0.3), 84vh, 0) rotate(var(--rt)); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .smm-grain { animation: none; opacity: var(--t); }
+    }
+
+    /* Les deux gestes, l'un sur l'autre, en bas. */
+    /* Les deux gestes, l'un sur l'autre, au ras du bas : il restait
+       deux centimètres de vide sous eux pour rien. */
+    .smm-actes { display: flex; flex-direction: column; gap: 0.7rem; position: relative; z-index: 1; }
+
+    /* ⚠️ DEUX LISERÉS, SOMBRE DEHORS ET CLAIR DEDANS — et ils sont tous
+       les deux en `inset`, parce que le biseau en `clip-path` ROGNE
+       tout ce qui sort de la forme : une bordure ou une ombre externe
+       serait tranchée net aux deux angles coupés. Les ombres
+       intérieures, elles, sont peintes DANS la forme et suivent la
+       découpe.
+       ⚠️ L'ORDRE EST CELUI DU DESSIN, pas celui de la lecture. Les
+       `box-shadow` s'empilent du premier au dernier : le trait sombre
+       vient en premier parce qu'il est le plus extérieur, le clair
+       ensuite et plus épais, si bien qu'il n'apparaît que dans ce que
+       le premier laisse. Inversé, on ne verrait qu'un seul liseré. */
+    /* ⚠️⚠️ CES RÈGLES SONT PRÉFIXÉES PAR `.smm-actes`, ET SANS CE
+       PRÉFIXE ELLES NE SERVAIENT À RIEN. La définition de base des deux
+       pavés se trouve PLUS BAS dans cette même feuille et redéclare
+       `box-shadow` et `background` avec exactement la même spécificité
+       — `.smm-gros` contre `.smm-gros`, `.smm-gros.rejoindre` contre
+       `.smm-gros.rejoindre`. À égalité, c'est la dernière écrite qui
+       gagne : les deux liserés et le bleu assombri étaient donc
+       calculés, puis jetés. Mesuré : `box-shadow` ne rendait que la
+       lueur externe, et le bleu restait le clair (#2f6fd0).
+       Seul `.smm-gros.creer` s'en tirait, parce que ses deux classes
+       pèsent plus que le `.smm-gros` d'en bas — d'où un or assombri
+       et un bleu qui ne l'était pas, le genre d'écart qu'on attribue à
+       la couleur alors qu'il vient de la cascade. */
+    .smm-actes .smm-gros {
+        box-shadow:
+            inset 0 0 0 2px rgba(0, 0, 0, 0.42),
+            inset 0 0 0 3.5px rgba(255, 255, 255, 0.26),
+            inset 0 1px 0 3.5px rgba(255, 255, 255, 0.18),
+            0 16px 38px -16px rgba(255, 170, 0, 0.55);
+    }
+    .smm-actes .smm-gros.rejoindre {
+        box-shadow:
+            inset 0 0 0 2px rgba(0, 0, 0, 0.42),
+            inset 0 0 0 3.5px rgba(255, 255, 255, 0.22),
+            0 16px 38px -16px rgba(47, 111, 208, 0.5);
+    }
+    /* ⚠️ LES DEUX PAVÉS S'ASSOMBRISSENT D'UN CRAN. Sur un écran noir,
+       un aplat d'or clair sur toute la largeur devient la seule chose
+       qu'on voit — le pseudo juste au-dessus, qui est le sujet de la
+       page, passait derrière deux rectangles lumineux. Le dégradé part
+       maintenant du ton moyen vers le sombre : les boutons gardent leur
+       présence, ils cessent d'éblouir. */
+    /* ⚠️ UNE TRAME DE 3 PX PAR-DESSUS L'APLAT. C'est la matière du fond
+       du site, reprise telle quelle : elle donne du grain aux deux
+       pavés sans toucher à leur couleur, et c'est ce qui les fait
+       appartenir à la page plutôt que d'y être posés. Elle se combine
+       avec les deux liserés — la trame est la surface, les liserés
+       sont l'arête ; aucun des deux ne fait le travail de l'autre.
+       ⚠️ 3 PX ET JAMAIS 2. À 2 px la trame moire avec la grille de
+       pixels sur les mises à l'échelle non entières, et le bouton se
+       met à vibrer dès qu'on fait défiler.
+       ⚠️ ET ELLE EST LE PREMIER CALQUE, PAS LE DERNIER. Les fonds
+       s'empilent du premier au dernier en profondeur : écrite après le
+       dégradé, elle passerait DERRIÈRE lui et on ne verrait rien. */
+    .smm-actes .smm-gros.creer {
+        background:
+            repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.11) 0 1px, transparent 1px 3px),
+            linear-gradient(118deg, #e0b400, #b87400);
+        color: #1a1405;
+    }
+    .smm-actes .smm-gros.rejoindre {
+        background:
+            repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.13) 0 1px, transparent 1px 3px),
+            linear-gradient(118deg, #2a5ca8, #14305e);
+    }
+    /* ℹ️ L'ÉTAT OUVERT N'EST PAS TRAITÉ ICI. Il l'était, et c'était une
+       erreur : une règle plus bas éclaircit le pavé quand il devient
+       un champ de saisie, et une version à quatre classes l'aurait
+       emporté sur elle sans qu'on le voie. La trame de l'état ouvert
+       est donc écrite là-bas, avec la couleur qu'elle accompagne. */
+
+    /* ── LA POUSSIÈRE DES PAVÉS ──
+       ⚠️ DEUX COUCHES, PAS UNE. Chaque pseudo-élément est UN point dont
+       les `box-shadow` dessinent tous les autres : une seule couche
+       suffirait à poser les grains, mais ils se déplaceraient alors
+       tous ensemble et l'œil ne verrait qu'un calque qui glisse. Deux
+       trains à vitesses et sens opposés donnent la parallaxe, donc
+       l'air.
+       ⚠️ LA COULEUR VIENT DU BOUTON, ÉCLAIRCIE. Des grains à la teinte
+       exacte du pavé seraient invisibles sur lui — c'est la version
+       claire de sa propre couleur qu'on voit, jamais du blanc, sinon
+       les deux pavés auraient la même poussière.
+       ⚠️ `isolation: isolate` EST CE QUI REND LE `z-index: -1` POSSIBLE.
+       Sans contexte d'empilement propre, un z négatif ne se contente
+       pas de passer sous le texte : il remonte jusqu'à `.v2-home` et
+       disparaît DERRIÈRE le bouton. Avec, il se peint juste au-dessus
+       du fond du pavé et reste sous le libellé — exactement la couche
+       qu'on veut.
+       ℹ️ Les positions sont en pixels et tiennent dans les 330 px les
+       plus étroits : ce qui dépasse sur un grand écran est de toute
+       façon rogné par le biseau en `clip-path`. */
+    .smm-actes .smm-gros { position: relative; isolation: isolate; }
+    .smm-actes .smm-gros::before,
+    .smm-actes .smm-gros::after {
+        content: ''; position: absolute; left: 0; top: 0; z-index: -1;
+        width: 2px; height: 2px; border-radius: 50%;
+        background: transparent; pointer-events: none;
+    }
+    .smm-actes .smm-gros::before {
+        box-shadow:
+            26px 14px 1px -0.5px var(--mote), 104px 48px 1px -0.5px var(--mote),
+            178px 22px 1px -0.7px var(--mote), 243px 55px 1px -0.4px var(--mote),
+            312px 30px 1px -0.6px var(--mote);
+        animation: smm-poussiere-a 13s ease-in-out infinite alternate;
+    }
+    .smm-actes .smm-gros::after {
+        box-shadow:
+            58px 40px 1px 0.3px var(--mote), 141px 12px 1px 0 var(--mote),
+            209px 50px 1px 0.4px var(--mote), 288px 18px 1px 0.1px var(--mote),
+            344px 44px 1px 0.2px var(--mote);
+        animation: smm-poussiere-b 9s ease-in-out infinite alternate;
+    }
+    .smm-actes .smm-gros.creer     { --mote: rgba(255, 233, 168, 0.5); }
+    .smm-actes .smm-gros.rejoindre { --mote: rgba(188, 216, 255, 0.45); }
+    @keyframes smm-poussiere-a {
+        0%   { transform: translate3d(0, 5px, 0);     opacity: 0.3; }
+        50%  {                                        opacity: 0.85; }
+        100% { transform: translate3d(11px, -6px, 0); opacity: 0.4; }
+    }
+    @keyframes smm-poussiere-b {
+        0%   { transform: translate3d(7px, -4px, 0);  opacity: 0.5; }
+        50%  {                                        opacity: 0.2; }
+        100% { transform: translate3d(-6px, 5px, 0);  opacity: 0.6; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .smm-actes .smm-gros::before,
+        .smm-actes .smm-gros::after { animation: none; opacity: 0.5; }
+    }
+
+    .smm-eti {
+        margin-bottom: 0.7rem;
+        font-size: 0.56rem;
+        font-weight: 800;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #3a4553;
+    }
+
+    /* ── LE HAUT DU FIL : QUI TU ES ──
+       Le pseudo en très gros est le seul luxe de l'écran. Il n'est pas
+       décoratif : c'est lui qui dit qu'on est reconnu, et c'est la seule
+       chose que l'ancien accueil mobile écrasait au point de la rendre
+       illisible entre deux boutons. */
+    .smm-hero { padding: 2.6rem 0 2.2rem; }
+    /* ⚠️ LES MENTIONS NE SONT PLUS GRIS ARDOISE. `#3a4553` marchait
+       quand le fondu éteignait l'image sous le pseudo : les étiquettes
+       tombaient sur du noir. Maintenant qu'elles tombent sur l'armure
+       — claire et détaillée — un gris sombre disparaît purement. Elles
+       passent en gris clair avec une ombre portée : ce qui les tient
+       en retrait, c'est leur taille et leur graisse, plus leur valeur. */
+    .smm-hero > small { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(233, 238, 245, 0.62); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+
+    .smm-nom,
+    .smm-nom-champ {
+        display: block;
+        width: 100%;
+        margin-top: 0.3rem;
+        padding: 0;
+        font-family: 'Bebas Neue', sans-serif;
+        font-weight: 400;
+        font-size: clamp(2.6rem, 11vw, 3.6rem);
+        line-height: 0.92;
+        letter-spacing: 0.02em;
+        text-align: left;
+        color: var(--text-primary, #e9eef5);
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.72), 0 1px 2px rgba(0, 0, 0, 0.9);
+        background: none;
+        border: 0;
+        outline: none;
+    }
+
+    .smm-nom i { margin-left: 0.5rem; font-style: normal; font-size: 0.9rem; color: rgba(233, 238, 245, 0.55); vertical-align: middle; }
+    .smm-nom-champ { box-shadow: 0 1px 0 rgba(255, 215, 0, 0.5); }
+
+    .smm-rg {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem;
+        margin-top: 0.5rem;
+        font-size: 0.62rem;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+    }
+
+    .smm-rg { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+    .smm-rg em { font-style: normal; }
+    .smm-rg i { font-style: normal; color: rgba(233, 238, 245, 0.55); }
+    .smm-rg u { text-decoration: none; color: #a79263; }
+    .smm-rg.hors em { color: #8b97a8; }
+    /* ⚠️ « Se connecter » GRANDIT ET PERD `font: inherit`. C'est le seul
+       lien de l'écran, posé sous le pseudo entre deux mentions grises,
+       et à 0,62 rem il se lisait comme une de ces mentions. Il monte à
+       0,76 et passe en gras : c'est une action, pas une étiquette.
+       ⚠️ `font-size` APRÈS `font: inherit` et non avant — la forme
+       courte réinitialise toutes les propriétés de police, y compris
+       celle qu'on vient d'écrire. */
+    .smm-rg button {
+        padding: 0; font: inherit; font-size: 0.76rem; font-weight: 800;
+        letter-spacing: 0.04em;
+        color: var(--neon-primary, #ffd700); background: none; border: 0; cursor: pointer;
+    }
+
+    .smm-jauge { margin-top: 1rem; height: 3px; background: rgba(190, 215, 255, 0.12); }
+    .smm-jauge i { display: block; height: 100%; background: linear-gradient(90deg, #ffa500, #ffd700); }
+    .smm-xp { margin-top: 0.45rem; font-family: 'Share Tech Mono', monospace; font-size: 0.68rem; color: #8b97a8; }
+    .smm-err { margin-top: 0.6rem; font-size: 0.7rem; color: #ff8080; }
+
+    .smm-sec { padding-bottom: 2.1rem; }
+
+    /* ── LE GESTE PRINCIPAL ──
+       Pleine largeur, 1,4rem de hauteur interne : c'est la plus grande
+       cible de la page, et elle tombe sous le pouce une fois le haut du
+       fil lu. */
+    .smm-gros {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        width: 100%;
+        /* 1,12 rem : les deux pavés perdent douze pixels de haut. Ils
+           pesaient le quart de l'écran à eux deux, ce qui est beaucoup
+           pour deux boutons qu'on vise une fois par session. */
+        padding: 1.12rem 1.2rem;
+        color: #14120a;
+        background: linear-gradient(118deg, #ffd700, #ffa500);
+        border: 0;
+        cursor: pointer;
+        clip-path: polygon(0 13px, 13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%);
+        box-shadow: 0 16px 38px -16px rgba(255, 170, 0, 0.7);
+    }
+
+    .smm-gros i { font-family: 'Bebas Neue', sans-serif; font-style: normal; font-size: 1.95rem; line-height: 0.8; opacity: 0.4; }
+    .smm-gros b { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 1.68rem; letter-spacing: 0.04em; }
+    .smm-gros u { margin-left: auto; text-decoration: none; font-size: 1rem; }
+
+    /* ⚠️ « REJOINDRE » PORTE LA MÊME FORME QUE « CRÉER », PAS LA MÊME
+       COULEUR. Même taille, même biseau, même poids : ce sont deux
+       actions de même rang, et en faire une petite dirait le
+       contraire. Mais l'or est la couleur de la marque et elle ne se
+       partage pas — rejoindre prend un bleu acier, froid contre le
+       chaud, qui les distingue sans les hiérarchiser. */
+    .smm-gros.rejoindre {
+        position: relative; overflow: hidden;
+        color: #eaf2ff;
+        background: linear-gradient(118deg, #2f6fd0, #1b3f7e);
+        box-shadow: 0 16px 38px -16px rgba(47, 111, 208, 0.65);
+    }
+    .smm-gros.rejoindre i { opacity: 0.45; }
+
+    /* ⚠️ LE CHAMP EST TOUJOURS LÀ, IL EST SEULEMENT INVISIBLE. C'est
+       ce qui rend la transformation fluide : rien n'est monté ni
+       démonté au clic, le libellé s'efface et le champ prend sa
+       place dans la même boîte, qui ne bouge pas d'un pixel.
+       ⚠️ 1rem MINIMUM sur la saisie : en dessous de 16 px, iOS zoome
+       l'écran à la mise au point du champ et n'en revient jamais. */
+    .smm-code {
+        position: absolute; left: 4.2rem; right: 1.2rem;
+        background: none; border: 0; outline: none; padding: 0;
+        color: #fff; opacity: 0; pointer-events: none;
+        font-family: 'Rajdhani', monospace; font-variant-numeric: tabular-nums;
+        font-size: 1.85rem; font-weight: 700; letter-spacing: 0.5em; text-transform: uppercase;
+        transition: opacity 0.18s ease;
+    }
+    .smm-code::placeholder { color: rgba(234, 242, 255, 0.38); letter-spacing: 0.4em; }
+    .smm-gros.rejoindre .smm-lib,
+    .smm-gros.rejoindre .smm-fl {
+        transition: opacity 0.16s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .smm-gros.rejoindre.ouvert .smm-lib { opacity: 0; transform: translateX(-0.6rem); }
+    .smm-gros.rejoindre.ouvert .smm-fl  { opacity: 0; }
+    .smm-gros.rejoindre.ouvert .smm-code { opacity: 1; pointer-events: auto; }
+    /* Le bouton s'éclaircit en champ : on passe d'une surface qu'on
+       presse à une surface où l'on écrit, et les deux ne se touchent
+       pas de la même façon. */
+    .smm-gros.rejoindre.ouvert {
+        background:
+            repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.13) 0 1px, transparent 1px 3px),
+            linear-gradient(118deg, #1b3f7e, #16294d);
+        box-shadow: 0 0 0 2px rgba(120, 170, 255, 0.5), 0 16px 38px -18px rgba(47, 111, 208, 0.5);
+    }
+    .smm-gros.rejoindre.ko { animation: smSecousse 0.4s both; }
+
+    /* ── LE CODE ──
+       ⚠️ `min-width: 0` SUR LE CHAMP ET SUR SA PISTE. Un `<input>` vide
+       porte une largeur minimale d'environ 287 px que `flex: 1` ne sait
+       pas réduire tout seul : sans ces deux déclarations, « Rejoindre »
+       sort de l'écran. Le même piège qu'au bureau, et il se referme de
+       la même façon. */
+    .smm-rejoindre { display: flex; gap: 0.5rem; }
+    .smm-rejoindre.ko { animation: v2Shake 0.5s; }
+
+    .smm-champ {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.85rem 0.95rem;
+        background: rgba(255, 255, 255, 0.045);
+        box-shadow: inset 0 0 0 1px rgba(190, 215, 255, 0.12);
+        clip-path: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+        transition: box-shadow 0.18s ease;
+    }
+
+    .smm-champ:focus-within { box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.5); }
+    .smm-champ.ko { box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.55); }
+    .smm-champ small { flex: 0 0 auto; font-size: 0.54rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: #3a4553; }
+    .smm-champ.ko small { color: #ff8080; }
+
+    .smm-champ input {
+        flex: 1;
+        min-width: 0;
+        padding: 0;
+        font-family: 'Bebas Neue', sans-serif;
+        font-size: 1.4rem;
+        letter-spacing: 0.42em;
+        text-transform: uppercase;
+        color: var(--text-primary, #e9eef5);
+        background: none;
+        border: 0;
+        outline: none;
+    }
+
+    .smm-champ input::placeholder { color: #2d3542; }
+
+    .smm-go {
+        flex: 0 0 auto;
+        padding: 0 1.2rem;
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #ffd24a;
+        background: none;
+        border: 0;
+        cursor: pointer;
+        box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.35);
+        clip-path: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+    }
+
+    /* ── LA RANGÉE DES MODES ──
+       ⚠️ ELLE DÉBORDE EXPRÈS À DROITE. Une rangée qui s'arrête pile au
+       bord ne dit pas qu'elle continue ; une puce coupée, si. La marge
+       négative lui rend la gouttière de la page pour que la première
+       puce reste alignée sur le reste du fil. */
+    .smm-modes {
+        display: flex;
+        gap: 0.55rem;
+        margin: 0 calc(-1 * var(--gouttiere));
+        padding: 0 var(--gouttiere) 0.3rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .smm-modes::-webkit-scrollbar { display: none; }
+
+    .smm-m {
+        flex: 0 0 7.2rem;
+        padding: 0.85rem 0.75rem;
+        text-align: left;
+        background: rgba(190, 215, 255, 0.045);
+        border: 0;
+        border-top: 2px solid var(--mc);
+        cursor: pointer;
+        clip-path: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+    }
+
+    .smm-m u { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; line-height: 1; text-decoration: none; color: var(--mc); }
+    .smm-m b { display: block; margin-top: 0.35rem; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 1.05rem; letter-spacing: 0.04em; color: var(--text-primary, #e9eef5); }
+    .smm-m span { font-size: 0.56rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #3a4553; }
+    .smm-m.bientot { opacity: 0.45; }
+
+    /* ── LE PROCHAIN MODE ──
+       Le nom reste flouté : l'accueil l'annonce, il ne le dit pas. */
+    .smm-teaser {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 0.85rem 1rem;
+        background: rgba(255, 215, 0, 0.045);
+        box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.16);
+        clip-path: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+    }
+
+    .smm-teaser-n { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; color: #ffd24a; }
+    .smm-caviard { filter: blur(6px); font-size: 0.86rem; font-weight: 700; user-select: none; }
+    .smm-teaser em { margin-left: auto; font-style: normal; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #ffd24a; }
+
+    /* ── LE PIED DU FIL ──
+       Il reprend TOUT ce que portait le tiroir du burger. Déplacer trois
+       liens et perdre les quatre autres n'aurait pas été un déplacement,
+       mais une suppression déguisée. */
+    .smm-pied {
+        padding: 1.6rem 0 calc(2.6rem + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid rgba(190, 215, 255, 0.08);
+    }
+
+    .smm-pied a { display: block; padding: 0.6rem 0; font-size: 0.82rem; color: #8b97a8; text-decoration: none; }
+    .smm-pied a:active { color: var(--text-primary, #e9eef5); }
+    .smm-res { display: flex; gap: 0.5rem; margin-top: 0.9rem; }
+    .smm-res .v2-reseau { display: grid; place-items: center; width: 36px; height: 36px; background: rgba(190, 215, 255, 0.06); }
+    .smm-res .v2-reseau svg { width: 1rem; height: 1rem; fill: #8b97a8; }
+    .smm-pied > small { display: block; margin-top: 1.1rem; font-size: 0.62rem; color: #3a4553; }
+
+    /* ── L'ÉCRAN DES MODES ── */
+    /* ⚠️ UNE COLONNE, ET LA LISTE D'ABORD. On arrive ici pour CHOISIR :
+       la liste est ce qu'on vient voir. La scène suit juste en dessous,
+       dans l'ordre où on la lit — je choisis, je vois ce que c'est, je
+       crée. Mettre la scène en tête aurait obligé à remonter après
+       chaque tape sur une bandelette, ou à piloter le défilement en
+       JavaScript pour rattraper le coup. */
+    .v2-home .v2-modes-screen {
+        margin: 0 calc(-1 * var(--gouttiere)) calc(-1 * var(--home-pad-y));
+        padding: 0 1rem 1.2rem;
+    }
+
+    .sm-modes {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        /* La page défile (`.v2-home` est en `overflow-y: auto`), donc le
+           bloc prend sa hauteur naturelle au lieu de se comprimer. */
+        flex: none;
+    }
+
+    .sm-colg { min-height: auto; }
+    .sm-liste { flex: none; }
+
+    /* Les bandelettes se calent sur leur contenu : à sept, étirées pour
+       remplir une colonne qui n'a plus de hauteur imposée, elles
+       feraient des cartes de 200 px. */
+    .sm-ligne { flex: none; min-height: 0; max-height: none; padding: 0.72rem 1rem 0.72rem 1.1rem; }
+    .sm-ligne-txt b { font-size: 1.32rem; }
+    .sm-ligne-kj { font-size: 1.6rem; }
+    .sm-ligne:hover { transform: none; }        /* pas de survol au doigt */
+
+    /* ⚠️ L'ILLUSTRATION N'EXISTE PAS ICI — `v-if="!isMobile"` la retire
+       du gabarit, et c'est voulu : 300 Ko de personnage détouré pour une
+       vignette de 358 px. Le kanji géant porte donc la scène tout seul,
+       et le voile change de sens : il n'a plus un sujet à droite à
+       protéger, il assombrit simplement le bas pour que le texte tienne. */
+    /* ⚠️ LE PANNEAU REPASSE DANS LE FLUX, ET C'EST LA CORRECTION QUI
+       COMPTE ICI. Sur l'ordinateur il est en `position: absolute` et la
+       grille étire la scène à la hauteur de la colonne de gauche : le
+       texte flotte dedans. En une seule colonne, plus rien ne l'étire —
+       la scène retombait à son `min-height` et le panneau, hors flux, la
+       débordait de 106 px. Avec `overflow: hidden` dessus, cela voulait
+       dire le bouton « Créer un salon » COUPÉ. Mesuré : texte jusqu'à
+       1104, cadre arrêté à 998. En flux, le contenu dicte la hauteur. */
+    .sm-panneau { position: static; }
+    .sm-scene { min-height: 17rem; }
+    .sm-mtxt { max-width: none; padding: 1.7rem 1.4rem; height: auto; }
+    .sm-mnom { font-size: 2.7rem; }
+    .sm-mdesc { font-size: 0.82rem; }
+    .sm-faits { gap: 1.2rem; margin: 1.1rem 0 1.4rem; }
+    .sm-lancer { padding: 0.85rem 1.8rem; }
+    .sm-lancer.attente { padding: calc(0.85rem - 1px) calc(1.8rem - 1px); }
+    .sm-art-kj { right: -0.8rem; font-size: 11rem; }
+    .sm-panneau::before {
+        background: linear-gradient(180deg, rgba(10, 12, 18, 0.25), rgba(10, 12, 18, 0.88) 62%);
+    }
+
+    /* ── LA SALLE D'ATTENTE ── */
+    .sm-att { padding: 1.8rem 1.3rem 1.6rem; }
+    .sm-att-titre { font-size: 2.4rem; }
+    .sm-att-kj { font-size: 10rem; right: -1.8rem; }
+
+    /* ⚠️ LE BOUTON DU CODE PASSE SUR DEUX RANGS. Étiquette, quatre cases
+       et « Copier le lien » demandaient 277 px pour les 283 disponibles :
+       ça tenait au millimètre, et le premier pseudo un peu long d'un
+       futur libellé cassait la ligne. */
+    .sm-att-copie { flex-wrap: wrap; row-gap: 0.55rem; }
+    .sm-att-copie-mot { margin-left: 0; width: 100%; text-align: center; }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   LE TIROIR, VERSION PAVÉS — téléphone seulement
+
+   ⚠️ LE PROBLÈME N'ÉTAIT PAS LA CROIX, C'ÉTAIT L'ABSENCE DE MATIÈRE.
+   Trois mots alignés sur un fond uni, séparés par des filets : rien
+   n'y avait de forme, donc rien n'y était touchable au regard — on
+   lisait une table des matières là où le reste du site est fait de
+   pavés biseautés qu'on presse. Le tiroir était la seule pièce de
+   l'interface à ne pas parler la même langue.
+   Chaque lien devient donc un pavé : fond propre, biseau de la DA,
+   filet d'or à gauche qui s'allume, chevron à droite. On ne change
+   ni l'ordre, ni les mots, ni le nombre — seulement la matière.
+   ════════════════════════════════════════════════════════════════ */
+@media (max-width: 1024px) {
+    .v2-nav.tiroir {
+        width: min(17rem, 80vw);
+        padding: 4.9rem 0.75rem 1rem;
+        gap: 0.5rem;
+    }
+
+    /* ⚠️ LE SÉPARATEUR EN `border-image` DOIT PARTIR, sinon chaque pavé
+       traîne un trait sous lui et l'on retombe sur la liste qu'on
+       vient de quitter. */
+    .v2-nav.tiroir .v2-nav-lien {
+        position: relative;
+        padding: 0.95rem 1rem 0.95rem 1.05rem;
+        border: 0; border-image: none;
+        background: linear-gradient(104deg,
+            rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.018));
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        clip-path: polygon(0 9px, 9px 0, 100% 0,
+                           100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+        font-size: 0.78rem;
+        transition: background 0.18s ease, color 0.18s ease, transform 0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+    }
+    /* ⚠️ LE FILET DE GAUCHE EST UN `::after` ET NON UNE `border-left` :
+       le `clip-path` coupe les deux angles de gauche, et une bordure y
+       serait tranchée en biais — on verrait un trait qui s'arrête
+       avant le coin, ce qui se lit comme un défaut. Un élément posé en
+       absolu, lui, s'arrête où on le lui dit. */
+    .v2-nav.tiroir .v2-nav-lien::after {
+        content: ''; position: absolute;
+        left: 0; top: 9px; bottom: 9px; width: 2px;
+        background: var(--neon-primary, #f0c75e);
+        opacity: 0.3;
+        transition: opacity 0.18s ease, top 0.18s ease, bottom 0.18s ease;
+    }
+    .v2-nav.tiroir .v2-nav-lien:active,
+    .v2-nav.tiroir .v2-nav-lien:focus-visible,
+    .v2-nav.tiroir .v2-nav-lien:hover {
+        background: linear-gradient(104deg,
+            rgba(255, 215, 0, 0.13), rgba(255, 215, 0, 0.03));
+        transform: translateX(3px);
+    }
+    .v2-nav.tiroir .v2-nav-lien:active::after,
+    .v2-nav.tiroir .v2-nav-lien:focus-visible::after,
+    .v2-nav.tiroir .v2-nav-lien:hover::after { opacity: 1; top: 0; bottom: 0; }
+
+    /* Le losange perd sa place au profit du filet : deux marqueurs pour
+       le même lien, c'est un de trop. Il devient le chevron de droite,
+       qui dit « ça mène ailleurs » — ce que le losange ne disait pas. */
+    .v2-nav.tiroir .v2-nav-lien::before {
+        order: 2; margin-left: auto;
+        width: 0.3rem; height: 0.3rem;
+        background: none;
+        border-right: 1.5px solid currentColor;
+        border-top: 1.5px solid currentColor;
+        opacity: 0.35;
+    }
+
+    /* Le pied du tiroir se détache du groupe de pavés par du vide et un
+       filet, pas par un cadre : c'est un pied, pas une quatrième
+       destination. */
+    .v2-nav-plus {
+        margin-top: auto;
+        padding: 1.25rem 0.65rem 0.5rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
 }

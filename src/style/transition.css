@@ -1,0 +1,172 @@
+/* ════════════════════════════════════════════════════════════════
+   transition.css — LA FRAPPE, PARTAGÉE PAR TOUTES LES PAGES
+   ════════════════════════════════════════════════════════════════
+   ⚠️ CE FICHIER EST SORTI DE home.css, IL N'A PAS ÉTÉ RECOPIÉ. La
+   coupe appartenait à l'accueil, qui est une application Vue ; or
+   /classement, /rangs et /boutique sont des documents à part et
+   doivent jouer EXACTEMENT la même transition — « la même partout »,
+   pas « une qui y ressemble ». Deux copies auraient divergé au
+   premier réglage.
+   ⚠️ ELLE SE JOUE EN DEUX MOITIÉS QUAND ON CHANGE DE DOCUMENT : la
+   page qu'on quitte couvre (0 → 380 ms) et se fige, celle qui arrive
+   reprend à 380 et découvre. C'est `transition-page.js` qui pose les
+   classes ; l'accueil, lui, passe par `frapper()` dans app.js.
+   ⚠️ LE BLOC CI-DESSOUS EST CELUI D'ORIGINE, commentaires compris.
+   Rien n'y a été retouché — c'est le même code, à un autre endroit.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ════════════════════════════════════════════════════════════════
+   ⚔️ LA FRAPPE — LA TRANSITION DE PAGE
+   ════════════════════════════════════════════════════════════════
+   ⚠️ CE N'EST PAS UN RIDEAU PENCHÉ. Un rideau couvre puis découvre :
+   les deux panneaux font le même geste à l'endroit puis à l'envers.
+   Ici l'écran est TRANCHÉ — un éclair passe, et les deux moitiés
+   tombent de part et d'autre de la coupe, perpendiculairement à elle.
+   Le geste de sortie n'est pas l'inverse de celui d'entrée, c'est sa
+   conséquence.
+   ⚠️ 820 ms AU TOTAL, BASCULE À 380. La couverture complète court de
+   40 % à 54 % de l'animation, soit 328 à 443 ms. 380 tombe dedans. Si
+   l'on touche à la durée, il faut refaire ce calcul — les deux
+   constantes vivent en tête d'app.js, sous le même avertissement.
+   ⚠️ LES MOITIÉS DÉBORDENT DE 12 % DE CHAQUE CÔTÉ (`inset: -12%`).
+   Sans cela, une moitié inclinée de 1,4° en fin de course laisse voir
+   un coin de page par le biais du triangle qu'elle découvre — un
+   éclat de l'écran d'avant au moment précis où il ne doit plus
+   exister.
+   ════════════════════════════════════════════════════════════════ */
+/* ⚠️ LE CALQUE ARRÊTE LES CLICS, ET C'EST LE SEUL ÉCART AVEC LE
+   PROTOTYPE. Là-bas il était traversant : rien de ce qu'on pouvait
+   atteindre à l'aveugle n'avait de conséquence. Ici, pendant les 400 ms
+   où l'écran des modes est déjà en place sous la couverture, un clic
+   perdu tombe sur « Créer un salon » — et ouvre un salon qu'on n'a pas
+   demandé. On préfère manger le clic.
+   Le risque inverse — un calque qui resterait et bloquerait la page —
+   tient à un seul `setTimeout` de 860 ms, qui part même en onglet
+   d'arrière-plan. */
+.sm-trans {
+    position: fixed;
+    inset: 0;
+    z-index: 880;
+}
+
+.sm-eclair {
+    position: absolute;
+    top: 50%;
+    left: -60%;
+    width: 220%;
+    height: 3px;
+    transform: translateY(-50%) rotate(-13.5deg);
+    opacity: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 245, 200, 0) 30%, #fff8d8 50%,
+                                rgba(255, 245, 200, 0) 70%, transparent);
+    box-shadow: 0 0 30px 6px rgba(255, 200, 0, 0.75);
+}
+
+.sm-trans.joue .sm-eclair { animation: sm-eclair 0.82s cubic-bezier(0.3, 0, 0.2, 1) forwards; }
+
+@keyframes sm-eclair {
+    0%        { opacity: 0; transform: translateY(-50%) rotate(-13.5deg) translateX(-45%) scaleX(0.4); }
+    12%       { opacity: 1; }
+    34%       { opacity: 1; transform: translateY(-50%) rotate(-13.5deg) translateX(45%) scaleX(1); }
+    48%, 100% { opacity: 0; transform: translateY(-50%) rotate(-13.5deg) translateX(55%) scaleX(1); }
+}
+
+.sm-moitie {
+    position: absolute;
+    inset: -12%;
+    background: linear-gradient(135deg, #0f141c, #05070b);
+}
+
+/* La coupe passe de 62 % à gauche à 38 % à droite : c'est elle qui donne
+   l'inclinaison, et c'est la même que celle de l'éclair. */
+.sm-moitie.ht { clip-path: polygon(0 0, 100% 0, 100% 38%, 0 62%); }
+.sm-moitie.bs { clip-path: polygon(0 62%, 100% 38%, 100% 100%, 0 100%); }
+
+.sm-trans.joue .sm-moitie.ht { animation: sm-frappe-ht 0.82s cubic-bezier(0.68, 0, 0.22, 1) forwards; }
+.sm-trans.joue .sm-moitie.bs { animation: sm-frappe-bs 0.82s cubic-bezier(0.68, 0, 0.22, 1) forwards; }
+
+@keyframes sm-frappe-ht {
+    0%       { transform: translate(-4%, -112%); }
+    40%, 54% { transform: translate(0, 0); }
+    100%     { transform: translate(-7%, -118%) rotate(-1.4deg); }
+}
+
+@keyframes sm-frappe-bs {
+    0%       { transform: translate(4%, 112%); }
+    40%, 54% { transform: translate(0, 0); }
+    100%     { transform: translate(7%, 118%) rotate(-1.4deg); }
+}
+
+/* Le carton : le kanji et le nom s'affichent PENDANT la couverture, pas
+   après. C'est ce quart de seconde qui transforme un masque en titre. */
+.sm-carton {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.1rem;
+    opacity: 0;
+}
+
+.sm-trans.joue .sm-carton { animation: sm-carton 0.82s ease forwards; }
+
+/* ⚠️ « tient » MET LA FRAPPE EN PAUSE À PLEINE COUVERTURE, le temps
+   qu'une action asynchrone réponde — ouvrir un salon demande un
+   aller-retour au serveur dont la durée ne se devine pas. La classe est
+   posée par le JS à l'instant exact du milieu, donc les quatre
+   animations se figent là où l'écran est entièrement masqué : les deux
+   moitiés jointes, le carton à pleine opacité. Reprendre revient à
+   retirer la classe — l'animation repart d'où elle s'était arrêtée, il
+   n'y a rien à recalculer.
+   ⚠️ LE CARTON EST DANS LA LISTE, et c'est ce qui rend l'attente
+   acceptable : le kanji et le nom du mode restent affichés pendant que
+   ça charge. Sans lui, une attente longue serait un écran noir. */
+.sm-trans.tient .sm-moitie,
+.sm-trans.tient .sm-eclair,
+.sm-trans.tient .sm-carton { animation-play-state: paused; }
+
+@keyframes sm-carton {
+    0%, 30%   { opacity: 0; transform: scale(0.94); }
+    46%, 58%  { opacity: 1; transform: scale(1); }
+    72%, 100% { opacity: 0; transform: scale(1.04); }
+}
+
+/* ⚠️ LE KANJI ÉVIDÉ, PAS LE LOGO. Le logo en PNG, même retravaillé,
+   faisait image posée au milieu d'un écran qui n'a que 820 ms pour
+   exister : on le reconnaissait sans avoir le temps de le lire. Un
+   trait de 2,5 px sur 11rem de haut se lit d'un coup d'œil.
+   ⚠️ ET IL PORTE LA COULEUR DU MODE VERS LEQUEL ON VA. Ouvrir un salon
+   BombAnime donne un 爆 vert, un Codanime un 密 brun : la transition
+   annonce déjà l'écran qui arrive, comme le fait la scène des modes.
+   L'or reste pour ce qui appartient au SITE — les allers et retours
+   entre l'accueil et la liste des modes. La plaque du nom et l'éclair
+   ne bougent pas : c'est la lame du site qui tranche, quel que soit le
+   mode. */
+.sm-trans-kj {
+    font-size: 11rem;
+    line-height: 0.8;
+    color: transparent;
+    -webkit-text-stroke: 2.5px var(--kjc, #ffd700);
+}
+
+/* ⚠️ PENDANT L'ATTENTE, LE KANJI RESPIRE. La frappe est mise en pause à
+   pleine couverture le temps que le serveur réponde : tout est figé,
+   et une image immobile se lit comme un plantage, pas comme un
+   chargement. Le kanji est le seul élément sans animation propre — il
+   peut donc en recevoir une sans qu'on ait rien à démêler. Deux
+   secondes d'attente deviennent une respiration au lieu d'un gel. */
+.sm-trans.tient .sm-trans-kj { animation: sm-attente 1.2s ease-in-out infinite; }
+@keyframes sm-attente { 50% { opacity: 0.4; } }
+
+.sm-trans-nom {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.9rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: #f2ecdc;
+    color: #0b0b0f;
+    padding: 0.22rem 1.5rem;
+    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}

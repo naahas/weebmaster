@@ -16,6 +16,36 @@
     --cod-neutre: #b9a88f;     /* le passant : beige, pour ne rien évoquer */
     --cod-assassin: #14151a;   /* l'assassin : le seul presque noir */
     --cod-brun: #bf8a5f;       /* la couleur du mode */
+
+    /* ════════════════════════════════════════════════════════════════
+       LA TABLE — le plateau n'est plus posé sur du noir
+       ════════════════════════════════════════════════════════════════
+       ⚠️ C'EST UN BRUN CHAUD, PAS UN BEIGE CLAIR, ET LA NUANCE DÉCIDE DE
+       TOUT LE RESTE. Codanime écrit en blanc sur son fond : compteurs,
+       « À vous de deviner… », noms des sièges, pied de page. Un beige
+       réellement clair rendrait tous ces textes illisibles d'un coup et
+       obligerait à repeindre la moitié du mode. Un brun de table de jeu
+       — le carton kraft des boîtes — se lit comme du beige foncé, garde
+       un rapport de contraste de 12:1 avec le blanc, et laisse les
+       portraits ressortir au lieu de se noyer.
+       ⚠️ ET C'EST UNE VARIABLE, pas une valeur posée dans la règle : si
+       la table doit s'éclaircir ou se foncer, ce sont ces deux lignes
+       qu'on touche, pas les sept surfaces qui portaient le noir.
+       ════════════════════════════════════════════════════════════════ */
+    /* ⚠️ LE BRUN A ÉTÉ ABANDONNÉ, ET LA RAISON EST DANS LES CARTES.
+       « Le kraft d'une boîte de jeu » était une bonne idée sur le
+       papier ; à l'écran, un brun chaud AVALE le rouge d'un des deux
+       camps — c'est la même famille de teinte — et retire aux vingt-
+       cinq portraits, saturés et chauds pour la plupart, le peu de
+       contraste qui les détache du fond. Un bleu nuit froid fait
+       l'inverse : il recule, et les deux camps avancent.
+       Testé contre trois autres fonds dans /prototypes-neo-codanime :
+       ardoise (plus neutre), encre (plus contrasté, moins de matière)
+       et prune (chaud sans virer à la boue). C'est « nuit » qui tient
+       le mieux les deux camps à la fois. */
+    --cod-table:   #0c1826;    /* la table : bleu nuit franc */
+    --cod-table-2: #070f18;    /* son ombre, vers les bords */
+    --cod-table-3: #122232;    /* sa lumière, au centre du haut */
 }
 
 /* ⚠️ Le côté d'une carte est calculé ICI, sur `.cod`, et non sur la
@@ -53,7 +83,13 @@
        Les déplier ailleurs, c'est la maladie des défauts écrits deux
        fois — le coin suivrait une épaisseur et la bande une autre. */
     --cod-dehors: 2.5px;        /* le contour noir externe */
-    --cod-bande: 5.5px;         /* la couleur du camp */
+    /* ⚠️ 7 px DEPUIS QUE LES CARTES ONT GRANDI. La bande valait 5,5 sur
+       des cartes de 126 px ; elles en font 136 maintenant que l'en-tête
+       a disparu, et une épaisseur fixe sur une surface plus grande
+       devient proportionnellement plus fine — le cadre s'était aminci
+       sans qu'on y touche. Le coin suit automatiquement : il est
+       calculé en part du côté, pas en pixels. */
+    --cod-bande: 7px;           /* la couleur du camp */
     /* ⚠️ 2,5 px ET PAS 3. Les quatre côtés ont toujours été rigoureusement
        égaux — mesuré sur une carte grossie à 300 px : même `outline`,
        même boîte, aucun écart entre l'horizontale et la verticale. Ce
@@ -63,13 +99,18 @@
     --cod-filet: 2.5px;         /* le filet noir contre le portrait */
     /* Le MÊME filet, mais pour un trait posé à 45° — voir le coin plié. */
     --cod-filet-diag: calc(var(--cod-filet) * 0.7071);
-    --cod-coin-part: 0.30;      /* le coin, en part du côté */
+    /* 0,33 : le coin grossit du même cran que la bande, pour que les
+       deux restent lus comme un seul objet. */
+    --cod-coin-part: 0.33;      /* le coin, en part du côté */
 
     --cod-rail: 7.6rem;
     --cod-rails: calc(2 * (var(--cod-rail) + 4rem));
     --cod-marges: calc(2 * var(--cod-pad) + 4 * var(--cod-jour-h) + var(--cod-rails));
     --cod-cote: min(
-        calc((min(100vw, 70rem) - var(--cod-marges)) / 5),
+        /* 76 rem et non 70 : sur un écran large c'est la LARGEUR qui
+           plafonnait, et les six rem rendus valent une carte un peu
+           plus grande sans jamais atteindre le bord. */
+        calc((min(100vw, 76rem) - var(--cod-marges)) / 5),
         /* ⚠️ CE CHIFFRE EST LA TAILLE DES CARTES, et il doit couvrir TOUT
            CE QUI N'EST PAS `5 × cote` — l'en-tête, le pied et ses
            retraits, les deux écarts de la colonne, les marges de `.cod`,
@@ -89,7 +130,19 @@
            118,4 (pied) + 39,7 (écarts de rangée) = 301 px ≈ 18,8 rem.
            On en met 19,3 pour garder un peu de jeu — sans marge, la
            moindre erreur d'arrondi réveille la compression. */
-        calc((100dvh - 19.3rem) / 5)
+        /* ⚠️ 14,6 ET NON 19,3 : L'EN-TÊTE N'EXISTE PLUS DU TOUT sur
+           grand écran. Les compteurs sont descendus dans les titres de
+           camp, puis l'état et la jauge dans la colonne du camp qui
+           joue — il ne reste RIEN entre le haut de l'écran et la
+           première rangée de cartes. Le budget gardait pourtant les
+           5 rem de l'ancien bandeau, c'est-à-dire qu'il réservait la
+           place d'un élément supprimé : un centimètre pris sur chacune
+           des vingt-cinq cartes, pour rien.
+           Relevé de ce qui subsiste : les marges de `.cod` (4 rem), le
+           pied (7,4), les écarts de rangée (2,5), et un peu de jeu —
+           sans marge, la moindre erreur d'arrondi réveille la
+           compression du pied. */
+        calc((100dvh - 14.6rem) / 5)
     );
     --cod-plateau: calc(5 * var(--cod-cote) + 4 * var(--cod-jour-h));
 
@@ -105,7 +158,14 @@
     inset: 0;
     z-index: 40;
     overflow: hidden;
-    background: #07070a;
+    /* ⚠️ UNE TABLE, PAS UN APLAT. Un brun uni sur tout l'écran donne du
+       carton, pas du bois : il manque la lumière. Le dégradé radial pose
+       une source au-dessus du plateau — là où tombe le regard — et les
+       bords descendent dans l'ombre, ce qui recentre la grille sans
+       tracer le moindre cadre. */
+    background:
+        radial-gradient(92% 68% at 50% 4%, var(--cod-table-3), transparent 64%),
+        linear-gradient(176deg, var(--cod-table) 0%, var(--cod-table-2) 100%);
 
     display: flex;
     flex-direction: column;
@@ -128,40 +188,17 @@
 /* ⚠️ `flex-shrink: 0` ici aussi, et pour la même raison qu'au pied : un
    en-tête qui se tasse de quelques pixels décale toute la grille sans
    qu'on sache d'où ça vient. */
+/* Les deux compteurs étant passés dans les titres de camp, l'en-tête
+   n'a plus que la colonne du milieu à placer. */
 .cod-tete {
     flex: 0 0 auto;
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-items: center;
-    gap: 1rem;
+    display: flex; justify-content: center;
     width: var(--cod-plateau);
     min-width: 17rem;
 }
 
-/* ⚠️ EN LIGNE, et non en colonne : il n'y a plus de mot sous le nombre mais
-   une silhouette À CÔTÉ de lui — « 8 personnages », qui se lit d'un bloc. Le
-   mot « BLEUE » répétait ce que la couleur dit déjà trois fois à l'écran. */
-.cod-score {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.4rem 0.75rem;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 0.7rem;
-    /* ⚠️ Le camp qui ne joue pas est ATTÉNUÉ, pas caché : on doit toujours
-       pouvoir lire son score pour savoir où en est la course. */
-    opacity: 0.45;
-    transition: opacity 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-}
-.cod-score.actif { opacity: 1; }
-.cod-score.camp-a.actif { border-color: rgba(47, 155, 255, 0.55); box-shadow: 0 0 1.1rem rgba(47, 155, 255, 0.22); }
-.cod-score.camp-b.actif { border-color: rgba(255, 59, 92, 0.55); box-shadow: 0 0 1.1rem rgba(255, 59, 92, 0.22); }
-
-.cod-score-n { font-size: 1.6rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.cod-score-i { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; }
-.cod-score.camp-a .cod-score-n, .cod-score.camp-a .cod-score-i { color: var(--cod-a); }
-.cod-score.camp-b .cod-score-n, .cod-score.camp-b .cod-score-i { color: var(--cod-b); }
+/* Les règles de `.cod-score` sont parties avec les compteurs : ils
+   vivent maintenant dans le titre de leur camp (`.cod-cote-t`). */
 
 /* Le nom du camp reste dans le flux pour les lecteurs d'écran : la couleur
    seule ne se lit pas à la voix. ⚠️ Ni `display: none` ni `hidden`, qui le
@@ -183,7 +220,73 @@
    ⚠️ `word-break` : un joueur peut taper vingt-quatre lettres sans
    espace. Sans lui, l'en-tête s'élargissait et poussait les deux
    compteurs hors de l'alignement des cartes. */
-.cod-indice { display: flex; align-items: center; gap: 0.55rem; max-width: 100%; }
+/* ⚠️ L'INDICE A UN CADRE, FINALEMENT. Il était posé nu sous le
+   plateau : le mot, sa pastille et les silhouettes flottaient côte à
+   côte sans rien qui dise qu'ils forment un objet — on lisait trois
+   choses au lieu d'une. Le cadre ne décore pas, il réunit.
+   ⚠️ Et c'est le biseau de la DA, à l'or du mode, posé très bas : la
+   pièce la plus regardée de l'écran n'a pas besoin de crier, elle a
+   besoin d'avoir un bord. */
+.cod-indice {
+    display: flex; align-items: center; gap: 0.55rem; max-width: 100%;
+    padding: 0.5rem 1rem;
+    background: linear-gradient(170deg,
+        color-mix(in srgb, var(--cod-brun) 13%, transparent),
+        color-mix(in srgb, var(--cod-brun) 4%, transparent));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cod-brun) 26%, transparent);
+    clip-path: polygon(0 11px, 11px 0, 100% 0,
+                       100% calc(100% - 11px), calc(100% - 11px) 100%, 0 100%);
+}
+/* ════════════════════════════════════════════════════════════════
+   L'APERÇU AU SURVOL — « Nom — Série », à la place de l'indice
+
+   ⚠️ IL N'A NI CADRE NI FOND, ET C'EST LE POINT. L'indice est une
+   pièce : un pan coupé, un liseré, un aplat. Donner la même boîte à
+   l'aperçu en ferait un second objet de même rang, et l'on verrait
+   deux barres se remplacer l'une l'autre à chaque tour. Du texte nu,
+   posé au même endroit, se lit comme une LÉGENDE — quelque chose qui
+   accompagne le plateau au lieu de lui répondre.
+   ⚠️ SA HAUTEUR N'A PAS À ÉGALER CELLE DE L'INDICE, et c'est vérifié :
+   l'aperçu fait 36 px, l'indice jusqu'à 114 en pleine animation
+   d'arrivée, et le haut de la grille ne bouge pas d'un pixel entre les
+   deux (mesuré à 40 dans les deux cas). La barre du bas ne pousse pas
+   le plateau — inutile donc de caler les deux l'un sur l'autre.
+   ⚠️ ET IL NE PREND AUCUN CLIC. Il est posé sous les cartes, dans la
+   zone qu'on survole justement pour le faire paraître. */
+.cod-apercu {
+    display: flex; align-items: center; justify-content: center; gap: 0.7rem;
+    max-width: 100%; padding: 0.5rem 1rem;
+    pointer-events: none;
+    animation: codApercuEntre 0.18s ease-out both;
+}
+.cod-apercu-nom {
+    font-family: 'Bebas Neue', 'Rajdhani', sans-serif;
+    font-size: 1.26rem; font-weight: 400; letter-spacing: 0.09em;
+    line-height: 1; color: #e7e3d8;
+}
+/* Un trait, pas un tiret typographique : un « — » posé entre deux
+   graisses différentes se lit comme un signe de ponctuation qu'on
+   cherche à interpréter. Un filet ne dit que « et ». */
+.cod-apercu-tiret {
+    width: 1.1rem; height: 1px; flex: 0 0 auto;
+    background: color-mix(in srgb, var(--cod-brun) 55%, transparent);
+}
+/* La série recule d'un cran : c'est le personnage qu'on vient
+   identifier, la série ne fait que le situer. */
+.cod-apercu-serie {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.74rem; font-weight: 600; letter-spacing: 0.17em;
+    text-transform: uppercase; line-height: 1;
+    color: color-mix(in srgb, var(--cod-brun) 78%, #8b97a8);
+}
+@keyframes codApercuEntre {
+    from { opacity: 0; transform: translateY(3px); }
+    to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cod-apercu { animation: none; }
+}
+
 /* ⚠️ MAJUSCULES, et par le CSS seul : la valeur envoyée reste celle qui a
    été tapée. Un indice est un mot d'ordre, pas une phrase — et en capitales
    il se lit d'un coup à six mètres, ce qui est la distance d'un stream. */
@@ -350,6 +453,49 @@
     opacity: 0.38;
 }
 
+/* ════════════════════════════════════════════════════════════════
+   « AU TOUR DE … » — LE BANDEAU DÉFILANT
+   ════════════════════════════════════════════════════════════════
+   ⚠️ LA FENÊTRE EST ÉTROITE ET LES BORDS S'ESTOMPENT. Une bande qui
+   s'arrête net sur deux traits verticaux fait panneau d'aéroport ; un
+   masque en dégradé aux deux extrémités fait apparaître et disparaître
+   le texte, ce qui est le geste d'un bandeau. C'est `mask-image` qui
+   le porte, pas deux dégradés posés par-dessus : posés par-dessus, ils
+   devraient connaître la couleur de la table, qu'on vient justement de
+   rendre variable.
+   ⚠️ ET SA LARGEUR EST BORNÉE À L'EN-TÊTE. Le nom d'une équipe est
+   libre — quelqu'un écrira « Les Chevaliers du Zodiaque Déchaînés » — et
+   sans borne le bandeau pousserait les deux compteurs hors de
+   l'alignement des cartes. */
+/* Les règles du bandeau ont été supprimées avec lui : une quarantaine
+   de lignes mortes de plus dans une feuille qui en traîne déjà. Si la
+   question du « qui joue » se rouvre, c'est dans l'historique. */
+
+/* ── LA COCHE DU TIROIR DES SÉRIES ──
+   ⚠️ UNE CASE, PAS UN SURLIGNAGE. Le tiroir servait un choix exclusif :
+   la ligne active était simplement allumée, et ça suffisait puisqu'il
+   n'y en avait qu'une. À plusieurs, « allumé » ne dit plus si l'on peut
+   en ajouter — une case cochée, si. */
+.v2-bserie-opt .coche {
+    flex: 0 0 auto;
+    width: 0.85rem; height: 0.85rem;
+    margin-right: 0.55rem;
+    border-radius: 0.2rem;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.28);
+    transition: background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.v2-bserie-opt.on .coche {
+    background: var(--cod-brun);
+    box-shadow: inset 0 0 0 1.5px var(--cod-brun);
+}
+
+/* La coche de « Overall » est ronde : ce n'est pas une série de plus
+   qu'on ajoute, c'est l'état « aucune en particulier ». Deux formes
+   différentes pour deux natures différentes. */
+.v2-bserie-opt.tout .coche { border-radius: 50%; }
+
+
 /* Le temps : un trait, aucun chiffre. Même échelle que la mèche de
    BombAnime — un compteur dit « dans 4,2 s » et l'on attend le dernier
    dixième ; un trait dit « bientôt » et l'on bouge. */
@@ -357,13 +503,32 @@
 /* ⚠️ La DURÉE vient du gabarit, pas d'ici : une seule transition court sur
    tout le temps restant. Une durée fixe de 250 ms rattrapait chaque saut du
    minuteur avec un cran de retard, et le trait avançait par à-coups. */
+/* ⚠️ LA JAUGE PREND LA COULEUR DU CAMP, plus celle du mode. Le brun
+   disait « Codanime », ce que les joueurs savent ; depuis qu'elle vit
+   dans la colonne de l'équipe qui joue, sous son nom et son compteur,
+   elle décompte SON temps — et un trait brun au milieu d'un bloc bleu
+   ou rouge était la seule pièce de la colonne à ne pas le dire.
+   ⚠️ L'URGENCE GARDE LE ROUGE, mais pas celui du camp B : à dix
+   secondes de la fin, Rouge aurait vu sa jauge rester exactement
+   comme avant. C'est un rouge d'alerte, plus clair et plus saturé,
+   qui tranche sur les deux camps. */
 .cod-jauge-fil {
     display: block; height: 100%;
-    background: var(--cod-brun);
+    background: var(--cod-camp, var(--cod-brun));
     transition-property: width;
     transition-timing-function: linear;
 }
-.cod-jauge.urgence .cod-jauge-fil { background: var(--cod-b); }
+/* ⚠️ L'URGENCE NE CHANGE PLUS LA COULEUR, ELLE BAT. Le rouge arrivait
+   dans les dix dernières secondes — c'est-à-dire aux trois quarts
+   d'une phase courte — et la jauge du camp bleu virait au rouge en
+   pleine partie : deux camps, deux couleurs, et voilà la seule pièce
+   de l'écran qui prend celle de l'adversaire au moment le plus tendu.
+   Le battement dit la même chose sans jamais mentir sur le camp. */
+.cod-jauge.urgence .cod-jauge-fil { animation: cod-presse 0.75s ease-in-out infinite; }
+@keyframes cod-presse { 50% { opacity: 0.42; } }
+@media (prefers-reduced-motion: reduce) {
+    .cod-jauge.urgence .cod-jauge-fil { animation: none; opacity: 0.7; }
+}
 
 /* ── La grille ──────────────────────────────────────────────────── */
 /* ⚠️ LE PLATEAU DOIT TENIR DANS L'ÉCRAN, SANS DÉFILEMENT. C'est la
@@ -387,6 +552,54 @@
     row-gap: var(--cod-jour);
     column-gap: var(--cod-jour-h);
     justify-content: center;
+    position: relative;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   LE CADRE D'ARÈNE — quatre équerres, et rien entre elles
+
+   ⚠️ PAS UN CADRE FERMÉ. Un rectangle complet autour de la grille en
+   ferait une fenêtre, c'est-à-dire une chose posée SUR la page ; on
+   veut l'inverse — que le plateau soit la page. Quatre équerres
+   marquent le terrain sans l'enfermer : c'est le repère de cadrage
+   des viseurs et des plans de montage, et c'est exactement ce que
+   fait une arène, délimiter sans clore.
+   ⚠️ Elles sont en `background` et non en bordures : quatre
+   `linear-gradient` posés aux quatre coins coûtent un seul élément,
+   là où des bordures demanderaient quatre nœuds ou deux pseudos.
+   ⚠️ `pointer-events: none` : le cadre déborde de 1,1 rem sur les
+   cartes du bord, et sans ça il volerait le clic de la première et
+   de la dernière de chaque rangée.
+   ⚠️ SUR GRAND ÉCRAN SEULEMENT. À 360 px, 1,1 rem de débord de chaque
+   côté, c'est 35 px pris sur une grille qui en fait 374 — et les
+   équerres tomberaient hors de l'écran.
+   ════════════════════════════════════════════════════════════════ */
+@media (min-width: 641px) {
+    .cod-grille::before {
+        content: ''; position: absolute; inset: -1.1rem; z-index: 0;
+        pointer-events: none;
+        --eq: color-mix(in srgb, var(--cod-brun) 42%, transparent);
+        --l: 2.1rem;            /* longueur du bras de l'équerre */
+        --e: 1.5px;             /* son épaisseur */
+        background:
+            linear-gradient(var(--eq), var(--eq)) 0 0 / var(--l) var(--e) no-repeat,
+            linear-gradient(var(--eq), var(--eq)) 0 0 / var(--e) var(--l) no-repeat,
+            linear-gradient(var(--eq), var(--eq)) 100% 0 / var(--l) var(--e) no-repeat,
+            linear-gradient(var(--eq), var(--eq)) 100% 0 / var(--e) var(--l) no-repeat,
+            linear-gradient(var(--eq), var(--eq)) 0 100% / var(--l) var(--e) no-repeat,
+            linear-gradient(var(--eq), var(--eq)) 0 100% / var(--e) var(--l) no-repeat,
+            linear-gradient(var(--eq), var(--eq)) 100% 100% / var(--l) var(--e) no-repeat,
+            linear-gradient(var(--eq), var(--eq)) 100% 100% / var(--e) var(--l) no-repeat;
+    }
+    /* Un filet presque invisible ferme le reste : sans lui les quatre
+       équerres flottent, avec un trait franc on retombe sur la
+       fenêtre qu'on ne veut pas. 7 % d'opacité, c'est la limite où
+       l'œil devine un bord sans le voir. */
+    .cod-grille::after {
+        content: ''; position: absolute; inset: -1.1rem; z-index: 0;
+        pointer-events: none;
+        border: 1px solid rgba(255, 255, 255, 0.055);
+    }
 }
 /* La case d'une carte. ⚠️ Elle n'existe QUE pour la main, qui doit
    déborder du bord haut : la carte porte `overflow: hidden` et la
@@ -396,6 +609,12 @@
    ce qui permet à une carte adverse de rester plus petite sans décaler
    le plateau. */
 .cod-case { position: relative; display: grid; place-items: center; }
+
+/* ⚠️ PAS D'ANIMATION D'ARRIVÉE ICI : IL Y EN AVAIT DÉJÀ UNE. Une vague
+   diagonale posée sur `.cod-carte` s'ajoutait à `codPose`, qui vit
+   plus bas sous `.cod.en-entree` et fait exactement le même travail
+   depuis le même `--k`. Les deux jouaient l'une après l'autre et les
+   cartes arrivaient DEUX FOIS. C'est `codPose` qui a été retouchée. */
 
 /* ── Les deux rangs, de part et d'autre du plateau ──────────────── */
 /* ⚠️ Ce n'est pas de la décoration. Trois choses s'y lisent qu'on ne peut
@@ -427,12 +646,21 @@
 }
 
 .cod-rang {
+    /* Le filet qui respire au-dessus du camp actif est posé en `::before`
+       absolu : sans ancrage ici, il se calerait sur le plateau entier. */
+    position: relative;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     gap: 0.62rem;
     width: 100%;
-    padding: 0.7rem 0.3rem;
-    border-radius: 0.7rem;
+    padding: 0.7rem 0.4rem;
+    /* ⚠️ LES COINS SONT COUPÉS, PLUS ARRONDIS — c'est la boîte du
+       prototype. Le biseau est la signature de la DA : il est sur les
+       cartes, sur le jeton de l'indice, sur le bouton Skip. Un rang
+       aux angles arrondis au milieu de tout ça se lisait comme une
+       pièce d'une autre interface. */
+    clip-path: polygon(0 10px, 10px 0, 100% 0,
+                       100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
     /* ⚠️ Le rang au repos garde SON CADRE, en très faible. Sans lui, seul le
        camp actif avait une boîte et l'autre flottait en colonne nue : les
        deux côtés du plateau ne se ressemblaient plus, et l'on croyait à un
@@ -444,7 +672,64 @@
     opacity: 0.4;
     transition: opacity 0.25s ease, border-color 0.25s ease, background 0.25s ease;
 }
+/* ════════════════════════════════════════════════════════════════
+   LE CAMP QUI JOUE S'ALLUME
+   ════════════════════════════════════════════════════════════════
+   ⚠️ LA SEULE DIFFÉRENCE ÉTAIT UNE OPACITÉ, 0,4 CONTRE 1. Ça suffit à
+   distinguer deux colonnes côte à côte quand on les compare — mais pas
+   à répondre à « c'est à qui ? » pour quelqu'un qui revient à l'écran
+   après avoir regardé son téléphone. Une opacité se lit par
+   comparaison ; une lueur se lit seule.
+   ⚠️ ET ELLE EST À LA COULEUR DU CAMP, pas à l'or du site. Le bleu et
+   le rouge sont déjà ce par quoi on lit tout le plateau : les reprendre
+   ici veut dire que la zone allumée nomme son camp sans un mot. */
 .cod-rang.actif { opacity: 1; }
+
+/* ⚠️ LA LUEUR DU RANG ACTIF EST EN `inset`, ET C'EST LE BISEAU QUI
+   L'IMPOSE. Un `clip-path` rogne tout ce qui sort de la forme : l'ombre
+   portée extérieure disparaissait net au ras de la découpe. Celle de
+   l'intérieur est peinte DANS la forme et suit les coins coupés. La
+   lueur qui déborde, elle, est rendue par le halo du passage de tour,
+   qui passe par `filter` et n'est donc pas rognée. */
+.cod-rang.actif {
+    border-color: color-mix(in srgb, var(--cod-camp, #fff) 52%, transparent);
+    background: color-mix(in srgb, var(--cod-camp, #fff) 9%, transparent);
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--cod-camp, #fff) 34%, transparent),
+        inset 0 0 1.8rem -0.6rem color-mix(in srgb, var(--cod-camp, #fff) 90%, transparent);
+}
+
+.cod-rang.camp-A { --cod-camp: var(--cod-a); }
+.cod-rang.camp-B { --cod-camp: var(--cod-b); }
+
+/* ⚠️ LE FILET QUI RESPIRAIT AU-DESSUS DU RANG ACTIF EST RETIRÉ. Il
+   était là pour qu'on le voie du coin de l'œil, et c'est exactement
+   le problème : une partie dure une heure, et un mouvement PERPÉTUEL
+   dans le champ de vision pendant qu'on cherche un mot finit par se
+   faire détester. Le cadre coloré, la lueur portée et l'atténuation
+   de l'autre camp disent déjà qui joue, sans bouger.
+   Ce qui a le droit de remuer, c'est le PASSAGE de tour — parce qu'il
+   ne dure qu'une seconde. D'où le halo ci-dessous, qui enfle et
+   retombe au moment où la main change de camp.
+   ⚠️ EN `drop-shadow` ET NON EN `box-shadow` : le rang porte déjà une
+   ombre de boîte pour son état « actif », et deux `box-shadow` sur la
+   même règle se remplacent au lieu de s'ajouter. Un filtre se compose
+   par-dessus sans toucher à l'autre. */
+.cod-rang.prend { animation: cod-halo 820ms ease-out; }
+@keyframes cod-halo {
+    0%   { filter: drop-shadow(0 0 0 color-mix(in srgb, var(--cod-camp, #fff) 90%, transparent)); }
+    34%  { filter: drop-shadow(0 0 1.5rem color-mix(in srgb, var(--cod-camp, #fff) 85%, transparent)); }
+    100% { filter: drop-shadow(0 0 0 transparent); }
+}
+/* Le camp qui rend la main recule d'un cheveu : une zone qui s'allume
+   toute seule montre qui joue, deux zones dont l'une cède à l'autre
+   montrent qu'on a CHANGÉ de tour. */
+.cod-rang.lache { animation: cod-cede 820ms ease; }
+@keyframes cod-cede { 0%, 100% { transform: scale(1); } 40% { transform: scale(0.965); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .cod-rang.prend, .cod-rang.lache { animation: none; }
+}
 .cod-rang.camp-A.actif { border-color: rgba(47, 155, 255, 0.38); background: rgba(47, 155, 255, 0.055); }
 .cod-rang.camp-B.actif { border-color: rgba(255, 59, 92, 0.38); background: rgba(255, 59, 92, 0.055); }
 
@@ -453,9 +738,224 @@
    paraissent et s'éteignent à chaque tour : sans hauteur réservée, les
    quatre portraits du rang montaient et descendaient d'un demi-centimètre
    toutes les trente secondes, dans le coin de l'œil. */
+/* ⚠️ `display: contents` : LE CHAPEAU DISPARAÎT EN TANT QUE BOÎTE et
+   ses trois pièces deviennent enfants directs de la colonne. C'est ce
+   qui permet de les RÉPARTIR — les points d'attente au-dessus du rang,
+   le Skip et l'œil en dessous — sans toucher au balisage, où elles
+   sont toutes les trois groupées avant le rang. Un `order` ne porte
+   que sur des frères ; il fallait d'abord qu'elles le deviennent.
+   ⚠️ Et l'ordre est écrit pour TOUT LE MONDE, pas seulement pour les
+   deux déplacés : dès qu'on en ordonne un, les autres retombent à
+   `order: 0` et se placent dans l'ordre du balisage, ce qui remettrait
+   l'œil avant le titre. */
+/* ⚠️ LES POINTS PASSENT AU-DESSUS DU TITRE, pas entre le titre et le
+   rang : ce qu'on attend, c'est l'équipe entière — son nom et son
+   compte compris. Glissés entre les deux, ils coupaient en son milieu
+   un bloc qui se lit d'une pièce. */
+/* ════════════════════════════════════════════════════════════════
+   L'ÉTAT ET LE TEMPS, DANS LA COLONNE DU CAMP QUI JOUE
+
+   ⚠️ LA JAUGE PREND LA LARGEUR DU RANG, pas une largeur à elle. Posée
+   à 11 rem au milieu d'un bandeau, elle ne se rapportait visuellement
+   à rien ; alignée sur la boîte des joueurs, elle devient le
+   chronomètre DE CETTE ÉQUIPE — et c'est ce qu'elle est.
+   ⚠️ Et la ligne d'état passe en 0,58 rem : dans une colonne de treize
+   rem, la taille du bandeau la faisait se replier sur deux lignes à
+   chaque phrase un peu longue, ce qui déplaçait tout le rang. */
+/* ⚠️ HAUTEUR RÉSERVÉE, exactement comme pour le Skip et l'œil plus
+   bas. La jauge n'existe que pendant les phases chronométrées : à
+   chaque apparition elle poussait le rang vers le bas de trois
+   pixels, et à chaque disparition il remontait. Trois pixels, mais
+   plusieurs fois par tour, sur le bloc qu'on regarde le plus. Le
+   bloc garde sa taille, la jauge y entre et en sort.
+   2,6 rem = une ligne d'état (0,73) + la gouttière (0,4) + la jauge
+   (3 px) + le creux du bas (0,5), arrondis au demi-rem supérieur. */
+/* ⚠️ LE BLOC EXISTE DANS LES DEUX COLONNES, TOUJOURS. Il était posé
+   par un `v-if` sur le camp actif : à chaque changement de tour il
+   disparaissait d'un côté et apparaissait de l'autre, donc les DEUX
+   rangs sautaient de trois rem en sens inverse. C'est la même erreur
+   que pour le Skip et les points d'attente, au niveau au-dessus —
+   réserver la place d'une pièce ne sert à rien si c'est la boîte qui
+   la contient qui va et vient.
+   Seul son CONTENU s'efface ; le trait du bas reste, puisqu'il
+   sépare le haut de la colonne et que les deux colonnes ont un haut. */
+/* 3,4 rem et non 2,6 : « Transmission de l’indice » tient sur deux
+   lignes dans une colonne de treize rem, et la place se réserve pour
+   la phrase la plus longue — sinon le rang remonte dès qu'on passe à
+   une phrase d'une seule ligne. */
+.cod-tete-cote {
+    order: -1; width: 100%; min-height: 3.4rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+}
+/* Le bloc entier se masque hors du tour : la phrase se lirait deux fois,
+   et une jauge grise au-dessus d un camp qui ne joue pas donne un temps
+   qui ne s ecoule pas. La place, elle, reste tenue par le min-height. */
+.cod-tete-cote.vide > * { visibility: hidden; }
+
+/* La phrase remonte de 3 px et respire un peu plus : elle était collée
+   à la jauge, et un texte posé sur un trait se lit comme sa légende
+   plutôt que comme l'état de la partie. */
+.cod-tete-cote .cod-etat {
+    font-size: 0.66rem; letter-spacing: 0.2em; text-align: center;
+    opacity: 0.52; line-height: 1.45;
+    margin-bottom: 0.2rem;
+}
+.cod-tete-cote .cod-jauge { width: 100%; }
+/* ⚠️ UN TRAIT SOUS LE TIMER, et il ferme un bloc plutôt qu'il n'en
+   ouvre un. Sans lui, l'état, la jauge, les points d'attente et le
+   nom du camp formaient quatre lignes empilées sans hiérarchie : on
+   ne savait pas si le timer appartenait au camp ou à la partie. Le
+   filet dit que ce qui est au-dessus est le temps, et ce qui est en
+   dessous l'équipe.
+   ⚠️ Dégradé vers les bords, comme celui du titre : un trait net de
+   bord à bord ferait une ligne de tableau dans une colonne qui n'en
+   a aucune. */
+.cod-tete-cote::after {
+    content: ''; width: 72%; height: 1px; margin-top: 0.6rem;
+    background: linear-gradient(90deg, transparent,
+                color-mix(in srgb, var(--cod-camp, #fff) 42%, transparent),
+                transparent);
+}
+/* Le bandeau du haut ne sert plus que sur téléphone, où les colonnes
+   sont couchées et n'ont pas de place au-dessus d'elles. */
+.cod-tete { display: none; }
+
+/* ⚠️ LES POINTS PASSENT TOUT EN HAUT, au-dessus du texte et du temps.
+   Ils étaient entre le bloc du timer et le nom du camp, c'est-à-dire
+   entre une phrase et un chiffre qui parlent tous deux de la même
+   attente : ils coupaient en son milieu un ensemble qui se lit d'une
+   pièce. Au-dessus, ils annoncent le bloc au lieu de le fendre. */
+.cod-songe  { order: -2; }
+.cod-cote-t { order: 1; }
+.cod-rang   { order: 2; }
+.cod-stop   { order: 3; }
+.cod-masque { order: 4; }
+
+/* ⚠️ `visibility` ET NON `display`, c'est tout l'objet du changement.
+   Les trois pièces vont et viennent au fil du tour ; retirées du flux,
+   elles faisaient sauter le rang de vingt pixels à chaque apparition,
+   puisque la colonne est centrée en hauteur. Invisibles, elles gardent
+   leur place — et `visibility: hidden` les retire du clic, du focus et
+   du lecteur d'écran, ce que `opacity: 0` n'aurait pas fait. */
+/* ⚠️ DEUX TRAITEMENTS, PARCE QU'IL Y A DEUX SITUATIONS, et les avoir
+   confondus a coûté plusieurs allers-retours.
+
+   CE QUI NE ME CONCERNE PAS disparaît, et c'est le `v-if` du balisage
+   qui s'en charge : un espion ne vote jamais, lui montrer un Skip
+   même éteint lui propose une action qu'il n'aura jamais ; un agent
+   n'a aucune couleur à masquer. Ces deux-là tiennent au RÔLE, qui ne
+   change pas de la partie, donc leur disparition ne fait sauter
+   personne — elle a lieu une fois, au placement.
+
+   CE QUI ME CONCERNE MAIS PAS MAINTENANT s'éteint : le Skip d'un
+   agent entre deux tours. Celui-là va et vient sans arrêt, et c'est
+   lui qui décalait le rang. Gris et inerte, il reste à sa place.
+
+   ⚠️ L'ATTENTE ET LE TEMPS, EUX, SE MASQUENT. Ce ne sont pas des
+   commandes mais des informations : « on attend quelqu'un » et « il
+   reste tant ». Grisées, elles restent lisibles et disent donc
+   quelque chose de faux — l'espion qui annonce voyait trois points
+   gris lui dire qu'on l'attend, et la phrase d'état s'écrivait des
+   deux côtés du plateau. `visibility` les retire de la lecture sans
+   les retirer du flux : la hauteur est tenue par le `min-height` du
+   bloc, rien ne bouge. */
+.cod-stop.vide {
+    opacity: 0.3;
+    filter: grayscale(1) brightness(0.65);
+    pointer-events: none;
+    cursor: default;
+}
+.cod-stop { transition: opacity 0.25s ease, filter 0.25s ease; }
+.cod-songe.vide { visibility: hidden; }
+
+/* ════════════════════════════════════════════════════════════════
+   LA CASE DU BAS — une seule place pour deux boutons
+
+   ⚠️ DEUX TENTATIVES RATÉES AVANT CELLE-CI, et chacune corrigeait la
+   précédente de travers. Réserver la place des DEUX poussait l'œil
+   d'une hauteur de bouton sous le rang ; sortir le Skip du flux
+   quand il est absent remettait l'œil à la bonne place, mais faisait
+   remonter puis redescendre toute la colonne à chaque apparition du
+   Skip — le défaut qu'on voulait éviter, déplacé d'un cran.
+   La seule forme stable est celle-ci : les deux boutons sont HORS DU
+   FLUX en permanence, posés au même endroit, et c'est la colonne qui
+   réserve la hauteur une fois pour toutes. Qu'il y ait le Skip, l'œil
+   ou rien, le rang ne bouge pas d'un pixel.
+   ⚠️ Ils ne se recouvrent jamais pour de bon : le Skip appartient aux
+   agents du camp qui joue, l'œil à l'espion, et un espion ne vote
+   pas.
+   ⚠️ `translateX(-50%)` EST REPRIS DANS CHAQUE `transform` qui suit.
+   Un `transform` ne s'ajoute pas au précédent, il le remplace : le
+   survol du Skip, écrit `translateY(-2px)` tout seul, le renvoyait
+   d'un demi-bouton vers la droite au moment où on le pointe. */
+/* ⚠️ LE SÉLECTEUR EST PRÉFIXÉ PAR `.cod-cote`, ET C'EST NÉCESSAIRE :
+   `.cod-stop` se redéclare plus bas dans ce fichier avec son
+   `position: relative` (il lui faut un ancrage pour son remplissage
+   au survol). À spécificité égale, c'est la DERNIÈRE écrite qui
+   gagne, et la mienne était la première — les deux boutons restaient
+   donc dans le flux, l'œil poussé sous le Skip, exactement ce qu'on
+   voulait corriger. Mesuré avant de le voir. */
+/* ⚠️ LES DEUX BOUTONS REVIENNENT DANS LE FLUX, l'un sous l'autre.
+   Ils étaient superposés en absolu dans une case unique, ce qui ne
+   tenait que parce qu'un seul des deux paraissait à la fois. Du
+   moment qu'aucun ne disparaît plus, ils se recouvriraient — et un
+   espion verrait son œil sous un Skip gris. Chacun reprend sa ligne,
+   et comme ni l'un ni l'autre ne quitte jamais le document, rien ne
+   bouge plus. */
+/* ⚠️ LES DEUX COLONNES RÉSERVENT LA MÊME CASE EN BAS, qu'elles aient
+   un bouton ou non. Sans ça, le camp du joueur portait un Skip ou un
+   œil sous son rang et l'autre rien : les deux colonnes étant
+   centrées en hauteur, celle qui avait le bouton descendait son rang
+   d'une demi-hauteur de bouton, et les deux équipes ne se faisaient
+   plus face. Un joueur voyait donc son propre camp désaligné de
+   l'adversaire, sans rien à l'écran qui l'explique.
+   ⚠️ LE BOUTON EST EN ABSOLU DANS CETTE CASE. Le laisser dans le flux
+   ne suffirait pas : il faudrait alors que la colonne SANS bouton
+   porte quand même sa hauteur, donc un élément fantôme. La case vide
+   est plus simple, et comme le rôle décide qui a quoi — un espion n'a
+   jamais de Skip, un agent jamais d'œil — ils ne s'y croisent pas. */
+.cod-cote { position: relative; padding-bottom: 3.6rem; }
+.cod-cote .cod-stop, .cod-cote .cod-masque {
+    position: absolute; bottom: 0; left: 50%;
+    transform: translateX(-50%); margin: 0;
+}
+/* ⚠️ `translateX(-50%)` REPRIS DANS CHAQUE `transform` : un transform
+   remplace le précédent, il ne s'y ajoute pas — sans ça, le survol
+   renvoie le bouton d'un demi-bouton vers la droite. */
+.cod-cote .cod-stop:hover  { transform: translateX(-50%) translateY(-2px); }
+.cod-cote .cod-stop:active { transform: translateX(-50%) translateY(1px); }
+
+/* Les trois écarts. Chacun s'éloigne du rang, qui est le bloc le plus
+   dense de la colonne : collées à son cadre, les deux commandes et
+   l'indicateur paraissaient accrochés à la boîte des joueurs alors
+   qu'aucun n'en fait partie. */
+/* ⚠️ LES TROIS ÉCARTS SONT RÉGLÉS ENSEMBLE, parce qu'ils s'additionnent
+   dans une colonne : le Skip pousse l'œil, et l'œil se retrouvait à
+   deux centimètres sous le rang, flottant dans le vide au lieu d'être
+   rangé avec lui. L'œil remonte donc pendant que le Skip garde son
+   air, et le titre se rapproche du haut pour que la colonne entière
+   remonte d'un cran. */
+/* ⚠️ L'ŒIL PREND LE MÊME ÉCART QUE LE SKIP, et c'est ce qu'il fallait
+   depuis le début : les deux sont des commandes posées sous le rang,
+   et rien ne justifiait qu'elles soient à deux distances différentes.
+   Elles s'alignent donc sur la même valeur — quand le Skip est absent,
+   l'œil prend sa place exacte au lieu de glisser plus haut.
+   ⚠️ Et le titre s'écarte du rang de 0,45 rem : « BLEUE — 9 » touchait
+   le cadre des joueurs et les deux se lisaient comme un seul bloc. */
+.cod-songe  { margin-bottom: 0.35rem; }
+.cod-cote-t { margin-bottom: 0.45rem; }
+/* Les marges des deux boutons sont parties avec leur place dans le
+   flux : c'est le `padding-bottom` de la colonne qui tient l'écart,
+   une fois pour toutes. */
+/* Un peu plus grand : à 1,7 rem, l'œil était la plus petite cible de
+   l'écran alors que l'espion s'en sert à chaque tour. */
+.cod-masque { width: 2rem; height: 2rem; }
+.cod-masque svg { width: 1.15rem; height: 1.15rem; }
 .cod-chapeau {
-    display: flex; align-items: center; justify-content: center; gap: 0.5rem;
-    min-height: 1.7rem;
+    display: contents;
+    align-items: center; justify-content: center; gap: 0.5rem;
     /* ⚠️ IL REMONTE, ET LE PANNEAU NE BOUGE PAS. Le chapeau porte l'œil
        du masque et les trois points d'attente ; collé au cadre des
        joueurs, les deux paraissaient accrochés à la boîte alors qu'ils
@@ -482,8 +982,24 @@
     transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
 }
 .cod-masque svg { width: 0.95rem; height: 0.95rem; }
-.cod-masque:hover { color: #fff; border-color: rgba(255, 255, 255, 0.35); }
-.cod-masque.on { background: var(--cod-brun); border-color: var(--cod-brun); color: #15171d; }
+/* ⚠️ L'ŒIL PREND LA COULEUR DE SON CAMP, comme le Skip juste au-dessus
+   de lui. C'était le dernier objet de la colonne à rester gris, et il
+   se lisait du coup comme une commande du site posée là, pas comme un
+   outil de MON équipe. Allumé, il s'inverse : fond plein, pictogramme
+   sombre — l'état actif doit se voir sans qu'on compare. */
+.cod-masque {
+    color: color-mix(in srgb, var(--cod-camp, #fff) 72%, transparent);
+    border-color: color-mix(in srgb, var(--cod-camp, #fff) 30%, transparent);
+}
+.cod-masque:hover {
+    color: var(--cod-camp, #fff);
+    border-color: color-mix(in srgb, var(--cod-camp, #fff) 60%, transparent);
+}
+.cod-masque.on {
+    background: var(--cod-camp, var(--cod-brun));
+    border-color: var(--cod-camp, var(--cod-brun));
+    color: #0b1420;
+}
 
 /* Le jumeau du masque, pour le téléphone : il se pose dans le coin libre
    en haut à gauche, puisque les rangs — et le chapeau qui le portait —
@@ -664,7 +1180,55 @@
    comme le jumeau du masque : sur un écran large il vit dans le chapeau
    de mon rang. */
 .cod-stop-tel { display: none; }
-.cod-cote-t { display: none; }
+
+/* ════════════════════════════════════════════════════════════════
+   LE TITRE DU CAMP — son nom, un filet, et ce qu'il lui reste
+
+   ⚠️ IL N'EST PLUS CACHÉ SUR GRAND ÉCRAN. Il l'était parce qu'un nom
+   posé seul au-dessus d'un rang répétait ce que la couleur dit déjà ;
+   maintenant qu'il légende un NOMBRE, il a un travail.
+   ⚠️ LE FILET PASSE ENTRE LE NOM ET LE CHIFFRE, pas après les deux :
+   collés, « ROUGE 9 » se lit comme un seul bloc, et on cherche ce que
+   compte le 9. Le trait relie en séparant.
+   ════════════════════════════════════════════════════════════════ */
+.cod-cote-t {
+    display: flex; align-items: baseline; gap: 0.5rem; width: 100%;
+    font-family: 'Bebas Neue', 'Rajdhani', sans-serif;
+    font-size: 1rem; letter-spacing: 0.08em; line-height: 1;
+    color: var(--cod-camp, #fff);
+    /* Le camp qui ne joue pas s'atténue, comme son rang — mais moins
+       fort : on doit toujours pouvoir lire son score pour savoir où en
+       est la course. */
+    opacity: 0.5; transition: opacity 0.25s ease;
+}
+.cod-cote-t.actif { opacity: 1; }
+/* La couleur du camp est posée sur la COLONNE et non sur le seul rang :
+   le titre, les points d'attente et le bouton Skip en ont besoin, et
+   ce sont des frères du rang, pas ses enfants. */
+.cod-cote.cote-A { --cod-camp: var(--cod-a); }
+.cod-cote.cote-B { --cod-camp: var(--cod-b); }
+.cod-cote-t > span { flex: 0 0 auto; }
+.cod-cote-t::after {
+    content: ''; order: 1; flex: 1; height: 1px; align-self: center;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--cod-camp, #fff) 45%, transparent), transparent);
+}
+/* ⚠️ `tabular-nums` : le compteur passe de 9 à 8 pendant la partie, et
+   un chiffre qui change de largeur fait sauter toute la ligne. */
+.cod-cote-n {
+    order: 2; flex: 0 0 auto; display: flex; align-items: center; gap: 0.3rem;
+    font-size: 1.9rem; line-height: 0.85; font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 1.3rem color-mix(in srgb, var(--cod-camp, #fff) 45%, transparent);
+}
+.cod-cote-n svg { width: 0.82rem; height: 0.82rem; opacity: 0.7; }
+/* ⚠️ SEUL LE BLOC CHANGE DE CÔTÉ, PAS SON CONTENU. Le miroir met les
+   deux compteurs face au plateau ; à l'intérieur, le chiffre reste
+   devant la silhouette des deux côtés — « 9 personnages » se lit, pas
+   l'inverse. */
+.cod-cote-t.miroir { flex-direction: row-reverse; }
+.cod-cote-t.miroir::after {
+    background: linear-gradient(270deg, color-mix(in srgb, var(--cod-camp, #fff) 45%, transparent), transparent);
+}
 
 .cod-siege { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.22rem; width: 100%; }
 
@@ -722,8 +1286,11 @@
 /* ⚠️ Le pseudo est TRONQUÉ, jamais replié : un nom de quinze caractères sur
    deux lignes décalait tout le rang vers le bas, et les sièges d'un camp ne
    se trouvaient plus en face de ceux de l'autre. */
+/* Le pseudo descend d'un cran : collé sous l'avatar, le nom et le
+   visage formaient un seul bloc compact, et trois sièges empilés
+   devenaient une colonne de texte serrée. */
 .cod-siege-n {
-    max-width: 100%;
+    max-width: 100%; margin-top: 0.18rem;
     font-size: 0.74rem; font-weight: 700; line-height: 1.2;
     text-align: center;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -812,7 +1379,22 @@
     filter: grayscale(0.55);
 }
 
-.cod-carte:disabled { cursor: default; }
+/* ⚠️⚠️ `pointer-events: none` N'EST PAS DÉCORATIF ICI : SANS LUI,
+   L'APERÇU AU SURVOL NE PARAÎT JAMAIS. Chrome supprime les événements
+   de souris d'un bouton désactivé ET DE TOUT SON CONTENU — le test de
+   survol s'arrête sur le portrait, qui n'émet rien et ne laisse rien
+   passer. Or les cartes sont justement désactivées pendant que l'espion
+   cherche son mot, c'est-à-dire au seul moment où l'on veut lire le nom
+   du personnage. Mesuré : l'élément sous le curseur était
+   `.cod-portrait`, et le `mouseenter` de `.cod-case` ne partait pas.
+   En rendant la carte transparente au pointeur, le test de survol
+   traverse jusqu'à la case, qui porte l'écouteur et n'est jamais
+   désactivée. On ne perd rien au passage : un bouton désactivé ne se
+   clique pas de toute façon.
+   ℹ️ Quand la carte est ACTIVE, rien de tout ça n'est nécessaire :
+   `mouseenter` sur un ancêtre part dès que le pointeur entre dans son
+   sous-arbre. */
+.cod-carte:disabled { cursor: default; pointer-events: none; }
 /* ⚠️ LE SURVOL EST UN ZOOM, PLUS UNE MONTÉE. La carte se levait de six
    pixels, et c'est ce lever qui rendait la sélection brouillonne : au
    clic, la case s'enfonce — donc la carte REDESCENDAIT en même temps
@@ -955,10 +1537,16 @@
     outline-offset: calc(-1 * var(--cod-filet));
 }
 
-/* La teinte masquée au centre. ⚠️ `color` et non `normal` : le mélange
-   remplace la teinte en gardant la LUMINOSITÉ du portrait, donc ses
-   ombres et ses traits. Un aplat normal, même transparent, les écrase. */
-.cod-carte.vue-espion::before,
+/* ⚠️ LA TEINTE NE COUVRE PLUS LE PORTRAIT EN VUE ESPION — c'est le
+   marquage du prototype qui l'emporte, et la raison tient en une
+   phrase : l'espion ne compte pas des cases, il cherche un mot qui
+   relie trois PERSONNAGES. Le voile `color`, même masqué au centre et
+   même à 0,72, déplaçait assez les teintes pour que des cheveux roses
+   et des cheveux rouges se confondent — il lui prenait exactement ce
+   dont il a besoin. Le cadre et le coin suffisent à dire le camp, et
+   ils n'enlèvent rien.
+   La carte RETOURNÉE, elle, garde son aplat : là, le personnage est
+   hors jeu et on veut lire le camp de loin. */
 .cod-carte.revelee::before {
     content: ''; position: absolute; inset: 0; z-index: 1;
     background: var(--cod-teinte);
@@ -1016,10 +1604,27 @@
    `.vue-espion` (0,2,0), qui porte la valeur commune. */
 .cod-carte.vue-espion.camp-B { --cod-force: 0.58; }
 
-/* ⚠️ Le neutre DÉSATURE et l'assassin ASSOMBRIT — voir l'en-tête : le
-   mélange `color` ne leur donnait rien, faute de teinte à donner. */
-.cod-carte.vue-espion.camp-neutre::before { mix-blend-mode: saturation; background: #808080; }
-.cod-carte.vue-espion.camp-assassin::before { mix-blend-mode: multiply; background: #2a2a33; }
+/* Le neutre et l'assassin gardent leur traitement UNE FOIS RETOURNÉS. */
+.cod-carte.revelee.camp-neutre::before { mix-blend-mode: saturation; background: #808080; }
+
+/* ⚠️ L'ASSASSIN EST LE SEUL QUI GARDE UN VOILE EN VUE ESPION, et c'est
+   le portrait qu'on assombrit, pas la carte. Les trois camps se
+   distinguent par une couleur ; lui n'est pas un camp, c'est un
+   piège — il lui faut une différence de NATURE, et une carte éteinte
+   au milieu de vingt-quatre cartes vives se repère sans la chercher.
+   ⚠️ 0,46 de luminosité, pas moins : le personnage doit rester
+   reconnaissable pour que l'espion puisse se dire « surtout pas
+   celui-là » en fabriquant son indice. */
+/* ⚠️ IL S'ASSOMBRIT, IL NE SE DÉSATURE PRESQUE PAS. À 80 % de gris, la
+   carte mentait : un indice peut porter sur une COULEUR — « rouge »,
+   « vert », « blond » — et l'espion qui regarde un personnage lavé de
+   ses teintes ne peut plus juger si son mot le désigne aussi. C'est
+   la pire erreur possible pour la seule carte qu'il doit éviter de
+   faire deviner. 25 % suffisent à le poser à part des vingt-quatre
+   autres ; c'est la luminosité qui fait le travail. */
+.cod-carte.vue-espion.camp-assassin .cod-portrait {
+    filter: grayscale(0.25) brightness(0.5);
+}
 
 /* ⚠️ L'assassin porte EN PLUS un anneau clair. En noir sur fond noir,
    son cadre ne se lit pas « noir » mais « pas de cadre » — c'est-à-dire
@@ -1040,13 +1645,46 @@
        encore. Ce qui le signale, c'est le FILET BLANC autour du portrait,
        qui lui reste : une carte toute noire avec un trait clair à
        l'intérieur ne ressemble à aucune autre. */
-    border-color: #000;
-    box-shadow: 0 0 0 var(--cod-dehors) #000;
+    /* ⚠️ CE CADRE NOIR NE MARCHAIT PAS SUR L'ANCIEN FOND NOIR, et le
+       commentaire ci-dessus le disait : « il ne se lit pas noir mais
+       pas de cadre ». C'est la table brune qui le rend enfin lisible —
+       du noir sur du brun EST du noir. On en profite pour l'épaissir et
+       lui donner un halo sombre : l'assassin cesse d'être une carte
+       foncée parmi d'autres pour devenir un TROU dans la table. */
+    /* ⚠️ LA BANDE EST PLUS ÉPAISSE QUE CELLE DES AUTRES CARTES, pas
+       seulement noire. Sur le fond nuit, un noir de même épaisseur que
+       le rouge ou le bleu se lisait encore comme « une carte un peu
+       sombre » ; à une fois et demie, il devient un cadre à part
+       entière — et c'est l'épaisseur, pas la teinte, qui dit que cette
+       carte-là n'est pas d'un camp. */
+    /* ⚠️ GRIS TRÈS FONCÉ, PAS NOIR PUR. Sur la table nuit, un #000 ne se
+       lit pas comme une couleur mais comme un TROU — et un trou n'a
+       pas de bord, donc le cadre disparaissait là où il touchait le
+       fond. Un gris à peine relevé reste « la carte sombre » tout en
+       gardant une arête visible contre la table. Il se distingue aussi
+       du noir pur du filet intérieur, ce qui redonne au cadre son
+       épaisseur. */
+    border-width: calc(var(--cod-bande) * 1.5);
+    border-color: #24242c;
+    box-shadow:
+        0 0 0 calc(var(--cod-dehors) * 1.6) #24242c,
+        0 0 0 calc(var(--cod-dehors) * 1.6 + 2px) rgba(255, 255, 255, 0.2),
+        0 0 26px -2px rgba(0, 0, 0, 0.85);
 }
-/* Et son filet intérieur est CLAIR, pas noir : c'est la seule carte dont
-   la bande est déjà noire, un noir sur noir ne délimiterait rien. */
+/* Le coin suit la bande : sur toutes les autres cartes les deux
+   partagent la même teinte, et c'est ce qui les fait lire comme un
+   seul objet. L'assassin n'a aucune raison d'y échapper. */
+.cod-carte.vue-espion.camp-assassin, .cod-carte.revelee.camp-assassin { --cod-coin-c: #24242c; }
+/* ⚠️ LE FILET INTÉRIEUR REPASSE AU NOIR. Il était clair — « un noir sur
+   noir ne délimiterait rien » — et c'était vrai quand la bande ET le
+   coin étaient d'un noir pur : il fallait une arête pour les séparer
+   du portrait. Depuis que la bande est d'un gris relevé (#24242c), ce
+   filet clair ne sépare plus rien, il DESSINE : un rectangle blanc à
+   l'intérieur du cadre, qui relie les deux coins et qu'on lit comme
+   une seconde bordure. Le noir le fait disparaître tout en gardant la
+   coupure contre l'image. */
 .cod-carte.vue-espion.camp-assassin .cod-portrait,
-.cod-carte.revelee.camp-assassin .cod-portrait { outline-color: rgba(255, 255, 255, 0.72); }
+.cod-carte.revelee.camp-assassin .cod-portrait { outline-color: #07070a; }
 
 /* ══════════════════════════════════════════════════════════════
    L'ASSASSIN CLIGNOTE EN NÉGATIF
@@ -1074,16 +1712,66 @@
    elle est donc posée sur `.vue-espion`, que `codClasseCarte` rend
    EXCLUSIF de `revelee` (un `if/else`), et le survol ne s'applique pas
    à une carte désactivée — ce que sont toutes les cartes de l'espion. */
-.cod-carte.vue-espion.camp-assassin::after { display: none; }
+/* ════════════════════════════════════════════════════════════════
+   LES DEUX COINS DE L'ASSASSIN
+
+   ⚠️ LE FILET CLAIR LE LONG DE L'HYPOTÉNUSE EST RETIRÉ. Il avait été
+   mis pour détacher un triangle noir d'une carte noire, et il faisait
+   pire : une barre blanche en diagonale, qui ne ressemblait à rien du
+   reste du plateau et qu'on lisait comme un défaut d'affichage. Le
+   coin reprend donc le filet NOIR des vingt-quatre autres cartes — il
+   se détache du portrait, pas du cadre.
+   ⚠️ ET IL Y EN A DEUX, le second en bas à droite. C'est ce qui
+   remplace le filet clair : un seul coin noir se confond avec le
+   cadre, deux coins opposés font une FORME — une diagonale barrée,
+   qu'aucune autre carte ne porte. Le danger se lit à la composition,
+   plus à la couleur, et la carte reste lisible.
+   ⚠️ Le second coin passe par `::before`, libre sur l'assassin depuis
+   que la vue espion n'a plus de voile de teinte. */
+.cod-carte.vue-espion.camp-assassin::after,
+.cod-carte.revelee.camp-assassin::after {
+    filter: drop-shadow(var(--cod-filet-diag) var(--cod-filet-diag) 0 #000)
+            drop-shadow(0.1rem 0.1rem 0.3rem rgba(0, 0, 0, 0.5));
+}
+.cod-carte.vue-espion.camp-assassin::before {
+    content: ''; position: absolute; right: 0; bottom: 0; left: auto; top: auto;
+    z-index: 2; background: none; opacity: 1;
+    border-style: solid;
+    border-width: 0 0 var(--cod-coin) var(--cod-coin);
+    border-color: transparent transparent var(--cod-coin-c, #000) transparent;
+    filter: drop-shadow(calc(-1 * var(--cod-filet-diag)) calc(-1 * var(--cod-filet-diag)) 0 #000);
+    pointer-events: none;
+}
+/* ⚠️ LE CLIGNOTEMENT REVIENT, MAIS PLUS DOUX. Je l'avais retiré au nom
+   de la règle « ce qui bouge en boucle finit par se faire détester »,
+   celle qui a fait sauter le filet du rang actif — à tort ici : le
+   filet battait DEUX FOIS PAR SECONDE dans le coin de l'œil, celui-ci
+   cligne deux fois toutes les cinq secondes sur une carte qu'on
+   regarde exprès. Ce n'est pas la même chose, et c'est ce clin d'œil
+   qui fait que l'assassin se remarque sans qu'on l'éteigne.
+   ⚠️ C'EST LE NÉGATIF D'ORIGINE, pas un simple éclaircissement. J'avais
+   adouci le battement pour que le personnage reste reconnaissable
+   pendant le flash — mais ce que l'inversion apporte, ce n'est pas de
+   la luminosité, c'est un GLITCH : l'image se retourne une fraction de
+   seconde, et c'est ce défaut apparent qui fait lever la tête. Un
+   éclaircissement se lit comme un reflet, pas comme une alerte. Le
+   personnage est de toute façon lisible les 90 % du temps où la carte
+   est au repos.
+   ⚠️ `steps(1)` et non une interpolation : un négatif qui se fond dans
+   l'image traverse tous les gris et donne une bouillie. Il doit
+   claquer. */
 .cod-carte.vue-espion.camp-assassin .cod-portrait {
     animation: codAssassin 5s steps(1) infinite;
 }
 @keyframes codAssassin {
-    0%, 90%   { filter: none; }
+    0%, 90%   { filter: grayscale(0.25) brightness(0.5); }
     91%, 93%  { filter: invert(1) brightness(0.8); }
-    94%, 96%  { filter: none; }
+    94%, 96%  { filter: grayscale(0.25) brightness(0.5); }
     97%, 99%  { filter: invert(1) brightness(0.8); }
-    100%      { filter: none; }
+    100%      { filter: grayscale(0.25) brightness(0.5); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cod-carte.vue-espion.camp-assassin .cod-portrait { animation: none; }
 }
 
 /* ⚠️ RETOURNÉE, la teinte PERD SON MASQUE et passe en aplat : on veut
@@ -1266,10 +1954,15 @@
     animation: codPose 0.42s both cubic-bezier(0.18, 0.86, 0.26, 1.12);
     animation-delay: calc(var(--cod-retard-cartes) + var(--k, 0) * 55ms);
 }
+/* ⚠️ LA CARTE ÉCLOT SUR PLACE, elle ne monte plus. À cinq par rangée,
+   des portraits qui glissent les uns vers les autres se brouillent —
+   le front diagonal fait déjà tout le mouvement. Et le bref coup de
+   lumière remplace le déplacement : il dit « ça arrive » sans
+   déranger la grille. */
 @keyframes codPose {
-    0%   { opacity: 0; transform: scale(0.72) translateY(0.7rem); }
-    70%  { opacity: 1; transform: scale(1.035) translateY(0); }
-    100% { opacity: 1; transform: scale(1) translateY(0); }
+    0%   { opacity: 0; transform: scale(0.5); filter: brightness(2.2); }
+    70%  { opacity: 1; transform: scale(1.03); filter: brightness(1); }
+    100% { opacity: 1; transform: scale(1); }
 }
 
 /* L'en-tête tombe d'abord, le pied en dernier : on lit le plateau de haut
@@ -1438,6 +2131,109 @@
    d'arrivée, et combiné au lever du survol — qui existait encore — ça
    faisait trois mouvements pour un clic. Une descente et une remontée,
    toutes deux en sortie douce, et rien d'autre. */
+/* ════════════════════════════════════════════════════════════════
+   VALIDER SE FAIT SUR LES VISAGES — il n'y a pas de bouton
+
+   ⚠️ IL Y EN A EU UN, ET IL ÉTAIT DE TROP. Un pavé « Valider » posé au
+   bas de la carte redisait ce que l'éventail disait déjà : que tout le
+   camp a marqué. Deux objets pour un seul message sur 118 px de côté.
+   Les visages eux-mêmes deviennent donc le geste — on clique sur ce
+   qui dit « on est tous d'accord » pour dire « alors on y va ».
+   ⚠️ TOUT TIENT DANS `pointer-events`. Hors de l'état mûr, l'éventail
+   reste transparent au clic : celui-ci traverse jusqu'à la carte et
+   marque ou démarque comme avant. C'est ce qui règle « cliquer hors
+   des avatars pour désélectionner » sans une ligne de code — hors de
+   l'état mûr, TOUT est « hors des avatars ».
+   ⚠️ ET LES VISAGES NE DISPARAISSENT PAS AU SURVOL, ILS SE RETOURNENT.
+   Les faire céder la place à une seule grosse coche aurait effacé
+   l'information au moment précis où l'on s'en sert : chaque disque
+   garde sa taille et son anneau, et prend un crochet — on voit encore
+   COMBIEN ils sont, et qu'ils sont devenus un bouton. */
+/* ⚠️⚠️ LA ZONE CLIQUABLE DOIT COUVRIR TOUT L'ÉVENTAIL, et elle ne le
+   faisait pas. `.cod-votants` ne mesure QU'UN visage de large : les
+   précédents en sortent par `transform`, qui déplace ce qui est peint
+   sans rien dire à la boîte. Rendu cliquable tel quel, seul le DERNIER
+   arrivé aurait répondu au clic — les autres visages auraient eu l'air
+   d'un bouton sans en être un, ce qui est pire que pas de bouton du
+   tout. La largeur se recalcule donc depuis le nombre de visages, que
+   le gabarit passe en `--cod-n` : c'est la même formule que le
+   resserrement, un visage plus (n−1) pas.
+   ℹ️ Les visages sont ancrés à DROITE (`right: 0`), et c'est `right`
+   qui positionne la boîte : l'élargir la fait donc pousser vers la
+   gauche, exactement là où l'éventail s'étale, sans déplacer personne.
+   ⚠️ ET LA ZONE DÉBORDE UN PEU, parce qu'un visage fait 0,3 du côté de
+   la carte — soit 21 px sur téléphone, bien en dessous de ce qu'un
+   pouce vise. Les 0,055 de marge en plus la portent à une trentaine de
+   pixels sans mordre sur le reste de la carte, qui reste la zone pour
+   DÉMARQUER. */
+.cod-votants.mure {
+    pointer-events: auto; cursor: pointer;
+    width: calc(var(--cod-av) + (var(--cod-n, 1) - 1) * var(--cod-cote) * var(--cod-pasf, 0.18));
+}
+.cod-votants.mure::before {
+    content: ''; position: absolute; z-index: 0;
+    inset: calc(var(--cod-cote) * -0.055);
+}
+
+/* ⚠️⚠️ LE DISQUE COUVRE LE VISAGE, IL NE LE REMPLACE PAS — et ce n'est
+   pas une préférence, c'est la seule façon qui marche. Premier essai :
+   passer l'image à `opacity: 0` au survol pour laisser voir un disque
+   posé dessous. Sans effet. L'avatar porte `animation: codVotantEntre
+   … both`, et cette animation ANIME `opacity` : avec `fill-mode: both`
+   sa valeur de fin reste appliquée après coup, et une animation
+   l'emporte sur une déclaration ordinaire. La règle de survol était
+   donc calculée puis écrasée, en silence.
+   Le disque est donc posé PAR-DESSUS, en `z-index`. Avantage
+   secondaire : l'anneau du camp n'a pas besoin d'être reconstruit, il
+   suffit de le redessiner identique sur le disque. */
+.cod-votants.mure .cod-votant::before {
+    content: ''; position: absolute; inset: 0; z-index: 2; border-radius: 50%;
+    background: color-mix(in srgb, var(--cod-vote, #fff) 86%, #000);
+    border: calc(var(--cod-cote) * 0.016) solid #0c0d11;
+    box-shadow: 0 0 0 calc(var(--cod-cote) * 0.016) var(--cod-vote, #fff);
+    opacity: 0; transition: opacity 0.16s ease;
+}
+/* ⚠️ LE CROCHET EST DESSINÉ, PAS CHARGÉ. Deux bords d'un rectangle vide
+   tourné de 45° : aucune requête, aucun SVG à inliner vingt-cinq fois,
+   et il grandit avec la carte puisque tout est en pourcentage. */
+.cod-votants.mure .cod-votant::after {
+    content: ''; position: absolute; z-index: 3;
+    left: 50%; top: 45%;
+    width: 38%; height: 21%;
+    border-left: calc(var(--cod-cote) * 0.022) solid #0b1420;
+    border-bottom: calc(var(--cod-cote) * 0.022) solid #0b1420;
+    transform: translate(-50%, -50%) rotate(-45deg);
+    opacity: 0; transition: opacity 0.16s ease;
+}
+.cod-votants.mure:hover .cod-votant::before,
+.cod-votants.mure:hover .cod-votant::after { opacity: 1; }
+/* Le même léger soulèvement que les autres boutons du mode. Il reprend
+   le `translateX` de l'éventail, sinon le transform du survol le
+   REMPLACE et les visages se rempilent au coin. */
+.cod-votants.mure:hover .cod-votant {
+    transform: translateX(calc(var(--i, 0) * var(--cod-cote) * var(--cod-pasf, 0.18) * -1))
+               translateY(calc(var(--cod-cote) * -0.022));
+}
+
+/* ── LA CARTE RETENUE S'ASSOMBRIT ──
+   ⚠️ PARCE QU'UNE MARQUE DURE, MAINTENANT. Elle ne tenait qu'un
+   battement tant que l'unanimité retournait la carte sur-le-champ ;
+   l'équipe peut désormais en retenir trois et les valider plus tard,
+   et le plateau doit dire de loin lesquelles. Les visages se lisent de
+   près, l'ombre se lit de loin — les deux ne font pas double emploi.
+   ⚠️ C'est un calque par-dessus le portrait et non un `filter` sur la
+   carte : un filtre aurait aussi éteint l'anneau de couleur du cadre,
+   qui est justement ce qui dit à quel camp appartient la marque. */
+/* ⚠️ PLUS SOMBRE QU'AU PREMIER ESSAI (0,74 / 0,62). Vu en partie : à ce
+   réglage-là, la différence existait à la mesure mais pas au coup
+   d'œil — sur une grille de vingt-cinq portraits tous très colorés,
+   un quart de luminosité en moins se perd. Ce qu'on demande à cette
+   ombre, c'est de se lire de LOIN, pendant que les visages des votants
+   se lisent de près ; il lui faut donc un écart franc. */
+.cod-carte.marquee .cod-portrait { filter: brightness(0.58) saturate(0.85); }
+.cod-carte.marquee.mure .cod-portrait { filter: brightness(0.44) saturate(0.8); }
+.cod-carte .cod-portrait { transition: filter 0.22s ease; }
+
 .cod-case.presse { animation: codPresse 0.44s cubic-bezier(0.33, 0.9, 0.3, 1); }
 @keyframes codPresse {
     0%   { transform: scale(1); }
@@ -1622,22 +2418,85 @@
    ⚠️ Il porte SON COMPTE (« 1/3 ») : il se résout à l'unanimité comme une
    carte, et sans le compte on clique dans le vide sans savoir s'il manque
    une voix ou deux. */
+/* ════════════════════════════════════════════════════════════════
+   SKIP — il ne se cache plus
+   ════════════════════════════════════════════════════════════════
+   ⚠️ IL ÉTAIT ÉCRIT EN BLANC À 55 % DANS UN CADRE À 16 %, en 0,66rem,
+   dans une colonne de portraits. C'est la seule façon de rendre la main
+   sans se tromper ni attendre le chrono — autrement dit la seule sortie
+   d'un tour qui s'enlise — et personne ne le voyait. Il passe en plein,
+   à la couleur du mode, avec le compte d'unanimité en pastille.
+   ⚠️ IL RESTE PLUS PETIT QUE LES CARTES, et ce n'est pas un compromis :
+   un bouton qui pèse autant que le plateau ferait croire qu'il est
+   l'action principale. On le voit, on ne le vise pas d'abord. */
+/* ⚠️ LA « LAME » DU PROTOTYPE : coins biseautés, filet d'or, fond à
+   peine teinté. Elle remplace le pavé à coins arrondis parce qu'elle
+   a une FORME que rien d'autre n'a sur cet écran — c'était tout le
+   problème du bouton d'avant, qui ressemblait à n'importe quel
+   rectangle d'interface et qu'on ne voyait donc pas.
+   ⚠️ Le biseau est en `clip-path`, donc il rogne les ombres : la
+   bordure passe en `box-shadow: inset`, qui est peinte DANS la forme
+   et suit la découpe. Une `border` serait tranchée aux deux angles.
+   ⚠️ IL RESTE PLUS PETIT QUE LES CARTES. Un bouton qui pèse autant
+   que le plateau ferait croire qu'il est l'action principale : on le
+   voit, on ne le vise pas d'abord. */
 .cod-stop {
-    display: inline-flex; align-items: center; gap: 0.4rem;
-    padding: 0.25rem 0.55rem;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 0.45rem;
-    background: rgba(255, 255, 255, 0.04);
-    color: rgba(255, 255, 255, 0.55);
-    font: inherit; font-size: 0.66rem; font-weight: 700;
+    position: relative; overflow: hidden;
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    /* ⚠️ IL PREND LA COULEUR DE SON CAMP, pas celle du mode. Le brun
+       disait « Codanime », ce que les joueurs savent déjà ; la couleur
+       du camp dit À QUI est le bouton — et c'est la seule question
+       qu'on se pose en le voyant apparaître d'un côté du plateau.
+       `--cod-camp` est posé par `.cod-rang.camp-A/B`, mais le bouton
+       est son frère et non son enfant : la variable est donc reprise
+       sur `.cod-cote`, juste en dessous. */
+    padding: 0.82rem 1.9rem;
+    border: 0;
+    clip-path: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cod-camp, var(--cod-brun)) 55%, transparent);
+    background: color-mix(in srgb, var(--cod-camp, var(--cod-brun)) 10%, rgba(0, 0, 0, 0.3));
+    color: var(--cod-camp, var(--cod-brun));
+    font-family: 'Bebas Neue', 'Rajdhani', sans-serif;
+    font-size: 0.95rem; font-weight: 400; letter-spacing: 0.2em;
     line-height: 1; cursor: pointer; white-space: nowrap;
-    transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+    transition: box-shadow 0.18s ease, color 0.2s ease, transform 0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
 }
-.cod-stop:hover { border-color: rgba(255, 255, 255, 0.4); color: rgba(255, 255, 255, 0.85); }
+/* Le remplissage MONTE sous le libellé. ⚠️ `z-index: -1` ne suffit pas
+   seul — sans `isolation`, le calque passerait derrière le fond du
+   bouton, donc nulle part. */
+.cod-stop { isolation: isolate; }
+.cod-stop::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    transform: scaleY(0); transform-origin: bottom;
+    transition: transform 0.3s cubic-bezier(0.3, 0.9, 0.3, 1);
+    background: linear-gradient(0deg,
+        color-mix(in srgb, var(--cod-camp, var(--cod-brun)) 80%, #000),
+        var(--cod-camp, var(--cod-brun)));
+}
+.cod-stop:hover::before { transform: scaleY(1); }
+.cod-stop:hover {
+    box-shadow: inset 0 0 0 1.5px var(--cod-camp, var(--cod-brun));
+    color: #0d1017;
+    transform: translateY(-2px);
+}
+.cod-stop:active { transform: translateY(1px); transition-duration: 0.07s; }
+/* Le compte d'unanimité est une pastille, pas un second mot : « 1/3 » à
+   la même graisse que « SKIP » se lisait comme un seul bloc. */
+/* ⚠️ LE BADGE PREND LA COULEUR DU CAMP, LUI AUSSI. Le beige du mode
+   était le dernier reste de brun sur un bouton devenu bleu ou rouge :
+   deux teintes sans rapport sur trois centimètres, dont l'une ne
+   voulait plus rien dire. Le fond est la couleur du camp éclaircie —
+   le chiffre doit rester lisible dessus, donc il passe au bleu-nuit
+   de la table plutôt qu'au brun sombre. */
 .cod-stop b {
+    display: inline-grid; place-items: center;
+    min-width: 1.5rem; padding: 0.1rem 0.25rem;
     font-variant-numeric: tabular-nums;
-    font-size: 0.6rem;
-    opacity: 0.6;
+    font-size: 0.62rem; font-weight: 800; letter-spacing: 0;
+    color: #0b1420;
+    background: color-mix(in srgb, var(--cod-camp, var(--cod-brun)) 70%, #fff);
+    border-radius: 0.3rem;
+    opacity: 1;
 }
 /* Quand j'ai donné ma voix, le bouton s'allume : c'est un vote, pas une
    commande, et il faut pouvoir la reprendre. */
@@ -1656,19 +2515,30 @@
 
    Les points sont des `<i>` vides plutôt qu'un « … » dans le texte : trois
    caractères ne peuvent pas s'allumer l'un après l'autre. */
-.cod-songe { display: inline-flex; align-items: center; opacity: 0.78; }
+/* ⚠️ ILS DOUBLENT DE TAILLE ET PRENNENT LA COULEUR DU CAMP. À 3,5 px en
+   gris à 78 %, dans un coin au-dessus d'une colonne de portraits, les
+   trois points étaient invisibles — or c'est le SEUL élément de
+   l'écran qui dise « ça tourne » pendant la minute où personne ne peut
+   rien faire, et c'est exactement le moment où l'on croit le jeu
+   cassé. Teintés, ils disent en plus QUEL camp on attend.
+   ⚠️ Ils sont au-dessus du rang et non dedans : ce qu'on attend, c'est
+   l'équipe entière, pas un siège en particulier. */
+.cod-songe {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 5px; min-height: 1.1rem; color: var(--cod-camp, #fff);
+}
 .cod-songe i {
-    width: 3.5px; height: 3.5px;
-    margin-left: 3px;
+    width: 6px; height: 6px;
     border-radius: 50%;
     background: currentColor;
+    box-shadow: 0 0 0.5rem color-mix(in srgb, var(--cod-camp, #fff) 70%, transparent);
     animation: codPoint 1.15s infinite ease-in-out;
 }
 .cod-songe i:nth-child(2) { animation-delay: 0.19s; }
 .cod-songe i:nth-child(3) { animation-delay: 0.38s; }
 @keyframes codPoint {
-    0%, 62%, 100% { opacity: 0.22; transform: translateY(0); }
-    31%           { opacity: 1;    transform: translateY(-2.5px); }
+    0%, 62%, 100% { opacity: 0.25; transform: translateY(0) scale(0.85); }
+    31%           { opacity: 1;    transform: translateY(-3.5px) scale(1); }
 }
 /* ── Un refus ───────────────────────────────────────────────────── */
 /* Un clic ignoré sans rien à l'écran est le défaut qu'on a déjà payé sur
@@ -1728,16 +2598,85 @@
    En dessous, c'est la bande du bas qui prend le relais.
    ⚠️ Pas de titre : neuf lignes qui disent « X annonce MOT n » n'ont
    besoin de personne pour dire que ce sont des indices. */
+/* ⚠️ SUR GRAND ÉCRAN IL REMONTE AU MILIEU DU BORD DROIT, et il quitte
+   le coin bas. Le coin était le seul endroit libre tant que les
+   compteurs vivaient en haut ; depuis qu'ils sont descendus dans les
+   titres de camp, c'est tout le flanc droit qui s'est vidé — et un
+   aide-mémoire qu'on consulte entre deux cartes se lit mieux à
+   hauteur d'yeux qu'au ras du pied.
+   ⚠️ Centré en hauteur, pas aligné en bas : la liste grandit à chaque
+   tour, et un ancrage par le bas la faisait pousser vers le haut à
+   chaque ajout. Centrée, elle s'étend des deux côtés et son premier
+   mot ne bouge presque pas. */
 @media (min-width: 1024px) {
     .cod-histo {
-        left: auto; right: 1rem; top: auto; bottom: 1rem;
+        /* ⚠️ EN HAUT À DROITE, ET ANCRÉ PAR LE HAUT. Centré, le journal
+           se redéployait vers le haut ET vers le bas à chaque entrée :
+           la ligne qu'on venait de lire changeait de place pendant
+           qu'on la lisait. Ancré par le haut, la plus récente arrive
+           toujours au même endroit et c'est la pile qui s'allonge vers
+           le bas — là où il n'y a rien. */
+        left: auto; right: 1.4rem; top: 4.4rem; bottom: auto;
         transform: none;
-        flex-direction: column; gap: 0.22rem;
-        justify-content: flex-end;
-        width: 8.6rem;
-        max-height: 45%;
+        flex-direction: column; gap: 0.3rem;
+        justify-content: flex-start;
+        width: 12rem;
+        max-height: 56%;
         overflow: hidden;
+        /* ⚠️ ÉTEINT AU REPOS, ENTIER QUAND ON LE REGARDE — la même
+           mécanique que le classement de Rush. Un aide-mémoire qu'on
+           consulte entre deux cartes ne doit pas tenir tête au
+           plateau : à pleine valeur, neuf lignes de texte au bord de
+           l'écran tirent l'œil hors du jeu toutes les dix secondes.
+           Éteint, il attend qu'on vienne. Et il grandit en même
+           temps, parce que c'est l'opacité qui fait maintenant la
+           discrétion — plus la petitesse. */
+        opacity: 0.4;
+        transition: opacity 0.22s ease;
     }
+    .cod-histo:hover { opacity: 1; }
+    /* Le titre du prototype revient : sans lui, neuf lignes de texte
+       gris flottant au bord de l'écran ressemblent à un débordement. */
+    .cod-histo-t {
+        display: block; order: -1;
+        font-size: 0.52rem; font-weight: 700; letter-spacing: 0.2em;
+        text-transform: uppercase; color: rgba(255, 255, 255, 0.28);
+        margin-bottom: 0.1rem;
+    }
+    /* ⚠️ PLUS DE FILET DE COULEUR NI DE FOND : c'est la fiche du
+       prototype — le mot en capitales, son compte sous lui, séparés
+       par une ligne. Le filet coloré à gauche redisait le camp, que
+       l'indice n'a pas : un indice appartient à l'espion qui l'a dit,
+       et son nom est écrit juste au-dessus. */
+    .cod-histo-l {
+        border-left: 0; border-radius: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        background: none;
+        padding: 0.18rem 0 0.26rem;
+        /* ⚠️ LES FICHES REPASSENT À PLEINE VALEUR. L'atténuation est
+           maintenant portée par la COLONNE entière, qui s'allume au
+           survol : la garder aussi sur chaque ligne multipliait les
+           deux (0,4 × 0,5 = 0,2) et le journal devenait illisible
+           même quand on le regardait. Une seule opacité, au seul
+           endroit qui réagit. */
+        max-width: none;
+        font-size: 0.68rem;
+    }
+}
+/* ⚠️ LE NOM PREND LA COULEUR DE SON CAMP, partout — colonne comme
+   bande du bas. Depuis que le filet coloré de gauche a sauté, c'est la
+   SEULE chose qui dise à qui appartient la ligne, et sur neuf lignes
+   alternées c'est la question qu'on se pose d'abord. Deux mots teintés
+   dans un bloc gris ne font pas le damier qu'on reprochait au filet :
+   ils se lisent comme des noms propres. */
+.cod-histo-l.camp-A .cod-histo-qui em { color: var(--cod-a); opacity: 0.95; }
+.cod-histo-l.camp-B .cod-histo-qui em { color: var(--cod-b); opacity: 0.95; }
+/* La position d'une carte est un repère, pas un mot : chiffres à
+   chasse fixe et pas de capitales, pour qu'elle ne se lise pas comme
+   un indice annoncé. */
+.cod-histo-l b.pos {
+    font-variant-numeric: tabular-nums; text-transform: none;
+    letter-spacing: 0.04em; opacity: 0.8;
 }
 /* ⚠️ Sobre : un filet de couleur à GAUCHE, pas un cadre teinté. Neuf
    lignes encadrées de bleu et de rouge formaient un damier qui tirait
@@ -1997,17 +2936,238 @@
        de toute façon une observation d'ordinateur, là où les cartes sont
        deux fois plus grandes. */
     .cod { --cod-jour: 0.36rem; --cod-jour-h: calc(var(--cod-jour) + 1.5px); --cod-pad: 0.5rem; }
-    /* ⚠️ LES DEUX RANGS DISPARAISSENT, et c'est assumé : à 360 px, deux
-       colonnes de portraits ne laisseraient que 240 px aux vingt-cinq
-       cartes, soit 44 px chacune — un portrait d'anime ne s'y reconnaît
-       plus. La largeur va donc tout entière aux cartes, et l'en-tête porte
-       déjà les deux comptes. Qui joue avec qui se lit dans le salon.
-       ⚠️ Il faut remettre `--cod-rails` à zéro ET masquer les rangs : la
-       variable seule laisserait deux colonnes vides écraser la grille,
-       le `display: none` seul laisserait leur largeur déduite du calcul. */
-    .cod { --cod-rail: 0rem; --cod-rails: 0rem; }
-    .cod-rang { display: none; }
-    .cod-carte { border-width: 1.5px; border-radius: 0.4rem; }
+    /* ════════════════════════════════════════════════════════════
+       LES RANGS NE DISPARAISSENT PLUS : ILS TOURNENT D'UN QUART DE TOUR
+
+       ⚠️ LE RAISONNEMENT D'AVANT RESTE JUSTE, SA CONCLUSION NON. Deux
+       colonnes de portraits à 360 px laisseraient 44 px par carte,
+       c'est vrai — mais la conclusion « donc on supprime les rangs »
+       supposait qu'ils ne pouvaient être QUE sur les côtés. Au-dessus
+       et en dessous du plateau, ils ne coûtent aucune largeur : la
+       table tourne d'un quart de tour, les deux camps continuent de
+       s'encadrer, et l'ordre du balisage le donne gratuitement.
+       ⚠️ ET ÇA RÈGLE LE PROBLÈME QUE LEUR DISPARITION CRÉAIT. Depuis
+       que les compteurs sont passés dans les titres de camp, masquer
+       les rangs masquait AUSSI les deux comptes — l'en-tête ne les
+       portait plus. C'était soit les rangs, soit remettre les
+       compteurs en haut ; les rangs rendent les deux.
+       ⚠️ UN RANG COUCHÉ TIENT EN 48 px. En colonne, trois joueurs en
+       prenaient 130 chacun. C'est la même information, posée dans le
+       sens où il y a de la place.
+       ════════════════════════════════════════════════════════════ */
+    /* ⚠️ LE BUDGET VERTICAL DOIT PAYER LES DEUX RANGS. Sur grand écran
+       ils sont sur les côtés et ne coûtent rien en hauteur ; couchés
+       au-dessus et en dessous du plateau, ils prennent environ 8 rem à
+       eux deux. Sans ce supplément, `--cod-cote` reste calculé comme
+       sur ordinateur, le plateau déborde par le bas et le pied se
+       laisse comprimer pour faire tenir le reste — le défaut que ce
+       calcul existe précisément pour éviter. */
+    .cod {
+        --cod-rail: 0rem; --cod-rails: 0rem;
+        --cod-cote: min(
+            calc((100vw - var(--cod-marges)) / 5),
+            calc((100dvh - 25.6rem) / 5)
+        );
+    }
+    /* ⚠️ L'ÉCART ENTRE LES RANGS ET LE PLATEAU REMONTE À 0,8 rem. À 0,3,
+       les avatars touchaient la première rangée de cartes et l'on ne
+       savait plus où finissait l'équipe et où commençait le jeu — le
+       cadre qui faisait cette séparation vient justement d'être
+       retiré, c'est donc le vide qui doit la faire.
+       ⚠️ Et le haut de l'écran se resserre d'autant : la ligne d'état
+       (« Transmission en cours », « À vous de deviner… ») remonte vers
+       la barre du navigateur, pour rendre au plateau ce que l'écart
+       lui prend. */
+    /* ⚠️ LE CONTENU SE CALE EN HAUT, IL NE FLOTTE PLUS AU MILIEU. C'est
+       la vraie cause du texte « trop bas » : la colonne était centrée
+       verticalement, et comme les cartes sont bornées par la LARGEUR
+       sur téléphone, il restait deux cents pixels de vide que le
+       centrage répartissait moitié en haut, moitié en bas. La ligne
+       d'état descendait donc de cent pixels sans que rien, dans son
+       propre réglage, ne l'explique. Calée en haut, elle arrive à la
+       hauteur des quatre outils des coins, et tout le vide part en
+       bas — là où il ne gêne personne. */
+    /* ⚠️ LE PLATEAU REVIENT AU CENTRE, LA LIGNE D'ÉTAT RESTE EN HAUT.
+       Les caler tous les deux en haut remontait le jeu contre la barre
+       du navigateur et laissait trois cents pixels de vide sous
+       l'indice : on jouait dans le tiers supérieur d'un écran vide.
+       La ligne d'état sort donc du flux — elle se pose à hauteur des
+       quatre outils des coins — et tout le reste se recentre. Les deux
+       contraintes n'étaient contradictoires que tant que la tête
+       restait dans la colonne. */
+    /* ⚠️ LA CASE DU BAS N'EXISTE PAS SUR TÉLÉPHONE : le Skip et l'œil y
+       vivent dans les coins de l'écran, pas sous le rang. Garder les
+       3,6 rem réservés sur grand écran volerait au plateau une hauteur
+       que personne n'occupe, deux fois — une par camp. */
+    /* ⚠️ LE SÉLECTEUR DOIT PORTER `.cod-cote`, comme celui qu'il annule.
+       `.cod-stop` seul (0,1,0) perd contre `.cod-cote .cod-stop`
+       (0,2,0) écrit plus haut, media query ou pas : la spécificité ne
+       regarde pas où la règle se trouve. Les deux boutons restaient
+       donc en absolu sur téléphone, ancrés non plus sur leur colonne —
+       qui est `static` ici — mais sur `.cod`, c'est-à-dire tout en bas
+       de l'écran. */
+    .cod-cote { padding-bottom: 0; position: static; }
+    .cod-cote .cod-stop, .cod-cote .cod-masque { position: static; transform: none; }
+    /* Le bloc descend d'un cran et demi : centré pile, il laissait
+       autant de vide au-dessus du premier rang qu'il y en a sous
+       l'indice, alors que le haut porte déjà la ligne d'état et les
+       quatre outils. */
+    /* ⚠️ SUR TÉLÉPHONE, C'EST LE BANDEAU DU HAUT QUI SERT. Les colonnes
+       sont couchées au-dessus et en dessous du plateau : il n'y a pas
+       de place au-dessus d'elles pour y poser l'état et le temps, et
+       la ligne d'état y serait coincée entre deux rangs d'avatars. */
+    .cod-tete { display: flex; }
+    .cod-tete-cote { display: none; }
+    .cod { padding-top: 0.55rem; justify-content: center; }
+    /* ⚠️ MARGE NÉGATIVE, et c'est la seule façon de remonter encore :
+       elle était déjà à 0,3 rem, soit presque rien. Le jeu et ses deux
+       rangs montent de cinq pixels, le pied ne bouge pas — il est en
+       absolu, calé sur le bas de l'écran, et c'est tout l'intérêt de
+       l'y avoir mis. */
+    /* ⚠️ LA MARGE NÉGATIVE EST ABANDONNÉE : elle rapprochait le camp du
+       haut des cartes au lieu de remonter l'ensemble, et au-delà de
+       quelques pixels les avatars venaient toucher la première rangée.
+       C'est le PADDING DU BAS qui remonte le bloc, parce que la colonne
+       est centrée : réduire la zone de centrage par le bas pousse tout
+       vers le haut, sans rien resserrer. Et le pied n'en souffre pas,
+       il est en absolu.
+       ⚠️ Il faut DEUX fois le déplacement voulu — un centrage se
+       partage. */
+    .cod-plateau { margin-top: 0; }
+    .cod { padding-bottom: 8rem; }
+    /* 1,4 rem : les quatre pixels demandés en plus sous la barre du
+       navigateur, où la ligne d'état frôlait les icônes des coins. */
+    .cod-tete {
+        position: absolute; top: 1.65rem; left: 0; right: 0; width: auto;
+        margin: 0; min-height: 0; justify-content: center; align-items: center;
+    }
+    .cod-plateau { flex-direction: column; gap: 1.1rem; }
+    /* ⚠️ LE PIED SORT DU FLUX ET SE POSE AU-DESSUS DU BOUTON QUITTER.
+       Tant qu'il restait dans la colonne, le descendre allongeait le
+       bloc, qui est centré : le jeton gagnait la MOITIÉ de ce qu'on
+       lui donnait et le plateau remontait de l'autre moitié. Posé en
+       absolu à distance fixe du bas, il occupe le creux entre le rang
+       rouge et la sortie — là où il n'y avait rien — et le plateau ne
+       bouge plus du tout.
+       ⚠️ 4,6 rem : le bouton quitter tient dans les 3,1 premiers rem
+       (0,9 de marge + 2,2 de côté), le reste est l'air qu'on lui
+       laisse. L'indice qui descend du centre atterrit donc ici, au
+       même endroit que le champ de saisie qu'il remplace. */
+    /* ⚠️ `top` ET `bottom` ENSEMBLE, pas `bottom` seul. Avec le seul
+       `bottom`, la boîte prenait la hauteur de son contenu plus le
+       `min-height` hérité, et le jeton se collait en haut : il
+       atterrissait 50 px au-dessus du creux qu'on visait. En bornant
+       les deux côtés, la boîte EST le creux — du bas du rang rouge au
+       haut du bouton de sortie — et le `align-items: center` du pied
+       fait le reste. */
+    .cod-pied {
+        position: absolute; left: 0; right: 0;
+        top: auto; bottom: 3.3rem; height: 5.4rem;
+        padding-top: 0; min-height: 0;
+    }
+    .cod-cote { width: 100%; flex: 0 0 auto; gap: 0.3rem; }
+    /* ⚠️ PAS DE MIROIR SUR TÉLÉPHONE. En colonne, les deux camps sont
+       l'un au-dessus de l'autre et se lisent l'un après l'autre, pas
+       l'un en face de l'autre : le miroir n'équilibre plus rien, il
+       fait seulement que le chiffre change de côté entre le haut et le
+       bas de l'écran. Il reste à gauche des deux côtés. */
+    .cod-cote-t.miroir { flex-direction: row; }
+    .cod-cote-t.miroir::after {
+        background: linear-gradient(90deg, color-mix(in srgb, var(--cod-camp, #fff) 45%, transparent), transparent);
+    }
+    /* Le compteur passe devant le nom et prend l'air du bord gauche :
+       c'est le chiffre qu'on surveille, pas le mot. */
+    /* ⚠️ LE RETRAIT VAUT POUR LES DEUX CAMPS, pas seulement pour celui
+       du haut. Il existe parce que le compteur du camp A tombe à la
+       même hauteur que le bouton du journal et le recouvrait — mais ne
+       l'appliquer qu'à lui décalait Bleue de trois rem par rapport à
+       Rouge, et deux blocs identiques qui ne commencent pas au même
+       endroit se remarquent bien plus qu'une marge un peu large. La
+       contrainte vient d'un seul côté, l'alignement appartient aux
+       deux. */
+    /* ⚠️ LARGEUR FIXE, et ce n'est pas de la coquetterie : les noms
+       d'équipe sont libres. « Bleue » et « Rouge » ne différaient que
+       d'un pixel, mais le jour où quelqu'un écrit « Les Chevaliers du
+       Zodiaque », son rang d'avatars part trois centimètres plus loin
+       que celui d'en face. Le bloc réserve donc sa place, et le nom
+       se tronque dedans plutôt que de pousser la file. */
+    .cod-cote-t {
+        font-size: 0.76rem; gap: 0.4rem; padding-left: 2.9rem;
+        flex: 0 0 8.4rem; width: 8.4rem; overflow: hidden;
+    }
+    .cod-cote-t > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cod-cote-t > span { order: 2; }
+    .cod-cote-t::after { display: none; }
+    .cod-cote-n { order: 0; font-size: 1.35rem; }
+    .cod-cote-n svg { width: 0.66rem; height: 0.66rem; }
+    /* Le rang devient une file. Les avatars se centrent : alignés à
+       gauche, trois visages laissaient les deux tiers du rang vides,
+       et une zone d'équipe aux trois quarts vide ne se lit plus comme
+       une zone. */
+    /* ⚠️ PLUS DE CADRE AUTOUR DU RANG SUR TÉLÉPHONE. La boîte servait à
+       délimiter une COLONNE au milieu d'un écran large ; en bande
+       horizontale, elle enferme trois avatars dans un rectangle qui
+       barre toute la largeur et qui pèse plus que ce qu'il contient.
+       Le camp est dit par la couleur du compteur juste à gauche et par
+       les cerclages des avatars — le cadre ne faisait que prendre de
+       la place en hauteur, qui est la dimension rare ici. */
+    /* Le rang s'écarte du compteur : collés, le premier visage touchait
+       presque le mot « BLEUE » et les deux blocs se lisaient comme un
+       seul. */
+    .cod-rang {
+        flex-direction: row; justify-content: flex-start; align-items: flex-start;
+        gap: 0.5rem; padding: 0 0 0 1.1rem; border: 0; background: none; box-shadow: none;
+        clip-path: none;
+    }
+    .cod-rang.actif { border: 0; background: none; box-shadow: none; }
+    /* Les sièges gardent le pseudo, en petit, sous l'avatar — et
+       AU-DESSUS pour le camp du haut, pour que les deux textes
+       s'éloignent du plateau au lieu de s'y coller. */
+    .cod-siege { flex-direction: column; width: auto; gap: 0.1rem; }
+    .cote-A .cod-siege { flex-direction: column-reverse; }
+    .cod-siege-p { width: 2.1rem; height: 2.1rem; }
+    .cod-siege-n { font-size: 0.56rem; max-width: 3.6rem; margin: 0; }
+    /* ⚠️ L'ŒIL SUIT L'AVATAR. Il est posé en rem, donc fixe : sur un
+       avatar descendu de 3,4 à 2,1 rem, une pastille de 1,6 rem en
+       couvrait les trois quarts et c'est elle qu'on voyait, pas le
+       visage. Elle reprend ici la proportion qu'elle a sur grand
+       écran, un peu moins de la moitié du côté. */
+    .cod-siege-oeil {
+        width: 0.95rem; height: 0.95rem; padding: 0.08rem;
+        right: -0.12rem; bottom: -0.12rem; border-width: 0.1rem;
+    }
+    /* Le trait qui sépare l'espion de ses agents tourne avec le rang :
+       posé sous l'espion, il barrerait maintenant le milieu de la
+       file. */
+    /* ⚠️ LE TRAIT NE PEUT PLUS ÊTRE UN `::after` DU SIÈGE : le siège
+       est maintenant une colonne (avatar + pseudo), et un pseudo-
+       élément vertical s'y empilerait sous le nom au lieu de se poser
+       à côté. Il passe en bordure droite de l'espion, qui tient la
+       même place sans ajouter d'enfant. */
+    .cod-siege.espion {
+        margin: 0 0.25rem 0 0; padding-right: 0.4rem;
+        border-right: 1px solid color-mix(in srgb, var(--cod-camp, #fff) 42%, transparent);
+    }
+    .cod-siege.espion::after { content: none; }
+    /* Le chapeau (bouton de masque, points d'attente, Skip) passe à
+       droite du rang plutôt qu'au-dessus : une ligne de plus par camp,
+       c'est 80 px pris au plateau pour des pièces qui tiennent dans le
+       vide laissé par trois avatars. */
+    .cod-cote { flex-direction: row; align-items: center; justify-content: flex-start; }
+    /* ⚠️ PAS DE `width: auto` ICI : cette ligne annulait la largeur
+       fixe réglée plus haut, et les deux camps recommençaient à
+       s'aligner sur la longueur de leur nom. C'est la même propriété
+       écrite deux fois dans la même requête de média — la seconde
+       gagne, et elle n'avait plus de raison d'être. */
+    .cod-cote .cod-rang { flex: 1 1 auto; min-width: 0; }
+    .cod-chapeau { flex: 0 0 auto; }
+    /* ⚠️ LA BANDE REDESCEND À 5 px SUR TÉLÉPHONE. Elle est passée à 7
+       pour suivre des cartes de 136 px sur grand écran ; ici elles en
+       font 70, et la même épaisseur y mange le double de surface —
+       c'est le cadre qu'on voyait, plus le portrait. L'épaisseur doit
+       suivre la carte, pas la rejoindre. */
+    .cod { --cod-bande: 5px; }
+    .cod-carte { border-radius: 0.4rem; }
     /* ⚠️ 2,5 px et non 2,25 : à deux pixels par pixel CSS, une bordure
        de 2,25 se rend arrondie à 2 — c'est-à-dire la même que sur une
        carte sans camp, et le cadre disparaissait. Mesuré. */
@@ -2020,8 +3180,6 @@
        téléphone. Leur poser des tailles fixes à côté serait la maladie
        des défauts écrits deux fois. */
     .cod-tete { gap: 0.5rem; }
-    .cod-score { min-width: 3.2rem; padding: 0.3rem 0.45rem; }
-    .cod-score-n { font-size: 1.25rem; }
     .cod-indice-mot { font-size: 1.15rem; max-width: 11rem; }
     /* ⚠️ Le saut est mesuré, mais la MISE À L'ÉCHELLE est écrite ici : à
        2,05 sur un téléphone, un mot de vingt-quatre lettres déborde des
@@ -2042,12 +3200,44 @@
     .cod-env { padding: 0 0.85rem; font-size: 0.76rem; }
     /* Le chapeau des rangs n'existe pas ici (les rangs non plus) ; c'est
        le jumeau du masque qui prend le relais, dans le coin libre. */
-    .cod-masque-tel {
-        display: grid;
-        position: absolute; left: 0.6rem; top: 0.6rem; z-index: 5;
-        width: 2rem; height: 2rem;
+    /* ⚠️ LES DEUX ICÔNES DE GAUCHE COPIENT EXACTEMENT CELLES DE DROITE.
+       Elles étaient réglées chacune de son côté — tailles différentes,
+       rayons différents, et un écart vertical calculé à la main qui ne
+       correspondait à aucun des deux — si bien que les quatre coins de
+       l'écran n'avaient pas la même grammaire. Même côté, même rayon,
+       et surtout le même pas vertical : 0,6 rem du haut, puis une
+       hauteur de bouton plus la gouttière. */
+    /* ⚠️ `margin-top: 0` EXPLICITE. Le jumeau mobile porte la classe
+       `.cod-masque`, donc l'écart de 1,4 rem réglé pour l'œil du
+       chapeau — qui est dans un flux — s'appliquait aussi à celui-ci,
+       qui est en position absolue : il descendait de 1,4 rem sous son
+       `top` et chevauchait le bouton du journal de seize pixels. Une
+       marge sur un élément absolu décale, elle n'espace pas. */
+    /* ⚠️ LES DEUX S'ÉCHANGENT : le journal monte, l'œil descend. Le
+       journal est une consultation, l'œil une commande qu'on actionne
+       en plein tour — et sur téléphone, la seconde rangée est la plus
+       facile à atteindre du pouce gauche. Mettre la commande au-dessus
+       de la consultation, c'était ranger par ordre d'arrivée dans le
+       code, pas par ordre d'usage. */
+    /* ⚠️ LE SKIP ET L'ŒIL OCCUPENT LA MÊME CASE, la seconde de la
+       colonne de gauche — et ils ne s'y croisent jamais : le Skip
+       appartient aux agents, l'œil à l'espion. Le Skip était en
+       PREMIÈRE case, collé au bouton du journal, et deux pastilles de
+       même taille l'une sur l'autre se lisaient comme une paire
+       d'outils du même genre alors que l'une quitte le tour et
+       l'autre ouvre une liste. */
+    .cod-masque-tel,
+    .cod-stop-tel {
+        display: grid; margin: 0;
+        position: absolute; left: 0.6rem; top: calc(0.6rem + 2rem + 0.4rem); z-index: 5;
+        width: 2rem; height: 2rem; border-radius: 0.5rem;
     }
     .cod-masque-tel svg { width: 1.1rem; height: 1.1rem; }
+    .cod-regles-bouton {
+        top: 0.6rem; left: 0.6rem;
+        width: 2rem; height: 2rem; border-radius: 0.5rem;
+    }
+    .cod-regles-bouton svg { width: 1.05rem; height: 1.05rem; }
     /* La bande du bas est déjà le défaut ; sur téléphone on la resserre
        et l'on raccourcit les mots, pour en voir trois plutôt qu'un. */
     /* ⚠️ LA PHRASE NE TIENT PAS dans la bande du bas : mesuré, « nahaass
@@ -2139,9 +3329,13 @@
        Aligné sur le masque au pixel près : les deux occupent le même coin
        selon qu'on est espion ou agent, et un décalage de deux pixels se
        verrait d'une partie à l'autre. */
+    /* ⚠️ `top` REPRIS ICI : cette règle vient APRÈS celle qui place les
+       deux outils de gauche, donc c'est elle qui gagne — et elle
+       remettait le Skip en première case, contre le bouton du journal.
+       À spécificité égale, la dernière écrite l'emporte. */
     .cod-stop-tel {
         display: inline-flex;
-        position: absolute; left: 0.6rem; top: 0.6rem; z-index: 42;
+        position: absolute; left: 0.6rem; top: calc(0.6rem + 2rem + 0.4rem); z-index: 42;
     }
     .cod-outil-stop.on {
         border-color: var(--cod-brun);

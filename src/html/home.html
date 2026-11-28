@@ -22,6 +22,26 @@
          reconnaît dans l'un d'eux, et « et bien plus » fait le reste. -->
     <meta name="description"
         content="Joue à des jeux anime et manga en ligne, entre amis : quiz, rapidité, mémoire, bluff et bien plus. Sur ordinateur comme sur téléphone.">
+    <!-- ⚠️ LA COUPE EST SORTIE DE home.css. Elle est partagée avec
+         /classement, /rangs et /boutique, qui sont des documents à part
+         et doivent jouer la MÊME transition — pas une qui y ressemble.
+         Une copie aurait divergé au premier réglage. -->
+    <link rel="stylesheet" href="transition.css">
+    <!-- ⚠️ L'ACCUEIL A BESOIN DE LA MOITIÉ D'ARRIVÉE, LUI AUSSI. En
+         revenant de /classement, /rangs ou /boutique, c'est ici que la
+         coupe doit finir de se lever : la page qu'on quitte ne peut
+         découvrir que du vide. Sans ce script, le retour n'avait qu'une
+         moitié — l'écran se couvrait là-bas et l'accueil paraissait
+         d'un coup, ce qui se lit plus mal que pas de geste du tout.
+         ⚠️ IL NE SE MARCHE PAS SUR LES PIEDS DE `frapper()`. Pour les
+         départs, le gestionnaire de Vue est posé sur le lien et part
+         donc AVANT celui-ci, qui est sur le document : il appelle
+         `preventDefault`, et ce script s'arrête sur `defaultPrevented`.
+         Ce qu'il récupère, ce sont les liens que Vue ne traite pas —
+         le pied de page, par exemple, qui gagne la même transition.
+         ⚠️ PAS DE `defer` : la coupe doit peindre avant la première
+         image, sinon elle couvre un écran déjà vu. -->
+    <script src="transition-page.js"></script>
     <link rel="stylesheet" href="home.css">
     <link rel="stylesheet" href="home-bombanime.css">
     <link rel="stylesheet" href="home-rush.css">
@@ -184,7 +204,38 @@
     <div id="app" v-cloak>
 
         <!-- 🆕 v2 : fond animé (aurore + grille), derrière les particules -->
-        <div class="v2-bg" aria-hidden="true" v-if="!gameInProgress && !gameEnded">
+        <!-- ⚠️ SUR L'ACCUEIL, LES AURORES ET LA GRILLE CÈDENT LA PLACE À UNE
+             ILLUSTRATION. Elles restent pour le salon et les écrans de
+             partie : c'est le même calque de fond, mais pas le même écran.
+             La classe `decor` les éteint en CSS plutôt que de les retirer du
+             gabarit — ainsi le retour à l'ancien fond ne demande qu'une
+             ligne, et le salon n'a rien à savoir de tout ça. -->
+        <div class="v2-bg" :class="{ decor: surHub }" aria-hidden="true"
+             v-if="!gameInProgress && !gameEnded">
+
+            <!-- ⚠️ PAS D'ILLUSTRATION SUR TÉLÉPHONE, ET ELLE N'EST PAS
+                 MASQUÉE : ELLE N'EST PAS CHARGÉE. Un `display: none` aurait
+                 quand même fait télécharger 130 à 230 Ko de WebP, et tourner
+                 la météo par-dessus — pour un décor que le fil mobile
+                 recouvre sur toute sa longueur. `v-if` ne monte rien du tout.
+                 La TEINTE du décor, elle, reste : `--acc` est posée sur
+                 <body> au montage et continue de colorer les boutons, donc
+                 l'accueil change toujours de couleur d'une visite à l'autre,
+                 sans peser un octet. -->
+            <template v-if="surHub && !isMobile">
+                <!-- Le cadrage est propre à chaque image : `decor.cls` porte
+                     les retouches de celles qui en ont besoin (voir home.css).
+                     Une illustration ne se cadre pas par un gabarit commun. -->
+                <div class="sm-plan" :class="decor.cls">
+                    <img :src="decor.src" alt="" draggable="false">
+                </div>
+                <!-- La météo est DEVANT l'image et DERRIÈRE la matière : une
+                     pluie sous le grain ne se verrait pas, au-dessus elle
+                     scintillerait. -->
+                <canvas class="sm-meteo" ref="meteo"></canvas>
+                <div class="sm-trame"></div>
+            </template>
+
             <div class="v2-bg-aurora a1"></div>
             <div class="v2-bg-aurora a2"></div>
             <div class="v2-bg-aurora a3"></div>
@@ -250,9 +301,22 @@
                          ⚠️ `aria-label` explicite — le degrade decoupe dans
                          le texte ne change rien a ce qui est lu, mais le role
                          de retour, lui, ne se devine pas du mot seul. -->
+                    <!-- ⚠️ LE SCEAU : UN HEXAGONE, UN KANJI, ET LE MOT EN
+                         LÉGENDE. Le nom seul en dégradé doré était dans la
+                         même famille que les liens juste à côté : à douze
+                         pixels d'écart, un nom de marque et un élément de
+                         menu dans le même caractère, ça ne fait plus un
+                         logo, ça fait un lien de plus. L'hexagone le sort
+                         de la rangée — c'est aussi la forme de l'avatar,
+                         donc les deux bouts de la barre se répondent.
+                         ⚠️ Le texte est DANS un <span> : sans lui, le mot
+                         et l'hexagone seraient deux éléments de flex et
+                         l'écart de 0,58rem se glisserait entre SHONEN et
+                         MASTER. -->
                     <button class="v2-marque" @click="reloadHome"
                             title="Accueil" aria-label="ShonenMaster — retour à l'accueil">
-                        ShonenMaster
+                        <i class="v2-marque-sceau" aria-hidden="true">結</i>
+                        <span class="v2-marque-mot">SHONEN<b>MASTER</b></span>
                     </button>
 
                     <!-- 🧭 LA NAVIGATION DU SITE.
@@ -284,6 +348,29 @@
                          information. Un lecteur d ecran n a rien a en
                          dire. -->
                     <span class="v2-sep-barre" v-if="!isMobile" aria-hidden="true"></span>
+
+                    <!-- ⚠️ « ◂ RETOUR » EST UN LIEN DE LA BARRE, PAS UNE
+                         PASTILLE FLOTTANTE — c'est sa place dans le prototype,
+                         juste avant « Classement » et en doré. Il avait
+                         d'abord été posé au-dessus du filtre, dans la colonne
+                         des bandelettes : ça marchait, mais ça ajoutait une
+                         barrette là où la barre avait déjà la place, et ça
+                         repoussait les sept bandelettes de 60 px.
+                         ⚠️ ET IL EST HORS DU `<nav>`, DÉLIBÉRÉMENT. Sous
+                         768 px, `.v2-nav` devient un tiroir hors écran qui ne
+                         s'ouvre qu'au burger : placé dedans, le seul retour de
+                         l'écran des modes aurait été caché derrière un menu,
+                         sur l'appareil où il n'y a pas de touche Échap pour
+                         s'en sortir. Dehors, il reste visible partout. Ce qu'il
+                         y perd : le filet glissant qui relie les liens entre
+                         eux — il n'est pas une destination, il ne le mérite pas.
+                         ⚠️ Il ne paraît QUE sur l'écran des modes : ailleurs il
+                         n'y a nulle part où remonter. -->
+                    <button class="v2-nav-lien v2-nav-retour" v-if="homeScreen === 'modes'"
+                            @click="retourAccueil">
+                        <i aria-hidden="true">◂</i> Retour
+                    </button>
+
                     <nav class="v2-nav" aria-label="Le site" ref="nav"
                          :class="{ tiroir: isMobile, ouvert: menuOuvert }">
                         <!-- 🧭 LE FILET QUI SUIT : un SEUL trait doré glisse
@@ -299,15 +386,30 @@
                              police, qui peut finir de charger apres le premier
                              rendu. -->
                         <span class="v2-nav-filet" ref="navFilet" aria-hidden="true"></span>
+                        <!-- ⚠️ LA FRAPPE COUVRE AUSSI LE PASSAGE À CES PAGES.
+                             Ce sont de vrais documents, pas des écrans de
+                             l'accueil : le navigateur remplace tout, et le
+                             chargement se voyait en clair entre deux pages
+                             soignées. `allerPage` joue la même coupe que
+                             « Créer un salon » et navigue sous la
+                             couverture.
+                             ⚠️ LE `href` RESTE. Il sert au clic du milieu,
+                             au Ctrl-clic, au lecteur d'écran et au moteur de
+                             recherche — `allerPage` les laisse tous passer
+                             et ne prend la main que sur le clic simple. -->
                         <a class="v2-nav-lien" href="/classement"
+                           @click="allerPage($event, '/classement', '位', 'Classement')"
                            @mouseenter="poserFilet($event)">Classement</a>
                         <a class="v2-nav-lien" href="/rangs"
+                           @click="allerPage($event, '/rangs', '段', 'Rangs')"
                            @mouseenter="poserFilet($event)">Rangs</a>
-                        <!-- ⚠️ UN VRAI LIEN, et `/boutique` N EXISTE PAS ENCORE :
-                             c est assume, la page arrive au prochain envoi. D ici
-                             la il rend une 404 — le dire ici pour que personne ne
-                             cherche la panne ailleurs. -->
+                        <!-- ℹ️ L APERÇU AU SURVOL A ETE RETIRE le 24 nov. 2026.
+                             Il montrait une vitrine de six titres sous le
+                             bandeau ; il reviendra peut-être, sous une autre
+                             forme. Le lien est redevenu ce qu il était : un
+                             lien, comme Classement et Rangs. -->
                         <a class="v2-nav-lien" href="/boutique"
+                           @click="allerPage($event, '/boutique', '店', 'Boutique')"
                            @mouseenter="poserFilet($event)">Boutique</a>
 
                         <!-- 📜 LE SECOND GROUPE DU TIROIR — TELEPHONE SEUL.
@@ -370,6 +472,7 @@
                             <span class="v2-nav-copy">ShonenMaster © {{ annee }}</span>
                         </div>
                     </nav>
+
                     <span class="v2-sep-barre" v-if="!isMobile" aria-hidden="true"></span>
                     <!-- 👤 DEUX ELEMENTS, PAS TROIS : le pseudo, puis l avatar qui
                          ouvre tout. Il y avait avant une pastille d avatar ET une
@@ -412,20 +515,26 @@
                          `:has(.ouvert)` — le selecteur marcherait, mais il
                          fait dependre un dessin d un support de navigateur
                          alors que Vue connait deja l etat. -->
-                    <div class="v2-moi-grp" :class="{ ouvert: profilOuvert, invite: !estConnecte }">
+                    <!-- ⚠️ LE SOLDE SORT DU GROUPE, IL N'EST PLUS DANS LA
+                         PLAQUE. Tant qu'il était dedans, le cadre l'englobait
+                         et l'ensemble devenait une seule capsule : avatar,
+                         pseudo, niveau ET monnaie. Ce ne sont pas les mêmes
+                         choses — la plaque dit QUI tu es, le solde dit ce que
+                         tu as. La maquette les sépare, et elle a raison.
+                         ⚠️ Un FICHIER et non plus un trace : le gemme porte
+                         le S du logo, qui ne se redessine pas au trait.
+                         Recadre sur sa boite alpha — il arrivait avec 20 %
+                         de vide sur chaque cote, ce qui l aurait reduit a
+                         neuf pixels dans un badge de quinze.
+                         ⚠️ Pour le REMPLACER un jour : un NOM NEUF
+                         (smoney2.webp), jamais le meme fichier reecrit —
+                         src/img est servi avec du cache, l ancien resterait
+                         chez les joueurs. -->
                     <span class="v2-moi-rubis" v-if="estConnecte" title="Rubis">
-                        <!-- ⚠️ Un FICHIER et non plus un trace : le gemme porte
-                             le S du logo, qui ne se redessine pas au trait.
-                             Recadre sur sa boite alpha — il arrivait avec 20 %
-                             de vide sur chaque cote, ce qui l aurait reduit a
-                             neuf pixels dans un badge de quinze.
-                             ⚠️ Pour le REMPLACER un jour : un NOM NEUF
-                             (smoney2.webp), jamais le meme fichier reecrit —
-                             src/img est servi avec du cache, l ancien resterait
-                             chez les joueurs. -->
                         <img src="smoney.webp" alt="" draggable="false">
                         <b>{{ compteRubis.toLocaleString('fr-FR') }}</b>
                     </span>
+                    <div class="v2-moi-grp" :class="{ ouvert: profilOuvert, invite: !estConnecte }">
                     <!-- 🔑 « SE CONNECTER », RATTACHE A L AVATAR. Pour un invite,
                          l avatar seul ne dit pas qu on peut se connecter : c est
                          un portrait dans un coin, et rien n annonce qu il ouvre
@@ -451,8 +560,20 @@
                          arrivee. Le `&& username` ne couvre que l instant d amorcage,
                          avant que checkAuth ait repondu — sans lui, un bouton vide
                          clignoterait au chargement. -->
+                    <!-- ⚠️ LE PSEUDO GAGNE UNE SECONDE LIGNE : SON ÉTAT. Le
+                         nom seul ne disait pas si la progression est gardée.
+                         « NON CONNECTÉ » est en gris et non en rouge : jouer
+                         sans compte est un usage normal, pas une alerte.
+                         ⚠️ Le tout reste UN SEUL bouton cliquable, pas deux :
+                         deux cibles collées l'une sur l'autre pour la même
+                         action, c'est une cible qu'on rate une fois sur deux. -->
                     <button class="v2-moi-log" v-if="username"
-                            @click="basculerProfil" title="Mon profil">{{ username }}</button>
+                            @click="basculerProfil" title="Mon profil">
+                        <span class="v2-moi-nom">{{ username }}</span>
+                        <span class="v2-moi-etat" :class="{ hors: !estConnecte }">{{
+                            estConnecte ? rangJoueur.nom : 'Non connecté'
+                        }}</span>
+                    </button>
                     <!-- ⚠️ `inscrit` existe POUR LE LISERE DU PORTRAIT. Avec le
                          double anneau, l or ne dit plus qu une chose :
                          l avancement. Le portrait reprend donc un cerne neutre
@@ -548,24 +669,58 @@
                          bloc fait deux cent trente lignes, et les redecaler de
                          quatre espaces aurait noye le vrai changement — deux
                          balises deplacees — dans un diff illisible. -->
-                    <div class="v2-profil" v-if="profilOuvert">
-                    <!-- 🪪 L IDENTITE — avatar, pseudo, rang. Le premier des
-                         cinq groupes de la barre. -->
-                    <div class="v2-profil-ident">
-                        <button class="v2-profil-av" @click="avatarsDepuisProfil" title="Changer d'avatar">
+                <!-- ════════════════════════════════════════════════════════
+                     🪪 LE PANNEAU DE PROFIL — PORTÉ DU PROTOTYPE
+                     ════════════════════════════════════════════════════════
+                     ⚠️ IL GARDE LA CLASSE `v2-profil` EN PLUS DE `sm-pnl`, ET
+                     CE N'EST PAS DE LA PARESSE. `.v2-profil` porte un calage
+                     qu'on a payé cher : son bord droit est exactement celui
+                     de l'avatar, son `top` se déduit de `--moi-av` et de la
+                     marge négative du bandeau, et son `z-index` de 901
+                     dépend du fait que ni la barre ni le groupe ne créent de
+                     contexte d'empilement. Tout cela reste vrai et reste
+                     utile. `sm-pnl`, déclarée plus loin dans la feuille,
+                     n'écrase que l'APPARENCE — fond, bord, entaille, entrée.
+                     ⚠️ LA GRILLE DES AVATARS EST REVENUE DEDANS. Elle vivait
+                     dans un tiroir séparé (`.v2-avatars`, retiré avec ce
+                     changement) qu'il fallait ouvrir depuis le panneau : deux
+                     calques superposés pour choisir une image. Le prototype
+                     la met dans le panneau, et c'est mieux — on voit son
+                     avatar actuel et les autres en même temps.
+                     ════════════════════════════════════════════════════════ -->
+                    <!-- ⚠️ ICI SE FERME L'ANCRE DU PORTRAIT, ET LE PANNEAU EST
+                         DEHORS. Il y vivait, et son bord droit se calculait en
+                         le CENTRANT sous l'avatar
+                         (`left: calc(--moi-av / 2 - --profil-l / 2)`). Ce
+                         calage marchait pour 16rem ; à 23,5rem le panneau
+                         dépassait le bord de l'écran de 74 px, mesuré. Posé
+                         dans la plaque avec `right: 0`, son bord droit EST
+                         celui de la plaque, par construction — plus rien à
+                         calculer, et la largeur peut changer sans casser
+                         l'alignement. -->
+                    </span>
+
+                    <!-- ⚠️ `v-show` ET NON `v-if`, ET C'EST LA MESURE QUI L'A
+                         DÉCIDÉ. En `v-if`, chaque ouverture remonte 142
+                         nœuds et 61 images : le gestionnaire de clic ne
+                         coûte que 2 ms, mais la première image arrive 41 ms
+                         plus tard — la « micro-latence » qu'on sentait, et
+                         qui ne venait pas de l'animation.
+                         En `v-show`, le panneau est construit une fois et
+                         les ouvertures suivantes ne sont qu'un changement de
+                         `display`. Ce que ça coûte en échange : 142 nœuds
+                         dans le document en permanence, ce qui est peu — et
+                         AUCUNE image, parce que `loading="lazy"` ne charge
+                         rien tant que l'élément est masqué. -->
+                    <aside class="v2-profil sm-pnl" v-show="profilOuvert">
+                    <header class="sm-pnl-tete" style="--i:0">
+                        <!-- L'anneau est un conic-gradient, pas un SVG : une
+                             seule propriété à animer et rien à calculer. -->
+                        <span class="sm-pnl-av" :style="{ '--p': Math.round(xpPart * 100) }">
                             <img :src="srcAvatar(avatar)" alt="" draggable="false"
                                  @error="$event.target.src='novice.png'">
-                            <!-- Le meme anneau que dans la barre, pour que les
-                                 deux disent la meme chose au meme endroit. -->
-                            <svg class="v2-moi-xp" viewBox="0 0 56 56" v-if="estConnecte" aria-hidden="true">
-                                <circle class="piste" cx="28" cy="28" r="24.2"></circle>
-                                <circle class="jauge" cx="28" cy="28" r="24.2"
-                                        :stroke-dasharray="anneauPerimetre"
-                                        :stroke-dashoffset="anneauReste"></circle>
-                            </svg>
-                            <span class="v2-profil-crayon">✎</span>
-                        </button>
-                        <div class="v2-profil-id">
+                        </span>
+                        <div class="sm-pnl-id">
                             <!-- Le nom EST le champ : pas de boite, pas de bouton
                                  « Valider ». Entree vaut confirmation — elle valide
                                  ET referme le panneau (`validerPseudo`, qui ne
@@ -581,23 +736,19 @@
                                  ⚠️ Il est DANS le label : cliquer dessus pose donc
                                  le curseur dans le champ sans une ligne de script,
                                  et c est ce qu on attend de lui. -->
-                            <label class="v2-profil-nom-ligne">
-                                <input class="v2-profil-nom" ref="profilPseudo" v-model="pseudoInput"
+                            <label class="sm-pnl-nom">
+                                <input ref="profilPseudo" v-model="pseudoInput"
                                        @keyup.enter="validerPseudo" @change="setPseudo"
-                                       maxlength="16" autocomplete="off" spellcheck="false">
-                                <svg class="v2-profil-nom-crayon" viewBox="0 0 24 24" fill="none"
-                                     stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                     stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M12 20h9"/>
-                                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
-                                </svg>
+                                       maxlength="16" autocomplete="off" spellcheck="false"
+                                       aria-label="Ton pseudo">
+                                <i aria-hidden="true">✎</i>
                             </label>
                             <!-- ⚠️ « Profil local » et non « Compte invité » : le
                                  second est mot pour mot ce qu affiche Kyara, et il
                                  etiquette le joueur comme un sous-compte. Celui-ci
                                  dit ou vivent ses donnees, ce qui est vrai et
                                  utile. -->
-                            <div class="v2-profil-rang">
+                            <div class="sm-pnl-lig" :class="{ hors: !estConnecte }">
                                 <!-- ⚠️ PLUS AUCUN LOGO DE FOURNISSEUR ICI. Le
                                      titre dit ce qu on EST, pas par ou l on est
                                      passe, et le logo Discord volait la place du
@@ -628,45 +779,64 @@
                                      `color-mix`, et trois proprietes liees a
                                      la meme donnee ne peuvent pas diverger si
                                      la donnee n est ecrite qu une fois. -->
-                                <span v-if="estConnecte" class="v2-profil-titre"
-                                      :style="{ '--rang': rangJoueur.couleur }">{{ rangJoueur.nom }}</span>
+                                <!-- ⚠️ LE TITRE EST REVENU SUR LA MÊME LIGNE QUE
+                                     LE RANG, et sa ligne à lui
+                                     (`.v2-profil-exploit`) est retirée. Elle
+                                     existait parce que la barre était
+                                     HORIZONTALE : le titre n'y avait que la
+                                     moitié d'une carte de 16rem et sortait
+                                     tronqué. Le panneau du prototype fait
+                                     23,5rem en colonne — « Shinigami des
+                                     ombres » y tient à côté du rang, séparé
+                                     par un filet. -->
+                                <b v-if="estConnecte" :style="{ color: rangJoueur.couleur }">{{ rangJoueur.nom }}</b>
+                                <em v-if="estConnecte && titrePorte">{{ titrePorte }}</em>
                                 <!-- ℹ️ LE TITRE N EST PLUS ICI. Il a sa propre
                                      ligne en tete du corps : a cote du rang,
                                      il n avait que la moitie d une carte de
                                      16rem — l avatar prend le reste — et
                                      « Shinigami des ombres » sortait tronque.
                                      Un titre se gagne, il doit se lire. -->
-                                <span v-if="!estConnecte">Profil local</span>
+                                <template v-if="!estConnecte"><b>PROFIL LOCAL</b><em>NON CONNECTÉ</em></template>
                             </div>
                         </div>
-                        <!-- ℹ️ PLUS DE CROIX ICI. Le panneau se ferme en cliquant
-                             a cote — `.v2-profil-voile` couvre tout l ecran et
+                        <!-- ℹ️ PAS DE CROIX. Le panneau se ferme en cliquant a
+                             cote — `.v2-profil-voile` couvre tout l ecran et
                              porte `fermerProfil` — et en recliquant l avatar qui
                              l a ouvert. Sur telephone le voile est sombre, donc
-                             visible : on voit qu il y a un dehors.
-                             ⚠️ Un bouton de moins dans un en-tete qui portait
-                             deja le pseudo, le rang et l avatar. -->
-                        <!-- Croix retiree : voir ci-dessus. -->
-                    </div>
+                             visible : on voit qu il y a un dehors. -->
+                    </header>
 
-                    <!-- 🎖️ LE TITRE PORTE — deuxieme groupe.
-                         ⚠️ SUR DEUX LIGNES, ET C EST CE QUI TIENT LA LONGUEUR DE
-                         LA BARRE. « Le plus grand de la plebe » sur une seule
-                         ligne faisait a lui seul dix-huit rem : le titre le plus
-                         long d un joueur decidait de la largeur du panneau de
-                         tout le monde. Plie en deux, il occupe une colonne
-                         bornee, et la barre garde la meme longueur quel que soit
-                         le titre porte.
-                         ⚠️ Et seulement s il en porte un : la plupart des
-                         joueurs n en ont aucun, et une colonne vide laissee a sa
-                         place ferait croire a un defaut d affichage. -->
-                    <div class="v2-profil-exploit" v-if="estConnecte && titrePorte">{{ titrePorte }}</div>
+                    <!-- ⚠️ L XP ET LES CHIFFRES, OU L APPEL AU COMPTE — JAMAIS
+                         LES DEUX, ET JAMAIS DU VIDE. Pour un invite, les quatre
+                         compteurs etaient autrefois montres grises : a l usage
+                         ils disaient « le panneau est en panne », pas « ca ne
+                         compte pas encore ». Le prototype met un vrai texte a
+                         leur place, qui dit ce qu on PERD — c est plus honnete,
+                         et c est ce qui decide quelqu un ayant deja joue. -->
+                    <template v-if="estConnecte">
+                        <div class="sm-pnl-xp" style="--i:1">
+                            <div class="sm-pnl-xp-l">
+                                <span>EXPÉRIENCE</span>
+                                <b>{{ xpDansNiveau }} / {{ xpParNiveau }}</b>
+                            </div>
+                            <div class="sm-pnl-barre"><i :style="{ width: (xpPart * 100) + '%' }"></i></div>
+                        </div>
+                        <!-- ⚠️ « Winrate » EST LE SEUL ANGLICISME DE L INTERFACE,
+                             et c est assume : c est le mot que les joueurs
+                             emploient entre eux, et il tient en un bloc la ou
+                             « Taux de victoire » en prend trois. -->
+                        <div class="sm-pnl-stats" style="--i:2">
+                            <div class="sm-rel"><span>PARTIES</span><b>{{ compteParties }}</b></div>
+                            <div class="sm-rel"><span>VICTOIRES</span><b>{{ compteVictoires }}</b></div>
+                            <div class="sm-rel"><span>WINRATE</span><b>{{ tauxVictoire }}</b></div>
+                        </div>
+                    </template>
 
-                    <!-- ✦ Qui l on EST a gauche, ce qu on a FAIT a droite.
-                         ⚠️ LE TRAIT EST DEVENU VERTICAL avec la barre, et il ne
-                         parait QU AVEC les chiffres : seul, il couperait la
-                         barre sans rien separer. -->
-                    <span class="v2-profil-sep" v-if="estConnecte"></span>
+                    <!-- ℹ️ LES DEUX TRAITS SÉPARATEURS SONT PARTIS AVEC LA BARRE
+                         HORIZONTALE. En colonne, chaque bloc porte déjà son
+                         propre filet de bordure ; un trait de plus entre eux
+                         doublait la ligne. -->
 
                     <!-- ⚠️ Rien ne s affiche si la connexion n est pas configuree
                          (pas de clef publique) : un bouton qui echoue vaut moins
@@ -695,162 +865,129 @@
                          deja comme un choix ; elle est revenue quand il n y
                          en a plus eu qu un, et elle coiffe tres bien la
                          paire — c est elle qui dit ce que ce choix DECIDE. -->
-                        <div class="v2-profil-cnx" v-if="!estConnecte && authActive">
-                            <span>Se connecter</span>
-                            <div class="v2-profil-ronds">
-                                <button class="v2-profil-rond d" @click="connecterAvec('discord')" title="Se connecter avec Discord">
+                        <!-- ⚠️ L APPEL DIT CE QU ON PERD, PAS CE QU ON GAGNE.
+                             C est le texte du prototype, et c est le bon : un
+                             joueur qui a déjà fait trois parties se décide sur
+                             « tes parties ne sont pas gardées », pas sur une
+                             liste d avantages qu il ne peut pas évaluer.
+                             ⚠️ Et il reste sous condition d `authActive` : sans
+                             clef publique, un bouton qui échoue vaut moins que
+                             pas de bouton. Si la connexion n est pas
+                             configurée, le texte seul s affiche — il reste
+                             vrai, il n invite simplement à rien. -->
+                        <div class="sm-pnl-appel" style="--i:1" v-if="!estConnecte">
+                            <!-- ⚠️ LA PHRASE DIT CE QU'ON GAGNE, PLUS CE QU'ON
+                                 PERD. « Tes parties ne sont pas gardées »
+                                 était exact et décourageant : elle plaçait le
+                                 compte comme une réparation d'un manque,
+                                 juste au-dessus de deux boutons de connexion
+                                 qu'on venait alors éviter. Dire la même chose
+                                 par l'endroit — sauvegarder, débloquer — ne
+                                 ment pas davantage et donne une raison d'y
+                                 aller. -->
+                            <p>Connecte-toi pour sauvegarder tes résultats
+                               et débloquer des récompenses.</p>
+                            <div class="sm-pnl-ronds" v-if="authActive">
+                                <button class="sm-pnl-cnx d" @click="connecterAvec('discord')" title="Se connecter avec Discord">
                                     <svg viewBox="0 0 24 24"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.2.5c1.6.4 2.9 1 4.2 1.8a14 14 0 0 0-11-.4l.5-.2.4-1.2a19.7 19.7 0 0 0-5.1 1.9C1.3 8.8.4 13 .8 17.2a19.9 19.9 0 0 0 6 3c.5-.6.9-1.3 1.2-2-.6-.3-1.3-.6-1.9-1l.5-.4a14.2 14.2 0 0 0 12 0l.5.4c-.6.4-1.2.7-1.9 1 .3.7.7 1.4 1.2 2a19.8 19.8 0 0 0 6-3c.5-4.9-.8-9-3.1-12.8zM8.1 14.7c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4zm7.8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4z"/></svg>
                                     Discord
                                 </button>
-                                <button class="v2-profil-rond t" @click="connecterAvec('twitch')" title="Se connecter avec Twitch">
+                                <button class="sm-pnl-cnx t" @click="connecterAvec('twitch')" title="Se connecter avec Twitch">
                                     <svg viewBox="0 0 24 24"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>
                                     Twitch
                                 </button>
                             </div>
                         </div>
 
-                    <!-- Chaque ligne est une VRAIE colonne de `comptes` : rien
-                         n est deduit ici, et rien n est invente — un chiffre faux
-                         coute plus cher qu un chiffre absent.
-                         ⚠️ ET LE BLOC ENTIER DISPARAIT POUR UN INVITE. Il etait
-                         jusqu ici VERROUILLE : quatre libelles suivis de quatre
-                         tirets grises, censes dire « ca ne compte pas encore ».
-                         A l usage ils disaient autre chose — que le panneau est
-                         en panne, ou que ce joueur n a rien fait. Et ils
-                         occupaient la moitie de la hauteur d un panneau dont le
-                         seul objet, pour un invite, est le bouton de connexion
-                         juste au-dessus. Quatre lignes vides ne valent pas mieux
-                         que pas de lignes : elles coutent la place ET le sens. -->
-                    <!-- ℹ️ Consequence a connaitre : plus rien ne dit a un invite
-                         QUELLES statistiques il gagnerait a se connecter. Le pari
-                         est que l etiquette « Se connecter » au-dessus suffit, et
-                         que personne ne se cree un compte pour voir un winrate. -->
-                        <!-- ⚠️ LES LIBELLES SONT COURTS, ET C EST UNE MESURE, PAS
-                             UN GOUT. « Parties jouées » et « Taux de victoire »
-                             etaient ecrits pour une carte en colonne, ou la
-                             largeur ne coute rien. En rangee, chaque mot de plus
-                             allonge la barre pour tout le monde — et « jouées »
-                             comme « de victoire » ne disent rien que le nombre
-                             d a cote ne dise deja. -->
-                        <div class="v2-profil-lignes" v-if="estConnecte">
-                            <div><span class="n">Parties</span><span class="v">{{ compteParties }}</span></div>
-                            <div><span class="n">Victoires</span><span class="v">{{ compteVictoires }}</span></div>
-                            <!-- 📊 Le taux de victoire, SOUS les deux nombres
-                                 dont il sort : on lit 9, puis 5, puis ce que
-                                 ça fait. Place au-dessus, il aurait fallu
-                                 redescendre pour comprendre d'où il vient.
-                                 ⚠️ Il se calcule dans `tauxVictoire`, il ne
-                                 vient pas de la base — les deux nombres y
-                                 sont déjà. -->
-                            <!-- ⚠️ « Winrate » EST LE SEUL ANGLICISME DE
-                                 L INTERFACE, et c est assume : c est le mot que
-                                 les joueurs emploient entre eux, et il tient en
-                                 un bloc la ou « Taux de victoire » en prend
-                                 trois. Les noms de rangs sont deja en anglais
-                                 pour une raison voisine. -->
-                            <div><span class="n">Winrate</span><span class="v">{{ tauxVictoire }}</span></div>
-                            <!-- 💎 LA MONNAIE, ici AUSSI. Elle vit d abord dans
-                                 la barre, ou elle se voit sans rien ouvrir ;
-                                 cette ligne-ci est son chiffre exact, a cote
-                                 des deux autres compteurs. Les deux ne font
-                                 pas doublon : l une se croise, l autre se
-                                 consulte. -->
-                            <!-- ⚠️ PAS LE MOT « Rubis » : le gemme tient lieu
-                                 de libelle, comme dans la barre. Les deux
-                                 autres lignes sont nommees parce qu un
-                                 chiffre nu ne dirait pas de quoi il s agit ;
-                                 celle-ci porte son dessin, c est assez. -->
-                            <div class="rubis">
-                                <span class="n"><img src="smoney.webp" alt="Rubis" draggable="false"></span>
-                                <span class="v">{{ compteRubis.toLocaleString('fr-FR') }}</span>
-                            </div>
+                    <!-- 🖼️ LE CHOIX DE L AVATAR, DANS LE PANNEAU.
+                         ⚠️ LA VIGNETTE RETENUE N EST PAS « PLUS CLAIRE », ELLE
+                         EST LA SEULE ALLUMÉE. Les autres descendent à 45 % :
+                         distinguer un choix en montant l élu oblige l œil à
+                         comparer dix valeurs, en éteignant les autres il n en
+                         reste qu une à trouver.
+                         ⚠️ Pas de nom sous les vignettes — le visage suffit à
+                         reconnaître le personnage, et l étiquette rapetissait
+                         l image d autant. -->
+                    <div class="sm-pnl-choix" style="--i:3">
+                        <div class="sm-pnl-inter">AVATAR<em> · {{ avatarsListe.length }} disponibles</em></div>
+                        <div class="sm-pnl-grille">
+                            <button v-for="a in avatarsListe" :key="a.f"
+                                    class="sm-pnl-vig" :class="{ on: a.f === avatar }"
+                                    @click="choisirAvatar(a.f)" :aria-label="a.f">
+                                <!-- ⚠️ `lazy` ET `async`, ET C'EST LA VRAIE
+                                     CAUSE DE LA LATENCE À L'OUVERTURE. Mesuré :
+                                     le gestionnaire de clic coûte 2 ms, mais la
+                                     première image met 41 ms à venir parce que
+                                     cinquante-neuf `<img>` sont créées d'un
+                                     coup et qu'aucune n'est prête. Ce n'était
+                                     pas l'animation.
+                                     `lazy` ne charge que les douze visibles —
+                                     la grille défile, les autres viennent quand
+                                     on y arrive — et `async` sort le décodage
+                                     du chemin critique : le panneau paraît,
+                                     les visages se posent dedans. -->
+                                <img :src="srcAvatar(a.f)" alt="" draggable="false"
+                                     loading="lazy" decoding="async"
+                                     @error="$event.target.src='novice.png'">
+                            </button>
                         </div>
-                        <!-- ℹ️ Pas de ligne « Expérience » : la barre juste en
-                             dessous porte deja l xp, et mieux — « 80 / 200 » dit
-                             ce qu il reste a faire, la ou « 1280 » ne dit rien.
-                             L xp TOTALE n est donc plus affichee nulle part, et
-                             c est assume : une fois le niveau connu, elle ne
-                             renseigne sur rien. -->
+                    </div>
 
-
-                        <!-- ✦ Ce qu on A FAIT a gauche, ou l on EN EST a droite :
-                             deux choses differentes, donc un trait. -->
-                        <span class="v2-profil-sep" v-if="estConnecte"></span>
-
-                        <!-- ⚠️ La barre ne s affiche QUE pour un inscrit. Montree
-                             vide a un invite, elle promettrait une progression
-                             qui n est pas enregistree — les trois tirets au-dessus
-                             disent deja « ca ne compte pas encore », c est assez. -->
-                        <div class="v2-profil-niveau" v-if="estConnecte">
-                            <div class="v2-profil-niv-ligne">
-                                <span>Niveau {{ niveauJoueur }}</span>
-                                <span>{{ xpDansNiveau }} / {{ xpParNiveau }}</span>
-                            </div>
-                            <div class="v2-profil-barre"><i :style="{ width: (xpPart * 100) + '%' }"></i></div>
-                        </div>
-
-                        <!-- ⚠️ Pas de lien « Mon avatar » : l avatar du panneau
-                             ouvre DEJA le tiroir des vignettes, crayon a l appui.
-                             Un lien qui refait ce qu un clic sur l image fait deja
-                             n ajoute rien et allonge la carte. Le bloc entier
-                             disparait donc pour un invite, qui n a rien a y faire. -->
-                        <!-- ⚠️ LE MOT EST REVENU A COTE DU PICTOGRAMME. Il avait
-                             ete retire du temps de la BARRE HORIZONTALE, ou
-                             « Se déconnecter » coutait neuf rem sur une longueur
-                             qu on cherchait justement a raccourcir. Cet argument
-                             est mort avec la barre : le panneau est redevenu une
-                             bulle EN COLONNE, ou une ligne de plus ne coute que
-                             sa propre hauteur — et le bouton y etait le seul
-                             objet muet, un carre gris au bas d un panneau qui
-                             nomme tout le reste.
-                             ⚠️ L icone RESTE. Elle n est pas decorative : c est
-                             elle qu on reconnait de loin, le mot ne fait que
-                             lever le doute. `aria-label` part en revanche — le
-                             texte EST maintenant le nom accessible, et en
-                             garder un second l aurait remplace sans qu on le
-                             voie.
-                             ⚠️ ET IL NE ROUGIT QU AU SURVOL. Rouge au repos, il
+                    <!-- ⚠️ LES MARQUEURS DU PIED SONT DES KANJI, PAS DES
+                         PICTOGRAMMES. ⚙ et ⏻ ne sont dans aucune des polices
+                         chargées : le navigateur va les chercher dans une
+                         police système, et on obtient des symboles
+                         d épaisseurs différentes sous des libellés
+                         identiques. 店 / 音 / 出 sont rendus par la même
+                         police que les kanji des modes, et ils parlent la
+                         langue du reste du site.
+                         ⚠️ « PARAMÈTRES » DU PROTOTYPE EST DEVENU L
+                         INTERRUPTEUR DU SON : c est le seul réglage qui
+                         existe vraiment aujourd hui, et un site qui se met à
+                         faire du bruit doit pouvoir se taire quelque part
+                         qu on trouve. La préférence survit au rechargement. -->
+                    <div class="sm-pnl-pied" style="--i:4">
+                        <a class="sm-pnl-l" href="/boutique">
+                            <i aria-hidden="true">店</i> BOUTIQUE
+                            <em><img src="smoney.webp" alt="Rubis" draggable="false">{{ compteRubis.toLocaleString('fr-FR') }}</em>
+                        </a>
+                        <button class="sm-pnl-l" @click="basculerSon">
+                            <i aria-hidden="true">音</i> SON
+                            <em>{{ sonActif ? 'ACTIVÉ' : 'COUPÉ' }}</em>
+                        </button>
+                        <!-- ⚠️ IL NE ROUGIT QU AU SURVOL. Rouge au repos, il
                              devenait l objet le plus voyant d un panneau qui
                              parle de progression — une alerte permanente pour
                              une action qui n a rien d urgent. -->
-                        <button class="v2-profil-sortir" v-if="estConnecte"
-                                @click="deconnecterCompte">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l1.4-1.4L8.8 13H17v-2H8.8l2.6-2.6L10 7l-5 5 5 5zM4 5h7V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7v-2H4V5z"/></svg>
-                            Se déconnecter
+                        <button class="sm-pnl-l sortie" v-if="estConnecte" @click="deconnecterCompte">
+                            <i aria-hidden="true">出</i> SE DÉCONNECTER
                         </button>
-
-                        <!-- ⚠️ L ERREUR DE PSEUDO EST SORTIE DU FLUX. Dans une
-                             barre, une ligne de texte qui parait fait grandir
-                             toute la hauteur d un coup — et c est au moment
-                             precis ou l on tape son nom. En absolu sous la
-                             barre, elle s affiche sans rien pousser. -->
-                        <div class="v2-profil-err" v-if="pseudoError">{{ pseudoError }}</div>
-                </div>
-                    <!-- Ferme l ancre du portrait (avatar + panneau). -->
-                    </span>
-                    <!-- ⚠️ Ce `</div>` ferme `.v2-moi-grp`, pas le panneau : le
-                         panneau est dans l ancre, qui est dans le groupe. -->
                     </div>
+
+                    <!-- ⚠️ L ERREUR DE PSEUDO EST HORS DU FLUX. Une ligne de
+                         texte qui paraît ferait grandir le panneau d un coup —
+                         et c est au moment précis où l on tape son nom. En
+                         absolu sous le panneau, elle s affiche sans rien
+                         pousser. -->
+                    <div class="sm-pnl-err" v-if="pseudoError">{{ pseudoError }}</div>
+                </aside>
+                    <!-- ⚠️ Ce `</div>` ferme `.v2-moi-grp` — la plaque. Le
+                         panneau en est le dernier enfant, et c'est ce qui aligne
+                         son bord droit sur celui de la plaque. -->
+                    </div>
+
 
                 </header>
 
-                <!-- 🖼️ Panneau des avatars : colonne collée au bord droit, centrée
-                     en hauteur. Sa place est FIXE, donc plus rien à mesurer au clic.
-                     Pas de nom sous les vignettes — le visage suffit à reconnaître
-                     le personnage, et l'étiquette rapetissait l'image d'autant.
-                     À la RACINE, pas dans l'en-tête : un parent portant un transform
-                     créerait un bloc conteneur et casserait son position:fixed. -->
-                <div class="v2-avatars-voile" v-if="avatarsOuverts" @click="avatarsOuverts = false"></div>
-                <div class="v2-avatars" v-if="avatarsOuverts">
-                    <div class="v2-avatars-grille">
-                        <button v-for="a in avatarsListe" :key="a.f"
-                                class="v2-avatars-item" :class="{ on: a.f === avatar }"
-                                @click="choisirAvatar(a.f)">
-                            <img :src="srcAvatar(a.f)" alt="" draggable="false"
-                                 @error="$event.target.src='novice.png'">
-                        </button>
-                    </div>
-                </div>
+                <!-- ℹ️ LE TIROIR DES AVATARS A ÉTÉ RETIRÉ. C'était une colonne
+                     collée au bord droit, qu'il fallait ouvrir DEPUIS le
+                     panneau de profil : deux calques superposés pour choisir
+                     une image, et on perdait de vue son avatar actuel au
+                     moment de le remplacer. La grille vit maintenant dans le
+                     panneau lui-même (`.sm-pnl-grille`), comme dans le
+                     prototype. Son CSS (`.v2-avatars*`) reste en place et ne
+                     s'applique plus à rien — à retirer avec le reste de la
+                     dette de l'ancien accueil. -->
 
                 <!-- 🫥 LE VOILE DU PROFIL — un attrape-clic, pour que cliquer a
                      cote referme le panneau. ⚠️ IL RESTE ICI alors que le panneau
@@ -861,246 +998,517 @@
                 <div class="v2-profil-voile" v-if="profilOuvert" @click="fermerProfil"></div>
 
                 <!-- ── Accueil : titre + créer/rejoindre + stats ── -->
-                <section class="v2-hub" v-if="homeScreen === 'hub'">
-                    <div class="v2-hub-left">
-                        <h1 class="v2-hero-title"><img src="titre-sm.webp" alt="ShonenMaster" width="1990" height="502" draggable="false"></h1>
-    
-                        <!-- Stats générales -->
-                        <div class="v2-bigstats">
-                            <!-- « en ligne » vivait ici. Il affichait 1 — le visiteur lui-même —
-                                 et c'était le tout premier chiffre de la page : le seul signal
-                                 social qu'elle donnait disait qu'il n'y avait personne. Un
-                                 compteur de présence ne flatte qu'une fois qu'on n'en a plus
-                                 besoin. Le remettre quand le trafic le portera. -->
-                            <div class="v2-bigstat">
-                                <span class="v2-bigstat-value">{{ nbModes }}</span>
-                                <span class="v2-bigstat-label">modes</span>
-                            </div>
-                            <span class="v2-bigstat-sep"></span>
-                            <!-- ⚠️ ARRONDI À LA CENTAINE INFÉRIEURE, avec un
-                                 « + ». Le compte exact est une promesse qui
-                                 vieillit : il change à chaque question ajoutée,
-                                 et un visiteur qui revient le mois suivant ne
-                                 lit pas « 2411 » comme un chiffre qui a monté —
-                                 il ne s'en souvenait pas. « +2400 » dit l'ordre
-                                 de grandeur, qui est la seule chose qu'on
-                                 cherche ici, et ne bouge qu'aux vrais paliers. -->
-                            <div class="v2-bigstat">
-                                <span class="v2-bigstat-value"><i class="v2-bigstat-plus" v-if="questionsArrondies.plus">+</i>{{ questionsArrondies.valeur }}</span>
-                                <span class="v2-bigstat-label">questions</span>
-                            </div>
-                            <span class="v2-bigstat-sep"></span>
-                            <!-- Les parties s'arrondissent à la DIZAINE et non à
-                                 la centaine : à trente-trois parties, arrondir
-                                 au cent afficherait « +0 ». Le pas suit l'ordre
-                                 de grandeur de ce qu'il compte. -->
-                            <div class="v2-bigstat">
-                                <span class="v2-bigstat-value"><i class="v2-bigstat-plus" v-if="partiesArrondies.plus">+</i>{{ partiesArrondies.valeur }}</span>
-                                <span class="v2-bigstat-label">parties</span>
+                <!-- ⚠️ LE GRAND LOGO ET LES TROIS STATISTIQUES SONT PARTIS.
+                     Ils occupaient le centre, c'est-à-dire pile l'endroit où
+                     l'illustration doit respirer, et le nom y était dit une
+                     deuxième fois à 300 px du bandeau. Les chiffres étaient
+                     la seule perte réelle — ils disaient que le site est
+                     vivant — et c'est une décision assumée, pas un oubli.
+                     ⚠️ TOUT TIENT DANS UN SEUL RECTANGLE. Chaque rangée a le
+                     même bord gauche et le même bord droit : une rangée qui
+                     dépasse ne se lit pas comme un escalier, elle se lit
+                     comme un défaut d'alignement. -->
+                <!-- ⚠️ `&& !isMobile` : LE TÉLÉPHONE A SON PROPRE ACCUEIL, juste
+                     en dessous. Les deux ne diffèrent pas par la mise en page
+                     mais par le CONTENU — le fil mobile porte des intertitres,
+                     une rangée de modes et un pied de page que le bloc du
+                     bureau n'a pas. Aucune règle CSS ne peut fabriquer du
+                     texte qui n'existe pas, donc deux gabarits, et un seul
+                     monté à la fois. -->
+                <section class="v2-hub" v-if="homeScreen === 'hub' && !isMobile">
+                    <div class="sm-bloc penche">
+
+                        <!-- ── LA FICHE ───────────────────────────────
+                             ⚠️ DEUX ÉTATS, PAS UN AVEC DES ZÉROS. Sans
+                             compte il n'y a ni niveau ni expérience — pas
+                             « 0 », mais RIEN : ces choses n'ont de sens que
+                             si elles survivent à la fermeture de l'onglet.
+                             Afficher « Niveau 1 · 0 / 500 XP » à un invité,
+                             ce serait lui promettre une progression qu'on
+                             ne garde pas. -->
+                        <div class="sm-fiche">
+                            <!-- ⚠️ LE PORTRAIT OUVRE LE PANNEAU, et c'est le
+                                 seul endroit de la fiche où l'on pouvait
+                                 cliquer sans que rien n'arrive : le pseudo
+                                 ouvre déjà sa saisie, « Se connecter » ouvre
+                                 le panneau, et l'avatar — le plus gros objet
+                                 du bloc, celui qu'on change le plus souvent —
+                                 ne faisait rien. C'est `basculerProfil`, le
+                                 même appel que depuis la barre du haut : une
+                                 seconde voie d'ouverture qui diverge est le
+                                 genre de dette qu'on ne voit qu'au bug.
+                                 ⚠️ UN `<button>` ET NON UN `<span>` CLIQUABLE :
+                                 il se vise au clavier, s'annonce comme un
+                                 bouton, et répond à Entrée sans qu'on écrive
+                                 une ligne pour ça. -->
+                            <button class="sm-av" type="button"
+                                    :style="{ '--p': Math.round(xpPart * 100) }"
+                                    @click="basculerProfil"
+                                    title="Ton profil" aria-label="Ouvrir ton profil">
+                                <img :src="srcAvatar(avatar)" alt="" draggable="false"
+                                     @error="$event.target.src='novice.png'">
+                                <i class="sm-niv" v-if="estConnecte">{{ niveauJoueur }}</i>
+                            </button>
+
+                            <div class="sm-id">
+                                <!-- ⚠️ LE CHAMP RÉUTILISE LE FLUX DU PANNEAU,
+                                     IL N'EN REFAIT PAS UN. `editPseudo`,
+                                     `pseudoInput`, `setPseudo` et
+                                     `pseudoError` existaient déjà et sont
+                                     éprouvés : en écrire une seconde version
+                                     ici, c'était se garantir deux
+                                     validations qui divergent. Le `ref` est
+                                     le même — le champ du panneau n'existe
+                                     que quand le panneau est ouvert, les
+                                     deux ne se marchent donc pas dessus. -->
+                                <input v-if="editingPseudo" class="sm-nom-champ" ref="pseudoField"
+                                       v-model="pseudoInput" maxlength="16" spellcheck="false"
+                                       @keyup.enter="setPseudo()" @blur="setPseudo()"
+                                       aria-label="Ton pseudo">
+                                <button v-else class="sm-nom" @click="editPseudo()"
+                                        title="Changer de pseudo">
+                                    <span>{{ username }}</span>
+                                    <i aria-hidden="true">✎</i>
+                                </button>
+
+                                <!-- ⚠️ LE RANG, ET LE NIVEAU DANS LA PASTILLE.
+                                     Écrire « Niveau 4 » ici doublait ce que
+                                     la pastille de l'avatar dit déjà, à
+                                     quarante pixels de là. Le rang, lui,
+                                     n'est écrit nulle part ailleurs.
+                                     ⚠️ LE TITRE DE LA MAQUETTE N'EST PAS LÀ :
+                                     il n'existe pas encore côté jeu. Voir la
+                                     note dans le rapport. -->
+                                <!-- ⚠️ `rangJoueur` EST UN OBJET, PAS UNE
+                                     CHAÎNE : { palier, division, nom,
+                                     couleur, cumul }. Interpolé tel quel, il
+                                     s'affichait en JSON. C'est `.nom` qu'on
+                                     écrit, et `.couleur` qui le peint — le
+                                     palier a sa teinte, et la reprendre ici
+                                     évite d'en inventer une seconde.
+                                     ⚠️ LE TITRE N'EST PAS TOUJOURS PORTÉ.
+                                     `titrePorte` rend une chaîne vide quand
+                                     le joueur n'en a aucun — c'est le cas de
+                                     presque tout le monde — et le filet
+                                     séparateur part avec lui, sinon il
+                                     pendrait dans le vide. -->
+                                <div class="sm-etat" v-if="estConnecte">
+                                    <em :style="{ color: rangJoueur.couleur }">{{ rangJoueur.nom }}</em>
+                                    <span class="sm-titre" v-if="titrePorte">{{ titrePorte }}</span>
+                                    <span class="sm-xp">{{ xpDansNiveau }} / {{ xpParNiveau }} XP</span>
+                                </div>
+                                <!-- ⚠️ GRIS ET NON ROUGE : jouer sans compte
+                                     est un usage normal du site, pas une
+                                     alerte. Le seul or de la ligne va sur
+                                     l'action, parce que c'est la seule chose
+                                     qu'on peut y faire. -->
+                                <div class="sm-etat hors" v-else>
+                                    <em>Profil local</em>
+                                    <span class="sm-titre">Non connecté</span>
+                                    <button class="sm-cnx" @click="basculerProfil">Se connecter ▸</button>
+                                </div>
+
+                                <div class="sm-jauge" v-if="estConnecte">
+                                    <i :style="{ width: (xpPart * 100) + '%' }"></i>
+                                </div>
+                                <div class="sm-err" v-if="pseudoError">{{ pseudoError }}</div>
                             </div>
                         </div>
-    
-                    </div>
 
-                    <div class="v2-choices">
-                        <!-- 📣 LA BANNIERE DU MODE A VENIR, au-dessus de « Créer ».
-                             ⚠️ ELLE A QUITTE LE HAUT DE L ECRAN, ou elle partageait
-                             la ligne de la navigation : deux objets centres sur la
-                             meme bande se disputaient l oeil, et la barre du haut
-                             doit appartenir a la navigation seule.
-                             ⚠️ ET ELLE EST REVENUE DANS LE FLUX. En haut elle etait
-                             `position: absolute` par necessite — posee dans la
-                             colonne, elle poussait la barre du haut vers le bas.
-                             Ici elle a sa place : elle coiffe les deux cartes et
-                             les decale de sa hauteur, ce qui est exactement ce
-                             qu on veut. -->
-                        <div class="v2-annonce" v-if="modeAVenir">
-                            <!-- Le point et son onde : deux calques, UN mouvement
-                                 chacun. Le noyau respire, l anneau s ouvre et
-                                 s efface — voir le CSS, qui dit pourquoi ils ne
-                                 peuvent pas partager d element. -->
-                            <span class="v2-annonce-point" aria-hidden="true"></span>
-                            <span class="v2-annonce-sur">Nouveau mode</span>
-                            <!-- ⚠️ LE NOM DU MODE NE PARAIT PAS ICI, et c'est voulu :
-                                 sa carte cache deja son portrait derriere une
-                                 silhouette noire pour qu'on ne sache meme pas qui
-                                 c'est. L'annoncer en toutes lettres sur l'accueil
-                                 defairait ce travail. La banniere dit qu'il se
-                                 prepare quelque chose, rien de plus. -->
-                            <span class="v2-annonce-txt">bientôt disponible</span>
+                        <!-- ── CRÉER ──────────────────────────────────
+                             ⚠️ LE CADRE EST SUR UNE ENVELOPPE, PAS SUR LE
+                             BOUTON. Le pavé porte `overflow:hidden` et un
+                             clip-path : tout ce qu'on peindrait à
+                             l'extérieur serait coupé deux fois. -->
+                        <span class="sm-cadre">
+                            <button class="sm-creer" @click="pressChoice($event, 'create')">
+                                <!-- ⚠️ LES BRAISES SONT CELLES QUI EXISTAIENT
+                                     DÉJÀ : `braises` et l'animation `v2Braise`
+                                     servaient aux anciennes cartes. En écrire
+                                     une seconde série, c'était se garantir
+                                     deux cadences qui divergent. Seule la
+                                     couleur change, parce que le fond change. -->
+                                <span class="sm-braises" aria-hidden="true">
+                                    <i v-for="(s, i) in braises" :key="i" :style="s"></i>
+                                </span>
+                                <span class="sm-kj" aria-hidden="true">創</span>
+                                <span class="sm-creer-mot">Créer salon</span>
+                                <span class="sm-fl" aria-hidden="true">▸</span>
+                            </button>
+                        </span>
+
+                        <!-- ── LE CODE, SUR PLACE ─────────────────────
+                             ⚠️ QUATRE CASES ET NON SIX X. La maquette en
+                             montrait six ; les codes du jeu en font quatre,
+                             et le gabarit à cases, son focus et sa secousse
+                             existent déjà sur l'écran dédié. On reprend la
+                             mécanique, pas le dessin de la maquette.
+                             ⚠️ `saisirCode` VALIDE TOUT SEUL au quatrième
+                             caractère : il n'y a rien à confirmer, donc le
+                             bouton n'est là que pour ceux qui le cherchent. -->
+                        <div class="sm-entree" :class="{ ko: joinShake }">
+                            <label class="sm-champ" :class="{ ko: joinError }"
+                                   @click="$refs.codeHub && $refs.codeHub.focus()">
+                                <span class="sm-champ-lab">{{ joinError || 'Code' }}</span>
+                                <!-- ⚠️ QUATRE X ET NON SIX. Le serveur fabrique
+                                     des codes de QUATRE caractères
+                                     (`generateRoomCode(length = 4)`), la route
+                                     d'URL n'en accepte que quatre, et
+                                     `saisirCode` tronque à quatre. Six cases
+                                     afficheraient deux trous que rien ne peut
+                                     remplir, et la validation automatique au
+                                     dernier caractère ne partirait jamais.
+                                     ⚠️ ET UN SEUL CHAMP, PLUS DE CASES. La
+                                     maquette montre un champ plat très
+                                     espacé ; les cases venaient de l'écran
+                                     dédié. Le gabarit en X dit « quatre
+                                     caractères, ici » sans ressembler à un
+                                     code valide qu'on hésiterait à effacer. -->
+                                <input ref="codeHub" class="sm-champ-saisie"
+                                       :value="joinCode" @input="saisirCode($event.target.value)"
+                                       @focus="codeFocus = true" @blur="codeFocus = false"
+                                       @keyup.enter="joinRoom()"
+                                       maxlength="4" autocomplete="off" placeholder="XXXX"
+                                       aria-label="Code du salon">
+                            </label>
+                            <button class="sm-rejoindre" @click="joinRoom()">Rejoindre</button>
                         </div>
 
-                        <button
-                            class="v2-choice v2-choice-create"
-                            :class="{ dimmed: hubHover === 'join' }"
-                            @mouseenter="hubHover = 'create'" @mouseleave="hubHover = null"
-                            @click="pressChoice($event, 'create')">
-                            <span class="v2-choice-glow"></span>
-                            <span class="v2-choice-jauge"></span>
-                            <span class="v2-choice-kanji" aria-hidden="true">創</span>
-                            <span class="v2-choice-braises" aria-hidden="true">
-                                <i v-for="(s, i) in braises" :key="i" :style="s"></i>
+                        <!-- ── LE PROCHAIN MODE ───────────────────────
+                             ⚠️ LE NOM N'EST PAS INVENTÉ, IL EST CACHÉ.
+                             Écrire un faux nom sur une maquette, c'est se
+                             mentir sur l'effet : le jour où le vrai arrive,
+                             il fait une autre longueur et la composition
+                             bouge. Un nom flouté tient la place EXACTE d'un
+                             nom sans en promettre un — et c'est aussi ce qui
+                             le rend désirable. -->
+                        <!-- ⚠️ LE NUMÉRO D'ORDRE A SAUTÉ. « 07 » annonçait un
+                             rang dans une liste que personne n'a sous les
+                             yeux : il n'y a pas d'écran où les modes sont
+                             numérotés, donc le chiffre ne renvoyait à rien et
+                             se lisait comme une date ou un compte à rebours.
+                             次 veut dire « le suivant » — c'est exactement ce
+                             que la ligne annonce, et c'est la seule chose
+                             qu'on peut dire d'un mode dont le nom est caché. -->
+                        <div class="sm-teaser" v-if="modeAVenir">
+                            <span class="sm-teaser-num" aria-hidden="true">次</span>
+                            <span class="sm-teaser-txt">
+                                <em>Prochain mode</em>
+                                <b class="sm-caviard" aria-label="Nom masqué">Nouveau mode</b>
                             </span>
-                            <div class="v2-choice-body">
-                                <span class="v2-choice-kicker">Hôte</span>
-                                <span class="v2-choice-title">Créer</span>
-                            </div>
-                            <span class="v2-choice-arrow">→</span>
-                        </button>
+                            <span class="sm-teaser-tag">Bientôt</span>
+                        </div>
 
-                        <button
-                            class="v2-choice v2-choice-join"
-                            :class="{ dimmed: hubHover === 'create' }"
-                            @mouseenter="hubHover = 'join'" @mouseleave="hubHover = null"
-                            @click="pressChoice($event, 'join')">
-                            <span class="v2-choice-glow"></span>
-                            <span class="v2-choice-jauge"></span>
-                            <span class="v2-choice-kanji" aria-hidden="true">参</span>
-                            <span class="v2-choice-braises" aria-hidden="true">
-                                <i v-for="(s, i) in braises" :key="i" :style="s"></i>
-                            </span>
-                            <div class="v2-choice-body">
-                                <span class="v2-choice-kicker">Invité</span>
-                                <span class="v2-choice-title">Rejoindre</span>
-                            </div>
-                            <span class="v2-choice-arrow">→</span>
-                        </button>
+                        <!-- ⚠️ LES TROIS TUILES CLASSEMENT / RANGS / BOUTIQUE
+                             ONT ÉTÉ RETIRÉES D'ICI. Elles faisaient DOUBLON
+                             avec les trois mêmes liens du bandeau, à quelques
+                             centimètres au-dessus : la colonne répétait le
+                             menu au lieu de le prolonger, et ces 5 rem en bas
+                             de bloc tiraient l'œil loin du seul geste qui
+                             compte sur cet écran — créer ou rejoindre.
+                             Le bandeau garde les trois liens, rien n'est
+                             devenu inaccessible. -->
+                    </div>
+                </section>
+
+                <!-- ════════════════════════════════════════════════════════
+                     📱 L'ACCUEIL DU TÉLÉPHONE — « LE FIL »
+                     ════════════════════════════════════════════════════════
+                     ⚠️ IL ASSUME LE DÉFILEMENT, ET C'EST TOUT SON PROPOS.
+                     L'accueil mobile précédent était dense parce qu'il
+                     REFUSAIT de dépasser la hauteur de l'écran : cinq blocs
+                     comprimés jusqu'à ce qu'ils tiennent, sur une hauteur de
+                     pouce. Un téléphone se fait défiler toute la journée.
+                     Chaque section prend ici la place qu'il lui faut, le
+                     premier écran ne montre que le joueur et le bouton, et le
+                     reste vient quand on le cherche.
+                     ⚠️ LES LIENS DU SITE SONT EN BAS DU FIL, et la barre fixe
+                     du bas disparaît avec eux. Elle coûtait 58 px en
+                     permanence pour deux liens et un emblème. Le pied reprend
+                     TOUT ce que portait le tiroir du burger — y compris
+                     Conditions et Confidentialité — sinon on aurait déplacé
+                     trois liens et perdu les quatre autres.
+                     ════════════════════════════════════════════════════════ -->
+                <section class="smm" v-if="homeScreen === 'hub' && isMobile">
+
+                    <!-- ⚠️ LE DÉCOR N'EST PLUS UNE IMAGE DE FOND, C'EST LE
+                         HAUT DE L'ÉCRAN. Il avait été retiré du mobile
+                         parce qu'il passait derrière cinq blocs empilés et
+                         qu'on n'en voyait rien ; maintenant que tout est
+                         descendu sous le pouce, les deux tiers supérieurs
+                         lui appartiennent et il porte la page.
+                         ⚠️ LES PARTICULES SONT DOUZE, pas cinquante, et
+                         elles sont en CSS pur — pas de canvas, pas de
+                         boucle JS. Une animation de transform ne réveille
+                         pas le fil principal ; une boucle qui dessine
+                         cinquante points à soixante images par seconde vide
+                         une batterie de téléphone en vingt minutes, et
+                         l'accueil est l'écran où l'on reste le plus
+                         longtemps sans rien faire. -->
+                    <div class="smm-ciel" aria-hidden="true">
+                        <!-- ⚠️ CHAQUE GRAIN PORTE SES PROPRES CONSTANTES, et
+                             c'est ce qui remplace une boucle JS. Six variables
+                             suffisent à ce qu'aucun flocon n'en répète un
+                             autre : sa colonne, sa durée, son retard, son
+                             opacité, sa TAILLE et son BALANCEMENT — plus le
+                             sens et l'ampleur de sa rotation. Les modulos sont
+                             volontairement premiers entre eux (4,7 · 6 · 5 · 4)
+                             pour que les cycles ne se resynchronisent pas :
+                             avec des pas qui tombent juste, douze flocons se
+                             remettent vite à descendre en formation. -->
+                        <i v-for="n in 20" :key="n" class="smm-grain"
+                           :style="{ '--x': ((n * 4.7) % 96) + '%',
+                                     '--d': (8 + (n % 6) * 2.1) + 's',
+                                     '--r': (n % 5) * 1.6 + 's',
+                                     '--t': (0.35 + (n % 4) * 0.2),
+                                     '--sz': (7 + (n % 5) * 2.4) + 'px',
+                                     '--sw': (((n % 3) - 1) * 1.8 + 1.2) + 'rem',
+                                     '--rt': ((n % 2 ? 1 : -1) * (250 + (n % 4) * 80)) + 'deg' }"></i>
                     </div>
 
+                    <div class="smm-hero">
+                        <!-- ⚠️ RIEN AU-DESSUS DU PSEUDO UNE FOIS CONNECTÉ.
+                             « Bienvenue » a un travail chez l'invité : il
+                             ouvre un écran où le nom est un Guest-0000 que
+                             personne n'a choisi. Connecté, le bloc porte
+                             déjà le rang, le titre et la barre d'XP sous le
+                             nom — une quatrième ligne qui ne dit que bonjour
+                             repousse tout ça vers le bas sans rien ajouter.
+                             En `v-if` et non masqué : la place doit partir
+                             avec le texte, sinon on gagne un vide. -->
+                        <small v-if="!estConnecte">Bienvenue</small>
+                        <!-- Le pseudo EST le bouton : le toucher ouvre la saisie,
+                             comme sur le bloc du bureau et avec les mêmes
+                             méthodes — une seconde validation qui diverge est le
+                             genre de dette qu'on ne voit qu'au bug. -->
+                        <input v-if="editingPseudo" class="smm-nom-champ" ref="pseudoField"
+                               v-model="pseudoInput" maxlength="16" spellcheck="false"
+                               @keyup.enter="setPseudo()" @blur="setPseudo()" aria-label="Ton pseudo">
+                        <button v-else class="smm-nom" @click="editPseudo()">
+                            {{ username }}<i aria-hidden="true">✎</i>
+                        </button>
+
+                        <div class="smm-rg" v-if="estConnecte">
+                            <em :style="{ color: rangJoueur.couleur }">{{ rangJoueur.nom }}</em>
+                            <template v-if="titrePorte"><i aria-hidden="true">·</i><u>{{ titrePorte }}</u></template>
+                        </div>
+                        <div class="smm-rg hors" v-else>
+                            <em>Profil local</em><i aria-hidden="true">·</i>
+                            <button @click="basculerProfil">Se connecter ▸</button>
+                        </div>
+
+                        <template v-if="estConnecte">
+                            <div class="smm-jauge"><i :style="{ width: (xpPart * 100) + '%' }"></i></div>
+                            <div class="smm-xp">{{ xpDansNiveau }} / {{ xpParNiveau }} XP</div>
+                        </template>
+                        <div class="smm-err" v-if="pseudoError">{{ pseudoError }}</div>
+                    </div>
+
+                    <!-- ⚠️ DEUX BOUTONS, ET PLUS RIEN D'AUTRE. Le fil
+                         précédent empilait le pseudo, le code, les sept
+                         modes, le prochain mode et sept liens de pied : il
+                         fallait faire défiler pour voir ce qu'on était venu
+                         faire. Un accueil n'a pas à être une table des
+                         matières — on y arrive pour ouvrir un salon ou en
+                         rejoindre un, et tout le reste existe ailleurs (les
+                         modes sur leur écran, les liens dans le menu).
+                         ⚠️ ET LES DEUX SONT EN BAS, sous le pouce. Le haut
+                         de l'écran est le plus loin de la main et le plus
+                         visible : il revient au décor et au pseudo, le bas
+                         aux gestes. -->
+                    <div class="smm-actes">
+                        <button class="smm-gros creer" @click="pressChoice($event, 'create')">
+                            <i aria-hidden="true">創</i><b>Créer salon</b><u aria-hidden="true">▸</u>
+                        </button>
+
+                        <!-- ⚠️ LE BOUTON DEVIENT LE CHAMP, il ne le révèle
+                             pas à côté. C'est le même objet qui change de
+                             rôle : le libellé s'efface, le champ paraît à sa
+                             place, et la boîte ne bouge pas d'un pixel. Un
+                             champ qui apparaît SOUS le bouton pousse la page
+                             au moment précis où le clavier monte.
+                             ⚠️ Le second bouton « Rejoindre » a disparu :
+                             `saisirCode` part tout seul au quatrième
+                             caractère, il ne servait qu'à ceux qui le
+                             cherchaient — et sur téléphone il prenait la
+                             moitié de la largeur du champ. -->
+                        <div class="smm-gros rejoindre" :class="{ ouvert: smmCode, ko: joinShake }"
+                             @click="!smmCode && ouvrirCodeMobile()">
+                            <i aria-hidden="true">参</i>
+                            <b class="smm-lib">Rejoindre salon</b>
+                            <!-- ⚠️ `inputmode="text"` ET NON `numeric` : les
+                                 codes du serveur sont alphanumériques
+                                 (ABCDEFGHJKMNPQRSTUVWXYZ23456789), un pavé
+                                 de chiffres rendrait les trois quarts d'entre
+                                 eux impossibles à taper. Ce qu'on peut faire
+                                 pour le clavier, c'est le mettre d'emblée en
+                                 majuscules et couper la correction. -->
+                            <input class="smm-code" ref="codeMob"
+                                   :value="joinCode" @input="saisirCode($event.target.value)"
+                                   @keyup.enter="joinRoom()" @blur="fermerCodeMobile()"
+                                   maxlength="4" autocomplete="off" spellcheck="false"
+                                   autocapitalize="characters" autocorrect="off"
+                                   inputmode="text" placeholder="X X X X"
+                                   aria-label="Code du salon">
+                            <u class="smm-fl" aria-hidden="true">▸</u>
+                        </div>
+                        <!-- ⚠️ PLUS DE LIGNE D'ERREUR SOUS LES BOUTONS. Elle
+                             apparaissait et disparaissait sous eux, donc elle
+                             les POUSSAIT vers le haut à chaque code refusé —
+                             le même défaut que sur le plateau de Codanime,
+                             et au pire moment : celui où l'on vise le bouton
+                             pour retaper. Le refus se dit par la secousse et
+                             par le champ qui se vide, qui ne déplacent rien. -->
+                    </div>
                 </section>
 
 
                 <!-- ── Écran 3 : choix du mode ─────────────── -->
+                <!-- ════════════════════════════════════════════════════════
+                     ÉCRAN 3 — LES MODES, PORTÉ DU PROTOTYPE
+                     ⚠️ LES CLASSES SONT PRÉFIXÉES `sm-` ET NON `v2-`. Elles ne
+                     reprennent rien de l'ancien écran, et le préfixe évite
+                     qu'un nom aussi courant que `liste`, `ligne`, `art` ou
+                     `panneau` ne croise un jour une autre règle dans une
+                     feuille de 650 Ko. L'ancien balisage
+                     (`v2-modes-layout`, `v2-mode-row`, `v2-mode-preview`) est
+                     remplacé ici, donc son CSS — une bonne trentaine de règles
+                     autour de la ligne 10400 — ne s'applique plus à rien, sur
+                     aucune largeur. Il est gardé le temps de la passe mobile,
+                     où il servira de point de départ, puis à retirer.
+                     ════════════════════════════════════════════════════════ -->
                 <section class="v2-modes-screen" v-else-if="homeScreen === 'modes'">
-                    <button class="v2-back left" @click="homeScreen = 'hub'" title="Retour" aria-label="Retour">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M10 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h4"/>
-                            <path d="M17 15l-3-3 3-3"/><path d="M14 12h7"/>
-                        </svg>
-                    </button>
+                    <div class="sm-modes" :class="{ 'en-apercu': apercuEnCours }">
+                        <div class="sm-colg">
+                            <!-- ℹ️ LE RETOUR A DÉMÉNAGÉ DANS LA BARRE DU HAUT,
+                                 en tête de la navigation et en doré, là où le
+                                 prototype le met. Il occupait ici une barrette
+                                 au-dessus du filtre : ça marchait, mais ça
+                                 repoussait les sept bandelettes de 40 px pour
+                                 une action que la barre pouvait porter
+                                 gratuitement. Voir `.v2-nav-retour`. -->
 
-                    <div class="v2-modes-layout">
-                        <div class="v2-modes-list" @mouseleave="hoverMode = null">
-                            <button
-                                v-for="m in modes"
-                                :key="m.id"
-                                class="v2-mode-row"
-                                :class="['mode-' + m.id, { active: currentMode.id === m.id, locked: selectedMode === m.id, soon: m.soon }]"
-                                @mouseenter="hoverMode = m.id"
-                                @click="lockMode(m.id)">
-                                <span class="v2-mode-row-bar"></span>
-                                <span class="v2-mode-row-text">
-                                    <span class="v2-mode-row-name">{{ m.name }}</span>
-                                    <span class="v2-mode-row-kind">{{ m.kind }} · {{ m.max }}</span>
-                                </span>
-                                <span class="v2-mode-row-soon" v-if="m.soon">soon</span>
-                            </button>
-                        </div>
-
-                        <div class="v2-mode-preview" :class="['mode-' + currentMode.id, { 'plain-mode': currentMode.plain }]">
-                            <div class="v2-mode-preview-shade"></div>
-
-                            <!-- Combien on peut être. Le maximum seul ne disait pas
-                                 l essentiel : ce qu on veut savoir avant de choisir,
-                                 c est si l on peut jouer À DEUX, ou tout seul. -->
-                            <div class="v2-mode-joueurs" :key="currentMode.id">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                                    <circle cx="9" cy="7" r="4"/>
-                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                                </svg>
-                                <span class="n">{{ currentMode.min }}</span>
-                                <span class="t">–</span>
-                                <span class="n">{{ currentMode.max }}</span>
-                            </div>
-                            <!-- personnage détouré, au premier plan et débordant du cadre -->
-                            <!-- type="transition" : sans lui, Vue mesure la plus longue
-                                 durée trouvée sur l'image, soit les 7 s du flottement -->
-                            <transition name="v2-fade" type="transition">
-                                <!-- Une illustration pas encore déposée ne doit pas laisser
-                                     une image cassée au milieu du panneau : elle s'efface. -->
-                                <img class="v2-mode-char" v-if="!isMobile"
-                                     :class="['char-' + currentMode.id, { plain: currentMode.plain, soon: currentMode.soon }]" :key="currentMode.id"
-                                     :src="currentMode.img" :alt="currentMode.name" draggable="false"
-                                     @error="$event.target.style.visibility = 'hidden'">
-                            </transition>
-                            <div class="v2-mode-particles" aria-hidden="true">
-                                <span v-for="n in 14" :key="n"></span>
-                            </div>
-                            <div class="v2-mode-preview-body">
-                                <span class="v2-mode-preview-name">{{ currentMode.name }}</span>
-                                <span class="v2-mode-rule"></span>
-                                <p class="v2-mode-preview-desc" v-if="currentMode.desc">{{ currentMode.desc }}</p>
-                                <!-- Le mode Classique s ouvrait sous mot de passe, et un champ
-                                     partageait cette case avec le bouton. La mesure est levée :
-                                     il s ouvre à tout le monde et se garde désormais par un
-                                     plancher au lancement (« MIN_CLASSIQUE » dans app.js — dix
-                                     a l origine, huit depuis le 7 novembre 2026). Il ne
-                                     reste que le bouton. -->
-                                <div class="v2-cta-case">
-                                    <button class="v2-cta" @click="createRoom"
-                                            :disabled="creatingRoom || currentMode.soon">
-                                        <span class="v2-cta-label">{{ creatingRoom ? 'Création…' : (currentMode.soon ? 'Bientôt disponible' : 'Créer un salon') }}</span>
-                                        <span class="v2-cta-shine"></span>
-                                    </button>
+                            <!-- ── LE FILTRE ──
+                                 ⚠️ DEUX RANGS, PAS UN. Le champ et les trois
+                                 bascules côte à côte demandaient 430 px pour
+                                 464 : ça tenait, mais au millimètre, et la
+                                 moindre traduction plus longue cassait la
+                                 ligne. Deux rangs coûtent 34 px de hauteur,
+                                 que la colonne a largement. -->
+                            <div class="sm-filtre">
+                                <label class="sm-cherche">
+                                    <span aria-hidden="true">⌕</span>
+                                    <input type="text" v-model="requeteModes"
+                                           placeholder="Filtrer les modes…" aria-label="Filtrer les modes">
+                                </label>
+                                <div class="sm-bascules">
+                                    <button class="sm-bsc" :class="{ on: formatModes === 'tous' }"   @click="choisirFormat('tous')">TOUS</button>
+                                    <button class="sm-bsc" :class="{ on: formatModes === 'solo' }"   @click="choisirFormat('solo')">SOLO</button>
+                                    <button class="sm-bsc" :class="{ on: formatModes === 'equipe' }" @click="choisirFormat('equipe')">ÉQUIPE</button>
                                 </div>
-                                <div class="v2-action-error" v-if="createError">{{ createError }}</div>
+                            </div>
+
+                            <div class="sm-liste" @pointerleave="quitterListeModes()">
+                                <p class="sm-vide" v-if="!modesFiltres.length">Aucun mode ne correspond.</p>
+                                <!-- ⚠️ `pointerenter` ET NON `pointerover` : il ne
+                                     remonte pas. L'œil est un enfant de la
+                                     bandelette ; avec `pointerover`, entrer dans
+                                     l'œil relancerait le gestionnaire de la
+                                     bandelette, et c'est ce que le prototype
+                                     devait désamorcer à la main en testant
+                                     l'œil avant tout le reste. Ici le problème
+                                     n'existe pas : passer sur un enfant ne
+                                     déclenche aucun `pointerenter` du parent. -->
+                                <button v-for="(m, i) in modesFiltres" :key="m.id"
+                                        class="sm-ligne"
+                                        :class="{ verrou: m.id === selectedMode, bientot: m.soon, pret: oeilPret === m.id }"
+                                        :style="{ '--mc': m.coul, animationDelay: (0.04 * i) + 's' }"
+                                        @pointerenter="survolerMode(m)"
+                                        @click="lockMode(m.id)">
+                                    <span class="sm-ligne-kj" aria-hidden="true">{{ m.kj }}</span>
+                                    <span class="sm-ligne-txt"><b>{{ m.name }}</b><i>{{ m.kind }}</i></span>
+                                    <!-- ⚠️ L'ŒIL OCCUPE SA PLACE MÊME INVISIBLE, et
+                                         c'est voulu : un bouton qui apparaît en
+                                         poussant le compteur de 34 px ferait sauter
+                                         la ligne sous le curseur une seconde après
+                                         qu'on s'y est posé. Seule l'opacité change —
+                                         voir `.sm-oeil` dans la feuille. -->
+                                    <span class="sm-oeil" v-if="aUnApercu(m)" aria-hidden="true"
+                                          @pointerenter="lancerApercu(m)" @pointerleave="quitterOeil()">▶</span>
+                                    <span class="sm-nb">{{ m.min }} – {{ m.max }}</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ⚠️ LA VIDÉO EST SŒUR DU PANNEAU, PAS DEDANS. Le panneau
+                             porte une clé sur l'id du mode : il est donc RECRÉÉ à
+                             chaque changement, ce qui rejoue ses animations
+                             d'entrée exactement comme la réécriture d'innerHTML du
+                             prototype. Une <video> recréée, elle, repartirait de
+                             zéro — et perdrait son tampon — à chaque survol. -->
+                        <div class="sm-scene"
+                             :class="{ video: apercuEnCours, apercu: !modeVerrouille }"
+                             :style="{ '--mc': currentMode.coul,
+                                       '--dx': currentMode.dx || '-1%',
+                                       '--sh': currentMode.sh || '100%' }">
+                            <video class="sm-aper" ref="apercuVideo" muted loop playsinline preload="none"></video>
+                            <div class="sm-panneau" :key="currentMode.id">
+                                <div class="sm-art-kj" aria-hidden="true">{{ currentMode.kj }}</div>
+                                <!-- Une illustration pas encore déposée ne doit pas
+                                     laisser une image cassée au milieu du panneau. -->
+                                <img class="sm-art" v-if="!isMobile" :src="currentMode.img" :alt="currentMode.name"
+                                     draggable="false" @error="$event.target.style.visibility = 'hidden'">
+                                <div class="sm-mtxt">
+                                    <div class="sm-chips">
+                                        <span class="sm-tag">{{ currentMode.soon ? 'Bientôt' : currentMode.kind }}</span>
+                                    </div>
+                                    <h2 class="sm-mnom">{{ currentMode.name }}</h2>
+                                    <div class="sm-mtrait"></div>
+                                    <p class="sm-mdesc" v-if="currentMode.desc">{{ currentMode.desc }}</p>
+                                    <div class="sm-faits">
+                                        <div class="sm-fait"><small>Joueurs</small><b>{{ currentMode.min }} – {{ currentMode.max }}</b></div>
+                                        <div class="sm-fait"><small>Format</small><b>{{ currentMode.kind }}</b></div>
+                                    </div>
+                                    <!-- ⚠️ LE LIBELLÉ NE CHANGE JAMAIS entre « choisi » et
+                                         « survolé » : c'est ce qui fait comprendre qu'il
+                                         s'agit de la même action, pas encore disponible.
+                                         Ce qui change, c'est la FORME — bouton plein, ou
+                                         bouton évidé avec un cadenas. Un bouton qui se
+                                         renomme à chaque survol donnerait une page qui
+                                         bavarde. Le mode Classique s'ouvrait jadis sous
+                                         mot de passe ; il se garde désormais par un
+                                         plancher au lancement (« MIN_CLASSIQUE » dans
+                                         app.js — dix à l'origine, huit le 7 novembre
+                                         2026, trois depuis le 25 novembre). -->
+                                    <button class="sm-lancer"
+                                            :class="{ attente: !modeVerrouille || currentMode.soon }"
+                                            :disabled="creatingRoom || currentMode.soon"
+                                            @click="creerDepuisModes">
+                                        <svg v-if="!modeVerrouille && !currentMode.soon"
+                                             viewBox="0 0 14 16" width="11" height="12" aria-hidden="true">
+                                            <path d="M3.3 7V4.6a3.7 3.7 0 0 1 7.4 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                                            <rect x="1.1" y="6.8" width="11.8" height="8.4" rx="1.5" fill="currentColor"/>
+                                        </svg>
+                                        {{ creatingRoom ? 'Création…' : (currentMode.soon ? 'Bientôt disponible' : 'Créer un salon') }}
+                                    </button>
+                                    <div class="v2-action-error" v-if="createError">{{ createError }}</div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <!-- Dernières parties : mode et affluence, rien de plus -->
-                <aside class="v2-recent" v-if="homeScreen === 'hub' && homeStats.recentGames && homeStats.recentGames.length">
-                    <span class="v2-recent-t">Dernières parties</span>
-                    <div class="v2-recent-row" v-for="(g, i) in homeStats.recentGames.slice(0, 5)" :key="i">
-                        <span class="mode" :class="'mode-' + g.mode">{{ g.modeLabel }}</span>
-                        <span class="quand">{{ tempsRelatif(g.endedAt) }}</span>
-                        <span class="nb">{{ g.playersCount }}</span>
-                    </div>
-                </aside>
-
-                <!-- ── Écran 4 : rejoindre ─────────────────── -->
-                <section class="v2-join-screen" v-else-if="homeScreen === 'join'">
-                    <button class="v2-back left" @click="homeScreen = 'hub'" title="Retour" aria-label="Retour">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M10 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h4"/>
-                            <path d="M17 15l-3-3 3-3"/><path d="M14 12h7"/>
-                        </svg>
-                    </button>
-
-                    <!-- Quatre cases, et pas de bouton : la quatrieme lettre valide.
-                         Un code de salon n a pas besoin qu on confirme qu on a fini
-                         de l ecrire. Le champ reel est pose par-dessus, invisible :
-                         il ne sert qu a recevoir la frappe et le clavier du telephone.
-                         Le libelle porte le message d erreur a la place qu il occupe
-                         deja — c est ce qui permet de ne rien reserver dessous. -->
-                    <div class="v2-join-box" :class="{ ko: joinShake }" @click="$refs.codeInput && $refs.codeInput.focus()">
-                        <span class="v2-join-label" :class="{ ko: joinError }">{{ joinError || 'Code du salon' }}</span>
-
-                        <div class="v2-code">
-                            <span class="v2-code-case" v-for="n in 4" :key="n"
-                                  :class="{ pleine: joinCode.length >= n, active: joinCode.length === n - 1 && codeFocus }">{{ joinCode[n - 1] || '' }}</span>
-                            <input
-                                type="text"
-                                class="v2-code-vrai"
-                                ref="codeInput"
-                                :value="joinCode"
-                                @input="saisirCode($event.target.value)"
-                                @focus="codeFocus = true"
-                                @blur="codeFocus = false"
-                                @keyup.enter="joinRoom()"
-                                inputmode="latin"
-                                autocapitalize="characters"
-                                maxlength="4"
-                                autocomplete="off"
-                                spellcheck="false"
-                                aria-label="Code du salon">
-                        </div>
-                    </div>
-                </section>
+                <!-- ⚠️ « DERNIÈRES PARTIES » EST RETIRÉ, ET SON DÉPART CASSE
+                     UNE CHAÎNE. L'écran « rejoindre » portait un `v-else-if`
+                     qui s'enchaînait sur le `v-if` de cet aside, pas sur
+                     celui du hub : il ne s'affichait que parce que la
+                     condition de l'aside était fausse sur cet écran. Ça
+                     marchait par accident. En retirant l'aside, le
+                     `v-else-if` se serait raccroché à l'écran des modes —
+                     ça aurait encore marché, par un second accident. On
+                     coupe donc la chaîne : les trois conditions sont
+                     mutuellement exclusives, un `v-if` simple suffit et ne
+                     dépend plus de l'ordre des voisins. -->
 
                 <!-- ⚖️ LE PIED DE PAGE. Trois liens, en bas a GAUCHE — les
                      reseaux tiennent le coin droit, et deux choses dans le
@@ -1232,7 +1640,14 @@
                      de la page et dans la barre du haut. Un lecteur d ecran
                      n a pas a l entendre une troisieme fois pour une image
                      qui ne mene nulle part. -->
-                <nav class="v2-barre-bas" v-if="isMobile && homeScreen === 'hub'"
+                <!-- ⚠️ LA BARRE DU BAS EST ÉTEINTE SUR L'ACCUEIL, et le `false`
+                     est volontairement lisible plutôt que supprimé : elle ne
+                     servait QUE l'accueil mobile (`homeScreen === 'hub'`), et
+                     le fil met désormais ses liens dans son pied de page. Elle
+                     coûtait 58 px fixes en bas de l'écran pour deux liens et un
+                     emblème. Le balisage reste le temps que le fil soit jugé
+                     sur de vrais téléphones ; il part ensuite, avec son CSS. -->
+                <nav class="v2-barre-bas" v-if="false"
                      aria-label="Navigation du site">
                     <a class="v2-bb-lien" href="/classement">Classement</a>
                     <!-- 🔥 LES SIX BRAISES. ⚠️ DE VRAIS ELEMENTS, et il n y
@@ -1279,12 +1694,12 @@
                     </div>
                 </header>
 
-                <button class="v2-room-leave" v-if="!isHost" @click="askLeaveRoom" title="Quitter le salon" aria-label="Quitter le salon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M10 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h4"/>
-                        <path d="M17 15l-3-3 3-3"/><path d="M14 12h7"/>
-                    </svg>
-                </button>
+                <!-- ℹ️ LA FLÈCHE FLOTTANTE DU JOUEUR A ÉTÉ RETIRÉE ICI. C'était
+                     une pastille ronde et muette collée au bord gauche ; la
+                     salle d'attente porte maintenant un vrai bouton nommé
+                     « Quitter le salon », au bas du panneau. Deux sorties pour
+                     une seule action, dont une sans mot, c'était une de trop.
+                     Son CSS (`.v2-room-leave`) sert encore à l'hôte ailleurs. -->
 
                 <div class="v2-room-layout" :class="['mode-' + lobbyMode, { guest: !isHost }]">
 
@@ -1448,34 +1863,70 @@
                         <!-- Le choix du camp appartient à l'hôte : voir la liste des joueurs -->
 
                         <!-- L'invité voit une confirmation, pas la liste des autres -->
-                        <div class="v2-room-guest" v-if="!isHost">
-                            <span class="v2-room-guest-halo"></span>
-                            <span class="v2-room-guest-mark">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M20 6L9 17l-5-5"/>
-                                </svg>
-                            </span>
-                            <h2 class="v2-room-guest-title">Tu es dans la partie</h2>
-                            <p class="v2-room-guest-wait">
-                                <span class="v2-live-dot"></span>
+                        <!-- ════════════════════════════════════════════════
+                             ⏳ LA SALLE D'ATTENTE — CÔTÉ JOUEUR
+                             ════════════════════════════════════════════════
+                             ⚠️ ELLE PORTE LA COULEUR ET LE KANJI DU MODE, pas
+                             l'or du site. C'est la même règle que la scène de
+                             l'écran des modes : on vient de choisir un salon,
+                             l'écran doit dire LEQUEL sans qu'on lise une
+                             étiquette. Le kanji géant en filigrane fait ce
+                             travail à lui seul.
+                             ⚠️ LES JOUEURS PRÉSENTS SONT MONTRÉS, PAS
+                             SEULEMENT COMPTÉS. L'ancien écran affichait
+                             « 3 joueurs dans le salon » : un chiffre qui
+                             monte tout seul ne dit pas si tes amis sont
+                             arrivés. Les portraits, si — et c'est la seule
+                             question qu'on se pose en attendant.
+                             ⚠️ PAS DE « x minimum », ET C'EST UN CHOIX TENU.
+                             Le joueur n'y peut RIEN : remplir le salon est
+                             l'affaire de l'hôte, et « 2 joueurs · 8 minimum »
+                             se lit comme un mur plutôt que comme une attente.
+                             ════════════════════════════════════════════════ -->
+                        <div class="sm-att" v-if="!isHost" :style="{ '--mc': modeDuSalon.coul }">
+                            <div class="sm-att-kj" aria-hidden="true">{{ modeDuSalon.kj }}</div>
+
+                            <span class="sm-att-tag">{{ modeLabel }}</span>
+                            <h2 class="sm-att-titre">Salon rejoint</h2>
+                            <p class="sm-att-sous">
+                                <span class="sm-att-pouls" aria-hidden="true"></span>
                                 En attente du lancement par l'hôte…
                             </p>
-                            <!-- ⚠️ PLUS DE « x minimum » ICI, et c'est un
-                                 revirement assume. On l'y avait mis en se
-                                 disant que l'invité attend sans savoir
-                                 pourquoi rien ne démarre — le bouton gris de
-                                 l'hôte, il ne le voit pas. Mais il n'y peut
-                                 RIEN : remplir le salon est l'affaire de
-                                 l'hôte, et « 2 joueurs · 8 minimum » se lit
-                                 comme un mur plutôt que comme une attente.
-                                 La ligne du dessus dit déjà ce qu'il a
-                                 besoin de savoir : on attend l'hôte.
-                                 Le chiffre reste chez l'hôte, dans sa liste
-                                 de joueurs, où il demande quelque chose à
-                                 quelqu'un qui peut agir. -->
-                            <p class="v2-room-guest-count">
-                                <b>{{ playerCount }}</b> joueur<span v-if="playerCount > 1">s</span> dans le salon
-                            </p>
+
+                            <!-- On copie le LIEN, pas le code : l'ami colle une
+                                 adresse cliquable au lieu d'épeler quatre
+                                 caractères. Le code reste affiché parce que
+                                 c'est lui qu'on lit à voix haute en vocal. -->
+                            <button class="sm-att-copie" @click="copyRoomCode"
+                                    :class="{ fait: codeCopied }" title="Copier le lien du salon">
+                                <span class="sm-att-code-lab">Code</span>
+                                <span class="sm-att-code">
+                                    <i v-for="(c, i) in (roomCode || '').split('')" :key="i">{{ c }}</i>
+                                </span>
+                                <span class="sm-att-copie-mot">{{ codeCopied ? 'Lien copié' : 'Copier le lien' }}</span>
+                            </button>
+
+                            <div class="sm-att-gens">
+                                <div class="sm-att-gens-tete">
+                                    <span>Dans le salon</span>
+                                    <b>{{ playerCount }}</b>
+                                </div>
+                                <div class="sm-att-vigs">
+                                    <span class="sm-att-vig" v-for="p in lobbyPlayers" :key="p.playerId"
+                                          :class="{ moi: p.playerId === playerId }" :title="p.username">
+                                        <img :src="p.avatarUrl || 'novice.png'" alt="" draggable="false"
+                                             @error="$event.target.src='novice.png'">
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- ⚠️ LE BOUTON REMPLACE LA FLÈCHE FLOTTANTE du
+                                 bord gauche. Sur une page dédiée, la sortie se
+                                 nomme : une pastille ronde sans mot, collée au
+                                 bord, c'était le dernier reste de l'ancien
+                                 écran. Et `askLeaveRoom` demande confirmation,
+                                 comme avant. -->
+                            <button class="sm-att-bouton" @click="askLeaveRoom">Quitter le salon</button>
                         </div>
 
                         <!-- Joueurs présents -->
@@ -2238,26 +2689,52 @@
                                 <button class="v2-set v2-set-porte" :class="{ ouvert: seriesCodOuvertes }" @click="ouvrirSeriesCod">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16"/></svg>
                                     <span class="v2-set-label">Série</span>
-                                    <span class="v2-set-value">{{ nomSerieCod(cod.serie) }}</span>
+                                    <span class="v2-set-value">{{ resumeSeriesCod() }}</span>
                                     <svg class="v2-set-fleche" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M9 6l6 6-6 6"/>
                                     </svg>
                                 </button>
 
-                                <!-- Le chrono est ALLUMÉ par défaut : l'espion est le
-                                     goulot du mode, une personne réfléchit pendant que
-                                     sept attendent. Sans limite, un tour peut durer
-                                     trois minutes. -->
-                                <div class="v2-set">
-                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
-                                    <span class="v2-set-label">Chrono</span>
-                                    <span class="v2-set-value">{{ cod.chrono ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button class="v2-set-opt" :class="{ on: cod.chrono }"
-                                                @click="applySetting('/admin/codanime/set-chrono', { chrono: true }, () => cod.chrono = true)">Oui</button>
-                                        <button class="v2-set-opt" :class="{ on: !cod.chrono }"
-                                                @click="applySetting('/admin/codanime/set-chrono', { chrono: false }, () => cod.chrono = false)">Non</button>
-                                    </span>
+                                <!-- ⚠️ L'INTERRUPTEUR « CHRONO OUI / NON » A ÉTÉ RETIRÉ,
+                                     et il faut savoir ce que ça coûte : il n'y a plus
+                                     AUCUN moyen de jouer sans minuteur. Il était là
+                                     parce que le chrono était un bloc unique qu'on
+                                     prenait ou qu'on laissait ; il y en a deux
+                                     maintenant, chacun réglable, et un troisième
+                                     réglage qui les éteint tous les deux faisait une
+                                     ligne pour dire « ignore les deux du dessous ».
+                                     La route `/admin/codanime/set-chrono` et le champ
+                                     `cod.chrono` restent en place, forcés à vrai : le
+                                     jour où il faut une partie sans montre, c'est une
+                                     position « ∞ » au bout des deux jauges, pas une
+                                     troisième ligne.
+                                     ⚠️ Et les deux curseurs gardent leur `v-if` sur
+                                     `cod.chrono` : un vieux salon ouvert avec le chrono
+                                     éteint reste cohérent au lieu d'afficher deux
+                                     réglages qui ne pilotent rien. -->
+
+                                <!-- ⚠️ DEUX CHRONOS, ET ILS NE MESURENT PAS LA MÊME
+                                     CHOSE. Celui-ci borne toute la réflexion de
+                                     l'espion, de l'ouverture du tour à l'indice
+                                     annoncé ; « Par carte », juste en dessous, borne UN
+                                     coup des agents. L'espion est le goulot du mode —
+                                     une personne réfléchit pendant que sept attendent —
+                                     donc son chrono vient en premier.
+                                     Il était figé à 30 s dans le serveur. Trente
+                                     secondes suffisent à trouver un mot sur une grille
+                                     d'une seule série, pas à en trouver un BON quand
+                                     la grille en mélange quatre.
+                                     ⚠️ Le pas est de 20 s et non de 15 : les deux
+                                     curseurs n'affichent ainsi jamais les mêmes
+                                     nombres, et on ne les confond pas d'un coup d'œil. -->
+                                <div class="v2-set" v-if="cod.chrono">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg>
+                                    <span class="v2-set-label">Chrono espion</span>
+                                    <input class="v2-range" type="range" min="20" max="180" step="20"
+                                           :value="cod.dureeIndice"
+                                           @input="cod.dureeIndice = parseInt($event.target.value)"
+                                           @change="applySetting('/admin/codanime/set-duree-indice', { duree: cod.dureeIndice }, () => {})">
+                                    <span class="v2-set-value num">{{ cod.dureeIndice }}s</span>
                                 </div>
 
                                 <!-- ⚠️ C'EST UN TEMPS PAR CARTE, et il l'est devenu avec la
@@ -2271,13 +2748,27 @@
                                      curieux — pour qu'on devine trois bons crans. -->
                                 <div class="v2-set" v-if="cod.chrono">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>
-                                    <span class="v2-set-label">Par carte</span>
+                                    <!-- ⚠️ « CHRONO AGENTS » ET NON « PAR CARTE ». Le
+                                         réglage juste au-dessus s'appelle « Chrono
+                                         espion » : nommer celui-ci par son UNITÉ de
+                                         mesure plutôt que par CELUI QU'IL CONTRAINT
+                                         cassait la paire, et il fallait lire les deux
+                                         pour comprendre qu'ils se répondent. Ce qu'il
+                                         borne reste un coup, pas le tour entier — c'est
+                                         le commentaire au-dessus qui le dit, pas le
+                                         libellé. -->
+                                    <span class="v2-set-label">Chrono agents</span>
                                     <input class="v2-range" type="range" min="30" max="180" step="15"
                                            :value="cod.dureeTour"
                                            @input="cod.dureeTour = parseInt($event.target.value)"
                                            @change="applySetting('/admin/codanime/set-duree', { duree: cod.dureeTour }, () => {})">
                                     <span class="v2-set-value num">{{ cod.dureeTour }}s</span>
                                 </div>
+
+                                <!-- Le chrono de l'espion est remonté juste sous
+                                     « Série », au-dessus de « Par carte » : c'est lui
+                                     le goulot du mode. -->
+
 
                                 <!-- 🕵️‍♂️ LE PIÈGE. Allumé par défaut, et il doit le
                                      rester : c'est lui qui fait qu'un indice à 4 est un
@@ -2303,6 +2794,36 @@
                                                 @click="applySetting('/admin/codanime/set-piege', { piege: true }, () => cod.piege = true)">Oui</button>
                                         <button class="v2-set-opt" :class="{ on: !cod.piege }"
                                                 @click="applySetting('/admin/codanime/set-piege', { piege: false }, () => cod.piege = false)">Non</button>
+                                    </span>
+                                </div>
+
+                                <!-- ⚠️ « NOMS » DÉCIDE D'UNE RÈGLE, PAS D'UN
+                                     CONFORT. À « oui », survoler une carte
+                                     affiche « Nom — Série » sous le plateau :
+                                     plus personne ne cale sur un visage qu'il
+                                     ne reconnaît pas, et l'indice redevient
+                                     une affaire de SENS, ce qu'il a toujours
+                                     été. Le prix est la série, qui s'affiche
+                                     avec le nom — or « même série » est un
+                                     indice interdit que le serveur ne sait
+                                     pas arbitrer, et la déduction par série
+                                     devient gratuite même quand l'espion ne
+                                     l'a pas cherchée. À « non », le mode
+                                     retrouve sa forme stricte.
+                                     ⚠️ Et ce n'est pas un masquage d'écran :
+                                     à « non », les noms ne SORTENT PAS du
+                                     serveur. Les cacher côté client aurait
+                                     laissé les vingt-cinq identités dans la
+                                     charge réseau. -->
+                                <div class="v2-set">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M4 7V5h16v2"/><path d="M9 19h6"/><path d="M12 5v14"/></svg>
+                                    <span class="v2-set-label">Noms</span>
+                                    <span class="v2-set-value">{{ cod.noms ? 'Oui' : 'Non' }}</span>
+                                    <span class="v2-set-opts">
+                                        <button class="v2-set-opt" :class="{ on: cod.noms }"
+                                                @click="applySetting('/admin/codanime/set-noms', { noms: true }, () => cod.noms = true)">Oui</button>
+                                        <button class="v2-set-opt" :class="{ on: !cod.noms }"
+                                                @click="applySetting('/admin/codanime/set-noms', { noms: false }, () => cod.noms = false)">Non</button>
                                     </span>
                                 </div>
 
@@ -2458,22 +2979,36 @@
                                             @click="applySetting('/admin/set-bonus-enabled', { enabled: !bonusEnabled }, () => bonusEnabled = !bonusEnabled)"><span></span></button>
                                 </div>
 
-                                <!-- 🤖 Le partenaire. Un seul, et il joue pour de bon :
-                                     il répond en 300 ms, donc il ne perd jamais. Il sert
-                                     à faire tourner la bombe quand on est seul ou à deux,
-                                     pas à être battu. -->
-                                <div class="v2-set">
-                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 14h.01M15 14h.01"/></svg>
-                                    <span class="v2-set-label">Bot</span>
-                                    <span class="v2-set-value">{{ botBomb ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button class="v2-set-opt" :class="{ on: !botBomb }"
-                                                @click="basculerBot(false)">Non</button>
-                                        <button class="v2-set-opt" :class="{ on: botBomb }"
-                                                @click="basculerBot(true)">Oui</button>
-                                    </span>
-                                </div>
                             </template>
+
+                            <!-- 🤖 LE MASTER — un adversaire, un seul, et il joue.
+                                 ⚠️ HORS des blocs par mode, comme « Invités » : il
+                                 vaut pour BombAnime, le Rush et l'Ascension, et le
+                                 recopier dans les trois <template> aurait fait trois
+                                 endroits à tenir d'accord.
+                                 Ce qu'il fait change avec le mode : à BombAnime il
+                                 répond en 300 ms et fait tourner la bombe, il n'est
+                                 pas là pour être battu ; au Rush et à l'Ascension il
+                                 est exactement l'inverse — il est là pour ça.
+                                 ⚠️ `masterPossible` vient du SERVEUR (lobby-update),
+                                 pas d'une liste de modes écrite ici : c'est lui qui
+                                 accepte ou refuse la bascule. -->
+                            <div class="v2-set" v-if="masterPossible">
+                                <svg class="v2-set-ic" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 14h.01M15 14h.01"/></svg>
+                                <!-- ⚠️ « Bot » A L ECRAN, `master` dans le code, et ce
+                                     n'est pas un oubli : le joueur voit un bot, le
+                                     code doit distinguer CE bot-là des bots de mise
+                                     au point, qui sont passifs. Renommer l'un ne
+                                     renomme pas l'autre. -->
+                                <span class="v2-set-label">Bot</span>
+                                <span class="v2-set-value">{{ masterPresent ? 'Oui' : 'Non' }}</span>
+                                <span class="v2-set-opts">
+                                    <button class="v2-set-opt" :class="{ on: !masterPresent }"
+                                            @click="basculerMaster(false)">Non</button>
+                                    <button class="v2-set-opt" :class="{ on: masterPresent }"
+                                            @click="basculerMaster(true)">Oui</button>
+                                </span>
+                            </div>
 
                             <!-- 🔐 QUI PEUT REJOINDRE — commun aux sept modes, donc
                                  hors des blocs par mode. EN BAS, et c est un choix :
@@ -3810,8 +4345,15 @@
                              c'est là qu'il sert le plus — les cartes y font
                              69 px. Celui-ci se pose dans le coin libre en haut
                              à gauche, et n'existe que sous 640 px. -->
+                        <!-- ⚠️ LA COULEUR DU CAMP EST POSÉE EN LIGNE ICI, et
+                             nulle part ailleurs. Le jumeau de grand écran
+                             hérite de `--cod-camp` de sa colonne ; celui-ci
+                             vit dans un coin de l'écran, hors des deux camps,
+                             et n'héritait donc de rien — il restait blanc
+                             quand son frère était bleu ou rouge. -->
                         <button class="cod-masque cod-masque-tel"
                                 v-if="cod.jeSuisEspion"
+                                :style="{ '--cod-camp': cod.monEquipe === 'B' ? 'var(--cod-b)' : 'var(--cod-a)' }"
                                 :class="{ on: cod.masquerAdverses }"
                                 @click="cod.masquerAdverses = !cod.masquerAdverses"
                                 :aria-label="cod.masquerAdverses ? 'Remontrer les cartes adverses' : 'Assombrir les cartes adverses'"
@@ -3979,7 +4521,7 @@
                                 v-if="codPasseIci(cod.monEquipe)"
                                 :class="{ on: codJaiPasse() }" @click.stop="codPasser"
                                 :aria-label="codJaiPasse() ? 'Revenir sur ta décision' : 'Proposer d’arrêter le tour'">
-                            <span>Skip</span><b>{{ codPasseCompte() }}</b>
+                            <span>Skip</span><b v-if="codPasseCompte()">{{ codPasseCompte() }}</b>
                         </button>
 
                         <!-- Les deux compteurs, de part et d'autre. Celui de
@@ -3987,23 +4529,17 @@
                              quatre en vocal, savoir à qui c'est doit se lire
                              sans écouter. -->
                         <div class="cod-tete">
-                            <!-- ⚠️ UN NOMBRE ET UNE SILHOUETTE, pas « 8 BLEUE ».
-                                 Le mot répétait ce que la couleur dit déjà — le
-                                 chiffre est teinté, le cadre est teinté, et le
-                                 rang de ce camp est teinté juste dessous. Il ne
-                                 restait de « BLEUE » qu'un mot à lire, là où la
-                                 silhouette dit ce que le nombre compte : des
-                                 personnages à retrouver. Le nom du camp reste
-                                 dans l'infobulle et pour le lecteur d'écran. -->
-                            <div class="cod-score camp-a" :class="{ actif: cod.tourDe === 'A' }"
-                                 :title="codNomEquipe('A') + ' — ' + cod.restant.A + ' à trouver'">
-                                <span class="cod-score-n">{{ cod.restant.A }}</span>
-                                <svg class="cod-score-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <circle cx="12" cy="8" r="3.6"/><path d="M5.5 20.2a6.5 6.5 0 0 1 13 0"/>
-                                </svg>
-                                <span class="cod-hv">{{ codNomEquipe('A') }}</span>
-                            </div>
-
+                            <!-- ⚠️ LES DEUX COMPTEURS SONT PARTIS D'ICI, ils
+                                 vivent maintenant dans le titre de leur camp,
+                                 contre le rang qu'ils concernent. Sur grand
+                                 écran ils étaient à l'autre bout de l'écran
+                                 des cartes qu'ils comptent ; sur téléphone,
+                                 où les rangs disparaissaient, c'était l'en-
+                                 tête qui les portait — et c'est pour ça que
+                                 les rangs NE disparaissent plus sur
+                                 téléphone, ils passent au-dessus et en
+                                 dessous du plateau. L'en-tête ne garde donc
+                                 plus que l'état et le temps. -->
                             <div class="cod-centre">
                                 <!-- ⚠️ L'INDICE N'EST PLUS ICI : il vit en bas,
                                      dans le pied, et il y descend par
@@ -4017,6 +4553,22 @@
                                      agents réfléchissent ». On ne relit pas le
                                      rôle de son équipe toutes les deux
                                      minutes. -->
+                                <!-- ⚠️ LE BANDEAU DÉFILANT « AU TOUR DE … » A
+                                     ÉTÉ RETIRÉ. Il répondait à une vraie
+                                     question — qui joue ? — mais un texte qui
+                                     défile demande qu'on l'ATTENDE : on arrive
+                                     au milieu du mot, on lit la fin, on
+                                     patiente pour le début. C'est l'exact
+                                     contraire de ce qu'on veut d'une
+                                     information qu'on vient chercher d'un
+                                     coup d'œil, et c'était un mouvement
+                                     perpétuel de plus dans le champ de vision
+                                     pendant toute la partie.
+                                     Le passage de tour se joue maintenant SUR
+                                     LA ZONE DE L'ÉQUIPE : elle s'allume d'un
+                                     halo à sa couleur, l'autre recule. On ne
+                                     lit plus « c'est au tour de Rouge », on
+                                     regarde Rouge. -->
                                 <div class="cod-etat" v-if="codEtatTexte">{{ codEtatTexte }}</div>
                                 <!-- Le temps, en trait, sans chiffre — même
                                      échelle que la mèche de BombAnime.
@@ -4038,14 +4590,6 @@
                                 </div>
                             </div>
 
-                            <div class="cod-score camp-b" :class="{ actif: cod.tourDe === 'B' }"
-                                 :title="codNomEquipe('B') + ' — ' + cod.restant.B + ' à trouver'">
-                                <span class="cod-score-n">{{ cod.restant.B }}</span>
-                                <svg class="cod-score-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <circle cx="12" cy="8" r="3.6"/><path d="M5.5 20.2a6.5 6.5 0 0 1 13 0"/>
-                                </svg>
-                                <span class="cod-hv">{{ codNomEquipe('B') }}</span>
-                            </div>
                         </div>
 
                         <!-- ⚠️ LE VOILE DE L'ANNONCE. Le mot paraît en grand au
@@ -4077,7 +4621,52 @@
                                      répétait ce que la couleur dit déjà ;
                                      mais sorti de sa colonne, le rang perd son
                                      côté — on ne sait plus lequel est lequel. -->
-                                <span class="cod-cote-t">{{ codNomEquipe('A') }}</span>
+                                <!-- ⚠️ LE COMPTEUR A QUITTÉ L'EN-TÊTE POUR LE
+                                     TITRE DU CAMP. « 8 » veut dire « il reste
+                                     huit personnages à Bleue » : l'information
+                                     appartient à Bleue, pas au bandeau. En
+                                     haut de l'écran, le chiffre se retrouvait
+                                     à plusieurs centaines de pixels du rang
+                                     auquel il se rapporte, et il fallait un
+                                     mot — « BLEUE » — pour refaire le lien.
+                                     Collé au nom du camp, le mot redevient
+                                     inutile et l'en-tête se libère.
+                                     ⚠️ Et le nom REPARAÎT sur grand écran, lui
+                                     qui n'existait que sur téléphone : il ne
+                                     répète plus la couleur tout seul, il
+                                     légende un nombre. -->
+                                <!-- ⚠️ L'ÉTAT ET LE TEMPS VIVENT DANS LA
+                                     COLONNE DU CAMP QUI JOUE, et c'est le
+                                     même raisonnement que pour les
+                                     compteurs : « Les agents réfléchissent »
+                                     parle d'une équipe précise, donc la
+                                     phrase appartient à cette équipe, pas au
+                                     bandeau du haut. Posée au centre de
+                                     l'écran, elle obligeait à faire
+                                     l'aller-retour entre le haut et la
+                                     colonne pour savoir QUI réfléchit.
+                                     ⚠️ ET LE BLOC EST DUPLIQUÉ DANS LES DEUX
+                                     CÔTÉS, avec un `v-if` croisé : un seul
+                                     paraît à la fois. C'est seize lignes de
+                                     balisage en double, contre un
+                                     déplacement du nœud en JS que Vue
+                                     défairait au premier rendu du parent.
+                                     ⚠️ Le repli sur 'A' avant le premier
+                                     tour évite que la ligne disparaisse
+                                     pendant la distribution. -->
+                                <div class="cod-tete-cote" :class="{ vide: (cod.tourDe || 'A') !== 'A' }">
+                                    <div class="cod-etat" v-if="codEtatTexte">{{ codEtatTexte }}</div>
+                                    <div class="cod-jauge" v-if="cod.chrono && cod.reste > 0"
+                                         :class="{ urgence: cod.reste <= 10000 }">
+                                        <span class="cod-jauge-fil"
+                                              :style="{ width: cod.jauge.pc + '%',
+                                                        transitionDuration: cod.jauge.ms + 'ms' }"></span>
+                                    </div>
+                                </div>
+                                <div class="cod-cote-t" :class="{ actif: cod.tourDe === 'A' }">
+                                    <span>{{ codNomEquipe('A') }}</span>
+                                    <b class="cod-cote-n">{{ cod.restant.A }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5.5 20.2a6.5 6.5 0 0 1 13 0"/></svg></b>
+                                </div>
                                 <!-- ⚠️ LE CHAPEAU DU RANG. Deux choses s'y
                                      posent, et toujours AU-DESSUS DE L'ESPION,
                                      qui est le premier siège :
@@ -4095,7 +4684,19 @@
                                        d'un coup. Il ne touche QUE l'affichage,
                                        et il est à moi seul. -->
                                 <span class="cod-chapeau">
-                                    <span class="cod-songe" v-if="codRangSonge('A')"><i></i><i></i><i></i></span>
+                                    <!-- ⚠️ `v-if` REMPLACÉ PAR UNE CLASSE : les
+                                         trois pièces du chapeau (attente, Skip,
+                                         masque) apparaissent et disparaissent
+                                         au fil du tour, et chaque `v-if`
+                                         retirait un élément DU FLUX — la
+                                         colonne étant centrée en hauteur, le
+                                         rang entier sautait de vingt pixels
+                                         à chaque fois. Elles restent en place
+                                         et deviennent invisibles : la place
+                                         est réservée, rien ne bouge, et
+                                         `visibility: hidden` les retire du
+                                         clic comme du focus. -->
+                                    <span class="cod-songe" :class="{ vide: !codRangSonge('A') }"><i></i><i></i><i></i></span>
                                     <!-- « ON S'ARRÊTE » : à l'unanimité, comme
                                          une carte. ⚠️ Il n'est pas facultatif —
                                          à 0 ou à ∞ les coups sont illimités, et
@@ -4104,13 +4705,13 @@
                                          le chrono. Le compte « 1/3 » dit où en
                                          est l'unanimité : sans lui on clique
                                          dans le vide. -->
-                                    <button class="cod-stop" v-if="codPasseIci('A')"
-                                            :class="{ on: codJaiPasse() }" @click="codPasser"
+                                    <button class="cod-stop" v-if="codSkipIci('A')"
+                                            :class="{ on: codJaiPasse(), vide: !codPasseIci('A') }" @click="codPasser"
                                             :aria-label="codJaiPasse() ? 'Revenir sur ta décision' : 'Proposer d’arrêter le tour'">
-                                        <span>Skip</span><b>{{ codPasseCompte() }}</b>
+                                        <span>Skip</span><b v-if="codPasseCompte()">{{ codPasseCompte() }}</b>
                                     </button>
                                     <button class="cod-masque" v-if="codMasqueIci('A')"
-                                            :class="{ on: cod.masquerAdverses }"
+                                            :class="{ on: cod.masquerAdverses}"
                                             @click="cod.masquerAdverses = !cod.masquerAdverses"
                                             :aria-label="cod.masquerAdverses ? 'Remontrer les cartes adverses' : 'Assombrir les cartes adverses'"
                                             :aria-pressed="String(cod.masquerAdverses)">
@@ -4164,8 +4765,22 @@
                                  :class="[{ espion: cod.jeSuisEspion, masque: cod.masquerAdverses },
                                           'mien-' + (cod.monEquipe || 'rien'),
                                           'tour-' + (cod.tourDe || 'rien')]">
+                                <!-- ⚠️ LE SURVOL EST SUR LA CASE, PAS SUR LA
+                                     CARTE, et ce n'est pas un détail : la
+                                     carte est un `<button>` que l'on DÉSACTIVE
+                                     dès que ce n'est pas son tour — c'est-à-
+                                     dire exactement pendant que l'espion
+                                     cherche son mot, le seul moment où l'on
+                                     veut lire le nom. Or un bouton désactivé
+                                     n'émet aucun événement de souris : posés
+                                     dessus, `mouseenter` et `mouseleave` ne
+                                     partaient jamais. La case, elle, n'est
+                                     jamais désactivée et couvre exactement la
+                                     même surface. -->
                                 <span class="cod-case" v-for="(c, iC) in cod.grille" :key="c.i"
-                                      :class="{ presse: cod.presse === c.i }">
+                                      :class="{ presse: cod.presse === c.i }"
+                                      @mouseenter="codViser(c.i)"
+                                      @mouseleave="codViser(null)">
                                 <button class="cod-carte" :class="codClasseCarte(c)"
                                         :style="{ '--k': codDiag(iC) }"
                                         :disabled="!codPeutVoter || c.revelee"
@@ -4220,8 +4835,37 @@
                                      nouveau venu. Une clef sur l'index
                                      réutiliserait les nœuds de travers et
                                      ferait sauter tout le monde. -->
+                                <!-- ⚠️ L'ÉVENTAIL EST AUSSI LE BOUTON DE
+                                     VALIDATION, et c'est ce qui remplace le
+                                     pavé « Valider » qu'il y avait ici. Un
+                                     bouton de plus sur une carte de 118 px
+                                     disait deux fois la même chose : les
+                                     visages DISENT DÉJÀ que tout le monde
+                                     est d'accord — les rendre cliquables,
+                                     c'est faire du signal le geste.
+                                     ⚠️ IL NE DEVIENT CLIQUABLE QUE MÛR. Hors
+                                     de cet état il garde `pointer-events:
+                                     none`, donc le clic TRAVERSE jusqu'à la
+                                     carte et marque ou démarque comme avant.
+                                     C'est aussi ce qui répond à « cliquer
+                                     hors des avatars pour désélectionner » :
+                                     il n'y a rien à coder, l'éventail est
+                                     simplement transparent au clic tant
+                                     qu'il n'est pas complet.
+                                     ⚠️ `.stop` EST INDISPENSABLE une fois
+                                     qu'il l'est : sans lui le clic
+                                     continuerait jusqu'à `codVoter` et
+                                     retirerait la marque dans le même
+                                     mouvement — donc rendrait la carte non
+                                     mûre juste avant que le serveur ne la
+                                     valide. -->
                                 <span class="cod-votants" v-if="!c.revelee"
-                                      :style="{ '--cod-pasf': codEcart(c.i) }">
+                                      :class="{ mure: codPeutVoter && codCarteMure(c.i) }"
+                                      :style="{ '--cod-pasf': codEcart(c.i),
+                                                '--cod-n': codVotants(c.i).length }"
+                                      @click.stop="codValider(c.i)"
+                                      :title="codPeutVoter && codCarteMure(c.i)
+                                          ? 'Tout le camp a marqué — cliquer pour valider' : null">
                                     <span class="cod-votant" v-for="v in codVotants(c.i)" :key="v.playerId"
                                           :class="{ moi: v.playerId === playerId, fantome: v.fantome }"
                                           :style="{ '--i': v.rang }"
@@ -4242,18 +4886,37 @@
 
                             <div class="cod-cote cote-B">
                                 <!-- Le jumeau du titre d'en face. -->
-                                <span class="cod-cote-t">{{ codNomEquipe('B') }}</span>
+                                <!-- Le côté droit est en MIROIR : les deux
+                                     compteurs se retrouvent ainsi face au
+                                     plateau, à la même distance des cartes,
+                                     au lieu d'avoir l'un dedans et l'autre
+                                     contre le bord de l'écran. Seul le bloc
+                                     change de côté — à l'intérieur, le
+                                     chiffre reste devant la silhouette. -->
+                                <div class="cod-tete-cote" :class="{ vide: cod.tourDe !== 'B' }">
+                                    <div class="cod-etat" v-if="codEtatTexte">{{ codEtatTexte }}</div>
+                                    <div class="cod-jauge" v-if="cod.chrono && cod.reste > 0"
+                                         :class="{ urgence: cod.reste <= 10000 }">
+                                        <span class="cod-jauge-fil"
+                                              :style="{ width: cod.jauge.pc + '%',
+                                                        transitionDuration: cod.jauge.ms + 'ms' }"></span>
+                                    </div>
+                                </div>
+                                <div class="cod-cote-t miroir" :class="{ actif: cod.tourDe === 'B' }">
+                                    <span>{{ codNomEquipe('B') }}</span>
+                                    <b class="cod-cote-n">{{ cod.restant.B }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5.5 20.2a6.5 6.5 0 0 1 13 0"/></svg></b>
+                                </div>
                                 <!-- Le même chapeau qu'en face — voir le rang A. -->
                                 <span class="cod-chapeau">
-                                    <span class="cod-songe" v-if="codRangSonge('B')"><i></i><i></i><i></i></span>
+                                    <span class="cod-songe" :class="{ vide: !codRangSonge('B') }"><i></i><i></i><i></i></span>
                                     <!-- Le jumeau du bouton d'en face — voir le rang A. -->
-                                    <button class="cod-stop" v-if="codPasseIci('B')"
-                                            :class="{ on: codJaiPasse() }" @click="codPasser"
+                                    <button class="cod-stop" v-if="codSkipIci('B')"
+                                            :class="{ on: codJaiPasse(), vide: !codPasseIci('B') }" @click="codPasser"
                                             :aria-label="codJaiPasse() ? 'Revenir sur ta décision' : 'Proposer d’arrêter le tour'">
-                                        <span>Skip</span><b>{{ codPasseCompte() }}</b>
+                                        <span>Skip</span><b v-if="codPasseCompte()">{{ codPasseCompte() }}</b>
                                     </button>
                                     <button class="cod-masque" v-if="codMasqueIci('B')"
-                                            :class="{ on: cod.masquerAdverses }"
+                                            :class="{ on: cod.masquerAdverses}"
                                             @click="cod.masquerAdverses = !cod.masquerAdverses"
                                             :aria-label="cod.masquerAdverses ? 'Remontrer les cartes adverses' : 'Assombrir les cartes adverses'"
                                             :aria-pressed="String(cod.masquerAdverses)">
@@ -4414,6 +5077,32 @@
                                      ne coûte rien et les suites s'en servent. -->
                             </template>
 
+                            <!-- QUI EST SUR LA CARTE QU'ON SURVOLE.
+                                 ⚠️ IL OCCUPE LA PLACE DE L'INDICE, PAS UNE
+                                 PLACE À LUI. Pendant que l'espion cherche son
+                                 mot, cette bande est vide au milieu de
+                                 l'écran et sept personnes la regardent sans
+                                 rien y lire. Le nom vient s'y poser, puis
+                                 cède la place dès que l'indice arrive : deux
+                                 choses qui ne coexistent jamais n'ont pas
+                                 besoin de deux emplacements.
+                                 ⚠️ LA CONDITION EST CELLE DU VIDE, pas celle
+                                 du survol. `cod.indice` couvre le tour des
+                                 agents, `codMonTourDAnnoncer` le jeton de
+                                 l'espion : hors de ces deux cas, et
+                                 seulement là, la barre n'a rien à dire.
+                                 ℹ️ Sur téléphone il n'y a pas de survol, donc
+                                 pas de nom. Le faire paraître à l'appui
+                                 entrerait en conflit avec le marquage, qui
+                                 est justement ce qu'un appui veut dire. -->
+                            <div class="cod-apercu"
+                                 v-if="!codMonTourDAnnoncer && !cod.indice && codCarteVisee()"
+                                 :key="cod.survol">
+                                <span class="cod-apercu-nom">{{ codCarteVisee().nom }}</span>
+                                <i class="cod-apercu-tiret" aria-hidden="true"></i>
+                                <span class="cod-apercu-serie">{{ codCarteVisee().anime }}</span>
+                            </div>
+
                             <span class="cod-refus" v-if="cod.refus">{{ cod.refus }}</span>
                         </div>
 
@@ -4440,9 +5129,27 @@
                              relire quand un tour a mal tourné, mais elle n'a pas
                              à peser sur neuf lignes en permanence. -->
                         <div class="cod-histo" v-if="cod.historique.length">
-                            <span class="cod-histo-l" v-for="(h, k) in cod.historique.slice(-9)" :key="k"
+                            <!-- Le titre ne paraît que sur grand écran, où le
+                                 journal est une colonne : dans la bande du bas,
+                                 il prendrait une place qu'il n'y a pas. -->
+                            <span class="cod-histo-t">Journal</span>
+                            <!-- ⚠️ `.reverse()` APRÈS `.slice()`, jamais
+                                 avant : `slice` rend une copie, donc le
+                                 retournement ne touche pas l'historique
+                                 lui-même. Appelé sur le tableau d'origine,
+                                 il l'inverserait pour tout le monde — et
+                                 le serveur, qui ajoute à la fin, écrirait
+                                 désormais au début.
+                                 ⚠️ Le plus récent en premier parce que le
+                                 journal se lit par le haut : l'indice qui
+                                 vient d'être annoncé est celui qu'on
+                                 relit, pas celui d'il y a huit tours. -->
+                            <span class="cod-histo-l" v-for="(h, k) in cod.historique.slice(-9).reverse()" :key="k"
                                   :class="'camp-' + h.equipe"
-                                  :title="codNomEquipe(h.equipe) + ' · ' + h.trouvees + ' trouvée(s) sur ' + h.nombre">
+                                  :title="h.type === 'carte'
+                                      ? (h.par || codNomEquipe(h.equipe)) + ' · ' + codNomEquipe(h.equipe)
+                                        + ' · ligne ' + h.ligne + ', colonne ' + h.colonne
+                                      : codNomEquipe(h.equipe) + ' · ' + h.trouvees + ' trouvée(s) sur ' + h.nombre">
                                 <!-- ⚠️ DEUX LIGNES, pas une. Mesuré : « nahaass
                                      annonce KATANA 3 » sur un seul rang se
                                      rendait « na… annonce KA… 3 » dans une
@@ -4455,10 +5162,38 @@
                                      ⚠️ Le verbe est balisé : sur téléphone la
                                      bande du bas n'a qu'une ligne, et c'est le
                                      nom et le verbe qui s'effacent. -->
+                                <!-- ⚠️ DEUX SORTES DE LIGNES DANS LE MÊME
+                                     JOURNAL : un indice annoncé, et une carte
+                                     engagée. Elles partagent le même gabarit —
+                                     qui agit au-dessus, ce qui est fait en
+                                     dessous — parce que c'est la même question
+                                     qu'on vient y poser : « qu'est-ce qui
+                                     s'est passé au tour d'avant ».
+                                     ⚠️ Le nom prend la couleur de son camp :
+                                     c'est la seule chose du journal qui dise à
+                                     qui appartient la ligne, maintenant que le
+                                     filet coloré de gauche a sauté. -->
+                                <!-- ⚠️ LA LIGNE D'UNE CARTE NOMME LE JOUEUR,
+                                     PLUS L'ÉQUIPE. Tant que la carte partait
+                                     d'elle-même à l'unanimité, il n'y avait
+                                     personne à citer et le journal disait
+                                     « BLEUE sélectionne 3×5 ». Maintenant
+                                     qu'un agent appuie sur un bouton, c'est
+                                     un geste, et un geste a un auteur. Le
+                                     camp n'est pas perdu pour autant : c'est
+                                     lui qui colore la ligne.
+                                     ℹ️ `h.par` manque sur les lignes d'avant
+                                     ce changement — un salon ouvert pendant
+                                     le déploiement en garde. On retombe sur
+                                     le nom du camp plutôt que sur un tiret. -->
                                 <span class="cod-histo-qui">
-                                    <em>{{ h.espion || '—' }}</em><i class="cod-histo-v">annonce</i>
+                                    <em>{{ h.type === 'carte' ? (h.par || codNomEquipe(h.equipe)) : (h.espion || '—') }}</em>
+                                    <i class="cod-histo-v">{{ h.type === 'carte' ? 'valide carte' : 'annonce' }}</i>
                                 </span>
-                                <span class="cod-histo-quoi">
+                                <span class="cod-histo-quoi" v-if="h.type === 'carte'">
+                                    <b class="pos">{{ h.ligne }}×{{ h.colonne }}</b>
+                                </span>
+                                <span class="cod-histo-quoi" v-else>
                                     <b>{{ h.mot || '—' }}</b><u>{{ h.nombre }}</u>
                                 </span>
                             </span>
@@ -5914,9 +6649,19 @@
                  et une série n'est proposée que si elle peut les fournir. Le
                  chiffre ne faisait qu'ajouter du bruit à un choix déjà fait
                  pour nous. -->
+            <!-- ⚠️ CHAQUE LIGNE EST UNE CASE, PLUS UN CHOIX EXCLUSIF. On peut
+                 cocher plusieurs séries : leurs viviers sont réunis et
+                 mélangés pour fabriquer une seule grille. Le tiroir reste
+                 donc ouvert au clic — refermer obligerait à le rouvrir
+                 autant de fois qu'on veut de séries. Il se ferme en
+                 cliquant dehors, comme avant.
+                 ⚠️ « Overall » n'est pas une case de plus mais le bouton qui
+                 VIDE la sélection : la réunion de « tout » et de n'importe
+                 quoi reste « tout ». -->
             <button v-for="s in seriesCod" :key="s.id"
-                    class="v2-bserie-opt" :class="{ on: cod.serie === s.id }"
+                    class="v2-bserie-opt" :class="{ on: serieCodPrise(s.id), tout: s.id === 'overall' }"
                     @click="choisirSerieCod(s.id)">
+                <span class="coche" aria-hidden="true"></span>
                 <span class="nom">{{ s.nom }}</span>
             </button>
         </div>
@@ -6293,6 +7038,31 @@
                         <span class="v2-cer-suiv" :style="{ color: cerSuivantCouleur }">{{ cerSuivant }}</span>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- ════════════════════════════════════════════════════════════
+             ⚔️ LA FRAPPE — LA TRANSITION DE PAGE, REPRISE DU PROTOTYPE
+             ════════════════════════════════════════════════════════════
+             ⚠️ ELLE EST HORS DE `.v2-home`, ET C'EST VOLONTAIRE. Le calque
+             doit pouvoir couvrir un changement qui FAIT DISPARAÎTRE
+             l'accueil — créer un salon démonte `.v2-home` entièrement.
+             Posé dedans, il partirait avec, au beau milieu de son geste.
+             ⚠️ ET IL EST SOUS LES MODALES (880 contre 900 et plus) : une
+             transition ne se déclenche jamais par-dessus une modale
+             ouverte, mais si cela arrivait, c'est la modale qui doit
+             rester lisible, pas la frappe qui doit la manger.
+             ════════════════════════════════════════════════════════════ -->
+        <div class="sm-trans" :class="{ joue: trans.joue, tient: trans.tient }"
+             :style="{ '--kjc': trans.coul }" v-if="trans.on" aria-hidden="true">
+            <div class="sm-moitie ht"></div>
+            <div class="sm-moitie bs"></div>
+            <div class="sm-eclair"></div>
+            <!-- Le carton s'affiche PENDANT la couverture, pas après : c'est
+                 ce quart de seconde qui transforme un masque en titre. -->
+            <div class="sm-carton">
+                <div class="sm-trans-kj">{{ trans.kj }}</div>
+                <div class="sm-trans-nom">{{ trans.nom }}</div>
             </div>
         </div>
 

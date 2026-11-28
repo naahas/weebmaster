@@ -35,6 +35,10 @@
 // ici qu'il faudra le refuser — on a le champ `anime` sur chaque carte.
 
 const TAILLE = 25;
+// Le côté de la grille : cinq. Écrit une fois — la position d une carte
+// dans le journal (« 3x5 ») s en déduit, et un 5 posé en dur à côté d un
+// autre 5 finit toujours par diverger.
+const COTE = 5;
 // 9 / 8 / 7 / 1 — la répartition du jeu d'origine à 25 cartes. Celle qui a 9
 // commence, et ce surnombre est exactement ce qui compense le fait de jouer
 // en premier : ne pas les délier.
@@ -137,16 +141,80 @@ function seriesJouables(vivier, taille = TAILLE) {
 // Le vivier réduit au réglage. ⚠️ Il RETOMBE SUR TOUT si le filtre ne donne
 // pas de quoi jouer : un portrait retiré des données ne doit pas rendre un
 // salon impossible à démarrer, surtout un salon ouvert avant le retrait.
-function vivierPour(vivier, serie, taille = TAILLE) {
-    if (!serie || serie === SERIE_DEFAUT) return vivier;
-    const g = GROUPES[serie];
-    const reduit = g
-        ? membresDuGroupe(vivier, g)
-        : vivier.filter(p => clefSerie(p.anime) === serie);
+//
+// ════════════════════════════════════════════════════════════════
+// ⚠️ IL PREND MAINTENANT PLUSIEURS SÉRIES, ET IL ACCEPTE ENCORE UNE
+// CHAÎNE. Le réglage était une série unique ; il devient une liste, et
+// les salons déjà ouverts — comme les appels directs à la route —
+// continuent de passer une chaîne. Normaliser ici plutôt qu'aux six
+// endroits qui appellent cette fonction, c'est une seule ligne à tenir.
+//
+// ⚠️ « OVERALL » DANS LA LISTE ANNULE LA LISTE. Choisir « tout » ET
+// « Naruto » ne veut rien dire de plus que « tout » : la réunion des
+// deux EST tout. Plutôt que d'empêcher la combinaison dans l'écran, on
+// la rend inoffensive ici.
+//
+// ⚠️ ET LA RÉUNION DÉDOUBLONNE PAR IDENTITÉ D'OBJET. Un personnage peut
+// appartenir à plusieurs groupes — un héros de Jump est dans sa série ET
+// dans le groupe qui la contient. Sans le crible, cocher les deux lui
+// donnerait deux chances d'être tiré, et la grille pencherait vers lui
+// sans que personne ne comprenne pourquoi.
+// ════════════════════════════════════════════════════════════════
+function vivierPour(vivier, series, taille = TAILLE) {
+    const liste = (Array.isArray(series) ? series : [series]).filter(Boolean);
+    if (!liste.length || liste.includes(SERIE_DEFAUT)) return vivier;
+
+    const vus = new Set();
+    const reduit = [];
+    for (const serie of liste) {
+        const g = GROUPES[serie];
+        const part = g
+            ? membresDuGroupe(vivier, g)
+            : vivier.filter(p => clefSerie(p.anime) === serie);
+        for (const p of part) {
+            if (vus.has(p)) continue;
+            vus.add(p);
+            reduit.push(p);
+        }
+    }
     return reduit.length >= taille ? reduit : vivier;
 }
 
 const serieValide = (vivier, serie) => seriesJouables(vivier).some(s => s.id === serie);
+
+// ⚠️ UNE LISTE VIDE EST VALIDE, et elle veut dire « tout ». Refuser le
+// vide obligerait l'écran à garder au moins une case cochée, donc à
+// empêcher de décocher la dernière — un bouton qui ne répond pas, pour
+// protéger un état qui a déjà un sens parfaitement clair.
+function seriesValides(vivier, liste) {
+    if (!Array.isArray(liste)) return false;
+    if (liste.length > 24) return false;   // garde-fou : on coche, on ne colle pas
+    return liste.every(s => serieValide(vivier, s));
+}
+
+// ════════════════════════════════════════════════════════════════
+// LE TEMPS DE RÉFLEXION DE L'ESPION — désormais réglable
+// ════════════════════════════════════════════════════════════════
+// ⚠️ IL ÉTAIT FIXE À 30 s, ET C'ÉTAIT DÉFENDABLE : on l'avait écrit comme
+// « un garde-fou contre un espion absent, pas un paramètre de jeu ».
+// L'usage a tranché autrement. Trente secondes suffisent à TROUVER un
+// mot quand la grille est faite de séries qu'on connaît par cœur ; elles
+// ne suffisent pas à en trouver un bon quand il faut relier quatre
+// portraits de quatre animes différents. Et un espion pressé donne un
+// indice à 1, ce qui vide le mode de ce qui en fait l'intérêt.
+// ⚠️ LE PAS EST DE 20 s, PAS DE 15 COMME « PAR CARTE ». Les deux curseurs
+// ne mesurent pas la même chose : l'un borne UN coup, l'autre toute une
+// réflexion. Un pas plus large se lit mieux sur une plage qui va jusqu'à
+// trois minutes, et il évite de confondre les deux réglages d'un coup
+// d'œil puisqu'ils n'affichent jamais les mêmes nombres.
+const DUREE_INDICE_MIN = 20;
+const DUREE_INDICE_MAX = 180;
+const DUREE_INDICE_PAS = 20;
+const DUREE_INDICE_DEFAUT = 40;
+function dureeIndiceValide(d) {
+    return Number.isInteger(d) && d >= DUREE_INDICE_MIN
+        && d <= DUREE_INDICE_MAX && d % DUREE_INDICE_PAS === 0;
+}
 
 // ⚠️ Un INTERVALLE, pas une liste de trois valeurs. Le temps qu'il faut à un
 // espion dépend trop du salon — quatre habitués vont trois fois plus vite que
@@ -161,10 +229,11 @@ const DUREE_MIN = 30;
 const DUREE_MAX = 180;
 const DUREE_PAS = 15;
 const DUREE_TOUR_DEFAUT = 45;
-// Le temps de reflexion de l espion, avant que la main ne passe. Il est
-// FIXE et non reglable : c est un garde-fou contre un espion absent, pas
-// un parametre de jeu. Trente secondes suffisent a trouver un mot ; au-dela
-// ce sont sept personnes qui attendent.
+// ⚠️ ANCIEN DÉFAUT, GARDÉ COMME SEUL REPLI. Ce nombre a longtemps été LA
+// durée de réflexion de l'espion, fixe et non réglable. Elle l'est
+// désormais (voir `dureeIndiceValide` plus haut, et `etat.dureeIndice`).
+// La constante ne sert plus qu'aux salons ouverts avant le changement,
+// dont l'état en mémoire n'a pas encore le champ.
 const DUREE_INDICE = 30;
 function dureeValide(d) {
     return Number.isInteger(d) && d >= DUREE_MIN && d <= DUREE_MAX && d % DUREE_PAS === 0;
@@ -356,14 +425,32 @@ function etatNeuf() {
     return {
         active: false,
         // Réglages du salon
-        serie: SERIE_DEFAUT,
+        // ⚠️ `series` AU PLURIEL, et `serie` n'existe plus. Le réglage est
+        // une LISTE : vide, elle veut dire « tout le vivier », ce qui est
+        // exactement ce que faisait `SERIE_DEFAUT`. Garder les deux champs
+        // aurait voulu dire tenir leur accord à chaque écriture.
+        series: [],
         chrono: true,
         dureeTour: DUREE_TOUR_DEFAUT,
+        dureeIndice: DUREE_INDICE_DEFAUT,
         // ⚠️ Le piège est là PAR DÉFAUT : c'est lui qui fait qu'un indice à 4
         // est un pari et non un calcul. Éteint, le mode devient une course au
         // score — plus doux pour un premier salon, et c'est le seul usage
         // qu'on lui connaisse.
         piege: true,
+        // ⚠️ LES NOMS SONT AFFICHÉS PAR DÉFAUT, et c'est un arbitrage, pas
+        // une évidence. Les montrer ôte la barrière « je ne reconnais pas
+        // ce personnage », qui est la première raison qu'un salon a de
+        // caler — l'indice porte sur le SENS, pas sur l'identification,
+        // donc celui qui reconnaît le visage ne gagne rien à ce que les
+        // autres l'ignorent.
+        // Ce qu'on paie en échange, et qui justifie le réglage : la SÉRIE
+        // s'affiche avec le nom, or « même série » est un indice interdit
+        // que le serveur ne sait pas arbitrer. Avec les séries écrites
+        // sous les cartes, la déduction par série devient gratuite, même
+        // quand l'espion ne l'a pas cherchée. Un salon qui veut le mode
+        // dans sa forme stricte coupe ici.
+        noms: true,
         // Composition, décidée dans le salon par l'hôte
         equipes: {
             A: { espion: null, agents: [] },
@@ -389,28 +476,32 @@ function etatNeuf() {
     };
 }
 
-// ── Les votes ──────────────────────────────────────────────────────
+// ── Les marques ────────────────────────────────────────────────────
 //
-// UNE CARTE À LA FOIS, et UNE VOIX PAR AGENT.
+// AUTANT DE MARQUES QUE L'ON VEUT, et la carte ne part que SUR VALIDATION.
 //
-// ⚠️ Ce n'est plus un plateau qu'on engage puis qu'on ouvre : on désigne une
-// carte, elle se retourne dès que tout le monde la désigne, et l'on
-// recommence. Un agent ne peut donc pointer qu'une carte — cliquer ailleurs
-// DÉPLACE sa voix. Pouvoir en marquer plusieurs n'avait de sens que dans
-// l'ancien modèle, où l'équipe préparait une salve.
+// ⚠️ LE MODÈLE A CHANGÉ DEUX FOIS, ET LE SECOND REVIENT EN PARTIE SUR LE
+// PREMIER. Il y a d'abord eu un plateau qu'on engageait par salves ; puis
+// « une carte à la fois, une voix par agent », où cliquer ailleurs
+// DÉPLAÇAIT sa voix et où l'unanimité retournait la carte sur-le-champ.
+// Ce qui clochait dans le second : le dernier à cliquer décidait pour tout
+// le monde sans l'avoir voulu — il marquait une piste, et la carte partait.
+// Marquer et s'engager étaient le même geste.
 //
-// ⚠️ Et il n'y a plus d'ordre de franchissement à tenir : la carte part à
-// l'instant où l'unanimité est atteinte, il n'y a jamais de file.
+// Maintenant les deux sont séparés. Un agent marque librement toutes les
+// cartes qu'il soupçonne et démarque en recliquant : ça ne risque rien.
+// Une carte devient MÛRE quand ses marques atteignent le seuil — donc
+// l'unanimité des agents présents, et une seule marque quand on joue seul.
+// C'est alors seulement qu'un bouton paraît dessus, et n'importe quel agent
+// du camp peut l'actionner : la validation vaut pour l'équipe entière,
+// puisque l'équipe entière a déjà marqué.
+//
+// ⚠️ PLUSIEURS CARTES PEUVENT ÊTRE MÛRES EN MÊME TEMPS, et c'est voulu :
+// une équipe qui voit trois cartes d'un indice les marque toutes les trois,
+// puis les valide dans l'ordre qu'elle choisit. C'est précisément ce que
+// l'ancien modèle interdisait.
 function voixDe(etat, idx) {
     return etat.votes[idx] || [];
-}
-
-// Où se trouve la voix de ce joueur, ou -1.
-function voixAilleurs(etat, playerId) {
-    for (const idx of Object.keys(etat.votes)) {
-        if (etat.votes[idx].includes(playerId)) return Number(idx);
-    }
-    return -1;
 }
 
 function retirerVoix(etat, playerId, idx) {
@@ -419,19 +510,27 @@ function retirerVoix(etat, playerId, idx) {
     else delete etat.votes[idx];
 }
 
+// La carte a-t-elle assez de marques pour être validée ?
+function carteMure(etat, idx, nbAgents) {
+    return voixDe(etat, idx).length >= seuil(nbAgents);
+}
+
 // Rend { ok, raison } — jamais d'exception : un clic refusé n'est pas une panne.
+//
+// ⚠️ PLUS DE DÉPLACEMENT DE VOIX. L'ancienne version cherchait d'abord où
+// était la voix du joueur pour l'enlever de là : c'était la règle « une
+// seule carte ». Une marque est désormais locale à sa carte, et rien
+// d'autre que son propre second clic ne l'enlève.
 function basculerVote(etat, playerId, idx) {
     if (etat.phase !== 'vote') return { ok: false, raison: 'pas-en-vote' };
     const carte = etat.grille[idx];
     if (!carte) return { ok: false, raison: 'carte-inconnue' };
     if (carte.revelee) return { ok: false, raison: 'deja-revelee' };
 
-    const ou = voixAilleurs(etat, playerId);
-    if (ou === idx) { retirerVoix(etat, playerId, idx); return { ok: true, pose: false }; }
-    // ⚠️ On retire AVANT de poser : sans ça un agent qui change d'avis
-    // laisserait sa voix sur l'ancienne carte, et deux cartes pourraient
-    // atteindre l'unanimité avec le même joueur compté deux fois.
-    if (ou >= 0) retirerVoix(etat, playerId, ou);
+    if (voixDe(etat, idx).includes(playerId)) {
+        retirerVoix(etat, playerId, idx);
+        return { ok: true, pose: false };
+    }
     etat.votes[idx] = voixDe(etat, idx).concat([playerId]);
     return { ok: true, pose: true };
 }
@@ -439,10 +538,32 @@ function basculerVote(etat, playerId, idx) {
 // ── La révélation ──────────────────────────────────────────────────
 //
 // Rend ce qu'était la carte : 'bonne' | 'adverse' | 'neutre' | 'assassin'.
-function revelerCarte(etat, idx) {
+function revelerCarte(etat, idx, parNom) {
     const carte = etat.grille[idx];
     if (!carte || carte.revelee) return null;
     carte.revelee = true;
+
+    // ⚠️ LE JOURNAL ENREGISTRE AUSSI LES CARTES ENGAGÉES, pas seulement
+    // les indices. Avec des portraits, « l'indice couvrait 3, on en a
+    // trouvé 1 » ne dit pas LESQUELLES : il fallait se rappeler les
+    // visages. La position dans la grille les nomme sans les nommer —
+    // « 3x5 » se montre du doigt, et c'est ce que les joueurs font déjà
+    // à l'oral. Ligne puis colonne, en partant de 1 : c'est l'ordre
+    // dans lequel on lit la grille.
+    // ⚠️ LA LIGNE NOMME LE JOUEUR, PLUS L'ÉQUIPE. Tant que la carte partait
+    // d'elle-même à l'unanimité, il n'y avait personne à citer : le journal
+    // disait donc « BLEUE sélectionne 3×5 ». Maintenant que quelqu'un
+    // appuie sur un bouton, c'est un GESTE, et un geste a un auteur — c'est
+    // la seule ligne du journal qui dit qui a tranché. Le camp reste porté
+    // par `equipe`, qui donne sa couleur à la ligne.
+    etat.historique.push({
+        type: 'carte',
+        equipe: etat.tourDe,
+        par: parNom || '—',
+        ligne: Math.floor(idx / COTE) + 1,
+        colonne: (idx % COTE) + 1,
+        camp: carte.camp,
+    });
 
     if (carte.camp === 'assassin') return 'assassin';
     if (carte.camp === 'neutre') return 'neutre';
@@ -466,19 +587,41 @@ function vainqueur(etat, parAssassin) {
 // ⚠️ Deux vues, et c'est tout l'intérêt du serveur : l'espion voit les camps,
 // l'agent ne voit que ce qui est retourné. La différence se fait ICI, pas à
 // l'affichage.
+// ⚠️ LE NOM ET LA SÉRIE PARTENT MAINTENANT AVEC LA CARTE, et c'est un
+// changement de ce que le mode protège. Jusqu'ici les portraits
+// arrivaient sous jeton, précisément pour que le nom du fichier ne dise
+// pas qui est le personnage. Ce n'est plus la peine : le survol d'une
+// carte les affiche sous le plateau, donc ils sont publics par
+// construction.
+// ⚠️ CE QUI RESTE SECRET N'A PAS BOUGÉ : la COULEUR. C'est elle, et elle
+// seule, que `grillePourAgent` continue de taire tant que la carte n'est
+// pas retournée — un agent qui connaît tous les noms ne sait toujours pas
+// lesquels sont à lui.
+// ⚠️ LE RÉGLAGE SE TIENT ICI, PAS À L'AFFICHAGE. « Noms : non » doit
+// vouloir dire que les noms ne SORTENT PAS du serveur — les masquer
+// côté client laisserait les vingt-cinq identités dans la charge
+// réseau, à portée d'un onglet de développement. C'est la même règle
+// que pour les couleurs, et pour la même raison : ce qu'un écran ne
+// montre pas, un serveur ne doit pas l'envoyer.
+function sansNoms(etat) { return etat.noms === false; }
+
 function grillePourAgent(etat, urlImage) {
+    const muet = sansNoms(etat);
     return etat.grille.map((c, i) => ({
         i,
         img: urlImage ? urlImage(c.img) : c.img,
+        ...(muet ? {} : { nom: c.nom, anime: c.anime }),
         revelee: c.revelee,
         camp: c.revelee ? c.camp : null,
     }));
 }
 
 function grillePourEspion(etat, urlImage) {
+    const muet = sansNoms(etat);
     return etat.grille.map((c, i) => ({
         i,
         img: urlImage ? urlImage(c.img) : c.img,
+        ...(muet ? {} : { nom: c.nom, anime: c.anime }),
         revelee: c.revelee,
         camp: c.camp,
     }));
@@ -742,10 +885,15 @@ function creerModule(deps) {
             chrono: etat.chrono,
             dureeTour: etat.dureeTour,
             piege: etat.piege !== false,
+            noms: etat.noms !== false,
             // ⚠️ La durée de RÉFÉRENCE change selon la phase : la jauge se
             // remplirait de travers si le client divisait toujours par la
             // durée du tour, alors que la phase d'indice en dure trente.
-            dureePhase: etat.phase === 'indice' ? DUREE_INDICE : etat.dureeTour,
+            dureeIndice: etat.dureeIndice || DUREE_INDICE,
+            series: Array.isArray(etat.series) ? etat.series : [],
+            dureePhase: etat.phase === 'indice'
+                ? (etat.dureeIndice || DUREE_INDICE)
+                : etat.dureeTour,
             gagnant: etat.gagnant,
             manche: etat.manche,
         };
@@ -781,7 +929,13 @@ function creerModule(deps) {
         etat.votes = {};
         etat.coups = 0;
         etat.passe = [];
-        etat.finTour = etat.chrono ? Date.now() + DUREE_INDICE * 1000 : 0;
+        // ⚠️ LA DURÉE EST LUE UNE FOIS, DANS UNE VARIABLE. L'échéance et le
+        // minuteur doivent porter EXACTEMENT la même valeur : les relire
+        // séparément dans `etat` laisserait la porte ouverte à un réglage
+        // changé entre les deux lignes, et la jauge finirait avant ou après
+        // le couperet.
+        const tIndice = (etat.dureeIndice || DUREE_INDICE) * 1000;
+        etat.finTour = etat.chrono ? Date.now() + tIndice : 0;
         if (etat.chrono) {
             plusTard(etat, () => {
                 // Toujours vérifier qu'on est encore là où l'on croit : le
@@ -789,7 +943,7 @@ function creerModule(deps) {
                 if (!etat.active || etat.phase !== 'indice') return;
                 diffuser(gameState, 'codanime-indice-rate', { equipe: etat.tourDe });
                 finirTour(gameState);
-            }, DUREE_INDICE * 1000);
+            }, tIndice);
         }
         diffuserEtat(gameState);
     }
@@ -808,7 +962,7 @@ function creerModule(deps) {
         // salon : l'hôte peut changer de série jusqu'au dernier moment, et
         // deux manches d'affilée doivent suivre le réglage courant.
         etat.grille = construireGrille(
-            vivierPour(vivier(), etat.serie), premier, Math.random, etat.piege !== false);
+            vivierPour(vivier(), etat.series), premier, Math.random, etat.piege !== false);
         etat.restant = {
             A: premier === 'A' ? CAMP_PREMIER : CAMP_SECOND,
             B: premier === 'B' ? CAMP_PREMIER : CAMP_SECOND,
@@ -910,12 +1064,43 @@ function creerModule(deps) {
         const r = basculerVote(etat, playerId, idx);
         if (!r.ok) return r;
 
+        // ⚠️ MARQUER NE RETOURNE PLUS RIEN. C'est ici que se trouvait le
+        // `if (unanimité) resoudre(...)` : le dernier à cliquer engageait
+        // l'équipe sans l'avoir décidé. La révélation est passée dans
+        // `valider`, qui demande un second geste, explicite.
         diffuserEtat(gameState);
-
-        // L'UNANIMITÉ DES PRÉSENTS retourne la carte, sur-le-champ.
-        const nbAgents = agentsPresents(etat, monEquipe, estPresent(gameState)).length;
-        if (voixDe(etat, idx).length >= seuil(nbAgents)) resoudre(gameState, idx);
         return r;
+    }
+
+    // ── La validation ──────────────────────────────────────────────
+    //
+    // ⚠️ N'IMPORTE QUEL AGENT DU CAMP, ET C'EST LE POINT. On pourrait croire
+    // qu'il faut réserver le bouton à celui qui a marqué le dernier, ou au
+    // premier : non. Le seuil est l'unanimité — si la carte est mûre, TOUS
+    // ont déjà marqué, donc tous ont déjà donné leur accord. Qui appuie
+    // n'ajoute aucune voix, il ne fait qu'ouvrir ce que l'équipe a fermé.
+    //
+    // ⚠️ LE SEUIL EST REVÉRIFIÉ ICI, pas seulement à l'affichage. Entre le
+    // moment où le bouton paraît et celui où l'on appuie, un agent peut
+    // avoir démarqué la carte ou s'être déconnecté — et dans ce dernier cas
+    // le seuil lui-même bouge, puisqu'il se compte sur les PRÉSENTS. Un
+    // bouton visible n'est jamais une autorisation.
+    function valider(gameState, playerId, idx) {
+        const etat = gameState.codanime;
+        if (!etat.active || etat.phase !== 'vote') return { ok: false, raison: 'phase' };
+        const monEquipe = equipeDe(etat, playerId);
+        if (monEquipe !== etat.tourDe) return { ok: false, raison: 'pas-ton-tour' };
+        if (estEspion(etat, playerId)) return { ok: false, raison: 'espion-ne-vote-pas' };
+
+        const carte = etat.grille[idx];
+        if (!carte) return { ok: false, raison: 'carte-inconnue' };
+        if (carte.revelee) return { ok: false, raison: 'deja-revelee' };
+
+        const nbAgents = agentsPresents(etat, monEquipe, estPresent(gameState)).length;
+        if (!carteMure(etat, idx, nbAgents)) return { ok: false, raison: 'pas-assez-de-marques' };
+
+        resoudre(gameState, idx, nomDe(gameState, playerId));
+        return { ok: true };
     }
 
     // « On s'arrête » : à l'unanimité aussi, comme une carte.
@@ -947,7 +1132,7 @@ function creerModule(deps) {
     // La carte part TOUT DE SUITE — c'est elle qu'on regarde, et le balayage
     // joue dessus. Ce qui attend `BATTEMENT`, c'est la SUITE : on laisse le
     // temps de lire la couleur avant d'enchaîner ou de rendre la main.
-    function resoudre(gameState, idx) {
+    function resoudre(gameState, idx, parNom) {
         const etat = gameState.codanime;
         if (!etat.active || etat.phase !== 'vote') return;
         nettoyerTimeouts(etat);
@@ -956,9 +1141,19 @@ function creerModule(deps) {
         etat.votes = {};
         etat.passe = [];
 
-        const issue = revelerCarte(etat, idx);
-        const ligne = etat.historique[etat.historique.length - 1];
-        if (issue === 'bonne' && ligne) ligne.trouvees++;
+        const issue = revelerCarte(etat, idx, parNom);
+        // ⚠️ C'EST LA LIGNE D'INDICE QU'ON INCRÉMENTE, PAS LA DERNIÈRE.
+        // `revelerCarte` vient de pousser la ligne de la CARTE : prendre le
+        // dernier élément revenait donc à faire `undefined++` dessus, c'est-
+        // à-dire à écrire `NaN` sur la carte et à laisser le compteur de
+        // l'indice à zéro pour toujours. L'info-bulle « 0 trouvée(s) sur 3 »
+        // venait de là. On remonte jusqu'à la dernière ligne qui n'est pas
+        // une carte : c'est l'indice en cours.
+        if (issue === 'bonne') {
+            for (let k = etat.historique.length - 1; k >= 0; k--) {
+                if (etat.historique[k].type !== 'carte') { etat.historique[k].trouvees++; break; }
+            }
+        }
 
         diffuser(gameState, 'codanime-carte', {
             i: idx,
@@ -1099,7 +1294,7 @@ function creerModule(deps) {
     }
 
     return {
-        demarrer, annoncerIndice, voter, passer,
+        demarrer, annoncerIndice, voter, valider, passer,
         quitter, arreter, terminer,
         etatPourLeClient, diffuserEtat, vueDesEquipes,
         composerAuto, compositionValide, placerAuto, retirerDuSalon, synchroniser,
@@ -1111,10 +1306,11 @@ module.exports = {
     // Le moteur, éprouvable sans serveur
     seuil, coupsPour, indiceValide, melanger,
     tirerPersonnages, distribuerCamps, construireGrille,
-    basculerVote, voixAilleurs, voixDe,
+    basculerVote, voixDe, carteMure,
     revelerCarte, vainqueur, equipeAdverse,
     grillePourAgent, grillePourEspion, estEspion, equipeDe, agentsPresents,
-    seriesJouables, vivierPour, serieValide, clefSerie, membresDuGroupe,
+    seriesJouables, vivierPour, serieValide, seriesValides, clefSerie, membresDuGroupe,
+    dureeIndiceValide, DUREE_INDICE_MIN, DUREE_INDICE_MAX, DUREE_INDICE_PAS, DUREE_INDICE_DEFAUT,
     SERIE_DEFAUT, GROUPES,
     TAILLE, CAMP_PREMIER, CAMP_SECOND, NEUTRES,
     INDICE_MAX, INDICE_INFINI, AGENTS_MAX, MAX_PAR_SERIE,

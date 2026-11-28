@@ -18,9 +18,18 @@
   .puce.compte{border-color:rgba(255,210,74,.35);color:var(--or)}
   .puce.faite{border-color:rgba(74,222,128,.35);color:var(--vert)}
 
-  .alerte{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.4);
-          color:#ffb0b0;border-radius:.5rem;padding:.7rem .9rem;margin-bottom:1.2rem;
-          font-size:.85rem}
+  /* Le code du back-office. Il n'ouvre plus la page — il n'autorise que les
+     envois — d'ou un champ discret, qui ne se signale en rouge que vide. */
+  .codeboite{display:flex;align-items:center;gap:.7rem;background:var(--carte);
+             border:1px solid var(--bord);border-radius:.5rem;padding:.6rem .9rem;
+             margin-bottom:1.2rem;font-size:.85rem}
+  .codeboite label{color:var(--pale);white-space:nowrap}
+  .codeboite input{flex:1;min-width:0;background:rgba(0,0,0,.35);color:var(--texte);
+                   border:1px solid var(--bord);border-radius:.4rem;
+                   padding:.4rem .6rem;font:inherit;letter-spacing:.08em}
+  .codeboite input:focus{outline:none;border-color:rgba(255,210,74,.5)}
+  .codeboite.manque{border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.08)}
+  .codeboite.manque label{color:#ffb0b0}
 
   .q{background:var(--carte);border:1px solid var(--bord);border-radius:.8rem;
      padding:1.1rem 1.2rem;margin-bottom:1.2rem;position:relative}
@@ -137,18 +146,31 @@
   <div id="liste"></div>
 </div>
 <script>
-const QUESTIONS = [{"g":"Tokyo Ghoul","d":"veryeasy","t":"Dans quelle ville se déroule Tokyo Ghoul ?","b":4,"r":["Osaka","Yokohama","Kyoto","Tokyo","Nagoya","Sapporo"],"p":"https://fr.wikipedia.org/wiki/Tokyo_Ghoul","src":"Dans la ville de Tokyo, des créatures nommées Ghouls sont apparues et se nourrissent de chair humaine pour survivre.","s":"Tokyo Ghoul"},{"g":"Demon Slayer","d":"veryeasy","t":"Qu'est devenue Nezuko, la sœur de Tanjiro ?","b":2,"r":["Une pourfendeuse de démons","Un démon","Un pilier","Une forgeronne de lames","Une humaine amnésique","Un esprit protecteur"],"p":"https://fr.wikipedia.org/wiki/Liste_des_personnages_de_Demon_Slayer#Fratrie_Kamado","src":"Giyū est le premier Pourfendeur de démons rencontré par Tanjirō et Nezuko Kamado, peu après la transformation de cette dernière en démon.","s":"Demon Slayer"},{"g":"Solo Leveling","d":"veryeasy","t":"Qu'est-ce que Sung Jin-Woo est le seul à pouvoir faire ?","b":5,"r":["Entrer seul dans un donjon","Voir les monstres avant les autres","Soigner les autres chasseurs","Ouvrir des portails","Monter de niveau","Changer de classe d'arme"],"p":"https://solo-leveling.fandom.com/fr/wiki/Sung_Jin-Woo","src":"Le mystérieux système a permis à Jin-Woo de monter de niveau sans limite et d'augmenter sa force, contrairement aux autres Chasseurs, qui sont incapables d'augmenter leur force de la même manière.","s":"Solo Leveling"},{"g":"Spy x Family","d":"veryeasy","t":"Quel lien unit réellement les trois membres de la famille Forger ?","b":3,"r":["Ce sont un père et ses deux filles","Ce sont trois cousins","Aucun : la famille est une couverture","Ce sont trois agents d'un même service","Ce sont une mère et ses deux fils","Ce sont trois orphelins adoptés ensemble"],"p":"https://fr.wikipedia.org/wiki/Spy_%C3%97_Family","src":"un espion dont le nom de code est Twilight, et qui doit fonder une famille dans le pays ennemi afin d'exécuter une opération cruciale. L'enfant qu'il adopte est une télépathe et la femme avec laquelle il accepte de contracter un mariage arrangé est une tueuse à gages.","s":"Spy Family"},{"g":"One Punch Man","d":"veryeasy","t":"Combien de coups faut-il à Saitama pour battre ses adversaires ?","b":1,"r":["Un seul","Trois","Dix","Cent","Autant que son adversaire a de bras","Cela dépend de sa forme du jour"],"p":"https://fr.wikipedia.org/wiki/Personnages_de_One-Punch_Man#Personnages_principaux","src":"il est considéré à tort comme un tricheur qui utiliserait de nombreux artifices quand il bat un ennemi d'un seul coup.","s":"One Punch Man"},{"g":"Pokemon","d":"veryeasy","t":"Que lance un dresseur pour capturer un Pokémon ?","b":6,"r":["Un filet","Un Pokédex","Une Super Potion","Un appât","Un disque technique","Une Poké Ball"],"p":"https://fr.wikipedia.org/wiki/Pok%C3%A9_Ball","src":"objet des jeux vidéo et des séries télévisées Pokémon utilisé par les dresseurs Pokémon pour capturer de nouveaux Pokémon et les stocker quand ils ne sont pas utilisés.","s":"Pokemon"},{"g":"My Hero Academia","d":"veryeasy","t":"Comment appelle-t-on les super-pouvoirs dans My Hero Academia ?","b":2,"r":["Des Dons","Des Alters","Des Sceaux","Des Éclats","Des Marques","Des Souffles"],"p":"https://fr.wikipedia.org/wiki/Izuku_Midoriya","src":"Dans un monde où 80 % de la population mondiale possède des super-pouvoirs, nommés « Alters », Izuku Midoriya est l'un des rares humains ne possédant pas d'Alter.","s":"My Hero Academia"},{"g":"Blue Lock","d":"veryeasy","t":"Quel sport est au cœur de Blue Lock ?","b":3,"r":["Le basket-ball","Le volley-ball","Le football","Le baseball","Le tennis","Le rugby"],"p":"https://fr.wikipedia.org/wiki/Blue_Lock","src":"Blue Lock — thème : Football. Le manga commence avec l'élimination de la Coupe du monde 2018 du Japon.","s":"Blue Lock"},{"g":"Jujutsu Kaisen","d":"veryeasy","t":"Qu'avale Yuji Itadori au début de Jujutsu Kaisen ?","b":4,"r":["Une perle maudite","Une fiole de sang","Un talisman","Un doigt de Sukuna","Un œil de fléau","Une dent de démon"],"p":"https://fr.wikipedia.org/wiki/Yuji_Itadori","src":"Il fut celui qui mangea le doigt de Ryomen Sukuna lors de l'incident au lycée de Sugisawa.","s":"Jujutsu Kaisen"},{"g":"Naruto","d":"veryeasy","t":"Quelle créature est scellée à l'intérieur de Naruto ?","b":5,"r":["Un dragon à trois têtes","Un serpent géant","Un crapaud des montagnes","Un loup à deux queues","Un renard à neuf queues","Un tigre de pierre"],"p":"https://fr.wikipedia.org/wiki/Naruto_Uzumaki","src":"Hôte du démon renard à neuf queues, une créature qui a attaqué le village par le passé, il est rejeté par les autres villageois.","s":"Naruto"}];
+const QUESTIONS = [{"g":"Tokyo Ghoul","d":"veryeasy","t":"Dans quelle ville se déroule Tokyo Ghoul ?","b":1,"r":["Tokyo","Osaka","Yokohama","Kyoto","Nagoya","Sapporo"],"p":"https://fr.wikipedia.org/wiki/Tokyo_Ghoul","src":"Dans la ville de Tokyo, des créatures nommées Ghouls sont apparues et se nourrissent de chair humaine pour survivre.","s":"Tokyo Ghoul"},{"g":"Demon Slayer","d":"veryeasy","t":"Qu'est devenue Nezuko, la sœur de Tanjiro ?","b":1,"r":["Un démon","Une pourfendeuse de démons","Un pilier","Une forgeronne de lames","Une humaine amnésique","Un esprit protecteur"],"p":"https://fr.wikipedia.org/wiki/Liste_des_personnages_de_Demon_Slayer#Fratrie_Kamado","src":"Giyū est le premier Pourfendeur de démons rencontré par Tanjirō et Nezuko Kamado, peu après la transformation de cette dernière en démon.","s":"Demon Slayer"},{"g":"Solo Leveling","d":"veryeasy","t":"Qu'est-ce que Sung Jin-Woo est le seul à pouvoir faire ?","b":1,"r":["Monter de niveau","Entrer seul dans un donjon","Voir les monstres avant les autres","Soigner les autres chasseurs","Ouvrir des portails","Changer de classe d'arme"],"p":"https://solo-leveling.fandom.com/fr/wiki/Sung_Jin-Woo","src":"Le mystérieux système a permis à Jin-Woo de monter de niveau sans limite et d'augmenter sa force, contrairement aux autres Chasseurs, qui sont incapables d'augmenter leur force de la même manière.","s":"Solo Leveling"},{"g":"Spy x Family","d":"veryeasy","t":"Quel lien unit réellement les trois membres de la famille Forger ?","b":1,"r":["Aucun : la famille est une couverture","Ce sont un père et ses deux filles","Ce sont trois cousins","Ce sont trois agents d'un même service","Ce sont une mère et ses deux fils","Ce sont trois orphelins adoptés ensemble"],"p":"https://fr.wikipedia.org/wiki/Spy_%C3%97_Family","src":"un espion dont le nom de code est Twilight, et qui doit fonder une famille dans le pays ennemi afin d'exécuter une opération cruciale. L'enfant qu'il adopte est une télépathe et la femme avec laquelle il accepte de contracter un mariage arrangé est une tueuse à gages.","s":"Spy Family"},{"g":"One Punch Man","d":"veryeasy","t":"Combien de coups faut-il à Saitama pour battre ses adversaires ?","b":1,"r":["1","2","3","10","50","100"],"p":"https://fr.wikipedia.org/wiki/Personnages_de_One-Punch_Man#Personnages_principaux","src":"il est considéré à tort comme un tricheur qui utiliserait de nombreux artifices quand il bat un ennemi d'un seul coup.","s":"One Punch Man"},{"g":"Pokemon","d":"veryeasy","t":"Que lance un dresseur pour capturer un Pokémon ?","b":1,"r":["Une Poké Ball","Un filet","Un Pokédex","Une Super Potion","Un appât","Un disque technique"],"p":"https://fr.wikipedia.org/wiki/Pok%C3%A9_Ball","src":"objet des jeux vidéo et des séries télévisées Pokémon utilisé par les dresseurs Pokémon pour capturer de nouveaux Pokémon et les stocker quand ils ne sont pas utilisés.","s":"Pokemon"},{"g":"My Hero Academia","d":"veryeasy","t":"Comment appelle-t-on les super-pouvoirs dans My Hero Academia ?","b":1,"r":["Des Alters","Des Dons","Des Sceaux","Des Éclats","Des Marques","Des Souffles"],"p":"https://fr.wikipedia.org/wiki/Izuku_Midoriya","src":"Dans un monde où 80 % de la population mondiale possède des super-pouvoirs, nommés « Alters », Izuku Midoriya est l'un des rares humains ne possédant pas d'Alter.","s":"My Hero Academia"},{"g":"Blue Lock","d":"veryeasy","t":"Quel sport est au cœur de Blue Lock ?","b":1,"r":["Le football","Le basket-ball","Le volley-ball","Le baseball","Le tennis","Le rugby"],"p":"https://fr.wikipedia.org/wiki/Blue_Lock","src":"Blue Lock — thème : Football. Le manga commence avec l'élimination de la Coupe du monde 2018 du Japon.","s":"Blue Lock"},{"g":"Jujutsu Kaisen","d":"veryeasy","t":"Qu'avale Yuji Itadori au début de Jujutsu Kaisen ?","b":1,"r":["Un doigt de Sukuna","Une perle maudite","Une fiole de sang","Un talisman","Un œil de fléau","Une dent de démon"],"p":"https://fr.wikipedia.org/wiki/Yuji_Itadori","src":"Il fut celui qui mangea le doigt de Ryomen Sukuna lors de l'incident au lycée de Sugisawa.","s":"Jujutsu Kaisen"},{"g":"Naruto","d":"veryeasy","t":"Quelle créature est scellée à l'intérieur de Naruto ?","b":1,"r":["Un renard à neuf queues","Un dragon à trois têtes","Un serpent géant","Un crapaud des montagnes","Un loup à deux queues","Un tigre de pierre"],"p":"https://fr.wikipedia.org/wiki/Naruto_Uzumaki","src":"Hôte du démon renard à neuf queues, une créature qui a attaqué le village par le passé, il est rejeté par les autres villageois.","s":"Naruto"}];
 const LIB = {"veryeasy":"Very Easy","easy":"Easy","medium":"Medium","hard":"Hard","veryhard":"Very Hard","extreme":"Extreme"};
 const ORDRE = ["veryeasy","easy","medium","hard","veryhard","extreme"];
 // ⚠️ Clef du brouillon en localStorage (saisie:<lot>).
 const LOT = "divers8";
 // Poste de saisie d'un lot de questions.
 //
-// La page est servie par /saisie/<lot>?code=… : elle est donc de MÊME ORIGINE
-// que l'API, ce qui lui permet d'appeler /api/add-question directement. Le code
-// du back-office voyage dans l'adresse ; on le relit ici pour le joindre à
-// chaque envoi.
-const CODE = new URLSearchParams(location.search).get('code') || '';
+// La page est servie par /saisie/<lot> : elle est donc de MEME ORIGINE que
+// l'API, ce qui lui permet d'appeler /api/add-question directement.
+//
+// ⚠️ Le code du back-office n'est plus exige pour OUVRIR la page, seulement
+// pour ENVOYER. On le prend dans l'adresse (?code=…) si elle en porte un,
+// sinon dans ce navigateur : colle une fois dans le champ du haut, il est
+// retenu, et les lots suivants s'ouvrent par /saisie/<lot> tout court.
+//
+// ⚠️ Retenu DANS LE NAVIGATEUR, jamais renvoye par le serveur : la page
+// servie ne contient pas le code, donc l'ouvrir ne le donne a personne.
+// ⚠️ `let` et non `const` : le champ le change en cours de route, et chaque
+// envoi doit lire la valeur du moment, pas celle du chargement.
+const CLEF_CODE = 'saisie:code';
+let CODE = new URLSearchParams(location.search).get('code') || '';
+try {
+    if (CODE) localStorage.setItem(CLEF_CODE, CODE);
+    else CODE = localStorage.getItem(CLEF_CODE) || '';
+} catch (e) {}
 const CLEF = 'saisie:' + LOT;
 
 // ── l'état de travail ────────────────────────────────────────────────
@@ -401,12 +423,32 @@ bouton('à saisir', '__restantes__');
 grappes.forEach(g => bouton(
     g + ' (' + etat.q.filter(q => (q.g || 'divers') === g).length + ')', g));
 
-// ── garde-fou : sans code dans l'adresse, rien ne partira ────────────
-if (!CODE) {
-    const av = el('div', 'alerte');
-    av.textContent = "Aucun code dans l'adresse : les envois seront refusés. "
-        + 'Ouvre la page par /saisie/' + LOT + '?code=…';
-    document.querySelector('.page').insertBefore(av, document.getElementById('barre'));
+// ── le code du back-office : un champ, retenu par le navigateur ──────
+// Il ne bloque plus l'ouverture de la page. Vide, la boite passe en rouge :
+// les envois seraient refuses, mais la relecture, elle, reste possible.
+{
+    const boite = document.createElement('div');
+    boite.className = 'codeboite' + (CODE ? '' : ' manque');
+    const etiq = document.createElement('label');
+    etiq.textContent = 'Code du back-office';
+    etiq.setAttribute('for', 'champ-code');
+    const champ = document.createElement('input');
+    champ.id = 'champ-code';
+    champ.type = 'password';
+    champ.autocomplete = 'off';
+    champ.placeholder = 'colle une fois, retenu ensuite';
+    champ.value = CODE;
+    champ.addEventListener('input', () => {
+        CODE = champ.value.trim();
+        try {
+            if (CODE) localStorage.setItem(CLEF_CODE, CODE);
+            else localStorage.removeItem(CLEF_CODE);
+        } catch (e) {}
+        boite.classList.toggle('manque', !CODE);
+    });
+    boite.appendChild(etiq);
+    boite.appendChild(champ);
+    document.querySelector('.page').insertBefore(boite, document.getElementById('barre'));
 }
 
 </script></body></html>

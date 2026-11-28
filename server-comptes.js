@@ -376,10 +376,22 @@ async function identifier(jeton, { pseudo, avatar, nettoyer } = {}) {
 // c est exactement ce qu un joueur aurait envie de forcer — d ou la porte,
 // posee la et seulement la.
 //
-// ⚠️ Le Classique est a HUIT, comme son plancher de lancement
-// (`MIN_CLASSIQUE`, app.js). Ce n est pas une coincidence a corriger : c est
-// le meme chiffre de produit, le quiz n est le quiz qu a partir de la. Les
-// deux se changent ensemble ou pas du tout.
+// ⚠️ Le Classique reste a HUIT ALORS QUE SON PLANCHER DE LANCEMENT EST PASSE
+// A TROIS (`MIN_CLASSIQUE`, app.js, le 25 novembre 2026). Les deux chiffres
+// ont ete le meme pendant un mois, et cette note disait « ils se changent
+// ensemble ou pas du tout » : c est fini, et l ecart est voulu.
+//
+// Le plancher invite a ESSAYER le mode — c est sa seule fonction, et trois
+// amis doivent pouvoir lancer un quiz. Le seuil, lui, decide quand une
+// victoire PAYE : a trois, la partie gagnee rapporte 1500 rubis en soixante
+// secondes, et le titre le plus cher de la boutique en vaut 150 000. Trois
+// onglets suffiraient. Une porte et un robinet n ont pas a s ouvrir du meme
+// cran.
+//
+// ⚠️ La consequence est a connaitre, elle n est pas un bug : une partie de
+// Classique a trois, quatre, cinq, six ou sept joueurs se LANCE, et la
+// victoire n y rapporte pas son bonus — ni xp ni rubis. L xp de base, elle,
+// tombe toujours.
 //
 // ⏱️ `duree` est la DURÉE MINIMALE, en secondes, sous laquelle une partie ne
 // rapporte RIEN — ni xp, ni victoire, ni même le « +1 partie ». Elle reste
@@ -785,6 +797,73 @@ async function majCompte(id, valeurs) {
     return data;
 }
 
+// ════════════════════════════════════════════════════════════════
+// 💎 L ACHAT D UN TITRE — débiter et donner, sans jamais faire l un des deux
+// ════════════════════════════════════════════════════════════════
+//
+// ⚠️ POURQUOI CE N EST PAS UN `majCompte` DE PLUS. Un achat lit un solde,
+// décide, puis écrit un solde calculé à partir de ce qu il a lu. Entre les
+// deux, une SECONDE requête du même joueur peut passer :
+//
+//     requête A : lit 10 000 · veut « Empereur » (25 000) → refus
+//     requête A : lit 60 000 · veut « Empereur » (25 000) → écrit 35 000
+//     requête B : lit 60 000 · veut « divin »    (60 000) → écrit     0
+//                 ... et le dernier `update` gagne : les deux titres sont
+//                 acquis, un seul a été payé.
+//
+// Ce n est pas théorique : deux clics sur un bouton suffisent, et un joueur
+// qui trouve la faille l exploite en boucle. La parade tient en une
+// condition sur l `update` — « n écris QUE si le solde vaut encore ce que
+// j ai lu ». Si la ligne a bougé entre-temps, zéro ligne ne correspond,
+// l écriture ne se fait pas, et l appelant recommence.
+//
+// ⚠️ ET C EST POUR CA QUE LA FONCTION VIT ICI et pas dans server.js : c est
+// le seul fichier qui touche la base, et une écriture conditionnelle ne
+// s exprime pas avec `majCompte`, qui écrit toujours.
+//
+// Rend un objet qui DIT POURQUOI quand ça ne passe pas : la route a besoin
+// de distinguer « pas assez de rubis » (que le joueur peut corriger) de
+// « quelqu un a écrit avant moi » (qu il suffit de réessayer).
+async function acheterTitre(id, titre) {
+    if (!ACTIF || !tableComptesOk || !id) return { ok: false, raison: 'eteint' };
+    if (!titre || titre.prix === null || titre.source !== 'boutique') {
+        return { ok: false, raison: 'pas_en_vente' };
+    }
+
+    const actuel = await lireCompte(id);
+    if (!actuel) return { ok: false, raison: 'introuvable' };
+    // ⚠️ Colonnes absentes (SQL pas passé) : `rubis` et `titres` manquent du
+    // repli `CHAMPS_BASE`. Vendre dans ce cas écrirait dans le vide.
+    if (!('rubis' in actuel) || !('titres' in actuel)) return { ok: false, raison: 'colonnes_absentes' };
+
+    // ⚠️ `titres` peut arriver `null` d une ligne créée avant la colonne :
+    // un `.includes` dessus lèverait.
+    const possedes = Array.isArray(actuel.titres) ? actuel.titres : [];
+    if (possedes.includes(titre.id)) return { ok: false, raison: 'deja_possede' };
+
+    const solde = actuel.rubis || 0;
+    if (solde < titre.prix) return { ok: false, raison: 'trop_cher', solde, prix: titre.prix };
+
+    // ── L écriture conditionnelle ────────────────────────────────
+    // `.eq('rubis', solde)` est toute la sécurité : la ligne ne correspond
+    // plus si un autre achat — ou la fin d une partie qui crédite — est
+    // passé depuis la lecture.
+    const valeurs = { rubis: solde - titre.prix, titres: [...possedes, titre.id] };
+    const ecrire = (champs) => supabase.from('comptes')
+        .update(valeurs).eq('id', id).eq('rubis', solde)
+        .select(champs + ', cree_le, vu_le').maybeSingle();
+
+    let { data, error } = await ecrire(champsProfil());
+    if (colonnesManquantes(error)) ({ data, error } = await ecrire(CHAMPS_BASE));
+    if (error) return { ok: false, raison: 'ecriture', message: error.message };
+    // ⚠️ `maybeSingle` et pas `single` : zéro ligne est le cas NORMAL de la
+    // collision, pas une erreur. `single` aurait levé là où il faut
+    // simplement dire au joueur de réessayer.
+    if (!data) return { ok: false, raison: 'collision' };
+
+    return { ok: true, compte: data, depense: titre.prix };
+}
+
 // ⚠️ SUPPRIMER POUR DE BON : on efface le COMPTE SUPABASE, pas seulement sa
 // ligne de profil. Effacer la seule ligne de `comptes` ne supprimerait rien —
 // l identite Supabase resterait, le joueur se reconnecterait et retrouverait
@@ -932,6 +1011,8 @@ module.exports = {
     enregistrerParties,
     xpDeLaPartie, partieAssezLongue, crediter,
     listerComptes, lireCompte, majCompte, supprimerCompte, colonnesPanneauPretes,
+    // 💎 La boutique.
+    acheterTitre,
     // 📜 L historique des questions, lie au compte (docs/questions-vues.sql).
     lireQuestionsVues, enregistrerQuestionsVues,
     // Exportes pour `npm run test:comptes` : ce sont les decisions qui se

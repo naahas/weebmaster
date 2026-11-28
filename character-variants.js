@@ -424,6 +424,7 @@ const CHARACTER_VARIANTS = {
         // titre. GT et Super, eux, restent a part : ce sont de vraies suites.
         ["DRAGON BALL" , "DB" , "DRAGONBALL", "DRAGON BALL Z" , "DBZ" , "DRAGONBALL Z"],
         ["DBGT" , "DRAGONBALL GT" , "DRAGON BALL GT"],
+        ["DEMAIN LES OISEAUX" , "CHOJIN TAIKEI"],
         // ⚠️ « DBS » appartient a ce groupe, et il y manquait : il est dans la
         // banque mais n etait cite dans AUCUN groupe, donc il ne bloquait que
         // lui-meme. « Dragon Ball Super » puis « DBS » rapportaient deux fois

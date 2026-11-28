@@ -2,7 +2,8 @@
 //
 // Le mode Classique ne s'ouvrait qu'avec le mot de passe de l'ancien panneau
 // d'administration. Il s'ouvre désormais à tout le monde, et se garde par un
-// plancher de dix joueurs au lancement (`MIN_CLASSIQUE` dans app.js).
+// plancher au lancement (`MIN_CLASSIQUE` dans app.js — dix à l'époque de cette
+// note, trois aujourd'hui ; le chiffre bouge, le mécanisme non).
 //
 // ⚠️ CE FICHIER SURVIT, et ce n'est pas un oubli : DIX-NEUF suites l'importent
 // et envoient encore `motDePasse` à `/admin/toggle-game`. Le serveur ignore

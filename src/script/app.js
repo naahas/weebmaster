@@ -4,6 +4,192 @@
 
 const { createApp } = Vue;
 
+// ════════════════════════════════════════════════════════════════
+// 🎨 LE DÉCOR DE L'ACCUEIL
+// ════════════════════════════════════════════════════════════════
+// Une illustration pleine page, tirée au sort à chaque chargement, et deux
+// choses qui l'accompagnent : une TEINTE et une MÉTÉO.
+//
+// ⚠️ LES TROIS VONT ENSEMBLE, ET C'EST POUR ÇA QU'ILS SONT DANS LA MÊME
+// TABLE. Une image n'apporte pas qu'un décor : elle apporte une
+// température (le rouge sombre de l'Akatsuki, le vert du Namek) et un
+// temps qu'il fait (il pleut sur Itachi, des pétales tombent sur Usagi).
+// Les séparer en trois listes garantirait qu'on en oublie une le jour où
+// on ajoute la cinquième image.
+//
+// ⚠️ LA TEINTE NE TOUCHE PAS LE FOND, ELLE TOUCHE LES BOUTONS. Posée en
+// lueur d'ambiance sur 1 200 px, même à basse opacité, elle vire au néon :
+// on ne voit plus du noir teinté, on voit du rouge. Sur le bas du dégradé
+// du pavé principal, elle occupe cent fois moins de surface et se lit
+// comme un détail. Voir `--acc` dans home.css.
+//
+// ⚠️ TOUTES LES IMAGES ONT LEUR SUJET À GAUCHE. Ce n'est pas un hasard :
+// le bloc de contenu est à droite, et une image dont le sujet y serait
+// obligerait à basculer toute la mise en page. Le jour où une belle
+// image « à l'envers » arrive, c'est elle qu'on recadre, pas la page.
+//
+// ⚠️ ET CE SONT DES WebP. Les sources en PNG pesaient 20 Mo à elles
+// quatre ; en WebP de qualité 82 elles font 670 Ko au total, sans
+// différence visible sur des aplats noirs et des aplats de couleur.
+// Recette : ffmpeg -i x.png -c:v libwebp -quality 82 -compression_level 6
+//                  -preset picture x.webp
+const DECORS = [
+    { src: 'neofond5.webp', cls: 'f5', teinte: 'a-piccolo',  meteo: 'spores',  nom: 'Piccolo' },
+    { src: 'neofond4.webp', cls: 'f4', teinte: 'a-usagi',    meteo: 'petales', nom: 'Usagi' },
+    { src: 'neofond2.webp', cls: 'f2', teinte: 'a-thorfinn', meteo: 'cendres', nom: 'Thorfinn' },
+    { src: 'neofond3.webp', cls: '',   teinte: 'a-giyu',     meteo: 'pluie',   nom: 'Giyû' },
+    { src: 'neofond.webp',  cls: '',   teinte: 'a-itachi',   meteo: 'pluie',   nom: 'Itachi' },
+];
+
+// ════════════════════════════════════════════════════════════════
+// 🌧️ LA MÉTÉO — UN SEUL CANVAS, TROIS TEMPS
+// ════════════════════════════════════════════════════════════════
+// ⚠️ UN PÉTALE N'EST PAS UNE GOUTTE RALENTIE, ET UNE SPORE N'EST NI L'UN
+// NI L'AUTRE. Trois choses séparent les trois : la goutte est un TRAIT qui
+// tombe droit et vite ; le pétale TOURNE (sa largeur apparente varie, ce
+// qui suffit à simuler une feuille qui se retourne sans rien dessiner en
+// 3D) et dérive en balancier ; la spore ne tombe presque pas et PULSE —
+// une particule de ki n'obéit pas à la gravité, elle flotte. Prendre la
+// boucle de pluie et baisser la vitesse donnerait de la pluie rose.
+//
+// ⚠️ ELLE S'ARRÊTE DÈS QUE L'ACCUEIL N'EST PLUS À L'ÉCRAN. Pas « elle
+// devient invisible » : la boucle rend la main. Une centaine de dessins
+// par image pendant une partie, c'est exactement le budget qui manque
+// ailleurs.
+const Meteo = (() => {
+    let cv = null, cx = null, L = 0, H = 0, mode = 'pluie', actif = false, img = 0;
+    const gouttes = [], petales = [], spores = [], cendres = [];
+
+    function semer() {
+        if (gouttes.length) return;
+        for (let i = 0; i < 135; i++) gouttes.push({
+            x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+            v: 7 + Math.random() * 9, l: 12 + Math.random() * 21, a: 0.09 + Math.random() * 0.15,
+        });
+        for (let i = 0; i < 46; i++) petales.push({
+            x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+            v: 0.5 + Math.random() * 0.9, r: 3.2 + Math.random() * 3.4,
+            ph: Math.random() * Math.PI * 2, vp: 0.012 + Math.random() * 0.016,
+            amp: 14 + Math.random() * 26, rot: Math.random() * Math.PI,
+            vr: (Math.random() - 0.5) * 0.02, a: 0.3 + Math.random() * 0.42,
+            // Deux roses : le vif des fleurs du premier plan, le pâle de
+            // celles qui s'éloignent. Une seule teinte ferait des confettis.
+            c: Math.random() < 0.45 ? '255,160,190' : '255,205,220',
+        });
+        // ⚠️ LA CENDRE PARTAGE LA BOUCLE DU PÉTALE, PAS SES RÉGLAGES. Les
+        // deux sont des particules plates qui se retournent en tombant :
+        // la mécanique est la même, et la dupliquer serait se garantir
+        // qu'elles divergent. Ce qui change, ce sont les quatre nombres
+        // qui font la différence entre une fleur et un débris brûlé —
+        // trois fois plus petite, deux fois plus lente, presque pas de
+        // dérive, et une teinte prise dans la boue de l'image plutôt
+        // que dans les cerisiers.
+        for (let i = 0; i < 52; i++) cendres.push({
+            x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+            v: 0.28 + Math.random() * 0.55, r: 1.1 + Math.random() * 1.9,
+            ph: Math.random() * Math.PI * 2, vp: 0.008 + Math.random() * 0.014,
+            amp: 7 + Math.random() * 16, rot: Math.random() * Math.PI,
+            vr: (Math.random() - 0.5) * 0.016, a: 0.2 + Math.random() * 0.34,
+            c: Math.random() < 0.5 ? '206,186,150' : '158,138,112',
+        });
+        for (let i = 0; i < 58; i++) spores.push({
+            x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+            v: 0.3 + Math.random() * 0.52, r: 1.6 + Math.random() * 3.4,
+            ph: Math.random() * Math.PI * 2, vp: 0.009 + Math.random() * 0.019,
+            amp: 14 + Math.random() * 34,
+            pu: Math.random() * Math.PI * 2, vpu: 0.022 + Math.random() * 0.036,
+            a: 0.22 + Math.random() * 0.36,
+        });
+    }
+
+    // ⚠️ ON MESURE LE CANVAS, PAS LA FENÊTRE, et on refuse de redimensionner
+    // quand il est caché : à 0 × 0, la résolution repartirait à zéro et il
+    // reviendrait vide au retour sur l'accueil.
+    function taille() {
+        if (!cv) return;
+        const b = cv.getBoundingClientRect();
+        if (b.width < 2 || b.height < 2) return;
+        const r = Math.min(devicePixelRatio || 1, 2);
+        L = b.width; H = b.height;
+        cv.width = Math.round(L * r); cv.height = Math.round(H * r);
+        cx.setTransform(r, 0, 0, r, 0, 0);
+    }
+
+    function boucle() {
+        if (!actif) { img = 0; return; }
+        img = requestAnimationFrame(boucle);
+        if (!cx || L < 2) return;
+        cx.clearRect(0, 0, L, H);
+
+        if (mode === 'pluie') {
+            cx.lineWidth = 1.15; cx.lineCap = 'round';
+            for (const g of gouttes) {
+                cx.strokeStyle = `rgba(198, 216, 240, ${g.a})`;
+                cx.beginPath();
+                cx.moveTo(g.x, g.y); cx.lineTo(g.x - g.l * 0.14, g.y + g.l);
+                cx.stroke();
+                g.y += g.v; g.x -= g.v * 0.14;
+                if (g.y > H) { g.y = -22; g.x = Math.random() * (L + 90); }
+            }
+        } else if (mode === 'spores') {
+            for (const s of spores) {
+                s.ph += s.vp; s.pu += s.vpu;
+                const x = s.x + Math.cos(s.ph) * s.amp;
+                // Le plancher de 0,35 : une spore qui s'éteint tout à fait
+                // se lit comme un pixel mort qui clignote.
+                const a = s.a * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s.pu)));
+                // Halo et cœur séparés : un seul disque flou donne une
+                // tache, un cœur net dans un halo donne une source.
+                const g = cx.createRadialGradient(x, s.y, 0, x, s.y, s.r * 4.5);
+                g.addColorStop(0, `rgba(150, 255, 170, ${a})`);
+                g.addColorStop(0.35, `rgba(80, 200, 110, ${a * 0.4})`);
+                g.addColorStop(1, 'rgba(60, 170, 90, 0)');
+                cx.fillStyle = g;
+                cx.beginPath(); cx.arc(x, s.y, s.r * 4.5, 0, Math.PI * 2); cx.fill();
+                cx.fillStyle = `rgba(205, 255, 215, ${a * 0.9})`;
+                cx.beginPath(); cx.arc(x, s.y, s.r * 0.5, 0, Math.PI * 2); cx.fill();
+                s.y += s.v;
+                if (s.y > H + 10) { s.y = -10; s.x = Math.random() * (L + 60); }
+            }
+        } else {
+            for (const p of (mode === 'cendres' ? cendres : petales)) {
+                p.ph += p.vp; p.rot += p.vr;
+                // Le cosinus sert DEUX fois : il déplace le pétale ET écrase
+                // son ellipse. C'est ce couplage qui fait croire à une
+                // rotation dans l'espace — au plus vite de côté, il est
+                // aussi le plus mince, comme une feuille vue par la tranche.
+                const osc = Math.cos(p.ph);
+                cx.save();
+                cx.translate(p.x + osc * p.amp, p.y);
+                cx.rotate(p.rot + osc * 0.5);
+                cx.fillStyle = `rgba(${p.c}, ${p.a})`;
+                cx.beginPath();
+                cx.ellipse(0, 0, p.r, p.r * (0.3 + Math.abs(osc) * 0.62), 0, 0, Math.PI * 2);
+                cx.fill();
+                cx.restore();
+                p.y += p.v; p.x -= p.v * 0.22;
+                if (p.y > H + 12) { p.y = -14; p.x = Math.random() * (L + 160); }
+                if (p.x < -60) p.x = L + 40;
+            }
+        }
+    }
+
+    return {
+        demarrer(canvas, nom) {
+            if (!canvas) return;
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            cv = canvas; cx = canvas.getContext('2d');
+            mode = nom || 'pluie';
+            semer(); taille();
+            addEventListener('resize', taille);
+            if (!actif) { actif = true; boucle(); }
+        },
+        regler(nom) { mode = nom || 'pluie'; },
+        reprendre() { if (cv && !actif) { actif = true; taille(); boucle(); } },
+        arreter() { actif = false; if (img) cancelAnimationFrame(img); img = 0; },
+    };
+})();
+
 // ℹ️ `MODES_CLASSES` A ETE RETIRE D ICI. C etait une copie de
 // `CLASSEMENT_MODES` (server.js) — le navigateur ne lit pas le serveur, elle
 // ne pouvait pas etre autre chose — et elle ne servait qu a decider si le
@@ -23,8 +209,7 @@ const { createApp } = Vue;
 // montrant le site à un ami, et un mode qu'on ne peut pas essayer ne se fait
 // pas connaître. Huit était le point d'équilibre théorique ; la première
 // soirée avec de vrais joueurs a tranché autrement — on ne réunit pas huit
-// personnes pour essayer un site, et le mode phare restait fermé à ceux qui
-// venaient le voir.
+// personnes pour essayer un site, et le mode phare restait fermé.
 //
 // ⚠️ C'est un CHIFFRE DE PRODUIT, pas une constante de calcul : il n'y a rien
 // à en déduire, il se change d'une ligne quand l'usage le demande — ce qui est
@@ -43,17 +228,283 @@ const { createApp } = Vue;
 //
 // ⚠️ IL N'EST PLUS ÉGAL AU SEUIL D'XP DU MODE, ET C'EST VOULU. Le barème
 // (`BAREME.classic.seuil`, server-comptes.js) garde HUIT. Les deux chiffres
-// ont été le même pendant un mois, et la note du barème disait « ils se
-// changent ensemble ou pas du tout » : c'est fini. Le plancher invite à
-// ESSAYER le mode — c'est son seul rôle. Le seuil, lui, décide quand une
-// victoire PAYE, et à trois une partie gagnée rapporterait 1500 rubis en
-// soixante secondes : trois onglets suffiraient. Une porte et un robinet ne
-// s'ouvrent pas du même cran.
-//
-// ⚠️ Conséquence assumée, ce n'est pas un bug : un Classique à 3–7 joueurs
-// SE LANCE, et la victoire n'y paye pas son bonus (ni XP ni rubis). L'XP de
-// base, elle, tombe toujours.
+// ont longtemps été le même et la note disait « ils se changent ensemble ou
+// pas du tout » ; la boutique les a séparés. Un plancher bas invite à essayer
+// le mode — c'est son seul rôle. Un seuil d'XP bas, lui, ouvre une ferme à
+// trois onglets : 1500 rubis par minute de partie, quand le titre le plus cher
+// en vaut 150 000. Le premier est une porte, le second est un robinet, et ils
+// n'ont aucune raison de s'ouvrir du même cran. Conséquence assumée : une
+// partie à trois se LANCE, et la victoire n'y paye pas son bonus.
 const MIN_CLASSIQUE = 3;
+
+// ════════════════════════════════════════════════════════════════
+// 🎬 LES APERCUS VIDEO DE L ECRAN DES MODES
+// ════════════════════════════════════════════════════════════════
+// ⚠️ UN MODE SANS CLIP N A PAS D ŒIL. La table n est pas un reglage
+// cosmetique : elle decide quelles bandelettes proposent un apercu. Le
+// prototype avait un `defaut` qui servait la meme video pour les sept —
+// bon pour montrer le mecanisme, faux en ligne, ou l on promettrait
+// « voir le mode » pour montrer un autre mode. Ici, pas d entree, pas
+// d œil, et rien a desactiver.
+//
+// ⚠️ CE QUI REND UN APERCU FLUIDE SE JOUE A L ENCODAGE, PAS DANS LE
+// CODE. La premiere source d essai faisait 1906x882 a 7 Mb/s avec une
+// piste audio, et son index (l atome `moov`) etait ecrit EN FIN DE
+// FICHIER : le navigateur devait telecharger les 8,3 Mo avant de
+// decoder une seule image. C est ca qu on voyait saccader — pas le
+// decodage, l attente. La recette pour les prochaines :
+//   ffmpeg -i source.mp4 -an -vf "scale=1440:-2:flags=lanczos" \
+//          -c:v libx264 -profile:v high -pix_fmt yuv420p -preset slow \
+//          -crf 24 -g 30 -keyint_min 30 -sc_threshold 0 \
+//          -movflags +faststart sortie.mp4
+//   -movflags +faststart → l index passe en tete : la lecture demarre
+//        sur les premiers kilo-octets au lieu du fichier entier.
+//   -an → la balise est `muted`, la piste audio ne sert a rien.
+//   scale=1440 → la scene fait ~1380 px de large ; au-dela, on decode
+//        des pixels que personne ne voit.
+//   -g 30 / -sc_threshold 0 → une image-cle par seconde, donc le
+//        rebouclage et les sauts sont instantanes.
+// Resultat sur la source d essai : 8,3 Mo → 272 Ko, meme nettete.
+// ⚠️ `test-opt.mp4` EST LE CLIP D ESSAI DU PROTOTYPE, PAS UNE VRAIE
+// CAPTURE DU CLASSIQUE. Il est branche ici pour que le mecanisme se voie
+// et s eprouve sur un mode ; a remplacer par une vraie capture, ou a
+// retirer de la table, avant une mise en ligne. Et le fichier doit etre
+// VERSIONNE : il est encore hors depot, donc absent en production.
+const APERCUS = {
+    classic: '/test-opt.mp4',
+};
+
+// ════════════════════════════════════════════════════════════════
+// ⚔️ LA FRAPPE — LE MINUTAGE DE LA TRANSITION DE PAGE
+// ════════════════════════════════════════════════════════════════
+// ⚠️ 820 ms AU TOTAL, BASCULE A 380. Ce n est pas « un peu avant la
+// moitie » : la couverture complete de l ecran court de 40 % a 54 % de
+// l animation, soit de 328 a 443 ms. 380 tombe dedans, avec de la marge
+// des deux cotes. Si l on touche a FRAPPE_DUREE, il faut REFAIRE ce
+// calcul a partir des keyframes `sm-frappe-ht` / `sm-frappe-bs`, pas
+// deviner : echanger l ecran 30 ms trop tot se voit comme un clignement,
+// et c est le genre de defaut qu on sent sans savoir le nommer.
+const FRAPPE_DUREE = 820;
+const FRAPPE_MILIEU = 380;
+
+// ════════════════════════════════════════════════════════════════
+// 🔊 LE SON — le moteur du prototype, a l identique
+// ════════════════════════════════════════════════════════════════
+// ⚠️ AUCUN FICHIER AUDIO : tout est synthetise. Un clic, c est un bruit
+// blanc tres court passe dans un filtre en cloche (le « tac » du
+// plastique) plus une sinusoide grave qui tombe (le poids). Deux
+// oscillateurs valent mieux qu un .mp3 de 8 Ko ici : rien a telecharger,
+// rien a mettre en cache, rien qui arrive en retard au premier clic.
+//
+// ⚠️ LE CONTEXTE S OUVRE AU PREMIER CLIC, PAS AU CHARGEMENT. Un
+// AudioContext cree avant le moindre geste naît « suspended » et reste
+// muet ; Chrome le signale en console a chaque chargement de page. Comme
+// on ne joue QUE sur pointerdown, l ouvrir paresseusement suffit — et le
+// `resume()` rattrape le cas ou le navigateur l a suspendu entre-temps.
+//
+// ⚠️ ET LE SON A UN INTERRUPTEUR QUI SURVIT AU RECHARGEMENT. Un site qui
+// se met a faire du bruit sans qu on l ait demande, et qu on ne peut pas
+// taire, se ferme. La preference vit dans localStorage ; par defaut le
+// son est allume, parce qu un reglage que personne ne trouve equivaut a
+// ne pas l avoir fait.
+const Son = (() => {
+    let ctx = null;
+    let enRoute = false;
+    let actif = localStorage.getItem('sm-son') !== '0';
+
+    // ════════════════════════════════════════════════════════════════
+    // ⚠️ `new AudioContext()` BLOQUE LE FIL PRINCIPAL, ET IL FAUT LE
+    // SAVOIR. Le systeme ouvre un peripherique audio, et tant qu il ne
+    // repond pas, la page est figee. Mesure en Chrome sans carte son :
+    // 588 ms. Sur une machine normale c est bien moins — mais « bien
+    // moins » n est pas « rien » : un casque Bluetooth endormi, un
+    // peripherique par defaut absent, et on repaye la facture. Et on la
+    // paierait au PIRE moment possible, puisque le contexte s ouvre au
+    // premier clic : celui qui doit justement lancer la transition.
+    //
+    // Le contexte s ouvre donc dans la tache SUIVANTE, et le
+    // gestionnaire de clic rend la main tout de suite. Consequence
+    // assumee : le tout premier clic de la session est muet. Un clic
+    // muet ne se remarque pas ; une demi-seconde de page figee, si.
+    //
+    // ⚠️ C est ce blocage qui faisait echouer les mesures en headless :
+    // les 588 ms repoussaient les minuteries de la frappe, et l ecran
+    // n avait pas encore change quand on le photographiait. Le defaut
+    // etait dans le code, pas dans l outil de mesure.
+    // ════════════════════════════════════════════════════════════════
+    function ouvrir() {
+        if (ctx) return ctx;
+        if (enRoute) return null;
+        enRoute = true;
+        setTimeout(() => {
+            // Un navigateur sans Web Audio, ou qui refuse le contexte, ne
+            // doit pas faire tomber le reste avec lui : on se tait, c est tout.
+            try { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+            catch (e) { actif = false; }
+        }, 0);
+        return null;
+    }
+
+    function clic({ gain = 0.16, couleur = 2600, poids = 180, duree = 0.042, dans = 0 } = {}) {
+        if (!actif) return;
+        const c = ouvrir();
+        if (!c) return;                       // premier clic : on ouvre, on ne joue pas
+        if (c.state === 'suspended') c.resume();
+        const t = c.currentTime + dans;
+
+        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
+        const d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.4);
+        const src = c.createBufferSource(); src.buffer = n;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = couleur; bp.Q.value = 1.6;
+        const g1 = c.createGain(); g1.gain.setValueAtTime(gain, t);
+        src.connect(bp); bp.connect(g1); g1.connect(c.destination);
+        src.start(t); src.stop(t + duree);
+
+        const o = c.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(poids, t);
+        o.frequency.exponentialRampToValueAtTime(poids * 0.45, t + 0.05);
+        const g2 = c.createGain();
+        g2.gain.setValueAtTime(gain * 0.38, t);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+        o.connect(g2); g2.connect(c.destination);
+        o.start(t); o.stop(t + 0.08);
+    }
+
+    function souffle({ de = 4200, vers = 700, duree = 0.42, gain = 0.1, q = 2.4 } = {}) {
+        if (!actif) return;
+        const c = ouvrir();
+        if (!c) return;
+        if (c.state === 'suspended') c.resume();
+        const t = c.currentTime;
+        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
+        const d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.4);
+        const src = c.createBufferSource(); src.buffer = n;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+        bp.frequency.setValueAtTime(de, t);
+        bp.frequency.exponentialRampToValueAtTime(vers, t + duree * 0.95);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(gain, t + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+        src.connect(bp); bp.connect(g); g.connect(c.destination);
+        src.start(t); src.stop(t + duree + 0.01);
+    }
+
+    function impact({ dans = 0, gain = 0.3, de = 150, vers = 42 } = {}) {
+        if (!actif) return;
+        const c = ouvrir();
+        if (!c) return;
+        if (c.state === 'suspended') c.resume();
+        const t = c.currentTime + dans;
+        const o = c.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(de, t);
+        o.frequency.exponentialRampToValueAtTime(vers, t + 0.22);
+        const g = c.createGain();
+        g.gain.setValueAtTime(gain, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + 0.31);
+    }
+
+    // La frappe : un souffle court et aigu (la lame qui passe), puis le
+    // coup grave quand les deux moities se referment. Le 0,31 s n est pas
+    // rond par hasard — c est le moment ou elles se touchent.
+    const frappe = () => {
+        souffle({ de: 7000, vers: 1400, duree: 0.2, gain: 0.13, q: 4 });
+        impact({ dans: 0.31 });
+    };
+
+    // ⚠️ DEUX NOTES, UNE QUARTE, ET RIEN DE PLUS — le son du passage de
+    // tour. Il ne s agit pas d annoncer un evenement, il s agit de faire
+    // tourner la tete vers la zone qui vient de s allumer : un accord
+    // plus gros que son image s entend comme une erreur. Et le camp
+    // s entend, Rouge une tierce sous Bleue, ce qui donne au tour une
+    // couleur sonore sans qu on l explique.
+    function tour(grave) {
+        if (!actif) return;
+        const c = ouvrir();
+        if (!c) return;
+        if (c.state === 'suspended') c.resume();
+        const base = grave ? 294 : 349;
+        [[base, 0, 0.13, 0.075], [base * 4 / 3, 0.085, 0.3, 0.055]].forEach(([f, dans, duree, gain]) => {
+            const t = c.currentTime + dans;
+            const o = c.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
+            const g = c.createGain();
+            g.gain.setValueAtTime(0, t);
+            g.gain.linearRampToValueAtTime(gain, t + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+            o.connect(g); g.connect(c.destination);
+            o.start(t); o.stop(t + duree + 0.02);
+        });
+    }
+
+    // ⚠️ L INDICE SONNE PLUS GROS QUE LE PASSAGE DE TOUR, et c est
+    // voulu : le tour qui change est un etat que la couleur des rangs
+    // donne en permanence, le mot de l espion n existe nulle part avant
+    // d etre prononce et quatre personnes l attendent depuis une
+    // minute. Un souffle qui descend, un accord qui s ouvre, et une
+    // note plus haute au moment ou le mot part se ranger en bas —
+    // trois temps pour un geste qui en a trois.
+    function indice() {
+        if (!actif) return;
+        const c = ouvrir();
+        if (!c) return;
+        if (c.state === 'suspended') c.resume();
+        souffle({ de: 2600, vers: 600, duree: 0.3, gain: 0.07, q: 1.2 });
+        [[262, 0.05, 0.55, 0.095, 'sine'], [392, 0.11, 0.45, 0.065, 'triangle'],
+         [784, 0.62, 0.3, 0.045, 'sine']].forEach(([f, dans, duree, gain, type]) => {
+            const t = c.currentTime + dans;
+            const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
+            const g = c.createGain();
+            g.gain.setValueAtTime(0, t);
+            g.gain.linearRampToValueAtTime(gain, t + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+            o.connect(g); g.connect(c.destination);
+            o.start(t); o.stop(t + duree + 0.02);
+        });
+    }
+
+    return {
+        clic, frappe, souffle, tour, indice,
+        estActif: () => actif,
+        bascule() {
+            actif = !actif;
+            localStorage.setItem('sm-son', actif ? '1' : '0');
+            if (actif) clic({ gain: 0.1 });   // on s entend se rallumer
+            return actif;
+        },
+    };
+})();
+
+// ⚠️ UN SEUL ECOUTEUR, EN CAPTURE, ET UNE LISTE EXPLICITE. Deleguer
+// evite d accrocher un @click sonore sur quarante boutons ; la capture
+// fait partir le son avant tout `stopPropagation` d un gestionnaire plus
+// bas. Et la liste est NOMMEE plutot que « tous les boutons » : un site
+// qui claque a chaque clic pendant une manche de quiz est insupportable.
+// Le son appartient a l accueil, a l ecran des modes et au salon
+// d attente — aux endroits ou l on choisit, pas a ceux ou l on joue.
+const SONNENT = [
+    '.sm-creer', '.sm-rejoindre', '.sm-nom',                        // l accueil
+    // ⚠️ DEUX BOUTONS DE CODANIME, ET DEUX SEULEMENT. La liste reste
+    // nommee pour la raison dite plus haut — un plateau qui claque a
+    // chaque carte marquee serait insupportable sur une heure de
+    // partie — mais « Skip » et l oeil du masque sont des commandes
+    // qu on vise, pas des coups qu on joue : elles ont droit au retour.
+    '.cod-stop', '.cod-masque',                                     // codanime
+    // Le panneau du profil : l avatar de la barre qui l ouvre, et les
+    // vignettes qu on y choisit. Le MEME clic que les liens du bandeau.
+    '.sm-pnl-vig',                                                  // le profil
+
+    '.sm-ligne', '.sm-lancer', '.sm-bsc', '.sm-retour', '.sm-oeil', // les modes
+    '.sm-att-bouton', '.sm-att-copie',                              // le salon d attente
+    '.v2-marque', '.v2-nav-lien', '.v2-moi-av',                     // la barre du haut
+].join(', ');
+
+document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest(SONNENT)) Son.clic();
+}, true);
 
 // ════════════════════════════════════════════════════════════════
 // 🏅 LE BAREME D XP — niveau et titre se DEDUISENT, ils ne se stockent pas
@@ -380,7 +831,8 @@ createApp({
                 // ⚠️ `overall` comme partout : la valeur qui compte vient du
                 // serveur, celle-ci n'est que l'affichage d'avant la première
                 // réponse.
-                serie: 'overall',
+                series: [],
+                dureeIndice: 40,
                 chrono: true,
                 dureeTour: 90,
                 // ⚠️ Le piège est là PAR DÉFAUT : c'est lui qui fait qu'un
@@ -388,6 +840,10 @@ createApp({
                 // compte est celle du serveur (`appliquerReglagesSalon`) —
                 // celle-ci n'est que l'affichage avant la première réponse.
                 piege: true,
+                // ⚠️ Les noms sont affichés par défaut, comme sur le serveur.
+                // La valeur qui compte est la sienne (`appliquerReglagesSalon`) ;
+                // celle-ci n'est que l'affichage avant la premiere reponse.
+                noms: true,
                 equipes: { A: { espion: null, espionNom: null, agents: [], restant: 0 },
                            B: { espion: null, espionNom: null, agents: [], restant: 0 } },
 
@@ -493,6 +949,7 @@ createApp({
                 _sortieT: null,
                 refusee: null,       // l'index de la dernière carte refusée
                 presse: null,        // la carte qu'on vient d'enfoncer
+                survol: null,        // la carte que la souris vise, pour son nom
                 _visee: null,        // la carte qu'on vient de cliquer
                 _refusT: null,
                 _presseT: null,
@@ -618,15 +1075,34 @@ createApp({
             modes: [
                 // `plain: true` = illustration sans fond transparent : elle est alors
                 // cadrée dans le panneau au lieu de flotter comme un personnage détouré.
+                // ⚠️ `kj`, `coul`, `dx` et `sh` VIENNENT DE L ECRAN DES MODES, pas
+                // des cartes de l ancien accueil. Le kanji et la couleur sont
+                // repris par la bandelette, le filet du haut de la scene, la
+                // lueur du fond, l etiquette, le trait, le kanji geant, les
+                // libelles de faits et le bouton : l or reste la couleur du
+                // SITE, la couleur du mode est celle de l ecran.
+                // `dx` / `sh` recadrent l illustration mode par mode — les sept
+                // ne sont pas cadrees pareil, un decalage unique en rapprocherait
+                // quatre du texte et en pousserait trois dans le vide.
                 { id: 'classic',   name: 'Classique', kind: 'Solo / Équipe', min: String(MIN_CLASSIQUE), max: '∞',  img: 'kenshin2.webp',
+                  kj: '戦', coul: '#ffd24a', dx: '9%',
                   desc: "Quiz anime/manga général. La même question s'affiche pour tout le monde, avec un temps limité pour répondre. Mode vie ou point disponible, seul ou en équipes." },
                 { id: 'bombanime', name: 'BombAnime', kind: 'Solo',   min: '1', max: '15', img: 'lambo3.webp',
+                  kj: '爆', coul: '#4ade80', dx: '8%',
                   desc: "Le jeu de la bombe, version anime. Chaque joueur cite un personnage d'une série donnée avant qu'elle n'explose sur lui. Le dernier survivant l'emporte." },
-                { id: 'rush',      name: 'Rush',      kind: 'Solo',   min: '2', max: '∞',  img: 'nagi.webp',
+                // ⚠️ `min: '1'` pour Rush et Ascension, et ce n'est pas un
+                // assouplissement : le serveur les ouvrait DÉJÀ à un joueur
+                // (RUSH_CONFIG.MIN_PLAYERS vaut 1, et l'Ascension est le seul
+                // mode conçu pour se jouer seul). La carte annonçait deux :
+                // elle décourageait une partie que le jeu acceptait.
+                { id: 'rush',      name: 'Rush',      kind: 'Solo',   min: '1', max: '∞',  img: 'nagi.webp',
+                  kj: '疾', coul: '#ffffff', dx: '4%',
                   desc: "Une suite de personnages s'affiche à l'écran, l'un après l'autre. Le joueur avec la plus longue série de personnages reconnus l'emporte." },
-                { id: 'ascension', name: 'Ascension', kind: 'Solo',   min: '2', max: '∞',  img: 'esdeath.webp',
+                { id: 'ascension', name: 'Ascension', kind: 'Solo',   min: '1', max: '∞',  img: 'esdeath.webp',
+                  kj: '登', coul: '#7fb4ff', dx: '4%', sh: '93%',
                   desc: "Une tour à gravir étage par étage, chacun à son rythme. Chaque étage est une épreuve différente. Le premier arrivé au sommet l'emporte." },
                 { id: 'collect',   name: 'Collect',   kind: 'Solo',   min: '2', max: '5',  img: 'sora.webp',
+                  kj: '集', coul: '#c3c9d4', sh: '92%',
                   desc: "Jeu de cartes à plusieurs. Chacun doit réunir des personnages d'un même anime avant les autres et les poser au milieu de la table." },
                 // 🕵️ Le PREMIER mode purement par équipe du site — d'où le
                 // « Équipe » tout court, là où le Classique annonce
@@ -660,6 +1136,7 @@ createApp({
                 // Choice, lui, reste à `true` : il attend des énoncés, pas du
                 // code, et on n'a rien à y éprouver en local pour l'instant.
                 { id: 'codanime',  name: 'Codanime',  kind: 'Équipe', min: '4', max: '8',  img: 'ranpo3.webp',
+                  kj: '密', coul: '#bf8a5f', dx: '4%',
                   desc: "Deux équipes, une grille de portraits. L'espion de chaque camp fait deviner les siens avec un seul mot. Toucher l'assassin fait perdre sur-le-champ." },
                 // Cette description est un COUPLET : ses retours à la ligne sont
                 // écrits dans la donnée et rendus tels quels, grâce au
@@ -690,7 +1167,8 @@ createApp({
                 // porte un `v-if` sur `desc` — sans elle le paragraphe n'existe
                 // pas, il ne laisse pas un trou. À réécrire le jour de
                 // l'ouverture, en même temps qu'on retire le drapeau.
-                { id: 'choice',    name: 'Choice',    kind: 'Solo',   min: '2', max: '∞',  img: 'mitsuri3.webp', soon: true },
+                { id: 'choice',    name: 'Choice',    kind: 'Solo',   min: '2', max: '∞',  img: 'mitsuri3.webp', soon: true,
+                  kj: '択', coul: '#f472b6' },
                 // Les modes a venir se rajoutent ici avec « soon: true » : le badge
                 // « bientot » et le bouton verrouille sont deja cables pour eux.
             ],
@@ -700,6 +1178,17 @@ createApp({
 
             selectedMode: localStorage.getItem('lastMode') || 'classic',
             hoverMode: null,   // survol temporaire ; le clic verrouille selectedMode
+
+            // ── L ECRAN DES MODES ──
+            // ⚠️ « TOUS » EST UN BOUTON, PAS L ABSENCE DES DEUX AUTRES. Sans
+            // lui, pour revenir a la liste complete il faudrait deviner qu on
+            // reclique sur le filtre actif — un etat qu on ne peut pas voir.
+            requeteModes: '',
+            formatModes: 'tous',
+            // L œil d apercu : l id de la bandelette qui le propose. Un seul a
+            // la fois, donc une chaine et non un ensemble.
+            oeilPret: null,
+            apercuEnCours: false,
             showSettings: true,
             autoMode: false,
             rejouerBusy: false,
@@ -815,6 +1304,30 @@ createApp({
                 { id: 'Reborn', nom: 'Reborn' },
             ],
             homeScreen: 'hub',    // hub | modes | join
+            // ⚔️ LA FRAPPE — la transition entre deux ecrans de l accueil.
+            // `on` monte le calque, `joue` lance les animations une image
+            // plus tard. Les deux sont separes pour la meme raison que dans
+            // le prototype : poser le calque et demarrer l animation dans la
+            // meme image, le navigateur a le droit de n en recalculer qu une
+            // seule — et la frappe part alors de son etat final.
+            // `fait` passe à vrai AU MILIEU, quand l'écran a été échangé. Il
+            // distingue « la frappe couvre encore, on ne peut pas repartir »
+            // de « elle n'est plus qu'une sortie, on peut enchaîner ».
+            // `tient` met l'animation en pause à pleine couverture, le temps
+            // qu'une action asynchrone — ouvrir un salon — réponde.
+            // `coul` : le kanji prend la couleur du mode vers lequel on va.
+            // L'or reste celui du site, donc celui des allers et retours
+            // entre l'accueil et les modes.
+            trans: { on: false, joue: false, fait: false, tient: false,
+                     kj: '結', nom: 'Accueil', coul: '#ffd700' },
+            // Le reflet Vue de l etat du son : `Son` garde la verite (et la
+            // preference), l interface a besoin d une valeur reactive pour
+            // dessiner le bon pictogramme.
+            sonActif: Son.estActif(),
+            // 🎨 Tiré au sort DANS data(), donc avant le premier rendu :
+            // choisi plus tard, l'accueil s'afficherait une image puis
+            // basculerait sur une autre sous les yeux du joueur.
+            decor: DECORS[Math.floor(Math.random() * DECORS.length)],
             editingPseudo: false,
             hubHover: null,
             homeStats: { playersOnline: 0, activeRooms: 0, questionsCount: 0, gamesPlayed: 0, recentGames: [] },
@@ -823,6 +1336,11 @@ createApp({
             createError: '',
             joinCode: '',
             joinShake: false,
+            // ⚠️ Sur telephone, « Rejoindre » est un bouton qui DEVIENT le
+            // champ du code. Ce drapeau est son etat ouvert : un `v-if`
+            // qui echangerait deux elements ne pourrait pas se
+            // transitionner, il faut un seul element qui change.
+            smmCode: false,
             // Le champ reel est invisible : c est lui qui a le focus, mais ce
             // sont les cases qui doivent le montrer.
             codeFocus: false,
@@ -888,6 +1406,9 @@ createApp({
             // 💣 BombAnime - Lobby plein
             isLobbyFull: false,
             maxPlayers: 15,
+            // 🤖 Le mode courant accepte-t-il le Master ? Il arrive par
+            // `lobby-update` : le serveur tient la liste, l'écran l'écoute.
+            masterPossible: false,
             lobbyFullError: false,
             joinCooldown: false,
 
@@ -1172,6 +1693,37 @@ createApp({
     },
 
     async mounted() {
+        // ════════════════════════════════════════════════════════════════
+        // ⚠️ UN `lastMode` PÉRIMÉ RENDAIT LE BOUTON « CRÉER UN SALON »
+        // INERTE, ET SANS RIEN DIRE.
+        // ════════════════════════════════════════════════════════════════
+        // `selectedMode` est relu tel quel dans le navigateur. Si la valeur
+        // gardée ne désigne plus un mode de la table — « rivalry », par
+        // exemple, qui a été un mode à part entière avant de devenir un
+        // réglage du Classique — alors `currentMode` se replie sur le
+        // premier de la liste tandis que `selectedMode` garde l'ancien nom.
+        // Les deux ne concordent plus, donc `modeVerrouille` est FAUX en
+        // permanence : aucune bandelette ne s'allume, le bouton reste évidé
+        // avec son cadenas, et le premier clic ne fait que verrouiller au
+        // lieu d'ouvrir un salon. Vu de l'extérieur : « je clique, il ne se
+        // passe rien ».
+        // On valide donc la valeur AU DÉMARRAGE, et on retombe sur le
+        // Classique — le mode par défaut du site.
+        if (!this.modes.some(m => m.id === this.selectedMode)) {
+            this.selectedMode = 'classic';
+            localStorage.setItem('lastMode', 'classic');
+        }
+
+        // 🎨 LE DÉCOR. La teinte va sur <body> et non sur un élément du
+        // gabarit : `--acc` est lue par les boutons de l'accueil, qui ne
+        // sont pas dans le même sous-arbre que l'image de fond. Il faut
+        // donc un ancêtre commun, et Vue ne peut pas poser de classe sur
+        // la racine qu'il monte.
+        document.body.classList.add(this.decor.teinte);
+        this.$nextTick(() => {
+            if (this.$refs.meteo) Meteo.demarrer(this.$refs.meteo, this.decor.meteo);
+        });
+
         // 💡 Les astuces du salon : l'ordre est mélangé et la rotation part.
         this.demarrerAstuces();
 
@@ -1320,6 +1872,39 @@ createApp({
     computed: {
 
         // ════════════════════════════════════════════════
+        // 🏠 EST-ON SUR L'ACCUEIL ?
+        // ════════════════════════════════════════════════
+        // ⚠️ LA CONDITION EST RECOPIÉE DE CELLE DE `.v2-home`, ET C'EST
+        // EXACTEMENT LE PROBLÈME QU'ELLE RÈGLE. Elle était écrite en
+        // toutes lettres dans le gabarit ; il en faut maintenant une
+        // deuxième copie pour le décor, et il y en aura une troisième au
+        // prochain élément qui ne vit que là. Trois copies d'une condition
+        // à cinq termes divergent au premier changement. Nommée ici, elle
+        // n'existe qu'une fois — et `.v2-home` l'utilise aussi.
+        surAccueil() {
+            return !this.booting && !this.hasJoined
+                && !(this.isHost && this.isGameActive)
+                && !this.gameInProgress && !this.gameEnded;
+        },
+
+        // ════════════════════════════════════════════════
+        // 🖼️ LE DÉCOR N'EXISTE QUE SUR LE HUB
+        // ════════════════════════════════════════════════
+        // ⚠️ `surAccueil` COUVRE TROIS ÉCRANS, ET C'ÉTAIT L'ERREUR. Le hub,
+        // les modes et « rejoindre » partagent la même condition — j'y ai
+        // accroché l'illustration, qui se retrouvait donc DERRIÈRE la liste
+        // des modes et son panneau. Deux personnages à l'écran en même
+        // temps, chacun dans sa lumière : la liste devenait illisible et
+        // l'illustration du mode n'avait plus de fond à elle.
+        //
+        // ⚠️ ET LA MÉTÉO SUIT. Elle est accrochée à la même condition :
+        // sans ça, la pluie continuerait de tomber sur un écran qui ne
+        // montre plus le ciel.
+        surHub() {
+            return this.surAccueil && this.homeScreen === 'hub';
+        },
+
+        // ════════════════════════════════════════════════
         // 🪪 UN ECRAN DE FIN EST-IL AFFICHE ?
         // ════════════════════════════════════════════════
         // Sert au bandeau qui invite les invites a se connecter. Il est rendu
@@ -1454,6 +2039,15 @@ createApp({
         niveauJoueur() {
             return niveauPourXp(this.compteXp);
         },
+
+        // ⚠️ J'AVAIS ÉCRIT ICI UN SECOND `rangJoueur`, ET IL A ÉTÉ RETIRÉ.
+        // Le vrai existe plus bas — il appelle `titrePourNiveau` et rend un
+        // OBJET { palier, division, nom, couleur, cumul }. Dans un littéral
+        // d'objet, c'est la DERNIÈRE clé du même nom qui gagne : la mienne
+        // était donc morte, et le gabarit affichait l'objet du jeu converti
+        // en texte, c'est-à-dire du JSON brut en plein milieu de la fiche.
+        // Deux leçons : un doublon de clé ne lève aucune erreur, et
+        // `grep` sur un nom de propriété vaut mieux qu'une supposition.
         // Ce qu il reste a faire DANS le niveau courant : c est ce chiffre
         // qu on montre, pas l xp totale — « 80 / 300 » dit quoi faire,
         // « 1280 » ne dit rien.
@@ -1682,7 +2276,14 @@ createApp({
         codEtatTexte() {
             const c = this.cod;
             if (!c.enCours) return '';
-            if (c.phase === 'indice') return 'Transmission en cours';
+            // ⚠️ « Transmission de l indice » TIENT MAINTENANT, et c est
+            // le passage a deux lignes qui l a permis : la ligne vit dans
+            // une colonne de treize rem, ou « Transmission en cours »
+            // debordait — on l avait donc coupee a « Transmission… », ce
+            // qui ne disait plus CE QUI se transmet. Deux lignes courtes
+            // valent mieux qu une ligne tronquee, et la place est
+            // reservee de toute facon.
+            if (c.phase === 'indice') return 'Transmission de l’indice';
             // ⚠️ LE TEXTE DÉPEND DE QUI REGARDE, et il le faut. « Vos
             // partenaires réfléchissent » partait à TOUT LE MONDE : les
             // agents qui étaient justement en train de deviner lisaient
@@ -1695,7 +2296,12 @@ createApp({
             // « c'est fini » une seconde avant que ça reparte.
             if (c.phase === 'vote' || c.phase === 'revelation') {
                 if (c.tourDe && c.tourDe === c.monEquipe) {
-                    return c.jeSuisEspion ? 'Vos partenaires réfléchissent…' : 'À vous de deviner…';
+                    // ⚠️ « À vous de deviner ! » avec un POINT D EXCLAMATION
+                    // et non trois points : les points de suspension disent
+                    // qu on attend quelqu un, or ici c est a celui qui lit
+                    // de jouer. La ponctuation seule changeait le sens de
+                    // la phrase.
+                    return c.jeSuisEspion ? 'Les agents réfléchissent…' : 'À vous de deviner !';
                 }
                 // ⚠️ ET LE CAMP QUI REGARDE A SA PHRASE AUSSI. Il n'avait
                 // rien : le bandeau se vidait pendant tout le tour adverse,
@@ -1707,12 +2313,14 @@ createApp({
             return '';
         },
 
-        // 🤖 Le partenaire de BombAnime est-il dans le salon ? On le DÉDUIT de
-        // la liste des joueurs plutôt que de tenir un drapeau à part : le
-        // serveur peut refuser la bascule (salon plein, partie lancée), et un
-        // drapeau local afficherait alors « Oui » sur un bot absent.
-        botBomb() {
-            return (this.lobbyPlayers || []).some(p => p.estBot);
+        // 🤖 Le Master est-il dans le salon ? On le DÉDUIT de la liste des
+        // joueurs plutôt que de tenir un drapeau à part : le serveur peut
+        // refuser la bascule (salon plein, partie lancée), et un drapeau
+        // local afficherait alors « Oui » sur un Master absent.
+        // ⚠️ `estMaster` et non `estBot` : un salon rempli de bots de mise
+        // au point aurait affiché « Master : Oui » sans Master.
+        masterPresent() {
+            return (this.lobbyPlayers || []).some(p => p.estMaster);
         },
 
         // 🆕 v2 — mode actuellement sélectionné sur l'accueil
@@ -1937,6 +2545,16 @@ createApp({
             return 'Démarrer la partie';
         },
 
+        // Le mode du salon, en ENTIER — la salle d attente a besoin de son
+        // kanji et de sa couleur, pas seulement de son nom.
+        // ⚠️ `rivalry` n est plus un mode mais un reglage du Classique : il
+        // n est pas dans la table, et sans ce repli la salle d attente
+        // retomberait sur le premier mode venu.
+        modeDuSalon() {
+            const id = this.lobbyMode === 'rivalry' ? 'classic' : this.lobbyMode;
+            return this.modes.find(m => m.id === id) || this.modes[0];
+        },
+
         modeLabel() {
             // 'rivalry' n'est plus un mode mais un réglage du quiz : le badge ne
             // le trouvait pas dans la liste et retombait sur « Salon ».
@@ -2004,6 +2622,37 @@ createApp({
         currentMode() {
             const id = this.hoverMode || this.selectedMode;
             return this.modes.find(m => m.id === id) || this.modes[0];
+        },
+
+        // ════════════════════════════════════════════════════════════════
+        // SURVOLER ≠ CHOISIR
+        // ⚠️ Le mode affiche est `hoverMode || selectedMode` ; il n est
+        // VERROUILLE que quand les deux concordent. C est ce qui fait qu en
+        // parcourant la liste on voit la scene de chaque mode avec un bouton
+        // evide et un cadenas : la meme action, pas encore disponible. Le
+        // libelle, lui, ne change jamais — un bouton qui se renomme a chaque
+        // survol donnerait une page qui bavarde.
+        // ⚠️ Et contrairement au prototype, l accueil arrive deja verrouille :
+        // `selectedMode` est relu dans localStorage. Le jeu se souvient du
+        // dernier mode joue, donc le bouton est actif des l arrivee et l etat
+        // « en attente » ne se voit qu en survolant un AUTRE mode.
+        // ════════════════════════════════════════════════════════════════
+        modeVerrouille() {
+            return this.currentMode.id === this.selectedMode;
+        },
+
+        // ⚠️ LA COMPARAISON EST SANS ACCENTS. « equipe » doit trouver
+        // « Équipe » : sinon le champ ne sert qu a ceux qui pensent a taper
+        // les accents, c est-a-dire presque personne dans une barre de filtre.
+        modesFiltres() {
+            const sansAccent = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+            const q = sansAccent(this.requeteModes.trim());
+            return this.modes.filter(m => {
+                if (this.formatModes === 'solo'   && !m.kind.includes('Solo'))   return false;
+                if (this.formatModes === 'equipe' && !m.kind.includes('Équipe')) return false;
+                if (!q) return true;
+                return sansAccent(m.name + ' ' + m.kind + ' ' + (m.desc || '')).includes(q);
+            });
         },
 
         // 🎌 Au moins une ligne de suggestion non vide
@@ -2947,6 +3596,71 @@ createApp({
     },
 
     watch: {
+
+        // ⚠️ LE PASSAGE DE TOUR SE JOUE EN CLASSES, PAS EN RENDU. Le halo
+        // du camp qui prend la main et le retrait de celui qui la rend
+        // sont deux animations d une seconde : les lier a `cod.tourDe`
+        // par une classe liee (`:class`) ne marcherait pas, parce que la
+        // classe resterait posee tout le tour et l animation ne
+        // rejouerait jamais au tour suivant. On la pose, on la retire.
+        // ⚠️ Et on passe par le DOM plutot que par une donnee : une
+        // donnee de plus dans `cod` serait serialisee, diffusee et
+        // relue par le serveur pour une lueur de 820 ms.
+        // ⚠️ ON ECOUTE L ARRIVEE DU MOT, PAS LE CHANGEMENT DE PHASE. Le
+        // son doit partir avec l image — l indice paraissant en grand au
+        // milieu du plateau avant de descendre se ranger — et c est
+        // `cod.arrive` qui porte ce moment-la. Sur la phase, il serait
+        // parti au changement d etat, c est-a-dire avant que le mot soit
+        // a l ecran.
+        'cod.arrive'(ouvert) {
+            if (ouvert) Son.indice();
+        },
+
+        'cod.tourDe'(apres, avant) {
+            if (!apres || !avant || apres === avant) return;
+            // Le son part avec l image, pas apres : c est la paire qui
+            // fait tourner la tete, pas l une des deux.
+            Son.tour(apres === 'B');
+            this.$nextTick(() => {
+                const rangs = document.querySelectorAll('.cod-rang');
+                rangs.forEach((r) => r.classList.remove('prend', 'lache'));
+                if (!rangs.length) return;
+                void rangs[0].offsetWidth;           // force le rejeu
+                rangs.forEach((r) => {
+                    const sien = r.classList.contains('camp-' + apres);
+                    r.classList.add(sien ? 'prend' : 'lache');
+                });
+                clearTimeout(this._codTour);
+                this._codTour = setTimeout(() => {
+                    rangs.forEach((r) => r.classList.remove('prend', 'lache'));
+                }, 900);
+            });
+        },
+
+        // ⚠️ LA MÉTÉO REND LA MAIN QUAND ON QUITTE L'ACCUEIL. Pas « elle
+        // devient invisible » : le canvas est retiré du document par le
+        // `v-if`, mais la boucle, elle, continuerait de tourner et de
+        // dessiner dans le vide — jusqu'à 135 segments par image pendant
+        // toute une partie. Au retour, on redémarre sur le canvas NEUF que
+        // Vue vient de recréer : garder l'ancienne référence dessinerait
+        // dans un élément détaché.
+        surHub(ouvert) {
+            if (!ouvert) { Meteo.arreter(); return; }
+            this.$nextTick(() => {
+                if (this.$refs.meteo) Meteo.demarrer(this.$refs.meteo, this.decor.meteo);
+            });
+        },
+
+        // ⚠️ QUITTER L ECRAN DES MODES DOIT COUPER L APERCU, et le survol avec.
+        // On peut partir autrement qu en sortant de la liste par le bas :
+        // Echap, le bouton retour, un clic sur « Creer un salon ». Dans ces
+        // trois cas `pointerleave` ne part jamais — le noeud disparait sous le
+        // curseur — et une video continuerait de tourner sur un ecran qui n est
+        // plus affiche, en gardant son tampon decode.
+        homeScreen(ecran) {
+            if (ecran === 'modes') return;
+            this.quitterListeModes();
+        },
 
         // 🔗 L adresse suit le salon, toujours. Poser le lien a la jointure
         // sans jamais le reprendre laissait un code mort dans la barre : on
@@ -5152,12 +5866,13 @@ createApp({
             if (this.socket) this.socket.emit('dev-clear-bots', { hostToken: this.hostToken });
         },
 
-        // 🤖 Le partenaire de BombAnime. L'état affiché n'est PAS tenu ici :
-        // il se déduit de la liste des joueurs à chaque lobby-update, donc
-        // un refus du serveur (salon plein, partie lancée) se voit tout seul.
-        basculerBot(actif) {
+        // 🤖 Le Master, commun à BombAnime, au Rush et à l'Ascension.
+        // L'état affiché n'est PAS tenu ici : il se déduit de la liste des
+        // joueurs à chaque lobby-update, donc un refus du serveur (salon
+        // plein, partie lancée) se voit tout seul.
+        basculerMaster(actif) {
             if (this.socket) {
-                this.socket.emit('bombanime-toggle-bot', { actif, hostToken: this.hostToken });
+                this.socket.emit('salon-toggle-master', { actif, hostToken: this.hostToken });
             }
         },
 
@@ -5209,8 +5924,25 @@ createApp({
             this.avatarsOuverts = !this.avatarsOuverts;
         },
 
+        // ⚠️ LE PANNEAU SE FERME SUR LE CHOIX, et il le faut : choisir son
+        // visage est la seule chose qu on vient y faire en un geste. Le
+        // laisser ouvert obligeait a le refermer a la main, sur un
+        // panneau qui recouvre justement l avatar qu on vient de
+        // changer — on ne voyait pas le resultat de son clic.
+        // ⚠️ Et il se ferme AUSSI quand on reclique le meme avatar :
+        // c est un choix, pas un changement, et le joueur a bien
+        // repondu a la question posee.
+        // ⚠️ PAS DE SON À PART POUR L AVATAR : c est le clic ordinaire du
+        // site, celui des liens du bandeau, pose par la liste `SONNENT`.
+        // Un son propre au choix d avatar aurait fait de ce bouton-la une
+        // exception sonore dans une interface ou tout le reste claque
+        // pareil — et une exception s entend comme une erreur.
         choisirAvatar(f) {
             this.avatarsOuverts = false;
+            // ⚠️ Un souffle, le temps que l oeil suive le panneau qui se
+            // retire : fermer dans la foulee du clic donnait l impression
+            // d un bouton qui se derobe.
+            setTimeout(() => { this.profilOuvert = false; }, 180);
             if (f === this.avatar) return;
             this.avatar = f;
             try { localStorage.setItem('avatar', f); } catch (e) {}
@@ -5557,6 +6289,18 @@ createApp({
             return s ? s.nom : 'Overall';
         },
 
+        // ⚠️ AU-DELÀ DE DEUX, ON COMPTE AU LIEU DE NOMMER. « Naruto, One
+        // Piece, Bleach, Jujutsu Kaisen, Chainsaw Man » sur la ligne d'un
+        // réglage la fait passer sur trois lignes et pousse tout le tiroir.
+        // Deux noms tiennent et disent déjà de quoi il s'agit ; au-delà, le
+        // nombre est ce qu'on vérifie vraiment.
+        resumeSeriesCod() {
+            const l = Array.isArray(this.cod.series) ? this.cod.series : [];
+            if (!l.length) return 'Overall';
+            if (l.length <= 2) return l.map(id => this.nomSerieCod(id)).join(' + ');
+            return l.length + ' séries mélangées';
+        },
+
         // ⚠️ PAS DE `volumeSerieCod`, et ce n'est pas un oubli : le tiroir de
         // Codanime n'affiche AUCUN compte. Celui de BombAnime en montre un
         // parce que là-bas le nombre de noms est une information de jeu ; ici
@@ -5564,10 +6308,34 @@ createApp({
         // n'est proposée que si elle peut les fournir — le chiffre ne faisait
         // qu'ajouter du bruit. Le serveur le renvoie toujours, il sert à
         // CHOISIR les séries, pas à les afficher.
+        // ════════════════════════════════════════════════════════════════
+        // ⚠️ LE TIROIR NE SE REFERME PLUS AU CHOIX, et c'est la conséquence
+        // directe du passage au pluriel. Avec une série unique, choisir
+        // était FINIR : refermer disait « c'est pris ». Avec plusieurs, un
+        // clic est une case cochée parmi d'autres — refermer obligerait à
+        // rouvrir le tiroir autant de fois qu'on veut de séries. On ferme
+        // en cliquant dehors, comme avant.
+        // ⚠️ ET « OVERALL » EST UN BOUTON QUI VIDE, pas une case de plus.
+        // Le cocher avec trois autres ne voudrait rien dire : la réunion de
+        // « tout » et de n'importe quoi reste « tout ». Il remet donc la
+        // liste à vide, qui EST la forme de « tout ».
+        // ════════════════════════════════════════════════════════════════
         choisirSerieCod(id) {
-            this.seriesCodOuvertes = false;
-            if (id === this.cod.serie) return;
-            this.applySetting('/admin/codanime/set-serie', { serie: id }, () => this.cod.serie = id);
+            const vide = id === 'overall';
+            const avant = Array.isArray(this.cod.series) ? this.cod.series : [];
+            const apres = vide
+                ? []
+                : (avant.includes(id) ? avant.filter(x => x !== id) : [...avant, id]);
+
+            // Décocher la dernière série revient à « tout » : c'est le même
+            // état, et l'empêcher ferait un bouton qui ne répond pas.
+            this.applySetting('/admin/codanime/set-series', { series: apres },
+                              () => { this.cod.series = apres; });
+        },
+
+        serieCodPrise(id) {
+            const l = Array.isArray(this.cod.series) ? this.cod.series : [];
+            return id === 'overall' ? l.length === 0 : l.includes(id);
         },
 
         // Le tiroir s'ouvre au survol : sans ça il resterait ouvert sous le
@@ -5792,10 +6560,12 @@ createApp({
             // la durée de la session d'avant pendant que le serveur repartait
             // de ses défauts.
             if (r.codanime) {
-                poser(this.cod, 'serie', r.codanime.serie);
+                poser(this.cod, 'series', r.codanime.series);
+                poser(this.cod, 'dureeIndice', r.codanime.dureeIndice);
                 poser(this.cod, 'chrono', r.codanime.chrono);
                 poser(this.cod, 'dureeTour', r.codanime.dureeTour);
                 poser(this.cod, 'piege', r.codanime.piege);
+                poser(this.cod, 'noms', r.codanime.noms);
             }
         },
 
@@ -7022,6 +7792,173 @@ createApp({
             localStorage.setItem('lastMode', id);
         },
 
+        // ════════════════════════════════════════════════════════════════
+        // L ECRAN DES MODES — LE FILTRE, L ŒIL, L APERCU
+        // ════════════════════════════════════════════════════════════════
+        choisirFormat(f) {
+            if (this.formatModes === f) return;
+            this.formatModes = f;
+        },
+
+        // Un mode ne propose un apercu que s il a un clip dans APERCUS.
+        aUnApercu(m) {
+            return !!(m && !m.soon && APERCUS[m.id]);
+        },
+
+        // ════════════════════════════════════════════════════════════════
+        // L APERCU EN DEUX TEMPS
+        // ⚠️ IL NE SE DECLENCHE PAS TOUT SEUL, ET C EST TOUT L INTERET.
+        // Une version precedente lançait la video apres 1,5 s de survol :
+        // l ecran changeait sans qu on l ait demande, et la seule façon de
+        // lire une description en paix etait de bouger la souris. Ici
+        // l attente ne produit qu une PROPOSITION — un œil qui apparait —
+        // et c est un second geste, delibere, qui lance la video.
+        // ⚠️ UNE DEMI-SECONDE POUR L ŒIL, ZERO POUR LA VIDEO. Les deux
+        // delais ne servent pas a la meme chose : le premier filtre les
+        // survols de passage (on traverse la liste sans rien vouloir), le
+        // second n a pas de raison d etre puisque viser une cible de 28 px
+        // EST deja la preuve qu on veut la video. Y remettre un delai
+        // ferait un bouton qui ne repond pas.
+        // ⚠️ ET 500 ms SUFFISENT PARCE QUE L ŒIL NE COUTE RIEN. L ancien
+        // delai d 1,5 s protegeait un geste irreversible — la video qui
+        // prenait tout l ecran. Faire apparaitre un bouton de 28 px n a pas
+        // besoin de la meme prudence : au pire il apparait pour rien.
+        // ════════════════════════════════════════════════════════════════
+        survolerMode(m) {
+            if (!m || this.hoverMode === m.id) return;
+            this.hoverMode = m.id;
+
+            // Changer de bandelette coupe l apercu en cours et n en
+            // programme aucun : le seul depart possible passe par l œil.
+            this.arreterApercu();
+            clearTimeout(this._tOeil);
+            this.oeilPret = null;
+            if (!this.aUnApercu(m)) return;
+            this._tOeil = setTimeout(() => {
+                if (this.hoverMode === m.id) this.oeilPret = m.id;
+            }, 500);
+        },
+
+        quitterListeModes() {
+            clearTimeout(this._tOeil);
+            this.oeilPret = null;
+            this.hoverMode = null;
+            this.arreterApercu();
+        },
+
+        lancerApercu(m) {
+            const src = this.aUnApercu(m) && APERCUS[m.id];
+            if (!src) return;
+            const v = this.$refs.apercuVideo;
+            if (!v) return;
+            if (v.getAttribute('src') !== src) v.src = src;
+            v.currentTime = 0;
+            const p = v.play();
+            if (p && p.catch) p.catch(() => {});   // un refus d autoplay n est pas une panne
+            this.apercuEnCours = true;
+        },
+
+        // ⚠️ ON LIBERE LA SOURCE EN SORTANT. Une <video> simplement mise en
+        // pause garde son tampon decode ; sept modes survolés, c est autant
+        // de flux gardes en memoire pour rien. removeAttribute + load() la
+        // rend. Le delai de 600 ms laisse le fondu de sortie se jouer : vider
+        // la source tout de suite ferait disparaitre l image d un coup.
+        arreterApercu() {
+            if (!this.apercuEnCours) return;
+            this.apercuEnCours = false;
+            const v = this.$refs.apercuVideo;
+            if (!v) return;
+            v.pause();
+            clearTimeout(this._tAper);
+            this._tAper = setTimeout(() => {
+                if (this.apercuEnCours) return;   // relance entre-temps
+                v.removeAttribute('src'); v.load();
+            }, 600);
+        },
+
+        // ⚠️ SORTIR DE L ŒIL N EST PAS SORTIR DE LA BANDELETTE. On revient a
+        // l etat « propose » et non a l etat « rien » : tant qu on est sur la
+        // bandelette, l offre tient. `pointerleave` sur l œil suffit — il ne
+        // remonte pas, donc il ne peut pas se confondre avec celui de la
+        // liste, et `survolerMode` ne se redeclenche pas puisque l on n a
+        // jamais quitte la bandelette.
+        quitterOeil() {
+            this.arreterApercu();
+        },
+
+        // ⚠️ UN CLIC OUVRE LE SALON. TOUJOURS. Ce bouton a d abord demande
+        // DEUX clics quand le mode affiche n etait pas celui qui est
+        // verrouille : le premier verrouillait, le second creait. L idee
+        // etait d enseigner la regle « choisis, puis cree » du prototype.
+        // A l usage c est un bouton qui ne repond pas, et personne ne devine
+        // qu il a « fait quelque chose » — d autant qu avec une preference
+        // perimee en memoire, l ecran arrivait DEJA dans cet etat et le
+        // bouton semblait mort.
+        // ⚠️ ET IL CREE CE QUI EST A L ECRAN, pas ce qui est en memoire.
+        // `createRoom` part de `selectedMode` ; on verrouille donc d abord
+        // le mode affiche, ce qui est synchrone, pour que les deux soient
+        // d accord. Sans cette ligne, cliquer « Creer » en survolant Rush
+        // ouvrirait un salon Classique sous un ecran qui annonce Rush.
+        // ⚠️ ET LA REQUETE PART AU MILIEU DE LA FRAPPE, pas au clic. Lancee
+        // tout de suite, elle pourrait repondre a 150 ms — c est-a-dire
+        // pendant que les deux moities se referment encore : l accueil
+        // disparaitrait et le salon apparaitrait PAR LA FENTE, ce que la
+        // transition est justement la pour cacher. Au milieu, l ecran est
+        // couvert, et la couverture tient jusqu a la reponse.
+        creerDepuisModes() {
+            if (this.currentMode.soon || this.creatingRoom) return;
+            if (!this.modeVerrouille) this.lockMode(this.currentMode.id);
+            const m = this.currentMode;
+            this.frapper(m.kj, m.name, () => this.ouvrirLeSalon(), m.coul);
+        },
+
+        // ════════════════════════════════════════════════════════════════
+        // ⚠️ LA COUVERTURE SE LÈVE QUAND LE SALON EST À L ÉCRAN, PAS QUAND
+        // `createRoom` A FINI — ET C EST UN DÉFAUT CORRIGÉ.
+        // ════════════════════════════════════════════════════════════════
+        // `createRoom` continue de travailler APRÈS avoir posé
+        // `isGameActive` : un second aller-retour pour le code quand le
+        // serveur ne l a pas rendu, les réglages de Rush, ceux de Collect,
+        // puis l entrée au salon par la socket. Tout cela est utile, mais
+        // ça se passe DERRIÈRE un écran déjà prêt. En attendant la promesse
+        // entière, la frappe gardait l écran couvert pendant ces
+        // allers-retours — et c est la première ouverture d un mode qui
+        // paie, puisque c est elle qui réchauffe les caches. D où un kanji
+        // qui s attarde une seconde la première fois, et plus jamais
+        // ensuite : exactement ce qui a été signalé.
+        // On relâche donc sur `isGameActive`, qui est le moment où il y a
+        // quelque chose à montrer. Le reste du chargement se termine
+        // dessous, à découvert, sans que personne n attende.
+        ouvrirLeSalon() {
+            const p = this.createRoom();
+            return new Promise((resolve) => {
+                // ⚠️ `arret` EST DÉCLARÉ AVANT LE WATCH, et initialisé à null.
+                // `immediate: true` exécute le rappel PENDANT l'appel à
+                // `$watch`, donc avant que sa valeur de retour ne soit
+                // affectée : un `const` ici lèverait une erreur de portée
+                // temporelle morte le jour où `isGameActive` serait déjà vrai
+                // à l'entrée.
+                let arret = null;
+                let fini = false;
+                const fini1 = () => {
+                    if (fini) return;
+                    fini = true;
+                    if (arret) arret();
+                    resolve();
+                };
+                arret = this.$watch(
+                    () => this.isGameActive || !!this.createError,
+                    (pret) => { if (pret) fini1(); },
+                    { immediate: true },
+                );
+                if (fini) arret();
+                // Filet : si le salon ne s ouvre jamais, la promesse de
+                // `createRoom` reste la borne — et le garde-fou de `frapper`
+                // derrière elle.
+                p.then(fini1, fini1);
+            });
+        },
+
         // Un appui sur l'un des deux choix : une onde part du point touché et le
         // bloc s'enfonce, puis on navigue. Le court délai laisse voir l'effet,
         // qui disparaîtrait aussitôt avec le changement d'écran.
@@ -7048,20 +7985,222 @@ createApp({
             // lenteur — et pendant ce temps l'accueil reste strictement immobile.
             // L'onde et l'enfoncement ont largement le temps de partir ; ils se
             // terminent sur l'écran suivant, ce qui ne se voit pas.
-            setTimeout(() => {
-                if (quoi === 'create') this.goToModes();
-                else this.openJoin();
-            }, 90);
+            // ⚠️ IL N'Y A PLUS DE BRANCHE « REJOINDRE ». Elle menait à
+            // `openJoin()`, c'est-à-dire à l'écran plein des quatre cases,
+            // supprimé : rejoindre se fait désormais sans quitter l'accueil
+            // — un champ en ligne sur ordinateur, un pavé qui se change en
+            // champ sur téléphone. Le seul appelant restant passe 'create'.
+            setTimeout(() => this.goToModes(), 90);
         },
 
         goToModes() {
             this.createError = '';
-            this.homeScreen = 'modes';
+            this.allerEcran('modes', '創', 'Modes');
+        },
+
+        // ── Partir vers une AUTRE PAGE, sous la frappe ──
+        //
+        // ⚠️ CLASSEMENT, RANGS ET BOUTIQUE NE SONT PAS DES ÉCRANS, CE SONT
+        // DES DOCUMENTS. `allerEcran` échange un morceau de l'accueil sous
+        // la couverture ; ici le navigateur remplace la page entière, et le
+        // temps de chargement se voyait en clair — un éclair de fond nu
+        // entre deux pages soignées. La frappe couvre ce moment-là.
+        // ⚠️ LA COUVERTURE NE SE ROUVRE PAS : on rend une promesse qui ne
+        // se dénoue jamais, et `frapper` sait tenir le rideau tant qu'une
+        // promesse court. Sans elle, l'animation repartirait en sens
+        // inverse sur l'ANCIENNE page pendant que la nouvelle charge, et
+        // l'on verrait réapparaître l'accueil une demi-seconde avant de le
+        // quitter. Le garde-fou des six secondes de `frapper` rouvre quand
+        // même si la navigation échoue — c'est exactement ce qu'on veut
+        // dans ce cas-là.
+        // ⚠️ ET LES CLICS MODIFIÉS PASSENT LEUR CHEMIN. Ctrl, ⌘, Maj, le
+        // clic du milieu : autant de façons d'ouvrir dans un onglet, et
+        // intercepter sans distinguer les aurait toutes cassées. Le `href`
+        // reste sur le lien pour la même raison — et pour que ce soit un
+        // vrai lien aux yeux d'un lecteur d'écran comme d'un moteur.
+        allerPage(e, url, kj, titre) {
+            if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button)) return;
+            if (e) e.preventDefault();
+            // ⚠️ LE TÉMOIN POUR LA PAGE SUIVANTE. Elle ne joue sa moitié
+            // d'arrivée que si elle en trouve un — sans quoi elle le
+            // ferait à CHAQUE chargement, y compris au simple
+            // rafraîchissement. Et c'est lui qui transporte le carton :
+            // sans ça l'arrivée affichait « 結 Accueil » alors qu'on
+            // allait au classement, et l'on voyait deux coupes de suite
+            // avec deux kanji différents.
+            // ⚠️ Même clef que dans `transition-page.js` ; les deux
+            // bouts du relais doivent bouger ensemble.
+            try {
+                sessionStorage.setItem('smTransRelais',
+                    JSON.stringify({ kj: kj, nom: titre }));
+            } catch (err) { /* navigation privée : juste pas de moitié d'arrivée */ }
+            this.frapper(kj, titre, () => {
+                window.location.href = url;
+                return new Promise(() => {});
+            });
+        },
+
+        // ════════════════════════════════════════════════════════════════
+        // ⚔️ LA FRAPPE — CHANGER D ECRAN SUR L ACCUEIL
+        // ════════════════════════════════════════════════════════════════
+        // ⚠️ CE N EST PAS UN RIDEAU PENCHE. Un rideau couvre puis decouvre :
+        // les deux panneaux font le meme geste a l endroit puis a l envers.
+        // Ici l ecran est TRANCHE — un eclair passe, et les deux moities
+        // tombent de part et d autre de la coupe, perpendiculairement a
+        // elle. Le geste de sortie n est pas l inverse de celui d entree,
+        // c est sa consequence.
+        // ⚠️ L ECRAN S ECHANGE AU MILIEU, SOUS LA COUVERTURE. C est tout
+        // l interet : on ne voit jamais l ancien ecran disparaitre ni le
+        // nouveau se construire, donc les deux peuvent etre completement
+        // differents sans que ca saute. Le carton (kanji + nom) vit
+        // PENDANT ce quart de seconde ; c est lui qui transforme un masque
+        // en titre.
+        // ⚠️ `apres` EST APPELE AVEC L ECHANGE, pas a l appel. Poser le
+        // curseur dans un champ qui n existera que 380 ms plus tard ne fait
+        // rien du tout, en silence.
+        // ⚠️ `frapper` NE DECIDE DE RIEN, il transporte. Tout ce qui doit
+        // changer d ecran passe `auMilieu` : c est la seule facon d etre sur
+        // que le changement arrive sous la couverture et pas a cote.
+        // ⚠️ ET SI UNE FRAPPE EST DEJA EN COURS, L ACTION PART QUAND MEME,
+        // tout de suite. Elle n est jamais perdue : entrer dans un salon ou
+        // quitter une partie ne peut pas dependre de l etat d une animation.
+        // C est l appelant qui refuse l action s il y a lieu — `allerEcran`
+        // le fait, pour qu un double clic ne lance pas deux navigations.
+        frapper(kj, titre, auMilieu, coul) {
+            // ⚠️ MOUVEMENT REDUIT : ON AGIT TOUT DE SUITE. Laisser les
+            // minuteries courir avec des animations ramenees a 0,01 ms
+            // donnerait 380 ms d ecran fige sur rien — une lenteur offerte
+            // a ceux qui ont justement demande qu on leur epargne le
+            // mouvement.
+            const sobre = window.matchMedia &&
+                          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (this.trans.on || sobre) { if (auMilieu) auMilieu(); return; }
+
+            this.trans.kj = kj || '結';
+            this.trans.nom = titre || '';
+            this.trans.coul = coul || '#ffd700';
+            this.trans.on = true;
+            this.trans.fait = false;
+            this.trans.tient = false;
+            this.$nextTick(() => requestAnimationFrame(() => { this.trans.joue = true; }));
+            Son.frappe();
+
+            const fin = () => {
+                this.trans.on = false;
+                this.trans.joue = false;
+                this.trans.fait = false;
+                this.trans.tient = false;
+            };
+
+            setTimeout(() => {
+                this.trans.fait = true;
+                const r = auMilieu ? auMilieu() : null;
+
+                // ════════════════════════════════════════════════════════
+                // ⚠️ SI L ACTION REND UNE PROMESSE, LA COUVERTURE TIENT.
+                // ════════════════════════════════════════════════════════
+                // Ouvrir un salon demande un aller-retour au serveur, dont
+                // la duree ne se devine pas : 40 ms a la maison, 400 depuis
+                // un telephone en 4G, davantage quand l hebergeur se
+                // reveille. Une frappe de duree fixe se rouvrirait sur
+                // l ancien ecran, et le salon apparaitrait une seconde plus
+                // tard, tout seul — exactement le saut que la transition
+                // existe pour cacher.
+                // On met donc l animation EN PAUSE a l instant ou elle
+                // couvre tout, et on la relache quand la promesse se denoue.
+                // Le temps d attente devient une carte qui s attarde, pas un
+                // ecran qui clignote.
+                // ⚠️ ET ON NE TIENT JAMAIS PLUS DE SIX SECONDES. Une requete
+                // qui ne revient pas laisserait la page couverte pour
+                // toujours : au-dela, on rouvre sur l ecran d ou l on vient,
+                // ou l erreur s affichera.
+                if (r && typeof r.then === 'function') {
+                    clearTimeout(this._tFinFrappe);
+                    this.trans.tient = true;
+                    let relache = false;
+                    const relacher = () => {
+                        if (relache || !this.trans.on) return;
+                        relache = true;
+                        this.trans.tient = false;
+                        this._tFinFrappe = setTimeout(fin, FRAPPE_DUREE - FRAPPE_MILIEU + 40);
+                    };
+                    r.then(relacher, relacher);
+                    // ⚠️ TROIS SECONDES, PAS SIX. Au-delà, mieux vaut rouvrir
+                    // sur l'écran d'où l'on vient que faire fixer une carte
+                    // immobile : si la réponse finit par arriver, le salon
+                    // paraîtra d'un coup — c'est ce que faisait le jeu avant
+                    // qu'il y ait une transition, et ça reste supportable.
+                    setTimeout(relacher, 3000);
+                }
+            }, FRAPPE_MILIEU);
+
+            this._tFinFrappe = setTimeout(fin, FRAPPE_DUREE + 40);
+        },
+
+        // ⚠️ LE VERROU NE TIENT QUE JUSQU AU MILIEU, ET C EST UN DEFAUT
+        // CORRIGE. Il bloquait pendant toute la frappe : 90 ms de
+        // temporisation du clic plus 860 ms d animation, soit presque une
+        // SECONDE pendant laquelle « Retour », « Creer salon » et Echap ne
+        // faisaient rien du tout — en silence. Mesure : un clic a +500 ms
+        // et un a +900 ms etaient avales, un a +1400 ms passait.
+        // Apres le milieu, l ecran est deja echange et la frappe n est plus
+        // qu une sortie : on laisse donc l action partir. Elle s execute
+        // tout de suite (voir `frapper`), donc le changement se voit pendant
+        // que les deux moities s ecartent — moins beau qu une frappe
+        // complete, infiniment mieux qu un bouton mort.
+        allerEcran(nom, kj, titre, apres) {
+            if (this.trans.on && !this.trans.fait) return;   // la couverture n est pas encore passee
+            if (this.homeScreen === nom) return;
+            this.frapper(kj, titre, () => {
+                this.homeScreen = nom;
+                if (apres) this.$nextTick(apres);
+            });
+        },
+
+        // Le retour vers l accueil, depuis les modes comme depuis le code.
+        retourAccueil() {
+            this.allerEcran('hub', '結', 'Accueil');
+        },
+
+        basculerSon() {
+            this.sonActif = Son.bascule();
+        },
+
+        // Une puce de la rangée des modes, sur le fil du téléphone : elle
+        // verrouille le mode ET emmène à son écran, où vivent la règle et le
+        // bouton. Elle n'ouvre pas de salon — sept boutons « créer » sur
+        // l'accueil, sans jamais dire ce qu'on lance, ne seraient pas un
+        // raccourci mais un piège.
+        ouvrirLeMode(m) {
+            if (!m) return;
+            if (!m.soon) this.lockMode(m.id);
+            this.goToModes();
         },
 
         // ⚠️ `allerAuModeAVenir` vivait ici : la bannière de l'accueil menait à
         // la carte du mode. Elle ne mène plus nulle part — y aller donnait le
         // nom du mode une touche plus loin, ce que l'accueil tait exprès.
+
+        // ⚠️ LE BOUTON DEVIENT LE CHAMP, D OU CES DEUX METHODES. Un
+        // `v-if` qui echange deux elements ne peut pas se transitionner :
+        // il faut UN element qui change d etat, et donc un drapeau.
+        ouvrirCodeMobile() {
+            this.smmCode = true;
+            this.joinError = '';
+            // Le focus attend que la transition de largeur ait commence :
+            // demande dans la foulee du clic, le clavier monte AVANT que
+            // le champ existe visuellement, et l ecran saute.
+            this.$nextTick(() => {
+                setTimeout(() => { if (this.$refs.codeMob) this.$refs.codeMob.focus(); }, 120);
+            });
+        },
+
+        // On ne referme QUE si rien n a ete tape : refermer sur un code en
+        // cours ferait perdre la saisie a chaque fois qu on touche a cote
+        // pour regarder l ecran.
+        fermerCodeMobile() {
+            if (!this.joinCode) this.smmCode = false;
+        },
 
         // Code refusé : une secousse rouge vaut mieux qu'un message
         signalJoinError(message) {
@@ -7077,18 +8216,30 @@ createApp({
             this.$nextTick(() => {
                 this.joinShake = true;
                 setTimeout(() => { this.joinShake = false; }, 600);
-                const c = this.$refs.codeInput;
-                if (c && this.homeScreen === 'join') c.focus();
+                // ⚠️ LE CHAMP À REPRENDRE EST CELUI DE L'ACCUEIL, maintenant
+                // que l'écran des quatre cases n'existe plus. Sur téléphone
+                // il n'y en a un que si le pavé « Rejoindre » est ouvert en
+                // champ — sinon il n'y a rien à viser, et c'est très bien :
+                // la secousse et le libellé rouge disent déjà le refus.
+                const c = this.isMobile ? (this.smmCode ? this.$refs.codeMob : null)
+                                        : this.$refs.codeHub;
+                if (c) c.focus();
             });
+
+            // ⚠️ SUR TÉLÉPHONE LE BOUTON SE REFERME APRÈS LA SECOUSSE. Il
+            // s est OUVERT en champ pour qu on tape un code ; le code est
+            // refuse, donc l etat « en train de taper » n a plus lieu d
+            // etre — le laisser ouvert sur un champ vide invite a
+            // retaper le meme code dans le vide. On attend la fin de la
+            // secousse pour que le refus se voie avant que la forme
+            // change : deux gestes en meme temps n en font aucun.
+            if (this.isMobile && this.smmCode) {
+                setTimeout(() => { this.smmCode = false; }, 700);
+            }
         },
 
-        openJoin() {
-            this.joinError = '';
-            this.joinCode = '';
-            this.homeScreen = 'join';
-            // Le curseur se pose tout de suite : sur mobile le clavier s'ouvre avec
-            this.$nextTick(() => this.$refs.codeInput && this.$refs.codeInput.focus());
-        },
+        // ℹ️ `openJoin()` A ÉTÉ RETIRÉ AVEC SON ÉCRAN. Il ouvrait la page
+        // plein cadre des quatre cases ; rejoindre ne quitte plus l'accueil.
 
         // Quatre lettres et l on part : un code de salon n a pas besoin qu on
         // confirme qu on a fini de l ecrire. La saisie se met en capitales et
@@ -7129,8 +8280,16 @@ createApp({
             // Le serveur répond par 'player-joined'/'lobby-update' en cas de succès,
             // ou par 'error' (badCode) — géré dans le handler 'error'.
             this.pendingJoinCode = code;
+            // ⚠️ LA FRAPPE NE PART QU UNE FOIS LE CODE CONFIRME, pas au clic.
+            // Les 450 ms sont la fenetre pendant laquelle le serveur peut
+            // encore repondre « mauvais code » ; lancer la transition avant
+            // de savoir, c est jouer un passage d ecran qui ne mene nulle
+            // part une fois sur deux, et finir sur une secousse rouge apres
+            // avoir annonce un salon. On attend, PUIS on tranche — et le
+            // changement se fait sous la couverture, comme partout ailleurs.
             setTimeout(() => {
-                if (this.pendingJoinCode === code && !this.joinError) {
+                if (this.pendingJoinCode !== code || this.joinError) return;
+                this.frapper('参', 'Salon', () => {
                     this.hasJoined = true;
                     this.isGameActive = true;
                     this._lastActivationTime = Date.now();
@@ -7141,7 +8300,7 @@ createApp({
                     localStorage.setItem('roomCode', code);
                     localStorage.setItem('hasJoinedLobby', 'true');
                     localStorage.setItem('lobbyPlayerId', this.playerId);
-                }
+                });
             }, 450);
         },
 
@@ -7384,6 +8543,11 @@ createApp({
                 }
             }
 
+            // L écran des modes et celui du code reviennent à l'accueil : c'est
+            // le même geste que le bouton retour, et le seul qui vienne à
+            // l'esprit quand on a ouvert un écran qu'on ne voulait pas.
+            if (this.surAccueil && this.homeScreen !== 'hub') { this.retourAccueil(); return; }
+
             // Le salon, hors partie : Échap revient à cliquer sur quitter
             const dansLeSalon = !this.booting && (this.hasJoined || this.isHost) &&
                                 this.isGameActive && !this.gameInProgress && !this.gameEnded;
@@ -7518,7 +8682,7 @@ createApp({
             Object.assign(this.cod, {
                 enCours: false, intro: false, phase: 'repos', tourDe: null,
                 grille: [], votes: {}, agentsDuTour: [], passe: [], coups: 0, indice: null,
-                historique: [], gagnant: null, derniereCarte: null,
+                historique: [], gagnant: null, derniereCarte: null, survol: null,
                 restant: { A: 0, B: 0 }, saisieNombre: 1, saisieMot: '', refusee: null,
                 arrive: false, saut: 0, masquerAdverses: false, sortie: false,
                 // ⚠️ Les trois panneaux se referment avec la partie : laissés
@@ -7770,10 +8934,67 @@ createApp({
             // animer et la jauge saute directement à zéro.
             const total = Math.max(1, (this.cod.dureePhase || 90) * 1000);
             this.cod.jauge = { pc: Math.min(100, ((reste || 0) / total) * 100), ms: 0 };
-            this.$nextTick(() => requestAnimationFrame(() => {
-                if (!this.cod._tic) return;      // la manche s'est terminée entre-temps
-                this.cod.jauge = { pc: 0, ms: reste || 0 };
-            }));
+
+            // ⚠️ ON ATTEND QUE LA JAUGE EXISTE DANS LE DOCUMENT, et pas
+            // seulement la prochaine image. C était le bug du
+            // rafraichissement : au retour sur la page, l etat arrive
+            // avant que `cod.chrono` ait sa valeur, donc le `v-if` de la
+            // jauge est encore faux a l image ou l on posait la
+            // transition. Elle n etait jamais posee sur un element reel ;
+            // la jauge naissait ensuite a sa valeur FINALE, c est-a-dire
+            // a zero, et le temps s ecoulait sans que rien ne bouge.
+            // On reessaie dix fois a 60 ms — six dixiemes de seconde, bien
+            // au-dela du montage d un element, et borne pour qu une phase
+            // sans chrono ne laisse pas une boucle derriere elle.
+            // ⚠️ ON ECRIT LES DEUX ETATS DIRECTEMENT SUR L ELEMENT, pas
+            // par la liaison Vue. Mesure a l appui : la jauge restait a
+            // 0 % de bout en bout. Passer par `cod.jauge` demande deux
+            // rendus de Vue, et rien ne garantit que le PREMIER ait ete
+            // PEINT quand le second arrive — or une transition CSS ne
+            // part que d une valeur deja peinte. Sans point de depart
+            // peint, le navigateur saute a l arrivee : largeur zero,
+            // tout de suite, et le temps s ecoule sans que rien ne
+            // bouge. En ecrivant sur le style, on peut forcer la
+            // peinture entre les deux (`offsetWidth`) et la transition
+            // a enfin d ou partir.
+            // ⚠️ `querySelectorAll` ET NON `querySelector` : IL Y A DEUX
+            // JAUGES DANS LE DOCUMENT. Celle du bandeau du haut sert sur
+            // telephone, celle de la colonne sur grand ecran, et l autre
+            // reste montee en `display: none`. `querySelector` renvoyait
+            // la premiere du document — la masquee — donc on posait la
+            // transition sur un element qui n a pas de boite de rendu,
+            // pendant que la visible restait a zero. C est tout le bug :
+            // le correctif precedent ecrivait au bon moment, au mauvais
+            // endroit.
+            // ⚠️ Une transition ne part QUE d une valeur deja peinte,
+            // d ou le `offsetWidth` entre les deux ecritures : sans lui,
+            // le navigateur saute a l arrivee.
+            const poser = (essai) => {
+                if (!this.cod._tic) return;          // la manche s est terminee
+                const fils = document.querySelectorAll('.cod-jauge-fil');
+                if (!fils.length) {
+                    if (essai < 10) setTimeout(() => poser(essai + 1), 60);
+                    return;
+                }
+                // Le reste est RECALCULE : entre la pose initiale et ce
+                // moment-la il a pu s ecouler une demi-seconde, et une
+                // transition qui part d une duree perimee finit en avance.
+                const r = Math.max(0, this.cod.finA - this.maintenant());
+                const pc = Math.min(100, (r / total) * 100) + '%';
+                fils.forEach((el) => {
+                    el.style.transitionDuration = '0ms';
+                    el.style.width = pc;
+                });
+                void fils[0].offsetWidth;            // la peinture, forcee
+                fils.forEach((el) => {
+                    el.style.transitionDuration = r + 'ms';
+                    el.style.width = '0%';
+                });
+                // Et l etat suit le DOM, pour que le prochain rendu de Vue
+                // ne vienne pas reecrire par-dessus avec l ancienne valeur.
+                this.cod.jauge = { pc: 0, ms: r };
+            };
+            this.$nextTick(() => requestAnimationFrame(() => poser(0)));
         },
 
         arreterChronoCodanime() {
@@ -7829,6 +9050,38 @@ createApp({
             this.socket.emit('codanime-vote', { i });
         },
 
+        // ── La validation ──
+        //
+        // ⚠️ UN AUTRE GESTE QUE MARQUER, et c'est la règle du mode : on
+        // marque autant de cartes qu'on veut sans rien risquer, et c'est ce
+        // bouton — qui ne paraît que sur une carte mûre — qui la retourne
+        // pour l'équipe entière.
+        // ⚠️ `stop` SUR LE CLIC EST INDISPENSABLE. Le bouton est posé
+        // au-dessus de la carte ; sans lui, le clic traverserait jusqu'à
+        // `codVoter` et DÉMARQUERAIT la carte dans le même mouvement —
+        // donc la rendrait non mûre juste avant que le serveur ne la
+        // valide. C'est la seule façon d'échouer à valider sa propre carte.
+        codValider(i) {
+            if (!this.codPeutVoter || !this.codCarteMure(i)) return;
+            this.cod._visee = i;
+            this.socket.emit('codanime-valider', { i });
+        },
+
+        // Une carte est MÛRE quand ses marques atteignent le seuil, qui est
+        // l'unanimité des agents présents — donc une seule marque quand on
+        // joue seul.
+        // ⚠️ LE SEUIL VIENT DU SERVEUR et se recalcule à chaque diffusion :
+        // il se compte sur les PRÉSENTS, donc il baisse quand un agent se
+        // déconnecte, et une carte peut mûrir sans que personne n'ait
+        // cliqué. C'est voulu — l'équipe restante ne doit pas attendre un
+        // accord que plus personne ne peut donner.
+        codCarteMure(i) {
+            if (this.cod.phase !== 'vote') return false;
+            const c = this.cod.grille && this.cod.grille.find(x => x.i === i);
+            if (!c || c.revelee) return false;
+            return this.codVoix(i) >= (this.cod.seuil || 1);
+        },
+
         // L'enfoncement du clic. ⚠️ Il vit dans la CASE et non dans la carte :
         // la carte porte déjà un `transform` (le lever du survol, en
         // transition), et une animation qui en pose un second le REMPLACE —
@@ -7848,6 +9101,37 @@ createApp({
         codVoix(i) {
             const v = this.cod.votes[i];
             return v ? v.length : 0;
+        },
+
+        // ── Le survol d'une carte ──
+        //
+        // ⚠️ IL REMPLIT UN VIDE QUI EXISTAIT DÉJÀ. Pendant que l'espion
+        // cherche son mot, la barre sous le plateau ne porte rien : une
+        // bande vide au milieu de l'écran, le temps que sept personnes
+        // attendent. Le nom du personnage et sa série viennent s'y poser,
+        // à la place EXACTE qu'occupera l'indice — ce n'est donc pas un
+        // élément de plus, c'est le même emplacement qui sert deux fois.
+        // ⚠️ ELLE NE PEUT PAS S'APPELER `codSurvol`, ET C'EST CE QUI A
+        // FAIT PERDRE UN QUART D'HEURE. Ce nom est DÉJÀ une donnée du
+        // composant — le camp qu'on survole en déplaçant un joueur, côté
+        // hôte. Une méthode et une donnée de même nom entrent en conflit :
+        // la donnée gagne, la méthode disparaît, et l'appel du gabarit ne
+        // pointe plus sur une fonction. Vue avale l'erreur par événement,
+        // donc rien ne se passe et rien ne se dit.
+        codViser(i) {
+            this.cod.survol = (i === null || i === undefined) ? null : i;
+        },
+
+        // « Nom — Série », ou rien.
+        // ⚠️ RIEN SUR UNE CARTE RETOURNÉE : son portrait a déjà cédé la
+        // place à sa couleur, et nommer ce qu'on ne voit plus n'apprend
+        // rien à personne.
+        codCarteVisee() {
+            const i = this.cod.survol;
+            if (i === null || i === undefined) return null;
+            const c = (this.cod.grille || []).find(x => x.i === i);
+            if (!c || c.revelee || !c.nom) return null;
+            return { nom: c.nom, anime: c.anime || '' };
         },
 
         // Les VOTANTS d'une carte, dans l'ordre où ils ont marqué.
@@ -8002,18 +9286,36 @@ createApp({
         //
         // Il se pose dans MON rang, et seulement si je suis un agent du camp
         // qui joue : l'espion ne vote pas, et l'autre camp regarde.
+        // ⚠️ DEUX QUESTIONS, ET IL FALLAIT LES SEPARER. « Ce bouton me
+        // concerne-t-il ? » tient au ROLE et ne change pas de la partie :
+        // un espion ne vote jamais, il ne doit jamais voir de Skip, meme
+        // eteint. « Puis-je l actionner maintenant ? » tient au TOUR et
+        // change sans arret. Tant que les deux etaient dans la meme
+        // condition, on ne pouvait choisir qu entre deux defauts : un
+        // bouton qui va et vient (et decale le rang), ou un bouton gris
+        // que l espion n aurait jamais du voir.
+        codSkipIci(camp) {
+            return this.cod.enCours && !this.cod.jeSuisEspion
+                && this.cod.monEquipe === camp;
+        },
         codPasseIci(camp) {
-            return this.cod.enCours && this.cod.phase === 'vote'
-                && !this.cod.jeSuisEspion
-                && this.cod.monEquipe === camp && this.cod.tourDe === camp;
+            return this.codSkipIci(camp)
+                && this.cod.phase === 'vote' && this.cod.tourDe === camp;
         },
         codJaiPasse() {
             return (this.cod.passe || []).includes(this.playerId);
         },
         // « 1/3 » : où en est l'unanimité. Sans ce compte, on clique dans le
         // vide sans savoir s'il manque une voix ou deux.
+        // ⚠️ RIEN À AFFICHER QUAND LE SEUIL EST DE UN. « 0/1 » dit qu il
+        // faut une voix et qu on ne l a pas : c est vrai, mais a un seul
+        // agent il n y a personne d autre a attendre — le compte annonce
+        // une unanimite qui n existe pas. La pastille ne sert que la ou
+        // il y a quelque chose a compter.
         codPasseCompte() {
-            return (this.cod.passe || []).length + '/' + (this.cod.seuil || 1);
+            const seuil = this.cod.seuil || 1;
+            if (seuil <= 1) return '';
+            return (this.cod.passe || []).length + '/' + seuil;
         },
         codPasser() {
             if (!this.codPeutVoter) return;
@@ -8138,6 +9440,17 @@ createApp({
             // à l'instant où l'unanimité tombe — il n'y a ni file ni
             // débordement, donc rien à signaler entre les deux.
             if (this.codJaiVote(carte.i)) c.push('ma-voix');
+            // ⚠️ MARQUÉE N'EST PLUS UN ÉTAT FUGACE, D'OÙ CETTE CLASSE. Tant
+            // que la carte partait à l'instant où l'unanimité tombait, une
+            // marque ne durait qu'un battement et n'avait pas à se voir
+            // autrement que par les visages. Maintenant elle TIENT —
+            // l'équipe peut en marquer trois et les valider plus tard —
+            // donc le plateau doit dire d'un coup d'œil ce qui est retenu
+            // et ce qui ne l'est pas. L'assombrissement s'ajoute aux
+            // avatars au lieu de les remplacer : à quatre agents, les
+            // visages se lisent de près, l'ombre se lit de loin.
+            if (!carte.revelee && this.codVoix(carte.i) > 0) c.push('marquee');
+            if (!carte.revelee && this.codCarteMure(carte.i)) c.push('mure');
             if (this.cod.refusee === carte.i) c.push('refusee');
             if (this.cod.derniereCarte && this.cod.derniereCarte.i === carte.i) c.push('tombe');
             return c;
@@ -8788,6 +10101,12 @@ createApp({
             this.username = name;
             this.isAuthenticated = true;
             this.editingPseudo = false;
+            // ⚠️ LE MEME CLIC QUE PARTOUT. Valider son pseudo est la
+            // premiere chose qu on fait sur le site, et c etait la seule
+            // qui ne repondait pas — on tapait, on validait, rien ne
+            // confirmait que c etait pris. Le son du site, pas un son a
+            // part : une exception sonore s entend comme une erreur.
+            Son.clic();
 
             if (this.socket && this.socket.connected) {
                 this.socket.emit('register-authenticated', {
@@ -9211,7 +10530,16 @@ createApp({
                 if (this._codeUrl && !this.hasJoined && !this.gameInProgress) {
                     const code = this._codeUrl;
                     this._codeUrl = null;
-                    this.homeScreen = 'join';
+                    // ⚠️ ON RESTE SUR L'ACCUEIL. Cette ligne posait
+                    // `homeScreen = 'join'`, c'est-à-dire l'ancien écran
+                    // plein des quatre cases — qui n'existe plus. Il n'était
+                    // plus atteignable QUE par ici, et son seul effet visible
+                    // était un défaut : quand le serveur redémarrait pendant
+                    // une partie, recharger la page trouvait un code mort,
+                    // la jointure échouait, et le joueur se retrouvait devant
+                    // « CODE DE SALON INVALIDE » sur un écran noir au lieu de
+                    // revenir chez lui. Maintenant l'échec le laisse sur
+                    // l'accueil, où le refus se dit dans le champ.
                     this.joinCode = code;
                     // Un souffle, comme la saisie a la main : la derniere case
                     // doit s allumer avant qu on parte, sinon on ne voit jamais
@@ -9674,6 +11002,13 @@ createApp({
             this.socket.on('lobby-update', (data) => {
                 this.playerCount = data.playerCount;
                 if (data.players) this.lobbyPlayers = data.players;
+                // 🤖 Le mode accepte-t-il le Master ? ⚠️ `!== undefined` et
+                // non une garde de vérité : `false` est une réponse, et un
+                // simple `if (data.masterPossible)` aurait laissé le bouton
+                // affiché en passant de BombAnime à Collect.
+                if (data.masterPossible !== undefined) {
+                    this.masterPossible = !!data.masterPossible;
+                }
                 // 🆕 Mettre à jour les paramètres si fournis
                 if (data.lives) this.gameLives = data.lives;
                 if (data.questionTime) this.gameTime = data.questionTime;
@@ -9914,7 +11249,13 @@ createApp({
                     this.pendingJoinCode = null;
                     this.hasJoined = false;
                     this.gameInProgress = false;
-                    if (this.homeScreen === 'join') this.signalJoinError(data.message);
+                    // ⚠️ LE REFUS SE DIT TOUJOURS, plus seulement sur l'écran
+                    // des quatre cases. La condition `homeScreen === 'join'`
+                    // était le filtre « le joueur cherchait-il à entrer ? » :
+                    // elle n'a plus de sens depuis que cet écran a disparu,
+                    // et la laisser revenait à AVALER le message — on
+                    // cliquait, et rien ne se passait.
+                    this.signalJoinError(data.message);
                     return;
                 }
                 // 🆕 Si canSpectate = true, le joueur n'est plus dans la partie
@@ -11569,10 +12910,12 @@ createApp({
 
             this.socket.on('codanime-config', (data) => {
                 if (!data) return;
-                if (data.serie !== undefined) this.cod.serie = data.serie;
+                if (data.series !== undefined) this.cod.series = data.series;
+                if (data.dureeIndice !== undefined) this.cod.dureeIndice = data.dureeIndice;
                 if (data.chrono !== undefined) this.cod.chrono = data.chrono;
                 if (data.dureeTour !== undefined) this.cod.dureeTour = data.dureeTour;
                 if (data.piege !== undefined) this.cod.piege = data.piege;
+                if (data.noms !== undefined) this.cod.noms = data.noms;
                 if (data.equipes) this.cod.equipes = data.equipes;
             });
 

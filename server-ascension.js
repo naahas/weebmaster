@@ -1148,6 +1148,13 @@ function startAscensionGame(gameState, io, options = {}) {
             socketId: socketId,
             colorIndex: player.colorIndex || 0,
             isGhost: !!player.isGhost,   // 🆕 Admin non-inscrit : joue mais invisible au classement
+            // 🤖 LE MASTER. ⚠️ Rien a voir avec `isGhost` : le ghost joue sans
+            // apparaitre, le Master apparait sans jouer. Il figure donc bien
+            // dans la tour et au podium — c est l adversaire.
+            // ⚠️ `estMaster` et non `estBot` : les bots de `dev-add-bots` sont
+            // PASSIFS, ils remplissent la tour pour la juger en mouvement. Les
+            // faire grimper aurait termine la partie a leur place.
+            estMaster: !!player.estMaster,
             // 🆕 Champs personnels (mode race indépendant par joueur)
             floorTimerEndTime: null,
             floorTimer: null,
@@ -1190,7 +1197,16 @@ function startAscensionGame(gameState, io, options = {}) {
         if (ascension.active) {
             // 🆕 Démarrer floor 0 indépendamment pour chaque joueur (mode race avec timers persos)
             for (const tid in ascension.playerProgress) {
-                startPlayerFloor(gameState, io, tid, 0);
+                // 🤖 Le Master ne joue aucune epreuve : il monte au chronometre.
+                // Lui generer un etage serait du travail pour personne — il n a
+                // pas de socket —, et surtout son rythme ne doit RIEN devoir au
+                // contenu de l etage, sinon il serait lent sur un wordle et
+                // rapide sur un scramble sans que ce soit voulu.
+                if (ascension.playerProgress[tid].estMaster) {
+                    masterProgrammer(gameState, io, tid);
+                } else {
+                    startPlayerFloor(gameState, io, tid, 0);
+                }
             }
         }
     }, COUNTDOWN_MS);
@@ -1198,6 +1214,54 @@ function startAscensionGame(gameState, io, options = {}) {
     console.log(`🏔️ Ascension démarrée: ${ascension.floors} étages, ${ascension.timer}s, types: ${ascension.floorSequence.join(',')}`);
     
     return { success: true };
+}
+
+// ═══ 🤖 LE MASTER — il grimpe au chronometre, pas a l epreuve ═══
+//
+// Un etage toutes les MOITIES de minuteur : regle a 30 s, il monte toutes les
+// 15 s, et une tour de quinze etages lui prend 3 min 45. Le joueur doit donc
+// tenir une moyenne d une demi-epreuve par minuteur pour le devancer. Le pas
+// suit le reglage de l hote plutot qu un chiffre ecrit ici : baisser le
+// minuteur accelere le Master autant que le joueur, la course reste la meme.
+//
+// ⚠️ Son minuteur vit dans `pp.floorTimer`, comme celui d un vrai grimpeur :
+// c est ce qui le fait nettoyer par `endAscensionGame` et par
+// `quitterAscension` sans une ligne de plus. Un champ a part aurait survecu a
+// la fin de partie, et l on aurait vu un Master grimper dans une tour vide.
+function masterProgrammer(gameState, io, playerId) {
+    const ascension = gameState.ascension;
+    if (!ascension || !ascension.active) return;
+
+    const pp = ascension.playerProgress[playerId];
+    if (!pp || pp.parti) return;
+
+    // Au moins une seconde : un minuteur regle tres bas ne doit pas devenir
+    // un pas de zero, qui ferait monter la tour entiere dans le meme tick.
+    const pas = Math.max(1000, Math.round((ascension.timer / 2) * 1000));
+    pp.floorTimerEndTime = Date.now() + pas;
+
+    pp.floorTimer = setTimeout(() => {
+        pp.floorTimer = null;
+        // ⚠️ Relu ICI : la partie a pu se terminer pendant l attente.
+        if (!ascension.active || pp.parti) return;
+
+        pp.floor += 1;
+        io.to(gameState.roomCode).emit('ascension-progress', {
+            playerId: playerId,
+            username: pp.username,
+            floor: pp.floor,
+            playerProgress: getPlayerProgressForClient(ascension),
+        });
+
+        if (pp.floor >= ascension.floors) {
+            // Le sommet. `finalizePlayerFinish` declenche la mort subite
+            // exactement comme pour un joueur : la partie s arrete, et le
+            // Master est premier au podium.
+            finalizePlayerFinish(gameState, io, playerId);
+            return;
+        }
+        masterProgrammer(gameState, io, playerId);
+    }, pas);
 }
 
 // ═══ Player Floor management (mode race indépendant) ═══

@@ -1622,6 +1622,16 @@ function questionSansReponse(q) {
 // pas. Il se lit A LA PORTE et plus seulement au demarrage : Collect ne le
 // verifiait qu au lancement, si bien qu un joueur de trop entrait et que
 // l hote ne pouvait plus lancer sans savoir pourquoi.
+// 🤖 LES MODES QUI ACCEPTENT LE MASTER, et pour trois raisons differentes :
+// BombAnime a besoin de quelqu un pour faire tourner la bombe quand on est
+// seul ou a deux ; le Rush et l Ascension ont besoin de quelqu un A BATTRE.
+//
+// ⚠️ UNE SEULE LISTE, lue par l evenement qui l ajoute ET par l ecran qui
+// propose le reglage. Une seconde liste ecrite cote client aurait offert le
+// bouton dans un mode ou le serveur refuse — c est la maladie du plafond
+// ecrit deux fois, deja vue sur `dev-add-bots`.
+const MODES_AVEC_MASTER = ['bombanime', 'rush', 'ascension'];
+
 function plafondDuSalon(gameState) {
     if (gameState.lobbyMode === 'bombanime') return BOMBANIME_CONFIG.MAX_PLAYERS;
     if (gameState.lobbyMode === 'collect') return collect.CONFIG.MAX_JOUEURS;
@@ -2655,6 +2665,12 @@ function broadcastLobbyUpdate(gameState) {
         // BombAnime - Lobby plein
         maxPlayers: maxPlayers,
         isLobbyFull: isLobbyFull,
+        // 🤖 Ce mode accepte-t-il le Master ? ⚠️ LA REPONSE VIENT D ICI, pas
+        // d une liste recopiee dans app.js : c est le serveur qui accepte ou
+        // refuse la bascule, c est donc a lui de dire si le bouton a un sens.
+        // Une liste cote client aurait propose le Master dans un mode ou
+        // l evenement part dans le vide, sans un mot.
+        masterPossible: MODES_AVEC_MASTER.includes(gameState.lobbyMode),
         // 🕵️ La composition de Codanime voyage AVEC la liste des joueurs.
         //
         // ⚠️ C'est le seul endroit où elle ne peut pas être périmée. Elle
@@ -2679,6 +2695,10 @@ function broadcastLobbyUpdate(gameState) {
             // Le client en déduit l'état du réglage « Bot » : pas besoin
             // d'un second champ à tenir synchronisé.
             estBot: !!p.estBot,
+            // 🤖 Et celui-ci dit lequel est LE MASTER. ⚠️ Sans lui, le
+            // réglage se serait affiché « Oui » dès qu'un bot de mise au
+            // point occupait une place, sur un Master qui n'est pas là.
+            estMaster: !!p.estMaster,
             // 💠 Joueur inscrit : le client en tire le losange devant le pseudo.
             // ⚠️ C'est le SERVEUR qui le dit, et ce sera un jeton Supabase
             // vérifié — jamais une affirmation du client. Sans ça, une page
@@ -3890,6 +3910,101 @@ app.get('/rangs', (req, res) => {
 
 app.get('/classement', (req, res) => {
     res.sendFile(__dirname + '/src/html/classement.html');
+});
+
+// ════════════════════════════════════════════════════════════════
+// 💎 LA BOUTIQUE
+// ════════════════════════════════════════════════════════════════
+// ⚠️ La page charge `titres.js` par une balise `<script>`, comme /rangs
+// charge `niveaux.js` : le catalogue, les raretés et les prix vivent à UN
+// endroit. Recopier soixante-cinq prix dans une page les aurait fait
+// diverger au premier réglage, et la boutique se serait mise à afficher un
+// prix que le serveur refuse.
+app.get('/boutique', (req, res) => {
+    res.sendFile(__dirname + '/src/html/boutique.html');
+});
+
+// 💰 ACHETER UN TITRE.
+//
+// ⚠️ LE PRIX NE VIENT JAMAIS DU NAVIGATEUR. La requête ne porte qu un
+// identifiant ; le prix est relu dans le catalogue, ici. Accepter un prix
+// envoyé par la page reviendrait à laisser le client fixer ce qu il paie.
+//
+// ⚠️ ET L IDENTITE NON PLUS. On ne lit pas un `playerId` du corps de la
+// requête — n importe qui écrirait celui d un autre. C est le jeton Supabase
+// qui dit qui achète, et c est Supabase qui le valide.
+app.post('/api/boutique/acheter', async (req, res) => {
+    const u = await comptes.verifierJeton(req.body && req.body.jeton);
+    if (!u) return res.status(401).json({ error: 'Connecte-toi pour acheter.' });
+
+    const t = titres.TITRES_PAR_ID[req.body && req.body.titre];
+    if (!t) return res.status(400).json({ error: 'Ce titre n’existe pas.' });
+    // ⚠️ Les trois refus sont SEPARES et disent des choses différentes : un
+    // titre qui se gagne n est pas un titre dont on n a pas fixé le prix.
+    if (t.source !== 'boutique') return res.status(400).json({ error: 'Ce titre ne s’achète pas, il se gagne.' });
+    if (t.prix === null) return res.status(400).json({ error: 'Ce titre n’est pas encore en vente.' });
+
+    const r = await comptes.acheterTitre(u.id, t);
+    if (!r.ok) {
+        const dits = {
+            eteint: [503, 'La boutique est indisponible pour le moment.'],
+            introuvable: [404, 'Compte introuvable.'],
+            colonnes_absentes: [503, 'La boutique est indisponible pour le moment.'],
+            deja_possede: [409, 'Tu possèdes déjà ce titre.'],
+            trop_cher: [402, 'Il te manque ' + ((r.prix - r.solde) || 0).toLocaleString('fr-FR') + ' rubis.'],
+            // ⚠️ La collision n est PAS une erreur du joueur : deux écritures
+            // se sont croisées. On le lui dit comme tel, et un second clic
+            // passera.
+            collision: [409, 'Ton solde vient de changer. Réessaie.'],
+            ecriture: [500, 'L’achat n’a pas pu être enregistré.'],
+        };
+        const [code, message] = dits[r.raison] || [500, 'L’achat a échoué.'];
+        return res.status(code).json({ error: message, raison: r.raison });
+    }
+
+    // ⚠️ LE PROFIL EST POUSSE SUR LES SOCKETS DU JOUEUR. Sans ça, la pastille
+    // de rubis de l onglet où il joue garderait l ancien solde jusqu'à la fin
+    // de la partie suivante — et il croirait avoir payé deux fois.
+    poussierProfil(u.id, r.compte);
+
+    res.json({
+        success: true,
+        rubis: r.compte.rubis || 0,
+        titres: Array.isArray(r.compte.titres) ? r.compte.titres : [],
+        depense: r.depense,
+    });
+});
+
+// 👤 CE QUE LE JOUEUR POSSEDE ET CE QU IL PORTE, pour la boutique.
+//
+// ⚠️ Elle existe parce que la boutique est une page A PART : elle n a ni la
+// socket de l accueil ni l évènement `compte-profil` qui porte le profil au
+// jeu. Sans cette route, la page ne saurait ni le solde, ni la collection —
+// elle afficherait soixante-cinq boutons « Acheter » sans savoir lesquels
+// sont déjà payés.
+app.post('/api/boutique/moi', async (req, res) => {
+    const u = await comptes.verifierJeton(req.body && req.body.jeton);
+    // ⚠️ PAS une erreur : un visiteur non connecté a le droit de REGARDER la
+    // boutique. On rend un profil vide, la page affiche les prix et invite à
+    // se connecter au moment d acheter.
+    if (!u) return res.json({ connecte: false, rubis: 0, titres: [], prefixe: null, suffixe: null });
+
+    const c = await comptes.lireCompte(u.id);
+    if (!c) return res.json({ connecte: false, rubis: 0, titres: [], prefixe: null, suffixe: null });
+    res.json({
+        connecte: true,
+        pseudo: c.pseudo || null,
+        // ⚠️ `avatar` et `xp` SERVENT LA CARTE, pas la vente. La boutique
+        // rejoue la carte du salon pour montrer le titre en situation : sans
+        // le portrait ni le rang (qui se déduit de l XP par `niveaux.js`),
+        // ce serait un cadre vide avec un pseudo dedans.
+        avatar: c.avatar || 'novice.png',
+        xp: c.xp || 0,
+        rubis: c.rubis || 0,
+        titres: Array.isArray(c.titres) ? c.titres : [],
+        prefixe: c.titre_prefixe || null,
+        suffixe: c.titre_suffixe || null,
+    });
 });
 
 // ════════════════════════════════════════════════════════════════
@@ -5198,9 +5313,13 @@ app.get('/choice/series', async (req, res) => {
 // ══════════════════════════════════════════════════════════════
 function diffuserReglagesCodanime(gameState) {
     diffuser(gameState, 'codanime-config', {
-        serie: gameState.codanime.serie,
+        // ⚠️ `series` au pluriel ; `serie` ne lui survit pas. Diffuser les
+        // deux aurait voulu dire tenir leur accord à chaque écriture, pour
+        // un client qu'on met à jour dans le même commit.
+        series: Array.isArray(gameState.codanime.series) ? gameState.codanime.series : [],
         chrono: gameState.codanime.chrono,
         dureeTour: gameState.codanime.dureeTour,
+        dureeIndice: gameState.codanime.dureeIndice,
         piege: gameState.codanime.piege,
         equipes: codanime.vueDesEquipes(gameState),
     });
@@ -5221,19 +5340,49 @@ app.get('/api/codanime-series', (req, res) => {
     res.json(codanimeMoteur.seriesJouables(vivierCodanime()));
 });
 
-app.post('/admin/codanime/set-serie', (req, res) => {
+// ⚠️ LA ROUTE PREND UNE LISTE, ET ELLE ACCEPTE ENCORE UNE CHAÎNE. Le
+// réglage était une série unique ; il en prend plusieurs, qu'on réunit
+// pour n'en faire qu'un seul vivier mélangé. L'ancienne forme reste
+// reçue parce que la route s'appelle à la main, et qu'un `curl` écrit
+// l'an dernier n'a pas à devenir faux.
+// ⚠️ LA LISTE VIDE EST LÉGITIME : elle veut dire « tout le vivier ». La
+// refuser obligerait l'écran à empêcher de décocher la dernière case,
+// c'est-à-dire un bouton qui ne répond pas pour protéger un état qui a
+// déjà un sens.
+app.post('/admin/codanime/set-series', (req, res) => {
     const gameState = req.room;
     if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
-    const serie = String((req.body && req.body.serie) || '');
-    // ⚠️ On valide contre le vivier, pas contre une liste figée : une série
-    // qui n'a plus ses vingt-cinq portraits ne doit plus pouvoir être choisie,
-    // et la route s'appelle à la main aussi bien que depuis l'écran.
-    if (!codanimeMoteur.serieValide(vivierCodanime(), serie)) {
+
+    const brut = req.body && (req.body.series !== undefined ? req.body.series : req.body.serie);
+    const liste = (Array.isArray(brut) ? brut : [brut])
+        .map(s => String(s || ''))
+        .filter(Boolean);
+
+    // On valide contre le VIVIER, pas contre une liste figée : une série qui
+    // n'a plus ses vingt-cinq portraits ne doit plus pouvoir être choisie.
+    if (!codanimeMoteur.seriesValides(vivierCodanime(), liste)) {
         return res.status(400).json({ error: 'Série inconnue ou trop courte' });
     }
-    gameState.codanime.serie = serie;
+
+    // « Overall » annule les autres : la réunion de « tout » et de n'importe
+    // quoi reste « tout ». On le range en liste vide, qui est sa forme.
+    gameState.codanime.series = liste.includes(codanimeMoteur.SERIE_DEFAUT) ? [] : liste;
     diffuserReglagesCodanime(gameState);
-    res.json({ success: true, serie });
+    res.json({ success: true, series: gameState.codanime.series });
+});
+
+// Le temps de réflexion de l'espion. Il était fixe ; il se règle
+// maintenant de 20 à 180 s par pas de 20 — voir `dureeIndiceValide`.
+app.post('/admin/codanime/set-duree-indice', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const d = parseInt(req.body && req.body.duree, 10);
+    if (!codanimeMoteur.dureeIndiceValide(d)) {
+        return res.status(400).json({ error: 'Durée hors bornes' });
+    }
+    gameState.codanime.dureeIndice = d;
+    diffuserReglagesCodanime(gameState);
+    res.json({ success: true, dureeIndice: d });
 });
 
 app.post('/admin/codanime/set-chrono', (req, res) => {
@@ -5273,6 +5422,20 @@ app.post('/admin/codanime/set-piege', (req, res) => {
     gameState.codanime.piege = req.body && req.body.piege === true;
     diffuserReglagesCodanime(gameState);
     res.json({ success: true, piege: gameState.codanime.piege });
+});
+
+// ⚠️ LES NOMS SE RÈGLENT AVANT LA PARTIE, COMME L'ASSASSIN, et le refus
+// en cours de partie n'est pas de la prudence administrative : la grille
+// est construite au démarrage et les noms partent avec chaque diffusion
+// d'état. Les couper au milieu d'un tour retirerait sous les yeux des
+// joueurs une information qu'ils ont déjà lue — et les allumer donnerait
+// d'un coup vingt-cinq identités à une équipe qui jouait sans.
+app.post('/admin/codanime/set-noms', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    gameState.codanime.noms = req.body && req.body.noms === true;
+    diffuserReglagesCodanime(gameState);
+    res.json({ success: true, noms: gameState.codanime.noms });
 });
 
 // La composition : l'hôte range un joueur dans une équipe, et désigne son
@@ -8496,14 +8659,20 @@ async function endGameRivalryPoints(gameState) {
 // 📝 POSTE DE SAISIE — les lots de questions préparés hors ligne
 // ============================================
 // Les pages « questions-<lot>.html » vivent à la racine, HORS des dossiers
-// servis en statique, et elles portent les questions AVEC leur bonne réponse.
-// Les poser dans src/html les rendrait publiques : n'importe qui devinant le
-// nom du fichier lirait cinquante réponses avant qu'elles ne soient posées.
-// D'où cette route, qui exige le code du back-office AVANT d'ouvrir le fichier.
+// servis en statique. Cette route les sert, et c'est ce qui contourne
+// l'absence de CORS : ouverte en « file:// », la page ne pourrait pas appeler
+// /api/add-question. Servie ici, elle est de même origine que l'API et le
+// navigateur la laisse faire.
 //
-// Elle sert aussi à contourner l'absence de CORS : ouverte en « file:// », la
-// page ne pourrait pas appeler /api/add-question. Servie ici, elle est de même
-// origine que l'API et le navigateur la laisse faire.
+// ⚠️ OUVRIR la page ne demande AUCUN code. Le secret que le code gardait
+// n'en était pas un : ces fichiers sont suivis par git et le dépôt est
+// PUBLIC, donc les réponses sont déjà lisibles sur GitHub. Un code qui ne
+// cache rien ne coûtait qu'un copier-coller à chaque lot.
+//
+// Ce qui reste gardé, c'est l'ÉCRITURE : /api/add-question exige toujours
+// QUESTION_ADMIN_CODE, et la page le réclame dans un champ que le navigateur
+// retient. Le serveur, lui, ne le met jamais dans la page — l'ouvrir ne le
+// donne donc à personne.
 // ════════════════════════════════════════════
 // 📊 LE PANNEAU DU SITE — /admin
 // ════════════════════════════════════════════
@@ -8972,12 +9141,9 @@ app.post('/admin/site/vider', async (req, res) => {
     }
 });
 
+// ⚠️ Aucune garde ici : voir l'en-tête du POSTE DE SAISIE. La page s'ouvre
+// nue, l'envoi reste gardé par codeBackOffice().
 app.get('/saisie/:lot', (req, res) => {
-    const attendu = process.env.QUESTION_ADMIN_CODE;
-    const code = req.query && req.query.code;
-    if (!attendu || typeof code !== 'string' || !code || code !== attendu) {
-        return res.status(401).send('Code invalide.');
-    }
     // Le nom du lot entre dans un chemin : on le borne à un alphabet sans
     // point ni barre oblique, sinon « ../.env » serait un lot valable.
     const lot = String(req.params.lot || '');
@@ -9493,6 +9659,25 @@ const server = app.listen(PORT, () => {
     } else if (process.env.NODE_ENV !== 'production') {
         console.log('⏱️ XP_SANS_LIMITES=0 — planchers de duree et de joueurs EN PLACE.');
         console.log('   Une partie trop courte ne comptera ni xp, ni victoire, ni « +1 partie ».');
+    }
+
+    // 💎 LA BOUTIQUE, AU DEMARRAGE. `titres.js` ne lève pas quand un titre en
+    // vente n'a reçu aucune rareté — il est chargé par le navigateur, où un
+    // `throw` donnerait une page blanche aux joueurs. Il laisse donc le titre
+    // à `prix: null`, et la boutique le masque, ce qui est l'état sain.
+    //
+    // ⚠️ Mais « masqué » est exactement le symptôme qu'on ne remarque pas :
+    // un titre absent d'une grille de soixante-cinq ne se voit pas. C'est
+    // donc ici, une fois, que ça se dit tout haut.
+    if (titres.TITRES_SANS_RARETE.length) {
+        console.log('💎 Boutique — ' + titres.TITRES_SANS_RARETE.length
+            + ' titre(s) en vente SANS rareté, donc invisibles : '
+            + titres.TITRES_SANS_RARETE.join(', '));
+        console.log('   Les ranger dans `RARETE_DES_TITRES` (src/script/titres.js).');
+    }
+    if (titres.RARETES_INCONNUES.length) {
+        console.log('💎 Boutique — identifiant(s) inconnu(s) dans `RARETE_DES_TITRES` : '
+            + titres.RARETES_INCONNUES.join(', '));
     }
 
     loadRecentGamesFromDb();
@@ -11221,10 +11406,13 @@ function rushArmerLimite(gameState, playerId) {
 // multiplicateur : l avancer donnerait un cran gagne sans rien reconnaitre.
 // Et `trouves` departage le classement a record egal — on y grimperait en
 // esquivant, ce qui est l exact inverse de ce que le mode recompense.
-function rushAvancer(gameState, playerId, issue) {
-    const etat = gameState.rush.joueurs.get(playerId);
-    if (!etat) return;
-
+// Le bareme d un portrait, SEPARE de l envoi du suivant.
+//
+// ⚠️ Le Master marque exactement comme un joueur, mais il n a pas d ecran ou
+// poser un portrait : il lui faut le bareme sans l envoi. Les deux chemins
+// partagent donc ce calcul. Deux copies auraient fini par diverger — et le
+// classement en direct aurait compare deux baremes differents en se taisant.
+function rushMarquer(gameState, etat, issue) {
     if (issue === 'trouve') {
         // Le multiplicateur se lit AVANT d'incrémenter : la dixième réponse
         // vaut encore un point, et c'est la onzième qui en vaut deux. Sinon le
@@ -11247,6 +11435,13 @@ function rushAvancer(gameState, playerId, issue) {
         etat.rates++;
     }
     etat.curseur++;
+}
+
+function rushAvancer(gameState, playerId, issue) {
+    const etat = gameState.rush.joueurs.get(playerId);
+    if (!etat) return;
+
+    rushMarquer(gameState, etat, issue);
 
     const portrait = rushPortrait(gameState, playerId);
     rushVersJoueur(gameState, playerId, 'rush-portrait', {
@@ -11280,6 +11475,73 @@ function rushAvancer(gameState, playerId, issue) {
     if (portrait) rushArmerLimite(gameState, playerId);
 }
 
+// ═══════════════════════════════════════════════════════════════════
+// 🤖 LE MASTER DU RUSH — il n a pas de portrait a l ecran, il a un rythme
+// ═══════════════════════════════════════════════════════════════════
+// Une reponse toutes les 4 a 5 secondes, et des series qui montent de trois
+// en trois : 3 ou 4 portraits puis il casse, 6 ou 7 puis il casse, 9 ou 10,
+// et ainsi de suite. La cassure lui coute un tour comme au joueur — rater
+// prend du temps, et un Master qui casserait gratuitement irait plus vite
+// que celui qui reussit.
+//
+// Ce que ca donne : sur une manche de 60 s il finit vers 7, sur 120 s vers
+// 10. Les deux chiffres ont ete calcules, pas ressentis.
+//
+// ⚠️ Il ne passe PAS par `rushAvancer` : celui-ci tire un portrait et
+// l envoie a une socket que le Master n a pas. Il partage `rushMarquer`,
+// qui porte le bareme — multiplicateur, record et serieMax compris.
+//
+// ⚠️ Son minuteur vit dans `rush.timeoutsPerso`, la ou vivent ceux des
+// joueurs : c est ce qui le fait nettoyer par `terminerRush` sans une ligne
+// de plus. Un champ a part aurait survecu a la fin de manche, et le Master
+// aurait continue de marquer dans un salon rendu au repos.
+const RUSH_MASTER = {
+    MIN_MS: 4000,
+    MAX_MS: 5000,
+    // Chaque serie vise trois portraits de plus que la precedente.
+    PAS: 3,
+};
+
+// 3-4, puis 6-7, puis 9-10… Le « ou » est un vrai tirage : deux manches de
+// suite contre le meme Master ne doivent pas donner le meme score.
+function rushMasterCible(cycle) {
+    return RUSH_MASTER.PAS * cycle + Math.round(Math.random());
+}
+
+function rushMasterProgrammer(gameState, playerId) {
+    if (!gameState.rush.active) return;
+    const etat = gameState.rush.joueurs.get(playerId);
+    if (!etat || !etat.master) return;
+
+    const ancien = gameState.rush.timeoutsPerso.get(playerId);
+    if (ancien) clearTimeout(ancien);
+
+    const delai = RUSH_MASTER.MIN_MS
+        + Math.random() * (RUSH_MASTER.MAX_MS - RUSH_MASTER.MIN_MS);
+
+    const t = setTimeout(() => {
+        // ⚠️ Relu ICI et pas seulement a l entree : la manche a pu se terminer
+        // pendant l attente, et `terminerRush` a deja vide les minuteurs.
+        if (!gameState.rush.active) return;
+        const e = gameState.rush.joueurs.get(playerId);
+        if (!e || !e.master) return;
+
+        if (e.serie >= e.master.cible) {
+            // La serie visee est atteinte : il la casse, et la suivante monte.
+            rushMarquer(gameState, e, 'rate');
+            e.master.cycle++;
+            e.master.cible = rushMasterCible(e.master.cycle);
+        } else {
+            rushMarquer(gameState, e, 'trouve');
+        }
+
+        diffuser(gameState, 'rush-classement', { classement: rushClassement(gameState) });
+        rushMasterProgrammer(gameState, playerId);
+    }, delai);
+
+    gameState.rush.timeoutsPerso.set(playerId, t);
+}
+
 function demarrerRush(gameState) {
     const joueurs = [...gameState.players.values()];
     if (joueurs.length < RUSH_CONFIG.MIN_PLAYERS) {
@@ -11304,8 +11566,18 @@ function demarrerRush(gameState) {
             // seconde manche repart avec les deux. Réglage éteint, on en pose
             // zéro — le serveur refuse alors même un événement forgé.
             jokers: gameState.rush.jokers ? RUSH_CONFIG.JOKERS : 0,
+            // 🤖 Le Master porte son plan de course ICI, dans son etat de
+            // manche : il renait a chaque `demarrerRush`, comme les jokers.
+            // Le garder sur le joueur du salon l aurait fait repartir d une
+            // serie de douze a la deuxieme manche.
+            // ⚠️ `estMaster` et non `estBot` : les bots de `dev-add-bots`
+            // sont passifs, et dix d entre eux courant chacun sa serie
+            // auraient transforme une mesure en course a onze.
+            master: joueur.estMaster ? { cycle: 1, cible: rushMasterCible(1) } : null,
         });
-        if (!gameState.rush.sequencePartagee) {
+        // ⚠️ Pas de sequence de portraits pour le Master : il n en regarde
+        // aucun. Lui en piocher cent vingt serait du travail pour personne.
+        if (!gameState.rush.sequencePartagee && !joueur.estMaster) {
             gameState.rush.sequencesJoueur.set(joueur.playerId,
                 rushPiocher(gameState, RUSH_CONFIG.LONGUEUR_SEQUENCE));
         }
@@ -11340,6 +11612,13 @@ function demarrerRush(gameState) {
 
     // Chacun recoit son premier portrait, et sa limite demarre
     for (const joueur of joueurs) {
+        // 🤖 Le Master n a ni portrait ni limite perso : il part sur son
+        // propre rythme. Lui armer la limite l aurait fait casser sa serie
+        // toutes les huit secondes, sur un minuteur qu il ne regarde pas.
+        if (joueur.estMaster) {
+            rushMasterProgrammer(gameState, joueur.playerId);
+            continue;
+        }
         const portrait = rushPortrait(gameState, joueur.playerId);
         const etat = gameState.rush.joueurs.get(joueur.playerId);
         rushVersJoueur(gameState, joueur.playerId, 'rush-portrait', {
@@ -12174,13 +12453,24 @@ io.on('connection', (socket) => {
         diffuser(gameState, 'lobby-eclat', { cible, par: joueur.playerId });
     });
 
-    socket.on('bombanime-toggle-bot', (data) => {
+    // 🤖 LE MASTER — un adversaire, un seul, et il JOUE pour de bon.
+    //
+    // ⚠️ Un seul chemin pour les trois modes. Le Master de BombAnime, celui
+    // du Rush et celui de l Ascension ne different que par ce qu ils font EN
+    // PARTIE : ici, c est le meme joueur qu on pose dans le salon. Trois
+    // evenements auraient demande trois gardes d hote a tenir d accord.
+    const basculerMaster = (data) => {
         const gameState = roomDeSocket(socket);
         if (!gameState || gameState.inProgress) return;
-        if (gameState.lobbyMode !== 'bombanime') return;
+        if (!MODES_AVEC_MASTER.includes(gameState.lobbyMode)) return;
         if (!gameState.hostToken || !data || data.hostToken !== gameState.hostToken) return;
 
-        const existant = Array.from(gameState.players.entries()).find(([, p]) => p.estBot);
+        // ⚠️ `estMaster` ET NON `estBot`. Les deux se ressemblent et ne font
+        // pas la meme chose : `dev-add-bots` pose des bots PASSIFS, qui
+        // remplissent le salon sans jouer. Chercher `estBot` ici aurait fait
+        // retirer l un d eux a la place du Master, et surtout aurait fait
+        // courir dix bots de mise au point au Rush comme autant d adversaires.
+        const existant = Array.from(gameState.players.entries()).find(([, p]) => p.estMaster);
 
         if (data.actif) {
             if (existant) return;
@@ -12198,22 +12488,40 @@ io.on('connection', (socket) => {
                 socketId: id,
                 playerId: id,
                 username: nom,
-                lives: gameState.bombanime.lives,
+                // ⚠️ `lives` ne concerne que BombAnime, et `gameState.bombanime`
+                // n existe que la : le lire dans un salon de Rush aurait jete.
+                lives: gameState.lobbyMode === 'bombanime'
+                    ? gameState.bombanime.lives
+                    : gameState.lives,
                 points: 0,
                 correctAnswers: 0,
                 avatarUrl: avatarDeBot(),
                 team: null,
+                // `estBot` reste vrai : c est lui que lisent le plancher de
+                // victoire, `humainsDuSalon` et la colonne `avec_bots`. Le
+                // Master EST un bot — il est juste le seul a jouer.
                 estBot: true,
+                // 🤖 Ce qui le distingue des bots de mise au point : c est
+                // ce drapeau, et lui seul, que suivent les moteurs du Rush
+                // et de l Ascension pour decider qui joue.
+                estMaster: true,
             });
             console.log(`🤖 ${nom} rejoint le salon — ${gameState.players.size} joueur(s)`);
         } else {
             if (!existant) return;
             gameState.players.delete(existant[0]);
-            console.log(`🤖 partenaire retiré — ${gameState.players.size} joueur(s)`);
+            console.log(`🤖 Master retiré — ${gameState.players.size} joueur(s)`);
         }
 
         broadcastLobbyUpdate(gameState);
-    });
+    };
+
+    socket.on('salon-toggle-master', basculerMaster);
+    // ⚠️ L ancien nom reste branche. Un onglet ouvert avant le deploiement
+    // emet encore celui-la, et le bouton serait reste sans effet SANS RIEN
+    // DIRE — l hote aurait cru le salon plein. Il part le jour ou plus
+    // personne ne l emet.
+    socket.on('bombanime-toggle-bot', basculerMaster);
 
     socket.on('dev-add-bots', (data) => {
         // ⚠️ Jamais en production. L ouverture temporaire faite pour éprouver
@@ -12646,6 +12954,21 @@ io.on('connection', (socket) => {
         const idx = parseInt(data && data.i, 10);
         if (!Number.isInteger(idx)) return;
         const r = codanime.voter(q.gs, q.playerId, idx);
+        if (!r.ok) socket.emit('codanime-refus', r);
+    });
+
+    // ⚠️ VALIDER EST UN AUTRE ÉVÉNEMENT QUE MARQUER, et c'est tout le sens
+    // de la règle : marquer ne risque rien, valider retourne la carte. Les
+    // mélanger dans `codanime-vote` avec un drapeau aurait laissé un client
+    // bricolé déclencher une révélation en se faisant passer pour un clic
+    // ordinaire — le serveur revérifie le seuil de son côté, mais deux
+    // gestes distincts méritent deux portes distinctes.
+    socket.on('codanime-valider', (data) => {
+        const q = joueurDe(socket);
+        if (!q) return;
+        const idx = parseInt(data && data.i, 10);
+        if (!Number.isInteger(idx)) return;
+        const r = codanime.valider(q.gs, q.playerId, idx);
         if (!r.ok) socket.emit('codanime-refus', r);
     });
 
