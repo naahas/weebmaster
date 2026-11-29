@@ -3697,6 +3697,13 @@ app.get('/prototypes/auras', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-auras.html');
 });
 
+// 🏆 Le classement, cinq pistes. Un curseur change la MESURE (xp, victoires,
+// serie, mois) et le NOMBRE DE LIGNES : une piste belle a huit lignes et
+// illisible a cinquante n en est pas une.
+app.get('/prototypes/classement', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-classement.html');
+});
+
 // ⏳ L ecran d attente du joueur qui vient de rejoindre : six pistes, le
 // meme contenu, et un curseur qui pousse les six de 2 a 60 joueurs d un
 // coup. C est la vraie epreuve — la carte ne doit pas grandir d un pixel.

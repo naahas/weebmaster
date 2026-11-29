@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le classement — cinq pistes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,300;0,500;1,400&family=Orbitron:wght@500;700;900&family=Poppins:wght@300;400;500;600;700;800;900&family=Rajdhani:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════════
+   UN CLASSEMENT NE DIT PAS UN ORDRE, IL DIT UNE DISTANCE
+
+   La page actuelle montre un rang (1, 2, 3…) et une valeur (4 245 XP).
+   Les deux sont justes, et il manque pourtant la seule chose qu'on vient
+   y chercher : COMBIEN il y a entre eux. Que le premier soit à 1,7 fois
+   le deuxième, que le quatrième soit à dix points du troisième — rien
+   dans la page ne le donne. On lit une liste, on ne lit pas une course.
+
+   ⚠️ ET ELLE A HUIT COULEURS QU'ELLE N'UTILISE PAS. Les paliers
+   (Novice, Oracle, Prodigy, Elite, Expert, Legend, Eternal, Master) ont
+   chacun la leur dans `niveaux.js` — gris, vert, cyan, bleu, violet,
+   rouge, or, or pâle. Aujourd'hui elles tiennent dans une pastille de
+   huit pixels à côté du pseudo. C'est le vocabulaire le plus riche de
+   la page, et il est rangé dans un tiroir.
+
+   Les cinq pistes ci-dessous répondent autrement à ces deux points, et
+   chacune doit tenir TROIS contraintes du vrai écran :
+
+     • SIX ONGLETS — la valeur n'est pas toujours « 4 245 XP ». Elle peut
+       être « 12 victoires », « 7 d'affilée », « 1 240 pts ». Une piste
+       qui ne marche qu'avec de grands nombres ne marche pas.
+     • CINQUANTE LIGNES — c'est ce que le serveur envoie. Une piste qui
+       est belle à huit lignes et illisible à cinquante n'est pas une
+       piste, c'est une vignette.
+     • LE VISITEUR DOIT SE TROUVER — sa ligne à lui, dans la masse.
+   ════════════════════════════════════════════════════════════════════ */
+:root {
+    --encre: #e9eef5;
+    --doux: #8b97a8;
+    --faible: #49535f;
+    --or: #ffd24a;
+    --nuit: #07080c;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0; padding: 1.5rem 1.4rem 6rem;
+    font-family: 'Poppins', system-ui, sans-serif;
+    color: var(--encre);
+    background:
+        radial-gradient(55% 40% at 15% 0%, rgba(255, 210, 74, .07), transparent 70%),
+        radial-gradient(65% 50% at 88% 100%, rgba(120, 40, 20, .14), transparent 70%),
+        #07080c;
+    min-height: 100vh;
+}
+h1 { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: .04em; margin: 0 0 .2rem; }
+.chapo { max-width: 58rem; color: var(--doux); font-size: .84rem; line-height: 1.65; margin: 0 0 1.3rem; }
+.chapo b { color: var(--encre); font-weight: 600; }
+
+/* ── Pilotage ──────────────────────────────────────────────────── */
+.pilote {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.3rem;
+    margin: 0 0 1.8rem; padding: .75rem 1rem;
+    background: rgba(9, 11, 16, .93);
+    border: 1px solid rgba(190, 215, 255, .1);
+    backdrop-filter: blur(8px);
+}
+.pilote-lab { font-size: .56rem; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--doux); }
+.pilote button {
+    font-family: inherit; font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+    padding: .38rem .66rem; cursor: pointer; color: var(--doux);
+    background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .1);
+}
+.pilote button.on { color: #14161c; background: var(--or); border-color: var(--or); }
+.grp { display: flex; gap: .3rem; }
+
+/* ── Cadre d'une piste ─────────────────────────────────────────── */
+.piste { margin: 0 0 3.4rem; }
+.piste-tete { display: flex; align-items: baseline; gap: .8rem; margin: 0 0 .25rem; }
+.piste-n { font-family: 'Space Grotesk', monospace; font-size: .7rem; color: var(--or); }
+.piste-tete h2 { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: .05em; margin: 0; }
+.piste-pitch { margin: 0 0 .5rem; font-size: .82rem; color: var(--doux); max-width: 54rem; line-height: 1.6; }
+.piste-note {
+    display: inline-block; margin: 0 0 1rem; padding: .32rem .6rem;
+    font-size: .68rem; background: rgba(255, 255, 255, .04); border-left: 2px solid var(--or);
+}
+.piste-note b { color: var(--or); font-weight: 700; }
+.scene {
+    padding: 1.8rem 1.4rem;
+    background: linear-gradient(180deg, #0b0d13, #07090e);
+    border: 1px solid rgba(190, 215, 255, .07);
+}
+.cadre { width: min(50rem, 100%); margin: 0 auto; }
+
+/* ══════════════════════════════════════════════════════════════════
+   1 · L'ÉCART — le classement devient une course
+   ⚠️ Chaque ligne porte une barre à SA couleur de palier, longue de sa
+   valeur rapportée au premier. On ne lit plus « 2 525 » puis « 1 800 »
+   en faisant la soustraction de tête : on voit le trou.
+   ══════════════════════════════════════════════════════════════════ */
+.ec-tete { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: .9rem; }
+.ec-mesure { font-size: .58rem; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--or); }
+.ec-compte { font-size: .58rem; letter-spacing: .14em; text-transform: uppercase; color: var(--faible); }
+.ec-l {
+    position: relative; display: grid;
+    grid-template-columns: 2.1rem 2rem 1fr auto;
+    align-items: center; gap: .75rem;
+    padding: .5rem .7rem; margin-bottom: 2px;
+    background: rgba(255, 255, 255, .017);
+}
+/* La barre est le FOND de la ligne, pas un objet posé dessus : c'est ce
+   qui fait qu'on la lit comme une longueur et non comme une jauge. */
+.ec-l::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: var(--part); z-index: 0;
+    background: linear-gradient(90deg,
+        color-mix(in srgb, var(--t) 26%, transparent),
+        color-mix(in srgb, var(--t) 6%, transparent));
+    border-left: 2px solid var(--t);
+}
+.ec-l > * { position: relative; z-index: 1; }
+.ec-num { font-family: 'Space Grotesk', monospace; font-size: .8rem; color: var(--faible); text-align: right; font-variant-numeric: tabular-nums; }
+.ec-ava { width: 2rem; height: 2rem; border-radius: 50%; object-fit: cover; display: block; }
+.ec-nom { font-size: .84rem; font-weight: 600; }
+.ec-rang { font-size: .56rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--t); }
+.ec-val { font-family: 'Space Grotesk', monospace; font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ec-val u { text-decoration: none; font-size: .56rem; color: var(--faible); margin-left: .25rem; }
+.ec-l.moi { background: rgba(255, 210, 74, .07); outline: 1px solid rgba(255, 210, 74, .35); }
+.ec-l.or .ec-num, .ec-l.ar .ec-num, .ec-l.br .ec-num { color: var(--encre); font-size: 1rem; font-weight: 700; }
+
+/* ══════════════════════════════════════════════════════════════════
+   2 · LE PALMARÈS — le premier est un sujet, pas une ligne
+   ══════════════════════════════════════════════════════════════════ */
+.pa-un {
+    position: relative; display: flex; align-items: flex-end; gap: 1.4rem;
+    padding: 1.6rem 1.6rem 1.4rem; margin-bottom: .9rem; overflow: hidden;
+    background: linear-gradient(100deg,
+        color-mix(in srgb, var(--t) 22%, #0c0f15), #0a0c11 62%);
+    border: 1px solid color-mix(in srgb, var(--t) 30%, transparent);
+}
+/* ⚠️ LE « 01 » EST PASSÉ À GAUCHE, DERRIÈRE LE PORTRAIT. À droite, il
+   tombait exactement derrière la valeur — deux nombres superposés, dont
+   l'un est le seul qu'on vienne lire. Un chiffre de fond doit se poser
+   là où il n'y a rien, et le seul endroit vide de ce bandeau est sous le
+   portrait. */
+.pa-un::after {
+    content: '01'; position: absolute; left: -1.2rem; bottom: -2.8rem;
+    font-family: 'Bebas Neue', sans-serif; font-size: 9rem; line-height: 1;
+    color: color-mix(in srgb, var(--t) 13%, transparent);
+    pointer-events: none;
+}
+.pa-ava { width: 5.2rem; height: 5.2rem; flex: 0 0 auto; border-radius: 50%; object-fit: cover;
+          box-shadow: 0 0 0 2px var(--t), 0 0 30px -4px color-mix(in srgb, var(--t) 70%, transparent); }
+.pa-nom { font-family: 'Bebas Neue', sans-serif; font-size: 2.6rem; line-height: .9; letter-spacing: .02em; }
+.pa-rang { font-size: .6rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--t); margin-top: .3rem; }
+.pa-titre { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: .95rem; color: var(--doux); }
+.pa-val { margin-left: auto; text-align: right; }
+.pa-val b { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; line-height: 1; color: var(--t); }
+.pa-val span { display: block; font-size: .54rem; letter-spacing: .2em; text-transform: uppercase; color: var(--faible); }
+.pa-deux { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; margin-bottom: 1.2rem; }
+.pa-d {
+    display: flex; align-items: center; gap: .9rem; padding: .85rem 1rem;
+    background: rgba(255, 255, 255, .025);
+    border-left: 2px solid var(--t);
+}
+.pa-d img { width: 2.6rem; height: 2.6rem; border-radius: 50%; object-fit: cover; }
+.pa-d b { display: block; font-size: .92rem; }
+.pa-d span { font-size: .54rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--t); }
+.pa-d u { margin-left: auto; text-decoration: none; font-family: 'Space Grotesk', monospace; font-weight: 600; }
+.pa-l {
+    display: grid; grid-template-columns: 2.2rem 1fr auto; align-items: center; gap: .9rem;
+    padding: .62rem .2rem; border-bottom: 1px solid rgba(255, 255, 255, .055);
+}
+.pa-l .n { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; color: var(--faible); text-align: right; }
+.pa-l .nm { font-size: .84rem; font-weight: 600; }
+.pa-l .rg { font-size: .54rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--t); }
+.pa-l .vl { font-family: 'Space Grotesk', monospace; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pa-l.moi { background: rgba(255, 210, 74, .07); }
+
+/* ══════════════════════════════════════════════════════════════════
+   3 · LES PLAQUES — le palier devient une matière
+   ══════════════════════════════════════════════════════════════════ */
+.pl-l {
+    position: relative; display: grid;
+    grid-template-columns: 2.4rem 2.4rem 1fr auto; align-items: center; gap: .85rem;
+    padding: .62rem .9rem; margin-bottom: .34rem;
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--t) 17%, #0d1017),
+        #0a0c11 58%,
+        color-mix(in srgb, var(--t) 9%, #0a0c11));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--t) 34%, transparent),
+                inset 0 0 0 1px rgba(255, 255, 255, .045);
+    clip-path: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
+.pl-num { font-family: 'Bebas Neue', sans-serif; font-size: 1.35rem; color: color-mix(in srgb, var(--t) 70%, #fff); text-align: center; }
+.pl-ava { width: 2.4rem; height: 2.4rem; object-fit: cover; display: block;
+          clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); }
+.pl-nom { font-size: .86rem; font-weight: 600; }
+.pl-rang { font-size: .54rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--t); }
+.pl-val { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: .92rem; color: var(--t); }
+.pl-l.moi { box-shadow: inset 0 1px 0 var(--or), inset 0 0 0 1px rgba(255, 210, 74, .5); }
+.pl-podium { display: grid; grid-template-columns: 1fr 1.18fr 1fr; align-items: end; gap: .8rem; margin-bottom: 1.1rem; }
+.pl-tr { text-align: center; padding: 1.1rem .8rem 1rem;
+         background: linear-gradient(170deg, color-mix(in srgb, var(--t) 24%, #0d1017), #0a0c11 70%);
+         box-shadow: inset 0 1px 0 color-mix(in srgb, var(--t) 55%, transparent);
+         clip-path: polygon(0 12px, 12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%); }
+.pl-tr img { width: 3.6rem; height: 3.6rem; object-fit: cover; margin-bottom: .5rem;
+             clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); }
+.pl-tr .p { font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; color: var(--t); line-height: 1; }
+.pl-tr .n { font-size: .9rem; font-weight: 700; }
+.pl-tr .r { font-size: .52rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--t); }
+.pl-tr .v { font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 1.1rem; margin-top: .4rem; }
+
+/* ══════════════════════════════════════════════════════════════════
+   4 · LA CONSOLE — un relevé, pas un palmarès
+   ══════════════════════════════════════════════════════════════════ */
+.co-cadre {
+    position: relative; padding: 1.1rem 1.2rem 1rem; overflow: hidden;
+    background: linear-gradient(180deg, #0a0e14, #07090e);
+    border: 1px solid rgba(255, 210, 74, .18);
+    box-shadow: inset 0 0 70px -24px rgba(255, 210, 74, .26);
+}
+.co-cadre::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .022) 0 1px, transparent 1px 3px);
+}
+.co-entete, .co-l {
+    display: grid; grid-template-columns: 2.6rem 1.9rem 1fr 7rem 5.4rem;
+    align-items: center; gap: .7rem;
+}
+.co-entete {
+    font-family: 'Rajdhani', sans-serif; font-size: .6rem; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--faible); padding-bottom: .4rem; border-bottom: 1px dashed rgba(255, 210, 74, .22);
+}
+.co-l { padding: .42rem 0; border-bottom: 1px solid rgba(255, 255, 255, .04); position: relative; }
+.co-num { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: .78rem; color: var(--faible); text-align: right; }
+.co-ava { width: 1.9rem; height: 1.9rem; border-radius: 3px; object-fit: cover; display: block; }
+.co-nom { font-family: 'Rajdhani', sans-serif; font-weight: 600; font-size: .95rem; letter-spacing: .02em; }
+.co-rang { display: flex; align-items: center; gap: .4rem; font-family: 'Rajdhani', sans-serif;
+           font-size: .68rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--t); }
+.co-led { width: 6px; height: 6px; border-radius: 50%; background: var(--t);
+          box-shadow: 0 0 8px var(--t); flex: 0 0 auto; }
+.co-val { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: .88rem; text-align: right;
+          font-variant-numeric: tabular-nums; }
+.co-l.moi { background: rgba(255, 210, 74, .08); box-shadow: inset 2px 0 0 var(--or); }
+.co-l.moi .co-num { color: var(--or); }
+
+/* ══════════════════════════════════════════════════════════════════
+   5 · LE REGISTRE — on enlève tout
+   ══════════════════════════════════════════════════════════════════ */
+.re-l {
+    display: grid; grid-template-columns: 3.4rem 1fr auto; align-items: baseline; gap: 1.4rem;
+    padding: .78rem 0; border-bottom: 1px solid rgba(255, 255, 255, .05);
+}
+.re-num { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; line-height: 1; color: var(--faible); text-align: right; }
+.re-l.haut .re-num { color: var(--encre); }
+.re-nom { font-size: 1.05rem; font-weight: 500; letter-spacing: .01em; display: flex; align-items: baseline; gap: .6rem; }
+.re-pt { width: 7px; height: 7px; border-radius: 50%; background: var(--t); flex: 0 0 auto; align-self: center; }
+.re-rang { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: .92rem; color: var(--doux); }
+.re-val { font-family: 'Space Grotesk', monospace; font-size: 1.15rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.re-val u { text-decoration: none; font-size: .56rem; color: var(--faible); margin-left: .3rem; }
+.re-l.moi .re-nom { color: var(--or); }
+.re-l.moi .re-num { color: var(--or); }
+
+@media (max-width: 640px) {
+    .pa-deux { grid-template-columns: 1fr; }
+    .co-entete, .co-l { grid-template-columns: 2rem 1.6rem 1fr 4.6rem; }
+    .co-entete span:nth-child(4), .co-l .co-rang { display: none; }
+    .re-l { grid-template-columns: 2.4rem 1fr auto; gap: .8rem; }
+    .ec-l { grid-template-columns: 1.7rem 1.7rem 1fr auto; gap: .5rem; }
+}
+</style></head>
+<body>
+
+<h1>Le classement — cinq pistes</h1>
+<p class="chapo">
+    Les mêmes joueurs cinq fois. <b>Le curseur change la mesure et le nombre de lignes</b> —
+    une piste belle à huit lignes et illisible à cinquante n'est pas une piste.
+    Chacune répond autrement à la question que la page actuelle ne pose pas :
+    <b>combien y a-t-il entre deux joueurs ?</b>
+</p>
+
+<div class="pilote">
+    <span class="pilote-lab">Mesure</span>
+    <span class="grp" id="mesures"></span>
+    <span class="pilote-lab">Lignes</span>
+    <span class="grp" id="tailles"></span>
+</div>
+
+<div id="pistes"></div>
+
+<script>
+// ⚠️ UN SEUL JEU DE JOUEURS POUR LES CINQ, et des valeurs qui ne sont pas
+// régulières : c'est là que les mises en page se distinguent. Un écart
+// énorme en tête (×1,7) puis un peloton serré à dix points — c'est ce que
+// donne un vrai classement, et c'est ce qu'une piste doit savoir montrer.
+const PALIERS = [
+    { nom: 'Novice',  seuil: 0,     c: '#9a9aa6' },
+    { nom: 'Oracle',  seuil: 900,   c: '#7fd4a0' },
+    { nom: 'Prodigy', seuil: 3000,  c: '#5fc9e8' },
+    { nom: 'Elite',   seuil: 6600,  c: '#6fa0f5' },
+    { nom: 'Expert',  seuil: 12600, c: '#a97bf5' },
+    { nom: 'Legend',  seuil: 21600, c: '#e0564e' },
+    { nom: 'Eternal', seuil: 41100, c: '#FFD700' },
+    { nom: 'Master',  seuil: 68100, c: '#fff1c1' },
+];
+const AV = ['novice.png', 'knight.png', 'ninja.png', 'girl.png', 'sorcier.png',
+            'melody.png', 'assassin.png', 'knight2.png'];
+const NOMS = ['C La', 'Kaitos', 'Jade', 'Ysss', 'Drixx', 'Sawa', 'nahaass', 'Kitsune847',
+              'Senpai921', 'Ronin164', 'Nakama58', 'Yokai385', 'Hokage69', 'Shinobi964',
+              'azeaze', 'Guest-3363', 'Tsuki', 'Aka', 'Benko', 'Mireille', 'Sora',
+              'Hinata77', 'Vagabond', 'Oni', 'Rem', 'Kaido', 'Lumi', 'Zed',
+              'Akira', 'Nori', 'Sei', 'Baku', 'Orochi', 'Yuki', 'Ame', 'Kage',
+              'Taiga', 'Rin', 'Haru', 'Juno', 'Mochi', 'Pixel', 'Neko', 'Kuro',
+              'Shiro', 'Momo', 'Umi', 'Hoshi', 'Kaze', 'Tora'];
+const TITRES = ["Vagabond de l'aube", 'Lame silencieuse', 'Dernier des corbeaux',
+                "Gardien du seuil", 'Souffle du nord', 'Oeil du typhon'];
+
+const MESURES = {
+    rang:      { lab: 'Expérience totale', unite: 'xp',  fmt: (v) => v.toLocaleString('fr-FR') },
+    victoires: { lab: 'Victoires',         unite: 'v',   fmt: (v) => String(v) },
+    serie:     { lab: "Série d'affilée",   unite: '',    fmt: (v) => String(v) },
+    mois:      { lab: 'Gagné ce mois-ci',  unite: 'xp',  fmt: (v) => '+' + v.toLocaleString('fr-FR') },
+};
+let mesure = 'rang', taille = 8;
+
+const palierDe = (xp) => {
+    let p = PALIERS[0];
+    for (const q of PALIERS) if (xp >= q.seuil) p = q;
+    const i = PALIERS.indexOf(p);
+    const haut = PALIERS[i + 1] ? PALIERS[i + 1].seuil : p.seuil * 1.5;
+    const d = p.nom === 'Master' ? '' : ' ' + ['I', 'II', 'III'][Math.min(2,
+        Math.floor(((xp - p.seuil) / Math.max(1, haut - p.seuil)) * 3))];
+    return { nom: p.nom + d, c: p.c };
+};
+
+// ⚠️ LES VALEURS SONT CELLES DU VRAI CLASSEMENT, pas des grands nombres
+// ronds. Première version : 86 000 XP en tête, et tout le monde finissait
+// Master ou Eternal — donc des pistes jugées sur une palette d'or et de
+// rouge que la page n'affichera jamais. Le vrai sommet est à 4 245 XP
+// (relevé sur /classement), ce qui met la tête en Prodigy, le ventre en
+// Oracle et la queue en Novice : gris, vert, cyan. C'est CETTE palette-là
+// qu'il faut juger, et elle est beaucoup plus difficile à faire tenir
+// qu'un dégradé d'or.
+const JOUEURS = NOMS.map((nom, i) => {
+    const xp = Math.round(4300 * Math.pow(0.935, i) + (i % 5) * 35);
+    return {
+        nom, xp,
+        img: '/' + AV[i % AV.length],
+        titre: TITRES[i % TITRES.length],
+        parties: 8 + ((i * 7) % 46),
+        victoires: Math.max(1, Math.round(xp / 420)),
+        serie: Math.max(1, 14 - Math.floor(i / 3)),
+        mois: Math.round(xp * 0.18) + (i % 7) * 40,
+        moi: nom === 'azeaze',
+    };
+});
+
+const valeurDe = (j) => (mesure === 'rang' ? j.xp : j[mesure]);
+const classes = () => [...JOUEURS].sort((a, b) => valeurDe(b) - valeurDe(a)).slice(0, taille);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function dessiner() {
+    const L = classes();
+    const M = MESURES[mesure];
+    const max = valeurDe(L[0]) || 1;
+    const V = (j) => M.fmt(valeurDe(j));
+    const u = M.unite ? '<u>' + M.unite + '</u>' : '';
+
+    // ── 1 · L'ÉCART ──
+    const ecart = '<div class="ec-tete"><span class="ec-mesure">' + M.lab + '</span>'
+        + '<span class="ec-compte">' + L.length + ' joueurs</span></div>'
+        + L.map((j, i) => {
+            const p = palierDe(j.xp);
+            const cl = ['or', 'ar', 'br'][i] || '';
+            return '<div class="ec-l ' + cl + (j.moi ? ' moi' : '') + '" style="--t:' + p.c
+                + ';--part:' + Math.max(4, (valeurDe(j) / max) * 100) + '%">'
+                + '<span class="ec-num">' + (i + 1) + '</span>'
+                + '<img class="ec-ava" src="' + j.img + '" alt="">'
+                + '<span><span class="ec-nom">' + esc(j.nom) + '</span> '
+                  + '<span class="ec-rang">' + p.nom + '</span></span>'
+                + '<span class="ec-val">' + V(j) + u + '</span></div>';
+        }).join('');
+
+    // ── 2 · LE PALMARÈS ──
+    const [un, ...suite] = L;
+    const pu = palierDe(un.xp);
+    let palmares = '<div class="pa-un" style="--t:' + pu.c + '">'
+        + '<img class="pa-ava" src="' + un.img + '" alt="">'
+        + '<span><span class="pa-rang">' + pu.nom + '</span>'
+          + '<div class="pa-nom">' + esc(un.nom) + '</div>'
+          + '<span class="pa-titre">' + esc(un.titre) + '</span></span>'
+        + '<span class="pa-val"><b>' + V(un) + '</b><span>' + M.lab + '</span></span></div>';
+    palmares += '<div class="pa-deux">' + suite.slice(0, 2).map((j, i) => {
+        const p = palierDe(j.xp);
+        return '<div class="pa-d" style="--t:' + p.c + '"><img src="' + j.img + '" alt="">'
+            + '<span><b>' + esc(j.nom) + '</b><span>' + p.nom + '</span></span>'
+            + '<u>' + V(j) + '</u></div>';
+    }).join('') + '</div>';
+    palmares += suite.slice(2).map((j, i) => {
+        const p = palierDe(j.xp);
+        return '<div class="pa-l' + (j.moi ? ' moi' : '') + '" style="--t:' + p.c + '">'
+            + '<span class="n">' + (i + 4) + '</span>'
+            + '<span><span class="nm">' + esc(j.nom) + '</span> <span class="rg">' + p.nom + '</span></span>'
+            + '<span class="vl">' + V(j) + '</span></div>';
+    }).join('');
+
+    // ── 3 · LES PLAQUES ──
+    const ordre = [1, 0, 2];
+    let plaques = '<div class="pl-podium">' + ordre.filter(i => L[i]).map((i) => {
+        const j = L[i], p = palierDe(j.xp);
+        return '<div class="pl-tr" style="--t:' + p.c + '"><div class="p">0' + (i + 1) + '</div>'
+            + '<img src="' + j.img + '" alt=""><div class="n">' + esc(j.nom) + '</div>'
+            + '<div class="r">' + p.nom + '</div><div class="v">' + V(j) + '</div></div>';
+    }).join('') + '</div>';
+    plaques += L.slice(3).map((j, i) => {
+        const p = palierDe(j.xp);
+        return '<div class="pl-l' + (j.moi ? ' moi' : '') + '" style="--t:' + p.c + '">'
+            + '<span class="pl-num">' + (i + 4) + '</span>'
+            + '<img class="pl-ava" src="' + j.img + '" alt="">'
+            + '<span><span class="pl-nom">' + esc(j.nom) + '</span><br>'
+              + '<span class="pl-rang">' + p.nom + '</span></span>'
+            + '<span class="pl-val">' + V(j) + '</span></div>';
+    }).join('');
+
+    // ── 4 · LA CONSOLE ──
+    const console_ = '<div class="co-cadre">'
+        + '<div class="co-entete"><span>pos</span><span></span><span>joueur</span>'
+          + '<span>palier</span><span style="text-align:right">' + (M.unite || 'val') + '</span></div>'
+        + L.map((j, i) => {
+            const p = palierDe(j.xp);
+            return '<div class="co-l' + (j.moi ? ' moi' : '') + '" style="--t:' + p.c + '">'
+                + '<span class="co-num">' + String(i + 1).padStart(2, '0') + '</span>'
+                + '<img class="co-ava" src="' + j.img + '" alt="">'
+                + '<span class="co-nom">' + esc(j.nom) + '</span>'
+                + '<span class="co-rang"><i class="co-led"></i>' + p.nom + '</span>'
+                + '<span class="co-val">' + V(j) + '</span></div>';
+        }).join('') + '</div>';
+
+    // ── 5 · LE REGISTRE ──
+    const registre = L.map((j, i) => {
+        const p = palierDe(j.xp);
+        return '<div class="re-l' + (i < 3 ? ' haut' : '') + (j.moi ? ' moi' : '')
+            + '" style="--t:' + p.c + '">'
+            + '<span class="re-num">' + (i + 1) + '</span>'
+            + '<span class="re-nom"><i class="re-pt"></i>' + esc(j.nom)
+              + ' <span class="re-rang">' + p.nom + '</span></span>'
+            + '<span class="re-val">' + V(j) + u + '</span></div>';
+    }).join('');
+
+    const P = [
+        { t: 'L’écart',
+          pitch: 'La barre de chaque ligne est longue de sa valeur rapportée au premier, à la couleur '
+               + 'de son palier. On ne fait plus la soustraction de tête — on voit le trou.',
+          note: 'À 50 lignes : <b>une barre ne coûte aucune hauteur</b>, c’est le fond de la ligne. '
+              + 'Et c’est la seule piste où le peloton serré du milieu se voit.',
+          h: ecart },
+        { t: 'Le palmarès',
+          pitch: 'Le premier cesse d’être une ligne : bandeau pleine largeur, grand portrait, sa couleur '
+               + 'de palier qui lave le fond. Deux et trois en dessous, puis une liste typographique dense.',
+          note: 'À 50 lignes : <b>la liste est en filets, pas en pavés</b> — 48 px par ligne contre '
+              + '63 aujourd’hui (mesuré sur les deux pages), et le podium ne mange plus 198 px.',
+          h: palmares },
+        { t: 'Les plaques',
+          pitch: 'Le palier devient une MATIÈRE : chaque ligne est une plaque dont le métal vient de la '
+               + 'couleur du rang, biseau et lumière de tranche compris. Les trois premiers sont des trophées.',
+          note: 'À 50 lignes : <b>c’est la plus lourde — 70 px, soit plus que la page actuelle (63)</b>. '
+              + 'Cinquante plaques biseautées font un mur : c’est son vrai risque, pas son allure.',
+          h: plaques },
+        { t: 'La console',
+          pitch: 'Un relevé d’instrument : colonnes alignées, chiffres à chasse fixe, une diode à la '
+               + 'couleur du palier. C’est la langue que Codanime parle déjà.',
+          note: 'À 50 lignes : <b>la meilleure densité des cinq — 45 px contre 63 aujourd’hui</b>, '
+              + 'et la seule qui aligne vraiment ses nombres. Un classement se lit en colonne.',
+          h: console_ },
+        { t: 'Le registre',
+          pitch: 'On enlève tout : pas de carte, pas de cadre, pas de fond. Des chiffres énormes, un filet, '
+               + 'un point de couleur pour le palier. Le luxe est dans le vide.',
+          note: 'À 50 lignes : <b>elle tient sans effort</b>, mais c’est la seule qui ne distingue pas le '
+              + 'podium du reste — à assumer ou à corriger.',
+          h: registre },
+    ];
+
+    document.getElementById('pistes').innerHTML = P.map((p, i) => `
+        <section class="piste">
+          <div class="piste-tete"><span class="piste-n">0${i + 1}</span><h2>${p.t}</h2></div>
+          <p class="piste-pitch">${p.pitch}</p>
+          <div class="piste-note">${p.note}</div>
+          <div class="scene"><div class="cadre">${p.h}</div></div>
+        </section>`).join('');
+}
+
+document.getElementById('mesures').innerHTML = Object.entries(MESURES)
+    .map(([k, m]) => `<button data-m="${k}" class="${k === mesure ? 'on' : ''}">${m.lab}</button>`).join('');
+document.getElementById('tailles').innerHTML = [8, 20, 50]
+    .map(n => `<button data-n="${n}" class="${n === taille ? 'on' : ''}">${n}</button>`).join('');
+document.getElementById('mesures').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    mesure = b.dataset.m;
+    document.querySelectorAll('#mesures button').forEach(x => x.classList.toggle('on', x === b));
+    dessiner();
+});
+document.getElementById('tailles').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    taille = +b.dataset.n;
+    document.querySelectorAll('#tailles button').forEach(x => x.classList.toggle('on', x === b));
+    dessiner();
+});
+dessiner();
+</script>
+</body></html>
