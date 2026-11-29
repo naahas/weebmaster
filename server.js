@@ -3704,6 +3704,13 @@ app.get('/prototypes/classement', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-classement.html');
 });
 
+// 🥇 Le TOP 3 du classement, cinq traitements, chacun avec ses particules
+// et ses lueurs en continu. Un selecteur change le palier du premier :
+// tout l effet prend sa couleur, du vert d Oracle a l or de Master.
+app.get('/prototypes/classement-podium', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-classement-podium.html');
+});
+
 // ⏳ L ecran d attente du joueur qui vient de rejoindre : six pistes, le
 // meme contenu, et un curseur qui pousse les six de 2 a 60 joueurs d un
 // coup. C est la vraie epreuve — la carte ne doit pas grandir d un pixel.

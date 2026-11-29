@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le podium — cinq traitements</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,300;0,500;1,400&family=Orbitron:wght@500;700;900&family=Poppins:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════════
+   LE TOP 3 — CINQ TRAITEMENTS, ET DE LA LUMIÈRE QUI NE S'ARRÊTE PAS
+
+   Le palmarès est retenu pour le classement. Reste sa pièce maîtresse :
+   les trois premiers. Cinq façons de les poser, et dans les cinq, chacun
+   des trois porte un effet CONTINU — des particules, une lueur, un
+   balayage — à la couleur de son palier.
+
+   ⚠️ TROIS EFFETS ÉGAUX NE FONT PAS UN PODIUM, ILS FONT DU BRUIT. C'est
+   la règle qui tient les cinq : le premier reçoit le geste entier, le
+   deuxième et le troisième une version RÉDUITE du même geste — moins de
+   particules, moins d'opacité, plus lent. Trois lumières de même force
+   côte à côte annulent la hiérarchie que le podium existe pour dire.
+
+   ⚠️ ET TOUT EST EN CSS, PAS EN CANVAS. Un canvas par joueur ferait
+   trois boucles JavaScript sur une page qu'on garde ouverte ; ici ce
+   sont des `transform` et des `opacity`, que le navigateur anime sur le
+   compositeur sans réveiller le fil principal. Le nombre de particules
+   est donc le seul budget à tenir — il est écrit sous chaque piste.
+
+   ⚠️ `prefers-reduced-motion` ÉTEINT LE MOUVEMENT, PAS LA COULEUR. Les
+   lueurs restent, les trajectoires s'arrêtent : sans ça, un podium sans
+   animation redeviendrait trois rectangles gris.
+   ════════════════════════════════════════════════════════════════════ */
+:root {
+    --encre: #e9eef5;
+    --doux: #8b97a8;
+    --faible: #49535f;
+    --or: #ffd24a;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0; padding: 1.5rem 1.4rem 6rem;
+    font-family: 'Poppins', system-ui, sans-serif;
+    color: var(--encre);
+    background:
+        radial-gradient(55% 40% at 15% 0%, rgba(255, 210, 74, .06), transparent 70%),
+        #07080c;
+    min-height: 100vh;
+}
+h1 { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: .04em; margin: 0 0 .2rem; }
+.chapo { max-width: 58rem; color: var(--doux); font-size: .84rem; line-height: 1.65; margin: 0 0 1.4rem; }
+.chapo b { color: var(--encre); font-weight: 600; }
+
+.pilote {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.3rem;
+    margin: 0 0 1.8rem; padding: .75rem 1rem;
+    background: rgba(9, 11, 16, .93);
+    border: 1px solid rgba(190, 215, 255, .1);
+    backdrop-filter: blur(8px);
+}
+.pilote-lab { font-size: .56rem; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--doux); }
+.pilote button {
+    font-family: inherit; font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+    padding: .38rem .66rem; cursor: pointer; color: var(--doux);
+    background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .1);
+}
+.pilote button.on { color: #14161c; background: var(--or); border-color: var(--or); }
+.grp { display: flex; gap: .3rem; }
+
+.piste { margin: 0 0 3.4rem; }
+.piste-tete { display: flex; align-items: baseline; gap: .8rem; margin: 0 0 .25rem; }
+.piste-n { font-family: 'Space Grotesk', monospace; font-size: .7rem; color: var(--or); }
+.piste-tete h2 { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: .05em; margin: 0; }
+.piste-pitch { margin: 0 0 .5rem; font-size: .82rem; color: var(--doux); max-width: 54rem; line-height: 1.6; }
+.piste-note {
+    display: inline-block; margin: 0 0 1rem; padding: .32rem .6rem;
+    font-size: .68rem; background: rgba(255, 255, 255, .04); border-left: 2px solid var(--or);
+}
+.piste-note b { color: var(--or); font-weight: 700; }
+.scene { padding: 2.2rem 1.4rem; background: linear-gradient(180deg, #0b0d13, #07090e);
+         border: 1px solid rgba(190, 215, 255, .07); }
+.cadre { width: min(50rem, 100%); margin: 0 auto; }
+
+/* ── LES PARTICULES, PARTAGÉES ──────────────────────────────────────
+   ⚠️ Une particule est un `<i>` vide avec quatre variables : d'où elle
+   part (`--x`), sa taille, son retard et sa durée. Tout le reste est
+   dans l'animation. C'est ce qui permet d'en poser quarante sans écrire
+   quarante règles. */
+.bulle { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.bulle i {
+    position: absolute; bottom: -8px; left: var(--x);
+    width: var(--s); height: var(--s); border-radius: 50%;
+    background: var(--t);
+    box-shadow: 0 0 calc(var(--s) * 2.5) var(--t);
+    opacity: 0;
+    animation: monte var(--d) linear var(--r) infinite;
+}
+@keyframes monte {
+    0%   { transform: translateY(0) translateX(0); opacity: 0; }
+    12%  { opacity: var(--o); }
+    80%  { opacity: var(--o); }
+    100% { transform: translateY(calc(-1 * var(--h))) translateX(var(--dx)); opacity: 0; }
+}
+
+/* ── 1 · LE BANDEAU ────────────────────────────────────────────── */
+.ba-un {
+    position: relative; display: flex; align-items: flex-end; gap: 1.4rem;
+    padding: 1.7rem 1.6rem 1.5rem; margin-bottom: .9rem; overflow: hidden;
+    background: linear-gradient(100deg, color-mix(in srgb, var(--t) 22%, #0c0f15), #0a0c11 62%);
+    border: 1px solid color-mix(in srgb, var(--t) 30%, transparent);
+}
+/* ⚠️ LE BALAYAGE EST LE GESTE DU PREMIER, et lui seul l'a. Une bande de
+   lumière traverse le bandeau toutes les 7 s — assez lent pour qu'on ne
+   la guette pas, assez net pour qu'on la voie passer. */
+.ba-un::before {
+    content: ''; position: absolute; top: 0; bottom: 0; width: 38%;
+    background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--t) 16%, transparent), transparent);
+    animation: balaye 7s ease-in-out infinite; pointer-events: none;
+}
+@keyframes balaye { 0% { left: -40%; } 60%, 100% { left: 105%; } }
+.ba-ava { position: relative; width: 5.2rem; height: 5.2rem; flex: 0 0 auto; border-radius: 50%; object-fit: cover;
+          box-shadow: 0 0 0 2px var(--t); animation: respire 3.4s ease-in-out infinite; }
+@keyframes respire {
+    0%, 100% { box-shadow: 0 0 0 2px var(--t), 0 0 18px -2px color-mix(in srgb, var(--t) 55%, transparent); }
+    50%      { box-shadow: 0 0 0 2px var(--t), 0 0 40px 2px color-mix(in srgb, var(--t) 85%, transparent); }
+}
+.ba-nom { font-family: 'Bebas Neue', sans-serif; font-size: 2.6rem; line-height: .9; }
+.ba-rang { font-size: .6rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--t); }
+.ba-titre { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: .95rem; color: var(--doux); }
+.ba-val { margin-left: auto; text-align: right; position: relative; }
+.ba-val b { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; line-height: 1; color: var(--t); }
+.ba-val span { display: block; font-size: .54rem; letter-spacing: .2em; text-transform: uppercase; color: var(--faible); }
+.ba-deux { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
+.ba-d {
+    position: relative; display: flex; align-items: center; gap: .9rem;
+    padding: .9rem 1rem; overflow: hidden;
+    background: rgba(255, 255, 255, .025); border-left: 2px solid var(--t);
+}
+/* Le rail des deux suivants RESPIRE au lieu de balayer : c'est le même
+   geste, d'un cran plus bas. */
+.ba-d::after {
+    content: ''; position: absolute; left: -2px; top: 0; bottom: 0; width: 2px;
+    background: var(--t); box-shadow: 0 0 12px var(--t);
+    animation: rail 4.2s ease-in-out infinite;
+}
+@keyframes rail { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.ba-d img { width: 2.8rem; height: 2.8rem; border-radius: 50%; object-fit: cover; position: relative; }
+.ba-d b { display: block; font-size: .95rem; }
+.ba-d span { font-size: .54rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--t); }
+.ba-d u { margin-left: auto; text-decoration: none; font-family: 'Space Grotesk', monospace; font-weight: 600; position: relative; }
+
+/* ── 2 · LES COLONNES ──────────────────────────────────────────── */
+.co-podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: .9rem; }
+.co-c {
+    position: relative; overflow: hidden; text-align: center;
+    padding: 1.1rem .8rem 1.2rem;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--t) 16%, #0b0e14), #080a0f 72%);
+    border-top: 2px solid var(--t);
+}
+.co-c.p1 { padding-top: 2rem; padding-bottom: 2.1rem; }
+.co-c.p3 { padding-bottom: .9rem; }
+/* ⚠️ LA CHEMINÉE : les particules montent DANS la colonne et s'éteignent
+   avant le bord haut. C'est ce qui fait lire une colonne de lumière et
+   non des points qui flottent au hasard. */
+.co-ava { position: relative; width: 3.4rem; height: 3.4rem; border-radius: 50%; object-fit: cover;
+          box-shadow: 0 0 0 2px var(--t); }
+.co-c.p1 .co-ava { width: 4.6rem; height: 4.6rem; animation: respire 3.4s ease-in-out infinite; }
+.co-p { position: relative; font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; color: var(--t); line-height: 1; }
+.co-c.p1 .co-p { font-size: 2.1rem; }
+.co-n { position: relative; font-size: .95rem; font-weight: 700; margin-top: .35rem; }
+.co-r { position: relative; font-size: .52rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--t); }
+.co-v { position: relative; font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; margin-top: .4rem; }
+.co-c.p1 .co-v { font-size: 2rem; color: var(--t); }
+
+/* ── 3 · LES MÉDAILLONS ────────────────────────────────────────── */
+.me-rang { display: flex; align-items: flex-end; justify-content: center; gap: 2.4rem; }
+.me-m { position: relative; text-align: center; }
+.me-cercle { position: relative; width: 6.4rem; height: 6.4rem; margin: 0 auto .7rem; }
+.me-m.p1 .me-cercle { width: 8.6rem; height: 8.6rem; }
+.me-cercle img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+                 box-shadow: 0 0 0 2px var(--t), 0 0 34px -6px color-mix(in srgb, var(--t) 80%, transparent); }
+/* Deux anneaux qui tournent en sens inverse : un seul se lit comme un
+   chargement, deux comme un objet. */
+.me-cercle::before, .me-cercle::after {
+    content: ''; position: absolute; border-radius: 50%; pointer-events: none;
+}
+.me-cercle::before {
+    inset: -.55rem; border: 1px dashed color-mix(in srgb, var(--t) 50%, transparent);
+    animation: tourne 22s linear infinite;
+}
+.me-cercle::after {
+    inset: -1.1rem; border: 1px solid color-mix(in srgb, var(--t) 18%, transparent);
+    animation: tourne 34s linear infinite reverse;
+}
+@keyframes tourne { to { transform: rotate(360deg); } }
+.me-orbite { position: absolute; inset: -1.1rem; pointer-events: none; animation: tourne 14s linear infinite; }
+.me-m.p1 .me-orbite { animation-duration: 10s; }
+.me-orbite i {
+    position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--t); box-shadow: 0 0 10px var(--t);
+    transform: rotate(var(--a)) translateX(var(--rr)) ;
+}
+.me-nom { font-size: 1rem; font-weight: 700; }
+.me-m.p1 .me-nom { font-size: 1.25rem; }
+.me-r { font-size: .52rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--t); }
+.me-v { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; margin-top: .2rem; }
+.me-m.p1 .me-v { font-size: 2.1rem; color: var(--t); }
+.me-p { font-family: 'Bebas Neue', sans-serif; font-size: 1rem; color: var(--faible); }
+
+/* ── 4 · LA SCÈNE ──────────────────────────────────────────────── */
+.sc {
+    position: relative; display: grid; grid-template-columns: 1fr 1.2fr 1fr;
+    align-items: end; gap: 1rem; padding: 3.4rem 1rem 2.4rem; overflow: hidden;
+    background: linear-gradient(180deg, #080a10, #05060a);
+}
+.sc-p { position: relative; text-align: center; padding-bottom: 1.4rem; }
+/* ⚠️ LE FAISCEAU EST UN TRAPÈZE, pas un dégradé rectangulaire : un
+   projecteur s'élargit en descendant, et c'est cette forme-là qu'on
+   reconnaît — sans elle on lit un voile de couleur. */
+.sc-faisceau {
+    position: absolute; left: 50%; top: -3.4rem; width: 11rem; height: 13rem;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--t) 30%, transparent), transparent 78%);
+    clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+    animation: vacille 5.5s ease-in-out infinite; pointer-events: none;
+}
+.sc-p.p1 .sc-faisceau { width: 14rem; height: 15rem; animation-duration: 4.2s; }
+@keyframes vacille { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+/* La flaque au sol : c'est elle qui pose le personnage, sinon il flotte. */
+.sc-flaque {
+    position: absolute; left: 50%; bottom: .2rem; width: 8rem; height: 1.5rem;
+    transform: translateX(-50%);
+    background: radial-gradient(50% 50%, color-mix(in srgb, var(--t) 45%, transparent), transparent 70%);
+    filter: blur(5px); pointer-events: none;
+}
+.sc-ava { position: relative; width: 4rem; height: 4rem; border-radius: 50%; object-fit: cover;
+          box-shadow: 0 0 0 2px var(--t); }
+.sc-p.p1 .sc-ava { width: 5.4rem; height: 5.4rem; animation: respire 3.4s ease-in-out infinite; }
+.sc-n { position: relative; font-size: 1rem; font-weight: 700; margin-top: .5rem; }
+.sc-r { position: relative; font-size: .52rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--t); }
+.sc-v { position: relative; font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; margin-top: .2rem; }
+.sc-p.p1 .sc-v { font-size: 2.2rem; color: var(--t); }
+
+/* ── 5 · LES CARTES FOIL ───────────────────────────────────────── */
+.fo-rang { display: grid; grid-template-columns: 1fr 1.14fr 1fr; align-items: end; gap: 1rem; }
+.fo-c {
+    position: relative; overflow: hidden; text-align: center; padding: 1.3rem 1rem 1.2rem;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--t) 20%, #0c0f16), #090b10 60%,
+                color-mix(in srgb, var(--t) 11%, #090b10));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t) 34%, transparent),
+                0 0 26px -10px color-mix(in srgb, var(--t) 70%, transparent);
+    clip-path: polygon(0 14px, 14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+.fo-c.p1 { padding: 1.9rem 1rem 1.6rem; }
+/* ⚠️ LE FOIL EST UN DÉGRADÉ EN BANDES QUI GLISSE, pas un reflet blanc :
+   une carte holographique renvoie plusieurs teintes à la fois, c'est ce
+   qui la distingue d'une vitre. */
+.fo-c::before {
+    content: ''; position: absolute; inset: -40%;
+    background: repeating-linear-gradient(68deg,
+        transparent 0 14px,
+        color-mix(in srgb, var(--t) 13%, transparent) 14px 20px,
+        rgba(255, 255, 255, .05) 20px 24px,
+        transparent 24px 46px);
+    animation: foil 9s linear infinite; pointer-events: none;
+}
+@keyframes foil { to { transform: translateX(28%) translateY(14%); } }
+.fo-c.p1::before { animation-duration: 6.5s; }
+.fo-p { position: relative; font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; color: var(--t); line-height: 1; }
+.fo-c.p1 .fo-p { font-size: 2rem; }
+.fo-ava { position: relative; width: 3.6rem; height: 3.6rem; object-fit: cover; margin: .4rem auto .5rem; display: block;
+          clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); }
+.fo-c.p1 .fo-ava { width: 5rem; height: 5rem; }
+.fo-n { position: relative; font-size: .98rem; font-weight: 700; }
+.fo-r { position: relative; font-size: .52rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--t); }
+.fo-v { position: relative; font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 1.1rem; margin-top: .45rem; }
+.fo-c.p1 .fo-v { font-size: 1.5rem; color: var(--t); }
+
+@media (max-width: 640px) {
+    .ba-deux { grid-template-columns: 1fr; }
+    .me-rang { gap: 1rem; }
+    .me-cercle { width: 4.4rem; height: 4.4rem; }
+    .me-m.p1 .me-cercle { width: 5.8rem; height: 5.8rem; }
+    .co-podium, .sc, .fo-rang { gap: .5rem; }
+    .ba-un { flex-wrap: wrap; }
+    .ba-val { margin-left: 0; text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ba-un::before, .ba-d::after, .bulle i, .me-cercle::before, .me-cercle::after,
+    .me-orbite, .sc-faisceau, .fo-c::before, .ba-ava, .co-c.p1 .co-ava,
+    .sc-p.p1 .sc-ava { animation: none; }
+    .bulle i { opacity: var(--o); }
+}
+</style></head>
+<body>
+
+<h1>Le podium — cinq traitements</h1>
+<p class="chapo">
+    Le palmarès est retenu ; voici sa pièce maîtresse, cinq fois.
+    Dans les cinq, <b>chacun des trois porte un effet continu à la couleur de son palier</b> — et le
+    premier reçoit le geste entier quand les deux autres en ont une version réduite.
+    Trois lumières de même force annulent la hiérarchie que le podium existe pour dire.
+</p>
+
+<div class="pilote">
+    <span class="pilote-lab">Palier du premier</span>
+    <span class="grp" id="paliers"></span>
+    <span class="pilote-lab">Mesure</span>
+    <span class="grp" id="mesures"></span>
+</div>
+
+<div id="pistes"></div>
+
+<script>
+const PALIERS = [
+    { nom: 'Oracle III',  c: '#7fd4a0' },
+    { nom: 'Prodigy II',  c: '#5fc9e8' },
+    { nom: 'Elite I',     c: '#6fa0f5' },
+    { nom: 'Expert II',   c: '#a97bf5' },
+    { nom: 'Legend I',    c: '#e0564e' },
+    { nom: 'Eternal III', c: '#FFD700' },
+    { nom: 'Master',      c: '#fff1c1' },
+];
+const MESURES = {
+    rang:  { lab: 'Expérience totale', fmt: (v) => v.toLocaleString('fr-FR') },
+    mois:  { lab: 'Gagné ce mois-ci',  fmt: (v) => '+' + v.toLocaleString('fr-FR') },
+    serie: { lab: "Série d'affilée",   fmt: (v) => String(v) },
+};
+let iPalier = 1, mesure = 'rang';
+
+const TROIS = [
+    { nom: 'C La',   img: '/knight.png', titre: "Vagabond de l'aube", rang: 4245, mois: 774, serie: 12 },
+    { nom: 'Kaitos', img: '/ninja.png',  titre: 'Lame silencieuse',   rang: 3685, mois: 770, serie: 9 },
+    { nom: 'Jade',   img: '/girl.png',   titre: 'Souffle du nord',    rang: 2535, mois: 769, serie: 7 },
+];
+// Le palier du premier se choisit ; les deux suivants descendent d'un cran.
+const palierDe = (i) => PALIERS[Math.max(0, iPalier - i)];
+
+// ⚠️ LE NOMBRE DE PARTICULES EST UN BUDGET, ET IL DÉCROÎT AVEC LE RANG.
+// Le premier en a 16, le deuxième 8, le troisième 5 : c'est la densité,
+// autant que la taille, qui dit la place.
+function bulle(place, h, dx) {
+    const n = [16, 8, 5][place - 1];
+    let s = '<span class="bulle">';
+    for (let k = 0; k < n; k++) {
+        const t = 5 + Math.random() * 6 + place;          // les derniers montent plus lentement
+        s += '<i style="--x:' + Math.round(Math.random() * 96) + '%'
+           + ';--s:' + (2 + Math.random() * 2.6).toFixed(1) + 'px'
+           + ';--d:' + t.toFixed(1) + 's'
+           + ';--r:' + (-Math.random() * t).toFixed(1) + 's'
+           + ';--h:' + h + ';--dx:' + ((Math.random() - .5) * dx).toFixed(0) + 'px'
+           + ';--o:' + (place === 1 ? .85 : place === 2 ? .5 : .38) + '"></i>';
+    }
+    return s + '</span>';
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function dessiner() {
+    const M = MESURES[mesure];
+    const V = (j) => M.fmt(j[mesure]);
+    const P = (i) => palierDe(i);
+
+    // ── 1 · LE BANDEAU ──
+    const un = TROIS[0], p1 = P(0);
+    let bandeau = '<div class="ba-un" style="--t:' + p1.c + '">' + bulle(1, '170px', 50)
+        + '<img class="ba-ava" src="' + un.img + '" alt="">'
+        + '<span style="position:relative"><span class="ba-rang">' + p1.nom + '</span>'
+        + '<div class="ba-nom">' + esc(un.nom) + '</div>'
+        + '<span class="ba-titre">' + esc(un.titre) + '</span></span>'
+        + '<span class="ba-val"><b>' + V(un) + '</b><span>' + M.lab + '</span></span></div>';
+    bandeau += '<div class="ba-deux">' + TROIS.slice(1).map((j, i) => {
+        const p = P(i + 1);
+        return '<div class="ba-d" style="--t:' + p.c + '">' + bulle(i + 2, '70px', 24)
+            + '<img src="' + j.img + '" alt="">'
+            + '<span style="position:relative"><b>' + esc(j.nom) + '</b>'
+            + '<span>' + p.nom + '</span></span><u>' + V(j) + '</u></div>';
+    }).join('') + '</div>';
+
+    // ── 2 · LES COLONNES ──
+    const ordre = [1, 0, 2];
+    const colonnes = '<div class="co-podium">' + ordre.map((i) => {
+        const j = TROIS[i], p = P(i);
+        return '<div class="co-c p' + (i + 1) + '" style="--t:' + p.c + '">'
+            + bulle(i + 1, '150px', 30)
+            + '<div class="co-p">0' + (i + 1) + '</div>'
+            + '<img class="co-ava" src="' + j.img + '" alt="">'
+            + '<div class="co-n">' + esc(j.nom) + '</div>'
+            + '<div class="co-r">' + p.nom + '</div>'
+            + '<div class="co-v">' + V(j) + '</div></div>';
+    }).join('') + '</div>';
+
+    // ── 3 · LES MÉDAILLONS ──
+    const medaillons = '<div class="me-rang">' + ordre.map((i) => {
+        const j = TROIS[i], p = P(i);
+        const n = [8, 5, 4][i];
+        let orb = '<span class="me-orbite">';
+        for (let k = 0; k < n; k++) {
+            orb += '<i style="--a:' + Math.round((360 / n) * k) + 'deg;--rr:'
+                 + (i === 0 ? '4.8rem' : '3.7rem') + '"></i>';
+        }
+        orb += '</span>';
+        return '<div class="me-m p' + (i + 1) + '" style="--t:' + p.c + '">'
+            + '<div class="me-cercle">' + orb + '<img src="' + j.img + '" alt=""></div>'
+            + '<div class="me-p">0' + (i + 1) + '</div>'
+            + '<div class="me-nom">' + esc(j.nom) + '</div>'
+            + '<div class="me-r">' + p.nom + '</div>'
+            + '<div class="me-v">' + V(j) + '</div></div>';
+    }).join('') + '</div>';
+
+    // ── 4 · LA SCÈNE ──
+    const scene = '<div class="sc">' + ordre.map((i) => {
+        const j = TROIS[i], p = P(i);
+        return '<div class="sc-p p' + (i + 1) + '" style="--t:' + p.c + '">'
+            + '<span class="sc-faisceau"></span>' + bulle(i + 1, '120px', 26)
+            + '<span class="sc-flaque"></span>'
+            + '<img class="sc-ava" src="' + j.img + '" alt="">'
+            + '<div class="sc-n">' + esc(j.nom) + '</div>'
+            + '<div class="sc-r">' + p.nom + '</div>'
+            + '<div class="sc-v">' + V(j) + '</div></div>';
+    }).join('') + '</div>';
+
+    // ── 5 · LES CARTES FOIL ──
+    const foil = '<div class="fo-rang">' + ordre.map((i) => {
+        const j = TROIS[i], p = P(i);
+        return '<div class="fo-c p' + (i + 1) + '" style="--t:' + p.c + '">'
+            + bulle(i + 1, '150px', 22)
+            + '<div class="fo-p">0' + (i + 1) + '</div>'
+            + '<img class="fo-ava" src="' + j.img + '" alt="">'
+            + '<div class="fo-n">' + esc(j.nom) + '</div>'
+            + '<div class="fo-r">' + p.nom + '</div>'
+            + '<div class="fo-v">' + V(j) + '</div></div>';
+    }).join('') + '</div>';
+
+    const L = [
+        { t: 'Le bandeau', pitch: 'Celui de la piste 02, avec la lumière en plus : une bande traverse le '
+            + 'premier toutes les sept secondes, son portrait respire, et des braises montent derrière lui. '
+            + 'Les deux suivants n’ont que leur rail qui bat.',
+          note: '<b>16 / 8 / 5 particules</b>. Le geste du premier (le balayage) n’existe que chez lui — '
+              + 'c’est ce qui le sépare des deux autres, plus que sa taille.',
+          h: bandeau },
+        { t: 'Les colonnes', pitch: 'Un vrai podium : trois colonnes de hauteurs différentes, le premier au '
+            + 'milieu. Chacune est une cheminée — les particules montent DANS la colonne et s’éteignent avant '
+            + 'le bord haut.',
+          note: '<b>La seule qui dit la hiérarchie par la FORME</b> et pas seulement par la taille du texte. '
+              + 'Elle demande en revanche trois colonnes de largeur égale : à quatre joueurs elle ne marcherait plus.',
+          h: colonnes },
+        { t: 'Les médaillons', pitch: 'Trois portraits dans des anneaux qui tournent en sens inverse, avec des '
+            + 'points en orbite. Le premier est plus grand et tourne plus vite.',
+          note: '<b>Deux anneaux, pas un</b> : un seul se lit comme un indicateur de chargement, deux comme '
+              + 'un objet. C’est la piste la plus « trophée » des cinq.',
+          h: medaillons },
+        { t: 'La scène', pitch: 'Chacun sous son projecteur : un faisceau en trapèze qui descend, une flaque de '
+            + 'lumière au sol, et de la poussière qui monte dedans. Le premier a le faisceau le plus large et '
+            + 'le vacillement le plus rapide.',
+          note: '<b>Le faisceau est un trapèze, pas un dégradé</b> — un projecteur s’élargit en descendant, et '
+              + 'sans cette forme on lit un simple voile de couleur.',
+          h: scene },
+        { t: 'Les cartes foil', pitch: 'Trois cartes de collection : un foil en bandes qui glisse en continu, '
+            + 'une tranche qui luit à la couleur du palier, le biseau de la DA.',
+          note: '<b>Le foil est un dégradé en bandes, pas un reflet blanc</b> : une carte holographique renvoie '
+              + 'plusieurs teintes à la fois, c’est ce qui la distingue d’une vitre.',
+          h: foil },
+    ];
+
+    document.getElementById('pistes').innerHTML = L.map((p, i) => `
+        <section class="piste">
+          <div class="piste-tete"><span class="piste-n">0${i + 1}</span><h2>${p.t}</h2></div>
+          <p class="piste-pitch">${p.pitch}</p>
+          <div class="piste-note">${p.note}</div>
+          <div class="scene"><div class="cadre">${p.h}</div></div>
+        </section>`).join('');
+}
+
+document.getElementById('paliers').innerHTML = PALIERS
+    .map((p, i) => `<button data-p="${i}" class="${i === iPalier ? 'on' : ''}">${p.nom}</button>`).join('');
+document.getElementById('mesures').innerHTML = Object.entries(MESURES)
+    .map(([k, m]) => `<button data-m="${k}" class="${k === mesure ? 'on' : ''}">${m.lab}</button>`).join('');
+document.getElementById('paliers').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    iPalier = +b.dataset.p;
+    document.querySelectorAll('#paliers button').forEach(x => x.classList.toggle('on', x === b));
+    dessiner();
+});
+document.getElementById('mesures').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    mesure = b.dataset.m;
+    document.querySelectorAll('#mesures button').forEach(x => x.classList.toggle('on', x === b));
+    dessiner();
+});
+dessiner();
+</script>
+</body></html>
