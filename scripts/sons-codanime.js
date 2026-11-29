@@ -151,25 +151,71 @@ const SONS = {
     // celui d'une ratée : perdre sur-le-champ et perdre la main ne se
     // racontent pas pareil, et c'est le seul moment du mode où une carte
     // termine tout. Un coup grave qui s'effondre, et une traîne.
+    //
+    // ⚠️⚠️ IL ÉTAIT INAUDIBLE SUR TÉLÉPHONE, ET C'EST MESURÉ. Tout était
+    // passé dans un `passeBas(420)` : un haut-parleur de téléphone ne
+    // descend pas sous ~500 Hz, donc il n'en restait presque rien.
+    // Relevé à l'octet, après un passe-haut à 500 Hz qui simule ce
+    // haut-parleur : « bonne » garde 85 % de son énergie, « ratée » 57 %,
+    // l'assassin 18,8 % — soit 13,5 dB sous les deux autres, plus 5 dB
+    // perdus au volume du client (0,55). Dix-neuf décibels sous le son
+    // d'une carte trouvée, pour le seul moment où l'on PERD LA PARTIE.
+    // On entendait un souffle, et les joueurs croyaient qu'il n'y avait
+    // pas de son du tout.
+    //
+    // La masse grave reste — c'est elle qui fait l'effondrement sur une
+    // vraie enceinte — mais elle n'est plus SEULE : un corps dans la bande
+    // que tous les haut-parleurs rendent, et surtout un CRAQUEMENT sec en
+    // tête, qui est ce qu'on entendra sur un téléphone. Le filtre ne porte
+    // donc plus que sur la couche grave.
     'cod-assassin': () => {
-        const pb = passeBas(420);
-        return reverbe(normaliser(fabriquer(1.1, (t) => {
-            const grave = Math.sin(2 * Math.PI * glisse(t, 0.5, 118, 41) * t)
-                * chute(t, 0.62) * 1.4;
-            const frappe = bande(170, 2.8)(bruit()) * chute(t, 0.09) * 1.1;
+        const pbGrave = passeBas(420);
+        return reverbe(normaliser(fabriquer(1.05, (t) => {
+            // L'effondrement, pour les enceintes qui descendent.
+            // ⚠️ IL A BAISSÉ (1,4 → 0,9), et ce n'est pas un détail : la
+            // normalisation se fait sur la CRÊTE, et la crête était à lui.
+            // Ajouter de l'aigu sans baisser le grave ne changeait rien —
+            // tout redescendait d'autant au moment de normaliser. Mesuré :
+            // 18,8 % → 26,5 %, c'est-à-dire presque rien.
+            const grave = pbGrave(Math.sin(2 * Math.PI * glisse(t, 0.5, 118, 41) * t)
+                * chute(t, 0.62) * 0.9
+                + bande(170, 2.8)(bruit()) * chute(t, 0.09) * 0.75);
+            // Le CORPS : la même chute, deux octaves plus haut, là où un
+            // petit haut-parleur sait encore parler. C'est la couche qui
+            // PORTE le son sur téléphone, donc elle dure (0,5 s) au lieu
+            // de ponctuer.
+            const corps = Math.sin(2 * Math.PI * glisse(t, 0.45, 660, 247) * t)
+                * chute(t, 0.5) * 1.05;
+            // Le CRAQUEMENT. ⚠️ Très court (70 ms) : c'est un impact, pas
+            // un sifflement. Allongé, il devient une alarme — et l'assassin
+            // n'est pas une alarme, c'est une chute.
+            const crac = bande(1550, 2.6)(bruit()) * chute(t, 0.07) * 1.2;
             // Un battement très lent : le son « respire » en s'éteignant,
             // ce qui le rend menaçant sans l'allonger.
             const souffle = 1 + 0.18 * Math.sin(2 * Math.PI * 5.5 * t);
-            return pb((grave + frappe) * souffle);
-        }), 0.34), 0.3, 0.75);
+            return (grave + corps) * souffle + crac;
+            // ⚠️ 0,6 DE CRÊTE, LÀ OÙ LES DEUX AUTRES SONT À 0,3. La règle
+            // « un son neuf normalisé à fond saute dix décibels au-dessus »
+            // vaut pour un son qui PONCTUE ; celui-ci dit qu'on vient de
+            // perdre la partie sur-le-champ, et il doit être le plus
+            // présent des trois. Mesuré après le passe-haut du téléphone,
+            // il arrive à peu près au niveau de « bonne » — pas au-dessus.
+        }), 0.6), 0.3, 0.75);
     },
 };
 
 // ── Fabrication ───────────────────────────────────────────────────────
 
+// ⚠️ ON PEUT N'EN REFAIRE QU'UN : `node scripts/sons-codanime.js cod-assassin`.
+// Sans ça, retoucher un seul son réécrivait les trois — et comme deux
+// d'entre eux contiennent du BRUIT, les fichiers changeaient d'octets sans
+// changer de recette. Trois lignes de diff pour une correction qui n'en
+// touche qu'une.
+const demandes = process.argv.slice(2);
 const temporaire = fs.mkdtempSync(path.join(os.tmpdir(), 'sons-codanime-'));
 let total = 0;
 for (const [nom, faire] of Object.entries(SONS)) {
+    if (demandes.length && !demandes.includes(nom)) continue;
     const brut = path.join(temporaire, nom + '.wav');
     fs.writeFileSync(brut, wav(faire()));
     const fini = path.join(SORTIE, nom + '.mp3');

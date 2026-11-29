@@ -262,15 +262,19 @@ function dureeIndiceValide(d) {
 // espion dépend trop du salon — quatre habitués vont trois fois plus vite que
 // quatre curieux — pour qu'on puisse deviner trois bons crans. Le pas de 15 s
 // garde le curseur lisible sans lui donner 150 positions.
-// ⚠️ C'EST UN TEMPS PAR CARTE, plus par tour. Le défaut est tombé de 90 s
-// à 45 : avec `n + 1` coups, une équipe qui enchaîne quatre bonnes cartes
-// aurait eu quatre fois quatre-vingt-dix secondes, soit six minutes pour un
-// seul tour pendant que l'autre camp regarde. Quarante-cinq secondes pour
-// désigner UNE carte, c'est déjà confortable.
+// ⚠️ C'EST UN TEMPS PAR TOUR, pas par carte — et le défaut remonte donc de
+// 45 s à 90. Il était tombé à 45 quand l'horloge se rechargeait à chaque
+// bonne carte : quarante-cinq secondes pour désigner UNE carte, c'était
+// confortable. Maintenant que les mêmes secondes doivent couvrir le tour
+// entier, les garder reviendrait à diviser le temps par trois sans que
+// personne ne l'ait demandé. Quatre-vingt-dix est la valeur qu'avait le
+// mode la dernière fois que le chrono portait sur le tour.
+// ⚠️ Et ça ne touche QUE les salons neufs : un salon déjà ouvert garde le
+// réglage qu'il a en mémoire, l'hôte le déplace au curseur.
 const DUREE_MIN = 30;
 const DUREE_MAX = 180;
 const DUREE_PAS = 15;
-const DUREE_TOUR_DEFAUT = 45;
+const DUREE_TOUR_DEFAUT = 90;
 // ⚠️ ANCIEN DÉFAUT, GARDÉ COMME SEUL REPLI. Ce nombre a longtemps été LA
 // durée de réflexion de l'espion, fixe et non réglable. Elle l'est
 // désormais (voir `dureeIndiceValide` plus haut, et `etat.dureeIndice`).
@@ -512,6 +516,13 @@ function etatNeuf() {
         historique: [],     // { equipe, mot, nombre, trouvees }
         gagnant: null,
         finTour: 0,
+        // ⚠️ L'HORLOGE GELÉE PENDANT LA RÉVÉLATION. `finTour` tombe à zéro
+        // le temps du battement — le chrono appartient au tour et ce
+        // battement n'est pas du temps de réflexion — mais la JAUGE, elle,
+        // doit rester à l'écran, arrêtée sur ce qu'il reste. Sans cette
+        // valeur, « pas d'échéance » et « pas de chrono » se disaient de la
+        // même façon (zéro), et la barre disparaissait à chaque carte.
+        resteGele: 0,
         debut: 0,           // l'heure du départ de la manche, pour sa durée
         manche: 0,
         timeouts: [],
@@ -588,9 +599,17 @@ function revelerCarte(etat, idx, parNom) {
     // ⚠️ LE JOURNAL ENREGISTRE AUSSI LES CARTES ENGAGÉES, pas seulement
     // les indices. Avec des portraits, « l'indice couvrait 3, on en a
     // trouvé 1 » ne dit pas LESQUELLES : il fallait se rappeler les
-    // visages. La position dans la grille les nomme sans les nommer —
-    // « 3x5 » se montre du doigt, et c'est ce que les joueurs font déjà
-    // à l'oral. Ligne puis colonne, en partant de 1 : c'est l'ordre
+    // visages.
+    // ⚠️ ET IL LES NOMME, MAINTENANT. Il disait « 3×5 », la position dans
+    // la grille — ce que les joueurs se montrent du doigt à l'oral. Mais
+    // un journal se relit APRÈS, souvent plusieurs tours plus tard, et
+    // « 3×5 » oblige alors à retourner compter des cases pour se
+    // rappeler de qui il s'agissait. Le nom, lui, est la chose même. La
+    // position reste dans l'infobulle, pour qui veut la montrer.
+    // ⚠️ SAUF SI LE SALON JOUE SANS LES NOMS. Le réglage veut dire que
+    // les identités ne SORTENT PAS du serveur ; les écrire dans le
+    // journal les rendrait par la bande, et le client retombe alors sur
+    // la position. Ligne puis colonne, en partant de 1 : c'est l'ordre
     // dans lequel on lit la grille.
     // ⚠️ LA LIGNE NOMME LE JOUEUR, PLUS L'ÉQUIPE. Tant que la carte partait
     // d'elle-même à l'unanimité, il n'y avait personne à citer : le journal
@@ -602,6 +621,7 @@ function revelerCarte(etat, idx, parNom) {
         type: 'carte',
         equipe: etat.tourDe,
         par: parNom || '—',
+        nom: sansNoms(etat) ? null : carte.nom,
         ligne: Math.floor(idx / COTE) + 1,
         colonne: (idx % COTE) + 1,
         camp: carte.camp,
@@ -923,7 +943,15 @@ function creerModule(deps) {
             restant: etat.restant,
             // ⚠️ Un RESTE en millisecondes, jamais une échéance : l'horloge du
             // client n'est pas celle du serveur. Voir la note de Rush.
-            reste: etat.finTour ? Math.max(0, etat.finTour - Date.now()) : 0,
+            // ⚠️ ET IL SURVIT À LA RÉVÉLATION. Pendant le battement l'horloge
+            // est arrêtée (`finTour = 0`), mais on continue d'envoyer ce
+            // qu'il reste : la jauge se fige à l'écran au lieu de
+            // disparaître puis de renaître une seconde et demie plus tard.
+            reste: etat.finTour
+                ? Math.max(0, etat.finTour - Date.now())
+                : (etat.resteGele || 0),
+            // Le client ne doit pas ANIMER ce reste-là : il ne s'écoule pas.
+            gele: !etat.finTour && !!etat.resteGele,
             chrono: etat.chrono,
             dureeTour: etat.dureeTour,
             piege: etat.piege !== false,
@@ -977,6 +1005,7 @@ function creerModule(deps) {
         // changé entre les deux lignes, et la jauge finirait avant ou après
         // le couperet.
         const tIndice = (etat.dureeIndice || DUREE_INDICE) * 1000;
+        etat.resteGele = 0;
         etat.finTour = etat.chrono ? Date.now() + tIndice : 0;
         if (etat.chrono) {
             plusTard(etat, () => {
@@ -1070,26 +1099,34 @@ function creerModule(deps) {
 
     // ── UN COUP ────────────────────────────────────────────────────
     // Un coup, c'est : les agents désignent une carte, l'unanimité la
-    // retourne. Chaque coup a SON chrono.
+    // retourne.
     //
-    // ⚠️ LE CHRONO EST PAR COUP, pas par tour. Un chrono de tour unique
-    // étranglait les longues séries : avec `n + 1` coups, une équipe qui
-    // enchaîne quatre bonnes cartes aurait eu le même temps qu'une qui se
-    // trompe au premier. À l'échéance, le tour s'arrête — un camp qui
-    // n'arrive pas à se mettre d'accord perd son tour, il ne bloque pas la
-    // partie. C'est ce qui rend l'unanimité tenable.
-    function ouvrirCoup(gameState) {
+    // ⚠️ LE CHRONO EST PAR TOUR, PAS PAR COUP — comme dans le vrai jeu. Il
+    // a été par coup, et c'était un confort qu'aucune table ne demande :
+    // une équipe qui enchaînait quatre bonnes cartes récupérait quatre fois
+    // la durée pleine, donc plus elle réussissait, plus elle avait de
+    // temps. L'horloge ne voulait plus rien dire. Elle part maintenant à
+    // l'annonce de l'indice et ne se recharge qu'au tour suivant : trouver
+    // vite est ce qui laisse de quoi chercher la carte d'après.
+    //
+    // `restant` est ce qu'il en reste quand on rouvre après une bonne
+    // carte. Absent, on pose un tour neuf. À l'échéance, le tour s'arrête —
+    // un camp qui n'arrive pas à se mettre d'accord perd son tour, il ne
+    // bloque pas la partie. C'est ce qui rend l'unanimité tenable.
+    function ouvrirCoup(gameState, restant) {
         const etat = gameState.codanime;
         nettoyerTimeouts(etat);
         etat.phase = 'vote';
         etat.votes = {};
         etat.passe = [];
-        etat.finTour = etat.chrono ? Date.now() + etat.dureeTour * 1000 : 0;
+        const ms = restant == null ? etat.dureeTour * 1000 : Math.max(0, restant);
+        etat.resteGele = 0;
+        etat.finTour = etat.chrono ? Date.now() + ms : 0;
         if (etat.chrono) {
             plusTard(etat, () => {
                 if (!etat.active || etat.phase !== 'vote') return;
                 finirTour(gameState);
-            }, etat.dureeTour * 1000);
+            }, ms);
         }
         diffuserEtat(gameState);
     }
@@ -1178,8 +1215,22 @@ function creerModule(deps) {
         const etat = gameState.codanime;
         if (!etat.active || etat.phase !== 'vote') return;
         nettoyerTimeouts(etat);
+        // ⚠️ ON RELÈVE L'HEURE AVANT DE L'EFFACER. Le chrono appartient au
+        // TOUR : si la carte est bonne, le coup suivant reprend là où
+        // celui-ci s'arrête, et c'est cette valeur-là qu'il reprend.
+        // ⚠️ ET IL SE FIGE PENDANT LA RÉVÉLATION. Le battement de 1,4 s
+        // n'est pas du temps de réflexion — c'est une animation qu'on
+        // regarde. La laisser courir aurait volé une seconde et demie par
+        // carte à l'équipe qui trouve, c'est-à-dire puni la réussite.
+        // ⚠️ MAIS LA JAUGE RESTE À L'ÉCRAN, ARRÊTÉE. C'est `resteGele` qui
+        // la tient : l'échéance disparaît, le reste non. Elle clignotait —
+        // absente pendant la révélation, de retour au coup suivant — et un
+        // compteur qui s'éclipse à chaque bonne carte se lit comme une
+        // panne, pas comme une pause.
+        const resteDuTour = etat.finTour ? Math.max(0, etat.finTour - Date.now()) : 0;
         etat.phase = 'revelation';
         etat.finTour = 0;
+        etat.resteGele = resteDuTour;
         etat.votes = {};
         etat.passe = [];
 
@@ -1240,9 +1291,17 @@ function creerModule(deps) {
             plusTard(etat, () => finirTour(gameState), BATTEMENT);
             return;
         }
+        // ⚠️ SI L'HORLOGE EST À SEC, LE TOUR S'ARRÊTE ICI. Rouvrir un coup
+        // avec zéro milliseconde afficherait une phase de vote qui meurt
+        // dans la même image — un clignotement, pas un tour. Le cas est
+        // rare (il faut valider à l'instant du couperet) mais il existe.
+        if (etat.chrono && resteDuTour <= 0) {
+            plusTard(etat, () => finirTour(gameState), BATTEMENT);
+            return;
+        }
         plusTard(etat, () => {
             if (!etat.active || etat.phase !== 'revelation') return;
-            ouvrirCoup(gameState);
+            ouvrirCoup(gameState, resteDuTour);
         }, BATTEMENT);
     }
 

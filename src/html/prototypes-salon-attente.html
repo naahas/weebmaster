@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le salon rejoint — six pistes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,300;0,500;0,600;1,400&family=Orbitron:wght@400;600;800&family=Poppins:wght@300;400;500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════════
+   L'ÉCRAN QU'ON REGARDE EN ATTENDANT
+
+   C'est le seul écran du site où le joueur n'a RIEN à faire. Il a cliqué
+   sur un lien, il est entré, et maintenant il attend quelqu'un d'autre.
+   Trois questions, et trois seulement, lui passent par la tête :
+
+     1. « je suis au bon endroit ? »      → le mode, en grand
+     2. « mes potes sont arrivés ? »      → les visages, pas un chiffre
+     3. « comment je fais venir les autres ? » → le code, à portée de pouce
+
+   ⚠️⚠️ LA CONTRAINTE QUI COMMANDE TOUT : LA CARTE NE GRANDIT PAS.
+   L'écran actuel empile les avatars en grille libre — à soixante joueurs
+   en Classique, la carte fait toute la hauteur de l'écran et le bouton
+   « quitter » part sous la ligne de flottaison. Les six pistes ci-dessous
+   ont donc chacune une RÉPONSE DIFFÉRENTE à « où passent les soixante »,
+   et c'est là-dessus qu'elles se jugent autant que sur leur allure :
+
+     • la pile qui se chevauche  (le billet, l'affiche)
+     • le ruban qui défile       (la console)
+     • les places qui rétrécissent dans une boîte fixe (les sièges, l'orbite)
+     • le renoncement assumé     (le sas : quatre visages et un nombre)
+
+   ⚠️ CE QUE L'ÉCRAN ACTUEL FAIT DÉJÀ BIEN, et qu'aucune piste ne doit
+   perdre : la couleur du mode portée par toute la carte, le code en
+   pastilles qu'on lit à voix haute, et le bouton de sortie nommé.
+
+   ⚠️ CE QU'ELLES CHERCHENT À GAGNER : l'attente n'a aucun RYTHME. Rien ne
+   bouge, rien n'arrive, et on ne sait pas si l'on attend dix secondes ou
+   trois minutes. Chaque piste s'y prend autrement — un pouls, un balayage,
+   une place qui s'allume quand quelqu'un entre.
+   ════════════════════════════════════════════════════════════════════ */
+:root {
+    --mc: #ffd24a;
+    --kj: '戦';
+    --encre: #e9eef5;
+    --doux: #8b97a8;
+    --nuit: #0a0e14;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0; padding: 1.5rem 1.4rem 6rem;
+    font-family: 'Poppins', system-ui, sans-serif;
+    color: var(--encre);
+    background:
+        radial-gradient(60% 45% at 18% 0%, color-mix(in srgb, var(--mc) 9%, transparent), transparent 70%),
+        radial-gradient(70% 55% at 85% 100%, rgba(120, 40, 20, 0.16), transparent 70%),
+        #07080c;
+    min-height: 100vh;
+}
+h1 { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: .04em; margin: 0 0 .2rem; }
+.chapo { max-width: 56rem; color: var(--doux); font-size: .84rem; line-height: 1.65; margin: 0 0 1.2rem; }
+.chapo b { color: var(--encre); font-weight: 600; }
+
+/* ── La barre de pilotage ─────────────────────────────────────────── */
+.pilote {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.4rem;
+    margin: 0 0 1.8rem; padding: .8rem 1rem;
+    background: rgba(10, 12, 18, .92);
+    border: 1px solid rgba(190, 215, 255, .1);
+    backdrop-filter: blur(8px);
+}
+.pilote-lab { font-size: .58rem; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--doux); }
+.pilote input[type=range] { width: 13rem; accent-color: var(--mc); }
+.pilote-n { font-family: 'Space Grotesk', monospace; font-size: 1.1rem; font-weight: 700; color: var(--mc); min-width: 2.4rem; font-variant-numeric: tabular-nums; }
+.modes { display: flex; gap: .35rem; }
+.modes button {
+    font-family: inherit; font-size: .6rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    padding: .4rem .7rem; cursor: pointer; color: var(--doux);
+    background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .1);
+}
+.modes button.on { color: #14161c; background: var(--mc); border-color: var(--mc); }
+.sauts { display: flex; gap: .3rem; }
+.sauts button {
+    font-family: 'Space Grotesk', monospace; font-size: .7rem; padding: .3rem .55rem; cursor: pointer;
+    color: var(--doux); background: transparent; border: 1px solid rgba(255, 255, 255, .14);
+}
+
+/* ── Le cadre d'une piste ─────────────────────────────────────────── */
+.piste { margin: 0 0 3.2rem; }
+.piste-tete { display: flex; align-items: baseline; gap: .8rem; margin: 0 0 .25rem; }
+.piste-n { font-family: 'Space Grotesk', monospace; font-size: .7rem; color: var(--mc); }
+.piste-tete h2 { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: .05em; margin: 0; }
+.piste-pitch { margin: 0 0 .5rem; font-size: .82rem; color: var(--doux); max-width: 52rem; line-height: 1.6; }
+.piste-60 {
+    display: inline-block; margin: 0 0 1rem; padding: .32rem .6rem;
+    font-size: .68rem; color: var(--encre);
+    background: rgba(255, 255, 255, .04); border-left: 2px solid var(--mc);
+}
+.piste-60 b { color: var(--mc); font-weight: 700; }
+.scene {
+    display: grid; place-items: center; padding: 2.4rem 1rem;
+    background:
+        radial-gradient(60% 70% at 50% 20%, color-mix(in srgb, var(--mc) 6%, transparent), transparent 70%),
+        linear-gradient(180deg, #0b0e15, #070a0f);
+    border: 1px solid rgba(190, 215, 255, .07);
+    overflow: hidden;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   1 · LE BILLET
+   ⚠️ Un code de salon EST un billet : on le donne à quelqu'un. La souche
+   détachable porte le code, le corps porte le mode. La perforation n'est
+   pas un ornement — c'est elle qui dit « cette partie-là se détache et
+   se passe de main en main ».
+   À 60 : pile chevauchée, hauteur bloquée.
+   ═══════════════════════════════════════════════════════════════════ */
+.bi {
+    position: relative; display: flex; width: min(34rem, 94vw);
+    background: linear-gradient(160deg, #141a24, #0b0f16);
+    box-shadow: 0 30px 70px -28px #000;
+    filter: drop-shadow(0 0 0 transparent);
+}
+.bi-corps { flex: 1 1 auto; padding: 1.9rem 1.6rem 1.5rem; min-width: 0; }
+.bi-souche {
+    position: relative; flex: 0 0 7.2rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem;
+    padding: 1.2rem .6rem;
+    background: color-mix(in srgb, var(--mc) 9%, #0d1118);
+}
+/* La perforation : des trous, pas un trait. Un pointillé se lit comme un
+   style de bordure ; des trous se lisent comme du papier. */
+.bi-souche::before {
+    content: ''; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px;
+    background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--mc) 40%, transparent) 0 5px, transparent 5px 11px);
+}
+.bi-souche::after {
+    content: ''; position: absolute; left: -7px; top: -7px; width: 14px; height: 14px;
+    border-radius: 50%; background: #070a0f;
+    box-shadow: 0 calc(100% + 7px) 0 #070a0f;
+}
+.bi-vert { writing-mode: vertical-rl; font-size: .52rem; font-weight: 800; letter-spacing: .3em; text-transform: uppercase; color: color-mix(in srgb, var(--mc) 75%, #8b97a8); }
+.bi-code { display: flex; flex-direction: column; gap: .3rem; }
+.bi-code i, .co-led, .sa-code i {
+    font-style: normal;
+}
+.bi-code i {
+    display: grid; place-items: center; width: 1.9rem; height: 1.9rem;
+    font-family: 'Space Grotesk', monospace; font-style: normal; font-weight: 700; font-size: 1rem;
+    color: #10131a; background: var(--mc);
+}
+.bi-serie { font-family: 'Space Grotesk', monospace; font-size: .5rem; letter-spacing: .1em; color: color-mix(in srgb, var(--mc) 60%, #6b7686); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   2 · LA CONSOLE
+   ⚠️ L'attente devient une LECTURE D'INSTRUMENT : des rangées de relevés,
+   un balayage lent, des diodes. Ça donne à l'attente ce qui lui manque —
+   un rythme — sans rien ajouter à lire.
+   À 60 : ruban défilant, une seule ligne, hauteur bloquée.
+   ═══════════════════════════════════════════════════════════════════ */
+.co {
+    position: relative; width: min(34rem, 94vw); padding: 1.6rem 1.5rem 1.3rem;
+    background: linear-gradient(180deg, #0c1119, #080b11);
+    border: 1px solid color-mix(in srgb, var(--mc) 22%, transparent);
+    box-shadow: inset 0 0 60px -20px color-mix(in srgb, var(--mc) 30%, transparent), 0 30px 70px -30px #000;
+    overflow: hidden;
+}
+.co::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 3px);
+}
+/* Le balayage : une barre qui descend toutes les 4 s. C'est le seul
+   mouvement, et il dit « le poste est allumé ». */
+.co::after {
+    content: ''; position: absolute; left: 0; right: 0; height: 28%;
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--mc) 7%, transparent), transparent);
+    animation: co-scan 4.2s linear infinite; pointer-events: none;
+}
+@keyframes co-scan { from { top: -30%; } to { top: 100%; } }
+.co-ligne { display: flex; align-items: center; gap: .6rem; font-family: 'Rajdhani', sans-serif; font-size: .64rem; letter-spacing: .18em; text-transform: uppercase; color: var(--doux); }
+.co-ligne b { color: var(--mc); font-weight: 700; }
+.co-tiret { flex: 1 1 auto; height: 1px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--mc) 30%, transparent) 0 3px, transparent 3px 7px); }
+.co-titre { font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: 1.5rem; letter-spacing: .02em; margin: .7rem 0 .2rem; }
+.co-leds { display: flex; gap: .55rem; margin-top: 1rem; }
+.co-led {
+    display: grid; place-items: center; width: 2.6rem; height: 3.1rem;
+    font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: 1.35rem; color: var(--mc);
+    background: #05070b; border: 1px solid color-mix(in srgb, var(--mc) 28%, transparent);
+    text-shadow: 0 0 14px color-mix(in srgb, var(--mc) 70%, transparent);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   3 · L'AFFICHE
+   ⚠️ Le kanji cesse d'être un filigrane coupé par le bord : il devient
+   l'IMAGE. Le titre déborde, la barre de couleur tient la composition, et
+   les joueurs se lisent comme un générique.
+   À 60 : pile chevauchée + nombre en très gros.
+   ═══════════════════════════════════════════════════════════════════ */
+.af {
+    position: relative; display: grid; grid-template-columns: 4px 1fr;
+    width: min(36rem, 94vw); min-height: 19rem;
+    background: linear-gradient(135deg, #10141c 0%, #0a0d13 55%, color-mix(in srgb, var(--mc) 7%, #0a0d13) 100%);
+    box-shadow: 0 30px 70px -28px #000;
+    overflow: hidden;
+}
+.af-barre { background: var(--mc); }
+.af-kj {
+    position: absolute; right: -2.5rem; bottom: -4rem;
+    font-size: 19rem; line-height: .7; font-weight: 400;
+    color: color-mix(in srgb, var(--mc) 11%, transparent);
+    pointer-events: none; user-select: none;
+}
+.af-corps { position: relative; padding: 2rem 2rem 1.6rem; }
+.af-sur { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: .95rem; color: color-mix(in srgb, var(--mc) 80%, #8b97a8); }
+.af-titre { font-family: 'Bebas Neue', sans-serif; font-size: 4.2rem; line-height: .82; letter-spacing: .01em; margin: .2rem 0 0; }
+.af-titre span { display: block; color: var(--mc); }
+.af-regle { height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--mc) 55%, transparent), transparent); margin: 1.1rem 0; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   4 · LES SIÈGES
+   ⚠️ La seule piste qui montre LES PLACES VIDES. On n'attend plus « que
+   l'hôte lance », on voit la salle se remplir — et c'est exactement ce
+   qu'on fait vraiment. Une place s'allume quand quelqu'un entre.
+   À 60 : les sièges RÉTRÉCISSENT dans une boîte de hauteur fixe. C'est la
+   grille qui absorbe, jamais la carte.
+   ═══════════════════════════════════════════════════════════════════ */
+.si {
+    position: relative; width: min(34rem, 94vw); padding: 1.8rem 1.7rem 1.4rem;
+    background: linear-gradient(170deg, rgba(20, 27, 38, .98), rgba(8, 11, 16, .98));
+    border: 1px solid rgba(190, 215, 255, .09);
+    border-top: 2px solid var(--mc);
+    box-shadow: 0 30px 70px -28px #000;
+    clip-path: polygon(0 14px, 14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+.si-salle {
+    position: relative; height: 7.4rem; margin: 1.1rem 0 1rem;
+    padding: .7rem .8rem;
+    background:
+        linear-gradient(180deg, color-mix(in srgb, var(--mc) 5%, transparent), transparent 70%),
+        rgba(255, 255, 255, .018);
+    border: 1px solid rgba(255, 255, 255, .06);
+    overflow: hidden;
+}
+/* Le plancher en fuite : deux dégradés suffisent, pas de 3D. */
+.si-salle::before {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2.2rem;
+    background:
+        repeating-linear-gradient(90deg, color-mix(in srgb, var(--mc) 14%, transparent) 0 1px, transparent 1px 2.4rem),
+        linear-gradient(180deg, transparent, color-mix(in srgb, var(--mc) 6%, transparent));
+    mask-image: linear-gradient(180deg, transparent, #000);
+    pointer-events: none;
+}
+.si-places { display: flex; flex-wrap: wrap; align-content: flex-start; gap: .34rem; height: 100%; overflow: hidden; }
+.si-place {
+    position: relative; flex: 0 0 auto;
+    border-radius: 50%;
+    border: 1px dashed rgba(255, 255, 255, .14);
+}
+.si-place.pris { border: 0; }
+.si-place img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.si-place.moi { box-shadow: 0 0 0 2px var(--mc); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   5 · LE SAS
+   ⚠️ Le contraire de toutes les autres : on ENLÈVE. Un code énorme, une
+   ligne, un filet. Le luxe y est dans le vide, et le vide n'a aucun mal à
+   tenir soixante joueurs puisqu'il n'en montre pas soixante.
+   À 60 : quatre visages et un nombre. Renoncement assumé.
+   ═══════════════════════════════════════════════════════════════════ */
+.sa {
+    width: min(34rem, 94vw); padding: 3rem 2.6rem 2.4rem;
+    background: linear-gradient(180deg, #0d1017, #080a0f);
+    border: 1px solid rgba(190, 215, 255, .08);
+    box-shadow: 0 30px 70px -30px #000;
+}
+.sa-haut { display: flex; align-items: center; justify-content: space-between; font-size: .58rem; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--doux); }
+.sa-haut b { color: var(--mc); font-weight: 700; }
+.sa-code {
+    font-family: 'Space Grotesk', monospace; font-weight: 400;
+    font-size: 4.6rem; letter-spacing: .22em; line-height: 1;
+    margin: 1.6rem 0 0; color: var(--encre);
+}
+.sa-fil { height: 1px; background: rgba(255, 255, 255, .1); margin: 1.6rem 0 1.1rem; position: relative; overflow: hidden; }
+.sa-fil::after {
+    content: ''; position: absolute; top: 0; left: 0; height: 1px; width: 32%;
+    background: var(--mc); animation: sa-va 3.4s cubic-bezier(.6,0,.4,1) infinite;
+}
+@keyframes sa-va { 0% { left: -32%; } 100% { left: 100%; } }
+.sa-bas { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   6 · L'ORBITE
+   ⚠️ Un motif qu'on reconnaît de loin : les joueurs tournent autour du
+   kanji du mode. C'est la piste la plus « marque » des six — on la revoit
+   en miniature dans une story et on sait ce que c'est.
+   À 60 : l'anneau garde son diamètre, les pastilles rétrécissent et se
+   répartissent. Hauteur fixe par construction.
+   ═══════════════════════════════════════════════════════════════════ */
+.or {
+    position: relative; width: min(34rem, 94vw); padding: 1.7rem 1.6rem 1.4rem;
+    background: radial-gradient(60% 60% at 50% 42%, color-mix(in srgb, var(--mc) 8%, #0c1017), #080b11 70%);
+    border: 1px solid rgba(190, 215, 255, .09);
+    box-shadow: 0 30px 70px -28px #000;
+    text-align: center;
+}
+.or-anneau { position: relative; width: 14rem; height: 14rem; margin: .8rem auto .4rem; }
+.or-anneau::before, .or-anneau::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--mc) 18%, transparent);
+}
+.or-anneau::after { inset: 1.5rem; border-style: dashed; border-color: color-mix(in srgb, var(--mc) 10%, transparent); animation: or-tourne 70s linear infinite; }
+@keyframes or-tourne { to { transform: rotate(360deg); } }
+.or-kj {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 5.4rem; color: transparent;
+    -webkit-text-stroke: 1.5px color-mix(in srgb, var(--mc) 32%, transparent);
+}
+.or-pt { position: absolute; top: 50%; left: 50%; border-radius: 50%; overflow: hidden; }
+.or-pt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.or-pt.moi { box-shadow: 0 0 0 2px var(--mc), 0 0 14px color-mix(in srgb, var(--mc) 60%, transparent); z-index: 2; }
+.or-centre { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.or-n { font-family: 'Bebas Neue', sans-serif; font-size: 2.6rem; line-height: 1; color: var(--mc); }
+.or-n-lab { font-size: .52rem; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: var(--doux); }
+
+/* ── Pièces partagées ─────────────────────────────────────────────── */
+.tag {
+    display: inline-block; padding: .28rem .7rem;
+    background: var(--mc); color: #14161c;
+    font-size: .56rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase;
+}
+.tag.creux { background: transparent; color: var(--mc); border: 1px solid color-mix(in srgb, var(--mc) 45%, transparent); }
+.titre-b { font-family: 'Bebas Neue', sans-serif; font-size: 2.7rem; line-height: .95; letter-spacing: .02em; margin: .7rem 0 0; }
+.sous { display: flex; align-items: center; gap: .5rem; margin: .5rem 0 0; font-size: .78rem; color: var(--doux); }
+.pouls { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--mc); animation: pouls 1.9s ease-out infinite; }
+@keyframes pouls {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mc) 55%, transparent); }
+    70%, 100% { box-shadow: 0 0 0 9px transparent; }
+}
+.quitter {
+    margin-top: 1.2rem; padding: .62rem 1.1rem; cursor: pointer;
+    font-family: inherit; font-size: .64rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--doux); background: transparent; border: 1px solid rgba(255, 255, 255, .13);
+}
+.quitter:hover { color: #ff8080; border-color: rgba(239, 68, 68, .45); }
+
+/* ⚠️ LA PILE : la réponse la plus simple aux soixante. Les visages se
+   chevauchent de 45 %, on en montre huit, et le reste devient un nombre.
+   La largeur est bornée, la hauteur ne bouge jamais — c'est tout ce qu'on
+   demande. */
+.pile { display: flex; align-items: center; }
+.pile img, .pile .pile-plus {
+    width: 2.1rem; height: 2.1rem; border-radius: 50%;
+    border: 2px solid #0b0f16; object-fit: cover; display: block;
+    margin-left: -.75rem;
+}
+.pile img:first-child, .pile .pile-plus:first-child { margin-left: 0; }
+.pile .pile-plus {
+    display: grid; place-items: center; margin-left: -.75rem;
+    font-size: .6rem; font-weight: 800; color: var(--mc);
+    background: #141a24; border-color: #0b0f16;
+}
+.pile .moi { box-shadow: 0 0 0 2px var(--mc); }
+
+/* ⚠️ LE RUBAN : on ne coupe personne, on fait DÉFILER. Deux copies de la
+   file à la suite, et une translation de −50 % en boucle — le raccord est
+   invisible parce que la seconde copie commence exactement où la première
+   finit. À 60 joueurs on voit tout le monde passer, en 12 secondes, sans
+   un pixel de hauteur en plus. */
+/* ⚠️ `display: block` EXPLICITE : c'est un `<span>`, donc inline par
+   défaut — et un inline ignore `height`, pendant que son unique enfant est
+   en absolu. Mesuré : la boîte faisait 0 × 0 et le ruban n'existait pas à
+   l'écran, sans que rien ne le signale. */
+.ruban { display: block; position: relative; overflow: hidden; height: 2.4rem;
+         -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+         mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.ruban-file { position: absolute; display: flex; gap: .4rem; align-items: center; height: 100%; animation: ruban 14s linear infinite; }
+.ruban img { width: 2.1rem; height: 2.1rem; border-radius: 50%; object-fit: cover; display: block; border: 1px solid rgba(255, 255, 255, .12); }
+.ruban .moi { border-color: var(--mc); box-shadow: 0 0 10px color-mix(in srgb, var(--mc) 55%, transparent); }
+@keyframes ruban { to { transform: translateX(-50%); } }
+.ruban.court .ruban-file { animation: none; }
+
+.lab { font-size: .55rem; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--doux); }
+.lab b { color: var(--mc); font-size: .8rem; letter-spacing: .04em; }
+@media (prefers-reduced-motion: reduce) {
+    .co::after, .sa-fil::after, .or-anneau::after, .ruban-file, .pouls { animation: none; }
+}
+</style></head>
+<body>
+
+<h1>Le salon rejoint — six pistes</h1>
+<p class="chapo">
+    Le même contenu six fois : le mode, le titre, l'attente, le code, les présents, la sortie.
+    <b>Le curseur change le nombre de joueurs pour les six à la fois</b> — c'est la vraie épreuve :
+    aucune carte ne doit grandir entre 2 et 60. Chaque piste répond autrement à
+    « où passent les soixante », et c'est écrit sous son titre.
+</p>
+
+<div class="pilote">
+    <span class="pilote-lab">Joueurs</span>
+    <input type="range" id="curseur" min="1" max="60" value="2">
+    <span class="pilote-n" id="compte">2</span>
+    <span class="sauts">
+        <button data-n="2">2</button><button data-n="8">8</button>
+        <button data-n="20">20</button><button data-n="60">60</button>
+    </span>
+    <span class="pilote-lab">Mode</span>
+    <span class="modes" id="modes"></span>
+</div>
+
+<div id="pistes"></div>
+
+<script>
+// ⚠️ UN SEUL JEU DE DONNÉES POUR LES SIX. Si chaque piste fabriquait ses
+// joueurs, on comparerait des mises en page sur des contenus différents —
+// c'est la faute classique d'une planche de prototypes.
+const AVATARS = ['novice.png', 'knight.png', 'ninja.png', 'girl.png', 'sorcier.png',
+                 'melody.png', 'assassin.png', 'knight2.png'];
+const MODES = [
+    { id: 'classic', nom: 'Classique', kj: '戦', coul: '#ffd24a' },
+    { id: 'bomb',    nom: 'BombAnime', kj: '爆', coul: '#4ade80' },
+    { id: 'rush',    nom: 'Rush',      kj: '疾', coul: '#ffffff' },
+    { id: 'cod',     nom: 'Codanime',  kj: '密', coul: '#bf8a5f' },
+    { id: 'choice',  nom: 'Choice',    kj: '択', coul: '#f472b6' },
+];
+let mode = MODES[0];
+let n = 2;
+const CODE = 'N935';
+
+const joueurs = () => Array.from({ length: n }, (_, i) => ({
+    i, moi: i === 1 % Math.max(1, n),
+    img: '/' + AVATARS[i % AVATARS.length],
+}));
+
+// La pile chevauchée : huit visages au plus, le reste en nombre.
+function pile(gens, max = 8, avecPlus = true) {
+    const vus = gens.slice(0, max);
+    const reste = gens.length - vus.length;
+    return '<span class="pile">'
+        + vus.map(p => `<img src="${p.img}" class="${p.moi ? 'moi' : ''}" alt="">`).join('')
+        + (reste > 0 && avecPlus ? `<span class="pile-plus">+${reste}</span>` : '')
+        + '</span>';
+}
+// Le ruban : deux copies, translation de −50 %.
+function ruban(gens) {
+    const un = gens.map(p => `<img src="${p.img}" class="${p.moi ? 'moi' : ''}" alt="">`).join('');
+    const court = gens.length < 9 ? ' court' : '';
+    return `<span class="ruban${court}"><span class="ruban-file">${un}${court ? '' : un}</span></span>`;
+}
+// Les sièges : une boîte de hauteur fixe, des places qui rétrécissent.
+// ⚠️ Le côté se CALCULE, il ne se choisit pas dans une liste de paliers :
+// la boîte fait 7,4 rem de haut sur ~29 de large, donc on cherche le plus
+// grand côté qui fasse tenir `places` dedans. Des paliers écrits à la main
+// laissent toujours un cas où la dernière rangée déborde.
+function sieges(gens, capacite) {
+    const places = Math.max(capacite, gens.length);
+    // ⚠️ LA HAUTEUR UTILE N'EST PAS CELLE DE LA BOÎTE. La salle fait
+    // 7,4 rem, moins 0,7 de retrait en haut et en bas, moins les bordures :
+    // il reste 5,9. À 7, le calcul croyait loger une rangée de plus et
+    // `overflow: hidden` la coupait en deux — mesuré à 60 joueurs, la
+    // quatrième rangée était tranchée au milieu des visages.
+    const L = 27.5, H = 5.9, g = 0.34;            // en rem
+    let cote = 2.1;
+    while (cote > 0.5) {
+        const parRang = Math.floor((L + g) / (cote + g));
+        const rangs = Math.floor((H + g) / (cote + g));
+        if (parRang * rangs >= places) break;
+        cote -= 0.05;
+    }
+    let out = '';
+    for (let i = 0; i < places; i++) {
+        const p = gens[i];
+        const st = `width:${cote}rem;height:${cote}rem`;
+        out += p
+            ? `<span class="si-place pris ${p.moi ? 'moi' : ''}" style="${st}"><img src="${p.img}" alt=""></span>`
+            : `<span class="si-place" style="${st}"></span>`;
+    }
+    return `<div class="si-places">${out}</div>`;
+}
+// L'orbite : diamètre fixe, pastilles qui rétrécissent.
+function orbite(gens) {
+    const R = 6.2;                                  // rem, le rayon
+    const perim = 2 * Math.PI * R;
+    const cote = Math.max(0.5, Math.min(2, perim / Math.max(1, gens.length) - 0.18));
+    return gens.map((p, i) => {
+        const a = (i / gens.length) * 2 * Math.PI - Math.PI / 2;
+        const x = Math.cos(a) * R, y = Math.sin(a) * R;
+        return `<span class="or-pt ${p.moi ? 'moi' : ''}" style="width:${cote}rem;height:${cote}rem;`
+            + `margin:${-cote / 2}rem 0 0 ${-cote / 2}rem;transform:translate(${x}rem,${y}rem)">`
+            + `<img src="${p.img}" alt=""></span>`;
+    }).join('');
+}
+
+const codeCases = (cl) => CODE.split('').map(c => `<i class="${cl || ''}">${c}</i>`).join('');
+
+function dessiner() {
+    const g = joueurs();
+    document.documentElement.style.setProperty('--mc', mode.coul);
+    document.getElementById('compte').textContent = n;
+
+    const pistes = [
+        {
+            t: 'Le billet', pitch: 'Un code de salon, c’est un billet : on le détache et on le donne. '
+                + 'La souche porte le code, le corps porte le mode. La perforation fait le reste.',
+            d: 'À 60 : <b>pile chevauchée</b>, huit visages et un nombre. La hauteur ne bouge pas d’un pixel.',
+            h: `<div class="bi">
+                  <div class="bi-corps">
+                    <span class="tag">${mode.nom}</span>
+                    <h3 class="titre-b">Salon rejoint</h3>
+                    <p class="sous"><span class="pouls"></span> En attente du lancement par l’hôte…</p>
+                    <div style="margin-top:1.4rem"><span class="lab">Dans le salon <b>${n}</b></span></div>
+                    <div style="margin-top:.55rem">${pile(g)}</div>
+                    <button class="quitter">Quitter le salon</button>
+                  </div>
+                  <div class="bi-souche">
+                    <span class="bi-vert">Billet d’entrée</span>
+                    <span class="bi-code">${codeCases()}</span>
+                    <span class="bi-serie">№ ${CODE}</span>
+                  </div>
+                </div>`,
+        },
+        {
+            t: 'La console', pitch: 'L’attente devient une lecture d’instrument : des relevés, des diodes, '
+                + 'un balayage lent. Ça donne un rythme à un écran où il ne se passe rien.',
+            d: 'À 60 : <b>ruban défilant</b>. Tout le monde passe en quatorze secondes, sur une seule ligne.',
+            h: `<div class="co">
+                  <div class="co-ligne"><b>${mode.nom}</b><span class="co-tiret"></span><span>salon ${CODE}</span></div>
+                  <h3 class="co-titre">SALON REJOINT</h3>
+                  <p class="sous"><span class="pouls"></span> En attente du lancement par l’hôte…</p>
+                  <div class="co-leds">${codeCases('co-led')}</div>
+                  <div style="margin-top:1.2rem" class="co-ligne"><span>présents</span><b>${n}</b><span class="co-tiret"></span></div>
+                  <div style="margin-top:.5rem">${ruban(g)}</div>
+                  <button class="quitter">Quitter le salon</button>
+                </div>`,
+        },
+        {
+            t: 'L’affiche', pitch: 'Le kanji cesse d’être un filigrane coupé par le bord : il devient l’image. '
+                + 'Titre qui déborde, barre de couleur, et les présents en générique.',
+            d: 'À 60 : <b>pile chevauchée</b> et le nombre en gros — c’est le nombre qui impressionne, pas la grille.',
+            h: `<div class="af">
+                  <span class="af-barre"></span>
+                  <div class="af-corps">
+                    <span class="af-kj">${mode.kj}</span>
+                    <span class="af-sur">${mode.nom}</span>
+                    <h3 class="af-titre">Salon<span>rejoint</span></h3>
+                    <p class="sous"><span class="pouls"></span> En attente du lancement par l’hôte…</p>
+                    <div class="af-regle"></div>
+                    <div style="display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap">
+                      <span class="tag creux">${CODE} · copier le lien</span>
+                      ${pile(g, 6, false)}
+                      <span class="or-n" style="font-size:2rem">${n}</span>
+                    </div>
+                    <button class="quitter">Quitter le salon</button>
+                  </div>
+                </div>`,
+        },
+        {
+            t: 'Les sièges', pitch: 'La seule piste qui montre les places VIDES. On ne lit plus « en attente », '
+                + 'on voit la salle se remplir — et c’est exactement ce qu’on est en train de faire.',
+            d: 'À 60 : <b>les sièges rétrécissent</b> dans une boîte de hauteur fixe. C’est la grille qui absorbe, jamais la carte.',
+            h: `<div class="si">
+                  <span class="tag">${mode.nom}</span>
+                  <h3 class="titre-b">Salon rejoint</h3>
+                  <p class="sous"><span class="pouls"></span> En attente du lancement par l’hôte…</p>
+                  <div class="si-salle">${sieges(g, 12)}</div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem">
+                    <span class="lab">Dans le salon <b>${n}</b></span>
+                    <span class="tag creux">${CODE} · copier</span>
+                  </div>
+                  <button class="quitter">Quitter le salon</button>
+                </div>`,
+        },
+        {
+            t: 'Le sas', pitch: 'Le contraire des cinq autres : on enlève. Un code énorme, une ligne, un filet '
+                + 'qui va et vient. Le luxe est dans le vide.',
+            d: 'À 60 : <b>quatre visages et un nombre</b>. Renoncement assumé — on ne montre pas une foule, on la compte.',
+            h: `<div class="sa">
+                  <div class="sa-haut"><span>${mode.nom}</span><span>salon · <b>${n}</b> présents</span></div>
+                  <div class="sa-code">${CODE}</div>
+                  <div class="sa-fil"></div>
+                  <div class="sa-bas">
+                    <span class="sous" style="margin:0"><span class="pouls"></span> En attente de l’hôte…</span>
+                    ${pile(g, 4)}
+                  </div>
+                  <button class="quitter">Quitter le salon</button>
+                </div>`,
+        },
+        {
+            t: 'L’orbite', pitch: 'Un motif qu’on reconnaît de loin : les joueurs tournent autour du kanji du mode. '
+                + 'C’est la piste la plus « marque » des six — en miniature dans une story, on sait ce que c’est.',
+            d: 'À 60 : <b>l’anneau garde son diamètre</b>, les pastilles rétrécissent. Hauteur fixe par construction.',
+            h: `<div class="or">
+                  <span class="tag">${mode.nom}</span>
+                  <h3 class="titre-b" style="font-size:2.1rem">Salon rejoint</h3>
+                  <!-- ⚠️ UNE SEULE CHOSE AU CENTRE. Le kanji ET le nombre y
+                       étaient empilés : deux objets au même endroit, et l'on
+                       ne lisait ni l'un ni l'autre. Le kanji garde la place —
+                       c'est lui le motif — et le compte descend sous
+                       l'anneau, à côté de ce qu'on attend. -->
+                  <div class="or-anneau">
+                    <span class="or-kj">${mode.kj}</span>
+                    ${orbite(g)}
+                  </div>
+                  <p class="sous" style="justify-content:center"><span class="pouls"></span>
+                     <b style="color:var(--mc);font-weight:700">${n}</b> présents · en attente de l’hôte…</p>
+                  <div style="margin-top:.9rem"><span class="tag creux">${CODE} · copier le lien</span></div>
+                  <button class="quitter">Quitter le salon</button>
+                </div>`,
+        },
+    ];
+
+    document.getElementById('pistes').innerHTML = pistes.map((p, i) => `
+        <section class="piste">
+          <div class="piste-tete"><span class="piste-n">0${i + 1}</span><h2>${p.t}</h2></div>
+          <p class="piste-pitch">${p.pitch}</p>
+          <div class="piste-60">${p.d}</div>
+          <div class="scene">${p.h}</div>
+        </section>`).join('');
+}
+
+document.getElementById('modes').innerHTML = MODES
+    .map(m => `<button data-m="${m.id}" class="${m.id === mode.id ? 'on' : ''}">${m.nom}</button>`).join('');
+document.getElementById('modes').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    mode = MODES.find(m => m.id === b.dataset.m);
+    document.querySelectorAll('#modes button').forEach(x => x.classList.toggle('on', x === b));
+    dessiner();
+});
+document.getElementById('curseur').addEventListener('input', (e) => { n = +e.target.value; dessiner(); });
+document.querySelector('.sauts').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    n = +b.dataset.n; document.getElementById('curseur').value = n; dessiner();
+});
+dessiner();
+</script>
+</body></html>

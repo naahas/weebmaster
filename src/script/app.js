@@ -33,12 +33,61 @@ const { createApp } = Vue;
 // différence visible sur des aplats noirs et des aplats de couleur.
 // Recette : ffmpeg -i x.png -c:v libwebp -quality 82 -compression_level 6
 //                  -preset picture x.webp
+// ⚠️ TROIS IMAGES, ET NON SIX. Piccolo, Usagi et Thorfinn sont mis de
+// côté — pas supprimés : leurs fichiers, leurs cadrages (`f2`, `f4`,
+// `f5`), leurs teintes et leurs météos restent tous en place, il n'y a
+// qu'à décommenter la ligne pour en rappeler une. C'est un choix de
+// sélection, pas de ménage, et on le défait en trois secondes.
+//
+// Ce qui reste a une cohérence que les six n'avaient pas : Tomioka sous
+// la pluie, Itachi sous la pluie, et Toga dans les néons — deux nuits
+// froides et une nuit chaude. Six illustrations, c'était surtout six
+// directions artistiques qui ne se répondaient pas.
 const DECORS = [
-    { src: 'neofond5.webp', cls: 'f5', teinte: 'a-piccolo',  meteo: 'spores',  nom: 'Piccolo' },
-    { src: 'neofond4.webp', cls: 'f4', teinte: 'a-usagi',    meteo: 'petales', nom: 'Usagi' },
-    { src: 'neofond2.webp', cls: 'f2', teinte: 'a-thorfinn', meteo: 'cendres', nom: 'Thorfinn' },
-    { src: 'neofond3.webp', cls: '',   teinte: 'a-giyu',     meteo: 'pluie',   nom: 'Giyû' },
-    { src: 'neofond.webp',  cls: '',   teinte: 'a-itachi',   meteo: 'pluie',   nom: 'Itachi' },
+    // { src: 'neofond5.webp', cls: 'f5', teinte: 'a-piccolo',  meteo: 'spores',  nom: 'Piccolo' },
+    // { src: 'neofond4.webp', cls: 'f4', teinte: 'a-usagi',    meteo: 'petales', nom: 'Usagi' },
+    // { src: 'neofond2.webp', cls: 'f2', teinte: 'a-thorfinn', meteo: 'cendres', nom: 'Thorfinn' },
+    // ⚠️ `neofond8` REMPLACE `neofond3` — Tomioka de dos, dans un champ
+    // sous la lune. Comme pour Itachi, l'ancien fichier reste sur le
+    // disque sans être cité.
+    // ⚠️ ET SA MÉTÉO CHANGE : « pluie » → « cendres ». Il ne pleut pas
+    // dans cette image, le ciel y est dégagé ; ce qui vole, ce sont les
+    // graines des hautes herbes. Le mode « cendres » dessine exactement
+    // ça — des flocons beiges pâles (#cebA96 / #9e8a70) qui descendent
+    // lentement sans presque dériver. Le NOM dit d'où il vient
+    // (Thorfinn), pas ce qu'il sait faire.
+    // ⚠️ La teinte NE change pas, et ce n'est pas par paresse : la
+    // couleur la plus saturée de l'image est le rouge de son haori
+    // (#59232b, saturation 0,61) — mais c'est à deux doigts du rouge
+    // d'Itachi, et deux décors sur trois porteraient le même accent. Le
+    // vert à damier est ce qui dit « Tomioka ».
+    { src: 'neofond8.webp', cls: 'f8', teinte: 'a-giyu',     meteo: 'cendres', nom: 'Giyû' },
+    // ⚠️ `neofond7` REMPLACE `neofond` — même personnage, autre plan. Le
+    // fichier d'avant reste sur le disque, il n'est simplement plus cité.
+    // ⚠️ Et elle prend le voile renforcé (`f7`, qui partage celui de
+    // l'arcade) pour une raison précise : la PLEINE LUNE tombe à 62 % de
+    // la largeur, c'est-à-dire exactement là où le bloc se pose. C'est
+    // la tache la plus claire de toutes les illustrations du site.
+    { src: 'neofond7.webp', cls: 'f7', teinte: 'a-itachi',   meteo: 'pluie',   nom: 'Itachi' },
+    // ⚠️ LA PREMIÈRE QUI SE PASSE À L'INTÉRIEUR, et la seule dont le fond
+    // n'est pas un décor mais une SCÈNE — une salle d'arcade entière,
+    // pleine de machines. D'où « neon » et non « pluie » : il ne pleut pas
+    // dans une salle d'arcade.
+    // ⚠️ Son poids : 540 Ko en WebP q82, contre 113 à 231 pour les autres.
+    // Ce n'est pas un défaut de réglage, c'est le sujet — un mur de bornes
+    // d'arcade n'a pas un aplat où se reposer. À q72 elle tomberait à
+    // 410 Ko pour un SSIM de 0,976 contre 0,984 ; la recette de la maison
+    // est q82, on ne la change pas pour une image.
+    { src: 'neofond6.webp', cls: 'f6', teinte: 'a-toga',     meteo: 'neon',    nom: 'Toga' },
+    // ⚠️ LA SEULE EN PLEIN JOUR, et de loin la plus claire : relevé sur
+    // le fichier, l'herbe du centre monte à 197 de luminance et le ciel
+    // de droite à 160, là où les trois autres sont des nuits. C'est elle
+    // qui justifie le mieux le voile renforcé — sans lui, le bloc se
+    // poserait sur une clairière ensoleillée.
+    // ⚠️ Ses papillons ne sont pas un ajout : ils sont PEINTS dans
+    // l'illustration, en bleu lumineux, autour d'elle. La météo
+    // prolonge l'image au lieu de se poser dessus.
+    { src: 'neofond9.webp', cls: 'f9', teinte: 'a-rem',      meteo: 'papillons', nom: 'Rem' },
 ];
 
 // ════════════════════════════════════════════════════════════════
@@ -58,7 +107,7 @@ const DECORS = [
 // ailleurs.
 const Meteo = (() => {
     let cv = null, cx = null, L = 0, H = 0, mode = 'pluie', actif = false, img = 0;
-    const gouttes = [], petales = [], spores = [], cendres = [];
+    const gouttes = [], petales = [], spores = [], cendres = [], neons = [], papillons = [];
 
     function semer() {
         if (gouttes.length) return;
@@ -91,6 +140,59 @@ const Meteo = (() => {
             amp: 7 + Math.random() * 16, rot: Math.random() * Math.PI,
             vr: (Math.random() - 0.5) * 0.016, a: 0.2 + Math.random() * 0.34,
             c: Math.random() < 0.5 ? '206,186,150' : '158,138,112',
+        });
+        // ⚠️ LE NÉON N'EST NI UNE GOUTTE NI UNE SPORE, et ce qui le
+        // distingue tient en un mot : il est DISCONTINU. La spore pulse
+        // entre 0,35 et 1 — elle ne s'éteint jamais, et c'est voulu
+        // là-bas (« une spore qui s'éteint tout à fait se lit comme un
+        // pixel mort »). Ici c'est exactement l'effet recherché : dans
+        // une salle d'arcade, ce qui flotte dans la lumière des
+        // enseignes APPARAÎT et DISPARAÎT. Chaque trait a donc sa
+        // fenêtre (`duty`), et hors d'elle il n'est pas dessiné du tout.
+        // ⚠️ IL MONTE au lieu de tomber. Rien ne tombe dans une salle
+        // fermée ; la poussière prise dans la chaleur des bornes remonte.
+        // ⚠️ Et c'est un TRAIT court, pas un disque : un point rose se
+        // lit comme une poussière d'écran, un segment comme un éclat.
+        for (let i = 0; i < 64; i++) neons.push({
+            x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+            v: 0.18 + Math.random() * 0.42, l: 4 + Math.random() * 9,
+            pen: 0.9 + Math.random() * 0.8,
+            ph: Math.random() * Math.PI * 2, vp: 0.006 + Math.random() * 0.013,
+            amp: 6 + Math.random() * 18,
+            cy: Math.random(), vcy: 0.004 + Math.random() * 0.009,
+            duty: 0.32 + Math.random() * 0.3,
+            a: 0.34 + Math.random() * 0.44,
+            // Les deux roses de l'image : celui de son écharpe (mesuré à
+            // la teinte 333°) et un rose pâle d'enseigne, plus froid.
+            c: Math.random() < 0.55 ? '255,105,170' : '255,180,215',
+        });
+        // ⚠️ LE PAPILLON EST LE SEUL QUI AIT DEUX PIÈCES MOBILES. Les cinq
+        // autres particules sont une forme qu'on déplace ; celle-ci a un
+        // BATTEMENT propre, indépendant de sa dérive — c'est ce qui la
+        // distingue d'un pétale, qui ne fait que se retourner en tombant.
+        // Deux ailes qui s'ouvrent ensemble, et dont c'est la LARGEUR
+        // APPARENTE qui bat, pas la taille : une aile vue de profil est
+        // fine, pas petite.
+        // ⚠️ Et il BRILLE — un halo qui pulse à son propre rythme, plus
+        // lent que le battement. Ce sont les papillons de l'illustration
+        // de Rem, qui y sont peints en bleu lumineux ; des silhouettes
+        // mates auraient eu l'air d'insectes, pas de lucioles.
+        // ⚠️ Trente-quatre seulement : chacun coûte un dégradé radial et
+        // deux ellipses. C'est deux fois moins que les spores, et il en
+        // faut deux fois moins — un papillon se regarde, une spore fait
+        // nombre.
+        for (let i = 0; i < 34; i++) papillons.push({
+            x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+            v: 0.22 + Math.random() * 0.5, r: 3.4 + Math.random() * 3.6,
+            ph: Math.random() * Math.PI * 2, vp: 0.010 + Math.random() * 0.016,
+            amp: 18 + Math.random() * 40,
+            bat: Math.random() * Math.PI * 2, vbat: 0.10 + Math.random() * 0.13,
+            sc: Math.random() * Math.PI * 2, vsc: 0.02 + Math.random() * 0.03,
+            rot: (Math.random() - 0.5) * 0.5,
+            a: 0.34 + Math.random() * 0.4,
+            // Les deux bleus de l'image : celui des ailes (#a3cafb, relevé)
+            // et un bleu plus franc pour ceux du premier plan.
+            c: Math.random() < 0.5 ? '120,190,255' : '175,220,255',
         });
         for (let i = 0; i < 58; i++) spores.push({
             x: Math.random() * innerWidth, y: Math.random() * innerHeight,
@@ -130,6 +232,62 @@ const Meteo = (() => {
                 cx.stroke();
                 g.y += g.v; g.x -= g.v * 0.14;
                 if (g.y > H) { g.y = -22; g.x = Math.random() * (L + 90); }
+            }
+        } else if (mode === 'papillons') {
+            for (const p of papillons) {
+                p.ph += p.vp; p.bat += p.vbat; p.sc += p.vsc;
+                const x = p.x + Math.cos(p.ph) * p.amp;
+                // L'ouverture ne descend pas à zéro : une aile pile de
+                // profil disparaît, et le papillon clignote.
+                const ouv = 0.22 + 0.78 * Math.abs(Math.sin(p.bat));
+                const a = p.a * (0.55 + 0.45 * Math.sin(p.sc));
+                cx.save();
+                cx.translate(x, p.y);
+                // Il s'incline DANS son virage : le même cosinus qui le
+                // déplace lui donne sa gîte, comme un oiseau.
+                cx.rotate(p.rot + Math.cos(p.ph) * 0.35);
+                const g = cx.createRadialGradient(0, 0, 0, 0, 0, p.r * 3.4);
+                g.addColorStop(0, `rgba(${p.c}, ${a * 0.5})`);
+                g.addColorStop(1, `rgba(${p.c}, 0)`);
+                cx.fillStyle = g;
+                cx.beginPath(); cx.arc(0, 0, p.r * 3.4, 0, Math.PI * 2); cx.fill();
+                cx.fillStyle = `rgba(${p.c}, ${a})`;
+                for (const s of [-1, 1]) {
+                    cx.beginPath();
+                    cx.ellipse(s * p.r * 0.62 * ouv, 0, p.r * ouv, p.r * 0.78, s * 0.3, 0, Math.PI * 2);
+                    cx.fill();
+                }
+                cx.restore();
+                p.y += p.v; p.x -= p.v * 0.3;
+                if (p.y > H + 16) { p.y = -16; p.x = Math.random() * (L + 120); }
+            }
+        } else if (mode === 'neon') {
+            cx.lineCap = 'round';
+            for (const n of neons) {
+                n.cy += n.vcy; if (n.cy > 1) n.cy -= 1;
+                n.ph += n.vp;
+                n.y -= n.v;
+                if (n.y < -16) { n.y = H + 16; n.x = Math.random() * (L + 60); }
+                // Hors de sa fenêtre : rien. Pas un trait à 0,05 — un
+                // trait fantôme permanent, c'est justement le contraire
+                // d'une particule discontinue.
+                if (n.cy > n.duty) continue;
+                // ⚠️ Un fondu en cloche DANS la fenêtre. Sans lui, chaque
+                // trait claque à pleine opacité puis s'éteint net : on ne
+                // voit plus des éclats, on voit un stroboscope.
+                const a = n.a * Math.sin(Math.PI * (n.cy / n.duty));
+                const x = n.x + Math.cos(n.ph) * n.amp;
+                const y2 = n.y - n.l;
+                // Deux passes : le halo épais et mou, puis le cœur fin.
+                // C'est ce qui fait un néon plutôt qu'un trait de crayon —
+                // et ça coûte deux `stroke`, là où `shadowBlur` coûte un
+                // flou gaussien par particule et par image.
+                cx.lineWidth = n.pen * 3.2;
+                cx.strokeStyle = `rgba(${n.c}, ${a * 0.22})`;
+                cx.beginPath(); cx.moveTo(x, n.y); cx.lineTo(x + n.l * 0.18, y2); cx.stroke();
+                cx.lineWidth = n.pen;
+                cx.strokeStyle = `rgba(${n.c}, ${a})`;
+                cx.beginPath(); cx.moveTo(x, n.y); cx.lineTo(x + n.l * 0.18, y2); cx.stroke();
             }
         } else if (mode === 'spores') {
             for (const s of spores) {
@@ -6449,26 +6607,11 @@ createApp({
         // ailleurs il ne porte que des refus. Ici il le faut — un effacement
         // réussi ne change RIEN à l'écran, et sans un mot on ne saurait pas
         // s'il a eu lieu. C'est la seule trace que le geste laisse.
-        // 🧭 Le filet de la navigation se pose sous le lien survolé.
-        //
-        // ⚠️ MESURÉ, ET NON CALCULÉ UNE FOIS AU DÉMARRAGE. La largeur d'un
-        // mot dépend de la police, qui peut finir de charger après le premier
-        // rendu — un filet posé trop tôt serait décalé de quelques pixels et
-        // ne se recalerait jamais. On mesure au moment du survol, quand tout
-        // est en place.
-        poserFilet(e) {
-            const nav = this.$refs.nav;
-            const filet = this.$refs.navFilet;
-            if (!nav || !filet || !e || !e.currentTarget) return;
-            const r = e.currentTarget.getBoundingClientRect();
-            const b = nav.getBoundingClientRect();
-            // ⚠️ On rentre du padding horizontal : le filet souligne le MOT,
-            // pas la zone cliquable, qui deborde de part et d autre pour
-            // porter les separateurs. Sans ca le trait passe sous eux.
-            const marge = 18;
-            filet.style.width = Math.max(0, r.width - marge * 2) + 'px';
-            filet.style.transform = 'translateX(' + (r.left - b.left + marge) + 'px)';
-        },
+        // ℹ️ `poserFilet` A ÉTÉ RETIRÉ avec le filet glissant de la
+        // navigation. Il mesurait le lien survolé pour y poser un trait
+        // unique ; le soulignement pousse maintenant depuis la gauche, par
+        // lien, en CSS seul — plus rien à mesurer, plus rien à tenir
+        // d'accord entre le gabarit et le composant.
 
         async viderHistorique() {
             if (this.histBusy) return;
@@ -8997,6 +9140,39 @@ createApp({
             this.$nextTick(() => requestAnimationFrame(() => poser(0)));
         },
 
+        // ⚠️ LA JAUGE S'ARRÊTE, ELLE NE DISPARAÎT PAS. Pendant la révélation
+        // d'une carte le serveur gèle l'horloge — le battement d'une seconde
+        // et demie est une animation qu'on regarde, pas du temps de
+        // réflexion — et il envoie `gele` avec ce qu'il reste. Sans ce
+        // traitement, « pas d'échéance » se lisait « pas de chrono » : la
+        // barre s'éclipsait à chaque bonne carte et revenait juste après.
+        // Un compteur qui clignote comme ça se lit comme une panne.
+        figerChronoCodanime(reste) {
+            clearInterval(this.cod._tic);
+            // ⚠️ `_tic` à null : c'est le drapeau que lit la pose différée de
+            // `lancerChronoCodanime` pour savoir si elle a encore un sens.
+            // Une pose en vol écrirait par-dessus le gel une transition
+            // jusqu'à zéro.
+            this.cod._tic = null;
+            this.cod.reste = reste || 0;
+            this.cod.finA = this.maintenant() + (reste || 0);
+            const total = Math.max(1, (this.cod.dureePhase || 90) * 1000);
+            const pc = Math.min(100, ((reste || 0) / total) * 100);
+            this.cod.jauge = { pc, ms: 0 };
+            // ⚠️ ET ON L'ÉCRIT AUSSI SUR L'ÉLÉMENT, après le rendu. La liaison
+            // Vue suffirait à poser les deux valeurs, mais pas dans le bon
+            // ORDRE : elle écrit `width` avant `transition-duration`, donc la
+            // nouvelle largeur partirait avec l'ancienne durée — le trait
+            // reprendrait sa course vers zéro au lieu de se figer. Ici la
+            // durée tombe d'abord.
+            this.$nextTick(() => {
+                document.querySelectorAll('.cod-jauge-fil').forEach((el) => {
+                    el.style.transitionDuration = '0ms';
+                    el.style.width = pc + '%';
+                });
+            });
+        },
+
         arreterChronoCodanime() {
             clearInterval(this.cod._tic);
             this.cod._tic = null;
@@ -9452,7 +9628,24 @@ createApp({
             if (!carte.revelee && this.codVoix(carte.i) > 0) c.push('marquee');
             if (!carte.revelee && this.codCarteMure(carte.i)) c.push('mure');
             if (this.cod.refusee === carte.i) c.push('refusee');
-            if (this.cod.derniereCarte && this.cod.derniereCarte.i === carte.i) c.push('tombe');
+            if (this.cod.derniereCarte && this.cod.derniereCarte.i === carte.i) {
+                c.push('tombe');
+                // ⚠️ LA CARTE DONNÉE À L'AUTRE CAMP SE DÉBAT. C'est le pire
+                // coup du mode — on ne perd pas son tour, on AVANCE celui
+                // d'en face — et il tombait avec le même petit choc qu'une
+                // bonne carte. La secousse du balayage est remplacée par une
+                // plus ample, qui s'amortit (voir `codVolee`).
+                // ℹ️ `issue` est calculée par le serveur du point de vue de
+                // l'équipe QUI JOUE, et tout le monde reçoit la même : les
+                // huit joueurs voient donc trembler la même carte.
+                if (this.cod.derniereCarte.issue === 'adverse') c.push('volee');
+                // ⚠️ ET L'ASSASSIN A LA SIENNE, plus violente. C'est la
+                // seule carte qui termine la partie sur-le-champ : elle a
+                // droit à plus que les deux pixels et demi d'une carte
+                // ratée. Le serveur laisse d'ailleurs une seconde pleine
+                // avant le podium, exactement pour qu'on la voie.
+                if (this.cod.derniereCarte.issue === 'assassin') c.push('fatale');
+            }
             return c;
         },
 
@@ -12902,7 +13095,11 @@ createApp({
                     document.body.classList.add('game-active');
                 }
                 // Un reste de zéro veut dire « pas de chrono », pas « fini ».
-                if (data.reste > 0) this.lancerChronoCodanime(data.reste);
+                // ⚠️ Et un reste GELÉ ne s'anime pas : c'est la révélation
+                // d'une carte, l'horloge du tour est arrêtée le temps du
+                // battement. La jauge reste à l'écran, immobile.
+                if (data.gele) this.figerChronoCodanime(data.reste);
+                else if (data.reste > 0) this.lancerChronoCodanime(data.reste);
                 else this.arreterChronoCodanime();
 
                 if (indiceNeuf) this.codIndiceArrive();
@@ -14342,7 +14539,15 @@ createApp({
                 codRatee: this.createPreloadedSound('cod-ratee.mp3'),
                 // L'assassin a le SIEN : perdre sur-le-champ et perdre la main
                 // ne se racontent pas pareil.
-                codAssassin: this.createPreloadedSound('cod-assassin.mp3', 0.55),
+                // ⚠️ 0,9 ET NON 0,55, et le son lui-même a été refait. Il
+                // était à peu près inaudible sur téléphone : tout son
+                // contenu passait sous 420 Hz, c'est-à-dire sous ce qu'un
+                // haut-parleur de téléphone sait reproduire. Mesuré après
+                // un passe-haut à 500 Hz, il arrivait 19 dB SOUS le son
+                // d'une carte trouvée — pour le seul moment du mode où
+                // l'on perd la partie. Les joueurs croyaient qu'il n'y
+                // avait pas de son. Voir `scripts/sons-codanime.js`.
+                codAssassin: this.createPreloadedSound('cod-assassin.mp3', 0.9),
             };
             
             // 💣 Son tictac en boucle (instance unique, pas cloné)

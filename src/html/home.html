@@ -373,19 +373,20 @@
 
                     <nav class="v2-nav" aria-label="Le site" ref="nav"
                          :class="{ tiroir: isMobile, ouvert: menuOuvert }">
-                        <!-- 🧭 LE FILET QUI SUIT : un SEUL trait doré glisse
-                             d un lien a l autre, au lieu d un soulignement par
-                             lien qui s allume et s eteint. La difference n est
-                             pas cosmetique — deux soulignements donnent deux
-                             evenements sans rapport, celui-ci RELIE les deux
-                             positions et l oeil suit le mouvement au lieu de
-                             constater le changement. C est aussi le seul geste
-                             qui gagne a ce qu il y ait plus de liens.
-                             ⚠️ Sa largeur se MESURE au survol (`poserFilet`) et
-                             ne se calcule pas une fois : elle depend de la
-                             police, qui peut finir de charger apres le premier
-                             rendu. -->
-                        <span class="v2-nav-filet" ref="navFilet" aria-hidden="true"></span>
+                        <!-- 🧭 LE FILET GLISSANT A ETE RETIRE, et avec lui le
+                             `poserFilet` qui le mesurait au survol. Un SEUL
+                             trait dore se deplacait d un lien a l autre —
+                             l idee tenait debout (relier les deux positions
+                             plutot que d eteindre l un et d allumer l autre),
+                             mais elle demandait un element de plus dans la
+                             barre, une mesure a chaque survol, et une methode
+                             dans le composant pour un soulignement.
+                             Le trait POUSSE maintenant depuis la gauche, par
+                             lien, en CSS seul — c est l effet retenu sur
+                             /prototypes-da-fusion.html, et c est le meme geste
+                             que la barre doree des bandelettes de modes : les
+                             deux ecrans se repondent. Voir `.v2-nav-lien::after`
+                             dans home.css. -->
                         <!-- ⚠️ LA FRAPPE COUVRE AUSSI LE PASSAGE À CES PAGES.
                              Ce sont de vrais documents, pas des écrans de
                              l'accueil : le navigateur remplace tout, et le
@@ -398,19 +399,16 @@
                              recherche — `allerPage` les laisse tous passer
                              et ne prend la main que sur le clic simple. -->
                         <a class="v2-nav-lien" href="/classement"
-                           @click="allerPage($event, '/classement', '位', 'Classement')"
-                           @mouseenter="poserFilet($event)">Classement</a>
+                           @click="allerPage($event, '/classement', '位', 'Classement')">Classement</a>
                         <a class="v2-nav-lien" href="/rangs"
-                           @click="allerPage($event, '/rangs', '段', 'Rangs')"
-                           @mouseenter="poserFilet($event)">Rangs</a>
+                           @click="allerPage($event, '/rangs', '段', 'Rangs')">Rangs</a>
                         <!-- ℹ️ L APERÇU AU SURVOL A ETE RETIRE le 24 nov. 2026.
                              Il montrait une vitrine de six titres sous le
                              bandeau ; il reviendra peut-être, sous une autre
                              forme. Le lien est redevenu ce qu il était : un
                              lien, comme Classement et Rangs. -->
                         <a class="v2-nav-lien" href="/boutique"
-                           @click="allerPage($event, '/boutique', '店', 'Boutique')"
-                           @mouseenter="poserFilet($event)">Boutique</a>
+                           @click="allerPage($event, '/boutique', '店', 'Boutique')">Boutique</a>
 
                         <!-- 📜 LE SECOND GROUPE DU TIROIR — TELEPHONE SEUL.
                              ⚠️ IL VIENT DU PIED DE PAGE, qui n existe plus sur
@@ -1883,50 +1881,83 @@
                              l'affaire de l'hôte, et « 2 joueurs · 8 minimum »
                              se lit comme un mur plutôt que comme une attente.
                              ════════════════════════════════════════════════ -->
+                        <!-- ════════════════════════════════════════════════
+                             ⚠️ « L'AFFICHE » — choisie sur
+                             /prototypes/salon-attente, contre cinq autres
+                             pistes (le billet, la console, les sièges, le
+                             sas, l'orbite). Deux choses la distinguent :
+
+                             • LE KANJI DEVIENT L'IMAGE. Il était un
+                               filigrane coupé net par le bord droit, à
+                               mi-hauteur — on lisait un accident de rendu.
+                               Posé en bas à droite et débordant des deux
+                               côtés, il redevient ce qu'il est : le signe
+                               du mode, en grand.
+                             • LE TITRE SE CASSE EN DEUX, et « REJOINT »
+                               prend la couleur du mode. C'est ce qui fait
+                               l'affiche : un bloc de titre qui tient la
+                               composition, pas une ligne posée en haut.
+
+                             ⚠️⚠️ ET LA CARTE NE GRANDIT PLUS AVEC LE MONDE.
+                             C'était le vrai défaut, pas une question de
+                             goût : les portraits s'empilaient en grille
+                             libre, donc à soixante joueurs en Classique la
+                             carte faisait toute la hauteur de l'écran et le
+                             bouton « quitter » passait sous la ligne de
+                             flottaison. Six visages qui se CHEVAUCHENT, le
+                             compte en gros à côté : la hauteur est la même
+                             à 2 qu'à 60. Mesuré aux deux bouts.
+                             ════════════════════════════════════════════════ -->
                         <div class="sm-att" v-if="!isHost" :style="{ '--mc': modeDuSalon.coul }">
-                            <div class="sm-att-kj" aria-hidden="true">{{ modeDuSalon.kj }}</div>
+                            <span class="sm-att-barre" aria-hidden="true"></span>
+                            <div class="sm-att-corps">
+                                <div class="sm-att-kj" aria-hidden="true">{{ modeDuSalon.kj }}</div>
 
-                            <span class="sm-att-tag">{{ modeLabel }}</span>
-                            <h2 class="sm-att-titre">Salon rejoint</h2>
-                            <p class="sm-att-sous">
-                                <span class="sm-att-pouls" aria-hidden="true"></span>
-                                En attente du lancement par l'hôte…
-                            </p>
+                                <span class="sm-att-sur">{{ modeLabel }}</span>
+                                <h2 class="sm-att-titre">Salon<span>rejoint</span></h2>
+                                <p class="sm-att-sous">
+                                    <span class="sm-att-pouls" aria-hidden="true"></span>
+                                    En attente du lancement par l'hôte…
+                                </p>
 
-                            <!-- On copie le LIEN, pas le code : l'ami colle une
-                                 adresse cliquable au lieu d'épeler quatre
-                                 caractères. Le code reste affiché parce que
-                                 c'est lui qu'on lit à voix haute en vocal. -->
-                            <button class="sm-att-copie" @click="copyRoomCode"
-                                    :class="{ fait: codeCopied }" title="Copier le lien du salon">
-                                <span class="sm-att-code-lab">Code</span>
-                                <span class="sm-att-code">
-                                    <i v-for="(c, i) in (roomCode || '').split('')" :key="i">{{ c }}</i>
-                                </span>
-                                <span class="sm-att-copie-mot">{{ codeCopied ? 'Lien copié' : 'Copier le lien' }}</span>
-                            </button>
+                                <i class="sm-att-regle" aria-hidden="true"></i>
 
-                            <div class="sm-att-gens">
-                                <div class="sm-att-gens-tete">
-                                    <span>Dans le salon</span>
-                                    <b>{{ playerCount }}</b>
-                                </div>
-                                <div class="sm-att-vigs">
-                                    <span class="sm-att-vig" v-for="p in lobbyPlayers" :key="p.playerId"
-                                          :class="{ moi: p.playerId === playerId }" :title="p.username">
-                                        <img :src="p.avatarUrl || 'novice.png'" alt="" draggable="false"
-                                             @error="$event.target.src='novice.png'">
+                                <div class="sm-att-rang">
+                                    <!-- On copie le LIEN, pas le code : l'ami
+                                         colle une adresse cliquable au lieu
+                                         d'épeler quatre caractères. Le code
+                                         reste écrit DANS le bouton parce que
+                                         c'est lui qu'on lit à voix haute en
+                                         vocal. -->
+                                    <button class="sm-att-copie" @click="copyRoomCode"
+                                            :class="{ fait: codeCopied }" title="Copier le lien du salon">
+                                        <b>{{ roomCode }}</b>
+                                        <span class="sm-att-copie-mot">{{ codeCopied ? 'Lien copié' : 'Copier le lien' }}</span>
+                                    </button>
+
+                                    <!-- ⚠️ SIX, ET PAS DE « +54 ». Le nombre
+                                         est juste à côté, en gros : écrire le
+                                         reste dans une pastille le dirait deux
+                                         fois, et deux nombres côte à côte se
+                                         lisent comme une fraction. -->
+                                    <span class="sm-att-pile">
+                                        <span class="sm-att-vig" v-for="p in (lobbyPlayers || []).slice(0, 6)" :key="p.playerId"
+                                              :class="{ moi: p.playerId === playerId }" :title="p.username">
+                                            <img :src="p.avatarUrl || 'novice.png'" alt="" draggable="false"
+                                                 @error="$event.target.src='novice.png'">
+                                        </span>
                                     </span>
+                                    <span class="sm-att-n">{{ playerCount }}</span>
                                 </div>
-                            </div>
 
-                            <!-- ⚠️ LE BOUTON REMPLACE LA FLÈCHE FLOTTANTE du
-                                 bord gauche. Sur une page dédiée, la sortie se
-                                 nomme : une pastille ronde sans mot, collée au
-                                 bord, c'était le dernier reste de l'ancien
-                                 écran. Et `askLeaveRoom` demande confirmation,
-                                 comme avant. -->
-                            <button class="sm-att-bouton" @click="askLeaveRoom">Quitter le salon</button>
+                                <!-- ⚠️ LE BOUTON REMPLACE LA FLÈCHE FLOTTANTE
+                                     du bord gauche. Sur une page dédiée, la
+                                     sortie se nomme : une pastille ronde sans
+                                     mot, collée au bord, c'était le dernier
+                                     reste de l'ancien écran. Et `askLeaveRoom`
+                                     demande confirmation, comme avant. -->
+                                <button class="sm-att-bouton" @click="askLeaveRoom">Quitter le salon</button>
+                            </div>
                         </div>
 
                         <!-- Joueurs présents -->
@@ -2716,8 +2747,9 @@
                                 <!-- ⚠️ DEUX CHRONOS, ET ILS NE MESURENT PAS LA MÊME
                                      CHOSE. Celui-ci borne toute la réflexion de
                                      l'espion, de l'ouverture du tour à l'indice
-                                     annoncé ; « Par carte », juste en dessous, borne UN
-                                     coup des agents. L'espion est le goulot du mode —
+                                     annoncé ; « Chrono agents », juste en dessous, borne
+                                     tout ce qui suit, jusqu'à ce que la main repasse.
+                                     L'espion est le goulot du mode —
                                      une personne réfléchit pendant que sept attendent —
                                      donc son chrono vient en premier.
                                      Il était figé à 30 s dans le serveur. Trente
@@ -2737,11 +2769,13 @@
                                     <span class="v2-set-value num">{{ cod.dureeIndice }}s</span>
                                 </div>
 
-                                <!-- ⚠️ C'EST UN TEMPS PAR CARTE, et il l'est devenu avec la
-                                     règle « une carte à la fois ». Un chrono unique pour le
-                                     tour entier étranglait les longues séries : avec `n + 1`
-                                     coups, une équipe qui enchaîne quatre bonnes cartes
-                                     aurait eu le même temps qu'une qui se trompe au premier.
+                                <!-- ⚠️ C'EST UN TEMPS PAR TOUR, comme dans le vrai jeu. Il a
+                                     été par CARTE, au nom des longues séries — mais une
+                                     horloge qui se recharge à chaque bonne carte récompense
+                                     la réussite deux fois et ne veut plus rien dire. Elle
+                                     part à l'annonce de l'indice et ne revient qu'au tour
+                                     suivant : trouver vite est ce qui laisse de quoi
+                                     chercher la carte d'après.
                                      ⚠️ Un CURSEUR et non trois boutons : le temps qu'il
                                      faut à un espion dépend trop du salon — quatre
                                      habitués vont trois fois plus vite que quatre
@@ -2753,10 +2787,10 @@
                                          espion » : nommer celui-ci par son UNITÉ de
                                          mesure plutôt que par CELUI QU'IL CONTRAINT
                                          cassait la paire, et il fallait lire les deux
-                                         pour comprendre qu'ils se répondent. Ce qu'il
-                                         borne reste un coup, pas le tour entier — c'est
-                                         le commentaire au-dessus qui le dit, pas le
-                                         libellé. -->
+                                         pour comprendre qu'ils se répondent. Et le
+                                         libellé est devenu juste au passage : ce qu'il
+                                         borne est bien le temps des agents, tout leur
+                                         tour, et non plus un coup. -->
                                     <span class="v2-set-label">Chrono agents</span>
                                     <input class="v2-range" type="range" min="30" max="180" step="15"
                                            :value="cod.dureeTour"
@@ -2766,7 +2800,7 @@
                                 </div>
 
                                 <!-- Le chrono de l'espion est remonté juste sous
-                                     « Série », au-dessus de « Par carte » : c'est lui
+                                     « Série », au-dessus de « Chrono agents » : c'est lui
                                      le goulot du mode. -->
 
 
@@ -5147,6 +5181,7 @@
                                   :class="'camp-' + h.equipe"
                                   :title="h.type === 'carte'
                                       ? (h.par || codNomEquipe(h.equipe)) + ' · ' + codNomEquipe(h.equipe)
+                                        + (h.nom ? ' · ' + h.nom : '')
                                         + ' · ligne ' + h.ligne + ', colonne ' + h.colonne
                                       : codNomEquipe(h.equipe) + ' · ' + h.trouvees + ' trouvée(s) sur ' + h.nombre">
                                 <!-- ⚠️ DEUX LIGNES, pas une. Mesuré : « nahaass
@@ -5189,8 +5224,25 @@
                                     <em>{{ h.type === 'carte' ? (h.par || codNomEquipe(h.equipe)) : (h.espion || '—') }}</em>
                                     <i class="cod-histo-v">{{ h.type === 'carte' ? 'valide carte' : 'annonce' }}</i>
                                 </span>
+                                <!-- ⚠️ LA CARTE EST NOMMÉE, PLUS POINTÉE. Le
+                                     journal disait « 3×5 », la position dans
+                                     la grille — ce que les joueurs se
+                                     montrent du doigt à l'oral. Mais on relit
+                                     le journal plusieurs tours plus tard, et
+                                     « 3×5 » oblige alors à retourner compter
+                                     des cases pour se rappeler de QUI il
+                                     s'agissait. Le nom est la chose même ; la
+                                     position reste dans l'infobulle.
+                                     ⚠️ ON RETOMBE SUR LA POSITION QUAND LE NOM
+                                     MANQUE, et il manque dans deux cas : un
+                                     salon réglé sur « Noms : non », où le
+                                     serveur ne les envoie pas du tout, et les
+                                     lignes écrites avant ce changement — un
+                                     salon ouvert pendant le déploiement en
+                                     garde. -->
                                 <span class="cod-histo-quoi" v-if="h.type === 'carte'">
-                                    <b class="pos">{{ h.ligne }}×{{ h.colonne }}</b>
+                                    <b class="pos" v-if="!h.nom">{{ h.ligne }}×{{ h.colonne }}</b>
+                                    <b v-else>{{ h.nom }}</b>
                                 </span>
                                 <span class="cod-histo-quoi" v-else>
                                     <b>{{ h.mot || '—' }}</b><u>{{ h.nombre }}</u>

@@ -3697,6 +3697,13 @@ app.get('/prototypes/auras', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-auras.html');
 });
 
+// ⏳ L ecran d attente du joueur qui vient de rejoindre : six pistes, le
+// meme contenu, et un curseur qui pousse les six de 2 a 60 joueurs d un
+// coup. C est la vraie epreuve — la carte ne doit pas grandir d un pixel.
+app.get('/prototypes/salon-attente', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-salon-attente.html');
+});
+
 // 🧪 Les avatars a l essai, dans le vrai cercle de BombAnime.
 app.get('/prototypes/avatars', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-avatars.html');
@@ -9718,6 +9725,139 @@ function formeSouple(s) {
         .toUpperCase().replace(/[\s'’\-.]/g, '');
 }
 
+// ⌨️⌨️ UNE LETTRE DE TOLÉRANCE — « zorro » vaut « zoro »
+// ════════════════════════════════════════════════════════════════════
+//
+// Une lettre fausse, une en moins ou une en plus, À CONDITION qu'un SEUL
+// personnage soit à cette distance. Mesuré sur les 8 975 entrées des 21
+// filtres : 85 % des fautes de frappe sont rattrapées.
+//
+// ⚠️ ET UNE FAUTE NE PEUT JAMAIS CRÉDITER LE MAUVAIS PERSONNAGE QUAND LE
+// BON EST DANS LA LISTE. C'est la propriété qui tient tout le reste : si
+// vous visiez ZORO, ZORO est forcément parmi les candidats de votre
+// faute — donc soit il est seul et c'est le bon, soit ils sont deux et
+// l'on refuse. Il n'y a pas de troisième cas.
+//
+// ⚠️ LE PLANCHER DE CINQ LETTRES PORTE SUR CE QUI EST TAPÉ, PAS SUR LE
+// NOM VISÉ, et c'est la seule lecture qui tienne. Les trois ont été
+// mesurées, avec deux pierres de touche :
+//   • « zorro » pour ZORO  — 5 tapé, 4 visé : le cas fondateur ;
+//   • « yoji » pour TOJI   — 4 et 4 : le cas à refuser, parce que YUJI
+//     est à une lettre et que c'est lui qu'on créditerait.
+// Un plancher sur le nom VISÉ, ou sur les DEUX, refuse « zorro ». Seul
+// le plancher sur la SAISIE garde l'un et écarte l'autre.
+//
+// ⚠️ POURQUOI UN PLANCHER TOUT COURT : les noms courts ont trop de
+// voisins. Rattrapage mesuré par longueur, sans plancher — 76,6 % à
+// trois lettres, 84,6 % à quatre, puis 91,7 / 96,6 / 98,4 / 99,4 %. Et
+// surtout, les dégâts suivent la même courbe. Le prix est connu et
+// assumé : 1 103 noms sur 8 855 font quatre lettres ou moins (12,5 %),
+// et ce sont les plus tapés — GOKU, ZORO, NAMI, DEKU, EREN, GON, ASTA,
+// GUTS. Sur ceux-là il faut écrire juste.
+//
+// ⚠️ TOUT SE JOUE ICI, JAMAIS CÔTÉ CLIENT : le client enverrait ce qu'il
+// veut, et `usedNames` se désynchroniserait d'un joueur à l'autre.
+//
+// ℹ️ L'ordre des trois étages ne bouge pas : exact, puis forme souple,
+// puis tolérance. Une correspondance exacte doit toujours gagner.
+const BOMB_PLANCHER_TOLERANCE = 5;
+
+// Deux formes souples à EXACTEMENT une lettre d'écart (jamais zéro :
+// l'identité est déjà traitée par les deux étages du dessus).
+function bombUneLettreDEcart(a, b) {
+    if (a === b) return false;
+    const court = a.length <= b.length ? a : b;
+    const long = a.length <= b.length ? b : a;
+    if (long.length - court.length > 1) return false;
+
+    if (long.length === court.length) {
+        let faux = 0;
+        for (let i = 0; i < long.length; i++) {
+            if (long[i] !== court[i] && ++faux > 1) return false;
+        }
+        return faux === 1;
+    }
+    // Une lettre en plus dans `long` : le reste doit se superposer.
+    let i = 0, j = 0, saut = 0;
+    while (i < long.length && j < court.length) {
+        if (long[i] === court[j]) { i++; j++; continue; }
+        if (++saut > 1) return false;
+        i++;
+    }
+    return true;
+}
+
+// ⚠️ « LE MÊME PERSONNAGE » SE DEMANDE À `getAllNamesToBlock`, et non à une
+// règle écrite ici. C'est elle qui décide, au moment où un nom est validé,
+// ce que ce nom condamne — les alias déclarés et la règle du mot entier.
+// Si la tolérance employait sa propre notion, « LUFFY » et « MONKEY D
+// LUFFY » se bloqueraient l'un l'autre comme deux candidats rivaux alors
+// que le jeu les tient pour un seul type, et « zorro » deviendrait ambigu
+// pour rien.
+// ⚠️ Les DEUX SENS sont testés : `SEULEMENT_EXACT` rend la relation
+// asymétrique (« SHENRON » ne condamne pas les dix dragons, mais « OMEGA
+// SHENRON » contient bien « SHENRON »).
+function bombMemePersonnage(a, b, characters, serie) {
+    if (a === b) return true;
+    if (getAllNamesToBlock(a, characters, serie).some(x => x.toUpperCase() === b)) return true;
+    return getAllNamesToBlock(b, characters, serie).some(x => x.toUpperCase() === a);
+}
+
+// Toutes les formes souples de TOUTE la banque, pour le garde-fou
+// ci-dessous. Construite à la première demande : `BOMBANIME_CHARACTERS`
+// est lue en synchrone au chargement du module, donc elle est complète.
+let BOMB_TOUTES_FORMES = null;
+function bombToutesLesFormes() {
+    if (BOMB_TOUTES_FORMES) return BOMB_TOUTES_FORMES;
+    const m = new Map();
+    for (const liste of Object.values(BOMBANIME_CHARACTERS)) {
+        for (const n of liste) {
+            const f = formeSouple(n);
+            if (!m.has(f)) m.set(f, n.toUpperCase());
+        }
+    }
+    BOMB_TOUTES_FORMES = m;
+    return m;
+}
+
+// Rend le nom de la liste, ou `null`.
+function bombCorrigerUneLettre(saisiSouple, characters, serie) {
+    if (saisiSouple.length < BOMB_PLANCHER_TOLERANCE) return null;
+
+    // ⚠️ ON BALAIE TOUTE LA LISTE, NOMS DÉJÀ PRIS COMPRIS. L'ambiguïté est
+    // une propriété de la SÉRIE, pas de ce qu'il en reste : à ne compter
+    // que les noms libres, « zorro » cesserait d'être ambigu au fil de la
+    // manche et se mettrait à désigner ce qui traîne. Si le gagnant est
+    // déjà cité, le garde de `usedNames`, plus bas, répond « déjà cité » —
+    // ce qui est la vérité.
+    const proches = [];
+    for (const c of characters) {
+        const f = formeSouple(c);
+        if (Math.abs(f.length - saisiSouple.length) > 1) continue;
+        if (bombUneLettreDEcart(f, saisiSouple)) proches.push(c.toUpperCase());
+    }
+    if (!proches.length) return null;
+
+    const persos = [];
+    for (const n of proches) {
+        if (!persos.some(p => bombMemePersonnage(p, n, characters, serie))) persos.push(n);
+    }
+    if (persos.length !== 1) return null;
+
+    // ⚠️ ON NE CORRIGE JAMAIS UN MOT QUI EST DÉJÀ JUSTE. Si la saisie est
+    // le nom exact d'un personnage qu'on connaît AILLEURS dans la banque,
+    // le joueur ne s'est pas trompé de frappe : il s'est trompé de série,
+    // ou il pense à quelqu'un que ce filtre n'a pas. Le créditer d'un
+    // voisin, c'est lui consommer un personnage qu'il n'a pas choisi.
+    // Mesuré : ce seul garde fait tomber ce cas de 1,20 % à 0,02 %, pour
+    // 0,13 point de rattrapage. Il règle « RAICHU » crédité RAICHI dans le
+    // filtre Dragon Ball, et « HAKU » crédité KAKU dans One Piece.
+    const ailleurs = bombToutesLesFormes().get(saisiSouple);
+    if (ailleurs && !bombMemePersonnage(ailleurs, persos[0], characters, serie)) return null;
+
+    return persos[0];
+}
+
 // Valider un nom de personnage
 function validateBombanimeCharacter(gameState, name, serie) {
     if (!name || !serie) return { valid: false, reason: 'invalid_input' };
@@ -9734,9 +9874,15 @@ function validateBombanimeCharacter(gameState, name, serie) {
     // ⚠️ L'EXACT D'ABORD, LE SOUPLE ENSUITE, et l'ordre n'est pas un détail :
     // une correspondance exacte doit toujours gagner, sinon un nom se ferait
     // rattacher à un voisin dont la forme souple est la même.
+    //
+    // ⚠️ ET LA TOLÉRANCE EN TROISIÈME, jamais avant. Elle ne se déclenche
+    // que si les deux premiers étages n'ont rien trouvé — une saisie juste
+    // n'est donc jamais « corrigée », et le bot, qui propose des noms de la
+    // liste, sort toujours au premier `find`.
     const souple = formeSouple(saisi);
     const canonique = characters.find(c => c.toUpperCase() === saisi)
-        || characters.find(c => formeSouple(c) === souple);
+        || characters.find(c => formeSouple(c) === souple)
+        || bombCorrigerUneLettre(souple, characters, serie);
 
     if (!canonique) return { valid: false, reason: 'character_not_found' };
 
