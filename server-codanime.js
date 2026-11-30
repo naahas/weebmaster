@@ -300,29 +300,34 @@ const FIN_PAUSE = 1000;
 // sait pas encore si le tour continue. Trop court, la salve devient un bloc.
 const BATTEMENT = 1400;
 
-// ── Le seuil de voix : L'UNANIMITÉ ─────────────────────────────────
+// ── IL N'Y A PLUS DE SEUIL DE VOIX ─────────────────────────────────
 //
-// Tous les agents PRÉSENTS doivent désigner la même carte pour qu'elle se
-// retourne. 1→1, 2→2, 3→3.
+// ⚠️⚠️ IL Y A EU UNE FONCTION `seuil(nbAgents)` ICI, ET ELLE A GOUVERNÉ LE
+// MODE. Elle rendait l'UNANIMITÉ des agents présents — 1→1, 2→2, 3→3 — et
+// deux gestes en dépendaient : retourner une carte, et rendre la main. Elle
+// était arrivée avec la règle « une erreur arrête le tour », l'idée étant
+// que personne ne doit être mis en minorité sur un clic qui coûte le tour
+// entier.
 //
-// ⚠️ C'était la majorité stricte (3 agents → 2 voix). L'unanimité est venue
-// avec la règle « une erreur arrête le tour » : quand un clic malheureux
-// coûte le tour ENTIER et non une carte, personne ne doit pouvoir être mis en
-// minorité dessus. Le mode plafonnant à 3 agents, ça ne change le
-// comportement que dans un seul cas — un camp à trois — puisqu'à un et à deux
-// la majorité stricte ÉTAIT déjà l'unanimité.
+// CE QUI L'A FAIT TOMBER : le jeu réel à plusieurs agents. Un camp qui
+// vient de se mettre d'accord à voix haute devait ressaisir cet accord en
+// clics, chacun sur sa carte, et le chrono ne s'arrêtait pas pendant ce
+// temps-là. L'unanimité n'achetait donc pas de la prudence — la table se la
+// donne déjà en parlant — elle achetait de l'attente. Et le pire cas était
+// le plus courant : trois agents, deux qui ont cliqué, un qui regarde
+// ailleurs, et un tour qui meurt sur une carte que tout le monde avait vue.
 //
-// ⚠️ Et ce sont les PRÉSENTS. Les voix d'un joueur parti restent sur le
-// plateau (règle du mode), mais exiger la sienne rendrait l'unanimité
-// inatteignable dès qu'un onglet se ferme — l'équipe ne pourrait plus jamais
-// rien retourner.
+// CE QUI LA REMPLACE, DES DEUX CÔTÉS :
+//   · une carte → un agent engage SEUL, sur sa propre marque. Voir
+//     `peutEngager` et la doctrine des marques juste en dessous.
+//   · « on s'arrête » → le premier clic rend la main pour le camp. Voir
+//     `passer`.
 //
-// ⚠️ Le plancher à 1 n'est pas décoratif : à zéro agent présent, `seuil`
-// vaudrait 0 et la première voix venue — celle d'un fantôme — ferait partir
-// une carte.
-function seuil(nbAgents) {
-    return Math.max(1, nbAgents);
-}
+// ⚠️ IL NE RESTE DONC AUCUN COMPTE DE VOIX DANS LES RÈGLES. Les marques
+// subsistent, mais comme un LANGAGE entre agents — « je suis dessus toi
+// aussi ? » — jamais comme un compteur qui déclenche quelque chose. C'est
+// aussi pourquoi le client ne reçoit plus de champ `seuil` : rien ne se
+// compare plus à rien.
 
 // Combien de cartes l'équipe a le droit de retourner avec cet indice.
 //
@@ -502,6 +507,22 @@ function etatNeuf() {
             A: { espion: null, agents: [] },
             B: { espion: null, agents: [] },
         },
+        // ── LES SPECTATEURS ──
+        //
+        // Des joueurs du salon que l'hôte met DE CÔTÉ : ils voient la grille
+        // de l'espion et ne jouent pas.
+        //
+        // ⚠️ C'EST UNE LISTE À PART, PAS UN TROISIÈME CAMP. Tout le mode lit
+        // `equipes` — les rangs, le podium, `recordFinishedGame`,
+        // `compositionValide` — et y ajouter une entrée `S` aurait obligé
+        // chacun de ces endroits à l'écarter, c'est-à-dire à ne pas
+        // l'oublier. Dehors, un spectateur n'existe pour aucun d'eux.
+        //
+        // ⚠️ ET C'EST UN ÉTAT DE SALON, PAS DE PARTIE : l'hôte le pose avant
+        // le départ, et `placerAuto` doit le respecter — sans quoi la
+        // réparation à la lecture (voir `synchroniser`) remettrait le
+        // spectateur dans un camp à la première diffusion.
+        spectateurs: [],
         // La partie
         grille: [],
         restant: { A: 0, B: 0 },
@@ -543,11 +564,16 @@ function etatNeuf() {
 //
 // Maintenant les deux sont séparés. Un agent marque librement toutes les
 // cartes qu'il soupçonne et démarque en recliquant : ça ne risque rien.
-// Une carte devient MÛRE quand ses marques atteignent le seuil — donc
-// l'unanimité des agents présents, et une seule marque quand on joue seul.
-// C'est alors seulement qu'un bouton paraît dessus, et n'importe quel agent
-// du camp peut l'actionner : la validation vaut pour l'équipe entière,
-// puisque l'équipe entière a déjà marqué.
+// Et c'est un SECOND geste, sur sa propre marque, qui engage la carte pour
+// l'équipe entière — voir `peutEngager`.
+//
+// ⚠️⚠️ L'UNANIMITÉ A ÉTÉ LA CONDITION DE CE SECOND GESTE, ELLE NE L'EST
+// PLUS. Le bouton ne paraissait que sur une carte marquée par TOUT le camp.
+// En partie, à trois agents, ça donnait des tours passés à attendre un
+// troisième clic sur une carte dont on venait de se mettre d'accord à voix
+// haute — l'accord existait, il fallait le ressaisir. Le chrono, lui,
+// courait toujours. La prudence que l'unanimité devait acheter, la table se
+// la donne déjà en parlant ; ce qu'elle coûtait, c'était le temps.
 //
 // ⚠️ PLUSIEURS CARTES PEUVENT ÊTRE MÛRES EN MÊME TEMPS, et c'est voulu :
 // une équipe qui voit trois cartes d'un indice les marque toutes les trois,
@@ -563,9 +589,20 @@ function retirerVoix(etat, playerId, idx) {
     else delete etat.votes[idx];
 }
 
-// La carte a-t-elle assez de marques pour être validée ?
-function carteMure(etat, idx, nbAgents) {
-    return voixDe(etat, idx).length >= seuil(nbAgents);
+// Cet agent-là peut-il engager cette carte ?
+//
+// ⚠️ IL LUI SUFFIT D'AVOIR SA PROPRE MARQUE DESSUS. C'était
+// `carteMure(etat, idx, nbAgents)`, qui comparait le nombre de marques à
+// l'unanimité des présents ; le compte a disparu avec elle.
+//
+// ⚠️ ET C'EST SA MARQUE, PAS N'IMPORTE LAQUELLE. Un agent ne peut donc pas
+// engager une carte que seul son voisin a marquée : il doit d'abord la
+// marquer lui-même, ce qui garde les DEUX gestes du mode — on désigne, puis
+// on s'engage — et garde aussi un auteur à la ligne du journal. Sans cette
+// condition, « valider » redeviendrait un simple clic sur une carte, et
+// marquer ne servirait plus à rien.
+function peutEngager(etat, playerId, idx) {
+    return voixDe(etat, idx).includes(playerId);
 }
 
 // Rend { ok, raison } — jamais d'exception : un clic refusé n'est pas une panne.
@@ -693,6 +730,10 @@ function estEspion(etat, playerId) {
     return etat.equipes.A.espion === playerId || etat.equipes.B.espion === playerId;
 }
 
+function estSpectateur(etat, playerId) {
+    return (etat.spectateurs || []).includes(playerId);
+}
+
 function equipeDe(etat, playerId) {
     for (const e of ['A', 'B']) {
         if (etat.equipes[e].espion === playerId) return e;
@@ -746,7 +787,14 @@ function creerModule(deps) {
     // cliqué sur les bons boutons est un mode qu'on ne lance jamais.
     function composerAuto(gameState) {
         const etat = gameState.codanime;
-        const ids = joueursDuSalon(gameState).map(p => p.playerId);
+        // ⚠️ « Mélanger » NE REDISTRIBUE PAS LES SPECTATEURS. Le badge est un
+        // choix de l'hôte sur une personne — « toi tu regardes » — pas une
+        // place dans une répartition. Le bouton brasse les joueurs ; il ne
+        // doit pas défaire ce choix-là, sinon l'hôte devrait rebadger tout
+        // le monde après chaque mélange.
+        const ids = joueursDuSalon(gameState)
+            .map(p => p.playerId)
+            .filter(id => !estSpectateur(etat, id));
         const melanges = melanger(ids, Math.random);
         etat.equipes = { A: { espion: null, agents: [] }, B: { espion: null, agents: [] } };
         let tour = 'A';
@@ -777,6 +825,13 @@ function creerModule(deps) {
         const etat = gameState.codanime;
         if (etat.active) return false;
         if (equipeDe(etat, playerId)) return false;
+        // ⚠️ UN SPECTATEUR N'EST PAS « SANS ÉQUIPE », IL EST MIS DE CÔTÉ.
+        // Sans ce garde-fou, `synchroniser` — qui repasse `placerAuto` sur
+        // TOUT LE SALON à chaque diffusion, pour qu'une place libérée
+        // profite à quelqu'un — le rejetterait dans un camp dans la
+        // milliseconde qui suit son badge, et l'hôte verrait son clic
+        // s'annuler tout seul.
+        if (estSpectateur(etat, playerId)) return false;
 
         // ⚠️ LES DEUX ESPIONS D'ABORD, puis les agents en alternance.
         //
@@ -812,6 +867,7 @@ function creerModule(deps) {
     function retirerDuSalon(gameState, playerId) {
         const etat = gameState.codanime;
         if (etat.active) return;
+        etat.spectateurs = (etat.spectateurs || []).filter(id => id !== playerId);
         for (const e of ['A', 'B']) {
             if (etat.equipes[e].espion === playerId) etat.equipes[e].espion = null;
             etat.equipes[e].agents = etat.equipes[e].agents.filter(id => id !== playerId);
@@ -825,8 +881,51 @@ function creerModule(deps) {
         }
     }
 
+    // ── LE BADGE SPECTATEUR ────────────────────────────────────────
+    //
+    // L'hôte le pose et le retire. Poser le badge sur quelqu'un qui joue le
+    // sort de son camp d'abord : sans ça il resterait espion ET spectateur,
+    // et `estEspion` l'emporterait sur tout.
+    //
+    // ⚠️ ET SON CAMP DOIT SURVIVRE À SON DÉPART, exactement comme pour un
+    // joueur qui ferme son onglet : badger l'espion bleu doit promouvoir un
+    // de ses agents, sinon le salon n'est plus jouable et rien ne dit
+    // pourquoi. C'est la même réparation que `retirerDuSalon`, pour la même
+    // raison — on fait donc appel à elle plutôt que de la réécrire.
+    //
+    // Rend `true` si l'état a changé, pour que l'appelant sache s'il doit
+    // diffuser.
+    function basculerSpectateur(gameState, playerId, veut) {
+        const etat = gameState.codanime;
+        if (etat.active) return false;
+        etat.spectateurs = etat.spectateurs || [];
+        const deja = etat.spectateurs.includes(playerId);
+        const cible = veut === undefined ? !deja : !!veut;
+        if (cible === deja) return false;
+
+        if (cible) {
+            // ⚠️ DANS CET ORDRE. `retirerDuSalon` libère la place et promeut
+            // un remplaçant ; l'inscrire sur la liste APRÈS évite que
+            // `synchroniser`, appelé nulle part ici mais appelé juste après
+            // par la diffusion, ne le voie à moitié des deux côtés.
+            retirerDuSalon(gameState, playerId);
+            etat.spectateurs.push(playerId);
+        } else {
+            etat.spectateurs = etat.spectateurs.filter(id => id !== playerId);
+            // On lui rend une place s'il en reste une. S'il n'en reste
+            // aucune, il devient « sans équipe » — un état que le salon sait
+            // déjà afficher, et que l'hôte corrige en déplaçant quelqu'un.
+            placerAuto(gameState, playerId);
+        }
+        return true;
+    }
+
     // Une composition est jouable s'il y a deux espions et au moins un agent
     // de chaque côté.
+    // ⚠️ LES SPECTATEURS N'Y ENTRENT PAS, et c'est ce qu'on veut : un salon
+    // de six dont deux regardent est jouable à quatre, et un salon de quatre
+    // dont un regarde ne l'est pas. La règle ne parle que de camps, donc
+    // elle le dit déjà toute seule.
     function compositionValide(etat) {
         for (const e of ['A', 'B']) {
             if (!etat.equipes[e].espion) return false;
@@ -853,6 +952,13 @@ function creerModule(deps) {
         const etat = gameState.codanime;
         if (etat.active) return;
         const present = estPresent(gameState);
+
+        // ⚠️ La même réparation pour les spectateurs : un badge qui survit au
+        // départ de son joueur ferait monter le plafond du salon pour
+        // personne (voir `plafondDuSalon`), et le rendrait à nouveau
+        // spectateur s'il revenait — alors que l'hôte, lui, a vu sa vignette
+        // disparaître et croirait le badge parti avec elle.
+        etat.spectateurs = (etat.spectateurs || []).filter(present);
 
         for (const e of ['A', 'B']) {
             if (etat.equipes[e].espion && !present(etat.equipes[e].espion)) {
@@ -900,22 +1006,35 @@ function creerModule(deps) {
                 restant: etat.restant[e],
             };
         }
+        // ⚠️ LES SPECTATEURS VOYAGENT AVEC, mais À PART des deux camps. Le
+        // salon doit pouvoir dessiner leur badge et l'hôte le retirer ; la
+        // partie, elle, ne les lit jamais — rien dans `A`/`B` ne les porte,
+        // donc aucun rang, aucun podium, aucun compte ne les ramasse par
+        // accident. Ce sont des `playerId` nus : les vignettes se fabriquent
+        // là où l'on affiche, comme pour les camps.
+        paquet.spectateurs = (etat.spectateurs || []).slice();
         return paquet;
     }
 
     // ⚠️ La seule fonction qui décide QUI VOIT QUOI. Un agent ne reçoit
     // jamais les camps des cartes cachées — pas même pour les masquer à
     // l'affichage, ce qui laisserait la clef dans l'onglet réseau.
+    // ⚠️ ET LE SPECTATEUR VOIT COMME UN ESPION. C'est tout le sens du badge :
+    // il n'a aucun camp, donc aucun geste — chaque action du module le refuse
+    // sur `monEquipe !== tourDe` — mais il reçoit les vingt-cinq camps. Un
+    // spectateur à qui l'on donnerait la vue d'agent regarderait une grille
+    // de portraits anonymes en écoutant les autres parler de couleurs : il
+    // ne verrait pas la partie, il verrait son dos.
+    //
+    // ⚠️ Et comme il n'est dans aucun camp, il n'apparaît nulle part : les
+    // rangs des deux côtés se dessinent depuis `equipes`, le podium et
+    // `recordFinishedGame` aussi. Il n'y a rien à filtrer, il n'y est
+    // simplement pas.
     function etatPourLeClient(gameState, playerId) {
         const etat = gameState.codanime;
         const espion = estEspion(etat, playerId);
+        const spectateur = estSpectateur(etat, playerId);
         const monEquipe = equipeDe(etat, playerId);
-        // Les agents PRÉSENTS du camp qui joue. ⚠️ Le client en a besoin pour
-        // deux choses : savoir combien de voix il manque, et dessiner en
-        // creux ceux qui n'ont pas encore cliqué — sans quoi une unanimité
-        // qui n'arrive pas ne dit pas qui l'on attend.
-        const agentsDuTour = etat.tourDe
-            ? agentsPresents(etat, etat.tourDe, estPresent(gameState)) : [];
 
         return {
             active: etat.active,
@@ -923,18 +1042,21 @@ function creerModule(deps) {
             tourDe: etat.tourDe,
             monEquipe,
             jeSuisEspion: espion,
-            grille: espion ? grillePourEspion(etat, urlImage) : grillePourAgent(etat, urlImage),
+            jeSuisSpectateur: spectateur,
+            grille: (espion || spectateur)
+                ? grillePourEspion(etat, urlImage) : grillePourAgent(etat, urlImage),
             equipes: vueDesEquipes(gameState),
             indice: etat.indice,
             // Les marques, visibles de TOUS : c'est la convergence qui se
             // regarde monter, et c'est elle qui remplace les mains tendues
             // autour d'une table.
+            // ⚠️ ELLES NE COMPTENT PLUS RIEN. Il partait d'ici un `seuil` et
+            // un `passe` — le compte de l'unanimité, et qui avait voté
+            // « on s'arrête ». Les deux ont disparu avec elle : un agent
+            // engage seul, et le premier Skip rend la main. Les marques
+            // restent, mais comme un langage entre agents, pas comme un
+            // compteur.
             votes: etat.votes,
-            // Qui a voté « on s'arrête » : le bouton montre où en est
-            // l'unanimité, sinon on clique dans le vide.
-            passe: etat.passe || [],
-            agentsDuTour,
-            seuil: seuil(agentsDuTour.length),
             // Les coups qu'il reste. ⚠️ `Infinity` ne traverse pas JSON — il
             // s'y sérialise en `null`. On envoie `-1`, comme pour le nombre
             // de l'indice, et le client lit les deux de la même façon.
@@ -998,7 +1120,6 @@ function creerModule(deps) {
         etat.indice = null;
         etat.votes = {};
         etat.coups = 0;
-        etat.passe = [];
         // ⚠️ LA DURÉE EST LUE UNE FOIS, DANS UNE VARIABLE. L'échéance et le
         // minuteur doivent porter EXACTEMENT la même valeur : les relire
         // séparément dans `etat` laisserait la porte ouverte à un réglage
@@ -1118,7 +1239,6 @@ function creerModule(deps) {
         nettoyerTimeouts(etat);
         etat.phase = 'vote';
         etat.votes = {};
-        etat.passe = [];
         const ms = restant == null ? etat.dureeTour * 1000 : Math.max(0, restant);
         etat.resteGele = 0;
         etat.finTour = etat.chrono ? Date.now() + ms : 0;
@@ -1153,17 +1273,21 @@ function creerModule(deps) {
 
     // ── La validation ──────────────────────────────────────────────
     //
-    // ⚠️ N'IMPORTE QUEL AGENT DU CAMP, ET C'EST LE POINT. On pourrait croire
-    // qu'il faut réserver le bouton à celui qui a marqué le dernier, ou au
-    // premier : non. Le seuil est l'unanimité — si la carte est mûre, TOUS
-    // ont déjà marqué, donc tous ont déjà donné leur accord. Qui appuie
-    // n'ajoute aucune voix, il ne fait qu'ouvrir ce que l'équipe a fermé.
+    // ⚠️ UN AGENT ENGAGE SEUL, SUR SA PROPRE MARQUE. Le bouton attendait
+    // l'unanimité du camp ; il n'attend plus personne. Ce qui a changé et
+    // pourquoi est écrit là où vivait `seuil`.
     //
-    // ⚠️ LE SEUIL EST REVÉRIFIÉ ICI, pas seulement à l'affichage. Entre le
-    // moment où le bouton paraît et celui où l'on appuie, un agent peut
-    // avoir démarqué la carte ou s'être déconnecté — et dans ce dernier cas
-    // le seuil lui-même bouge, puisqu'il se compte sur les PRÉSENTS. Un
-    // bouton visible n'est jamais une autorisation.
+    // ⚠️ IL FAUT TOUT DE MÊME QUE CE SOIT SA MARQUE, et c'est ce qui garde
+    // les deux gestes du mode. Un agent qui n'a rien marqué ne peut rien
+    // engager : il clique la carte (il la marque), puis son propre visage
+    // (il l'engage). Deux gestes, deux endroits — la carte pour désigner,
+    // son avatar pour s'engager.
+    //
+    // ⚠️ LA CONDITION EST REVÉRIFIÉE ICI, pas seulement à l'affichage. Entre
+    // le moment où le visage devient cliquable et celui où l'on appuie, la
+    // phase peut avoir changé — un autre agent a engagé une carte, la
+    // révélation est en cours. Un bouton visible n'est jamais une
+    // autorisation.
     function valider(gameState, playerId, idx) {
         const etat = gameState.codanime;
         if (!etat.active || etat.phase !== 'vote') return { ok: false, raison: 'phase' };
@@ -1175,34 +1299,38 @@ function creerModule(deps) {
         if (!carte) return { ok: false, raison: 'carte-inconnue' };
         if (carte.revelee) return { ok: false, raison: 'deja-revelee' };
 
-        const nbAgents = agentsPresents(etat, monEquipe, estPresent(gameState)).length;
-        if (!carteMure(etat, idx, nbAgents)) return { ok: false, raison: 'pas-assez-de-marques' };
+        if (!peutEngager(etat, playerId, idx)) return { ok: false, raison: 'marque-la-dabord' };
 
         resoudre(gameState, idx, nomDe(gameState, playerId));
         return { ok: true };
     }
 
-    // « On s'arrête » : à l'unanimité aussi, comme une carte.
+    // « On s'arrête » : LE PREMIER CLIC REND LA MAIN, pour tout le camp.
     //
     // ⚠️ IL N'EST PLUS FACULTATIF. Avec un indice à 0 ou à ∞ les coups sont
     // illimités : sans ce bouton, le seul moyen de rendre la main serait de
     // se tromper ou d'attendre le chrono.
-    // ⚠️ Et un veto sur « on s'arrête » ne coûte rien : si l'équipe ne
-    // s'accorde pas, elle continue de jouer, et le chrono finira le tour.
-    // C'est l'inverse d'un veto sur une carte, qui lui gèle tout.
+    //
+    // ⚠️ ET IL N'EST PLUS UN VOTE. Il a demandé l'unanimité, comme une
+    // carte : on cliquait, une pastille affichait « 1/3 », et le tour ne
+    // finissait qu'au dernier. Même raison de l'abandonner qu'ailleurs — ce
+    // compte-là se discute à la voix bien avant d'être cliqué, et pendant
+    // qu'on l'attendait le chrono descendait quand même. Le geste est donc
+    // devenu immédiat : il n'y a plus de `etat.passe`, plus rien à
+    // accumuler, et le bouton n'a plus d'état « j'ai voté ».
+    //
+    // ⚠️ CE QUE ÇA COÛTE, ET QUI EST ASSUMÉ : un agent peut clore le tour de
+    // son camp sans l'accord des autres. C'est le même pouvoir que celui
+    // d'engager une carte — plus doux, même, puisqu'une carte peut donner un
+    // point à l'adversaire ou perdre la partie, alors que rendre la main ne
+    // fait que rendre la main.
     function passer(gameState, playerId) {
         const etat = gameState.codanime;
         if (!etat.active || etat.phase !== 'vote') return { ok: false, raison: 'phase' };
         if (equipeDe(etat, playerId) !== etat.tourDe) return { ok: false, raison: 'pas-ton-tour' };
         if (estEspion(etat, playerId)) return { ok: false, raison: 'espion-ne-vote-pas' };
 
-        etat.passe = etat.passe || [];
-        if (etat.passe.includes(playerId)) etat.passe = etat.passe.filter(p => p !== playerId);
-        else etat.passe.push(playerId);
-
-        const nbAgents = agentsPresents(etat, etat.tourDe, estPresent(gameState)).length;
-        diffuserEtat(gameState);
-        if (etat.passe.length >= seuil(nbAgents)) finirTour(gameState);
+        finirTour(gameState);
         return { ok: true };
     }
 
@@ -1232,7 +1360,6 @@ function creerModule(deps) {
         etat.finTour = 0;
         etat.resteGele = resteDuTour;
         etat.votes = {};
-        etat.passe = [];
 
         const issue = revelerCarte(etat, idx, parNom);
         // ⚠️ C'EST LA LIGNE D'INDICE QU'ON INCRÉMENTE, PAS LA DERNIÈRE.
@@ -1391,7 +1518,6 @@ function creerModule(deps) {
         etat.grille = [];
         etat.votes = {};
         etat.coups = 0;
-        etat.passe = [];
     }
 
     return {
@@ -1399,17 +1525,18 @@ function creerModule(deps) {
         quitter, arreter, terminer,
         etatPourLeClient, diffuserEtat, vueDesEquipes,
         composerAuto, compositionValide, placerAuto, retirerDuSalon, synchroniser,
+        basculerSpectateur,
     };
 }
 
 module.exports = {
     etatNeuf, creerModule,
     // Le moteur, éprouvable sans serveur
-    seuil, coupsPour, indiceValide, melanger,
+    coupsPour, indiceValide, melanger,
     tirerPersonnages, distribuerCamps, construireGrille,
-    basculerVote, voixDe, carteMure,
+    basculerVote, voixDe, peutEngager,
     revelerCarte, vainqueur, equipeAdverse,
-    grillePourAgent, grillePourEspion, estEspion, equipeDe, agentsPresents,
+    grillePourAgent, grillePourEspion, estEspion, estSpectateur, equipeDe, agentsPresents,
     seriesJouables, vivierPour, serieValide, seriesValides, clefSerie, membresDuGroupe,
     horsMelange,
     dureeIndiceValide, DUREE_INDICE_MIN, DUREE_INDICE_MAX, DUREE_INDICE_PAS, DUREE_INDICE_DEFAUT,

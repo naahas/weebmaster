@@ -197,7 +197,7 @@ src/img/               avatars, questionpic
   Un ECHANGE, lui, se fait SUR PLACE : chacune prend la place de l autre et rien d autre ne bouge
   (faire glisser la rangee pour un troc la rendait illisible). Les deux ne se croisent jamais :
   un echange ne renouvelle pas le marche. Reglages : **main** (3, 4 ou 5 — l objectif suit tout seul : 3 paires, 2 sets de 3, ou 3 sets de 3) et **animes** (8/10/12) |
-| `bombanime` | BombAnime | Bombe tournante : citer un perso d'une série, alphabet à compléter, défis + bonus. Réglages du salon : **série** (21 au choix), **temps du tour** (5–10 s, 8 par défaut), **vies** (1 ou 2, 2 par défaut), **bot** (non par défaut — un seul partenaire, qui joue vraiment), **mèche** (*Par tour* par défaut, ou *Continue*), **mouvement** (oui par défaut — la mèche se consume-t-elle à l écran) et **ordre** (*Horaire* par défaut, ou *Aléatoire* — voir plus bas) ; quinze joueurs au plus |
+| `bombanime` | BombAnime | Bombe tournante : citer un perso d'une série, alphabet à compléter, défis + bonus. Réglages du salon : **série** (21 au choix), **temps du tour** (5–10 s, 8 par défaut), **vies** (1 ou 2, 2 par défaut), **bot** (non par défaut — un seul partenaire, qui joue vraiment), **mèche** (*Par tour* par défaut, ou *Continue*), **mouvement** (oui par défaut — la mèche se consume-t-elle à l écran), **ordre** (*Horaire* par défaut, ou *Aléatoire* — voir plus bas) et **correcteur** (oui par défaut — une lettre de tolérance, voir plus bas) ; quinze joueurs au plus |
 | `codanime`  | Codanime  | Codenames aux portraits, 4 à 8 joueurs. Deux camps, chacun un **espion** et ses **agents**, une grille de 5×5 portraits. L'espion voit les camps et annonce **un mot et un nombre** ; ses agents désignent les cartes. Réglages : **chrono** (oui par défaut), **temps par carte** (45 s par défaut, par pas de 15) et **piège** (oui par défaut — voir plus bas). Données dans `codanimedata.json`, portraits dans `src/img/rushpic/` sous jeton |
 
 ⚠️ **L'ORDRE de passage.** *Horaire* (le défaut) est l'ordre de toujours : la bombe tourne dans
@@ -292,6 +292,33 @@ ces deux règles.
 ℹ️ Le bot répond en 400 ms fixes : en *Continue*, c'est donc l'humain qui tient la bombe
 presque tout le temps et qui explose. Assumé — le partenaire sert à s'entraîner à trouver
 des noms, pas à être battu.
+
+**Réglage *Correcteur* (Oui par défaut).** Une lettre fausse, une en moins ou une en plus —
+« zorro » vaut ZORO — **à condition qu'un SEUL personnage soit à cette distance**. Mesuré sur
+les 8 975 entrées des 21 filtres : 85 % des fautes de frappe rattrapées. Allumé c'est le
+comportement de toujours ; éteint, il faut écrire juste.
+
+⚠️ **Il n'y a pas de cas où une faute crédite le mauvais personnage alors que le bon est dans
+la liste.** C'est la propriété qui tient tout le reste : si vous visiez ZORO, ZORO est forcément
+parmi les candidats de votre faute — donc soit il est seul et c'est le bon, soit ils sont deux
+et l'on refuse. Il n'y a pas de troisième cas.
+
+⚠️ **Le plancher de cinq lettres porte sur CE QUI EST TAPÉ, pas sur le nom visé**, et c'est la
+seule lecture qui tienne : « zorro » (5 tapé, 4 visé) doit passer, « yoji » (4 et 4) doit être
+refusé parce que YUJI est à une lettre et que c'est lui qu'on créditerait. Conséquence assumée :
+les 1 103 noms de quatre lettres ou moins (12,5 % de la banque, et les plus tapés — GOKU, ZORO,
+NAMI, DEKU, EREN, ASTA) **s'écrivent juste dans les deux cas**. Le réglage ne change donc rien
+sur eux, et c'est ce que dit la bulle du tiroir.
+
+⚠️ **Le réglage ne touche QUE ce troisième étage.** L'ordre est exact → forme souple →
+tolérance, et la **forme souple n'est pas une tolérance** : « monkeydluffy » reste bon correcteur
+éteint, parce que c'est le même nom écrit sans ses points, pas une faute. Exiger la ponctuation
+reviendrait à faire deviner une graphie au lieu d'un personnage.
+
+⚠️ Et **tout se décide côté serveur**, dans `validateBombanimeCharacter`. C'est lui qui remplit
+`usedNames` ; un garde côté client en ferait deux manches différentes sur deux écrans.
+`bombCorrigerUneLettre` et `bombMemePersonnage` dans `server.js`, route
+`/admin/bombanime/set-correcteur`.
 
 ⚠️ **« Nom déjà cité » et « nom inconnu » ne doivent JAMAIS se ressembler.** Les deux refus
 jouaient la même secousse (`already-used` et `shake-error` partageaient `avatar-shake`), et
@@ -429,11 +456,38 @@ et des agents qui ne les voient pas. L'espion annonce **un mot et un nombre**, l
 désignent les cartes. Moteur dans `server-codanime.js` — pur, éprouvable sans serveur — puis
 son raccord au salon.
 
-⚠️ **UNE CARTE À LA FOIS, ET À L'UNANIMITÉ DES AGENTS PRÉSENTS.** Ce n'est pas un détail de
-règle, c'est ce qui fait le mode : à la majorité, deux joueurs décident et les autres
-regardent ; à l'unanimité, il faut se convaincre, donc parler — or c'est une partie qui se
-joue en vocal ou en direct. Le seuil vaut le nombre d'agents **présents** (`seuil()`), pas
-celui du départ : un agent qui ferme son onglet bloquerait la manche entière.
+⚠️ **DEUX GESTES, ET LE SECOND EST PERSONNEL : marquer, puis engager.** Marquer une carte ne
+coûte rien et se voit de tous — c'est la discussion. Pour la retourner, un agent clique **son
+propre visage** posé au coin de la carte, et **un seul suffit**.
+
+⚠️ **IL FAUT QUE CE SOIT SA MARQUE À LUI.** Cliquer le visage du voisin ne fait rien
+(`peutEngager`, refus `marque-la-dabord`). C'est ce qui garde les deux gestes : sans cette
+condition, engager redeviendrait un simple clic sur une carte et marquer ne servirait plus à
+rien. C'est aussi ce qui donne un auteur à la ligne du journal.
+
+⚠️ **IL N'Y A PLUS DE SEUIL DE VOIX, et `seuil()` n'existe plus.** Le mode a longtemps exigé
+l'unanimité des agents présents, pour que personne ne subisse le choix de deux autres. Éprouvé
+en vrai : l'accord se dit **à la voix** bien avant d'être cliqué, et le chrono descendait
+pendant qu'on attendait le dernier clic. Trois choses sont parties avec la règle, et il ne faut
+pas les faire revenir sans faire revenir la règle : les **agents en creux** (« on l'attend » —
+on n'attend plus personne), le **second cran d'assombrissement** d'une carte marquée par tout le
+camp, et le **compteur du Skip**, qui rend la main **au premier clic**.
+
+👁️ **LE BADGE SPECTATEUR.** L'hôte le pose depuis la pastille d'un joueur, ou en le déposant
+sur l'en-tête « Spectateur ». Un spectateur reçoit **la grille de l'espion** et ne peut rien
+faire : marquer, engager et passer lui sont refusés. Trois points qui tiennent le reste :
+- **il vit dans une liste à côté des camps** (`etat.spectateurs`), jamais dedans — rangs,
+  podium et `recordFinishedGame` ne le voient donc nulle part, sans un filtre à écrire ;
+- **le plafond du salon monte d'un par spectateur**, sinon badger quelqu'un voudrait dire
+  jouer à sept ;
+- **badger un espion promeut un de ses agents**, sinon le salon devient injouable en silence.
+
+⚠️ Son étiquette « Vue spectateur » est **dans le pied, à la place du nom de la carte
+survolée**, et ce n'est pas un rangement : il voit déjà les vingt-cinq camps, lui laisser les
+noms par-dessus ne lui laisserait rien à chercher. L'étiquette occupe le créneau, donc la bande
+des noms lui est retirée **par présence**. Le pied a une hauteur fixe et il porte alors une ligne
+de plus : `.cod-pied.regarde` reprend 0,7 rem de retrait en haut — et la media query du téléphone
+doit **reprendre ce sélecteur à deux classes**, sinon il l'emporte sur son `padding-top: 0`.
 
 ⚠️ **UNE ERREUR ARRÊTE LE TOUR, et les coups valent `n + 1`.** Le `+1` est le vieil usage de
 Codenames : il paye les indices d'avant. `0` et `∞` donnent des coups **illimités** —

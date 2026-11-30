@@ -1016,6 +1016,54 @@
    n'existent plus à cette largeur. Caché partout ailleurs. */
 .cod-masque-tel { display: none; }
 
+/* ══════════════════════════════════════════════════════════════
+   👁️ « VUE SPECTATEUR » — l'étiquette du spectateur
+
+   ⚠️ ELLE PREND LA PLACE DU NOM DE LA CARTE SURVOLÉE, dans le pied, et
+   c'est autant la règle du spectateur qu'un choix de place : il reçoit
+   la grille de l'espion, donc les vingt-cinq camps. Lui laisser les
+   noms par-dessus ne lui laisserait plus rien à chercher. L'étiquette
+   occupe le créneau en permanence, donc l'aperçu ne s'y pose plus — la
+   bande des noms lui est retirée par présence, sans un garde de plus.
+   ⚠️ ELLE N'EST PLUS EN ABSOLU. Elle flottait en haut au centre, seule
+   place vide de l'écran large ; dans le flux du pied, sa hauteur
+   compte. Le pied a une hauteur FIXE (7,4 rem sur grand écran, 5,4 sur
+   téléphone), et un spectateur voit l'indice comme tout le monde : les
+   deux doivent donc y tenir ENSEMBLE, l'étiquette sous l'indice.
+   ⚠️ MÊME SILHOUETTE QUE L'APERÇU — même dégradé, mêmes coins coupés.
+   Ce qui occupe ce créneau garde une seule forme ; seul le registre
+   change, et il recule d'un cran (petites capitales espacées, comme la
+   série de l'aperçu) parce qu'une étiquette d'état n'est pas une
+   information qu'on vient lire.
+   ⚠️ AUCUNE COULEUR DE CAMP, pour la même raison que sa pastille dans
+   le salon : le bleu et le rouge sont pris, le brun est l'espion, et
+   une quatrième teinte ajouterait une équipe à lire. */
+.cod-regarde {
+    display: flex; align-items: center; gap: 0.5rem;
+    /* ⚠️ MENUE, ET MESURÉE : le pied est plein. À 0,38 rem de fond elle
+       faisait 28 px, et l'indice plus elle donnaient 126 px de contenu
+       pour 118 de boîte — un débordement de 8 px qui passe inaperçu
+       parce que le pied se contente de rogner. Voir aussi le
+       `padding-top` réduit de `.cod-pied.regarde`. */
+    padding: 0.26rem 0.85rem;
+    background: linear-gradient(170deg, rgba(19, 22, 29, 0.94), rgba(11, 12, 17, 0.8));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.085);
+    clip-path: polygon(0 9px, 9px 0, 100% 0,
+                       100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+    pointer-events: none;      /* rien à cliquer : c'est une étiquette */
+    white-space: nowrap;
+}
+.cod-regarde svg {
+    width: 1rem; height: 1rem; flex: none;
+    color: color-mix(in srgb, var(--cod-brun) 70%, #8b97a8);
+}
+.cod-regarde b {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.74rem; font-weight: 600; letter-spacing: 0.17em;
+    text-transform: uppercase; line-height: 1;
+    color: color-mix(in srgb, var(--cod-brun) 78%, #8b97a8);
+}
+
 /* ── LES OUTILS DE TÉLÉPHONE ────────────────────────────────────── */
 /* Le coin haut droit, en face du masque. Rien d'autre n'y vit : l'en-tête
    tient sa ligne d'état au centre et ses deux compteurs aux extrémités,
@@ -1028,8 +1076,8 @@
    LES RÈGLES, À LA DEMANDE
    ══════════════════════════════════════════════════════════════
    Le même objet que dans Collect, et pour la même raison : le mode se
-   joue à huit dont la moitié le découvre, et les rôles, l'unanimité et
-   le « n + 1 » ne se devinent pas en regardant le plateau. */
+   joue à huit dont la moitié le découvre, et les rôles, les deux gestes
+   du vote et le « n + 1 » ne se devinent pas en regardant le plateau. */
 .cod-regles-bouton {
     position: absolute; top: 0.6rem; left: 0.6rem; z-index: 6;
     display: grid; place-items: center;
@@ -2183,30 +2231,23 @@
    repère sans rien ajouter autour. */
 .cod-votant.moi img { border-color: #f4f1ea; }
 
-/* LES ABSENTS, EN CREUX. ⚠️ Depuis que la carte part à l'UNANIMITÉ, « deux
-   voix » ne dit plus rien tant qu'on ignore qui manque : à trois agents,
-   « il manque Yokai » et « il manque n'importe qui » n'appellent pas le
-   même geste. Les agents qui n'ont pas encore cliqué paraissent donc en
-   creux sur la carte qui mène — et sur elle seule, sinon deux cartes
-   votées afficheraient six têtes pour deux voix.
-   ⚠️ Désaturés ET pâles, pas seulement pâles : un portrait d'avatar reste
-   très coloré à 35 % d'opacité, et l'on croyait voir une vraie voix. */
-/* ⚠️ L'OPACITÉ VA SUR LE CADRE, PAS SUR L'IMAGE, et c'est une correction.
-   Posée sur l'image, elle ne s'appliquait JAMAIS : celle-ci porte
-   l'animation d'arrivée, dont l'image finale vaut `opacity: 1` — et une
-   animation l'emporte sur une déclaration normale du même élément. Le
-   fantôme sortait donc à pleine opacité, seulement désaturé, et l'on
-   croyait voir deux voix là où un seul agent avait cliqué. Sur le cadre,
-   les deux se multiplient et personne n'écrase personne. */
-.cod-votant.fantome { opacity: 0.26; }
-.cod-votant.fantome img {
-    /* ⚠️ TRÈS en retrait, et pas « un peu pâle » : il faut qu'on lise
-       « une place vide qui porte un visage », pas « un visage discret ». */
-    filter: grayscale(1) contrast(0.7);
-    border-style: dashed;
-    border-color: rgba(255, 255, 255, 0.75);
-    box-shadow: none;
-}
+/* ⚠️⚠️ IL Y AVAIT ICI `.cod-votant.fantome` — LES ABSENTS, EN CREUX. Un
+   cercle pointillé et grisé par agent du camp qui n'avait pas encore
+   cliqué, posé sur la carte la mieux marquée. Il répondait à une vraie
+   question du temps de l'unanimité : « 2 voix sur 3 » ne dit pas QUI
+   manque, et « il manque Yokai » n'appelle pas le même geste que « il
+   manque n'importe qui ».
+   On n'attend plus personne — un agent engage seul sur sa propre marque.
+   Garder ces cercles, c'était garder la forme d'un compte à rebours qui ne
+   compte plus rien : on y aurait lu « la carte n'est pas prête » alors
+   qu'elle part au clic suivant. Mieux vaut ne rien montrer qu'une place
+   vide qui n'attend personne.
+   ℹ️ Et le détail que ces lignes avaient coûté mérite d'être gardé en
+   mémoire : l'opacité du fantôme devait aller sur le CADRE, jamais sur
+   l'image — celle-ci porte `animation: codVotantEntre … both`, dont
+   l'image finale vaut `opacity: 1`, et une animation l'emporte sur une
+   déclaration ordinaire du même élément. C'est le même piège que le
+   disque de survol plus bas. */
 @keyframes codVotantEntre {
     from { opacity: 0; transform: translateY(calc(var(--cod-cote) * -0.06)) scale(0.6); }
     to   { opacity: 1; transform: none; }
@@ -2241,47 +2282,55 @@
    faisait trois mouvements pour un clic. Une descente et une remontée,
    toutes deux en sortie douce, et rien d'autre. */
 /* ════════════════════════════════════════════════════════════════
-   VALIDER SE FAIT SUR LES VISAGES — il n'y a pas de bouton
+   ENGAGER SE FAIT SUR SON PROPRE VISAGE — il n'y a pas de bouton
 
    ⚠️ IL Y EN A EU UN, ET IL ÉTAIT DE TROP. Un pavé « Valider » posé au
-   bas de la carte redisait ce que l'éventail disait déjà : que tout le
-   camp a marqué. Deux objets pour un seul message sur 118 px de côté.
-   Les visages eux-mêmes deviennent donc le geste — on clique sur ce
-   qui dit « on est tous d'accord » pour dire « alors on y va ».
-   ⚠️ TOUT TIENT DANS `pointer-events`. Hors de l'état mûr, l'éventail
-   reste transparent au clic : celui-ci traverse jusqu'à la carte et
-   marque ou démarque comme avant. C'est ce qui règle « cliquer hors
-   des avatars pour désélectionner » sans une ligne de code — hors de
-   l'état mûr, TOUT est « hors des avatars ».
-   ⚠️ ET LES VISAGES NE DISPARAISSENT PAS AU SURVOL, ILS SE RETOURNENT.
-   Les faire céder la place à une seule grosse coche aurait effacé
-   l'information au moment précis où l'on s'en sert : chaque disque
-   garde sa taille et son anneau, et prend un crochet — on voit encore
-   COMBIEN ils sont, et qu'ils sont devenus un bouton. */
-/* ⚠️⚠️ LA ZONE CLIQUABLE DOIT COUVRIR TOUT L'ÉVENTAIL, et elle ne le
-   faisait pas. `.cod-votants` ne mesure QU'UN visage de large : les
-   précédents en sortent par `transform`, qui déplace ce qui est peint
-   sans rien dire à la boîte. Rendu cliquable tel quel, seul le DERNIER
-   arrivé aurait répondu au clic — les autres visages auraient eu l'air
-   d'un bouton sans en être un, ce qui est pire que pas de bouton du
-   tout. La largeur se recalcule donc depuis le nombre de visages, que
-   le gabarit passe en `--cod-n` : c'est la même formule que le
-   resserrement, un visage plus (n−1) pas.
-   ℹ️ Les visages sont ancrés à DROITE (`right: 0`), et c'est `right`
-   qui positionne la boîte : l'élargir la fait donc pousser vers la
-   gauche, exactement là où l'éventail s'étale, sans déplacer personne.
-   ⚠️ ET LA ZONE DÉBORDE UN PEU, parce qu'un visage fait 0,3 du côté de
-   la carte — soit 21 px sur téléphone, bien en dessous de ce qu'un
-   pouce vise. Les 0,055 de marge en plus la portent à une trentaine de
-   pixels sans mordre sur le reste de la carte, qui reste la zone pour
-   DÉMARQUER. */
-.cod-votants.mure {
+   bas de la carte redisait ce que l'éventail disait déjà. Deux objets
+   pour un seul message sur 118 px de côté. Les visages eux-mêmes sont
+   donc devenus le geste.
+   ⚠️⚠️ ET LA CIBLE S'EST RESSERRÉE SUR UN SEUL : LE MIEN. Tant qu'il
+   fallait l'unanimité, toute la rangée était cliquable, et c'était
+   juste — tous les visages portaient le même accord, donc n'importe
+   lequel pouvait l'ouvrir. Depuis qu'un agent engage SUR SA PROPRE
+   MARQUE, le bouton de chacun est sa tête : cliquer celle du voisin ne
+   voudrait rien dire, et le serveur refuserait (voir `peutEngager`).
+   Une zone cliquable plus large que le droit qu'elle porte, c'est un
+   refus par clic — pire que pas de bouton.
+   ⚠️ TOUT TIENT DANS `pointer-events`, resserré d'un cran. L'éventail
+   reste transparent au clic ; seul `.moi` le reçoit, et seulement
+   quand je peux engager. Partout ailleurs le clic traverse jusqu'à la
+   carte et démarque comme avant — c'est ce qui règle « cliquer hors du
+   bouton pour désélectionner » sans une ligne de code.
+   ℹ️ ET LES VISAGES VOISINS NE GÊNENT PAS, bien qu'ils recouvrent le
+   mien en partie : `pointer-events` s'HÉRITE, ils valent donc `none`,
+   et le clic leur passe au travers pour atteindre le disque dessous —
+   le mien. Ma cible reste entière même quand elle est à moitié cachée.
+   ⚠️ ET LE VISAGE NE DISPARAÎT PAS AU SURVOL, IL SE RETOURNE. Le faire
+   céder la place à une coche aurait effacé une information au moment
+   précis où l'on s'en sert : le disque garde sa taille et son anneau,
+   et prend un crochet. */
+/* ⚠️⚠️ IL FAUT ENCORE QUE LE DOIGT L'ATTEIGNE. Un visage fait 0,3 du
+   côté de la carte, soit 21 px sur téléphone — bien en dessous de ce
+   qu'un pouce vise, et c'est tout ce qui reste depuis que la zone
+   couvre un disque au lieu de la rangée. Le mien GRANDIT donc d'un
+   quart quand il devient le bouton : un `scale` agrandit la surface
+   cliquable autant que le dessin, ce qui porte la cible à 27 px, et il
+   dit du même coup lequel des trois visages est à presser — sans
+   ajouter un seul élément.
+   ⚠️ IL REPREND LE `translateX` DE L'ÉVENTAIL. Un `transform` ne
+   s'ajoute pas à celui qu'il remplace : écrire `scale` seul renverrait
+   mon visage se rempiler dans le coin.
+   ⚠️ ET IL PASSE DEVANT. L'éventail empile le dernier arrivé au-dessus
+   (`z-index: calc(9 - var(--i))`), si bien que marquer le premier, à
+   trois agents, laissait mon visage DESSOUS deux autres — on cliquait
+   un bouton dont on ne voyait que la moitié, et le crochet du survol
+   se dessinait derrière eux. Le bouton passe donc au-dessus de la
+   rangée ; l'ordre d'arrivée reste lisible sur les autres. */
+.cod-votants.engageable .cod-votant.moi {
     pointer-events: auto; cursor: pointer;
-    width: calc(var(--cod-av) + (var(--cod-n, 1) - 1) * var(--cod-cote) * var(--cod-pasf, 0.18));
-}
-.cod-votants.mure::before {
-    content: ''; position: absolute; z-index: 0;
-    inset: calc(var(--cod-cote) * -0.055);
+    z-index: 10;
+    transform: translateX(calc(var(--i, 0) * var(--cod-cote) * var(--cod-pasf, 0.18) * -1))
+               scale(1.26);
 }
 
 /* ⚠️⚠️ LE DISQUE COUVRE LE VISAGE, IL NE LE REMPLACE PAS — et ce n'est
@@ -2295,7 +2344,7 @@
    Le disque est donc posé PAR-DESSUS, en `z-index`. Avantage
    secondaire : l'anneau du camp n'a pas besoin d'être reconstruit, il
    suffit de le redessiner identique sur le disque. */
-.cod-votants.mure .cod-votant::before {
+.cod-votants.engageable .cod-votant.moi::before {
     content: ''; position: absolute; inset: 0; z-index: 2; border-radius: 50%;
     background: color-mix(in srgb, var(--cod-vote, #fff) 86%, #000);
     border: calc(var(--cod-cote) * 0.016) solid #0c0d11;
@@ -2305,7 +2354,7 @@
 /* ⚠️ LE CROCHET EST DESSINÉ, PAS CHARGÉ. Deux bords d'un rectangle vide
    tourné de 45° : aucune requête, aucun SVG à inliner vingt-cinq fois,
    et il grandit avec la carte puisque tout est en pourcentage. */
-.cod-votants.mure .cod-votant::after {
+.cod-votants.engageable .cod-votant.moi::after {
     content: ''; position: absolute; z-index: 3;
     left: 50%; top: 45%;
     width: 38%; height: 21%;
@@ -2314,13 +2363,20 @@
     transform: translate(-50%, -50%) rotate(-45deg);
     opacity: 0; transition: opacity 0.16s ease;
 }
-.cod-votants.mure:hover .cod-votant::before,
-.cod-votants.mure:hover .cod-votant::after { opacity: 1; }
+/* ⚠️ LE SURVOL SE LIT SUR `.moi`, PLUS SUR L'ÉVENTAIL. Il était sur
+   `.cod-votants:hover`, ce qui marchait quand toute la rangée était le
+   bouton ; aujourd'hui, l'éventail couvre aussi les visages des autres
+   et le crochet se serait allumé en passant sur eux — en promettant un
+   geste qui n'existe pas là. */
+.cod-votants.engageable .cod-votant.moi:hover::before,
+.cod-votants.engageable .cod-votant.moi:hover::after { opacity: 1; }
 /* Le même léger soulèvement que les autres boutons du mode. Il reprend
-   le `translateX` de l'éventail, sinon le transform du survol le
-   REMPLACE et les visages se rempilent au coin. */
-.cod-votants.mure:hover .cod-votant {
+   le `translateX` ET le `scale` de l'état engageable, sinon le
+   transform du survol les REMPLACE : le visage retomberait à sa taille
+   et se rempilerait au coin au moment où on le presse. */
+.cod-votants.engageable .cod-votant.moi:hover {
     transform: translateX(calc(var(--i, 0) * var(--cod-cote) * var(--cod-pasf, 0.18) * -1))
+               scale(1.26)
                translateY(calc(var(--cod-cote) * -0.022));
 }
 
@@ -2340,7 +2396,11 @@
    ombre, c'est de se lire de LOIN, pendant que les visages des votants
    se lisent de près ; il lui faut donc un écart franc. */
 .cod-carte.marquee .cod-portrait { filter: brightness(0.58) saturate(0.85); }
-.cod-carte.marquee.mure .cod-portrait { filter: brightness(0.44) saturate(0.8); }
+/* ⚠️ IL Y AVAIT UN SECOND CRAN, `.marquee.mure` à 0,44 : la carte marquée
+   par TOUT le camp s'assombrissait plus que les autres, parce qu'elle
+   était celle qui pouvait partir. N'importe quelle carte marquée peut
+   partir, maintenant — le cran ne distinguait plus rien. Et ce qu'il
+   montrait reste montré : l'éventail DIT que tout le camp est dessus. */
 .cod-carte .cod-portrait { transition: filter 0.22s ease; }
 
 .cod-case.presse { animation: codPresse 0.44s cubic-bezier(0.33, 0.9, 0.3, 1); }
@@ -2454,6 +2514,18 @@
     padding-top: 2.8rem;   /* 3,4 − 0,6 : la moitié du déplacement ci-dessus, ajustée */
     width: var(--cod-plateau); min-width: 17rem;
 }
+/* 👁️ LE PIED DU SPECTATEUR REMONTE, et c'est la contrepartie de son
+   étiquette. Il porte une ligne de plus que tout le monde — l'indice
+   PUIS « Vue spectateur » — et la hauteur ci-dessus est un budget fermé :
+   mesuré, les deux faisaient 126 px dans une boîte de 118, et le pied
+   rognait en silence (c'est exactement le défaut que la note du dessus
+   décrit).
+   ⚠️ ET C'EST LE RETRAIT DU HAUT QU'ON REPREND, pas la hauteur : la
+   hauteur tient le plateau centré, la toucher ferait remonter les
+   vingt-cinq cartes pour le seul spectateur. Le retrait, lui, ne sert
+   qu'à poser l'indice toujours au même pixel — ce qui reste vrai, à un
+   demi-centimètre près, et pour lui seul. */
+.cod-pied.regarde { padding-top: 2.1rem; }
 /* ── LE JETON : la barre d'indice, d'un seul bloc ───────────────── */
 /* ⚠️ UNE SEULE PIÈCE — le champ, le nombre dans un creux, le bouton au
    bout. Les quatre boutons de nombre d'avant pesaient autant que le
@@ -2524,9 +2596,10 @@
    sont illimités, donc sans lui le seul moyen de rendre la main serait de
    se tromper ou d'attendre le chrono — et il se pose au-dessus du rang de
    son propre camp, là où l'on regarde déjà qui a voté.
-   ⚠️ Il porte SON COMPTE (« 1/3 ») : il se résout à l'unanimité comme une
-   carte, et sans le compte on clique dans le vide sans savoir s'il manque
-   une voix ou deux. */
+   ⚠️ IL N'EST PLUS UN VOTE. Il a porté un compte (« 1/3 ») parce qu'il se
+   résolvait à l'unanimité comme une carte ; le premier clic rend la main,
+   maintenant, et le compte comme l'état « j'ai voté » ont disparu avec
+   elle. */
 /* ════════════════════════════════════════════════════════════════
    SKIP — il ne se cache plus
    ════════════════════════════════════════════════════════════════
@@ -2534,7 +2607,7 @@
    dans une colonne de portraits. C'est la seule façon de rendre la main
    sans se tromper ni attendre le chrono — autrement dit la seule sortie
    d'un tour qui s'enlise — et personne ne le voyait. Il passe en plein,
-   à la couleur du mode, avec le compte d'unanimité en pastille.
+   à la couleur du camp.
    ⚠️ IL RESTE PLUS PETIT QUE LES CARTES, et ce n'est pas un compromis :
    un bouton qui pèse autant que le plateau ferait croire qu'il est
    l'action principale. On le voit, on ne le vise pas d'abord. */
@@ -2589,32 +2662,13 @@
     transform: translateY(-2px);
 }
 .cod-stop:active { transform: translateY(1px); transition-duration: 0.07s; }
-/* Le compte d'unanimité est une pastille, pas un second mot : « 1/3 » à
-   la même graisse que « SKIP » se lisait comme un seul bloc. */
-/* ⚠️ LE BADGE PREND LA COULEUR DU CAMP, LUI AUSSI. Le beige du mode
-   était le dernier reste de brun sur un bouton devenu bleu ou rouge :
-   deux teintes sans rapport sur trois centimètres, dont l'une ne
-   voulait plus rien dire. Le fond est la couleur du camp éclaircie —
-   le chiffre doit rester lisible dessus, donc il passe au bleu-nuit
-   de la table plutôt qu'au brun sombre. */
-.cod-stop b {
-    display: inline-grid; place-items: center;
-    min-width: 1.5rem; padding: 0.1rem 0.25rem;
-    font-variant-numeric: tabular-nums;
-    font-size: 0.62rem; font-weight: 800; letter-spacing: 0;
-    color: #0b1420;
-    background: color-mix(in srgb, var(--cod-camp, var(--cod-brun)) 70%, #fff);
-    border-radius: 0.3rem;
-    opacity: 1;
-}
-/* Quand j'ai donné ma voix, le bouton s'allume : c'est un vote, pas une
-   commande, et il faut pouvoir la reprendre. */
-.cod-stop.on {
-    border-color: var(--cod-brun);
-    background: rgba(191, 138, 95, 0.16);
-    color: var(--cod-brun);
-}
-.cod-stop.on b { opacity: 0.85; }
+/* ⚠️⚠️ LA PASTILLE « 1/3 » ET L'ÉTAT ALLUMÉ SONT PARTIS D'ICI (c'étaient
+   `.cod-stop b`, `.cod-stop.on` et `.cod-stop.on b`). Le Skip se résolvait
+   à l'unanimité comme une carte : on cliquait, le bouton s'allumait pour
+   dire « j'ai donné ma voix, je peux la reprendre », et le compte disait
+   combien il en manquait. Le premier clic rend la main, maintenant — il
+   n'y a plus d'entre-deux, donc plus rien à compter ni à montrer. Ce qui
+   reste est un bouton, et un bouton n'a pas d'état. */
 
 /* ── « L'espion choisit son indice… » ───────────────────────────── */
 /* ⚠️ TROIS POINTS QUI BATTENT, et pas des points de suspension. C'est le
@@ -2876,6 +2930,11 @@
 .cod-sep.camp-A::after { background: linear-gradient(90deg, rgba(47, 155, 255, 0.45), transparent); }
 .cod-sep.camp-B::after { background: linear-gradient(90deg, rgba(255, 59, 92, 0.45), transparent); }
 .cod-sep.camp-sans::after { background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), transparent); }
+/* 👁️ « Spectateur ». Un filet comme les autres — sans lui, le groupe
+   avait l'air d'un titre oublié au milieu d'une liste — mais à l'ivoire,
+   parce que ce groupe n'appartient à aucune couleur. */
+.cod-sep.camp-regard { color: rgba(244, 241, 234, 0.55); }
+.cod-sep.camp-regard::after { background: linear-gradient(90deg, rgba(244, 241, 234, 0.22), transparent); }
 
 /* Les camps suivants respirent : c'est l'espace qui sépare, le titre ne
    fait que nommer.
@@ -2887,11 +2946,18 @@
    appartenir aux joueurs bleus qui le précédaient. */
 .v2-room-players-grid.par-camps .cod-sep + .v2-room-player-wrap { margin-left: 0; }
 .v2-room-players-grid.par-camps .cod-sep.camp-B,
+.v2-room-players-grid.par-camps .cod-sep.camp-regard,
 .v2-room-players-grid.par-camps .cod-sep.camp-sans { margin-top: 2.6rem; }
 
 /* Sans équipe : on les montre, mais en retrait. Ils ne jouent pas cette
    partie, et ça doit se voir sans qu'on ait à lire. */
 .v2-room-players-grid.par-camps .cod-sep.camp-sans ~ .v2-room-player-wrap { opacity: 0.5; }
+/* 👁️ Les spectateurs en retrait AUSSI, mais MOINS. ⚠️ L'écart entre les
+   deux n'est pas décoratif : « sans équipe » est un accident que l'hôte
+   doit voir et corriger, « spectateur » est un choix qu'il vient de faire.
+   Au même gris, les deux groupes se seraient lus comme un seul tas de
+   gens qui ne jouent pas — alors qu'un seul appelle un geste. */
+.v2-room-players-grid.par-camps .cod-sep.camp-regard ~ .v2-room-player-wrap { opacity: 0.68; }
 
 /* ⚠️ L'ESPION DÉCROCHE DE SES AGENTS. Il passe déjà devant eux et porte
    son œil, mais posé à la même distance que les autres il se lisait
@@ -2948,6 +3014,13 @@
 .cod-sep.vise { outline-style: solid; outline-width: 2px; }
 .cod-sep.camp-A.vise { outline-color: var(--cod-a); background: rgba(47, 155, 255, 0.07); }
 .cod-sep.camp-B.vise { outline-color: var(--cod-b); background: rgba(255, 59, 92, 0.07); }
+/* 👁️ « Spectateur » est aussi une zone de dépôt — la seule qui n'a pas
+   de plafond, donc celle où l'on vient quand les deux camps sont pleins.
+   Elle se vise à l'ivoire : elle n'appartient à aucune couleur. */
+.cod-sep.camp-regard.vise {
+    outline-color: rgba(244, 241, 234, 0.8);
+    background: rgba(244, 241, 234, 0.05);
+}
 
 /* ── La pastille de rôle, sur la vignette ───────────────────────── */
 /* ⚠️ UN APLAT, pas un contour teinté. À 1,65 rem, posée sur une vignette
@@ -2964,6 +3037,21 @@
    ne cherche pas, il VOIT — c'est le seul à qui le serveur envoie les
    vingt-cinq camps. Les huit pistes sont dans /prototypes/codanime-espion. */
 .v2-team-flag.cod-flag.espion { box-shadow: 0 0 0 0.11rem rgba(255, 255, 255, 0.8); }
+
+/* 👁️ LE SPECTATEUR — mis de côté, et le dessin le dit sans couleur.
+   ⚠️ IL N'EN PREND AUCUNE, et c'est volontaire. Le bleu et le rouge sont
+   les deux camps ; le brun est l'espion. Une quatrième teinte au milieu
+   d'un mode qui ne parle QUE de deux couleurs ajouterait une équipe à
+   lire alors qu'on veut dire l'inverse — qu'il n'en est d'aucune. Un
+   aplat sombre et un contour creux : il est là, il ne joue pas.
+   ⚠️ Un CONTOUR et non un aplat, contrairement aux camps : l'aplat dit
+   « plein », « engagé », et la pastille creuse est exactement l'autre
+   bout de ce langage-là. */
+.v2-team-flag.cod-regard {
+    background: rgba(12, 14, 19, 0.82);
+    color: rgba(255, 255, 255, 0.62);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3);
+}
 
 /* ⚠️ Les deux camps sont des PASTILLES DE COULEUR, sans lettre : la
    couleur est déjà le langage du mode — le badge du joueur, le titre de
@@ -2982,6 +3070,14 @@
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 0 2px rgba(255, 255, 255, 0.85);
 }
 .cod-opt.espion.on { background: var(--cod-brun); border-color: var(--cod-brun); color: #15171d; }
+/* 👁️ Le choix « il regarde ». Même langage que la pastille : creux au
+   repos, clair une fois posé — et jamais de couleur de camp. */
+.cod-opt.regard { border-color: rgba(255, 255, 255, 0.28); }
+.cod-opt.regard.on {
+    background: rgba(244, 241, 234, 0.9);
+    border-color: rgba(244, 241, 234, 0.9);
+    color: #15171d;
+}
 .cod-opt:disabled { opacity: 0.22; cursor: default; }
 .cod-opt svg { width: 0.8rem; height: 0.8rem; }
 
@@ -3206,7 +3302,16 @@
        les deux côtés, la boîte EST le creux — du bas du rang rouge au
        haut du bouton de sortie — et le `align-items: center` du pied
        fait le reste. */
-    .cod-pied {
+    /* 👁️ ⚠️ `.cod-pied.regarde` EST REPRIS ICI, ET IL LE FAUT : deux
+       classes battent une classe, donc le retrait du spectateur écrit
+       pour le grand écran revenait par-dessus ce `padding-top: 0`, dans
+       une media query qui vient pourtant après. Mesuré : 104 px de
+       contenu dans une boîte de 86. La spécificité ne connaît pas
+       l'ordre du fichier — c'est le piège de cascade que ce dépôt
+       rencontre le plus souvent.
+       ℹ️ Et le spectateur n'a rien à reprendre ici : sans retrait, le
+       pied du téléphone loge l'indice et l'étiquette sans forcer. */
+    .cod-pied, .cod-pied.regarde {
         position: absolute; left: 0; right: 0;
         top: auto; bottom: 3.3rem; height: 5.4rem;
         padding-top: 0; min-height: 0;
@@ -3388,6 +3493,14 @@
         width: 2rem; height: 2rem; border-radius: 0.5rem;
     }
     .cod-masque-tel svg { width: 1.1rem; height: 1.1rem; }
+    /* 👁️ ⚠️ PLUS AUCUNE SURCHARGE POUR L'ÉTIQUETTE DU SPECTATEUR, et
+       c'est le gain du déménagement. Tant qu'elle flottait en haut au
+       centre, le téléphone devait la reloger : cette bande-là est
+       occupée par `.cod-tete`, et « le camp rouge réfléchit » serait
+       passé sous « tu regardes ». Elle devenait donc une case de 2 rem
+       dans le creux du masque de l'espion, mots renvoyés dans le
+       `title` — une seconde géométrie à tenir. Dans le pied, elle suit
+       celle du pied, qui est déjà écrite juste au-dessus. */
     .cod-regles-bouton {
         top: 0.6rem; left: 0.6rem;
         width: 2rem; height: 2rem; border-radius: 0.5rem;

@@ -2101,9 +2101,10 @@
                                      pas pourquoi. -->
                                 <span class="v2-team-pick" v-if="isHost && lobbyMode === 'codanime'">
                                     <button class="v2-team-flag cod-flag"
-                                            :class="['cod-' + (codCampDe(p.playerId) || 'sans'),
+                                            :class="['cod-' + (codEstSpectateur(p.playerId) ? 'regard' : (codCampDe(p.playerId) || 'sans')),
                                                      { ouvert: campMenu === p.playerId,
-                                                       espion: codEstEspion(p.playerId) }]"
+                                                       espion: codEstEspion(p.playerId),
+                                                       regard: codEstSpectateur(p.playerId) }]"
                                             @click.stop="ouvrirCampMenu(p.playerId)"
                                             :title="'Rôle de ' + p.username">
                                         <!-- ⚠️ Les deux dessins sont CENTRÉS dans leur
@@ -2119,7 +2120,25 @@
                                              du rôle, et la silhouette la plus lisible à
                                              26 px. Les huit pistes sont dans
                                              /prototypes/codanime-espion. -->
-                                        <svg v-if="codEstEspion(p.playerId)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                        <!-- 👁️ LES JUMELLES POUR LE SPECTATEUR,
+                                             et surtout PAS l'œil : l'œil est
+                                             déjà l'espion, et les deux rôles
+                                             voient pourtant la même grille —
+                                             c'est exactement là qu'il ne faut
+                                             pas le même dessin. Ce qui les
+                                             sépare n'est pas ce qu'ils voient
+                                             mais la DISTANCE : l'espion est
+                                             dans la partie et la fait jouer,
+                                             le spectateur la regarde de
+                                             dehors. Des jumelles disent cette
+                                             distance, et se lisent à 26 px :
+                                             deux disques et un pont. -->
+                                        <svg v-if="codEstSpectateur(p.playerId)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <circle cx="6.6" cy="15" r="4.1"/><circle cx="17.4" cy="15" r="4.1"/>
+                                            <path d="M10.7 15h2.6"/>
+                                            <path d="M5.4 11.1 7.2 5.6h3"/><path d="M18.6 11.1 16.8 5.6h-3"/>
+                                        </svg>
+                                        <svg v-else-if="codEstEspion(p.playerId)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                                             <path d="M2.5 12S6.2 5.5 12 5.5 21.5 12 21.5 12 17.8 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3.2"/>
                                         </svg>
                                         <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -2151,6 +2170,30 @@
                                                 @click.stop="codPlacer(p.playerId, codCampDe(p.playerId), 'espion'); campMenu = null">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                                                 <path d="M2.5 12S6.2 5.5 12 5.5 21.5 12 21.5 12 17.8 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3.2"/>
+                                            </svg>
+                                        </button>
+                                        <!-- 👁️ LE BADGE SPECTATEUR, quatrième
+                                             choix du menu. Il bascule, comme
+                                             les trois autres : recliquer
+                                             rend le joueur à un camp, si une
+                                             place reste libre.
+                                             ⚠️ IL N'EST JAMAIS GRISÉ, lui.
+                                             Les deux camps le sont quand ils
+                                             sont pleins et la loupe quand le
+                                             joueur n'a pas de camp ; mettre
+                                             quelqu'un de côté, en revanche,
+                                             marche toujours — c'est même ce
+                                             qu'on vient faire QUAND tout est
+                                             plein. -->
+                                        <button class="v2-team-opt cod-opt regard"
+                                                :class="{ on: codEstSpectateur(p.playerId) }"
+                                                :title="codEstSpectateur(p.playerId) ? 'Le remettre en jeu' : 'Il regarde — vue de l’espion, aucun geste'"
+                                                :aria-label="codEstSpectateur(p.playerId) ? 'Le remettre en jeu' : 'En faire un spectateur'"
+                                                @click.stop="codBasculerSpectateur(p.playerId); campMenu = null">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <circle cx="6.6" cy="15" r="4.1"/><circle cx="17.4" cy="15" r="4.1"/>
+                                                <path d="M10.7 15h2.6"/>
+                                                <path d="M5.4 11.1 7.2 5.6h3"/><path d="M18.6 11.1 16.8 5.6h-3"/>
                                             </svg>
                                         </button>
                                     </span>
@@ -2923,6 +2966,32 @@
                                     </span>
                                 </div>
 
+                                <!-- ⌨️ LE CORRECTEUR. Allumé (le défaut, le comportement de
+                                     toujours), « zorro » vaut ZORO : une lettre fausse, en trop
+                                     ou manquante, à condition qu un SEUL personnage soit à
+                                     cette distance. Éteint, il faut écrire juste.
+                                     ⚠️ C est un réglage de DIFFICULTÉ, et il est ici, juste
+                                     sous les vies, parce qu il décide de la même chose
+                                     qu elles : ce que coûte une erreur. Sur les noms courts il
+                                     ne s applique de toute façon pas — plancher de cinq
+                                     lettres sur la saisie, donc GOKU, DEKU et EREN s écrivent
+                                     juste dans les deux cas.
+                                     ⚠️ Il ne touche QUE la tolérance d une lettre. La
+                                     ponctuation et les espaces ne comptent jamais :
+                                     « monkeydluffy » reste bon correcteur éteint, parce que
+                                     c est le même nom et non une faute. -->
+                                <div class="v2-set" data-info="bomb-correcteur">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M5 9l3.5 3.5L16 5"/><path d="M4 18c1.3-2.4 2.7-2.4 4 0s2.7 2.4 4 0 2.7-2.4 4 0"/></svg>
+                                    <span class="v2-set-label">Correcteur</span>
+                                    <span class="v2-set-value">{{ bombanime.correcteur ? 'Oui' : 'Non' }}</span>
+                                    <span class="v2-set-opts">
+                                        <button class="v2-set-opt" :class="{ on: bombanime.correcteur }"
+                                                @click="applySetting('/admin/bombanime/set-correcteur', { correcteur: true }, () => bombanime.correcteur = true)">Oui</button>
+                                        <button class="v2-set-opt" :class="{ on: !bombanime.correcteur }"
+                                                @click="applySetting('/admin/bombanime/set-correcteur', { correcteur: false }, () => bombanime.correcteur = false)">Non</button>
+                                    </span>
+                                </div>
+
                                 <!-- 🎯 L ordre de passage. « Horaire » est l ordre de toujours :
                                      la bombe tourne dans le cercle, chacun voit son tour venir
                                      et prépare. « Aléatoire » la fait désigner au hasard parmi
@@ -3194,6 +3263,15 @@
                         <span class="v2-set-bulle"><b>Horaire</b> : la bombe tourne dans l ordre,
                             de droite à gauche.<br><b>Aléatoire</b> : la bombe désigne les joueurs
                             au hasard, l un après l autre.</span>
+                    </span>
+
+                    <!-- ⚠️ UNE phrase, comme le mouvement : le réglage est un oui/non et
+                         la bulle n a qu à dire DE QUOI on parle. Le plancher y tient
+                         pourtant, parce que c est la seule surprise du réglage — qui
+                         l allume croirait sinon que GOKU se rattrape aussi. -->
+                    <span class="v2-set-info" data-pour="bomb-correcteur" tabindex="0">!
+                        <span class="v2-set-bulle">Rattrape une lettre fausse, en trop ou
+                            manquante, à partir de cinq lettres tapées.</span>
                     </span>
                 </template>
 
@@ -4373,6 +4451,18 @@
                                    camps: cod.voirCamps, histo: cod.voirHisto }"
                          @click="codFermerPanneaux">
 
+                        <!-- 👁️ (L'étiquette du spectateur est DESCENDUE DANS LE
+                             PIED, à la place du nom de la carte survolée :
+                             chercher « VUE SPECTATEUR » plus bas. Elle était
+                             ici, en haut au centre et en absolu ; elle y
+                             disait en une phrase ce qu'un spectateur peut et
+                             ne peut pas. Le pied est un meilleur endroit pour
+                             une raison qui n'est pas qu'une question de
+                             place : la bande des noms est la SEULE chose que
+                             le spectateur ne doit pas lire, et l'étiquette
+                             qui s'y installe la lui retire par sa seule
+                             présence, sans un garde de plus.) -->
+
                         <!-- ⚠️ LE MASQUE, EN DOUBLE, et il le faut : sur
                              téléphone les deux rangs disparaissent, et avec
                              eux le bouton qui vit dans le chapeau du mien. Or
@@ -4400,8 +4490,9 @@
 
                         <!-- LES RÈGLES, à la demande, comme dans Collect.
                              ⚠️ Codanime se joue à huit dont la moitié découvre
-                             le mode : les rôles, l'unanimité et le « n + 1 » ne
-                             se devinent pas en regardant le plateau, et
+                             le mode : les rôles, les deux gestes du vote —
+                             marquer, puis cliquer son avatar — et le « n + 1 »
+                             ne se devinent pas en regardant le plateau, et
                              l'espion n'a pas à les réciter à chaque partie.
                              ⚠️ Il BAT tant qu'on ne l'a pas remarqué — personne
                              ne cherche un bouton dont il ignore l'existence.
@@ -4456,12 +4547,24 @@
                                         <b>Indice</b>
                                         <span>L'espion annonce <b>un seul mot</b> et un nombre.</span>
                                     </div>
+                                    <!-- ⚠️ « À L'UNANIMITÉ » A DISPARU D'ICI, et
+                                         c'était la moitié de la ligne. Une carte
+                                         ne partait qu'une fois marquée par TOUT
+                                         le camp ; un agent l'engage maintenant
+                                         seul, en cliquant son propre avatar sur
+                                         la carte qu'il a marquée. La règle dit
+                                         donc les deux gestes, parce que c'est
+                                         exactement ce qui ne se devine pas en
+                                         regardant le plateau : on peut marquer
+                                         sans risque, et c'est le second clic qui
+                                         engage. -->
                                     <div class="cod-regles-rang r-vote">
                                         <b>Vote</b>
-                                        <span>Les agents du camp désignent les cartes <b>une par une</b> et
-                                        <b>à l'unanimité</b>. Ils peuvent en retourner au maximum le nombre
-                                        annoncé <b>+ 1</b>. Si une carte neutre ou adverse est retournée, le
-                                        tour passe au camp d'en face.</span>
+                                        <span>Les agents <b>marquent</b> les cartes qu'ils soupçonnent, sans
+                                        rien risquer. Pour en retourner une, il faut cliquer <b>son propre
+                                        avatar</b> dessus — et <b>un seul agent suffit</b>. Le camp peut en
+                                        retourner au maximum le nombre annoncé <b>+ 1</b>. Si une carte neutre
+                                        ou adverse est retournée, le tour passe au camp d'en face.</span>
                                     </div>
                                     <div class="cod-regles-rang r-assassin">
                                         <b>Assassin</b>
@@ -4730,18 +4833,21 @@
                                          `visibility: hidden` les retire du
                                          clic comme du focus. -->
                                     <span class="cod-songe" :class="{ vide: !codRangSonge('A') }"><i></i><i></i><i></i></span>
-                                    <!-- « ON S'ARRÊTE » : à l'unanimité, comme
-                                         une carte. ⚠️ Il n'est pas facultatif —
-                                         à 0 ou à ∞ les coups sont illimités, et
-                                         sans lui le seul moyen de rendre la
-                                         main serait de se tromper ou d'attendre
-                                         le chrono. Le compte « 1/3 » dit où en
-                                         est l'unanimité : sans lui on clique
-                                         dans le vide. -->
+                                    <!-- « ON S'ARRÊTE » : LE PREMIER CLIC REND
+                                         LA MAIN, pour tout le camp.
+                                         ⚠️ Il n'est pas facultatif — à 0 ou à
+                                         ∞ les coups sont illimités, et sans lui
+                                         le seul moyen de rendre la main serait
+                                         de se tromper ou d'attendre le chrono.
+                                         ⚠️ IL A PORTÉ UNE PASTILLE « 1/3 » et
+                                         un état « j'ai voté », parce qu'il
+                                         demandait l'unanimité comme une carte.
+                                         Les deux sont partis avec elle : il n'y
+                                         a plus d'entre-deux à montrer. -->
                                     <button class="cod-stop" v-if="codSkipIci('A')"
-                                            :class="{ on: codJaiPasse(), vide: !codPasseIci('A') }" @click="codPasser"
-                                            :aria-label="codJaiPasse() ? 'Revenir sur ta décision' : 'Proposer d’arrêter le tour'">
-                                        <span>Skip</span><b v-if="codPasseCompte()">{{ codPasseCompte() }}</b>
+                                            :class="{ vide: !codPasseIci('A') }" @click="codPasser"
+                                            aria-label="Arrêter le tour de ton camp">
+                                        <span>Skip</span>
                                     </button>
                                     <button class="cod-masque" v-if="codMasqueIci('A')"
                                             :class="{ on: cod.masquerAdverses}"
@@ -4794,8 +4900,12 @@
                                  sont ses agents. Les marques se voient de
                                  tous — pendant le tour d'en face, `mien-`
                                  peindrait les voix adverses à ma couleur. -->
+                            <!-- ⚠️ `espion` DIT LA VUE, PAS LE RÔLE : le
+                                 spectateur la porte aussi, parce qu'il reçoit
+                                 les vingt-cinq camps comme un espion. Voir
+                                 `codVoitTout`. -->
                             <div class="cod-grille"
-                                 :class="[{ espion: cod.jeSuisEspion, masque: cod.masquerAdverses },
+                                 :class="[{ espion: codVoitTout, masque: cod.masquerAdverses },
                                           'mien-' + (cod.monEquipe || 'rien'),
                                           'tour-' + (cod.tourDe || 'rien')]">
                                 <!-- ⚠️ LE SURVOL EST SUR LA CASE, PAS SUR LA
@@ -4868,41 +4978,51 @@
                                      nouveau venu. Une clef sur l'index
                                      réutiliserait les nœuds de travers et
                                      ferait sauter tout le monde. -->
-                                <!-- ⚠️ L'ÉVENTAIL EST AUSSI LE BOUTON DE
-                                     VALIDATION, et c'est ce qui remplace le
-                                     pavé « Valider » qu'il y avait ici. Un
-                                     bouton de plus sur une carte de 118 px
-                                     disait deux fois la même chose : les
-                                     visages DISENT DÉJÀ que tout le monde
-                                     est d'accord — les rendre cliquables,
-                                     c'est faire du signal le geste.
-                                     ⚠️ IL NE DEVIENT CLIQUABLE QUE MÛR. Hors
-                                     de cet état il garde `pointer-events:
-                                     none`, donc le clic TRAVERSE jusqu'à la
-                                     carte et marque ou démarque comme avant.
-                                     C'est aussi ce qui répond à « cliquer
-                                     hors des avatars pour désélectionner » :
-                                     il n'y a rien à coder, l'éventail est
-                                     simplement transparent au clic tant
-                                     qu'il n'est pas complet.
-                                     ⚠️ `.stop` EST INDISPENSABLE une fois
-                                     qu'il l'est : sans lui le clic
-                                     continuerait jusqu'à `codVoter` et
-                                     retirerait la marque dans le même
-                                     mouvement — donc rendrait la carte non
-                                     mûre juste avant que le serveur ne la
-                                     valide. -->
+                                <!-- ⚠️⚠️ MON VISAGE EST LE BOUTON — PAS
+                                     L'ÉVENTAIL ENTIER, ET C'EST LA RÈGLE
+                                     ELLE-MÊME QUI L'EXIGE. Tant qu'il
+                                     fallait l'unanimité, cliquer n'importe
+                                     où sur la rangée voulait dire « on y
+                                     va » pour une équipe qui avait déjà
+                                     toute marqué : n'importe quel visage
+                                     faisait l'affaire, puisque tous
+                                     portaient le même accord. Maintenant
+                                     chacun engage SUR SA PROPRE MARQUE —
+                                     alors le bouton de chacun, c'est sa
+                                     tête, et celle du voisin n'est pas la
+                                     mienne à cliquer.
+                                     ⚠️ TOUT TIENT ENCORE DANS
+                                     `pointer-events`, resserré d'un cran :
+                                     l'éventail reste transparent au clic, et
+                                     seul `.moi` le reçoit quand je peux
+                                     engager. Le clic sur un autre visage —
+                                     ou sur le mien hors de cet état —
+                                     TRAVERSE jusqu'à la carte et démarque
+                                     comme avant. C'est ce qui règle
+                                     « cliquer hors du bouton pour
+                                     désélectionner » sans une ligne de code.
+                                     ⚠️ LE GESTIONNAIRE EST SUR L'ÉVENTAIL et
+                                     non sur `.moi` : `pointer-events: none`
+                                     empêche de RECEVOIR un clic, pas de voir
+                                     passer celui qui remonte d'un enfant. Un
+                                     `@click` par visage, dans un `v-for`,
+                                     aurait fallu garder son identité à
+                                     l'intérieur — ici le seul visage
+                                     cliquable est déjà le bon.
+                                     ⚠️ `.stop` : la carte est un frère, pas
+                                     un parent, donc rien ne remonterait
+                                     jusqu'à elle — on le garde parce qu'un
+                                     jour l'un des deux déménagera. -->
                                 <span class="cod-votants" v-if="!c.revelee"
-                                      :class="{ mure: codPeutVoter && codCarteMure(c.i) }"
+                                      :class="{ engageable: codJePeuxEngager(c.i) }"
                                       :style="{ '--cod-pasf': codEcart(c.i),
                                                 '--cod-n': codVotants(c.i).length }"
-                                      @click.stop="codValider(c.i)"
-                                      :title="codPeutVoter && codCarteMure(c.i)
-                                          ? 'Tout le camp a marqué — cliquer pour valider' : null">
+                                      @click.stop="codValider(c.i)">
                                     <span class="cod-votant" v-for="v in codVotants(c.i)" :key="v.playerId"
-                                          :class="{ moi: v.playerId === playerId, fantome: v.fantome }"
+                                          :class="{ moi: v.playerId === playerId }"
                                           :style="{ '--i': v.rang }"
-                                          :title="v.fantome ? v.username + ' — on l’attend' : v.username">
+                                          :title="v.playerId === playerId && codJePeuxEngager(c.i)
+                                              ? 'Clique ton avatar pour engager cette carte' : v.username">
                                         <img :src="srcAvatar(v.avatar)" alt="" draggable="false">
                                     </span>
                                 </span>
@@ -4944,9 +5064,9 @@
                                     <span class="cod-songe" :class="{ vide: !codRangSonge('B') }"><i></i><i></i><i></i></span>
                                     <!-- Le jumeau du bouton d'en face — voir le rang A. -->
                                     <button class="cod-stop" v-if="codSkipIci('B')"
-                                            :class="{ on: codJaiPasse(), vide: !codPasseIci('B') }" @click="codPasser"
-                                            :aria-label="codJaiPasse() ? 'Revenir sur ta décision' : 'Proposer d’arrêter le tour'">
-                                        <span>Skip</span><b v-if="codPasseCompte()">{{ codPasseCompte() }}</b>
+                                            :class="{ vide: !codPasseIci('B') }" @click="codPasser"
+                                            aria-label="Arrêter le tour de ton camp">
+                                        <span>Skip</span>
                                     </button>
                                     <button class="cod-masque" v-if="codMasqueIci('B')"
                                             :class="{ on: cod.masquerAdverses}"
@@ -4976,8 +5096,12 @@
                             </div>
                         </div>
 
-                        <!-- Le pied : ce que j'ai à faire, selon mon rôle. -->
-                        <div class="cod-pied">
+                        <!-- Le pied : ce que j'ai à faire, selon mon rôle.
+                             👁️ `regarde` reprend un peu du retrait du haut :
+                             le spectateur y porte une ligne de plus que les
+                             autres (l'indice PUIS son étiquette), et la
+                             hauteur du pied est un budget fermé. -->
+                        <div class="cod-pied" :class="{ regarde: cod.jeSuisSpectateur }">
                             <!-- L'espion du tour écrit son mot et choisit son
                                  nombre.
                                  ⚠️ Il l'ÉCRIT, il ne le dit pas. L'oral fermait
@@ -5128,8 +5252,36 @@
                                  pas de nom. Le faire paraître à l'appui
                                  entrerait en conflit avec le marquage, qui
                                  est justement ce qu'un appui veut dire. -->
+                            <!-- 👁️ VUE SPECTATEUR — l'étiquette prend LA PLACE
+                                 DES NOMS, et ce n'est pas un rangement : c'est
+                                 la règle elle-même. Un spectateur reçoit la
+                                 grille de l'espion, donc les vingt-cinq camps ;
+                                 les noms par-dessus, et il n'aurait plus rien à
+                                 regarder. En posant l'étiquette dans ce
+                                 créneau, on lui retire la bande des noms par sa
+                                 seule présence — rien à masquer, rien à tenir
+                                 d'accord.
+                                 ⚠️ ELLE PASSE AVANT, et l'aperçu la refuse
+                                 explicitement (`!cod.jeSuisSpectateur`) : les
+                                 deux dans le même créneau se seraient empilés
+                                 et le pied a une hauteur fixe.
+                                 ⚠️ Et elle ne dit plus que son nom. Les six
+                                 mots d'avant — « vue de l'espion, tu ne joues
+                                 pas » — expliquaient un état qui se voit : les
+                                 cartes ne répondent pas, il n'y a ni Skip ni
+                                 masque, et aucun rang ne le porte. -->
+                            <div class="cod-regarde" v-if="cod.jeSuisSpectateur">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="6.6" cy="15" r="4.1"/><circle cx="17.4" cy="15" r="4.1"/>
+                                    <path d="M10.7 15h2.6"/>
+                                    <path d="M5.4 11.1 7.2 5.6h3"/><path d="M18.6 11.1 16.8 5.6h-3"/>
+                                </svg>
+                                <b>Vue spectateur</b>
+                            </div>
+
                             <div class="cod-apercu"
-                                 v-if="!codMonTourDAnnoncer && !cod.indice && codCarteVisee()"
+                                 v-if="!codMonTourDAnnoncer && !cod.indice
+                                       && !cod.jeSuisSpectateur && codCarteVisee()"
                                  :key="cod.survol">
                                 <span class="cod-apercu-nom">{{ codCarteVisee().nom }}</span>
                                 <i class="cod-apercu-tiret" aria-hidden="true"></i>

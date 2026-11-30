@@ -1003,22 +1003,31 @@ createApp({
                 // celle-ci n'est que l'affichage avant la premiere reponse.
                 noms: true,
                 equipes: { A: { espion: null, espionNom: null, agents: [], restant: 0 },
-                           B: { espion: null, espionNom: null, agents: [], restant: 0 } },
+                           B: { espion: null, espionNom: null, agents: [], restant: 0 },
+                           // 👁️ Les `playerId` mis de côté par l'hôte. À
+                           // côté des deux camps, jamais dedans.
+                           spectateurs: [] },
 
                 enCours: false,
                 phase: 'repos',      // repos | indice | vote | revelation | fini
                 tourDe: null,        // 'A' | 'B'
                 monEquipe: null,
                 jeSuisEspion: false,
+                // 👁️ Mis de côté par l'hôte : je vois la grille de l'espion
+                // et je ne joue pas. ⚠️ Un champ à part de `jeSuisEspion`,
+                // pas une valeur de celui-ci : le rang de l'espion donne un
+                // CAMP et un formulaire d'indice, le spectateur n'a ni l'un
+                // ni l'autre. Ce qu'ils partagent, c'est seulement la VUE —
+                // voir `codVoitTout`.
+                jeSuisSpectateur: false,
                 grille: [],          // 25 × { i, img, revelee, camp }
                 votes: {},           // i -> [playerId]
-                // ⚠️ `seuil` est L'UNANIMITÉ des agents présents du camp qui
-                // joue : il vient du serveur, qui seul sait qui est encore
-                // branché. Le recalculer ici donnerait un chiffre différent
-                // du sien dès qu'un onglet se ferme.
-                seuil: 1,
-                agentsDuTour: [],    // leurs playerId, pour dessiner les absents en creux
-                passe: [],           // qui a voté « on s'arrête »
+                // ⚠️ IL Y AVAIT ICI `seuil`, `agentsDuTour` ET `passe` —
+                // l'unanimité des agents présents, qui l'on attendait, et qui
+                // avait voté « on s'arrête ». Les trois ont disparu avec
+                // l'unanimité elle-même : un agent engage seul sur sa propre
+                // marque, et le premier Skip rend la main. Le serveur ne les
+                // envoie plus.
                 // Les coups qu'il reste sur l'indice. ⚠️ `-1` vaut ILLIMITÉ —
                 // `Infinity` ne traverse pas JSON, il s'y sérialise en `null`.
                 coups: 0,
@@ -1070,9 +1079,9 @@ createApp({
                 // Les deux rangs encadrent le plateau sur un écran large ;
                 // sous 640 px ils disparaissent, parce que deux colonnes de
                 // portraits ne laisseraient que 44 px à chaque carte. On ne
-                // pouvait donc plus savoir qui joue avec qui, ni qui n'a pas
-                // encore voté — or le seuil d'unanimité en dépend. Ce drapeau
-                // les rappelle par-dessus le plateau, le temps d'un coup d'œil.
+                // pouvait donc plus savoir qui joue avec qui, ni qui a déjà
+                // marqué quelque chose. Ce drapeau les rappelle par-dessus le
+                // plateau, le temps d'un coup d'œil.
                 // Purement local, comme le masque : rien ne part sur la socket.
                 voirCamps: false,
 
@@ -1775,6 +1784,11 @@ createApp({
                 mecheB: 3.5,          // secondes de mèche par joueur — plus réglable
                 mecheVisuelle: true,  // la mèche se consume-t-elle À L ÉCRAN
                                       // depuis l interface, gardé pour les suites
+                // ⌨️ Une lettre de tolérance sur ce qui est tapé — « zorro »
+                // vaut ZORO. Oui par défaut.
+                // ⚠️ Ce drapeau ne sert QU AU TIROIR DE L HÔTE : la décision
+                // est prise côté serveur, dans validateBombanimeCharacter.
+                correcteur: true,
                 mecheTotal: 0,        // ce que le serveur a tiré, pour dessiner
                 // ⚠️ Fixés AU DÉBUT DU TOUR et pas retouchés ensuite : l animation
                 // de la mèche part de là et dure exactement ce temps-là. Les lire
@@ -2409,18 +2423,26 @@ createApp({
             return l;
         },
 
-        // La carte la mieux placée, et elle seule, montre QUI l'on attend.
-        // ⚠️ Pas toutes : à trois agents sur deux cartes, chacune
-        // afficherait trois visages dont deux en creux — six têtes pour deux
-        // voix. On ne le dit donc que là où ça se joue.
-        codCarteMenee() {
-            if (this.cod.phase !== 'vote') return -1;
-            const v = this.cod.votes || {};
-            let menee = -1, max = 0;
-            for (const k in v) {
-                if ((v[k] || []).length > max) { max = v[k].length; menee = Number(k); }
-            }
-            return max > 0 && max < (this.cod.seuil || 1) ? menee : -1;
+        // ⚠️ IL Y AVAIT ICI `codCarteMenee` — la carte la mieux marquée, celle
+        // sur laquelle on dessinait les agents qui n'avaient pas cliqué. Elle
+        // se définissait par rapport au seuil (`max < seuil`), donc elle est
+        // partie avec lui : sans seuil, « la carte qui mène » ne mène vers
+        // rien.
+
+        // 👁️ VOIS-JE LES VINGT-CINQ CAMPS ?
+        //
+        // ⚠️ Deux rangs répondent oui pour deux raisons différentes, et c'est
+        // pourquoi ça mérite un nom. L'espion voit tout parce que c'est son
+        // rôle de faire deviner ; le spectateur voit tout parce qu'un
+        // spectateur à qui l'on cacherait les couleurs regarderait des
+        // portraits anonymes en écoutant les autres parler de bleu et de
+        // rouge — il verrait le dos de la partie.
+        //
+        // ⚠️ Et c'est bien une question de VUE, jamais de droits : partout où
+        // il s'agit de pouvoir faire quelque chose, c'est `jeSuisEspion` et
+        // `monEquipe` qui parlent, pas celle-ci.
+        codVoitTout() {
+            return !!(this.cod.jeSuisEspion || this.cod.jeSuisSpectateur);
         },
 
         codResteSec() {
@@ -2453,6 +2475,15 @@ createApp({
             // donc ils peuvent encore jouer. Le laisser vide là leur disait
             // « c'est fini » une seconde avant que ça reparte.
             if (c.phase === 'vote' || c.phase === 'revelation') {
+                // 👁️ LE SPECTATEUR N'A PAS D'ADVERSAIRES, donc pas la phrase
+                // du camp qui regarde. Sans ce cas, la seule ligne qu'il
+                // pouvait lire était « Vos adversaires réfléchissent… » —
+                // deux tours sur deux, pour quelqu'un qui n'affronte
+                // personne. Il reçoit donc la seule chose qui le concerne :
+                // QUI est en train de jouer.
+                if (c.jeSuisSpectateur) {
+                    return c.tourDe === 'B' ? 'Le camp rouge réfléchit…' : 'Le camp bleu réfléchit…';
+                }
                 if (c.tourDe && c.tourDe === c.monEquipe) {
                     // ⚠️ « À vous de deviner ! » avec un POINT D EXCLAMATION
                     // et non trois points : les points de suspension disent
@@ -2668,6 +2699,13 @@ createApp({
             // réglage qu'on active. Et l'espion passe devant ses agents.
             if (this.lobbyMode === 'codanime') {
                 const rang = (p) => {
+                    // 👁️ Les spectateurs TOUT À LA FIN, après même les sans
+                    // camp. ⚠️ Et dans cet ordre-là, pas l'inverse : « sans
+                    // équipe » est un accident que l'hôte doit voir et
+                    // corriger, « spectateur » est un choix qu'il vient de
+                    // faire. Ce qui appelle un geste passe devant ce qui est
+                    // réglé.
+                    if (this.codEstSpectateur(p.playerId)) return 10;
                     const c = this.codCampDe(p.playerId);
                     if (!c) return 9;
                     return (c === 'A' ? 0 : 4) + (this.codEstEspion(p.playerId) ? 0 : 1);
@@ -6670,6 +6708,7 @@ createApp({
                 poser(this.bombanime, 'meche', r.bombanime.meche);
                 poser(this.bombanime, 'mecheVisuelle', r.bombanime.mecheVisuelle);
                 poser(this.bombanime, 'ordre', r.bombanime.ordre);
+                poser(this.bombanime, 'correcteur', r.bombanime.correcteur);
             }
             if (r.rush) {
                 poser(this.rush, 'duree', r.rush.duree);
@@ -8824,7 +8863,7 @@ createApp({
             this.cod._arriveT = null;
             Object.assign(this.cod, {
                 enCours: false, intro: false, phase: 'repos', tourDe: null,
-                grille: [], votes: {}, agentsDuTour: [], passe: [], coups: 0, indice: null,
+                grille: [], votes: {}, coups: 0, indice: null,
                 historique: [], gagnant: null, derniereCarte: null, survol: null,
                 restant: { A: 0, B: 0 }, saisieNombre: 1, saisieMot: '', refusee: null,
                 arrive: false, saut: 0, masquerAdverses: false, sortie: false,
@@ -9229,33 +9268,35 @@ createApp({
         // ── La validation ──
         //
         // ⚠️ UN AUTRE GESTE QUE MARQUER, et c'est la règle du mode : on
-        // marque autant de cartes qu'on veut sans rien risquer, et c'est ce
-        // bouton — qui ne paraît que sur une carte mûre — qui la retourne
-        // pour l'équipe entière.
-        // ⚠️ `stop` SUR LE CLIC EST INDISPENSABLE. Le bouton est posé
+        // marque autant de cartes qu'on veut sans rien risquer, et c'est un
+        // SECOND geste — sur son propre avatar, posé au coin de la carte —
+        // qui la retourne pour l'équipe entière.
+        // ⚠️ `stop` SUR LE CLIC EST INDISPENSABLE. L'avatar est posé
         // au-dessus de la carte ; sans lui, le clic traverserait jusqu'à
         // `codVoter` et DÉMARQUERAIT la carte dans le même mouvement —
-        // donc la rendrait non mûre juste avant que le serveur ne la
-        // valide. C'est la seule façon d'échouer à valider sa propre carte.
+        // donc retirerait le droit d'engager juste avant que le serveur ne
+        // le vérifie. C'est la seule façon d'échouer à engager sa propre
+        // carte.
         codValider(i) {
-            if (!this.codPeutVoter || !this.codCarteMure(i)) return;
+            if (!this.codJePeuxEngager(i)) return;
             this.cod._visee = i;
             this.socket.emit('codanime-valider', { i });
         },
 
-        // Une carte est MÛRE quand ses marques atteignent le seuil, qui est
-        // l'unanimité des agents présents — donc une seule marque quand on
-        // joue seul.
-        // ⚠️ LE SEUIL VIENT DU SERVEUR et se recalcule à chaque diffusion :
-        // il se compte sur les PRÉSENTS, donc il baisse quand un agent se
-        // déconnecte, et une carte peut mûrir sans que personne n'ait
-        // cliqué. C'est voulu — l'équipe restante ne doit pas attendre un
-        // accord que plus personne ne peut donner.
-        codCarteMure(i) {
-            if (this.cod.phase !== 'vote') return false;
+        // ── Puis-je engager cette carte, moi, maintenant ? ──
+        //
+        // ⚠️ IL SUFFIT D'AVOIR SA PROPRE MARQUE DESSUS. C'était
+        // `codCarteMure(i)`, qui comparait le nombre de marques au `seuil`
+        // envoyé par le serveur — l'unanimité des agents présents. Le seuil
+        // n'existe plus : ce qui autorise le geste n'est plus un COMPTE mais
+        // une APPARTENANCE, et c'est ce qui rend l'avatar le bon bouton.
+        // Chacun engage sur sa marque, donc chacun a son propre bouton, et
+        // il est déjà à l'écran — son visage.
+        codJePeuxEngager(i) {
+            if (!this.codPeutVoter) return false;
             const c = this.cod.grille && this.cod.grille.find(x => x.i === i);
             if (!c || c.revelee) return false;
-            return this.codVoix(i) >= (this.cod.seuil || 1);
+            return this.codJaiVote(i);
         },
 
         // L'enfoncement du clic. ⚠️ Il vit dans la CASE et non dans la carte :
@@ -9326,30 +9367,22 @@ createApp({
             const v = (this.cod.votes || {})[i] || [];
             if (!v.length) return [];
             const f = this.codFiches;
-            const fiche = (id, fantome) => ({
-                ...(f[id] || { playerId: id, username: '…', avatar: null }), fantome,
-            });
-            const votants = v.map(id => fiche(id, false));
-            // ⚠️ LES ABSENTS EN CREUX, sur la carte qui mène. L'unanimité ne
-            // dit rien tant qu'on ignore QUI l'on attend : à trois agents,
-            // « 2 voix » et « il manque Yokai » ne demandent pas le même
-            // geste.
+            // ⚠️⚠️ LES ABSENTS NE PARAISSENT PLUS EN CREUX, ET C'EST LA
+            // CONSÉQUENCE DIRECTE DE LA RÈGLE. Il y avait ici, sur la carte
+            // la mieux marquée, un cercle pointillé et grisé par agent qui
+            // n'avait pas encore cliqué, avec « on l'attend » en infobulle.
+            // Il répondait à une vraie question — à trois agents,
+            // « 2 voix sur 3 » ne dit pas QUI manque, et « il manque Yokai »
+            // n'appelle pas le même geste que « il manque n'importe qui ».
             //
-            // ⚠️ ET ILS VONT À GAUCHE, c'est-à-dire en QUEUE de l'éventail.
-            // Ils étaient à droite, et le coin leur revenait donc : à deux
-            // agents — le cas courant — le premier qui votait se faisait
-            // aussitôt pousser par un cercle VIDE, et l'on voyait la place
-            // qui manque mieux que la voix qui vient d'arriver. Le coin
-            // appartient à la dernière voix ; ce qu'on attend patiente
-            // derrière. (`rang` se comptant depuis la droite, être en tête
-            // de liste, c'est être le plus à gauche.)
-            const creux = [];
-            if (i === this.codCarteMenee) {
-                for (const id of (this.cod.agentsDuTour || [])) {
-                    if (!v.includes(id)) creux.push(fiche(id, true));
-                }
-            }
-            const liste = creux.concat(votants);
+            // Mais on n'attend plus personne. Garder ces cercles, c'était
+            // garder à l'écran la forme d'un compte à rebours qui ne compte
+            // plus rien : un joueur y aurait lu « la carte n'est pas prête »
+            // alors qu'elle part à son clic. Mieux vaut ne rien montrer
+            // qu'une place vide qui n'attend personne. (Avec eux est partie
+            // `codCarteMenee`, qui n'existait que pour choisir sur quelle
+            // carte les dessiner.)
+            const liste = v.map(id => f[id] || { playerId: id, username: '…', avatar: null });
             const n = liste.length;
             return liste.map((x, k) => ({ ...x, rang: n - 1 - k }));
         },
@@ -9478,21 +9511,10 @@ createApp({
             return this.codSkipIci(camp)
                 && this.cod.phase === 'vote' && this.cod.tourDe === camp;
         },
-        codJaiPasse() {
-            return (this.cod.passe || []).includes(this.playerId);
-        },
-        // « 1/3 » : où en est l'unanimité. Sans ce compte, on clique dans le
-        // vide sans savoir s'il manque une voix ou deux.
-        // ⚠️ RIEN À AFFICHER QUAND LE SEUIL EST DE UN. « 0/1 » dit qu il
-        // faut une voix et qu on ne l a pas : c est vrai, mais a un seul
-        // agent il n y a personne d autre a attendre — le compte annonce
-        // une unanimite qui n existe pas. La pastille ne sert que la ou
-        // il y a quelque chose a compter.
-        codPasseCompte() {
-            const seuil = this.cod.seuil || 1;
-            if (seuil <= 1) return '';
-            return (this.cod.passe || []).length + '/' + seuil;
-        },
+        // ⚠️ IL Y AVAIT ICI `codJaiPasse` et `codPasseCompte` — l'état
+        // « j'ai voté pour arrêter » et la pastille « 1/3 ». Le Skip n'est
+        // plus un vote : le premier clic rend la main pour le camp, donc il
+        // n'y a plus d'état intermédiaire à montrer, ni de compte à tenir.
         codPasser() {
             if (!this.codPeutVoter) return;
             this.socket.emit('codanime-passer');
@@ -9595,7 +9617,7 @@ createApp({
         codClasseCarte(carte) {
             const c = [];
             if (carte.revelee) c.push('revelee', 'camp-' + carte.camp);
-            else if (this.cod.jeSuisEspion && carte.camp) {
+            else if (this.codVoitTout && carte.camp) {
                 c.push('vue-espion', 'camp-' + carte.camp);
                 // ⚠️ Les cartes DE L'AUTRE CAMP reculent de quelques pixels.
                 // Bleu et rouge sont le seul couple qui se dispute vraiment
@@ -9606,14 +9628,22 @@ createApp({
                 // ⚠️ Rien ici pour une carte RETOURNÉE : la grille se mettrait
                 // à frémir à chaque révélation, au moment précis où tout le
                 // monde regarde. Elle revient à sa taille pleine en tombant.
-                if ((carte.camp === 'A' || carte.camp === 'B')
+                //
+                // ⚠️ ET RIEN POUR UN SPECTATEUR, d'où le `monEquipe &&`. Sans
+                // lui, « l'autre camp » valait TOUS les camps pour qui n'en a
+                // aucun : les dix-sept cartes bleues et rouges reculaient
+                // ensemble, et il ne restait en avant que les passants et
+                // l'assassin. La hiérarchie disait exactement le contraire
+                // de ce qu'elle doit dire.
+                if (this.cod.monEquipe
+                    && (carte.camp === 'A' || carte.camp === 'B')
                     && carte.camp !== this.cod.monEquipe) c.push('adverse');
             }
             // ⚠️ PLUS D'« ENGAGÉE » NI D'« EN TROP ». Les deux venaient du
             // modèle où l'équipe préparait une salve de cartes avant de
             // l'ouvrir : une carte franchissait le seuil, attendait son tour,
             // et pouvait se retrouver au-delà du quota. Maintenant elle part
-            // à l'instant où l'unanimité tombe — il n'y a ni file ni
+            // à l'instant où quelqu'un l'engage — il n'y a ni file ni
             // débordement, donc rien à signaler entre les deux.
             if (this.codJaiVote(carte.i)) c.push('ma-voix');
             // ⚠️ MARQUÉE N'EST PLUS UN ÉTAT FUGACE, D'OÙ CETTE CLASSE. Tant
@@ -9626,7 +9656,13 @@ createApp({
             // avatars au lieu de les remplacer : à quatre agents, les
             // visages se lisent de près, l'ombre se lit de loin.
             if (!carte.revelee && this.codVoix(carte.i) > 0) c.push('marquee');
-            if (!carte.revelee && this.codCarteMure(carte.i)) c.push('mure');
+            // ⚠️ IL Y AVAIT ICI UNE CLASSE `mure`, qui assombrissait un
+            // CRAN DE PLUS la carte marquée par tout le camp. Elle disait
+            // « celle-là est prête à partir », et c'était vrai quand
+            // l'unanimité était la condition. Elle ne dit plus rien :
+            // n'importe quelle carte marquée peut partir. Et ce qu'elle
+            // montrait reste montré — l'éventail de visages DIT que tout le
+            // camp a marqué, sans avoir besoin d'un second niveau de gris.
             if (this.cod.refusee === carte.i) c.push('refusee');
             if (this.cod.derniereCarte && this.cod.derniereCarte.i === carte.i) {
                 c.push('tombe');
@@ -9652,6 +9688,11 @@ createApp({
         codNomEquipe(e) {
             if (e === 'A') return 'Bleue';
             if (e === 'B') return 'Rouge';
+            // 👁️ « Spectateur », au SINGULIER comme « Sans équipe » juste en
+            // dessous : les trois en-têtes nomment un état, pas une troupe.
+            // « Ils regardent » était une phrase, et elle jurait entre deux
+            // étiquettes.
+            if (e === 'regard') return 'Spectateur';
             return 'Sans équipe';
         },
 
@@ -9676,6 +9717,22 @@ createApp({
             return !!e && (e.A.espion === playerId || e.B.espion === playerId);
         },
 
+        // 👁️ Mis de côté par l'hôte ? ⚠️ La liste arrive à CÔTÉ des deux
+        // camps dans `equipes`, et n'y entre pas : tout ce qui lit ce paquet
+        // — les rangs, le podium, le compte « 4 · 3 » — ne parle que de A et
+        // de B, et un troisième camp aurait obligé chacun à l'écarter.
+        codEstSpectateur(playerId) {
+            const e = this.cod.equipes;
+            return !!e && (e.spectateurs || []).includes(playerId);
+        },
+
+        // ⚠️ UNE ROUTE À PART DE `/placer`, parce que celle-là exige une
+        // équipe parmi A et B. Un spectateur n'en a aucune.
+        codBasculerSpectateur(playerId) {
+            this.applySetting('/admin/codanime/spectateur',
+                { playerId, veut: !this.codEstSpectateur(playerId) }, () => {});
+        },
+
         // Un camp est plein à 1 espion + 3 agents. ⚠️ On EXCLUT le joueur
         // visé du compte : sans ça, le bouton de son propre camp se grisait
         // dès que le camp était plein, et l'on ne pouvait plus en faire
@@ -9683,6 +9740,14 @@ createApp({
         codCampPlein(camp, saufPlayerId) {
             const e = this.cod.equipes;
             if (!e) return false;
+            // ⚠️ `camp` PEUT NE PAS ÊTRE UN CAMP. Les titres de groupe sont
+            // aussi des zones de dépôt, et deux d'entre eux — « Sans
+            // équipe » et « Spectateur » — n'ont pas d'entrée dans
+            // `equipes`. On lisait alors `e['sans'].espion`, ce qui jette ;
+            // Vue avalait l'erreur par événement, donc le survol ne faisait
+            // rien et le dépôt était refusé en silence. Ça marchait par
+            // accident, et seulement pour le cas qu'on voulait refuser.
+            if (!e[camp]) return false;
             let n = 0;
             if (e[camp].espion && e[camp].espion !== saufPlayerId) n++;
             n += (e[camp].agents || []).filter(a => a.playerId !== saufPlayerId).length;
@@ -9696,14 +9761,20 @@ createApp({
         // lui, les joueurs sans équipe se rangeaient en silence sous le
         // dernier titre affiché. Avec vingt joueurs de test, dix-neuf grisés
         // paraissaient appartenir à l'équipe rouge.
+        // ⚠️ ET « regard » EST UN TROISIÈME GROUPE, pour la même raison
+        // exactement : sans lui, les spectateurs — qui n'ont aucun camp —
+        // tombaient sous le titre « Sans équipe », c'est-à-dire sous le mot
+        // qui appelle l'hôte à corriger quelque chose. Or il n'y a rien à
+        // corriger, c'est lui qui les a mis là.
         codTitreAvant(i) {
             if (this.lobbyMode !== 'codanime') return null;
             const l = this.joueursAffiches || [];
             if (!l[i]) return null;
-            const camp = this.codCampDe(l[i].playerId) || 'sans';
+            const groupe = (p) => this.codEstSpectateur(p.playerId)
+                ? 'regard' : (this.codCampDe(p.playerId) || 'sans');
+            const camp = groupe(l[i]);
             if (i === 0) return camp;
-            const avant = this.codCampDe(l[i - 1].playerId) || 'sans';
-            return avant === camp ? null : camp;
+            return groupe(l[i - 1]) === camp ? null : camp;
         },
 
         // ── Glisser-déposer un joueur d'un camp à l'autre ──────────
@@ -9726,9 +9797,16 @@ createApp({
 
         codDragOver(camp, ev) {
             if (!this.codDrag) return;
-            // Un camp plein n'accepte pas : on le dit en n'appelant pas
-            // `preventDefault`, ce qui affiche le curseur « interdit ».
-            if (this.codCampPlein(camp, this.codDrag)) return;
+            // ⚠️ « Sans équipe » N'EST PAS UNE DESTINATION. C'est un constat
+            // — personne n'a de place pour lui — pas un endroit où l'on
+            // range quelqu'un, et il n'existe d'ailleurs aucune route pour
+            // sortir un joueur d'un camp sans lui en donner un autre. Mettre
+            // de côté, ça se dit « Spectateur ».
+            if (camp === 'sans') return;
+            // 👁️ « Spectateur » accepte TOUJOURS : il n'a pas de plafond,
+            // et c'est justement là qu'on dépose quand les deux camps sont
+            // pleins.
+            if (camp !== 'regard' && this.codCampPlein(camp, this.codDrag)) return;
             if (ev) ev.preventDefault();
             this.codSurvol = camp;
         },
@@ -9738,7 +9816,20 @@ createApp({
             const qui = this.codDrag;
             this.codDrag = null;
             this.codSurvol = null;
-            if (!qui || this.codCampPlein(camp, qui)) return;
+            if (!qui) return;
+            // 👁️ Déposer sur « Spectateur » pose le badge. ⚠️ On ne
+            // BASCULE pas ici, on POSE : déposer quelqu'un qui regarde déjà
+            // sur le groupe où il est l'aurait remis en jeu, c'est-à-dire
+            // fait l'inverse du geste. La pastille, elle, bascule — elle n'a
+            // qu'un bouton pour les deux sens.
+            if (camp === 'regard') {
+                if (!this.codEstSpectateur(qui)) this.codBasculerSpectateur(qui);
+                return;
+            }
+            if (this.codCampPlein(camp, qui)) return;
+            // ⚠️ `codCampDe` rend `null` pour un spectateur, donc son camp
+            // n'est jamais celui où on le dépose : le dépôt part bien, et la
+            // route `/placer` lui retire son badge au passage.
             if (this.codCampDe(qui) === camp) return;
             // ⚠️ On dépose toujours comme AGENT. Faire de quelqu'un l'espion
             // d'un camp en l'y glissant démettrait l'espion en place sans
@@ -10972,6 +11063,7 @@ createApp({
                 // « data.mecheVisuelle || … » aurait ignoré un FAUX venu du
                 // serveur, et la mèche serait restée visible malgré le réglage.
                 if (data.mecheVisuelle !== undefined) this.bombanime.mecheVisuelle = data.mecheVisuelle;
+                if (data.correcteur !== undefined) this.bombanime.correcteur = data.correcteur;
             });
 
             this.socket.on('game-deactivated', () => {
@@ -13071,12 +13163,10 @@ createApp({
                 c.tourDe = data.tourDe;
                 c.monEquipe = data.monEquipe;
                 c.jeSuisEspion = !!data.jeSuisEspion;
+                c.jeSuisSpectateur = !!data.jeSuisSpectateur;
                 c.grille = data.grille || [];
                 c.equipes = data.equipes || c.equipes;
                 c.votes = data.votes || {};
-                c.seuil = data.seuil || 1;
-                c.agentsDuTour = data.agentsDuTour || [];
-                c.passe = data.passe || [];
                 c.coups = data.coups === undefined ? 0 : data.coups;
                 c.indice = data.indice;
                 c.historique = data.historique || [];

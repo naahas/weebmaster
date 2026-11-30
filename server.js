@@ -757,6 +757,7 @@ function reglagesDuSalon(gameState) {
             meche: gameState.bombanime.meche,
             mecheVisuelle: gameState.bombanime.mecheVisuelle,
             ordre: gameState.bombanime.ordre,
+            correcteur: gameState.bombanime.correcteur,
         },
         rush: {
             duree: gameState.rush.duree,
@@ -822,6 +823,10 @@ function reglagesDeLaPartie(gameState) {
                 meche: b.meche,
                 mecheVisuelle: b.mecheVisuelle !== false,
                 ordre: b.ordre,
+                // ⚠️ `!== false`, comme `mecheVisuelle` juste au-dessus : `b`
+                // vaut `g.bombanime || {}`, donc un champ absent doit se lire
+                // comme le DÉFAUT du réglage, et non comme « non ».
+                correcteur: b.correcteur !== false,
                 // Le bot ne se lit pas dans un réglage : il EST un joueur.
                 bot: [...g.players.values()].some(p => p.estBot),
             });
@@ -1639,7 +1644,14 @@ function plafondDuSalon(gameState) {
     // resterait spectateur toute la partie sans qu'on le lui dise — la carte
     // du mode annonce « 4 – 8 », la porte doit tenir la même promesse.
     if (gameState.lobbyMode === 'codanime') {
-        return 2 * (1 + codanimeMoteur.AGENTS_MAX);
+        // ⚠️ CHAQUE SPECTATEUR MONTE LE PLAFOND D'UN. Sans ça, badger
+        // quelqu'un dans un salon plein voudrait dire JOUER À SEPT : le
+        // badge mangeait une des huit places sans la rendre à personne. Le
+        // plafond compte donc les places JOUABLES, et les regards viennent
+        // en plus — l'hôte badge un joueur, une place s'ouvre, le suivant
+        // entre et `placerAuto` l'y met.
+        const regardent = (gameState.codanime.spectateurs || []).length;
+        return 2 * (1 + codanimeMoteur.AGENTS_MAX) + regardent;
     }
     return Infinity;
 }
@@ -2230,6 +2242,11 @@ function etatNeuf() {
                                     // annulé à chaque tour, la mèche ne doit pas
                                     // l être — c est tout l intérêt du mode
         lives: 2,                   // Vies par joueur
+        // ⌨️ LE CORRECTEUR — une lettre de tolérance sur ce qui est tapé.
+        // OUI par défaut, parce que c'est le comportement de toujours : il
+        // rattrape 85 % des fautes de frappe. Éteint, il faut écrire juste.
+        // Ce qu'il rattrape et ce qu'il refuse : `bombCorrigerUneLettre`.
+        correcteur: true,
         playersOrder: [],           // Ordre des joueurs (playerIds) dans le cercle
         ordre: 'horaire',           // 'horaire' ou 'aleatoire' — voir prochainAuHasard()
         tourJoues: [],              // qui a déjà reçu la bombe dans le tour en cours
@@ -5179,6 +5196,7 @@ app.post('/admin/bombanime/set-ordre', (req, res) => {
         meche: gameState.bombanime.meche,
         mecheB: gameState.bombanime.mecheB,
         ordre: gameState.bombanime.ordre,
+        correcteur: gameState.bombanime.correcteur,
     });
     res.json({ success: true, ordre: o });
 });
@@ -5217,6 +5235,7 @@ app.post('/admin/bombanime/set-meche', (req, res) => {
         meche: gameState.bombanime.meche,
         mecheB: gameState.bombanime.mecheB,
         ordre: gameState.bombanime.ordre,
+        correcteur: gameState.bombanime.correcteur,
     });
     res.json({ success: true, meche: gameState.bombanime.meche, mecheB: gameState.bombanime.mecheB });
 });
@@ -5245,8 +5264,47 @@ app.post('/admin/bombanime/set-meche-visuelle', (req, res) => {
         mecheB: gameState.bombanime.mecheB,
         mecheVisuelle: gameState.bombanime.mecheVisuelle,
         ordre: gameState.bombanime.ordre,
+        correcteur: gameState.bombanime.correcteur,
     });
     res.json({ success: true, mecheVisuelle: gameState.bombanime.mecheVisuelle });
+});
+
+// ⌨️ LE CORRECTEUR — une lettre de tolérance, ou rien.
+//
+// Allumé (le défaut, le comportement de toujours), « zorro » vaut ZORO :
+// une lettre fausse, une en moins ou une en plus, à condition qu'un SEUL
+// personnage soit à cette distance. Éteint, il faut écrire juste.
+//
+// ⚠️ C'est un réglage de DIFFICULTÉ, pas de confort, et c'est pour ça qu'il
+// se règle. Le correcteur enlève la frappe de l'équation pour ne garder que
+// la mémoire — ce qu'on veut en général, et surtout au doigt. Mais sur les
+// noms courts il ne s'applique déjà pas (plancher de cinq lettres sur la
+// saisie) : les séries dont les personnages s'appellent GOKU, DEKU ou EREN
+// se jouent donc à la lettre près de toute façon, et l'éteindre met tout le
+// monde sur ce même pied.
+//
+// ⚠️ Et il s'éteint CÔTÉ SERVEUR, dans `validateBombanimeCharacter`. Un
+// garde côté client ne tiendrait rien : c'est le serveur qui décide ce qui
+// entre dans `usedNames`, et deux écrans s'en déduiraient des manches
+// différentes.
+app.post('/admin/bombanime/set-correcteur', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+
+    const on = req.body && req.body.correcteur === true;
+    gameState.bombanime.correcteur = on;
+
+    console.log(`⌨️ Correcteur BombAnime : ${on ? 'oui' : 'non'}`);
+    diffuser(gameState, 'bombanime-config-updated', {
+        timer: gameState.bombanime.timer,
+        lives: gameState.bombanime.lives,
+        meche: gameState.bombanime.meche,
+        mecheB: gameState.bombanime.mecheB,
+        mecheVisuelle: gameState.bombanime.mecheVisuelle,
+        ordre: gameState.bombanime.ordre,
+        correcteur: gameState.bombanime.correcteur,
+    });
+    res.json({ success: true, correcteur: gameState.bombanime.correcteur });
 });
 
 // ════════════════════════════════════════════
@@ -5476,6 +5534,12 @@ app.post('/admin/codanime/placer', (req, res) => {
     if (!['espion', 'agent'].includes(role)) return res.status(400).json({ error: 'Rôle inconnu' });
 
     const etat = gameState.codanime;
+    // ⚠️ RANGER QUELQU'UN DANS UN CAMP LUI RETIRE SON BADGE DE SPECTATEUR.
+    // C'est la seule lecture possible du geste — on ne met pas un regardeur
+    // dans une équipe en le laissant regardeur — et sans cette ligne il
+    // serait resté dans les deux listes, où `estSpectateur` l'aurait emporté
+    // sur son camp tout neuf.
+    etat.spectateurs = (etat.spectateurs || []).filter(id => id !== playerId);
     // On le retire d'abord de partout : sans ça, déplacer quelqu'un le
     // laisserait dans ses deux équipes à la fois.
     for (const e of ['A', 'B']) {
@@ -5499,6 +5563,35 @@ app.post('/admin/codanime/placer', (req, res) => {
 
     diffuserReglagesCodanime(gameState);
     res.json({ success: true, equipes: codanime.vueDesEquipes(gameState) });
+});
+
+// 👁️ LE BADGE SPECTATEUR — « toi, tu regardes »
+//
+// L'hôte met un joueur du salon de côté : il reçoit la grille de l'espion,
+// il ne joue pas, et il n'apparaît dans aucun rang.
+//
+// ⚠️ UNE ROUTE À PART, ET NON UN TROISIÈME `role` DANS `/placer`. Celle-ci
+// exige une `equipe` parmi A et B — un spectateur n'en a aucune, et la
+// rendre facultative aurait ouvert un chemin où l'on place un agent SANS
+// camp par simple oubli du champ. Deux gestes différents, deux portes.
+//
+// ⚠️ C'est un BASCULE, pas un « poser » : le même bouton badge et débadge,
+// comme la pastille des camps. `veut` permet tout de même de forcer un sens,
+// pour un client qui saurait déjà où il en est.
+app.post('/admin/codanime/spectateur', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+
+    const { playerId, veut } = req.body || {};
+    if (!playerId) return res.status(400).json({ error: 'Joueur manquant' });
+
+    codanime.basculerSpectateur(gameState, playerId, veut);
+    diffuserReglagesCodanime(gameState);
+    res.json({
+        success: true,
+        equipes: codanime.vueDesEquipes(gameState),
+        spectateur: codanimeMoteur.estSpectateur(gameState.codanime, playerId),
+    });
 });
 
 // Répartir au hasard — le bouton qu'on utilise en vrai, quand personne ne
@@ -9774,6 +9867,13 @@ function formeSouple(s) {
 //
 // ℹ️ L'ordre des trois étages ne bouge pas : exact, puis forme souple,
 // puis tolérance. Une correspondance exacte doit toujours gagner.
+//
+// 🎛️ ET LE TROISIÈME ÉTAGE SE RÈGLE — `bombanime.correcteur`, oui par
+// défaut, route `/admin/bombanime/set-correcteur`. Éteint, cette fonction
+// n'est simplement pas appelée ; les deux premiers étages ne bougent pas,
+// parce que la forme souple n'est pas une tolérance mais le MÊME nom écrit
+// sans ses points. Tout ce qui est mesuré ci-dessus décrit donc l'état
+// ALLUMÉ, celui de toujours.
 const BOMB_PLANCHER_TOLERANCE = 5;
 
 // Deux formes souples à EXACTEMENT une lettre d'écart (jamais zéro :
@@ -9893,10 +9993,17 @@ function validateBombanimeCharacter(gameState, name, serie) {
     // que si les deux premiers étages n'ont rien trouvé — une saisie juste
     // n'est donc jamais « corrigée », et le bot, qui propose des noms de la
     // liste, sort toujours au premier `find`.
+    //
+    // ⚠️ ET SEUL LE TROISIÈME ÉTAGE EST RÉGLABLE. Correcteur éteint, la
+    // ponctuation et les espaces ne comptent toujours pas : « monkeydluffy »
+    // reste bon. Ce n'est pas une tolérance mais une NORMALISATION — le nom
+    // tapé est le même nom, et exiger les points de « Monkey D. Luffy »
+    // reviendrait à faire deviner une graphie, pas un personnage.
     const souple = formeSouple(saisi);
+    const correcteurOn = gameState.bombanime.correcteur !== false;
     const canonique = characters.find(c => c.toUpperCase() === saisi)
         || characters.find(c => formeSouple(c) === souple)
-        || bombCorrigerUneLettre(souple, characters, serie);
+        || (correcteurOn ? bombCorrigerUneLettre(souple, characters, serie) : null);
 
     if (!canonique) return { valid: false, reason: 'character_not_found' };
 
@@ -13125,8 +13232,9 @@ io.on('connection', (socket) => {
     // de la règle : marquer ne risque rien, valider retourne la carte. Les
     // mélanger dans `codanime-vote` avec un drapeau aurait laissé un client
     // bricolé déclencher une révélation en se faisant passer pour un clic
-    // ordinaire — le serveur revérifie le seuil de son côté, mais deux
-    // gestes distincts méritent deux portes distinctes.
+    // ordinaire — le serveur revérifie de son côté qu'on a bien sa propre
+    // marque sur la carte, mais deux gestes distincts méritent deux portes
+    // distinctes.
     socket.on('codanime-valider', (data) => {
         const q = joueurDe(socket);
         if (!q) return;
@@ -13136,12 +13244,18 @@ io.on('connection', (socket) => {
         if (!r.ok) socket.emit('codanime-refus', r);
     });
 
-    // « On s'arrête » se vote comme une carte, au même seuil — sinon
-    // l'équipe ne peut jamais renoncer, et c'est la moitié de la stratégie.
+    // « On s'arrête » : le premier clic rend la main pour le camp. Sans ce
+    // bouton l'équipe ne peut jamais renoncer, et c'est la moitié de la
+    // stratégie — avec un indice à 0 ou à ∞, les coups sont illimités.
+    // ⚠️ IL DIT MAINTENANT SON REFUS, comme ses deux voisins. Il avalait le
+    // retour de `passer` : un spectateur ou un joueur du camp d'en face
+    // cliquait, rien ne se passait, et rien ne disait pourquoi. Les trois
+    // gestes du mode répondent par la même porte.
     socket.on('codanime-passer', () => {
         const q = joueurDe(socket);
         if (!q) return;
-        codanime.passer(q.gs, q.playerId);
+        const r = codanime.passer(q.gs, q.playerId);
+        if (r && !r.ok) socket.emit('codanime-refus', r);
     });
 
     // La reprise après une coupure. ⚠️ Elle repasse par `etatPourLeClient`,

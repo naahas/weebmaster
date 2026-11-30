@@ -195,11 +195,14 @@ const post = async (chemin, corps, jeton) => {
     const bonnes = vueEspion.grille.filter(c => c.camp === campDuTour).map(c => c.i);
     const neutre = vueEspion.grille.find(c => c.camp === 'neutre').i;
 
-    // ⚠️ UN SEUL agent présent dans ce camp → l'unanimité vaut 1, la carte
-    // part donc à la première voix. C'est voulu : l'unanimité se compte sur
-    // les PRÉSENTS, pas sur les sièges.
-    dire(dernier(agentDuTour).seuil === 1,
-        'à un seul agent présent, l\'unanimité vaut une voix', 'seuil=' + dernier(agentDuTour).seuil);
+    // ⚠️ PLUS DE `seuil` SUR LE FIL, et c'est voulu : il n'y a plus rien à
+    // compter. Le champ portait l'unanimité des agents présents ; un agent
+    // engage maintenant seul, sur sa propre marque, et le premier Skip rend
+    // la main. Un client qui lirait encore `seuil` comparerait à `undefined`.
+    dire(dernier(agentDuTour).seuil === undefined,
+        'le serveur n\'envoie plus de seuil de voix', 'seuil=' + dernier(agentDuTour).seuil);
+    dire(dernier(agentDuTour).passe === undefined,
+        'ni la liste des « on s\'arrête » : le bouton n\'est plus un vote');
     // L'indice annonce 2 → trois coups, le troisième étant le rattrapage.
     dire(dernier(agentDuTour).coups === 3,
         'un indice à 2 ouvre TROIS coups (n + 1)', 'coups=' + dernier(agentDuTour).coups);
@@ -208,8 +211,16 @@ const post = async (chemin, corps, jeton) => {
     await wait(250);
     const apresVote = vu[agentDuTour].etats.slice(-3).find(e => e.votes && e.votes[bonnes[0]]);
     dire(!!apresVote, 'la marque est visible de tous');
+    dire(vu[agentDuTour].cartes.length === 0,
+        'et MARQUER NE RETOURNE RIEN : il faut le second geste');
 
-    // ⚠️ La carte part SEULE, sans clôture : la révélation suit l'unanimité
+    // ⚠️ LE SECOND GESTE. Côté écran c'est un clic sur SON PROPRE AVATAR
+    // posé sur la carte ; sur le fil c'est `codanime-valider`. Le serveur
+    // vérifie qu'on a bien sa marque dessus — voir `peutEngager`.
+    socks[agentDuTour].emit('codanime-valider', { i: bonnes[0] });
+    await wait(250);
+
+    // ⚠️ La carte part SEULE, sans clôture : la révélation suit l'engagement
     // d'un battement, et le tour CONTINUE puisqu'elle était bonne.
     await wait(1900);
     let cartes = vu[agentDuTour].cartes;
@@ -226,6 +237,8 @@ const post = async (chemin, corps, jeton) => {
     // ⚠️ UNE SEULE ERREUR ARRÊTE LE TOUR, et les coups qui restaient sont
     // perdus. C'est tout le sel du mode : il restait deux coups.
     socks[agentDuTour].emit('codanime-vote', { i: neutre });
+    await wait(250);
+    socks[agentDuTour].emit('codanime-valider', { i: neutre });
     await wait(2200);
     cartes = vu[agentDuTour].cartes;
     dire(cartes.length === 2, 'la neutre s\'est retournée à son tour', cartes.length + ' vue(s)');
@@ -251,8 +264,11 @@ const post = async (chemin, corps, jeton) => {
     dire(dernier(agent2).coups === -1,
         'et il donne des coups ILLIMITÉS, portés par −1', 'coups=' + dernier(agent2).coups);
 
-    // Le bouton d'arrêt : à l'unanimité aussi. Un seul agent présent → une
-    // voix suffit, et la main passe sans qu'aucune carte ne soit retournée.
+    // Le bouton d'arrêt : LE PREMIER CLIC REND LA MAIN, pour tout le camp.
+    // ⚠️ Il a demandé l'unanimité, comme une carte — on cliquait, une
+    // pastille affichait « 1/3 », et le tour ne finissait qu'au dernier.
+    // Même raison de l'abandonner : cet accord-là se dit à la voix bien
+    // avant d'être cliqué, et le chrono descendait pendant qu'on l'attendait.
     const avantArret = vu[agent2].cartes.length;
     socks[agent2].emit('codanime-passer');
     await wait(500);
@@ -324,11 +340,14 @@ const post = async (chemin, corps, jeton) => {
             'le temps restant revient avec, en millisecondes', 'reste=' + rep.reste);
         dire(rep.indice && rep.indice.mot === 'piege', 'l\'indice aussi');
         dire(rep.coups === 2, 'et les coups qu\'il reste', 'coups=' + rep.coups);
-        dire(Array.isArray(rep.agentsDuTour), 'et les agents du tour, pour les fantômes');
+        dire(typeof rep.jeSuisSpectateur === 'boolean',
+            'et son rang de spectateur, qui décide de ce qu\'il voit');
 
         let tCarte = 0;
         const avant = vu[agent3].cartes.length;
         socks[agent3].emit('codanime-vote', { i: assassin.i });
+        await wait(250);
+        socks[agent3].emit('codanime-valider', { i: assassin.i });
 
         // On attend la carte, puis la fin, en relevant les deux instants.
         for (let k = 0; k < 60 && !vu[agent3].fin; k++) {

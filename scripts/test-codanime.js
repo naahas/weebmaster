@@ -27,13 +27,12 @@ function alea(graine) {
     };
 }
 
-titre('Le seuil de voix : L\'UNANIMITÉ');
-dire(m.seuil(1) === 1, '1 agent → 1 voix');
-dire(m.seuil(2) === 2, '2 agents → 2 voix');
-dire(m.seuil(3) === 3, '3 agents → 3 voix — TOUT LE MONDE, plus la majorité');
-// ⚠️ Le plancher n'est pas décoratif : à zéro agent présent, un seuil de 0
-// ferait partir une carte sur la voix d'un fantôme.
-dire(m.seuil(0) === 1, 'à zéro agent présent, le seuil reste à 1 et non à 0');
+// ⚠️ IL Y AVAIT ICI QUATRE CAS SUR `m.seuil(n)` — l'unanimité des agents
+// présents, 1→1, 2→2, 3→3, plancher à 1. La fonction n'existe plus : un
+// agent engage seul sur sa propre marque, et le premier Skip rend la main.
+// Ce qu'on éprouve à la place est plus bas, sous « Engager une carte ».
+dire(typeof m.seuil === 'undefined',
+    'le seuil de voix n\'existe plus — ni pour une carte, ni pour « on s\'arrête »');
 
 titre('Le barème des coups');
 // ⚠️ `n + 1`, et le « +1 » est le coup de rattrapage : c'est lui qui porte
@@ -220,13 +219,12 @@ titre('Les votes : UNE VOIX PAR AGENT, qui se déplace');
     dire(m.voixDe(etat, 7).length === 3 && m.voixDe(etat, 2).length === 1,
         'marquer une seconde piste ne retire pas la première');
 
-    // ⚠️ MÛRE N'EST PAS RÉVÉLÉE. `carteMure` dit seulement que le bouton a
-    // le droit de paraître ; rien ne part tant que `valider` n'est pas
-    // appelé. C'est la distinction que tout le reste du mode repose dessus.
-    dire(m.carteMure(etat, 7, 3), 'trois marques sur trois agents : la carte est mûre');
-    dire(!m.carteMure(etat, 2, 3), 'une seule marque sur trois agents : elle ne l\'est pas');
-    dire(m.carteMure(etat, 2, 1), 'mais à un seul agent, une marque suffit');
-    dire(!etat.grille[7].revelee, 'et une carte mûre reste retournée face cachée');
+    // ⚠️ ENGAGEABLE N'EST PAS RÉVÉLÉE. `peutEngager` dit seulement que le
+    // visage a le droit d'être cliquable ; rien ne part tant que `valider`
+    // n'est pas appelé. C'est la distinction sur laquelle tout le reste du
+    // mode repose.
+    dire(m.peutEngager(etat, 'a', 7), 'la marque de `a` lui ouvre la carte');
+    dire(!etat.grille[7].revelee, 'et la carte reste face cachée : marquer ne retourne rien');
 
     etat.phase = 'revelation';
     dire(!vote('b', 5).ok, 'hors de la phase de vote, aucune voix ne passe');
@@ -239,30 +237,47 @@ titre('Les votes : UNE VOIX PAR AGENT, qui se déplace');
     dire(!vote('a', 99).ok, 'une carte qui n\'existe pas non plus');
 }
 
-titre('L\'unanimité, carte par carte');
+titre('Engager une carte : SA PROPRE MARQUE, et rien d\'autre');
 {
     const etat = m.etatNeuf();
     etat.grille = m.construireGrille(vivier, 'A', alea(13));
     etat.phase = 'vote';
     etat.indice = { nombre: 3 };
     const vote = (qui, idx) => m.basculerVote(etat, qui, idx);
-    const atteinte = (idx, nbAgents) => m.voixDe(etat, idx).length >= m.seuil(nbAgents);
 
-    vote('a', 7); vote('b', 7);
-    dire(!atteinte(7, 3), 'à trois agents, deux voix NE SUFFISENT PLUS');
-    vote('c', 7);
-    dire(atteinte(7, 3), 'la troisième la retourne');
+    dire(!m.peutEngager(etat, 'a', 7),
+        'une carte que personne n\'a marquée ne s\'engage pas');
 
-    // ⚠️ Ce sont les PRÉSENTS qui comptent : si l'un part, l'unanimité
-    // retombe sur ceux qui restent, sinon l'équipe ne pourrait plus rien
-    // retourner du tout.
+    vote('a', 7);
+    dire(m.peutEngager(etat, 'a', 7),
+        'sa propre marque suffit — SEUL, sans attendre les deux autres');
+    // ⚠️ LE CŒUR DE LA RÈGLE. L'unanimité voulait que `b` et `c` cliquent
+    // aussi ; ils n'ont plus rien à faire, mais `b` ne peut pas pour autant
+    // engager la carte de `a` — il doit d'abord la marquer lui-même. C'est
+    // ce qui garde les deux gestes du mode : désigner, puis s'engager.
+    dire(!m.peutEngager(etat, 'b', 7),
+        'mais la marque du voisin, non : chacun engage sur la sienne');
+    vote('b', 7);
+    dire(m.peutEngager(etat, 'b', 7), 'une fois qu\'il l\'a marquée, oui');
+
+    // Démarquer retire le droit d'engager : c'est le même geste qui donne et
+    // qui reprend, donc un seul chemin à éprouver.
+    vote('a', 7);
+    dire(!m.peutEngager(etat, 'a', 7),
+        'démarquer reprend le droit d\'engager, et ne touche pas à celui de l\'autre');
+    dire(m.peutEngager(etat, 'b', 7), '…celui de `b` tient toujours');
+
+    // ⚠️ PLUS AUCUN COMPTE DE PRÉSENTS. La règle d'avant se recalculait sur
+    // les agents connectés, si bien qu'un onglet fermé pouvait faire mûrir
+    // une carte sans que personne ne clique. Le droit d'engager est
+    // désormais personnel : il ne dépend que de sa propre marque, donc le
+    // départ d'un tiers ne le crée ni ne le détruit.
     const etat2 = m.etatNeuf();
     etat2.grille = m.construireGrille(vivier, 'A', alea(19));
     etat2.phase = 'vote';
-    etat2.indice = { nombre: 2 };
-    m.basculerVote(etat2, 'a', 5); m.basculerVote(etat2, 'b', 5);
-    dire(m.voixDe(etat2, 5).length < m.seuil(3), 'à trois présents, deux voix ne suffisent pas');
-    dire(m.voixDe(etat2, 5).length >= m.seuil(2), 'le troisième parti, les deux mêmes voix suffisent');
+    m.basculerVote(etat2, 'a', 5);
+    dire(m.peutEngager(etat2, 'a', 5) && !m.peutEngager(etat2, 'c', 5),
+        'le droit d\'engager ne dépend d\'aucun compte, donc d\'aucune déconnexion');
 }
 
 titre('La révélation et la fin de partie');
