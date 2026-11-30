@@ -1383,8 +1383,14 @@
     stroke-width: 1.8; stroke-linecap: round;
 }
 
+/* ⚠️ `overflow-x: hidden` EXPLICITE : une seule valeur non visible fait
+   calculer l'autre axe en `auto`, et une zone qui peut défiler dans les deux
+   sens se compose mal sur WebKit iOS — c'est le défaut qui laissait des
+   traînées dans la grille d'avatars (voir `.sm-pnl-grille`). Rien n'a à
+   défiler en largeur ici. */
 .rush-gal-defile {
     overflow-y: auto;
+    overflow-x: hidden;
     padding: 1.1rem 1.2rem 1.4rem;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 200, 60, 0.3) transparent;
@@ -1415,7 +1421,10 @@
     background: rgba(255, 255, 255, 0.04);
 }
 
-.rush-gal-vue img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Hors du flux : en flux, avec `height: 100 %` contre un parent dont la
+   hauteur vient d'`aspect-ratio`, l'image décide de la taille minimale de la
+   case dans certains moteurs et la vignette cesse d'avoir son format. */
+.rush-gal-vue img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 
 /* ⚠️⚠️ LE LISERÉ EST UN PSEUDO-ÉLÉMENT PAR-DESSUS, ET C'EST UN DÉFAUT
    CORRIGÉ. Il était en `box-shadow: inset` sur la boîte — ce qui n'est pas

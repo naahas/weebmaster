@@ -7792,9 +7792,28 @@ createApp({
                 }
             });
 
+            // ⚠️⚠️ UN DOCUMENT RESTAURÉ DEPUIS LE BFCACHE DOIT SE REPRÉSENTER.
+            // `pageshow` avec `persisted` veut dire que la page revient du
+            // cache avant/arrière : elle n'a PAS rejoué `initTabGuard`, elle
+            // a toujours son `_tabId`, et elle a déjà envoyé son `depart` en
+            // partant. Sans ce rappel, elle se croit active et répond
+            // « occupé » à l'onglet qu'on est vraiment en train de regarder.
+            window.addEventListener('pageshow', (ev) => {
+                if (!ev.persisted || !this._canal) return;
+                this._libre = true;
+                this._canal.postMessage({ type: 'bonjour', de: this._tabId });
+            });
+
             this._canal.postMessage({ type: 'bonjour', de: this._tabId });
             // Court délai d'écoute : s'il y a déjà un onglet actif, il répond ici
             await new Promise(r => setTimeout(r, 220));
+            // Personne n'a répondu : la place est à nous, et le compteur de
+            // reprises repart à zéro. Sans cette remise à zéro, deux conflits
+            // séparés dans la même session d'onglet auraient partagé le même
+            // budget de deux rechargements.
+            if (!this.tabConflict) {
+                try { sessionStorage.removeItem('sm-reprise'); } catch (e) { /* nav. privée */ }
+            }
         },
 
         cederOnglet() {
@@ -7802,6 +7821,41 @@ createApp({
             // Le serveur ne voit qu'une socket par joueur : ni doublon, ni
             // va-et-vient entre deux onglets qui se reprennent l'entrée.
             if (this.socket && this.socket.connected) this.socket.disconnect();
+            this.sonderOnglet();
+        },
+
+        // ════════════════════════════════════════════════════════════════
+        // ⚠️⚠️ ON REDEMANDE, AU LIEU D'ATTENDRE UN SIGNAL QUI PEUT NE JAMAIS
+        // VENIR. C'est le défaut qui bloquait des joueurs pour de bon.
+        // ════════════════════════════════════════════════════════════════
+        // L'onglet qui cède ne reprenait la main que sur un message
+        // « depart », envoyé par l'autre dans son `pagehide`. Or cet envoi
+        // n'arrive pas toujours : sur téléphone, un document peut être gelé
+        // dans le cache avant/arrière ou purgé par manque de mémoire sans
+        // qu'aucun gestionnaire ne tourne. Et il y a pire, parce que c'est le
+        // cas courant : en changeant vite de page, le document qu'on quitte
+        // n'est pas encore démonté quand le suivant s'annonce — il répond
+        // « occupé » au nom d'un onglet qui n'existe déjà plus. Le nouveau
+        // cédait, l'ancien mourait sans un mot, et personne ne reprenait
+        // jamais la place.
+        //
+        // Signalé le 30 nov. 2026 : « déjà ouvert ailleurs » avec un seul
+        // onglet, qui RESTE après rafraîchissement — chaque rechargement
+        // rejouait la même course avec le document précédent — et que seule
+        // la fermeture de l'onglet guérissait, parce qu'elle seule détruisait
+        // l'autre document.
+        //
+        // La sonde renverse la charge de la preuve : au lieu de croire
+        // l'autre vivant jusqu'à ce qu'il annonce sa mort, on lui redemande.
+        // Un document gelé ou mort ne répond pas, et la place se libère toute
+        // seule en quelques secondes. Deux VRAIS onglets, eux, se répondent :
+        // le comportement voulu ne change pas d'un pouce.
+        sonderOnglet() {
+            clearInterval(this._sonde);
+            this._sonde = setInterval(() => {
+                if (!this.tabConflict) { clearInterval(this._sonde); this._sonde = null; return; }
+                this.reprendreSiLibre();
+            }, 2500);
         },
 
         // L'autre onglet s'est fermé : si plus personne ne répond, on recharge.
@@ -7812,7 +7866,28 @@ createApp({
             this._canal.postMessage({ type: 'bonjour', de: this._tabId });
             clearTimeout(this._timerLibre);
             this._timerLibre = setTimeout(() => {
-                if (this._libre) window.location.reload();
+                if (!this._libre) return;          // quelqu'un a répondu : il tient la place
+
+                // ⚠️ DEUX RECHARGEMENTS AU PLUS, et le compte vit dans
+                // `sessionStorage` PARCE QU'IL DOIT SURVIVRE AU
+                // RECHARGEMENT — c'est tout son objet. Sans ce frein, la
+                // sonde pouvait devenir une boucle : chaque rechargement
+                // crée un document de plus, qui peut à son tour répondre
+                // « occupé » au suivant pendant son démontage. Au troisième
+                // essai on cesse de recharger et on reprend la place SUR
+                // PLACE, ce qui est moins propre mais toujours mieux qu'une
+                // page qui se recharge sans fin sous les yeux du joueur.
+                let n = 0;
+                try { n = parseInt(sessionStorage.getItem('sm-reprise') || '0', 10) || 0; } catch (e) { /* nav. privée */ }
+                if (n >= 2) {
+                    clearInterval(this._sonde);
+                    this._sonde = null;
+                    this.tabConflict = false;
+                    if (this.socket && !this.socket.connected) this.socket.connect();
+                    return;
+                }
+                try { sessionStorage.setItem('sm-reprise', String(n + 1)); } catch (e) { /* nav. privée */ }
+                window.location.reload();
             }, 400);
         },
 

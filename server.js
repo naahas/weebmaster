@@ -3962,7 +3962,20 @@ app.get('/classement', (req, res) => {
 // endroit. Recopier soixante-cinq prix dans une page les aurait fait
 // diverger au premier réglage, et la boutique se serait mise à afficher un
 // prix que le serveur refuse.
+// 🔒 LA BOUTIQUE EST FERMEE EN PRODUCTION (30 nov. 2026) : elle n est pas
+// prete a etre servie a de vrais joueurs. Elle reste entiere en local.
+//
+// ⚠️ LA GARDE EST ICI ET PAS SEULEMENT DANS LE GABARIT. Cacher les deux
+// liens de l accueil ne ferme rien : l adresse se tape, et elle a deja ete
+// partagee. On REDIRIGE plutot que de rendre 404 — la page a existe, un
+// joueur qui revient dessus par un favori doit retomber sur le jeu, pas sur
+// une erreur.
+// ⚠️ ET LA ROUTE D ACHAT SE FERME AVEC ELLE, plus bas. Cacher la page en
+// laissant `/api/boutique/acheter` ouverte, ce n est pas desactiver la
+// boutique : c est la rendre invisible a ceux qui la cherchent et laisser
+// depenser des rubis a ceux qui savent ou taper.
 app.get('/boutique', (req, res) => {
+    if (process.env.NODE_ENV === 'production') return res.redirect('/');
     res.sendFile(__dirname + '/src/html/boutique.html');
 });
 
@@ -3976,6 +3989,12 @@ app.get('/boutique', (req, res) => {
 // requête — n importe qui écrirait celui d un autre. C est le jeton Supabase
 // qui dit qui achète, et c est Supabase qui le valide.
 app.post('/api/boutique/acheter', async (req, res) => {
+    // 🔒 Fermee en production avec la page, le 30 nov. 2026. ⚠️ Le message
+    // est celui d un joueur, pas d un 404 : quelqu un peut arriver ici par un
+    // onglet reste ouvert avant la fermeture.
+    if (process.env.NODE_ENV === 'production') {
+        return res.status(403).json({ error: 'La boutique n’est pas encore ouverte.' });
+    }
     const u = await comptes.verifierJeton(req.body && req.body.jeton);
     if (!u) return res.status(401).json({ error: 'Connecte-toi pour acheter.' });
 

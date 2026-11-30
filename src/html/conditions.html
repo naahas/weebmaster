@@ -12,6 +12,19 @@
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&family=Poppins:wght@400;600&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="/legal.css">
+    <!-- ⚠️ LA MEME COUPE QUE PARTOUT, ET ELLE MANQUAIT ICI. Les pages
+         legales etaient les seules a ne pas l'avoir : on quittait l'accueil
+         sous la lame, et l'on tombait sur un ecran nu sans que rien n'ait
+         ferme le geste. La moitie d'arrivee attendait un relais que
+         personne ne venait prendre.
+         ⚠️ LE SCRIPT N'EST PAS `defer` : la moitie d'ARRIVEE doit peindre
+         avant le premier rendu, sinon elle couvre un ecran deja vu.
+         🔊 Et `son.js` avec, sinon la coupe se joue en silence alors
+         qu'elle sonne sur l'accueil — le meme geste et la meme image, avec
+         le son d'un cote seulement. -->
+    <link rel="stylesheet" href="/transition.css">
+    <script src="/transition-page.js"></script>
+    <script src="/son.js"></script>
 </head>
 
 <body>

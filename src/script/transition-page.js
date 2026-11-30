@@ -210,9 +210,28 @@
     if (document.readyState === 'complete') planifierPrechauffage();
     else window.addEventListener('load', planifierPrechauffage, { once: true });
 
+    // 🔊 LA COUPE SONNE, ICI AUSSI.
+    //
+    // ⚠️ ELLE SONNAIT DEJA SUR L ACCUEIL ET PAS AILLEURS, et personne ne
+    // pouvait deviner pourquoi : `frapper()` dans app.js appelle `Son.frappe()`
+    // depuis toujours, mais les liens du PIED de page et les « retour au jeu »
+    // des pages legales ne passent pas par lui — ils passent par ici. Le meme
+    // geste, la meme image, et le son d un cote seulement : on l entendait
+    // comme un bug du son, pas comme un oubli de branchement.
+    //
+    // ⚠️ `typeof` ET UN `try` : toutes les pages ne chargent pas `son.js`, et
+    // `Son` est une liaison de script — pas une propriete de `window`. Sur une
+    // page qui ne l a pas, `typeof` rend « undefined » sans rien casser ; le
+    // `try` couvre le cas ou le fichier serait la mais pas encore evalue.
+    function sonner() {
+        try { if (typeof Son !== 'undefined' && Son.frappe) Son.frappe(); }
+        catch (e) { /* pas de son sur cette page, la coupe se joue quand meme */ }
+    }
+
     function partir(url) {
         if (parti) return;
         parti = true;
+        sonner();
         // Le témoin part AVANT la navigation : c'est lui qui autorisera
         // la page suivante à finir le geste, et qui lui dira avec quel
         // carton.

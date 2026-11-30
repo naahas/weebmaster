@@ -21146,12 +21146,31 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
    faire, reconnaître un personnage parmi cinquante-neuf. On en voit
    une de moins par rangée, on les distingue toutes. Le défilement
    était déjà là, il n'y a donc rien de perdu. */
+/* ⚠️⚠️ LES DEUX DERNIÈRES LIGNES SONT POUR SAFARI iOS, ET POUR LUI SEUL.
+   Signalé le 30 nov. 2026 : sur un vrai iPhone — jamais dans les outils de
+   Chrome — les vignettes sortaient étirées et SUPERPOSÉES, des traînées de
+   visages les unes sur les autres, avec seulement deux ou trois tuiles
+   nettes. Ce n'est pas une erreur de mise en page, c'est un défaut de
+   REPEINTURE : on a ici un conteneur qui défile, posé dans un panneau qui
+   porte à la fois `clip-path` et `overflow: hidden`, et dont chaque enfant
+   porte encore un `clip-path`. Trois découpes emboîtées autour d'une zone
+   qui bouge, et WebKit ne recalcule pas la région à repeindre.
+     · `overflow-x: hidden` : une valeur non visible sur un axe fait
+       calculer l'autre en `auto`, donc la grille défilait aussi en largeur
+       sans avoir rien à y défiler. Un seul axe se compose bien mieux — même
+       leçon que `.rush` sur téléphone.
+     · `translateZ(0)` : la grille prend son propre calque et se repeint
+       elle-même, au lieu de dépendre de celle du panneau découpé.
+   ⚠️ NON VÉRIFIÉ EN RENDU : ce défaut ne se reproduit pas dans Chrome
+   headless, qui est tout ce dont je dispose. À retester sur l'appareil. */
 .sm-pnl-grille {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 0.4rem;
     max-height: 13rem;
     overflow-y: auto;
+    overflow-x: hidden;
+    transform: translateZ(0);
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 215, 0, 0.35) transparent;
 }
@@ -21173,7 +21192,20 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     transition: opacity var(--vite), border-color var(--vite), transform var(--zoom);
 }
 
-.sm-pnl-vig img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+/* ⚠️ L'IMAGE EST HORS DU FLUX, et ce n'est pas cosmétique. En flux, avec
+   `height: 100 %` contre un parent dont la hauteur vient d'`aspect-ratio`,
+   c'est elle qui décide de la taille minimale automatique de la tuile dans
+   certains moteurs — et la tuile cesse d'être carrée. En absolu, elle ne
+   contribue plus à rien : la hauteur vient de l'`aspect-ratio`, point. */
+.sm-pnl-vig img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+}
 .sm-pnl-vig:hover { opacity: 0.85; transform: translateY(-2px); }
 .sm-pnl-vig.on { opacity: 1; border-color: var(--or); box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.5); }
 
@@ -21246,6 +21278,8 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
        21 rem fixes, le pied du panneau leur sortait de l'écran. */
     max-height: min(21rem, 34vh);
     overflow-y: auto;
+    /* Même raison que `.sm-pnl-grille` : un seul axe qui défile. */
+    overflow-x: hidden;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 215, 0, 0.35) transparent;
 }
@@ -21273,7 +21307,8 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     transition: border-color var(--vite), box-shadow var(--vite);
 }
 
-.sm-fond-vue img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Hors du flux, pour la même raison que les vignettes d'avatar ci-dessus. */
+.sm-fond-vue img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .sm-fond b {
     display: block;

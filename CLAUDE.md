@@ -556,6 +556,59 @@ rien ici** parce que ces éléments n'existent dans la page que pendant les 820 
 Sans, la promotion en calque se décide à la première image de l'animation, c'est-à-dire une
 image en retard.
 
+⚠️ **LA COUPE SONNE PARTOUT, ET PAS SEULEMENT SUR L'ACCUEIL.** `frapper()` dans app.js appelle
+`Son.frappe()` depuis toujours — mais les liens du **pied de page** et les « Retour au jeu » des
+pages légales ne passent pas par lui, ils passent par `transition-page.js`, qui ne sonnait pas.
+Le même geste, la même image, le son d'un côté seulement : ça s'entend comme un bug du son, pas
+comme un oubli de branchement. `partir()` appelle maintenant `sonner()`, sous `typeof` et dans un
+`try` — `Son` est une liaison de script, pas une propriété de `window`.
+ℹ️ Du coup **`son.js` est chargé partout où `transition-page.js` l'est** : rangs, boutique, et les
+quatre pages légales, qui n'avaient d'ailleurs **ni l'un ni l'autre** — on quittait l'accueil sous
+la lame et l'on tombait sur un écran nu, la moitié d'arrivée attendant un relais que personne ne
+venait prendre.
+
+## « Déjà ouvert ailleurs » — le verrou d'onglet, et pourquoi il restait coincé
+
+`initTabGuard` ouvre un `BroadcastChannel('shonenmaster')` : un onglet joue, les autres attendent,
+parce que **le serveur n'accepte qu'une socket par joueur** et que deux onglets se feraient tomber
+l'un l'autre en boucle.
+
+⚠️⚠️ **SON DÉFAUT ÉTAIT D'ATTENDRE UN SIGNAL QUI PEUT NE JAMAIS VENIR.** L'onglet qui cédait ne
+reprenait la main que sur un message `depart`, envoyé par l'autre dans son `pagehide`. Or cet
+envoi n'arrive pas toujours — et sur téléphone, le cas courant n'est même pas un vrai second
+onglet : **en changeant vite de page, le document qu'on quitte n'est pas encore démonté quand le
+suivant s'annonce**, il répond « occupé » au nom d'un onglet qui n'existe déjà plus. Le nouveau
+cédait, l'ancien mourait sans un mot, et personne ne reprenait jamais la place. Signalé le
+30 nov. 2026, par Adem et par un de ses amis : « déjà ouvert ailleurs » avec **un seul onglet**,
+qui **reste après rafraîchissement** — chaque rechargement rejouait la même course — et que seule
+la fermeture de l'onglet guérissait, parce qu'elle seule détruisait l'autre document.
+
+**`sonderOnglet()` renverse la charge de la preuve** : toutes les 2,5 s, l'onglet en retrait
+redemande. Un document gelé (cache avant/arrière) ou mort ne répond pas, et la place se libère
+d'elle-même. Deux **vrais** onglets se répondent : le comportement voulu ne bouge pas d'un pouce.
+⚠️ **Deux rechargements au plus** (`sm-reprise` dans `sessionStorage`, qui doit justement survivre
+au rechargement) : sans ce frein, la sonde pouvait devenir une boucle, chaque rechargement créant
+un document de plus. Au troisième essai, on reprend la place sur place.
+⚠️ Et un `pageshow` avec `persisted` **refait la poignée de main** : un document restauré du cache
+avant/arrière n'a pas rejoué `initTabGuard`, il a déjà envoyé son `depart`, et sans ce rappel il
+se croit actif et répond « occupé » à l'onglet qu'on regarde vraiment.
+
+## 🔒 La boutique est fermée en production
+
+Fermée le 30 nov. 2026 : pas prête pour de vrais joueurs. Elle reste entière en local.
+Trois portes, et il faut les trois :
+· les deux liens de l'accueil (bandeau et pied du panneau de profil) sous `v-if="estDev"` —
+  ⚠️ `estDev` vaut **`false` par défaut** et ne passe à vrai qu'à la réponse de
+  `/api/home-stats` : en production le lien n'apparaît jamais, pas même le temps d'un
+  aller-retour. L'inverse aurait fait clignoter une porte qu'on veut fermée ;
+· la route `/boutique`, qui **redirige** vers `/` — une garde de gabarit ne protège rien,
+  l'adresse se tape et elle a déjà été partagée. Redirection et non 404 : la page a existé ;
+· **`/api/boutique/acheter`, qui refuse en 403.** Cacher la page en laissant l'API ouverte, ce
+  n'est pas désactiver la boutique — c'est la rendre invisible à ceux qui la cherchent et laisser
+  dépenser des rubis à ceux qui savent où taper.
+ℹ️ Le **solde de rubis** part avec le lien du panneau : un compteur de monnaie sans boutique
+annonce une boutique.
+
 ## Rush — le HUD de combat
 
 L'écran de jeu suit la variante **« C · Combo »** de
@@ -1843,6 +1896,30 @@ l'écriture, elle, était parfaitement valide : c'était le `select` de retour q
 connexion, et à la fin de chaque partie. C'est ce qui fait monter la barre sans rechargement. Il
 porte des **totaux**, jamais un gain, et part **par socket** — l'XP d'un joueur ne regarde pas les
 quatorze autres.
+
+## 📱 Safari iOS n'est pas Chrome en mode téléphone
+
+⚠️ **UN DÉFAUT SIGNALÉ SUR UN VRAI IPHONE NE SE REPRODUIT PAS DANS LES OUTILS DE CHROME, et il
+faut le dire plutôt que de prétendre l'avoir vérifié.** Le 30 nov. 2026, la grille d'avatars du
+panneau de profil sortait sur iPhone avec des vignettes **étirées et superposées** — des traînées
+de visages les unes sur les autres, deux ou trois tuiles nettes seulement — là où le rendu
+émulé était parfait.
+
+Ce n'est pas une erreur de mise en page, c'est un défaut de **repeinture** : une zone qui défile,
+posée dans un panneau qui porte à la fois `clip-path` et `overflow: hidden`, et dont chaque enfant
+porte encore un `clip-path`. Trois découpes emboîtées autour de quelque chose qui bouge, et WebKit
+ne recalcule pas la région à repeindre.
+
+Trois parades, toutes justifiables séparément :
+· **`overflow-x: hidden` explicite** sur chaque zone qui défile (`.sm-pnl-grille`, `.sm-fonds`,
+  `.rush-gal-defile`). Une seule valeur non visible fait calculer l'autre axe en `auto` : ces
+  zones pouvaient défiler en largeur sans rien avoir à y défiler. Même leçon que `.rush` ;
+· **`transform: translateZ(0)`** sur `.sm-pnl-grille` : elle prend son propre calque et se
+  repeint elle-même, au lieu de dépendre de celle du panneau découpé ;
+· **les images en `position: absolute`** dans toute vignette dont la hauteur vient d'un
+  `aspect-ratio` (`.sm-pnl-vig`, `.sm-fond-vue`, `.rush-gal-vue`). En flux, avec `height: 100 %`
+  contre un parent de hauteur indéfinie, l'image décide de la taille minimale automatique de la
+  case dans certains moteurs, et la vignette cesse d'avoir son format.
 
 ## Points d'attention
 
