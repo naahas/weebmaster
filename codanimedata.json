@@ -841,6 +841,13 @@
    "img": "madara.webp"
   },
   {
+   "id": "mifune",
+   "nom": "Mifune",
+   "anime": "Naruto",
+   "img": "mifune.webp",
+   "serieSeule": true
+  },
+  {
    "id": "minato",
    "nom": "Minato",
    "anime": "Naruto",
