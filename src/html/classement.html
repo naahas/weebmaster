@@ -250,29 +250,67 @@ function titreDe(l) {
     } catch (e) { return ''; }
 }
 
-// 🏅 LA MEDAILLE DU PODIUM, en SVG plutôt qu'en chiffre.
+// 🎖️ L'INSIGNE DE PLACE — UN FANION ACCROCHÉ AU BORD HAUT DE LA COLONNE.
 //
-// ⚠️ UN DESSIN, PAS UN EMOJI. 🥇🥈🥉 auraient suffi en une ligne, mais ils
-// sont rendus par la police du système : gris et plats chez les uns, en
-// couleurs chez les autres, et d'une taille qui ne suit aucune règle du
-// reste de la page. Un SVG garde la même forme partout et prend la teinte
-// qu'on lui donne.
-// ⚠️ Et le CHIFFRE A DISPARU : l'escalier et l'ordre le disent déjà. Un « 1 »
-// posé sur une médaille d'or répète ce qu'elle signifie.
-function medaille(place) {
-    var or = { 1: ['#fff3bf', '#f0b429'], 2: ['#ffffff', '#b9bec7'], 3: ['#f0c39a', '#b5733f'] }[place]
-          || ['#fff', '#999'];
-    return '<span class="c-medaille m' + place + '">'
-        + '<svg viewBox="0 0 24 24" aria-hidden="true">'
-          + '<defs><linearGradient id="g' + place + '" x1="0" y1="0" x2="0" y2="1">'
-            + '<stop offset="0" stop-color="' + or[0] + '"/>'
-            + '<stop offset="1" stop-color="' + or[1] + '"/>'
-          + '</linearGradient></defs>'
-          // Les deux rubans, puis le disque par-dessus.
-          + '<path d="M8.2 2h3.1l2.6 6.4-3.1 1.2z" fill="' + or[1] + '" opacity=".75"/>'
-          + '<path d="M15.8 2h-3.1l-2.6 6.4 3.1 1.2z" fill="' + or[1] + '" opacity=".5"/>'
-          + '<circle cx="12" cy="15.2" r="6.4" fill="url(#g' + place + ')"/>'
-          + '<circle cx="12" cy="15.2" r="4.3" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="1"/>'
+// Il a remplacé une MÉDAILLE, qui avait elle-même remplacé un « 01 ». Le
+// va-et-vient vaut d'être raconté, parce que chaque étape a réglé une chose
+// et en a cassé une autre :
+//
+//   • le « 01 » disait la place en toutes lettres, mais il répétait une
+//     information que la hauteur de la colonne donnait déjà ;
+//   • la médaille — disque à rubans, en aplats — a réglé ça et introduit
+//     son propre défaut : elle se lisait comme l'emoji « 🥇 » posé sur la
+//     carte. Ce qui la trahissait n'était PAS le dessin, qui était le
+//     nôtre, mais le TRAITEMENT : un objet réaliste, en couleurs pleines,
+//     flottant à un centimètre du cadre.
+//
+// Le fanion prend le contre-pied sur ces trois points, et c'est à ce
+// titre-là qu'il faut le juger :
+//
+//   • IL EST AU TRAIT, à peine rempli. C'est le vocabulaire des icônes de
+//     l'interface, pas celui d'un autocollant ;
+//   • IL EST OUVERT EN HAUT — aucun bord n'est dessiné de ce côté. Il sort
+//     de sous le filet de la colonne au lieu de se poser dessus, et c'est
+//     le filet lui-même qui le ferme ;
+//   • IL TOUCHE LE CADRE : `.c-place` remonte d'exactement la garde haute
+//     de la colonne. Le comment est dans classement.css, à `--pad-haut`.
+//
+// ⚠️ CE QUI NE CHANGE PAS, ET QUI AVAIT ÉTÉ PESÉ :
+//
+//   • UNE SEULE SILHOUETTE POUR LES TROIS, le métal pour dire laquelle.
+//     Trois formes différentes demanderaient qu'on apprenne laquelle vaut
+//     quoi. Et surtout pas un décompte de chevrons : trois chevrons pour
+//     le premier se lirait « troisième » la moitié du temps ;
+//   • LE PREMIER SE DISTINGUE SANS LA COULEUR — l'étoile, qu'il est seul à
+//     porter, et le calibre. Les deux tiennent si l'on ne sépare pas l'or
+//     de l'argent ;
+//   • LE MÉTAL EST UNE ÉCHELLE DE PLACE, la teinte du palier une échelle
+//     de NIVEAU. La colonne et le portrait gardent la teinte ; le métal ne
+//     vit que dans l'insigne. C'est cette confusion-là, et elle seule, qui
+//     avait fait retirer l'or du cerne de l'avatar.
+function insigne(place) {
+    var dit = place === 1 ? 'Première place' : place === 2 ? 'Deuxième place' : 'Troisième place';
+    // ⚠️ `role="img"` + `aria-label` SUR LE CONTENEUR : le numéro était du
+    // texte, un lecteur d'écran le lisait. Sans ce relais, la place
+    // disparaît purement et simplement pour qui n'a pas l'image.
+    return '<span class="c-place" role="img" aria-label="' + dit + '">'
+        // ⚠️ DEUX FOIS LE MÊME CONTOUR, ET CE N'EST PAS UN DOUBLON : le
+        // premier est FERMÉ (`z`) et ne sert qu'au remplissage, le second
+        // est OUVERT en haut et ne porte que le trait. Un seul chemin
+        // fermé et tracé dessinerait une barre en travers du sommet, juste
+        // sous le filet de la colonne — le fanion aurait l'air collé
+        // dessous au lieu d'en sortir.
+        // ⚠️ LA BASE EST ÉCHANCRÉE VERS LE HAUT, et surtout pas pointue.
+        // Essayée en pointe, rendue : les deuxième et troisième, qui n'ont
+        // rien à l'intérieur, se lisaient comme une FLÈCHE DE
+        // TÉLÉCHARGEMENT. L'échancrure est la coupe d'un ruban, et un ruban
+        // ne ressemble à rien d'autre.
+        + '<svg class="c-ins" viewBox="0 0 18 27" aria-hidden="true">'
+          + '<path class="c-ins-f" d="M0.6 0v25.8L9 19.6l8.4 6.2V0z"/>'
+          + '<path class="c-ins-t" d="M0.6 0v25.8L9 19.6l8.4 6.2V0"/>'
+          + (place === 1
+              ? '<path class="c-ins-et" d="M9 5.9l1.15 3.02 3.23.16-2.52 2.02.85 3.12L9 12.45l-2.71 1.77.85-3.12-2.52-2.02 3.23-.16z"/>'
+              : '')
         + '</svg></span>';
 }
 
@@ -350,24 +388,53 @@ function peindreFiltres() {
 }
 
 // ───── Le tableau ─────
+// 🏛️ LA CHEMINÉE D'UNE COLONNE — les particules montent DEDANS.
+//
+// ⚠️ LEUR NOMBRE DÉCROÎT AVEC LA PLACE : 14, 8, 5. C'est la densité, autant
+// que la hauteur de la colonne, qui dit le rang — trois colonnes également
+// peuplées annulent la hiérarchie que le podium existe pour montrer.
+// ⚠️ ET ELLES SONT TIRÉES AU SORT ICI, pas écrites en CSS. Cinq `nth-child`
+// suffisaient quand il y en avait cinq ; à quatorze, c'est quatorze règles
+// à tenir d'accord — et toutes les colonnes auraient le même motif, ce qui
+// se voit tout de suite quand elles sont côte à côte.
+function cheminee(place) {
+    var n = [14, 8, 5][place - 1];
+    var h = '<span class="c-chem" aria-hidden="true">';
+    for (var k = 0; k < n; k++) {
+        var d = (4.5 + Math.random() * 5 + place).toFixed(1);
+        h += '<i style="--x:' + Math.round(Math.random() * 94) + '%'
+           + ';--s:' + (2 + Math.random() * 2.4).toFixed(1) + 'px'
+           + ';--d:' + d + 's;--r:' + (-Math.random() * d).toFixed(1) + 's'
+           + ';--dx:' + Math.round((Math.random() - 0.5) * 34) + 'px'
+           + ';--o:' + (place === 1 ? 0.8 : place === 2 ? 0.5 : 0.36) + '"></i>';
+    }
+    return h + '</span>';
+}
+
 function marche(l, place, def) {
     var r = rangDe(l.xp);
     var t = titreDe(l);
+    // ⚠️ LE PODIUM EST PASSÉ EN COLONNES (retenu sur
+    // /prototypes/classement-podium contre quatre autres traitements).
+    // Ce qui change : l'avatar ne déborde plus par le haut, la place est
+    // dite par un INSIGNE au sommet (`insigne()`), et la colonne porte
+    // un filet et une cheminée de particules à la couleur du palier.
+    // ⚠️ POURQUOI C'EST MIEUX QU'UNE CARTE À AVATAR DÉBORDANT : l'ancienne
+    // demandait 3,4 rem de marge au-dessus du podium pour loger la moitié
+    // du portrait qui sort, et cette marge ne servait à rien d'autre. La
+    // colonne dit la même hiérarchie par sa HAUTEUR, qui est la seule chose
+    // qu'un podium a jamais eu besoin de dire.
     // ⚠️ `--i` porte le rang d'arrivée : c'est lui qui décale l'animation.
     // En CSS pur il aurait fallu une règle `nth-child` par ligne, et la
     // cinquante-et-unième n'aurait rien eu.
-    // ⚠️ L AVATAR DEBORDE PAR LE HAUT de la carte, et le numero de place est
-    // une pastille posee sur son coin. C est ce qui transforme trois
-    // rectangles alignes en un podium : la carte devient un socle, et ce
-    // qu on regarde en premier — le visage — sort du cadre.
     return '<div class="c-marche p' + place + '" style="--teinte:' + r.couleur
         + ';--i:' + (place - 1) + '">'
-        // ⚠️ Les étincelles sont DANS la carte, qui coupe ce qui dépasse :
-        // c'est la seule façon qu'elles ne bavent jamais sur les voisines.
-        + '<span class="c-etincelles" aria-hidden="true">'
-          + '<i></i><i></i><i></i><i></i><i></i>'
-        + '</span>'
-        + '<span class="c-couronne">' + avatar(l) + medaille(place) + '</span>'
+        // ⚠️ La cheminée est DANS la colonne, qui coupe ce qui dépasse :
+        // c'est la seule façon que les particules ne bavent jamais sur les
+        // voisines.
+        + cheminee(place)
+        + insigne(place)
+        + '<span class="c-couronne">' + avatar(l) + '</span>'
         + '<span class="c-ident">'
           + '<span class="c-nom">' + echappe(l.pseudo) + '</span>'
           + '<span class="c-rang">' + echappe(r.nom) + (t ? ' · ' + echappe(t) : '') + '</span>'
