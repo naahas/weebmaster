@@ -409,16 +409,28 @@
                              lien, comme Classement et Rangs. -->
                         <!-- 🔒 LA BOUTIQUE EST FERMÉE EN PRODUCTION (30 nov. 2026) :
                              elle n'est pas prête à être servie à de vrais joueurs.
+                             ⚠️ LE LIEN RESTE, GRISÉ — il ne disparaît pas. Retiré, il
+                             laissait un bandeau à deux entrées et rien ne disait
+                             qu'une troisième existait ; grisé, il annonce ce qui
+                             vient. C'est la même grammaire que « Prochain mode ·
+                             Bientôt » plus bas sur la page.
+                             ⚠️ SANS `href` QUAND ELLE EST FERMÉE, et c'est ce qui le
+                             désarme vraiment : un `<a>` sans adresse n'est plus
+                             cliquable, ne prend plus le focus, et surtout
+                             `transition-page.js` — qui intercepte `a[href]` — ne le
+                             voit plus. Une classe grise seule aurait laissé le lien
+                             parfaitement fonctionnel.
                              ⚠️ `estDev` VAUT `false` PAR DÉFAUT et ne passe à vrai
-                             qu'à la réponse de `/api/home-stats`. C'est le bon sens
-                             de la garde : en production le lien n'apparaît JAMAIS,
-                             pas même le temps d'un aller-retour réseau. L'inverse —
-                             afficher puis cacher — aurait fait clignoter une porte
-                             qu'on veut fermée.
+                             qu'à la réponse de `/api/home-stats` : en production le
+                             lien n'est jamais actif, pas même le temps d'un
+                             aller-retour réseau.
                              ⚠️ Et la route `/boutique` se ferme AUSSI côté serveur :
                              une garde de gabarit ne protège rien, l'adresse se tape. -->
-                        <a class="v2-nav-lien" href="/boutique" v-if="estDev"
-                           @click="allerPage($event, '/boutique', '店', 'Boutique')">Boutique</a>
+                        <a class="v2-nav-lien" :class="{ inactif: !estDev }"
+                           :href="estDev ? '/boutique' : null"
+                           :aria-disabled="estDev ? null : 'true'"
+                           :title="estDev ? null : 'Bientôt'"
+                           @click="estDev ? allerPage($event, '/boutique', '店', 'Boutique') : $event.preventDefault()">Boutique</a>
 
                         <!-- 📜 LE SECOND GROUPE DU TIROIR — TELEPHONE SEUL.
                              ⚠️ IL VIENT DU PIED DE PAGE, qui n existe plus sur
@@ -1058,13 +1070,21 @@
                          faire du bruit doit pouvoir se taire quelque part
                          qu on trouve. La préférence survit au rechargement. -->
                     <div class="sm-pnl-pied" style="--i:4">
-                        <!-- 🔒 Fermée en production, comme le lien du bandeau.
-                             ⚠️ ET LE SOLDE DE RUBIS PART AVEC ELLE : il n'est
-                             lisible que là où on peut le dépenser. Un compteur
-                             de monnaie sans boutique annonce une boutique. -->
-                        <a class="sm-pnl-l" href="/boutique" v-if="estDev">
+                        <!-- 🔒 Fermée en production, grisée comme le lien du
+                             bandeau — même mécanique, `href` retiré compris.
+                             ⚠️ ET C'EST « BIENTÔT » QUI PREND LA PLACE DU SOLDE,
+                             pas un nombre éteint. Cette ligne a une valeur à
+                             droite ; y laisser un compte de rubis qu'on ne peut
+                             pas dépenser aurait grisé la ligne sans jamais dire
+                             pourquoi. Le mot le dit, et il est déjà celui du
+                             « Prochain mode ». -->
+                        <a class="sm-pnl-l" :class="{ inactif: !estDev }"
+                           :href="estDev ? '/boutique' : null"
+                           :aria-disabled="estDev ? null : 'true'"
+                           @click="estDev || $event.preventDefault()">
                             <i aria-hidden="true">店</i> BOUTIQUE
-                            <em><img src="smoney.webp" alt="Rubis" draggable="false">{{ compteRubis.toLocaleString('fr-FR') }}</em>
+                            <em v-if="estDev"><img src="smoney.webp" alt="Rubis" draggable="false">{{ compteRubis.toLocaleString('fr-FR') }}</em>
+                            <em v-else>BIENTÔT</em>
                         </a>
                         <button class="sm-pnl-l" @click="basculerSon">
                             <i aria-hidden="true">音</i> SON

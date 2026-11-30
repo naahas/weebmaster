@@ -8262,6 +8262,19 @@ html.rendu-logiciel .v2-dust { display: none; }
     transition: color 0.18s ease;
 }
 
+/* 🔒 UN LIEN QUI ANNONCE AU LIEU D'EMMENER — la boutique, fermée en
+   production. Il reste dans le bandeau : retiré, il laissait deux entrées
+   et rien ne disait qu'une troisième existait.
+   ⚠️ LE GRIS NE SUFFIT PAS À LE DÉSARMER, c'est l'absence de `href` qui le
+   fait (voir le gabarit). Ces deux lignes ne font que le DIRE : la souris
+   n'annonce plus rien à cliquer, et le survol ne répond pas. */
+.v2-nav-lien.inactif {
+    color: rgba(185, 179, 201, 0.38);
+    cursor: default;
+}
+
+.v2-nav-lien.inactif:hover { color: rgba(185, 179, 201, 0.38); }
+
 /* Le trait entre deux liens. ⚠️ Porte par le SECOND des deux (`+`), et non
    pose entre eux : un separateur qui appartient a un lien suit ses marges
    et son alignement sans qu on ait rien a tenir d accord. Et le premier
@@ -21401,6 +21414,17 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 
 .sm-pnl-l.ouvert { background: rgba(255, 215, 0, 0.07); color: var(--texte); }
 .sm-pnl-l.ouvert i { color: var(--or); }
+
+/* 🔒 La ligne de la boutique, fermée en production. Même principe que
+   `.v2-nav-lien.inactif` : c'est l'absence de `href` qui la désarme, le
+   gris ne fait que le dire. ⚠️ Le survol est neutralisé en entier — sans
+   ça la ligne s'éclairait et se décalait de 0,35 rem sous le curseur,
+   c'est-à-dire qu'elle se comportait exactement comme les lignes vivantes
+   juste en dessous. */
+.sm-pnl-l.inactif { opacity: 0.42; cursor: default; }
+.sm-pnl-l.inactif:hover { background: none; color: var(--doux); padding-left: 1.3rem; }
+.sm-pnl-l.inactif:hover i { color: var(--faible); }
+.sm-pnl-l.inactif em { color: var(--faible); letter-spacing: 0.12em; }
 
 .sm-pnl-pied { border-top: 1px solid rgba(190, 215, 255, 0.09); padding: 0.5rem 0; }
 

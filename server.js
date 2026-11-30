@@ -3386,6 +3386,15 @@ app.get('/prototypes/codanime-series', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-codanime-series.html');
 });
 
+// 📱 La grille d avatars en cinq variantes, pour trouver laquelle bave sur
+// iPhone. ⚠️ A OUVRIR DEPUIS LE TELEPHONE, SUR LE RESEAU LOCAL : le defaut
+// ne se reproduit pas dans Chrome, et les pages de travail sont fermees en
+// production. L adresse est celle du PC, pas `localhost`.
+app.get('/prototypes/avatars-ios', (req, res) => {
+    if (process.env.NODE_ENV === 'production') return res.status(404).send('Introuvable');
+    res.sendFile(__dirname + '/src/html/prototypes-avatars-ios.html');
+});
+
 app.get('/prototypes/codanime-series/data', (req, res) => {
     if (process.env.NODE_ENV === 'production') return res.status(404).end();
     // ⚠️ LES DEUX VIVIERS, et c'est ce qui rend la page utile. Celui de

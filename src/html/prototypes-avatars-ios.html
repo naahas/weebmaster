@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avatars — pourquoi ça bave sur iPhone</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════
+   POURQUOI LA GRILLE D'AVATARS BAVE SUR IPHONE
+
+   Signalé le 30 nov. 2026 : sur un vrai iPhone — jamais dans les
+   outils de Chrome — les vignettes du panneau de profil sortent
+   étirées et SUPERPOSÉES, des traînées de visages les unes sur les
+   autres, avec deux ou trois tuiles nettes seulement.
+
+   ⚠️ TROIS PARADES ONT DÉJÀ ÉCHOUÉ, et c'est ce qui justifie cette
+   page. Déployées le 30 nov. : `overflow-x: hidden` sur la zone qui
+   défile, `translateZ(0)` pour lui donner son propre calque, et les
+   images passées en absolu. Le défaut persiste. Deviner une
+   quatrième fois à l'aveugle coûterait un aller-retour de plus pour
+   une chance sur deux ; cette page coûte une minute et tranche.
+
+   LA MÉTHODE : la même grille, cinq fois, en ne changeant QU'UNE
+   chose à chaque fois. On fait défiler les cinq sur l'appareil, et
+   celle qui ne bave pas désigne le coupable.
+
+   Les cinq sont dans l'ordre du plus proche du site au plus dépouillé,
+   pour qu'une seule lecture suffise :
+     A — exactement ce qui est en ligne aujourd'hui ;
+     B — sans le `clip-path` des TUILES (biseau → arrondi) ;
+     C — sans le `clip-path` du PANNEAU ;
+     D — la zone qui défile en `contain: paint` ;
+     E — sans l'opacité ni la transition sur les tuiles.
+   ════════════════════════════════════════════════════════════════ */
+:root { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 1rem 0.9rem 4rem;
+    background: #07070b;
+    color: #e9eef5;
+    font-family: 'Poppins', system-ui, sans-serif;
+}
+
+h1 { font-size: 1.1rem; margin: 0 0 0.3rem; }
+
+.intro {
+    margin: 0 0 1.4rem;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: #8b97a8;
+}
+
+.intro b { color: #ffd700; }
+
+.cas { margin-bottom: 1.6rem; }
+
+.cas > h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0 0 0.5rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #8b97a8;
+}
+
+.cas > h2 span { font-size: 1.1rem; color: #ffd700; }
+
+.verdict {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.55rem;
+}
+
+.verdict button {
+    flex: 1;
+    padding: 0.45rem;
+    background: rgba(190, 215, 255, 0.05);
+    border: 1px solid rgba(190, 215, 255, 0.14);
+    border-radius: 0.4rem;
+    color: #8b97a8;
+    font: inherit;
+    font-size: 0.68rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.verdict button.ok.on   { background: rgba(110, 231, 183, 0.16); border-color: #6ee7b7; color: #6ee7b7; }
+.verdict button.ko.on   { background: rgba(255, 120, 120, 0.16); border-color: #ff8080; color: #ff8080; }
+
+/* ── LE PANNEAU, copié du site ──
+   `clip-path` + `overflow: hidden` + une animation d'échelle. C'est
+   cette combinaison, autour d'une zone qui défile, qui est suspectée. */
+.panneau {
+    position: relative;
+    background: linear-gradient(165deg, rgba(20, 27, 38, 0.985), rgba(10, 14, 20, 0.985));
+    border: 1px solid rgba(190, 215, 255, 0.12);
+    box-shadow: 0 34px 80px -26px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    clip-path: polygon(0 18px, 18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%);
+    overflow: hidden;
+    animation: cran 0.13s cubic-bezier(0.15, 1.4, 0.4, 1) both;
+    padding: 0.9rem;
+}
+
+@keyframes cran { from { opacity: 0; transform: scale(0.94); } }
+
+/* ── LA GRILLE QUI DÉFILE, telle qu'en ligne ── */
+.grille {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.4rem;
+    max-height: 13rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+    transform: translateZ(0);
+}
+
+/* ── UNE TUILE, telle qu'en ligne ── */
+.vig {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    padding: 0;
+    background: rgba(190, 215, 255, 0.05);
+    border: 1px solid rgba(190, 215, 255, 0.09);
+    clip-path: polygon(0 7px, 7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+    opacity: 0.45;
+    transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+}
+
+.vig img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+}
+
+.vig.on { opacity: 1; border-color: #ffd700; box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.5); }
+
+/* ════════ LES QUATRE VARIANTES ════════ */
+
+/* B — le biseau des TUILES devient un arrondi. Un `clip-path` par tuile,
+   soit cinquante-neuf masques dans une zone qui défile ; `border-radius`
+   emprunte un chemin de découpe bien plus simple. */
+.b .vig { clip-path: none; border-radius: 6px; }
+
+/* C — le PANNEAU perd son biseau. C'est lui qui oblige le moteur à poser
+   un masque autour de TOUT, zone de défilement comprise. */
+.c .panneau { clip-path: none; border-radius: 10px; }
+
+/* D — la zone qui défile se déclare autonome pour la peinture. Elle ne
+   dépend plus du découpage de son ancêtre pour savoir ce qu'elle a à
+   repeindre. */
+.d .grille { contain: paint; }
+
+/* E — plus d'opacité ni de transition sur les tuiles. Cinquante-neuf
+   éléments translucides dans une zone qui bouge, c'est l'autre façon de
+   fabriquer un calque par tuile. */
+.e .vig { opacity: 1; transition: none; }
+.e .vig:not(.on) { filter: brightness(0.55); }
+</style>
+</head>
+
+<body>
+<h1>Avatars — pourquoi ça bave sur iPhone</h1>
+<p class="intro">
+    Fais défiler <b>chacune</b> des cinq grilles de haut en bas, deux ou trois
+    allers-retours, assez vite. Note celles qui laissent des traînées.
+    Une seule chose change d'un cas à l'autre.
+</p>
+
+<div id="cas"></div>
+
+<script>
+// ⚠️ LES AVATARS VIENNENT DE `/api/avatars`, comme dans le jeu : une liste
+// recopiée à la main aurait vieilli, et surtout n'aurait pas eu les mêmes
+// fichiers ni le même nombre — or c'est le NOMBRE qui fait défiler.
+const CAS = [
+    ['A', 'a', 'Tel quel, en ligne aujourd’hui'],
+    ['B', 'b', 'Sans le biseau des tuiles'],
+    ['C', 'c', 'Sans le biseau du panneau'],
+    ['D', 'd', 'Zone qui défile en contain: paint'],
+    ['E', 'e', 'Sans opacité ni transition'],
+];
+
+fetch('/api/avatars').then(r => r.json()).then((d) => {
+    const liste = (d.avatars || []).slice(0, 59);
+    const racine = document.getElementById('cas');
+
+    CAS.forEach(([lettre, classe, titre]) => {
+        const bloc = document.createElement('section');
+        bloc.className = 'cas ' + classe;
+
+        const h = document.createElement('h2');
+        h.innerHTML = '<span>' + lettre + '</span>' + titre;
+        bloc.appendChild(h);
+
+        const pan = document.createElement('div');
+        pan.className = 'panneau';
+        const g = document.createElement('div');
+        g.className = 'grille';
+        liste.forEach((a, i) => {
+            const b = document.createElement('button');
+            b.className = 'vig' + (i === 6 ? ' on' : '');
+            const im = document.createElement('img');
+            // ⚠️ LA BARRE DE TETE EST OBLIGATOIRE ICI. Dans le jeu, `srcAvatar`
+            // rend un nom de fichier nu et ça marche parce que l'accueil est
+            // servi à la racine ; cette page-ci vit sous `/prototypes/`, et un
+            // chemin relatif y cherchait `/prototypes/naruto.webp`.
+            im.src = '/' + a.f + '?v=' + a.v;
+            im.loading = 'lazy';
+            im.decoding = 'async';
+            im.alt = '';
+            b.appendChild(im);
+            g.appendChild(b);
+        });
+        pan.appendChild(g);
+        bloc.appendChild(pan);
+
+        // Un verdict par cas, pour n'avoir qu'une ligne à me recopier.
+        const v = document.createElement('div');
+        v.className = 'verdict';
+        [['ok', 'propre'], ['ko', 'ça bave']].forEach(([cl, mot]) => {
+            const bt = document.createElement('button');
+            bt.className = cl;
+            bt.textContent = mot;
+            bt.onclick = () => {
+                v.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+                bt.classList.add('on');
+                resume();
+            };
+            v.appendChild(bt);
+        });
+        bloc.appendChild(v);
+
+        racine.appendChild(bloc);
+    });
+
+    const fin = document.createElement('p');
+    fin.className = 'intro';
+    fin.id = 'resume';
+    fin.style.marginTop = '1.5rem';
+    racine.appendChild(fin);
+
+    function resume() {
+        const r = CAS.map(([lettre], i) => {
+            const b = document.querySelectorAll('.cas')[i].querySelector('.verdict .on');
+            return lettre + ' ' + (b ? (b.classList.contains('ok') ? 'propre' : 'bave') : '?');
+        }).join('  ·  ');
+        document.getElementById('resume').innerHTML = '<b>À me recopier :</b> ' + r;
+    }
+    resume();
+});
+</script>
+</body></html>

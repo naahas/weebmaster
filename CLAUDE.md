@@ -597,17 +597,27 @@ se croit actif et répond « occupé » à l'onglet qu'on regarde vraiment.
 
 Fermée le 30 nov. 2026 : pas prête pour de vrais joueurs. Elle reste entière en local.
 Trois portes, et il faut les trois :
-· les deux liens de l'accueil (bandeau et pied du panneau de profil) sous `v-if="estDev"` —
+· les deux liens de l'accueil (bandeau et pied du panneau de profil) **restent affichés mais
+  grisés** — ⚠️ ils ont d'abord été RETIRÉS (`v-if="estDev"`), et c'était l'erreur : le bandeau
+  tombait à deux entrées et plus rien ne disait qu'une troisième existait. Grisés, ils annoncent
+  ce qui vient, dans la même grammaire que « Prochain mode · Bientôt ».
+  ⚠️⚠️ **CE QUI LES DÉSARME, C'EST L'ABSENCE DE `href`**, pas la classe grise : un `<a>` sans
+  adresse n'est plus cliquable, ne prend plus le focus, et surtout `transition-page.js` — qui
+  intercepte `a[href]` — ne le voit plus. Une classe seule aurait laissé le lien parfaitement
+  fonctionnel sous une couleur pâle.
   ⚠️ `estDev` vaut **`false` par défaut** et ne passe à vrai qu'à la réponse de
-  `/api/home-stats` : en production le lien n'apparaît jamais, pas même le temps d'un
-  aller-retour. L'inverse aurait fait clignoter une porte qu'on veut fermée ;
+  `/api/home-stats` : en production le lien n'est jamais actif, pas même le temps d'un
+  aller-retour ;
 · la route `/boutique`, qui **redirige** vers `/` — une garde de gabarit ne protège rien,
   l'adresse se tape et elle a déjà été partagée. Redirection et non 404 : la page a existé ;
 · **`/api/boutique/acheter`, qui refuse en 403.** Cacher la page en laissant l'API ouverte, ce
   n'est pas désactiver la boutique — c'est la rendre invisible à ceux qui la cherchent et laisser
   dépenser des rubis à ceux qui savent où taper.
-ℹ️ Le **solde de rubis** part avec le lien du panneau : un compteur de monnaie sans boutique
-annonce une boutique.
+ℹ️ Dans le panneau, c'est **« BIENTÔT » qui prend la place du solde de rubis**, pas un nombre
+éteint : la ligne a une valeur à droite, et y laisser un compte qu'on ne peut pas dépenser
+l'aurait grisée sans jamais dire pourquoi.
+⚠️ Le survol de la ligne grisée est neutralisé **en entier** (fond, couleur et le décalage de
+0,25 rem) : sans ça elle se comportait exactement comme les lignes vivantes juste en dessous.
 
 ## Rush — le HUD de combat
 
