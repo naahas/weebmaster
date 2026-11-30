@@ -681,6 +681,41 @@ pixel sortait une barre de défilement horizontale en bas de l'écran.
 ℹ️ Le combo s'est aussi posé un temps **sous le caisson du chrono** (5,4 rem), pour éviter que
 « EN FEU » s'y lise « EU ». Il est revenu à côté de la carte dès que la place a été faite.
 
+### 🖼️ La galerie de fin — « Voir les personnages »
+
+Un bouton pleine largeur sur le podium, au-dessus de « Rejouer » et « Retour » (même
+disposition et même raison que `.asc-fin-revoir` : ces deux-là **quittent** l'écran, celui-ci
+ouvre un panneau par-dessus). Il montre **tous les portraits qui ont défilé devant CE joueur**,
+avec leur nom, et un liseré par issue — vert trouvé, rouge raté, or joker.
+
+⚠️ **ELLE EST PROPRE À CHAQUE JOUEUR, et ça n'est pas un raffinement.** Chacun avance dans la
+séquence à son rythme : deux joueurs du même salon n'ont pas vu les mêmes visages ni le même
+nombre. Elle part donc en boucle sur `rush.joueurs`, jamais par `diffuser`.
+⚠️ **ELLE SE NOTE AVANT `rushMarquer`**, qui incrémente le curseur : après lui,
+`sequence[etat.curseur]` désigne déjà le portrait **suivant**, et l'on enregistrerait le visage
+d'après avec l'issue de celui d'avant. C'est le seul point du mécanisme qui ne se voit pas à
+l'œil, et c'est celui que `npm run test:rush-galerie` surveille en premier.
+⚠️ **Et depuis `rushAvancer`, pas depuis `rushMarquer`** : le Master partage le second — il
+marque des points sans avoir ni socket ni séquence à lui.
+⚠️ **Le nom est enfin écrit, l'image garde son jeton.** Pendant la manche, `rushPortrait`
+n'envoie ni le nom du fichier ni l'anime (le premier disait la réponse en toutes lettres sous le
+portrait à nommer) ; ici la manche est finie et c'est tout l'intérêt de l'écran. Mais l'adresse
+reste `/pic/<jeton>` : c'est la seule que le serveur sert pour `rushpic`.
+ℹ️ Plafond à **200 portraits** (`RUSH_VUS_MAX`) : marteler « passer » avance de cinq par seconde,
+soit trois cents sur une minute, et au-delà c'est une liste que personne ne lit.
+ℹ️ La galerie se vide au **départ** de la manche suivante, pas à la fin de celle-ci — on la relit
+sur le podium, elle doit donc survivre à la fin.
+
+⚠️ **Le liseré est un pseudo-élément PAR-DESSUS l'image, pas un `box-shadow: inset` sur la
+boîte.** Une ombre intérieure se peint au-dessus du fond mais **sous le contenu** : le portrait,
+qui remplit les cent pour cent, la recouvrait entièrement et les trente vignettes sortaient
+toutes sans liseré. Vu au rendu, pas au calcul.
+
+⚠️ **`npm run test:rush-galerie` COUPE LA LIMITE PAR PORTRAIT** (`set-limite 0`). À 8 s par
+défaut, elle continuait de faire échouer une carte toutes les huit secondes pendant les
+cinquante-cinq restantes : douze lignes au lieu de cinq. Ce n'était pas un défaut de la galerie,
+mais un test dont le résultat dépendait de l'horloge.
+
 ## Les jokers du Rush
 
 **Deux ampoules à gauche du portrait** sur grand écran — centrées sur l'image et non sur la

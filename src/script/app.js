@@ -1129,6 +1129,12 @@ createApp({
                 flash: null,        // 'juste' | 'passe', le temps de l'animation
                 topMasque: false,
                 fini: false,
+                // 🖼️ LA GALERIE DE FIN — les portraits qui ont défilé devant
+                // CE joueur, avec leur nom. Elle arrive par `rush-galerie`,
+                // juste après la fin de manche, et joueur par joueur : chacun
+                // avance dans sa propre séquence, personne n'a vu les mêmes.
+                galerie: [],
+                galOuverte: false,
                 pulse: false,       // le battement du compteur, le temps d'une frappe
                 intro: null,        // 'centre' puis 'vol', le temps de la chorégraphie d'entrée
                 _tic: null,
@@ -1981,6 +1987,21 @@ createApp({
     },
 
     computed: {
+
+        // 🖼️ Le bilan de la galerie du Rush, pour l'en-tête du panneau.
+        // ⚠️ Il se compte sur la galerie et non sur le classement : celui-ci
+        // porte `trouves` et `rates`, mais pas les jokers, et surtout il est
+        // plafonné par `RUSH_VUS_MAX` du côté de la liste. Deux chiffres qui
+        // ne s'accordent pas sur le même écran, c'est un bug pour le joueur.
+        rushBilan() {
+            const g = this.rush.galerie || [];
+            return {
+                total: g.length,
+                trouves: g.filter((p) => p.issue === 'trouve').length,
+                rates: g.filter((p) => p.issue === 'rate').length,
+                jokers: g.filter((p) => p.issue === 'joker').length,
+            };
+        },
 
         // Le libellé de la ligne « Fond d'écran » : « Aléatoire », ou le
         // nom du personnage choisi. ⚠️ Il lit `fondChoisi` et non `decor` :
@@ -10655,6 +10676,22 @@ createApp({
             this.rush._lignes = requestAnimationFrame(image);
         },
 
+        // ════════════════════════════════════════════════════════════
+        // 🖼️ LA GALERIE DE FIN DU RUSH
+        // ════════════════════════════════════════════════════════════
+        // ⚠️ `Son.clic()` À L'OUVERTURE ET PAS À LA FERMETURE. C'est le son
+        // des endroits où l'on CHOISIT, et refermer un panneau n'est pas un
+        // choix — voir la doctrine de `SONNENT` dans ce fichier.
+        ouvrirGalerieRush() {
+            if (!this.rush.galerie.length) return;
+            this.rush.galOuverte = true;
+            Son.clic();
+        },
+
+        fermerGalerieRush() {
+            this.rush.galOuverte = false;
+        },
+
         arreterLignesRush() {
             if (this.rush._lignes) cancelAnimationFrame(this.rush._lignes);
             this.rush._lignes = null;
@@ -12850,6 +12887,10 @@ createApp({
                     // premier portrait, que le serveur envoie juste après.
                     jokers: !!data.jokers, jokersTotal: data.jokersTotal || 0, jokerCasse: -1,
                     classement: data.classement || [], fini: false, flash: null,
+                    // ⚠️ La galerie se vide ICI et pas à la fin de manche : on
+                    // la relit sur le podium, donc elle doit survivre à la fin.
+                    // C'est le DÉPART de la suivante qui l'efface.
+                    galerie: [], galOuverte: false,
                 });
                 this.gameInProgress = true;
                 this.gameEnded = false;
@@ -13415,6 +13456,15 @@ createApp({
                 this.gameStartedOnServer = false;
                 this.gameEndData = data;
                 this.$nextTick(() => this.startRushReveal());
+            });
+
+            // 🖼️ LA GALERIE DE FIN, propre à ce joueur.
+            // ⚠️ Elle arrive APRÈS `rush-game-ended` et c'est voulu : l'écran
+            // de fin se monte sur ce message-là, et le bouton qui l'ouvre vit
+            // dedans. Elle ne s'affiche pas d'elle-même — le podium reste ce
+            // qu'on vient lire, la relecture se demande.
+            this.socket.on('rush-galerie', (data) => {
+                this.rush.galerie = (data && data.galerie) || [];
             });
 
             // La réponse à « rush-get-state » : on se replace où on en était

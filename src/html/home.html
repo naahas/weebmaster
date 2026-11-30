@@ -6837,10 +6837,89 @@
                     Tu es <b>{{ monRangRush }}<sup>e</sup></b>
                 </div>
 
+                <!-- 🖼️ LA GALERIE — pleine largeur, AU-DESSUS de « Rejouer »
+                     et « Retour », comme chez Ascension et pour la même
+                     raison : ces deux-là QUITTENT l'écran, celui-ci ouvre un
+                     panneau par-dessus. Rangé dans la même rangée, il aurait
+                     eu l'air d'une troisième sortie — et, portant le plus long
+                     libellé des trois, il aurait été le plus serré.
+                     ⚠️ Il ne paraît que si le serveur a envoyé une galerie :
+                     un spectateur n'a vu défiler aucun portrait. -->
+                <button class="rush-fin-revoir" v-if="rush.galerie.length"
+                        :class="{ vu: endStep > rushPlaces.length }"
+                        @click="ouvrirGalerieRush()">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="4" width="7" height="7" rx="1"/>
+                        <rect x="14" y="4" width="7" height="7" rx="1"/>
+                        <rect x="3" y="13" width="7" height="7" rx="1"/>
+                        <rect x="14" y="13" width="7" height="7" rx="1"/>
+                    </svg>
+                    <span>Voir les personnages</span>
+                </button>
+
                 <div class="rush-fin-actions" :class="{ vu: endStep > rushPlaces.length }">
                     <button class="winner-replay-btn" v-if="isHost" :disabled="rejouerBusy"
                             @click="hostRejouerRush">Rejouer</button>
                     <button class="winner-back-btn" @click="quitterRush">Retour</button>
+                </div>
+            </div>
+
+            <!-- ════════════════════════════════════════════════
+                 🖼️ LA GALERIE — tous les portraits de CE joueur
+                 ════════════════════════════════════════════════
+                 ⚠️ LE NOM EST ENFIN ÉCRIT. Pendant la manche le serveur ne
+                 l'envoie jamais — ni le nom du fichier, ni l'anime : le
+                 premier disait la réponse en toutes lettres sous le portrait
+                 à nommer. Ici la manche est finie, et c'est tout l'intérêt
+                 de l'écran : on vient y chercher les visages qu'on n'a pas
+                 su nommer.
+                 ⚠️ L'ADRESSE GARDE SON JETON malgré tout : `/pic/<jeton>`
+                 est la seule que le serveur sert pour `rushpic`.
+                 ⚠️ L'ISSUE EST UN LISERÉ, PAS UNE PASTILLE. Trois états à
+                 lire sur trente vignettes : une étiquette par carte aurait
+                 doublé la hauteur de la grille pour une information qu'on
+                 balaie. La couleur du cadre suffit, et la légende de
+                 l'en-tête la décode une fois pour toutes. -->
+            <div class="rush-gal" v-if="rush.galOuverte" @click.self="fermerGalerieRush()">
+                <div class="rush-gal-boite" role="dialog" aria-label="Les personnages de la manche">
+                    <header class="rush-gal-tete">
+                        <span class="rush-gal-titre">Les personnages</span>
+                        <!-- ⚠️ LE MOT ET SON PLURIEL DANS LE MÊME NŒUD. Un
+                             `<span v-if>` portant le « s » devenait un élément
+                             de flex à part, et l'espacement de la rangée se
+                             glissait dedans : on lisait « 18 trouvé s ». -->
+                        <span class="rush-gal-bilan">
+                            <i class="ok">{{ rushBilan.trouves }}</i>
+                            <span>trouvé{{ rushBilan.trouves > 1 ? 's' : '' }}</span>
+                            <em>·</em>
+                            <i class="ko">{{ rushBilan.rates }}</i>
+                            <span>raté{{ rushBilan.rates > 1 ? 's' : '' }}</span>
+                            <template v-if="rushBilan.jokers">
+                                <em>·</em>
+                                <i class="jk">{{ rushBilan.jokers }}</i>
+                                <span>passé{{ rushBilan.jokers > 1 ? 's' : '' }}</span>
+                            </template>
+                        </span>
+                        <button class="rush-gal-fermer" @click="fermerGalerieRush()" aria-label="Fermer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M6 6l12 12M18 6L6 18"/>
+                            </svg>
+                        </button>
+                    </header>
+
+                    <div class="rush-gal-defile">
+                        <ol class="rush-gal-grille">
+                            <li v-for="(p, i) in rush.galerie" :key="i"
+                                class="rush-gal-carte" :class="p.issue">
+                                <span class="rush-gal-vue">
+                                    <img :src="p.img" alt="" draggable="false"
+                                         loading="lazy" decoding="async">
+                                </span>
+                                <b>{{ p.nom }}</b>
+                                <u v-if="p.anime">{{ p.anime }}</u>
+                            </li>
+                        </ol>
+                    </div>
                 </div>
             </div>
         </div>

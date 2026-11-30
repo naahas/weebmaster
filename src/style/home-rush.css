@@ -1249,6 +1249,246 @@
     pointer-events: auto;
 }
 
+/* ══════════ 🖼️ LA GALERIE DE FIN ══════════
+   Le bouton qui l'ouvre, puis le panneau.
+
+   ⚠️ PLEINE LARGEUR, AU-DESSUS DE « REJOUER » ET « RETOUR », exactement
+   comme `.asc-fin-revoir` chez Ascension — et pour la même raison : ces
+   deux-là QUITTENT l'écran, celui-ci ouvre un panneau par-dessus. Rangé
+   dans leur rangée, il aurait eu l'air d'une troisième sortie, et il porte
+   le plus long des trois libellés.
+   ⚠️ IL EST EN OR ET NON EN BLEU. La forme est reprise d'Ascension, pas la
+   couleur : le bleu froid est celui de la tour, le Rush est doré de bout en
+   bout. Reprendre un bloc de styles entier sans en changer l'accent, c'est
+   importer l'autre mode avec. */
+.rush-fin-revoir {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    padding: 0.72rem 1rem;
+    background: rgba(255, 200, 60, 0.06);
+    border: 0.06rem solid rgba(255, 200, 60, 0.2);
+    border-radius: 0.5rem;
+    color: rgba(255, 255, 255, 0.72);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(0.5rem);
+    pointer-events: none;
+    transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1),
+                background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.rush-fin-revoir.vu { opacity: 1; transform: none; pointer-events: auto; }
+
+.rush-fin-revoir:hover {
+    background: rgba(255, 200, 60, 0.12);
+    border-color: rgba(255, 200, 60, 0.38);
+    color: #fff;
+}
+
+.rush-fin-revoir svg {
+    width: 1.05rem; height: 1.05rem;
+    fill: none; stroke: rgba(255, 200, 60, 0.85);
+    stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ── Le panneau ── */
+.rush-gal {
+    position: fixed;
+    inset: 0;
+    z-index: 80;            /* au-dessus du classement final, qui est à 70 */
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgba(4, 5, 9, 0.82);
+    backdrop-filter: blur(0.3rem);
+    animation: rushGalFond 0.25s ease both;
+}
+
+@keyframes rushGalFond { from { opacity: 0; } to { opacity: 1; } }
+
+.rush-gal-boite {
+    width: min(44rem, 94vw);
+    max-height: min(86vh, 46rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: linear-gradient(180deg, #14110a, #0a0a0b 40%);
+    border: 0.06rem solid rgba(255, 200, 60, 0.16);
+    border-radius: 0.85rem;
+    box-shadow: 0 1.4rem 3.4rem rgba(0, 0, 0, 0.6);
+    animation: rushGalBoite 0.32s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes rushGalBoite {
+    from { opacity: 0; transform: translateY(1.2rem) scale(0.97); }
+    to   { opacity: 1; transform: none; }
+}
+
+.rush-gal-tete {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 1rem 1.2rem 0.85rem;
+    border-bottom: 0.06rem solid rgba(255, 255, 255, 0.07);
+}
+
+.rush-gal-titre {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.04em;
+    color: #fff;
+}
+
+/* Le bilan DÉCODE les liserés : trois couleurs nommées une fois, et la
+   grille se lit ensuite sans légende sous chaque vignette. */
+.rush-gal-bilan {
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.rush-gal-bilan i { font-style: normal; font-weight: 700; }
+.rush-gal-bilan i.ok { color: #6ee7b7; }
+.rush-gal-bilan i.ko { color: rgba(255, 120, 120, 0.9); }
+.rush-gal-bilan i.jk { color: #ffd45e; }
+.rush-gal-bilan em { font-style: normal; opacity: 0.35; }
+
+.rush-gal-fermer {
+    margin-left: auto;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 0.06rem solid rgba(255, 255, 255, 0.1);
+    border-radius: 0.45rem;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.rush-gal-fermer:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.16); }
+
+.rush-gal-fermer svg {
+    width: 0.95rem; height: 0.95rem;
+    fill: none; stroke: rgba(255, 255, 255, 0.65);
+    stroke-width: 1.8; stroke-linecap: round;
+}
+
+.rush-gal-defile {
+    overflow-y: auto;
+    padding: 1.1rem 1.2rem 1.4rem;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 200, 60, 0.3) transparent;
+}
+
+/* ⚠️ `auto-fill` ET UNE LARGEUR MINIMALE, pas un nombre de colonnes fixe.
+   La galerie fait trois vignettes sur une manche abandonnée et quatre-vingts
+   sur une manche tenue : une grille à six colonnes aurait laissé cinq trous
+   dans le premier cas. */
+.rush-gal-grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr));
+    gap: 0.85rem 0.7rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rush-gal-carte { min-width: 0; }
+
+/* Le format des portraits du Rush : 225 x 350. */
+.rush-gal-vue {
+    position: relative;
+    display: block;
+    aspect-ratio: 225 / 350;
+    overflow: hidden;
+    border-radius: 0.4rem;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.rush-gal-vue img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ⚠️⚠️ LE LISERÉ EST UN PSEUDO-ÉLÉMENT PAR-DESSUS, ET C'EST UN DÉFAUT
+   CORRIGÉ. Il était en `box-shadow: inset` sur la boîte — ce qui n'est pas
+   « au-dessus de l'image » mais au-dessus du FOND de la boîte : une ombre
+   intérieure se peint sous le contenu, et le portrait, qui remplit les cent
+   pour cent, la recouvrait entièrement. Les trente vignettes sortaient donc
+   toutes sans liseré, et l'écran ne distinguait plus rien. Vu au rendu, pas
+   au calcul.
+   ⚠️ Et c'est un calque, pas une `border` : une bordure aurait rogné
+   l'image de deux pixels par carte, et les portraits n'auraient plus eu la
+   même échelle d'une issue à l'autre. */
+.rush-gal-vue::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 0.14rem rgba(255, 255, 255, 0.1);
+}
+
+.rush-gal-carte.trouve .rush-gal-vue::after { box-shadow: inset 0 0 0 0.14rem rgba(110, 231, 183, 0.8); }
+.rush-gal-carte.joker  .rush-gal-vue::after { box-shadow: inset 0 0 0 0.14rem rgba(255, 212, 94, 0.75); }
+
+/* ⚠️ LE RATÉ EST LE SEUL À PORTER AUTRE CHOSE QUE SON LISERÉ. C'est le
+   visage qu'on vient chercher ici — celui qu'on n'a pas su nommer —, et il
+   doit se trouver d'un coup d'œil dans une grille de quatre-vingts. Un
+   soupçon de rouge sur l'image, et il saute aux yeux sans qu'on cherche. */
+.rush-gal-carte.rate .rush-gal-vue::after {
+    box-shadow: inset 0 0 0 0.14rem rgba(255, 120, 120, 0.85),
+                inset 0 0 2.4rem rgba(255, 50, 50, 0.3);
+}
+
+.rush-gal-carte b {
+    display: block;
+    margin-top: 0.4rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.rush-gal-carte.rate b { color: #ffc9c9; }
+
+.rush-gal-carte u {
+    display: block;
+    text-decoration: none;
+    margin-top: 0.1rem;
+    font-size: 0.56rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.32);
+    /* Une seule ligne : « Jujutsu Kaisen » sur deux lignes ferait sauter la
+       hauteur d'une vignette sur trois, et la grille deviendrait un peigne. */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    .rush-gal-boite { max-height: 88vh; }
+    .rush-gal-tete { padding: 0.85rem 0.9rem 0.7rem; gap: 0.55rem; }
+    .rush-gal-titre { font-size: 1.25rem; }
+    .rush-gal-bilan { font-size: 0.6rem; }
+    .rush-gal-defile { padding: 0.9rem 0.9rem 1.1rem; }
+    .rush-gal-grille { grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr)); gap: 0.7rem 0.55rem; }
+    .rush-gal-carte b { font-size: 0.6rem; }
+    .rush-gal-carte u { font-size: 0.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rush-gal, .rush-gal-boite { animation: none; }
+}
+
 /* ══════════ Les grands écrans ══════════
    « --carte-h » vaut min(23rem, 44vh) : sur un 2K c est le terme en rem qui
    l emporte, et le portrait garde donc les 368 pixels qu il a en 1080p. Le

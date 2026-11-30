@@ -11708,10 +11708,57 @@ function rushMarquer(gameState, etat, issue) {
     etat.curseur++;
 }
 
+// 🖼️ LA GALERIE DE FIN — ce qui vient de defiler devant CE joueur.
+//
+// ⚠️ ELLE SE NOTE AVANT `rushMarquer`, qui incremente le curseur : apres,
+// `sequence[etat.curseur]` designe deja le portrait SUIVANT, et l on
+// enregistrerait le visage d apres avec l issue de celui d avant.
+//
+// ⚠️ ET ELLE EST APPELEE DEPUIS `rushAvancer`, PAS DEPUIS `rushMarquer`. Le
+// Master partage le second — il marque des points sans avoir de socket ni de
+// sequence a lui. Lui tenir une galerie serait tenir la liste de portraits que
+// personne n a vus.
+//
+// Le plafond n est pas de la prudence gratuite : un joueur qui martele
+// « passer » avance de cinq portraits par seconde, soit trois cents sur une
+// manche d une minute. Deux cents suffisent largement a une relecture, et
+// au-dela c est une liste que personne ne lira.
+const RUSH_VUS_MAX = 200;
+
+function rushNoter(gameState, playerId, etat, issue) {
+    const sequence = (gameState.rush.sequencePartagee
+        ? gameState.rush.sequence
+        : gameState.rush.sequencesJoueur.get(playerId)) || [];
+    const id = sequence[etat.curseur];
+    if (!id) return;
+    if (!etat.vus) etat.vus = [];
+    if (etat.vus.length >= RUSH_VUS_MAX) return;
+    etat.vus.push({ id, issue });
+}
+
+// Ce qu on envoie a la fin : le nom en clair, enfin, et l adresse jetonnee.
+// ⚠️ Le nom etait tu PENDANT la manche (`rushPortrait` n envoie ni le nom du
+// fichier ni l anime) ; ici la manche est finie et c est tout l interet de
+// l ecran. Mais l image garde son jeton : `/pic/<jeton>` est la seule adresse
+// que le serveur sert pour `rushpic`.
+function rushGalerie(etat) {
+    return (etat.vus || []).map((v) => {
+        const p = rushPersoParId(v.id);
+        if (!p) return null;
+        return {
+            nom: p.nom,
+            anime: p.anime || '',
+            img: jetons.urlImage('rushpic', p.img),
+            issue: v.issue,
+        };
+    }).filter(Boolean);
+}
+
 function rushAvancer(gameState, playerId, issue) {
     const etat = gameState.rush.joueurs.get(playerId);
     if (!etat) return;
 
+    rushNoter(gameState, playerId, etat, issue);
     rushMarquer(gameState, etat, issue);
 
     const portrait = rushPortrait(gameState, playerId);
@@ -11832,6 +11879,13 @@ function demarrerRush(gameState) {
             // « serie » compte les bonnes réponses d'affilée et ne sert qu'au
             // multiplicateur ; « score » est ce qu'on affiche et ce qui classe.
             curseur: 0, serie: 0, score: 0, record: 0, trouves: 0, rates: 0, limiteA: null,
+            // 🖼️ Les portraits DE CE JOUEUR, dans l'ordre, pour la galerie de
+            // fin. Chacun avance dans sa propre sequence : il n'y a pas de
+            // liste commune a relire, elle doit etre tenue par joueur.
+            // ⚠️ On n y range que l id et l issue, jamais une adresse d image :
+            // les jetons de `jetons-images.js` se fabriquent a l ENVOI, et une
+            // adresse retenue ici vieillirait avec le processus.
+            vus: [],
             // ⚠️ Les jokers se rechargent A CHAQUE MANCHE, et c'est ici qu'ils
             // naissent : `demarrerRush` refait les états de zéro, donc une
             // seconde manche repart avec les deux. Réglage éteint, on en pose
@@ -11929,6 +11983,23 @@ function terminerRush(gameState) {
     };
 
     diffuser(gameState, 'rush-game-ended', gameState.winnerScreenData);
+
+    // 🖼️ ⚠️ LA GALERIE PART JOUEUR PAR JOUEUR, et elle ne peut pas faire
+    // autrement : chacun avance dans SA sequence, donc personne n a vu les
+    // memes visages. Un `diffuser` aurait envoye la liste d un seul a tout le
+    // monde — ou, pire, celle du dernier calcule.
+    // ⚠️ Et elle part APRES `rush-game-ended` : le client monte l ecran de fin
+    // sur ce message-la, et une galerie arrivee avant n aurait eu aucun
+    // endroit ou se ranger.
+    for (const [pid, etat] of gameState.rush.joueurs) {
+        // ⚠️ `etat.master` ET NON `etat.estMaster` : le drapeau du joueur
+        // s appelle `estMaster`, mais l etat de manche range son plan de
+        // course sous `master`. Un `etat.estMaster` serait toujours
+        // indefini — la garde ne garderait rien.
+        if (etat.master) continue;               // il n a pas d ecran
+        rushVersJoueur(gameState, pid, 'rush-galerie', { galerie: rushGalerie(etat) });
+    }
+
     recordFinishedGame({
         mode: 'rush',
         playersCount: gameState.initialPlayerCount || classement.length,
