@@ -21,7 +21,12 @@
 }
 
 /* ══════════ Le chrono de la manche ══════════ */
-/* Le chrono vit dans son coin, en haut à droite. */
+/* Le chrono vit dans son coin, en haut à droite.
+   ⚠️ IL EST DANS UN CAISSON HEXAGONAL depuis le passage au HUD de combat.
+   Un nombre nu flottait sur le fond ; maintenant que des lignes de vitesse
+   traversent ce fond, il n'avait plus rien pour s'en détacher. Le caisson
+   est la pièce de visée du prototype « C · Combo », à sa place d'origine —
+   lui, il est resté en haut à droite. */
 .rush-chrono {
     position: fixed;
     top: var(--chrono-haut, 1.4rem);
@@ -29,7 +34,13 @@
     left: auto;
     display: grid;
     place-items: center;
+    width: 5.4rem;
+    height: 3.5rem;
     z-index: 70;
+    background: linear-gradient(180deg, #171a24, #0c0d12);
+    border: 0.06rem solid rgba(255, 255, 255, 0.12);
+    clip-path: polygon(0.85rem 0, calc(100% - 0.85rem) 0, 100% 50%,
+                       calc(100% - 0.85rem) 100%, 0.85rem 100%, 0 50%);
 }
 
 /* Il paraît une seconde avant le reste : une frappe brève, puis il se pose.
@@ -82,27 +93,38 @@
     gap: clamp(1.6rem, 4vh, 2.6rem);
 }
 
-.rush-compteurs {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: clamp(2.2rem, 7vw, 4rem);
-}
+/* ℹ️ `.rush-compteurs` A DISPARU AVEC LES DEUX NOMBRES QU'IL RANGEAIT.
+   La série et le record vivent maintenant dans `.rush-combo`, à droite. */
 
 /* Le chrono paraît seul une seconde ; le jeu entre ensuite d'un bloc, sans
    décalage entre ses éléments — c'est un mode nerveux, il démarre net. */
+/* ⚠️ LE COMBO ENTRE AVEC LA CARTE, et il manquait à cette liste : il
+   paraissait pendant la seconde où le chrono est seul à l'écran, donc un
+   « 0 COMBO » posé sur du vide avant même qu'il y ait un portrait. Il
+   arrive maintenant au même instant que tout le reste. */
 .rush.en-entree .rush-rang,
 .rush.en-entree .rush-saisie,
-.rush.en-entree .rush-top {
+.rush.en-entree .rush-top,
+.rush.en-entree .rush-combo {
     opacity: 0;
-    transform: scale(0.97);
     pointer-events: none;
 }
 
+.rush.en-entree .rush-rang,
+.rush.en-entree .rush-saisie,
+.rush.en-entree .rush-top { transform: scale(0.97); }
+
+/* ⚠️ SA TRANSFORMATION LUI EST PROPRE : les autres se contentent d'un
+   `scale`, mais le combo est posé en `translateY(-50%)` pour être centré.
+   Lui écrire un `scale` seul effacerait ce centrage et il arriverait d'un
+   demi-écran plus bas. On compose les deux. */
+.rush.en-entree .rush-combo { transform: translateY(-50%) scale(0.88); }
+
 .rush .rush-rang,
 .rush .rush-saisie,
-.rush .rush-top {
-    transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.2, 0.9, 0.25, 1);
+.rush .rush-top,
+.rush .rush-combo {
+    transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.2, 1.5, 0.35, 1);
 }
 
 /* Les 308 portraits font tous 225 x 350. La vitre prend ce format, le cadre
@@ -113,6 +135,11 @@
     --carte-l: calc(var(--carte-h) * 225 / 350);
     --cadre: 0.4rem;        /* le filet, sur trois côtés */
     --cartouche: 1.9rem;    /* le bandeau du bas */
+    /* De combien le portrait s'écarte du centre vers la GAUCHE pour dégager
+       la bande du combo. Nul sur grand écran : il y a la place des deux
+       côtés. Sur téléphone, il n'y en a pas, et c'est le portrait qui
+       cède — voir la requête téléphone en bas de fichier. */
+    --decal: 0rem;
 }
 
 /* La scène garde la taille du cadre même pendant le remplacement d'un
@@ -265,10 +292,15 @@
    le bas : les ampoules paraitraient alors mal calees sans qu on sache dire
    pourquoi. D ou le calcul explicite — le haut du cadre, plus la moitie de la
    hauteur de l image. */
+/* ⚠️ LES AMPOULES SONT PASSÉES À GAUCHE DE LA CARTE. Elles étaient à
+   droite ; c'est là que le combo s'installe maintenant, et un chiffre de
+   neuf rem leur serait tombé dessus. Le mode se lit désormais de gauche à
+   droite : classement, ampoules, carte, combo. */
 .rush-jokers {
     position: absolute;
     top: calc(var(--cadre) + var(--carte-h) / 2);
-    left: calc(100% + 3rem);
+    right: calc(100% + 3rem);
+    left: auto;
     transform: translateY(-50%);
     z-index: 3;
     display: flex;
@@ -362,147 +394,324 @@
     .rush-joker.vif { animation: none; }
     .rush-joker.casse { animation: none; }
 }
+/* ════════════════════════════════════════════════════════════════
+   🥊 LE HUD DE COMBAT — le combo à droite, les ampoules à gauche
+   ════════════════════════════════════════════════════════════════
+   Repris du prototype « C · Combo » (/prototypes/rush-prototypes.html),
+   avec deux écarts demandés : pas de mot au palier zéro, et « COMBO »
+   à la place de « HITS ».
 
-/* ══════════ La série et le record ══════════ */
-.rush-serie, .rush-record {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    line-height: 1;
-}
+   ℹ️ CE BLOC A REMPLACÉ « LA SÉRIE ET LE RECORD », deux compteurs posés
+   côte à côte AU-DESSUS du portrait. Ils y prenaient toute la largeur de
+   la scène pour deux nombres, et le chiffre qui porte le mode était plus
+   petit que le portrait qu'on doit nommer. À droite, il peut être énorme.
 
-.rush-serie { position: relative; }
-
-/* Le chiffre sert de repere a l exposant : en colonne, « align-items: center »
-   laisse chaque enfant a sa largeur propre, celle du nombre exactement. */
-.rush-serie .v {
-    position: relative;
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: clamp(2.8rem, 8vw, 4rem);
-    color: rgba(255, 255, 255, 0.35);
-    font-variant-numeric: tabular-nums;
-    transition: color 0.3s ease, text-shadow 0.3s ease;
-}
-
-.rush-serie.bat .v {
-    color: var(--neon-primary, #ffd700);
-    text-shadow: 0 0 1.8rem rgba(255, 215, 0, 0.4);
-}
-
-/* Le battement d'une bonne réponse : bref, sinon il déborde sur la suivante */
-.rush-serie.monte .v { animation: rushMonte 0.34s cubic-bezier(0.2, 1.6, 0.4, 1); }
-
-@keyframes rushMonte {
-    0%   { transform: scale(1); }
-    45%  { transform: scale(1.35); }
-    100% { transform: scale(1); }
-}
-
-/* Sous multiplicateur, le chiffre ne se contente plus de gonfler : il tremble.
-   Le simple changement d échelle ne se sentait pas — c est le meme geste que
-   sans multiplicateur, et rien ne disait que la reponse valait davantage.
-   L exposant vit DANS le chiffre : il est emporte par la meme transformation,
-   sans avoir a etre anime a part.
-   Les decalages sont en « em » pour suivre la taille du chiffre, qui tombe de
-   4 rem a 1.85 rem sur telephone ; en « rem » la secousse y aurait double.
-   Duree calee sur les 340 ms de « battreSerieRush » : plus longue, la classe
-   serait retiree en pleine animation et le chiffre retomberait d un coup. */
-.rush-serie.cran.monte .v { animation: rushSecousse 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
-
-@keyframes rushSecousse {
-    0%   { transform: translate(0, 0) scale(1); }
-    18%  { transform: translate(-0.09em, 0.035em) scale(1.24); }
-    38%  { transform: translate(0.1em, -0.045em) scale(1.35); }
-    58%  { transform: translate(-0.07em, 0.03em) scale(1.28); }
-    78%  { transform: translate(0.045em, -0.02em) scale(1.12); }
-    100% { transform: translate(0, 0) scale(1); }
-}
-
-/* ⚠️ Ne rien animer sur l exposant lui-meme. Une regle « .cran.monte
-   .rush-mult » ecraserait la propriete « animation » de sa regle de base et lui
-   volerait son entree : le palier s ouvre et la secousse part dans le meme
-   trente-quatrieme de seconde, si bien que le x2 apparaitrait d un coup, puis
-   se poserait 340 ms trop tard une fois la classe retiree.
-   Il n en a pas besoin : il vit DANS le chiffre, la transformation du parent
-   l emporte deja, et sa lueur doree est permanente. */
-
-/* ══════════ ✖️ Le multiplicateur ══════════
-   Un exposant, et rien autour. Une pastille pleine y ferait badge de jeu
-   mobile : tout l ecran du Rush est fait de chiffres nus sur du noir, et un
-   rectangle de couleur pose dessus casse le ton du reste.
-
-   Rajdhani italique contre le Bebas du chiffre : c est le contraste de police
-   qui empeche le ×2 de se lire comme un troisieme digit. Elle est deja chargee
-   par la page, il n y a pas une requete de plus.
-
-   « bottom » depasse volontairement les 100 % de la hauteur du chiffre : le
-   glyphe doit mordre au-dessus de lui, pas s aligner sur son sommet. */
-.rush-mult {
+   ⚠️ TOUT LE HUD SE BRANCHE SUR `--palier`, posé en style en ligne sur
+   `.rush` par le gabarit. Une seule couleur à faire monter, et le chiffre,
+   le trait de coupe, le tampon et les lignes de vitesse suivent ensemble.
+   La variable existe TOUJOURS : pas de `var(--palier, …)` à écrire partout. */
+/* ⚠️ IL EST CALÉ SUR LA CARTE, PAS SUR LE BORD DE L'ÉCRAN. Il flottait à
+   droite de la fenêtre : sur un grand écran, trente centimètres séparaient
+   le chiffre du portrait, et l'œil devait traverser le vide pour relier les
+   deux. Il est posé en absolu DANS la scène, donc il suit la carte quand
+   celle-ci change de taille.
+   ⚠️⚠️ ET SUR SON MILIEU VERTICAL À ELLE, PLUS SUR CELUI DE LA FENÊTRE.
+   Il était en `fixed` à `top: 50%`, ce qui n'est pas la même chose : la
+   scène et la saisie sont centrées ENSEMBLE dans un rembourrage
+   dissymétrique, donc la carte se pose une cinquantaine de pixels au-dessus
+   du milieu de l'écran et le chiffre pendait sous elle.
+   ⚠️ ET ÇA SE VOYAIT BOUGER AU CHARGEMENT. Le nombre est en Bebas Neue :
+   tant que la police n'est pas là, le texte de secours n'a pas la même
+   hauteur, les rangées du bloc non plus, et le chiffre se replaçait d'un
+   coup à l'arrivée de la police — une à deux images après l'affichage, donc
+   seulement au premier chargement. Calé sur la carte, le bloc peut changer
+   de hauteur sans que le nombre bouge d'un pixel : les deux rangées
+   extrêmes sont en `1fr`, elles encaissent la différence à parts égales.
+   ⚠️ 8,6 rem, EN DEUX FOIS DEPUIS 3,6. À trois virgule six, le chiffre
+   arrivait presque au contact du filet de la carte et les deux se lisaient
+   comme un seul bloc ; à six, ils étaient séparés mais encore appariés.
+   Ce qu'on veut, c'est deux objets distincts qu'on relie du regard — et
+   l'écran a la place, les ampoules occupent la même largeur à gauche.
+   ℹ️ `100%` est le bord DROIT de la scène, filet compris ; on retire donc
+   `--cadre` pour que l'écart parte du bord de l'image, comme à gauche. */
+.rush-combo {
     position: absolute;
-    left: 100%;
-    bottom: 74%;
-    margin-left: 0.06em;
-    font-family: 'Rajdhani', sans-serif;
-    font-weight: 700;
-    font-style: italic;
-    font-size: 0.36em;
+    left: calc(100% + 8.6rem - var(--cadre));
+    right: auto;
+    top: calc(var(--cadre) + var(--carte-h) / 2);
+    transform: translateY(-50%);
+    z-index: 60;
+    display: grid;
+    grid-template-rows: 1fr auto 1fr;
+    justify-items: start;
+    text-align: left;
+    pointer-events: none;
+}
+
+/* La tête se pose SUR le chiffre, le pied SOUS : sans ça les deux flottaient
+   au milieu de leur rangée d'une rem de trop.
+   ⚠️⚠️ ET LES TROIS RANGÉES SONT ASSIGNÉES À LA MAIN. Sans ça, le placement
+   automatique remplit les rangées DANS L'ORDRE DES ENFANTS PRÉSENTS : au
+   palier zéro, où la pastille n'est pas rendue du tout, le chiffre tombait
+   en rangée 1 et le pied en rangée 2, la troisième restant vide. Le nombre
+   se retrouvait donc HAUT dans son bloc, et comme le bloc est centré sur la
+   carte, il paraissait monté d'une quarantaine de pixels — visible sur
+   téléphone, où le bloc est calé au pixel sur le portrait. Rangées fixes,
+   la 1 reste vide et les deux `1fr` se répartissent à égalité : le chiffre
+   est au milieu, qu'il y ait une pastille ou non. */
+.rush-palier    { grid-row: 1; align-self: end; }
+.rush-combo-n   { grid-row: 2; }
+.rush-combo-bas { grid-row: 3; align-self: start; }
+
+/* Le nom du palier, en pastille pleine. ⚠️ Il n'existe pas au palier zéro :
+   le gabarit ne le rend pas du tout plutôt que de le vider — une pastille
+   vide garderait sa hauteur et le chiffre sauterait au premier palier. */
+.rush-palier {
+    padding: 0.25rem 0.65rem;
+    background: var(--palier);
+    color: #14100a;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    clip-path: polygon(0.38rem 0, 100% 0, calc(100% - 0.38rem) 100%, 0 100%);
+    animation: rushPalierPose 0.3s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+@keyframes rushPalierPose {
+    from { opacity: 0; transform: translateX(0.6rem) scale(0.9); }
+}
+
+/* ⚠️ LE CHIFFRE EST UN DÉGRADÉ DÉCOUPÉ PAR LE TEXTE, pas une couleur : du
+   blanc en haut vers le palier en bas, c'est ce qui lui donne son relief
+   de jeu de combat. Il faut donc `color: transparent` — et c'est pour ça
+   qu'il porte aussi une ombre portée plutôt qu'un `text-shadow`, qui
+   passerait SOUS un texte transparent. */
+.rush-combo-n {
+    display: block;
+    margin-top: 0.35rem;
+    font-family: 'Bebas Neue', sans-serif;
+    /* ⚠️ LES TROIS BORNES DESCENDENT ENSEMBLE, ET C'EST LA RÈGLE À TENIR
+       SI ON Y RETOUCHE. Ne baisser que le plafond laisserait les écrans
+       étroits — ceux où la valeur intermédiaire s'applique — à l'ancienne
+       taille, et le chiffre changerait de calibre selon la largeur de la
+       fenêtre sans raison.
+       ℹ️ Descendu en deux fois depuis 9,34 rem : 149 px, puis 146, puis
+       141. Le prototype voyait grand parce qu'il n'avait rien d'autre à
+       l'écran ; ici le chiffre vit à côté d'un portrait de 240 px de
+       large, et au-delà de cette taille c'est lui qu'on regarde. */
+    font-size: clamp(3.94rem, 10.4vw, 8.84rem);
+    line-height: 0.82;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    transform: skewX(-10deg);
+    background: linear-gradient(180deg, #fff 10%, var(--palier) 75%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 1.5rem color-mix(in srgb, var(--palier) 45%, transparent))
+            drop-shadow(0.18rem 0.18rem 0 rgba(0, 0, 0, 0.6));
+    transition: filter 0.3s ease;
+}
+
+/* Le multiplicateur, en exposant sur le chiffre — là où il était sur
+   l'ancienne série. ⚠️ Il hérite du découpage du dégradé : lui donner une
+   couleur propre le détacherait du nombre dont il est l'exposant. */
+.rush-combo-n i {
+    font-style: normal;
+    font-size: 0.38em;
+    vertical-align: super;
     letter-spacing: 0.02em;
-    color: #fff;
-    white-space: nowrap;
-    pointer-events: none;
-    transform: rotate(-7deg) skewX(-6deg);
-    text-shadow:
-        0 0 0.12em #ffd700,
-        0 0 0.34em rgba(255, 179, 0, 0.95),
-        0 0 0.7em rgba(255, 179, 0, 0.45);
-    animation: rushMultPose 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
 
-@keyframes rushMultPose {
-    0%   { opacity: 0; transform: rotate(-30deg) skewX(-6deg) translateY(0.4em) scale(0.3); }
-    100% { opacity: 1; transform: rotate(-7deg) skewX(-6deg) translateY(0) scale(1); }
+/* La frappe : le chiffre encaisse à chaque bonne réponse. */
+.rush-combo-n.frappe { animation: rushFrappe 0.3s cubic-bezier(0.2, 1.8, 0.4, 1); }
+
+@keyframes rushFrappe {
+    0%   { transform: skewX(-10deg) scale(1.35); }
+    100% { transform: skewX(-10deg) scale(1); }
 }
 
-/* L onde du palier : elle part du chiffre au moment ou le cran s ouvre. Sa
-   clef Vue est le multiplicateur lui-meme, si bien qu elle se rejoue toute
-   seule a chaque nouveau palier et jamais entre deux. */
-.rush-onde {
-    position: absolute;
-    left: 50%;
-    top: 1.4rem;
-    width: 4rem;
-    height: 4rem;
-    margin: -2rem 0 0 -2rem;
-    border: 0.09rem solid var(--neon-primary, #ffd700);
-    border-radius: 50%;
-    opacity: 0;
-    pointer-events: none;
-    animation: rushOnde 0.7s cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-
-@keyframes rushOnde {
-    0%   { opacity: 0.9; transform: scale(0.4); }
-    100% { opacity: 0;   transform: scale(2.6); }
-}
-
-/* Le record en bleu froid : c'est un acquis, pas la course en cours */
-.rush-record .v {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: clamp(2.2rem, 6.5vw, 3rem);
-    color: #7fb4ff;
-    font-variant-numeric: tabular-nums;
-    text-shadow: 0 0 1.4rem rgba(127, 180, 255, 0.22);
-}
-
-.rush-record .l { color: rgba(127, 180, 255, 0.4); }
-
-.rush-serie .l, .rush-record .l {
-    margin-top: 0.3rem;
-    font-size: 0.56rem;
+.rush-combo-l {
+    display: block;
+    margin-top: -0.1rem;
+    font-style: italic;
     font-weight: 700;
+    font-size: clamp(0.8rem, 1.6vw, 1.1rem);
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.28);
+    color: var(--palier);
+    transform: skewX(-10deg);
+    transition: color 0.3s ease;
+}
+
+/* Le record reste là, en petit : c'est la barre à battre, pas le score. */
+.rush-combo-rec {
+    margin-top: 0.85rem;
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.3);
+}
+
+.rush-combo-rec b {
+    margin-left: 0.45rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.35rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: rgba(127, 180, 255, 0.85);
+}
+
+/* Le « +1 » qui s'envole au-dessus du chiffre. */
+.rush-plus {
+    position: absolute;
+    right: 0.2rem;
+    top: 1.2rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.4rem;
+    color: #fff;
+    text-shadow: 0 0 0.75rem var(--palier);
+    animation: rushPlus 0.6s ease-out forwards;
+    pointer-events: none;
+}
+
+@keyframes rushPlus {
+    from { transform: translate(0, 0.6rem) scale(0.6); opacity: 0; }
+    25%  { opacity: 1; transform: translate(-0.6rem, -0.6rem) scale(1.2); }
+    to   { transform: translate(-1.2rem, -3.1rem) scale(1); opacity: 0; }
+}
+
+/* ℹ️ UN TAMPON « BREAK » A VÉCU ICI, posé en travers du chiffre à la mode
+   des jeux de combat. Retiré le 30 nov. 2026 : il recouvrait le compte au
+   moment précis où l'on veut VOIR ce qu'on perd, et un mot anglais criard
+   n'apprend rien qu'un chiffre qui dégringole ne dise mieux.
+   Ce qui le remplace : le compte tombe à zéro en six pas (`degringoler`),
+   et le chiffre passe au rouge pendant la chute. */
+.rush-combo-n.chute {
+    background: linear-gradient(180deg, #fff 10%, #ff3b4a 75%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0 0 1.5rem rgba(255, 59, 74, 0.5))
+            drop-shadow(0.18rem 0.18rem 0 rgba(0, 0, 0, 0.6));
+}
+
+/* La secousse de l'écran, sur la racine du mode. */
+.rush.secousse { animation: rushSecousseEcran 0.35s; }
+
+@keyframes rushSecousseEcran {
+    20% { transform: translate(-0.38rem, 0.19rem); }
+    40% { transform: translate(0.31rem, -0.25rem); }
+    60% { transform: translate(-0.19rem, 0.12rem); }
+    80% { transform: translate(0.12rem, -0.06rem); }
+}
+
+/* ⚡ L'éclair du coup porté. ⚠️ `pointer-events: none` ET au-dessus de
+   tout : il couvre l'écran entier pendant 0,18 s, et sans ça il avalerait
+   le clic ou la frappe de ces 180 ms-là. */
+.rush-eclair {
+    position: absolute;
+    inset: 0;
+    z-index: 90;
+    background: #fff;
+    pointer-events: none;
+    animation: rushEclair 0.18s ease-out forwards;
+}
+
+@keyframes rushEclair {
+    from { opacity: 0.16; }
+    to   { opacity: 0; }
+}
+
+/* ══════════ 💨 Les lignes de vitesse ══════════
+   ⚠️ AU FOND DE LA PILE, et sans événements de souris : le champ de saisie
+   et les ampoules sont par-dessus, et ils doivent rester cliquables. */
+.rush-lignes {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* ══════════ ⚔️ La coupe, sur une bonne réponse ══════════
+   Le trait passe, et la carte se sépare en deux moitiés qui glissent en
+   sens inverse pendant que la suivante arrive.
+   ⚠️ TOUT EST EN `pointer-events: none` ET AU-DESSUS DE LA SCÈNE : l'effet
+   dure moins d'une demi-seconde, mais le joueur tape déjà le nom suivant
+   pendant ce temps-là. */
+.rush-coupe, .rush-brise {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+}
+
+.rush-trait {
+    position: absolute;
+    left: -30%;
+    width: 160%;
+    top: 50%;
+    height: 0.19rem;
+    background: linear-gradient(90deg, transparent, #fff 30%, #fff 70%, transparent);
+    box-shadow: 0 0 1rem #fff, 0 0 1.9rem var(--palier);
+    transform: rotate(-24deg) scaleX(0);
+    animation: rushTrait 0.22s ease-out forwards;
+}
+
+@keyframes rushTrait {
+    60%  { transform: rotate(-24deg) scaleX(1); opacity: 1; }
+    100% { transform: rotate(-24deg) scaleX(1); opacity: 0; }
+}
+
+/* ⚠️ LES MOITIÉS PORTENT L'IMAGE EN FOND, elles ne clonent pas la carte :
+   un clone emporterait le cartouche, le rail du minuteur et le filet, qui
+   n'ont rien à faire dans une moitié de portrait qui s'envole. */
+.rush-moitie {
+    position: absolute;
+    inset: var(--cadre) var(--cadre) calc(var(--cartouche)) var(--cadre);
+    background-size: cover;
+    background-position: center;
+    border-radius: 0.2rem;
+}
+
+.rush-moitie.haut {
+    clip-path: polygon(0 0, 100% 0, 100% 30%, 0 70%);
+    animation: rushMoitieH 0.36s cubic-bezier(0.2, 0.7, 0.3, 1) 0.09s forwards;
+}
+
+.rush-moitie.bas {
+    clip-path: polygon(0 70%, 100% 30%, 100% 100%, 0 100%);
+    animation: rushMoitieB 0.36s cubic-bezier(0.2, 0.7, 0.3, 1) 0.09s forwards;
+}
+
+@keyframes rushMoitieH { to { transform: translate(2.4rem, -2.9rem) rotate(7deg); opacity: 0; } }
+@keyframes rushMoitieB { to { transform: translate(-2.4rem, 2.9rem) rotate(-7deg); opacity: 0; } }
+
+/* ══════════ 💥 L'éclatement, sur un raté ══════════
+   Huit parts prises depuis le centre, qui filent le long de leur
+   bissectrice. ⚠️ VITE — 0,42 s : au-delà, une casse devient une
+   dissolution, et le joueur attend devant un écran qui se vide. */
+.rush-eclat {
+    position: absolute;
+    inset: var(--cadre) var(--cadre) calc(var(--cartouche)) var(--cadre);
+    background-size: cover;
+    background-position: center;
+    animation: rushEclat 0.42s cubic-bezier(0.3, 0.6, 0.4, 1) var(--pas, 0ms) forwards;
+}
+
+@keyframes rushEclat {
+    from { transform: none; opacity: 1; filter: brightness(2.4); }
+    15%  { filter: brightness(1); }
+    to   { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.82); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rush-combo-n.frappe, .rush-plus, .rush.secousse,
+    .rush-trait, .rush-moitie, .rush-eclat, .rush-palier, .rush-eclair { animation: none; }
+    .rush-plus, .rush-coupe, .rush-brise, .rush-eclair { display: none; }
 }
 
 /* ══════════ La saisie ══════════ */
@@ -516,6 +725,40 @@
     align-items: center;
     width: calc(var(--carte-l) + var(--cadre) * 2);
     margin-top: 0.2rem;
+}
+
+/* ⌨️ Le rappel du raccourci, sous le champ.
+   ⚠️ IL EST HORS DU FLUX, en absolu sous la saisie. Posé dedans, il
+   poussait le champ vers le haut à chaque fois qu'il paraissait ou
+   disparaissait — et il disparaît dès la dernière ampoule brûlée, donc en
+   pleine manche. Une ligne de texte qui fait sauter le champ où l'on tape
+   est pire que pas de rappel du tout.
+   ⚠️ `pointer-events: none` : il est juste sous le champ, et un clic qui
+   tomberait dessus ferait perdre le focus au moment de taper. */
+.rush-astuce {
+    position: absolute;
+    top: calc(100% + 0.78rem);
+    left: 0;
+    right: 0;
+    margin: 0;
+    text-align: center;
+    font-size: 0.54rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.24);
+    pointer-events: none;
+}
+
+/* ⚠️ SANS CADRE. La touche portait un filet doré, à la manière d'un
+   raccourci de documentation ; sous un champ qui n'a lui-même aucune
+   bordure, ce petit rectangle était le seul trait fermé de tout le bas de
+   l'écran et c'est lui qu'on voyait en premier. La couleur suffit à dire
+   « c'est une touche ». */
+.rush-astuce kbd {
+    font: inherit;
+    margin-right: 0.3rem;
+    color: rgba(255, 215, 0, 0.6);
 }
 
 /* Sans bordure, comme le champ de BombAnime : le texte seul, souligné */
@@ -620,8 +863,11 @@
     /* Une colonne de plus pour l'avatar, entre le rang et le pseudo. */
     grid-template-columns: 1.1rem auto 1fr auto;
     align-items: baseline;
-    gap: 1rem;
-    font-size: 0.95rem;
+    gap: 1.05rem;
+    /* ⚠️ 1,08 rem : le classement était le plus petit texte de l'écran alors
+       qu'il porte la course de tout le monde. Un cran au-dessus, il se lit
+       sans quitter la carte des yeux. */
+    font-size: 1.08rem;
     color: rgba(255, 255, 255, 0.42);
     transition: color 0.3s ease;
 }
@@ -629,8 +875,8 @@
 /* 🖼️ La vignette, entre le rang et le pseudo. Assez petite pour que le
    classement reste une liste qu'on survole, pas une galerie. */
 .rush-top li .a {
-    width: 1.2rem;
-    height: 1.2rem;
+    width: 1.38rem;
+    height: 1.38rem;
     border-radius: 50%;
     object-fit: cover;
     align-self: center;
@@ -646,14 +892,14 @@
 
 /* Le rang en très petit, la valeur en gros : on lit le score, pas la place */
 .rush-top .r {
-    font-size: 0.68rem;
+    font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.1em;
     color: rgba(255, 255, 255, 0.2);
 }
 
 .rush-top .n {
-    max-width: 9.5rem;
+    max-width: 10.4rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -662,7 +908,7 @@
 
 .rush-top .s {
     font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.45rem;
+    font-size: 1.68rem;
     line-height: 0.9;
     color: rgba(255, 255, 255, 0.5);
     font-variant-numeric: tabular-nums;
@@ -686,20 +932,121 @@
            « auto » reste le filet si le clavier virtuel mange la saisie. */
         justify-content: center;
         gap: 4.1rem;
-        padding: 4.6rem 0.8rem 5.5rem;
+        /* ⚠️ LE HAUT PORTE 0,75 rem DE PLUS QUE LE BAS N'EN A PERDU, et
+           c'est volontaire : avec `justify-content: center`, un
+           rembourrage ajouté d'un seul côté ne descend l'ensemble QUE DE
+           SA MOITIÉ. Douze pixels en haut pour en descendre six. */
+        padding: 5.35rem 0.8rem 5.5rem;
+        /* ⚠️ LES DEUX AXES, ET PAS SEULEMENT LE VERTICAL. Une seule valeur
+           non visible suffit à faire calculer l'autre en « auto » : avec
+           `overflow-y: auto` seul, l'axe horizontal passait en « auto »
+           lui aussi et le moindre débordement d'un pixel sortait une barre
+           de défilement en bas de l'écran. Rien ici n'a à défiler en
+           largeur — tout ce qui dépasse à droite doit être coupé. */
         overflow-y: auto;
+        overflow-x: hidden;
     }
 
-    .rush { --carte-h: 30vh; }
+    .rush { --carte-h: 30vh; --decal: 1.7rem; }
 
-    /* Les compteurs repassent au-dessus du portrait, comme sur grand écran :
-       le bloc étant recentré, ils ne tombent plus dans le classement, qui
-       s'arrête bien plus haut. Plus petits qu'ailleurs — ici ils encadrent
-       une image étroite, pas un panneau. */
+    /* Le portrait s'écarte du centre vers la gauche pour dégager la bande du
+       combo. En relatif : la scène reste à sa place dans le flux, donc rien
+       en dessous ne bouge, et les ampoules et le combo — qui sont ses
+       enfants en absolu — suivent le portrait. */
+    .rush-scene { right: var(--decal); }
+
+    /* ⚠️ LA SAISIE SUIT LE PORTRAIT, mais d'un sixième seulement. Elle est
+       centrée sur l'écran là où la carte est décalée, et la colonne
+       paraissait de travers ; l'aligner franchement sur la carte l'aurait
+       en revanche poussée sous le combo. Quatre pixels suffisent à faire
+       lire les deux comme une même colonne. */
+    .rush-saisie { right: 0.23rem; }
+
     .rush-rang { gap: 1.6rem; }
-    .rush-compteurs { gap: 2.8rem; }
-    .rush-serie .v, .rush-record .v { font-size: 1.85rem; }
-    .rush-serie .l, .rush-record .l { font-size: 0.44rem; }
+
+    /* 🥊 ⚠️ LE COMBO PASSE SOUS LE CHRONO, EN HAUT À DROITE, et il ne flotte
+       plus au milieu du bord : à 390 px, un chiffre de neuf rem centré
+       verticalement tombait SUR le portrait, qui occupe toute la largeur.
+       En haut à droite il se cale sous l'horloge, dans le seul coin que le
+       jeu laisse libre.
+       ⚠️ Le classement, lui, est en haut à GAUCHE : les deux ne se croisent
+       jamais, c'est ce qui rend ce coin disponible. */
+    /* ⚠️ 5,4 rem ET NON 3,4 : le caisson du chrono descend jusqu'à 78 px, et
+       à 3,4 rem la pastille du palier passait DESSOUS — le chrono est au-
+       dessus dans la pile, et « EN FEU » se lisait « EU ». On se pose sous
+       lui, pas à côté. */
+    /* ⚠️ LE COMBO SE POSE À DROITE DU PORTRAIT, comme sur grand écran, et
+       non plus sous le chrono. Il y a bien la place : la carte fait 163 px
+       de large au centre d'un écran de 390, il reste une centaine de pixels
+       à sa droite. Et le chiffre se range d'un cran pour y tenir.
+       ⚠️ L'écart tombe à 0,8 rem — à 3,6 comme sur grand écran, un combo à
+       deux chiffres sortait de l'écran. C'est la largeur restante qui
+       commande ici, pas le confort de lecture. */
+    /* ⚠️ LE CADRE ENTRE DANS LE CALCUL. `--carte-l` est la largeur du
+       PORTRAIT ; la carte, elle, porte en plus son filet des deux côtés.
+       Sans ce terme, le combo se collait à trois pixels du bord de la
+       carte au lieu des quinze voulus. */
+    /* ℹ️ Le calage sur la carte est maintenant celui de TOUS les écrans —
+       voir le gros bloc de `.rush-combo` plus haut. Le téléphone l'a
+       demandé le premier, parce que l'écart y est de soixante-quinze
+       pixels contre cinquante au bureau.
+       ⚠️ CE QUI LUI RESTE EN PROPRE : IL PREND TOUTE LA BANDE RESTANTE,
+       centré dedans. `left: 100%` le pose au bord de la carte, et la
+       largeur est ce qui sépare ce bord du bord de l'écran. Aligné à
+       gauche de cette bande comme au bureau, le chiffre paraissait collé
+       à la carte et la bande semblait vide à droite. */
+    .rush-combo {
+        left: 100%;
+        width: calc(50vw - var(--carte-l) / 2 - var(--cadre) + var(--decal));
+        justify-items: center;
+        text-align: center;
+    }
+
+    /* La pastille du palier est le seul élément plus large que le chiffre :
+       sans ce frein, « INARRÊTABLE » sortait de l'écran à 390 px. */
+    .rush-palier { max-width: 100%; }
+
+    /* Et l'entrée recompose les deux transformations, comme sur grand écran. */
+    .rush.en-entree .rush-combo { transform: translateY(-50%) scale(0.88); }
+
+    /* 3,95 rem : la bande fait 135 px une fois le portrait décalé, un
+       nombre à deux chiffres en occupe 70. Il reste de quoi tenir trois
+       chiffres, ce qui est le plafond réaliste d'une manche d'une minute. */
+    .rush-combo-n { font-size: 3.95rem; }
+    .rush-combo-l { font-size: 0.6rem; letter-spacing: 0.14em; }
+    .rush-palier { font-size: 0.46rem; letter-spacing: 0.14em; padding: 0.16rem 0.42rem; }
+    .rush-combo-rec { margin-top: 0.35rem; font-size: 0.44rem; letter-spacing: 0.16em; }
+    .rush-combo-rec b { font-size: 0.9rem; margin-left: 0.3rem; }
+    .rush-plus { font-size: 1.4rem; }
+
+
+    /* 💡 LES AMPOULES PASSENT AU-DESSUS DU PORTRAIT, en rangée et plus
+       petites. Elles étaient à sa gauche, comme sur grand écran — mais à
+       390 px la largeur se partage en trois : les ampoules, la carte, le
+       combo. Deux de ces trois peuvent bouger ou rétrécir ; la carte, non,
+       c'est elle qu'on doit reconnaître.
+       ⚠️ AU-DESSUS ET NON EN DESSOUS, après essai des deux. Sous la carte
+       elles tombaient entre le portrait et le champ de saisie, c'est-à-dire
+       en plein sur le chemin de l'œil quand on lit le visage puis qu'on
+       tape — et à portée du pouce, qui vise le champ juste en dessous.
+       Au-dessus, le haut de l'écran est vide entre le classement et le
+       chrono : elles n'y coûtent rien et restent comptables d'un regard.
+       ⚠️ `bottom: calc(100% + …)` ET `top: auto` : en absolu, « 100 % du
+       bas » place le bord inférieur sur le bord HAUT de la scène. Laisser
+       `top` posé le ferait gagner, les deux étant déclarés.
+       ⚠️ Elles gardent leur « position: absolute » : passées en flux, elles
+       auraient allongé la scène et poussé la saisie sous le clavier. */
+    .rush-jokers {
+        top: auto;
+        bottom: calc(100% + 0.55rem);
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        flex-direction: row;
+        gap: 1.15rem;
+    }
+
+    .rush-joker { width: 1.08rem; height: 1.57rem; }
 
     /* Cinq places mangeaient le tiers de l'écran : on n'en montre que trois */
     .rush-top { top: 0.7rem; left: 0.7rem; max-width: 45vw; }

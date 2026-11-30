@@ -7152,9 +7152,80 @@ body:has(.v2-bg.decor) #particles-js { display: none; }
    comme un détail. L'or, lui, ne bouge jamais — c'est lui qu'on
    reconnaît, et un site dont la couleur principale change avec
    l'image n'a plus d'identité, il a un thème par image. */
-body { --acc: #FFA500; --plinthe: #a06d00; }
-body.a-itachi  { --acc: #9e2626; --plinthe: #6e3410; }
-body.a-giyu    { --acc: #6c8a42; --plinthe: #6b6413; }
+/* ⚠️⚠️ LE BOUTON « CRÉER SALON » PREND MAINTENANT LA COULEUR DU FOND, et
+   c'est un REVIREMENT par rapport au paragraphe ci-dessus. Il disait que
+   l'or ne bougeait jamais — « un site dont la couleur principale change
+   avec l'image n'a plus d'identité, il a un thème par image ». Demandé le
+   30 nov. 2026, et l'objection ne tombe qu'à moitié : elle reste vraie des
+   LUEURS D'AMBIANCE, qui couvrent douze cents pixels, et elles gardent
+   donc leur or. Elle ne l'est pas d'un bouton, qui occupe cent fois moins
+   de surface et se lit comme une pièce posée sur l'image, pas comme la
+   couleur du site.
+   ⚠️ TROIS VARIABLES ET PAS UNE : le haut du dégradé, le bas, et LA
+   COULEUR DU TEXTE. Sans la troisième, le rouge sang d'Itachi — le seul
+   accent vraiment sombre — recevait un libellé presque noir, à 2,3 de
+   contraste. C'est lui qui a imposé de pouvoir inverser, et c'est aussi
+   le seul dont le dégradé va du clair vers le NOIR plutôt que l'inverse :
+   « rouge sang / noir » est sa demande, et elle se trouve être la seule
+   qui marche chez lui.
+   ⚠️ ET LE SURVOL A SA PROPRE PAIRE, `--btn-h1` / `--btn-h2`. On ne peut
+   pas la déduire en éclaircissant la paire de repos : chez Itachi le
+   libellé est CLAIR, et un remplissage qui vire au blanc l'effacerait. Sa
+   rampe de survol reste donc rouge, là où les autres montent vers le blanc. */
+body {
+    --acc: #FFA500; --plinthe: #a06d00;
+    --btn-a: #FFD700; --btn-b: #FFA500; --btn-txt: #16100a;
+    --btn-h1: #ffd21f; --btn-h2: #fffbe8;
+}
+/* Itachi — le sang puis l'Akatsuki. Seul dégradé qui finit dans le noir,
+   donc seul libellé clair. */
+body.a-itachi  {
+    --acc: #9e2626; --plinthe: #330f16;
+    /* Aucun blanc dessus : c'est le seul bouton du site dans ce cas.
+       ℹ️ `--btn-sens` a existé ici le temps d'un essai, pour mettre la
+       nuit à gauche et le sang à droite. Il n'a plus d'objet depuis que
+       la touche est d'une seule couleur — voir juste en dessous. */
+    --btn-vernis: 0; --btn-veine: 0;
+    /* ⚠️⚠️ LA SEULE TOUCHE UNIE DU SITE, et elle a coûté cinq essais. On a
+       descendu le rouge quatre fois (#d8392e → #b52a20 → #8e1c14 →
+       #78160f → #4a0d09) en gardant à chaque fois un dégradé franc vers
+       le noir — et c'est le DÉGRADÉ qui n'allait pas, pas la teinte :
+       deux valeurs très écartées sur dix-huit centimètres de large font
+       une bannière bicolore, pas un bouton. Les deux bouts ne sont plus
+       séparés que de huit pour cent de clarté : assez pour que la touche
+       soit galbée, trop peu pour qu'on y lise deux couleurs.
+       ⚠️ ET LA TEINTE EST RELEVÉE SUR L'ILLUSTRATION, pas choisie. Sept
+       zones échantillonnées sur `neofond7` : l'image est BLEU-GRIS
+       (teintes 195-210°, vingt-trois mille pixels sur le relevé — la
+       pluie, le ciel, la roche, et jusqu'au manteau sous cette lumière).
+       La SEULE tache saturée de toute la scène, ce sont les nuages
+       Akatsuki, et la pluie les éteint : #552025, teinte 354°,
+       saturation 0,45, clarté 0,23. On garde sa teinte et sa saturation,
+       on remonte la clarté de quatre points pour un bouton — d'où ce
+       bordeaux. Le rouge vif des versions d'avant n'était nulle part
+       dans l'image ; c'est le rouge d'un logo Akatsuki de catalogue, pas
+       celui de cette nuit-là.
+       ℹ️ Libellé à #ffeae6 sur #6b2730 : 9,6 de contraste. */
+    --btn-a: #6b2730; --btn-b: #4d1a22; --btn-txt: #ffeae6;
+    /* ⚠️ ET LE FILET REMONTE, LUI. Le cadre du pavé et la bordure de
+       « Rejoindre » au survol sont des traits d'UN pixel : au bordeaux du
+       bouton ils ne se voyaient plus sur le fond nuit. Un aplat de
+       dix-huit centimètres et un filet d'un pixel ne peuvent pas porter
+       la même valeur — d'où `--btn-filet`, qui vaut `--btn-a` partout
+       ailleurs. Même teinte, deux crans plus clair. */
+    --btn-filet: #a33644;
+    /* Le seul survol qui reste coloré au lieu de monter vers le blanc :
+       son libellé est clair, un remplissage pâle l'effacerait. Uni lui
+       aussi — le balayage se voit à ce qu'il ÉCLAIRCIT, pas à ce qu'il
+       oppose. */
+    --btn-h1: #7c2d38; --btn-h2: #9a3744;
+}
+/* Giyû — le kaki de son haori, éclairci pour tenir un libellé sombre. */
+body.a-giyu    {
+    --acc: #6c8a42; --plinthe: #6b6413;
+    --btn-a: #b9d37c; --btn-b: #5c7733; --btn-txt: #0f1705;
+    --btn-h1: #cfe3a4; --btn-h2: #f4faea;
+}
 body.a-usagi   { --acc: #ffc93c; --plinthe: #b07f10; }
 body.a-piccolo  { --acc: #3f9b58; --plinthe: #3c6b2a; }
 /* Thorfinn : l'ocre de la boue et de la toile usée. */
@@ -7165,12 +7236,34 @@ body.a-thorfinn { --acc: #8a6a3a; --plinthe: #6a4f22; }
    des enseignes, eux, retombent sur le bleu-violet ambiant de la salle
    (#576586). On garde donc sa teinte et on remonte ce qu'il faut de
    saturation et de clarté pour qu'elle tienne sur un bouton. */
-body.a-toga { --acc: #cf4f87; --plinthe: #7d2d53; }
+/* ⚠️ Et le bouton prend le MAGENTA, pas le bleu des néons. Les deux sont
+   dans l'image ; mais l'écharpe est la seule tache saturée qui lui
+   appartienne, et c'est elle qu'on retient de la scène. Le bleu de la
+   salle d'arcade est un éclairage, pas une couleur de personnage. */
+/* ⚠️ REVIREMENT sur le BOUTON seul (30 nov. 2026) : il prend le BEIGE DU
+   CARDIGAN, pas le magenta de l'écharpe. Le raisonnement ci-dessus visait
+   la tache la plus SATURÉE ; mais c'est le mauvais critère pour un
+   bouton, parce qu'un bouton est déjà une tache saturée. Posé sur
+   l'image, le rose se retrouvait à côté de l'écharpe, deux magentas
+   proches sans être identiques, et il se lisait comme un raté
+   d'assortiment. Le beige, lui, est la plus GRANDE surface du
+   personnage : il ne concurrence rien et laisse l'écharpe faire son
+   effet. La LUEUR d'ambiance, elle, garde le magenta — c'est elle qui
+   porte l'identité de l'écran, pas le bouton. */
+body.a-toga {
+    --acc: #cf4f87; --plinthe: #7d2d53;
+    --btn-a: #f0e3c7; --btn-b: #ab8d5e; --btn-txt: #241a0a;
+    --btn-h1: #f6ecd8; --btn-h2: #fffaf0;
+}
 /* Rem : le bleu de ses cheveux, relevé sur l'image (#90b6d3, teinte 206°)
    et remonté en saturation pour tenir sur un bouton. ⚠️ Pas le bleu des
    papillons (#a3cafb) : plus clair et plus froid, il passait pour du
    blanc une fois posé sur le fond nuit du site. */
-body.a-rem { --acc: #56a8e6; --plinthe: #2f6d99; }
+body.a-rem {
+    --acc: #56a8e6; --plinthe: #2f6d99;
+    --btn-a: #a8dcff; --btn-b: #2f84c9; --btn-txt: #05253a;
+    --btn-h1: #c9e9ff; --btn-h2: #f2fbff;
+}
 
 .v2-bg-aurora {
     position: absolute;
@@ -10134,8 +10227,20 @@ html.rendu-logiciel .v2-dust { display: none; }
     inset: -7px; --nc: 21px;
     clip-path: polygon(0 var(--nc), var(--nc) 0, 100% 0,
                        100% calc(100% - var(--nc)), calc(100% - var(--nc)) 100%, 0 100%);
-    background: linear-gradient(100deg, rgba(255,215,0,0.9), rgba(255,215,0,0.16) 34%,
-                                        rgba(255,215,0,0.1) 56%, rgba(255,215,0,0.62) 100%);
+    /* ⚠️ LE CADRE SUIT LE BOUTON. Il restait doré pendant que le pavé
+       passait au bleu ou au vert : deux filets d'or encadrant une touche
+       bleu ciel se lisaient comme un reste, pas comme un choix.
+       ⚠️ MAIS PAR `--btn-filet`, QUI N'EST PAS TOUJOURS `--btn-a`. Un
+       aplat de dix-huit centimètres et un trait d'un pixel ne peuvent pas
+       porter la même valeur : chez Itachi, dont la touche est descendue à
+       #4a0d09, le filet au même ton disparaissait du fond nuit. Partout
+       ailleurs la variable n'est pas déclarée et le repli rend `--btn-a`,
+       donc rien ne change. */
+    background: linear-gradient(100deg,
+        color-mix(in srgb, var(--btn-filet, var(--btn-a)) 90%, transparent),
+        color-mix(in srgb, var(--btn-filet, var(--btn-a)) 16%, transparent) 34%,
+        color-mix(in srgb, var(--btn-b) 14%, transparent) 56%,
+        color-mix(in srgb, var(--btn-b) 68%, transparent) 100%);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
             mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
@@ -10144,8 +10249,10 @@ html.rendu-logiciel .v2-dust { display: none; }
 }
 .sm-cadre:hover::before {
     inset: -10px; --nc: 24px;
-    background: linear-gradient(100deg, #FFD700, rgba(255,215,0,0.55) 40%,
-                                        rgba(255,215,0,0.5) 60%, #FFD700 100%);
+    background: linear-gradient(100deg, var(--btn-filet, var(--btn-a)),
+        color-mix(in srgb, var(--btn-filet, var(--btn-a)) 55%, transparent) 40%,
+        color-mix(in srgb, var(--btn-b) 50%, transparent) 60%,
+        var(--btn-filet, var(--btn-a)) 100%);
 }
 
 /* ⚠️ `isolation: isolate` POUR QUE LE REMPLISSAGE PASSE DERRIÈRE LE
@@ -10157,8 +10264,32 @@ html.rendu-logiciel .v2-dust { display: none; }
     position: relative; overflow: hidden; isolation: isolate;
     display: flex; align-items: center; gap: 1rem; width: 100%;
     padding: 2.1rem 1.7rem; cursor: pointer; border: 0;
-    background: linear-gradient(100deg, #FFD700, color-mix(in srgb, #FFA500 66%, var(--acc)));
-    color: #16100a; font-family: 'Rajdhani', sans-serif;
+    /* ⚠️ DEUX COUCHES, ET LA PREMIÈRE EST LE VERNIS. Le dégradé seul
+       faisait un aplat de peinture ; un voile blanc qui s'arrête au tiers
+       haut lui donne le galbe d'une touche moulée, et il marche sur les
+       quatre teintes sans être réglé pour aucune — c'est un reflet, il
+       suit la couleur qu'il couvre.
+       ⚠️ Et une veine diagonale, à 2 % : invisible à l'arrêt, elle rattrape
+       la platitude d'un dégradé sur dix-huit centimètres de large.
+       ⚠️ LES DEUX BLANCS SE DOSENT PAR THÈME (`--btn-vernis` pour le voile
+       du haut, `--btn-veine` pour la diagonale), ET CHEZ ITACHI LES DEUX
+       SONT À ZÉRO. Trente pour cent de blanc sur une teinte claire, c'est
+       un reflet ; sur un rouge sombre, c'est ce qui le REMONTAIT — la
+       teinte avait beau descendre trois fois, le haut du bouton restait un
+       rouge vif, et c'était le voile qu'on voyait, pas la couleur. Le seul
+       bouton du site sans aucun blanc dessus.
+       ⚠️ ET LE SENS DU DÉGRADÉ EST UNE VARIABLE (`--btn-sens`). Partout il
+       va du clair au sombre, de gauche à droite ; chez Itachi il est
+       RETOURNÉ (280° = 100 + 180), la nuit à gauche et le sang à droite.
+       On retourne l'angle plutôt que d'échanger `--btn-a` et `--btn-b` :
+       la première porte la COULEUR du thème et sert aussi au filet du
+       cadre et à la bordure de « Rejoindre » au survol, qui deviendraient
+       noirs — c'est-à-dire invisibles. */
+    background:
+        linear-gradient(103deg, transparent 38%, rgba(255, 255, 255, var(--btn-veine, 0.14)) 50%, transparent 62%),
+        linear-gradient(180deg, rgba(255, 255, 255, var(--btn-vernis, 0.3)), rgba(255, 255, 255, 0) 38%),
+        linear-gradient(var(--btn-sens, 100deg), var(--btn-a), var(--btn-b));
+    color: var(--btn-txt); font-family: 'Rajdhani', sans-serif;
     font-size: 1.12rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
     clip-path: polygon(0 14px, 14px 0, 100% 0,
                        100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
@@ -10193,7 +10324,16 @@ html.rendu-logiciel .v2-dust { display: none; }
     content: ''; position: absolute; inset: 0; z-index: -1;
     transform: scaleX(0); transform-origin: left;
     transition: transform 0.5s cubic-bezier(0.3, 0.9, 0.3, 1);
-    background: linear-gradient(100deg, #ffd21f 0%, #ffdf63 52%, #fffbe8 88%, #ffeeae 100%);
+    /* ⚠️ Le balayage suit le thème, et par SA PROPRE paire : l'éclaircir
+       automatiquement depuis --btn-a marcherait partout sauf chez
+       Itachi, dont le libellé est clair et disparaîtrait sur un front
+       blanc. Les trois quarts du milieu sont un mélange, le bord
+       restant l'arête la plus claire des deux. */
+    background: linear-gradient(100deg,
+        var(--btn-h1) 0%,
+        color-mix(in srgb, var(--btn-h1) 55%, var(--btn-h2)) 52%,
+        var(--btn-h2) 88%,
+        color-mix(in srgb, var(--btn-h2) 70%, var(--btn-h1)) 100%);
 }
 .sm-creer:hover::before { transform: scaleX(1); }
 
@@ -10302,15 +10442,22 @@ html.rendu-logiciel .v2-dust { display: none; }
    à durées égales, le mot vire au brun sur un fond encore sombre et
    devient illisible pendant un dixième de seconde, au milieu du
    survol. Le fond doit arriver EN PREMIER. */
+/* ⚠️ LE REMPLISSAGE DU SURVOL SUIT LE FOND LUI AUSSI. Il restait doré
+   pendant que « Créer salon », juste au-dessus, passait au bleu ou au
+   vert : deux boutons côte à côte, l'un à la couleur de l'image et
+   l'autre non, et c'est le second qu'on prend pour un oubli.
+   ℹ️ Il balaie dans l'AUTRE SENS que le grand bouton (`--btn-b` d'abord) :
+   les deux étant alignés, un balayage identique les faisait lire comme un
+   seul objet qui se remplit en deux fois. */
 .sm-rejoindre::before {
     content: ''; position: absolute; inset: 0; z-index: -1;
     transform: scaleX(0); transform-origin: left;
     transition: transform 0.34s cubic-bezier(0.3, 0.9, 0.3, 1);
-    background: linear-gradient(100deg, #FFA500, #FFD700 55%, #ffe877);
+    background: linear-gradient(100deg, var(--btn-b), var(--btn-filet, var(--btn-a)) 70%);
 }
 .sm-rejoindre:hover::before { transform: scaleX(1); }
 .sm-rejoindre:hover {
-    color: #16100a; border-color: #FFD700; transform: translateY(-2px);
+    color: var(--btn-txt); border-color: var(--btn-filet, var(--btn-a)); transform: translateY(-2px);
 }
 .sm-rejoindre:active { transform: translateY(1px); transition-duration: 0.07s; }
 @keyframes smSecousse {
@@ -14921,6 +15068,57 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 .v2-end-me b { font-family: 'Bebas Neue', 'Russo One', sans-serif; font-size: 1.2rem; color: var(--neon-primary); }
 
 .v2-end-actions { margin-top: 3.2rem; }
+
+/* 🗺️ « REVOIR LE PLATEAU » — SUR SA PROPRE LIGNE, au-dessus de la rangée.
+   ⚠️ C'est ce qui le distingue de « Rejouer » et « Retour », et ce n'est pas
+   une question de place : ces deux-là QUITTENT l'écran, celui-ci ouvre un
+   panneau par-dessus. Rangé dans la même rangée, il aurait eu l'air d'une
+   troisième sortie — c'est exactement l'objection qui avait fait retirer
+   l'ancien bouton. Même montage que « Revoir les étages » d'Ascension.
+   ⚠️ Il attend `endStep >= 4` comme les boutons : rien ne se clique tant
+   que le classement n'est pas entièrement dit. */
+.v2-end-revoir {
+    width: min(27rem, 100%);
+    margin-top: 2.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    padding: 0.72rem 1rem;
+    background: rgba(255, 255, 255, 0.04);
+    border: 0.06rem solid rgba(255, 255, 255, 0.1);
+    border-radius: 0.5rem;
+    color: rgba(255, 255, 255, 0.7);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(0.6rem);
+    pointer-events: none;
+    transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.2, 0.85, 0.3, 1),
+                background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.v2-end-revoir.vu { opacity: 1; transform: none; pointer-events: auto; }
+
+.v2-end-revoir:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #fff;
+}
+
+.v2-end-revoir svg {
+    width: 1rem; height: 1rem;
+    fill: none; stroke: rgba(255, 255, 255, 0.55);
+    stroke-width: 1.6; stroke-linejoin: round;
+}
+
+/* ⚠️ L'ÉCART ENTRE LES DEUX EST LE PLUS GRAND DU BLOC, et c'est lui qui
+   dit qu'ils ne font pas la même chose. Collés (0,8 rem), ils se lisaient
+   comme une pile de trois boutons ; à 1,8 rem, « Revoir le plateau » est
+   un geste à part et la rangée du dessous reste la sortie. */
+.v2-end-revoir + .v2-end-actions { margin-top: 1.8rem; }
 
 .v2-end-btn {
     padding: 0.7rem 1.8rem;
@@ -20566,7 +20764,12 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 
 .sm-mdesc {
     margin: 0;
-    font-size: 0.86rem;
+    /* ⚠️ 1 rem SUR GRAND ÉCRAN, et le téléphone garde ses 0,82 (voir la
+       media query). À 0,86 — treize pixels et demi — la description était
+       plus petite que n'importe quel texte courant de la page, alors que
+       c'est le seul endroit où l'on explique le mode à quelqu'un qui ne le
+       connaît pas. */
+    font-size: 1rem;
     line-height: 1.6;
     color: #b9c0cc;
     /* Les retours à la ligne écrits dans la donnée sont rendus tels
@@ -20973,6 +21176,196 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 .sm-pnl-vig img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
 .sm-pnl-vig:hover { opacity: 0.85; transform: translateY(-2px); }
 .sm-pnl-vig.on { opacity: 1; border-color: var(--or); box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.5); }
+
+/* ════════════════════════════════════════════════════════════════
+   ⚙️ LES PRÉFÉRENCES — LE CHOIX DU FOND D'ÉCRAN
+   ════════════════════════════════════════════════════════════════
+   Même grammaire que la grille d'avatars juste au-dessus : la tuile
+   retenue est la seule ALLUMÉE, les autres descendent à 50 %. Deux
+   écritures différentes pour deux choix du même panneau auraient
+   demandé de réapprendre à lire à mi-chemin.
+   ⚠️ DEUX COLONNES ET NON UNE. En bandeaux pleine largeur, les cinq
+   tuiles faisaient six cents pixels de haut : on choisissait un fond
+   d'écran en faisant défiler, sans jamais en voir deux à la fois — or
+   choisir, c'est comparer. À deux colonnes elles tiennent presque
+   toutes dans la fenêtre du panneau. */
+.sm-pnl-prefs { padding: 0 1.3rem 1.2rem; }
+
+/* ── ÉTAGE 1 : la liste des réglages ──
+   ⚠️ Les lignes sont des `.sm-pnl-l`, celles du pied. Ce sont les mêmes
+   objets — un libellé, une valeur à droite — et deux écritures pour la
+   même chose dans un panneau de dix centimètres de large se voit. Elles
+   reprennent juste les marges perdues : le pied va de bord à bord, la
+   liste vit dans le rembourrage du corps. */
+.sm-reglages { margin: 0 -1.3rem; }
+.sm-pnl-l em b { margin-left: 0.4rem; font-weight: 400; opacity: 0.6; }
+
+/* ── ÉTAGE 2 : l'en-tête qui ramène ──
+   ⚠️ LE RETOUR EST DANS LE TITRE, pas à côté. C'est le titre qu'on lit
+   pour savoir où l'on est ; c'est donc lui qui doit dire d'où l'on vient,
+   et un second bouton n'aurait fait qu'ajouter une cible. */
+.sm-pnl-dos {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: calc(100% + 0.5rem);
+    margin: 0 0 0.6rem -0.5rem;
+    padding: 0.25rem 0.5rem;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.55rem;
+    font-weight: 700;
+    letter-spacing: 0.17em;
+    text-transform: uppercase;
+    color: var(--faible);
+    transition: color var(--vite);
+}
+
+.sm-pnl-dos i {
+    font-style: normal;
+    font-size: 1.1rem;
+    line-height: 0.7;
+    color: var(--or);
+}
+
+.sm-pnl-dos em { font-style: normal; color: rgba(139, 151, 168, 0.75); letter-spacing: 0.08em; }
+.sm-pnl-dos:hover { color: var(--texte); }
+
+.sm-fonds {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7rem 0.6rem;
+    /* ⚠️ LA COUPE TOMBE DANS UNE IMAGE, JAMAIS SUR SON BORD. À 16,5 rem
+       elle s'arrêtait pile au-dessus de la troisième rangée : on voyait
+       deux rangées et un trait, ce qui se lit comme une liste finie, pas
+       comme une liste qui continue. Un tiers de la rangée suivante dit
+       qu'il y a la suite.
+       ⚠️ ET LE `min()` EST POUR LES PORTABLES À 700 px DE HAUT : à
+       21 rem fixes, le pied du panneau leur sortait de l'écran. */
+    max-height: min(21rem, 34vh);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 215, 0, 0.35) transparent;
+}
+
+.sm-fond {
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-align: left;
+    opacity: 0.5;
+    transition: opacity var(--vite), transform var(--zoom);
+}
+
+.sm-fond-vue {
+    position: relative;
+    display: block;
+    /* Le format des illustrations, pas un carré : rognée au carré, une
+       scène large devient un détail dont on ne reconnaît plus la scène. */
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: rgba(190, 215, 255, 0.05);
+    border: 1px solid rgba(190, 215, 255, 0.1);
+    clip-path: polygon(0 7px, 7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+    transition: border-color var(--vite), box-shadow var(--vite);
+}
+
+.sm-fond-vue img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.sm-fond b {
+    display: block;
+    margin-top: 0.42rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--texte);
+}
+
+.sm-fond u {
+    display: block;
+    text-decoration: none;
+    font-size: 0.5rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--faible);
+}
+
+/* ⚠️ UNE SEULE TUILE PREND TOUTE LA LARGEUR. Sur téléphone il n'y a que
+   le fond du fil : laissée dans sa colonne, elle occupait la moitié
+   gauche et la droite restait vide, ce qui se lit comme une image qui
+   manque. */
+.sm-fonds.seul { grid-template-columns: 1fr; }
+
+.sm-fond:hover { opacity: 0.88; transform: translateY(-2px); }
+/* Elle montre, elle ne propose pas : pas de curseur, pas de survol. */
+.sm-fond:disabled { cursor: default; }
+.sm-fond:disabled:hover { opacity: 1; transform: none; }
+.sm-fond.on { opacity: 1; }
+.sm-fond.on .sm-fond-vue {
+    border-color: var(--or);
+    box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.5);
+}
+
+/* Le fanion de l'élu, dans le coin. ⚠️ En absolu : la tuile « Aléatoire »
+   est une grille de quatre, et un pseudo-élément en flux y aurait pris
+   une cinquième case. */
+.sm-fond.on .sm-fond-vue::after {
+    content: '✓';
+    position: absolute;
+    right: 0;
+    top: 0;
+    padding: 0.02rem 0.32rem 0.08rem;
+    background: var(--or);
+    color: #14100a;
+    font-size: 0.64rem;
+    font-weight: 800;
+    line-height: 1.35;
+    clip-path: polygon(0.32rem 0, 100% 0, 100% 100%, 0 100%);
+}
+
+/* 🎲 ALÉATOIRE — une mosaïque des quatre, pas un pictogramme de dés.
+   Elle montre CE QU'ON TIRE ; un dé aurait montré l'idée de tirer, ce
+   que le mot dit déjà. Le kanji 乱 (« désordre », la racine de
+   « aléatoire » en japonais) passe par-dessus, sur un voile sombre —
+   sans lui, quatre bouts d'images lus trop vite ressemblent à une
+   cinquième illustration. */
+.sm-fond.hasard .sm-fond-vue {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+}
+
+.sm-fond.hasard .sm-fond-vue i {
+    background-size: cover;
+    background-position: center;
+}
+
+.sm-fond.hasard .sm-fond-vue em {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-style: normal;
+    font-size: 1.6rem;
+    line-height: 1;
+    color: #fff;
+    background: rgba(8, 10, 16, 0.5);
+    text-shadow: 0 0 0.9rem rgba(0, 0, 0, 0.85);
+}
+
+.sm-fond-note {
+    margin: 0.85rem 0 0;
+    font-size: 0.58rem;
+    line-height: 1.5;
+    color: var(--faible);
+}
+
+.sm-pnl-l.ouvert { background: rgba(255, 215, 0, 0.07); color: var(--texte); }
+.sm-pnl-l.ouvert i { color: var(--or); }
 
 .sm-pnl-pied { border-top: 1px solid rgba(190, 215, 255, 0.09); padding: 0.5rem 0; }
 
@@ -21738,13 +22131,13 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
             inset 0 0 0 2px rgba(0, 0, 0, 0.42),
             inset 0 0 0 3.5px rgba(255, 255, 255, 0.26),
             inset 0 1px 0 3.5px rgba(255, 255, 255, 0.18),
-            0 16px 38px -16px rgba(255, 170, 0, 0.55);
+            0 16px 38px -16px var(--pav-lueur);
     }
     .smm-actes .smm-gros.rejoindre {
         box-shadow:
             inset 0 0 0 2px rgba(0, 0, 0, 0.42),
             inset 0 0 0 3.5px rgba(255, 255, 255, 0.22),
-            0 16px 38px -16px rgba(47, 111, 208, 0.5);
+            0 16px 38px -16px var(--pav-lueur);
     }
     /* ⚠️ LES DEUX PAVÉS S'ASSOMBRISSENT D'UN CRAN. Sur un écran noir,
        un aplat d'or clair sur toute la largeur devient la seule chose
@@ -21767,13 +22160,13 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     .smm-actes .smm-gros.creer {
         background:
             repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.11) 0 1px, transparent 1px 3px),
-            linear-gradient(118deg, #e0b400, #b87400);
-        color: #1a1405;
+            linear-gradient(118deg, var(--pav-a), var(--pav-b));
+        color: var(--pav-txt);
     }
     .smm-actes .smm-gros.rejoindre {
         background:
             repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.13) 0 1px, transparent 1px 3px),
-            linear-gradient(118deg, #2a5ca8, #14305e);
+            linear-gradient(118deg, var(--pav-a), var(--pav-b));
     }
     /* ℹ️ L'ÉTAT OUVERT N'EST PAS TRAITÉ ICI. Il l'était, et c'était une
        erreur : une règle plus bas éclaircit le pavé quand il devient
@@ -21822,8 +22215,9 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
             344px 44px 1px 0.2px var(--mote);
         animation: smm-poussiere-b 9s ease-in-out infinite alternate;
     }
-    .smm-actes .smm-gros.creer     { --mote: rgba(255, 233, 168, 0.5); }
-    .smm-actes .smm-gros.rejoindre { --mote: rgba(188, 216, 255, 0.45); }
+    /* ℹ️ La poussière suit la couleur du pavé : `--pav-mote` est la
+       version claire de sa propre teinte, déclarée avec elle plus bas. */
+    .smm-actes .smm-gros { --mote: var(--pav-mote); }
     @keyframes smm-poussiere-a {
         0%   { transform: translate3d(0, 5px, 0);     opacity: 0.3; }
         50%  {                                        opacity: 0.85; }
@@ -21925,6 +22319,42 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
        Pleine largeur, 1,4rem de hauteur interne : c'est la plus grande
        cible de la page, et elle tombe sous le pouce une fois le haut du
        fil lu. */
+    /* ════════════════════════════════════════════════════════════
+       🎨 LES DEUX PAVÉS PRENNENT LES COULEURS DE L'ILLUSTRATION
+       ════════════════════════════════════════════════════════════
+       Même geste qu'au bureau, mais sans variantes : le téléphone n'a
+       qu'UN fond (`mobilefond3.webp`), donc une seule paire à poser.
+       ⚠️ LES DEUX TEINTES SONT RELEVÉES SUR LE FICHIER, pas choisies au
+       jugé. L'image a été échantillonnée par zones, et elle ne contient
+       que deux familles :
+         • un bleu-gris d'acier, teinte 195-210°, saturation 0,17 —
+           l'armure, la lame, la neige et le ciel. C'est 80 % des pixels ;
+         • et une seule tache vraiment saturée, les CHEVEUX : #b32738,
+           teinte 353°, saturation 0,64, avec son ombre à #511017.
+       « Créer » prend donc le cramoisi — la couleur du personnage, celle
+       qu'on retient de l'image — et « Rejoindre » l'acier, qui reste
+       froid contre le chaud comme l'était le bleu.
+       ⚠️ ET LES DEUX SONT PRISES DANS LEUR VERSION SOMBRE. L'or montait à
+       0,88 de luminance sur un écran de six pouces : sur un téléphone
+       tenu à trente centimètres, deux aplats clairs pleine largeur
+       devenaient la seule chose lisible de la page, devant le pseudo
+       qui en est le sujet. On garde la teinte, on descend la clarté.
+       ⚠️ LES VARIABLES SONT POSÉES SUR LE PAVÉ LUI-MÊME, pas sur un
+       ancêtre : une déclaration portée par l'élément l'emporte sur toute
+       valeur héritée, quelle que soit la spécificité du sélecteur qui
+       l'aurait posée plus haut. C'est ce qui fait que `.creer` et
+       `.rejoindre` ne peuvent pas se marcher dessus. */
+    .smm-gros {
+        --pav-a: #a2222f; --pav-b: #4b0e15; --pav-txt: #ffe7e4;
+        --pav-lueur: rgba(162, 34, 47, 0.62);
+        --pav-mote: rgba(255, 186, 184, 0.46);
+    }
+    .smm-gros.rejoindre {
+        --pav-a: #4b5f6e; --pav-b: #1b2730; --pav-txt: #e9f1f6;
+        --pav-lueur: rgba(96, 126, 148, 0.55);
+        --pav-mote: rgba(197, 216, 228, 0.42);
+    }
+
     .smm-gros {
         display: flex;
         align-items: center;
@@ -21934,12 +22364,12 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
            pesaient le quart de l'écran à eux deux, ce qui est beaucoup
            pour deux boutons qu'on vise une fois par session. */
         padding: 1.12rem 1.2rem;
-        color: #14120a;
-        background: linear-gradient(118deg, #ffd700, #ffa500);
+        color: var(--pav-txt);
+        background: linear-gradient(118deg, var(--pav-a), var(--pav-b));
         border: 0;
         cursor: pointer;
         clip-path: polygon(0 13px, 13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%);
-        box-shadow: 0 16px 38px -16px rgba(255, 170, 0, 0.7);
+        box-shadow: 0 16px 38px -16px var(--pav-lueur);
     }
 
     .smm-gros i { font-family: 'Bebas Neue', sans-serif; font-style: normal; font-size: 1.95rem; line-height: 0.8; opacity: 0.4; }
@@ -21949,14 +22379,12 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     /* ⚠️ « REJOINDRE » PORTE LA MÊME FORME QUE « CRÉER », PAS LA MÊME
        COULEUR. Même taille, même biseau, même poids : ce sont deux
        actions de même rang, et en faire une petite dirait le
-       contraire. Mais l'or est la couleur de la marque et elle ne se
-       partage pas — rejoindre prend un bleu acier, froid contre le
-       chaud, qui les distingue sans les hiérarchiser. */
+       contraire. Mais la couleur du personnage ne se partage pas —
+       rejoindre prend l'acier de l'armure, froid contre le chaud, qui
+       les distingue sans les hiérarchiser.
+       ℹ️ Les deux teintes sont déclarées plus haut, sur le pavé. */
     .smm-gros.rejoindre {
         position: relative; overflow: hidden;
-        color: #eaf2ff;
-        background: linear-gradient(118deg, #2f6fd0, #1b3f7e);
-        box-shadow: 0 16px 38px -16px rgba(47, 111, 208, 0.65);
     }
     .smm-gros.rejoindre i { opacity: 0.45; }
 
@@ -21988,8 +22416,8 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     .smm-gros.rejoindre.ouvert {
         background:
             repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.13) 0 1px, transparent 1px 3px),
-            linear-gradient(118deg, #1b3f7e, #16294d);
-        box-shadow: 0 0 0 2px rgba(120, 170, 255, 0.5), 0 16px 38px -18px rgba(47, 111, 208, 0.5);
+            linear-gradient(118deg, #2c3b46, #141d24);
+        box-shadow: 0 0 0 2px rgba(168, 198, 216, 0.5), 0 16px 38px -18px var(--pav-lueur);
     }
     .smm-gros.rejoindre.ko { animation: smSecousse 0.4s both; }
 

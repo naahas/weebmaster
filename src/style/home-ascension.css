@@ -826,6 +826,38 @@
     .asc-jeu { max-width: 100%; }
 }
 
+/* ⬆️ LES TROIS ÉTAGES À GRILLE REMONTENT DE DEUX CRANS SUR TÉLÉPHONE.
+   Mesuré à 390 × 864 : le bloc tombait à 127 px sous le titre et laissait
+   175 px de vide dessous. Il est bien centré — mais centré dans une boîte
+   dont la garde haute (6,4 rem) loge une barre, et l'œil lit ce déséquilibre
+   comme un bloc qui a glissé vers le bas.
+   ⚠️ PAR `top` ET NON PAR UNE MARGE, et c'est la précaution qui compte :
+   une marge changerait la hauteur du contenu, donc le moment où `.asc` se
+   met à défiler. Sur les téléphones courts il n'en faut pas plus pour que
+   la grille passe sous le bord. Un décalage visuel ne coûte rien.
+   ⚠️ L'Œil est volontairement ABSENT de la liste : il a sa propre géométrie,
+   déjà au ras du bas, et un cran de plus le ferait sortir par le haut. */
+@media (max-width: 640px) {
+    .asc-jeu.asc-devine,
+    .asc-jeu.asc-cible,
+    .asc-jeu.asc-intrus {
+        position: relative;
+        top: -2rem;
+    }
+}
+
+/* ⚠️⚠️ SUR UN ÉCRAN COURT, LE CRAN SE RÉDUIT, et ce n'est pas un réglage de
+   confort. Un centrage laisse d'autant moins de jeu que la fenêtre est
+   basse : à 667 px de haut, la grille n'a plus que 31 px sous le titre, et
+   les deux crans la faisaient passer DESSOUS. On garde donc un demi-cran
+   là où l'espace n'existe pas. Revérifier en RENDANT à 667 si l'on touche
+   à la hauteur de ces étages. */
+@media (max-width: 640px) and (max-height: 720px) {
+    .asc-jeu.asc-devine,
+    .asc-jeu.asc-cible,
+    .asc-jeu.asc-intrus { top: -0.5rem; }
+}
+
 /* La tour entre avec le reste, une fois le décompte fini. Elle paraît en
    dernier — c'est le décor de la course, pas ce qu'on vient y faire. */
 .asc-tour { animation: ascTour 0.5s cubic-bezier(0.2, 0.95, 0.25, 1) 0.28s both; }
@@ -1830,6 +1862,563 @@
     pointer-events: auto;
 }
 
+/* ══════════ 📖 LA TOUR, RELUE ══════════
+   Le bouton qui l'ouvre, puis le panneau.
+
+   ⚠️ PLEINE LARGEUR, AU-DESSUS DE « REJOUER » ET « RETOUR », et c'est un
+   choix et non un manque de place : ces deux-là QUITTENT l'écran, celui-ci
+   ouvre un panneau par-dessus. Rangé dans la même rangée, il aurait eu l'air
+   d'une troisième sortie — et, étant le plus long des trois libellés, il
+   aurait été le plus serré.
+   Il attend comme eux la fin de la révélation : rien ne se clique tant que
+   le classement n'est pas entièrement dit. */
+.asc-fin-revoir {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    padding: 0.72rem 1rem;
+    background: rgba(140, 180, 255, 0.06);
+    border: 0.06rem solid rgba(140, 180, 255, 0.18);
+    border-radius: 0.5rem;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(0.5rem);
+    pointer-events: none;
+    transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1),
+                background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.asc-fin-revoir.vu { opacity: 1; transform: none; pointer-events: auto; }
+
+.asc-fin-revoir:hover {
+    background: rgba(140, 180, 255, 0.11);
+    border-color: rgba(140, 180, 255, 0.34);
+    color: #fff;
+}
+
+.asc-fin-revoir svg {
+    width: 1.05rem; height: 1.05rem;
+    fill: none; stroke: rgba(140, 180, 255, 0.8);
+    stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ℹ️ UNE PASTILLE « 6 RATÉS » A VÉCU ICI, en rouge, à droite du libellé.
+   Retirée : le podium est l'écran où l'on lit son rang, et lui accrocher le
+   compte de ses échecs le retournait en bulletin. Le bilan n'est pas perdu —
+   il est dans l'en-tête du panneau, là où l'on va justement voir ce qu'on a
+   manqué. Ne pas la remettre sans trancher cette question-là. */
+
+/* ── Le panneau ──
+   On reprend la COLONNE du mode plutôt qu'une liste : le sommet en haut, le
+   sol en bas, un palier par étage accroché à son montant. C'est la même
+   image que pendant la partie, et elle dit gratuitement ce qu'une liste
+   aurait dû écrire — jusqu'où on est monté. */
+.asc-rel {
+    position: fixed;
+    inset: 0;
+    z-index: 80;   /* au-dessus du classement final, qui est à 70 */
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgba(4, 5, 9, 0.82);
+    backdrop-filter: blur(0.3rem);
+    animation: ascRelFond 0.25s ease both;
+}
+
+@keyframes ascRelFond { from { opacity: 0; } to { opacity: 1; } }
+
+.asc-rel-boite {
+    width: min(36rem, 94vw);
+    max-height: min(86vh, 46rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: linear-gradient(180deg, #101218, #0a0b0f 40%);
+    border: 0.06rem solid rgba(140, 180, 255, 0.14);
+    border-radius: 0.85rem;
+    box-shadow: 0 1.4rem 3.4rem rgba(0, 0, 0, 0.6);
+    animation: ascRelBoite 0.32s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes ascRelBoite {
+    from { opacity: 0; transform: translateY(0.9rem) scale(0.985); }
+    to   { opacity: 1; transform: none; }
+}
+
+.asc-rel-tete {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.85rem 0.9rem 0.85rem 1.1rem;
+    border-bottom: 0.06rem solid rgba(255, 255, 255, 0.06);
+}
+
+.asc-rel-titre {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 0.05em;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.asc-rel-bilan {
+    margin-left: auto;
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    font-size: 0.68rem;
+    color: rgba(255, 255, 255, 0.34);
+    font-variant-numeric: tabular-nums;
+}
+
+.asc-rel-bilan i { font-style: normal; font-weight: 700; }
+.asc-rel-bilan i.ok { color: #6ee7b7; }
+.asc-rel-bilan i.ko { color: rgba(255, 120, 120, 0.9); }
+.asc-rel-bilan em { font-style: normal; opacity: 0.4; }
+
+.asc-rel-fermer {
+    flex: none;
+    width: 1.9rem; height: 1.9rem;
+    display: grid; place-items: center;
+    background: rgba(255, 255, 255, 0.04);
+    border: 0.06rem solid rgba(255, 255, 255, 0.07);
+    border-radius: 0.4rem;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.asc-rel-fermer:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.16); }
+
+.asc-rel-fermer svg {
+    width: 0.85rem; height: 0.85rem;
+    fill: none; stroke: rgba(255, 255, 255, 0.55);
+    stroke-width: 1.8; stroke-linecap: round;
+}
+
+.asc-rel-filtres {
+    display: flex;
+    gap: 0.4rem;
+    padding: 0.75rem 1.1rem 0;
+}
+
+.asc-rel-filtres button {
+    padding: 0.33rem 0.72rem;
+    background: transparent;
+    border: 0.06rem solid rgba(255, 255, 255, 0.09);
+    border-radius: 1rem;
+    color: rgba(255, 255, 255, 0.42);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.asc-rel-filtres button:hover { color: rgba(255, 255, 255, 0.7); border-color: rgba(255, 255, 255, 0.2); }
+
+.asc-rel-filtres button.on {
+    background: rgba(140, 180, 255, 0.13);
+    border-color: rgba(140, 180, 255, 0.34);
+    color: #fff;
+}
+
+.asc-rel-defile {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.9rem 1.1rem 1.2rem;
+}
+
+/* « Sommet » et « Sol » bornent la colonne. Deux filets qui s'éteignent vers
+   l'extérieur : la tour n'a pas de fin franche, elle se perd en haut et
+   s'enfonce en bas. */
+.asc-rel-cap {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.1rem 0;
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.22);
+}
+
+.asc-rel-cap::before, .asc-rel-cap::after {
+    content: '';
+    flex: 1;
+    height: 0.06rem;
+}
+
+.asc-rel-cap.haut::before { background: linear-gradient(90deg, transparent, rgba(140, 180, 255, 0.3)); }
+.asc-rel-cap.haut::after  { background: linear-gradient(90deg, rgba(140, 180, 255, 0.3), transparent); }
+.asc-rel-cap.bas::before  { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12)); }
+.asc-rel-cap.bas::after   { background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent); }
+
+/* ⚠️ LE MONTANT DE LA TOUR EST UN `::before` SUR LA LISTE, pas une bordure
+   sur chaque palier : une bordure se serait coupée à chaque espacement, et
+   l'on aurait eu quinze traits au lieu d'un montant. Il va du plus clair en
+   haut au plus sourd en bas — on redescend vers le sol. */
+.asc-rel-tour {
+    position: relative;
+    list-style: none;
+    margin: 0.55rem 0;
+    padding: 0 0 0 1.6rem;
+}
+
+.asc-rel-tour::before {
+    content: '';
+    position: absolute;
+    left: 0.42rem;
+    top: 0.2rem;
+    bottom: 0.2rem;
+    width: 0.1rem;
+    border-radius: 0.1rem;
+    background: linear-gradient(180deg,
+        rgba(140, 180, 255, 0.4), rgba(140, 180, 255, 0.14) 55%, rgba(255, 255, 255, 0.05));
+}
+
+.asc-rel-palier { position: relative; margin-bottom: 0.4rem; }
+
+/* La cosse qui accroche le palier à son montant */
+.asc-rel-palier::before {
+    content: '';
+    position: absolute;
+    left: -1.33rem;
+    top: 1.05rem;
+    width: 0.46rem; height: 0.46rem;
+    border-radius: 50%;
+    background: #0a0b0f;
+    box-shadow: 0 0 0 0.11rem rgba(140, 180, 255, 0.4);
+}
+
+.asc-rel-palier.trouve::before { box-shadow: 0 0 0 0.11rem rgba(110, 231, 183, 0.7); }
+.asc-rel-palier.rate::before {
+    box-shadow: 0 0 0 0.11rem rgba(255, 90, 90, 0.8), 0 0 0.55rem rgba(255, 90, 90, 0.4);
+}
+.asc-rel-palier.jamais::before { box-shadow: 0 0 0 0.11rem rgba(255, 255, 255, 0.14); }
+
+.asc-rel-ligne {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1.5rem 1.1rem minmax(0, 1fr) 0.95rem;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.55rem 0.7rem;
+    background: rgba(255, 255, 255, 0.025);
+    border: 0.06rem solid rgba(255, 255, 255, 0.05);
+    border-radius: 0.45rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.asc-rel-ligne:hover { background: rgba(255, 255, 255, 0.055); border-color: rgba(255, 255, 255, 0.12); }
+.asc-rel-palier.ouvert .asc-rel-ligne {
+    background: rgba(140, 180, 255, 0.07);
+    border-color: rgba(140, 180, 255, 0.24);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+/* ⚠️ UN ÉTAGE JAMAIS ATTEINT S'ÉTEINT, il ne se barre pas : il reste
+   consultable, c'est tout l'intérêt de montrer les quinze. */
+.asc-rel-palier.jamais .asc-rel-ligne { opacity: 0.55; }
+.asc-rel-palier.jamais.ouvert .asc-rel-ligne { opacity: 1; }
+
+.asc-rel-n {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.05rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: rgba(255, 255, 255, 0.3);
+}
+
+.asc-rel-palier.rate .asc-rel-n { color: rgba(255, 140, 140, 0.85); }
+.asc-rel-palier.trouve .asc-rel-n { color: rgba(110, 231, 183, 0.75); }
+
+/* ⚠️ L'ISSUE NE SE DIT PAS QU'EN COULEUR : un signe plein pour trouvé, une
+   croix pour raté, un tiret pour jamais atteint. Lu sans distinguer le vert
+   du rouge, le panneau garde tout son sens. */
+.asc-rel-issue {
+    display: grid;
+    place-items: center;
+    width: 1.1rem; height: 1.1rem;
+    border-radius: 50%;
+}
+
+.asc-rel-issue svg {
+    width: 0.8rem; height: 0.8rem;
+    fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+
+.asc-rel-palier.trouve .asc-rel-issue { background: rgba(110, 231, 183, 0.14); }
+.asc-rel-palier.trouve .asc-rel-issue svg { stroke: #6ee7b7; }
+.asc-rel-palier.rate .asc-rel-issue { background: rgba(255, 90, 90, 0.16); }
+.asc-rel-palier.rate .asc-rel-issue svg { stroke: rgba(255, 130, 130, 0.95); }
+.asc-rel-palier.jamais .asc-rel-issue { background: rgba(255, 255, 255, 0.06); }
+.asc-rel-palier.jamais .asc-rel-issue svg { stroke: rgba(255, 255, 255, 0.35); }
+
+.asc-rel-texte { min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+
+.asc-rel-texte b {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.82);
+}
+
+/* L'aperçu CÈDE au lieu de pousser : un étage d'Ordre énumère cinq titres
+   d'arcs, et sans troncature la ligne doublait de hauteur sur téléphone. */
+.asc-rel-texte i {
+    font-style: normal;
+    font-size: 0.66rem;
+    color: rgba(255, 255, 255, 0.33);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.asc-rel-chev {
+    width: 0.95rem; height: 0.95rem;
+    fill: none; stroke: rgba(255, 255, 255, 0.28);
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    transition: transform 0.22s ease;
+}
+
+.asc-rel-palier.ouvert .asc-rel-chev { transform: rotate(180deg); stroke: rgba(140, 180, 255, 0.8); }
+
+.asc-rel-corps {
+    padding: 0.7rem 0.75rem 0.8rem;
+    background: rgba(140, 180, 255, 0.035);
+    border: 0.06rem solid rgba(140, 180, 255, 0.24);
+    border-top: none;
+    border-radius: 0 0 0.45rem 0.45rem;
+    animation: ascRelOuvre 0.24s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes ascRelOuvre {
+    from { opacity: 0; transform: translateY(-0.3rem); }
+    to   { opacity: 1; transform: none; }
+}
+
+.asc-rel-consigne {
+    margin: 0 0 0.6rem;
+    font-size: 0.7rem;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.42);
+}
+
+.asc-rel-rep {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.asc-rel-rep li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.28rem 0.6rem 0.28rem 0.28rem;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 0.4rem;
+}
+
+/* Une paire tient sa ligne entière : les deux bouts d'un fil ne se coupent
+   pas en bout de rangée. */
+.asc-rel-rep li.paire { width: 100%; }
+
+.asc-rel-rep .bout { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
+
+/* ⚠️ 2,6 rem ET NON 2,1 : on relit pour RECONNAITRE un visage, pas pour
+   lire une liste. À 34 px, les portraits — cadrés large, souvent en pied —
+   ne donnaient plus qu'une tache de couleur, et le nom faisait tout le
+   travail. Le gabarit ne monte pas plus haut : à 2,6 rem une paire de
+   Liaison tient encore sur une ligne à 390 px, et c'est elle qui borne. */
+.asc-rel-rep img {
+    flex: none;
+    width: 2.6rem; height: 2.6rem;
+    border-radius: 0.32rem;
+    object-fit: cover;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.asc-rel-rep .dit { min-width: 0; }
+
+.asc-rel-rep .dit b {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.88);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.asc-rel-rep .dit i {
+    display: block;
+    font-style: normal;
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.3);
+}
+
+/* Sans portrait — « série → studio », « série → année » —, le texte reprend
+   la place de l'image au lieu de laisser un trou. */
+.asc-rel-rep li:not(:has(img)) { padding-left: 0.6rem; }
+
+.asc-rel-rep .fil {
+    flex: none;
+    width: 1.5rem; height: 0.62rem;
+    fill: none; stroke: rgba(140, 180, 255, 0.5);
+    stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round;
+}
+
+.asc-rel-rep li.paire .bout { flex: 1; }
+
+/* ⚠️ LE WORDLE ET L'ANAGRAMME N'ONT QU'UN MOT, et c'est LA réponse : il se
+   pose en grand, dans l'or du mode. Les lui servir au même calibre que les
+   cinq portraits d'une grille, c'était enterrer la seule chose à lire. */
+.asc-rel-rep.t-wordle li,
+.asc-rel-rep.t-scramble li {
+    width: 100%;
+    justify-content: center;
+    padding: 0.55rem 0.7rem;
+    background: rgba(255, 215, 0, 0.06);
+}
+
+.asc-rel-rep.t-wordle .dit,
+.asc-rel-rep.t-scramble .dit { text-align: center; }
+
+.asc-rel-rep.t-wordle .dit b,
+.asc-rel-rep.t-scramble .dit b {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    color: var(--neon-primary, #ffd700);
+}
+
+/* Le repère de hauteur. Un trait en pointillé à travers la colonne : on
+   voit d'un coup d'œil ce qu'on a grimpé et ce qu'on n'a jamais vu. */
+.asc-rel-arret {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0.55rem 0 0.15rem;
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 215, 0, 0.6);
+}
+
+.asc-rel-arret::before, .asc-rel-arret::after {
+    content: '';
+    flex: 1;
+    border-top: 0.06rem dashed rgba(255, 215, 0, 0.26);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .asc-rel, .asc-rel-boite, .asc-rel-corps { animation: none; }
+    .asc-rel-chev { transition: none; }
+}
+
+/* 🔎 SUR GRAND ÉCRAN, LE PANNEAU RESPIRE.
+   Il est né à 36 rem — la largeur d'une colonne de téléphone — parce qu'il
+   est né comme une liste. Mais ce qu'on vient y lire, ce sont des VISAGES et
+   des noms : à 42 px de portrait on les devinait plus qu'on ne les
+   reconnaissait, et toute la relecture tenait en corps 12.
+   À 54 rem, tout grandit d'un cran d'un seul coup. Les écarts entre les
+   tailles ne changent pas — la hiérarchie est la même —, elle est juste
+   lisible. Et la largeur gagnée sert deux fois : une paire de Liaison
+   respire, et les cinq ou six portraits d'une réponse tiennent sur une
+   rangée au lieu de deux.
+   ⚠️ RIEN DE TOUT CELA NE DESCEND SUR TÉLÉPHONE. La version étroite est
+   celle qui a été éprouvée et elle reste la BASE : ce bloc ne fait
+   qu'ajouter par-dessus, à partir de 561 px. Ne pas déplacer ces valeurs
+   dans les règles de base « pour ranger » — il faudrait alors toutes les
+   redescendre dans le bloc téléphone, et c'est exactement la mécanique qui
+   finit par diverger. */
+@media (min-width: 561px) {
+    .asc-rel-boite {
+        width: min(54rem, 94vw);
+        max-height: min(88vh, 52rem);
+    }
+
+    .asc-rel-titre { font-size: 1.5rem; }
+    .asc-rel-bilan { font-size: 0.78rem; }
+    .asc-rel-fermer { width: 2.1rem; height: 2.1rem; }
+    .asc-rel-fermer svg { width: 0.95rem; height: 0.95rem; }
+
+    .asc-rel-filtres button { padding: 0.4rem 0.9rem; font-size: 0.74rem; }
+
+    .asc-rel-ligne {
+        grid-template-columns: 1.8rem 1.3rem minmax(0, 1fr) 1.1rem;
+        gap: 0.7rem;
+        padding: 0.7rem 0.9rem;
+    }
+
+    .asc-rel-n { font-size: 1.25rem; }
+    .asc-rel-issue { width: 1.3rem; height: 1.3rem; }
+    .asc-rel-issue svg { width: 0.95rem; height: 0.95rem; }
+    .asc-rel-texte b { font-size: 0.92rem; }
+    .asc-rel-texte i { font-size: 0.78rem; }
+    .asc-rel-chev { width: 1.1rem; height: 1.1rem; }
+
+    .asc-rel-corps { padding: 0.9rem 1rem 1rem; }
+    .asc-rel-consigne { margin-bottom: 0.75rem; font-size: 0.82rem; }
+
+    .asc-rel-rep { gap: 0.5rem; }
+    .asc-rel-rep li { padding: 0.34rem 0.75rem 0.34rem 0.34rem; }
+
+    /* ⚠️ UNE PAIRE SE BORNE, elle ne prend pas les 54 rem. Ses deux moitiés
+       sont en `flex: 1` pour que les cinq flèches tombent sur la MÊME
+       verticale — c'est ce qui en fait un tableau et non cinq lignes. Mais
+       étirées sur toute la largeur, le nom de gauche se retrouvait à dix
+       centimètres de sa flèche. On borne, on centre : l'alignement tient,
+       le vide part. */
+    .asc-rel-rep li.paire { max-width: 42rem; margin-inline: auto; }
+    .asc-rel-rep li:not(:has(img)) { padding-left: 0.75rem; }
+    .asc-rel-rep img { width: 3.4rem; height: 3.4rem; border-radius: 0.38rem; }
+    .asc-rel-rep .dit b { font-size: 0.92rem; }
+    .asc-rel-rep .dit i { font-size: 0.7rem; }
+    .asc-rel-rep .fil { width: 1.9rem; height: 0.78rem; }
+
+    /* Le mot unique monte avec le reste : il est LA réponse de son étage. */
+    .asc-rel-rep.t-wordle li,
+    .asc-rel-rep.t-scramble li { padding: 0.7rem 0.9rem; }
+    .asc-rel-rep.t-wordle .dit b,
+    .asc-rel-rep.t-scramble .dit b { font-size: 1.9rem; }
+
+    .asc-rel-arret { font-size: 0.62rem; }
+}
+
+@media (max-width: 560px) {
+    .asc-rel { padding: 0.5rem; }
+    .asc-rel-boite { max-height: 92vh; }
+    .asc-rel-tete { padding: 0.75rem 0.7rem 0.75rem 0.85rem; }
+    .asc-rel-titre { font-size: 1.1rem; }
+    /* Le bilan passe À LA LIGNE plutôt que de serrer le titre : à 360 px,
+       les trois tenaient sur une ligne en se touchant. */
+    .asc-rel-tete { flex-wrap: wrap; }
+    .asc-rel-bilan { order: 3; width: 100%; margin-left: 0; }
+    .asc-rel-fermer { margin-left: auto; }
+    .asc-rel-defile { padding: 0.7rem 0.7rem 1rem; }
+    .asc-rel-filtres { padding: 0.6rem 0.7rem 0; }
+    .asc-rel-tour { padding-left: 1.35rem; }
+    .asc-rel-palier::before { left: -1.12rem; }
+    .asc-rel-ligne { grid-template-columns: 1.3rem 1rem minmax(0, 1fr) 0.85rem; gap: 0.45rem; padding: 0.5rem 0.55rem; }
+    .asc-rel-rep li { width: 100%; }
+    .asc-rel-rep.t-wordle .dit b, .asc-rel-rep.t-scramble .dit b { font-size: 1.3rem; }
+}
+
 /* ══════════ Les portraits paraissent au lieu de surgir ══════════
    Un portrait pèse deux cents kilo-octets : sur téléphone, les vingt-quatre
    d'une grille n'arrivent pas ensemble, et les cartes semblaient se fabriquer
@@ -1954,11 +2543,63 @@ body.game-active:has(.asc) {
     padding-bottom: 9rem;
 }
 
+/* ⚠️ LA PLACE DU PORTRAIT EST RÉSERVÉE DANS LES DEUX ÉTATS, et c'est la
+   raison d'être du `min-height` et de l'enveloppe `.asc-oeil-ligne`.
+   La consigne change au retournement des cartes : « Attention… » devient
+   « Trouve X » PLUS un portrait. Sans place réservée, le bloc grandissait
+   d'un coup et poussait toute la rangée vers le haut — au moment précis où
+   le joueur est en train de mémoriser des EMPLACEMENTS. Mesuré : les cartes
+   et la ligne de texte sont au pixel près à la même hauteur dans les deux
+   états, et c'est ce qu'il faut revérifier si l'on touche à ce bloc.
+   ℹ️ `align-items: center` sur une RANGÉE y suffit : la ligne de texte se
+   centre dans la boîte réservée, et elle s'y centre pareil qu'elle soit
+   seule ou accompagnée du portrait. */
 .asc-oeil-consigne {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    min-height: 6rem;
+}
+
+.asc-oeil-ligne {
     display: flex;
     align-items: center;
     gap: 0.7rem;
     min-height: 2.6rem;
+}
+
+/* 👁️ LE VISAGE DE LA CIBLE, sous son nom.
+   Le même rapport que le portrait lui-même (225 × 350), donc que la carte :
+   c'est une MINIATURE de ce qu'on cherche, pas un objet de plus. Le liseré
+   reprend celui du dos des cartes, en plus sourd — il rappelle la rangée
+   sans venir lui disputer l'œil. */
+.asc-oeil-visage {
+    display: block;
+    /* ⚠️ LE CALIBRE A MONTÉ DEUX FOIS, 2,2 puis 2,8 rem, et pour la même
+       raison : à trente pixels de large on ne reconnaît personne, or c'est
+       toute la raison d'être de cette image. À 3,6 rem elle reste le quart
+       d'une carte — une miniature, pas une septième carte. */
+    width: 3.6rem;
+    height: 5.5rem;
+    object-fit: cover;
+    border-radius: 0.34rem;
+    border: 1px solid rgba(255, 215, 0, 0.26);
+    background: #0d0f16;
+    box-shadow: 0 0.2rem 0.7rem rgba(0, 0, 0, 0.45);
+    /* ⚠️ Le `:key` du gabarit rejoue cette entrée à chaque nouvelle cible :
+       sans elle, le visage changeait sans que rien ne bouge, et l'on
+       cherchait encore le précédent. */
+    animation: ascOeilVisage 0.4s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes ascOeilVisage {
+    from { opacity: 0; transform: translateY(-0.35rem) scale(0.9); }
+    to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .asc-oeil-visage { animation: none; }
 }
 
 /* ⚠️ Bebas, comme TOUT le reste de la tour — le titre de l etage, les
@@ -2164,4 +2805,28 @@ body.game-active:has(.asc) {
     .asc-oeil-carte { width: 7.4rem; height: 10.8rem; }
     .asc-oeil-dos { font-size: 1.5rem; }
     .asc-oeil-n { font-size: 1.5rem; }
+
+    /* 👁️ ⚠️ SUR TÉLÉPHONE LE VISAGE PASSE DEVANT ET SE FAIT PETIT.
+       La hauteur est la ressource rare ici : les six cartes prennent 541 px
+       à elles seules, et la consigne est le dernier élément de la colonne.
+       Au calibre du grand écran, le bloc descendait sous la ligne de
+       flottaison et il aurait fallu faire défiler pour lire ce qu'on
+       cherche puis remonter pour cliquer — sur un étage de MÉMOIRE.
+       ⚠️ `order: -1` : il passe DEVANT « Trouve » sans qu'on touche au
+       gabarit. À droite comme sur grand écran, les six pastilles de
+       progression l'auraient séparé du nom qu'il illustre.
+       ℹ️ La consigne est AU RAS du bas sur les téléphones courts, et elle
+       l'était déjà avant ce portrait : le contenu de l'Œil fait 832 px pour
+       une fenêtre qui en offre souvent 740. `.asc` défile, donc rien n'est
+       perdu — mais rien n'est confortable. */
+    .asc-oeil-consigne {
+        min-height: 3.4rem;
+        gap: 0.55rem;
+    }
+
+    .asc-oeil-visage {
+        order: -1;
+        width: 1.9rem;
+        height: 2.9rem;
+    }
 }

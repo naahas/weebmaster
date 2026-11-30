@@ -148,6 +148,68 @@
     // ── LA MOITIÉ DE DÉPART ──
     var parti = false;
 
+    // ════════════════════════════════════════════════════════════════
+    // 🔥 LE PRÉCHAUFFAGE — pourquoi la PREMIÈRE coupe saccadait
+    // ════════════════════════════════════════════════════════════════
+    // La frappe était hachée à sa première ou deuxième exécution, puis
+    // parfaitement fluide ensuite. Ce n'est pas un défaut de l'animation :
+    // c'est la facture du PREMIER rendu, payée en plein geste.
+    // Trois choses se créent la toute première fois et jamais plus :
+    //   · deux calques plein écran découpés au `clip-path`, qu'il faut
+    //     tramer avant de pouvoir les faire glisser ;
+    //   · le flou de l'éclair (`box-shadow` de 30 px sur un élément large
+    //     de 220 %), qui se calcule une fois et se garde ;
+    //   · et le kanji de 11 rem en contour (`-webkit-text-stroke`), dont
+    //     le glyphe doit être tracé puis mis en cache.
+    // Tout cela tombe pendant les 820 ms de l'animation, c'est-à-dire au
+    // seul moment où l'on regarde. Les fois suivantes, tout est en
+    // cache : d'où « ça bugue une ou deux fois puis ça va ».
+    //
+    // On la joue donc UNE FOIS À VIDE, après le chargement, pendant que
+    // la page ne fait rien. Même balisage, mêmes animations, même durée —
+    // la seule différence est l'opacité à 0,4 %, assez pour que le
+    // navigateur peigne réellement (à zéro il saute le rendu) et bien
+    // trop peu pour qu'on voie quoi que ce soit.
+    //
+    // ⚠️ APRÈS `document.fonts.ready`, ET C'EST LA MOITIÉ DU TRAVAIL. La
+    // plaque du nom est en Bebas Neue : préchauffée avant que la police
+    // soit là, elle se tramerait dans la police de secours, et la vraie
+    // coupe repaierait tout.
+    // ⚠️ EN TEMPS MORT (`requestIdleCallback`), ET JAMAIS SI UNE COUPE
+    // EST DÉJÀ À L'ÉCRAN : la moitié d'arrivée joue au chargement, et
+    // deux calques plein écran en même temps coûteraient plus cher que
+    // ce qu'on cherche à économiser.
+    // ⚠️ `pointer-events: none` dans la feuille : le calque réel mange
+    // les clics exprès, celui-ci ne doit toucher à rien.
+    function prechauffer() {
+        if (sobre || parti) return;
+        if (document.querySelector('.sm-trans')) return;
+        var d = batir('結', 'Accueil');
+        d.className = 'sm-trans prechauffe joue';
+        document.body.appendChild(d);
+        var oter = function () { if (d.parentNode) d.parentNode.removeChild(d); };
+        var ht = d.querySelector('.sm-moitie.ht');
+        if (ht) ht.addEventListener('animationend', oter, { once: true });
+        setTimeout(oter, DUREE + 800);
+    }
+
+    function planifierPrechauffage() {
+        if (sobre) return;
+        var lancer = function () {
+            if (parti) return;
+            // La moitié d'arrivée dure 440 ms ; on repasse après elle.
+            if (document.querySelector('.sm-trans')) { setTimeout(lancer, 500); return; }
+            if (window.requestIdleCallback) window.requestIdleCallback(prechauffer, { timeout: 2000 });
+            else setTimeout(prechauffer, 300);
+        };
+        var attendre = function () { setTimeout(lancer, 500); };
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(attendre, attendre);
+        else setTimeout(lancer, 1500);
+    }
+
+    if (document.readyState === 'complete') planifierPrechauffage();
+    else window.addEventListener('load', planifierPrechauffage, { once: true });
+
     function partir(url) {
         if (parti) return;
         parti = true;

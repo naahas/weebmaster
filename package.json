@@ -64,10 +64,12 @@
     "test:portes": "node scripts/test-portes.js",
     "test:meche-vue": "node scripts/test-meche-visuelle.js",
     "test:correcteur": "node scripts/test-correcteur.js",
+    "test:asc-relecture": "node scripts/test-asc-relecture.js",
     "test:comptes": "node scripts/test-comptes.js",
     "test:comptes-panneau": "node scripts/test-comptes-panneau.js",
     "test:invites": "node scripts/test-invites.js",
-    "test:master": "node scripts/test-master.js"
+    "test:master": "node scripts/test-master.js",
+    "test:codanime-marques": "node scripts/test-codanime-marques.js"
   },
   "keywords": [
     "quiz",

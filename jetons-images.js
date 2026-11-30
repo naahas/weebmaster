@@ -66,15 +66,55 @@ function urlImage(famille, nom) {
     return '/' + cle;
 }
 
+// ══════════════════════════════════════════════════════════════
+// 🎭 Un SECOND jeton pour le même fichier
+// ══════════════════════════════════════════════════════════════
+//
+// `urlImage` est déterministe : le même fichier rend toujours la même adresse.
+// C'est ce qu'on veut partout — sauf quand la MÊME image doit paraître deux
+// fois sur un écran sans qu'on puisse rapprocher les deux.
+//
+// Le cas qui l'a fait naître : l'Œil d'Ascension montre six portraits
+// retournés et demande « trouve Nagi ». Poser le portrait de Nagi sous la
+// consigne avec son adresse habituelle, c'était écrire la réponse dans la
+// page — il suffisait de comparer deux `src` pour savoir quelle carte
+// cliquer. Avec un jeton masqué, les deux adresses ne se ressemblent plus.
+//
+// ⚠️ LE GRAIN EST LE SEL DU MASQUE, et il doit venir de l'appelant : c'est
+// lui qui sait ce qui doit partager un masque et ce qui doit en changer. Un
+// grain par étage, et le même portrait garde la même adresse masquée tant
+// qu'on est dessus — un rechargement ne redemande donc pas l'image, et le
+// registre ne gonfle pas d'une entrée par affichage.
+//
+// ⚠️ Le registre est BORNÉ et vidé par le plus ancien. Sans borne, un dyno
+// qui tourne une journée accumulerait un masque par portrait montré. Cinq
+// mille, c'est bien au-delà de ce qu'une partie consomme, et un masque n'a
+// besoin de vivre que le temps du chargement de son image.
+const MASQUES_MAX = 5000;
+const masques = new Map();   // jeton → { famille, relatif }
+
+function urlImageMasquee(famille, nom, grain) {
+    if (!nom) return nom;
+    const jeton = crypto.createHash('sha256')
+        .update(SEL + ':masque:' + (grain || '') + ':' + famille + '/' + nom)
+        .digest('hex').slice(0, 20);
+    // Remettre la même clef la remonte en fin de file : un masque qu'on
+    // réutilise ne doit pas se faire évincer avant un masque dormant.
+    masques.delete(jeton);
+    masques.set(jeton, { famille, relatif: nom });
+    if (masques.size > MASQUES_MAX) masques.delete(masques.keys().next().value);
+    return '/pic/' + jeton;
+}
+
 function cheminImage(jeton) {
-    return parJeton.get(jeton) || null;
+    return parJeton.get(jeton) || masques.get(jeton) || null;
 }
 
 // Le chemin absolu à servir, ou null si le jeton ne dit rien
 function fichierPourJeton(jeton) {
-    const cible = parJeton.get(jeton);
+    const cible = parJeton.get(jeton) || masques.get(jeton);
     if (!cible) return null;
     return path.join(RACINE, cible.famille, cible.relatif);
 }
 
-module.exports = { recenser, connait, urlImage, cheminImage, fichierPourJeton };
+module.exports = { recenser, connait, urlImage, urlImageMasquee, cheminImage, fichierPourJeton };

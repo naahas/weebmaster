@@ -24,6 +24,39 @@ JETONS.recenser('ascensionpic');
 
 const urlImage = (nom) => JETONS.urlImage('ascensionpic', nom);
 
+// 👁️ LA CIBLE DE L'ŒIL, PORTRAIT COMPRIS — et le portrait sous un jeton
+// MASQUÉ, ce qui est tout l'enjeu de cette fonction.
+//
+// L'étage montre six portraits, les retourne, puis demande « trouve Nagi ».
+// Poser le visage de Nagi sous la consigne avec son adresse habituelle,
+// c'était écrire la réponse dans la page : les six cartes portent déjà cette
+// adresse, et comparer deux `src` suffisait à savoir laquelle cliquer. Le
+// masque donne au même fichier une seconde adresse, qui ne se rapproche pas
+// de la première.
+//
+// ⚠️ POURQUOI LE PORTRAIT, ALORS QUE LE NOM SUFFISAIT : l'Œil est le seul
+// étage de la tour qui demande de la MÉMOIRE et non du savoir — il existe
+// pour laisser une chance à qui ne connaît pas les séries. Ne donner qu'un
+// nom le contredisait : il fallait d'abord savoir à quoi « Nagi » ressemble.
+// Avec le visage, il ne reste que l'emplacement à retrouver, qui EST
+// l'épreuve.
+//
+// ⚠️ CE N'EST PAS POUR LA CIBLE. Sa grille à elle reste FACE VISIBLE : y
+// montrer le portrait demandé désignerait la carte, sans mémoire d'aucune
+// sorte. Les deux étages se ressemblent, la raison les sépare.
+//
+// ℹ️ Ce que le masque ne couvre pas, et c'est assumé : rien n'empêche de
+// télécharger les sept images et de comparer leurs octets. On ferme la page,
+// pas le réseau — et c'est la ligne que tient déjà tout le reste du mode.
+function cibleOeil(floorData, cible) {
+    if (!cible) return null;
+    const c = (floorData.characters || []).find(x => x.id === cible.id);
+    return {
+        name: cible.name,
+        img: (c && c.img) ? JETONS.urlImageMasquee('ascensionpic', c.img, floorData.grain) : null,
+    };
+}
+
 // ── Les portraits sans fichier ──
 // Un personnage dont l'image manque tirait une carte vide, sur laquelle il n'y
 // avait rien a reconnaitre — et le chronometre tournait quand meme. On l'ecarte
@@ -609,6 +642,16 @@ function genererEtageBrut(type, usedData) {
 
             const base = {
                 type: 'oeil', variante, label: 'L\u2019\u0152il',
+                // \ud83c\udfad LE GRAIN DU MASQUE \u2014 il ne sort jamais d'ici.
+                // La consigne montre le portrait de la cible ; il doit
+                // para\u00eetre sous une adresse qui ne ressemble pas \u00e0 celle de
+                // la carte qui le porte dans la rang\u00e9e. Voir `cibleOeil` et
+                // `urlImageMasquee` dans jetons-images.js.
+                // \u26a0\ufe0f UN GRAIN PAR \u00c9TAGE, pas par envoi : le m\u00eame portrait
+                // garde la m\u00eame adresse masqu\u00e9e tant qu'on est dessus, donc
+                // un rechargement ne la ret\u00e9l\u00e9charge pas et le registre des
+                // masques ne gonfle pas d'une entr\u00e9e par affichage.
+                grain: crypto.randomBytes(8).toString('hex'),
                 characters: picked.map(c => ({
                     id: c.id, img: c.img, name: c.name,
                     anime: c.anime, aliases: c.aliases || [],
@@ -1155,6 +1198,14 @@ function startAscensionGame(gameState, io, options = {}) {
             // PASSIFS, ils remplissent la tour pour la juger en mouvement. Les
             // faire grimper aurait termine la partie a leur place.
             estMaster: !!player.estMaster,
+            // 📖 CE QU'IL A FAIT DE CHAQUE ÉTAGE — { indice: true | false }.
+            // Rempli par `advancePlayerToNextFloor`, lu seulement a la fin,
+            // par la relecture de la tour.
+            // ⚠️ UN ÉTAGE ABSENT N'EST PAS UN ÉCHEC : c'est un etage ou il
+            // n'est jamais monte, ou celui qu'il avait sous les yeux quand la
+            // partie s'est arretee. Trois etats, donc, et pas deux — d'ou un
+            // objet creux plutot qu'un tableau de faux.
+            resultats: {},
             // 🆕 Champs personnels (mode race indépendant par joueur)
             floorTimerEndTime: null,
             floorTimer: null,
@@ -1365,6 +1416,14 @@ function advancePlayerToNextFloor(gameState, io, playerId, success, customDelay)
 
     if (success) pp.validated = true;
 
+    // 📖 ON NOTE L'ÉTAGE QU'IL VIENT DE QUITTER, et c'est ici qu'il faut le
+    // faire : `pp.floor` ne vaut encore l'etage JOUÉ qu'avant la ligne
+    // suivante, et sur un echec c'est `startPlayerFloor` qui le bougera,
+    // beaucoup plus loin. Note ailleurs, on ecrirait le resultat d'un etage
+    // sur le suivant.
+    if (!pp.resultats) pp.resultats = {};
+    pp.resultats[pp.floor] = !!success;
+
     const nextFloor = pp.floor + 1;
 
     if (nextFloor >= ascension.floors) {
@@ -1533,7 +1592,9 @@ function getFloorDataForClient(floorData) {
         };
         return {
             ...base,
-            currentTarget: data.targets[0] ? { name: data.targets[0].name } : null,
+            // ⚠️ `grain` reste DERRIÈRE : l'objet est construit champ par
+            // champ, jamais étalé, et c'est ce qui le garde ici.
+            currentTarget: cibleOeil(data, data.targets[0]),
         };
     }
     if (data.type === 'target') {
@@ -1546,6 +1607,170 @@ function getFloorDataForClient(floorData) {
         };
     }
     return data;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 📖 LA RELECTURE DE LA TOUR
+// ═══════════════════════════════════════════════════════════════
+//
+// La partie finie, chacun rouvre les quinze etages et lit ce qu'il fallait
+// trouver. Rien de tout cela n'a jamais quitte le serveur pendant la montee
+// — `getFloorDataForClient` retire la reponse etage par etage — et c'est
+// exactement ce qui rend cette fonction necessaire : la tour n'existe en
+// clair qu'ici.
+//
+// ⚠️ ON N'ENVOIE QUE LA RÉPONSE, JAMAIS LA GRILLE. L'Intrus pose
+// vingt-quatre visages pour en faire trouver trois ; renvoyer les
+// vingt-quatre ne dirait rien de plus et pesserait huit fois le message. Un
+// etage de relecture tient en six lignes, quinze etages en une centaine.
+//
+// ⚠️ ET UNE SEULE FORME POUR LES HUIT ÉPREUVES. L'ecran qui les affiche n'en
+// connait qu'une, et c'est voulu : huit gabarits, c'etait huit occasions de
+// diverger. Un neuvieme type d'etage devrait d'abord se demander s'il ne
+// rentre pas dans celui-la.
+//
+//   { n, type, label, consigne, reponses: [ { t, s, img, t2, img2 } ] }
+//      n         le numero d'etage, de 1 a quinze
+//      consigne  ce qui etait demande, dit comme sur l'ecran de jeu
+//      t         ce qu'il fallait repondre
+//      s         d'ou ca vient : la serie, le rang, la categorie
+//      img       le portrait, sous jeton comme partout ailleurs
+//      t2 / img2 l'autre bout du fil — la Liaison seule en a un
+const LIAISON_CONSIGNE = {
+    char_anime: 'Chaque personnage avec sa serie',
+    couples: 'Chaque personnage avec celui qu’il aime',
+    techniques: 'Chaque personnage avec sa technique',
+    weapons: 'Chaque personnage avec son arme',
+    rivals: 'Chaque personnage avec son rival',
+    same_voice: 'Les personnages qui partagent une voix',
+    anime_studio: 'Chaque serie avec son studio',
+    anime_year: 'Chaque serie avec son annee de diffusion',
+    anime_author: 'Chaque serie avec son auteur',
+};
+
+// 1re, 2e, 3e… — le rang s'ecrit pareil pour l'Œil, la Cible et l'Ordre.
+const rangDit = (k) => (k + 1) + (k === 0 ? 're' : 'e');
+
+function relireUnEtage(d, i) {
+    const vide = {
+        n: i + 1,
+        type: (d && d.type) || 'inconnu',
+        label: (d && d.label) || 'Etage',
+        consigne: '',
+        reponses: [],
+    };
+    if (!d) return vide;
+
+    // ⚠️ LES CIBLES NE PORTENT QUE LEUR NOM, pas leur portrait : il faut
+    // aller le chercher dans la grille. Les identifiants des deux cotes ont
+    // ete renumerotes ENSEMBLE par `anonymiserEtage`, donc ils se repondent.
+    const parId = new Map((d.characters || []).map(c => [c.id, c]));
+    const jeton = (nom) => (nom ? urlImage(nom) : null);
+    const vignette = (c) => (c ? jeton(c.img) : null);
+
+    switch (d.type) {
+        case 'guess':
+            return Object.assign(vide, {
+                consigne: 'Nommer les ' + (d.characters || []).length + ' portraits',
+                reponses: (d.characters || []).map(c => ({
+                    t: c.name, s: c.anime, img: vignette(c),
+                })),
+            });
+
+        case 'oeil':
+            return Object.assign(vide, {
+                consigne: 'Les retrouver de memoire, dans cet ordre',
+                reponses: (d.targets || []).map((t, k) => {
+                    const c = parId.get(t.id);
+                    return { t: t.name, s: rangDit(k), img: vignette(c) };
+                }),
+            });
+
+        case 'target':
+            return Object.assign(vide, {
+                consigne: 'Cliquer dessus, dans cet ordre',
+                reponses: (d.targets || []).map((t, k) => {
+                    const c = parId.get(t.id);
+                    return { t: t.name, s: rangDit(k), img: vignette(c) };
+                }),
+            });
+
+        case 'intruder':
+            return Object.assign(vide, {
+                // La consigne est deja ecrite par le generateur, mot pour mot
+                // comme le joueur l'a lue : « 3 intrus qui ne sont pas de
+                // Naruto ». La reecrire ici, c'etait deux versions a tenir.
+                consigne: d.instruction || '',
+                reponses: (d.targetIds || []).map(id => {
+                    const c = parId.get(id);
+                    return { t: c ? c.name : '—', s: c ? c.anime : '', img: vignette(c) };
+                }),
+            });
+
+        case 'wordle':
+            return Object.assign(vide, {
+                consigne: (d.category === 'anime' ? 'Une serie' : 'Un personnage')
+                    + ', en ' + d.wordLength + ' lettres',
+                reponses: [{ t: d.word, s: d.animeHint || '' }],
+            });
+
+        case 'scramble':
+            return Object.assign(vide, {
+                consigne: 'Les ' + (d.wordLength || (d.word || '').length)
+                    + ' lettres, remises dans l’ordre',
+                reponses: [{ t: d.word, s: d.hint || (d.category === 'anime' ? 'une serie' : '') }],
+            });
+
+        case 'order': {
+            const parArc = new Map((d.arcs || []).map(a => [a.id, a]));
+            // ⚠️ Les vignettes de l'Ordre ne vivent pas avec les portraits :
+            // leur dossier voyage dans l'etage, et il faut le reprendre ici
+            // comme le fait `getFloorDataForClient`.
+            const dossier = d.dossier || 'ascensionarcs';
+            return Object.assign(vide, {
+                consigne: 'Les ' + (d.subtype === 'openings' ? 'openings' : 'arcs')
+                    + ' de ' + d.anime + ', du plus ancien au plus recent',
+                reponses: (d.correctOrder || []).map((id, k) => {
+                    const a = parArc.get(id);
+                    return {
+                        t: a ? a.name : id,
+                        s: rangDit(k),
+                        img: a && a.img ? jeton(dossier + '/' + a.img) : null,
+                    };
+                }),
+            });
+        }
+
+        case 'match': {
+            const gauche = new Map((d.left || []).map(x => [x.id, x]));
+            const droite = new Map((d.right || []).map(x => [x.id, x]));
+            return Object.assign(vide, {
+                consigne: LIAISON_CONSIGNE[d.subtype] || 'Relier les paires',
+                reponses: (d.pairs || []).map(p => {
+                    const a = gauche.get(p.leftId), b = droite.get(p.rightId);
+                    // ⚠️ Un cote peut n'avoir PAS de portrait, et ce n'est pas
+                    // un oubli : « serie → studio » relie deux textes. L'ecran
+                    // doit donc savoir se passer de l'image des deux cotes.
+                    return {
+                        t: a ? a.name : '—', img: a ? jeton(a.img) : null,
+                        t2: b ? b.value : '—', img2: b ? jeton(b.img) : null,
+                        s: '',
+                    };
+                }),
+            });
+        }
+    }
+    return vide;
+}
+
+// La tour d'un joueur : la commune, ou la sienne quand l'hote a decroche les
+// epreuves les unes des autres (`syncEpreuves` a faux, chacun grimpe sa
+// propre tour — il faut alors lui rendre LA SIENNE, pas celle du voisin).
+function relireLaTour(ascension, pp) {
+    const etages = (pp && pp.personalFloorData && pp.personalFloorData.length)
+        ? pp.personalFloorData
+        : (ascension.floorData || []);
+    return etages.map(relireUnEtage);
 }
 
 function getFloorAnswers(floorData) {
@@ -1754,6 +1979,36 @@ function endAscensionGame(gameState, io) {
     const winner = podium[0] || null;
     io.to(gameState.roomCode).emit('ascension-game-end', { podium, winner });
 
+    // 📖 LA RELECTURE PART À PART, ET À CHACUN LA SIENNE.
+    //
+    // Deux raisons de ne pas la glisser dans le message ci-dessus :
+    //   • il part à TOUT le salon, et la tour n'est commune que si l'hôte a
+    //     laissé `syncEpreuves`. Décrochée, chacun a grimpé la sienne, et le
+    //     voisin lirait des réponses qu'il n'a jamais vues ;
+    //   • les résultats étage par étage sont personnels par nature.
+    //
+    // Un spectateur n'en reçoit donc aucune, et c'est juste : il n'a rien à
+    // relire. Son écran de fin n'affichera pas le bouton.
+    //
+    // ⚠️ L'ordre d'arrivée n'est pas garanti d'un canal à l'autre : le client
+    // range la relecture dans son propre champ, jamais dans `gameEndData`,
+    // pour qu'elle puisse arriver avant ou après sans se perdre.
+    for (const [tid, pp] of Object.entries(ascension.playerProgress)) {
+        const relecture = {
+            etages: relireLaTour(ascension, pp),
+            resultats: pp.resultats || {},
+            // L'étage où il s'est arrêté : la relecture y pose son repère.
+            arrete: pp.floor,
+        };
+        // La salle par identifiant d'abord — elle atteint tous ses onglets —
+        // puis sa socket, au cas où elle n'y serait pas encore. C'est le
+        // montage de `ascension-floor-start`, et la relecture supporte d'être
+        // posée deux fois : elle ne fait que remplacer la même valeur.
+        io.to(gameState.roomCode + ':asc:' + tid).emit('ascension-relecture', relecture);
+        const sock = io.sockets.sockets.get(pp.socketId);
+        if (sock) sock.emit('ascension-relecture', relecture);
+    }
+
     // 🆕 Callback côté server.js : rewards (XP/coins) + stats DB
     if (ascension.onGameEnd) {
         try {
@@ -1825,7 +2080,7 @@ function getAscensionStateForClient(gameState, playerId) {
         if (fd && fd.type === 'oeil' && floorData) {
             myOeilProgress = pp.oeilProgress || 0;
             const encours = (fd.targets || [])[myOeilProgress];
-            floorData.currentTarget = encours ? { name: encours.name } : null;
+            floorData.currentTarget = cibleOeil(fd, encours);
         }
     } else {
         // Admin sans pp (avant ghost-add) : retour basique
@@ -2369,8 +2624,7 @@ function handleAscensionCheckOeil(gameState, io, socket, data) {
         socket.emit('ascension-oeil-result', {
             correct: false,
             progress: 0,
-            currentTarget: floorData.targets && floorData.targets[0]
-                ? { name: floorData.targets[0].name } : null,
+            currentTarget: cibleOeil(floorData, (floorData.targets || [])[0]),
             isComplete: false,
             bloqueJusqua: pp.bloqueJusqua,
         });
@@ -2405,7 +2659,7 @@ function handleAscensionCheckOeil(gameState, io, socket, data) {
         correct: true,
         position,
         progress: pp.oeilProgress,
-        currentTarget: suivante ? { name: suivante.name } : null,
+        currentTarget: cibleOeil(floorData, suivante),
         isComplete: fini,
     });
     if (fini) gagne();
@@ -2574,5 +2828,7 @@ module.exports = {
         getFloorDataForClient,
         getFloorAnswers,
         validateAnswer,
+        relireUnEtage,
+        relireLaTour,
     },
 };

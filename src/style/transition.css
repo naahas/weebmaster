@@ -49,6 +49,16 @@
     z-index: 880;
 }
 
+/* 🔥 LE PASSAGE À VIDE, joué une fois après le chargement pour que la
+   vraie coupe ne paie pas son premier rendu en plein geste. Voir le gros
+   bloc `prechauffer` dans transition-page.js.
+   ⚠️ 0,4 % ET NON ZÉRO : à `opacity: 0` le navigateur a le droit de ne
+   rien peindre du tout, et le préchauffage ne chaufferait rien. */
+.sm-trans.prechauffe {
+    opacity: 0.004;
+    pointer-events: none;
+}
+
 .sm-eclair {
     position: absolute;
     top: 50%;
@@ -60,6 +70,12 @@
     background: linear-gradient(90deg, transparent, rgba(255, 245, 200, 0) 30%, #fff8d8 50%,
                                 rgba(255, 245, 200, 0) 70%, transparent);
     box-shadow: 0 0 30px 6px rgba(255, 200, 0, 0.75);
+    /* ⚠️ `will-change` NE COÛTE RIEN ICI, et ailleurs il coûterait cher :
+       ces éléments n'existent dans la page QUE pendant les 820 ms de la
+       coupe. Le navigateur promeut donc trois calques le temps du geste,
+       puis les rend. Sans cette ligne, la promotion se décide à la
+       première image de l'animation — c'est-à-dire une image en retard. */
+    will-change: transform, opacity;
 }
 
 .sm-trans.joue .sm-eclair { animation: sm-eclair 0.82s cubic-bezier(0.3, 0, 0.2, 1) forwards; }
@@ -75,6 +91,7 @@
     position: absolute;
     inset: -12%;
     background: linear-gradient(135deg, #0f141c, #05070b);
+    will-change: transform;
 }
 
 /* La coupe passe de 62 % à gauche à 38 % à droite : c'est elle qui donne
@@ -108,6 +125,7 @@
     justify-content: center;
     gap: 1.1rem;
     opacity: 0;
+    will-change: transform, opacity;
 }
 
 .sm-trans.joue .sm-carton { animation: sm-carton 0.82s ease forwards; }

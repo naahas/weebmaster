@@ -43,6 +43,15 @@ const { createApp } = Vue;
 // la pluie, Itachi sous la pluie, et Toga dans les néons — deux nuits
 // froides et une nuit chaude. Six illustrations, c'était surtout six
 // directions artistiques qui ne se répondaient pas.
+// ⚠️ CHAQUE DÉCOR PORTE AUSSI SA VIGNETTE (`mini`), ET C'EST OBLIGATOIRE
+// DEPUIS QU'ON PEUT LE CHOISIR. Les quatre illustrations pèsent 1,43 Mo à
+// elles seules : afficher les quatre en petit dans le panneau de profil
+// aurait téléchargé tout ça pour quatre pouces carrés. Les vignettes font
+// 400 px de large et 59 Ko À ELLES QUATRE.
+// ⚠️ `teinte` SERT D'IDENTIFIANT au décor choisi, celui qu'on range dans
+// `localStorage`. Pas `src` : le fichier change (neofond3 → neofond8,
+// neofond → neofond7) alors que le personnage reste, et une préférence
+// rangée sous un nom de fichier se perdrait au prochain remplacement.
 const DECORS = [
     // { src: 'neofond5.webp', cls: 'f5', teinte: 'a-piccolo',  meteo: 'spores',  nom: 'Piccolo' },
     // { src: 'neofond4.webp', cls: 'f4', teinte: 'a-usagi',    meteo: 'petales', nom: 'Usagi' },
@@ -61,14 +70,16 @@ const DECORS = [
     // (#59232b, saturation 0,61) — mais c'est à deux doigts du rouge
     // d'Itachi, et deux décors sur trois porteraient le même accent. Le
     // vert à damier est ce qui dit « Tomioka ».
-    { src: 'neofond8.webp', cls: 'f8', teinte: 'a-giyu',     meteo: 'cendres', nom: 'Giyû' },
+    { src: 'neofond8.webp', cls: 'f8', teinte: 'a-giyu',     meteo: 'cendres', nom: 'Giyû',
+      mini: 'minifond8.webp', serie: 'Demon Slayer' },
     // ⚠️ `neofond7` REMPLACE `neofond` — même personnage, autre plan. Le
     // fichier d'avant reste sur le disque, il n'est simplement plus cité.
     // ⚠️ Et elle prend le voile renforcé (`f7`, qui partage celui de
     // l'arcade) pour une raison précise : la PLEINE LUNE tombe à 62 % de
     // la largeur, c'est-à-dire exactement là où le bloc se pose. C'est
     // la tache la plus claire de toutes les illustrations du site.
-    { src: 'neofond7.webp', cls: 'f7', teinte: 'a-itachi',   meteo: 'pluie',   nom: 'Itachi' },
+    { src: 'neofond7.webp', cls: 'f7', teinte: 'a-itachi',   meteo: 'pluie',   nom: 'Itachi',
+      mini: 'minifond7.webp', serie: 'Naruto' },
     // ⚠️ LA PREMIÈRE QUI SE PASSE À L'INTÉRIEUR, et la seule dont le fond
     // n'est pas un décor mais une SCÈNE — une salle d'arcade entière,
     // pleine de machines. D'où « neon » et non « pluie » : il ne pleut pas
@@ -78,7 +89,8 @@ const DECORS = [
     // d'arcade n'a pas un aplat où se reposer. À q72 elle tomberait à
     // 410 Ko pour un SSIM de 0,976 contre 0,984 ; la recette de la maison
     // est q82, on ne la change pas pour une image.
-    { src: 'neofond6.webp', cls: 'f6', teinte: 'a-toga',     meteo: 'neon',    nom: 'Toga' },
+    { src: 'neofond6.webp', cls: 'f6', teinte: 'a-toga',     meteo: 'neon',    nom: 'Toga',
+      mini: 'minifond6.webp', serie: 'My Hero Academia' },
     // ⚠️ LA SEULE EN PLEIN JOUR, et de loin la plus claire : relevé sur
     // le fichier, l'herbe du centre monte à 197 de luminance et le ciel
     // de droite à 160, là où les trois autres sont des nuits. C'est elle
@@ -87,8 +99,45 @@ const DECORS = [
     // ⚠️ Ses papillons ne sont pas un ajout : ils sont PEINTS dans
     // l'illustration, en bleu lumineux, autour d'elle. La météo
     // prolonge l'image au lieu de se poser dessus.
-    { src: 'neofond9.webp', cls: 'f9', teinte: 'a-rem',      meteo: 'papillons', nom: 'Rem' },
+    { src: 'neofond9.webp', cls: 'f9', teinte: 'a-rem',      meteo: 'papillons', nom: 'Rem',
+      mini: 'minifond9.webp', serie: 'Re:Zero' },
 ];
+
+// ⚠️ LE DÉCOR SE CHOISIT AVANT LE PREMIER RENDU, et c'est pour ça que ces
+// trois fonctions vivent ici plutôt que dans les méthodes : `data()` les
+// appelle, et à ce moment-là `this` n'existe pas encore. Tiré plus tard,
+// l'accueil s'afficherait sur une image puis basculerait sur une autre
+// sous les yeux du joueur.
+const FOND_CLEF = 'sm-fond';
+
+// 📱 ⚠️ LE TÉLÉPHONE A SON PROPRE FOND, ET UN SEUL. L'accueil mobile est un
+// fil, pas une scène : il porte `mobilefond3.webp` en bandeau et ne charge
+// AUCUNE des quatre illustrations de bureau — ce serait 1,43 Mo pour une
+// image qu'on ne verrait jamais. Le choix de fond lui montre donc ce
+// qu'il a vraiment à l'écran, et rien d'autre. Proposer les quatre de
+// bureau sur un appareil qui n'en affiche aucune, c'est offrir un réglage
+// qui ne fait rien.
+// ℹ️ D'autres viendront ici ; ce sera alors une liste comme DECORS.
+const FOND_MOBILE = Object.freeze({
+    teinte: 'm-erza', nom: 'Erza', serie: 'Fairy Tail', mini: 'minifondmob.webp',
+});
+
+function fondPrefere() {
+    try { return localStorage.getItem(FOND_CLEF) || 'auto'; } catch (e) { return 'auto'; }
+}
+
+// ⚠️ `sauf` SERT À NE JAMAIS RETIRER DEUX FOIS LA MÊME. En mode aléatoire,
+// cliquer sur « Aléatoire » doit montrer qu'il s'est passé quelque chose :
+// un tirage qui retombe sur l'image affichée se lit comme un bouton mort.
+function decorAuHasard(sauf) {
+    const choix = (sauf && DECORS.length > 1) ? DECORS.filter((d) => d !== sauf) : DECORS;
+    return choix[Math.floor(Math.random() * choix.length)];
+}
+
+function decorInitial() {
+    const c = fondPrefere();
+    return DECORS.find((d) => d.teinte === c) || decorAuHasard();
+}
 
 // ════════════════════════════════════════════════════════════════
 // 🌧️ LA MÉTÉO — UN SEUL CANVAS, TROIS TEMPS
@@ -446,195 +495,16 @@ const FRAPPE_DUREE = 820;
 const FRAPPE_MILIEU = 380;
 
 // ════════════════════════════════════════════════════════════════
-// 🔊 LE SON — le moteur du prototype, a l identique
+// 🔊 LE SON — le moteur a DEMENAGE dans src/script/son.js
 // ════════════════════════════════════════════════════════════════
-// ⚠️ AUCUN FICHIER AUDIO : tout est synthetise. Un clic, c est un bruit
-// blanc tres court passe dans un filtre en cloche (le « tac » du
-// plastique) plus une sinusoide grave qui tombe (le poids). Deux
-// oscillateurs valent mieux qu un .mp3 de 8 Ko ici : rien a telecharger,
-// rien a mettre en cache, rien qui arrive en retard au premier clic.
-//
-// ⚠️ LE CONTEXTE S OUVRE AU PREMIER CLIC, PAS AU CHARGEMENT. Un
-// AudioContext cree avant le moindre geste naît « suspended » et reste
-// muet ; Chrome le signale en console a chaque chargement de page. Comme
-// on ne joue QUE sur pointerdown, l ouvrir paresseusement suffit — et le
-// `resume()` rattrape le cas ou le navigateur l a suspendu entre-temps.
-//
-// ⚠️ ET LE SON A UN INTERRUPTEUR QUI SURVIT AU RECHARGEMENT. Un site qui
-// se met a faire du bruit sans qu on l ait demande, et qu on ne peut pas
-// taire, se ferme. La preference vit dans localStorage ; par defaut le
-// son est allume, parce qu un reglage que personne ne trouve equivaut a
-// ne pas l avoir fait.
-const Son = (() => {
-    let ctx = null;
-    let enRoute = false;
-    let actif = localStorage.getItem('sm-son') !== '0';
-
-    // ════════════════════════════════════════════════════════════════
-    // ⚠️ `new AudioContext()` BLOQUE LE FIL PRINCIPAL, ET IL FAUT LE
-    // SAVOIR. Le systeme ouvre un peripherique audio, et tant qu il ne
-    // repond pas, la page est figee. Mesure en Chrome sans carte son :
-    // 588 ms. Sur une machine normale c est bien moins — mais « bien
-    // moins » n est pas « rien » : un casque Bluetooth endormi, un
-    // peripherique par defaut absent, et on repaye la facture. Et on la
-    // paierait au PIRE moment possible, puisque le contexte s ouvre au
-    // premier clic : celui qui doit justement lancer la transition.
-    //
-    // Le contexte s ouvre donc dans la tache SUIVANTE, et le
-    // gestionnaire de clic rend la main tout de suite. Consequence
-    // assumee : le tout premier clic de la session est muet. Un clic
-    // muet ne se remarque pas ; une demi-seconde de page figee, si.
-    //
-    // ⚠️ C est ce blocage qui faisait echouer les mesures en headless :
-    // les 588 ms repoussaient les minuteries de la frappe, et l ecran
-    // n avait pas encore change quand on le photographiait. Le defaut
-    // etait dans le code, pas dans l outil de mesure.
-    // ════════════════════════════════════════════════════════════════
-    function ouvrir() {
-        if (ctx) return ctx;
-        if (enRoute) return null;
-        enRoute = true;
-        setTimeout(() => {
-            // Un navigateur sans Web Audio, ou qui refuse le contexte, ne
-            // doit pas faire tomber le reste avec lui : on se tait, c est tout.
-            try { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
-            catch (e) { actif = false; }
-        }, 0);
-        return null;
-    }
-
-    function clic({ gain = 0.16, couleur = 2600, poids = 180, duree = 0.042, dans = 0 } = {}) {
-        if (!actif) return;
-        const c = ouvrir();
-        if (!c) return;                       // premier clic : on ouvre, on ne joue pas
-        if (c.state === 'suspended') c.resume();
-        const t = c.currentTime + dans;
-
-        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
-        const d = n.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.4);
-        const src = c.createBufferSource(); src.buffer = n;
-        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = couleur; bp.Q.value = 1.6;
-        const g1 = c.createGain(); g1.gain.setValueAtTime(gain, t);
-        src.connect(bp); bp.connect(g1); g1.connect(c.destination);
-        src.start(t); src.stop(t + duree);
-
-        const o = c.createOscillator(); o.type = 'sine';
-        o.frequency.setValueAtTime(poids, t);
-        o.frequency.exponentialRampToValueAtTime(poids * 0.45, t + 0.05);
-        const g2 = c.createGain();
-        g2.gain.setValueAtTime(gain * 0.38, t);
-        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-        o.connect(g2); g2.connect(c.destination);
-        o.start(t); o.stop(t + 0.08);
-    }
-
-    function souffle({ de = 4200, vers = 700, duree = 0.42, gain = 0.1, q = 2.4 } = {}) {
-        if (!actif) return;
-        const c = ouvrir();
-        if (!c) return;
-        if (c.state === 'suspended') c.resume();
-        const t = c.currentTime;
-        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
-        const d = n.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.4);
-        const src = c.createBufferSource(); src.buffer = n;
-        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
-        bp.frequency.setValueAtTime(de, t);
-        bp.frequency.exponentialRampToValueAtTime(vers, t + duree * 0.95);
-        const g = c.createGain();
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(gain, t + 0.05);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
-        src.connect(bp); bp.connect(g); g.connect(c.destination);
-        src.start(t); src.stop(t + duree + 0.01);
-    }
-
-    function impact({ dans = 0, gain = 0.3, de = 150, vers = 42 } = {}) {
-        if (!actif) return;
-        const c = ouvrir();
-        if (!c) return;
-        if (c.state === 'suspended') c.resume();
-        const t = c.currentTime + dans;
-        const o = c.createOscillator(); o.type = 'sine';
-        o.frequency.setValueAtTime(de, t);
-        o.frequency.exponentialRampToValueAtTime(vers, t + 0.22);
-        const g = c.createGain();
-        g.gain.setValueAtTime(gain, t);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
-        o.connect(g); g.connect(c.destination);
-        o.start(t); o.stop(t + 0.31);
-    }
-
-    // La frappe : un souffle court et aigu (la lame qui passe), puis le
-    // coup grave quand les deux moities se referment. Le 0,31 s n est pas
-    // rond par hasard — c est le moment ou elles se touchent.
-    const frappe = () => {
-        souffle({ de: 7000, vers: 1400, duree: 0.2, gain: 0.13, q: 4 });
-        impact({ dans: 0.31 });
-    };
-
-    // ⚠️ DEUX NOTES, UNE QUARTE, ET RIEN DE PLUS — le son du passage de
-    // tour. Il ne s agit pas d annoncer un evenement, il s agit de faire
-    // tourner la tete vers la zone qui vient de s allumer : un accord
-    // plus gros que son image s entend comme une erreur. Et le camp
-    // s entend, Rouge une tierce sous Bleue, ce qui donne au tour une
-    // couleur sonore sans qu on l explique.
-    function tour(grave) {
-        if (!actif) return;
-        const c = ouvrir();
-        if (!c) return;
-        if (c.state === 'suspended') c.resume();
-        const base = grave ? 294 : 349;
-        [[base, 0, 0.13, 0.075], [base * 4 / 3, 0.085, 0.3, 0.055]].forEach(([f, dans, duree, gain]) => {
-            const t = c.currentTime + dans;
-            const o = c.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
-            const g = c.createGain();
-            g.gain.setValueAtTime(0, t);
-            g.gain.linearRampToValueAtTime(gain, t + 0.008);
-            g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
-            o.connect(g); g.connect(c.destination);
-            o.start(t); o.stop(t + duree + 0.02);
-        });
-    }
-
-    // ⚠️ L INDICE SONNE PLUS GROS QUE LE PASSAGE DE TOUR, et c est
-    // voulu : le tour qui change est un etat que la couleur des rangs
-    // donne en permanence, le mot de l espion n existe nulle part avant
-    // d etre prononce et quatre personnes l attendent depuis une
-    // minute. Un souffle qui descend, un accord qui s ouvre, et une
-    // note plus haute au moment ou le mot part se ranger en bas —
-    // trois temps pour un geste qui en a trois.
-    function indice() {
-        if (!actif) return;
-        const c = ouvrir();
-        if (!c) return;
-        if (c.state === 'suspended') c.resume();
-        souffle({ de: 2600, vers: 600, duree: 0.3, gain: 0.07, q: 1.2 });
-        [[262, 0.05, 0.55, 0.095, 'sine'], [392, 0.11, 0.45, 0.065, 'triangle'],
-         [784, 0.62, 0.3, 0.045, 'sine']].forEach(([f, dans, duree, gain, type]) => {
-            const t = c.currentTime + dans;
-            const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
-            const g = c.createGain();
-            g.gain.setValueAtTime(0, t);
-            g.gain.linearRampToValueAtTime(gain, t + 0.01);
-            g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
-            o.connect(g); g.connect(c.destination);
-            o.start(t); o.stop(t + duree + 0.02);
-        });
-    }
-
-    return {
-        clic, frappe, souffle, tour, indice,
-        estActif: () => actif,
-        bascule() {
-            actif = !actif;
-            localStorage.setItem('sm-son', actif ? '1' : '0');
-            if (actif) clic({ gain: 0.1 });   // on s entend se rallumer
-            return actif;
-        },
-    };
-})();
+// ⚠️ Il etait ici, et il n y avait donc du son que sur l accueil : le
+// classement est une PAGE A PART, qui ne charge pas app.js. Le moteur
+// est maintenant partage, charge AVANT ce fichier par home.html comme
+// par classement.html — `const Son` y est une liaison globale de script,
+// visible ici. Ne pas le redeclarer : deux moteurs, ce serait surtout
+// deux interrupteurs de sourdine qui divergent.
+// La LISTE de ce qui sonne, elle, reste propre a chaque page — voir
+// `SONNENT` juste en dessous.
 
 // ⚠️ UN SEUL ECOUTEUR, EN CAPTURE, ET UNE LISTE EXPLICITE. Deleguer
 // evite d accrocher un @click sonore sur quarante boutons ; la capture
@@ -651,9 +521,14 @@ const SONNENT = [
     // partie — mais « Skip » et l oeil du masque sont des commandes
     // qu on vise, pas des coups qu on joue : elles ont droit au retour.
     '.cod-stop', '.cod-masque',                                     // codanime
-    // Le panneau du profil : l avatar de la barre qui l ouvre, et les
-    // vignettes qu on y choisit. Le MEME clic que les liens du bandeau.
-    '.sm-pnl-vig',                                                  // le profil
+    // Le panneau du profil et les DEUX portes qui l ouvrent : l avatar de
+    // la barre du haut (`.v2-moi-av`, plus bas) et celui pose au-dessus du
+    // pseudo sur l accueil (`.sm-av`). Les deux ouvrent le MEME panneau,
+    // ils doivent donc faire le MEME bruit — le second manquait a la
+    // liste, et l on cliquait sur un avatar en silence et sur l autre
+    // avec un retour, pour le meme geste.
+    // Plus les vignettes qu on y choisit, du meme clic.
+    '.sm-av', '.sm-pnl-vig',                                        // le profil
 
     '.sm-ligne', '.sm-lancer', '.sm-bsc', '.sm-retour', '.sm-oeil', // les modes
     '.sm-att-bouton', '.sm-att-copie',                              // le salon d attente
@@ -1037,6 +912,13 @@ createApp({
                 gagnant: null,
                 manche: 0,
 
+                // 🗺️ LE PLATEAU, ROUVERT DEPUIS LE PODIUM.
+                // ⚠️ Il n'y a RIEN à demander au serveur : `codanime-fin`
+                // envoie déjà les vingt-cinq cartes dévoilées (`grille`), et
+                // c'est lui qui alimente ce panneau. Ne pas inventer un
+                // second message pour ça.
+                revoirPlateau: false,
+
                 // ⚠️ Une échéance fabriquée sur MA montre à partir d'un RESTE
                 // envoyé par le serveur. Comparer une échéance serveur à
                 // Date.now() a déjà coûté une jauge fausse au Rush.
@@ -1173,6 +1055,21 @@ createApp({
                 // La tour, repliée en pastille sur téléphone
                 tour: false,
 
+                // 📖 LA RELECTURE DE LA TOUR, après la partie.
+                // ⚠️ Elle vit ICI et non dans `gameEndData`, parce qu'elle
+                // arrive par un autre message que la fin de partie et que
+                // rien ne garantit lequel des deux passe le premier. Rangée
+                // là, elle attend son écran sans se perdre.
+                // ⚠️ Un spectateur n'en reçoit aucune — il n'a rien grimpé —
+                // et c'est `relEtages.length` qui décide d'afficher le
+                // bouton, jamais le mode de jeu.
+                relOuverte: false,     // le panneau est-il déplié
+                relEtages: [],         // les étages, du premier au dernier
+                relResultats: {},      // indice d'étage → trouvé (vrai/faux)
+                relArrete: 0,          // l'étage où je me suis arrêté
+                relRatesSeuls: false,  // le filtre « ce que j'ai raté »
+                relOuvert: null,       // le palier déplié, par son numéro
+
                 // Ordre : la suite en cours, et l'arc qu'on déplace
                 rang: [],
                 enAttente: [],
@@ -1236,6 +1133,33 @@ createApp({
                 intro: null,        // 'centre' puis 'vol', le temps de la chorégraphie d'entrée
                 _tic: null,
                 _flashT: null,
+
+                // 🥊 LE HUD DE COMBAT — repris du prototype « C · Combo ».
+                //
+                // ⚠️ CES QUATRE CHAMPS SONT DES CLEFS, pas des drapeaux. Vue
+                // ne rejoue pas une animation CSS sur un élément qu'il garde :
+                // il faut lui en donner un NOUVEAU. Chaque effet s'incrémente
+                // donc, et le `:key` du gabarit fait le reste — un drapeau
+                // booléen ne rejouait rien à la deuxième bonne réponse.
+                tranche: 0,         // la coupe en deux de la carte, sur une trouvaille
+                eclats: 0,          // l'éclatement de la carte, sur un raté
+                plus: 0,            // le « +1 » qui s'envole
+                eclair: 0,          // le flash blanc
+
+                secousse: false,    // la secousse de l'écran
+                // 📉 LE COMPTE AFFICHÉ, qui n'est pas `serie`. Sur une casse,
+                // le serveur envoie la série déjà remise à zéro dans le même
+                // message que le portrait suivant : sans ce second compte, le
+                // chiffre tomberait d'un coup et il n'y aurait rien à voir
+                // dégringoler. Il rattrape `serie` en six pas.
+                afficheSerie: 0,
+                _chute: null,
+                _hudT: [],          // tous les minuteurs du HUD, pour les couper d'un coup
+                _lignes: null,      // la boucle des lignes de vitesse
+                _intensite: 0,      // l'intensité courante des lignes, lissée
+                // L'adresse du portrait QUI PART : la coupe et l'éclatement se
+                // jouent dessus, et `portrait` porte déjà le suivant.
+                _dernierImg: null,
             },
 
             // 🆕 v2 — Accueil : choix du mode, création / jointure de salon
@@ -1253,10 +1177,10 @@ createApp({
                 // quatre du texte et en pousserait trois dans le vide.
                 { id: 'classic',   name: 'Classique', kind: 'Solo / Équipe', min: String(MIN_CLASSIQUE), max: '∞',  img: 'kenshin2.webp',
                   kj: '戦', coul: '#ffd24a', dx: '9%',
-                  desc: "Quiz anime/manga général. La même question s'affiche pour tout le monde, avec un temps limité pour répondre. Mode vie ou point disponible, seul ou en équipes." },
+                  desc: "Quiz de culture anime/manga général. En solo ou par équipe, mode vie ou point disponible, temps limité et filtres variés disponibles." },
                 { id: 'bombanime', name: 'BombAnime', kind: 'Solo',   min: '1', max: '15', img: 'lambo3.webp',
                   kj: '爆', coul: '#4ade80', dx: '8%',
-                  desc: "Le jeu de la bombe, version anime. Chaque joueur cite un personnage d'une série donnée avant qu'elle n'explose sur lui. Le dernier survivant l'emporte." },
+                  desc: "Le jeu de la bombe, version anime. Chaque joueur cite un personnage d'une série donnée avant que la bombe n'explose sur lui. Le dernier survivant l'emporte." },
                 // ⚠️ `min: '1'` pour Rush et Ascension, et ce n'est pas un
                 // assouplissement : le serveur les ouvrait DÉJÀ à un joueur
                 // (RUSH_CONFIG.MIN_PLAYERS vaut 1, et l'Ascension est le seul
@@ -1267,7 +1191,7 @@ createApp({
                   desc: "Une suite de personnages s'affiche à l'écran, l'un après l'autre. Le joueur avec la plus longue série de personnages reconnus l'emporte." },
                 { id: 'ascension', name: 'Ascension', kind: 'Solo',   min: '1', max: '∞',  img: 'esdeath.webp',
                   kj: '登', coul: '#7fb4ff', dx: '4%', sh: '93%',
-                  desc: "Une tour à gravir étage par étage, chacun à son rythme. Chaque étage est une épreuve différente. Le premier arrivé au sommet l'emporte." },
+                  desc: "Une tour à gravir étage par étage. Chaque étage est une épreuve différente. Le premier arrivé au sommet l'emporte." },
                 { id: 'collect',   name: 'Collect',   kind: 'Solo',   min: '2', max: '5',  img: 'sora.webp',
                   kj: '集', coul: '#c3c9d4', sh: '92%',
                   desc: "Jeu de cartes à plusieurs. Chacun doit réunir des personnages d'un même anime avant les autres et les poser au milieu de la table." },
@@ -1304,7 +1228,7 @@ createApp({
                 // code, et on n'a rien à y éprouver en local pour l'instant.
                 { id: 'codanime',  name: 'Codanime',  kind: 'Équipe', min: '4', max: '8',  img: 'ranpo3.webp',
                   kj: '密', coul: '#bf8a5f', dx: '4%',
-                  desc: "Deux équipes, une grille de portraits. L'espion de chaque camp fait deviner les siens avec un seul mot. Toucher l'assassin fait perdre sur-le-champ." },
+                  desc: "L'espion de chaque camp fait deviner les personnages de sa couleur à ses coéquipiers avec des indices. Le premier camp à faire deviner tous ses personnages remporte la partie." },
                 // Cette description est un COUPLET : ses retours à la ligne sont
                 // écrits dans la donnée et rendus tels quels, grâce au
                 // « white-space: pre-line » posé sur le paragraphe. Aucune de ses
@@ -1494,7 +1418,22 @@ createApp({
             // 🎨 Tiré au sort DANS data(), donc avant le premier rendu :
             // choisi plus tard, l'accueil s'afficherait une image puis
             // basculerait sur une autre sous les yeux du joueur.
-            decor: DECORS[Math.floor(Math.random() * DECORS.length)],
+            // 🎨 Tiré dans `data()`, donc avant le premier rendu — et il
+            // respecte la préférence si le joueur en a posé une.
+            decor: decorInitial(),
+            // La liste, pour le choix dans le panneau de profil. Elle est
+            // figée : `Object.freeze` dit que personne ne la trie ni ne la
+            // filtre depuis le gabarit.
+            fonds: Object.freeze(DECORS.slice()),
+            fondChoisi: fondPrefere(),
+            // ⚠️ UN ÉTAGE, PAS UN BOOLÉEN. `null` = panneau normal,
+            // 'menu' = la liste des réglages, 'fond' = le choix du fond.
+            // Il n'y a qu'un réglage aujourd'hui et on pourrait sauter
+            // l'étage du milieu — mais le jour où il y en a trois, c'est
+            // tout le chemin qu'il faudrait refaire, et les joueurs
+            // auraient appris que « Préférences » veut dire « fond
+            // d'écran ».
+            prefsVue: null,
             editingPseudo: false,
             hubHover: null,
             homeStats: { playersOnline: 0, activeRooms: 0, questionsCount: 0, gamesPlayed: 0, recentGames: [] },
@@ -2042,6 +1981,32 @@ createApp({
     },
 
     computed: {
+
+        // Le libellé de la ligne « Fond d'écran » : « Aléatoire », ou le
+        // nom du personnage choisi. ⚠️ Il lit `fondChoisi` et non `decor` :
+        // en aléatoire, afficher « Itachi » parce que c'est l'image du jour
+        // ferait croire que le réglage est figé dessus.
+        // ⚠️ Sur téléphone il dit toujours le fond du fil, qui ne se choisit
+        // pas encore : annoncer « Aléatoire » là où l'image ne change jamais
+        // serait faux.
+        nomDuFond() {
+            if (this.isMobile) return FOND_MOBILE.nom.toUpperCase();
+            if (this.fondChoisi === 'auto') return 'ALÉATOIRE';
+            const d = this.fonds.find((f) => f.teinte === this.fondChoisi);
+            return d ? d.nom.toUpperCase() : 'ALÉATOIRE';
+        },
+
+        // Ce que la grille montre : les quatre illustrations de bureau, ou
+        // la seule du fil mobile. Voir FOND_MOBILE.
+        fondsAffiches() {
+            return this.isMobile ? [FOND_MOBILE] : this.fonds;
+        },
+
+        // ⚠️ PAS D'« ALÉATOIRE » QUAND IL N'Y A QU'UNE IMAGE. Tirer au sort
+        // parmi un seul élément est un bouton qui ment.
+        fondAleatoirePossible() {
+            return !this.isMobile && this.fonds.length > 1;
+        },
 
         // ════════════════════════════════════════════════
         // 🏠 EST-ON SUR L'ACCUEIL ?
@@ -3765,11 +3730,153 @@ createApp({
             }));
         },
 
+        // ── 🥊 Les paliers du Rush ──
+        //
+        // Le combo change de couleur et de nom en montant : c'est ce qui fait
+        // qu'une série de douze ne se lit pas comme une série de trois sans
+        // qu'on ait à comparer deux chiffres.
+        //
+        // ⚠️ LE PALIER DE DÉPART N'A PAS DE NOM. Le prototype y mettait
+        // « Prêt » ; retiré sur demande — une étiquette qui dit qu'il ne se
+        // passe rien occupe la place sans rien apprendre, et elle était à
+        // l'écran les trois quarts du temps.
+        // ⚠️ L'ORDRE EST DÉCROISSANT et le premier qui passe gagne : écrit
+        // dans l'autre sens il aurait fallu un `filter().pop()`, qui parcourt
+        // tout pour trouver le dernier.
+        rushPalier() {
+            const n = this.rush.afficheSerie || 0;
+            const P = [
+                { min: 25, nom: 'Divin',       c: '#a46bff' },
+                { min: 15, nom: 'Légendaire',  c: '#4d8dff' },
+                { min: 10, nom: 'Inarrêtable', c: '#ff3b6b' },
+                { min: 6,  nom: 'En feu',      c: '#ff7a1a' },
+                { min: 3,  nom: 'Échauffé',    c: '#f2b705' },
+            ];
+            return P.find(p => n >= p.min) || { min: 0, nom: '', c: '#f2b705' };
+        },
+
+        // ⚠️ LE CLASSEMENT SE TRIE SUR LA SÉRIE EN COURS, et il est envoyé
+        // trié sur le RECORD par le serveur. On le retrie donc ici plutôt que
+        // de toucher au serveur : le record sert encore au classement final,
+        // qui lit la même liste.
+        // ⚠️ Et l'on montre `serie` et non `record` : afficher le meilleur de
+        // chacun pendant la manche, c'est dire à tout le monde où en est la
+        // barre à battre. On veut la course, pas le palmarès.
+        // 💥 LES HUIT ÉCLATS, taillés UNE FOIS et jamais retirés au sort.
+        //
+        // Chacun est une part prise depuis le centre vers deux points du
+        // bord, et il part le long de sa bissectrice. Les points du bord sont
+        // volontairement IRRÉGULIERS — à huit angles réguliers, les parts se
+        // ressemblaient toutes et la casse avait l'air d'un camembert.
+        //
+        // ⚠️ CALCULÉ UNE FOIS, et c'est un choix : un tirage à chaque raté
+        // donnerait une casse différente à chaque fois, mais au rythme du
+        // Rush — une casse toutes les quelques secondes — personne ne compare
+        // deux éclatements. Le prix serait huit `clip-path` recalculés en
+        // plein effet, au moment précis où la page a autre chose à faire.
+        eclatsRush() {
+            // Les points du bord, dans le sens horaire depuis le haut.
+            const bord = [
+                [50, 0], [100, 0], [100, 38], [100, 100],
+                [58, 100], [0, 100], [0, 54], [0, 0],
+            ];
+            return bord.map((p, i) => {
+                const q = bord[(i + 1) % bord.length];
+                // Le milieu de la part, d'où l'on tire la direction de fuite.
+                const mx = (p[0] + q[0]) / 2 - 50, my = (p[1] + q[1]) / 2 - 50;
+                const d = Math.hypot(mx, my) || 1;
+                return {
+                    clip: 'polygon(50% 50%, ' + p[0] + '% ' + p[1] + '%, ' + q[0] + '% ' + q[1] + '%)',
+                    dx: Math.round((mx / d) * 120),
+                    dy: Math.round((my / d) * 120) + 40,   // +40 : tout retombe un peu
+                    rot: Math.round((mx / d) * 38),
+                    pas: i * 14,                            // un léger décalage, pas un départ groupé
+                };
+            });
+        },
+
+        rushClassementVif() {
+            return [...(this.rush.classement || [])]
+                .sort((a, b) => (b.serie || 0) - (a.serie || 0)
+                    || (b.trouves || 0) - (a.trouves || 0)
+                    || (b.record || 0) - (a.record || 0));
+        },
+
+        // ── 🗺️ Le plateau de Codanime, relu depuis le podium ──
+        //
+        // ⚠️ IL SORT DE `gameEndData` ET NON DE `cod.grille`. Les deux
+        // portent la même chose à la fin, mais `gameEndData` est ce que le
+        // serveur range dans `winnerScreenData` : il survit donc à un
+        // rafraîchissement, là où l'état de jeu est remis à zéro.
+        codPlateauFin() {
+            const d = this.gameEndData;
+            if (!d || d.gameMode !== 'codanime') return [];
+            return d.grille || [];
+        },
+
+        // La légende : combien de cartes par camp, et combien ont été
+        // retournées. ⚠️ Elle n'est pas décorative — le passant et l'assassin
+        // ne se devinent pas à leur couleur quand on découvre le mode.
+        codLegendeFin() {
+            const g = this.codPlateauFin;
+            const compte = (camp) => g.filter(c => c.camp === camp).length;
+            return [
+                { camp: 'A', nom: this.codNomEquipe('A'), n: compte('A') },
+                { camp: 'B', nom: this.codNomEquipe('B'), n: compte('B') },
+                { camp: 'neutre', nom: 'Passants', n: compte('neutre') },
+                { camp: 'assassin', nom: 'Assassin', n: compte('assassin') },
+            ].filter(x => x.n > 0);
+        },
+
+        // ⚠️ Les noms peuvent ne PAS être là : le réglage « Noms » à non les
+        // retire à la source, y compris dans la grille de fin. Le panneau
+        // doit donc savoir s'en passer plutôt que d'afficher vingt-cinq vides.
+        codPlateauNomme() {
+            return this.codPlateauFin.some(c => c && c.nom);
+        },
+
         monRangAsc() {
             if (!this.gameEndData || this.gameEndData.gameMode !== 'ascension') return 0;
             const i = (this.gameEndData.podium || [])
                 .findIndex(j => j.playerId === this.playerId);
             return i < 0 ? 0 : i + 1;
+        },
+
+        // ── 📖 La tour, relue ──
+        //
+        // ⚠️ LES ÉTAGES SE LISENT DU HAUT VERS LE BAS, le quinzième en
+        // premier. Ce n'est pas un classement, c'est une TOUR : on la
+        // regarde comme on la voit en jouant, le sommet en haut. La liste
+        // arrive du serveur dans l'ordre de montée, on la retourne ici et
+        // nulle part ailleurs — `relResultats` est indexé sur l'ordre du
+        // serveur, et l'inverser des deux côtés aurait tout décalé.
+        //
+        // ⚠️ TROIS ISSUES, PAS DEUX. « Jamais atteint » n'est pas un échec :
+        // la partie s'arrête dès que quelqu'un touche le sommet, et celui
+        // qui en était au septième n'a pas raté les huit suivants, il ne
+        // les a pas vus. Les peindre en rouge serait un mensonge.
+        relPaliers() {
+            const res = this.asc.relResultats || {};
+            const tous = (this.asc.relEtages || []).map((e, i) => {
+                const su = res[i];
+                return Object.assign({}, e, {
+                    issue: su === true ? 'trouve' : su === false ? 'rate' : 'jamais',
+                    // Le repère « tu t'es arrêté ici » se pose SOUS le
+                    // dernier étage touché, donc sur celui-là.
+                    arret: i === this.asc.relArrete,
+                });
+            }).reverse();
+            return this.asc.relRatesSeuls ? tous.filter(p => p.issue === 'rate') : tous;
+        },
+
+        relNbRates() {
+            const res = this.asc.relResultats || {};
+            return (this.asc.relEtages || []).filter((e, i) => res[i] === false).length;
+        },
+
+        relNbTrouves() {
+            const res = this.asc.relResultats || {};
+            return (this.asc.relEtages || []).filter((e, i) => res[i] === true).length;
         },
 
 
@@ -6166,6 +6273,11 @@ createApp({
         fermerProfil() {
             this.profilOuvert = false;
             this.pseudoError = '';
+            // ⚠️ LES PRÉFÉRENCES SE REFERMENT AVEC LE PANNEAU. Sans ça, le
+            // profil rouvrait sur l'écran des fonds — on cliquait sur son
+            // avatar pour changer d'avatar et l'on tombait sur un réglage
+            // réglé la veille, sans rien pour dire d'où il sortait.
+            this.prefsVue = null;
         },
 
         // 🪪 « CONNECTE-TOI », DEPUIS L ECRAN DE FIN. On sort de la partie
@@ -7507,6 +7619,102 @@ createApp({
             return this.ascPlaces.length - i;
         },
 
+        // ── 🗺️ Le plateau de Codanime, rouvert depuis le podium ──
+        //
+        // ⚠️ UN BOUTON « VOIR LE PLATEAU » A DÉJÀ VÉCU ICI, ET IL AVAIT ÉTÉ
+        // RETIRÉ. Le motif tenait en une phrase : « le plateau reste à
+        // l'écran deux secondes après la dernière carte puis s'efface, on
+        // l'a déjà sous les yeux au bon moment, et un bouton qui le rappelle
+        // au milieu du classement n'ajoute qu'un troisième choix là où il en
+        // faut deux. »
+        // Ce qui a changé, et pourquoi il revient (demandé le 30 nov. 2026) :
+        //   • deux secondes suffisent à voir la couleur des cartes, pas à
+        //     RELIRE le plateau — qui était l'assassin, ce qu'on a laissé à
+        //     l'autre camp, le passant qui a coûté le tour ;
+        //   • et ce n'est plus un troisième choix : il a sa propre ligne,
+        //     au-dessus de « Rejouer » et « Retour », comme la relecture de
+        //     la tour d'Ascension. Les deux sorties restent deux.
+        ouvrirPlateauFin() {
+            if (!this.codPlateauFin.length) return;
+            this.cod.revoirPlateau = true;
+        },
+
+        fermerPlateauFin() {
+            this.cod.revoirPlateau = false;
+        },
+
+        // ── 📖 La relecture de la tour ──
+        ouvrirRelecture() {
+            if (!(this.asc.relEtages || []).length) return;
+            this.asc.relOuverte = true;
+            // ⚠️ ON OUVRE SUR UN RATÉ, DÉPLIÉ : c'est la réponse qu'on vient
+            // chercher, et la faire dénicher dans quinze paliers repliés
+            // transformait un réflexe en corvée. Sans aucun raté, rien ne
+            // s'ouvre — il n'y a pas de dette.
+            //
+            // ⚠️ ET C'EST LE PLUS HAUT, pas le premier de la montée. La tour
+            // se lit du sommet vers le sol : le raté le plus haut est celui
+            // que l'œil rencontre en premier, et il touche presque toujours
+            // le repère d'arrêt. Ouvrir celui du bas, c'était déplier un
+            // panneau à six écrans de là — mesuré, on ne le voyait pas.
+            const res = this.asc.relResultats || {};
+            let haut = -1;
+            (this.asc.relEtages || []).forEach((e, k) => { if (res[k] === false) haut = k; });
+            this.asc.relOuvert = haut < 0 ? null : haut + 1;
+            this.$nextTick(() => this.cadrerRelecture());
+        },
+
+        // On arrive sur SA PROPRE montée, pas sur six paliers gris. Le repère
+        // d'arrêt vient se poser en haut de la fenêtre : au-dessus, ce qu'on
+        // n'a jamais vu et qu'on ira chercher en remontant ; en dessous, tout
+        // ce qu'on a grimpé.
+        // ⚠️ Par `getBoundingClientRect` et non `offsetTop` : le palier a pour
+        // parent positionné `.asc-rel-tour`, pas la zone qui défile, et
+        // `offsetTop` aurait compté depuis la mauvaise origine.
+        cadrerRelecture() {
+            const zone = document.querySelector('.asc-rel-defile');
+            if (!zone) return;
+            const cible = zone.querySelector('.asc-rel-palier.arret')
+                || zone.querySelector('.asc-rel-palier.ouvert');
+            if (!cible) return;
+            zone.scrollTop += cible.getBoundingClientRect().top - zone.getBoundingClientRect().top - 14;
+        },
+
+        fermerRelecture() {
+            this.asc.relOuverte = false;
+        },
+
+        // L'aperçu d'un palier replié : assez pour reconnaître l'étage, pas
+        // assez pour se passer de l'ouvrir.
+        // ⚠️ La Liaison se compte au lieu de s'énumérer — cinq paires font
+        // dix noms, et la ligne devenait deux fois plus longue que les
+        // autres pour dire la même chose.
+        apercuPalier(p) {
+            const r = (p && p.reponses) || [];
+            if (!r.length) return '';
+            if (p.type === 'match') return r.length + (r.length > 1 ? ' paires' : ' paire');
+            if (r.length === 1) return r[0].t;
+            const debut = r.slice(0, 3).map(x => x.t).join(' · ');
+            return r.length > 3 ? debut + ' · +' + (r.length - 3) : debut;
+        },
+
+        // Un palier à la fois : deux ouverts, et la tour ne tient plus dans
+        // l'écran — on perdrait le repère de hauteur qui fait tout le sens
+        // de cette vue.
+        basculerPalier(n) {
+            this.asc.relOuvert = (this.asc.relOuvert === n) ? null : n;
+        },
+
+        // Le filtre efface le palier déplié s'il n'est plus dans la liste :
+        // sinon on rouvrait un panneau vide en revenant à « tout ».
+        basculerRelRates() {
+            this.asc.relRatesSeuls = !this.asc.relRatesSeuls;
+            if (this.asc.relRatesSeuls && this.asc.relOuvert !== null) {
+                const res = this.asc.relResultats || {};
+                if (res[this.asc.relOuvert - 1] !== false) this.asc.relOuvert = null;
+            }
+        },
+
         celebrerVainqueur(selecteur = '.v2-end') {
             const zone = document.querySelector(selecteur);
             if (!zone) return;
@@ -8348,6 +8556,59 @@ createApp({
             this.sonActif = Son.bascule();
         },
 
+        // ════════════════════════════════════════════════════════════════
+        // ⚙️ LES PRÉFÉRENCES — le choix du fond d'écran
+        // ════════════════════════════════════════════════════════════════
+        // ⚠️ LE PANNEAU NE GRANDIT PAS, IL CHANGE DE PAGE. Les vignettes
+        // ajoutées sous la grille d'avatars auraient donné un panneau de
+        // deux écrans de haut, qu'il faut parcourir pour atteindre le pied.
+        // Les préférences REMPLACENT le corps : une chose à la fois, et le
+        // pied reste là où on l'a laissé.
+        //
+        // ⚠️⚠️ ET ELLES ONT DEUX ÉTAGES, alors qu'il n'y a qu'un réglage.
+        // « Préférences » ouvrait directement le choix du fond — c'était
+        // plus court d'un clic, et c'était le piège : le jour où il y a
+        // trois réglages, il faut refaire tout le chemin, et les joueurs
+        // auront appris entre-temps que « Préférences » veut dire « fond
+        // d'écran ». Le menu existe donc dès maintenant, avec une seule
+        // ligne dedans.
+        basculerPrefs() {
+            this.prefsVue = this.prefsVue ? null : 'menu';
+        },
+
+        ouvrirPref(nom) { this.prefsVue = nom; },
+        retourPrefs() { this.prefsVue = 'menu'; },
+
+        // ⚠️ ON ÉCHANGE LA CLASSE DE <body>, ON NE L'AJOUTE PAS. Les teintes
+        // s'empilent sinon, et c'est la dernière écrite dans la feuille qui
+        // gagne — pas celle qu'on vient de choisir. Vu au premier essai :
+        // choisir Itachi depuis Rem donnait le rouge, et choisir Rem depuis
+        // Itachi aussi.
+        // ⚠️ ET LA MÉTÉO SE RÈGLE, ELLE NE REDÉMARRE PAS (`Meteo.regler`).
+        // `demarrer` rattache le canevas et relance la boucle ; appelé sur
+        // un canevas déjà en route, il ajoute un second écouteur de
+        // redimensionnement à chaque changement de fond.
+        appliquerDecor(d) {
+            if (!d || d === this.decor) return;
+            document.body.classList.remove(this.decor.teinte);
+            this.decor = d;
+            document.body.classList.add(d.teinte);
+            Meteo.regler(d.meteo);
+        },
+
+        // `id` vaut « auto » ou la teinte d'un décor — voir le commentaire
+        // de DECORS sur le choix de cet identifiant.
+        choisirFond(id) {
+            this.fondChoisi = id;
+            try { localStorage.setItem(FOND_CLEF, id); } catch (e) { /* navigation privée */ }
+            // En aléatoire on tire TOUT DE SUITE, et jamais l'image déjà à
+            // l'écran : un réglage qui ne change rien de visible se lit
+            // comme un bouton qui n'a pas marché.
+            this.appliquerDecor(id === 'auto'
+                ? decorAuHasard(this.decor)
+                : DECORS.find((d) => d.teinte === id));
+        },
+
         // Une puce de la rangée des modes, sur le fil du téléphone : elle
         // verrouille le mode ET emmène à son écran, où vivent la règle et le
         // bouton. Elle n'ouvre pas de salon — sept boutons « créer » sur
@@ -9043,11 +9304,21 @@ createApp({
             };
             tic();
             this.rush._tic = setInterval(tic, 250);
+            // 💨 Les lignes de vitesse vivent exactement le temps de la
+            // manche. ⚠️ Au `$nextTick` : le canevas n'est pas encore dans la
+            // page quand le chrono part, et `querySelector` rendrait null.
+            this.$nextTick(() => this.lancerLignesRush());
         },
 
+        // ⚠️ TOUT S'ARRÊTE ICI, pas seulement l'horloge : la boucle des lignes
+        // et les minuteurs du HUD. Une boucle `requestAnimationFrame` laissée
+        // derrière tourne jusqu'au rechargement de la page — on ne la voit
+        // pas, elle réveille le processeur toutes les seize millisecondes.
         arreterChronoRush() {
             clearInterval(this.rush._tic);
             this.rush._tic = null;
+            this.arreterLignesRush();
+            this.viderHudRush();
         },
 
         // ════════════════════════════════════════════
@@ -10190,6 +10461,204 @@ createApp({
             this.rush.flash = type;
             clearTimeout(this.rush._flashT);
             this.rush._flashT = setTimeout(() => { this.rush.flash = null; }, 320);
+        },
+
+        // ═══════════════════════════════════════════════════════════
+        // 🥊 LE HUD DE COMBAT DU RUSH
+        // ═══════════════════════════════════════════════════════════
+        // Repris du prototype « C · Combo » de /prototypes/rush-prototypes.
+        // Trois effets sur une trouvaille — la coupe, le « +1 », le flash —
+        // et trois sur un raté : l'éclatement, le tampon, la secousse.
+
+        // Un minuteur du HUD, rangé pour qu'on puisse tout couper d'un coup.
+        // ⚠️ Sans ce registre, quitter la manche en plein effet laissait des
+        // `setTimeout` écrire dans un état que plus personne ne regarde — et
+        // le tampon BREAK réapparaissait sur l'écran de fin.
+        posHudRush(fn, ms) {
+            const t = setTimeout(() => {
+                this.rush._hudT = this.rush._hudT.filter(x => x !== t);
+                fn();
+            }, ms);
+            this.rush._hudT.push(t);
+            return t;
+        },
+
+        viderHudRush() {
+            (this.rush._hudT || []).forEach(clearTimeout);
+            this.rush._hudT = [];
+            clearInterval(this.rush._chute);
+            this.rush._chute = null;
+            this.rush.secousse = false;
+        },
+
+        // ── Une bonne réponse ──
+        // ⚠️ La coupe en deux se joue sur la carte QUI PART. Le gabarit la
+        // dessine à partir du portrait courant, et le `:key` la rejoue ; la
+        // carte suivante arrive par-dessus pendant que les deux moitiés
+        // glissent — c'est ce croisement qui fait la vitesse.
+        trancherRush() {
+            if (this.reduitLeMouvement()) return;
+            this.rush.tranche++;
+            this.rush.eclair++;
+            this.rush.plus++;
+        },
+
+        // ── Un raté ──
+        // L'éclatement de la carte et la secousse de l'écran.
+        //
+        // ⚠️ LA SECOUSSE EST SUR LA RACINE DU MODE, pas sur la carte : c'est
+        // l'écran qui encaisse, et secouer la seule carte donnait un
+        // tremblement de vignette.
+        //
+        // ℹ️ UN TAMPON « BREAK » A VÉCU ICI, à la mode des jeux de combat,
+        // posé sur le chiffre. Retiré : il recouvrait le compte au moment
+        // précis où l'on veut VOIR ce qu'on perd, et un mot anglais criard
+        // n'apprend rien qu'un chiffre qui tombe ne dise mieux. C'est le
+        // décompte ci-dessous qui le remplace.
+        briserRush() {
+            this.degringoler();
+            if (this.reduitLeMouvement()) return;
+            this.rush.eclats++;
+            this.rush.secousse = false;
+            requestAnimationFrame(() => {
+                this.rush.secousse = true;
+                this.posHudRush(() => { this.rush.secousse = false; }, 380);
+            });
+        },
+
+        // 📉 LE CHIFFRE DÉGRINGOLE JUSQU'À ZÉRO.
+        //
+        // ⚠️ IL FAUT UN COMPTE À PART, `rush.afficheSerie`, parce que
+        // `rush.serie` vaut DÉJÀ zéro quand on arrive ici : le serveur
+        // l'envoie remis à plat dans le même message. Le gabarit lit donc
+        // l'affichage, et l'affichage rattrape la vérité en six pas.
+        //
+        // ⚠️ SIX PAS, QUEL QUE SOIT LE NOMBRE. Décrémenter de un en un
+        // aurait fait durer une casse à vingt quatre fois plus longtemps
+        // qu'une casse à cinq — or c'est la grosse série dont la chute doit
+        // être la plus brutale, pas la plus longue à regarder.
+        degringoler() {
+            clearInterval(this.rush._chute);
+            const depart = this.rush.afficheSerie;
+            if (depart <= 0) { this.rush.afficheSerie = 0; return; }
+            const pas = Math.max(1, Math.ceil(depart / 6));
+            this.rush._chute = setInterval(() => {
+                this.rush.afficheSerie = Math.max(0, this.rush.afficheSerie - pas);
+                if (this.rush.afficheSerie <= 0) {
+                    clearInterval(this.rush._chute);
+                    this.rush._chute = null;
+                }
+            }, 45);
+        },
+
+        reduitLeMouvement() {
+            return matchMedia('(prefers-reduced-motion: reduce)').matches;
+        },
+
+        // Les deux moitiés et les éclats portent LA MÊME IMAGE que la carte :
+        // on la pose en fond plutôt que de cloner le nœud, parce qu'un clone
+        // emporterait aussi le cartouche, le rail du minuteur et le filet.
+        // ⚠️ La carte a déjà disparu quand l'effet se joue sur un raté : c'est
+        // `rush._dernierImg` qui garde l'adresse, posée à la réception.
+        styleMoitieRush() {
+            const img = this.rush._dernierImg;
+            return img ? { backgroundImage: 'url(' + img + ')' } : {};
+        },
+
+        styleEclatRush(e) {
+            const img = this.rush._dernierImg;
+            return {
+                clipPath: e.clip,
+                '--dx': e.dx + 'px',
+                '--dy': e.dy + 'px',
+                '--rot': e.rot + 'deg',
+                '--pas': e.pas + 'ms',
+                ...(img ? { backgroundImage: 'url(' + img + ')' } : {}),
+            };
+        },
+
+        // ── Les lignes de vitesse ──
+        //
+        // Un canevas plein écran derrière le jeu : des traits qui filent du
+        // centre vers les bords, d'autant plus vite et plus nombreux que la
+        // série monte. C'est ce qui fait sentir le combo sans rien écrire.
+        //
+        // ⚠️ L'INTENSITÉ EST LISSÉE, jamais posée d'un coup. Elle rejoint sa
+        // cible de 5 % par image : une série qui casse ralentit en une demi-
+        // seconde au lieu de s'arrêter net, et c'est cette décélération qui
+        // se lit comme une perte.
+        // ⚠️ La couleur est relue À CHAQUE IMAGE depuis la variable CSS du
+        // palier : les deux restent d'accord sans qu'on ait à les synchroniser.
+        // ⚠️ IDEMPOTENTE, ET C'EST CE QUI FAIT QU'ELLES PARTENT DU TOUT.
+        // Elle n'était appelée qu'au départ du chrono, au `$nextTick` — mais
+        // `.rush` n'existe que si `rush.portrait` est posé, et selon l'ordre
+        // d'arrivée de « rush-start » et du premier « rush-portrait », le
+        // canevas pouvait n'être pas encore dans la page à cet instant.
+        // `querySelector` rendait alors null, on sortait, et le fond restait
+        // NOIR TOUTE LA MANCHE — sans rien pour le signaler. On rappelle donc
+        // aussi à chaque portrait, et la garde ci-dessous fait que les appels
+        // suivants ne coûtent rien.
+        // ⚠️ La garde protège aussi `_intensite` : relancer la boucle la
+        // remet à zéro, et le fond serait retombé au calme à chaque bonne
+        // réponse — exactement l'inverse de ce qu'on veut voir monter.
+        lancerLignesRush() {
+            if (this.rush._lignes) return;
+            if (this.reduitLeMouvement()) return;
+            const cv = document.querySelector('.rush-lignes');
+            if (!cv || !cv.getContext) return;
+            const ctx = cv.getContext('2d');
+            const lignes = Array.from({ length: 110 }, () => ({
+                a: Math.random() * Math.PI * 2,
+                r: Math.random(),
+                w: Math.random() * 1.8 + 0.4,
+                l: Math.random() * 0.22 + 0.06,
+                s: Math.random() * 0.7 + 0.3,
+            }));
+            const racine = document.querySelector('.rush');
+            const image = () => {
+                if (!cv.isConnected) { this.rush._lignes = null; return; }
+                const dpr = Math.min(2, window.devicePixelRatio || 1);
+                const w = cv.clientWidth, h = cv.clientHeight;
+                if (cv.width !== Math.round(w * dpr)) {
+                    cv.width = Math.round(w * dpr);
+                    cv.height = Math.round(h * dpr);
+                }
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.clearRect(0, 0, w, h);
+                const cible = Math.min(1, (this.rush.afficheSerie || 0) / 18);
+                this.rush._intensite += (cible - this.rush._intensite) * 0.05;
+                const i = this.rush._intensite;
+                const col = (racine && getComputedStyle(racine).getPropertyValue('--palier').trim()) || '#f2b705';
+                const cx = w / 2, cy = h * 0.48, R = Math.hypot(w, h) / 2;
+                ctx.strokeStyle = col;
+                ctx.lineCap = 'round';
+                // ⚠️ PLUS FRANC QUE LE PROTOTYPE, et c'est une demande : à
+                // 5 % d'opacité de base, un combo de 1 ne montrait
+                // strictement rien et le fond avait l'air mort au départ de
+                // la manche. On part à 11 %, on monte à 55 %, et la vitesse
+                // double sur la plage — c'est l'ACCÉLÉRATION qu'on doit
+                // sentir, pas seulement la densité.
+                for (const L of lignes) {
+                    L.r += 0.0028 * L.s * (1 + i * 11);
+                    if (L.r > 1) { L.r = 0; L.a = Math.random() * Math.PI * 2; }
+                    const r0 = R * (0.26 + L.r * 0.82), r1 = r0 + R * L.l * (1 + i * 2.1);
+                    ctx.globalAlpha = (0.11 + i * 0.44) * Math.sin(L.r * Math.PI);
+                    ctx.lineWidth = L.w * (1 + i * 1.4);
+                    ctx.beginPath();
+                    ctx.moveTo(cx + Math.cos(L.a) * r0, cy + Math.sin(L.a) * r0);
+                    ctx.lineTo(cx + Math.cos(L.a) * r1, cy + Math.sin(L.a) * r1);
+                    ctx.stroke();
+                }
+                ctx.globalAlpha = 1;
+                this.rush._lignes = requestAnimationFrame(image);
+            };
+            this.rush._lignes = requestAnimationFrame(image);
+        },
+
+        arreterLignesRush() {
+            if (this.rush._lignes) cancelAnimationFrame(this.rush._lignes);
+            this.rush._lignes = null;
+            this.rush._intensite = 0;
         },
 
         // Relancer une manche de BombAnime : même salon, mêmes joueurs
@@ -12564,6 +13033,17 @@ createApp({
                     data: null,
                     fini: false,
                     progres: data.players || [],
+                    // 📖 ⚠️ LA TOUR PRÉCÉDENTE S'EFFACE ICI, et il le faut :
+                    // une relecture gardée d'une manche à l'autre poserait
+                    // « Revoir les étages » sur le podium suivant AVANT que
+                    // le serveur n'ait envoyé la nouvelle — et ce qu'on y
+                    // lirait serait les réponses de la partie d'avant.
+                    relOuverte: false,
+                    relEtages: [],
+                    relResultats: {},
+                    relArrete: 0,
+                    relRatesSeuls: false,
+                    relOuvert: null,
                 });
                 this.gameInProgress = true;
                 this.gameEnded = false;
@@ -12824,6 +13304,23 @@ createApp({
                 this.$nextTick(() => this.startAscReveal());
             });
 
+            // 📖 La relecture de la tour. Elle arrive à part, et à chacun la
+            // sienne : avec les épreuves décrochées, deux joueurs n'ont pas
+            // grimpé la même tour. Voir `endAscensionGame` dans
+            // server-ascension.js pour le pourquoi du second message.
+            this.socket.on('ascension-relecture', (data) => {
+                if (!data) return;
+                this.asc.relEtages = data.etages || [];
+                this.asc.relResultats = data.resultats || {};
+                this.asc.relArrete = data.arrete || 0;
+                // Le panneau s'ouvre sur demande, jamais tout seul : le
+                // podium se dévoile place par place, et un panneau qui
+                // s'ouvrirait par-dessus écraserait la révélation.
+                this.asc.relOuverte = false;
+                this.asc.relRatesSeuls = false;
+                this.asc.relOuvert = null;
+            });
+
             // Les réglages, quand l'hôte les change depuis le salon
             // Un joueur qui arrive apres un reglage doit le voir : le salon le
             // rediffuse, sinon son ecran resterait sur les valeurs par defaut.
@@ -12841,6 +13338,12 @@ createApp({
 
             this.socket.on('rush-portrait', (data) => {
                 const avantSerie = this.rush.serie;
+                // ⚠️ L'ADRESSE DU PORTRAIT QUI PART, retenue AVANT de la
+                // remplacer : la coupe et l'éclatement se jouent sur la carte
+                // qu'on vient de quitter, et à ce moment-là `rush.portrait`
+                // porte déjà la suivante. Sans cette ligne, on tranchait le
+                // visage du personnage d'après.
+                if (this.rush.portrait) this.rush._dernierImg = this.rush.portrait.img;
                 // Le champ se vide dès qu'un portrait est validé : le joueur
                 // enchaîne sans avoir à effacer ce qu'il vient de taper.
                 this.rush.texte = '';
@@ -12851,15 +13354,39 @@ createApp({
                 if (data.limite !== undefined) this.rush.limite = data.limite;
                 if (data.jokersRestants !== undefined) this.rush.jokersRestants = data.jokersRestants;
                 this.rush.limiteA = this.rush.limite ? Date.now() + this.rush.limite * 1000 : 0;
+                // 💨 Filet pour les lignes de vitesse : au premier portrait, le
+                // canevas existe forcément. Sans appel ici, une manche dont le
+                // « rush-start » précédait le premier portrait se jouait sur un
+                // fond noir du début à la fin. L'appel est sans effet si la
+                // boucle tourne déjà.
+                this.$nextTick(() => this.lancerLignesRush());
                 if (data.reussi === true) {
                     this.flashRush('juste');
                     this.playSound(this.sounds.rushJuste);
                     this.battreSerieRush();
+                    this.trancherRush();
+                    // Une trouvaille rattrape l'affichage d'un coup : il n'y a
+                    // rien à regarder monter, le chiffre DOIT suivre la frappe.
+                    clearInterval(this.rush._chute);
+                    this.rush.afficheSerie = this.rush.serie;
                 } else if (data.reussi === false) {
                     this.flashRush('passe');
                     // Casser une série de plusieurs, ce n'est pas passer un
                     // portrait qu'on ne connaissait pas : le son le dit.
-                    this.playSound(avantSerie > 1 ? this.sounds.rushCasse : this.sounds.rushPasse);
+                    // ⚠️ LA CASSE A SON PROPRE SON, SYNTHÉTISÉ. Elle empruntait
+                    // « wrong.mp3 » à BombAnime : le même claquement disait
+                    // « mauvais personnage » là-bas et « tu viens de perdre
+                    // douze portraits » ici, et le second est bien plus grave.
+                    // Voir `Son.casse` dans src/script/son.js.
+                    if (avantSerie > 1) Son.casse();
+                    else this.playSound(this.sounds.rushPasse);
+                    // ⚠️ LA CARTE N'ÉCLATE QUE S'IL Y AVAIT QUELQUE CHOSE À
+                    // CASSER. Passer un portrait qu'on ne connaissait pas
+                    // n'est pas une casse : faire exploser l'écran pour ça,
+                    // c'était punir l'aveu d'ignorance aussi fort que la
+                    // perte d'une série de douze.
+                    if (avantSerie > 0) this.briserRush();
+                    else this.rush.afficheSerie = 0;
                 } else if (data.joker) {
                     // ⚠️ Le portrait glisse comme pour un passage, mais SANS la
                     // secousse du raté : c'est tout l'intérêt du joker, et si
@@ -12867,6 +13394,11 @@ createApp({
                     // série. Seule l'ampoule qui éclate dit ce qui s'est passé.
                     this.playSound(this.sounds.rushPasse);
                 }
+                // ⚠️ LE FILET : premier portrait de la manche, joker, ou tout
+                // chemin qu'on n'aurait pas prévu. Si aucune dégringolade n'est
+                // en cours, l'affichage colle à la vérité. Sans lui, le chiffre
+                // restait à zéro toute la manche après un joker.
+                if (!this.rush._chute) this.rush.afficheSerie = this.rush.serie;
                 if (!data.portrait) this.rush.fini = true;
             });
 
@@ -12891,7 +13423,7 @@ createApp({
                 Object.assign(this.rush, {
                     duree: data.duree, limite: data.limite,
                     portrait: data.portrait, texte: '',
-                    serie: data.serie, record: data.record,
+                    serie: data.serie, afficheSerie: data.serie, record: data.record,
                     multiplicateur: !!data.multiplicateur, mult: data.mult || 1,
                     // ⚠️ Le compte vient du SERVEUR, jamais du défaut : un
                     // rafraîchissement aurait sinon rendu les deux ampoules

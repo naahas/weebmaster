@@ -8,6 +8,10 @@
 // « par sac », que les 7 types et les 8 sous-types produisent tous un étage
 // jouable, et surtout qu'aucun d'eux ne livre sa réponse au client.
 const { _interne: I } = require('../server-ascension.js');
+// ⚠️ Le MEME module que celui qu'utilise le serveur : le sel des jetons est
+// tiré une fois au chargement, et un second exemplaire rendrait des adresses
+// que l'autre ne saurait pas résoudre.
+const JETONS = require('../jetons-images.js');
 
 let ko = 0;
 const check = (l, ok, extra) => {
@@ -127,6 +131,41 @@ const jetonValide = (u) => /^\/pic\/[0-9a-f]{20}$/.test(String(u));
         check('« oeil/' + v + ' » ne designe pas la carte a cliquer',
             !!c.currentTarget && !('id' in c.currentTarget) && !('position' in c.currentTarget),
             c.currentTarget ? Object.keys(c.currentTarget).join(', ') : '(aucune)');
+
+        // 🎭 LE PORTRAIT DE LA CIBLE, ET LE PIEGE QU IL TEND.
+        // Il parait sous la consigne depuis le 30 nov. 2026 — l Oeil demande
+        // de la MEMOIRE, pas de savoir a quoi « Nagi » ressemble. Mais le
+        // meme fichier est deja sur l une des six cartes : servi sous son
+        // adresse habituelle, il suffisait de comparer deux « src » pour
+        // savoir laquelle cliquer. C est le seul endroit du mode ou une
+        // image doit paraitre DEUX FOIS sans qu on puisse les rapprocher.
+        const masque = c.currentTarget && c.currentTarget.img;
+        check('« oeil/' + v + ' » montre le visage de la cible',
+            jetonValide(masque), String(masque));
+
+        const adresses = new Set((c.characters || []).map(p => p.img));
+        check('« oeil/' + v + ' » et son adresse ne vaut AUCUNE carte',
+            !adresses.has(masque), adresses.has(masque) ? 'ELLE DESIGNE LA CARTE' : 'masquee');
+
+        // ... mais elle doit bien rendre le MEME fichier, sinon on montrerait
+        // un visage et on en demanderait un autre.
+        const visee = (d.characters || []).find(x => x.id === d.targets[0].id);
+        const attendu = JETONS.fichierPourJeton(
+            String(adresses.has(JETONS.urlImage('ascensionpic', visee.img))
+                ? JETONS.urlImage('ascensionpic', visee.img) : '').slice(5));
+        const rendu = JETONS.fichierPourJeton(String(masque || '').slice(5));
+        check('« oeil/' + v + ' » et elle rend bien le portrait de la cible',
+            !!rendu && rendu === attendu, rendu ? require('path').basename(rendu) : 'INTROUVABLE');
+
+        // Le grain ne sort pas : c est lui qui rend le masque imprevisible.
+        check('« oeil/' + v + ' » ne livre pas le grain du masque',
+            !('grain' in c), 'grain' in c ? 'IL EST DANS LE MESSAGE' : 'reste au serveur');
+
+        // ⚠️ Deux envois du MEME etage rendent la MEME adresse masquee. Sans
+        // ca, un rechargement retelechargerait l image et le registre des
+        // masques gonflerait d une entree par affichage.
+        check('« oeil/' + v + ' » rend la meme adresse d un envoi a l autre',
+            I.getFloorDataForClient(d).currentTarget.img === masque, 'stable');
     }
 }
 

@@ -115,6 +115,8 @@ en-tête `X-Host-Token`. Le jeton désigne aussi **le salon** : le middleware po
   `npm run test:ascension` (le moteur d'étages, sans serveur : le tirage par sac, les
   huit types, et surtout qu'aucun ne livre sa réponse — ni par un champ, ni par un
   identifiant, ni par un nom de fichier),
+  `npm run test:asc-relecture` (la tour relue après la partie : les huit épreuves savent
+  dire leur réponse, et c'est la même que celle du correcteur — sans serveur ni base),
   `npm run test:tour` (Ascension de bout en bout : salon, réglages, départ, premier étage),
   `npm run test:ampoule` (le joker de « Devine le perso » : seuil de trois, une seule fois, reprise),
   `npm run test:tour-fin` (classement final et rejeu — ⚠️ **3 min 30** : la montée
@@ -173,6 +175,14 @@ scripts/test-hote.js          les routes /admin sont-elles fermées aux visiteur
 docs/ASCENSION.md      conception du mode Ascension, mis de côté (branche archive/ascension)
 src/html/              home (le jeu), question (back-office questions), prototypes-*.html
 src/script/            app.js — le seul script du jeu
+                       son.js — le moteur du son, SYNTHETISE (aucun fichier audio). ⚠️ PARTAGE
+                       par home.html et classement.html, et charge AVANT app.js qui s en sert.
+                       Il etait DANS app.js : le classement, qui est une page a part, cliquait
+                       donc en silence. Le copier aurait duplique l interrupteur de sourdine,
+                       qui vit dans localStorage — coupe d un cote, pas de l autre.
+                       ℹ️ Il ne pose aucun ecouteur : chaque page declare SA liste de ce qui
+                       sonne (`SONNENT`), parce que le son appartient aux endroits ou l on
+                       CHOISIT et pas a ceux ou l on joue
                        niveaux.js — la courbe des niveaux et les titres. ⚠️ CHARGE DES DEUX
                        COTES : <script> avant app.js, et `require` par server.js pour que le
                        panneau affiche le niveau d un compte. Double sortie en bas du fichier ;
@@ -371,10 +381,320 @@ faire changer le mot selon un réglage embrouillait plus qu il ne renseignait. V
   Et `/prototypes/collect-regles` : quatre mises en page de la modale des regles.
   Le contenu est le meme partout — c est la mise en page seule qui se juge, et
   sur le vrai feutre, parce qu elle s ouvre en pleine partie.
+## L'accueil — le bouton prend la couleur du fond
+
+⚠️ **REVIREMENT ASSUMÉ, demandé le 30 nov. 2026.** Le code disait que l'or ne bougeait jamais :
+« un site dont la couleur principale change avec l'image n'a plus d'identité, il a un thème par
+image ». L'objection ne tombe qu'à moitié et le commentaire d'origine est resté : elle vaut
+pour les **lueurs d'ambiance**, qui couvrent douze cents pixels et gardent donc leur or ; elle
+ne vaut pas d'un **bouton**, qui occupe cent fois moins de surface et se lit comme une pièce
+posée sur l'image.
+
+**Cinq variables par fond**, à côté de `--acc` et `--plinthe` : `--btn-a` (haut du dégradé),
+`--btn-b` (bas), **`--btn-txt`**, puis **`--btn-h1` / `--btn-h2`** pour le balayage de survol.
+⚠️ `--btn-txt` n'est pas du confort : le rouge sang d'Itachi est le seul accent vraiment
+sombre, et il recevait un libellé presque noir à **2,3 de contraste**. C'est lui qui a imposé
+de pouvoir inverser — et c'est aussi le seul dont le dégradé va du clair vers le **noir**
+plutôt que l'inverse, ce que sa demande voulait de toute façon (« rouge sang / noir »).
+⚠️ **Et le survol a SA PROPRE paire**, qu'on ne peut pas déduire en éclaircissant celle du
+repos : chez Itachi, dont le libellé est clair, un remplissage qui vire au blanc l'effacerait.
+Sa rampe de survol reste rouge là où les autres montent vers le blanc.
+
+ℹ️ Rem = le bleu de ses cheveux, Giyû = le kaki du haori, Toga = **le beige de son cardigan**,
+Itachi = `#6b2730`.
+
+**Itachi est l'exception à tout**, et il a coûté cinq essais :
+· **`--btn-vernis: 0` et `--btn-veine: 0`** — le seul bouton du site sans un seul blanc dessus.
+Trente pour cent de blanc sur une teinte claire, c'est un reflet ; sur un rouge sombre, c'est ce
+qui le REMONTAIT, et la teinte avait beau descendre, le haut du bouton restait vif.
+· **La seule touche UNIE.** On a descendu le rouge quatre fois (`#d8392e` → `#b52a20` →
+`#8e1c14` → `#78160f` → `#4a0d09`) en gardant à chaque fois un dégradé franc vers le noir — et
+c'est le **dégradé** qui n'allait pas, pas la teinte : deux valeurs très écartées sur dix-huit
+centimètres de large font une bannière bicolore, pas un bouton. Les deux bouts ne sont plus
+séparés que de huit pour cent de clarté.
+· **La teinte est relevée sur l'illustration**, pas choisie. Sept zones échantillonnées sur
+`neofond7` : l'image est **bleu-gris** (teintes 195-210°, vingt-trois mille pixels du relevé — la
+pluie, le ciel, la roche, et jusqu'au manteau sous cette lumière), et la **seule** tache saturée
+de toute la scène, ce sont les nuages Akatsuki, que la pluie éteint : `#552025`, teinte 354°,
+saturation 0,45, clarté 0,23. On garde teinte et saturation, on remonte la clarté de quatre
+points. Le rouge vif des versions d'avant n'était **nulle part** dans l'image — c'était le rouge
+d'un logo Akatsuki de catalogue, pas celui de cette nuit-là.
+· **`--btn-filet: #a33644`** — un aplat de dix-huit centimètres et un trait d'un pixel ne peuvent
+pas porter la même valeur. Au bordeaux du bouton, le filet du cadre et la bordure de
+« Rejoindre » disparaissaient du fond nuit. Ailleurs la variable n'est pas déclarée et le repli
+rend `--btn-a`.
+ℹ️ Une variable `--btn-sens` a existé le temps d'un essai, pour retourner le dégradé (la nuit à
+gauche, le sang à droite). Elle n'a plus d'objet depuis que la touche est unie — mais le repli
+(`var(--btn-sens, 100deg)`) est resté dans `.sm-creer`, prêt à resservir.
+⚠️ **Deux revirements sur ces deux-là**, et ils disent la même chose. Toga partait sur le
+magenta de l'écharpe, « la tache la plus saturée de l'image » — mauvais critère pour un bouton,
+qui EST déjà une tache saturée : posé à côté de l'écharpe, il donnait deux magentas voisins
+sans être identiques, c'est-à-dire un raté d'assortiment. Le beige est la plus grande surface
+du personnage, il ne concurrence rien. Itachi, lui, est descendu en deux fois (`#d8392e` →
+`#b52a20` → `#8e1c14`) : les deux premiers étaient des rouges de signalisation, qui brillaient
+plus que l'image. ℹ️ Les **lueurs d'ambiance** (`--acc`) n'ont pas suivi : c'est elles qui
+portent l'identité de l'écran, pas le bouton.
+
+Le bouton porte **trois couches** : le dégradé, un vernis blanc qui s'arrête au tiers haut, et
+une veine diagonale à 2 % qui rattrape la platitude d'un dégradé sur dix-huit centimètres.
+⚠️ **Le cadre (`.sm-cadre::before`) et le remplissage de survol de « Rejoindre » suivent la
+même paire** : laissés dorés, deux filets d'or encadrant une touche bleu ciel se lisaient
+comme un reste, pas comme un choix.
+
+### `設 PRÉFÉRENCES` — deux étages, au pied du panneau de profil
+
+`prefsVue` vaut `null` (panneau normal), **`'menu'`** (la liste des réglages) ou **`'fond'`** (le
+choix du fond). La même ligne du pied ouvre et referme — un bouton « retour » en haut du corps
+aurait fait un second chemin de sortie pour la même porte — et le retour de l'étage 2 est **dans
+le titre** (`.sm-pnl-dos`), parce que c'est le titre qu'on lit pour savoir où l'on est.
+⚠️⚠️ **L'ÉTAGE DU MILIEU EXISTE AVEC UN SEUL RÉGLAGE DEDANS, ET C'EST VOULU.** « Préférences »
+ouvrait directement le choix du fond : plus court d'un clic, et c'était le piège — le jour où il
+y a trois réglages il faut refaire tout le chemin, et les joueurs auront appris entre-temps que
+« Préférences » veut dire « fond d'écran ».
+ℹ️ Les lignes de l'étage 1 reprennent `.sm-pnl-l`, celles du pied : ce sont les mêmes objets (un
+libellé, une valeur à droite), et deux écritures pour la même chose dans un panneau de dix
+centimètres de large se voit.
+ℹ️ **Les préférences REMPLACENT le corps du panneau**, elles ne s'y ajoutent pas : quatre
+vignettes sous une grille de cinquante-neuf avatars auraient donné un panneau de deux écrans de
+haut.
+
+La préférence vit dans `localStorage` sous **`sm-fond`**, et vaut `auto` ou la **`teinte`** d'un
+décor. ⚠️ La teinte et non `src` : le fichier change (`neofond3` → `neofond8`, `neofond` →
+`neofond7`) alors que le personnage reste, et une préférence rangée sous un nom de fichier se
+perdrait au prochain remplacement.
+⚠️ **Le décor se choisit dans `data()`**, pas plus tard : tiré au montage, l'accueil s'afficherait
+sur une image puis basculerait sur une autre sous les yeux du joueur. D'où `decorInitial()`,
+`fondPrefere()` et `decorAuHasard(sauf)` en tête de fichier — `data()` les appelle, et à ce
+moment-là `this` n'existe pas.
+⚠️ **`appliquerDecor` ÉCHANGE la classe de `<body>`, il ne l'ajoute pas** : les teintes
+s'empilent sinon, et c'est la dernière écrite dans la feuille qui gagne, pas celle qu'on vient de
+choisir. Vu au premier essai — Itachi depuis Rem donnait le rouge, et Rem depuis Itachi aussi.
+⚠️ Et la météo **se règle** (`Meteo.regler`), elle ne redémarre pas : `demarrer` rattache le
+canevas et ajoute un écouteur de redimensionnement à chaque appel.
+ℹ️ `decorAuHasard(sauf)` ne retire jamais l'image déjà affichée : un tirage qui retombe dessus se
+lit comme un bouton mort.
+
+**Les vignettes sont des fichiers à part** (`minifond6/7/8/9.webp`, 400 px, **59 Ko les quatre**).
+Les illustrations pleines pèsent 1,43 Mo : les montrer en petit aurait téléchargé tout ça pour
+quatre pouces carrés — et sur téléphone, où l'illustration n'est même pas chargée pour le fond.
+Produites avec `ffmpeg -vf scale=400:-2 -c:v libwebp -quality 76`.
+⚠️ Le bloc est en **`v-if`** et non `v-show` : sans montage, pas d'`<img>`, donc pas un octet tant
+qu'on n'ouvre pas les préférences. Et l'étage 2 n'est monté qu'à l'étage 2 — ouvrir le menu ne
+télécharge rien.
+ℹ️ La tuile **Aléatoire** est une **mosaïque des quatre** surmontée du kanji 乱, pas un
+pictogramme de dés : elle montre ce qu'on tire, là où un dé aurait montré l'idée de tirer, que le
+mot dit déjà.
+
+⚠️⚠️ **SUR TÉLÉPHONE, UNE SEULE TUILE — celle du fil, et pas les quatre de bureau** (`FOND_MOBILE`
++ le computed `fondsAffiches`). L'accueil mobile est un fil, pas une scène : il porte
+`mobilefond3.webp` en bandeau et ne charge **aucune** des quatre illustrations de bureau. Lui en
+proposer une, ce serait offrir un réglage qui ne fait rien. La tuile est donc `disabled` — un
+bouton qui ne change rien quand on appuie dessus se lit comme une panne —, la grille passe en une
+colonne (`.sm-fonds.seul`, sinon la moitié droite reste vide et ça se lit comme une image qui
+manque), il n'y a pas d'« Aléatoire » (tirer parmi un seul élément est un bouton qui ment), et une
+note dit que d'autres arriveront. Sa vignette est `minifondmob.webp`, **recadrée** sur le visage
+(`crop=400:226:0:96` après le `scale`) : l'image source est un portrait 1536×2730, réduite telle
+quelle au format de la tuile elle n'aurait montré qu'une bande de ciel.
+
+### Sur téléphone, une seule paire — et elle vient de l'illustration
+
+Le téléphone n'a pas de rotation de fonds : **un seul** (`mobilefond3.webp`, Erza). Les deux
+pavés portent donc une paire fixe, posée en variables **sur le pavé lui-même** (`--pav-a`,
+`--pav-b`, `--pav-txt`, `--pav-lueur`, `--pav-mote`) — une déclaration portée par l'élément
+l'emporte sur toute valeur héritée, quelle que soit la spécificité, et c'est ce qui empêche
+`.creer` et `.rejoindre` de se marcher dessus.
+⚠️ **Les teintes sont relevées sur le fichier**, par échantillonnage de zones. L'image ne
+contient que deux familles : un bleu-gris d'acier (teinte 195-210°, saturation 0,17 — l'armure,
+la lame, la neige, 80 % des pixels) et **une seule tache saturée, les cheveux** (`#b32738`,
+teinte 353°, saturation 0,64). « Créer » prend le cramoisi, « Rejoindre » l'acier.
+⚠️ **Dans leur version sombre.** L'or montait à 0,88 de luminance : sur un téléphone tenu à
+trente centimètres, deux aplats clairs pleine largeur devenaient la seule chose lisible de la
+page, devant le pseudo qui en est le sujet.
+
+## Le premier clic et la première coupe — ce qui se paie une seule fois
+
+Les deux défauts avaient la même forme : **ça rate une ou deux fois, puis c'est parfait.**
+C'est la signature d'un coût payé au premier usage, en plein geste.
+
+**Le son.** `son.js` ouvrait l'`AudioContext` au premier clic, et le code l'assumait : « le
+tout premier clic de la session est muet ». Il l'assumait pour une bonne raison —
+`new AudioContext()` **bloque le fil principal** le temps que le système ouvre un périphérique
+audio (mesuré : 588 ms sur une machine sans carte son), et ce blocage serait tombé sur le clic
+qui lance la transition. Ça s'entendait quand même. Deux choses le règlent sans rien
+sacrifier :
+1. ⚠️ **On ouvre AVANT le clic.** Créer un contexte n'exige **aucun** geste — il naît
+   seulement `suspended`, et c'est `resume()` qui en demande un. On l'ouvre donc au premier
+   signe de vie (`pointermove`, `pointerdown`, `touchstart`, `keydown`, en capture et passifs,
+   désarmés au premier qui passe), c'est-à-dire des secondes avant le premier clic sur un
+   ordinateur.
+2. ⚠️ **Et si le clic arrive quand même le premier** — c'est le cas sur téléphone, où
+   `touchstart` et le clic sont le même geste — le son est **mis de côté** et rejoué dès que le
+   contexte existe, une tâche plus tard. Au-delà de **400 ms** on l'abandonne : un clic qui
+   sonne après coup s'entend comme un bug, pas comme un retard.
+ℹ️ Plus un **coup de souffle à vide** (`chauffer`) à l'ouverture : le système n'alloue le flux
+qu'au premier son, et le premier son *audible* ne paie plus ce réveil.
+⚠️ **`pret(rejouer)` est le seul point d'entrée des sept sons**, et chacun lui passe de quoi se
+rejouer. Un son **composé** (la frappe, la casse) se repasse **lui-même en entier**, jamais ses
+morceaux : deux morceaux mis de côté l'un après l'autre, et le second écrase le premier.
+
+**La coupe.** Elle était hachée à sa première ou deuxième exécution. Trois choses se créent la
+toute première fois et jamais plus : deux calques plein écran découpés au `clip-path`, le flou
+de l'éclair (`box-shadow` de 30 px sur 220 % de large) et le kanji de 11 rem en contour
+(`-webkit-text-stroke`), dont le glyphe doit être tracé puis mis en cache. Tout cela tombe
+pendant les 820 ms de l'animation — le seul moment où l'on regarde.
+⚠️ **On la joue donc une fois À VIDE** (`prechauffer`, dans `transition-page.js`, chargé par
+**toutes** les pages) : même balisage, mêmes animations, même durée, à **`opacity: 0.004`**.
+Pas zéro — à zéro le navigateur a le droit de ne rien peindre, et le préchauffage ne
+chaufferait rien.
+⚠️ **Après `document.fonts.ready`**, et c'est la moitié du travail : la plaque du nom est en
+Bebas Neue ; tramée dans la police de secours, la vraie coupe repaierait tout. Puis en temps
+mort (`requestIdleCallback`), **jamais** si une coupe est déjà à l'écran (la moitié d'arrivée
+joue au chargement), et `pointer-events: none` — le calque réel mange les clics exprès, celui-ci
+ne doit toucher à rien.
+⚠️ Et `will-change: transform` sur `.sm-moitie`, `.sm-eclair`, `.sm-carton` : **ça ne coûte
+rien ici** parce que ces éléments n'existent dans la page que pendant les 820 ms de la coupe.
+Sans, la promotion en calque se décide à la première image de l'animation, c'est-à-dire une
+image en retard.
+
+## Rush — le HUD de combat
+
+L'écran de jeu suit la variante **« C · Combo »** de
+`/prototypes/rush-prototypes.html` (le prototype vit hors du dépôt, chez Adem).
+Lecture de gauche à droite : **classement · ampoules · carte · combo**.
+
+⚠️ **TOUT LE HUD SE BRANCHE SUR `--palier`**, posé en style en ligne sur `.rush` par le
+gabarit depuis le computed `rushPalier`. Une seule couleur à faire monter, et le chiffre, le
+trait de coupe, le tampon et les lignes de vitesse suivent ensemble. Les paliers : rien à 0-2,
+Échauffé (3), En feu (6), Inarrêtable (10), Légendaire (15), Divin (25).
+ℹ️ **Le palier zéro n'a PAS de nom.** Le prototype y écrivait « Prêt » — retiré : une
+étiquette qui annonce qu'il ne se passe rien tenait la place les trois quarts de la manche.
+Et c'est **« COMBO »**, pas « HITS ».
+
+⚠️ **LES EFFETS SONT DES COMPTEURS, PAS DES DRAPEAUX** (`rush.tranche`, `eclats`, `plus`,
+`eclair`). Vue ne rejoue pas une animation CSS sur un nœud qu'il garde : il faut lui en donner
+un neuf, d'où le `:key` sur un compteur qui s'incrémente. Un booléen ne rejouait rien à la
+deuxième bonne réponse.
+ℹ️ Et la coupe et l'éclatement **ne coexistent jamais** : insérer l'un déplace l'autre dans le
+DOM, ce qui redémarre son animation. Vu en test en les déclenchant tous les deux.
+
+**Sur une trouvaille** : la frappe du chiffre, un « +1 » qui s'envole, l'éclair blanc, un trait
+en diagonale et la carte coupée en deux moitiés qui glissent pendant que la suivante arrive.
+**Sur un raté** : la carte éclate en huit parts, l'écran encaisse, et **le chiffre dégringole
+jusqu'à zéro en six pas** (`degringoler`), au rouge pendant la chute.
+⚠️ **L'éclatement ne se joue que si `avantSerie > 0`** : passer un portrait qu'on ne
+connaissait pas n'est pas une casse, et faire exploser l'écran pour ça punissait l'aveu
+d'ignorance aussi fort que la perte d'une série de douze.
+
+⚠️ **LE CHIFFRE AFFICHÉ EST `rush.afficheSerie`, PAS `rush.serie`.** Sur une casse, le serveur
+envoie la série **déjà remise à zéro** dans le même message que le portrait suivant : sans ce
+second compte, il n'y aurait rien à voir tomber. Le palier et l'intensité des lignes le lisent
+aussi, pour que la couleur et la vitesse refroidissent avec lui. Une trouvaille le resynchronise
+d'un coup, et un filet le recale après un joker ou le premier portrait.
+ℹ️ **Six pas quel que soit le nombre** : de un en un, une casse à vingt aurait duré quatre fois
+plus longtemps qu'une casse à cinq — or c'est la grosse série dont la chute doit être la plus
+brutale, pas la plus longue à regarder.
+ℹ️ **Un tampon « BREAK » a vécu sur le chiffre** (mode jeu de combat). Retiré le 30 nov. 2026 :
+il recouvrait le compte au moment précis où l'on veut voir ce qu'on perd.
+
+⚠️ **CASSER UNE SÉRIE A SON PROPRE SON, SYNTHÉTISÉ** — `Son.casse()` dans `src/script/son.js`,
+appelé quand `avantSerie > 1`. Le Rush empruntait `wrong.mp3` à BombAnime : le même claquement
+disait « mauvais personnage » là-bas et « tu viens de perdre douze portraits » ici, et le
+second est bien plus grave. Trois couches — un souffle qui descend, un éclat de bruit aigu très
+court, un coup grave décalé qui ferme.
+⚠️ Les moitiés et les éclats portent **l'image en fond**, ils ne clonent pas la carte — un
+clone emporterait le cartouche, le rail du minuteur et le filet. Et l'adresse vient de
+`rush._dernierImg`, retenue AVANT le remplacement : à ce moment-là `rush.portrait` porte déjà
+le suivant, et l'on tranchait le visage d'après.
+
+⚠️ **LES LIGNES DE VITESSE SONT UN CANEVAS** (`lancerLignesRush`), lancé par
+`lancerChronoRush` **et par chaque `rush-portrait`**, et **coupé par `arreterChronoRush`** avec
+les minuteurs du HUD. Une boucle `requestAnimationFrame` oubliée tourne jusqu'au rechargement —
+invisible, et elle réveille le processeur toutes les seize millisecondes. L'intensité est
+**lissée** (5 % par image) : une série qui casse décélère au lieu de s'arrêter net, et c'est la
+décélération qui se lit.
+⚠️ **LA FONCTION EST IDEMPOTENTE, ET C'EST CE QUI FAIT QU'ELLES PARTENT DU TOUT.** Elle n'était
+appelée qu'au départ du chrono, au `$nextTick` — or `.rush` n'existe que si `rush.portrait` est
+posé : selon l'ordre d'arrivée de `rush-start` et du premier `rush-portrait`, le canevas pouvait
+n'être pas encore dans la page, `querySelector` rendait `null`, et **le fond restait noir toute
+la manche** sans rien pour le signaler. D'où le second appel, et la garde `if (rush._lignes)
+return` qui le rend gratuit. ⚠️ La garde protège aussi `_intensite` : relancer la boucle la
+remet à zéro, et le fond serait retombé au calme à **chaque bonne réponse**.
+
+⚠️ **LE CLASSEMENT EN JEU MONTRE LA SÉRIE EN COURS, pas le record**, et il se **trie dessus**
+(`rushClassementVif`, côté client). Montrer le meilleur de chacun pendant la manche, c'était
+afficher la barre à battre avant la fin. Le serveur, lui, envoie toujours la liste triée sur le
+record : c'est ce qu'il faut au classement FINAL, qui lit la même.
+
+ℹ️ Le multiplicateur reste **en exposant sur le combo**, là où il était sur l'ancienne série.
+L'onde qui l'accompagnait est partie : les paliers et les lignes de vitesse disent déjà la
+montée, et deux effets de montée se marchaient dessus.
+
+### Le combo vit DANS `.rush-scene`, pas à côté
+
+⚠️ Le bloc était frère de `.rush-rang` et se posait en **`fixed`** à `top: 50%`, c'est-à-dire sur
+le milieu de la **fenêtre** — et ce n'est pas celui de la carte. Le bloc en flux, c'est la scène
+*plus* la saisie, centrées ensemble dans un rembourrage dissymétrique, ce qui remonte la carte
+d'une cinquantaine de pixels au bureau et de soixante-quinze sur téléphone. Le chiffre pendait
+donc sous elle. Il est maintenant **enfant de la scène** sur tous les écrans, hors du flux, en
+`absolute` calé sur le **milieu de l'image** (`top: --cadre + --carte-h / 2`) :
+· grand écran — `left: 100% + 8,6 rem − --cadre`, l'écart étant monté en deux fois depuis 3,6
+  (au contact du filet, le chiffre et la carte se lisaient comme un seul bloc ; à six, séparés
+  mais encore appariés). `100 %` est le bord droit de la scène, filet compris, d'où le `--cadre`
+  retiré pour partir du bord de l'image comme à gauche ;
+· téléphone — `left: 100%` et **large de toute la bande restante**
+  (`50vw − carte/2 − cadre + --decal`) avec son contenu **centré dedans**. Aligné à gauche de
+  cette bande, le chiffre paraissait collé à la carte.
+ℹ️ Il est hors du flux parce que la scène est une **grille d'une seule case** où les deux
+cartes se croisent : un enfant en flux y pousserait le portrait de côté.
+⚠️ **ET ÇA SE VOYAIT BOUGER AU CHARGEMENT**, une ou deux images après l'affichage et au premier
+chargement seulement. Le nombre est en **Bebas Neue** : tant que la police n'est pas là, le texte
+de secours n'a pas la même hauteur, les rangées du bloc non plus, et le chiffre se replaçait d'un
+coup à son arrivée. Calé sur la carte, le bloc peut changer de hauteur sans que le nombre bouge —
+les deux rangées extrêmes sont en `1fr` et encaissent la différence à parts égales.
+
+⚠️⚠️ **LES TROIS RANGÉES DU BLOC SONT ASSIGNÉES À LA MAIN** (`grid-row: 1 / 2 / 3`). Sans ça le
+placement automatique remplit les rangées **dans l'ordre des enfants PRÉSENTS** : au palier zéro,
+où la pastille n'est pas rendue du tout, le chiffre tombait en rangée 1 et la troisième restait
+vide. Le nombre se retrouvait HAUT dans son bloc — d'une quarantaine de pixels —, et comme le
+bloc est calé au pixel sur le portrait, c'est sur téléphone que ça s'est vu. Rangées fixes, la 1
+reste vide et les deux `1fr` se répartissent à égalité.
+
+### La répartition sur téléphone
+
+À 390 px la largeur se partage en trois, et deux des trois cèdent :
+· **les ampoules passent AU-DESSUS du portrait**, en rangée et plus petites (1,08 × 1,57 rem).
+  ⚠️ Au-dessus et non en dessous, après essai des deux : sous la carte elles tombaient entre le
+  portrait et le champ, c'est-à-dire en plein sur le chemin de l'œil quand on lit le visage puis
+  qu'on tape — et à portée du pouce, qui vise le champ juste en dessous. Au-dessus, le haut de
+  l'écran est vide entre le classement et le chrono ;
+· **le portrait s'écarte de `--decal` (1,7 rem) vers la gauche**, en `position: relative` sur
+  `.rush-scene` : il reste à sa place dans le flux et ses enfants en absolu — ampoules et combo —
+  le suivent. La saisie le suit d'un sixième seulement (`right: 0.23rem`) : l'aligner franchement
+  sur la carte l'aurait poussée sous le combo ;
+· la carte, elle, ne cède rien : c'est elle qu'on doit reconnaître.
+⚠️ **Le haut porte 0,75 rem de plus que le bas n'en a perdu** : avec `justify-content: center`,
+un rembourrage ajouté d'un seul côté ne descend l'ensemble **que de sa moitié**. Douze pixels en
+haut pour en descendre six.
+⚠️ **`.rush` est en `overflow-x: hidden` ET `overflow-y: auto`.** Une seule valeur non visible
+suffit à faire calculer l'autre en `auto` : avec `overflow-y` seul, le moindre débordement d'un
+pixel sortait une barre de défilement horizontale en bas de l'écran.
+ℹ️ Le combo s'est aussi posé un temps **sous le caisson du chrono** (5,4 rem), pour éviter que
+« EN FEU » s'y lise « EU ». Il est revenu à côté de la carte dès que la place a été faite.
+
 ## Les jokers du Rush
 
-**Deux ampoules à droite du portrait**, centrées sur lui, qui passent un personnage **sans
-casser la série**.
+**Deux ampoules à gauche du portrait** sur grand écran — centrées sur l'image et non sur la
+scène, qui porte en plus le cartouche —, **sous lui et en rangée sur téléphone**. Elles passent
+un personnage **sans casser la série**.
+ℹ️ Elles étaient à droite : c'est là que le combo s'est installé, et un chiffre de neuf rem
+leur serait tombé dessus.
+⚠️ Elles restent **`position: absolute`** dans les deux cas : en flux, elles allongeraient la
+scène et pousseraient la saisie sous le clavier virtuel.
+⌨️ **Entrée brûle une ampoule** (`.rush-astuce` sous le champ le rappelle). La touche ne
+servait à rien dans ce mode — le nom se valide seul — et le joker demandait de lâcher le
+clavier pour viser une cible de vingt-quatre pixels en pleine course contre la montre.
+ℹ️ La touche du rappel est **sans cadre** : sous un champ qui n'a lui-même aucune bordure, ce
+petit rectangle doré était le seul trait fermé du bas de l'écran et c'est lui qu'on voyait.
 Réglage **Jokers**, oui par défaut ; sur *Non*, elles ne s'affichent pas du tout — pas une
 ampoule grisée, rien. `RUSH_CONFIG.JOKERS` vaut 2, et il s'écrit à cet endroit seul : le
 client reçoit le total du serveur (`jokersTotal`) pour dessiner ses douilles.
@@ -521,6 +841,45 @@ le masque et « Skip » en haut à gauche (ils ne s'y croisent jamais, l'un dema
 ouvrant un panneau plein écran. ⚠️ Ces panneaux sont le **plateau lui-même** replié par le
 CSS, jamais une seconde écriture des rangs dans le gabarit.
 
+⚠️ **UNE CARTE VALIDÉE N'EFFACE QUE SA PROPRE MARQUE.** Le serveur faisait `etat.votes = {}`
+à chaque révélation ET dans `ouvrirCoup` : l'équipe devait refaire ses marques après chaque
+bonne carte, alors qu'un indice à quatre se marque en une fois et s'engage en quatre. Depuis
+le 30 nov. 2026, la révélation fait `delete etat.votes[idx]` et `ouvrirCoup` ne vide plus rien.
+**Seul `ouvrirTour` vide tout**, et c'est juste : la main change de camp.
+ℹ️ Rien à craindre du premier coup d'un tour — `ouvrirTour` a déjà vidé, et l'on ne peut pas
+marquer pendant la phase d'indice (`voter` exige `phase === 'vote'`).
+`npm run test:codanime-marques` le garde — et ce test ÉCHOUE sur l'ancien code (vérifié :
+« 0 marque sur la carte témoin »), ce qui est la seule chose qui prouve qu'il sert.
+
+**« Revoir le plateau »**, sur le podium, rouvre les vingt-cinq cartes avec leur camp.
+⚠️ **Le bouton avait été RETIRÉ**, au motif que « le plateau reste à l'écran deux secondes
+après la dernière carte puis s'efface : on l'a déjà sous les yeux au bon moment, et un bouton
+qui le rappelle au milieu du classement n'ajoute qu'un troisième choix là où il en faut deux ».
+Il est revenu le 30 nov. 2026 : deux secondes suffisent à voir des couleurs, pas à RELIRE le
+plateau — et il n'est plus un troisième choix, il a **sa propre ligne** au-dessus de la rangée,
+comme « Revoir les étages » d'Ascension.
+
+⚠️ **RIEN AUTOUR DU PLATEAU.** Il y a eu un titre, une légende des quatre camps, les noms sous
+chaque carte et une pastille sur celles qui avaient été retournées : **tout est parti** le
+30 nov. 2026. Ce qu'on vient revoir, c'est l'IMAGE que l'espion avait au départ, et chacun de
+ces ajouts en éloignait. Reste la grille et une croix au coin de l'écran.
+⚠️ **CE SONT LES VRAIES CARTES**, en `vue-espion` et **non en `revelee`** : les deux colorent,
+mais `revelee` est l'état d'une carte qu'on vient de RETOURNER — son aplat est plus franc, et
+les cartes prises écrasaient les autres. Ici on ne rejoue pas la partie, on remontre le
+plateau du début, au même dosage pour les vingt-cinq. `.cod-grille` et `.cod-carte` sont
+repris tels quels et seul `--cod-cote` change ; une seconde écriture du plateau aurait divergé
+de la première au premier réglage de cadre.
+⚠️ Les trois épaisseurs du cadre (`--cod-dehors`, `--cod-bande`, `--cod-filet`,
+`--cod-coin-part`) ont **déménagé de `.cod` vers `:root`** pour ça : posées sur l'écran de jeu,
+elles n'atteignaient pas le panneau et la carte y sortait en aplat de couleur, sans cadre. Ce
+sont des mesures de la CARTE, pas de l'écran.
+⚠️ Le nom vit **hors de la carte**, dans une case qui les empile. En absolu dedans, il se
+calait sur la boîte de remplissage — et l'assassin a une bordure une fois et demie plus
+épaisse : son nom tombait dans son anneau (2 px d'écart contre 5 ailleurs).
+ℹ️ Rien à demander au serveur : `codanime-fin` envoie déjà `grille` dévoilée, et le panneau la
+lit dans `gameEndData` (donc dans `winnerScreenData`, donc elle survit à un rafraîchissement).
+Avec le réglage **Noms à non**, les noms n'existent pas même à la fin — le panneau le dit.
+
 Suites : `npm run test:codanime` (le moteur seul — unanimité, `coupsPour`, `indiceValide`,
 vote qui se déplace) et `npm run test:codanime-salon` (de bout en bout : rôles tenus côté
 serveur, chaîne `n+1`, 0 et ∞, Skip, assassin et sa pause, rafraîchissement, et ce que la
@@ -529,6 +888,100 @@ partie laisse en base). Prototypes sous `/prototypes/codanime-*`.
 Modes retirés en v2 (code en git sur le tag `v1-final`) : Trace (survie) et Poll.
 ⚠️ Collect et Ascension y figuraient aussi — ils sont **revenus** depuis et se jouent.
 Ascension est documenté dans docs/ASCENSION.md et conservé sur la branche `archive/ascension`.
+
+## Ascension — le visage de la cible, à l'Œil
+
+L'Œil retourne six portraits et demande « trouve Nagi ». Le **portrait de la cible paraît
+sous son nom** depuis le 30 nov. 2026 : c'est le seul étage qui demande de la MÉMOIRE et non
+du savoir — il existe pour laisser une chance à qui ne connaît pas les séries, et un nom seul
+le contredisait. Avec le visage, il ne reste que l'emplacement à retrouver, qui EST l'épreuve.
+
+⚠️ **IL PASSE PAR UN JETON MASQUÉ, et sans ça l'étage se gagne en lisant la page.** Le même
+fichier est déjà sur l'une des six cartes : servi sous son adresse habituelle, comparer deux
+`src` suffisait à savoir laquelle cliquer. `JETONS.urlImageMasquee(famille, nom, grain)` donne
+au même fichier une **seconde adresse**, que `/pic/:jeton` résout comme l'autre. C'est le seul
+endroit du site où une image doit paraître deux fois sans qu'on puisse rapprocher les deux.
+
+⚠️ **Le grain vit sur l'étage** (`floorData.grain`, tiré à la génération) et **ne sort jamais** :
+le message de l'Œil est construit champ par champ, jamais étalé. Un grain PAR ÉTAGE et non par
+envoi — le même portrait garde la même adresse masquée tant qu'on est dessus, donc un
+rechargement ne la retélécharge pas et le registre des masques ne gonfle pas d'un affichage à
+l'autre. Ce registre est **borné à 5 000** et vidé par le plus ancien.
+
+⚠️ **Ce n'est PAS pour la Cible.** Sa grille à elle reste face visible : y montrer le portrait
+demandé désignerait la carte, sans mémoire d'aucune sorte. Les deux étages se ressemblent, la
+raison les sépare.
+
+ℹ️ Ce que le masque ne couvre pas, et c'est assumé : rien n'empêche de télécharger les sept
+images et de comparer leurs octets. On ferme la page, pas le réseau.
+
+ℹ️ Le visage est **sur la ligne** de la consigne, à sa droite sur grand écran et, sur téléphone,
+devant le texte (`order: -1`) et plus petit. Posé DESSOUS il coûtait 78 px de hauteur, et la
+consigne est le dernier élément d'une colonne où les six cartes prennent déjà 541 px.
+⚠️ **La place du portrait est réservée dans les deux états** (`min-height` sur
+`.asc-oeil-consigne`, `.asc-oeil-ligne` comme enveloppe) : sans ça, le bloc grandissait au
+retournement des cartes et poussait toute la rangée vers le haut — au moment précis où l'on
+mémorise des EMPLACEMENTS. Mesuré : cartes et texte au pixel près à la même hauteur avant et
+après. **C'est ce qu'il faut revérifier si l'on touche à ce bloc.**
+⚠️ **Le contenu de l'Œil fait 832 px sur téléphone** — `.asc` défile donc sur les fenêtres
+plus courtes, et c'était déjà vrai avant ce portrait.
+
+`npm run test:ascension` le garde : l'adresse de la cible ne vaut aucune carte, elle rend bien
+le portrait visé, le grain ne sort pas, et deux envois du même étage rendent la même adresse.
+
+## Ascension — la relecture de la tour
+
+Sur l'écran de fin, **« Revoir les étages »** ouvre les quinze paliers avec leur réponse.
+C'est `relireUnEtage` / `relireLaTour` dans `server-ascension.js`, rendu par `.asc-rel`.
+
+⚠️ **LES RÉPONSES N'EXISTENT EN CLAIR QUE SUR LE SERVEUR.** `getFloorDataForClient` les
+retire étage par étage pendant la montée — c'est tout le dispositif anti-triche du mode, avec
+les jetons d'image. La relecture est le SEUL endroit qui les envoie, et seulement à la fin.
+Ne jamais aller les chercher ailleurs côté client : il n'y a pas d'ailleurs.
+
+⚠️ **ELLE PART DANS SON PROPRE MESSAGE**, `ascension-relecture`, et à chaque joueur la
+sienne — pas dans `ascension-game-end`, qui va à tout le salon. Deux raisons : avec
+`syncEpreuves` décroché chacun grimpe SA tour, et les résultats étage par étage sont
+personnels. Un spectateur n'en reçoit donc aucune, et son podium n'affiche pas le bouton.
+⚠️ Le client la range dans `asc.relEtages` et jamais dans `gameEndData` : rien ne garantit
+lequel des deux messages arrive le premier.
+
+⚠️ **UNE SEULE FORME POUR LES HUIT ÉPREUVES** — `{ n, type, label, consigne, reponses }`, où
+chaque réponse est `{ t, s, img, t2, img2 }` (`t2`/`img2` : l'autre bout du fil, la Liaison
+seule en a un). L'écran n'en connaît qu'une. Un neuvième type d'étage doit d'abord se
+demander s'il ne rentre pas dans celle-là plutôt que d'ajouter un gabarit.
+
+⚠️ **ON N'ENVOIE QUE LA RÉPONSE, JAMAIS LA GRILLE.** L'Intrus pose vingt-quatre visages pour
+en faire trouver trois ; renvoyer les vingt-quatre pèserait huit fois le message sans rien
+dire de plus.
+
+**Trois issues par étage, pas deux.** `pp.resultats` est un objet creux `{ indice: bool }`
+rempli par `advancePlayerToNextFloor` — et un étage ABSENT n'est pas un échec : c'est un
+étage jamais atteint, ou celui qu'on avait sous les yeux quand la partie s'est arrêtée. Les
+peindre en rouge serait un mensonge, ils s'affichent éteints avec un tiret.
+
+ℹ️ Le palier se note **avant** `nextFloor` : `pp.floor` ne vaut l'étage joué qu'à cet
+instant-là, et sur un échec c'est `startPlayerFloor` qui le bougera beaucoup plus loin.
+
+ℹ️ La tour se lit du **sommet vers le sol**, l'inversion se fait dans `relPaliers` et nulle
+part ailleurs (`relResultats` est indexé sur l'ordre du serveur). Le repère « tu t'es arrêté
+ici » se pose **au-dessus** du dernier étage touché, et le panneau s'ouvre dessus : on arrive
+sur sa propre montée, pas sur six paliers gris.
+
+⚠️ **LE PANNEAU A DEUX TAILLES, et la version TÉLÉPHONE est la BASE.** Les règles de base
+donnent 36 rem de large et des portraits de 42 px ; un bloc `@media (min-width: 561px)` monte
+l'ensemble d'un cran — 54 rem, portraits à 54 px, textes au-dessus — parce qu'on vient y
+reconnaître des VISAGES et qu'à 42 px on les devinait. Ne pas remonter ces valeurs dans les
+règles de base « pour ranger » : il faudrait toutes les redescendre dans le bloc téléphone,
+et c'est la mécanique qui finit par diverger.
+ℹ️ Une paire de Liaison est bornée à 42 rem et centrée : ses deux moitiés sont en `flex: 1`
+pour que les cinq flèches tombent sur la même verticale, et étirées sur 54 rem le nom de
+gauche se retrouvait à dix centimètres de sa flèche.
+
+Suite : `npm run test:asc-relecture` — les huit épreuves savent répondre, aucun identifiant
+anonymisé n'atteint l'écran, les images partent sous jeton, et la réponse relue est recoupée
+avec `getFloorAnswers`, celle qui corrige pendant la partie. ⚠️ **Sans serveur ni base** :
+finir une vraie partie d'Ascension appelle `onGameEnd`, qui écrit en production.
 
 ## Fichiers de données
 

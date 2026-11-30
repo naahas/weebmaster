@@ -30,6 +30,12 @@
          que le joueur a deja vu. -->
     <link rel="stylesheet" href="/transition.css">
     <script src="/transition-page.js"></script>
+    <!-- 🔊 LE MEME MOTEUR QUE L'ACCUEIL, pas une copie. Il vivait dans
+         app.js, que cette page ne charge pas : on cliquait donc ici en
+         silence. Le dupliquer aurait surtout dupliqué l'INTERRUPTEUR de
+         sourdine, qui vit dans `localStorage` — on l'aurait coupé d'un côté
+         sans le couper de l'autre. -->
+    <script src="/son.js"></script>
 </head>
 
 <body>
@@ -140,6 +146,23 @@
 // avant nous — `niveaux.js` et `titres.js` —, le risque est double.
 (function () {
 'use strict';
+
+// 🔊 CE QUI SONNE SUR CETTE PAGE. Même montage que l'accueil : un seul
+// écouteur, EN CAPTURE, et une liste nommée.
+//
+// ⚠️ La liste est propre à la page et ne vit pas dans `son.js` — le son
+// appartient aux endroits où l'on CHOISIT. Ici on ne joue pas : les
+// onglets, les puces de filtre et le retour sont exactement ça, et rien
+// d'autre ne sonne.
+// ⚠️ EN CAPTURE, comme sur l'accueil : le son part avant tout
+// `stopPropagation` d'un gestionnaire plus bas.
+// ⚠️ `typeof Son` : si le moteur n'a pas pu se charger, la page doit
+// continuer de fonctionner sans bruit plutôt que de mourir sur une
+// référence manquante.
+var SONNENT = '.c-onglet, .c-puce, .c-retour';
+document.addEventListener('pointerdown', function (e) {
+    if (typeof Son !== 'undefined' && e.target.closest(SONNENT)) Son.clic();
+}, true);
 
 // ⚠️ PAS DE « Rivalité ». Ce n'est pas un mode, c'est le réglage Format du
 // quiz : mêmes questions, même barème. Deux chips côte à côte faisaient

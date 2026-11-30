@@ -873,7 +873,7 @@
                              pas de bouton. Si la connexion n est pas
                              configurée, le texte seul s affiche — il reste
                              vrai, il n invite simplement à rien. -->
-                        <div class="sm-pnl-appel" style="--i:1" v-if="!estConnecte">
+                        <div class="sm-pnl-appel" style="--i:1" v-if="!estConnecte && !prefsVue">
                             <!-- ⚠️ LA PHRASE DIT CE QU'ON GAGNE, PLUS CE QU'ON
                                  PERD. « Tes parties ne sont pas gardées »
                                  était exact et décourageant : elle plaçait le
@@ -906,7 +906,7 @@
                          ⚠️ Pas de nom sous les vignettes — le visage suffit à
                          reconnaître le personnage, et l étiquette rapetissait
                          l image d autant. -->
-                    <div class="sm-pnl-choix" style="--i:3">
+                    <div class="sm-pnl-choix" style="--i:3" v-if="!prefsVue">
                         <div class="sm-pnl-inter">AVATAR<em> · {{ avatarsListe.length }} disponibles</em></div>
                         <div class="sm-pnl-grille">
                             <button v-for="a in avatarsListe" :key="a.f"
@@ -931,6 +931,109 @@
                         </div>
                     </div>
 
+                    <!-- ════════════════════════════════════════════════
+                         ⚙️ LES PRÉFÉRENCES — LE CHOIX DU FOND D'ÉCRAN
+                         ════════════════════════════════════════════════
+                         ⚠️ ELLES REMPLACENT LE CORPS DU PANNEAU, elles ne
+                         s'y ajoutent pas. Quatre vignettes sous une grille
+                         de cinquante-neuf avatars auraient donné un panneau
+                         de deux écrans de haut, qu'il faut parcourir pour
+                         revenir au pied. Une chose à la fois.
+                         ⚠️ LES VIGNETTES SONT DES FICHIERS À PART
+                         (`minifond*.webp`, 400 px, 59 Ko les quatre). Les
+                         illustrations pleines pèsent 1,43 Mo : les montrer
+                         en petit aurait téléchargé tout ça pour quatre
+                         pouces carrés — et sur téléphone, où l'illustration
+                         n'est même pas chargée pour le fond.
+                         ⚠️ `v-if` ET NON `v-show` : sans montage, pas de
+                         `<img>`, donc pas un octet tant qu'on n'ouvre pas.
+                         ℹ️ L'ordre met ALÉATOIRE EN PREMIER parce que c'est
+                         le réglage par défaut, et qu'une tuile cochée qu'on
+                         ne trouve qu'en dernier donne l'impression qu'on n'a
+                         rien choisi. -->
+                    <!-- ── ÉTAGE 1 : la liste des réglages ──
+                         ⚠️ UNE SEULE LIGNE AUJOURD'HUI, ET C'EST VOULU. Le
+                         bouton ouvrait directement le choix du fond : plus
+                         court d'un clic, et c'était le piège — le jour où il
+                         y a trois réglages, il faut refaire tout le chemin,
+                         et les joueurs auront appris entre-temps que
+                         « Préférences » veut dire « fond d'écran ».
+                         ℹ️ Les lignes reprennent `.sm-pnl-l`, celles du pied :
+                         ce sont les mêmes objets — un libellé, une valeur à
+                         droite — et deux écritures pour la même chose dans
+                         un panneau de dix centimètres se voit. -->
+                    <div class="sm-pnl-prefs" style="--i:3" v-if="prefsVue === 'menu'">
+                        <div class="sm-pnl-inter">PRÉFÉRENCES</div>
+                        <div class="sm-reglages">
+                            <button class="sm-pnl-l" @click="ouvrirPref('fond')">
+                                <i aria-hidden="true">景</i> FOND D'ÉCRAN
+                                <em>{{ nomDuFond }} <b aria-hidden="true">›</b></em>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ── ÉTAGE 2 : le choix du fond ──
+                         ⚠️ LES VIGNETTES SONT DES FICHIERS À PART
+                         (`minifond*.webp`, 400 px, 59 Ko les quatre). Les
+                         illustrations pleines pèsent 1,43 Mo : les montrer
+                         en petit aurait téléchargé tout ça pour quatre
+                         pouces carrés.
+                         ⚠️ `v-if` ET NON `v-show` : sans montage, pas de
+                         `<img>`, donc pas un octet tant qu'on n'ouvre pas.
+                         ⚠️ SUR TÉLÉPHONE, UNE SEULE TUILE — celle du fil, et
+                         pas les quatre de bureau. L'accueil mobile ne charge
+                         aucune des quatre : lui en proposer une serait lui
+                         offrir un réglage qui ne fait rien. -->
+                    <div class="sm-pnl-prefs" style="--i:3" v-if="prefsVue === 'fond'">
+                        <!-- ⚠️ LE RETOUR EST DANS LE TITRE, pas en bouton à
+                             part : c'est le titre qu'on lit pour savoir où
+                             l'on est, et c'est donc lui qui doit dire d'où
+                             l'on vient. -->
+                        <button class="sm-pnl-dos" @click="retourPrefs">
+                            <i aria-hidden="true">‹</i> FOND D'ÉCRAN<em
+                                v-if="!isMobile"> · {{ fonds.length + 1 }} choix</em>
+                        </button>
+
+                        <div class="sm-fonds" :class="{ seul: fondsAffiches.length === 1 && !fondAleatoirePossible }">
+                            <!-- 🎲 ALÉATOIRE. Sa vignette est une MOSAÏQUE des
+                                 quatre, et pas un pictogramme de dés : elle
+                                 montre ce qu'on tire, pas l'idée de tirer. -->
+                            <button class="sm-fond hasard" v-if="fondAleatoirePossible"
+                                    :class="{ on: fondChoisi === 'auto' }"
+                                    @click="choisirFond('auto')">
+                                <span class="sm-fond-vue">
+                                    <i v-for="f in fonds" :key="f.teinte"
+                                       :style="{ backgroundImage: 'url(' + f.mini + ')' }"></i>
+                                    <em aria-hidden="true">乱</em>
+                                </span>
+                                <b>Aléatoire</b>
+                                <u>Une autre à chaque visite</u>
+                            </button>
+
+                            <!-- ⚠️ Sur téléphone la tuile n'est pas cliquable :
+                                 elle n'a rien à faire de plus que montrer. Un
+                                 bouton qui ne change rien quand on appuie
+                                 dessus se lit comme une panne. -->
+                            <button v-for="f in fondsAffiches" :key="f.teinte"
+                                    class="sm-fond"
+                                    :class="{ on: isMobile || fondChoisi === f.teinte }"
+                                    :disabled="isMobile"
+                                    @click="choisirFond(f.teinte)">
+                                <span class="sm-fond-vue">
+                                    <img :src="f.mini" alt="" draggable="false"
+                                         loading="lazy" decoding="async">
+                                </span>
+                                <b>{{ f.nom }}</b>
+                                <u>{{ f.serie }}</u>
+                            </button>
+                        </div>
+
+                        <p class="sm-fond-note" v-if="isMobile">
+                            Le fond du téléphone est encore unique.
+                            D'autres arriveront ici.
+                        </p>
+                    </div>
+
                     <!-- ⚠️ LES MARQUEURS DU PIED SONT DES KANJI, PAS DES
                          PICTOGRAMMES. ⚙ et ⏻ ne sont dans aucune des polices
                          chargées : le navigateur va les chercher dans une
@@ -952,6 +1055,16 @@
                         <button class="sm-pnl-l" @click="basculerSon">
                             <i aria-hidden="true">音</i> SON
                             <em>{{ sonActif ? 'ACTIVÉ' : 'COUPÉ' }}</em>
+                        </button>
+                        <!-- ⚙️ ⚠️ LA MÊME LIGNE OUVRE ET REFERME, et elle
+                             reste à sa place dans le pied pendant que le
+                             corps change : c'est ce qui dit où l'on est et
+                             comment en sortir. Un bouton « retour » posé en
+                             haut du corps aurait fait un second chemin de
+                             sortie pour la même porte. -->
+                        <button class="sm-pnl-l" :class="{ ouvert: prefsVue }" @click="basculerPrefs">
+                            <i aria-hidden="true">設</i> PRÉFÉRENCES
+                            <em>{{ prefsVue ? 'FERMER' : '' }}</em>
                         </button>
                         <!-- ⚠️ IL NE ROUGIT QU AU SURVOL. Rouge au repos, il
                              devenait l objet le plus voyant d un panneau qui
@@ -4114,11 +4227,35 @@
                                          paraît qu’une fois retournées : plus tôt, on chercherait
                                          un seul visage au lieu de tous les retenir. -->
                                     <div class="asc-oeil-consigne" v-if="asc.oeilPhase === 'cache'">
-                                        <span class="asc-oeil-q">Trouve</span>
-                                        <span class="asc-oeil-n" :key="asc.cible && asc.cible.name">{{ asc.cible ? asc.cible.name : '…' }}</span>
-                                        <span class="asc-oeil-pts">
-                                            <i v-for="n in asc.data.totalTargets" :key="n" :class="{ on: n <= asc.avance }"></i>
+                                        <!-- ⚠️ LA LIGNE EST UNE ENVELOPPE, dans les DEUX
+                                             états : c'est elle qui tient la hauteur du
+                                             texte, pour qu'il se pose exactement au même
+                                             endroit avant et après le retournement. -->
+                                        <span class="asc-oeil-ligne">
+                                            <span class="asc-oeil-q">Trouve</span>
+                                            <span class="asc-oeil-n" :key="asc.cible && asc.cible.name">{{ asc.cible ? asc.cible.name : '…' }}</span>
+                                            <span class="asc-oeil-pts">
+                                                <i v-for="n in asc.data.totalTargets" :key="n" :class="{ on: n <= asc.avance }"></i>
+                                            </span>
                                         </span>
+                                        <!-- 👁️ LE VISAGE DE LA CIBLE, sous son nom.
+                                             L'Œil est le seul étage qui demande de la
+                                             MÉMOIRE et non du savoir : ne donner qu'un
+                                             nom le contredisait, il fallait d'abord
+                                             savoir à quoi « Nagi » ressemble. Avec le
+                                             visage, il ne reste que l'emplacement à
+                                             retrouver — et c'est l'épreuve.
+                                             ⚠️ L'adresse de cette image N'EST PAS celle
+                                             de la carte qui la porte dans la rangée :
+                                             elle passe par un jeton MASQUÉ, sinon
+                                             comparer deux `src` donnait la réponse.
+                                             Voir `cibleOeil` dans server-ascension.js.
+                                             ⚠️ `:key` sur le nom : sans lui, Vue
+                                             réutilisait la balise et la nouvelle cible
+                                             paraissait sans que rien ne bouge. -->
+                                        <img class="asc-oeil-visage" v-if="asc.cible && asc.cible.img"
+                                             :key="'v-' + asc.cible.name" :src="asc.cible.img"
+                                             alt="" draggable="false" @load="imageVue">
                                     </div>
                                     <div class="asc-oeil-consigne vide" v-else>
                                         <!-- ⚠️ La consigne DIT CE QU IL FAUT FAIRE.
@@ -4127,7 +4264,9 @@
                                              regardait les portraits sans savoir qu il
                                              fallait retenir OU ils sont, et l on
                                              decouvrait la regle en perdant. -->
-                                        <span class="asc-oeil-q">Attention, mémorise bien les emplacements…</span>
+                                        <span class="asc-oeil-ligne">
+                                            <span class="asc-oeil-q">Attention, mémorise bien les emplacements…</span>
+                                        </span>
                                     </div>
 
                                 </div>
@@ -5405,8 +5544,28 @@
                 </template>
 
                 <template v-if="lobbyMode === 'rush' && !gameEnded">
+                    <!-- ⚠️ `--palier` EST POSÉ SUR LA RACINE, en style en ligne, et
+                         tout le HUD s'y branche : le chiffre, le tampon, la coupe,
+                         les lignes de vitesse. Une seule couleur à changer quand le
+                         combo monte, au lieu de huit règles à tenir d'accord.
+                         Le canevas la relit à chaque image — voir `lancerLignesRush`. -->
                     <div class="rush" v-if="rush.portrait || rush.fini"
-                         :class="{ 'en-entree': rush.intro !== null }">
+                         :class="{ 'en-entree': rush.intro !== null, secousse: rush.secousse }"
+                         :style="{ '--palier': rushPalier.c }">
+
+                        <!-- 💨 LES LIGNES DE VITESSE. Elles filent du centre vers les
+                             bords, d'autant plus vite que la série monte : c'est ce
+                             qui fait SENTIR le combo sans rien écrire.
+                             ⚠️ Au fond de la pile et `pointer-events: none` : le champ
+                             de saisie est par-dessus, et il doit rester cliquable. -->
+                        <canvas class="rush-lignes" aria-hidden="true"></canvas>
+
+                        <!-- ⚡ L'éclair blanc du coup porté. Très bref — 0,18 s à
+                             16 % d'opacité — et par-dessus TOUT : c'est lui qui
+                             donne l'impact au moment de la coupe, et une
+                             pellicule discrète suffit. Au-delà, on éblouit le
+                             joueur qui lit déjà le portrait suivant. -->
+                        <i class="rush-eclair" v-if="rush.eclair" :key="'f' + rush.eclair" aria-hidden="true"></i>
 
                         <!-- Le chrono de la manche : rien qu'un nombre. Il paraît une
                              seconde avant le reste, pour qu'on sache que ça démarre. -->
@@ -5422,37 +5581,48 @@
                              :class="{ replie: rush.topMasque }"
                              @click="rush.topMasque = !rush.topMasque"
                              :title="rush.topMasque ? 'Afficher le classement' : 'Masquer le classement'">
+                            <!-- ⚠️ LA SÉRIE EN COURS, PAS LE RECORD, et la liste se
+                                 trie dessus. Montrer le meilleur de chacun pendant la
+                                 manche, c'était afficher la barre à battre avant la
+                                 fin : on veut la course, pas le palmarès.
+                                 ⚠️ Le tri se fait côté CLIENT (`rushClassementVif`) :
+                                 le serveur envoie la liste triée sur le record, et
+                                 c'est encore ce qu'il faut au classement final, qui
+                                 lit la même. -->
                             <ol>
-                                <li v-for="(j, i) in rush.classement.slice(0, 5)" :key="j.playerId"
-                                    :class="{ moi: j.playerId === playerId, tete: i === 0 }">
+                                <li v-for="(j, i) in rushClassementVif.slice(0, 5)" :key="j.playerId"
+                                    :class="{ moi: j.playerId === playerId, tete: i === 0, vif: j.serie > 0 }">
                                     <span class="r">{{ i + 1 }}</span>
                                     <img class="a" :src="srcAvatar(j.avatarUrl)" alt="" draggable="false"
                                          @error="$event.target.remove()">
                                     <span class="n">{{ j.username }}</span>
-                                    <span class="s">{{ j.record }}</span>
+                                    <span class="s">{{ j.serie }}</span>
                                 </li>
                             </ol>
                         </div>
 
-                        <!-- La série et le record au-dessus, le portrait dessous -->
+                        <!-- ============================================
+                             🥊 LE COMBO — le gros chiffre, à droite
+                             ============================================
+                             Repris du prototype « C · Combo ». Trois choses et pas
+                             une de plus : le palier, le compte, le record.
+
+                             ⚠️ LE BLOC A DÉMÉNAGÉ DANS `.rush-scene`, plus bas.
+                             Il vivait ici, en frère de `.rush-rang`, et se plaçait
+                             en « fixed » depuis le milieu de la FENÊTRE. Sur
+                             téléphone, la carte ne tombe pas au milieu de la
+                             fenêtre — la saisie, le rembourrage du bas et le gap
+                             la remontent d'environ soixante-quinze pixels —, et le
+                             chiffre pendait donc sous elle. Posé DANS la scène, il
+                             se cale sur la carte elle-même et la suit partout. -->
+
+                        <!-- ℹ️ LES DEUX COMPTEURS « SÉRIE » ET « RECORD » ONT QUITTÉ
+                             LE CENTRE. Ils y étaient côte à côte au-dessus du
+                             portrait ; ils sont maintenant dans le bloc combo, à
+                             droite, où le chiffre a la place d'être énorme. Le
+                             centre ne porte plus que la carte — c'est elle qu'on
+                             regarde, et elle gagne tout l'espace qu'ils prenaient. -->
                         <div class="rush-rang">
-                            <div class="rush-compteurs">
-                                <!-- L'exposant vit DANS le chiffre : dans la colonne, il se serait
-                                     accroché au plus large des deux — le libellé sur téléphone, où le
-                                     chiffre rétrécit. -->
-                                <!-- Les deux enfants sont clés sur le multiplicateur : sans ça
-                                     ils survivraient d'un palier à l'autre, le texte changerait
-                                     seul, et ni l'onde ni la pose ne se rejoueraient. -->
-                                <div class="rush-serie" :class="{ bat: rush.serie > 0, monte: rush.pulse, cran: rush.mult > 1 }">
-                                    <span class="rush-onde" v-if="rush.mult > 1" :key="rush.mult"></span>
-                                    <span class="v">{{ rush.serie }}<span class="rush-mult" v-if="rush.mult > 1" :key="rush.mult">×{{ rush.mult }}</span></span>
-                                    <span class="l">série</span>
-                                </div>
-                                <div class="rush-record">
-                                    <span class="v">{{ rush.record }}</span>
-                                    <span class="l">record</span>
-                                </div>
-                            </div>
 
                         <!-- Le portrait dans son cadre : un filet fin, et un bandeau
                              en bas qui porte le minuteur du tour. Posé dans l'image,
@@ -5503,14 +5673,88 @@
                                     </span>
                                 </div>
                             </transition>
+
+                            <!-- ⚔️ LA COUPE — le trait, puis les deux moitiés.
+                                 ⚠️ Elles sont posées PAR-DESSUS la scène et hors de
+                                 la transition : la carte suivante arrive en même
+                                 temps qu'elles glissent, et c'est ce croisement qui
+                                 fait la vitesse. Dans la transition, elles seraient
+                                 parties avec la carte sortante.
+                                 ⚠️ Le `v-if` lit `rush.tranche`, un COMPTEUR : un
+                                 booléen ne rejouait l'animation qu'une fois, parce
+                                 que Vue réutilisait le même nœud. -->
+                            <div class="rush-coupe" v-if="rush.tranche" :key="'t' + rush.tranche" aria-hidden="true">
+                                <i class="rush-trait"></i>
+                                <span class="rush-moitie haut" :style="styleMoitieRush()"></span>
+                                <span class="rush-moitie bas" :style="styleMoitieRush()"></span>
+                            </div>
+
+                            <!-- 💥 L'ÉCLATEMENT, sur un raté. Huit éclats taillés en
+                                 parts depuis le centre, qui partent chacun le long de
+                                 sa bissectrice. Un éclatement se lit à sa VITESSE :
+                                 au-delà d'une demi-seconde, ce n'est plus une casse,
+                                 c'est une dissolution. -->
+                            <div class="rush-brise" v-if="rush.eclats" :key="'e' + rush.eclats" aria-hidden="true">
+                                <span class="rush-eclat" v-for="(e, k) in eclatsRush" :key="k"
+                                      :style="styleEclatRush(e)"></span>
+                            </div>
+
+                            <!-- 🥊 LE COMBO, à droite de la carte.
+                                 ⚠️ IL EST DANS LA SCÈNE, et hors du flux : la scène
+                                 est une grille d'une seule case où les cartes se
+                                 croisent, un enfant en flux y pousserait le portrait
+                                 de côté. Sur grand écran il reste en « fixed » et se
+                                 calcule depuis le milieu de la fenêtre comme avant ;
+                                 sur téléphone il passe en « absolute » et se cale sur
+                                 le milieu de l'IMAGE — la carte n'y est pas au milieu
+                                 de la fenêtre.
+                                 ⚠️ Le multiplicateur reste EN EXPOSANT sur le chiffre,
+                                 là où il était sur l'ancienne série. L'onde qui
+                                 l'accompagnait est partie : les paliers de couleur et
+                                 les lignes de vitesse disent déjà la montée, et deux
+                                 effets de montée se marchaient dessus.
+                                 ⚠️ LE CHIFFRE LIT `afficheSerie` ET NON `serie`. Sur
+                                 une casse, le serveur envoie la série déjà remise à
+                                 zéro dans le même message que le portrait suivant :
+                                 sans ce second compte, il n'y aurait rien à voir
+                                 tomber. Le palier et les lignes de vitesse le lisent
+                                 aussi, pour que la couleur refroidisse en même temps.
+                                 ℹ️ UN TAMPON « BREAK » A VÉCU ICI, posé sur le
+                                 chiffre. Retiré : il recouvrait le compte au moment
+                                 précis où l'on veut voir ce qu'on perd.
+                                 ℹ️ Et au palier zéro, le prototype écrivait « Prêt » :
+                                 une étiquette qui annonce qu'il ne se passe rien
+                                 tenait la place les trois quarts de la manche. -->
+                            <div class="rush-combo" v-if="!rush.fini">
+                                <span class="rush-palier" v-if="rushPalier.nom">{{ rushPalier.nom }}</span>
+                                <b class="rush-combo-n" :class="{ frappe: rush.pulse, chute: rush._chute }">
+                                    {{ rush.afficheSerie }}<i v-if="rush.mult > 1">×{{ rush.mult }}</i>
+                                </b>
+                                <span class="rush-combo-bas">
+                                    <span class="rush-combo-l">Combo</span>
+                                    <span class="rush-combo-rec">Record<b>{{ rush.record }}</b></span>
+                                </span>
+
+                                <!-- Le « +1 » qui s'envole, clé sur un compteur. -->
+                                <span class="rush-plus" v-if="rush.plus" :key="'p' + rush.plus">+1</span>
+                            </div>
                         </div>
                         </div>
 
                         <!-- La saisie : aucune touche à presser, le nom se valide seul -->
+                        <!-- ⌨️ ENTRÉE BRÛLE UNE AMPOULE. La touche ne servait à
+                             RIEN dans ce mode — le nom se valide tout seul dès
+                             qu'il est juste —, et le joker demandait de lâcher
+                             le clavier pour viser une ampoule de vingt-quatre
+                             pixels, en pleine course contre la montre. C'est
+                             exactement le geste qu'il ne faut pas imposer ici.
+                             ⚠️ `.prevent` : sans lui, Entrée dans un champ peut
+                             soumettre un formulaire parent et recharger la page. -->
                         <div class="rush-saisie">
                             <input type="text" class="rush-input" id="rushInput"
                                    v-model="rush.texte"
                                    @input="envoyerSaisieRush"
+                                   @keydown.enter.prevent="utiliserJokerRush"
                                    :placeholder="rush.portrait ? 'GUESS' : ''"
                                    :disabled="!rush.portrait"
                                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
@@ -5523,6 +5767,19 @@
                                     <path d="M5 4l10 8-10 8V4z"/><path d="M19 5v14"/>
                                 </svg>
                             </button>
+
+                            <!-- Le rappel du raccourci, sous le champ.
+                                 ⚠️ DANS `.rush-saisie` et pas à côté : il est posé
+                                 en absolu, et c'est elle qui lui sert de repère.
+                                 Sorti du bloc, il se calait sur la racine du mode
+                                 et atterrissait en bas de l'écran.
+                                 ⚠️ IL NE PARAÎT QUE S'IL RESTE UNE AMPOULE :
+                                 annoncer une touche qui ne fait rien est pire que
+                                 de ne rien annoncer. Il s'efface donc à la dernière
+                                 brûlée, et n'existe pas si le réglage est à Non. -->
+                            <p class="rush-astuce" v-if="rush.jokers && rush.jokersRestants > 0 && rush.portrait">
+                                <kbd>Entrée</kbd> pour utiliser un joker
+                            </p>
                         </div>
                     </div>
                 </template>
@@ -6409,13 +6666,29 @@
                     termine <b>{{ monRangCamp.rang }}<sup>e</sup></b> sur {{ monRangCamp.total }}
                 </div>
 
-                <!-- ⚠️ PLUS DE « VOIR LE PLATEAU ». Il avait été gardé parce
-                     que les vingt-cinq camps dévoilés sont le moment « ahhh
-                     c'était ÇA ». Mais le plateau reste maintenant à l'écran
-                     deux secondes après la dernière carte, PUIS s'efface en
-                     fondu : on l'a déjà sous les yeux au bon moment, et un
-                     bouton qui le rappelle au milieu du classement n'ajoutait
-                     qu'un troisième choix là où il en faut deux. -->
+                <!-- 🗺️ « REVOIR LE PLATEAU » EST REVENU, le 30 nov. 2026.
+                     Il avait été retiré parce que « le plateau reste à l'écran
+                     deux secondes après la dernière carte puis s'efface : on
+                     l'a déjà sous les yeux au bon moment, et un bouton qui le
+                     rappelle au milieu du classement n'ajoute qu'un troisième
+                     choix là où il en faut deux. »
+                     Les deux moitiés de l'objection sont tombées : deux
+                     secondes suffisent à voir des couleurs, pas à RELIRE le
+                     plateau — qui était l'assassin, ce qu'on a laissé à
+                     l'autre camp —, et il n'est plus un troisième choix
+                     puisqu'il a SA PROPRE LIGNE au-dessus de la rangée. Les
+                     deux sorties restent deux. Même montage que « Revoir les
+                     étages » d'Ascension, et pour la même raison : ces
+                     boutons-là n'emmènent nulle part, ils ouvrent un panneau. -->
+                <button class="v2-end-revoir" v-if="codPlateauFin.length"
+                        :class="{ vu: endStep >= 4 }"
+                        @click="ouvrirPlateauFin()">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z"/>
+                    </svg>
+                    <span>Revoir le plateau</span>
+                </button>
+
                 <div class="v2-end-actions" :class="{ vu: endStep >= 4 }">
                     <button class="v2-end-btn" v-if="isHost" :disabled="rejouerBusy"
                             @click="hostRejouerPodium">Rejouer</button>
@@ -6425,6 +6698,60 @@
                          l'écran de fin se terminait sur rien. Il prend donc l'or,
                          comme le bouton principal de l'hôte. -->
                     <button class="v2-end-btn" :class="{ fantome: isHost }" @click="retourPodium">Retour</button>
+                </div>
+            </div>
+
+            <!-- ============================================
+                 🗺️ LE PLATEAU, DÉVOILÉ
+                 ============================================
+                 Les vingt-cinq cartes avec leur camp. C'est le moment « ahhh
+                 c'était ÇA », et la capture d'écran que les gens postent.
+
+                 ⚠️ LES VRAIES CARTES DU JEU, pas un dessin qui leur
+                 ressemble : `.cod-grille` et `.cod-carte` sont repris tels
+                 quels, forcés à l'état « révélée », et seul le CÔTÉ change
+                 (`--cod-cote`). Une seconde écriture du plateau aurait
+                 divergé de la première au premier réglage de cadre.
+                 ⚠️ `codPlateauFin` sort de `gameEndData` et non de
+                 `cod.grille` : le serveur range la fin dans
+                 `winnerScreenData`, donc elle survit à un rafraîchissement. -->
+            <div class="cod-rel" v-if="cod.revoirPlateau" @click.self="fermerPlateauFin()">
+                <!-- ⚠️ LA FERMETURE EST HORS DE LA BOÎTE, au coin de l'écran.
+                     Posée dedans, elle se retrouvait SUR la carte du coin — et
+                     la boîte n'a plus d'en-tête où la loger puisqu'on a tout
+                     retiré autour du plateau. C'est le montage d'une visionneuse
+                     d'image, et c'est exactement ce qu'est devenu ce panneau. -->
+                <button class="cod-rel-fermer" @click="fermerPlateauFin()" aria-label="Fermer">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+
+                <div class="cod-rel-boite" role="dialog" aria-label="Le plateau dévoilé">
+                    <!-- ⚠️ RIEN AUTOUR DU PLATEAU, et c'est la demande. Il y a
+                         eu ici un titre, une légende des quatre camps, les
+                         noms sous chaque carte et une pastille sur celles qui
+                         avaient été retournées. Tout est parti : ce qu'on
+                         vient revoir, c'est L'IMAGE que l'espion avait sous
+                         les yeux au départ, et chacun de ces ajouts en
+                         éloignait. Une légende qui nomme les couleurs n'aide
+                         que la première fois ; les noms, eux, tiraient l'œil
+                         vers du texte alors qu'on cherche une répartition. -->
+                    <div class="cod-rel-defile">
+                        <div class="cod-grille cod-rel-plateau">
+                            <!-- ⚠️ `vue-espion` ET NON `revelee`. Les deux
+                                 colorent la carte, mais `revelee` est l'état
+                                 d'une carte qu'on vient de RETOURNER : son
+                                 aplat est plus franc, et les quatorze cartes
+                                 prises écrasaient les onze autres. Ici on ne
+                                 rejoue pas la partie, on remontre le plateau
+                                 tel qu'il était AU DÉBUT — donc la vue de
+                                 l'espion, d'un bout à l'autre, au même
+                                 dosage pour les vingt-cinq. -->
+                            <div class="cod-carte" v-for="c in codPlateauFin" :key="c.i"
+                                 :class="['vue-espion', 'camp-' + c.camp]">
+                                <img class="cod-portrait" :src="c.img" alt="" draggable="false">
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -6585,7 +6912,7 @@
              arrêtés. Le classement se dévoile du dernier au premier. -->
         <div class="asc-fin" v-if="gameEnded && gameEndData && gameEndData.gameMode === 'ascension'">
             <div class="asc-fin-boite">
-                <span class="asc-fin-titre">Jusqu'où ils sont montés</span>
+                <span class="asc-fin-titre">Résultats de l'ascension</span>
 
                 <!-- Les six places sont posées dès le départ, seule leur visibilité
                      change : la boîte ne bouge donc jamais pendant la révélation. -->
@@ -6609,10 +6936,142 @@
                     Tu es <b>{{ monRangAsc }}<sup>e</sup></b>
                 </div>
 
+                <!-- 📖 LA RELECTURE, SUR SA PROPRE LIGNE et non dans la rangée
+                     d'en dessous : « Rejouer » et « Retour » quittent cet écran,
+                     celui-ci ouvre un panneau par-dessus. Trois boutons côte à
+                     côte auraient rangé ensemble deux gestes qui n'ont rien à
+                     voir, et le plus engageant des trois aurait été le plus
+                     étroit.
+                     ⚠️ Il ne paraît que si le serveur a envoyé une tour : un
+                     spectateur n'a rien grimpé, donc rien à relire. -->
+                <button class="asc-fin-revoir" v-if="asc.relEtages.length"
+                        :class="{ vu: endStep > ascPlaces.length }"
+                        @click="ouvrirRelecture()">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 20V8l4.5-3L12 8l4.5-3L21 8v12"/>
+                        <path d="M3 20h18M7.5 5v15M16.5 5v15M3 12h4.5M16.5 12H21"/>
+                    </svg>
+                    <!-- ⚠️ PAS DE COMPTE DE RATÉS ICI. Il y était, en pastille
+                         rouge ; retiré le 30 nov. 2026. Le podium dit ce qu'on a
+                         réussi — on vient d'y lire son rang —, et lui coller
+                         « 6 ratés » dessous retournait l'écran en bulletin. Le
+                         bilan existe toujours : il est dans l'en-tête du panneau,
+                         où l'on va justement voir ce qu'on a manqué. -->
+                    <span>Revoir les étages</span>
+                </button>
+
                 <div class="asc-fin-actions" :class="{ vu: endStep > ascPlaces.length }">
                     <button class="winner-replay-btn" v-if="isHost" :disabled="rejouerBusy"
                             @click="hostRejouerAsc">Rejouer</button>
                     <button class="winner-back-btn" @click="quitterAsc">Retour</button>
+                </div>
+            </div>
+
+            <!-- ============================================
+                 📖 LA TOUR, RELUE
+                 ============================================
+                 On reprend la colonne du mode plutôt qu'une liste : le sommet
+                 en haut, le sol en bas, un palier par étage. C'est la même
+                 image que pendant la partie, et elle dit gratuitement une
+                 chose qu'une liste aurait dû écrire — jusqu'où on est monté.
+
+                 ⚠️ LES RÉPONSES N'ONT JAMAIS TRANSITÉ PENDANT LA PARTIE. Le
+                 serveur les retire étage par étage (`getFloorDataForClient`)
+                 et ne les envoie qu'ici, à la fin, par « ascension-relecture ».
+                 Ne jamais aller les chercher ailleurs : il n'y a pas d'ailleurs. -->
+            <div class="asc-rel" v-if="asc.relOuverte" @click.self="fermerRelecture()">
+                <div class="asc-rel-boite" role="dialog" aria-label="La tour, relue">
+                    <header class="asc-rel-tete">
+                        <span class="asc-rel-titre">La tour, relue</span>
+                        <span class="asc-rel-bilan">
+                            <i class="ok">{{ relNbTrouves }}</i> trouvé{{ relNbTrouves > 1 ? 's' : '' }}
+                            <em>·</em>
+                            <i class="ko">{{ relNbRates }}</i> raté{{ relNbRates > 1 ? 's' : '' }}
+                        </span>
+                        <button class="asc-rel-fermer" @click="fermerRelecture()" aria-label="Fermer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                        </button>
+                    </header>
+
+                    <!-- Le filtre ne paraît que s'il y a quelque chose à
+                         filtrer : sur un sans-faute, deux onglets dont un vide. -->
+                    <div class="asc-rel-filtres" v-if="relNbRates">
+                        <button :class="{ on: !asc.relRatesSeuls }"
+                                @click="asc.relRatesSeuls = false">Toute la tour</button>
+                        <button :class="{ on: asc.relRatesSeuls }"
+                                @click="basculerRelRates()">Ce que j'ai raté · {{ relNbRates }}</button>
+                    </div>
+
+                    <div class="asc-rel-defile">
+                        <span class="asc-rel-cap haut" v-if="!asc.relRatesSeuls">Sommet</span>
+
+                        <ol class="asc-rel-tour">
+                            <li v-for="p in relPaliers" :key="p.n"
+                                class="asc-rel-palier"
+                                :class="[p.issue, { ouvert: asc.relOuvert === p.n, arret: p.arret }]">
+
+                                <!-- ⚠️ LE REPÈRE SE POSE AU-DESSUS DU PALIER, pas
+                                     en dessous. La liste descend du sommet vers le
+                                     sol : la frontière entre « jamais vu » et
+                                     « grimpé » passe donc JUSTE AVANT le dernier
+                                     étage touché. Rendu en dessous, le trait
+                                     laissait cet étage-là du mauvais côté — on
+                                     lisait un palier joué parmi les inatteints. -->
+                                <span class="asc-rel-arret" v-if="p.arret && !asc.relRatesSeuls">
+                                    tu t'es arrêté ici
+                                </span>
+
+                                <button class="asc-rel-ligne" @click="basculerPalier(p.n)"
+                                        :aria-expanded="asc.relOuvert === p.n ? 'true' : 'false'">
+                                    <span class="asc-rel-n">{{ p.n }}</span>
+                                    <!-- La pastille dit l'issue SANS la couleur seule :
+                                         un signe plein, une croix, un tiret. -->
+                                    <span class="asc-rel-issue" :aria-label="p.issue === 'trouve' ? 'trouvé' : p.issue === 'rate' ? 'raté' : 'jamais atteint'">
+                                        <svg viewBox="0 0 16 16" aria-hidden="true">
+                                            <path v-if="p.issue === 'trouve'" d="M3.5 8.4l3 3 6-6.4"/>
+                                            <path v-else-if="p.issue === 'rate'" d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>
+                                            <path v-else d="M4 8h8"/>
+                                        </svg>
+                                    </span>
+                                    <span class="asc-rel-texte">
+                                        <b>{{ p.label }}</b>
+                                        <i>{{ apercuPalier(p) }}</i>
+                                    </span>
+                                    <svg class="asc-rel-chev" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M6 9l6 6 6-6"/>
+                                    </svg>
+                                </button>
+
+                                <div class="asc-rel-corps" v-if="asc.relOuvert === p.n">
+                                    <p class="asc-rel-consigne" v-if="p.consigne">{{ p.consigne }}</p>
+                                    <ul class="asc-rel-rep" :class="'t-' + p.type">
+                                        <li v-for="(r, k) in p.reponses" :key="k" :class="{ paire: r.t2 }">
+                                            <span class="bout">
+                                                <img v-if="r.img" :src="r.img" alt="" loading="lazy">
+                                                <span class="dit">
+                                                    <b>{{ r.t }}</b>
+                                                    <i v-if="r.s">{{ r.s }}</i>
+                                                </span>
+                                            </span>
+                                            <!-- Le fil de la Liaison : les deux bouts
+                                                 sur la même ligne, reliés comme à l'écran. -->
+                                            <template v-if="r.t2">
+                                                <svg class="fil" viewBox="0 0 24 10" aria-hidden="true">
+                                                    <path d="M1 5h22M18 1l5 4-5 4"/>
+                                                </svg>
+                                                <span class="bout">
+                                                    <img v-if="r.img2" :src="r.img2" alt="" loading="lazy">
+                                                    <span class="dit"><b>{{ r.t2 }}</b></span>
+                                                </span>
+                                            </template>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </li>
+                        </ol>
+
+                        <span class="asc-rel-cap bas" v-if="!asc.relRatesSeuls">Sol</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -7303,6 +7762,10 @@
          `composerTitre` des sa propriete calculee. Lui aussi est `require`
          par le serveur — le catalogue ne s ecrit qu une fois. -->
     <script src="titres.js"></script>
+    <!-- 🔊 Le moteur du son, AVANT app.js qui s en sert des sa premiere
+         ligne. Il est partage avec le classement, qui est une page a part :
+         un seul moteur, donc un seul interrupteur de sourdine. -->
+    <script src="son.js"></script>
     <script src="app.js"></script>
 </body>
 

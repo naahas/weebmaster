@@ -1238,7 +1238,19 @@ function creerModule(deps) {
         const etat = gameState.codanime;
         nettoyerTimeouts(etat);
         etat.phase = 'vote';
-        etat.votes = {};
+        // ⚠️ LES MARQUES NE SONT PLUS EFFACÉES ICI, et c'est voulu.
+        // Un indice à quatre, c'est quatre cartes qu'on marque ENSEMBLE,
+        // puis qu'on engage une par une. Tout remettre à zéro à chaque
+        // carte validée obligeait l'équipe à refaire les trois marques
+        // restantes après chaque révélation — le travail de désignation
+        // était à recommencer alors que l'accord, lui, tenait toujours.
+        // La carte qu'on vient de retourner perd la sienne, les autres
+        // gardent les leurs : voir `delete etat.votes[idx]` dans la
+        // révélation.
+        // ⚠️ Rien à craindre du PREMIER coup d'un tour : `ouvrirTour` a
+        // déjà vidé les marques, et l'on ne peut pas marquer pendant la
+        // phase d'indice (`voter` exige `phase === 'vote'`). Elles sont
+        // donc vides en arrivant ici la première fois.
         const ms = restant == null ? etat.dureeTour * 1000 : Math.max(0, restant);
         etat.resteGele = 0;
         etat.finTour = etat.chrono ? Date.now() + ms : 0;
@@ -1359,7 +1371,12 @@ function creerModule(deps) {
         etat.phase = 'revelation';
         etat.finTour = 0;
         etat.resteGele = resteDuTour;
-        etat.votes = {};
+        // ⚠️ SEULE LA CARTE RETOURNÉE PERD SA MARQUE. C'était
+        // `etat.votes = {}` : valider une carte effaçait les marques de
+        // TOUTES les autres, et l'équipe devait refaire son travail de
+        // désignation après chaque révélation. Or un indice à quatre se
+        // marque en une fois et s'engage en quatre.
+        delete etat.votes[idx];
 
         const issue = revelerCarte(etat, idx, parNom);
         // ⚠️ C'EST LA LIGNE D'INDICE QU'ON INCRÉMENTE, PAS LA DERNIÈRE.
