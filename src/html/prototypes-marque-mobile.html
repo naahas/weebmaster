@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La marque sur l'accueil mobile — essais</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════════════
+   OÙ ÉCRIRE « SHONENMASTER » SUR L'ACCUEIL MOBILE — quatre essais
+
+   ⚠️ POURQUOI UNE MAQUETTE ET NON LA VRAIE PAGE EN IFRAME. C'était le
+   premier réflexe, et il ne tient pas : l'application refuse de tourner
+   en plusieurs exemplaires. Un verrou `BroadcastChannel` affiche « Déjà
+   ouvert ailleurs » dès le deuxième, et surtout le SERVEUR n'accepte
+   qu'une socket par joueur — quatre cadres se seraient fait tomber les
+   uns les autres même après avoir désarmé le verrou. Comparer côte à
+   côte imposait donc de remaquetter.
+   ⚠️ CE QUI EST RECOPIÉ L'EST À L'IDENTIQUE : le fond et son cadrage
+   (`center 0% / auto 124%`), le masque à cinq paliers, le voile, les
+   deux pavés avec leur double liseré, leur trame de 3 px et leur
+   poussière. Les positions viennent de mesures sur la vraie page à
+   402 px, pas d'un œil : barre de 100 px, pseudo à 611, pavés à 714 et
+   796. Ce qui n'y est pas : la neige (elle n'entre pas dans la décision)
+   et les états au survol.
+   ⚠️ ET C'EST UNE PAGE JETABLE. Elle dérivera du vrai accueil dès la
+   prochaine retouche ; elle sert à trancher, pas à documenter.
+   ════════════════════════════════════════════════════════════════════════ */
+:root {
+    --nuit: #07070b;
+    --or: #ffd700;
+    --texte: #e9eef5;
+    --gris: #8b97a8;
+    --gris-f: #5a6676;
+    /* 0,74 et non 0,78 : à cinq écrans de 402 px, c'est la valeur qui les
+       fait tous tenir sur un 1600 sans faire défiler la rangée. */
+    --ech: 0.74;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    background: radial-gradient(120% 70% at 50% 0%, #121019, var(--nuit) 70%);
+    color: var(--texte); font-family: 'Rajdhani', system-ui, sans-serif;
+    min-height: 100vh; padding: 1.4rem 1.2rem 3rem;
+    -webkit-font-smoothing: antialiased;
+}
+h1 { font-family: 'Bebas Neue', sans-serif; font-size: 1.15rem; letter-spacing: 0.18em;
+     color: var(--or); margin-bottom: 0.25rem; }
+.intro { font-size: 0.78rem; color: var(--gris); max-width: 48rem; line-height: 1.55; }
+.intro b { color: var(--texte); font-weight: 600; }
+
+/* ⚠️ UNE RANGÉE QUI DÉFILE, PAS UNE GRILLE QUI REPLIE. Ces écrans ne
+   valent que comparés d'un bout à l'autre : à deux par ligne, on compare
+   le premier au deuxième puis le troisième au quatrième, jamais le
+   premier au dernier. */
+.rangee { display: flex; gap: 1rem; align-items: flex-start;
+          margin-top: 1.5rem; padding-bottom: 1rem; overflow-x: auto; }
+.essai { flex: 0 0 auto; width: calc(402px * var(--ech)); }
+.eti { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.6rem;
+       font-size: 0.55rem; font-weight: 700; letter-spacing: 0.18em;
+       text-transform: uppercase; color: var(--gris-f); }
+.eti b { font-family: 'Bebas Neue', sans-serif; font-size: 0.95rem; font-weight: 400;
+         letter-spacing: 0.1em; color: var(--texte); }
+.eti i { font-style: normal; font-size: 0.6rem; letter-spacing: 0.02em;
+         text-transform: none; color: var(--gris); }
+.note { margin-top: 0.7rem; font-size: 0.72rem; line-height: 1.5; color: var(--gris); }
+.note em { font-style: normal; color: #ff9c7a; }
+
+/* ── LE TÉLÉPHONE ──
+   Il reste à 402 px et c'est l'enveloppe qui réduit : donner 314 px au
+   cadre lui-même reviendrait à juger la page sur un téléphone qu'on n'a
+   pas choisi. */
+.tel {
+    position: relative; width: 402px; height: 874px; overflow: hidden;
+    background: #07070b; color: var(--texte);
+    transform: scale(var(--ech)); transform-origin: top left;
+    margin-right: calc(402px * (var(--ech) - 1));
+    margin-bottom: calc(874px * (var(--ech) - 1));
+    border: 1px solid rgba(190, 215, 255, 0.14); border-radius: 14px;
+}
+
+/* Le ciel : mêmes valeurs que dans home.css, masque compris. */
+.ciel { position: absolute; inset: 0; overflow: hidden; z-index: 0;
+    -webkit-mask-image: linear-gradient(#000 40%, rgba(0,0,0,0.58) 55%,
+                                        rgba(0,0,0,0.26) 68%,
+                                        rgba(0,0,0,0.08) 82%, transparent 93%);
+            mask-image: linear-gradient(#000 40%, rgba(0,0,0,0.58) 55%,
+                                        rgba(0,0,0,0.26) 68%,
+                                        rgba(0,0,0,0.08) 82%, transparent 93%);
+}
+.ciel::before { content: ''; position: absolute; inset: 0;
+    background: url('/mobilefond3.webp') center 0% / auto 124% no-repeat; }
+.ciel::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 52%;
+    background: linear-gradient(rgba(4,8,14,0) 0%, rgba(4,8,14,0.26) 34%,
+                                rgba(4,8,14,0.3) 50%, rgba(4,8,14,0.18) 72%,
+                                rgba(4,8,14,0.08) 100%); }
+
+/* ── LA BARRE ── 100 px de haut, mesurés sur la vraie page. */
+.barre { position: absolute; left: 0; right: 0; top: 0; height: 100px; z-index: 2;
+         display: flex; align-items: center; gap: 1rem;
+         justify-content: flex-end; padding: 0 0.4rem 0 1.25rem; }
+
+.burger { display: grid; align-content: center; gap: 0.28rem;
+          width: 2.2rem; height: 2.2rem; padding: 0 0.3rem; margin-right: auto; }
+.burger span { display: block; height: 1.8px; border-radius: 2px; background: #cfc8dc; }
+
+.marque { display: none; align-items: center; gap: 0.58rem;
+          font-family: 'Rajdhani', sans-serif; font-size: 0.95rem; font-weight: 700;
+          letter-spacing: 0.25em; color: #e9eef5; white-space: nowrap; }
+.marque b { font-weight: 700; color: var(--or); }
+.sceau { display: grid; place-items: center; flex: 0 0 auto;
+         width: 28px; height: 28px; font-size: 0.84rem; font-weight: 600; letter-spacing: 0;
+         color: #16100a; background: linear-gradient(140deg, #FFD700, #FFA500);
+         clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); }
+
+.moi { position: relative; display: flex; align-items: center; gap: 1.05rem;
+       padding: 0.62rem 1.35rem 0.62rem 0.72rem; margin-right: 0.4rem; }
+.moi::before { content: ''; position: absolute; inset: 0; z-index: -1;
+    background: rgba(190, 215, 255, 0.05); border: 1px solid rgba(190, 215, 255, 0.1);
+    clip-path: polygon(0 10px, 10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
+.moi-av { width: 34px; height: 34px; flex: 0 0 auto; border-radius: 50%;
+          background: radial-gradient(circle at 40% 35%, #3a4a63, #121a26 70%);
+          box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.55); }
+.moi-txt { display: flex; flex-direction: column; gap: 2px; }
+.moi-nom { font-family: 'Bebas Neue', sans-serif; font-size: 1.05rem;
+           letter-spacing: 0.05em; line-height: 1; color: #e9eef5; }
+.moi-etat { font-size: 0.56rem; font-weight: 700; letter-spacing: 0.15em; line-height: 1;
+            text-transform: uppercase; color: rgba(233, 238, 245, 0.5);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+
+/* ── LE BAS : pseudo puis les deux gestes ── */
+.bas { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+       display: flex; flex-direction: column; justify-content: flex-end;
+       padding: 0 16px 8px; }
+.hero { padding: 2.6rem 0 2.2rem; }
+.hero > small { display: block; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.22em;
+    text-transform: uppercase; color: rgba(233, 238, 245, 0.62);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+.nom { display: block; margin-top: 0.3rem; font-family: 'Bebas Neue', sans-serif;
+       font-weight: 400; font-size: 3.6rem; line-height: 0.92; letter-spacing: 0.02em;
+       color: #e9eef5; text-shadow: 0 2px 10px rgba(0,0,0,0.72), 0 1px 2px rgba(0,0,0,0.9); }
+.rg { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.5rem;
+      font-size: 0.62rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;
+      color: rgba(233, 238, 245, 0.55); text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+.rg u { text-decoration: none; font-size: 0.76rem; letter-spacing: 0.04em; color: var(--or); }
+
+.actes { display: flex; flex-direction: column; gap: 0.7rem; }
+/* Les deux pavés, avec tout ce qui a été décidé : biseau, double liseré,
+   trame de 3 px, poussière à la couleur du bouton. */
+.pave {
+    position: relative; isolation: isolate;
+    display: flex; align-items: center; gap: 0.9rem; width: 100%;
+    padding: 1.12rem 1.2rem; color: #1a1405; border: 0;
+    clip-path: polygon(0 13px, 13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%);
+    background:
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.11) 0 1px, transparent 1px 3px),
+        linear-gradient(118deg, #e0b400, #b87400);
+    box-shadow:
+        inset 0 0 0 2px rgba(0,0,0,0.42),
+        inset 0 0 0 3.5px rgba(255,255,255,0.26),
+        inset 0 1px 0 3.5px rgba(255,255,255,0.18),
+        0 16px 38px -16px rgba(255,170,0,0.55);
+    --mote: rgba(255, 233, 168, 0.5);
+}
+.pave.rej {
+    color: #eaf2ff;
+    background:
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.13) 0 1px, transparent 1px 3px),
+        linear-gradient(118deg, #2a5ca8, #14305e);
+    box-shadow:
+        inset 0 0 0 2px rgba(0,0,0,0.42),
+        inset 0 0 0 3.5px rgba(255,255,255,0.22),
+        0 16px 38px -16px rgba(47,111,208,0.5);
+    --mote: rgba(188, 216, 255, 0.45);
+}
+.pave::before, .pave::after {
+    content: ''; position: absolute; left: 0; top: 0; z-index: -1;
+    width: 2px; height: 2px; border-radius: 50%; background: transparent;
+}
+.pave::before { box-shadow:
+    26px 14px 1px -0.5px var(--mote), 104px 48px 1px -0.5px var(--mote),
+    178px 22px 1px -0.7px var(--mote), 243px 55px 1px -0.4px var(--mote),
+    312px 30px 1px -0.6px var(--mote); opacity: 0.7; }
+.pave::after { box-shadow:
+    58px 40px 1px 0.3px var(--mote), 141px 12px 1px 0 var(--mote),
+    209px 50px 1px 0.4px var(--mote), 288px 18px 1px 0.1px var(--mote),
+    344px 44px 1px 0.2px var(--mote); opacity: 0.35; }
+.pave i { font-family: 'Bebas Neue', sans-serif; font-style: normal; font-size: 1.95rem;
+          line-height: 0.8; opacity: 0.4; }
+.pave b { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 1.68rem;
+          letter-spacing: 0.04em; }
+.pave u { margin-left: auto; text-decoration: none; font-size: 1rem; }
+.pave.rej i { opacity: 0.45; }
+
+/* ════════════════════════════════════════════════════════════════════
+   LES QUATRE VARIANTES — tout ce qui suit est la SEULE différence
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ① SCEAU + MOT, CENTRÉ. La marque reprend sa place au milieu et la
+      pastille rend la sienne : réduite à l'avatar, elle libère les
+      120 px que le mot réclame. Le pseudo n'est pas perdu pour autant —
+      il est en capitales de 3,6 rem quarante pixels plus bas. */
+.v1 .marque { display: flex; font-size: 0.76rem; letter-spacing: 0.16em; gap: 0.38rem;
+              margin: 0 auto; }
+.v1 .sceau { width: 24px; height: 24px; font-size: 0.8rem; }
+.v1 .burger { margin-right: 0; }
+.v1 .barre { justify-content: space-between; gap: 0.4rem; }
+.v1 .moi-txt { display: none; }
+.v1 .moi { padding: 0.5rem 0.6rem; gap: 0; }
+
+/* ② LE SCEAU SEUL. Aucun arbitrage : la pastille garde son pseudo, rien
+      ne se déplace. Mais le NOM n'est alors écrit nulle part.
+      ⚠️ `order: -1` EST INDISPENSABLE ICI. Dans le gabarit, le menu vient
+      avant la marque — montrée telle quelle, elle se retrouvait donc
+      APRÈS lui, et comme c'est le menu qui porte le `margin-right: auto`,
+      le sceau se collait à la pastille au lieu de tenir le bord gauche.
+      C'est tout le contraire de ce qu'on veut : un emblème de marque va
+      au coin, pas au milieu. */
+.v2 .marque { display: flex; order: -1; margin-right: 0.1rem; }
+.v2 .marque span { display: none; }
+.v2 .burger { order: 0; margin-right: auto; margin-left: 0.55rem; }
+
+/* ③ SUR SA PROPRE LIGNE. `flex-wrap` plus une largeur de 100 % fabriquent
+      une deuxième rangée sans toucher au gabarit. La barre monte à
+      155 px, et c'est tout le débat. */
+.v3 .barre { flex-wrap: wrap; align-content: center; height: 155px; padding-top: 0.6rem; }
+.v3 .marque { display: flex; width: 100%; justify-content: center;
+              margin: 0 0 0.5rem; font-size: 0.72rem; letter-spacing: 0.3em; }
+.v3 .sceau { width: 22px; height: 22px; font-size: 0.74rem; }
+
+/* ④ DANS LA COMPOSITION. La seule qui n'ouvre pas la barre : la marque
+      entre dans le bloc du pseudo, juste au-dessus de « Bienvenue ». */
+.fil { display: none; align-items: center; gap: 0.5rem; margin-bottom: 0.85rem;
+       font-size: 0.72rem; font-weight: 700; letter-spacing: 0.3em;
+       color: rgba(233,238,245,0.5); text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
+.fil b { color: rgba(255,215,0,0.8); font-weight: 700; }
+.fil i { font-style: normal; display: grid; place-items: center;
+         width: 1.35rem; height: 1.35rem; font-size: 0.72rem; letter-spacing: 0;
+         color: rgba(255,215,0,0.85); background: rgba(255,215,0,0.09);
+         border: 1px solid rgba(255,215,0,0.3);
+         clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
+.v4 .fil { display: flex; }
+</style>
+</head>
+<body>
+
+<h1>La marque sur l'accueil mobile</h1>
+<p class="intro">
+    Quatre façons d'écrire <b>ShonenMaster</b> sur un écran où il n'est aujourd'hui écrit
+    nulle part. Il y est pourtant prévu : la barre de l'accueil contient le bloc-marque,
+    mais une règle le masque sous 768 px — elle date de l'époque où un logotype géant
+    occupait le milieu de l'accueil mobile. Ce logotype a disparu avec la refonte, le
+    masquage est resté.
+</p>
+
+<div class="rangee">
+
+    <div class="essai">
+        <div class="eti"><b>⓪</b> Aucune <i>— l'état actuel</i></div>
+        <div class="tel v0">
+            <div class="ciel"></div>
+            <div class="barre">
+                <div class="burger"><span></span><span></span><span></span></div>
+                <div class="marque"><i class="sceau">結</i><span>SHONEN<b>MASTER</b></span></div>
+                <div class="moi">
+                    <div class="moi-av"></div>
+                    <div class="moi-txt"><span class="moi-nom">AZEAZE</span><span class="moi-etat">Non connecté</span></div>
+                </div>
+            </div>
+            <div class="bas">
+                <div class="hero">
+                    <span class="fil"><i>結</i><span>SHONEN<b>MASTER</b></span></span>
+                    <small>Bienvenue</small>
+                    <span class="nom">AZEAZE</span>
+                    <span class="rg">Profil local&nbsp;· <u>Se connecter ▸</u></span>
+                </div>
+                <div class="actes">
+                    <div class="pave"><i>創</i><b>Créer salon</b><u>▸</u></div>
+                    <div class="pave rej"><i>参</i><b>Rejoindre salon</b><u>▸</u></div>
+                </div>
+            </div>
+        </div>
+        <p class="note">Le point de comparaison. La barre ne porte que le menu et le profil ;
+            le nom du site n'apparaît à aucun endroit de l'écran.</p>
+    </div>
+
+    <div class="essai">
+        <div class="eti"><b>①</b> Sceau + mot, centré</div>
+        <div class="tel v1">
+            <div class="ciel"></div>
+            <div class="barre">
+                <div class="burger"><span></span><span></span><span></span></div>
+                <div class="marque"><i class="sceau">結</i><span>SHONEN<b>MASTER</b></span></div>
+                <div class="moi">
+                    <div class="moi-av"></div>
+                    <div class="moi-txt"><span class="moi-nom">AZEAZE</span><span class="moi-etat">Non connecté</span></div>
+                </div>
+            </div>
+            <div class="bas">
+                <div class="hero">
+                    <span class="fil"><i>結</i><span>SHONEN<b>MASTER</b></span></span>
+                    <small>Bienvenue</small>
+                    <span class="nom">AZEAZE</span>
+                    <span class="rg">Profil local&nbsp;· <u>Se connecter ▸</u></span>
+                </div>
+                <div class="actes">
+                    <div class="pave"><i>創</i><b>Créer salon</b><u>▸</u></div>
+                    <div class="pave rej"><i>参</i><b>Rejoindre salon</b><u>▸</u></div>
+                </div>
+            </div>
+        </div>
+        <p class="note">Le même bloc-marque que sur bureau, au centre : menu à gauche,
+            nom au milieu, portrait à droite. La pastille se réduit à l'avatar pour
+            lui faire la place.</p>
+    </div>
+
+    <div class="essai">
+        <div class="eti"><b>②</b> Le sceau seul</div>
+        <div class="tel v2">
+            <div class="ciel"></div>
+            <div class="barre">
+                <div class="burger"><span></span><span></span><span></span></div>
+                <div class="marque"><i class="sceau">結</i><span>SHONEN<b>MASTER</b></span></div>
+                <div class="moi">
+                    <div class="moi-av"></div>
+                    <div class="moi-txt"><span class="moi-nom">AZEAZE</span><span class="moi-etat">Non connecté</span></div>
+                </div>
+            </div>
+            <div class="bas">
+                <div class="hero">
+                    <span class="fil"><i>結</i><span>SHONEN<b>MASTER</b></span></span>
+                    <small>Bienvenue</small>
+                    <span class="nom">AZEAZE</span>
+                    <span class="rg">Profil local&nbsp;· <u>Se connecter ▸</u></span>
+                </div>
+                <div class="actes">
+                    <div class="pave"><i>創</i><b>Créer salon</b><u>▸</u></div>
+                    <div class="pave rej"><i>参</i><b>Rejoindre salon</b><u>▸</u></div>
+                </div>
+            </div>
+        </div>
+        <p class="note">Rien à arbitrer : la pastille garde son pseudo, rien ne bouge.
+            Mais le nom reste <em>écrit nulle part</em> — l'hexagone ne le dit qu'à
+            ceux qui le connaissent déjà.</p>
+    </div>
+
+    <div class="essai">
+        <div class="eti"><b>③</b> Sur sa propre ligne</div>
+        <div class="tel v3">
+            <div class="ciel"></div>
+            <div class="barre">
+                <div class="burger"><span></span><span></span><span></span></div>
+                <div class="marque"><i class="sceau">結</i><span>SHONEN<b>MASTER</b></span></div>
+                <div class="moi">
+                    <div class="moi-av"></div>
+                    <div class="moi-txt"><span class="moi-nom">AZEAZE</span><span class="moi-etat">Non connecté</span></div>
+                </div>
+            </div>
+            <div class="bas">
+                <div class="hero">
+                    <span class="fil"><i>結</i><span>SHONEN<b>MASTER</b></span></span>
+                    <small>Bienvenue</small>
+                    <span class="nom">AZEAZE</span>
+                    <span class="rg">Profil local&nbsp;· <u>Se connecter ▸</u></span>
+                </div>
+                <div class="actes">
+                    <div class="pave"><i>創</i><b>Créer salon</b><u>▸</u></div>
+                    <div class="pave rej"><i>参</i><b>Rejoindre salon</b><u>▸</u></div>
+                </div>
+            </div>
+        </div>
+        <p class="note">La plus lisible des quatre, lue comme un bandeau de titre. Mais
+            la barre passe de 100 à 155 px et la pastille descend d'autant, où elle
+            <em>flotte sur l'illustration</em> au lieu d'être tenue par le bord.</p>
+    </div>
+
+    <div class="essai">
+        <div class="eti"><b>④</b> Dans la composition</div>
+        <div class="tel v4">
+            <div class="ciel"></div>
+            <div class="barre">
+                <div class="burger"><span></span><span></span><span></span></div>
+                <div class="marque"><i class="sceau">結</i><span>SHONEN<b>MASTER</b></span></div>
+                <div class="moi">
+                    <div class="moi-av"></div>
+                    <div class="moi-txt"><span class="moi-nom">AZEAZE</span><span class="moi-etat">Non connecté</span></div>
+                </div>
+            </div>
+            <div class="bas">
+                <div class="hero">
+                    <span class="fil"><i>結</i><span>SHONEN<b>MASTER</b></span></span>
+                    <small>Bienvenue</small>
+                    <span class="nom">AZEAZE</span>
+                    <span class="rg">Profil local&nbsp;· <u>Se connecter ▸</u></span>
+                </div>
+                <div class="actes">
+                    <div class="pave"><i>創</i><b>Créer salon</b><u>▸</u></div>
+                    <div class="pave rej"><i>参</i><b>Rejoindre salon</b><u>▸</u></div>
+                </div>
+            </div>
+        </div>
+        <p class="note">Ne coûte rien en haut et appartient à l'image. Mais une marque au
+            tiers bas de l'écran est un endroit étrange pour elle, et elle empile une
+            <em>deuxième étiquette</em> juste au-dessus de « Bienvenue ».</p>
+    </div>
+
+</div>
+</body></html>

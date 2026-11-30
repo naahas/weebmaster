@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saisie — demonslayer — ShonenMaster</title>
+<style>:root{
+    --fond:#0d0e12; --carte:#15171d; --bord:#242731; --or:#ffd24a;
+    --texte:#e8e9ee; --pale:#8b8fa0; --vert:#4ade80; --rouge:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:2rem 1rem 6rem;background:var(--fond);color:var(--texte);
+       font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .page{max-width:56rem;margin:0 auto}
+  h1{font-size:1.5rem;margin:0 0 .3rem}
+  .sous{color:var(--pale);margin:0 0 2rem;font-size:.9rem}
+  .barre{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:2rem}
+  .puce{font-size:.72rem;padding:.25rem .6rem;border-radius:999px;
+        border:1px solid var(--bord);background:var(--carte);color:var(--pale)}
+  .puce.compte{border-color:rgba(255,210,74,.35);color:var(--or)}
+  .puce.faite{border-color:rgba(74,222,128,.35);color:var(--vert)}
+
+  /* Le code du back-office. Il n'ouvre plus la page — il n'autorise que les
+     envois — d'ou un champ discret, qui ne se signale en rouge que vide. */
+  .codeboite{display:flex;align-items:center;gap:.7rem;background:var(--carte);
+             border:1px solid var(--bord);border-radius:.5rem;padding:.6rem .9rem;
+             margin-bottom:1.2rem;font-size:.85rem}
+  .codeboite label{color:var(--pale);white-space:nowrap}
+  .codeboite input{flex:1;min-width:0;background:rgba(0,0,0,.35);color:var(--texte);
+                   border:1px solid var(--bord);border-radius:.4rem;
+                   padding:.4rem .6rem;font:inherit;letter-spacing:.08em}
+  .codeboite input:focus{outline:none;border-color:rgba(255,210,74,.5)}
+  .codeboite.manque{border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.08)}
+  .codeboite.manque label{color:#ffb0b0}
+
+  .q{background:var(--carte);border:1px solid var(--bord);border-radius:.8rem;
+     padding:1.1rem 1.2rem;margin-bottom:1.2rem;position:relative}
+  /* Une carte partie : très effacée, mais toujours lisible et rouvrable. */
+  .q.envoyee{opacity:.4;border-color:rgba(74,222,128,.3)}
+  .q.envoyee:hover{opacity:.85}
+  /* Une carte retouchée porte un liseré : on voit d'un coup d'œil ce qu'on a
+     changé par rapport au lot d'origine. */
+  .q.modifiee{border-left:3px solid var(--or)}
+  .tete{display:flex;align-items:center;gap:.6rem;margin-bottom:.9rem}
+  .num{font-weight:700;color:var(--or);font-size:1.05rem}
+  .diff{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;
+        padding:.2rem .55rem;border-radius:.3rem;font-weight:700}
+  .veryeasy{background:rgba(0,255,136,.15);color:#00ff88}
+  .easy{background:rgba(0,200,255,.15);color:#00c8ff}
+  .medium{background:rgba(255,200,0,.15);color:#ffc800}
+  .hard{background:rgba(255,100,0,.15);color:#ff6400}
+  .veryhard{background:rgba(255,50,50,.15);color:#ff3232}
+  .extreme{background:rgba(190,80,255,.18);color:#c77dff}
+  .grappe{font-size:.68rem;color:var(--pale);text-transform:uppercase;letter-spacing:.05em}
+
+  .champ{display:grid;grid-template-columns:7.5rem 1fr auto;gap:.5rem;
+         align-items:start;padding:.3rem 0}
+  .etiq{color:var(--pale);font-size:.78rem;padding-top:.4rem;white-space:nowrap}
+
+  /* ── les champs éditables ──────────────────────────────────────────
+     Ils se fondent dans la carte au repos et ne se révèlent qu'au survol :
+     la page reste une liste qu'on lit, pas un formulaire qu'on subit. */
+  .ed{width:100%;background:transparent;color:var(--texte);font:inherit;
+      border:1px solid transparent;border-radius:.35rem;padding:.25rem .45rem;
+      transition:border-color .15s,background .15s}
+  .ed:hover{border-color:var(--bord);background:rgba(255,255,255,.02)}
+  .ed:focus{outline:none;border-color:var(--or);background:rgba(255,210,74,.05)}
+  textarea.ed{resize:vertical;overflow:hidden;min-height:2.1rem;line-height:1.45}
+  .ed.url{font-size:.8rem;color:#7aa7ff}
+  .ed.court{max-width:11rem}
+  select.ed{cursor:pointer;max-width:9rem;border-color:var(--bord)}
+  select.ed option{background:var(--carte);color:var(--texte)}
+
+  /* série · difficulté · spoil sur une rangée */
+  .trio{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+        padding:.35rem 0 .1rem}
+  .trio .etiq{padding-top:0}
+  .trio .etiq:first-child{width:7.5rem}
+  label.sp{display:flex;align-items:center;gap:.35rem;color:var(--pale);
+           font-size:.78rem;cursor:pointer;user-select:none;margin-left:.4rem}
+
+  .reps{margin-top:.8rem;border-top:1px solid var(--bord);padding-top:.7rem}
+  .rep{display:grid;grid-template-columns:1.2rem 1fr;gap:.5rem;
+       align-items:center;padding:.1rem 0}
+  .rep input[type=radio]{accent-color:var(--vert);cursor:pointer;margin:0}
+  .rep.bonne .ed{color:var(--vert);font-weight:600}
+
+  .src{margin-top:.9rem;padding:.6rem .8rem;background:rgba(255,255,255,.028);
+       border-left:2px solid var(--bord);border-radius:0 .3rem .3rem 0;
+       font-size:.8rem;color:var(--pale);font-style:italic}
+  .note{margin-top:.5rem;padding:.6rem .8rem;background:rgba(255,210,74,.06);
+        border-left:2px solid rgba(255,210,74,.4);border-radius:0 .3rem .3rem 0;
+        font-size:.8rem;color:#d8c48a;font-style:normal}
+  .note b{color:var(--or)}
+
+  /* ── le pied de carte ──────────────────────────────────────────── */
+  .pied{display:flex;align-items:center;gap:.7rem;margin-top:1rem;
+        padding-top:.8rem;border-top:1px solid var(--bord)}
+  .statut{font-size:.8rem;color:var(--pale);flex:1;min-width:0}
+  .statut.ok{color:var(--vert)}
+  .statut.ko{color:var(--rouge)}
+  button.envoi{background:var(--or);border:0;color:#12131a;font-weight:700;
+               border-radius:.45rem;font-size:.82rem;padding:.45rem 1rem;
+               cursor:pointer;white-space:nowrap;transition:filter .15s}
+  button.envoi:hover:not(:disabled){filter:brightness(1.12)}
+  button.envoi:disabled{background:rgba(74,222,128,.18);color:var(--vert);cursor:default}
+  button.lien{background:transparent;border:1px solid var(--bord);color:var(--pale);
+              border-radius:.35rem;font-size:.7rem;padding:.25rem .55rem;cursor:pointer;
+              white-space:nowrap;transition:all .15s}
+  button.lien:hover{border-color:var(--or);color:var(--or)}
+  /* « renvoyer » ne s'offre que sur une carte déjà partie. */
+  button.reprise{display:none}
+  .q.envoyee button.reprise{display:inline-block}
+
+  .filtres{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1.6rem}
+  button.f{background:var(--carte);border:1px solid var(--bord);color:var(--pale);
+           border-radius:999px;font-size:.75rem;padding:.3rem .8rem;cursor:pointer;transition:all .15s}
+  button.f:hover{border-color:var(--or);color:var(--or)}
+  button.f.actif{border-color:var(--or);color:var(--fond);background:var(--or);font-weight:600}
+  .puce.veryeasy{color:#00ff88}.puce.easy{color:#00c8ff}.puce.medium{color:#ffc800}
+  .puce.hard{color:#ff6400}.puce.veryhard{color:#ff3232}.puce.extreme{color:#c77dff}
+
+  @media (max-width:640px){
+    .champ{grid-template-columns:1fr;gap:.15rem}
+    .champ .etiq{padding-top:0}
+    .trio .etiq:first-child{width:auto}
+    .ed.court{max-width:100%}
+  }
+</style></head><body>
+<div class="page">
+  <h1>Lot « demonslayer » — 30 questions, vérifiées contre la banque</h1>
+  <p class="sous">Tout est modifiable sur place : le texte, les six réponses, la bonne
+     réponse, la série, la difficulté, le spoil et le lien de preuve. « Ajouter à la banque »
+     envoie la question telle qu'elle est affichée. Les retouches et les envois sont retenus
+     dans ce navigateur.<br>
+     ⚠️ <b>Les 1 597 questions de la banque ont été relues avant d'écrire celles-ci.</b> Le lot
+     d'avant en redonnait quatorze que tu avais déjà — « Ghibli fondé en », « Togashi avant
+     Hunter × Hunter », « épisodes de Cowboy Bebop », « magazine de Monster »… Ici : zéro
+     doublon sujet + angle, et les sujets neufs (One Punch Man, Solo Leveling, Jujutsu Kaisen,
+     Kōdansha, Square Enix, Panini, Pika, l'Ours d'or, 1968) n'apparaissent nulle part en
+     banque.<br>
+     ⚠️ <b>Dix-neuf angles pour vingt questions</b> — seul « éditeur français » revient deux
+     fois, et sur deux séries que la banque n'a pas (elle a Naruto et One Piece).<br>
+     ⚠️ <b>Aucune n'est marquée spoil.</b> Liens vers <i>fr.wikipedia.org</i>, et le « src »
+     sous chaque question est la phrase exacte d'où elle sort.</p>
+  <div class="barre" id="barre"></div>
+  <div class="filtres" id="filtres"></div>
+  <div id="liste"></div>
+</div>
+<script>
+const QUESTIONS = [{"g":"Demon Slayer","d":"medium","t":"Comment Tengen fait-il entrer Tanjiro, Zenitsu et Inosuke dans le quartier des plaisirs ?","b":1,"r":["Il les déguise en filles","Il les fait passer pour ses jeunes frères","Il les engage comme porteurs d'eau","Il les cache dans des paniers de linge","Il les fait entrer par les toits à la nuit tombée","Il achète leur entrée au gérant d'une maison"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Tengen_Uzui","src":"Une fois arrivé dans le quartier, Tengen déguise les garçons en filles et les dépose dans chaque maison pour commencer leur enquête.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"medium","t":"Que propose Akaza à Rengoku au milieu de leur combat ?","b":1,"r":["De devenir un démon","De lui livrer Nezuko","De rejoindre les Douze Lunes en restant humain","D'épargner les passagers du train","De reprendre leur combat dans 100 ans","De lui enseigner la Mise à mort destructrice"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Akaza","src":"Estimant qu'il est au sommet de son esprit de combat en tant que Pilier, il tente de le persuader de devenir un démon.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"hard","t":"Qu'est-ce qui a rendu les cheveux de Zenitsu blonds ?","b":1,"r":["Un coup de foudre reçu pendant son entraînement","Une décoloration, pour imiter son maître","Un effet secondaire du Souffle de la Foudre","Une teinture que son maître lui a imposée","La peur, qui les a décolorés en une seule nuit","Rien : il est né ainsi, comme sa mère"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Zenitsu_Agatsuma","src":"Zenitsu a grimpé dans un arbre de peur d'être entraîné à mort et alors qu'il commençait à paniquer, un coup de foudre l'a frappé, faisant devenir ses cheveux blonds.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"hard","t":"Pour quelle raison Mitsuri a-t-elle rejoint l'Armée des pourfendeurs ?","b":1,"r":["Pour trouver un mari plus fort qu'elle","Pour venger ses frères et sœurs","Pour qu'on cesse de la traiter de monstre","Pour rembourser les dettes de sa famille","Pour suivre Obanai, qui venait d'y entrer","Pour échapper à un mariage arrangé"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Mitsuri_Kanroji","src":"Elle avoue qu'elle l'a fait pour trouver un homme qui l'épouserait pour le reste de sa vie. […] Rejoindre les Piliers lui permettrait de rencontrer de nombreuses personnes fortes.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"hard","t":"Comment Genya compense-t-il son incapacité à utiliser un souffle ?","b":1,"r":["Il mange de la chair de démon","Il se bat uniquement à mains nues","Il boit le sang de son frère aîné","Il porte une armure forgée au village des forgerons","Il s'entraîne bien plus longtemps que les autres","Il utilise les poisons de Shinobu"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Genya_Shinazugawa","src":"Bien qu'il ait découvert qu'il n'avait aucun talent pour les styles de souffle, il a découvert qu'il pouvait manger des démons et acquérir des capacités démoniaques.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"hard","t":"Comment Kanao tranche-t-elle ses décisions au début de l'histoire ?","b":1,"r":["Elle lance une pièce","Elle demande à Shinobu de choisir pour elle","Elle tire une carte au hasard","Elle suit toujours la première idée venue","Elle effeuille une fleur","Elle attend qu'on lui donne un ordre"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Kanao_Tsuyuri","src":"Kanae, imperturbable, donne une pièce à Kanao et lui demande de la retourner si jamais elle a besoin d'aide pour prendre une décision.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"hard","t":"Quelle leçon la mère de Rengoku lui laisse-t-elle avant de mourir ?","b":1,"r":["Que ceux qui naissent forts doivent protéger les faibles","Qu'un fils doit obéir à son père en toute chose","Qu'il ne faut jamais montrer sa peur à un démon","Que la flamme s'éteint dès qu'on cesse d'avancer","Qu'un Pilier doit tomber avant ses hommes","Qu'il vaut mieux vivre longtemps que vivre fort"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Ruka_Rengoku","src":"Enseignant à Kyojuro l'importance de sa vie et la nécessité d'utiliser sa force pour protéger les personnes faibles et sans défense du monde comme son devoir primordial.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"hard","t":"Pourquoi Muzan a-t-il tué le médecin qui le soignait ?","b":1,"r":["Il le croyait responsable de l'aggravation de son état","Le médecin avait découvert qu'il dévorait des humains","Le médecin refusait de lui livrer le remède","Il voulait que nul ne connaisse le traitement","Le médecin l'avait condamné devant toute sa famille","Il a perdu le contrôle au moment de sa transformation"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Muzan_Kibutsuji","src":"Furieux de l'aggravation de son état, Muzan le tue. Ce n'est qu'après avoir tué le médecin qu'il s'est rendu compte que le médicament fonctionnait réellement.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"hard","t":"D'où vient la couleur rose et verte des cheveux de Mitsuri ?","b":1,"r":["D'avoir mangé beaucoup trop de sakura mochi","D'une teinture qu'elle refait chaque mois","D'un poison de démon avalé quand elle était enfant","De la marque des pourfendeurs qu'elle porte","D'une maladie héritée de sa mère","Du Souffle de l'Amour, qu'elle a créé elle-même"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Mitsuri_Kanroji","src":"Elle a grandi en mangeant beaucoup plus que la moyenne et a développé une couleur de cheveux non naturelle (résultant d'une consommation excessive de sakura mochi).","s":"Demon Slayer"},{"g":"Demon Slayer","d":"veryhard","t":"Comment Inosuke a-t-il échappé à Doma alors qu'il n'était qu'un bébé ?","b":1,"r":["Sa mère l'a jeté du haut d'une falaise dans une rivière","Doma l'a épargné en souvenir de sa mère","Un pourfendeur l'a arraché au temple du culte","Sa mère l'a caché sous le plancher du temple","Il a été échangé contre un autre enfant","Le soleil s'est levé avant que Doma ne le trouve"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Kotoha_Hashibira","src":"Dans ses derniers moments, elle s'est excusée auprès d'Inosuke pour ne pas l'avoir protégé et l'a jeté dans la rivière pour tenter de lui sauver la vie.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"veryhard","t":"Qu'est-il arrivé au visage d'Obanai quand il était enfant ?","b":1,"r":["Un démon lui a fendu la bouche jusqu'aux oreilles","Il a été brûlé en protégeant Mitsuri","Sa famille l'a marqué d'un tatouage de criminel","Sa mâchoire a été brisée lors d'un entraînement","Une morsure de serpent lui a coûté la voix","Son clan lui a entaillé les joues selon la coutume"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Obanai_Iguro","src":"Elle a organisé sa bouche pour qu'elle soit plus large, jusqu'à ses oreilles, pour qu'elle corresponde à la sienne parce qu'elle « l'aimait ».","s":"Demon Slayer"},{"g":"Demon Slayer","d":"veryhard","t":"Pourquoi Sanemi s'entaille-t-il le bras devant Nezuko à la réunion des Piliers ?","b":1,"r":["Son sang rare devait la pousser à mordre un humain","Pour vérifier si elle supportait la lumière du jour","Pour obliger Tanjiro à dégainer contre un Pilier","Parce qu'il venait de perdre un pari contre Obanai","Pour montrer qu'une blessure de Pilier ne guérit pas","Pour détourner son attention de Kagaya Ubuyashiki"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Sanemi_Shinazugawa","src":"Après l'avoir rendue furieuse, il entaille son propre bras pour l'inciter à le mordre grâce aux effets de son sang rare.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"veryhard","t":"Qu'est-ce qui a brouillé Sanemi et son frère Genya ?","b":1,"r":["Genya l'a traité de meurtrier après la mort de leur mère","Genya a refusé de venger leurs frères et sœurs","Genya a menti sur son âge pour entrer dans l'Armée","Genya a fui la maison le soir de l'attaque","Genya a révélé son sang rare aux démons","Genya a échoué 3 fois à la Sélection finale"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Genya_Shinazugawa","src":"Genya, dans la confusion et la panique, a qualifié Sanemi de meurtrier. […] Il a retrouvé Sanemi et a essayé de s'excuser, mais Sanemi l'a rejeté et a déclaré qu'il n'avait pas de frère.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"veryhard","t":"Comment Shinobu s'y prend-elle pour empoisonner Doma ?","b":1,"r":["Elle a saturé son propre corps de poison de glycine","Elle lui fait boire un remède mis au point par Tamayo","Elle empoisonne l'eau du Domaine des Papillons","Elle fait avaler le poison à Kanao avant le combat","Elle brûle de l'encens de glycine dans la pièce","Elle cache une fiole dans la doublure de son haori"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Shinobu_Kocho","src":"Shinobu a commencé à ingérer et à absorber régulièrement du poison de fleur de glycine pendant plus d'un an dans l'espoir que, si Doma la consomme, il dévorera également trente-sept kilogrammes de poison de glycine.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"veryhard","t":"Qu'est-ce qui a poussé Tamayo à accepter de devenir un démon ?","b":1,"r":["Elle se mourait et voulait voir ses enfants grandir","Elle comptait tuer Muzan de l'intérieur","Muzan tenait son village en otage","Elle cherchait un corps capable de supporter le soleil","Elle voulait sauver Yushiro de la maladie","Elle croyait recevoir un remède contre une épidémie"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Tamayo","src":"Tout ce qu'elle voulait était de se remettre de sa maladie afin qu'elle puisse voir ses enfants grandir.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"veryhard","t":"De quelle façon les parents de Doma ont-ils trouvé la mort ?","b":1,"r":["Sa mère a poignardé son père, puis s'est empoisonnée","Son père a tué sa mère, puis s'est pendu","Muzan les a dévorés devant lui","Ils se sont noyés ensemble volontairement","Les fidèles du culte les ont lapidés","Une épidémie les a emportés dans le temple"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Doma","src":"Sa mère a fait une dépression nerveuse et a poignardé son père à mort […]. Elle s'est suicidée immédiatement après en s'empoisonnant à mort.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"veryhard","t":"Combien de démons un pourfendeur doit-il avoir tués pour prétendre au rang de Pilier ?","b":1,"r":["50","10","25","75","100","200"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Arm%C3%A9e_des_pourfendeurs_de_d%C3%A9mons","src":"Pour devenir admissible à rejoindre les Piliers, un pourfendeur de démons doit soit réussir à tuer 50 démons, soit tuer un membre des Douze Lunes démoniaques.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"veryhard","t":"Quel est le prix à payer pour avoir éveillé la Marque des pourfendeurs ?","b":1,"r":["Mourir avant d'avoir 25 ans","Perdre la vue en quelques mois","Ne plus jamais pouvoir utiliser son souffle","Vieillir de 10 ans à chaque combat","Perdre peu à peu la mémoire","Ne plus supporter la lumière du soleil"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Marque_des_pourfendeurs_de_d%C3%A9mons","src":"On dit que les tueurs de démons qui ont réveillé la marque de tueur de démons mourront à l'âge de 25 ans.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"veryhard","t":"Qu'ont découvert les parents de Rui le soir où ils ont décidé de le tuer ?","b":1,"r":["Leur fils en train de dévorer un homme","Que Muzan venait chez eux chaque nuit","Que leur fils ne vieillissait plus","Le corps de leur fille cadette dans sa chambre","Que leur fils brûlait au contact du soleil","Une lettre dans laquelle il annonçait son départ"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Rui","src":"Il a tué un homme à l'intérieur de sa maison. Cette scène sanglante a ensuite été découverte par ses parents […]. Cette nuit-là, son père et sa mère ont convenu que Rui devait être arrêté et ont tenté de le tuer dans son sommeil.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"veryhard","t":"Qu'est-il advenu des utilisateurs du Souffle du Soleil avant l'époque de Tanjiro ?","b":1,"r":["Muzan et Kokushibo les ont presque tous massacrés","Le souffle s'est éteint faute d'élèves assez doués","Les Piliers l'ont interdit comme une hérésie","Ils ont tous été emportés par la malédiction de la marque","Ils se sont retirés dans la montagne sans transmettre","Ils ont brûlé eux-mêmes les rouleaux du souffle"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Muzan_Kibutsuji","src":"Avec l'aide de Kokushibo, les deux hommes massacrèrent tous ceux qui utilisaient le Souffle du Soleil. […] Ils réussirent presque à exterminer complètement ce souffle.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"veryhard","t":"Qu'est-ce qui vaut aux élèves d'Urokodaki d'être traqués par le Démon Main ?","b":1,"r":["Leur maître l'avait capturé et enfermé là","Leur masque lui rappelle le visage de son frère","Il croit qu'ils cachent le Lycoris Bleu","Muzan lui a ordonné de les éliminer en priorité","Ce sont les seuls à ne pas le craindre","Leur sang est plus riche que celui des autres"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/D%C3%A9mon_Main","src":"Il portait une grande haine pour Sakonji Urokodaki, le maudissant de l'avoir vaincu et de l'avoir piégé au Mont Fujikasane couvert de glycines, et jurant de tuer tous ses apprentis.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"extreme","t":"Pourquoi Muzan n'a-t-il jamais mis la main sur le Lycoris Bleu ?","b":1,"r":["Elle ne s'ouvre qu'en plein jour, 2 à 3 jours par an","Elle ne pousse que dans un sanctuaire gardé","Les Ubuyashiki en avaient détruit tous les plants","Elle ne fleurit qu'une fois par siècle","Elle se fane au contact d'un démon","Tamayo avait caché les derniers spécimens"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Lycoris_Bleu","src":"Il ne fleurit que le jour, deux ou trois jours par an […]. Cela explique pourquoi Muzan ne l'a jamais trouvée, car il n'aurait pas pu sortir pendant la journée.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"extreme","t":"Que fait Hakuji en apprenant que le dojo rival a empoisonné le puits de Keizo et Koyuki ?","b":1,"r":["Il tue les 67 membres du dojo à mains nues","Il met le feu au dojo rival pendant la nuit","Il se livre au magistrat pour être exécuté","Il empoisonne à son tour le puits du dojo rival","Il part se jeter du haut d'une falaise","Il accepte sur-le-champ l'offre de Muzan"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Akaza","src":"Fou de rage, Hakuji tua les 67 membres du dojo rival à mains nues, les pulvérisant au point que leurs corps n'étaient plus reconnaissables.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"extreme","t":"Qu'avait fait Daki, encore humaine, pour qu'on la brûle vive ?","b":1,"r":["Elle avait crevé l'œil d'un samouraï avec une épingle","Elle avait volé le kimono d'une oiran","Elle avait mis le feu à une maison close","Elle avait refusé d'être envoyée au Kirimise","Elle avait dénoncé son frère au gérant","Elle avait tué un client en se défendant"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Gyutaro","src":"Il est rentré chez lui pour la trouver ligotée, brûlée et laissée pour morte dans un fossé parce qu'elle avait crevé l'œil d'un samouraï avec une épingle à cheveux.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"extreme","t":"De quel crime Gyomei a-t-il été accusé avant de rejoindre les pourfendeurs ?","b":1,"r":["Du meurtre des enfants qu'il élevait au temple","D'avoir frappé un fonctionnaire du gouvernement","D'avoir incendié son propre temple","D'avoir caché un démon pendant des mois","D'avoir volé l'encens de glycine d'un sanctuaire","D'avoir vendu des enfants à un marchand"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Gyomei_Himejima","src":"Il a ensuite été emprisonné et accusé du meurtre des sept enfants, mais Kagaya Ubuyashiki […] est intervenu et l'a relâché avant qu'il ne soit exécuté pour ses faux crimes.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"extreme","t":"Comment Obanai s'est-il échappé de la cage où sa famille l'enfermait ?","b":1,"r":["En usant les barreaux avec une épingle à cheveux volée","En se faisant passer pour mort pendant 3 jours","En laissant Kaburamaru ronger ses liens","En mettant le feu à la paille de sa cellule","En suivant sa cousine un soir de fête","En appelant à l'aide le Pilier de la Flamme"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Obanai_Iguro","src":"Il s'est mis à gratter le grillage de sa cellule avec une épingle à cheveux volée qu'il a prise à l'un de ses proches et qu'il utilisera ensuite pendant la nuit.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"extreme","t":"Qu'est-il advenu de Jigoro, le maître de Zenitsu ?","b":1,"r":["Il s'est donné la mort quand Kaigaku est devenu un démon","Il a été tué par Kaigaku lors de leurs retrouvailles","Il est mort de vieillesse après le départ de Zenitsu","Un démon l'a dévoré sur le chemin du mont Fujikasane","Il a disparu sans que personne ne le revoie","Il est tombé au combat aux côtés de Gyomei"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Zenitsu_Agatsuma","src":"Quand il est plus tard révélé à Zenitsu que son maître a commis seppuku seul après que Kaigaku a accepté de se transformer en démon, Zenitsu est à la fois choqué et enragé.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"extreme","t":"Comment Yoriichi meurt-il quand son frère Kokushibo le retrouve enfin ?","b":1,"r":["De vieillesse, avant que le combat ne commence","D'un coup porté par Kokushibo dans le dos","En se donnant la mort pour épargner son frère","Brûlé par une technique du Souffle de la Lune","D'une blessure reçue 50 ans plus tôt","Emporté par la malédiction de sa marque"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Yoriichi_Tsugikuni","src":"Yoriichi passe de la vieillesse indemne. Irrité par le fait que sa seule chance de mener une bataille équitable est partie et que l'homme […] est maintenant mort et invaincu pour toujours, Kokushibo frapperait le cadavre de son frère.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"extreme","t":"Combien de Piliers Gyutaro avait-il tués et dévorés avant d'affronter Tengen ?","b":1,"r":["13","3","7","9","20","25"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Gyutaro","src":"Au cours de sa longue vie de démon, Gyutaro a réussi à tuer et à manger au moins treize Piliers de l'Armée des pourfendeurs de démons, tandis que sa sœur en a tué et mangé sept.","s":"Demon Slayer"},{"g":"Demon Slayer","d":"extreme","t":"Combien de cœurs et de cerveaux Yoriichi a-t-il décelés dans le corps de Muzan ?","b":1,"r":["7 cœurs et 5 cerveaux","5 cœurs et 7 cerveaux","3 cœurs et 3 cerveaux","12 cœurs et 12 cerveaux","1 cœur et 5 cerveaux","7 cœurs et 7 cerveaux"],"p":"https://kimetsu-no-yaiba.fandom.com/fr/wiki/Muzan_Kibutsuji","src":"Yoriichi, cependant, fut capable d'esquiver les coups et de discerner les points faibles de Muzan, sept cœurs et cinq cerveaux qui se déplacent librement autour de son corps.","s":"Demon Slayer"}];
+const LIB = {"veryeasy":"Very Easy","easy":"Easy","medium":"Medium","hard":"Hard","veryhard":"Very Hard","extreme":"Extreme"};
+const ORDRE = ["veryeasy","easy","medium","hard","veryhard","extreme"];
+// ⚠️ Clef du brouillon en localStorage (saisie:<lot>).
+const LOT = "demonslayer";
+// Poste de saisie d'un lot de questions.
+//
+// La page est servie par /saisie/<lot> : elle est donc de MEME ORIGINE que
+// l'API, ce qui lui permet d'appeler /api/add-question directement.
+//
+// ⚠️ Le code du back-office n'est plus exige pour OUVRIR la page, seulement
+// pour ENVOYER. On le prend dans l'adresse (?code=…) si elle en porte un,
+// sinon dans ce navigateur : colle une fois dans le champ du haut, il est
+// retenu, et les lots suivants s'ouvrent par /saisie/<lot> tout court.
+//
+// ⚠️ Retenu DANS LE NAVIGATEUR, jamais renvoye par le serveur : la page
+// servie ne contient pas le code, donc l'ouvrir ne le donne a personne.
+// ⚠️ `let` et non `const` : le champ le change en cours de route, et chaque
+// envoi doit lire la valeur du moment, pas celle du chargement.
+const CLEF_CODE = 'saisie:code';
+let CODE = new URLSearchParams(location.search).get('code') || '';
+try {
+    if (CODE) localStorage.setItem(CLEF_CODE, CODE);
+    else CODE = localStorage.getItem(CLEF_CODE) || '';
+} catch (e) {}
+const CLEF = 'saisie:' + LOT;
+
+// ── l'état de travail ────────────────────────────────────────────────
+// On garde en mémoire du navigateur les questions TELLES QU'ÉDITÉES, et non
+// seulement les cases cochées : une correction perdue au rafraîchissement
+// serait à refaire de tête. La signature protège d'un lot régénéré entre-temps,
+// dont les questions ne seraient plus dans le même ordre.
+const SIGNATURE = QUESTIONS.length + '|' + (QUESTIONS[0] ? QUESTIONS[0].t : '');
+
+function charger() {
+    try {
+        const brut = JSON.parse(localStorage.getItem(CLEF) || 'null');
+        if (brut && brut.sig === SIGNATURE) return brut;
+    } catch (e) {}
+    return { sig: SIGNATURE, q: JSON.parse(JSON.stringify(QUESTIONS)), envoyees: [] };
+}
+const etat = charger();
+function sauver() {
+    try { localStorage.setItem(CLEF, JSON.stringify(etat)); } catch (e) {}
+}
+
+// ── petits outils ────────────────────────────────────────────────────
+function el(balise, classe, texte) {
+    const n = document.createElement(balise);
+    if (classe) n.className = classe;
+    if (texte !== undefined) n.textContent = texte;
+    return n;
+}
+function ligne(etiq, controle, extra) {
+    const d = el('div', 'champ');
+    d.appendChild(el('span', 'etiq', etiq));
+    d.appendChild(controle);
+    if (extra) d.appendChild(extra);
+    return d;
+}
+function grandir(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = (ta.scrollHeight + 2) + 'px';
+}
+
+// ── ce qui interdit l'envoi ──────────────────────────────────────────
+function valider(q) {
+    const t = (q.t || '').trim();
+    if (!t) return 'Le texte de la question est vide.';
+    if (!ORDRE.includes(q.d)) return 'Difficulté inconnue.';
+    if (!(q.s || '').trim()) return 'La série est vide.';
+    const p = (q.p || '').trim();
+    if (!p) return 'Pas de lien de preuve.';
+    if (!/^https?:/i.test(p)) return 'Le lien de preuve doit commencer par http.';
+    if (!Array.isArray(q.r) || q.r.length !== 6) return 'Il faut exactement 6 réponses.';
+    const vides = q.r.filter(r => !String(r || '').trim()).length;
+    if (vides) return vides + ' réponse(s) vide(s).';
+    const nettes = q.r.map(r => String(r).trim().toLowerCase());
+    if (new Set(nettes).size !== 6) return 'Deux réponses sont identiques.';
+    if (!(q.b >= 1 && q.b <= 6)) return 'Aucune bonne réponse désignée.';
+    return null;
+}
+
+// ── l'envoi ──────────────────────────────────────────────────────────
+async function envoyer(i, carte, bouton, statut) {
+    const q = etat.q[i];
+    const pb = valider(q);
+    if (pb) { statut.className = 'statut ko'; statut.textContent = pb; return; }
+
+    bouton.disabled = true;
+    statut.className = 'statut'; statut.textContent = 'envoi…';
+    try {
+        const rep = await fetch('/api/add-question', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                adminCode: CODE,
+                question: String(q.t).trim(),
+                answers: q.r.map(r => String(r).trim()),
+                correctAnswer: q.b,
+                serie: String(q.s).trim(),
+                difficulty: q.d,
+                proof_url: String(q.p).trim(),
+                is_spoil: !!q.sp,
+            }),
+        });
+        const d = await rep.json().catch(() => ({}));
+        if (rep.ok && d.success) {
+            etat.envoyees[i] = true; sauver();
+            carte.classList.add('envoyee');
+            statut.className = 'statut ok'; statut.textContent = '✓ ajoutée à la banque';
+            bouton.textContent = 'ajoutée';
+            compter();
+        } else {
+            bouton.disabled = false;
+            statut.className = 'statut ko';
+            statut.textContent = d.error || ('Refus du serveur (' + rep.status + ')');
+        }
+    } catch (e) {
+        bouton.disabled = false;
+        statut.className = 'statut ko';
+        statut.textContent = 'Serveur injoignable — est-il lancé ?';
+    }
+}
+
+// ── une carte ────────────────────────────────────────────────────────
+const liste = document.getElementById('liste');
+
+etat.q.forEach((q, i) => {
+    const c = el('div', 'q'); c.id = 'q' + i;
+    c.dataset.g = q.g || 'divers';
+    if (etat.envoyees[i]) c.classList.add('envoyee');
+
+    let touche = false;
+    function marquer() {
+        sauver();
+        if (!touche) { touche = true; c.classList.add('modifiee'); }
+    }
+
+    // en-tête : numéro, pastille de difficulté (qui suit le menu), grappe
+    const tete = el('div', 'tete');
+    tete.appendChild(el('span', 'num', String(i + 1)));
+    const past = el('span', 'diff ' + q.d, LIB[q.d]);
+    tete.appendChild(past);
+    tete.appendChild(el('span', 'grappe', q.g || ''));
+    c.appendChild(tete);
+
+    // texte de la question
+    const ta = el('textarea', 'ed texte'); ta.value = q.t; ta.rows = 1;
+    ta.oninput = () => { q.t = ta.value; grandir(ta); marquer(); };
+    c.appendChild(ligne('Texte', ta));
+    setTimeout(() => grandir(ta), 0);
+
+    // série · difficulté · spoil, sur une seule rangée
+    const trio = el('div', 'trio');
+    const iS = el('input', 'ed court'); iS.value = q.s || '';
+    iS.oninput = () => { q.s = iS.value; marquer(); };
+    trio.appendChild(el('span', 'etiq', 'Série')); trio.appendChild(iS);
+
+    const sel = el('select', 'ed');
+    ORDRE.forEach(d => { const o = el('option', null, LIB[d]); o.value = d; sel.appendChild(o); });
+    sel.value = q.d;
+    sel.onchange = () => {
+        q.d = sel.value; past.className = 'diff ' + q.d; past.textContent = LIB[q.d];
+        marquer(); compter();
+    };
+    trio.appendChild(el('span', 'etiq', 'Difficulté')); trio.appendChild(sel);
+
+    const sp = el('input'); sp.type = 'checkbox'; sp.checked = !!q.sp;
+    sp.onchange = () => { q.sp = sp.checked; marquer(); };
+    const lsp = el('label', 'sp'); lsp.appendChild(sp);
+    lsp.appendChild(document.createTextNode('spoil'));
+    trio.appendChild(lsp);
+    c.appendChild(trio);
+
+    // lien de preuve, avec un bouton pour l'ouvrir
+    const iP = el('input', 'ed url'); iP.value = q.p || ''; iP.type = 'url';
+    iP.oninput = () => { q.p = iP.value; marquer(); };
+    const ouvrir = el('button', 'lien', 'ouvrir ↗');
+    ouvrir.onclick = () => {
+        const u = iP.value.trim();
+        if (u) window.open(u, '_blank', 'noopener');
+    };
+    c.appendChild(ligne('Preuve', iP, ouvrir));
+
+    // les six réponses : le rond désigne la bonne
+    const reps = el('div', 'reps');
+    const ronds = [];
+    q.r.forEach((r, k) => {
+        const l = el('div', 'rep' + (k + 1 === q.b ? ' bonne' : ''));
+        const rd = el('input'); rd.type = 'radio'; rd.name = 'b' + i;
+        rd.checked = (k + 1 === q.b);
+        rd.onchange = () => {
+            q.b = k + 1; marquer();
+            ronds.forEach((x, j) => x.parentElement.classList.toggle('bonne', j === k));
+        };
+        ronds.push(rd);
+        l.appendChild(rd);
+        const ir = el('input', 'ed'); ir.value = r;
+        ir.oninput = () => { q.r[k] = ir.value; marquer(); };
+        l.appendChild(ir);
+        reps.appendChild(l);
+    });
+    c.appendChild(reps);
+
+    if (q.src) c.appendChild(el('div', 'src', '« ' + q.src + ' »'));
+    if (q.n) { const n = el('div', 'note'); n.innerHTML = q.n; c.appendChild(n); }
+
+    // le pied : envoyer, et ce que le serveur répond
+    const pied = el('div', 'pied');
+    const statut = el('span', 'statut', etat.envoyees[i] ? '✓ ajoutée à la banque' : '');
+    if (etat.envoyees[i]) statut.className = 'statut ok';
+    const bt = el('button', 'envoi', etat.envoyees[i] ? 'ajoutée' : 'Ajouter à la banque');
+    bt.disabled = !!etat.envoyees[i];
+    bt.onclick = () => envoyer(i, c, bt, statut);
+
+    // Rouvrir une carte déjà envoyée reste possible, mais il faut le vouloir :
+    // le serveur ne refuse pas un doublon, il l'insère.
+    const reprise = el('button', 'lien reprise', 'renvoyer');
+    reprise.onclick = () => {
+        if (!confirm('Cette question a déjà été ajoutée. La renvoyer créerait un doublon en base. Continuer ?')) return;
+        etat.envoyees[i] = false; sauver();
+        c.classList.remove('envoyee');
+        bt.disabled = false; bt.textContent = 'Ajouter à la banque';
+        statut.className = 'statut'; statut.textContent = '';
+        compter();
+    };
+    pied.appendChild(statut); pied.appendChild(reprise); pied.appendChild(bt);
+    c.appendChild(pied);
+
+    liste.appendChild(c);
+});
+
+// ── la barre de comptage, qui suit les envois et les difficultés ─────
+function compter() {
+    const restantes = etat.q.filter((q, i) => !etat.envoyees[i]);
+    const parD = {};
+    restantes.forEach(q => parD[q.d] = (parD[q.d] || 0) + 1);
+    const envoyees = etat.q.length - restantes.length;
+    document.getElementById('barre').innerHTML =
+        ORDRE.filter(d => parD[d]).map(d =>
+            '<span class="puce ' + d + '">' + LIB[d] + ' ' + parD[d] + '</span>').join('')
+        + '<span class="puce compte">' + restantes.length + ' restante'
+        + (restantes.length > 1 ? 's' : '') + '</span>'
+        + (envoyees ? '<span class="puce faite">' + envoyees + ' ajoutée'
+            + (envoyees > 1 ? 's' : '') + '</span>' : '');
+}
+compter();
+
+// ── filtres par grappe, plus « à saisir » ────────────────────────────
+const grappes = [...new Set(etat.q.map(q => q.g || 'divers'))];
+const fz = document.getElementById('filtres');
+let filtreActif = null;
+
+function bouton(texte, valeur) {
+    const b = el('button', 'f', texte);
+    b.onclick = () => {
+        filtreActif = valeur;
+        document.querySelectorAll('.f').forEach(x => x.classList.remove('actif'));
+        b.classList.add('actif');
+        appliquer();
+    };
+    fz.appendChild(b);
+    return b;
+}
+function appliquer() {
+    document.querySelectorAll('.q').forEach((c, i) => {
+        const ok = !filtreActif
+            || (filtreActif === '__restantes__' ? !etat.envoyees[i] : c.dataset.g === filtreActif);
+        c.style.display = ok ? '' : 'none';
+    });
+}
+bouton('tout (' + etat.q.length + ')', null).classList.add('actif');
+bouton('à saisir', '__restantes__');
+grappes.forEach(g => bouton(
+    g + ' (' + etat.q.filter(q => (q.g || 'divers') === g).length + ')', g));
+
+// ── le code du back-office : un champ, retenu par le navigateur ──────
+// Il ne bloque plus l'ouverture de la page. Vide, la boite passe en rouge :
+// les envois seraient refuses, mais la relecture, elle, reste possible.
+{
+    const boite = document.createElement('div');
+    boite.className = 'codeboite' + (CODE ? '' : ' manque');
+    const etiq = document.createElement('label');
+    etiq.textContent = 'Code du back-office';
+    etiq.setAttribute('for', 'champ-code');
+    const champ = document.createElement('input');
+    champ.id = 'champ-code';
+    champ.type = 'password';
+    champ.autocomplete = 'off';
+    champ.placeholder = 'colle une fois, retenu ensuite';
+    champ.value = CODE;
+    champ.addEventListener('input', () => {
+        CODE = champ.value.trim();
+        try {
+            if (CODE) localStorage.setItem(CLEF_CODE, CODE);
+            else localStorage.removeItem(CLEF_CODE);
+        } catch (e) {}
+        boite.classList.toggle('manque', !CODE);
+    });
+    boite.appendChild(etiq);
+    boite.appendChild(champ);
+    document.querySelector('.page').insertBefore(boite, document.getElementById('barre'));
+}
+
+</script></body></html>

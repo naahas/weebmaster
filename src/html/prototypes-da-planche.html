@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA — Planche</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════
+   DIRECTION 4 — « PLANCHE »
+
+   LA THÈSE : les trois autres directions sont des interfaces de jeu qui
+   parlent d'anime. Celle-ci EST une page de manga. Pas « inspirée du
+   manga » : une planche, avec ses cases, ses gouttières, ses traits de
+   vitesse, ses trames de points et son onomatopée en pleine page quand on
+   change d'écran.
+
+   ⚠️ C'EST LA SEULE DIRECTION SUR PAPIER, et c'est l'enjeu. Les trois
+   autres sont or-sur-noir, donc elles se comparent entre elles ; celle-ci
+   se compare à tout le reste d'internet et ne ressemble à rien. Le risque
+   est réel : un fond clair sur un site de quiz à jouer le soir, c'est
+   lumineux. Le pari est que la marque y gagne une signature qu'aucun
+   concurrent ne peut copier sans se faire remarquer.
+
+   ⚠️ L'OR SURVIT AU CHANGEMENT DE FOND, mais pas le même. #FFD700 sur du
+   crème devient un jaune fluo illisible : il n'a pas assez de contraste
+   pour du texte et trop de luminosité pour un aplat. Ici c'est #a8761a,
+   le même or vu à l'encre — assez sombre pour porter du texte sur papier,
+   assez chaud pour rester l'or de la marque.
+
+   ⚠️ LE NOIR EST DANS LES CASES, PAS DANS LE FOND. Une planche a deux ou
+   trois cases encrées en aplat, jamais plus : ce sont elles qui portent
+   le regard. Ici ce sont « Créer » et le personnage. Si on en noircit une
+   quatrième, la hiérarchie disparaît et la page devient un damier.
+   ════════════════════════════════════════════════════════════════ */
+
+:root {
+    --papier:  #ece6d8;
+    --papier2: #f5f1e7;
+    --encre:   #131210;
+    --trame:   #c6bfae;
+    --or:      #a8761a;   /* l'or de la marque, vu à l'encre */
+    --or-vif:  #d8a52f;   /* sa version claire, réservée aux aplats noirs */
+    --doux:    #6f6a5f;
+    --bord:    3px;
+    --vite:    0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    --zoom:    0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+    background: var(--papier);
+    color: var(--encre);
+    font-family: 'Zen Kaku Gothic New', system-ui, sans-serif;
+    overflow: hidden; -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+
+/* ⚠️ LE GRAIN EST SUR LE FOND DE PAGE, pas sur les cases. Posé sur les
+   cases il bouge avec elles et on voit le papier glisser ; posé derrière,
+   il reste fixe, comme la feuille qu'on a sous les yeux. */
+body::before {
+    content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.5;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='0.22'/%3E%3C/svg%3E");
+    mix-blend-mode: multiply;
+}
+
+.scene { position: relative; z-index: 1; height: 100%; }
+.vue { position: absolute; inset: 0; display: none; }
+.vue.on { display: block; }
+
+/* ════════════════════════════════════════════════════════════════
+   LA PLANCHE — une grille de douze colonnes sur neuf rangs
+   ⚠️ LA GOUTTIÈRE EST DU PAPIER, pas du noir. C'est la différence entre
+   une planche et une mosaïque : dans un manga, le blanc entre les cases
+   est la page elle-même, et les bords noirs appartiennent aux cases.
+   ════════════════════════════════════════════════════════════════ */
+.planche {
+    position: absolute; inset: 0;
+    display: grid; gap: 13px; padding: 15px;
+    grid-template-columns: repeat(12, 1fr);
+    grid-template-rows: 44px repeat(8, 1fr);
+}
+.case {
+    position: relative; overflow: hidden;
+    background: var(--papier2);
+    border: var(--bord) solid var(--encre);
+    animation: case-entre 0.5s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes case-entre { from { opacity: 0; transform: scale(0.97) translateY(10px); } }
+.case.encree { background: var(--encre); color: var(--papier); }
+
+/* La trame de points : l'ombre d'un manga, qui n'est jamais un dégradé. */
+.trame::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(var(--trame) 1.15px, transparent 1.25px);
+    background-size: 6px 6px;
+}
+
+/* ── RANG 1 : LE BANDEAU DE CHAPITRE ── */
+.c-haut {
+    grid-column: 1 / 13; grid-row: 1;
+    display: flex; align-items: center; gap: 1.1rem; padding: 0 0.3rem 0 0.9rem;
+    background: var(--encre); color: var(--papier);
+}
+.marque { font-family: 'Anton', sans-serif; font-size: 1.28rem; letter-spacing: 0.05em; }
+.marque b { color: var(--or-vif); font-weight: 400; }
+.chapitre { font-size: 0.72rem; font-weight: 500; letter-spacing: 0.22em; color: #8f897c; }
+.retour {
+    font-size: 0.74rem; font-weight: 700; letter-spacing: 0.14em;
+    transition: color var(--vite), transform var(--zoom); display: inline-block;
+}
+.retour:hover { color: var(--or-vif); transform: translateX(-4px); }
+.profil { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; }
+.bourse { font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bourse em { font-style: normal; color: var(--or-vif); }
+/* Le niveau est un arc, pas un nombre dans un cadre : il se lit sans se lire. */
+.tete {
+    position: relative; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    background: conic-gradient(var(--or-vif) calc(var(--p) * 1%), rgba(236,230,216,0.22) 0);
+}
+.tete::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--encre); }
+.tete b { position: relative; font-size: 0.68rem; font-weight: 900; }
+
+/* ── LA CASE-TITRE ── */
+.c-titre { grid-column: 1 / 8; grid-row: 2 / 6; display: grid; place-items: center; }
+/* ⚠️ LES TRAITS DE VITESSE SONT UN `repeating-conic-gradient` MASQUÉ AU
+   CENTRE. Sans le masque radial, les traits se rejoignent au point de
+   fuite en une tache noire ; le masque creuse le centre et c'est
+   exactement ce que fait un assistant à l'encre. */
+.vitesse {
+    position: absolute; inset: -40%; pointer-events: none; opacity: 0.42;
+    background: repeating-conic-gradient(from 0deg at 50% 50%,
+        var(--encre) 0deg 0.34deg, transparent 0.34deg 2.3deg);
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 20%, #000 58%);
+            mask-image: radial-gradient(circle at 50% 50%, transparent 20%, #000 58%);
+    animation: tourne 90s linear infinite;
+}
+@keyframes tourne { to { transform: rotate(360deg); } }
+.logo { position: relative; text-align: center; font-family: 'Anton', sans-serif; line-height: 0.86; }
+.logo span { display: block; font-size: clamp(3rem, 7.4vw, 7.2rem); letter-spacing: 0.015em; }
+.logo .a { color: var(--or); }
+.logo .b { color: var(--encre); }
+/* Le sceau : le hanko qu'on pose en bas d'une planche finie. */
+.sceau {
+    position: absolute; right: 1.1rem; bottom: 0.9rem;
+    font-size: 1.5rem; font-weight: 900; line-height: 1;
+    color: var(--papier2); background: var(--or);
+    padding: 0.35rem 0.42rem;
+    transform: rotate(-7deg);
+}
+
+/* ── LA CASE DU PERSONNAGE ── */
+/* ⚠️ ELLE DESCEND JUSQU'AU RANG 9. À 2/8, les trois petites cases en
+   dessous recevaient deux rangs (194 px) pour une étiquette de 16 px :
+   trois boîtes aux trois quarts vides, visible sur la capture. Rendus au
+   personnage, ces 100 px donnent la case verticale haute d'une planche,
+   et la rangée du bas devient une bande régulière. */
+.c-heros { grid-column: 8 / 13; grid-row: 2 / 9; background: var(--encre); }
+/* ⚠️ `contrast(1.7)` ET PAS `grayscale(1)` SEUL. Un simple noir et blanc
+   garde les demi-teintes et le dessin devient gris et mou ; le contraste
+   les écrase vers le noir ou le blanc, ce qui est exactement ce que fait
+   une trame d'imprimeur. L'ordre compte : désaturer d'abord. */
+.c-heros img {
+    position: absolute; right: -6%; bottom: -2%; height: 104%;
+    object-fit: contain; object-position: bottom right;
+    filter: grayscale(1) contrast(1.7) brightness(1.08);
+    animation: heros-entre 0.8s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes heros-entre { from { opacity: 0; transform: translateX(34px) scale(1.03); } }
+.c-heros .fond-trame {
+    position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(236,230,216,0.3) 1.2px, transparent 1.3px);
+    background-size: 7px 7px;
+    -webkit-mask-image: linear-gradient(200deg, #000 10%, transparent 62%);
+            mask-image: linear-gradient(200deg, #000 10%, transparent 62%);
+}
+.c-heros .kj {
+    position: absolute; left: 1.2rem; top: 1.1rem; writing-mode: vertical-rl;
+    font-size: 3.3rem; font-weight: 900; line-height: 1; color: transparent;
+    -webkit-text-stroke: 1.6px rgba(216, 165, 47, 0.55);
+}
+
+/* ── LA CASE « CRÉER », la seule autre encrée ── */
+.c-creer {
+    grid-column: 1 / 6; grid-row: 6 / 9; background: var(--encre); color: var(--papier);
+    display: flex; flex-direction: column; justify-content: center; padding: 1.4rem 1.6rem;
+    transition: transform var(--zoom), background var(--vite);
+    text-align: left; cursor: pointer;
+}
+.c-creer:hover { transform: scale(1.014); }
+.c-creer:active { transform: scale(1.003); transition-duration: 0.07s; }
+.c-creer small { font-size: 0.64rem; font-weight: 700; letter-spacing: 0.24em; color: var(--or-vif); }
+.c-creer strong { font-family: 'Anton', sans-serif; font-size: clamp(2.2rem, 4.4vw, 3.6rem); font-weight: 400; line-height: 0.96; letter-spacing: 0.01em; margin: 0.25rem 0 0.35rem; }
+.c-creer p { font-size: 0.82rem; color: #b9b2a3; }
+.c-creer .kj {
+    position: absolute; right: -0.14em; bottom: -0.3em; font-size: 9rem; font-weight: 900; line-height: 0.78;
+    color: transparent; -webkit-text-stroke: 2px rgba(216, 165, 47, 0.26);
+    transition: all 0.3s cubic-bezier(0.22,1,0.36,1); pointer-events: none;
+}
+.c-creer:hover .kj { -webkit-text-stroke-color: rgba(216, 165, 47, 0.6); transform: scale(1.06); }
+.c-creer .fleche { position: absolute; right: 1.1rem; top: 1rem; font-size: 1.3rem; color: var(--or-vif); transition: transform var(--zoom); }
+.c-creer:hover .fleche { transform: translate(4px, -4px); }
+
+/* ── LA CASE DES CHIFFRES ── */
+.c-chiffres {
+    grid-column: 6 / 8; grid-row: 6 / 10;
+    display: flex; flex-direction: column; justify-content: space-evenly; padding: 0.8rem;
+}
+.chiffre { text-align: center; }
+.chiffre b { display: block; font-family: 'Anton', sans-serif; font-size: 2.1rem; font-weight: 400; line-height: 1; color: var(--or); font-variant-numeric: tabular-nums; }
+.chiffre span { font-size: 0.56rem; font-weight: 700; letter-spacing: 0.17em; color: var(--doux); }
+.chiffre + .chiffre { border-top: 1px dashed var(--trame); padding-top: 0.6rem; margin-top: 0.6rem; }
+
+/* ── LA CASE DU CODE ── */
+.c-code { grid-column: 1 / 6; grid-row: 9; display: flex; align-items: stretch; }
+.c-code span { display: grid; place-items: center; padding: 0 0.9rem; font-size: 0.58rem; font-weight: 700; letter-spacing: 0.2em; color: var(--doux); border-right: 2px dashed var(--trame); }
+.c-code input {
+    flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--encre);
+    padding: 0 1rem; font-family: 'Anton', sans-serif; font-size: 1.3rem; letter-spacing: 0.3em; text-transform: uppercase;
+}
+.c-code input::placeholder { color: var(--trame); }
+.c-code .go {
+    flex: 0 0 auto; padding: 0 1.3rem; background: var(--or); color: var(--papier2);
+    font-size: 0.74rem; font-weight: 700; letter-spacing: 0.13em;
+    transition: filter var(--vite);
+}
+.c-code .go:hover { filter: brightness(1.12); }
+
+/* ── LES TROIS PETITES CASES ──
+   ⚠️ ELLES SONT DES CASES, pas des boutons posés dans une case. Dans une
+   planche, trois actions côte à côte se dessinent comme trois vignettes
+   de même largeur : la gouttière suffit à les séparer, aucun cadre
+   supplémentaire n'est nécessaire. */
+.c-liens { grid-column: 8 / 13; grid-row: 9; display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; border: 0; background: none; overflow: visible; }
+.petite {
+    position: relative; overflow: hidden; text-align: left; padding: 0.6rem 0.8rem;
+    display: flex; flex-direction: column; justify-content: center;
+    background: var(--papier2); border: var(--bord) solid var(--encre);
+    transition: transform var(--zoom), background var(--vite);
+}
+.petite:not(.off):hover { transform: scale(1.045); background: #fffbf0; }
+.petite:not(.off):active { transform: scale(1.012); transition-duration: 0.07s; }
+.petite b { position: relative; z-index: 2; display: block; font-family: 'Anton', sans-serif; font-size: 1.12rem; font-weight: 400; letter-spacing: 0.02em; line-height: 1; }
+.petite i { position: relative; z-index: 2; font-style: normal; font-size: 0.56rem; font-weight: 700; letter-spacing: 0.1em; color: var(--doux); }
+.petite .kj {
+    position: absolute; right: -0.18em; bottom: -0.34em; font-size: 2.9rem; font-weight: 900; line-height: 0.78;
+    color: transparent; -webkit-text-stroke: 1.4px rgba(168, 118, 26, 0.26);
+    transition: all 0.3s cubic-bezier(0.22,1,0.36,1); pointer-events: none;
+}
+.petite:not(.off):hover .kj { -webkit-text-stroke-color: rgba(168,118,26,0.55); transform: scale(1.08); }
+/* La boutique n'est pas retirée, elle est tramée : dans une planche, une
+   case grisée se lit comme « pas encore », une case absente comme un
+   trou d'impression. */
+.petite.off { cursor: not-allowed; }
+.petite.off::after {
+    content: ''; position: absolute; inset: 0;
+    background-image: radial-gradient(var(--trame) 1.4px, transparent 1.5px);
+    background-size: 5px 5px; opacity: 0.95;
+}
+.petite.off b, .petite.off i { opacity: 0.45; }
+
+/* ── LE BAS DE PLANCHE ── */
+.pied {
+    position: absolute; left: 18px; bottom: 1px; z-index: 6;
+    display: flex; gap: 1.2rem; font-size: 0.56rem; font-weight: 700; letter-spacing: 0.12em; color: var(--doux);
+}
+.pied a { transition: color var(--vite); }
+.pied a:hover { color: var(--or); }
+
+/* ════════════════════════════════════════════════════════════════
+   VUE 2 — LA PLANCHE DES MODES
+   Une grande case d'ouverture et une colonne de vignettes, comme une
+   page où l'on voit d'abord la scène, puis les réactions.
+   ════════════════════════════════════════════════════════════════ */
+.c-scene { grid-column: 1 / 9; grid-row: 2 / 10; background: var(--encre); color: var(--papier); }
+.c-scene img {
+    position: absolute; right: -7%; bottom: 0; height: 97%;
+    object-fit: contain; object-position: bottom right;
+    filter: grayscale(1) contrast(1.65) brightness(1.1);
+    animation: heros-entre 0.5s cubic-bezier(0.22,1,0.36,1) both;
+}
+/* ⚠️ LE VOILE N'EST PAS UNE FINITION, IL EST STRUCTUREL. Sans lui, le
+   hakama BLANC de Kenshin passe exactement sous les trois lignes de
+   description et le texte gris disparaît — relevé sur la capture, la
+   phrase était illisible sur ses deux tiers. Et c'est un DÉGRADÉ, pas un
+   rectangle noir à 60 % : un rectangle se voit comme un calque posé
+   dessus, le dégradé se lit comme l'ombre de la case. */
+.c-scene::after {
+    content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(96deg, var(--encre) 24%, rgba(19,18,16,0.9) 42%, rgba(19,18,16,0.14) 68%, transparent 82%);
+}
+.c-scene .kj-fond {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    font-size: 22rem; font-weight: 900; line-height: 0.78; color: transparent;
+    -webkit-text-stroke: 2px rgba(216,165,47,0.14); pointer-events: none;
+}
+.fiche { position: relative; z-index: 2; max-width: 25rem; height: 100%; padding: 2.2rem 2.4rem; display: flex; flex-direction: column; justify-content: center; }
+.fiche .num { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.24em; color: var(--or-vif); }
+.fiche h2 { font-family: 'Anton', sans-serif; font-size: 3.4rem; font-weight: 400; line-height: 0.96; letter-spacing: 0.01em; margin: 0.3rem 0 0.6rem; }
+.fiche .genre { display: inline-block; align-self: flex-start; padding: 0.2rem 0.6rem; background: var(--or-vif); color: var(--encre); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.16em; }
+.fiche p { margin-top: 0.9rem; font-size: 0.85rem; line-height: 1.62; color: #bdb6a7; }
+.fiche .faits { display: flex; gap: 1.6rem; margin: 1.2rem 0 1.5rem; }
+.fiche .faits small { display: block; font-size: 0.54rem; font-weight: 700; letter-spacing: 0.18em; color: var(--or-vif); }
+.fiche .faits b { font-size: 1.02rem; font-weight: 700; }
+.ouvrir {
+    align-self: flex-start; padding: 0.8rem 1.8rem;
+    background: var(--or-vif); color: var(--encre);
+    font-family: 'Anton', sans-serif; font-size: 1rem; font-weight: 400; letter-spacing: 0.08em;
+    transition: transform var(--zoom), filter var(--vite);
+}
+.ouvrir:hover { transform: scale(1.05); filter: brightness(1.08); }
+.ouvrir:active { transform: scale(1.012); transition-duration: 0.07s; }
+
+.c-choix { grid-column: 9 / 13; grid-row: 2 / 10; display: grid; grid-template-columns: 1fr 1fr; gap: 13px; border: 0; background: none; overflow: visible; }
+.vignette {
+    position: relative; overflow: hidden; text-align: left;
+    background: var(--papier2); border: var(--bord) solid var(--encre);
+    transition: transform var(--zoom), background var(--vite);
+    animation: case-entre 0.4s cubic-bezier(0.22,1,0.36,1) both;
+}
+.vignette img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: top center;
+    filter: grayscale(1) contrast(1.5) brightness(1.12); opacity: 0.3;
+    transition: opacity 0.25s ease, transform 0.3s ease;
+}
+/* Même raison que le voile de la grande case, à l'échelle de la vignette. */
+.vignette::before {
+    content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(0deg, var(--papier2) 16%, rgba(245,241,231,0.55) 38%, transparent 60%);
+}
+.vignette.actif::before { background: linear-gradient(0deg, var(--encre) 16%, rgba(19,18,16,0.6) 38%, transparent 60%); }
+.vignette .txt { position: absolute; z-index: 2; left: 0.6rem; bottom: 0.5rem; }
+.vignette b { display: block; font-family: 'Anton', sans-serif; font-size: 1.02rem; font-weight: 400; line-height: 1; }
+.vignette i { font-style: normal; font-size: 0.54rem; font-weight: 700; letter-spacing: 0.1em; color: var(--doux); }
+.vignette .kj { position: absolute; z-index: 2; right: 0.4rem; top: 0.3rem; font-size: 1.25rem; font-weight: 900; color: var(--or); }
+.vignette:not(.off):hover { transform: scale(1.04); }
+.vignette:not(.off):hover img { opacity: 0.5; transform: scale(1.05); }
+/* ⚠️ LA CASE CHOISIE EST ENCRÉE EN NÉGATIF, pas soulignée. C'est le seul
+   signal qui survit à une planche en noir et blanc : on ne peut pas
+   « mettre en couleur » un élément actif quand il n'y a pas de couleur. */
+.vignette.actif { background: var(--encre); color: var(--papier); transform: scale(1.02); }
+.vignette.actif i { color: #9a9284; }
+.vignette.actif .kj { color: var(--or-vif); }
+.vignette.actif img { opacity: 0.42; filter: grayscale(1) contrast(1.7) brightness(1.2); }
+.vignette.off { cursor: not-allowed; }
+.vignette.off::after {
+    content: ''; position: absolute; inset: 0;
+    background-image: radial-gradient(var(--trame) 1.4px, transparent 1.5px);
+    background-size: 5px 5px;
+}
+.vignette.off .txt { opacity: 0.5; }
+
+/* ════════════════════════════════════════════════════════════════
+   LA TRANSITION — « LA PLANCHE SUIVANTE »
+
+   ⚠️ CE SONT DES CASES QUI TOMBENT, pas des panneaux qui glissent. Six
+   rectangles de tailles inégales, posés comme une vraie planche,
+   arrivent chacun de son côté avec une légère rotation, puis repartent.
+   Aucune des trois autres directions ne pouvait produire ce geste : il
+   suppose qu'on ait DÉJÀ admis que la page est une page.
+
+   ⚠️ ET IL Y A UNE ONOMATOPÉE. C'est elle qui fait la transition, pas les
+   cases : un carton de titre dit « voici le mode », une onomatopée dit
+   « il vient de se passer quelque chose ». C'est la seule des quatre qui
+   ait de l'humour, et c'est exactement le registre d'un jeu entre amis.
+   ════════════════════════════════════════════════════════════════ */
+.trans { position: fixed; inset: 0; z-index: 90; pointer-events: none; display: none; background: transparent; }
+.trans.on { display: block; }
+.vol {
+    position: absolute; background: var(--papier2);
+    border: 4px solid var(--encre); transform: scale(0);
+}
+.vol:nth-child(odd) { background: var(--encre); }
+.trans.joue .vol { animation: vol 0.58s cubic-bezier(0.34,1.32,0.5,1) calc(var(--i) * 42ms) both; }
+@keyframes vol {
+    0%      { transform: translate(var(--dx), var(--dy)) rotate(var(--rz)) scale(0.86); opacity: 0; }
+    30%,60% { transform: translate(0,0) rotate(0deg) scale(1.02); opacity: 1; }
+    100%    { transform: translate(calc(var(--dx) * -1), calc(var(--dy) * -1)) rotate(calc(var(--rz) * -1)) scale(0.86); opacity: 0; }
+}
+/* Les traits de vitesse de la transition, derrière l'onomatopée. */
+.coup {
+    position: absolute; inset: -40%; opacity: 0;
+    background: repeating-conic-gradient(from 0deg at 50% 50%, var(--encre) 0deg 0.5deg, transparent 0.5deg 2deg);
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 16%, #000 52%);
+            mask-image: radial-gradient(circle at 50% 50%, transparent 16%, #000 52%);
+}
+.trans.joue .coup { animation: coup 0.79s ease forwards; }
+@keyframes coup { 0%,26% { opacity: 0; transform: scale(0.9); } 40%,58% { opacity: 0.6; transform: scale(1); } 72%,100% { opacity: 0; transform: scale(1.08); } }
+
+/* ⚠️ L'ONOMATOPÉE EST EN DEUX COUCHES SUPERPOSÉES. `-webkit-text-stroke`
+   dessine le contour PAR-DESSUS le remplissage : à 16 px, il mange la
+   lettre et il ne reste qu'une masse noire. Deux éléments identiques,
+   l'un contouré derrière, l'autre plein devant, et le contour redevient
+   un contour. */
+.onoma {
+    position: absolute; inset: 0; display: grid; place-items: center; opacity: 0;
+}
+.onoma span {
+    grid-area: 1 / 1; font-family: 'Zen Kaku Gothic New', sans-serif; font-weight: 900;
+    font-size: clamp(7rem, 20vw, 19rem); line-height: 0.8; letter-spacing: 0.02em;
+    transform: rotate(-8deg);
+}
+.onoma .trait { color: var(--encre); -webkit-text-stroke: 18px var(--encre); }
+.onoma .plein { color: var(--papier2); }
+.trans.joue .onoma { animation: onoma 0.79s cubic-bezier(0.34,1.5,0.5,1) forwards; }
+@keyframes onoma {
+    0%,28%   { opacity: 0; transform: scale(0.55) rotate(-4deg); }
+    42%,58%  { opacity: 1; transform: scale(1) rotate(0deg); }
+    70%,100% { opacity: 0; transform: scale(1.22) rotate(3deg); }
+}
+.sous-titre {
+    position: absolute; left: 50%; bottom: 17%; transform: translateX(-50%);
+    background: var(--encre); color: var(--papier2);
+    font-family: 'Anton', sans-serif; font-size: 1.5rem; letter-spacing: 0.14em;
+    padding: 0.2rem 1.4rem; opacity: 0;
+}
+.trans.joue .sous-titre { animation: onoma 0.79s ease forwards; }
+
+.aide {
+    position: fixed; right: 18px; bottom: 1px; z-index: 95;
+    font-size: 0.56rem; font-weight: 700; letter-spacing: 0.1em; color: var(--doux);
+    opacity: 0.45; transition: opacity 0.25s ease; user-select: none;
+}
+.aide:hover { opacity: 1; }
+.aide b { color: var(--or); }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="scene">
+
+    <!-- ══════════ LA PLANCHE D'ACCUEIL ══════════ -->
+    <section class="vue on" id="vue-accueil">
+        <div class="planche">
+            <div class="c-haut">
+                <span class="marque">SHONEN<b>MASTER</b></span>
+                <span class="chapitre">第一話 · LA SALLE</span>
+                <div class="profil">
+                    <span class="bourse"><em>◈</em> 4 750</span>
+                    <span class="tete" style="--p:68"><b>9</b></span>
+                </div>
+            </div>
+
+            <div class="case c-titre trame" style="animation-delay:.05s">
+                <div class="vitesse"></div>
+                <h1 class="logo"><span class="a">SHONEN</span><span class="b">MASTER</span></h1>
+                <span class="sceau">結</span>
+            </div>
+
+            <div class="case c-heros" style="animation-delay:.12s">
+                <div class="fond-trame"></div>
+                <span class="kj">少年</span>
+                <img src="/kenshin2.webp" alt="">
+            </div>
+
+            <button class="case c-creer son" data-va="modes" data-kj="創" data-nom="CRÉER" data-on="ドン" style="animation-delay:.19s">
+                <span class="kj">創</span>
+                <span class="fleche">↗</span>
+                <small>HÔTE</small>
+                <strong>CRÉER<br>UNE SALLE</strong>
+                <p>Choisis le mode, envoie le code.</p>
+            </button>
+
+            <div class="case c-chiffres" style="animation-delay:.26s">
+                <div class="chiffre"><b>7</b><span>MODES</span></div>
+                <div class="chiffre"><b>2500</b><span>QUESTIONS</span></div>
+                <div class="chiffre"><b>340</b><span>PARTIES</span></div>
+            </div>
+
+            <div class="case c-code" style="animation-delay:.33s">
+                <span>CODE</span>
+                <input type="text" maxlength="6" placeholder="ABCDEF" aria-label="Code du salon">
+                <button class="go son">REJOINDRE</button>
+            </div>
+
+            <div class="c-liens">
+                <button class="petite son" style="animation-delay:.4s"><span class="kj">位</span><b>CLASSEMENT</b><i>LE TABLEAU</i></button>
+                <button class="petite son" style="animation-delay:.45s"><span class="kj">級</span><b>RANGS</b><i>LES PALIERS</i></button>
+                <button class="petite off" disabled><span class="kj">店</span><b>BOUTIQUE</b><i>BIENTÔT</i></button>
+            </div>
+        </div>
+
+        <div class="pied">
+            <span>SHONENMASTER © 2026</span>
+            <a href="#" class="son">RÈGLES</a>
+            <a href="#" class="son">CONDITIONS</a>
+            <a href="#" class="son">DISCORD</a>
+        </div>
+    </section>
+
+    <!-- ══════════ LA PLANCHE DES MODES ══════════ -->
+    <section class="vue" id="vue-modes">
+        <div class="planche">
+            <div class="c-haut">
+                <span class="marque">SHONEN<b>MASTER</b></span>
+                <a class="retour son" href="#" data-va="accueil" data-kj="結" data-nom="ACCUEIL" data-on="バン">◂ RETOUR</a>
+                <span class="chapitre">第二話 · LE CHOIX</span>
+                <div class="profil">
+                    <span class="bourse"><em>◈</em> 4 750</span>
+                    <span class="tete" style="--p:68"><b>9</b></span>
+                </div>
+            </div>
+            <div class="case c-scene" id="scene"></div>
+            <div class="c-choix" id="choix"></div>
+        </div>
+    </section>
+</div>
+
+<div class="trans" id="trans">
+    <div id="vols"></div>
+    <div class="coup"></div>
+    <div class="onoma"><span class="trait" id="on-trait">ドン</span><span class="plein" id="on-plein">ドン</span></div>
+    <div class="sous-titre" id="on-nom">CRÉER</div>
+</div>
+
+<div class="aide">PLANCHE SUIVANTE &nbsp;·&nbsp; <b>R</b> REJOUER &nbsp;·&nbsp; <b>S</b> SON</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// LE SON — le même moteur, réglé « papier »
+// ════════════════════════════════════════════════════════════════
+// ⚠️ 1 100 Hz ET UNE SINUSOÏDE TRÈS BASSE : c'est un stylo qui tape une
+// table, pas un contact métallique. Lame est à 2 600 (métal), Arène à
+// 3 400 (console), ici 1 100 (bois et papier). Le code est identique
+// dans les trois fichiers ; seuls les nombres changent, et ça s'entend.
+const Son = (() => {
+    let ctx = null, actif = true;
+    const ouvrir = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+
+    function clic({ gain = 0.15, couleur = 1100, poids = 95, duree = 0.055, dans = 0 } = {}) {
+        if (!actif) return;
+        const c = ouvrir(); if (c.state === 'suspended') c.resume();
+        const t = c.currentTime + dans;
+        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
+        const d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.9);
+        const src = c.createBufferSource(); src.buffer = n;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = couleur; bp.Q.value = 1.1;
+        const g1 = c.createGain(); g1.gain.setValueAtTime(gain, t);
+        src.connect(bp); bp.connect(g1); g1.connect(c.destination);
+        src.start(t); src.stop(t + duree);
+
+        const o = c.createOscillator(); o.type = 'triangle';
+        o.frequency.setValueAtTime(poids, t);
+        o.frequency.exponentialRampToValueAtTime(poids * 0.6, t + 0.07);
+        const g2 = c.createGain();
+        g2.gain.setValueAtTime(gain * 0.6, t);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.085);
+        o.connect(g2); g2.connect(c.destination);
+        o.start(t); o.stop(t + 0.095);
+    }
+
+    // Le coup de planche : une claque large, puis le poids.
+    function claque() {
+        if (!actif) return;
+        const c = ouvrir(); if (c.state === 'suspended') c.resume();
+        const t = c.currentTime;
+        // Les six cases qui tombent, une par une.
+        for (let i = 0; i < 6; i++) clic({ gain: 0.07, couleur: 900 + i * 130, poids: 110, duree: 0.035, dans: i * 0.042 });
+        // La claque, au moment où la page est couverte.
+        const duree = 0.26, dep = 0.3;
+        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
+        const d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.8);
+        const src = c.createBufferSource(); src.buffer = n;
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(5200, t + dep);
+        lp.frequency.exponentialRampToValueAtTime(420, t + dep + duree);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.19, t + dep);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dep + duree);
+        src.connect(lp); lp.connect(g); g.connect(c.destination);
+        src.start(t + dep); src.stop(t + dep + duree + 0.01);
+
+        const o = c.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(130, t + dep);
+        o.frequency.exponentialRampToValueAtTime(45, t + dep + 0.24);
+        const g2 = c.createGain();
+        g2.gain.setValueAtTime(0.3, t + dep);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + dep + 0.3);
+        o.connect(g2); g2.connect(c.destination);
+        o.start(t + dep); o.stop(t + dep + 0.32);
+    }
+    return { clic, claque, bascule() { actif = !actif; return actif; } };
+})();
+
+document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.son, .vignette, .ouvrir, .petite')) Son.clic();
+}, true);
+
+// ════════════════════════════════════════════════════════════════
+// LES MODES
+// ════════════════════════════════════════════════════════════════
+const MODES = [
+    { id: 'classic',   nom: 'CLASSIQUE', kj: '戦', on: 'ドン',   img: 'kenshin2.webp', genre: 'SOLO / ÉQUIPE', min: 3, max: '∞',
+      desc: "Quiz anime et manga. La même question pour tout le monde, un temps limité pour répondre. Mode vie ou points, seul ou en équipes." },
+    { id: 'bombanime', nom: 'BOMBANIME', kj: '爆', on: 'バァン', img: 'lambo3.webp', genre: 'SOLO', min: 1, max: 15,
+      desc: "Le jeu de la bombe, version anime. Cite un personnage de la série avant qu'elle n'explose sur toi. Le dernier debout l'emporte." },
+    { id: 'rush',      nom: 'RUSH',      kj: '疾', on: 'ゴォ',   img: 'nagi.webp', genre: 'SOLO', min: 1, max: '∞',
+      desc: "Une suite de personnages défile. La plus longue série reconnue gagne. Deux jokers par manche, et le multiplicateur monte." },
+    { id: 'ascension', nom: 'ASCENSION', kj: '登', on: 'ズン',   img: 'esdeath.webp', genre: 'SOLO', min: 1, max: '∞',
+      desc: "Une tour à gravir étage par étage, chacun à son rythme. Chaque étage est une épreuve différente. Le premier au sommet l'emporte." },
+    { id: 'collect',   nom: 'COLLECT',   kj: '集', on: 'パッ',   img: 'sora.webp', genre: 'SOLO', min: 2, max: 5,
+      desc: "Jeu de cartes à plusieurs. Réunis des personnages d'un même anime avant les autres et pose-les au milieu de la table." },
+    { id: 'codanime',  nom: 'CODANIME',  kj: '密', on: 'シーン', img: 'ranpo3.webp', genre: 'ÉQUIPE', min: 4, max: 8,
+      desc: "Deux camps, deux espions, vingt-cinq portraits. L'espion annonce un mot et un nombre, ses agents désignent. Un piège attend." },
+    { id: 'choice',    nom: 'CHOICE',    kj: '択', on: 'ドキ',   img: 'mitsuri3.webp', genre: 'SOLO', min: 2, max: '∞', bientot: true,
+      desc: "Vrai ou faux, à la chaîne. Une affirmation, deux portes, et de moins en moins de temps pour choisir." },
+];
+
+let choisi = MODES[0];
+const choix = document.getElementById('choix');
+const scene = document.getElementById('scene');
+
+function dessinerChoix() {
+    choix.innerHTML = MODES.map((m, i) => `
+        <button class="vignette ${m.id === choisi.id ? 'actif' : ''} ${m.bientot ? 'off' : ''}"
+                data-id="${m.id}" style="animation-delay:${0.04 * i}s${i === 6 ? ';grid-column:1/3' : ''}"
+                ${m.bientot ? 'disabled' : ''}>
+            <img src="/${m.img}" alt="">
+            <span class="kj">${m.kj}</span>
+            <span class="txt"><b>${m.nom}</b><i>${m.min}–${m.max} JOUEURS</i></span>
+        </button>`).join('');
+}
+
+function dessinerScene() {
+    const m = choisi;
+    scene.innerHTML = `
+        <div class="kj-fond">${m.kj}</div>
+        <img src="/${m.img}" alt="">
+        <div class="fiche">
+            <span class="num">MODE ${String(MODES.indexOf(m) + 1).padStart(2, '0')} / 07</span>
+            <h2>${m.nom}</h2>
+            <span class="genre">${m.bientot ? 'BIENTÔT' : m.genre}</span>
+            <p>${m.desc}</p>
+            <div class="faits">
+                <div><small>JOUEURS</small><b>${m.min} – ${m.max}</b></div>
+                <div><small>FORMAT</small><b>${m.genre}</b></div>
+            </div>
+            <button class="ouvrir">${m.bientot ? 'INDISPONIBLE' : 'OUVRIR LA SALLE'}</button>
+        </div>`;
+}
+
+choix.addEventListener('click', (e) => {
+    const b = e.target.closest('.vignette'); if (!b) return;
+    const m = MODES.find((x) => x.id === b.dataset.id);
+    if (!m || m.id === choisi.id) return;
+    choisi = m;
+    dessinerChoix(); dessinerScene();
+});
+
+// ════════════════════════════════════════════════════════════════
+// LA TRANSITION
+// ════════════════════════════════════════════════════════════════
+// ⚠️ LES SIX CASES PAVENT L'ÉCRAN SANS TROU. Les tailles sont inégales
+// — c'est le propre d'une planche — mais elles s'emboîtent exactement :
+// 58/42 en largeur sur la première coupe, 34/24/42 sur la seconde. Si
+// une seule bordure manque de 1 %, l'ancienne page se voit par la fente
+// au moment de la bascule.
+const CASES = [
+    { l: 0,  t: 0,  w: 58, h: 46, dx: '-60vw', dy: '-10vh', rz: '-7deg' },
+    { l: 58, t: 0,  w: 42, h: 62, dx: '60vw',  dy: '-14vh', rz: '6deg' },
+    { l: 0,  t: 46, w: 34, h: 54, dx: '-55vw', dy: '20vh',  rz: '5deg' },
+    { l: 34, t: 46, w: 24, h: 30, dx: '0',     dy: '70vh',  rz: '-9deg' },
+    { l: 34, t: 76, w: 24, h: 24, dx: '-20vw', dy: '60vh',  rz: '8deg' },
+    { l: 58, t: 62, w: 42, h: 38, dx: '62vw',  dy: '24vh',  rz: '-5deg' },
+];
+const DUREE = 790, MILIEU = 370;
+
+(() => {
+    const h = document.getElementById('vols');
+    CASES.forEach((c, i) => {
+        const d = document.createElement('div');
+        d.className = 'vol';
+        d.style.cssText = `left:${c.l}%; top:${c.t}%; width:calc(${c.w}% + 2px); height:calc(${c.h}% + 2px);` +
+                          `--i:${i}; --dx:${c.dx}; --dy:${c.dy}; --rz:${c.rz}`;
+        h.appendChild(d);
+    });
+})();
+
+const trans = document.getElementById('trans');
+let enTransit = false;
+
+function aller(nom, kj, titre, ono) {
+    if (enTransit) return;
+    enTransit = true;
+    const o = ono || 'ドン';
+    document.getElementById('on-trait').textContent = o;
+    document.getElementById('on-plein').textContent = o;
+    document.getElementById('on-nom').textContent = titre || nom;
+    trans.classList.add('on');
+    requestAnimationFrame(() => trans.classList.add('joue'));
+    Son.claque();
+
+    setTimeout(() => {
+        document.querySelectorAll('.vue').forEach((v) => v.classList.remove('on'));
+        document.getElementById('vue-' + nom).classList.add('on');
+        if (nom === 'modes') { dessinerChoix(); dessinerScene(); }
+    }, MILIEU);
+
+    setTimeout(() => { trans.classList.remove('on', 'joue'); enTransit = false; }, DUREE + 40);
+}
+
+document.addEventListener('click', (e) => {
+    const p = e.target.closest('[data-va]');
+    if (!p) return;
+    e.preventDefault();
+    aller(p.dataset.va, p.dataset.kj, p.dataset.nom, p.dataset.on);
+});
+
+addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'r' || e.key === 'R') {
+        const v = document.querySelector('.vue.on').id.replace('vue-', '');
+        aller(v, '結', v === 'modes' ? 'LE CHOIX' : 'LA SALLE', v === 'modes' ? 'バン' : 'ドン');
+    }
+    if (e.key === 's' || e.key === 'S') Son.bascule();
+});
+
+dessinerChoix(); dessinerScene();
+</script>
+</body></html>

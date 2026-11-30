@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA — Console</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════
+   DIRECTION 6 — « CONSOLE »
+
+   LA THÈSE : ShonenMaster est un JEU, pas un service. Alors la page
+   n'est pas un site qui mène à un jeu — c'est déjà l'écran-titre et le
+   menu d'une console. Un logo en pixels, des fenêtres à cadre, un
+   curseur ▶ qui désigne, et les flèches du clavier qui marchent pour de
+   vrai. Rien ne déborde du cadre : tout vit dans une fenêtre.
+
+   ⚠️ LE VIDE EST NATIF ICI. Un écran-titre, c'est une illustration et
+   quatre lignes en bas ; un menu de console, c'est 70 % de fond. Adem
+   veut de la respiration sur l'accueil : cette direction n'a pas besoin
+   qu'on lui en ajoute, il faut au contraire se retenir de la remplir.
+
+   ⚠️ C'EST LA SEULE MAQUETTE CENTRÉE. Lame, Arène, Néon et Planche sont
+   toutes asymétriques. Un écran-titre est centré depuis quarante ans, et
+   c'est précisément ce qui rend celle-ci reconnaissable au premier coup
+   d'œil à côté des autres. La symétrie est le parti, pas un défaut.
+
+   ⚠️ PAS LE BLEU ROI DU JRPG. La fenêtre bleue est LE cliché du genre.
+   Ici le fond est un noir légèrement violacé (#0d0b14) et le cadre est
+   or : on garde la grammaire de la console sans son uniforme.
+
+   ⚠️ LE SON N'EST PAS LE MÊME MOTEUR QUE LES AUTRES. Lame, Arène et
+   Néon font tous « bruit filtré + oscillateur ». Ici c'est du chiptune
+   pur : des ondes carrées, des notes, pas de bruit. Une console ne
+   claque pas, elle BIPE.
+   ════════════════════════════════════════════════════════════════ */
+
+:root {
+    --ecran:   #0d0b14;   /* noir violacé — choisi, pas un gris par défaut */
+    --fond:    #110e1c;
+    --fen1:    #191430;
+    --fen2:    #0c0a18;
+    --or:      #FFD700;
+    --or2:     #FFA500;
+    --texte:   #e9e5f3;
+    --faible:  #6a6285;
+    --sourd:   #38334c;
+    --u:       8px;       /* toute la page est un multiple de 8 */
+    --vite:    0.12s steps(3, end);   /* une console n'interpole pas */
+    --zoom:    0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+    background: var(--ecran); color: var(--texte);
+    font-family: 'Zen Kaku Gothic New', system-ui, sans-serif;
+    overflow: hidden; -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+.px { font-family: 'DotGothic16', monospace; }
+
+/* ── LE TUBE ── */
+.tube { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+/* ⚠️ PAS DʼARRONDI DʼÉCRAN NI DE COURBURE. Le faux CRT bombé est le
+   premier réflexe et c'est aussi le plus daté : il transforme une
+   direction en déguisement. On garde seulement ce qui se lit comme une
+   TEXTURE — les lignes et le vignettage. */
+.tube::before {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,0.26) 0 1px, transparent 1px 3px);
+}
+.tube::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(130% 100% at 50% 50%, transparent 54%, rgba(0,0,0,0.6) 100%);
+}
+.fond { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+        radial-gradient(80% 60% at 50% 22%, rgba(255, 180, 20, 0.07), transparent 68%),
+        radial-gradient(70% 60% at 50% 110%, rgba(120, 90, 220, 0.08), transparent 70%);
+}
+
+.scene { position: relative; z-index: 1; height: 100%; }
+.vue { position: absolute; inset: 0; display: none; }
+.vue.on { display: block; }
+
+/* ════════════════════════════════════════════════════════════════
+   LA FENÊTRE — quatre anneaux, pas une bordure
+   ⚠️ UN SEUL TRAIT OR FAIT « DIV AVEC UN BORDER ». Ce qui dit
+   « fenêtre de console », c'est l'EMPILEMENT : sombre, or, sombre, or
+   faible. Quatre box-shadow, zéro élément de plus dans le DOM.
+   ════════════════════════════════════════════════════════════════ */
+.fen {
+    position: relative;
+    background: linear-gradient(168deg, var(--fen1), var(--fen2) 82%);
+    box-shadow:
+        0 0 0 2px #090711,
+        0 0 0 4px rgba(255, 215, 0, 0.82),
+        0 0 0 6px #090711,
+        0 0 0 7px rgba(255, 215, 0, 0.16),
+        0 0 34px rgba(0, 0, 0, 0.7);
+}
+/* L'étiquette à cheval sur le cadre : la console annonce toujours de
+   quoi parle la fenêtre, et toujours sur le bord. */
+.fen > .ttl {
+    position: absolute; top: -11px; left: 18px; padding: 0 8px; background: var(--ecran);
+    font-family: 'DotGothic16', monospace; font-size: 0.68rem; letter-spacing: 0.22em; color: var(--or);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   L'ÉCRAN-TITRE
+   ════════════════════════════════════════════════════════════════ */
+.titre {
+    position: absolute; inset: 0; display: grid;
+    grid-template-rows: 1fr auto 1fr;
+    justify-items: center; padding: 3rem 2.5rem;
+}
+
+.logo {
+    margin-top: 5.5rem; text-align: center; line-height: 1;
+    animation: pop 0.5s steps(5, end) both;
+}
+.logo b {
+    display: block; font-family: 'DotGothic16', monospace; font-weight: 400;
+    font-size: clamp(2.6rem, 6.6vw, 5.2rem); letter-spacing: 0.04em; color: var(--or);
+    /* L'ombre dure, décalée d'un pixel entier. Pas de flou : un écran de
+       console n'a pas de pénombre, il a un décalage. */
+    text-shadow: 5px 5px 0 #2a1a00, 10px 10px 0 rgba(0,0,0,0.5);
+}
+/* ⚠️ « PRESS START » CLIGNOTE ET MARCHE VRAIMENT. Un écran-titre qui
+   affiche la formule sans réagir à la touche, c'est du décor menteur.
+   Ici ENTRÉE lance la ligne visée, qui est « CRÉER UNE SALLE ». Ce
+   n'est pas une accroche publicitaire — c'est l'étiquette d'une
+   commande, et c'est la raison pour laquelle elle a le droit de rester
+   alors qu'Adem a fait sauter toutes les phrases d'ambiance. */
+.logo .sub {
+    display: block; margin-top: 1.5rem; font-family: 'DotGothic16', monospace;
+    font-size: 0.72rem; letter-spacing: 0.56em; color: var(--faible);
+    animation: clignote 1.4s steps(2, end) infinite;
+}
+@keyframes clignote { 50% { opacity: 0.12; } }
+@keyframes pop { from { opacity: 0; transform: translateY(-10px) scale(0.96); } }
+
+/* ── LE MENU ── */
+.menu { width: 23rem; padding: 1.4rem 0 1.5rem; margin-top: -2rem; animation: pop 0.45s 0.18s steps(5,end) both; }
+.ligne {
+    position: relative; display: flex; align-items: center; gap: 0.7rem;
+    width: 100%; padding: 0.56rem 1.4rem 0.56rem 2.9rem; text-align: left;
+    font-family: 'DotGothic16', monospace; font-size: 1.04rem; letter-spacing: 0.1em;
+    color: var(--faible); transition: color var(--vite), transform var(--zoom);
+    transform-origin: left center;
+}
+.ligne .cur {
+    position: absolute; left: 1.25rem; opacity: 0; color: var(--or);
+    transition: opacity var(--vite), transform var(--vite);
+}
+/* ⚠️ LE CURSEUR N'EST PAS UN SURLIGNAGE. Une console ne colore pas la
+   ligne visée, elle POINTE dessus : c'est le seul repère qui reste
+   lisible quand le fond de la fenêtre change, et c'est ce qui autorise
+   les flèches du clavier à avoir l'air naturelles. */
+.ligne.vise { color: var(--texte); transform: scale(1.028); }
+.ligne.vise .cur { opacity: 1; animation: bat 0.85s steps(2, end) infinite; }
+@keyframes bat { 50% { transform: translateX(3px); } }
+.ligne:hover:not(.off) { color: var(--texte); }
+.ligne .tag { margin-left: auto; font-size: 0.62rem; letter-spacing: 0.16em; color: var(--sourd); }
+.ligne.off { color: var(--sourd); cursor: not-allowed; }
+.ligne.off .tag { color: var(--sourd); }
+
+.separe { height: 2px; margin: 0.7rem 1.4rem; background: repeating-linear-gradient(90deg, rgba(255,215,0,0.26) 0 4px, transparent 4px 8px); }
+
+/* ── LE MOT DE PASSE ──
+   Le « code du salon », version console : un écran de mot de passe.
+   C'est une blague d'époque, mais c'est aussi la place la plus logique
+   qui soit pour six caractères qu'on vous a donnés ailleurs. */
+.passe { position: absolute; left: 2.5rem; bottom: 2.5rem; width: 19.5rem; padding: 1.25rem 1.3rem 1.1rem; animation: pop 0.45s 0.3s steps(5,end) both; }
+.fente { display: flex; align-items: center; gap: 0.7rem; }
+.fente input {
+    flex: 1; min-width: 0; background: #07060e; border: 2px solid rgba(255,215,0,0.26); outline: none;
+    color: var(--or); font-family: 'DotGothic16', monospace; font-size: 1.1rem;
+    letter-spacing: 0.44em; padding: 0.42rem 0 0.42rem 0.7rem; text-align: left;
+}
+.fente input::placeholder { color: var(--sourd); }
+.fente input:focus { border-color: rgba(255,215,0,0.7); }
+.ok {
+    font-family: 'DotGothic16', monospace; font-size: 0.78rem; letter-spacing: 0.12em; color: var(--or);
+    padding: 0.5rem 0.8rem; box-shadow: 0 0 0 2px rgba(255,215,0,0.5);
+    transition: transform var(--zoom), background var(--vite);
+}
+.ok:hover { transform: scale(1.04); background: rgba(255, 215, 0, 0.12); }
+
+/* ── LA FICHE DE SAUVEGARDE ── */
+.sauve { position: absolute; right: 2.5rem; bottom: 2.5rem; width: 19.5rem; padding: 1.25rem 1.3rem 1.15rem; animation: pop 0.45s 0.38s steps(5,end) both; }
+.lig { display: flex; align-items: baseline; font-family: 'DotGothic16', monospace; font-size: 0.8rem; padding: 0.26rem 0; }
+.lig span { color: var(--faible); letter-spacing: 0.12em; }
+/* Les points de conduite : c'est ce qui fait « fiche de sauvegarde »
+   plutôt que « tableau ». Un seul dégradé répété, pas des caractères. */
+.lig i {
+    flex: 1; height: 1px; margin: 0 0.6rem 0.22rem;
+    background: repeating-linear-gradient(90deg, var(--sourd) 0 2px, transparent 2px 6px);
+}
+.lig b { color: var(--or); font-weight: 400; letter-spacing: 0.08em; }
+
+/* ── LE PERSONNAGE (profil) ── */
+.perso { position: absolute; right: 2.5rem; top: 2.5rem; width: 15.5rem; padding: 1.1rem 1.1rem 1rem; animation: pop 0.45s 0.46s steps(5,end) both; }
+.perso .nom { display: flex; align-items: baseline; justify-content: space-between; font-family: 'DotGothic16', monospace; font-size: 0.84rem; }
+.perso .nom b { color: var(--texte); font-weight: 400; letter-spacing: 0.1em; }
+.perso .nom em { font-style: normal; color: var(--or); font-size: 0.74rem; }
+/* ⚠️ LA JAUGE EST SEGMENTÉE, PAS LISSE. Les trois autres maquettes
+   utilisent un anneau conique continu. Une console QUANTIFIE : douze
+   cases, huit pleines. C'est le même 68 %, lu autrement. */
+.jauge { display: flex; gap: 2px; margin: 0.6rem 0 0.55rem; }
+.jauge i { flex: 1; height: 9px; background: #07060e; box-shadow: inset 0 0 0 1px rgba(255,215,0,0.18); }
+.jauge i.plein { background: linear-gradient(180deg, var(--or), var(--or2)); box-shadow: none; }
+.perso .bas { display: flex; justify-content: space-between; font-family: 'DotGothic16', monospace; font-size: 0.7rem; color: var(--faible); letter-spacing: 0.1em; }
+.perso .bas em { font-style: normal; color: var(--or); }
+
+.pied {
+    position: absolute; left: 2.5rem; top: 2.5rem; display: flex; gap: 1.2rem; align-items: center;
+    font-family: 'DotGothic16', monospace; font-size: 0.66rem; letter-spacing: 0.14em; color: var(--sourd);
+}
+.pied a { transition: color var(--vite); }
+.pied a:hover { color: var(--or); }
+
+/* ════════════════════════════════════════════════════════════════
+   LA VUE DES MODES — L'ÉCRAN D'ÉQUIPEMENT
+   ⚠️ LISTE À GAUCHE, FICHE À DROITE, CURSEUR ENTRE LES DEUX. C'est le
+   seul écran de la série qu'on peut parcourir SANS SOURIS du début à la
+   fin. Les sept modes sont du texte, pas des vignettes : on les lit,
+   on ne les regarde pas — et un menu de console se lit.
+   ════════════════════════════════════════════════════════════════ */
+/* ⚠️ LES DEUX FENÊTRES FLOTTENT AU MILIEU, ELLES NE REMPLISSENT PAS LA
+   HAUTEUR. Un menu de console n'a jamais occupé tout l'écran : il est
+   posé au centre avec du noir autour. C'est aussi ce qui aligne cette
+   vue sur l'écran-titre, qui est centré lui aussi. */
+.equip {
+    position: absolute; inset: 0; padding: 2.5rem;
+    display: grid; grid-template-columns: 24rem 1fr; grid-template-rows: auto auto;
+    gap: 1.6rem; align-content: center;
+}
+.bandeau { grid-column: 1 / -1; display: flex; align-items: center; gap: 1.2rem; }
+.bandeau h2 { font-family: 'DotGothic16', monospace; font-size: 1.15rem; font-weight: 400; letter-spacing: 0.3em; color: var(--or); }
+.bandeau .cpt { font-family: 'DotGothic16', monospace; font-size: 0.68rem; letter-spacing: 0.18em; color: var(--faible); }
+.retour {
+    margin-left: auto; font-family: 'DotGothic16', monospace; font-size: 0.74rem; letter-spacing: 0.14em;
+    color: var(--faible); transition: color var(--vite), transform var(--zoom); display: inline-block;
+}
+.retour:hover { color: var(--or); transform: translateX(-3px); }
+
+/* ⚠️ PAS D'OVERFLOW:HIDDEN ICI. L'étiquette de fenêtre est posée à
+   top:-11px, donc À CHEVAL sur le cadre — c'est ce qui fait « console »
+   plutôt que « div ». Un overflow:hidden la coupe par le milieu, et on
+   lisait « CHOIX » amputé de sa moitié haute. */
+.liste { padding: 1.3rem 0; }
+
+/* ⚠️ LA FICHE REMPLIT SA FENÊTRE, ELLE NE SE TASSE PAS EN HAUT. Avec
+   align-content:start, les deux fenêtres gardaient 500 px de vide en
+   bas et ça ne se lisait pas comme de la respiration mais comme un
+   gabarit qui n'a pas fini de charger. Le vide voulu est AUTOUR des
+   fenêtres, pas dedans : ici la description reste en haut, les jauges
+   et le bouton sont poussés contre le bas, et le portrait fait toute
+   la hauteur. */
+.fiche { padding: 1.6rem 1.8rem; display: grid; grid-template-columns: 1fr 17rem; gap: 1.8rem; }
+.fiche .txt { display: flex; flex-direction: column; min-height: 0; }
+
+.fiche .txt h3 { font-family: 'DotGothic16', monospace; font-weight: 400; font-size: 2.1rem; letter-spacing: 0.05em; color: var(--or); line-height: 1.1; }
+.fiche .kj { font-family: 'DotGothic16', monospace; font-size: 0.9rem; color: var(--faible); letter-spacing: 0.3em; margin-top: 0.3rem; }
+.fiche p { margin-top: 1.1rem; font-size: 0.92rem; line-height: 1.75; color: #bfb9d2; max-width: 34rem; }
+
+/* ⚠️ LE PORTRAIT EST VRAIMENT PIXELLISÉ, PAS « STYLISÉ ». On le rend à
+   32 % de sa taille puis on l'agrandit ×3,125 en image-rendering:
+   pixelated. Le navigateur sous-échantillonne d'abord, donc les pixels
+   sont de VRAIS gros pixels, pas un filtre par-dessus une image nette.
+   Aucune autre direction de la série ne peut faire ça. */
+.portrait {
+    position: relative; align-self: stretch; min-height: 17rem; overflow: hidden; background: #07060e;
+    box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.5), 0 0 0 4px #090711;
+}
+/* ⚠️ C'EST UN CANVAS, PAS UNE <img> MISE À L'ÉCHELLE — ET C'EST LA
+   SEULE FAÇON QUE ÇA MARCHE. Premier essai : une <img> réduite à 22 %
+   puis agrandie ×4,5 avec image-rendering:pixelated. Résultat à
+   l'écran : une image parfaitement nette. Chrome compose la transform
+   dans la rastérisation, donc il dessine l'image DIRECTEMENT à sa
+   taille finale et le passage par 60 pixels de large n'a jamais eu
+   lieu. Un canvas, lui, a une résolution réelle : on y dessine 58×150
+   pixels, et les agrandir ne peut QUE les montrer. */
+.portrait canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    image-rendering: pixelated; filter: saturate(1.2) contrast(1.12);
+}
+.portrait::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 56%, rgba(10, 8, 18, 0.9));
+}
+.portrait .etiq {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 0.55rem 0.7rem;
+    font-family: 'DotGothic16', monospace; font-size: 0.66rem; letter-spacing: 0.16em; color: var(--or);
+}
+
+/* margin-top:auto — c'est lui qui pousse jauges et bouton contre le bas
+   de la fenêtre et qui fait tenir la fiche sur toute sa hauteur. */
+.stats { display: flex; gap: 1.6rem; margin-top: auto; padding-top: 1.6rem; }
+.stat { flex: 1; }
+.stat span { display: block; font-family: 'DotGothic16', monospace; font-size: 0.62rem; letter-spacing: 0.18em; color: var(--faible); margin-bottom: 0.35rem; }
+.barre { display: flex; gap: 2px; }
+.barre i { flex: 1; height: 7px; background: #07060e; box-shadow: inset 0 0 0 1px rgba(255,215,0,0.16); }
+.barre i.plein { background: var(--or); box-shadow: none; }
+.stat b { display: block; margin-top: 0.4rem; font-family: 'DotGothic16', monospace; font-size: 0.78rem; font-weight: 400; color: var(--texte); letter-spacing: 0.08em; }
+
+.lancer {
+    margin-top: 1.4rem; width: 100%; padding: 0.85rem; text-align: center;
+    font-family: 'DotGothic16', monospace; font-size: 0.96rem; letter-spacing: 0.22em; color: var(--ecran);
+    background: linear-gradient(180deg, var(--or), var(--or2));
+    box-shadow: 0 0 0 2px #090711, 0 0 0 4px rgba(255,215,0,0.4);
+    transition: transform var(--zoom), filter var(--vite);
+}
+.lancer:hover { transform: scale(1.016); filter: brightness(1.1); }
+.lancer.off { background: #1a1628; color: var(--sourd); box-shadow: 0 0 0 2px #090711, 0 0 0 4px rgba(255,255,255,0.06); cursor: not-allowed; }
+
+/* ════════════════════════════════════════════════════════════════
+   LA TRANSITION — « LA RENCONTRE »
+   ⚠️ CE N'EST NI UN RIDEAU NI UNE TRANCHE : c'est un IRIS. L'écran ne
+   se couvre pas d'un bord vers l'autre, il se ferme depuis le centre en
+   losange, avec le flash négatif d'une rencontre de JRPG. C'est le seul
+   effet radial de la série — les sept autres sont tous linéaires.
+   ════════════════════════════════════════════════════════════════ */
+.trans { position: fixed; inset: 0; z-index: 200; pointer-events: none; display: none; overflow: hidden; }
+.trans.on { display: block; }
+
+/* Le flash négatif : difference, pas une surcouche blanche. Un voile
+   blanc blanchit ; une différence INVERSE — et c'est exactement ce que
+   fait une rencontre. */
+.flash { position: absolute; inset: 0; background: #fff; mix-blend-mode: difference; opacity: 0; }
+.trans.joue .flash { animation: flash 0.26s steps(2, end) both; }
+@keyframes flash { 0% { opacity: 0; } 18% { opacity: 1; } 34% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+
+.losange {
+    position: absolute; left: 50%; top: 50%; width: 160vmax; height: 160vmax;
+    transform: translate(-50%, -50%) rotate(45deg) scale(0);
+    background: var(--ecran); box-shadow: 0 0 0 6px var(--or), 0 0 90px rgba(255, 215, 0, 0.3);
+}
+.trans.joue .losange { animation: losange var(--d) steps(14, end) both; }
+@keyframes losange {
+    0%   { transform: translate(-50%, -50%) rotate(45deg) scale(0); }
+    45%  { transform: translate(-50%, -50%) rotate(45deg) scale(1); }
+    55%  { transform: translate(-50%, -50%) rotate(45deg) scale(1); }
+    100% { transform: translate(-50%, -50%) rotate(45deg) scale(0); }
+}
+
+.carton { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; opacity: 0; }
+.trans.joue .carton { animation: carton var(--d) steps(4, end) both; }
+@keyframes carton { 0%, 34% { opacity: 0; } 42%, 60% { opacity: 1; } 68%, 100% { opacity: 0; } }
+.carton b {
+    display: block; font-family: 'DotGothic16', monospace; font-weight: 400; font-size: 2.3rem;
+    letter-spacing: 0.3em; color: var(--or); text-shadow: 4px 4px 0 #2a1a00;
+}
+.carton i {
+    display: block; margin-top: 0.9rem; font-family: 'DotGothic16', monospace; font-style: normal;
+    font-size: 0.9rem; color: var(--texte); animation: bat2 0.5s steps(2, end) infinite;
+}
+@keyframes bat2 { 50% { opacity: 0.15; } }
+
+.aide {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 6px; z-index: 95;
+    font-family: 'DotGothic16', monospace; font-size: 0.64rem; letter-spacing: 0.1em;
+    color: var(--faible); opacity: 0.34; transition: opacity 0.25s ease; user-select: none; white-space: nowrap;
+}
+.aide:hover { opacity: 1; }
+.aide b { color: var(--or); font-weight: 400; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="fond"></div>
+
+<div class="scene">
+
+    <!-- ══════════ L'ÉCRAN-TITRE ══════════ -->
+    <section class="vue on" id="vue-accueil">
+        <div class="titre">
+            <h1 class="logo">
+                <b>SHONENMASTER</b>
+                <span class="sub">PRESS START</span>
+            </h1>
+
+            <nav class="fen menu" id="menu">
+                <span class="ttl">MENU</span>
+                <button class="ligne vise" data-va="modes" data-nom="CHOISIR UN MODE">
+                    <span class="cur">▶</span>CRÉER UNE SALLE<span class="tag">HÔTE</span>
+                </button>
+                <button class="ligne"><span class="cur">▶</span>REJOINDRE<span class="tag">CODE</span></button>
+                <div class="separe"></div>
+                <button class="ligne"><span class="cur">▶</span>CLASSEMENT</button>
+                <button class="ligne"><span class="cur">▶</span>RANGS</button>
+                <button class="ligne off" disabled><span class="cur">▶</span>BOUTIQUE<span class="tag">BIENTÔT</span></button>
+            </nav>
+            <span></span>
+        </div>
+
+        <div class="fen passe">
+            <span class="ttl">MOT DE PASSE</span>
+            <div class="fente">
+                <input type="text" maxlength="6" placeholder="ABCDEF" aria-label="Code du salon">
+                <button class="ok son">OK</button>
+            </div>
+        </div>
+
+        <div class="fen sauve">
+            <span class="ttl">PARTIE</span>
+            <div class="lig"><span>MODES</span><i></i><b>7</b></div>
+            <div class="lig"><span>QUESTIONS</span><i></i><b>2500</b></div>
+            <div class="lig"><span>PARTIES</span><i></i><b>340</b></div>
+        </div>
+
+        <div class="fen perso">
+            <span class="ttl">JOUEUR</span>
+            <div class="nom"><b>NIVEAU 9</b><em>68 %</em></div>
+            <div class="jauge" id="jauge"></div>
+            <div class="bas"><span>RUBIS</span><em>◈ 4750</em></div>
+        </div>
+
+        <footer class="pied">
+            <span>© 2026</span>
+            <a href="#" class="son">RÈGLES</a>
+            <a href="#" class="son">CONDITIONS</a>
+            <a href="#" class="son">DISCORD</a>
+        </footer>
+    </section>
+
+    <!-- ══════════ L'ÉQUIPEMENT ══════════ -->
+    <section class="vue" id="vue-modes">
+        <div class="equip">
+            <div class="bandeau">
+                <h2>MODES</h2>
+                <span class="cpt">07 DISPONIBLES</span>
+                <a class="retour son" href="#" data-va="accueil" data-nom="ÉCRAN-TITRE">◂ RETOUR</a>
+            </div>
+            <nav class="fen liste" id="liste"><span class="ttl">CHOIX</span></nav>
+            <div class="fen fiche" id="fiche"><span class="ttl">DÉTAIL</span></div>
+        </div>
+    </section>
+</div>
+
+<div class="tube"></div>
+
+<div class="trans" id="trans" style="--d:820ms">
+    <div class="losange"></div>
+    <div class="carton"><b id="trans-nom">MODES</b><i>▼</i></div>
+    <div class="flash"></div>
+</div>
+
+<div class="aide">LA RENCONTRE &nbsp;·&nbsp; <b>↑↓</b> curseur &nbsp;·&nbsp; <b>ENTRÉE</b> valider &nbsp;·&nbsp; <b>R</b> rejouer &nbsp;·&nbsp; <b>S</b> son</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// LE SON — DU CHIPTUNE, PAS DU BRUIT FILTRÉ
+// ════════════════════════════════════════════════════════════════
+// ⚠️ C'EST UN AUTRE MOTEUR QUE LES TROIS AUTRES MAQUETTES. Elles
+// empilent toutes « salve de bruit + oscillateur grave ». Ici : des
+// ondes carrées, des NOTES, aucune source de bruit. Une console des
+// années 90 n'avait pas de canal de bruit pour l'interface — elle
+// avait deux voies carrées, et ça s'entend tout de suite.
+const Son = (() => {
+    let ctx = null, actif = true;
+    const ouvrir = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+
+    // Une note carrée, attaque franche, extinction nette.
+    function note(hz, { dans = 0, duree = 0.07, gain = 0.07, forme = 'square' } = {}) {
+        if (!actif) return;
+        const c = ouvrir(); if (c.state === 'suspended') c.resume();
+        const t = c.currentTime + dans;
+        const o = c.createOscillator(); o.type = forme; o.frequency.setValueAtTime(hz, t);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(gain, t + 0.004);
+        g.gain.setValueAtTime(gain, t + duree * 0.7);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + duree + 0.01);
+    }
+
+    const curseur = () => note(880, { duree: 0.045, gain: 0.05 });
+    const valide  = () => { note(740, { duree: 0.05, gain: 0.06 }); note(1174, { dans: 0.055, duree: 0.09, gain: 0.06 }); };
+
+    // La rencontre : deux voies qui montent en quinte, puis un coup bas.
+    function rencontre() {
+        if (!actif) return;
+        const haut = [523, 659, 784, 1046, 1318];
+        haut.forEach((f, i) => {
+            note(f,       { dans: i * 0.045, duree: 0.06, gain: 0.055 });
+            note(f * 1.5, { dans: i * 0.045, duree: 0.06, gain: 0.03, forme: 'sawtooth' });
+        });
+        // Le creux de la fermeture : une basse carrée qui tombe.
+        const c = ouvrir(); const t = c.currentTime + 0.3;
+        const o = c.createOscillator(); o.type = 'square';
+        o.frequency.setValueAtTime(220, t);
+        o.frequency.exponentialRampToValueAtTime(55, t + 0.34);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.075, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + 0.4);
+        note(1046, { dans: 0.52, duree: 0.11, gain: 0.05 });
+    }
+    return { note, curseur, valide, rencontre, bascule() { actif = !actif; return actif; } };
+})();
+
+document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.son, .ok, .lancer')) Son.valide();
+}, true);
+
+// ── La jauge segmentée du profil : 68 % de 12 cases = 8 pleines ──
+(() => {
+    const j = document.getElementById('jauge');
+    for (let i = 0; i < 12; i++) {
+        const c = document.createElement('i');
+        if (i < Math.round(12 * 0.68)) c.className = 'plein';
+        j.appendChild(c);
+    }
+})();
+
+// ════════════════════════════════════════════════════════════════
+// LES MODES
+// ════════════════════════════════════════════════════════════════
+const MODES = [
+    { id: 'classic',   nom: 'CLASSIQUE', kj: '対戦', img: 'kenshin2.webp', genre: 'SOLO / ÉQUIPE', min: 3, max: '∞', dur: 4, eq: 5,
+      desc: "Quiz anime et manga. La même question pour tout le monde, un temps limité pour répondre. Mode vie ou points, seul ou en équipes." },
+    { id: 'bombanime', nom: 'BOMBANIME', kj: '爆弾', img: 'lambo3.webp', genre: 'SOLO', min: 1, max: 15, dur: 3, eq: 2,
+      desc: "Le jeu de la bombe, version anime. Cite un personnage de la série avant qu'elle n'explose sur toi. Le dernier debout l'emporte." },
+    { id: 'rush',      nom: 'RUSH',      kj: '疾走', img: 'nagi.webp', genre: 'SOLO', min: 1, max: '∞', dur: 2, eq: 1,
+      desc: "Une suite de personnages défile. La plus longue série reconnue gagne. Deux jokers par manche, et le multiplicateur monte." },
+    { id: 'ascension', nom: 'ASCENSION', kj: '登頂', img: 'esdeath.webp', genre: 'SOLO', min: 1, max: '∞', dur: 5, eq: 3,
+      desc: "Une tour à gravir étage par étage, chacun à son rythme. Chaque étage est une épreuve différente. Le premier au sommet l'emporte." },
+    { id: 'collect',   nom: 'COLLECT',   kj: '収集', img: 'sora.webp', genre: 'SOLO', min: 2, max: 5, dur: 3, eq: 2,
+      desc: "Jeu de cartes à plusieurs. Réunis des personnages d'un même anime avant les autres et pose-les au milieu de la table." },
+    { id: 'codanime',  nom: 'CODANIME',  kj: '密偵', img: 'ranpo3.webp', genre: 'ÉQUIPE', min: 4, max: 8, dur: 5, eq: 5,
+      desc: "Deux camps, deux espions, vingt-cinq portraits. L'espion annonce un mot et un nombre, ses agents désignent. Un piège attend." },
+    { id: 'choice',    nom: 'CHOICE',    kj: '二択', img: 'mitsuri3.webp', genre: 'SOLO', min: 2, max: '∞', dur: 2, eq: 1, bientot: true,
+      desc: "Vrai ou faux, à la chaîne. Une affirmation, deux portes, et de moins en moins de temps pour choisir." },
+];
+
+let iMode = 0;
+const liste = document.getElementById('liste');
+const fiche = document.getElementById('fiche');
+
+const cases = (n, sur = 5) =>
+    Array.from({ length: sur }, (_, i) => `<i class="${i < n ? 'plein' : ''}"></i>`).join('');
+
+function dessinerListe() {
+    liste.innerHTML = '<span class="ttl">CHOIX</span>' + MODES.map((m, i) => `
+        <button class="ligne ${i === iMode ? 'vise' : ''} ${m.bientot ? 'off' : ''}" data-i="${i}" ${m.bientot ? 'disabled' : ''}>
+            <span class="cur">▶</span>${m.nom}<span class="tag">${m.min}-${m.max}</span>
+        </button>`).join('');
+}
+
+function dessinerFiche() {
+    const m = MODES[iMode];
+    fiche.innerHTML = `<span class="ttl">DÉTAIL</span>
+        <div class="txt">
+            <h3>${m.nom}</h3>
+            <div class="kj">${m.kj} &nbsp;·&nbsp; ${m.bientot ? 'BIENTÔT' : m.genre}</div>
+            <p>${m.desc}</p>
+            <div class="stats">
+                <div class="stat"><span>JOUEURS</span><div class="barre">${cases(Math.min(5, Number(m.max) || 5))}</div><b>${m.min} – ${m.max}</b></div>
+                <div class="stat"><span>DURÉE</span><div class="barre">${cases(m.dur)}</div><b>${['', 'TRÈS COURT', 'COURT', 'MOYEN', 'LONG', 'TRÈS LONG'][m.dur]}</b></div>
+                <div class="stat"><span>ÉQUIPE</span><div class="barre">${cases(m.eq)}</div><b>${m.genre}</b></div>
+            </div>
+            <button class="lancer ${m.bientot ? 'off' : 'son'}" ${m.bientot ? 'disabled' : ''}>
+                ${m.bientot ? 'INDISPONIBLE' : '▶ OUVRIR LA SALLE'}
+            </button>
+        </div>
+        <div class="portrait" id="portrait">
+            <span class="etiq">${m.kj}</span>
+        </div>`;
+    pixelliser('/' + m.img, document.getElementById('portrait'));
+}
+
+// Dessine la source dans un canvas de 58 pixels de large, recadré
+// « cover ». Le CSS l'agrandit ensuite : les pixels sont vrais.
+const PX = { L: 58, H: 150 };
+function pixelliser(src, hote) {
+    if (!hote) return;
+    const img = new Image();
+    img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = PX.L; c.height = PX.H;
+        const x = c.getContext('2d');
+        x.imageSmoothingEnabled = true;          // le SOUS-échantillonnage reste lisse…
+        const r = Math.max(PX.L / img.naturalWidth, PX.H / img.naturalHeight);
+        const w = img.naturalWidth * r, h = img.naturalHeight * r;
+        // ⚠️ ON DÉCALE LE DÉBORDEMENT, PAS LA HAUTEUR TOTALE. Premier
+        // essai : -h × 0,12. Sur une source déjà au bon rapport il n'y a
+        // AUCUN débordement, donc ces 12 % mangeaient le haut de l'image
+        // pour de bon — on tombait sur le hakama au lieu du visage.
+        x.drawImage(img, -(w - PX.L) / 2, -(h - PX.H) * 0.14, w, h);
+        hote.insertBefore(c, hote.firstChild);   // …c'est le sur-échantillonnage qui pixellise
+    };
+    img.src = src;
+}
+
+liste.addEventListener('click', (e) => {
+    const b = e.target.closest('.ligne'); if (!b) return;
+    const i = Number(b.dataset.i);
+    if (i === iMode) return;
+    iMode = i; Son.curseur(); dessinerListe(); dessinerFiche();
+});
+
+// ════════════════════════════════════════════════════════════════
+// LE CURSEUR DE L'ÉCRAN-TITRE
+// ════════════════════════════════════════════════════════════════
+const menu = document.getElementById('menu');
+const lignes = () => [...menu.querySelectorAll('.ligne')];
+let iMenu = 0;
+
+function viser(i) {
+    const L = lignes();
+    iMenu = (i + L.length) % L.length;
+    L.forEach((l, k) => l.classList.toggle('vise', k === iMenu));
+}
+menu.addEventListener('mouseover', (e) => {
+    const b = e.target.closest('.ligne'); if (!b || b.disabled) return;
+    const i = lignes().indexOf(b);
+    if (i !== iMenu) { viser(i); Son.curseur(); }
+});
+
+// ════════════════════════════════════════════════════════════════
+// LA TRANSITION
+// ⚠️ 820 ms, BASCULE À 410. Le losange fait 160vmax de côté, donc une
+// demi-diagonale de 113vmax ; il couvre un 16:9 dès que 113·s ≥ 50vw +
+// 50vh, soit s ≥ 0,69. Avec une montée sur 45 % et une descente
+// symétrique, la couverture court de 31 % à 69 % — 254 à 566 ms. 410
+// tombe pile au milieu du palier.
+// ════════════════════════════════════════════════════════════════
+const DUREE = 820, MILIEU = 410;
+const trans = document.getElementById('trans');
+let enTransit = false;
+
+function aller(nom, titre) {
+    if (enTransit) return;
+    enTransit = true;
+    document.getElementById('trans-nom').textContent = titre || nom;
+    trans.classList.add('on');
+    requestAnimationFrame(() => trans.classList.add('joue'));
+    Son.rencontre();
+
+    setTimeout(() => {
+        document.querySelectorAll('.vue').forEach((v) => v.classList.remove('on'));
+        document.getElementById('vue-' + nom).classList.add('on');
+        if (nom === 'modes') { dessinerListe(); dessinerFiche(); }
+    }, MILIEU);
+
+    setTimeout(() => { trans.classList.remove('on', 'joue'); enTransit = false; }, DUREE + 40);
+}
+
+document.addEventListener('click', (e) => {
+    const p = e.target.closest('[data-va]');
+    if (!p) return;
+    e.preventDefault();
+    aller(p.dataset.va, p.dataset.nom);
+});
+
+// ── LES FLÈCHES ──
+// C'est la promesse de la direction : si la page ressemble à un menu de
+// console, elle doit s'utiliser comme un menu de console.
+addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    const surModes = document.querySelector('.vue.on').id === 'vue-modes';
+
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const pas = e.key === 'ArrowDown' ? 1 : -1;
+        if (surModes) {
+            iMode = (iMode + pas + MODES.length) % MODES.length;
+            Son.curseur(); dessinerListe(); dessinerFiche();
+        } else {
+            viser(iMenu + pas); Son.curseur();
+        }
+        return;
+    }
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        if (surModes) { Son.valide(); return; }
+        const l = lignes()[iMenu];
+        if (l && !l.disabled && l.dataset.va) aller(l.dataset.va, l.dataset.nom);
+        else Son.note(196, { duree: 0.12, gain: 0.05 });   // le refus
+        return;
+    }
+    if (e.key === 'r' || e.key === 'R') {
+        const v = document.querySelector('.vue.on').id.replace('vue-', '');
+        aller(v, v === 'modes' ? 'MODES' : 'ÉCRAN-TITRE');
+    }
+    if (e.key === 's' || e.key === 'S') Son.bascule();
+});
+
+dessinerListe(); dessinerFiche();
+</script>
+</body></html>

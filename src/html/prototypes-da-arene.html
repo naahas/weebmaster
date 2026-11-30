@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA — Arène</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════
+   DIRECTION 3 — « ARÈNE »
+
+   LA THÈSE : ShonenMaster ne se regarde pas, il se DIFFUSE. On y joue à
+   plusieurs dans un vocal, quelqu'un partage son écran, et tout le monde
+   regarde la même page en parlant par-dessus. C'est exactement la
+   situation d'une retransmission. Donc la page n'est pas un site : c'est
+   une RÉGIE — bandeau de direct, relevés en chiffres, coins de cadrage,
+   et un personnage grandeur nature qui occupe la moitié de l'écran.
+
+   ⚠️ LA GÉOMÉTRIE N'EST PAS CELLE DE « LAME », ET C'EST DÉLIBÉRÉ. Lame
+   coupe en parallélogramme (deux bords penchés). Ici on coupe DEUX COINS
+   OPPOSÉS, ce qui donne un octogone irrégulier : les bords restent
+   d'aplomb, seules les pointes tombent. C'est la grammaire des interfaces
+   de jeu de combat, et elle ne ressemble pas à celle de Yuro.
+
+   ⚠️ L'OR RESTE SEUL ACCENT. Le deuxième « bleu froid » est un NEUTRE
+   désaturé (#6b7b8f), pas une couleur : deux accents sur un fond noir et
+   on retombe dans le néon cyan-magenta que fait tout le monde. Le seul
+   écart est le rouge du point « EN DIRECT », qui ne sert qu'à ça.
+
+   ⚠️ LA PAGE DES MODES EST UNE SÉLECTION DE PERSONNAGE, pas une liste.
+   Les sept modes sont une bande de vignettes en bas, le choisi monte sur
+   scène en entier. C'est le seul écran de cette série où l'on voit à
+   quoi ressemble un mode AVANT de cliquer dessus.
+   ════════════════════════════════════════════════════════════════ */
+
+:root {
+    --nuit:    #080b11;
+    --acier:   #0f151e;
+    --panneau: #151d28;
+    --or:      #FFD700;
+    --or2:     #FFA500;
+    --froid:   #6b7b8f;   /* neutre BLEUTÉ, choisi — pas un gris par défaut */
+    --faible:  #3a4553;
+    --texte:   #e9eef5;
+    --live:    #ff3b30;
+    --n:       14px;      /* la morsure des deux coins */
+    --vite:    0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    --zoom:    0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+    background: var(--nuit); color: var(--texte);
+    font-family: 'Chakra Petch', system-ui, sans-serif;
+    overflow: hidden; -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+.mono { font-family: 'Share Tech Mono', monospace; font-variant-numeric: tabular-nums; }
+
+/* Les deux coins tombés : la signature de forme de cette direction. */
+.coupe {
+    clip-path: polygon(0 var(--n), var(--n) 0, 100% 0,
+                       100% calc(100% - var(--n)), calc(100% - var(--n)) 100%, 0 100%);
+}
+
+/* ── LE FOND DE RÉGIE ── */
+.fonds { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.fonds::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+        radial-gradient(90% 70% at 72% 40%, rgba(255, 170, 0, 0.1), transparent 66%),
+        radial-gradient(60% 60% at 0% 100%, rgba(80, 120, 170, 0.07), transparent 62%);
+}
+/* ⚠️ LA TRAME EST À 3 px, PAS À 2. À 2 px elle moire avec la grille de
+   pixels sur les écrans non entiers (1,25× et 1,5× de Windows) et la page
+   ondule quand on scrolle. À 3 px, jamais. */
+.fonds::after {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(190, 215, 255, 0.022) 0 1px, transparent 1px 3px);
+}
+
+/* Les quatre coins de cadrage — ils disent « image cadrée », pas « page ». */
+.cadrage { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.cadrage i {
+    position: absolute; width: 21px; height: 21px;
+    border: 2px solid rgba(255, 215, 0, 0.34);
+}
+.cadrage i:nth-child(1) { top: 10px;    left: 10px;    border-right: 0; border-bottom: 0; }
+.cadrage i:nth-child(2) { top: 10px;    right: 10px;   border-left: 0;  border-bottom: 0; }
+.cadrage i:nth-child(3) { bottom: 10px; left: 10px;    border-right: 0; border-top: 0; }
+.cadrage i:nth-child(4) { bottom: 10px; right: 10px;   border-left: 0;  border-top: 0; }
+
+.scene { position: relative; z-index: 1; height: 100%; }
+.vue { position: absolute; inset: 0; display: none; }
+.vue.on { display: block; }
+
+/* ════════════════════════════════════════════════════════════════
+   LE BANDEAU DE RÉGIE
+   ════════════════════════════════════════════════════════════════ */
+.hud {
+    position: absolute; top: 26px; left: 26px; right: 26px; height: 52px; z-index: 20;
+    display: flex; align-items: center; gap: 1.5rem; padding: 0 1.2rem 0 1rem;
+    background: linear-gradient(90deg, rgba(15,21,30,0.95), rgba(15,21,30,0.6));
+    border: 1px solid rgba(190, 215, 255, 0.09);
+    border-left: 3px solid var(--or);
+}
+.live { display: flex; align-items: center; gap: 0.5rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.2em; }
+.live i {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--live);
+    box-shadow: 0 0 10px var(--live); animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse { 50% { opacity: 0.25; transform: scale(0.8); } }
+.marque { font-size: 1.22rem; font-weight: 700; letter-spacing: 0.06em; }
+.marque b { font-weight: 400; color: var(--froid); }
+.tele { font-size: 0.72rem; color: var(--faible); letter-spacing: 0.1em; }
+.tele em { font-style: normal; color: var(--froid); }
+.retour {
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.16em;
+    color: var(--froid); transition: color var(--vite), transform var(--zoom); display: inline-block;
+}
+.retour:hover { color: var(--or); transform: translateX(-4px); }
+
+/* ── LE PROFIL ──
+   Le niveau est un arc, pas un nombre dans une boîte : sur un bandeau de
+   régie, une jauge se lit du coin de l'œil, un nombre non. */
+.profil { margin-left: auto; display: flex; align-items: center; gap: 1rem; }
+.sacoche { display: flex; align-items: center; gap: 0.45rem; font-size: 0.86rem; font-weight: 600; }
+.sacoche em { font-style: normal; color: var(--or); }
+.sacoche b { color: var(--or); }
+.tete {
+    position: relative; width: 34px; height: 34px; display: grid; place-items: center;
+    background: conic-gradient(var(--or) calc(var(--p) * 1%), rgba(190,215,255,0.12) 0);
+    clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+}
+.tete::before {
+    content: ''; position: absolute; inset: 3px;
+    background: linear-gradient(140deg, #253140, #121820);
+    clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+}
+.tete b { position: relative; font-size: 0.7rem; font-weight: 700; }
+
+/* ════════════════════════════════════════════════════════════════
+   VUE 1 — L'ARÈNE
+   ════════════════════════════════════════════════════════════════ */
+.arene { position: absolute; inset: 78px 26px 26px; }
+
+/* ⚠️ LE PERSONNAGE EST LE FOND, pas une illustration posée à côté. Il
+   monte jusqu'en haut du cadre et se fait manger par un dégradé côté
+   texte : c'est le dégradé qui crée la lisibilité, pas un rectangle noir
+   semi-transparent — lequel se verrait comme un calque. */
+.plan { position: absolute; inset: 0; overflow: hidden; }
+.plan img {
+    position: absolute; right: -4%; bottom: -3%; height: 108%;
+    object-fit: contain; object-position: bottom right;
+    filter: saturate(0.82) contrast(1.06);
+    animation: plan-entre 1s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes plan-entre { from { opacity: 0; transform: translateX(60px) scale(1.04); } }
+.plan::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(95deg, var(--nuit) 20%, rgba(8,11,17,0.86) 42%, rgba(8,11,17,0.1) 72%, transparent);
+}
+.sceau-kj {
+    position: absolute; right: 7%; top: 44%; transform: translateY(-50%);
+    font-size: 30rem; line-height: 0.76; color: transparent;
+    -webkit-text-stroke: 2px rgba(255, 215, 0, 0.07); pointer-events: none;
+    animation: plan-entre 1.2s 0.1s cubic-bezier(0.22,1,0.36,1) both;
+}
+
+.bloc {
+    position: absolute; left: 2.6rem; top: 50%; transform: translateY(-50%);
+    z-index: 5; width: 36rem; max-width: 56%;
+}
+@keyframes monte { from { opacity: 0; transform: translateY(16px); } }
+.etiquette {
+    display: inline-flex; align-items: center; gap: 0.55rem; margin-bottom: 1.1rem;
+    font-size: 0.64rem; font-weight: 700; letter-spacing: 0.26em; color: var(--or);
+    animation: monte 0.6s 0.05s cubic-bezier(0.22,1,0.36,1) both;
+}
+.etiquette::before { content: ''; width: 24px; height: 2px; background: var(--or); }
+.logo { font-size: clamp(3.4rem, 7.6vw, 7.4rem); font-weight: 700; line-height: 0.92; letter-spacing: -0.01em; }
+.logo .a {
+    display: block;
+    background: linear-gradient(100deg, #fff6cc 4%, var(--or) 38%, var(--or2) 78%, #c07f00 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: monte 0.7s 0.1s cubic-bezier(0.22,1,0.36,1) both;
+}
+.logo .b { display: block; color: var(--texte); animation: monte 0.7s 0.17s cubic-bezier(0.22,1,0.36,1) both; }
+.regle {
+    height: 2px; width: 100%; margin: 1.6rem 0 1.5rem;
+    background: linear-gradient(90deg, var(--or), rgba(255,215,0,0.12) 42%, transparent);
+    animation: etire 0.7s 0.24s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes etire { from { transform: scaleX(0); transform-origin: left; } }
+
+/* ── L'ACTION PRINCIPALE ──
+   Une seule barre pleine sur tout l'écran. Un écran de régie a toujours
+   un bouton « ANTENNE » et il n'y en a qu'un. */
+.antenne {
+    position: relative; overflow: hidden; width: 100%;
+    display: flex; align-items: center; gap: 1rem; padding: 1.15rem 1.5rem;
+    background: linear-gradient(100deg, var(--or), var(--or2));
+    color: #16100a; font-size: 1.05rem; font-weight: 700; letter-spacing: 0.1em;
+    box-shadow: 0 16px 40px -18px rgba(255, 170, 0, 0.9);
+    transition: transform var(--zoom), box-shadow var(--zoom);
+    animation: monte 0.6s 0.3s cubic-bezier(0.22,1,0.36,1) both;
+}
+.antenne:hover { transform: scale(1.022); box-shadow: 0 22px 50px -18px rgba(255, 170, 0, 1); }
+.antenne:active { transform: scale(1.004); transition-duration: 0.07s; }
+.antenne .kj { font-size: 1.5rem; line-height: 1; opacity: 0.45; }
+.antenne .fl { margin-left: auto; font-size: 1.2rem; transition: transform var(--zoom); }
+.antenne:hover .fl { transform: translateX(5px); }
+.antenne::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(100deg, transparent 38%, rgba(255,255,255,0.45) 50%, transparent 62%);
+    transform: translateX(-130%);
+}
+.antenne:hover::after { animation: balaie 0.7s ease; }
+@keyframes balaie { to { transform: translateX(130%); } }
+
+/* ── LE CODE, SUR LA MÊME LIGNE QUE « REJOINDRE » ──
+   Un seul geste pour l'invité, qui est la moitié des arrivées. */
+.entree { display: flex; gap: 0.5rem; margin-top: 0.6rem; animation: monte 0.6s 0.38s cubic-bezier(0.22,1,0.36,1) both; }
+.champ {
+    flex: 1; display: flex; align-items: center;
+    background: rgba(190, 215, 255, 0.045); border: 1px solid rgba(190, 215, 255, 0.1);
+    transition: border-color var(--vite), background var(--vite);
+}
+.champ:focus-within { border-color: var(--or); background: rgba(255, 215, 0, 0.06); }
+.champ span { padding: 0 0 0 0.95rem; font-size: 0.6rem; letter-spacing: 0.2em; color: var(--faible); font-weight: 700; }
+.champ input {
+    flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--texte);
+    padding: 0.8rem 0.9rem; font-family: 'Share Tech Mono', monospace;
+    font-size: 1.1rem; letter-spacing: 0.34em; text-transform: uppercase;
+}
+.champ input::placeholder { color: #2e3845; }
+.rejoindre {
+    flex: 0 0 auto; padding: 0 1.6rem;
+    border: 1px solid rgba(255, 215, 0, 0.42); color: var(--or);
+    font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em;
+    transition: transform var(--zoom), background var(--vite), color var(--vite);
+}
+.rejoindre:hover { transform: scale(1.04); background: var(--or); color: #16100a; }
+.rejoindre:active { transform: scale(1.01); transition-duration: 0.07s; }
+
+/* ── LES RELEVÉS ──
+   ⚠️ EN CHIFFRES MONO AVEC ZÉRO DE TÊTE. « 07 » et « 0340 » ne sont pas
+   une coquetterie : une colonne de chiffres à largeur fixe est ce qui
+   distingue un relevé d'une accroche marketing, et c'est tout le sujet
+   de cette direction. */
+.releves { display: flex; gap: 2.2rem; margin-top: 2.2rem; animation: monte 0.6s 0.46s cubic-bezier(0.22,1,0.36,1) both; }
+.releve small { display: block; font-size: 0.58rem; font-weight: 700; letter-spacing: 0.2em; color: var(--faible); }
+.releve b { font-family: 'Share Tech Mono', monospace; font-size: 1.7rem; font-weight: 400; color: var(--or); line-height: 1.15; }
+
+/* ── LES ONGLETS VERTICAUX ──
+   ⚠️ CLASSEMENT / RANGS / BOUTIQUE SONT DES ONGLETS DE TRANCHE, pas des
+   liens d'en-tête. Dans une régie, les sources secondaires sont sur le
+   flanc : on les attrape sans quitter l'image. Et ça libère complètement
+   le bandeau du haut. */
+.onglets { position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 6; display: flex; flex-direction: column; gap: 5px; }
+/* ⚠️ LE FOND EST QUASI OPAQUE ET IL Y A UN FLOU DERRIÈRE. À 86 %, sur la
+   capture, l'onglet passait devant la veste BLANCHE du personnage et le
+   texte gris disparaissait. Un onglet de tranche doit tenir quelle que
+   soit l'image qui passe dessous — c'est tout l'intérêt de le poser sur
+   le bord plutôt que dans la page. */
+.onglet {
+    writing-mode: vertical-rl; padding: 1.8rem 0.72rem;
+    background: rgba(9, 13, 19, 0.93); backdrop-filter: blur(7px);
+    border: 1px solid rgba(255, 215, 0, 0.2); border-right: 0;
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.22em; color: #9fb0c4;
+    clip-path: polygon(var(--n) 0, 100% 0, 100% 100%, var(--n) 100%, 0 calc(100% - var(--n)), 0 var(--n));
+    transition: transform var(--zoom), color var(--vite), background var(--vite);
+    animation: onglet-entre 0.6s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes onglet-entre { from { opacity: 0; transform: translateX(26px); } }
+.onglet:nth-child(1) { animation-delay: 0.5s; }
+.onglet:nth-child(2) { animation-delay: 0.56s; }
+.onglet:nth-child(3) { animation-delay: 0.62s; }
+.onglet:not(.off):hover { transform: translateX(-6px) scale(1.03); color: var(--or); background: rgba(255,215,0,0.1); }
+.onglet.off { opacity: 0.34; cursor: not-allowed; }
+
+.pied {
+    position: absolute; left: 26px; bottom: 26px; z-index: 30;
+    display: flex; align-items: center; gap: 1.4rem;
+    animation: monte 0.7s 0.6s cubic-bezier(0.22,1,0.36,1) both;
+}
+.pied span, .pied a { font-size: 0.64rem; letter-spacing: 0.14em; color: var(--faible); transition: color var(--vite); }
+.pied a:hover { color: var(--or); }
+
+/* ════════════════════════════════════════════════════════════════
+   VUE 2 — LA SÉLECTION
+   ⚠️ Les sept modes sont là, mais en VIGNETTES : on choisit une tête, pas
+   une ligne de texte. C'est la seule page de la série où l'on voit à quoi
+   ressemble un mode avant d'avoir cliqué.
+   ════════════════════════════════════════════════════════════════ */
+.select { position: absolute; inset: 78px 26px 26px; display: flex; flex-direction: column; gap: 1rem; }
+.plateau {
+    position: relative; flex: 1; min-height: 0; overflow: hidden;
+    background: linear-gradient(100deg, rgba(15,21,30,0.92), rgba(8,11,17,0.6));
+    border: 1px solid rgba(190, 215, 255, 0.08);
+}
+.heros {
+    position: absolute; right: 2%; bottom: 0; height: 100%;
+    object-fit: contain; object-position: bottom right;
+    filter: drop-shadow(-34px 16px 54px rgba(0,0,0,0.8));
+    animation: heros-entre 0.5s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes heros-entre { from { opacity: 0; transform: translateX(44px) scale(1.03); } }
+.heros-kj {
+    position: absolute; right: 6%; top: 46%; transform: translateY(-50%);
+    font-size: 25rem; line-height: 0.76; color: transparent;
+    -webkit-text-stroke: 2px rgba(255,215,0,0.08); pointer-events: none;
+    animation: heros-entre 0.7s cubic-bezier(0.22,1,0.36,1) both;
+}
+.fiche { position: relative; z-index: 2; max-width: 30rem; height: 100%; padding: 2.6rem 2.8rem; display: flex; flex-direction: column; justify-content: center; }
+.fiche .rang { font-family: 'Share Tech Mono', monospace; font-size: 0.78rem; color: var(--faible); letter-spacing: 0.14em; animation: monte 0.4s both; }
+.fiche h2 { font-size: 3.6rem; font-weight: 700; line-height: 0.98; letter-spacing: -0.01em; animation: monte 0.45s 0.05s cubic-bezier(0.22,1,0.36,1) both; }
+.fiche .genre {
+    display: inline-flex; align-self: flex-start; margin: 0.7rem 0 1rem; padding: 0.26rem 0.7rem;
+    background: var(--or); color: #16100a; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.18em;
+    animation: monte 0.45s 0.1s cubic-bezier(0.22,1,0.36,1) both;
+}
+.fiche p { font-size: 0.88rem; line-height: 1.6; color: #a8b6c6; animation: monte 0.45s 0.14s cubic-bezier(0.22,1,0.36,1) both; }
+.jauges { display: flex; gap: 2rem; margin: 1.6rem 0 1.8rem; animation: monte 0.45s 0.2s cubic-bezier(0.22,1,0.36,1) both; }
+.jauge small { display: block; font-size: 0.56rem; font-weight: 700; letter-spacing: 0.2em; color: var(--faible); }
+.jauge b { font-family: 'Share Tech Mono', monospace; font-size: 1.25rem; font-weight: 400; color: var(--texte); }
+.verrou {
+    position: relative; overflow: hidden; align-self: flex-start;
+    display: flex; align-items: center; gap: 0.9rem; padding: 0.95rem 2rem;
+    background: linear-gradient(100deg, var(--or), var(--or2));
+    color: #16100a; font-size: 0.88rem; font-weight: 700; letter-spacing: 0.12em;
+    box-shadow: 0 14px 36px -16px rgba(255,170,0,0.9);
+    transition: transform var(--zoom), box-shadow var(--zoom);
+    animation: monte 0.45s 0.26s cubic-bezier(0.22,1,0.36,1) both;
+}
+.verrou:hover { transform: scale(1.04); box-shadow: 0 20px 44px -16px rgba(255,170,0,1); }
+.verrou:active { transform: scale(1.01); transition-duration: 0.07s; }
+.verrou::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(100deg, transparent 38%, rgba(255,255,255,0.45) 50%, transparent 62%);
+    transform: translateX(-130%);
+}
+.verrou:hover::after { animation: balaie 0.7s ease; }
+
+/* ── LA BANDE DE VIGNETTES ── */
+.bande { flex: 0 0 auto; display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; }
+.vignette {
+    position: relative; height: 118px; overflow: hidden; text-align: left;
+    background: var(--panneau); border: 1px solid rgba(190,215,255,0.08);
+    transition: transform var(--zoom), border-color var(--vite);
+    animation: vign-entre 0.45s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes vign-entre { from { opacity: 0; transform: translateY(22px); } }
+.vignette img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: top center;
+    filter: grayscale(0.85) brightness(0.52); transition: filter 0.25s ease, transform 0.3s ease;
+}
+.vignette::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(0deg, rgba(8,11,17,0.95) 12%, rgba(8,11,17,0.25) 58%, transparent);
+}
+.vignette .kj {
+    position: absolute; top: 0.4rem; right: 0.5rem; z-index: 2; font-size: 1.3rem;
+    color: transparent; -webkit-text-stroke: 1.1px rgba(255,215,0,0.5);
+}
+.vignette b { position: absolute; z-index: 2; left: 0.65rem; bottom: 0.9rem; font-size: 0.86rem; font-weight: 700; letter-spacing: 0.04em; }
+.vignette i {
+    position: absolute; z-index: 2; left: 0.7rem; bottom: 0.35rem; font-style: normal;
+    font-family: 'Share Tech Mono', monospace; font-size: 0.62rem; color: var(--faible);
+}
+.vignette:not(.off):hover { transform: translateY(-5px) scale(1.02); border-color: rgba(255,215,0,0.45); }
+.vignette:not(.off):hover img { filter: grayscale(0.2) brightness(0.82); transform: scale(1.05); }
+/* ⚠️ LE MODE CHOISI MONTE DE 6 px ET GARDE UN LISERÉ PLEIN. Sur une bande
+   de sept, un simple changement de teinte ne suffit pas : à cette taille
+   l'œil lit un DÉPLACEMENT bien avant une couleur. */
+.vignette.actif { transform: translateY(-6px); border-color: var(--or); box-shadow: 0 0 0 1px var(--or), 0 14px 30px -14px rgba(255,170,0,0.7); }
+.vignette.actif img { filter: grayscale(0) brightness(0.9); }
+.vignette.actif::before {
+    content: ''; position: absolute; z-index: 3; left: 0; right: 0; top: 0; height: 3px;
+    background: linear-gradient(90deg, var(--or), var(--or2));
+}
+.vignette.off { opacity: 0.38; cursor: not-allowed; }
+
+/* ════════════════════════════════════════════════════════════════
+   LA TRANSITION — « COUPE ANTENNE »
+
+   ⚠️ CE N'EST NI UN RIDEAU NI UNE COUPE DE LAME. Le signal SAUTE : huit
+   tranches horizontales se décalent latéralement en alternance, du bruit
+   passe par-dessus, et le nom du mode s'inscrit comme une mire. C'est le
+   geste d'un changement de source en régie, et il n'appartient qu'à cette
+   direction — posé sur « Lame » il n'aurait aucun sens.
+
+   ⚠️ LE BRUIT EST UN SVG `feTurbulence` EN data-URI, pas une image ni un
+   canvas. Aucune requête, aucune boucle JS pendant la transition — or
+   c'est précisément le moment où le navigateur a le moins de marge.
+   ════════════════════════════════════════════════════════════════ */
+.trans { position: fixed; inset: 0; z-index: 90; pointer-events: none; display: none; }
+.trans.on { display: block; }
+.tranche {
+    position: absolute; left: -6%; width: 112%; height: calc(100% / 8 + 1px);
+    background: linear-gradient(100deg, #121a25, #070a10);
+    border-top: 1px solid rgba(255, 215, 0, 0.14);
+}
+.trans.joue .tranche { animation: tranche 0.76s cubic-bezier(0.7,0,0.22,1) calc(var(--i) * 18ms) both; }
+@keyframes tranche {
+    0%      { transform: translateX(calc(var(--s) * 112%)); }
+    40%,56% { transform: translateX(0); }
+    100%    { transform: translateX(calc(var(--s) * -112%)); }
+}
+.bruit {
+    position: absolute; inset: 0; opacity: 0; mix-blend-mode: screen;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+}
+.trans.joue .bruit { animation: bruit 0.76s steps(6) forwards; }
+@keyframes bruit { 0%,28% { opacity: 0; } 36% { opacity: 0.16; } 50% { opacity: 0.07; } 64% { opacity: 0.13; } 80%,100% { opacity: 0; } }
+.mire {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1rem; opacity: 0;
+}
+.trans.joue .mire { animation: mire 0.76s ease forwards; }
+@keyframes mire {
+    0%,30%   { opacity: 0; transform: translateY(10px); }
+    44%,58%  { opacity: 1; transform: translateY(0); }
+    70%,100% { opacity: 0; transform: translateY(-8px); }
+}
+.mire .kj { font-size: 9rem; line-height: 0.8; color: transparent; -webkit-text-stroke: 2.5px var(--or); }
+.mire .src {
+    font-family: 'Share Tech Mono', monospace; font-size: 1.1rem; letter-spacing: 0.3em;
+    color: var(--or); border-top: 1px solid rgba(255,215,0,0.4); border-bottom: 1px solid rgba(255,215,0,0.4);
+    padding: 0.4rem 1.6rem;
+}
+
+.aide {
+    /* ⚠️ 4 px, pas 30 : la bande de vignettes descend jusqu'à 26 px du
+       bas, et à 30 px l'aide passait PAR-DESSUS les deux dernières
+       vignettes. Elle tient dans la gouttière, nulle part ailleurs. */
+    position: fixed; right: 2.4rem; bottom: 4px; z-index: 95;
+    font-family: 'Share Tech Mono', monospace; font-size: 0.64rem; letter-spacing: 0.08em;
+    color: var(--froid); opacity: 0.3; transition: opacity 0.25s ease; user-select: none;
+}
+.aide:hover { opacity: 1; }
+.aide b { color: var(--or); }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="fonds"></div>
+<div class="cadrage"><i></i><i></i><i></i><i></i></div>
+
+<div class="scene">
+
+    <!-- ══════════ L'ARÈNE ══════════ -->
+    <section class="vue on" id="vue-accueil">
+        <header class="hud">
+            <span class="live"><i></i>EN DIRECT</span>
+            <span class="marque">SHONEN<b>MASTER</b></span>
+            <span class="tele mono">SAISON <em>02</em> &nbsp;//&nbsp; <em>07</em> MODES &nbsp;//&nbsp; BANQUE <em>2500</em></span>
+            <div class="profil">
+                <span class="sacoche"><em>◈</em> <b class="mono">4750</b></span>
+                <span class="tete" style="--p:68"><b class="mono">9</b></span>
+            </div>
+        </header>
+
+        <div class="arene">
+            <div class="plan">
+                <div class="sceau-kj">結</div>
+                <img src="/esdeath.webp" alt="">
+            </div>
+
+            <div class="bloc">
+                <h1 class="logo"><span class="a">SHONEN</span><span class="b">MASTER</span></h1>
+                <div class="regle"></div>
+
+                <button class="antenne coupe son" data-va="modes" data-kj="創" data-nom="CRÉER">
+                    <span class="kj">創</span> CRÉER UNE SALLE <span class="fl">▸</span>
+                </button>
+
+                <div class="entree">
+                    <label class="champ coupe">
+                        <span>CODE</span>
+                        <input type="text" maxlength="6" placeholder="ABCDEF" aria-label="Code du salon">
+                    </label>
+                    <button class="rejoindre coupe son">REJOINDRE</button>
+                </div>
+
+                <div class="releves">
+                    <div class="releve"><small>MODES</small><b>07</b></div>
+                    <div class="releve"><small>QUESTIONS</small><b>2500</b></div>
+                    <div class="releve"><small>PARTIES</small><b>0340</b></div>
+                </div>
+            </div>
+
+            <nav class="onglets">
+                <button class="onglet son">CLASSEMENT</button>
+                <button class="onglet son">RANGS</button>
+                <button class="onglet off" disabled>BOUTIQUE</button>
+            </nav>
+        </div>
+
+        <footer class="pied">
+            <span class="mono">SHONENMASTER © 2026</span>
+            <a href="#" class="son">RÈGLES</a>
+            <a href="#" class="son">CONDITIONS</a>
+            <a href="#" class="son">DISCORD</a>
+        </footer>
+    </section>
+
+    <!-- ══════════ LA SÉLECTION ══════════ -->
+    <section class="vue" id="vue-modes">
+        <header class="hud">
+            <span class="live"><i></i>SÉLECTION</span>
+            <span class="marque">SHONEN<b>MASTER</b></span>
+            <a class="retour son" href="#" data-va="accueil" data-kj="結" data-nom="ARÈNE">◂ RETOUR</a>
+            <div class="profil">
+                <span class="sacoche"><em>◈</em> <b class="mono">4750</b></span>
+                <span class="tete" style="--p:68"><b class="mono">9</b></span>
+            </div>
+        </header>
+
+        <div class="select">
+            <div class="plateau" id="plateau"></div>
+            <div class="bande" id="bande"></div>
+        </div>
+    </section>
+</div>
+
+<div class="trans" id="trans">
+    <div id="tranches"></div>
+    <div class="bruit"></div>
+    <div class="mire"><div class="kj" id="trans-kj">戦</div><div class="src" id="trans-nom">CLASSIQUE</div></div>
+</div>
+
+<div class="aide">COUPE ANTENNE &nbsp;·&nbsp; <b>R</b> rejouer &nbsp;·&nbsp; <b>S</b> son</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// LE SON — même moteur que « Lame », autre réglage
+// ════════════════════════════════════════════════════════════════
+// ⚠️ LE CLIC EST PLUS HAUT ET PLUS SEC QUE CELUI DE « LAME » (3400 Hz
+// contre 2600, 28 ms contre 42). Une régie ne claque pas, elle
+// COMMUTE : le son doit évoquer un contact sous un bouton de console,
+// pas une lame. Même code, quatre nombres changés.
+const Son = (() => {
+    let ctx = null, actif = true;
+    const ouvrir = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+
+    function clic({ gain = 0.14, couleur = 3400, poids = 230, duree = 0.028, dans = 0 } = {}) {
+        if (!actif) return;
+        const c = ouvrir(); if (c.state === 'suspended') c.resume();
+        const t = c.currentTime + dans;
+        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
+        const d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.6);
+        const src = c.createBufferSource(); src.buffer = n;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = couleur; bp.Q.value = 1.8;
+        const g1 = c.createGain(); g1.gain.setValueAtTime(gain, t);
+        src.connect(bp); bp.connect(g1); g1.connect(c.destination);
+        src.start(t); src.stop(t + duree);
+
+        const o = c.createOscillator(); o.type = 'square';
+        o.frequency.setValueAtTime(poids, t);
+        o.frequency.exponentialRampToValueAtTime(poids * 0.45, t + 0.035);
+        const g2 = c.createGain();
+        g2.gain.setValueAtTime(gain * 0.3, t);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+        o.connect(g2); g2.connect(c.destination);
+        o.start(t); o.stop(t + 0.05);
+    }
+
+    // La coupe antenne : une salve de bruit large, deux contacts, un creux.
+    function coupe() {
+        if (!actif) return;
+        const c = ouvrir(); if (c.state === 'suspended') c.resume();
+        const t = c.currentTime;
+        const duree = 0.3;
+        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
+        const d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+        const src = c.createBufferSource(); src.buffer = n;
+        const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(900, t);
+        hp.frequency.exponentialRampToValueAtTime(5200, t + duree);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.085, t + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+        src.connect(hp); hp.connect(g); g.connect(c.destination);
+        src.start(t); src.stop(t + duree + 0.01);
+
+        clic({ gain: 0.16, couleur: 2600, dans: 0 });
+        clic({ gain: 0.13, couleur: 4200, dans: 0.37 });
+        // Le creux : une sinusoïde très grave qui tombe, le « poids » de la coupe.
+        const o = c.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(120, t + 0.3);
+        o.frequency.exponentialRampToValueAtTime(38, t + 0.56);
+        const g3 = c.createGain();
+        g3.gain.setValueAtTime(0.26, t + 0.3);
+        g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+        o.connect(g3); g3.connect(c.destination);
+        o.start(t + 0.3); o.stop(t + 0.62);
+    }
+    return { clic, coupe, bascule() { actif = !actif; return actif; } };
+})();
+
+document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.son, .vignette, .verrou')) Son.clic();
+}, true);
+
+// ════════════════════════════════════════════════════════════════
+// LES MODES
+// ════════════════════════════════════════════════════════════════
+const MODES = [
+    { id: 'classic',   nom: 'CLASSIQUE', kj: '戦', img: 'kenshin2.webp', genre: 'SOLO / ÉQUIPE', min: 3, max: '∞',
+      desc: "Quiz anime et manga. La même question pour tout le monde, un temps limité pour répondre. Mode vie ou points, seul ou en équipes." },
+    { id: 'bombanime', nom: 'BOMBANIME', kj: '爆', img: 'lambo3.webp', genre: 'SOLO', min: 1, max: 15,
+      desc: "Le jeu de la bombe, version anime. Cite un personnage de la série avant qu'elle n'explose sur toi. Le dernier debout l'emporte." },
+    { id: 'rush',      nom: 'RUSH',      kj: '疾', img: 'nagi.webp', genre: 'SOLO', min: 1, max: '∞',
+      desc: "Une suite de personnages défile. La plus longue série reconnue gagne. Deux jokers par manche, et le multiplicateur monte." },
+    { id: 'ascension', nom: 'ASCENSION', kj: '登', img: 'esdeath.webp', genre: 'SOLO', min: 1, max: '∞',
+      desc: "Une tour à gravir étage par étage, chacun à son rythme. Chaque étage est une épreuve différente. Le premier au sommet l'emporte." },
+    { id: 'collect',   nom: 'COLLECT',   kj: '集', img: 'sora.webp', genre: 'SOLO', min: 2, max: 5,
+      desc: "Jeu de cartes à plusieurs. Réunis des personnages d'un même anime avant les autres et pose-les au milieu de la table." },
+    { id: 'codanime',  nom: 'CODANIME',  kj: '密', img: 'ranpo3.webp', genre: 'ÉQUIPE', min: 4, max: 8,
+      desc: "Deux camps, deux espions, vingt-cinq portraits. L'espion annonce un mot et un nombre, ses agents désignent. Un piège attend." },
+    { id: 'choice',    nom: 'CHOICE',    kj: '択', img: 'mitsuri3.webp', genre: 'SOLO', min: 2, max: '∞', bientot: true,
+      desc: "Vrai ou faux, à la chaîne. Une affirmation, deux portes, et de moins en moins de temps pour choisir." },
+];
+
+let choisi = MODES[0];
+const bande = document.getElementById('bande');
+const plateau = document.getElementById('plateau');
+
+function dessinerBande() {
+    bande.innerHTML = MODES.map((m, i) => `
+        <button class="vignette ${m.id === choisi.id ? 'actif' : ''} ${m.bientot ? 'off' : ''}"
+                data-id="${m.id}" style="animation-delay:${0.05 * i}s" ${m.bientot ? 'disabled' : ''}>
+            <img src="/${m.img}" alt="">
+            <span class="kj">${m.kj}</span>
+            <b>${m.nom}</b>
+            <i>${String(i + 1).padStart(2, '0')} · ${m.min}-${m.max}</i>
+        </button>`).join('');
+}
+
+function dessinerPlateau() {
+    const m = choisi;
+    plateau.innerHTML = `
+        <div class="heros-kj">${m.kj}</div>
+        <img class="heros" src="/${m.img}" alt="">
+        <div class="fiche">
+            <span class="rang">MODE ${String(MODES.indexOf(m) + 1).padStart(2, '0')} / 07</span>
+            <h2>${m.nom}</h2>
+            <span class="genre">${m.bientot ? 'BIENTÔT' : m.genre}</span>
+            <p>${m.desc}</p>
+            <div class="jauges">
+                <div class="jauge"><small>JOUEURS</small><b>${m.min} – ${m.max}</b></div>
+                <div class="jauge"><small>FORMAT</small><b>${m.genre}</b></div>
+            </div>
+            <button class="verrou coupe">${m.bientot ? 'INDISPONIBLE' : 'OUVRIR LA SALLE'} <span>▸</span></button>
+        </div>`;
+}
+
+bande.addEventListener('click', (e) => {
+    const b = e.target.closest('.vignette'); if (!b) return;
+    const m = MODES.find((x) => x.id === b.dataset.id);
+    if (!m || m.id === choisi.id) return;
+    choisi = m;
+    dessinerBande(); dessinerPlateau();
+});
+
+// ════════════════════════════════════════════════════════════════
+// LA TRANSITION
+// ════════════════════════════════════════════════════════════════
+// ⚠️ 760 ms AU TOTAL, BASCULE À 350. La couverture complète court de 40 %
+// à 56 % de l'animation, soit 304 à 426 ms : 350 tombe dedans avec de la
+// marge des deux côtés. Les 18 ms de décalage par tranche sont DANS ce
+// budget — la huitième tranche finit à 760, pas après.
+const DUREE = 760, MILIEU = 350;
+const trans = document.getElementById('trans');
+let enTransit = false;
+
+(() => {
+    const h = document.getElementById('tranches');
+    for (let i = 0; i < 8; i++) {
+        const d = document.createElement('div');
+        d.className = 'tranche';
+        d.style.cssText = `top:calc(${i} * 100% / 8); --i:${i}; --s:${i % 2 ? 1 : -1}`;
+        h.appendChild(d);
+    }
+})();
+
+function aller(nom, kj, titre) {
+    if (enTransit) return;
+    enTransit = true;
+    document.getElementById('trans-kj').textContent = kj || '結';
+    document.getElementById('trans-nom').textContent = titre || nom;
+    trans.classList.add('on');
+    requestAnimationFrame(() => trans.classList.add('joue'));
+    Son.coupe();
+
+    setTimeout(() => {
+        document.querySelectorAll('.vue').forEach((v) => v.classList.remove('on'));
+        document.getElementById('vue-' + nom).classList.add('on');
+        if (nom === 'modes') { dessinerBande(); dessinerPlateau(); }
+    }, MILIEU);
+
+    setTimeout(() => { trans.classList.remove('on', 'joue'); enTransit = false; }, DUREE + 40);
+}
+
+document.addEventListener('click', (e) => {
+    const p = e.target.closest('[data-va]');
+    if (!p) return;
+    e.preventDefault();
+    aller(p.dataset.va, p.dataset.kj, p.dataset.nom);
+});
+
+addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'r' || e.key === 'R') {
+        const v = document.querySelector('.vue.on').id.replace('vue-', '');
+        aller(v, v === 'modes' ? '選' : '結', v === 'modes' ? 'SÉLECTION' : 'ARÈNE');
+    }
+    if (e.key === 's' || e.key === 'S') Son.bascule();
+});
+
+dessinerBande(); dessinerPlateau();
+</script>
+</body></html>

@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA — Néon</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;700;800&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════
+   DIRECTION 5 — « NÉON »
+
+   LA THÈSE : une rue japonaise la nuit. Pas un site sombre avec des
+   couleurs vives dessus — une RUE. Les enseignes pendent du haut, la
+   lumière tombe par flaques sur l'asphalte mouillé, il pleut, et le
+   reste est du noir.
+
+   ⚠️ LE VIDE EST LE SUJET, PAS UN RESTE. Adem a demandé de l'espace sur
+   l'accueil. Ici il n'est pas « laissé » : c'est la nuit entre deux
+   enseignes, et c'est ce qui fait qu'une rue ressemble à une rue. Tout le
+   contenu tient à gauche et en haut à droite ; le centre-droit reste noir
+   avec seulement la ville au loin, hors de portée.
+
+   ⚠️ UN SEUL NÉON, PAS DEUX. La tentation du cyan+magenta est exactement
+   ce que fait tout le monde. Ici l'or reste l'unique accent vif ; le
+   rouge-lanterne ne sert qu'à UNE enseigne (la plus lointaine) et le
+   sodium orange n'est jamais un texte — seulement de la lumière tombée
+   au sol. Trois sources, une seule couleur lisible.
+
+   ⚠️ LA PLUIE EST SUR UN CANVAS. 110 gouttes en divs animées, ce sont
+   110 calques composités à chaque image. Sur un canvas, c'est un seul.
+   La différence se voit pile pendant la transition, au moment où le
+   navigateur a le moins de marge.
+
+   ⚠️ LE REFLET N'EST PAS UNE IMAGE DE PLUS. C'est le même DOM retourné,
+   flouté et masqué. Donc il ne peut jamais désynchroniser du dessus.
+   ════════════════════════════════════════════════════════════════ */
+
+:root {
+    --nuit:     #05070d;
+    --asphalte: #090d15;
+    --or:       #FFD700;
+    --or2:      #FFA500;
+    --lanterne: #ff3b4e;   /* UNE enseigne, pas une palette */
+    --sodium:   #ffb46b;   /* lumière tombée, jamais du texte */
+    --texte:    #e9e7e2;
+    --faible:   #4e596b;
+    --sourd:    #2b323f;
+    --sol:      77%;       /* la ligne d'horizon, partagée par le reflet */
+    --vite:     0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    --zoom:     0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+    background: var(--nuit); color: var(--texte);
+    font-family: 'Jost', system-ui, sans-serif; font-weight: 300;
+    overflow: hidden; -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+.jp { font-family: 'Shippori Mincho B1', serif; }
+
+/* ── LA NUIT, LA VILLE AU LOIN, L'ASPHALTE ── */
+.nuit { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.nuit::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+        radial-gradient(70% 55% at 16% 46%, rgba(255, 170, 60, 0.11), transparent 70%),
+        radial-gradient(48% 40% at 83% 20%, rgba(255, 60, 80, 0.06), transparent 72%),
+        linear-gradient(180deg, #070a12 0%, #05070d 52%, #04060b 100%);
+}
+
+/* La ville lointaine : des barres verticales floues. Elles donnent de la
+   PROFONDEUR sans ajouter la moindre information à lire. */
+.ville { position: fixed; left: 0; right: 0; top: 24%; height: calc(var(--sol) - 24%); z-index: 0; pointer-events: none; opacity: 0.42; filter: blur(3.4px); }
+.ville i {
+    position: absolute; bottom: 0; width: 3px; border-radius: 2px;
+    background: linear-gradient(180deg, rgba(255,215,0,0.5), rgba(255,215,0,0.02));
+}
+.ville i:nth-child(even) { background: linear-gradient(180deg, rgba(160,190,255,0.3), rgba(160,190,255,0.01)); }
+
+/* Le sol : asphalte mouillé. Le reflet s'y dépose. */
+.asphalte {
+    position: fixed; left: 0; right: 0; top: var(--sol); bottom: 0; z-index: 0; pointer-events: none;
+    background:
+        radial-gradient(60% 150% at 18% 0%, rgba(255, 180, 107, 0.17), transparent 64%),
+        radial-gradient(40% 120% at 78% 0%, rgba(255, 60, 80, 0.05), transparent 66%),
+        linear-gradient(180deg, #0b1019, #05070d 72%);
+    border-top: 1px solid rgba(255, 215, 0, 0.1);
+}
+/* Le ruissellement : de fines stries verticales, à peine là. */
+.asphalte::after {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(94deg, rgba(255,255,255,0.016) 0 1px, transparent 1px 7px);
+}
+
+#pluie { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+
+/* ── LE POTEAU ET LES CÂBLES ──
+   ⚠️ C'EST CE QUI FAIT QUE LE VIDE EST COMPOSÉ ET NON OUBLIÉ. Adem veut
+   de l'espace sur l'accueil : la moitié droite reste donc sans un seul
+   élément cliquable. Mais une moitié d'écran rigoureusement noire se lit
+   comme « il manque quelque chose ». Un poteau et trois câbles qui
+   traversent le ciel, ça n'ajoute RIEN à lire et ça remplit tout : c'est
+   la signature d'une rue japonaise, et ça donne une diagonale à un
+   cadrage qui n'avait que des verticales. */
+.cables { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.cables .fils { fill: none; stroke: rgba(214, 230, 255, 0.075); stroke-width: 1.4; }
+/* ⚠️ LE POTEAU EST PLUS CLAIR QUE LE CIEL, PAS PLUS SOMBRE. Premier
+   essai en #090d15 : à cet endroit le fond est déjà quasi noir, donc la
+   silhouette disparaissait et il ne restait que le liseré — un trait
+   vertical seul, qu'on lit comme une bordure de page oubliée. Du béton
+   sous un lampadaire est toujours plus clair que la nuit derrière. */
+.cables .mat  { fill: #141924; }
+.cables .bord { fill: none; stroke: rgba(255, 180, 107, 0.2); stroke-width: 1.6; }
+
+/* ── LE REFLET ──
+   C'est le même bloc, retourné. Pas une copie dessinée à la main : s'il
+   désynchronisait du vrai, l'illusion tomberait au premier changement.
+
+   ⚠️ ÉCRASÉ À 34 %, PAS RETOURNÉ À L'IDENTIQUE. Un miroir plein rejette
+   tout ce qui est haut (le logo, les enseignes) HORS DE L'ÉCRAN : il ne
+   restait que la ligne de code à se refléter, et le bas de page passait
+   pour une bande grise oubliée. On regarde une rue en RASANT, pas de
+   face : la bonne image est écrasée. Du coup tout, du logo au code,
+   retombe dans les deux cents pixels d'asphalte, et c'est plein.
+
+   ⚠️ ET IL DOIT RESTER ILLISIBLE. À 2 px de flou, « MASTER » se relisait
+   à l'envers en bas de page : l'œil y voyait un doublon, pas un reflet.
+   Un reflet dans une flaque, on reconnaît la COULEUR et la forme, jamais
+   le mot. 5 px de flou et 22 % d'opacité, et il redevient du décor. */
+.miroir {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; opacity: 0.22;
+    /* ⚠️ LE MASQUE S'ÉTEINT À 88 %, ET C'EST UN CALCUL, PAS UN RÉGLAGE À
+       L'ŒIL. Écrasé à 30 %, le logo (y ≈ 136→312) retombe entre 90 % et
+       96 % de la hauteur : coupé à 88 %, il ne se reflète plus du tout.
+       Le code et l'enseigne, eux, retombent entre 82 % et 87 % — donc
+       ils survivent. On garde le reflet de ce qui est BAS, on jette
+       celui de ce qui est haut : c'est aussi ce que fait une flaque. */
+    -webkit-mask-image: linear-gradient(180deg, transparent calc(var(--sol) - 0.3%), #000 var(--sol), transparent 88%);
+            mask-image: linear-gradient(180deg, transparent calc(var(--sol) - 0.3%), #000 var(--sol), transparent 88%);
+}
+/* L'origine est posée SUR la ligne d'horizon : 77 % de 100vh, c'est
+   exactement --sol. L'axe du miroir est donc le trottoir lui-même. */
+.miroir > div {
+    position: absolute; inset: 0; height: 100vh;
+    transform: scaleY(-0.3); transform-origin: 0 var(--sol);
+    filter: blur(5px) saturate(1.5);
+}
+
+.scene { position: relative; z-index: 3; height: 100%; }
+.vue { position: absolute; inset: 0; display: none; }
+.vue.on { display: block; }
+
+/* ════════════════════════════════════════════════════════════════
+   LE PROFIL — en haut à gauche, minuscule. Dans une rue, l'identité
+   n'est pas une vitrine : c'est le badge qu'on a sur soi.
+   ════════════════════════════════════════════════════════════════ */
+.profil {
+    position: absolute; top: 1.9rem; right: 2.4rem; z-index: 20;
+    display: flex; align-items: center; gap: 0.9rem;
+    padding: 0.42rem 0.5rem 0.42rem 0.95rem; border-radius: 40px;
+    background: rgba(10, 14, 22, 0.72); border: 1px solid rgba(255, 215, 0, 0.14);
+    backdrop-filter: blur(9px);
+}
+.rubis { font-size: 0.82rem; font-weight: 500; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.rubis em { font-style: normal; color: var(--or); margin-right: 0.22rem; }
+.avatar {
+    position: relative; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    background: conic-gradient(var(--or) calc(var(--p) * 1%), rgba(255,255,255,0.08) 0);
+}
+.avatar::before { content: ''; position: absolute; inset: 2.5px; border-radius: 50%; background: #10141d; }
+.avatar b { position: relative; font-size: 0.76rem; font-weight: 600; }
+
+/* ════════════════════════════════════════════════════════════════
+   LA RUE
+   ════════════════════════════════════════════════════════════════ */
+.rue { position: absolute; inset: 0; padding: 5.4rem 2.4rem 0; }
+
+.logo {
+    position: absolute; left: 2.6rem; top: 7.4rem; line-height: 0.84;
+    font-weight: 600; letter-spacing: -0.02em; font-size: clamp(3rem, 7.6vw, 6.4rem);
+    animation: monte 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.logo span { display: block; }
+.logo .a { color: var(--texte); }
+.logo .b { color: var(--or); text-shadow: 0 0 26px rgba(255, 215, 0, 0.42); }
+.logo .trait {
+    display: block; width: 86px; height: 2px; margin-top: 1.1rem;
+    background: linear-gradient(90deg, var(--or), transparent);
+}
+@keyframes monte { from { opacity: 0; transform: translateY(16px); } }
+
+/* ── L'ENSEIGNE PRINCIPALE : « CRÉER » ──
+   Un vrai tube néon : un trait de lumière à l'intérieur du bord, un
+   halo court, un halo large. Les trois ensemble, sinon ça fait
+   « bordure jaune » et pas « tube allumé ». */
+.enseigne {
+    position: absolute; left: 2.6rem; top: 23.6rem; width: 26rem; padding: 1.5rem 1.7rem 1.45rem;
+    text-align: left; border: 1px solid rgba(255, 215, 0, 0.75); border-radius: 3px;
+    background: linear-gradient(160deg, rgba(255, 190, 40, 0.1), rgba(255, 140, 0, 0.03));
+    box-shadow: inset 0 0 22px rgba(255, 190, 60, 0.14),
+                0 0 16px rgba(255, 190, 60, 0.3),
+                0 0 68px rgba(255, 150, 20, 0.16);
+    transition: transform var(--zoom), box-shadow var(--vite);
+    animation: allume 1.1s 0.25s both;
+}
+.enseigne:hover {
+    transform: scale(1.022);
+    box-shadow: inset 0 0 26px rgba(255, 190, 60, 0.2),
+                0 0 22px rgba(255, 190, 60, 0.42),
+                0 0 96px rgba(255, 150, 20, 0.26);
+}
+.enseigne .kj {
+    position: absolute; right: 1.1rem; top: 50%; transform: translateY(-50%);
+    writing-mode: vertical-rl; font-size: 2rem; color: rgba(255, 215, 0, 0.16);
+    letter-spacing: 0.08em; pointer-events: none;
+}
+.enseigne small {
+    display: block; font-size: 0.62rem; font-weight: 500; letter-spacing: 0.3em;
+    color: rgba(255, 215, 0, 0.62); margin-bottom: 0.4rem;
+}
+.enseigne b {
+    display: block; font-size: 1.86rem; font-weight: 600; letter-spacing: 0.01em;
+    color: var(--or); text-shadow: 0 0 20px rgba(255, 215, 0, 0.55);
+}
+/* ⚠️ UN SEUL ÉLÉMENT CLIGNOTE, ET À PEINE. Deux néons qui vacillent, ce
+   n'est plus une rue, c'est une panne. */
+@keyframes allume {
+    0%, 7% { opacity: 0.1; } 9% { opacity: 1; } 12% { opacity: 0.2; }
+    15%, 100% { opacity: 1; }
+}
+
+/* ── L'ENTRÉE DE SERVICE : le code ──
+   Plus petit, pas allumé, sous l'enseigne. Une porte à côté d'une
+   devanture — la hiérarchie est dans la LUMIÈRE, pas dans la taille. */
+.porte {
+    position: absolute; left: 2.6rem; top: 30.3rem; width: 26rem;
+    display: flex; align-items: stretch; gap: 0;
+    border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 3px;
+    background: rgba(10, 14, 22, 0.66); backdrop-filter: blur(6px);
+    animation: monte 0.8s 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.porte label { display: flex; align-items: center; flex: 1; padding-left: 0.95rem; gap: 0.8rem; }
+.porte label > span { font-size: 0.58rem; letter-spacing: 0.26em; color: var(--faible); }
+.porte input {
+    flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--texte);
+    font-family: inherit; font-size: 1rem; font-weight: 500; letter-spacing: 0.3em; padding: 0.78rem 0;
+}
+.porte input::placeholder { color: var(--sourd); }
+.porte button {
+    padding: 0 1.3rem; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.16em;
+    color: var(--or); border-left: 1px solid rgba(255, 215, 0, 0.2);
+    transition: background var(--vite), color var(--vite);
+}
+.porte button:hover { background: rgba(255, 215, 0, 0.1); }
+
+/* ── LES ENSEIGNES SUSPENDUES (看板) ──
+   Elles pendent du bord haut par une tige. C'est la nav, et c'est le
+   seul endroit du jeu où un élément est accroché PAR LE HAUT : ça
+   suffit à ce que l'œil ne la confonde avec aucune carte. */
+/* ⚠️ LES ENSEIGNES PENDENT D'UN FIL, PAS DU BORD DE LA PAGE. Première
+   version : elles partaient du haut de l'écran et la troisième passait
+   SOUS la pastille de profil, qui occupe le même coin. Un fil tendu
+   sous le profil règle les deux choses à la fois — plus de collision, et
+   trois enseignes accrochées à la même ligne se lisent comme une rue,
+   là où trois tiges indépendantes se lisaient comme trois onglets. */
+.kanban { position: absolute; right: 2.4rem; top: 5.4rem; display: flex; gap: 1.5rem; align-items: flex-start; }
+.fil {
+    position: absolute; top: 0; left: -3.5rem; right: -0.6rem; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2) 28%, rgba(255, 255, 255, 0.2));
+}
+.pancarte {
+    position: relative; display: flex; flex-direction: column; align-items: center;
+    padding-top: 2.3rem; transition: transform var(--zoom); transform-origin: top center;
+    animation: pend 0.9s cubic-bezier(0.3, 1.4, 0.4, 1) both;
+}
+.pancarte:nth-child(1) { animation-delay: 0.3s; }
+.pancarte:nth-child(2) { animation-delay: 0.42s; }
+.pancarte:nth-child(3) { animation-delay: 0.54s; }
+@keyframes pend { from { opacity: 0; transform: translateY(-26px) rotate(-3deg); } }
+.pancarte::before {           /* la tige */
+    content: ''; position: absolute; top: 0; left: 50%; width: 1px; height: 2.3rem;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.3));
+}
+.pancarte .plaque {
+    writing-mode: vertical-rl; font-family: 'Shippori Mincho B1', serif; font-weight: 700;
+    font-size: 1.42rem; letter-spacing: 0.22em; padding: 1.05rem 0.62rem;
+    border: 1px solid rgba(255, 215, 0, 0.34); border-radius: 2px;
+    background: linear-gradient(180deg, rgba(20, 16, 10, 0.9), rgba(12, 10, 8, 0.88));
+    color: var(--or); text-shadow: 0 0 14px rgba(255, 215, 0, 0.5);
+    box-shadow: 0 0 20px rgba(255, 170, 0, 0.12); transition: box-shadow var(--vite);
+}
+.pancarte em {
+    font-style: normal; margin-top: 0.7rem; font-size: 0.58rem; font-weight: 500;
+    letter-spacing: 0.2em; color: var(--faible); transition: color var(--vite);
+}
+.pancarte:hover { transform: scale(1.04) rotate(1.2deg); }
+.pancarte:hover .plaque { box-shadow: 0 0 34px rgba(255, 170, 0, 0.3); }
+.pancarte:hover em { color: var(--texte); }
+
+/* L'enseigne éteinte : pas « grise », DÉBRANCHÉE. Plus de halo, plus de
+   lueur dans le texte — le seul signal honnête pour « ça n'est pas
+   allumé » dans une rue. */
+.pancarte.off { cursor: not-allowed; }
+.pancarte.off .plaque {
+    color: var(--sourd); text-shadow: none; box-shadow: none;
+    border-color: rgba(255, 255, 255, 0.07); background: rgba(10, 12, 18, 0.7);
+}
+.pancarte.off em { color: var(--sourd); }
+.pancarte.off:hover { transform: none; }
+.pancarte.off:hover .plaque { box-shadow: none; }
+
+/* ── LES CHIFFRES, POSÉS SUR LE SOL ──
+   Alignés sur la ligne d'horizon : ils appartiennent au trottoir, pas à
+   un panneau. Donc ils n'occupent rien visuellement. */
+.chiffres {
+    position: absolute; left: 2.6rem; top: calc(var(--sol) + 1.4rem);
+    display: flex; gap: 2.9rem; animation: monte 0.9s 0.6s cubic-bezier(0.22,1,0.36,1) both;
+}
+.chiffre b {
+    display: block; font-size: 1.5rem; font-weight: 500; color: var(--or);
+    font-variant-numeric: tabular-nums; letter-spacing: 0.01em;
+    text-shadow: 0 0 18px rgba(255, 215, 0, 0.3);
+}
+.chiffre small { display: block; margin-top: 0.22rem; font-size: 0.57rem; letter-spacing: 0.24em; color: var(--faible); }
+
+.pied {
+    position: absolute; left: 2.6rem; bottom: 1.6rem; display: flex; gap: 1.5rem; align-items: center;
+    font-size: 0.63rem; letter-spacing: 0.13em; color: var(--sourd);
+}
+.pied a { transition: color var(--vite); }
+.pied a:hover { color: var(--or); }
+
+/* ════════════════════════════════════════════════════════════════
+   LA VUE DES MODES — UNE RUE DE SEPT DEVANTURES
+   ⚠️ CE N'EST NI UNE LISTE NI UNE BANDE DE VIGNETTES. Les sept modes
+   sont des boutiques côte à côte : celle qu'on vise s'OUVRE en poussant
+   les autres. Donc on n'a jamais besoin d'une fiche détachée à côté —
+   l'info est dans la devanture, là où on regarde déjà.
+   ════════════════════════════════════════════════════════════════ */
+.ruelle { position: absolute; inset: 0; padding: 5.4rem 2.4rem 4.4rem; display: flex; flex-direction: column; }
+.entete { display: flex; align-items: baseline; gap: 1.4rem; margin-bottom: 1.5rem; }
+.entete h2 { font-size: 1.1rem; font-weight: 500; letter-spacing: 0.3em; color: var(--texte); }
+.entete .cpt { font-size: 0.62rem; letter-spacing: 0.22em; color: var(--faible); }
+.retour {
+    margin-left: auto; font-size: 0.68rem; font-weight: 500; letter-spacing: 0.17em;
+    color: var(--faible); transition: color var(--vite), transform var(--zoom); display: inline-block;
+}
+.retour:hover { color: var(--or); transform: translateX(-3px); }
+
+.devantures { flex: 1; display: flex; gap: 10px; min-height: 0; }
+.boutique {
+    position: relative; flex: 1; min-width: 0; overflow: hidden; cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 3px;
+    background: #080b12; transition: flex var(--vite), border-color var(--vite), box-shadow var(--vite);
+}
+.boutique img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 18%;
+    opacity: 0.22; filter: grayscale(0.7) brightness(0.8); transition: opacity 0.45s ease, filter 0.45s ease;
+}
+.boutique::after {           /* le voile qui garde le texte lisible */
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(5,7,13,0.42) 0%, rgba(5,7,13,0.1) 34%, rgba(5,7,13,0.93) 76%);
+}
+.boutique .signe {
+    position: absolute; top: 1.1rem; left: 50%; transform: translateX(-50%); z-index: 2;
+    writing-mode: vertical-rl; font-family: 'Shippori Mincho B1', serif; font-weight: 700;
+    font-size: 1.3rem; letter-spacing: 0.2em; padding: 0.7rem 0.44rem;
+    border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 2px;
+    background: rgba(8, 10, 16, 0.85); color: var(--faible); transition: all 0.4s ease;
+}
+.boutique .bas { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 1.1rem 1.1rem 1.2rem; }
+.boutique .nom {
+    display: block; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.17em; color: var(--texte);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.boutique .det { display: none; }
+
+.boutique:hover { border-color: rgba(255, 215, 0, 0.26); }
+.boutique:hover img { opacity: 0.3; }
+.boutique:hover .signe { color: rgba(255, 215, 0, 0.72); border-color: rgba(255, 215, 0, 0.3); }
+
+/* La devanture ouverte : elle prend quatre fois la place et s'allume. */
+.boutique.actif {
+    flex: 4.4; border-color: rgba(255, 215, 0, 0.42);
+    box-shadow: 0 0 44px rgba(255, 170, 0, 0.12), inset 0 0 70px rgba(255, 170, 0, 0.05);
+}
+.boutique.actif img { opacity: 0.62; filter: grayscale(0) brightness(0.92); }
+.boutique.actif::after { background: linear-gradient(100deg, rgba(5,7,13,0.95) 22%, rgba(5,7,13,0.55) 52%, rgba(5,7,13,0.18) 78%); }
+.boutique.actif .signe {
+    left: auto; right: 1.3rem; transform: none; font-size: 1.62rem; color: var(--or);
+    border-color: rgba(255, 215, 0, 0.44); text-shadow: 0 0 16px rgba(255, 215, 0, 0.5);
+    box-shadow: 0 0 26px rgba(255, 170, 0, 0.18);
+}
+.boutique.actif .bas { padding: 1.6rem 1.8rem 1.7rem; max-width: 30rem; }
+.boutique.actif .nom { font-size: 2.05rem; font-weight: 600; letter-spacing: 0.01em; color: var(--or); text-shadow: 0 0 22px rgba(255,215,0,0.4); }
+.boutique.actif .det { display: block; animation: monte 0.45s 0.12s ease both; }
+.boutique .genre {
+    display: inline-block; margin: 0.6rem 0 0.7rem; font-size: 0.57rem; letter-spacing: 0.22em;
+    color: var(--sodium); border: 1px solid rgba(255, 180, 107, 0.3); border-radius: 2px; padding: 0.22rem 0.55rem;
+}
+.boutique p { font-size: 0.85rem; line-height: 1.62; color: #b9bdc7; max-width: 26rem; }
+.boutique .ouvre {
+    display: inline-flex; align-items: center; gap: 0.6rem; margin-top: 1.15rem;
+    padding: 0.62rem 1.3rem; border: 1px solid rgba(255, 215, 0, 0.6); border-radius: 3px;
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.15em; color: var(--or);
+    box-shadow: inset 0 0 18px rgba(255,190,60,0.1), 0 0 14px rgba(255,190,60,0.16);
+    transition: transform var(--zoom), background var(--vite);
+}
+.boutique .ouvre:hover { transform: scale(1.035); background: rgba(255, 215, 0, 0.1); }
+
+.boutique.ferme { cursor: not-allowed; }
+.boutique.ferme .signe { color: var(--sourd); }
+.boutique.ferme.actif .ouvre { color: var(--sourd); border-color: rgba(255,255,255,0.12); box-shadow: none; }
+
+/* ════════════════════════════════════════════════════════════════
+   LA TRANSITION — « LE TRAIN PASSE »
+   ⚠️ CE N'EST PAS UN RIDEAU. Un rideau se ferme PARCE QU'ON CHANGE de
+   vue : c'est l'interface qui parle d'elle-même. Un train, lui, passait
+   de toute façon ; il se trouve juste qu'on ne voit plus la même chose
+   après. C'est le seul effet de la série qui appartienne au DÉCOR et
+   non à l'application.
+   ════════════════════════════════════════════════════════════════ */
+.trans { position: fixed; inset: 0; z-index: 200; pointer-events: none; display: none; overflow: hidden; }
+.trans.on { display: block; }
+
+/* Le phare : la lumière arrive avant la rame. */
+.phare {
+    position: absolute; top: 0; bottom: 0; left: -40vw; width: 40vw;
+    background: linear-gradient(90deg, transparent, rgba(255, 220, 160, 0.3) 72%, rgba(255,255,255,0.5));
+    filter: blur(22px);
+}
+.trans.joue .phare { animation: phare var(--d) cubic-bezier(0.4, 0, 0.3, 1) both; }
+@keyframes phare { to { transform: translateX(190vw); } }
+
+/* La rame : 220vw de large, donc elle couvre complètement l'écran entre
+   31 % et 69 % de sa course. La bascule à 460 ms tombe au milieu. */
+.rame {
+    position: absolute; top: 0; bottom: 0; left: 0; width: 220vw; transform: translateX(-220vw);
+    background:
+        repeating-linear-gradient(90deg,
+            #0a0d14 0 86px,
+            #11161f 86px 96px,
+            rgba(255, 228, 170, 0.9) 96px 182px,
+            #11161f 182px 192px);
+    box-shadow: 0 0 80px rgba(0,0,0,0.9);
+}
+/* Les bandes haute et basse de la caisse : sans elles, ce sont des
+   rectangles jaunes, pas des fenêtres. */
+.rame::before, .rame::after {
+    content: ''; position: absolute; left: 0; right: 0; height: 21vh; background: #090c12;
+    box-shadow: inset 0 0 40px rgba(0,0,0,0.8);
+}
+.rame::before { top: 0; border-bottom: 3px solid var(--or); }
+.rame::after { bottom: 0; border-top: 3px solid rgba(255, 215, 0, 0.45); }
+.trans.joue .rame { animation: rame var(--d) cubic-bezier(0.32, 0, 0.3, 1) both; }
+@keyframes rame { to { transform: translateX(100vw); } }
+
+/* Le stroboscope : les fenêtres éclairent la page par à-coups. */
+.strobe { position: absolute; inset: 0; background: rgba(255, 230, 180, 0.1); opacity: 0; }
+.trans.joue .strobe { animation: strobe 0.085s linear 7; }
+@keyframes strobe { 50% { opacity: 1; } }
+
+/* Le carton de destination, à hauteur de fenêtre. */
+.panneau {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; opacity: 0;
+}
+.trans.joue .panneau { animation: panneau var(--d) ease both; }
+@keyframes panneau {
+    0%, 30% { opacity: 0; } 42%, 62% { opacity: 1; } 78%, 100% { opacity: 0; }
+}
+.panneau .kj {
+    font-family: 'Shippori Mincho B1', serif; font-size: 4.6rem; font-weight: 800; color: #0c0f16;
+    line-height: 1; letter-spacing: 0.14em;
+}
+.panneau .nm {
+    margin-top: 0.5rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.44em; color: #0c0f16;
+}
+
+.aide {
+    position: fixed; right: 2.4rem; bottom: 1.5rem; z-index: 95;
+    font-size: 0.62rem; letter-spacing: 0.1em; color: var(--faible);
+    opacity: 0.32; transition: opacity 0.25s ease; user-select: none;
+}
+.aide:hover { opacity: 1; }
+.aide b { color: var(--or); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="nuit"></div>
+<div class="ville" id="ville"></div>
+
+<svg class="cables" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <!-- Les câbles : ils pendent, donc des courbes, jamais des droites. -->
+    <g class="fils">
+        <path d="M-40 128 Q 560 212 1172 148"/>
+        <path d="M-40 156 Q 560 248 1172 182"/>
+        <path d="M-40 196 Q 560 284 1172 226"/>
+        <path d="M1172 148 Q 1420 178 1660 134"/>
+        <path d="M1172 182 Q 1420 214 1660 170"/>
+        <path d="M1172 226 Q 1420 256 1660 214"/>
+        <path d="M1138 300 L 1206 300 M1148 352 L 1196 352"/>
+    </g>
+    <g class="mat">
+        <rect x="1164" y="112" width="17" height="580"/>
+        <rect x="1124" y="142" width="97" height="8"/>
+        <rect x="1134" y="194" width="77" height="7"/>
+        <rect x="1150" y="294" width="45" height="38" rx="3"/>
+    </g>
+    <g class="bord">
+        <path d="M1164.8 112 L1164.8 692"/>
+    </g>
+</svg>
+
+<div class="asphalte"></div>
+<canvas id="pluie"></canvas>
+
+<div class="scene" id="scene">
+
+    <!-- ══════════ LA RUE ══════════ -->
+    <section class="vue on" id="vue-accueil">
+        <div class="profil">
+            <span class="rubis"><em>◈</em> 4 750</span>
+            <span class="avatar" style="--p:68"><b>9</b></span>
+        </div>
+
+        <div class="rue">
+            <h1 class="logo"><span class="a">SHONEN</span><span class="b">MASTER</span><span class="trait"></span></h1>
+
+            <button class="enseigne son" data-va="modes" data-kj="創" data-nom="CHOISIR UN MODE">
+                <span class="kj jp">創</span>
+                <small>HÔTE</small>
+                <b>CRÉER UNE SALLE</b>
+            </button>
+
+            <div class="porte">
+                <label>
+                    <span>CODE</span>
+                    <input type="text" maxlength="6" placeholder="ABCDEF" aria-label="Code du salon">
+                </label>
+                <button class="son">REJOINDRE</button>
+            </div>
+
+            <nav class="kanban">
+                <span class="fil"></span>
+                <button class="pancarte son"><span class="plaque jp">順位</span><em>CLASSEMENT</em></button>
+                <button class="pancarte son"><span class="plaque jp">階級</span><em>RANGS</em></button>
+                <button class="pancarte off" disabled><span class="plaque jp">商店</span><em>BIENTÔT</em></button>
+            </nav>
+
+            <div class="chiffres">
+                <div class="chiffre"><b>7</b><small>MODES</small></div>
+                <div class="chiffre"><b>2 500</b><small>QUESTIONS</small></div>
+                <div class="chiffre"><b>340</b><small>PARTIES</small></div>
+            </div>
+
+            <footer class="pied">
+                <span>SHONENMASTER © 2026</span>
+                <a href="#" class="son">Règles</a>
+                <a href="#" class="son">Conditions</a>
+                <a href="#" class="son">Discord</a>
+            </footer>
+        </div>
+    </section>
+
+    <!-- ══════════ LA RUELLE DES SEPT ══════════ -->
+    <section class="vue" id="vue-modes">
+        <div class="profil">
+            <span class="rubis"><em>◈</em> 4 750</span>
+            <span class="avatar" style="--p:68"><b>9</b></span>
+        </div>
+
+        <div class="ruelle">
+            <div class="entete">
+                <h2>LA RUELLE</h2>
+                <span class="cpt">SEPT DEVANTURES</span>
+                <a class="retour son" href="#" data-va="accueil" data-kj="街" data-nom="LA RUE">◂ RETOUR</a>
+            </div>
+            <div class="devantures" id="devantures"></div>
+        </div>
+    </section>
+</div>
+
+<!-- Le reflet : le même DOM, retourné et flouté. -->
+<div class="miroir" aria-hidden="true"><div id="reflet"></div></div>
+
+<div class="trans" id="trans" style="--d:940ms">
+    <div class="phare"></div>
+    <div class="rame"></div>
+    <div class="strobe"></div>
+    <div class="panneau"><div class="kj jp" id="trans-kj">創</div><div class="nm" id="trans-nom">MODES</div></div>
+</div>
+
+<div class="aide">LE TRAIN PASSE &nbsp;·&nbsp; <b>R</b> rejouer &nbsp;·&nbsp; <b>S</b> son</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// LE SON — même moteur, troisième réglage
+// ════════════════════════════════════════════════════════════════
+// ⚠️ 1500 Hz ET UNE SINUSOÏDE MOLLE. Lame claque à 2600 (métal), Arène
+// commute à 3400 (console). Dehors, sous la pluie, rien ne claque : le
+// son est mat et bas. Même code, trois nombres changés.
+const Son = (() => {
+    let ctx = null, actif = true;
+    const ouvrir = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+
+    function clic({ gain = 0.1, couleur = 1500, poids = 180, duree = 0.035, dans = 0 } = {}) {
+        if (!actif) return;
+        const c = ouvrir(); if (c.state === 'suspended') c.resume();
+        const t = c.currentTime + dans;
+        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
+        const d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.2);
+        const src = c.createBufferSource(); src.buffer = n;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = couleur; bp.Q.value = 1.1;
+        const g1 = c.createGain(); g1.gain.setValueAtTime(gain, t);
+        src.connect(bp); bp.connect(g1); g1.connect(c.destination);
+        src.start(t); src.stop(t + duree);
+
+        const o = c.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(poids, t);
+        o.frequency.exponentialRampToValueAtTime(poids * 0.5, t + 0.05);
+        const g2 = c.createGain();
+        g2.gain.setValueAtTime(gain * 0.42, t);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+        o.connect(g2); g2.connect(c.destination);
+        o.start(t); o.stop(t + 0.08);
+    }
+
+    // Le train : un grondement filtré qui monte puis retombe (le doppler),
+    // et par-dessus les joints de rail, réguliers.
+    function train() {
+        if (!actif) return;
+        const c = ouvrir(); if (c.state === 'suspended') c.resume();
+        const t = c.currentTime, duree = 0.95;
+
+        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
+        const d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const src = c.createBufferSource(); src.buffer = n;
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.7;
+        lp.frequency.setValueAtTime(320, t);
+        lp.frequency.exponentialRampToValueAtTime(1700, t + 0.46);   // il arrive
+        lp.frequency.exponentialRampToValueAtTime(260, t + duree);   // il s'éloigne
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.16, t + 0.4);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+        src.connect(lp); lp.connect(g); g.connect(c.destination);
+        src.start(t); src.stop(t + duree);
+
+        // Les joints de rail : dix contacts, plus forts au passage.
+        for (let i = 0; i < 10; i++) {
+            const p = i / 9;
+            clic({ gain: 0.045 + 0.05 * Math.sin(p * Math.PI), couleur: 1100 + 500 * Math.sin(p * Math.PI),
+                   poids: 90, duree: 0.022, dans: 0.08 + i * 0.082 });
+        }
+    }
+    return { clic, train, bascule() { actif = !actif; return actif; } };
+})();
+
+document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.son, .boutique, .ouvre')) Son.clic();
+}, true);
+
+// ════════════════════════════════════════════════════════════════
+// LA VILLE AU LOIN — 46 barres, semées une fois, jamais animées
+// ════════════════════════════════════════════════════════════════
+(() => {
+    const v = document.getElementById('ville');
+    let html = '';
+    for (let i = 0; i < 46; i++) {
+        html += `<i style="left:${(i * 2.17 + Math.random() * 1.5).toFixed(2)}%;
+                           height:${(14 + Math.random() * 62).toFixed(0)}%;
+                           opacity:${(0.25 + Math.random() * 0.6).toFixed(2)}"></i>`;
+    }
+    v.innerHTML = html;
+})();
+
+// ════════════════════════════════════════════════════════════════
+// LA PLUIE — un canvas, 120 gouttes, plus les ronds dans les flaques
+// ════════════════════════════════════════════════════════════════
+(() => {
+    const cv = document.getElementById('pluie'), cx = cv.getContext('2d');
+    let L = 0, H = 0, sol = 0;
+    const gouttes = [], ronds = [];
+
+    function taille() {
+        const r = Math.min(devicePixelRatio || 1, 2);
+        L = cv.width = innerWidth * r; H = cv.height = innerHeight * r;
+        cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
+        cx.setTransform(r, 0, 0, r, 0, 0);
+        sol = innerHeight * 0.71;
+    }
+    taille(); addEventListener('resize', taille);
+
+    for (let i = 0; i < 120; i++) {
+        gouttes.push({
+            x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+            v: 7 + Math.random() * 11, l: 9 + Math.random() * 20, a: 0.08 + Math.random() * 0.2,
+        });
+    }
+
+    function boucle() {
+        cx.clearRect(0, 0, innerWidth, innerHeight);
+        cx.lineWidth = 1; cx.lineCap = 'round';
+        for (const g of gouttes) {
+            cx.strokeStyle = `rgba(190, 212, 255, ${g.a})`;
+            cx.beginPath(); cx.moveTo(g.x, g.y); cx.lineTo(g.x - g.l * 0.17, g.y + g.l); cx.stroke();
+            g.y += g.v; g.x -= g.v * 0.17;
+            if (g.y > sol) {
+                // Une goutte sur six fait un rond dans la flaque. Plus,
+                // et le sol bout au lieu d'être mouillé.
+                if (Math.random() < 0.17) ronds.push({ x: g.x, y: sol + Math.random() * (innerHeight - sol) * 0.55, r: 0, a: 0.22 });
+                g.y = -20; g.x = Math.random() * innerWidth + 60;
+            }
+        }
+        for (let i = ronds.length - 1; i >= 0; i--) {
+            const o = ronds[i];
+            cx.strokeStyle = `rgba(255, 200, 130, ${o.a})`;
+            cx.beginPath(); cx.ellipse(o.x, o.y, o.r, o.r * 0.26, 0, 0, Math.PI * 2); cx.stroke();
+            o.r += 0.7; o.a -= 0.007;
+            if (o.a <= 0) ronds.splice(i, 1);
+        }
+        requestAnimationFrame(boucle);
+    }
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) boucle();
+})();
+
+// ════════════════════════════════════════════════════════════════
+// LES MODES
+// ════════════════════════════════════════════════════════════════
+const MODES = [
+    { id: 'classic',   nom: 'CLASSIQUE', kj: '戦', jp: '対戦', img: 'kenshin2.webp', genre: 'SOLO / ÉQUIPE', min: 3, max: '∞',
+      desc: "Quiz anime et manga. La même question pour tout le monde, un temps limité pour répondre. Mode vie ou points, seul ou en équipes." },
+    { id: 'bombanime', nom: 'BOMBANIME', kj: '爆', jp: '爆弾', img: 'lambo3.webp', genre: 'SOLO', min: 1, max: 15,
+      desc: "Le jeu de la bombe, version anime. Cite un personnage de la série avant qu'elle n'explose sur toi. Le dernier debout l'emporte." },
+    { id: 'rush',      nom: 'RUSH',      kj: '疾', jp: '疾走', img: 'nagi.webp', genre: 'SOLO', min: 1, max: '∞',
+      desc: "Une suite de personnages défile. La plus longue série reconnue gagne. Deux jokers par manche, et le multiplicateur monte." },
+    { id: 'ascension', nom: 'ASCENSION', kj: '登', jp: '登頂', img: 'esdeath.webp', genre: 'SOLO', min: 1, max: '∞',
+      desc: "Une tour à gravir étage par étage, chacun à son rythme. Chaque étage est une épreuve différente. Le premier au sommet l'emporte." },
+    { id: 'collect',   nom: 'COLLECT',   kj: '集', jp: '収集', img: 'sora.webp', genre: 'SOLO', min: 2, max: 5,
+      desc: "Jeu de cartes à plusieurs. Réunis des personnages d'un même anime avant les autres et pose-les au milieu de la table." },
+    { id: 'codanime',  nom: 'CODANIME',  kj: '密', jp: '密偵', img: 'ranpo3.webp', genre: 'ÉQUIPE', min: 4, max: 8,
+      desc: "Deux camps, deux espions, vingt-cinq portraits. L'espion annonce un mot et un nombre, ses agents désignent. Un piège attend." },
+    { id: 'choice',    nom: 'CHOICE',    kj: '択', jp: '二択', img: 'mitsuri3.webp', genre: 'SOLO', min: 2, max: '∞', bientot: true,
+      desc: "Vrai ou faux, à la chaîne. Une affirmation, deux portes, et de moins en moins de temps pour choisir." },
+];
+
+let choisi = MODES[0];
+const dev = document.getElementById('devantures');
+
+function dessiner() {
+    dev.innerHTML = MODES.map((m) => `
+        <div class="boutique ${m.id === choisi.id ? 'actif' : ''} ${m.bientot ? 'ferme' : ''}" data-id="${m.id}">
+            <img src="/${m.img}" alt="">
+            <span class="signe jp">${m.jp}</span>
+            <div class="bas">
+                <span class="nom">${m.nom}</span>
+                <div class="det">
+                    <span class="genre">${m.bientot ? 'BIENTÔT' : m.genre + ' · ' + m.min + '–' + m.max + ' JOUEURS'}</span>
+                    <p>${m.desc}</p>
+                    <button class="ouvre son" ${m.bientot ? 'disabled' : ''}>
+                        ${m.bientot ? 'VOLETS BAISSÉS' : 'OUVRIR LA SALLE'} <span>▸</span>
+                    </button>
+                </div>
+            </div>
+        </div>`).join('');
+}
+
+dev.addEventListener('click', (e) => {
+    const b = e.target.closest('.boutique'); if (!b) return;
+    const m = MODES.find((x) => x.id === b.dataset.id);
+    if (!m || m.id === choisi.id) return;
+    choisi = m; dessiner();
+});
+
+// ════════════════════════════════════════════════════════════════
+// LE REFLET — on recopie la scène, on la retourne, on la floute
+// ⚠️ cloneNode(true) à chaque bascule, PAS une copie permanente : une
+// copie vivante dupliquerait les id et les animations tourneraient deux
+// fois pour rien. Ici c'est une image morte qu'on refait quand ça change.
+// ════════════════════════════════════════════════════════════════
+const reflet = document.getElementById('reflet');
+function refléter() {
+    const c = document.getElementById('scene').cloneNode(true);
+    c.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    c.querySelectorAll('canvas, input').forEach((n) => n.remove());
+    reflet.replaceChildren(c);
+}
+
+// ════════════════════════════════════════════════════════════════
+// LA TRANSITION
+// ⚠️ 940 ms, BASCULE À 460. La rame fait 220vw et parcourt 320vw : elle
+// couvre tout l'écran entre 31 % et 69 % de sa course, soit 291 → 648 ms.
+// 460 tombe au milieu avec 170 ms de marge de chaque côté.
+// ════════════════════════════════════════════════════════════════
+const DUREE = 940, MILIEU = 460;
+const trans = document.getElementById('trans');
+let enTransit = false;
+
+function aller(nom, kj, titre) {
+    if (enTransit) return;
+    enTransit = true;
+    document.getElementById('trans-kj').textContent = kj || '街';
+    document.getElementById('trans-nom').textContent = titre || nom;
+    trans.classList.add('on');
+    requestAnimationFrame(() => trans.classList.add('joue'));
+    Son.train();
+
+    setTimeout(() => {
+        document.querySelectorAll('.vue').forEach((v) => v.classList.remove('on'));
+        document.getElementById('vue-' + nom).classList.add('on');
+        if (nom === 'modes') dessiner();
+        refléter();
+    }, MILIEU);
+
+    setTimeout(() => { trans.classList.remove('on', 'joue'); enTransit = false; }, DUREE + 60);
+}
+
+document.addEventListener('click', (e) => {
+    const p = e.target.closest('[data-va]');
+    if (!p) return;
+    e.preventDefault();
+    aller(p.dataset.va, p.dataset.kj, p.dataset.nom);
+});
+
+addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'r' || e.key === 'R') {
+        const v = document.querySelector('.vue.on').id.replace('vue-', '');
+        aller(v, v === 'modes' ? '創' : '街', v === 'modes' ? 'LA RUELLE' : 'LA RUE');
+    }
+    if (e.key === 's' || e.key === 'S') Son.bascule();
+});
+
+dessiner();
+addEventListener('load', refléter);
+setTimeout(refléter, 1400);   // après les animations d'entrée
+</script>
+</body></html>

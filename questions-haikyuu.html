@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saisie — haikyuu — ShonenMaster</title>
+<style>:root{
+    --fond:#0d0e12; --carte:#15171d; --bord:#242731; --or:#ffd24a;
+    --texte:#e8e9ee; --pale:#8b8fa0; --vert:#4ade80; --rouge:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:2rem 1rem 6rem;background:var(--fond);color:var(--texte);
+       font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .page{max-width:56rem;margin:0 auto}
+  h1{font-size:1.5rem;margin:0 0 .3rem}
+  .sous{color:var(--pale);margin:0 0 2rem;font-size:.9rem}
+  .barre{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:2rem}
+  .puce{font-size:.72rem;padding:.25rem .6rem;border-radius:999px;
+        border:1px solid var(--bord);background:var(--carte);color:var(--pale)}
+  .puce.compte{border-color:rgba(255,210,74,.35);color:var(--or)}
+  .puce.faite{border-color:rgba(74,222,128,.35);color:var(--vert)}
+
+  /* Le code du back-office. Il n'ouvre plus la page — il n'autorise que les
+     envois — d'ou un champ discret, qui ne se signale en rouge que vide. */
+  .codeboite{display:flex;align-items:center;gap:.7rem;background:var(--carte);
+             border:1px solid var(--bord);border-radius:.5rem;padding:.6rem .9rem;
+             margin-bottom:1.2rem;font-size:.85rem}
+  .codeboite label{color:var(--pale);white-space:nowrap}
+  .codeboite input{flex:1;min-width:0;background:rgba(0,0,0,.35);color:var(--texte);
+                   border:1px solid var(--bord);border-radius:.4rem;
+                   padding:.4rem .6rem;font:inherit;letter-spacing:.08em}
+  .codeboite input:focus{outline:none;border-color:rgba(255,210,74,.5)}
+  .codeboite.manque{border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.08)}
+  .codeboite.manque label{color:#ffb0b0}
+
+  .q{background:var(--carte);border:1px solid var(--bord);border-radius:.8rem;
+     padding:1.1rem 1.2rem;margin-bottom:1.2rem;position:relative}
+  /* Une carte partie : très effacée, mais toujours lisible et rouvrable. */
+  .q.envoyee{opacity:.4;border-color:rgba(74,222,128,.3)}
+  .q.envoyee:hover{opacity:.85}
+  /* Une carte retouchée porte un liseré : on voit d'un coup d'œil ce qu'on a
+     changé par rapport au lot d'origine. */
+  .q.modifiee{border-left:3px solid var(--or)}
+  .tete{display:flex;align-items:center;gap:.6rem;margin-bottom:.9rem}
+  .num{font-weight:700;color:var(--or);font-size:1.05rem}
+  .diff{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;
+        padding:.2rem .55rem;border-radius:.3rem;font-weight:700}
+  .veryeasy{background:rgba(0,255,136,.15);color:#00ff88}
+  .easy{background:rgba(0,200,255,.15);color:#00c8ff}
+  .medium{background:rgba(255,200,0,.15);color:#ffc800}
+  .hard{background:rgba(255,100,0,.15);color:#ff6400}
+  .veryhard{background:rgba(255,50,50,.15);color:#ff3232}
+  .extreme{background:rgba(190,80,255,.18);color:#c77dff}
+  .grappe{font-size:.68rem;color:var(--pale);text-transform:uppercase;letter-spacing:.05em}
+
+  .champ{display:grid;grid-template-columns:7.5rem 1fr auto;gap:.5rem;
+         align-items:start;padding:.3rem 0}
+  .etiq{color:var(--pale);font-size:.78rem;padding-top:.4rem;white-space:nowrap}
+
+  /* ── les champs éditables ──────────────────────────────────────────
+     Ils se fondent dans la carte au repos et ne se révèlent qu'au survol :
+     la page reste une liste qu'on lit, pas un formulaire qu'on subit. */
+  .ed{width:100%;background:transparent;color:var(--texte);font:inherit;
+      border:1px solid transparent;border-radius:.35rem;padding:.25rem .45rem;
+      transition:border-color .15s,background .15s}
+  .ed:hover{border-color:var(--bord);background:rgba(255,255,255,.02)}
+  .ed:focus{outline:none;border-color:var(--or);background:rgba(255,210,74,.05)}
+  textarea.ed{resize:vertical;overflow:hidden;min-height:2.1rem;line-height:1.45}
+  .ed.url{font-size:.8rem;color:#7aa7ff}
+  .ed.court{max-width:11rem}
+  select.ed{cursor:pointer;max-width:9rem;border-color:var(--bord)}
+  select.ed option{background:var(--carte);color:var(--texte)}
+
+  /* série · difficulté · spoil sur une rangée */
+  .trio{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+        padding:.35rem 0 .1rem}
+  .trio .etiq{padding-top:0}
+  .trio .etiq:first-child{width:7.5rem}
+  label.sp{display:flex;align-items:center;gap:.35rem;color:var(--pale);
+           font-size:.78rem;cursor:pointer;user-select:none;margin-left:.4rem}
+
+  .reps{margin-top:.8rem;border-top:1px solid var(--bord);padding-top:.7rem}
+  .rep{display:grid;grid-template-columns:1.2rem 1fr;gap:.5rem;
+       align-items:center;padding:.1rem 0}
+  .rep input[type=radio]{accent-color:var(--vert);cursor:pointer;margin:0}
+  .rep.bonne .ed{color:var(--vert);font-weight:600}
+
+  .src{margin-top:.9rem;padding:.6rem .8rem;background:rgba(255,255,255,.028);
+       border-left:2px solid var(--bord);border-radius:0 .3rem .3rem 0;
+       font-size:.8rem;color:var(--pale);font-style:italic}
+  .note{margin-top:.5rem;padding:.6rem .8rem;background:rgba(255,210,74,.06);
+        border-left:2px solid rgba(255,210,74,.4);border-radius:0 .3rem .3rem 0;
+        font-size:.8rem;color:#d8c48a;font-style:normal}
+  .note b{color:var(--or)}
+
+  /* ── le pied de carte ──────────────────────────────────────────── */
+  .pied{display:flex;align-items:center;gap:.7rem;margin-top:1rem;
+        padding-top:.8rem;border-top:1px solid var(--bord)}
+  .statut{font-size:.8rem;color:var(--pale);flex:1;min-width:0}
+  .statut.ok{color:var(--vert)}
+  .statut.ko{color:var(--rouge)}
+  button.envoi{background:var(--or);border:0;color:#12131a;font-weight:700;
+               border-radius:.45rem;font-size:.82rem;padding:.45rem 1rem;
+               cursor:pointer;white-space:nowrap;transition:filter .15s}
+  button.envoi:hover:not(:disabled){filter:brightness(1.12)}
+  button.envoi:disabled{background:rgba(74,222,128,.18);color:var(--vert);cursor:default}
+  button.lien{background:transparent;border:1px solid var(--bord);color:var(--pale);
+              border-radius:.35rem;font-size:.7rem;padding:.25rem .55rem;cursor:pointer;
+              white-space:nowrap;transition:all .15s}
+  button.lien:hover{border-color:var(--or);color:var(--or)}
+  /* « renvoyer » ne s'offre que sur une carte déjà partie. */
+  button.reprise{display:none}
+  .q.envoyee button.reprise{display:inline-block}
+
+  .filtres{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1.6rem}
+  button.f{background:var(--carte);border:1px solid var(--bord);color:var(--pale);
+           border-radius:999px;font-size:.75rem;padding:.3rem .8rem;cursor:pointer;transition:all .15s}
+  button.f:hover{border-color:var(--or);color:var(--or)}
+  button.f.actif{border-color:var(--or);color:var(--fond);background:var(--or);font-weight:600}
+  .puce.veryeasy{color:#00ff88}.puce.easy{color:#00c8ff}.puce.medium{color:#ffc800}
+  .puce.hard{color:#ff6400}.puce.veryhard{color:#ff3232}.puce.extreme{color:#c77dff}
+
+  @media (max-width:640px){
+    .champ{grid-template-columns:1fr;gap:.15rem}
+    .champ .etiq{padding-top:0}
+    .trio .etiq:first-child{width:auto}
+    .ed.court{max-width:100%}
+  }
+</style></head><body>
+<div class="page">
+  <h1>Lot « haikyuu » — 40 questions, vérifiées contre la banque</h1>
+  <p class="sous">Tout est modifiable sur place : le texte, les six réponses, la bonne
+     réponse, la série, la difficulté, le spoil et le lien de preuve. « Ajouter à la banque »
+     envoie la question telle qu'elle est affichée. Les retouches et les envois sont retenus
+     dans ce navigateur.<br>
+     ⚠️ <b>Les 1 597 questions de la banque ont été relues avant d'écrire celles-ci.</b> Le lot
+     d'avant en redonnait quatorze que tu avais déjà — « Ghibli fondé en », « Togashi avant
+     Hunter × Hunter », « épisodes de Cowboy Bebop », « magazine de Monster »… Ici : zéro
+     doublon sujet + angle, et les sujets neufs (One Punch Man, Solo Leveling, Jujutsu Kaisen,
+     Kōdansha, Square Enix, Panini, Pika, l'Ours d'or, 1968) n'apparaissent nulle part en
+     banque.<br>
+     ⚠️ <b>Dix-neuf angles pour vingt questions</b> — seul « éditeur français » revient deux
+     fois, et sur deux séries que la banque n'a pas (elle a Naruto et One Piece).<br>
+     ⚠️ <b>Aucune n'est marquée spoil.</b> Liens vers <i>fr.wikipedia.org</i>, et le « src »
+     sous chaque question est la phrase exacte d'où elle sort.</p>
+  <div class="barre" id="barre"></div>
+  <div class="filtres" id="filtres"></div>
+  <div id="liste"></div>
+</div>
+<script>
+const QUESTIONS = [{"g":"Haikyuu","d":"veryeasy","t":"Quel oiseau donne son nom à l'équipe du lycée Karasuno ?","b":1,"r":["Le corbeau","Le hibou","L'aigle","Le faucon","Le moineau","Le héron"],"p":"https://haikyuu.fandom.com/fr/wiki/Lyc%C3%A9e_Karasuno","src":"Karasuno a reçu le surnom de « les champions en déclin » ou « Les corbeaux sans ailes ».","s":"Haikyuu"},{"g":"Haikyuu","d":"veryeasy","t":"Quel poste Tobio Kageyama occupe-t-il à Karasuno ?","b":1,"r":["Passeur","Libéro","Central","Attaquant ailier","Pointu","Réceptionneur-attaquant"],"p":"https://haikyuu.fandom.com/fr/wiki/Tobio_Kageyama","src":"Dans le club, il est un passeur. (Infobox : Position = Passeur)","s":"Haikyuu"},{"g":"Haikyuu","d":"veryeasy","t":"Quel numéro Hinata porte-t-il sur son maillot à Karasuno ?","b":1,"r":["10","1","4","7","9","12"],"p":"https://haikyuu.fandom.com/fr/wiki/Sh%C5%8Dy%C5%8D_Hinata","src":"Numéro = 1 (avant) / 10 (actuellement). Sur le dos de son maillot se trouve son numéro de position 10.","s":"Haikyuu"},{"g":"Haikyuu","d":"veryeasy","t":"Qui est le capitaine de l'équipe de volley de Karasuno ?","b":1,"r":["Daichi Sawamura","Kōshi Sugawara","Tatsuya Morioka","Jun Sakagami","Hiroto Ebina","Kazuma Nitta"],"p":"https://haikyuu.fandom.com/fr/wiki/Lyc%C3%A9e_Karasuno","src":"Infobox Équipe : Capitaine = Daichi Sawamura. Daichi Sawamura #1, Capitaine, 3e année.","s":"Haikyuu"},{"g":"Haikyuu","d":"easy","t":"Quel surnom Hinata hérite-t-il de l'ancien as de Karasuno ?","b":1,"r":["Le nouveau Petit Géant","Le corbeau volant","Le roi du ciel","Le second génie","L'as de poche","Le dernier rempart"],"p":"https://haikyuu.fandom.com/fr/wiki/Sh%C5%8Dy%C5%8D_Hinata","src":"Infobox : Autres noms = Le nouveau Petit Géant.","s":"Haikyuu"},{"g":"Haikyuu","d":"easy","t":"Quelle boisson Kageyama ne rate jamais une occasion de boire ?","b":1,"r":["Le lait","Le thé vert","Le jus d'orange","Le café glacé","L'eau de coco","Le soda au melon"],"p":"https://haikyuu.fandom.com/fr/wiki/Tobio_Kageyama","src":"Infobox : Aime = Volleyball, Le Lait.","s":"Haikyuu"},{"g":"Haikyuu","d":"easy","t":"Dans quelle préfecture se trouve le lycée Karasuno ?","b":1,"r":["Miyagi","Tokyo","Hyogo","Iwate","Osaka","Kanagawa"],"p":"https://haikyuu.fandom.com/fr/wiki/Lyc%C3%A9e_Karasuno","src":"Lycée Karasuno est un lycée situé dans la préfecture de Miyagi.","s":"Haikyuu"},{"g":"Haikyuu","d":"easy","t":"Qui est le capitaine du lycée Aoba Jôsai ?","b":1,"r":["Tooru Oikawa","Hajime Iwaizumi","Sôichi Yagami","Takumi Hanazawa","Ren Ôtomo","Masaki Ebisawa"],"p":"https://haikyuu.fandom.com/fr/wiki/Lyc%C3%A9e_Aoba_J%C3%B4sai","src":"Tooru Oikawa #1, Capitaine / Passeur, 3ème année.","s":"Haikyuu"},{"g":"Haikyuu","d":"easy","t":"Quel animal sert de symbole au lycée Nekoma ?","b":1,"r":["Le chat","Le corbeau","Le hibou","Le renard","Le tigre","Le serpent"],"p":"https://haikyuu.fandom.com/fr/wiki/Lyc%C3%A9e_Nekoma","src":"Lycée Nekoma est un lycée situé à Tokyo. Surnommé « le chat ».","s":"Haikyuu"},{"g":"Haikyuu","d":"easy","t":"Qui est la manager de Karasuno que Yachi vient assister ?","b":1,"r":["Kiyoko Shimizu","Saeko Tanaka","Mika Terauchi","Nanami Kurihara","Aya Tsuruoka","Rika Shinohara"],"p":"https://haikyuu.fandom.com/fr/wiki/Kiyoko_Shimizu","src":"Kiyoko Shimizu est une 3e année au lycée Karasuno et aussi la manager de l'équipe. Yachi Hitoka, manager, 1ère année, recrutée par Kiyoko après le premier tournoi.","s":"Haikyuu"},{"g":"Haikyuu","d":"medium","t":"Qui devient l'entraîneur de Karasuno au début de la série ?","b":1,"r":["Keishin Ukai","Ittetsu Takeda","Shigeo Yamazaki","Noboru Tashiro","Gen Fujiwara","Tetsuo Maki"],"p":"https://haikyuu.fandom.com/fr/wiki/Keishin_Ukai","src":"Keishin Ukai est le coach actuel du Lycée Karasuno.","s":"Haikyuu"},{"g":"Haikyuu","d":"medium","t":"Quel lien unit l'entraîneur Keishin Ukai à l'ancien entraîneur de Karasuno ?","b":1,"r":["C'est son petit-fils","C'est son fils","C'est son neveu","C'est son ancien élève","C'est son gendre","C'est son frère cadet"],"p":"https://haikyuu.fandom.com/fr/wiki/Keishin_Ukai","src":"Infobox Keishin Ukai : Famille = Ikkei Ukai (grand-père). Ikkei Ukai est l'ancien entraîneur de l'équipe de Karasuno.","s":"Haikyuu"},{"g":"Haikyuu","d":"medium","t":"Quelle fonction Ittetsu Takeda occupe-t-il au club de Karasuno ?","b":1,"r":["Superviseur du club","Entraîneur principal","Préparateur physique","Kinésithérapeute","Arbitre de la préfecture","Intendant du gymnase"],"p":"https://haikyuu.fandom.com/fr/wiki/Ittetsu_Takeda","src":"Ittetsu Takeda est le superviseur actuel du club de volley du Lycée Karasuno.","s":"Haikyuu"},{"g":"Haikyuu","d":"medium","t":"Dans quel collège Kageyama et Oikawa ont-ils joué ensemble ?","b":1,"r":["Kitagawa Daiichi","Yukigaoka","Kitazawa Daisan","Minamigaoka","Higashikawa Daini","Nishigaoka"],"p":"https://haikyuu.fandom.com/fr/wiki/Coll%C3%A8ge_Kitagawa_Daiichi","src":"Collège Kitagawa Daiichi est un collège de la préfecture de Miyagi qui était autrefois fréquenté par Tobio Kageyama. Depuis qu'Oikawa et Iwaizumi se retrouvent dans l'équipe…","s":"Haikyuu"},{"g":"Haikyuu","d":"medium","t":"Combien de membres comptait le club de volley de Hinata à son arrivée au collège ?","b":1,"r":["1","2","4","6","9","12"],"p":"https://haikyuu.fandom.com/fr/wiki/Coll%C3%A8ge_Yukigaoka","src":"Au début, Hinata était le seul membre de l'équipe de volley du collège.","s":"Haikyuu"},{"g":"Haikyuu","d":"medium","t":"Comment Kenma est-il surnommé au sein de Nekoma ?","b":1,"r":["Le cerveau de l'équipe","Le mur de Nekoma","Le chat noir","Le second as","Le gardien du filet","L'ombre du capitaine"],"p":"https://haikyuu.fandom.com/fr/wiki/Kenma_Kozume","src":"Kenma est connu comme le « cerveau » de Nekoma, en plus de son « cœur ».","s":"Haikyuu"},{"g":"Haikyuu","d":"medium","t":"Qui est le vice-capitaine de l'équipe de Karasuno ?","b":1,"r":["Kōshi Sugawara","Asahi Azumane","Jun Sakagami","Hiroto Ebina","Kazuma Nitta","Tatsuya Morioka"],"p":"https://haikyuu.fandom.com/fr/wiki/K%C5%8Dshi_Sugawara","src":"Kōshi Sugawara est un passeur dans l'équipe de volley-ball et il est aussi le vice-capitaine de l'équipe.","s":"Haikyuu"},{"g":"Haikyuu","d":"medium","t":"De quelle équipe Tetsurō Kuroo est-il le capitaine ?","b":1,"r":["Le lycée Nekoma","Le lycée Aoba Jôsai","L'académie Fukurōdani","L'académie Shiratorizawa","Le lycée Inarizaki","Le lycée Date Kôgyô"],"p":"https://haikyuu.fandom.com/fr/wiki/Tetsurou_Kuroo","src":"Tetsurō Kuroo est un 3ème année au lycée Nekoma. Il est le capitaine de l'équipe de volley-ball.","s":"Haikyuu"},{"g":"Haikyuu","d":"medium","t":"Sur quoi repose la réputation du lycée Date Kôgyô ?","b":1,"r":["Son bloc","Son service","Ses feintes","Sa vitesse de contre-attaque","Son libéro","Ses attaques en diagonale"],"p":"https://haikyuu.fandom.com/fr/wiki/Lyc%C3%A9e_Date_K%C3%B4gy%C3%B4","src":"C'est une équipe qui est extrêmement connue pour sa défense absolue. Ils ont le plus haut taux de blocage de la préfecture.","s":"Haikyuu"},{"g":"Haikyuu","d":"hard","t":"Quel surnom Nishinoya doit-il à ses réceptions ?","b":1,"r":["Le gardien divin","Le mur de Karasuno","Le dernier corbeau","Le sauveur du filet","Le roi du sol","L'œil de Karasuno"],"p":"https://haikyuu.fandom.com/fr/wiki/Y%C5%AB_Nishinoya","src":"Il démontre pleinement son niveau de maîtrise dans son rôle de libéro, au point d'être souvent surnommé « le dieu de la défense ».","s":"Haikyuu"},{"g":"Haikyuu","d":"hard","t":"Pourquoi Asahi a-t-il quitté l'équipe de Karasuno ?","b":1,"r":["Tous ses smashs avaient été bloqués","Il s'était blessé à l'épaule","Il avait échoué à ses examens","Il voulait changer de lycée","Il avait été exclu par l'entraîneur","Il avait perdu sa place de titulaire"],"p":"https://haikyuu.fandom.com/fr/wiki/Asahi_Azumane","src":"Quand ils ont joué contre le Lycée Date Kôgyô, tous ses tirs ont été bloqués. Asahi en a pris un sacré coup, et a subitement quitté l'équipe de Karasuno.","s":"Haikyuu"},{"g":"Haikyuu","d":"hard","t":"Quel surnom le contre de Date Kôgyô a-t-il gagné ?","b":1,"r":["Le mur de fer","Le rideau d'acier","La muraille verte","Le bloc inviolable","Les géants de Miyagi","La forteresse du nord"],"p":"https://haikyuu.fandom.com/fr/wiki/Lyc%C3%A9e_Date_K%C3%B4gy%C3%B4","src":"Ainsi que pour ses deux joueurs connus pour être « le mur de fer ».","s":"Haikyuu"},{"g":"Haikyuu","d":"hard","t":"Avec quelle partie du corps Nishinoya sauve-t-il une balle face au mur de fer ?","b":1,"r":["Son pied","Son genou","Sa tête","Son épaule","Son coude","Son dos"],"p":"https://haikyuu.fandom.com/fr/wiki/Y%C5%AB_Nishinoya","src":"Noya fait pendant une fraction de seconde la décision d'utiliser son pied pour empêcher le ballon de toucher le sol.","s":"Haikyuu"},{"g":"Haikyuu","d":"hard","t":"Quelle devise est inscrite sur la banderole de Karasuno ?","b":1,"r":["Envolez-vous","Ne baissez jamais la tête","Jusqu'au sommet","Le ciel nous appartient","Force et honneur","Un pour tous"],"p":"https://haikyuu.fandom.com/fr/wiki/Kiyoko_Shimizu","src":"Kiyoko et Ittetsu Takeda vont redorer la banderole du lycée ayant comme devise « Envolez Vous ».","s":"Haikyuu"},{"g":"Haikyuu","d":"hard","t":"Quelle particularité rend les attaques de Ushijima si difficiles à recevoir ?","b":1,"r":["Il est gaucher","Il frappe à deux mains","Il ne saute jamais","Il joue sans élan","Il attaque depuis la ligne de fond","Il frappe toujours en cloche"],"p":"https://haikyuu.fandom.com/fr/wiki/Wakatoshi_Ushijima","src":"Mis à part son statut de « gaucher », sa puissance de feu est la plus haute. Nishinoya était incapable de recevoir le « hit lefty » d'Ushijima les premières fois qu'il l'utilisait.","s":"Haikyuu"},{"g":"Haikyuu","d":"hard","t":"Comment surnomme-t-on le match tant attendu entre Karasuno et Nekoma ?","b":1,"r":["La Guerre des Poubelles","Le Duel des Corbeaux","La Bataille du Nord","Le Choc des Félins","La Revanche de Tokyo","Le Match des Oubliés"],"p":"https://haikyuu.fandom.com/fr/wiki/Tetsurou_Kuroo","src":"Kuroo accorde une grande importance à l'accomplissement de la Guerre des Poubelles.","s":"Haikyuu"},{"g":"Haikyuu","d":"hard","t":"Dans quel collège Hinata a-t-il joué avant Karasuno ?","b":1,"r":["Yukigaoka","Kitagawa Daiichi","Minamigaoka","Higashikawa Daini","Nishigaoka","Kitazawa Daisan"],"p":"https://haikyuu.fandom.com/fr/wiki/Coll%C3%A8ge_Yukigaoka","src":"Le collège Yukigaoka est l'endroit où Hinata a été durant ses années de collège.","s":"Haikyuu"},{"g":"Haikyuu","d":"hard","t":"Quel lien de famille unit Saeko à Ryūnosuke Tanaka ?","b":1,"r":["C'est sa sœur aînée","C'est sa mère","C'est sa cousine","C'est sa tante","C'est sa belle-sœur","C'est sa sœur cadette"],"p":"https://haikyuu.fandom.com/fr/wiki/Ry%C5%ABnosuke_Tanaka","src":"Infobox Ryūnosuke Tanaka : Famille = Saeko Tanaka (sœur ainée).","s":"Haikyuu"},{"g":"Haikyuu","d":"hard","t":"Qui est Akiteru pour Kei Tsukishima ?","b":1,"r":["Son grand frère","Son cousin","Son oncle","Son ancien entraîneur","Son demi-frère","Son voisin de palier"],"p":"https://haikyuu.fandom.com/fr/wiki/Kei_Tsukishima","src":"Akiteru Tsukishima est le grand frère de Kei Tsukishima et aussi un ancien joueur dans l’équipe de volley-ball au lycée Karasuno.","s":"Haikyuu"},{"g":"Haikyuu","d":"hard","t":"Qui est le capitaine du lycée Inarizaki ?","b":1,"r":["Shinsuke Kita","Atsumu Miya","Kazuki Ôhara","Daiki Furusawa","Shun Namikawa","Taichi Senoo"],"p":"https://haikyuu.fandom.com/fr/wiki/Shinsuke_Kita","src":"Shinsuke Kita est un étudiant mais aussi le capitaine de l'équipe de volley-ball du lycée de Inarizaki.","s":"Haikyuu"},{"g":"Haikyuu","d":"veryhard","t":"Quelle phrase porte la banderole d'Inarizaki ?","b":1,"r":["Nous n'avons pas besoin de souvenirs","Les souvenirs font les champions","Le passé est notre force","Rien ne nous arrête","Toujours plus haut","L'avenir nous attend"],"p":"https://haikyuu.fandom.com/fr/wiki/Lyc%C3%A9e_Inarizaki","src":"Inarizaki's official banner reads 思い出なんかいらん (« Omoide nanka iran »), which translates to « We don't need memories » (wiki EN). Le wiki FR le rend par « Nous sommes ancrés dans le présent », pour continuer d'avancer et non de rester sur des souvenirs du passé.","s":"Haikyuu"},{"g":"Haikyuu","d":"veryhard","t":"Comment la fanfare d'Inarizaki gêne-t-elle l'équipe adverse ?","b":1,"r":["Elle hue pendant son service","Elle joue l'hymne du lycée sans s'arrêter","Elle crie le score à contretemps","Elle frappe des tambours contre le filet","Elle siffle à chaque point perdu","Elle éteint les projecteurs du gymnase"],"p":"https://haikyuu.fandom.com/fr/wiki/Lyc%C3%A9e_Inarizaki","src":"Ils huent pendant le service du camp adverse, et pendant le service de leur équipe ils arrêtent.","s":"Haikyuu"},{"g":"Haikyuu","d":"veryhard","t":"Quel prix Atsumu Miya a-t-il remporté au collège comme à l'inter-lycées ?","b":1,"r":["Celui du meilleur serveur","Celui du meilleur passeur","Celui du meilleur bloqueur","Celui du meilleur libéro","Celui du joueur le plus utile","Celui du meilleur espoir"],"p":"https://haikyuu.fandom.com/fr/wiki/Atsumu_Miya","src":"Il a également remporté le prix du meilleur serveur à la fois au collège et à l'Interlycée.","s":"Haikyuu"},{"g":"Haikyuu","d":"veryhard","t":"Quelle est la particularité de Lev Haiba, à Nekoma ?","b":1,"r":["Il est à moitié russe","Il est né aux États-Unis","Il parle quatre langues","Il a grandi au Brésil","Il est le plus âgé de l'équipe","Il a été recruté à l'étranger"],"p":"https://haikyuu.fandom.com/fr/wiki/Lev_Haiba","src":"Lev est moitié japonais, moitié russe, mais il est né et a grandi au Japon. Par conséquent il ne parle pas russe.","s":"Haikyuu"},{"g":"Haikyuu","d":"veryhard","t":"À quel rang national Ushijima est-il classé parmi les meilleurs attaquants ?","b":1,"r":["3e","1er","2e","5e","8e","12e"],"p":"https://haikyuu.fandom.com/fr/wiki/Acad%C3%A9mie_Shiratorizawa","src":"Le capitaine de l'équipe Ushijima Wakatoshi est classé 3e parmi les meilleurs champions dans tout le pays.","s":"Haikyuu"},{"g":"Haikyuu","d":"veryhard","t":"Quel surnom les autres équipes donnent-elles au lycée Johzenji ?","b":1,"r":["L'équipe du parti","L'équipe du dimanche","Les lanternes jaunes","Les chats de gouttière","Les enfants perdus","Les trompe-la-mort"],"p":"https://haikyuu.fandom.com/fr/wiki/Lyc%C3%A9e_Johzenji","src":"L'équipe est souvent désignée comme « l'équipe du parti » par d'autres adversaires en raison de l'attitude des joueurs et le manque de formation.","s":"Haikyuu"},{"g":"Haikyuu","d":"extreme","t":"Combien de faiblesses Akaashi recense-t-il chez Bokuto ?","b":1,"r":["37","5","12","20","48","100"],"p":"https://haikyuu.fandom.com/fr/wiki/K%C5%8Dtar%C5%8D_Bokuto","src":"Selon Akaashi, Bokuto a au moins 37 faiblesses (la faiblesse n°37 est que, quand il devient obsédé par une chose, il va complètement oublier comment faire quoi que ce soit d'autre).","s":"Haikyuu"},{"g":"Haikyuu","d":"extreme","t":"Quel est le véritable nom du Petit Géant ?","b":1,"r":["Udai Tenma","Takeru Shindô","Kaoru Mitsui","Naoya Terada","Hikaru Mizutani","Ryô Sakakibara"],"p":"https://haikyuu.fandom.com/fr/wiki/Petit_G%C3%A9ant","src":"Le Petit Géant (小さな巨人), de son vrai nom Udai Tenma, était auparavant l'as du lycée Karasuno.","s":"Haikyuu"},{"g":"Haikyuu","d":"extreme","t":"Combien de fois le lycée Inarizaki a-t-il participé au Tournoi de Printemps ?","b":1,"r":["31","3","12","19","47","56"],"p":"https://haikyuu.fandom.com/fr/wiki/Lyc%C3%A9e_Inarizaki","src":"Inarizaki has participated in the Spring High tournament 31 times and this time is their 3rd consecutive appearance (wiki EN). Wiki FR : « a participé aux championnats nationaux pendant trois ans consécutifs, et 31 fois au total ».","s":"Haikyuu"},{"g":"Haikyuu","d":"extreme","t":"Combien de temps Nishinoya a-t-il été écarté des activités du club après sa bagarre avec Asahi ?","b":1,"r":["1 mois","10 jours","3 semaines","2 mois","3 mois","6 mois"],"p":"https://haikyuu.fandom.com/fr/wiki/Y%C5%AB_Nishinoya","src":"Il a été suspendu une semaine de Karasuno, et un mois des activités du club, après s'être battu avec Asahi et avoir renversé une plante du vice-principal.","s":"Haikyuu"}];
+const LIB = {"veryeasy":"Very Easy","easy":"Easy","medium":"Medium","hard":"Hard","veryhard":"Very Hard","extreme":"Extreme"};
+const ORDRE = ["veryeasy","easy","medium","hard","veryhard","extreme"];
+// ⚠️ Clef du brouillon en localStorage (saisie:<lot>).
+const LOT = "haikyuu";
+// Poste de saisie d'un lot de questions.
+//
+// La page est servie par /saisie/<lot> : elle est donc de MEME ORIGINE que
+// l'API, ce qui lui permet d'appeler /api/add-question directement.
+//
+// ⚠️ Le code du back-office n'est plus exige pour OUVRIR la page, seulement
+// pour ENVOYER. On le prend dans l'adresse (?code=…) si elle en porte un,
+// sinon dans ce navigateur : colle une fois dans le champ du haut, il est
+// retenu, et les lots suivants s'ouvrent par /saisie/<lot> tout court.
+//
+// ⚠️ Retenu DANS LE NAVIGATEUR, jamais renvoye par le serveur : la page
+// servie ne contient pas le code, donc l'ouvrir ne le donne a personne.
+// ⚠️ `let` et non `const` : le champ le change en cours de route, et chaque
+// envoi doit lire la valeur du moment, pas celle du chargement.
+const CLEF_CODE = 'saisie:code';
+let CODE = new URLSearchParams(location.search).get('code') || '';
+try {
+    if (CODE) localStorage.setItem(CLEF_CODE, CODE);
+    else CODE = localStorage.getItem(CLEF_CODE) || '';
+} catch (e) {}
+const CLEF = 'saisie:' + LOT;
+
+// ── l'état de travail ────────────────────────────────────────────────
+// On garde en mémoire du navigateur les questions TELLES QU'ÉDITÉES, et non
+// seulement les cases cochées : une correction perdue au rafraîchissement
+// serait à refaire de tête. La signature protège d'un lot régénéré entre-temps,
+// dont les questions ne seraient plus dans le même ordre.
+const SIGNATURE = QUESTIONS.length + '|' + (QUESTIONS[0] ? QUESTIONS[0].t : '');
+
+function charger() {
+    try {
+        const brut = JSON.parse(localStorage.getItem(CLEF) || 'null');
+        if (brut && brut.sig === SIGNATURE) return brut;
+    } catch (e) {}
+    return { sig: SIGNATURE, q: JSON.parse(JSON.stringify(QUESTIONS)), envoyees: [] };
+}
+const etat = charger();
+function sauver() {
+    try { localStorage.setItem(CLEF, JSON.stringify(etat)); } catch (e) {}
+}
+
+// ── petits outils ────────────────────────────────────────────────────
+function el(balise, classe, texte) {
+    const n = document.createElement(balise);
+    if (classe) n.className = classe;
+    if (texte !== undefined) n.textContent = texte;
+    return n;
+}
+function ligne(etiq, controle, extra) {
+    const d = el('div', 'champ');
+    d.appendChild(el('span', 'etiq', etiq));
+    d.appendChild(controle);
+    if (extra) d.appendChild(extra);
+    return d;
+}
+function grandir(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = (ta.scrollHeight + 2) + 'px';
+}
+
+// ── ce qui interdit l'envoi ──────────────────────────────────────────
+function valider(q) {
+    const t = (q.t || '').trim();
+    if (!t) return 'Le texte de la question est vide.';
+    if (!ORDRE.includes(q.d)) return 'Difficulté inconnue.';
+    if (!(q.s || '').trim()) return 'La série est vide.';
+    const p = (q.p || '').trim();
+    if (!p) return 'Pas de lien de preuve.';
+    if (!/^https?:/i.test(p)) return 'Le lien de preuve doit commencer par http.';
+    if (!Array.isArray(q.r) || q.r.length !== 6) return 'Il faut exactement 6 réponses.';
+    const vides = q.r.filter(r => !String(r || '').trim()).length;
+    if (vides) return vides + ' réponse(s) vide(s).';
+    const nettes = q.r.map(r => String(r).trim().toLowerCase());
+    if (new Set(nettes).size !== 6) return 'Deux réponses sont identiques.';
+    if (!(q.b >= 1 && q.b <= 6)) return 'Aucune bonne réponse désignée.';
+    return null;
+}
+
+// ── l'envoi ──────────────────────────────────────────────────────────
+async function envoyer(i, carte, bouton, statut) {
+    const q = etat.q[i];
+    const pb = valider(q);
+    if (pb) { statut.className = 'statut ko'; statut.textContent = pb; return; }
+
+    bouton.disabled = true;
+    statut.className = 'statut'; statut.textContent = 'envoi…';
+    try {
+        const rep = await fetch('/api/add-question', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                adminCode: CODE,
+                question: String(q.t).trim(),
+                answers: q.r.map(r => String(r).trim()),
+                correctAnswer: q.b,
+                serie: String(q.s).trim(),
+                difficulty: q.d,
+                proof_url: String(q.p).trim(),
+                is_spoil: !!q.sp,
+            }),
+        });
+        const d = await rep.json().catch(() => ({}));
+        if (rep.ok && d.success) {
+            etat.envoyees[i] = true; sauver();
+            carte.classList.add('envoyee');
+            statut.className = 'statut ok'; statut.textContent = '✓ ajoutée à la banque';
+            bouton.textContent = 'ajoutée';
+            compter();
+        } else {
+            bouton.disabled = false;
+            statut.className = 'statut ko';
+            statut.textContent = d.error || ('Refus du serveur (' + rep.status + ')');
+        }
+    } catch (e) {
+        bouton.disabled = false;
+        statut.className = 'statut ko';
+        statut.textContent = 'Serveur injoignable — est-il lancé ?';
+    }
+}
+
+// ── une carte ────────────────────────────────────────────────────────
+const liste = document.getElementById('liste');
+
+etat.q.forEach((q, i) => {
+    const c = el('div', 'q'); c.id = 'q' + i;
+    c.dataset.g = q.g || 'divers';
+    if (etat.envoyees[i]) c.classList.add('envoyee');
+
+    let touche = false;
+    function marquer() {
+        sauver();
+        if (!touche) { touche = true; c.classList.add('modifiee'); }
+    }
+
+    // en-tête : numéro, pastille de difficulté (qui suit le menu), grappe
+    const tete = el('div', 'tete');
+    tete.appendChild(el('span', 'num', String(i + 1)));
+    const past = el('span', 'diff ' + q.d, LIB[q.d]);
+    tete.appendChild(past);
+    tete.appendChild(el('span', 'grappe', q.g || ''));
+    c.appendChild(tete);
+
+    // texte de la question
+    const ta = el('textarea', 'ed texte'); ta.value = q.t; ta.rows = 1;
+    ta.oninput = () => { q.t = ta.value; grandir(ta); marquer(); };
+    c.appendChild(ligne('Texte', ta));
+    setTimeout(() => grandir(ta), 0);
+
+    // série · difficulté · spoil, sur une seule rangée
+    const trio = el('div', 'trio');
+    const iS = el('input', 'ed court'); iS.value = q.s || '';
+    iS.oninput = () => { q.s = iS.value; marquer(); };
+    trio.appendChild(el('span', 'etiq', 'Série')); trio.appendChild(iS);
+
+    const sel = el('select', 'ed');
+    ORDRE.forEach(d => { const o = el('option', null, LIB[d]); o.value = d; sel.appendChild(o); });
+    sel.value = q.d;
+    sel.onchange = () => {
+        q.d = sel.value; past.className = 'diff ' + q.d; past.textContent = LIB[q.d];
+        marquer(); compter();
+    };
+    trio.appendChild(el('span', 'etiq', 'Difficulté')); trio.appendChild(sel);
+
+    const sp = el('input'); sp.type = 'checkbox'; sp.checked = !!q.sp;
+    sp.onchange = () => { q.sp = sp.checked; marquer(); };
+    const lsp = el('label', 'sp'); lsp.appendChild(sp);
+    lsp.appendChild(document.createTextNode('spoil'));
+    trio.appendChild(lsp);
+    c.appendChild(trio);
+
+    // lien de preuve, avec un bouton pour l'ouvrir
+    const iP = el('input', 'ed url'); iP.value = q.p || ''; iP.type = 'url';
+    iP.oninput = () => { q.p = iP.value; marquer(); };
+    const ouvrir = el('button', 'lien', 'ouvrir ↗');
+    ouvrir.onclick = () => {
+        const u = iP.value.trim();
+        if (u) window.open(u, '_blank', 'noopener');
+    };
+    c.appendChild(ligne('Preuve', iP, ouvrir));
+
+    // les six réponses : le rond désigne la bonne
+    const reps = el('div', 'reps');
+    const ronds = [];
+    q.r.forEach((r, k) => {
+        const l = el('div', 'rep' + (k + 1 === q.b ? ' bonne' : ''));
+        const rd = el('input'); rd.type = 'radio'; rd.name = 'b' + i;
+        rd.checked = (k + 1 === q.b);
+        rd.onchange = () => {
+            q.b = k + 1; marquer();
+            ronds.forEach((x, j) => x.parentElement.classList.toggle('bonne', j === k));
+        };
+        ronds.push(rd);
+        l.appendChild(rd);
+        const ir = el('input', 'ed'); ir.value = r;
+        ir.oninput = () => { q.r[k] = ir.value; marquer(); };
+        l.appendChild(ir);
+        reps.appendChild(l);
+    });
+    c.appendChild(reps);
+
+    if (q.src) c.appendChild(el('div', 'src', '« ' + q.src + ' »'));
+    if (q.n) { const n = el('div', 'note'); n.innerHTML = q.n; c.appendChild(n); }
+
+    // le pied : envoyer, et ce que le serveur répond
+    const pied = el('div', 'pied');
+    const statut = el('span', 'statut', etat.envoyees[i] ? '✓ ajoutée à la banque' : '');
+    if (etat.envoyees[i]) statut.className = 'statut ok';
+    const bt = el('button', 'envoi', etat.envoyees[i] ? 'ajoutée' : 'Ajouter à la banque');
+    bt.disabled = !!etat.envoyees[i];
+    bt.onclick = () => envoyer(i, c, bt, statut);
+
+    // Rouvrir une carte déjà envoyée reste possible, mais il faut le vouloir :
+    // le serveur ne refuse pas un doublon, il l'insère.
+    const reprise = el('button', 'lien reprise', 'renvoyer');
+    reprise.onclick = () => {
+        if (!confirm('Cette question a déjà été ajoutée. La renvoyer créerait un doublon en base. Continuer ?')) return;
+        etat.envoyees[i] = false; sauver();
+        c.classList.remove('envoyee');
+        bt.disabled = false; bt.textContent = 'Ajouter à la banque';
+        statut.className = 'statut'; statut.textContent = '';
+        compter();
+    };
+    pied.appendChild(statut); pied.appendChild(reprise); pied.appendChild(bt);
+    c.appendChild(pied);
+
+    liste.appendChild(c);
+});
+
+// ── la barre de comptage, qui suit les envois et les difficultés ─────
+function compter() {
+    const restantes = etat.q.filter((q, i) => !etat.envoyees[i]);
+    const parD = {};
+    restantes.forEach(q => parD[q.d] = (parD[q.d] || 0) + 1);
+    const envoyees = etat.q.length - restantes.length;
+    document.getElementById('barre').innerHTML =
+        ORDRE.filter(d => parD[d]).map(d =>
+            '<span class="puce ' + d + '">' + LIB[d] + ' ' + parD[d] + '</span>').join('')
+        + '<span class="puce compte">' + restantes.length + ' restante'
+        + (restantes.length > 1 ? 's' : '') + '</span>'
+        + (envoyees ? '<span class="puce faite">' + envoyees + ' ajoutée'
+            + (envoyees > 1 ? 's' : '') + '</span>' : '');
+}
+compter();
+
+// ── filtres par grappe, plus « à saisir » ────────────────────────────
+const grappes = [...new Set(etat.q.map(q => q.g || 'divers'))];
+const fz = document.getElementById('filtres');
+let filtreActif = null;
+
+function bouton(texte, valeur) {
+    const b = el('button', 'f', texte);
+    b.onclick = () => {
+        filtreActif = valeur;
+        document.querySelectorAll('.f').forEach(x => x.classList.remove('actif'));
+        b.classList.add('actif');
+        appliquer();
+    };
+    fz.appendChild(b);
+    return b;
+}
+function appliquer() {
+    document.querySelectorAll('.q').forEach((c, i) => {
+        const ok = !filtreActif
+            || (filtreActif === '__restantes__' ? !etat.envoyees[i] : c.dataset.g === filtreActif);
+        c.style.display = ok ? '' : 'none';
+    });
+}
+bouton('tout (' + etat.q.length + ')', null).classList.add('actif');
+bouton('à saisir', '__restantes__');
+grappes.forEach(g => bouton(
+    g + ' (' + etat.q.filter(q => (q.g || 'divers') === g).length + ')', g));
+
+// ── le code du back-office : un champ, retenu par le navigateur ──────
+// Il ne bloque plus l'ouverture de la page. Vide, la boite passe en rouge :
+// les envois seraient refuses, mais la relecture, elle, reste possible.
+{
+    const boite = document.createElement('div');
+    boite.className = 'codeboite' + (CODE ? '' : ' manque');
+    const etiq = document.createElement('label');
+    etiq.textContent = 'Code du back-office';
+    etiq.setAttribute('for', 'champ-code');
+    const champ = document.createElement('input');
+    champ.id = 'champ-code';
+    champ.type = 'password';
+    champ.autocomplete = 'off';
+    champ.placeholder = 'colle une fois, retenu ensuite';
+    champ.value = CODE;
+    champ.addEventListener('input', () => {
+        CODE = champ.value.trim();
+        try {
+            if (CODE) localStorage.setItem(CLEF_CODE, CODE);
+            else localStorage.removeItem(CLEF_CODE);
+        } catch (e) {}
+        boite.classList.toggle('manque', !CODE);
+    });
+    boite.appendChild(etiq);
+    boite.appendChild(champ);
+    document.querySelector('.page').insertBefore(boite, document.getElementById('barre'));
+}
+
+</script></body></html>

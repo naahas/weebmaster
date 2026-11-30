@@ -1,0 +1,1885 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Néo Codanime — maquettes</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════════════
+   NÉO CODANIME — quatre mises en page, une seule direction artistique
+
+   ⚠️ CE N'EST PAS QUATRE DA, C'EST QUATRE PLANS. L'or, la nuit, les coins
+   coupés, Bebas pour les titres et Chakra Petch pour le reste viennent de
+   la DA Fusion déjà validée. Si chaque mode se choisissait ses couleurs,
+   le site aurait un thème par page au lieu d'une marque. Ce qui change
+   d'une maquette à l'autre, c'est OÙ se trouvent les choses et COMMENT
+   elles se présentent — pas de quelle couleur elles sont.
+
+   LES QUATRE :
+     ① LA TABLE   — l'héritage, rhabillé. Camps en colonnes, grille au centre.
+     ② LA RÉGIE   — les camps remontent en bandeau, la grille prend tout.
+     ③ LE DOSSIER — fiches d'archives, matricules, classification.
+     ④ L'ARÈNE    — l'écran coupé en deux camps, le plateau sur un socle.
+
+   TROIS SÉLECTEURS SÉPARÉS, et c'est volontaire : le fond, l'annonce de
+   tour et le bouton « passer » se choisissent indépendamment de la mise en
+   page, parce que ce sont trois décisions distinctes et qu'on ne doit pas
+   avoir à prendre une page entière pour avoir le bon skip.
+   ════════════════════════════════════════════════════════════════════════ */
+
+:root {
+    /* ── La marque. Ne bouge dans aucune maquette. ── */
+    --or:      #FFD700;
+    --or2:     #FFA500;
+    --texte:   #e9eef5;
+    --doux:    #8b97a8;
+    --faible:  #3a4553;
+
+    /* ── Les camps, repris du jeu tel qu'il tourne. ── */
+    --a:       #2f9bff;
+    --b:       #ff3b5c;
+    --neutre:  #b9a88f;
+    --noir:    #14151a;
+
+    /* ── Le fond, posé par la classe du body (voir plus bas). ── */
+    --f1: #0d1017;
+    --f2: #131822;
+    --f3: #1b2230;
+    --voile: rgba(190, 215, 255, 0.09);
+
+    --n: 12px;                       /* la morsure des coins, héritée de Fusion */
+    --vite: 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    --rebond: 0.34s cubic-bezier(0.2, 1.5, 0.35, 1);
+    --mc: var(--or);                 /* couleur courante : surchargée par camp */
+}
+
+/* ════════════════════════════════════════════════════════════════
+   LES QUATRE FONDS
+
+   ⚠️ LE BRUN A ÉTÉ ABANDONNÉ, ET LA RAISON EST DANS LES CARTES. Les
+   vingt-cinq portraits sont saturés et majoritairement chauds ; une
+   table brune leur enlève le peu de contraste qui les sépare, et
+   surtout elle avale le ROUGE d'un des deux camps — la bande rouge
+   d'une carte sur un fond brun chaud, c'est la même famille de
+   teinte. Un fond froid et sourd fait exactement l'inverse : il
+   recule, et les deux camps avancent.
+
+   Les quatre proposés sont tous froids et tous SIMPLES : une teinte,
+   son ombre, et rien d'autre. Aucun n'a de motif.
+   ════════════════════════════════════════════════════════════════ */
+/* ① ARDOISE — le gris-bleu de la DA. Le plus neutre, celui qui laisse
+      les portraits parler. C'est celui que je garderais. */
+body.f-ardoise { --f1: #0d1017; --f2: #131822; --f3: #1b2230; }
+/* ② ENCRE — presque noir, à peine violacé. Le plus contrasté : les
+      cartes sortent de l'écran, mais la page a moins de matière. */
+body.f-encre   { --f1: #08080b; --f2: #101016; --f3: #181820; }
+/* ③ NUIT — bleu franc. Le plus « salle d'opérations ». Attention, il
+      pousse l'équipe bleue vers le fond. */
+body.f-nuit    { --f1: #070f18; --f2: #0c1826; --f3: #122232; }
+/* ④ PRUNE — noir chaud très légèrement prune. Se marie à l'or sans
+      jamais tirer vers la boue comme le brun. */
+body.f-prune   { --f1: #0e0a11; --f2: #16101b; --f3: #1f1726; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+    background: var(--f1); color: var(--texte);
+    font-family: 'Chakra Petch', system-ui, sans-serif;
+    overflow: hidden; -webkit-font-smoothing: antialiased;
+    user-select: none; -webkit-user-select: none;
+}
+button { font-family: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.mono { font-family: 'Share Tech Mono', monospace; font-variant-numeric: tabular-nums; }
+.coupe {
+    clip-path: polygon(0 var(--n), var(--n) 0, 100% 0,
+                       100% calc(100% - var(--n)), calc(100% - var(--n)) 100%, 0 100%);
+}
+
+/* Le fond : deux lueurs et une trame à 3 px. Jamais 2 px — à 2 px la
+   trame moire avec la grille de pixels sur les échelles non entières
+   de Windows, et l'écran se met à grésiller quand on scrolle. */
+.fonds { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.fonds::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+        radial-gradient(120% 80% at 50% -10%, var(--f3), transparent 60%),
+        linear-gradient(176deg, var(--f2) 0%, var(--f1) 70%);
+}
+.fonds::after {
+    content: ''; position: absolute; inset: 0; opacity: 0.6;
+    background: repeating-linear-gradient(0deg, rgba(190,215,255,0.02) 0 1px, transparent 1px 3px);
+}
+/* La teinte du camp qui joue déborde sur tout le fond. Discret — 4 % —
+   mais c'est ce qui fait qu'on « sent » à qui c'est avant de lire. */
+.fonds i {
+    position: absolute; inset: 0; opacity: 0; transition: opacity 0.7s ease;
+    background: radial-gradient(90% 60% at 50% 100%, var(--mc), transparent 62%);
+}
+body.joue-a .fonds i, body.joue-b .fonds i { opacity: 0.07; }
+
+/* ════════════════════════════════════════════════════════════════
+   LE SQUELETTE — c'est LUI que les quatre maquettes déplacent
+   ════════════════════════════════════════════════════════════════ */
+/* Le bas réservé est la place de la barre de pilotage — elle n'existe
+   que dans la maquette, mais sans ce creux elle recouvre l'indice,
+   c'est-à-dire la pièce la plus regardée de l'écran. */
+.jeu {
+    position: relative; z-index: 1; height: 100%;
+    /* Gouttière verticale seulement : l'écart horizontal est porté par
+       la marge des camps, pas par la grille — sinon les deux s'ajoutent
+       et l'écart au plateau cesse d'être celui qu'on a réglé. */
+    /* ⚠️ LE CREUX DU BAS EST MESURÉ, PAS ÉCRIT EN DUR. La barre de
+       pilotage s'enroule : deux lignes à 1600 px (140 px de haut),
+       trois à 1366 (172 px). Toute valeur fixe recouvre l'indice à
+       l'une des deux largeurs — c'est arrivé deux fois de suite, à
+       7 rem puis à 9,6. Un ResizeObserver la mesure et pose la
+       variable ; le repli ne sert qu'à la première image. */
+    display: grid; gap: 0.9rem; padding: 0.9rem 1.1rem var(--bas, 9.6rem);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "tete" "centre" "pied";
+}
+
+/* ── L'EN-TÊTE ── */
+.tete { grid-area: tete; display: flex; justify-content: center; }
+.centre { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; min-width: 16rem; }
+/* La ligne de classification appartient à la maquette ③ et à elle
+   seule : ailleurs elle répète mot pour mot l'état juste en dessous. */
+.classif { display: none; }
+.etat { font-size: 0.64rem; letter-spacing: 0.22em; font-weight: 700; color: var(--doux); text-transform: uppercase; }
+.jauge { width: 14rem; height: 3px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.jauge i { display: block; height: 100%; width: 62%; background: linear-gradient(90deg, var(--or2), var(--or)); transition: width 1s linear; }
+
+/* ── LES DEUX CAMPS ──
+   ⚠️ CENTRÉS VERTICALEMENT, comme on s'assoit de part et d'autre d'une
+   table. Alignés en haut, les deux rangs pendaient d'un bandeau et
+   laissaient les trois quarts de leur colonne vides : l'écran avait un
+   haut chargé et un bas nu. Au milieu, ils encadrent le plateau à sa
+   hauteur, et les deux camps se font face au sens propre.
+   ⚠️ Et l'écart au plateau vient du `gap` de la grille PLUS la marge
+   de la colonne, pas d'une largeur de colonne gonflée : une colonne
+   large déplace le rang vers le bord de l'écran au lieu de l'éloigner
+   du plateau — ce n'est pas le même vide. */
+/* ⚠️ `container-type: size` SE POSE ICI, SUR LE CONTENEUR, ET PAS SUR
+   UNE CASE DE LARGEUR `auto`. C'est la correction du bug qui faussait
+   l'écart : `contain: size` dit au navigateur d'ignorer le contenu
+   pour calculer la taille, donc une piste `auto` qui contient un
+   conteneur de requête mesure zéro — le plateau débordait de sa propre
+   case et le rang d'en face passait 4 px PAR-DESSUS lui. Cette boîte-ci
+   tient sa hauteur d'une rangée `1fr` et sa largeur de la colonne : les
+   deux sont connues sans regarder dedans, et `100cqh` vaut enfin ce
+   qu'on croit. */
+.centre-jeu {
+    grid-area: centre; display: flex; align-items: center; justify-content: center;
+    gap: 3.5rem; min-height: 0; container-type: size;
+}
+.camp { display: flex; flex-direction: column; justify-content: center; gap: 0.5rem;
+        flex: 0 0 12rem; min-height: 0; }
+.camp > * { width: 100%; }
+/* ⚠️ LA ZONE DU BOUTON GARDE SA PLACE DANS LES DEUX CAMPS, même vide.
+   Le bouton « passer » n'existe que dans le camp qui joue — c'est
+   voulu — mais sa hauteur décalait le rang de ce camp de 27 px vers
+   le haut, et les deux rangs censés se faire face finissaient à deux
+   hauteurs différentes. On réserve la place, on n'affiche rien
+   dedans : la symétrie tient sans ajouter de bouton mort. */
+/* La marge haute détache le bouton du rang : collé dessous, il se
+   lisait comme la dernière ligne de la liste des joueurs. */
+.skip-zone { min-height: var(--hsk, 4.6rem); margin-top: 1.3rem; }
+body.sk-1 { --hsk: 3.5rem; } body.sk-2 { --hsk: 4.6rem; }
+body.sk-3 { --hsk: 3.6rem; } body.sk-4 { --hsk: 2.75rem; }
+.camp.a { --c: var(--a); } .camp.b { --c: var(--b); }
+/* ⚠️ LE TRAIT PASSE ENTRE LE NOM ET LE COMPTEUR, il ne finit plus la
+   ligne. Posé après les deux, il les collait l'un à l'autre et « ROUGE
+   9 » se lisait comme un seul bloc ; entre les deux, il relie tout en
+   séparant — et il garde le même dégradé que l'ancien, donc rien n'a
+   changé dans le dessin, seulement l'ordre. */
+.camp-t {
+    display: flex; align-items: baseline; gap: 0.5rem;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.05rem; letter-spacing: 0.08em; color: var(--c);
+}
+.camp-t span { flex: 0 0 auto; }
+.camp-t::after {
+    content: ''; order: 1; flex: 1; height: 1px; align-self: center;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, transparent), transparent);
+}
+/* Le compteur : le plus gros chiffre de son côté de l'écran, et le
+   seul en chiffres tabulaires — il passe de 9 à 8 pendant la partie,
+   et un chiffre qui change de largeur fait sauter toute la ligne.
+   ⚠️ LA SILHOUETTE EST COLLÉE AU CHIFFRE, et elle n'est pas
+   décorative : elle dit ce que le nombre COMPTE. « 8 » seul à côté
+   d'un nom de camp peut aussi bien être un score, un rang ou un
+   nombre de joueurs ; « 8 personnages » ne se lit pas deux fois. */
+.camp-n {
+    order: 2; flex: 0 0 auto; display: flex; align-items: center; gap: 0.3rem;
+    font-size: 2rem; line-height: 0.85; font-weight: 400;
+    color: var(--c); font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 1.4rem color-mix(in srgb, var(--c) 45%, transparent);
+}
+.camp-n svg { width: 0.85rem; height: 0.85rem; opacity: 0.7; }
+
+/* ⚠️ LE CÔTÉ DROIT EST EN MIROIR, et le gain n'est pas la symétrie
+   pour elle-même : c'est que les DEUX compteurs se retrouvent du côté
+   du plateau, face à face, au lieu d'avoir l'un dedans et l'autre
+   contre le bord de l'écran. Le chiffre qu'on surveille pendant la
+   partie est alors toujours à la même distance des cartes. */
+/* ⚠️ SEUL LE BLOC CHANGE DE CÔTÉ, PAS SON CONTENU. Le miroir inverse
+   l'ordre nom / trait / compteur, mais à l'intérieur du compteur le
+   chiffre reste devant la silhouette des deux côtés : « 9 👤 » se lit
+   « neuf personnages », « 👤 9 » se lit dans le vide puis se corrige.
+   Un miroir sert à placer, pas à retourner ce qu'on lit. */
+.camp.b .camp-t { flex-direction: row-reverse; }
+/* Le dégradé du trait part toujours du NOM : en miroir il doit donc
+   partir de la droite, sinon il s'éteint du mauvais côté et le filet
+   semble pointer vers le vide. */
+.camp.b .camp-t::after {
+    background: linear-gradient(270deg, color-mix(in srgb, var(--c) 45%, transparent), transparent);
+}
+.rang {
+    display: flex; flex-direction: column; gap: 0.3rem; padding: 0.55rem; --n: 10px;
+    border: 1px solid var(--voile); background: rgba(255,255,255,0.022);
+    transition: box-shadow 0.4s ease, border-color 0.4s ease, background 0.4s ease;
+}
+/* ⚠️ « PLUS LUMINEUX » NE VEUT PAS DIRE PLUS BLANC. Éclaircir le fond
+   du rang actif le rapprochait du rang inactif au lieu de l'en éloigner
+   (les deux devenaient gris clair). Ce qui sépare, c'est la COULEUR du
+   camp posée sur le cadre, la lueur portée, et le rail qui bat à
+   gauche. Le fond, lui, bouge à peine. */
+.rang.actif {
+    border-color: color-mix(in srgb, var(--c) 50%, transparent);
+    background: color-mix(in srgb, var(--c) 9%, transparent);
+    box-shadow: 0 0 2rem -0.4rem color-mix(in srgb, var(--c) 55%, transparent),
+                inset 0 0 1.6rem -0.8rem color-mix(in srgb, var(--c) 80%, transparent);
+}
+/* ⚠️ LE RAIL QUI BATTAIT À GAUCHE EST RETIRÉ. Il signalait le camp
+   actif par un MOUVEMENT PERPÉTUEL, et une partie dure une heure :
+   quelque chose qui clignote en continu dans le champ de vision
+   pendant qu'on réfléchit à un mot finit par se faire détester. Le
+   cadre coloré et la lueur disent déjà qui joue, sans bouger — et le
+   passage de tour, lui, a le droit de remuer parce qu'il ne dure
+   qu'une seconde.
+   ⚠️ ET LE CAMP QUI NE JOUE PAS RECULE. C'est le pendant indispensable :
+   allumer l'un sans éteindre l'autre laisse deux zones également
+   présentes, et la différence se cherche au lieu de se voir. */
+.rang { position: relative; transition: opacity 0.45s ease, filter 0.45s ease; }
+.rang:not(.actif) { opacity: 0.55; filter: saturate(0.45); }
+/* ⚠️ 2,7 rem ET NON 1,85 : à la taille d'avant, l'avatar était plus
+   petit que l'icône de silhouette du compteur, et un visage de
+   29 px ne se reconnaît pas — or c'est à ça qu'il sert, savoir d'un
+   coup d'œil qui est à table. Le pseudo suit (0,82 rem) : un nom plus
+   petit que la légende d'un bouton se lit mal de loin. */
+.siege { display: flex; align-items: center; gap: 0.6rem; padding: 0.22rem; }
+.siege img { width: 2.7rem; height: 2.7rem; border-radius: 50%; object-fit: cover;
+             border: 2px solid color-mix(in srgb, var(--c) 45%, transparent); }
+.siege span { font-size: 0.82rem; font-weight: 600; color: #c6cfdc;
+              overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.siege.espion img { border-color: var(--or); box-shadow: 0 0 0.7rem -0.1rem var(--or); }
+.siege.espion span { color: var(--or); }
+.siege.vote { opacity: 0.45; }
+
+/* ⚠️ UN TRAIT ENTRE L'ESPION ET SES AGENTS, PAS UNE SÉPARATION DE
+   LISTE. Ce ne sont pas deux groupes de même nature : il y a UN
+   espion, qui sait tout et ne peut rien dire, et des agents qui
+   votent. Les empiler dans la même colonne les faisait lire comme
+   quatre joueurs de même rôle, et il fallait repérer la bordure dorée
+   de l'avatar pour comprendre. Le trait est en dégradé depuis la
+   couleur du camp : il marque la coupure sans ajouter une ligne
+   pleine de plus dans une colonne qui en a déjà deux. */
+.rang-sep {
+    height: 1px; margin: 0.3rem 0.1rem 0.35rem;
+    background: linear-gradient(90deg, transparent,
+                color-mix(in srgb, var(--c) 55%, transparent) 25%,
+                color-mix(in srgb, var(--c) 55%, transparent) 75%, transparent);
+}
+/* ⚠️ L'ICÔNE DE RÔLE EST EN BOUT DE LIGNE ET À 38 % : elle répond à
+   « qui fait quoi » quand on la cherche, et disparaît quand on ne la
+   cherche pas. À pleine opacité elle entrait en concurrence avec
+   l'avatar, qui est la seule chose qu'on doit reconnaître vite. */
+.siege-role { margin-left: auto; flex: 0 0 auto; width: 0.95rem; height: 0.95rem;
+              color: var(--c); opacity: 0.38; }
+.siege.espion .siege-role { color: var(--or); opacity: 0.6; }
+
+/* ── LA GRILLE ── */
+/* ⚠️ `container-type: size` N'EST PAS UNE COQUETTERIE, C'EST LA SEULE
+   FAÇON DE BORNER LE PLATEAU. Un `height: 100%` posé sur un enfant
+   d'une rangée `1fr` ne se résout PAS — une rangée en fraction n'est
+   pas une hauteur « définie » au sens de CSS, donc le pourcentage
+   retombe sur `auto` et le plateau reprend sa taille intrinsèque : il
+   dépassait de 60 px en bas sur une fenêtre de 900. Et `max-height`
+   ne sauve rien, il rogne la hauteur sans toucher à la largeur, donc
+   les cartes s'écrasent. Les unités `cqh`/`cqw` mesurent la case
+   elle-même, et le `min()` laisse gagner la plus contraignante des
+   deux dimensions — c'est exactement la règle qu'on veut. */
+/* ⚠️ TROIS PLAFONDS, ET CHACUN RÈGLE UN CAS. `100cqh` : la hauteur
+   disponible, qui est la contrainte sur tout écran 16/9. `55rem` :
+   l'écran très haut, où un plateau sans limite deviendrait absurde.
+   Et le troisième, la largeur restante une fois les deux camps et
+   leurs deux gouttières retirés (2 × 12 rem + 2 × 3,5 rem = 31 rem) —
+   sans lui, le plateau garderait sa hauteur et pousserait les camps
+   hors de l'écran sur une fenêtre large et basse. */
+/* Les 2,7 rem retirés sont la rangée des compteurs et sa gouttière :
+   le plafond porte sur la COLONNE entière, pas sur les seules cartes,
+   sinon la ligne des scores pousse le plateau hors de l'écran. */
+/* ⚠️ LES CINQ RANGÉES SONT DÉCLARÉES, et ce n'est pas redondant avec
+   l'aspect-ratio. Sans `grid-template-rows`, les lignes sont en
+   `auto` : elles prennent la hauteur de leur contenu, et un portrait
+   est plus haut que large. Tant que le plateau avait une `height`
+   explicite, la contrainte venait d'en haut et personne ne le voyait ;
+   dès que la hauteur passe en `auto` — ce qu'elle fait sur téléphone —
+   la grille se met à mesurer 636 px pour 371 de large et déborde sur
+   le camp d'en dessous. Les rangées en `1fr` plus `min-height: 0` sur
+   les cartes rendent la contrainte explicite dans les deux sens. */
+.plateau {
+    flex: 0 0 auto; position: relative;
+    display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr);
+    gap: 0.62rem;
+    aspect-ratio: 5 / 5.1;
+    height: min(calc(100cqh - 2.7rem), 55rem, calc((100cqw - 31rem) * 1.02)); width: auto;
+}
+.carte {
+    position: relative; overflow: hidden; --n: 10px; isolation: isolate; min-height: 0; min-width: 0;
+    background: #0a0d12; border: 2px solid rgba(255,255,255,0.08);
+    transition: transform 0.14s cubic-bezier(0.2,1.4,0.4,1), box-shadow var(--vite), border-color var(--vite);
+}
+.carte img { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter var(--vite), transform 0.5s ease; }
+.carte:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.3); box-shadow: 0 0.7rem 1.6rem -0.5rem rgba(0,0,0,0.8); z-index: 2; }
+.carte:hover img { transform: scale(1.05); }
+.carte:active { transform: translateY(-1px) scale(0.975); }
+
+/* La couleur du camp est posée sur CHAQUE carte dès le départ, mais ne
+   se voit que dans deux cas : la carte est retournée, ou on regarde
+   avec les yeux de l'espion. C'est la même variable dans les deux cas,
+   ce qui garantit qu'un agent et un espion voient le même rouge. */
+.carte.s-ca { --c: var(--a); } .carte.s-cb { --c: var(--b); }
+.carte.s-cn { --c: var(--neutre); } .carte.s-cx { --c: #0a0a0c; }
+
+/* Les cartes retournées. La bande de camp est en BAS et épaisse : un
+   simple cadre coloré se confond avec l'ombre portée du voisin. */
+.carte.vue img { filter: grayscale(1) brightness(0.42) contrast(1.1); }
+.carte.vue::after {
+    content: ''; position: absolute; inset: auto 0 0 0; height: 6px; background: var(--c);
+    box-shadow: 0 0 1.2rem -0.1rem var(--c); z-index: 4;
+}
+.carte.vue { border-color: color-mix(in srgb, var(--c) 60%, transparent); }
+/* ⚠️ L'ASSASSIN EST CERCLÉ DE NOIR SUR UN FOND SOMBRE, donc le noir seul
+   ne se voit pas : il lui faut un LISERÉ CLAIR à l'extérieur du cadre
+   noir, sinon la carte la plus importante du jeu est la moins visible.
+   Le cadre noir est dedans, la lueur blanche est dehors. */
+.carte.s-cx.vue { border-color: #000; box-shadow: 0 0 0 2px rgba(255,255,255,0.55), 0 0 2rem -0.3rem #000; }
+.carte.s-cx.vue img { filter: grayscale(1) brightness(0.16); }
+.carte.s-cx.vue::after { background: #000; box-shadow: none; }
+.carte .croix { position: absolute; inset: 0; display: grid; place-items: center;
+                color: rgba(255,255,255,0.85); z-index: 5; }
+.carte .croix svg { width: 42%; height: 42%; }
+
+/* ════════════════════════════════════════════════════════════════
+   LA VUE DE L'ESPION — cinq marquages
+
+   ⚠️ UN MARQUAGE D'ESPION N'EST PAS UN MARQUAGE DE CARTE RETOURNÉE,
+   ET IL NE DOIT PAS LUI RESSEMBLER. Une carte retournée est MORTE :
+   on la grise, on l'éteint, elle sort du jeu. Les vingt-cinq cartes
+   que l'espion regarde sont toutes VIVES — il doit reconnaître les
+   personnages pour fabriquer son indice. Donc aucun des cinq ne
+   touche au portrait : ils ajoutent par-dessus, ils n'enlèvent rien.
+
+   ⚠️ ET IL FAUT QUE ÇA TIENNE À QUATRE COULEURS, pas deux. Le beige du
+   passant et le noir de l'assassin sont les deux cas durs : le beige
+   est proche du blanc des bordures, le noir est proche du fond. Les
+   marquages qui ne marchaient qu'en rouge et bleu ont été écartés.
+
+   Le marquage s'efface dès que la carte est retournée : à ce
+   moment-là, tout le monde la voit, l'espion n'a plus de secret à
+   garder dessus. */
+/* ⚠️ LE VOILE A ÉTÉ RETIRÉ DES PROPOSITIONS. Il était le plus lisible
+   des six, et c'est exactement ce qui le condamne : à 34 % de teinte
+   sur toute la carte, les cheveux roses et les cheveux rouges
+   deviennent la même chose. L'espion ne compte pas des cases, il
+   cherche un mot qui relie trois personnages — s'il ne les reconnaît
+   plus, le marquage lui a pris ce dont il a besoin. Les six qui
+   restent ajoutent par-dessus et n'enlèvent rien.
+
+   ⚠️ DEUX PSEUDO-ÉLÉMENTS, PAS UN, et c'est ce qui permet de les
+   COMBINER : `::before` porte le marquage de fond (liseré, équerres,
+   bande) et `::after` le coin. `::after` n'est occupé par la carte
+   retournée que lorsqu'elle est `.vue`, et une carte vue n'a plus de
+   marquage d'espion — les deux ne se croisent jamais. */
+.carte::before { content: ''; position: absolute; pointer-events: none; z-index: 3; opacity: 0; }
+.carte::after { pointer-events: none; }
+body.espion .carte:not(.vue)::before,
+body.espion .carte:not(.vue)::after {
+    opacity: 1; animation: spArrive 0.4s cubic-bezier(0.2,1,0.3,1) both;
+    animation-delay: calc(var(--i) * 14ms);
+}
+@keyframes spArrive { from { opacity: 0; transform: scale(0.8); } }
+
+/* Le coin, partagé par ② et ③. */
+body.espion.m-2 .carte:not(.vue)::after,
+body.espion.m-3 .carte:not(.vue)::after {
+    content: ''; position: absolute; inset: 0 auto auto 0; z-index: 4;
+    width: 2.7rem; height: 2.7rem; background: var(--c);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+/* ① LISERÉ — un cadre épais à l'intérieur du bord. */
+body.m-1 .carte::before { inset: 0; box-shadow: inset 0 0 0 4px var(--c); }
+
+/* ② LISERÉ + ANGLE — le cadre ET le pan coupé. Deux signaux pour la
+      même information : le cadre se lit de loin, le coin reste lisible
+      même quand la carte est à demi couverte par le curseur ou par une
+      pastille de vote. C'est la combinaison demandée. */
+/* 5 px, l'épaisseur de `--cod-bande` dans le Codanime en service : à
+   3 px le cadre se lisait comme une bordure de carte, à 5 il se lit
+   comme une appartenance. */
+body.m-2 .carte::before { inset: 0; box-shadow: inset 0 0 0 5px var(--c); }
+
+/* ③ ANGLE — le pan coupé seul. C'est la forme de la DA elle-même :
+      les cartes ont déjà ce biseau, le marquage ne fait que le
+      remplir. Le plus discret, celui qui laisse le plus de portrait. */
+body.m-3 .carte::before { inset: 0; }
+
+/* ④ ÉQUERRES — quatre coins en viseur. Ne touche que les angles, donc
+      aucun visage n'est entamé, et la forme n'existe nulle part
+      ailleurs dans le jeu : impossible de la confondre avec une carte
+      retournée. */
+body.m-4 .carte::before {
+    inset: 5px; background:
+        linear-gradient(var(--c), var(--c)) 0 0 / 1rem 3px no-repeat,
+        linear-gradient(var(--c), var(--c)) 0 0 / 3px 1rem no-repeat,
+        linear-gradient(var(--c), var(--c)) 100% 0 / 1rem 3px no-repeat,
+        linear-gradient(var(--c), var(--c)) 100% 0 / 3px 1rem no-repeat,
+        linear-gradient(var(--c), var(--c)) 0 100% / 1rem 3px no-repeat,
+        linear-gradient(var(--c), var(--c)) 0 100% / 3px 1rem no-repeat,
+        linear-gradient(var(--c), var(--c)) 100% 100% / 1rem 3px no-repeat,
+        linear-gradient(var(--c), var(--c)) 100% 100% / 3px 1rem no-repeat;
+}
+
+/* ⑤ HALO — un filet fin et une lueur portée. Le seul qui déborde de
+      la carte : les neuf cartes d'un camp forment une constellation
+      qu'on embrasse sans les lire une à une.
+      ⚠️ En `drop-shadow` et non en `box-shadow` : le `clip-path` du
+      biseau rognerait une ombre de boîte au ras du bord, alors qu'un
+      filtre s'applique à la forme déjà découpée. */
+body.m-5 .carte::before { inset: 0; box-shadow: inset 0 0 0 2px var(--c); }
+body.espion.m-5 .carte:not(.vue) { filter: drop-shadow(0 0 0.7rem color-mix(in srgb, var(--c) 60%, transparent)); }
+
+/* ⑥ RELIEF — la bande, mais en volume. Tu avais raison de voir du
+      semi-3D dans la bande seule : une barre pleine au ras du bord
+      bas se lit déjà comme l'épaisseur d'un objet. Elle manquait
+      simplement de ses deux autres faces. Il y en a donc trois, avec
+      la lumière qui vient d'en haut à gauche comme partout ailleurs
+      dans la DA : le dessus clair, la gauche sombre, la face avant à
+      la couleur pleine. Les trois arêtes dessinent le cube sans
+      qu'aucune ne morde sur le visage.
+      ⚠️ 5 px EN HAUT ET 7 À GAUCHE, PAS LA MÊME ÉPAISSEUR : à largeurs
+      égales, l'œil lit un cadre, pas un volume. C'est l'inégalité des
+      trois faces qui fait le relief. */
+body.m-6 .carte::before {
+    inset: 0;
+    background:
+        linear-gradient(color-mix(in srgb, var(--c) 52%, #fff), color-mix(in srgb, var(--c) 52%, #fff))
+            0 0 / 100% 5px no-repeat,
+        linear-gradient(color-mix(in srgb, var(--c) 58%, #000), color-mix(in srgb, var(--c) 58%, #000))
+            0 0 / 7px 100% no-repeat,
+        linear-gradient(var(--c), var(--c)) 0 100% / 100% 11px no-repeat;
+    box-shadow: 0 0.5rem 1rem -0.5rem color-mix(in srgb, var(--c) 70%, transparent);
+}
+
+/* ⚠️ LA CARTE DE L'ASSASSIN S'ÉTEINT POUR DE BON, DANS LES SIX. Lui
+   donner la même forme de marquage avec une couleur « noire » ne
+   marchait pas : un liseré sombre sur un plateau sombre, c'est la
+   carte la plus importante rendue la moins visible — la capture l'a
+   montré sans appel. Elle devient donc une carte noire, portrait
+   compris, avec un liseré blanc et la croix. L'espion n'a rien à
+   reconnaître dessus, il a quelque chose à ne jamais dire.
+   ⚠️ `body.espion` EN TÊTE : ces règles touchent la carte elle-même et
+   non son `::before`, qui est à opacité zéro hors vue espion. Sans le
+   préfixe, le plateau trahirait l'assassin pour tout le monde. */
+/* ════════════════════════════════════════════════════════════════
+   LE MOT NOIR — six façons de le dire
+
+   ⚠️ LE PROBLÈME EST UNE CONTRADICTION, PAS UN RÉGLAGE. L'assassin
+   doit être la carte la plus reconnaissable du plateau (« surtout pas
+   celui-là ») ET son personnage doit rester identifiable, parce que
+   c'est à lui que l'espion pense en fabriquant son indice. Tout ce
+   qui le signale en l'éteignant résout une moitié en cassant l'autre.
+   Les six ci-dessous cherchent le signal AILLEURS que dans la
+   luminosité du portrait : dans la forme, dans le cadre, dans une
+   texture par-dessus, dans ce qui déborde de la carte.
+   Le sélecteur ASSASSIN de la barre les commute ; chacun s'ajoute au
+   marquage de camp choisi, il ne le remplace pas. */
+body.espion .carte.s-cx:not(.vue) { --x: rgba(255,255,255,0.8); }
+
+/* ① DOUBLE CADRE — noir épais dedans, filet clair dehors. Le portrait
+      est à peine assombri (0,78). Le plus sobre : rien ne couvre
+      l'image, tout se joue sur le bord. */
+/* ⚠️ GRIS TRÈS FONCÉ, PAS NOIR PUR : sur la table nuit, un #000 ne se
+   lit pas comme une couleur mais comme un trou — et un trou n'a pas de
+   bord, donc le cadre s'évanouit là où il touche le fond. */
+body.x-1.espion .carte.s-cx:not(.vue) img { filter: grayscale(0.4) brightness(0.78); }
+body.x-1.espion .carte.s-cx:not(.vue) { border-color: #24242c; box-shadow: 0 0 0 2px rgba(255,255,255,0.3); }
+body.x-1.espion .carte.s-cx:not(.vue)::before {
+    background: none; box-shadow: inset 0 0 0 5px #24242c;
+}
+body.x-1.espion.m-2 .carte.s-cx:not(.vue)::after,
+body.x-1.espion.m-3 .carte.s-cx:not(.vue)::after { background: #24242c; }
+
+/* ② QUATRE COINS — le pan coupé est répété aux quatre angles. Une
+      forme que rien d'autre ne porte, et le visage reste entier au
+      milieu. Le plus lisible de loin sans rien éteindre. */
+body.x-2.espion .carte.s-cx:not(.vue) img { filter: grayscale(0.3) brightness(0.86); }
+body.x-2.espion .carte.s-cx:not(.vue)::before {
+    background:
+        linear-gradient(135deg, #07070a 0 1.5rem, transparent 1.5rem) 0 0 / 50% 50% no-repeat,
+        linear-gradient(225deg, #07070a 0 1.5rem, transparent 1.5rem) 100% 0 / 50% 50% no-repeat,
+        linear-gradient(45deg,  #07070a 0 1.5rem, transparent 1.5rem) 0 100% / 50% 50% no-repeat,
+        linear-gradient(315deg, #07070a 0 1.5rem, transparent 1.5rem) 100% 100% / 50% 50% no-repeat;
+    box-shadow: inset 0 0 0 2px var(--x);
+}
+
+/* ③ RAYURES — une trame diagonale sombre par-dessus le portrait. On
+      voit le personnage À TRAVERS, comme derrière une grille : c'est
+      le seul qui dise « interdit » plutôt que « sombre ». */
+body.x-3.espion .carte.s-cx:not(.vue) img { filter: grayscale(0.5) brightness(0.8); }
+body.x-3.espion .carte.s-cx:not(.vue)::before {
+    background: repeating-linear-gradient(135deg,
+        rgba(0,0,0,0.78) 0 7px, transparent 7px 15px);
+    box-shadow: inset 0 0 0 4px #07070a;
+}
+body.x-3.espion .carte.s-cx:not(.vue) { border-color: var(--x); }
+
+/* ④ HALO NOIR — la carte garde ses couleurs, mais un puits d'ombre
+      l'entoure et déborde sur ses voisines. Le danger vient de ce qui
+      est AUTOUR, pas de la carte : rien n'est retiré du portrait. */
+body.x-4.espion .carte.s-cx:not(.vue) img { filter: none; }
+body.x-4.espion .carte.s-cx:not(.vue) {
+    border-color: #07070a;
+    box-shadow: 0 0 0 3px #07070a, 0 0 0 5px rgba(255,255,255,0.35), 0 0 2.2rem 0.4rem #000;
+    z-index: 3;
+}
+body.x-4.espion .carte.s-cx:not(.vue)::before { background: none; }
+
+/* ⑤ BANDEAU — une bande noire en travers, comme un scellé. Elle
+      couvre un cinquième de la carte et laisse le visage au-dessus.
+      Le plus explicite, et celui qui risque le plus de cacher. */
+body.x-5.espion .carte.s-cx:not(.vue) img { filter: grayscale(0.35) brightness(0.9); }
+body.x-5.espion .carte.s-cx:not(.vue)::before {
+    inset: auto 0 22% 0; height: 22%;
+    background: repeating-linear-gradient(135deg, #07070a 0 9px, #15151c 9px 18px);
+    box-shadow: 0 0 0 1px var(--x);
+}
+body.x-5.espion .carte.s-cx:not(.vue) { border-color: #07070a; }
+
+/* ⑥ VIGNETTE — l'ombre vient des bords et se referme vers le centre.
+      Le visage reste clair au milieu, la carte paraît sombre de loin.
+      Le plus doux : il ne lutte avec aucun autre marquage. */
+body.x-6.espion .carte.s-cx:not(.vue) img { filter: grayscale(0.45) brightness(0.9); }
+body.x-6.espion .carte.s-cx:not(.vue)::before {
+    background: radial-gradient(circle at 50% 42%, transparent 18%, rgba(0,0,0,0.92) 78%);
+    box-shadow: inset 0 0 0 4px #07070a, inset 0 0 0 7px rgba(255,255,255,0.45);
+}
+body.espion.m-6 .carte.s-cx:not(.vue)::before {
+    box-shadow: none;
+    background:
+        linear-gradient(rgba(255,255,255,0.8), rgba(255,255,255,0.8)) 0 0 / 100% 5px no-repeat,
+        linear-gradient(#07070a, #07070a) 0 0 / 7px 100% no-repeat,
+        linear-gradient(rgba(255,255,255,0.55), rgba(255,255,255,0.55)) 0 100% / 100% 11px no-repeat;
+}
+/* ⚠️ L'ANGLE DE L'ASSASSIN EST NOIR, et il lui faut une arête claire
+   SUR SA DIAGONALE pour exister. Un triangle noir posé sur un
+   portrait sombre ne se voit pas — c'est le problème de départ de
+   cette carte — mais le peindre en blanc, comme je l'avais fait, lui
+   donnait la couleur d'un quatrième camp. Le dégradé règle les deux :
+   le pan est noir, et le filet blanc ne court que le long de la coupe,
+   là où il y a toujours un bord à détacher. */
+body.espion.m-2 .carte.s-cx:not(.vue)::after,
+body.espion.m-3 .carte.s-cx:not(.vue)::after {
+    background: linear-gradient(135deg, #07070a 0 72%, rgba(255,255,255,0.9) 72% 100%);
+}
+body.espion.m-5 .carte.s-cx:not(.vue) { filter: drop-shadow(0 0 0.8rem rgba(255,255,255,0.3)); }
+
+/* ⚠️ L'ASSASSIN PORTE UNE MARQUE EN PLUS, ET LES CINQ LA PARTAGENT.
+   À la capture, sa carte se distinguait par un liseré clair de trois
+   pixels au milieu de vingt-quatre cartes vives — c'est-à-dire presque
+   pas, alors que c'est la SEULE que l'espion doit absolument éviter.
+   Les quatre natures ne sont pas de même nature : bleue, rouge et
+   passant sont des camps, qu'on compare ; l'assassin est un piège,
+   qu'on repère. Il lui fallait donc une forme à lui, pas une couleur
+   de plus dans la même famille.
+   ⚠️ ELLE EST AU CENTRE, ET TANT PIS POUR LE PORTRAIT. Les autres
+   marquages évitent le visage pour que l'espion reconnaisse ses
+   personnages — mais sur l'assassin il n'a rien à reconnaître, il a
+   quelque chose à ne pas dire. Et le centre est le seul endroit libre
+   sous les cinq marquages à la fois. */
+.sp-x {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    display: none; place-items: center; width: 2.3rem; height: 2.3rem; z-index: 6;
+    border-radius: 50%; background: rgba(8,8,11,0.92); color: #fff;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 0 0 1.6rem rgba(0,0,0,0.9);
+}
+.sp-x svg { width: 55%; height: 55%; }
+body.espion .carte:not(.vue) .sp-x { display: grid; animation: spArrive 0.4s cubic-bezier(0.2,1,0.3,1) both; }
+
+/* ⚠️ LA VUE EST SIGNALÉE, PARCE QU'ON PEUT L'OUBLIER. Un espion qui
+   croit voir le plateau ordinaire donne un indice absurde, et un agent
+   qui a ouvert la vue par curiosité pendant la partie doit voir qu'il
+   triche. Un liseré d'or autour du plateau et trois mots au-dessus :
+   ça ne coûte aucune place et ça ne se confond avec rien. */
+body.espion .plateau { box-shadow: 0 0 0 1px color-mix(in srgb, var(--or) 38%, transparent),
+                                   0 0 3rem -1rem var(--or); }
+/* Dans l'en-tête et non au bord du plateau : le plateau remplit toute
+   sa case, il n'y a pas un pixel au-dessus pour y poser quoi que ce
+   soit sans rogner les cartes. */
+.sp-bandeau {
+    display: none; align-items: center; gap: 0.4rem; white-space: nowrap;
+    font-size: 0.54rem; font-weight: 700; letter-spacing: 0.24em; color: var(--or);
+}
+.sp-bandeau::before { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 50%;
+                      background: var(--or); animation: bat 1.4s ease-in-out infinite; }
+body.espion .sp-bandeau { display: flex; }
+
+/* Les voix posées sur une carte. */
+.voix {
+    position: absolute; top: 5px; right: 5px; display: flex; gap: 2px; z-index: 3;
+    animation: pop var(--rebond) both;
+}
+@keyframes pop { from { transform: scale(0.2); opacity: 0; } }
+.voix i { width: 1.15rem; height: 1.15rem; border-radius: 50%; border: 1.5px solid #fff; background-size: cover; box-shadow: 0 2px 6px rgba(0,0,0,0.7); }
+
+/* ════════════════════════════════════════════════════════════════
+   LES EFFETS DE CLIC — c'est la partie qui se « sent » plus qu'elle
+   ne se voit. Quatre couches, et chacune règle un problème précis :
+
+     1. L'ONDE part du point touché EXACT (pas du centre). Une onde
+        centrée sur un bouton large lit comme une animation ; une onde
+        qui naît sous le doigt lit comme une réaction.
+     2. L'ENFONCEMENT est court (90 ms) et le RETOUR est long (340 ms)
+        avec un dépassement. L'inverse — descente lente, remontée sèche —
+        donne exactement la sensation de mollesse qu'on cherche à fuir.
+     3. L'ÉCLAT traverse en diagonale les boutons majeurs, une fois.
+     4. LES ÉTINCELLES ne sortent qu'aux moments qui comptent (une carte
+        retournée). Partout ailleurs elles deviendraient du bruit.
+   ════════════════════════════════════════════════════════════════ */
+.onde {
+    position: absolute; border-radius: 50%; pointer-events: none; z-index: 9;
+    left: var(--x); top: var(--y); width: 0; height: 0;
+    background: radial-gradient(circle, rgba(255,255,255,0.5), transparent 70%);
+    animation: onde 0.55s cubic-bezier(0.22,1,0.36,1) forwards;
+}
+@keyframes onde {
+    to { width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); opacity: 0; }
+}
+.anneau {
+    position: absolute; inset: -2px; pointer-events: none; z-index: 8;
+    border: 2px solid var(--mc); animation: anneau 0.5s ease-out forwards;
+}
+@keyframes anneau { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.14); } }
+.etin {
+    position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; border-radius: 50%;
+    background: var(--c, #fff); pointer-events: none; z-index: 10;
+    animation: etin 0.6s cubic-bezier(0.2,0.9,0.3,1) forwards;
+}
+@keyframes etin {
+    from { transform: translate(-50%,-50%) scale(1.6); opacity: 1; }
+    to   { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0); opacity: 0; }
+}
+/* L'éclat : un trait de lumière en biais, déclenché à la relâche. */
+.eclat::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,0.35) 50%, transparent 62%);
+    transform: translateX(-120%);
+}
+.eclat.file::before { animation: file 0.6s cubic-bezier(0.3,0,0.2,1); }
+@keyframes file { to { transform: translateX(120%); } }
+/* La secousse : deux pixels, cent quatre-vingts millisecondes. Au-delà
+   on passe du « coup encaissé » au « bug d'affichage ». */
+body.secousse .jeu { animation: secousse 0.18s linear 2; }
+@keyframes secousse {
+    0%,100% { transform: translate(0,0); } 25% { transform: translate(-2px,1px); }
+    50% { transform: translate(2px,-1px); } 75% { transform: translate(-1px,-1px); }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   L'ANNONCE DE TOUR — trois traitements, un seul principe
+
+   ⚠️ LE BANDEAU DÉFILANT EST RETIRÉ. Un texte qui défile demande qu'on
+   l'attende : on arrive au milieu du mot, on lit la fin, on patiente
+   pour le début. C'est l'exact contraire de ce qu'on veut d'une
+   information qui doit se prendre en un coup d'œil. Un mot posé en
+   grand, une seconde et demie, avec un son — on le lit sans le
+   chercher, et il libère l'écran tout de suite après.
+
+   ⚠️ LE PLATEAU RECULE PENDANT L'ANNONCE (échelle 0,985 + voile). Sans
+   ça, le mot s'imprime sur vingt-cinq visages saturés et devient
+   illisible quelle que soit sa taille. Ce n'est pas un effet, c'est ce
+   qui rend l'annonce lisible.
+   ════════════════════════════════════════════════════════════════ */
+/* ⚠️ LE MOT EN GRAND AU MILIEU A ÉTÉ RETIRÉ, ET IL FAUT DIRE CE QU'ON
+   PERD : il était imparable à lire. Mais il coûtait un voile sur tout
+   l'écran à chaque tour — c'est-à-dire que le plateau devenait
+   illisible une fois par tour, pendant que la phase de vote avait
+   DÉJÀ commencé. Sur une partie de vingt tours, ça fait vingt
+   interruptions pour une information que la couleur des deux rangs
+   donne en permanence.
+   L'annonce se déplace donc là où la réponse se trouve déjà : sur la
+   zone de l'équipe. Elle ne dit plus « c'est au tour de Rouge », elle
+   fait regarder Rouge. Rien ne couvre le plateau, rien ne s'attend.
+   ⚠️ ET LE CAMP QUI SORT BOUGE AUSSI, dans trois des quatre : une
+   zone qui s'allume toute seule montre qui joue, deux zones dont
+   l'une cède à l'autre montrent qu'on a CHANGÉ de tour — c'est la
+   différence entre un état et un événement. */
+.rang { transform-origin: center; }
+.camp.a { --dir: -16px; } .camp.b { --dir: 16px; }
+
+/* ① ZOOM — le rang enfle et revient, avec un dépassement. Le plus
+      direct, et le seul qui se voie du coin de l'œil sans regarder. */
+body.t-1 .rang.prend { animation: t1 760ms cubic-bezier(0.2,1.5,0.35,1) both; }
+@keyframes t1 { 0% { transform: scale(1); } 38% { transform: scale(1.075); } 100% { transform: scale(1); } }
+body.t-1 .rang.lache { animation: tCede 760ms ease both; }
+
+/* ② ÉCLAIR — un balayage traverse le rang. ⚠️ Il marche parce que le
+      `clip-path` du rang découpe ses descendants : le trait de lumière
+      n'a pas besoin d'un `overflow: hidden` qui romprait le biseau. */
+body.t-2 .rang.prend::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background: linear-gradient(105deg, transparent 34%,
+                color-mix(in srgb, var(--c) 55%, #fff) 50%, transparent 66%);
+    animation: t2 700ms cubic-bezier(0.3,0,0.2,1) both;
+}
+@keyframes t2 { from { transform: translateX(-140%); } to { transform: translateX(140%); } }
+body.t-2 .rang.lache { animation: tCede 700ms ease both; }
+
+/* ③ HALO — une lueur de la couleur du camp enfle autour du rang et
+      retombe. ⚠️ En `drop-shadow` et non en `box-shadow` : le
+      `clip-path` du rang rognerait une ombre de boîte au ras du
+      biseau, alors qu'un filtre s'applique à la forme déjà découpée.
+      C'est le seul des quatre qui ne déplace rien — à retenir si on
+      trouve que les autres remuent trop en fin de partie. */
+body.t-3 .rang.prend { animation: t3 820ms ease-out both; }
+@keyframes t3 {
+    0%   { filter: drop-shadow(0 0 0 color-mix(in srgb, var(--c) 90%, transparent)); }
+    34%  { filter: drop-shadow(0 0 1.5rem color-mix(in srgb, var(--c) 85%, transparent)); }
+    100% { filter: drop-shadow(0 0 0 transparent); }
+}
+
+/* ④ RELAIS — le rang entrant vient de son bord d'écran, le sortant
+      recule. Le plus narratif : on voit la main passer d'un camp à
+      l'autre, pas seulement un camp s'allumer. */
+body.t-4 .rang.prend { animation: t4 820ms cubic-bezier(0.2,1.3,0.35,1) both; }
+@keyframes t4 {
+    0%   { transform: translateX(var(--dir)) scale(0.94); opacity: 0.5; }
+    100% { transform: none; opacity: 1; }
+}
+body.t-4 .rang.lache { animation: t4out 820ms cubic-bezier(0.3,0,0.3,1) both; }
+@keyframes t4out {
+    0%   { transform: none; opacity: 1; }
+    45%  { transform: translateX(calc(var(--dir) * 0.5)) scale(0.95); opacity: 0.45; }
+    100% { transform: none; opacity: 1; }
+}
+
+/* Le retrait commun du camp qui vient de perdre la main. */
+@keyframes tCede { 0% { transform: scale(1); } 40% { transform: scale(0.962); } 100% { transform: scale(1); } }
+
+/* ════════════════════════════════════════════════════════════════
+   L'ARRIVÉE DES CARTES, AU DÉBUT DE LA PARTIE — quatre entrées
+
+   ⚠️ C'EST LE SEUL MOMENT OÙ L'ÉCRAN A LE DROIT DE PRENDRE SON TEMPS.
+   Tout le reste du jeu se joue sous chronomètre, mais là personne
+   n'attend rien : les vingt-cinq cartes n'existaient pas une seconde
+   plus tôt, et c'est la première image que les joueurs ont du plateau.
+   Une grille qui paraît d'un bloc ressemble à un chargement ; une
+   grille qui se pose ressemble à une distribution.
+   ⚠️ AUCUNE NE DÉPASSE 1,1 s AU TOTAL, retards compris. Au-delà, on
+   attend la fin au lieu de regarder — et en partie à huit, le dernier
+   arrivé aurait vu l'animation deux fois, une fois chez lui et une
+   fois dans la tête des autres qui commentent déjà. */
+.carte { animation-fill-mode: both; }
+
+/* ① CASCADE — ligne par ligne, chaque carte monte et s'éclaircit.
+      La plus sobre ; celle qui ressemble le moins à un effet. */
+body.e-1 .carte { animation: e1 0.5s cubic-bezier(0.22,1,0.36,1) both; animation-delay: calc(var(--i) * 22ms); }
+@keyframes e1 { from { opacity: 0; transform: translateY(14px) scale(0.94); } }
+
+/* ② DISTRIBUTION — toutes les cartes partent du centre du plateau et
+      rejoignent leur place, comme un paquet qu'on étale. ⚠️ Le décalage
+      est calculé en JS depuis la position réelle de chaque carte :
+      le faire en CSS demanderait d'écrire vingt-cinq règles. */
+body.e-2 .carte { animation: e2 0.62s cubic-bezier(0.18,0.9,0.25,1) both; animation-delay: calc(var(--i) * 16ms); }
+@keyframes e2 {
+    from { opacity: 0; transform: translate(var(--cx), var(--cy)) scale(0.55) rotate(var(--rot)); }
+}
+
+/* ③ RETOURNEMENT — chaque carte se retourne face visible, en vague
+      diagonale. La plus « jeu de cartes », et de loin la plus
+      spectaculaire — à voir si elle ne fatigue pas à la dixième partie. */
+body.e-3 .plateau { perspective: 1400px; }
+body.e-3 .carte { animation: e3 0.56s cubic-bezier(0.3,1,0.4,1) both;
+                  animation-delay: calc((var(--l) + var(--co)) * 52ms); }
+@keyframes e3 {
+    from { opacity: 0; transform: rotateY(88deg) scale(0.9); }
+    60%  { opacity: 1; }
+}
+
+/* ④ VAGUE — un front qui traverse en diagonale, chaque carte éclot
+      sur place. Pas de déplacement, donc rien ne glisse sous l'œil :
+      c'est la plus lisible des quatre sur un petit écran. */
+body.e-4 .carte { animation: e4 0.5s cubic-bezier(0.2,1.4,0.35,1) both;
+                  animation-delay: calc((var(--l) + var(--co)) * 58ms); }
+@keyframes e4 {
+    from { opacity: 0; transform: scale(0.5); filter: brightness(2.2); }
+    70%  { filter: brightness(1); }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   LE PIED — l'indice, ou le jeton de l'espion
+   ════════════════════════════════════════════════════════════════ */
+/* Le creux au-dessus détache l'indice du plateau : collé aux cartes,
+   le mot se lisait comme une vingt-sixième case. */
+.pied { grid-area: pied; display: flex; align-items: center; justify-content: center;
+        gap: 1rem; min-height: 3.2rem; padding-top: 1.4rem; }
+.indice {
+    display: flex; align-items: center; gap: 0.8rem; padding: 0.45rem 0.5rem 0.45rem 1.2rem; --n: 11px;
+    border: 1px solid color-mix(in srgb, var(--or) 30%, transparent);
+    background: linear-gradient(180deg, rgba(255,215,0,0.09), rgba(255,215,0,0.02));
+}
+.indice-mot { font-family: 'Bebas Neue', sans-serif; font-size: 1.9rem; letter-spacing: 0.06em; color: var(--or); line-height: 1; }
+.indice-n {
+    display: grid; place-items: center; min-width: 2.1rem; height: 2.1rem; --n: 7px;
+    background: var(--or); color: #10131a; font-weight: 700; font-size: 1.1rem;
+}
+.coups { display: flex; gap: 0.25rem; padding-right: 0.5rem; }
+.coups svg { width: 1.05rem; height: 1.05rem; color: var(--or2); }
+
+/* ════════════════════════════════════════════════════════════════
+   L'ANNONCE DE L'INDICE — quatre arrivées
+
+   ⚠️ CELLE-CI RESTE AU MILIEU DE L'ÉCRAN, CONTRAIREMENT AU PASSAGE DE
+   TOUR, et ce n'est pas une incohérence. Le tour qui change est une
+   information permanente : la couleur des deux rangs la donne en
+   continu, l'annonce ne fait que la rappeler, donc elle n'a pas le
+   droit de couvrir le plateau. Le mot de l'espion est l'inverse — il
+   n'existe nulle part ailleurs à l'écran avant d'être prononcé,
+   quatre personnes l'attendent depuis une minute, et c'est LE moment
+   du tour. Il a le droit de prendre l'écran une seconde.
+   ⚠️ ET IL VA SE RANGER, il ne disparaît pas. Un mot qui s'efface
+   oblige à le retenir ; un mot qui descend à sa place montre où le
+   retrouver, et le même objet sert ensuite de rappel discret pendant
+   tout le tour. C'est le geste qui fait le lien entre le grand et le
+   petit — sans lui, ce sont deux affichages différents du même mot.
+   ⚠️ `--saut` EST MESURÉ EN JS : c'est la distance entre le centre du
+   plateau et la place de l'indice dans le pied, et elle change avec
+   la taille de l'écran. Écrite en dur, l'arrivée partirait d'un point
+   faux sur toutes les autres résolutions. */
+.voile-indice {
+    position: fixed; inset: 0; z-index: 55; pointer-events: none;
+    /* 0,66 et non 0,72 : à 72 % le plateau devenait noir et on perdait
+       le contexte sur lequel le mot doit s'appliquer. Il faut qu'on
+       devine encore les vingt-cinq cartes derrière. */
+    background: rgba(6,8,12,0.66); backdrop-filter: blur(2px); opacity: 0;
+}
+body.ind-on .voile-indice { animation: voileInd var(--dn) ease both; }
+@keyframes voileInd { 0% { opacity: 0; } 12% { opacity: 1; } 62% { opacity: 1; } 100% { opacity: 0; } }
+.indice { position: relative; z-index: 56; transform-origin: center; }
+
+/* ① DESCENTE — grand au centre, un temps, puis il descend en
+      rétrécissant jusqu'à sa place. C'est l'arrivée en service
+      aujourd'hui, reprise telle quelle. */
+body.n-1 { --dn: 1500ms; }
+body.n-1.ind-on .indice { animation: n1 var(--dn) cubic-bezier(0.22,1,0.36,1) both; }
+@keyframes n1 {
+    0%   { transform: translateY(var(--saut)) scale(var(--gros)); opacity: 0; }
+    12%  { transform: translateY(var(--saut)) scale(var(--gros)); opacity: 1; }
+    52%  { transform: translateY(var(--saut)) scale(var(--gros)); opacity: 1; }
+    100% { transform: none; opacity: 1; }
+}
+
+/* ② IMPACT — il arrive trop gros et se cale d'un coup sec, puis
+      descend. Le même trajet, mais l'entrée claque au lieu de
+      paraître. À préférer si le mot doit faire lever la tête. */
+body.n-2 { --dn: 1400ms; }
+body.n-2.ind-on .indice { animation: n2 var(--dn) cubic-bezier(0.22,1,0.36,1) both; }
+@keyframes n2 {
+    0%   { transform: translateY(var(--saut)) scale(calc(var(--gros) * 1.5)); opacity: 0; filter: blur(12px); }
+    9%   { transform: translateY(var(--saut)) scale(var(--gros)); opacity: 1; filter: blur(0); }
+    50%  { transform: translateY(var(--saut)) scale(var(--gros)); opacity: 1; }
+    100% { transform: none; opacity: 1; }
+}
+
+/* ③ TÉLÉTYPE — le mot se compose lettre à lettre au centre, puis
+      descend. ⚠️ C'est le seul qui fait ATTENDRE le mot : on le
+      déchiffre pendant qu'il s'écrit, ce qui est très juste pour un
+      indice d'espion — mais ça ajoute une demi-seconde à chaque tour,
+      et c'est précisément ce qu'on a reproché à l'annonce de tour.
+      À garder pour la première manche, peut-être pas pour les vingt. */
+body.n-3 { --dn: 1750ms; }
+body.n-3.ind-on .indice { animation: n1 var(--dn) cubic-bezier(0.22,1,0.36,1) both; }
+body.n-3.ind-on .indice-mot { animation: n3frappe 0.09s steps(1) infinite; }
+@keyframes n3frappe { 50% { opacity: 0.86; } }
+
+/* ④ FONDU — il se forme sur place dans un flou qui se résorbe, puis
+      glisse. Le plus doux des quatre ; rien ne saute, rien ne claque.
+      Le bon choix si on trouve que le plateau remue déjà assez. */
+body.n-4 { --dn: 1250ms; }
+body.n-4.ind-on .indice { animation: n4 var(--dn) cubic-bezier(0.3,0.9,0.3,1) both; }
+@keyframes n4 {
+    0%   { transform: translateY(var(--saut)) scale(calc(var(--gros) * 0.88)); opacity: 0; filter: blur(14px); }
+    20%  { transform: translateY(var(--saut)) scale(var(--gros)); opacity: 1; filter: blur(0); }
+    48%  { transform: translateY(var(--saut)) scale(var(--gros)); opacity: 1; }
+    100% { transform: none; opacity: 1; }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   LE BOUTON « PASSER » — quatre traitements
+
+   ⚠️ CE N'EST PAS UN PROBLÈME DE TAILLE. Le bouton actuel était peu vu
+   parce qu'il ressemblait à tout le reste : un rectangle sombre avec du
+   texte clair, posé au milieu d'une page de rectangles sombres. Le
+   grossir donne un gros rectangle sombre. Ce qui le sort de la page,
+   c'est d'avoir une FORME que rien d'autre n'a, et un GESTE que rien
+   d'autre ne demande.
+
+   ⚠️ TROIS DES QUATRE SE MAINTIENNENT AU LIEU DE SE CLIQUER. Passer son
+   tour est irréversible et se décide à plusieurs : un clic franc se
+   déclenche par accident, un appui maintenu jamais. Et la barre qui se
+   remplit sous le doigt EST l'effet satisfaisant — il n'y a rien à
+   ajouter par-dessus.
+   ════════════════════════════════════════════════════════════════ */
+.skip-zone { display: flex; align-items: center; justify-content: center; }
+
+/* ① LA LAME — une barre biseautée qui se remplit d'or sous le doigt.
+      La plus sobre, celle qui s'intègre partout. */
+/* ⚠️ « SKIP » SEUL, ET LE SOUS-TITRE « MAINTENIR » A SAUTÉ. Deux mots
+   l'un sur l'autre dont l'un redit l'action et l'autre explique le
+   geste, ça fait un panneau, pas un bouton — et la barre qui se
+   remplit sous le doigt explique le geste bien mieux qu'un mot, dès
+   le premier appui. Le bouton rétrécit d'autant. */
+.sk1 {
+    position: relative; overflow: hidden; padding: 0.42rem 1.6rem; --n: 9px;
+    border: 1.5px solid color-mix(in srgb, var(--or) 45%, transparent);
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.02rem; letter-spacing: 0.2em; color: var(--or);
+    background: rgba(255,215,0,0.05);
+    transition: color 0.2s, border-color var(--vite), transform 0.12s;
+}
+.sk1 b { position: relative; z-index: 2; font-weight: 400; }
+.sk1::before {
+    content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--or2), var(--or));
+    transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform 0.1s linear;
+}
+.sk1:hover { border-color: var(--or); transform: translateY(-1px); }
+.sk1.tient { color: #10131a; }
+.sk1 small { position: relative; z-index: 2; display: block; font-family: 'Chakra Petch'; font-size: 0.52rem; letter-spacing: 0.2em; opacity: 0.65; }
+
+/* ② LE JETON — un octogone qui pivote, détaché de tout, au coin du
+      plateau. Le plus visible : c'est la seule forme ronde de l'écran. */
+.sk2 {
+    position: relative; width: 4.6rem; height: 4.6rem; display: grid; place-items: center;
+    clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+    background: linear-gradient(145deg, #2a2112, #15181f);
+    color: var(--or); font-family: 'Bebas Neue', sans-serif; font-size: 0.82rem; letter-spacing: 0.1em;
+    transition: transform var(--rebond), filter var(--vite);
+}
+.sk2::before {
+    content: ''; position: absolute; inset: 2px;
+    clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+    background: conic-gradient(var(--or) calc(var(--p, 0) * 360deg), rgba(255,255,255,0.07) 0);
+    opacity: 0.85;
+}
+.sk2 b { position: relative; z-index: 2; display: grid; place-items: center; width: 3.5rem; height: 3.5rem;
+         clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+         background: #10131a; font-weight: 400; }
+.sk2:hover { transform: rotate(45deg) scale(1.06); filter: drop-shadow(0 0 1rem rgba(255,215,0,0.35)); }
+.sk2:hover b { transform: rotate(-45deg); }
+.sk2 b { transition: transform var(--rebond); }
+
+/* ③ LE TAMPON — il s'abat sur l'écran. Pour la maquette « Dossier ».
+      Le plus mémorable, le plus risqué : à voir sur cinq parties. */
+.sk3 {
+    position: relative; padding: 0.5rem 1.6rem; border: 3px solid #d8584a; color: #d8584a;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; letter-spacing: 0.22em;
+    transform: rotate(-6deg); background: rgba(216,88,74,0.07);
+    transition: transform 0.12s, box-shadow var(--vite);
+}
+.sk3:hover { transform: rotate(-6deg) scale(1.04); box-shadow: 0 0 1.4rem -0.3rem rgba(216,88,74,0.6); }
+.sk3.frappe { animation: tampon 0.42s cubic-bezier(0.3,1.6,0.4,1); }
+@keyframes tampon {
+    0% { transform: rotate(-6deg) scale(1.7); opacity: 0.3; }
+    55% { transform: rotate(-6deg) scale(0.92); opacity: 1; }
+    100% { transform: rotate(-6deg) scale(1); }
+}
+
+/* ④ LA JAUGE D'ABANDON — large, en bas, avec le compte des voix.
+      La plus claire quand il faut DEUX personnes pour passer. */
+/* ⚠️ PAS DE `min-width`. À 15 rem la jauge mesurait 240 px dans une
+   colonne de 216 et débordait sur le plateau — et c'est le genre de
+   débordement qu'on ne voit pas en maquette parce qu'il n'apparaît
+   qu'une fois le bouton posé dans sa vraie colonne. Elle prend la
+   largeur qu'on lui donne, et le libellé se réduit avec elle. */
+.sk4 {
+    position: relative; overflow: hidden; display: flex; align-items: center; gap: 0.5rem;
+    width: 100%; min-width: 0; padding: 0.5rem 0.8rem; --n: 9px;
+    border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.03);
+}
+.sk4 b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk4::before {
+    content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,215,0,0.3), rgba(255,165,0,0.16));
+    transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform 0.12s linear;
+}
+.sk4 b { position: relative; z-index: 2; font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 0.16em; color: var(--texte); font-weight: 400; }
+.sk4 em { position: relative; z-index: 2; margin-left: auto; font-style: normal; font-size: 0.64rem; letter-spacing: 0.14em; color: var(--doux); }
+.sk4 .pastille { position: relative; z-index: 2; display: grid; place-items: center; width: 1.4rem; height: 1.4rem;
+                 border-radius: 50%; background: var(--or); color: #10131a; font-size: 0.72rem; font-weight: 700; }
+
+/* ── LE JOURNAL (historique) ──
+   ⚠️ IL VIT SOUS LE CAMP DE DROITE, dans le vide que laissaient les
+   colonnes. Sans lui, deux bandes de 11 rem restaient nues sur les
+   trois quarts de leur hauteur — et un écran de jeu où un cinquième
+   de la surface ne porte rien se lit comme une page inachevée. */
+/* ⚠️ HORS DU FLUX, EN BAS À GAUCHE — c'est déjà le choix du jeu tel
+   qu'il tourne, et pour la même raison : posé dans une colonne, le
+   journal n'existe qu'à partir du premier tour fini, et en paraissant
+   il pousse le rang qui est au-dessus. Un écran qui saute au premier
+   tour de chaque partie. En absolu, sa hauteur ne coûte rien. */
+.journal { position: absolute; left: 1.1rem; bottom: calc(var(--bas, 9.8rem) + 0.3rem); width: 11.5rem;
+           display: flex; flex-direction: column; gap: 0.3rem;
+           font-size: 0.68rem; color: var(--doux); }
+.journal-t { font-size: 0.56rem; letter-spacing: 0.2em; font-weight: 700; color: var(--faible); margin-bottom: 0.2rem; }
+.journal p { padding: 0.2rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.journal p b { color: var(--texte); font-family: 'Bebas Neue', sans-serif; font-size: 0.85rem; letter-spacing: 0.06em; }
+
+/* ⚠️ LES MAQUETTES « RÉGIE » ET « ARÈNE » ONT ÉTÉ RETIRÉES. Elles
+   déplaçaient les deux camps — en bandeau pour l'une, aux quatre coins
+   pour l'autre — et c'est exactement ce qui a été écarté : les joueurs
+   restent de part et d'autre du plateau. Les garder « au cas où »
+   aurait voulu dire maintenir trois mises en page dont deux déjà
+   tranchées, et chaque réglage du plateau aurait dû être vérifié trois
+   fois. Elles sont dans l'historique si la question se rouvre.
+   Ce qui reste du « Dossier » n'est pas une mise en page mais un
+   TRAITEMENT DE CARTE, donc il devient une option à part entière. */
+
+/* ════════════════════════════════════════════════════════════════
+   LES CARTES EN MODE DOSSIER — chaque carte devient une pièce d'archive
+
+   ⚠️ LE MATRICULE N'EST PAS DU DÉCOR. Les joueurs se désignent les
+   cartes à l'oral (« la troisième de la deuxième ligne, non, l'autre »)
+   et c'est la source de la moitié des malentendus en partie. Un numéro
+   lisible sur chaque fiche règle ça pour de bon — c'est la seule
+   maquette où le décor rend un vrai service.
+   ════════════════════════════════════════════════════════════════ */
+body.c-dossier .carte { --n: 0; clip-path: none; border-radius: 2px; border-width: 1px;
+                        border-color: rgba(255,255,255,0.14);
+                        background: #11141b; padding: 4px 4px 1.3rem; }
+body.c-dossier .carte img { filter: sepia(0.18) contrast(1.05); }
+body.c-dossier .carte .mat {
+    position: absolute; left: 6px; right: 6px; bottom: 3px;
+    font-family: 'Share Tech Mono', monospace; font-size: 0.56rem; letter-spacing: 0.1em;
+    color: var(--doux); display: flex; justify-content: space-between;
+}
+body.c-dossier .carte .mat::after { content: ''; width: 2.2rem; height: 7px; align-self: center;
+    background: repeating-linear-gradient(90deg, var(--faible) 0 1px, transparent 1px 2px,
+                var(--faible) 2px 4px, transparent 4px 5px); }
+body.c-dossier .plateau { gap: 0.5rem; }
+body.c-dossier .classif {
+    display: flex; align-items: center; gap: 0.6rem; font-family: 'Share Tech Mono', monospace;
+    font-size: 0.58rem; letter-spacing: 0.24em; color: var(--or2); text-transform: uppercase;
+}
+body.c-dossier .classif::before { content: ''; width: 0.5rem; height: 0.5rem; background: var(--or2);
+                                  animation: bat 1.4s ease-in-out infinite; }
+@keyframes bat { 0%,100% { opacity: 0.25; } 50% { opacity: 1; } }
+body.c-dossier .rang, body.c-dossier .score, body.c-dossier .indice { clip-path: none; border-radius: 2px; }
+body.c-dossier .indice-mot { font-family: 'Share Tech Mono', monospace; font-size: 1.3rem; }
+/* ⚠️ EN MODE DOSSIER, LE MARQUAGE « ANGLE » N'A PLUS DE BISEAU À
+   REMPLIR : la carte est à angles droits, le triangle devient un
+   triangle posé là. Il se change en onglet, qui est la forme que ce
+   traitement emploie partout ailleurs. */
+body.c-dossier.m-2 .carte:not(.vue)::after,
+body.c-dossier.m-3 .carte:not(.vue)::after { clip-path: none; width: 2.4rem; height: 0.42rem; }
+
+/* ════════════════════════════════════════════════════════════════
+   LA BARRE DE PILOTAGE — hors maquette
+   ════════════════════════════════════════════════════════════════ */
+/* ⚠️ ELLE S'ENROULE SUR DEUX LIGNES. À cinq sélecteurs elle mesurait
+   plus large que l'écran et sortait des deux côtés — et comme elle est
+   centrée par `translateX(-50%)`, le débordement est symétrique : on
+   perdait le premier ET le dernier bouton. Un `flex-wrap` et un
+   plafond de largeur suffisent ; le creux réservé en bas du jeu suit. */
+.barre {
+    position: fixed; left: 50%; bottom: 0.7rem; transform: translateX(-50%); z-index: 90;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 0.35rem 0.5rem; padding: 0.45rem 0.7rem; max-width: calc(100vw - 1.6rem);
+    background: rgba(10,13,19,0.92); border: 1px solid rgba(255,255,255,0.12); border-radius: 1.4rem;
+    backdrop-filter: blur(10px); box-shadow: 0 1rem 2rem -0.6rem rgba(0,0,0,0.8);
+    font-size: 0.6rem;
+}
+/* Six sélecteurs : la barre doit se tasser, sinon elle prend quatre
+   lignes et c'est le plateau qu'on ne voit plus — alors qu'elle est
+   censée servir à le regarder. */
+.barre button { padding: 0.22rem 0.48rem; }
+.barre .lot { gap: 0.1rem; padding: 0 0.22rem; }
+.barre .lot { display: flex; align-items: center; gap: 0.15rem; padding: 0 0.3rem; }
+.barre .lot + .lot { border-left: 1px solid rgba(255,255,255,0.1); }
+.barre label { font-size: 0.5rem; letter-spacing: 0.14em; color: var(--faible); padding-right: 0.25rem; }
+.barre button {
+    padding: 0.28rem 0.6rem; border-radius: 999px; color: var(--doux);
+    transition: background var(--vite), color var(--vite);
+}
+.barre button:hover { background: rgba(255,255,255,0.08); color: var(--texte); }
+.barre button.on { background: var(--or); color: #10131a; font-weight: 700; }
+.barre .act { color: var(--or); border: 1px solid rgba(255,215,0,0.3); }
+.cacher .barre { opacity: 0.12; }
+.barre { transition: opacity var(--vite); }
+.barre:hover { opacity: 1 !important; }
+
+/* ════════════════════════════════════════════════════════════════
+   LE TÉLÉPHONE
+
+   ⚠️ LES DEUX CAMPS NE PEUVENT PAS RESTER SUR LES CÔTÉS, et ce n'est
+   pas une question de place : une grille carrée occupe déjà toute la
+   largeur d'un téléphone, il ne reste rien à côté. Ils passent donc
+   au-dessus et en dessous — ce qui garde exactement l'idée de départ,
+   deux camps qui encadrent le plateau, en tournant la table d'un
+   quart de tour. L'ordre du balisage le donne gratuitement : camp A,
+   plateau, camp B.
+   ⚠️ ET LES RANGS SE COUCHENT. En colonne, trois joueurs prennent
+   130 px de haut chacun, soit 260 px volés au plateau sur un écran
+   qui en fait 700. À l'horizontale, un rang tient en 48 px : c'est
+   la même information, posée dans le sens où il y a de la place.
+   ⚠️ LE PSEUDO DISPARAÎT, PAS L'AVATAR. Entre un nom tronqué à six
+   lettres et un visage, c'est le visage qu'on reconnaît — et le nom
+   complet reste dans l'infobulle. Le rôle, lui, est porté par la
+   bordure dorée et par l'œil, qui ne coûtent aucune largeur.
+   ════════════════════════════════════════════════════════════════ */
+@media (max-width: 820px) {
+    .jeu { padding: 0.6rem 0.6rem var(--bas, 7rem); gap: 0.5rem; }
+    .centre-jeu { flex-direction: column; gap: 0.45rem; }
+
+    .camp { flex: 0 0 auto; width: 100%; }
+    .camp > * { width: 100%; }
+    .camp-t { font-size: 0.92rem; gap: 0.4rem; }
+    .camp-n { font-size: 1.5rem; }
+    .camp-n svg { width: 0.72rem; height: 0.72rem; }
+
+    /* Le rang devient une file : espion d'abord, trait vertical,
+       agents ensuite. Le séparateur tourne avec le reste. */
+    /* Les avatars se centrent : alignés à gauche, trois visages
+       laissaient les deux tiers du rang vides, et une zone d'équipe
+       aux trois quarts vide ne se lit plus comme une zone. */
+    .rang { flex-direction: row; align-items: center; justify-content: center;
+            gap: 0.35rem; padding: 0.4rem 0.5rem; }
+    .siege { padding: 0; gap: 0; }
+    .siege span { display: none; }
+    .siege img { width: 2.15rem; height: 2.15rem; }
+    .siege-role { display: none; }
+    .rang-sep {
+        width: 1px; height: 1.9rem; margin: 0 0.3rem; flex: 0 0 auto;
+        background: linear-gradient(180deg, transparent,
+                    color-mix(in srgb, var(--c) 55%, transparent) 25%,
+                    color-mix(in srgb, var(--c) 55%, transparent) 75%, transparent);
+    }
+
+    /* ⚠️ LE BOUTON PASSER REJOINT LE RANG, à droite, au lieu de se
+       poser dessous : une ligne de plus sous chaque camp, c'est
+       80 px pris au plateau pour un bouton qui tient dans le vide
+       laissé par trois avatars. */
+    .camp { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "t t" "r s"; }
+    .camp-t { grid-area: t; }
+    .camp .rang { grid-area: r; }
+    /* `width: auto` annule le `width: 100%` que `.camp > *` donne à
+       tous les enfants : avec lui, le bouton mesurait la largeur du
+       camp ENTIER plus sa marge, et sortait de l'écran par la droite. */
+    /* La place du bouton est réservée DES DEUX CÔTÉS, comme sur
+       grand écran : sans elle, le rang du camp qui ne joue pas
+       s'étire jusqu'au bord et les deux zones n'ont plus la même
+       largeur — on croit que l'une est plus importante que l'autre. */
+    .skip-zone { grid-area: s; width: auto; min-width: 5.4rem; min-height: 0;
+                 margin: 0 0 0 0.6rem; align-self: center; }
+    .sk1 { padding: 0.38rem 0.9rem; font-size: 0.9rem; }
+    .sk2 { width: 3.4rem; height: 3.4rem; font-size: 0.68rem; }
+    .sk2 b { width: 2.6rem; height: 2.6rem; }
+    .sk4 { min-width: 0; }
+
+    /* ⚠️ LA LARGEUR DU PLATEAU EST BORNÉE PAR LA HAUTEUR RESTANTE, pas
+       seulement par celle de l'écran : les deux rangs et l'indice
+       prennent environ 13 rem, et sans ce plafond le plateau les
+       pousse hors de l'écran sur un téléphone court (640 px). */
+    /* ⚠️ `min-height: 0` EST CE QUI FAIT RESPECTER L'ASPECT-RATIO. Un
+       élément flex a `min-height: auto` par défaut, c'est-à-dire « au
+       moins la hauteur de mon contenu » — et le contenu, ici, ce sont
+       vingt-cinq portraits plus hauts que larges. L'aspect-ratio était
+       bien là, il perdait simplement contre ce minimum : le plateau
+       mesurait 636 px de haut pour 371 de large et poussait le second
+       camp hors de l'écran. */
+    .plateau {
+        width: min(100cqw, calc((100cqh - 13rem) * 0.98)); height: auto; min-height: 0;
+        gap: 0.4rem; --n: 7px;
+    }
+    .carte { --n: 7px; }
+
+    .journal { display: none; }
+    .tete { font-size: 0.9em; }
+    .centre { min-width: 0; }
+    .jauge { width: 10rem; }
+    .pied { padding-top: 0.6rem; min-height: 0; }
+    .indice { padding: 0.35rem 0.4rem 0.35rem 0.9rem; gap: 0.6rem; }
+    .indice-mot { font-size: 1.5rem; }
+    .indice-n { min-width: 1.7rem; height: 1.7rem; font-size: 0.95rem; }
+
+    /* La barre de pilotage se replie : dépliée, ses six sélecteurs
+       prennent la moitié d'un écran de téléphone. */
+    .barre { font-size: 0.56rem; gap: 0.25rem 0.3rem; padding: 0.35rem 0.5rem; }
+    .barre button { padding: 0.2rem 0.4rem; }
+    body.replie .barre .lot:not(:last-child) { display: none; }
+    .barre-plier { display: inline-flex !important; }
+}
+.barre-plier { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body class="f-nuit m-2 t-3 e-4 n-1 x-1 joue-b">
+
+<div class="fonds"><i></i></div>
+<div class="voile-indice"></div>
+
+<main class="jeu">
+
+    <header class="tete">
+        <div class="centre">
+            <!-- Le numéro de dossier seul : la suite de la phrase répétait
+                 mot pour mot l'état affiché juste en dessous. -->
+            <div class="classif">Dossier 04</div>
+            <div class="etat" id="etat">Transmission en cours</div>
+            <div class="sp-bandeau">VUE ESPION</div>
+            <div class="jauge"><i id="fil"></i></div>
+        </div>
+    </header>
+
+    <!-- ⚠️ LES DEUX CAMPS ET LE PLATEAU SONT DANS LE MÊME CONTENEUR, ET
+         C'EST LA SEULE FAÇON DE TENIR L'ÉCART. Tant que les trois
+         étaient des colonnes de grille séparées, l'espace entre un rang
+         et le plateau dépendait de la largeur de l'écran — mesuré à
+         264 px, soit des joueurs assis contre les murs. Un flex à trois
+         pièces met l'écart dans un `gap` : il vaut 3,5 rem partout, sur
+         toutes les tailles d'écran, parce que c'est la seule distance
+         que l'œil mesure ici. -->
+    <div class="centre-jeu">
+        <!-- ⚠️ LE COMPTEUR EST DANS LE TITRE DU CAMP, et c'est sa
+             vraie place : « 8 » veut dire « il reste huit personnages
+             à Bleue », donc l'information appartient à Bleue, pas au
+             bandeau du haut. En en-tête, le chiffre était à plus de
+             700 px du rang auquel il se rapporte et il fallait un mot
+             — « BLEUE » — pour refaire le lien. Collé au nom du camp,
+             le mot devient inutile et la rangée du haut disparaît :
+             le plateau récupère sa hauteur. -->
+        <aside class="camp a">
+            <div class="camp-t"><span>BLEUE</span>
+                <b class="camp-n" id="nA">8<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5.5 20.2a6.5 6.5 0 0 1 13 0"/></svg></b>
+            </div>
+            <div class="rang coupe" id="rA"></div>
+            <div class="skip-zone" id="zA"></div>
+        </aside>
+
+        <div class="plateau coupe" id="plateau"></div>
+
+        <aside class="camp b">
+            <div class="camp-t"><span>ROUGE</span>
+                <b class="camp-n" id="nB">9<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5.5 20.2a6.5 6.5 0 0 1 13 0"/></svg></b>
+            </div>
+            <div class="rang coupe actif" id="rB"></div>
+            <div class="skip-zone" id="zB"></div>
+        </aside>
+    </div>
+
+    <aside class="journal">
+        <div class="journal-t">JOURNAL</div>
+        <p><b>SABRE 3</b><br>Kitsune — 2 trouvées</p>
+        <p><b>GLACE 2</b><br>Shinobi — 1 trouvée</p>
+        <p><b>FLAMME 1</b><br>Senpai — 1 trouvée</p>
+    </aside>
+
+    <footer class="pied">
+        <div class="indice coupe" id="indice">
+            <span class="indice-mot">SABRE</span>
+            <span class="indice-n coupe">3</span>
+            <span class="coups">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M5.5 20.2a6.5 6.5 0 0 1 13 0"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M5.5 20.2a6.5 6.5 0 0 1 13 0"/></svg>
+            </span>
+        </div>
+    </footer>
+</main>
+
+<nav class="barre">
+    <div class="lot">
+        <label>CARTES</label>
+        <button data-c="nettes" class="on">Nettes</button>
+        <button data-c="dossier">Dossier</button>
+    </div>
+    <div class="lot">
+        <label>FOND</label>
+        <button data-f="ardoise">Ardoise</button>
+        <button data-f="encre">Encre</button>
+        <button data-f="nuit" class="on">Nuit</button>
+        <button data-f="prune">Prune</button>
+    </div>
+    <div class="lot">
+        <label>TOUR</label>
+        <button data-t="1">Zoom</button>
+        <button data-t="2">Éclair</button>
+        <button data-t="3" class="on">Halo</button>
+        <button data-t="4">Relais</button>
+    </div>
+    <div class="lot">
+        <label>ESPION</label>
+        <button data-m="1">Liseré</button>
+        <button data-m="2" class="on">Lis.+Angle</button>
+        <button data-m="3">Angle</button>
+        <button data-m="4">Équerres</button>
+        <button data-m="5">Halo</button>
+        <button data-m="6">Relief</button>
+    </div>
+    <div class="lot">
+        <label>ASSASSIN</label>
+        <button data-x="1" class="on">Cadre</button>
+        <button data-x="2">4 coins</button>
+        <button data-x="3">Rayures</button>
+        <button data-x="4">Halo</button>
+        <button data-x="5">Bandeau</button>
+        <button data-x="6">Vignette</button>
+    </div>
+    <div class="lot">
+        <label>ENTRÉE</label>
+        <button data-e="1">Cascade</button>
+        <button data-e="2">Distribution</button>
+        <button data-e="3">Retournement</button>
+        <button data-e="4" class="on">Vague</button>
+    </div>
+    <div class="lot">
+        <label>INDICE</label>
+        <button data-n="1" class="on">Descente</button>
+        <button data-n="2">Impact</button>
+        <button data-n="3">Télétype</button>
+        <button data-n="4">Fondu</button>
+    </div>
+    <div class="lot">
+        <label>PASSER</label>
+        <button data-s="1" class="on">Lame</button>
+        <button data-s="2">Jeton</button>
+        <button data-s="3">Tampon</button>
+        <button data-s="4">Jauge</button>
+    </div>
+    <div class="lot">
+        <button class="act" id="bOeil">👁 Espion</button>
+        <button class="act" id="bMot">✦ Indice</button>
+        <button class="act" id="bTour">▶ Tour</button>
+        <button class="act" id="bRaz">↺ Entrée</button>
+        <button class="act" id="bSon">♪ on</button>
+        <button class="act barre-plier" id="bPlier">⚙</button>
+    </div>
+</nav>
+
+<script>
+/* ════════════════════════════════════════════════════════════════
+   LE SON — synthétisé, aucun fichier
+
+   ⚠️ LE CONTEXTE S'OUVRE EN DIFFÉRÉ, et ce n'est pas un détail de
+   confort : `new AudioContext()` bloque le fil principal (588 ms
+   mesurés sur une machine sans périphérique audio). Ouvert dans le
+   gestionnaire de clic, il gèle le premier clic de la session — celui
+   qui donne l'impression de tout le reste. Le premier clic est donc
+   muet, et tous les suivants sonnent.
+   ════════════════════════════════════════════════════════════════ */
+const Son = (() => {
+    let ctx = null, enRoute = false, actif = true;
+    function ouvrir() {
+        if (ctx) return ctx;
+        if (enRoute) return null;
+        enRoute = true;
+        setTimeout(() => { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actif = false; } }, 0);
+        return null;
+    }
+    function voix({ f = 440, f2 = null, t = 0.08, v = 0.1, type = 'sine', retard = 0, filtre = null }) {
+        const c = ouvrir(); if (!c || !actif) return;
+        const d = c.currentTime + retard;
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = type; o.frequency.setValueAtTime(f, d);
+        if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), d + t);
+        g.gain.setValueAtTime(0, d);
+        g.gain.linearRampToValueAtTime(v, d + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, d + t);
+        let fin = g;
+        if (filtre) { const bq = c.createBiquadFilter(); bq.type = 'lowpass'; bq.frequency.value = filtre; g.connect(bq); fin = bq; }
+        o.connect(g); fin.connect(c.destination);
+        o.start(d); o.stop(d + t + 0.02);
+    }
+    function souffle({ t = 0.3, v = 0.07, de = 1200, vers = 300, retard = 0 }) {
+        const c = ouvrir(); if (!c || !actif) return;
+        const d = c.currentTime + retard, n = Math.floor(c.sampleRate * t);
+        const buf = c.createBuffer(1, n, c.sampleRate), dat = buf.getChannelData(0);
+        for (let i = 0; i < n; i++) dat[i] = (Math.random() * 2 - 1) * (1 - i / n);
+        const src = c.createBufferSource(); src.buffer = buf;
+        const bq = c.createBiquadFilter(); bq.type = 'bandpass'; bq.Q.value = 1.1;
+        bq.frequency.setValueAtTime(de, d); bq.frequency.exponentialRampToValueAtTime(vers, d + t);
+        const g = c.createGain(); g.gain.setValueAtTime(v, d); g.gain.exponentialRampToValueAtTime(0.0001, d + t);
+        src.connect(bq); bq.connect(g); g.connect(c.destination); src.start(d);
+    }
+    return {
+        bascule() { actif = !actif; return actif; },
+        actif: () => actif,
+        /* Le tick de l'appui : court, mat, sans hauteur reconnaissable.
+           Une note identifiable devient lassante au bout de cent clics. */
+        clic()   { voix({ f: 1400, f2: 700, t: 0.045, v: 0.055, type: 'triangle' }); },
+        /* La relâche : une tierce au-dessus du tick. C'est la paire
+           appui/relâche qui fait le « satisfaisant », pas le son seul. */
+        relache(){ voix({ f: 2100, f2: 1500, t: 0.06, v: 0.04, type: 'sine' }); },
+        survol() { voix({ f: 2600, t: 0.025, v: 0.014, type: 'sine' }); },
+        /* Le passage de tour : deux notes, une quarte, et c'est tout.
+           ⚠️ IL A MAIGRI AVEC L'IMAGE. L'ancien son accompagnait un mot
+           plein écran pendant une seconde et demie : souffle, quinte
+           grave, nappe. Sous un effet de 800 ms posé dans un coin de
+           l'écran, le même accord aurait annoncé bien plus que ce qui
+           se passe — un son plus gros que son image s'entend comme une
+           erreur. Deux notes suffisent à faire tourner la tête.
+           ⚠️ Et le camp s'entend : Rouge est une tierce sous Bleue, ce
+           qui donne au tour une couleur sonore sans qu'on l'explique. */
+        tour(grave) {
+            const b = grave ? 294 : 349;
+            voix({ f: b, t: 0.12, v: 0.075, type: 'triangle', filtre: 2200 });
+            voix({ f: b * 4 / 3, t: 0.3, v: 0.06, type: 'sine', retard: 0.085 });
+        },
+        /* L'indice : un souffle court puis un accord qui s'ouvre, et une
+           note plus aiguë au moment où le mot part se ranger. Plus gros
+           que le passage de tour, parce que l'image l'est aussi. */
+        indice() {
+            souffle({ t: 0.3, v: 0.07, de: 2600, vers: 600 });
+            voix({ f: 262, t: 0.55, v: 0.1, type: 'sine', retard: 0.05, filtre: 1200 });
+            voix({ f: 392, t: 0.45, v: 0.07, type: 'triangle', retard: 0.11, filtre: 1800 });
+            voix({ f: 784, f2: 523, t: 0.3, v: 0.045, type: 'sine', retard: 0.62 });
+        },
+        /* La révélation : montante si c'est pour nous, descendante sinon. */
+        bon()    { voix({ f: 520, f2: 900, t: 0.22, v: 0.1, type: 'triangle' });
+                   voix({ f: 780, t: 0.3, v: 0.06, type: 'sine', retard: 0.07 }); },
+        mauvais(){ voix({ f: 300, f2: 120, t: 0.34, v: 0.11, type: 'sawtooth', filtre: 700 }); },
+        /* L'assassin : un coup sourd, long, qui ne ressemble à rien
+           d'autre du jeu. Il doit faire lever la tête. */
+        assassin(){ souffle({ t: 0.9, v: 0.16, de: 900, vers: 60 });
+                    voix({ f: 72, f2: 40, t: 1.1, v: 0.2, type: 'sine', filtre: 300 }); },
+        /* Le maintien : une montée continue pendant que la barre se
+           remplit. C'est le son qui dit « ne lâche pas encore ». */
+        monte()  { voix({ f: 220, f2: 880, t: 0.9, v: 0.05, type: 'triangle', filtre: 1600 }); },
+        passe()  { souffle({ t: 0.25, v: 0.08, de: 2200, vers: 500 });
+                   voix({ f: 660, f2: 330, t: 0.18, v: 0.07, type: 'square', filtre: 1200 }); }
+    };
+})();
+
+/* ════════════════════════════════════════════════════════════════
+   LES EFFETS DE CLIC
+   ════════════════════════════════════════════════════════════════ */
+function onde(el, ev) {
+    const r = el.getBoundingClientRect();
+    const d = Math.max(r.width, r.height) * 2.2;
+    const o = document.createElement('span');
+    o.className = 'onde';
+    o.style.setProperty('--x', (ev.clientX - r.left) + 'px');
+    o.style.setProperty('--y', (ev.clientY - r.top) + 'px');
+    o.style.setProperty('--d', d + 'px');
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    el.appendChild(o);
+    setTimeout(() => o.remove(), 560);
+}
+function anneau(el) {
+    const a = document.createElement('span'); a.className = 'anneau';
+    el.appendChild(a); setTimeout(() => a.remove(), 520);
+}
+function etincelles(el, couleur, n = 9) {
+    for (let k = 0; k < n; k++) {
+        const e = document.createElement('i');
+        e.className = 'etin';
+        const ang = (Math.PI * 2 * k) / n + Math.random() * 0.5;
+        const dist = 26 + Math.random() * 34;
+        e.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+        e.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+        e.style.setProperty('--c', couleur);
+        e.style.animationDelay = (Math.random() * 60) + 'ms';
+        el.appendChild(e);
+        setTimeout(() => e.remove(), 700);
+    }
+}
+function vibre(ms) { if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} }
+
+/* Un seul écouteur en capture pour toute la page : chaque élément qui
+   porte [data-clic] reçoit l'onde, le son et la vibration, sans que
+   son propre code ait à y penser. */
+document.addEventListener('pointerdown', (ev) => {
+    const el = ev.target.closest('[data-clic]');
+    if (!el) return;
+    onde(el, ev); Son.clic(); vibre(8);
+}, true);
+document.addEventListener('pointerup', (ev) => {
+    const el = ev.target.closest('[data-clic]');
+    if (!el) return;
+    Son.relache();
+    if (el.classList.contains('eclat')) {
+        el.classList.remove('file'); void el.offsetWidth; el.classList.add('file');
+    }
+}, true);
+/* ⚠️ LES CARTES NE SONNENT PAS AU SURVOL, LES COMMANDES SI. Vingt-cinq
+   cartes serrées, c'est une dizaine de sons par seconde dès qu'on
+   promène la souris sur le plateau — et on la promène en permanence,
+   puisque c'est là qu'on réfléchit. Le survol ne reste que sur les
+   quelques boutons qu'on vise exprès, où il confirme qu'on a atteint
+   la cible. Le clic, lui, sonne partout. */
+document.addEventListener('pointerover', (ev) => {
+    const el = ev.target.closest('[data-clic]');
+    if (!el || el.classList.contains('carte')) return;
+    if (!el.dataset.survole) { el.dataset.survole = '1'; Son.survol(); }
+}, true);
+document.addEventListener('pointerout', (ev) => {
+    const el = ev.target.closest('[data-clic]');
+    if (el) delete el.dataset.survole;
+}, true);
+
+/* ════════════════════════════════════════════════════════════════
+   LE PLATEAU
+   ════════════════════════════════════════════════════════════════ */
+const PORTRAITS = ['aomine','ruler','byakuya','akame','chopper','sakura','Teppei','chad','Hitsugaya',
+    'endeavor','zenon','ruby','doppio','allmight','eugeo','dabra','eishi','chigiri','suzaku','toge',
+    'yor','c17','alicesynthesis','muzan','alphonse'];
+/* 9 rouges, 8 bleues, 7 passants, 1 assassin — la répartition réelle. */
+const CAMPS = ['cb','ca','cn','cb','ca', 'ca','cn','cb','cb','ca',
+               'cn','cb','ca','cx','cb', 'ca','cn','cb','cn','ca',
+               'cb','cn','ca','cb','cn'];
+const COUL = { ca: '#2f9bff', cb: '#ff3b5c', cn: '#b9a88f', cx: '#ffffff' };
+const JOUEURS = {
+    A: [{ n: 'slayer', e: true }, { n: 'Shinobi993', e: false }, { n: 'Hokage882', e: false }],
+    B: [{ n: 'Kitsune164', e: true }, { n: 'Senpai864', e: false }, { n: 'Ronin642', e: false }]
+};
+
+const plateau = document.getElementById('plateau');
+function batirPlateau() {
+    plateau.innerHTML = '';
+    PORTRAITS.forEach((p, i) => {
+        /* La ligne et la colonne servent aux entrées « en vague » : un
+           délai calculé sur (ligne + colonne) donne un front diagonal,
+           là où un délai sur l'index seul balaie ligne par ligne. */
+        const ligne = Math.floor(i / 5), col = i % 5;
+        const c = document.createElement('button');
+        /* La couleur secrète est posée MAINTENANT, pas au retournement :
+           c'est elle que la vue espion révèle, et elle doit être la même
+           que celle qui sortira quand la carte tombera. */
+        c.className = 'carte coupe s-' + CAMPS[i];
+        c.dataset.clic = '1'; c.dataset.i = i;
+        c.style.setProperty('--i', i);
+        c.style.setProperty('--l', ligne);
+        c.style.setProperty('--co', col);
+        /* Le point de départ de l'entrée « distribution » : la distance
+           qui sépare cette carte du centre du plateau, en pas de case.
+           Calculée ici parce qu'en CSS il faudrait vingt-cinq règles. */
+        c.style.setProperty('--cx', ((2 - col) * 104) + '%');
+        c.style.setProperty('--cy', ((2 - ligne) * 104) + '%');
+        c.style.setProperty('--rot', ((col - 2) * 4) + 'deg');
+        c.innerHTML =
+            '<img src="/collectpic/' + p + '.webp" alt="" draggable="false">' +
+            '<span class="mat">' + String(i + 1).padStart(2, '0') + '</span>' +
+            /* Plus de croix sur l'assassin : elle recouvrait le visage
+               que l'espion a justement besoin de reconnaître. */
+            '';
+        plateau.appendChild(c);
+    });
+}
+/* L'œil pour l'espion, la cible pour les agents : deux pictogrammes
+   qui disent le rôle sans mot, dans la même famille de trait que le
+   reste de l'interface. */
+const OEIL = '<svg class="siege-role" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M1.5 12S5 5.5 12 5.5 22.5 12 22.5 12 19 18.5 12 18.5 1.5 12 1.5 12z"/>' +
+    '<circle cx="12" cy="12" r="3"/></svg>';
+const CIBLE = '<svg class="siege-role" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>';
+
+function batirRangs() {
+    for (const k of ['A', 'B']) {
+        const r = document.getElementById('r' + k);
+        /* ⚠️ L'ESPION EST TOUJOURS EN TÊTE, et le trait se pose APRÈS
+           lui — pas à un index fixe. En partie à huit il peut y avoir
+           plusieurs sièges avant, et une séparation posée « en
+           deuxième position » tomberait alors au milieu des agents. */
+        const siege = (j) =>
+            '<span class="siege' + (j.e ? ' espion' : '') + '">' +
+            '<img src="/avatarpic/' + (j.e ? 'bakugo' : 'aizen') + '.webp" alt="">' +
+            '<span>' + j.n + '</span>' + (j.e ? OEIL : CIBLE) + '</span>';
+        const espions = JOUEURS[k].filter(j => j.e), agents = JOUEURS[k].filter(j => !j.e);
+        r.innerHTML = espions.map(siege).join('')
+            + (espions.length && agents.length ? '<i class="rang-sep"></i>' : '')
+            + agents.map(siege).join('');
+    }
+}
+
+/* Le retournement d'une carte : la révélation, les étincelles, le son
+   qui dépend de CE QU'ON A TROUVÉ, et la secousse si c'est l'assassin. */
+plateau.addEventListener('click', (ev) => {
+    const c = ev.target.closest('.carte');
+    if (!c) return;
+    const i = +c.dataset.i, camp = CAMPS[i];
+    if (c.classList.contains('vue')) {           /* second clic : on remet */
+        c.classList.remove('vue');
+        c.querySelector('.croix')?.remove();
+        return;
+    }
+    c.classList.add('vue');
+    anneau(c);
+    etincelles(c, COUL[camp]);
+    if (camp === 'cx') {
+        c.insertAdjacentHTML('beforeend',
+            '<span class="croix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></span>');
+        Son.assassin(); vibre([30, 40, 90]);
+        document.body.classList.add('secousse');
+        setTimeout(() => document.body.classList.remove('secousse'), 400);
+    } else if (camp === tourDe()) { Son.bon(); vibre(14); }
+    else { Son.mauvais(); vibre([10, 30, 10]); }
+});
+function tourDe() { return document.body.classList.contains('joue-a') ? 'ca' : 'cb'; }
+
+/* ════════════════════════════════════════════════════════════════
+   LE PASSAGE DE TOUR — sur la zone de l'équipe, plus au milieu
+   ════════════════════════════════════════════════════════════════ */
+let camp = 'B';
+function annoncer() {
+    camp = camp === 'A' ? 'B' : 'A';
+    const bleu = camp === 'A';
+    document.body.classList.toggle('joue-a', bleu);
+    document.body.classList.toggle('joue-b', !bleu);
+    document.documentElement.style.setProperty('--mc', bleu ? 'var(--a)' : 'var(--b)');
+    document.getElementById('sA').classList.toggle('actif', bleu);
+    document.getElementById('sB').classList.toggle('actif', !bleu);
+    const rA = document.getElementById('rA'), rB = document.getElementById('rB');
+    rA.classList.toggle('actif', bleu);
+    rB.classList.toggle('actif', !bleu);
+    placerSkip();
+
+    /* ⚠️ ON RETIRE LES CLASSES ET ON FORCE UN REFLOW AVANT DE LES
+       REMETTRE. Sans le `offsetWidth`, deux tours enchaînés ne
+       rejouent pas l'animation : le navigateur voit la même classe
+       avant et après, donc rien n'a changé pour lui. */
+    const prend = bleu ? rA : rB, lache = bleu ? rB : rA;
+    [rA, rB].forEach(r => r.classList.remove('prend', 'lache'));
+    void rA.offsetWidth;
+    prend.classList.add('prend');
+    lache.classList.add('lache');
+    Son.tour(!bleu);
+    setTimeout(() => [rA, rB].forEach(r => r.classList.remove('prend', 'lache')), 900);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   LE BOUTON « PASSER » — appui maintenu
+
+   ⚠️ 900 ms, pas 1500. En dessous de 700 ms l'appui maintenu ne se
+   distingue plus d'un clic un peu long et on repasse sur l'accident
+   qu'on voulait éviter ; au-delà de 1200 ms le joueur relâche en
+   croyant que ça ne marche pas.
+   ════════════════════════════════════════════════════════════════ */
+/* ⚠️ 550 ms AU LIEU DE 900. Le but de l'appui maintenu est d'éviter le
+   déclenchement accidentel, et 550 ms y suffisent : c'est déjà quatre
+   fois la durée d'un clic involontaire. Au-dessus de 700 ms on ne
+   protège plus rien de plus, on fait juste attendre quelqu'un qui a
+   déjà décidé. Le plancher reste autour de 400 : en dessous, un
+   double-clic rapide passe pour un maintien. */
+const TENIR = 550;
+let skipType = '1';
+const zA = document.getElementById('zA'), zB = document.getElementById('zB');
+
+function htmlSkip(t) {
+    if (t === '1') return '<button class="sk1 coupe eclat" data-clic="1" data-skip="1"><b>SKIP</b></button>';
+    if (t === '2') return '<button class="sk2" data-clic="1" data-skip="1"><b>PASSER</b></button>';
+    if (t === '3') return '<button class="sk3" data-clic="1" data-skip="1">PASSER</button>';
+    return '<button class="sk4 coupe" data-clic="1" data-skip="1"><b>PASSER LE TOUR</b>' +
+           '<span class="pastille">1</span><em>/2 VOIX</em></button>';
+}
+function placerSkip() {
+    /* La classe dit au CSS quelle hauteur réserver des DEUX côtés. */
+    document.body.className = document.body.className.replace(/\bsk-[1-4]\b/, '').trim() + ' sk-' + skipType;
+    /* Le bouton n'existe QUE dans le camp qui joue : passer le tour de
+       l'autre camp n'a aucun sens, et un bouton grisé en permanence
+       dans la colonne d'en face est du bruit. */
+    const joue = document.body.classList.contains('joue-a') ? zA : zB;
+    const autre = joue === zA ? zB : zA;
+    autre.innerHTML = '';
+    joue.innerHTML = htmlSkip(skipType);
+    if (skipType === '3') {
+        const b = joue.querySelector('.sk3');
+        b.classList.add('frappe');
+        setTimeout(() => b.classList.remove('frappe'), 450);
+    }
+}
+
+let tenue = null, debut = 0, brut = null;
+document.addEventListener('pointerdown', (ev) => {
+    const b = ev.target.closest('[data-skip]');
+    if (!b) return;
+    brut = b; debut = performance.now();
+    b.classList.add('tient');
+    Son.monte();
+    const boucle = () => {
+        const p = Math.min(1, (performance.now() - debut) / TENIR);
+        b.style.setProperty('--p', p);
+        if (p >= 1) { relacher(true); return; }
+        tenue = requestAnimationFrame(boucle);
+    };
+    tenue = requestAnimationFrame(boucle);
+});
+function relacher(abouti) {
+    if (!brut) return;
+    cancelAnimationFrame(tenue);
+    const b = brut; brut = null;
+    b.classList.remove('tient');
+    if (abouti) {
+        Son.passe(); vibre([20, 30, 60]);
+        etincelles(b, '#FFD700', 12);
+        b.style.setProperty('--p', 1);
+        setTimeout(() => { b.style.setProperty('--p', 0); annoncer(); }, 420);
+    } else {
+        /* Le retour à zéro est VISIBLE et lent : il dit « tu as lâché
+           trop tôt », là où un retour instantané laisse croire à un bug. */
+        b.style.transition = 'none';
+        b.style.setProperty('--p', 0);
+        setTimeout(() => { b.style.transition = ''; }, 30);
+    }
+}
+document.addEventListener('pointerup', () => relacher(false));
+document.addEventListener('pointercancel', () => relacher(false));
+
+/* ════════════════════════════════════════════════════════════════
+   LA BARRE
+   ════════════════════════════════════════════════════════════════ */
+function groupe(sel, fn) {
+    document.querySelectorAll(sel).forEach(b => {
+        b.dataset.clic = '1';
+        b.addEventListener('click', () => {
+            b.parentElement.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+            b.classList.add('on');
+            fn(b);
+        });
+    });
+}
+groupe('[data-c]', b => {
+    document.body.classList.toggle('c-dossier', b.dataset.c === 'dossier');
+});
+groupe('[data-f]', b => {
+    document.body.className = document.body.className.replace(/\bf-\w+\b/, 'f-' + b.dataset.f);
+});
+groupe('[data-t]', b => {
+    document.body.className = document.body.className.replace(/\bt-[1-4]\b/, 't-' + b.dataset.t);
+    annoncer();                     /* choisir un effet, c'est le voir */
+});
+groupe('[data-e]', b => {
+    document.body.className = document.body.className.replace(/\be-[1-4]\b/, 'e-' + b.dataset.e);
+    batirPlateau();                 /* idem : on rejoue l'arrivée */
+});
+groupe('[data-x]', b => {
+    document.body.className = document.body.className.replace(/\bx-[1-6]\b/, 'x-' + b.dataset.x);
+    if (!document.body.classList.contains('espion')) basculerEspion(true);
+});
+groupe('[data-n]', b => {
+    document.body.className = document.body.className.replace(/\bn-[1-4]\b/, 'n-' + b.dataset.n);
+    annoncerIndice();
+});
+
+/* ════════════════════════════════════════════════════════════════
+   L'ARRIVÉE DE L'INDICE
+   ════════════════════════════════════════════════════════════════ */
+const MOTS = [['SABRE', 3], ['GLACE', 2], ['FLAMME', 1], ['OMBRE', 4], ['MASQUE', 2]];
+let iMot = 0;
+const elIndice = document.getElementById('indice');
+
+function annoncerIndice() {
+    /* ⚠️ LE SAUT ET L'AGRANDISSEMENT SONT MESURÉS AVANT CHAQUE
+       ARRIVÉE, pas une fois au chargement : le plateau change de
+       taille avec la fenêtre, et un trajet calculé sur l'ancienne
+       hauteur ferait partir le mot à côté du centre.
+       ⚠️ Le grossissement est borné à 3,4 : sur un grand écran, le
+       rapport entre la largeur du plateau et celle du jeton dépasse 5,
+       et le mot sortait de l'écran par les deux côtés. */
+    const p = plateau.getBoundingClientRect(), j = elIndice.getBoundingClientRect();
+    if (!j.width) return;
+    const saut = Math.round((p.top + p.height / 2) - (j.top + j.height / 2));
+    const gros = Math.min(3.4, (p.width * 0.78) / j.width);
+    elIndice.style.setProperty('--saut', saut + 'px');
+    elIndice.style.setProperty('--gros', gros.toFixed(2));
+
+    const [mot, n] = MOTS[iMot++ % MOTS.length];
+    elIndice.querySelector('.indice-mot').textContent = mot;
+    elIndice.querySelector('.indice-n').textContent = n;
+
+    document.body.classList.remove('ind-on'); void elIndice.offsetWidth;
+    document.body.classList.add('ind-on');
+    Son.indice();
+    const d = parseFloat(getComputedStyle(document.body).getPropertyValue('--dn')) || 1500;
+    clearTimeout(annoncerIndice.t);
+    annoncerIndice.t = setTimeout(() => document.body.classList.remove('ind-on'), d);
+}
+const bMot = document.getElementById('bMot');
+bMot.dataset.clic = '1';
+bMot.addEventListener('click', annoncerIndice);
+groupe('[data-s]', b => { skipType = b.dataset.s; placerSkip(); });
+/* Choisir un marquage allume forcément la vue espion : sinon on clique
+   sur « Bande » et il ne se passe rien, parce que le marquage ne se
+   voit que dans cette vue. */
+groupe('[data-m]', b => {
+    document.body.className = document.body.className.replace(/\bm-[1-6]\b/, 'm-' + b.dataset.m);
+    if (!document.body.classList.contains('espion')) basculerEspion(true);
+    else { /* rejouer la cascade pour qu'on voie le nouveau marquage arriver */
+        document.body.classList.remove('espion'); void document.body.offsetWidth;
+        document.body.classList.add('espion');
+    }
+});
+
+/* ⚠️ LA VUE ESPION EST UNE VUE, PAS UN ÉTAT DE PARTIE. Elle ne touche
+   à rien du jeu : les cartes gardent leurs classes, aucun événement ne
+   part, rien n'est envoyé. C'est la même carte, regardée autrement. */
+const bOeil = document.getElementById('bOeil');
+bOeil.dataset.clic = '1';
+function basculerEspion(on) {
+    const actif = on === undefined ? !document.body.classList.contains('espion') : on;
+    document.body.classList.toggle('espion', actif);
+    bOeil.classList.toggle('on', actif);
+    if (actif) Son.bon(); else Son.relache();
+}
+bOeil.addEventListener('click', () => basculerEspion());
+
+const bSon = document.getElementById('bSon');
+bSon.dataset.clic = '1';
+bSon.addEventListener('click', () => { bSon.textContent = Son.bascule() ? '♪ on' : '♪ off'; });
+const bTour = document.getElementById('bTour');
+bTour.dataset.clic = '1';
+bTour.addEventListener('click', annoncer);
+const bRaz = document.getElementById('bRaz');
+bRaz.dataset.clic = '1';
+bRaz.addEventListener('click', () => { batirPlateau(); });
+
+/* Sur téléphone, la barre arrive repliée : dépliée elle prend la
+   moitié de l'écran, et on vient d'abord voir le plateau. */
+const bPlier = document.getElementById('bPlier');
+bPlier.dataset.clic = '1';
+if (matchMedia('(max-width: 820px)').matches) document.body.classList.add('replie');
+bPlier.addEventListener('click', () => document.body.classList.toggle('replie'));
+
+/* La barre de pilotage n'existe que dans la maquette, mais elle mange
+   une place réelle : on la mesure et on réserve exactement ce qu'elle
+   prend, plutôt que de deviner un nombre qui sera faux à la prochaine
+   largeur d'écran. */
+const barre = document.querySelector('.barre');
+new ResizeObserver(() => {
+    document.documentElement.style.setProperty(
+        '--bas', (barre.getBoundingClientRect().height + 22) + 'px');
+}).observe(barre);
+
+/* La jauge de temps, pour que l'écran ne soit pas figé en maquette. */
+let reste = 62;
+setInterval(() => {
+    reste = reste <= 0 ? 62 : reste - 1;
+    document.getElementById('fil').style.width = (reste / 62 * 100) + '%';
+}, 1000);
+
+batirPlateau();
+batirRangs();
+placerSkip();
+</script>
+</body></html>

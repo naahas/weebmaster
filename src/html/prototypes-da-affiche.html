@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA — Affiche</title>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Archivo:wght@400;500;600&family=Bodoni+Moda:ital,opsz,wght@1,6..96,400;1,6..96,600&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════
+   DIRECTION 7 — « AFFICHE »
+
+   LA THÈSE : le contre-pied de tout le reste. Pas une carte, pas un
+   panneau, pas un cadre, pas une fenêtre. Une AFFICHE : une
+   typographie monumentale qui fait elle-même la mise en page, une
+   image en bichromie posée comme une planche, des filets, et du vide
+   autour. Les six autres directions construisent des boîtes ; celle-ci
+   n'en a aucune.
+
+   ⚠️ C'EST LA RÉPONSE LA PLUS DIRECTE À « JE VEUX UN PEU D'ESPACE ».
+   Ici le vide n'est pas une marge qu'on a laissée, c'est la matière
+   principale : une affiche se juge au rapport entre ce qui est imprimé
+   et ce qui ne l'est pas. Plus de la moitié de la page est noire et
+   vide, et c'est ce qui donne au titre sa taille.
+
+   ⚠️ LE BOUTON N'EST PAS UN BOUTON. « CRÉER UNE SALLE » est une LIGNE
+   DE TEXTE entre deux filets, en 900, aussi grosse qu'un titre. Au
+   survol le filet se remplit d'or et le texte se découpe en négatif.
+   C'est la seule direction de la série où l'action principale n'a pas
+   de contour — et c'est pourtant la plus grosse chose cliquable des
+   sept maquettes.
+
+   ⚠️ LES CHIFFRES SONT UN GÉNÉRIQUE, PAS DES STATISTIQUES. 7 modes,
+   2500 questions, 340 parties, alignés en petites capitales espacées
+   sous un filet : c'est le bloc de crédits d'une affiche de film. Même
+   information, zéro encombrement.
+
+   ⚠️ UNE SEULE IMAGE, ET ELLE A DES MARGES. Elle ne touche aucun bord :
+   c'est une planche posée sur la feuille. Une image plein cadre ferait
+   une page d'accueil ; une image avec du blanc autour fait une affiche.
+   ════════════════════════════════════════════════════════════════ */
+
+:root {
+    --encre:  #0b0b0c;
+    --creme:  #f4f0e7;
+    --or:     #FFD700;
+    --or2:    #e0a500;
+    --gris:   #6e6b64;
+    --sourd:  #3a3832;
+    --filet:  rgba(244, 240, 231, 0.17);
+    --vite:   0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    --zoom:   0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+    --marge:  3.4rem;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+    background: var(--encre); color: var(--creme);
+    font-family: 'Archivo', system-ui, sans-serif;
+    overflow: hidden; -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+.gd { font-family: 'Big Shoulders Display', 'Archivo', sans-serif; font-weight: 900; }
+.it { font-family: 'Bodoni Moda', Georgia, serif; font-style: italic; }
+/* Les petites capitales espacées : tout le reste de la page est écrit
+   comme ça, et c'est ce qui laisse au titre tout l'air dont il a besoin. */
+.pc { font-size: 0.6rem; font-weight: 500; letter-spacing: 0.3em; text-transform: uppercase; }
+
+.scene { position: relative; height: 100%; }
+.vue { position: absolute; inset: 0; display: none; }
+.vue.on { display: block; }
+
+/* Le très léger grain de papier. À 0,018 d'opacité on ne le voit pas,
+   on le sent : sans lui les grands aplats noirs sont trop propres. */
+.grain {
+    position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0.4;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+}
+
+/* ── LES FILETS DE TÊTE ET DE PIED ── */
+.tete, .pied {
+    position: absolute; left: var(--marge); right: var(--marge);
+    display: flex; align-items: center; gap: 1.6rem;
+}
+.tete { top: 2rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--filet); }
+.pied { bottom: 2.3rem; padding-top: 0.75rem; border-top: 1px solid var(--filet); }
+.tete .pc, .pied .pc { color: var(--gris); }
+.tete .mq { color: var(--creme); letter-spacing: 0.34em; }
+.pied .liens { margin-left: auto; display: flex; gap: 1.5rem; }
+.pied a { transition: color var(--vite); }
+.pied a:hover { color: var(--or); }
+
+/* Le profil : deux mentions en petites capitales, rien d'autre.
+   ⚠️ PAS D'ANNEAU, PAS DE PASTILLE, PAS DE JAUGE. Les six autres
+   maquettes dessinent le niveau. Une affiche n'a pas de composant :
+   elle a des lignes de texte et des filets. Le niveau est écrit. */
+.moi { margin-left: auto; display: flex; align-items: center; gap: 1.4rem; }
+.moi span { color: var(--gris); }
+.moi b { color: var(--or); font-weight: 600; letter-spacing: 0.18em; }
+.moi .sep { width: 1px; height: 11px; background: var(--filet); }
+
+/* ════════════════════════════════════════════════════════════════
+   LA FEUILLE
+   ════════════════════════════════════════════════════════════════ */
+.feuille {
+    position: absolute; inset: 0;
+    padding: 6.4rem var(--marge) 5.6rem;
+    display: grid; grid-template-columns: minmax(0, 1fr) 25rem; gap: 4rem;
+}
+
+.colonne { display: flex; flex-direction: column; min-width: 0; }
+
+.titre {
+    line-height: 0.78; letter-spacing: -0.012em;
+    font-size: clamp(4rem, 11.6vw, 11.4rem);
+    animation: pose 0.85s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+.titre span { display: block; }
+.titre .b { color: var(--or); }
+@keyframes pose { from { opacity: 0; transform: translateY(26px); } }
+
+/* Le générique */
+.credits {
+    margin-top: 2.1rem; padding-top: 1rem; border-top: 1px solid var(--filet);
+    display: flex; gap: 3.2rem; animation: pose 0.85s 0.12s cubic-bezier(0.19,1,0.22,1) both;
+}
+.credit b {
+    display: block; font-family: 'Big Shoulders Display', sans-serif; font-weight: 700;
+    font-size: 2.3rem; line-height: 1; color: var(--creme); font-variant-numeric: tabular-nums;
+}
+.credit span { display: block; margin-top: 0.3rem; color: var(--gris); }
+
+/* ── L'ACTION : une ligne de titre entre deux filets ── */
+.action {
+    margin-top: auto; width: 100%; position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 1.6rem;
+    padding: 1.1rem 1.4rem 0.9rem; text-align: left;
+    border-top: 2px solid var(--creme); border-bottom: 2px solid var(--creme);
+    animation: pose 0.85s 0.24s cubic-bezier(0.19,1,0.22,1) both;
+    transition: transform var(--zoom);
+}
+/* L'aplat qui monte au survol : le texte passe en négatif dessus.
+   Un fond qui ARRIVE, pas une couleur qui change — c'est le même geste
+   que la transition de la page, en petit. */
+.action::before {
+    content: ''; position: absolute; inset: 0; background: var(--or);
+    transform: translateY(101%); transition: transform 0.3s cubic-bezier(0.76, 0, 0.24, 1);
+}
+.action > * { position: relative; z-index: 1; transition: color var(--vite); }
+.action .mot { font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: clamp(2.2rem, 4.4vw, 3.5rem); line-height: 0.92; letter-spacing: -0.005em; }
+.action .no { color: var(--gris); font-size: 1.5rem; line-height: 1; }
+.action .fl { margin-left: auto; font-size: 1.9rem; line-height: 1; color: var(--or); transition: color var(--vite), transform var(--vite); }
+.action:hover { transform: scale(1.007); }
+.action:hover::before { transform: translateY(0); }
+.action:hover .mot, .action:hover .no, .action:hover .fl { color: var(--encre); }
+.action:hover .fl { transform: translateX(7px); }
+
+/* ── LE CODE : un filet, pas un champ ── */
+.coupon {
+    margin-top: 1.5rem; display: flex; align-items: center; gap: 1.5rem;
+    animation: pose 0.85s 0.32s cubic-bezier(0.19,1,0.22,1) both;
+}
+.coupon label { display: flex; align-items: center; gap: 0.9rem; flex: 1; max-width: 23rem; border-bottom: 1px solid var(--filet); padding-bottom: 0.45rem; transition: border-color var(--vite); }
+.coupon label:focus-within { border-color: var(--or); }
+.coupon label > span { color: var(--gris); }
+.coupon input {
+    flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--creme);
+    font-family: 'Big Shoulders Display', sans-serif; font-weight: 700;
+    font-size: 1.5rem; letter-spacing: 0.3em; line-height: 1;
+}
+.coupon input::placeholder { color: var(--sourd); }
+.coupon .rj {
+    color: var(--or); border-bottom: 1px solid currentColor; padding-bottom: 0.2rem;
+    transition: transform var(--zoom); display: inline-block;
+}
+.coupon .rj:hover { transform: scale(1.055); }
+
+/* ── LES TROIS RENVOIS, NUMÉROTÉS ──
+   ⚠️ LA NUMÉROTATION DIT QUELQUE CHOSE DE VRAI. Ce ne sont pas des
+   01/02/03 décoratifs : c'est l'ordre dans lequel on y va — on regarde
+   le classement, puis son rang, puis ce qu'on peut acheter avec. Un
+   numéro qui n'encode rien, c'est de la décoration, et ça se voit. */
+.renvois { margin-top: 1.9rem; display: flex; gap: 2.8rem; animation: pose 0.85s 0.4s cubic-bezier(0.19,1,0.22,1) both; }
+.renvoi { display: flex; align-items: baseline; gap: 0.6rem; transition: transform var(--zoom); transform-origin: left center; }
+.renvoi i { font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 1.05rem; color: var(--or); }
+.renvoi em { font-style: normal; color: var(--creme); transition: color var(--vite); }
+.renvoi:hover { transform: scale(1.055); }
+.renvoi.off { cursor: not-allowed; }
+.renvoi.off i { color: var(--sourd); }
+.renvoi.off em { color: var(--sourd); }
+.renvoi.off:hover { transform: none; }
+
+/* ── LA PLANCHE EN BICHROMIE ──
+   ⚠️ VRAIE BICHROMIE, PAS UN FILTRE SÉPIA. L'image passe en niveaux de
+   gris puis en mix-blend-mode:screen sur du noir (les noirs restent
+   noirs), et un aplat d'or en multiply par-dessus (les blancs
+   deviennent or). Deux encres, exactement comme une affiche sérigraphiée
+   — et surtout, l'or du site survit au passage en image. */
+/* ⚠️ PAS D'OVERFLOW:HIDDEN. La légende est posée SOUS la planche
+   (bottom:-1.9rem), comme un crédit photo ; un overflow:hidden la
+   supprimait purement et simplement. L'image n'en a pas besoin de
+   toute façon : object-fit:cover recadre déjà dans la boîte. */
+.planche {
+    position: relative; margin: 1.2rem 0 3.4rem; background: var(--encre);
+    animation: pose 1s 0.16s cubic-bezier(0.19,1,0.22,1) both;
+}
+.planche > img { display: block; }
+.planche img {
+    width: 100%; height: 100%; object-fit: cover; object-position: center 12%;
+    filter: grayscale(1) contrast(1.28) brightness(1.06);
+    mix-blend-mode: screen;
+}
+/* ⚠️ L'ENCRE DE LA BICHROMIE EST --or2, PAS --or. Avec le jaune pur
+   sur une image de cette taille, la moitié droite de la feuille virait
+   au jaune fluo et écrasait le titre, qui est pourtant le sujet. Un or
+   plus profond garde l'image à sa place : c'est une illustration, pas
+   l'accent de la page. */
+.planche::after {
+    content: ''; position: absolute; inset: 0; background: var(--or2); mix-blend-mode: multiply; pointer-events: none;
+}
+/* La légende sous la planche, comme une mention de crédit photo. */
+.legende { position: absolute; left: 0; bottom: -1.9rem; color: var(--gris); }
+.legende b { color: var(--or); font-weight: 600; }
+
+/* ════════════════════════════════════════════════════════════════
+   LA VUE DES MODES — LE PROGRAMME
+   ⚠️ SEPT LIGNES DE TEXTE, RIEN D'AUTRE. Pas de vignette, pas de
+   carte, pas de bande. C'est un programme de festival : un numéro en
+   italique maigre, un nom en 900, un filet. L'image de chaque mode
+   n'apparaît qu'AU DOS de la ligne visée — donc on ne voit jamais sept
+   images à la fois, et la page reste du texte.
+   ════════════════════════════════════════════════════════════════ */
+.programme { position: absolute; inset: 0; padding: 6.4rem var(--marge) 5.6rem; display: flex; flex-direction: column; }
+.chapeau { display: flex; align-items: flex-end; gap: 1.6rem; padding-bottom: 1.1rem; border-bottom: 2px solid var(--creme); }
+.chapeau h2 { font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: 3.2rem; line-height: 0.88; letter-spacing: -0.01em; }
+.chapeau .de { color: var(--gris); padding-bottom: 0.4rem; }
+.retour { margin-left: auto; color: var(--gris); padding-bottom: 0.4rem; transition: color var(--vite), transform var(--zoom); display: inline-block; }
+.retour:hover { color: var(--or); transform: translateX(-4px); }
+
+.affiches { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.entree {
+    position: relative; flex: 1; min-height: 0; display: flex; align-items: center; gap: 1.8rem;
+    padding: 0 1.2rem; border-bottom: 1px solid var(--filet); cursor: pointer; overflow: hidden;
+    transition: flex 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.entree .fd {
+    position: absolute; inset: 0; opacity: 0; transition: opacity 0.45s ease; pointer-events: none; background: var(--encre);
+}
+.entree .fd img {
+    width: 100%; height: 100%; object-fit: cover; object-position: center 16%;
+    filter: grayscale(1) contrast(1.3) brightness(1.02); mix-blend-mode: screen;
+}
+.entree .fd::after { content: ''; position: absolute; inset: 0; background: var(--or); mix-blend-mode: multiply; }
+/* Le voile qui garde le texte lisible par-dessus l'image. */
+.entree .fd::before {
+    content: ''; position: absolute; inset: 0; z-index: 2;
+    /* Le dernier arrêt est à 0,45 et non 0,2 : la mention « SOLO /
+       ÉQUIPE · 3–∞ » est calée tout à droite, pile sur la zone la plus
+       claire de l'illustration. */
+    background: linear-gradient(90deg, rgba(11,11,12,0.94) 26%, rgba(11,11,12,0.62) 58%, rgba(11,11,12,0.45));
+}
+.entree > *:not(.fd) { position: relative; z-index: 3; }
+.entree .num { font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 1.7rem; color: var(--gris); width: 2.6rem; transition: color var(--vite); }
+.entree .nom {
+    font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; line-height: 0.9;
+    font-size: clamp(1.9rem, 4.1vw, 3.4rem); letter-spacing: -0.008em; color: var(--creme);
+    transition: color var(--vite), transform var(--zoom); transform-origin: left center; white-space: nowrap;
+}
+.entree .meta { margin-left: auto; color: var(--gris); white-space: nowrap; transition: color var(--vite); }
+.entree .det { display: none; }
+
+.entree:hover .nom { transform: scale(1.014); }
+.entree:hover .fd { opacity: 0.4; }
+
+.entree.vise { flex: 2.9; border-bottom-color: var(--or); }
+.entree.vise .fd { opacity: 1; }
+.entree.vise .num { color: var(--or); }
+.entree.vise .nom { color: var(--or); }
+.entree.vise .meta { color: var(--creme); }
+.entree.vise .det {
+    display: flex; flex-direction: column; gap: 0.9rem; max-width: 27rem; margin-left: 2.4rem;
+    animation: pose 0.4s 0.08s ease both;
+}
+.entree .det p { font-size: 0.86rem; line-height: 1.62; color: #c7c2b7; }
+.entree .ouvrir {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 0.6rem;
+    border-bottom: 2px solid var(--or); padding-bottom: 0.22rem; color: var(--or);
+    transition: transform var(--zoom); font-size: 0.68rem; letter-spacing: 0.26em; font-weight: 600;
+}
+.entree .ouvrir:hover { transform: scale(1.055); }
+.entree.ferme { cursor: not-allowed; }
+.entree.ferme .nom { color: var(--sourd); }
+.entree.ferme.vise .nom, .entree.ferme.vise .num { color: var(--gris); }
+.entree.ferme .ouvrir { color: var(--sourd); border-color: var(--sourd); }
+
+/* ════════════════════════════════════════════════════════════════
+   LA TRANSITION — « L'APLAT »
+   ⚠️ CE N'EST PAS UN RIDEAU, MÊME SI ÇA COUVRE L'ÉCRAN. Un rideau se
+   ferme depuis les bords et se rouvre par où il est venu : c'est un
+   aller-retour. Ici l'aplat MONTE et CONTINUE — il entre par le bas,
+   sort par le haut, ne revient jamais. Et pendant qu'il passe, la vue
+   est POUSSÉE vers le haut avec lui : ce n'est pas un voile posé
+   dessus, c'est une feuille qui chasse l'autre.
+   ⚠️ LE MOT EST DÉCOUPÉ DANS L'OR, pas écrit dessus. Noir sur l'aplat,
+   il appartient à la feuille qui passe, pas à l'interface.
+   ════════════════════════════════════════════════════════════════ */
+.trans { position: fixed; inset: 0; z-index: 200; pointer-events: none; display: none; overflow: hidden; }
+.trans.on { display: block; }
+.aplat {
+    position: absolute; left: 0; right: 0; top: 0; height: 200vh;
+    background: var(--or); transform: translateY(100vh);
+}
+.trans.joue .aplat { animation: aplat var(--d) cubic-bezier(0.72, 0, 0.26, 1) both; }
+@keyframes aplat { to { transform: translateY(-200vh); } }
+
+/* Le mot est à 50 % des 200vh de l'aplat, donc pile au centre de
+   l'écran quand l'aplat couvre tout. Il voyage avec lui. */
+.mot-tr {
+    position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+    text-align: center; color: var(--encre); padding: 0 var(--marge);
+}
+.mot-tr b {
+    display: block; font-family: 'Big Shoulders Display', sans-serif; font-weight: 900;
+    font-size: clamp(3.4rem, 10vw, 9rem); line-height: 0.84; letter-spacing: -0.015em;
+}
+.mot-tr i {
+    display: block; margin-top: 1.1rem; font-family: 'Bodoni Moda', serif; font-style: italic;
+    font-size: 1.05rem; opacity: 0.66;
+}
+/* Les deux filets de l'aplat : sans eux c'est un rectangle jaune. */
+.mot-tr::before, .mot-tr::after {
+    content: ''; position: absolute; left: var(--marge); right: var(--marge); height: 2px; background: var(--encre); opacity: 0.85;
+}
+.mot-tr::before { top: -3.4rem; }
+.mot-tr::after { bottom: -3.4rem; }
+
+/* La poussée : la vue monte de 7vh, puis la nouvelle revient d'en bas. */
+.scene.pousse { animation: pousse var(--d) cubic-bezier(0.72, 0, 0.26, 1) both; }
+@keyframes pousse {
+    0%    { transform: translateY(0); }
+    49.9% { transform: translateY(-7vh); }
+    50%   { transform: translateY(7vh); }
+    100%  { transform: translateY(0); }
+}
+
+.aide {
+    position: fixed; right: var(--marge); bottom: 0.35rem; z-index: 95;
+    font-size: 0.58rem; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--gris); opacity: 0.4; transition: opacity 0.25s ease; user-select: none;
+}
+.aide:hover { opacity: 1; }
+.aide b { color: var(--or); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="scene" id="scene">
+
+    <!-- ══════════ LA FEUILLE ══════════ -->
+    <section class="vue on" id="vue-accueil">
+        <header class="tete">
+            <span class="pc mq">SHONENMASTER</span>
+            <span class="pc">ÉDITION 2026</span>
+            <div class="moi">
+                <span class="pc">RUBIS</span><b class="pc">◈ 4 750</b>
+                <span class="sep"></span>
+                <span class="pc">NIVEAU</span><b class="pc">09 — 68 %</b>
+            </div>
+        </header>
+
+        <div class="feuille">
+            <div class="colonne">
+                <h1 class="titre gd"><span>SHONEN</span><span class="b">MASTER</span></h1>
+
+                <div class="credits">
+                    <div class="credit"><b>7</b><span class="pc">Modes</span></div>
+                    <div class="credit"><b>2 500</b><span class="pc">Questions</span></div>
+                    <div class="credit"><b>340</b><span class="pc">Parties</span></div>
+                </div>
+
+                <!-- Pas de numéro ici : les 01/02/03 des renvois disent un
+                     ordre réel, un « 01 » sur l'action unique ne dirait rien. -->
+                <button class="action son" data-va="modes" data-nom="MODES" data-sous="sept façons d'y passer la soirée">
+                    <span class="mot">CRÉER UNE SALLE</span>
+                    <span class="fl">→</span>
+                </button>
+
+                <div class="coupon">
+                    <label>
+                        <span class="pc">Code</span>
+                        <input type="text" maxlength="6" placeholder="ABCDEF" aria-label="Code du salon">
+                    </label>
+                    <button class="rj pc son">Rejoindre</button>
+                </div>
+
+                <nav class="renvois">
+                    <button class="renvoi son"><i>01</i><em class="pc">Classement</em></button>
+                    <button class="renvoi son"><i>02</i><em class="pc">Rangs</em></button>
+                    <button class="renvoi off" disabled><i>03</i><em class="pc">Boutique — bientôt</em></button>
+                </nav>
+            </div>
+
+            <figure class="planche">
+                <img src="/kenshin2.webp" alt="">
+                <figcaption class="legende pc">Planche <b>I</b> — Classique</figcaption>
+            </figure>
+        </div>
+
+        <footer class="pied">
+            <span class="pc">© 2026 ShonenMaster</span>
+            <div class="liens">
+                <a href="#" class="pc son">Règles</a>
+                <a href="#" class="pc son">Conditions</a>
+                <a href="#" class="pc son">Discord</a>
+            </div>
+        </footer>
+    </section>
+
+    <!-- ══════════ LE PROGRAMME ══════════ -->
+    <section class="vue" id="vue-modes">
+        <header class="tete">
+            <span class="pc mq">SHONENMASTER</span>
+            <span class="pc">PROGRAMME</span>
+            <div class="moi">
+                <span class="pc">RUBIS</span><b class="pc">◈ 4 750</b>
+                <span class="sep"></span>
+                <span class="pc">NIVEAU</span><b class="pc">09 — 68 %</b>
+            </div>
+        </header>
+
+        <div class="programme">
+            <div class="chapeau">
+                <h2 class="gd">LES SEPT MODES</h2>
+                <span class="de pc">De un à l'infini</span>
+                <a class="retour pc son" href="#" data-va="accueil" data-nom="SHONENMASTER" data-sous="retour à la feuille">← Retour</a>
+            </div>
+            <div class="affiches" id="affiches"></div>
+        </div>
+
+        <footer class="pied">
+            <span class="pc">© 2026 ShonenMaster</span>
+            <div class="liens">
+                <a href="#" class="pc son">Règles</a>
+                <a href="#" class="pc son">Conditions</a>
+                <a href="#" class="pc son">Discord</a>
+            </div>
+        </footer>
+    </section>
+</div>
+
+<div class="grain"></div>
+
+<div class="trans" id="trans" style="--d:780ms">
+    <div class="aplat">
+        <div class="mot-tr">
+            <b id="trans-nom">MODES</b>
+            <i id="trans-sous">sept façons d'y passer la soirée</i>
+        </div>
+    </div>
+</div>
+
+<div class="aide">L'aplat &nbsp;·&nbsp; <b>R</b> rejouer &nbsp;·&nbsp; <b>S</b> son</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// LE SON
+// ════════════════════════════════════════════════════════════════
+// ⚠️ C'EST LE SON LE PLUS SOURD DES SEPT. Lame est métallique, Arène
+// commute, Néon est mouillé, Console bipe. Du papier ne sonne pas : il
+// FROTTE. Donc un bruit filtré très bas, presque pas de corps
+// harmonique, et un seul coup mat quand l'aplat se pose.
+const Son = (() => {
+    let ctx = null, actif = true;
+    const ouvrir = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+
+    function clic({ gain = 0.085, couleur = 900, poids = 150, duree = 0.03, dans = 0 } = {}) {
+        if (!actif) return;
+        const c = ouvrir(); if (c.state === 'suspended') c.resume();
+        const t = c.currentTime + dans;
+        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
+        const d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.8);
+        const src = c.createBufferSource(); src.buffer = n;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = couleur; bp.Q.value = 0.8;
+        const g1 = c.createGain(); g1.gain.setValueAtTime(gain, t);
+        src.connect(bp); bp.connect(g1); g1.connect(c.destination);
+        src.start(t); src.stop(t + duree);
+
+        const o = c.createOscillator(); o.type = 'triangle';
+        o.frequency.setValueAtTime(poids, t);
+        o.frequency.exponentialRampToValueAtTime(poids * 0.52, t + 0.04);
+        const g2 = c.createGain();
+        g2.gain.setValueAtTime(gain * 0.3, t);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+        o.connect(g2); g2.connect(c.destination);
+        o.start(t); o.stop(t + 0.06);
+    }
+
+    // L'aplat : un frottement qui MONTE (le papier qui glisse), un coup
+    // mat au moment où il couvre, puis le frottement qui s'en va.
+    function aplat() {
+        if (!actif) return;
+        const c = ouvrir(); if (c.state === 'suspended') c.resume();
+        const t = c.currentTime, duree = 0.78;
+
+        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
+        const d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const src = c.createBufferSource(); src.buffer = n;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.55;
+        bp.frequency.setValueAtTime(260, t);
+        bp.frequency.exponentialRampToValueAtTime(2400, t + 0.39);
+        bp.frequency.exponentialRampToValueAtTime(220, t + duree);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.1, t + 0.3);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+        src.connect(bp); bp.connect(g); g.connect(c.destination);
+        src.start(t); src.stop(t + duree);
+
+        // Le coup mat, au milieu : c'est la feuille qui se pose.
+        const o = c.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(150, t + 0.38);
+        o.frequency.exponentialRampToValueAtTime(44, t + 0.6);
+        const g3 = c.createGain();
+        g3.gain.setValueAtTime(0.2, t + 0.38);
+        g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.64);
+        o.connect(g3); g3.connect(c.destination);
+        o.start(t + 0.38); o.stop(t + 0.66);
+        clic({ gain: 0.1, couleur: 1300, dans: 0.38 });
+    }
+    return { clic, aplat, bascule() { actif = !actif; return actif; } };
+})();
+
+document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.son, .entree, .ouvrir')) Son.clic();
+}, true);
+
+// ════════════════════════════════════════════════════════════════
+// LES MODES
+// ════════════════════════════════════════════════════════════════
+const MODES = [
+    { id: 'classic',   nom: 'CLASSIQUE', img: 'kenshin2.webp', genre: 'Solo / Équipe', min: 3, max: '∞',
+      desc: "Quiz anime et manga. La même question pour tout le monde, un temps limité pour répondre. Mode vie ou points, seul ou en équipes." },
+    { id: 'bombanime', nom: 'BOMBANIME', img: 'lambo3.webp', genre: 'Solo', min: 1, max: 15,
+      desc: "Le jeu de la bombe, version anime. Cite un personnage de la série avant qu'elle n'explose sur toi. Le dernier debout l'emporte." },
+    { id: 'rush',      nom: 'RUSH',      img: 'nagi.webp', genre: 'Solo', min: 1, max: '∞',
+      desc: "Une suite de personnages défile. La plus longue série reconnue gagne. Deux jokers par manche, et le multiplicateur monte." },
+    { id: 'ascension', nom: 'ASCENSION', img: 'esdeath.webp', genre: 'Solo', min: 1, max: '∞',
+      desc: "Une tour à gravir étage par étage, chacun à son rythme. Chaque étage est une épreuve différente. Le premier au sommet l'emporte." },
+    { id: 'collect',   nom: 'COLLECT',   img: 'sora.webp', genre: 'Solo', min: 2, max: 5,
+      desc: "Jeu de cartes à plusieurs. Réunis des personnages d'un même anime avant les autres et pose-les au milieu de la table." },
+    { id: 'codanime',  nom: 'CODANIME',  img: 'ranpo3.webp', genre: 'Équipe', min: 4, max: 8,
+      desc: "Deux camps, deux espions, vingt-cinq portraits. L'espion annonce un mot et un nombre, ses agents désignent. Un piège attend." },
+    { id: 'choice',    nom: 'CHOICE',    img: 'mitsuri3.webp', genre: 'Solo', min: 2, max: '∞', bientot: true,
+      desc: "Vrai ou faux, à la chaîne. Une affirmation, deux portes, et de moins en moins de temps pour choisir." },
+];
+
+let iMode = 0;
+const affiches = document.getElementById('affiches');
+
+function dessiner() {
+    affiches.innerHTML = MODES.map((m, i) => `
+        <div class="entree ${i === iMode ? 'vise' : ''} ${m.bientot ? 'ferme' : ''}" data-i="${i}">
+            <div class="fd"><img src="/${m.img}" alt=""></div>
+            <span class="num">${String(i + 1).padStart(2, '0')}</span>
+            <span class="nom">${m.nom}</span>
+            <div class="det">
+                <p>${m.desc}</p>
+                <button class="ouvrir son" ${m.bientot ? 'disabled' : ''}>
+                    ${m.bientot ? 'Bientôt' : 'Ouvrir la salle'} <span>→</span>
+                </button>
+            </div>
+            <span class="meta pc">${m.bientot ? 'Bientôt' : m.genre + ' · ' + m.min + '–' + m.max}</span>
+        </div>`).join('');
+}
+
+affiches.addEventListener('click', (e) => {
+    const b = e.target.closest('.entree'); if (!b) return;
+    const i = Number(b.dataset.i);
+    if (i === iMode) return;
+    iMode = i; dessiner();
+});
+
+// ════════════════════════════════════════════════════════════════
+// LA TRANSITION
+// ⚠️ 780 ms, BASCULE À 390. L'aplat fait 200vh et parcourt 300vh : il
+// couvre tout l'écran exactement pendant le tiers central de sa course,
+// soit de 33 % à 67 % — 257 à 523 ms. 390 tombe au milieu, à 130 ms de
+// chaque bord. C'est aussi l'instant où la poussée de la vue s'inverse,
+// donc les deux gestes sont calés sur la même image.
+// ════════════════════════════════════════════════════════════════
+const DUREE = 780, MILIEU = 390;
+const trans = document.getElementById('trans');
+const scene = document.getElementById('scene');
+let enTransit = false;
+
+function aller(nom, titre, sous) {
+    if (enTransit) return;
+    enTransit = true;
+    document.getElementById('trans-nom').textContent = titre || nom;
+    document.getElementById('trans-sous').textContent = sous || '';
+    trans.classList.add('on');
+    requestAnimationFrame(() => { trans.classList.add('joue'); scene.classList.add('pousse'); });
+    Son.aplat();
+
+    setTimeout(() => {
+        document.querySelectorAll('.vue').forEach((v) => v.classList.remove('on'));
+        document.getElementById('vue-' + nom).classList.add('on');
+        if (nom === 'modes') dessiner();
+    }, MILIEU);
+
+    setTimeout(() => {
+        trans.classList.remove('on', 'joue'); scene.classList.remove('pousse'); enTransit = false;
+    }, DUREE + 40);
+}
+
+document.addEventListener('click', (e) => {
+    const p = e.target.closest('[data-va]');
+    if (!p) return;
+    e.preventDefault();
+    aller(p.dataset.va, p.dataset.nom, p.dataset.sous);
+});
+
+addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'r' || e.key === 'R') {
+        const v = document.querySelector('.vue.on').id.replace('vue-', '');
+        aller(v, v === 'modes' ? 'MODES' : 'SHONENMASTER',
+                 v === 'modes' ? "sept façons d'y passer la soirée" : 'retour à la feuille');
+    }
+    if (e.key === 's' || e.key === 'S') Son.bascule();
+});
+
+dessiner();
+</script>
+</body></html>

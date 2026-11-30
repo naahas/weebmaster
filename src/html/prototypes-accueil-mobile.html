@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ShonenMaster — six accueils pour le téléphone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Bebas+Neue&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════
+   SIX ACCUEILS POUR LE TÉLÉPHONE — PLANCHE DE TRAVAIL
+   ════════════════════════════════════════════════════════════════
+   ⚠️ CE NE SONT PAS SIX HABILLAGES DU MÊME ÉCRAN. Le reproche fait à
+   l'accueil mobile actuel est qu'il y a « trop d'éléments d'un coup » :
+   fiche, bouton, champ de code, bandeau du prochain mode et trois
+   tuiles, empilés sur une hauteur de pouce. Repeindre cet empilement
+   ne réglerait rien. Chacune des six propositions répond par une
+   ORGANISATION différente — et par un choix différent sur ce qu'on
+   accepte de ne PAS montrer.
+
+   ⚠️ LA BARRE DU HAUT ET CELLE DU BAS SONT DANS LE JEU. Chaque variante
+   refait son propre cadre : certaines n'ont pas de barre du tout, une
+   autre range les liens du site au fond d'un défilement, une troisième
+   les met dans une feuille qu'on tire. L'icône centrale et les deux
+   liens du bas ne survivent nulle part en l'état.
+
+   ⚠️ LE SÉLECTEUR EST UNE PASTILLE, PAS UNE RANGÉE D'ONGLETS. Sur un
+   téléphone il n'y a pas de clavier pour changer de variante, et une
+   barre d'onglets fixe mangerait 44 px en bas de CHAQUE maquette — soit
+   exactement la zone que la moitié d'entre elles utilisent. Une pastille
+   de 44 px dans le coin ne coûte qu'elle-même, et la feuille qu'elle
+   ouvre se referme.
+   ════════════════════════════════════════════════════════════════ */
+
+:root {
+    --or:      #FFD700;
+    --or2:     #FFA500;
+    --or-doux: #ffd24a;
+    --fond:    #07080b;
+    --texte:   #e9eef5;
+    --doux:    #8b97a8;
+    --faible:  #3a4553;
+    --acier:   #7fb4ff;
+    --vite:    0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    --zoom:    0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+    --marge:   max(16px, env(safe-area-inset-left));
+    --bas:     env(safe-area-inset-bottom, 0px);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+    height: 100%;
+    background: var(--fond);
+    color: var(--texte);
+    font-family: 'Poppins', system-ui, sans-serif;
+    overscroll-behavior: none;
+}
+
+button, input { font: inherit; color: inherit; background: none; border: 0; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+.mono { font-family: 'Share Tech Mono', monospace; font-variant-numeric: tabular-nums; }
+.bebas { font-family: 'Bebas Neue', sans-serif; font-weight: 400; }
+
+/* ── LE DÉCOR, COMMUN AUX SIX ──
+   L'illustration et la pluie sont déjà en place sur le vrai accueil :
+   les reprendre ici évite de juger une mise en page sur un fond noir
+   qu'elle n'aura jamais. */
+.fond { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #05060a; }
+/* ⚠️ LE CADRAGE EST LE VRAI SUJET SUR UN TÉLÉPHONE. Ces illustrations
+   sont LARGES et le personnage y vit à droite ; sur un écran étroit et
+   haut, `cover` met l'image à l'échelle de la HAUTEUR et rogne les
+   côtés. Les cinq illustrations ont été regardées côte à côte, non
+   rognées : dans TOUTES, le personnage se tient dans le tiers GAUCHE et
+   la droite est du décor vide. On vise donc 34 %, et 38 % en hauteur
+   pour cadrer le buste plutôt que les pieds. Viser à droite, comme le
+   fait l'accueil du bureau où la place ne manque pas, donnait un écran
+   noir avec un bouton dessus.
+   ⚠️ ET LE VOILE S'ALLÈGE EN HAUT. À 0,72 d'opacité, la moitié haute
+   était du noir uni : la variante ③ perdait son seul argument, qui est
+   de rendre l'illustration enfin visible. Le haut descend à 0,38, le
+   bas reste fort — c'est là que vivent les boutons. */
+.fond img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: 34% 38%;
+    filter: saturate(0.98) brightness(1.06);
+}
+.fond::after {
+    content: ''; position: absolute; inset: 0;
+    background:
+        radial-gradient(120% 60% at 50% 0%, rgba(255, 190, 60, 0.08), transparent 62%),
+        linear-gradient(180deg, rgba(5, 6, 10, 0.38) 0%, rgba(5, 6, 10, 0.22) 34%, rgba(5, 6, 10, 0.88) 78%, rgba(5, 6, 10, 0.97) 100%);
+}
+/* La variante ② couvre déjà l'écran de ses deux panneaux : elle n'a pas
+   besoin d'un second voile, qui ne ferait qu'éteindre ce qui reste
+   visible entre les deux coupes. */
+body:has(#v2.on) .fond::after { background: radial-gradient(120% 60% at 50% 0%, rgba(255, 190, 60, 0.06), transparent 62%); }
+
+/* La scène : un seul écran à la fois. */
+.vue { position: fixed; inset: 0; z-index: 1; display: none; flex-direction: column; }
+.vue.on { display: flex; }
+
+/* ════════════════════════════════════════════════════════════════
+   LE SÉLECTEUR DE VARIANTE
+   ════════════════════════════════════════════════════════════════ */
+.pastille {
+    position: fixed; right: 14px; bottom: calc(14px + var(--bas)); z-index: 90;
+    width: 44px; height: 44px; display: grid; place-items: center;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; color: #11131a;
+    background: linear-gradient(135deg, var(--or), var(--or2));
+    box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.8);
+    clip-path: polygon(0 8px, 8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+
+.menu { position: fixed; inset: 0; z-index: 95; display: none; }
+.menu.on { display: block; }
+.menu-voile { position: absolute; inset: 0; background: rgba(4, 5, 9, 0.8); backdrop-filter: blur(6px); }
+.menu-liste {
+    position: absolute; left: 14px; right: 14px; bottom: calc(14px + var(--bas));
+    display: flex; flex-direction: column; gap: 6px;
+    animation: monte 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes monte { from { opacity: 0; transform: translateY(14px); } }
+.menu-l {
+    display: flex; align-items: center; gap: 0.8rem; width: 100%; text-align: left;
+    padding: 0.85rem 1rem; background: rgba(20, 27, 38, 0.96);
+    border: 1px solid rgba(190, 215, 255, 0.1);
+    clip-path: polygon(0 7px, 7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+}
+.menu-l.on { border-color: var(--or); background: rgba(255, 215, 0, 0.08); }
+.menu-l u { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; color: var(--or); text-decoration: none; width: 1.1rem; }
+.menu-l b { font-size: 0.86rem; font-weight: 700; letter-spacing: 0.04em; }
+.menu-l i { margin-left: auto; font-style: normal; font-size: 0.6rem; letter-spacing: 0.1em; color: var(--faible); text-transform: uppercase; }
+
+/* ════════════════════════════════════════════════════════════════
+   BRIQUES PARTAGÉES
+   ════════════════════════════════════════════════════════════════ */
+.hexa { clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); }
+
+.av {
+    position: relative; flex: 0 0 auto; width: 40px; height: 40px;
+    background: conic-gradient(from 180deg, var(--or) calc(var(--p, 0) * 1%), rgba(190, 215, 255, 0.18) 0);
+}
+.av img { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: cover; object-position: center top; background: #121820; }
+
+.chanfrein { clip-path: polygon(0 10px, 10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
+
+/* ════════════════════════════════════════════════════════════════
+   ① L'ÉVIDENCE — un seul geste à l'écran
+   ────────────────────────────────────────────────────────────────
+   ⚠️ TOUT CE QUI N'EST PAS « JOUER » DESCEND D'UN CRAN. Sur un
+   téléphone on ouvre l'application pour faire UNE chose. Le bouton
+   occupe donc le tiers bas, là où le pouce tombe, et il est le seul
+   objet plein de l'écran. Le code devient une ligne de texte — pas un
+   champ : un champ vide crie aussi fort qu'un bouton alors qu'il ne
+   sert qu'à ceux qui ont déjà reçu quatre lettres. Les trois pages du
+   site partent dans la feuille du profil, en haut à droite.
+   ⚠️ CE QU'ON PERD, ET C'EST ASSUMÉ : le bandeau du prochain mode. Il
+   annonçait quelque chose qui n'existe pas encore, sur l'écran qui doit
+   servir à jouer tout de suite.
+   ════════════════════════════════════════════════════════════════ */
+#v1 { justify-content: space-between; padding: calc(14px + env(safe-area-inset-top)) var(--marge) calc(22px + var(--bas)); }
+.v1-haut { display: flex; align-items: center; gap: 0.7rem; }
+.v1-sceau {
+    display: grid; place-items: center; width: 34px; height: 34px;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; color: #15120a;
+    background: linear-gradient(140deg, var(--or), var(--or2));
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.v1-mot { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; letter-spacing: 0.1em; }
+.v1-mot b { color: var(--or); font-weight: 400; }
+.v1-moi { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+.v1-moi .av { width: 34px; height: 34px; }
+
+.v1-bas { display: flex; flex-direction: column; }
+.v1-id { margin-bottom: 1.1rem; }
+.v1-id b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 2.3rem; line-height: 1; letter-spacing: 0.03em; }
+.v1-id span { display: inline-flex; align-items: center; gap: 0.45rem; margin-top: 0.3rem; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.17em; text-transform: uppercase; color: var(--or-doux); }
+.v1-id span em { font-style: normal; color: var(--faible); }
+
+.v1-creer {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 0.9rem;
+    padding: 1.5rem 1.4rem;
+    background: linear-gradient(118deg, var(--or), var(--or2));
+    color: #14120a;
+    clip-path: polygon(0 14px, 14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+    box-shadow: 0 20px 48px -18px rgba(255, 170, 0, 0.75);
+}
+.v1-creer i { font-family: 'Bebas Neue', sans-serif; font-style: normal; font-size: 2.4rem; line-height: 0.8; opacity: 0.42; }
+.v1-creer b { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 0.05em; line-height: 1; }
+.v1-creer u { margin-left: auto; text-decoration: none; font-size: 1.1rem; }
+.v1-code {
+    align-self: flex-start; margin-top: 1rem; padding: 0.55rem 0;
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--doux);
+    border-bottom: 1px solid rgba(190, 215, 255, 0.22);
+}
+.v1-code u { text-decoration: none; color: var(--or-doux); }
+
+/* ════════════════════════════════════════════════════════════════
+   ② LES DEUX PORTES — l'écran est la question
+   ────────────────────────────────────────────────────────────────
+   ⚠️ PAS DE BARRE, NI EN HAUT NI EN BAS. Il n'y a que deux choses à
+   faire depuis l'accueil : ouvrir un salon, ou en rejoindre un. Chacune
+   prend la moitié de l'écran, séparées par la même diagonale que la
+   transition de page — l'accueil annonce le geste qui le quittera.
+   ⚠️ LE PROFIL EST UNE PUCE FLOTTANTE, et les liens du site vivent
+   dedans. Une barre entière pour trois liens secondaires coûte 100 px
+   sur 844 : c'est un huitième de l'écran pour ce qu'on ouvre une fois
+   par semaine.
+   ════════════════════════════════════════════════════════════════ */
+#v2 { position: fixed; inset: 0; }
+.v2p { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 var(--marge); overflow: hidden; }
+.v2p.ht {
+    top: 0; height: 58%;
+    background: linear-gradient(150deg, rgba(255, 196, 40, 0.16), rgba(10, 9, 6, 0.62) 72%);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 72px));
+    border-top: 2px solid var(--or);
+}
+.v2p.bs {
+    bottom: 0; height: 50%;
+    background: linear-gradient(330deg, rgba(127, 180, 255, 0.14), rgba(7, 9, 14, 0.72) 70%);
+    clip-path: polygon(0 calc(100% - 72px), 100% 100%, 100% 100%, 0 100%);
+    justify-content: flex-end; padding-bottom: calc(26px + var(--bas));
+}
+/* ⚠️ La porte du bas est DESSINÉE À L'ENVERS pour que sa coupe épouse
+   celle du haut : même pente, bords opposés. Deux diagonales
+   indépendantes auraient laissé une fente qui ne se referme jamais. */
+.v2p.bs { clip-path: polygon(0 72px, 100% 0, 100% 100%, 0 100%); }
+.v2p-kj { position: absolute; right: -0.8rem; font-family: 'Bebas Neue', sans-serif; font-size: 11rem; line-height: 0.8; color: transparent; }
+.v2p.ht .v2p-kj { top: 6%; -webkit-text-stroke: 2px rgba(255, 215, 0, 0.16); }
+.v2p.bs .v2p-kj { bottom: 4%; -webkit-text-stroke: 2px rgba(127, 180, 255, 0.16); }
+.v2p-tag { font-size: 0.58rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--doux); }
+.v2p-nom { font-family: 'Bebas Neue', sans-serif; font-size: 3.4rem; line-height: 0.9; letter-spacing: 0.02em; margin-top: 0.3rem; }
+.v2p.ht .v2p-nom { color: var(--or); }
+.v2p.bs .v2p-nom { color: var(--acier); }
+.v2p-dit { margin-top: 0.5rem; font-size: 0.78rem; color: var(--doux); max-width: 17rem; }
+.v2p-cases { display: flex; gap: 0.45rem; margin-top: 1rem; }
+.v2p-cases i {
+    display: grid; place-items: center; width: 2.6rem; height: 3.1rem;
+    font-family: 'Bebas Neue', sans-serif; font-style: normal; font-size: 1.7rem; color: var(--acier);
+    background: rgba(0, 0, 0, 0.4); box-shadow: inset 0 0 0 1px rgba(127, 180, 255, 0.28);
+}
+.v2-puce {
+    position: fixed; top: calc(14px + env(safe-area-inset-top)); right: var(--marge); z-index: 5;
+    display: flex; align-items: center; gap: 0.55rem; padding: 0.3rem 0.8rem 0.3rem 0.3rem;
+    background: rgba(10, 13, 20, 0.72); backdrop-filter: blur(8px);
+    clip-path: polygon(0 8px, 8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+.v2-puce .av { width: 30px; height: 30px; }
+.v2-puce b { font-family: 'Bebas Neue', sans-serif; font-size: 0.95rem; letter-spacing: 0.05em; }
+
+/* ════════════════════════════════════════════════════════════════
+   ③ LA FEUILLE — l'illustration d'abord, les boutons à la demande
+   ────────────────────────────────────────────────────────────────
+   ⚠️ C'EST LE SEUL ÉCRAN OÙ L'IMAGE EXISTE VRAIMENT. Sur l'accueil
+   actuel elle est derrière cinq blocs empilés : on a payé le poids
+   d'une illustration pour en voir les coins. Ici elle occupe les deux
+   tiers hauts, et les actions montent du bas dans une feuille.
+   ⚠️ LA FEUILLE A DEUX HAUTEURS, ET C'EST ELLE QUI RÈGLE LA DENSITÉ.
+   Fermée : le pseudo, Créer, le code. Tirée : les trois pages du site
+   et le prochain mode. Rien n'est supprimé — tout n'est simplement pas
+   montré en même temps, ce qui est exactement le reproche fait à
+   l'accueil d'aujourd'hui.
+   ════════════════════════════════════════════════════════════════ */
+#v3 { justify-content: flex-end; }
+.v3-tete {
+    position: absolute; top: calc(14px + env(safe-area-inset-top)); left: var(--marge); right: var(--marge);
+    display: flex; align-items: center; gap: 0.6rem; z-index: 3;
+}
+.v3-tete .av { width: 32px; height: 32px; margin-left: auto; }
+.v3-feuille {
+    position: relative; z-index: 2;
+    padding: 0.6rem var(--marge) calc(18px + var(--bas));
+    background: linear-gradient(175deg, rgba(16, 21, 30, 0.97), rgba(8, 10, 15, 0.99));
+    border-top: 1px solid rgba(190, 215, 255, 0.12);
+    box-shadow: 0 -24px 60px -20px rgba(0, 0, 0, 0.9);
+    clip-path: polygon(0 18px, 18px 0, 100% 0, 100% 100%, 0 100%);
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.v3-poignee { width: 42px; height: 4px; margin: 0.2rem auto 0.9rem; background: rgba(190, 215, 255, 0.28); border-radius: 2px; }
+.v3-fiche { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 1rem; }
+.v3-fiche .av { width: 42px; height: 42px; }
+.v3-fiche b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; line-height: 1; }
+.v3-fiche span { font-size: 0.58rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--or-doux); }
+.v3-fiche .xp { margin-left: auto; font-size: 0.66rem; color: var(--doux); }
+.v3-creer {
+    display: flex; align-items: center; gap: 0.8rem; width: 100%;
+    padding: 1.1rem 1.2rem; color: #14120a;
+    background: linear-gradient(118deg, var(--or), var(--or2));
+    clip-path: polygon(0 12px, 12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+}
+.v3-creer b { font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; letter-spacing: 0.05em; }
+.v3-creer u { margin-left: auto; text-decoration: none; }
+.v3-rang2 { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
+.v3-champ {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.6rem; padding: 0.8rem 0.9rem;
+    background: rgba(255, 255, 255, 0.045); box-shadow: inset 0 0 0 1px rgba(190, 215, 255, 0.12);
+    clip-path: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
+.v3-champ small { font-size: 0.54rem; font-weight: 800; letter-spacing: 0.2em; color: var(--faible); text-transform: uppercase; }
+.v3-champ i { font-family: 'Bebas Neue', sans-serif; font-style: normal; font-size: 1.3rem; letter-spacing: 0.4em; color: var(--faible); }
+.v3-go { padding: 0 1.2rem; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.14em; color: var(--or-doux); box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.35); clip-path: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%); }
+.v3-plus { max-height: 0; overflow: hidden; transition: max-height 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+.v3-feuille.ouverte .v3-plus { max-height: 15rem; }
+.v3-liens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; margin-top: 0.9rem; }
+.v3-lien { padding: 0.8rem 0.6rem; text-align: center; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--doux); background: rgba(190, 215, 255, 0.05); clip-path: polygon(0 7px, 7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%); }
+.v3-lien u { display: block; margin-bottom: 0.25rem; font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; text-decoration: none; color: var(--or-doux); }
+.v3-teaser { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.7rem; padding: 0.6rem 0.8rem; background: rgba(255, 215, 0, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.16); }
+.v3-teaser small { font-size: 0.56rem; font-weight: 800; letter-spacing: 0.16em; color: var(--or-doux); text-transform: uppercase; }
+.v3-teaser span { filter: blur(5px); font-size: 0.8rem; font-weight: 700; }
+.v3-teaser em { margin-left: auto; font-style: normal; font-size: 0.54rem; letter-spacing: 0.14em; color: var(--faible); text-transform: uppercase; }
+
+/* ════════════════════════════════════════════════════════════════
+   ④ LE CARROUSEL — les modes SONT l'accueil
+   ────────────────────────────────────────────────────────────────
+   ⚠️ IL SUPPRIME UN ÉCRAN. Aujourd'hui, jouer demande : accueil →
+   Créer → liste des modes → choisir → Créer. Sur un téléphone c'est
+   quatre gestes pour une partie. Ici la liste EST l'accueil : on fait
+   défiler du pouce, la carte au centre porte son propre bouton.
+   ⚠️ UNE CARTE À LA FOIS, PAS SEPT BANDELETTES. Une carte pleine
+   hauteur peut porter le kanji, la couleur, le nombre de joueurs et la
+   règle en une phrase — ce qu'une bandelette de 60 px ne peut pas. On
+   voit moins de modes d'un coup, on en comprend un beaucoup mieux.
+   ════════════════════════════════════════════════════════════════ */
+#v4 { padding-top: calc(14px + env(safe-area-inset-top)); }
+.v4-tete { display: flex; align-items: center; gap: 0.6rem; padding: 0 var(--marge) 0.9rem; }
+.v4-tete .av { width: 32px; height: 32px; margin-left: auto; }
+.v4-rail {
+    flex: 1; display: flex; gap: 0.7rem; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding: 0 var(--marge) 0.9rem; scrollbar-width: none;
+}
+.v4-rail::-webkit-scrollbar { display: none; }
+.v4-carte {
+    position: relative; overflow: hidden; scroll-snap-align: center;
+    flex: 0 0 min(78vw, 20rem); display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 1.3rem; background: linear-gradient(165deg, color-mix(in srgb, var(--mc) 16%, rgba(14, 18, 26, 0.94)), rgba(7, 9, 14, 0.96));
+    border-top: 2px solid var(--mc);
+    clip-path: polygon(0 16px, 16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+}
+.v4-carte .kj { position: absolute; right: -1.2rem; top: 8%; font-family: 'Bebas Neue', sans-serif; font-size: 13rem; line-height: 0.8; color: transparent; -webkit-text-stroke: 2px color-mix(in srgb, var(--mc) 15%, transparent); }
+.v4-carte small { position: relative; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: #14161c; background: var(--mc); padding: 0.26rem 0.6rem; align-self: flex-start; }
+.v4-carte b { position: relative; display: block; margin-top: 0.7rem; font-family: 'Bebas Neue', sans-serif; font-size: 2.9rem; line-height: 0.92; }
+.v4-carte p { position: relative; margin-top: 0.5rem; font-size: 0.78rem; line-height: 1.5; color: #b9c0cc; }
+.v4-carte .nb { position: relative; margin-top: 0.8rem; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; color: var(--mc); }
+.v4-carte .go {
+    position: relative; margin-top: 1rem; padding: 0.85rem 1rem; text-align: center;
+    font-size: 0.72rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #14161c;
+    background: var(--mc);
+    clip-path: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
+.v4-pied { display: flex; align-items: center; gap: 0.6rem; padding: 0 var(--marge) calc(16px + var(--bas)); }
+.v4-points { display: flex; gap: 5px; }
+.v4-points i { width: 5px; height: 5px; background: rgba(190, 215, 255, 0.22); border-radius: 50%; }
+.v4-points i.on { background: var(--or); width: 16px; border-radius: 3px; }
+.v4-code { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--doux); }
+.v4-code u { text-decoration: none; color: var(--or-doux); }
+
+/* ════════════════════════════════════════════════════════════════
+   ⑤ LE FIL — on arrête de tout faire tenir dans un écran
+   ────────────────────────────────────────────────────────────────
+   ⚠️ LE DÉFILEMENT N'EST PAS UN ÉCHEC DE MISE EN PAGE. L'accueil
+   actuel est dense PARCE QU'il refuse de dépasser la hauteur de
+   l'écran : cinq blocs qu'on comprime jusqu'à ce qu'ils tiennent. Un
+   téléphone se fait défiler toute la journée. Chaque section prend ici
+   la place qu'il lui faut, le premier écran ne montre que le joueur et
+   le bouton, et le reste vient quand on le cherche.
+   ⚠️ LES LIENS DU SITE SONT EN BAS DU FIL, COMME UN PIED DE PAGE. Plus
+   de barre fixe : elle prenait 58 px en permanence pour deux liens, sur
+   tous les écrans, y compris pendant une partie.
+   ════════════════════════════════════════════════════════════════ */
+#v5 { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.v5-barre {
+    position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 0.6rem;
+    padding: calc(10px + env(safe-area-inset-top)) var(--marge) 10px;
+    background: linear-gradient(180deg, rgba(5, 6, 10, 0.95), rgba(5, 6, 10, 0));
+}
+.v5-barre .av { width: 30px; height: 30px; margin-left: auto; }
+.v5-hero { padding: 3.2rem var(--marge) 2.4rem; }
+.v5-hero small { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--faible); }
+.v5-hero b { display: block; margin-top: 0.4rem; font-family: 'Bebas Neue', sans-serif; font-size: 3.6rem; line-height: 0.92; }
+.v5-hero .rg { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.17em; text-transform: uppercase; color: var(--or-doux); }
+.v5-hero .rg em { font-style: normal; color: var(--faible); }
+.v5-jauge { margin-top: 0.9rem; height: 3px; background: rgba(190, 215, 255, 0.12); }
+.v5-jauge i { display: block; height: 100%; width: 72%; background: linear-gradient(90deg, var(--or2), var(--or)); }
+.v5-sec { padding: 0 var(--marge) 2.2rem; }
+.v5-eti { margin-bottom: 0.8rem; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--faible); }
+.v5-gros {
+    display: flex; align-items: center; gap: 0.9rem; padding: 1.4rem 1.3rem; color: #14120a;
+    background: linear-gradient(118deg, var(--or), var(--or2));
+    clip-path: polygon(0 14px, 14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+.v5-gros i { font-family: 'Bebas Neue', sans-serif; font-style: normal; font-size: 2.2rem; line-height: 0.8; opacity: 0.4; }
+.v5-gros b { font-family: 'Bebas Neue', sans-serif; font-size: 1.9rem; letter-spacing: 0.04em; }
+.v5-gros u { margin-left: auto; text-decoration: none; }
+.v5-rejoindre { display: flex; gap: 0.5rem; }
+.v5-modes { display: flex; gap: 0.6rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 0.3rem; }
+.v5-modes::-webkit-scrollbar { display: none; }
+.v5-m {
+    flex: 0 0 7.4rem; padding: 0.9rem 0.8rem; background: rgba(190, 215, 255, 0.045);
+    border-top: 2px solid var(--mc);
+    clip-path: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
+.v5-m u { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; text-decoration: none; color: var(--mc); line-height: 1; }
+.v5-m b { display: block; margin-top: 0.4rem; font-family: 'Bebas Neue', sans-serif; font-size: 1.05rem; letter-spacing: 0.04em; }
+.v5-m span { font-size: 0.56rem; letter-spacing: 0.1em; color: var(--faible); text-transform: uppercase; }
+.v5-pied { padding: 1.6rem var(--marge) calc(2.4rem + var(--bas)); border-top: 1px solid rgba(190, 215, 255, 0.08); }
+.v5-pied a { display: block; padding: 0.55rem 0; font-size: 0.8rem; color: var(--doux); }
+.v5-pied .res { display: flex; gap: 0.5rem; margin-top: 0.9rem; }
+.v5-pied .res span { display: grid; place-items: center; width: 34px; height: 34px; background: rgba(190, 215, 255, 0.06); font-size: 0.8rem; }
+.v5-pied small { display: block; margin-top: 1rem; font-size: 0.6rem; color: var(--faible); }
+
+/* ════════════════════════════════════════════════════════════════
+   ⑥ LA CONSOLE — le code d'abord
+   ────────────────────────────────────────────────────────────────
+   ⚠️ IL INVERSE LA PRIORITÉ, ET C'EST UN PARI SUR QUI TIENT LE
+   TÉLÉPHONE. Celui qui ouvre un salon le fait souvent devant un écran
+   confortable ; celui qui REJOINT a reçu quatre lettres dans un message
+   et n'a que son pouce. Si la mesure donne raison à ce pari, alors le
+   champ de code mérite tout le haut de l'écran et « Créer » une bande.
+   ⚠️ LES CASES SONT GÉANTES, et pas pour décorer : à cette taille on
+   voit qu'on a mal tapé sans relire, et le clavier du téléphone en
+   couvre la moitié basse sans jamais cacher le code lui-même.
+   ════════════════════════════════════════════════════════════════ */
+#v6 { padding: calc(14px + env(safe-area-inset-top)) var(--marge) calc(18px + var(--bas)); }
+.v6-tete { display: flex; align-items: center; gap: 0.6rem; }
+.v6-tete .av { width: 30px; height: 30px; margin-left: auto; }
+.v6-coeur { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.v6-coeur small { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--faible); }
+.v6-coeur h2 { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 2.6rem; line-height: 1; margin: 0.3rem 0 1.4rem; }
+.v6-cases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; }
+.v6-cases i {
+    display: grid; place-items: center; aspect-ratio: 0.82;
+    font-family: 'Bebas Neue', sans-serif; font-style: normal; font-size: 2.8rem; color: var(--or);
+    background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px rgba(190, 215, 255, 0.14);
+    clip-path: polygon(0 10px, 10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+}
+.v6-cases i.vide { color: var(--faible); }
+.v6-cases i.actif { box-shadow: inset 0 0 0 1px var(--or), 0 0 22px -6px rgba(255, 215, 0, 0.6); }
+.v6-go {
+    width: 100%; margin-top: 1.1rem; padding: 1.1rem; text-align: center; color: #14120a;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; letter-spacing: 0.08em;
+    background: linear-gradient(118deg, var(--or), var(--or2));
+    clip-path: polygon(0 12px, 12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+}
+.v6-ou { display: flex; align-items: center; gap: 0.8rem; margin: 1.6rem 0 1rem; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.22em; color: var(--faible); }
+.v6-ou::before, .v6-ou::after { content: ''; flex: 1; height: 1px; background: rgba(190, 215, 255, 0.12); }
+.v6-creer {
+    display: flex; align-items: center; gap: 0.8rem; width: 100%; padding: 1rem 1.1rem;
+    background: rgba(190, 215, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.26);
+    clip-path: polygon(0 11px, 11px 0, 100% 0, 100% calc(100% - 11px), calc(100% - 11px) 100%, 0 100%);
+}
+.v6-creer i { font-family: 'Bebas Neue', sans-serif; font-style: normal; font-size: 1.5rem; color: var(--or-doux); }
+.v6-creer b { font-family: 'Bebas Neue', sans-serif; font-size: 1.35rem; letter-spacing: 0.05em; }
+.v6-creer u { margin-left: auto; text-decoration: none; color: var(--or-doux); }
+.v6-liens { display: flex; justify-content: space-between; margin-top: 1.4rem; }
+.v6-liens a { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faible); }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="fond"><img src="/neofond4.webp" alt=""></div>
+
+<!-- ───────────────── ① L'ÉVIDENCE ───────────────── -->
+<section class="vue on" id="v1">
+    <header class="v1-haut">
+        <span class="v1-sceau">結</span>
+        <span class="v1-mot">SHONEN<b>MASTER</b></span>
+        <span class="v1-moi"><span class="av hexa" style="--p:72"><img src="/novice.png" alt=""></span></span>
+    </header>
+
+    <div class="v1-bas">
+        <div class="v1-id">
+            <b>SLAYER</b>
+            <span>Oracle I <em>·</em> 505 / 700 XP</span>
+        </div>
+        <button class="v1-creer">
+            <i>創</i><b>CRÉER UN SALON</b><u>▸</u>
+        </button>
+        <button class="v1-code">J'ai un code <u>▸</u></button>
+    </div>
+</section>
+
+<!-- ───────────────── ② LES DEUX PORTES ───────────────── -->
+<section class="vue" id="v2">
+    <span class="v2-puce"><span class="av hexa" style="--p:72"><img src="/novice.png" alt=""></span><b>SLAYER</b></span>
+
+    <div class="v2p ht">
+        <span class="v2p-kj">創</span>
+        <span class="v2p-tag">Hôte</span>
+        <span class="v2p-nom">CRÉER<br>UN SALON</span>
+        <span class="v2p-dit">Tu choisis le mode et les règles, les autres te rejoignent avec un code.</span>
+    </div>
+
+    <div class="v2p bs">
+        <span class="v2p-kj">参</span>
+        <span class="v2p-tag">Invité</span>
+        <span class="v2p-nom">REJOINDRE</span>
+        <div class="v2p-cases"><i>X</i><i>X</i><i>X</i><i>X</i></div>
+    </div>
+</section>
+
+<!-- ───────────────── ③ LA FEUILLE ───────────────── -->
+<section class="vue" id="v3">
+    <header class="v3-tete">
+        <span class="v1-sceau">結</span>
+        <span class="v1-mot">SHONEN<b>MASTER</b></span>
+        <span class="av hexa" style="--p:72"><img src="/novice.png" alt=""></span>
+    </header>
+
+    <div class="v3-feuille" id="feuille">
+        <div class="v3-poignee"></div>
+        <div class="v3-fiche">
+            <span class="av hexa" style="--p:72"><img src="/novice.png" alt=""></span>
+            <span><b>SLAYER</b><span>Oracle I</span></span>
+            <span class="xp mono">505 / 700</span>
+        </div>
+        <button class="v3-creer"><b>CRÉER UN SALON</b><u>▸</u></button>
+        <div class="v3-rang2">
+            <span class="v3-champ"><small>Code</small><i>XXXX</i></span>
+            <button class="v3-go">Rejoindre</button>
+        </div>
+        <div class="v3-plus">
+            <nav class="v3-liens">
+                <a class="v3-lien"><u>位</u>Classement</a>
+                <a class="v3-lien"><u>級</u>Rangs</a>
+                <a class="v3-lien"><u>店</u>Boutique</a>
+            </nav>
+            <div class="v3-teaser"><small>07</small><span>Nouveau mode</span><em>Bientôt</em></div>
+        </div>
+    </div>
+</section>
+
+<!-- ───────────────── ④ LE CARROUSEL ───────────────── -->
+<section class="vue" id="v4">
+    <header class="v4-tete">
+        <span class="v1-sceau">結</span>
+        <span class="v1-mot">SHONEN<b>MASTER</b></span>
+        <span class="av hexa" style="--p:72"><img src="/novice.png" alt=""></span>
+    </header>
+
+    <div class="v4-rail" id="rail">
+        <article class="v4-carte" style="--mc:#ffd24a">
+            <span class="kj">戦</span><small>Solo / Équipe</small><b>CLASSIQUE</b>
+            <p>La même question pour tout le monde, un temps limité pour répondre.</p>
+            <span class="nb">3 – ∞ joueurs</span>
+            <span class="go">Créer ce salon</span>
+        </article>
+        <article class="v4-carte" style="--mc:#4ade80">
+            <span class="kj">爆</span><small>Solo</small><b>BOMBANIME</b>
+            <p>Cite un personnage de la série avant que la bombe n'explose sur toi.</p>
+            <span class="nb">1 – 15 joueurs</span>
+            <span class="go">Créer ce salon</span>
+        </article>
+        <article class="v4-carte" style="--mc:#7fb4ff">
+            <span class="kj">登</span><small>Solo</small><b>ASCENSION</b>
+            <p>Une tour à gravir étage par étage, chacun à son rythme.</p>
+            <span class="nb">1 – ∞ joueurs</span>
+            <span class="go">Créer ce salon</span>
+        </article>
+    </div>
+
+    <div class="v4-pied">
+        <span class="v4-points"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <button class="v4-code">J'ai un code <u>▸</u></button>
+    </div>
+</section>
+
+<!-- ───────────────── ⑤ LE FIL ───────────────── -->
+<section class="vue" id="v5">
+    <header class="v5-barre">
+        <span class="v1-sceau">結</span>
+        <span class="v1-mot">SHONEN<b>MASTER</b></span>
+        <span class="av hexa" style="--p:72"><img src="/novice.png" alt=""></span>
+    </header>
+
+    <div class="v5-hero">
+        <small>Content de te revoir</small>
+        <b>SLAYER</b>
+        <span class="rg">Oracle I <em>·</em> Le plus grand de la plèbe</span>
+        <div class="v5-jauge"><i></i></div>
+    </div>
+
+    <div class="v5-sec">
+        <div class="v5-eti">Lancer une partie</div>
+        <button class="v5-gros"><i>創</i><b>CRÉER UN SALON</b><u>▸</u></button>
+    </div>
+
+    <div class="v5-sec">
+        <div class="v5-eti">On t'a donné un code ?</div>
+        <div class="v5-rejoindre">
+            <span class="v3-champ"><small>Code</small><i>XXXX</i></span>
+            <button class="v3-go">Rejoindre</button>
+        </div>
+    </div>
+
+    <div class="v5-sec">
+        <div class="v5-eti">Les modes</div>
+        <div class="v5-modes">
+            <a class="v5-m" style="--mc:#ffd24a"><u>戦</u><b>CLASSIQUE</b><span>3 – ∞</span></a>
+            <a class="v5-m" style="--mc:#4ade80"><u>爆</u><b>BOMBANIME</b><span>1 – 15</span></a>
+            <a class="v5-m" style="--mc:#ffffff"><u>疾</u><b>RUSH</b><span>1 – ∞</span></a>
+            <a class="v5-m" style="--mc:#7fb4ff"><u>登</u><b>ASCENSION</b><span>1 – ∞</span></a>
+            <a class="v5-m" style="--mc:#bf8a5f"><u>密</u><b>CODANIME</b><span>4 – 8</span></a>
+        </div>
+    </div>
+
+    <footer class="v5-pied">
+        <div class="v5-eti">Le site</div>
+        <a>Classement</a><a>Rangs</a><a>Boutique</a><a>Règles</a><a>Signaler un bug</a>
+        <div class="res"><span>♪</span><span>✕</span><span>◈</span></div>
+        <small>ShonenMaster © 2026</small>
+    </footer>
+</section>
+
+<!-- ───────────────── ⑥ LA CONSOLE ───────────────── -->
+<section class="vue" id="v6">
+    <header class="v6-tete">
+        <span class="v1-sceau">結</span>
+        <span class="v1-mot">SHONEN<b>MASTER</b></span>
+        <span class="av hexa" style="--p:72"><img src="/novice.png" alt=""></span>
+    </header>
+
+    <div class="v6-coeur">
+        <small>Rejoindre une partie</small>
+        <h2>ENTRE LE CODE</h2>
+        <div class="v6-cases"><i>A</i><i>D</i><i class="actif vide">X</i><i class="vide">X</i></div>
+        <button class="v6-go">REJOINDRE</button>
+
+        <div class="v6-ou">OU</div>
+        <button class="v6-creer"><i>創</i><b>CRÉER MON SALON</b><u>▸</u></button>
+    </div>
+
+    <nav class="v6-liens"><a>Classement</a><a>Rangs</a><a>Boutique</a></nav>
+</section>
+
+<!-- ───────────────── LE SÉLECTEUR ───────────────── -->
+<button class="pastille" id="pastille">1</button>
+<div class="menu" id="menu">
+    <div class="menu-voile" data-fermer></div>
+    <div class="menu-liste" id="liste"></div>
+</div>
+
+<script>
+// ⚠️ LES NOMS SONT DANS LE CODE, PAS DANS LE BALISAGE. Le menu se
+// redessine à chaque ouverture pour marquer la variante courante : une
+// liste écrite en dur demanderait de tenir la classe « on » à la main.
+const VUES = [
+    { id: 'v1', nom: "L'évidence",     dit: 'un seul geste' },
+    { id: 'v2', nom: 'Les deux portes', dit: 'plein écran' },
+    { id: 'v3', nom: 'La feuille',      dit: 'tiroir du bas' },
+    { id: 'v4', nom: 'Le carrousel',    dit: 'modes au doigt' },
+    { id: 'v5', nom: 'Le fil',          dit: 'ça défile' },
+    { id: 'v6', nom: 'La console',      dit: 'code d’abord' },
+];
+// Chaque variante a son fond : juger six mises en page sur la même
+// illustration les ferait toutes se ressembler.
+const FONDS = ['/neofond4.webp', '/neofond2.webp', '/neofond3.webp', '/neofond5.webp', '/neofond.webp', '/neofond2.webp'];
+
+let i = 0;
+const pastille = document.getElementById('pastille');
+const menu = document.getElementById('menu');
+const liste = document.getElementById('liste');
+const fond = document.querySelector('.fond img');
+
+function montrer(n) {
+    i = n;
+    document.querySelectorAll('.vue').forEach((v, k) => v.classList.toggle('on', k === n));
+    pastille.textContent = n + 1;
+    fond.src = FONDS[n];
+    // La vue 5 défile : on la remet en haut, sinon on arrive au milieu
+    // du fil après être passé par une autre variante.
+    const v = document.getElementById(VUES[n].id);
+    if (v) v.scrollTop = 0;
+}
+
+function dessinerMenu() {
+    liste.innerHTML = VUES.map((v, k) =>
+        `<button class="menu-l${k === i ? ' on' : ''}" data-n="${k}">`
+      + `<u>${k + 1}</u><b>${v.nom}</b><i>${v.dit}</i></button>`).join('');
+}
+
+pastille.addEventListener('click', () => { dessinerMenu(); menu.classList.add('on'); });
+menu.addEventListener('click', (e) => {
+    if (e.target.closest('[data-fermer]')) { menu.classList.remove('on'); return; }
+    const b = e.target.closest('.menu-l');
+    if (!b) return;
+    montrer(+b.dataset.n);
+    menu.classList.remove('on');
+});
+
+// ── La feuille de la variante 3 : on la tire, elle s'ouvre ──
+const feuille = document.getElementById('feuille');
+if (feuille) {
+    feuille.querySelector('.v3-poignee').addEventListener('click',
+        () => feuille.classList.toggle('ouverte'));
+}
+
+// ── Les points du carrousel suivent le défilement ──
+const rail = document.getElementById('rail');
+if (rail) {
+    rail.addEventListener('scroll', () => {
+        const n = Math.round(rail.scrollLeft / (rail.firstElementChild.offsetWidth + 11));
+        rail.closest('.vue').querySelectorAll('.v4-points i')
+            .forEach((p, k) => p.classList.toggle('on', k === n));
+    }, { passive: true });
+}
+
+montrer(0);
+</script>
+</body>
+</html>

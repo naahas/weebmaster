@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA — Lame</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════
+   DIRECTION 1 — « LAME », deuxième passe
+
+   LA THÈSE : plus un seul angle droit. Tout est coupé en biais, du même
+   angle, comme si une lame était passée sur la page.
+
+   ⚠️ LA COUPE EST EN `clip-path`, PAS EN `skewX`. Les deux donnent le même
+   parallélogramme, mais `skewX` penche AUSSI le texte : il faut alors le
+   contre-pencher enfant par enfant, et la moindre ligne oubliée se voit.
+   `clip-path` ne coupe que la boîte, le texte reste droit. Mesuré sur une
+   maquette précédente : six contre-rotations oubliées sur onze cartes.
+
+   ⚠️ L'ANGLE EST UNE VARIABLE, `--coupe`, ET IL N'Y EN A QU'UNE. Deux
+   angles différents sur la même page ne se lisent pas comme un style mais
+   comme un défaut d'alignement.
+
+   ────────────────────────────────────────────────────────────────
+   CE QUE CETTE PASSE CHANGE (retours d'Adem, 25 novembre 2026)
+   ────────────────────────────────────────────────────────────────
+   RETIRÉ : le sur-titre « Le quiz anime entre amis », la phrase sous le
+   logo, la liste « Dernières parties », la vedette « dernier arrivé », le
+   ruban défilant, et la barre d'outil du prototype.
+   AJOUTÉ : les braises flottantes, trois grosses tuiles à droite
+   (Classement / Rangs / Boutique), les liens sobres en bas à gauche,
+   et QUATRE transitions au lieu d'une.
+
+   ⚠️ LA COLONNE DE DROITE N'EST PLUS UNE PILE RÉGULIÈRE, et c'est le
+   correctif le plus important. Deux cartes de même taille empilées, c'est
+   exactement la grammaire de Yuro. Ici la colonne descend en trois crans
+   — une grande, une moyenne, trois petites — donc elle se lit comme une
+   hiérarchie, pas comme une liste. Même vocabulaire, autre phrase.
+
+   ⚠️ LA PAGE DES MODES N'A PAS BOUGÉ. Adem l'a validée telle quelle ;
+   tout retouche ici serait du bruit.
+   ════════════════════════════════════════════════════════════════ */
+
+:root {
+    --or:        #FFD700;
+    --or-chaud:  #FFA500;
+    --or-sombre: #8a6d1f;
+    --fond:      #07070a;
+    --carte:     #131319;
+    --trait:     rgba(255, 215, 0, 0.16);
+    --texte:     #f4f4f7;
+    --doux:      #8d8d99;
+    --coupe:     14px;      /* la morsure de la lame, partout la même */
+    --vite:      0.18s cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* ⚠️ LE ZOOM DU SURVOL A SA PROPRE COURBE, et ce n'est pas un détail
+       de confort. 160 ms, c'est au-dessus du seuil où l'œil lit « saut »
+       (≈ 100 ms) et en dessous de celui où il lit « attente » (≈ 250 ms).
+       Le dernier nombre de la courbe dépasse 1 : l'élément va un cheveu
+       trop loin puis revient. C'est ce dépassement qui fait la différence
+       entre « ça a bougé » et « ça a répondu ». */
+    --zoom:      0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+    background: var(--fond);
+    color: var(--texte);
+    font-family: 'Poppins', system-ui, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+
+/* La coupe, en une classe. Tout ce qui est « une boîte » la porte. */
+.lame     { clip-path: polygon(var(--coupe) 0, 100% 0, calc(100% - var(--coupe)) 100%, 0 100%); }
+.lame-inv { clip-path: polygon(0 0, calc(100% - var(--coupe)) 0, 100% 100%, var(--coupe) 100%); }
+
+/* ── LE DÉCOR DE FOND ──
+   Trois couches : le halo dit où regarder, la trame dit que c'est un
+   écran, les braises disent que la page est vivante. */
+.fonds { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.fonds::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+        radial-gradient(70% 55% at 18% 0%, rgba(255, 180, 0, 0.17), transparent 62%),
+        radial-gradient(60% 50% at 100% 100%, rgba(255, 110, 0, 0.09), transparent 60%);
+}
+.fonds::after {
+    content: ''; position: absolute; inset: -50%;
+    background-image: repeating-linear-gradient(74deg, rgba(255,255,255,0.026) 0 1px, transparent 1px 86px);
+    animation: derive 34s linear infinite;
+}
+@keyframes derive { to { transform: translateX(86px); } }
+
+/* ⚠️ LES BRAISES SONT SUR UN CANVAS, PAS EN DIV ANIMÉES. Cinquante divs
+   avec chacune sa `@keyframes` font cinquante couches composées à chaque
+   image ; un canvas en fait une seule. Sur un portable, la différence se
+   voit sur le rideau, qui est le moment où la page a le moins de marge. */
+#braises { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+/* ════════════════════════════════════════════════════════════════
+   L'ÉCRAN — deux vues qui occupent la même place
+   ════════════════════════════════════════════════════════════════ */
+.scene { position: relative; z-index: 1; height: 100%; }
+.vue { position: absolute; inset: 0; display: none; }
+.vue.on { display: block; }
+
+/* ── LE BANDEAU ── */
+.haut {
+    position: absolute; top: 0; left: 0; right: 0; height: 66px;
+    display: flex; align-items: center; gap: 2.2rem;
+    padding: 0 2.4rem; z-index: 20;
+    border-bottom: 1px solid rgba(255,255,255,0.055);
+    background: linear-gradient(180deg, rgba(7,7,10,0.92), rgba(7,7,10,0.45));
+    backdrop-filter: blur(14px);
+}
+.marque {
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: 0.1em;
+    display: flex; align-items: center; gap: 0.55rem;
+}
+.marque i {
+    font-style: normal; font-size: 0.78rem; font-family: 'Poppins';
+    font-weight: 800; padding: 0.12rem 0.42rem; letter-spacing: 0;
+    background: linear-gradient(135deg, var(--or), var(--or-chaud));
+    color: #140f02;
+}
+.retour {
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--doux); transition: color var(--vite), transform var(--zoom);
+    display: inline-block;
+}
+.retour:hover { color: var(--texte); transform: translateX(-4px); }
+
+/* ── LE PROFIL ──
+   ⚠️ UN SEUL BLOC, pas trois pastilles. Avant : rubis, niveau et avatar
+   étaient trois boîtes séparées, donc trois bords à lire pour une seule
+   information — « qui je suis ». Ici c'est une pièce, et le niveau n'est
+   plus un nombre dans un cadre mais un ANNEAU autour de l'avatar : la
+   progression se lit sans chiffre. */
+.profil {
+    margin-left: auto; display: flex; align-items: center; gap: 0.1rem;
+    padding: 0.28rem 0.3rem 0.28rem 0.95rem;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+    transition: border-color var(--vite), background var(--vite);
+}
+.profil:hover { border-color: var(--trait); background: rgba(255,215,0,0.05); }
+.rubis {
+    display: flex; align-items: center; gap: 0.4rem; padding-right: 0.9rem;
+    font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums;
+    border-right: 1px solid rgba(255,255,255,0.09); margin-right: 0.7rem;
+}
+.rubis b { color: var(--or); }
+.rubis em { font-style: normal; color: var(--or); font-size: 0.72rem; }
+/* ⚠️ L'ANNEAU EST UN `conic-gradient`, pas un SVG. Une seule propriété à
+   animer (`--p`), aucun chemin à recalculer, et il se met à jour en CSS.
+   Le masque creuse le centre : sans lui on obtient un camembert. */
+.avatar {
+    position: relative; width: 36px; height: 36px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: conic-gradient(var(--or) calc(var(--p) * 1%), rgba(255,255,255,0.09) 0);
+}
+.avatar::before {
+    content: ''; position: absolute; inset: 2.5px; border-radius: 50%;
+    background: linear-gradient(135deg, #2a2a33, #15151b);
+}
+.avatar b {
+    position: relative; font-size: 0.72rem; font-weight: 800;
+    font-variant-numeric: tabular-nums; color: var(--texte);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   VUE 1 — L'ACCUEIL
+   ════════════════════════════════════════════════════════════════ */
+.accueil {
+    position: absolute; inset: 66px 0 0 0;
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr) 27rem;
+    gap: 2.4rem; padding: 2.4rem 2.4rem 3.6rem;
+}
+/* ⚠️ LE SCEAU EXISTE PARCE QUE LE BAS DE LA PAGE ÉTAIT VIDE. Mesuré sur
+   la capture précédente : le tiers inférieur ne contenait rien du tout,
+   et un vide de cette taille ne se lit pas comme du calme mais comme une
+   page tronquée. La règle était : ne pas y remettre de l'INFORMATION —
+   Adem vient justement d'en retirer. Donc de la TEXTURE. C'est le kanji
+   de la marque, à 5 % d'opacité, qui déborde du coin. */
+/* ⚠️ IL EST ENTIER, et c'est la correction du premier essai. À 30 rem
+   débordant par deux côtés il ne restait que des traits jaunes épars :
+   un kanji coupé sur deux bords ne se lit plus comme un caractère mais
+   comme un défaut de rendu. Entier et plus petit, il fait ce qu'on lui
+   demande — occuper le coin sans rien y dire. */
+.sceau {
+    position: absolute; left: 1.8rem; bottom: 2.6rem; z-index: 0; pointer-events: none;
+    font-size: 15rem; line-height: 0.78; color: transparent;
+    -webkit-text-stroke: 2.2px rgba(255, 215, 0, 0.075);
+    animation: sceau-entre 1.6s 0.4s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes sceau-entre { from { opacity: 0; transform: translateY(26px) scale(0.97); } }
+.titre-col {
+    font-size: 0.62rem; font-weight: 800; letter-spacing: 0.24em; text-transform: uppercase;
+    color: var(--or-sombre); margin-bottom: 0.8rem;
+    display: flex; align-items: center; gap: 0.6rem;
+}
+.titre-col::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--trait), transparent); }
+@keyframes monte { from { opacity: 0; transform: translateY(14px); } }
+
+/* — colonne gauche : le code, et rien d'autre —
+   ⚠️ LE CHAMP EST POSÉ DANS LA PAGE, pas dans une fenêtre. « Rejoindre »
+   ouvrait un modal, donc deux gestes pour l'invité — qui est pourtant la
+   moitié des arrivées. */
+.gauche { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; padding-bottom: 1.4rem; }
+.code-bloc { animation: monte 0.55s 0.3s cubic-bezier(0.22,1,0.36,1) both; }
+.code-champ {
+    display: flex; align-items: stretch; gap: 0;
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+    transition: border-color var(--vite), background var(--vite);
+}
+.code-champ:focus-within { border-color: var(--or); background: rgba(255,215,0,0.05); }
+.code-champ input {
+    flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--texte);
+    padding: 0.85rem 0 0.85rem 0.9rem;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.42rem; letter-spacing: 0.3em; text-transform: uppercase;
+}
+.code-champ input::placeholder { color: #3d3d47; }
+.code-champ .go {
+    flex: 0 0 46px; display: grid; place-items: center; color: #17120a; font-size: 1.1rem;
+    background: linear-gradient(135deg, var(--or), var(--or-chaud));
+    transition: filter var(--vite);
+}
+.code-champ .go:hover { filter: brightness(1.14); }
+.code-aide { margin-top: 0.7rem; font-size: 0.66rem; color: #5c5c68; line-height: 1.5; }
+
+/* — colonne centre : la marque, seule — */
+.centre { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding-bottom: 1.4rem; }
+.logo {
+    font-family: 'Bebas Neue', sans-serif; line-height: 0.82;
+    font-size: clamp(4rem, 11.2vw, 12rem); letter-spacing: 0.012em;
+}
+/* ⚠️ Deux mots, deux traitements : l'or ne porte que SHONEN. Tout en or,
+   le logo devient une masse brillante où plus rien ne se détache. */
+.logo .a {
+    display: block;
+    background: linear-gradient(103deg, #fff4c4 6%, var(--or) 34%, var(--or-chaud) 64%, #b57b00 92%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: monte 0.7s 0.06s cubic-bezier(0.22,1,0.36,1) both;
+}
+.logo .b {
+    display: block; color: #fff; position: relative; left: 0.09em;
+    animation: monte 0.7s 0.14s cubic-bezier(0.22,1,0.36,1) both;
+}
+.chiffres { display: flex; gap: 0; margin-top: 3.1rem; animation: monte 0.7s 0.24s cubic-bezier(0.22,1,0.36,1) both; }
+.chiffre { padding: 0 2rem; border-left: 1px solid rgba(255,255,255,0.09); }
+.chiffre:first-child { padding-left: 0; border-left: 0; }
+.chiffre b {
+    display: block; font-size: 2.35rem; font-weight: 800; line-height: 1;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(135deg, var(--or), var(--or-chaud));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.chiffre span { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--doux); }
+
+/* — colonne droite : une grande, une moyenne, trois petites — */
+.portes { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 0.95rem; padding-bottom: 1.4rem; }
+.porte {
+    position: relative; display: block; width: 100%; text-align: left;
+    padding: 2.35rem 2.1rem; overflow: hidden;
+    background: linear-gradient(145deg, rgba(32,30,24,0.9), rgba(16,16,20,0.95));
+    border-top: 2px solid rgba(255,255,255,0.09);
+    transition: transform var(--zoom), border-color var(--vite), box-shadow var(--zoom);
+    animation: glisse 0.6s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes glisse { from { opacity: 0; transform: translateX(34px); } }
+.porte:nth-child(1) { animation-delay: 0.2s; }
+.porte:nth-child(2) { animation-delay: 0.28s; padding: 1.8rem 2.1rem; }
+/* ⚠️ LE ZOOM PART DU BORD DROIT (`transform-origin: right`). Centré, la
+   carte déborderait de la colonne côté droit et viendrait toucher le bord
+   de la fenêtre ; ancrée à droite, elle ne pousse que vers l'intérieur. */
+.porte:hover { transform: scale(1.028); transform-origin: right center; border-top-color: var(--or); }
+.porte:active { transform: scale(1.005); transition-duration: 0.07s; }
+/* ⚠️ LE KANJI DÉBORDE, et c'est tout l'intérêt. Contenu dans la carte il
+   se lit comme une icône ; débordant, il se lit comme une texture. */
+.porte .kanji {
+    position: absolute; right: -0.12em; top: 50%; transform: translateY(-50%);
+    font-size: 7.6rem; line-height: 0.8; font-weight: 700;
+    color: transparent; -webkit-text-stroke: 2px rgba(255,215,0,0.3);
+    pointer-events: none; transition: all 0.3s cubic-bezier(0.22,1,0.36,1);
+}
+.porte:hover .kanji { -webkit-text-stroke-color: rgba(255,215,0,0.6); transform: translateY(-50%) scale(1.07); }
+.porte small { display: block; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--or-sombre); margin-bottom: 0.4rem; }
+.porte strong { font-family: 'Bebas Neue', sans-serif; font-size: 2.6rem; font-weight: 400; letter-spacing: 0.035em; line-height: 1; display: block; }
+.porte:nth-child(2) strong { font-size: 2.1rem; }
+.porte p { font-size: 0.74rem; color: var(--doux); margin-top: 0.42rem; }
+/* La porte principale est REMPLIE. Deux cartes identiques ne disent pas
+   laquelle cliquer — Yuro en remplit deux sur neuf, pas plus. */
+.porte.maitre { background: linear-gradient(145deg, var(--or) 0%, var(--or-chaud) 100%); border-top-color: #fff6cf; }
+.porte.maitre small { color: rgba(30,20,0,0.62); }
+.porte.maitre strong { color: #17120a; }
+.porte.maitre p { color: rgba(25,18,4,0.72); }
+.porte.maitre .kanji { -webkit-text-stroke-color: rgba(40,28,0,0.3); }
+.porte.maitre:hover { box-shadow: 0 22px 46px -22px rgba(255,170,0,0.9); }
+.porte.maitre:hover .kanji { -webkit-text-stroke-color: rgba(40,28,0,0.55); }
+/* Le reflet qui balaie : il ne part QU'au survol, sinon la page scintille. */
+.porte::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(104deg, transparent 38%, rgba(255,255,255,0.18) 50%, transparent 62%);
+    transform: translateX(-130%);
+}
+.porte:hover::after { animation: balaie 0.75s ease; }
+@keyframes balaie { to { transform: translateX(130%); } }
+
+/* ── LES TROIS TUILES ──
+   ⚠️ ELLES SORTENT DU BANDEAU, et c'est le vrai gain. Classement, Rangs
+   et Boutique étaient trois liens de 11 px dans l'en-tête, à côté du
+   logo : la place où l'œil ne va jamais sur une page d'accueil. Ici ce
+   sont des cibles, et le bandeau redevient ce qu'il doit être — la
+   marque à gauche, le joueur à droite, rien entre les deux. */
+.tuiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: 0.35rem; }
+.tuile {
+    position: relative; overflow: hidden; text-align: left;
+    padding: 1.35rem 1rem 1.2rem;
+    background: rgba(255,255,255,0.035);
+    border-top: 2px solid rgba(255,255,255,0.08);
+    transition: transform var(--zoom), background var(--vite), border-color var(--vite);
+    animation: glisse 0.6s cubic-bezier(0.22,1,0.36,1) both;
+}
+.tuile:nth-child(1) { animation-delay: 0.36s; }
+.tuile:nth-child(2) { animation-delay: 0.42s; }
+.tuile:nth-child(3) { animation-delay: 0.48s; }
+.tuile:not(.inerte):hover {
+    transform: scale(1.055); background: rgba(255,215,0,0.08); border-top-color: var(--or);
+}
+.tuile:not(.inerte):active { transform: scale(1.015); transition-duration: 0.07s; }
+/* ⚠️ IL SORT PAR LE COIN, il ne se pose pas dedans. Posé dedans, son
+   trait croisait « Le tableau » sur toute la longueur de la ligne —
+   visible sur la capture. Deux tiers dehors, il redevient une texture. */
+.tuile .kj {
+    position: absolute; right: -0.26em; bottom: -0.44em; font-size: 4.4rem; line-height: 0.8;
+    color: transparent; -webkit-text-stroke: 1.4px rgba(255,215,0,0.14);
+    pointer-events: none; transition: all 0.3s cubic-bezier(0.22,1,0.36,1);
+}
+.tuile:not(.inerte):hover .kj { -webkit-text-stroke-color: rgba(255,215,0,0.42); transform: scale(1.08); }
+.tuile b {
+    position: relative; display: block; font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem; font-weight: 400; letter-spacing: 0.05em; line-height: 1;
+}
+.tuile span { position: relative; display: block; font-size: 0.58rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--doux); margin-top: 0.25rem; }
+/* ⚠️ LA BOUTIQUE EST GRISÉE, PAS CACHÉE. Une case vide dans une rangée de
+   trois se lit comme un bug ; une case éteinte avec « bientôt » se lit
+   comme une promesse. */
+.tuile.inerte { opacity: 0.4; cursor: not-allowed; }
+.tuile.inerte span { color: var(--or-sombre); }
+
+/* ── LE PIED DE PAGE ──
+   Repris d'« Encre » : une seule ligne, en bas à gauche, qui ne demande
+   rien. Les liens qui doivent être trouvés sont des tuiles ; ceux qu'on
+   cherche quand on les cherche sont ici. */
+.pied {
+    position: absolute; left: 2.4rem; bottom: 1.5rem; z-index: 5;
+    display: flex; align-items: center; gap: 1.5rem;
+    animation: monte 0.7s 0.55s cubic-bezier(0.22,1,0.36,1) both;
+}
+.pied span, .pied a {
+    font-size: 0.64rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;
+    color: #4f4f5a; transition: color var(--vite);
+}
+.pied a:hover { color: var(--or); }
+.pied .marq { color: #6a6a76; font-weight: 700; letter-spacing: 0.14em; }
+
+/* ════════════════════════════════════════════════════════════════
+   VUE 2 — LES MODES  (validée telle quelle, non retouchée)
+   ⚠️ Les SEPT tiennent à l'écran. L'écran actuel en montre cinq et cache
+   Codanime et Choice sous un scroll — deux modes qu'on ne découvre donc
+   jamais depuis l'écran censé les présenter.
+   ════════════════════════════════════════════════════════════════ */
+.modes {
+    position: absolute; inset: 66px 0 0 0;
+    display: grid; grid-template-columns: 20.5rem minmax(0, 1fr);
+    gap: 2rem; padding: 1.8rem 2.4rem 1.8rem;
+}
+.liste { display: flex; flex-direction: column; gap: 0.42rem; align-content: start; }
+.ligne {
+    position: relative; display: flex; align-items: center; gap: 0.9rem;
+    width: 100%; text-align: left; padding: 0.82rem 1rem 0.82rem 1.2rem;
+    background: rgba(255,255,255,0.03); overflow: hidden;
+    transition: background var(--vite), transform var(--zoom);
+    animation: monte 0.45s cubic-bezier(0.22,1,0.36,1) both;
+}
+.ligne::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: linear-gradient(180deg, var(--or), var(--or-chaud));
+    transform: scaleY(0); transition: transform var(--vite);
+}
+.ligne:hover { background: rgba(255,255,255,0.058); transform: scale(1.028); transform-origin: left center; }
+.ligne.actif { background: linear-gradient(90deg, rgba(255,215,0,0.14), rgba(255,215,0,0.025)); }
+.ligne.actif::before { transform: scaleY(1); }
+.ligne .kj {
+    font-size: 1.5rem; line-height: 1; color: transparent;
+    -webkit-text-stroke: 1.2px rgba(255,215,0,0.4); transition: all var(--vite);
+}
+.ligne.actif .kj { -webkit-text-stroke: 0; color: var(--or); }
+.ligne-txt { min-width: 0; }
+.ligne b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 1.32rem; font-weight: 400; letter-spacing: 0.04em; line-height: 1.05; }
+.ligne i { font-style: normal; font-size: 0.6rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--doux); }
+.ligne .nb {
+    margin-left: auto; font-size: 0.68rem; font-weight: 700; color: var(--doux);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.ligne.actif .nb { color: var(--or); }
+.ligne.bientot { opacity: 0.4; }
+
+.scene-mode {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, rgba(20,19,15,0.86), rgba(10,10,13,0.96));
+    border-top: 2px solid var(--trait);
+}
+.art {
+    position: absolute; right: -1%; bottom: 0; height: 100%;
+    object-fit: contain; object-position: bottom right;
+    filter: drop-shadow(-30px 14px 50px rgba(0,0,0,0.75));
+    animation: entre-art 0.55s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes entre-art { from { opacity: 0; transform: translateX(46px) scale(1.03); } }
+.art-kanji {
+    position: absolute; right: 2.5rem; top: 46%; transform: translateY(-50%);
+    font-size: 26rem; line-height: 0.78; color: transparent;
+    -webkit-text-stroke: 2px rgba(255,215,0,0.09); pointer-events: none;
+    animation: entre-kj 0.8s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes entre-kj { from { opacity: 0; transform: translateY(-50%) scale(0.9); } }
+.mode-txt {
+    position: relative; z-index: 2; max-width: 27rem;
+    padding: 3rem 3rem 3rem 3.2rem; height: 100%;
+    display: flex; flex-direction: column; justify-content: center;
+}
+.mode-tag {
+    display: inline-flex; align-self: flex-start; align-items: center; gap: 0.5rem;
+    padding: 0.3rem 0.75rem; margin-bottom: 1rem;
+    background: var(--or); color: #17120a;
+    font-size: 0.6rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase;
+    animation: monte 0.45s 0.05s cubic-bezier(0.22,1,0.36,1) both;
+}
+.mode-nom {
+    font-family: 'Bebas Neue', sans-serif; font-size: 4.4rem; line-height: 0.92;
+    letter-spacing: 0.02em; animation: monte 0.5s 0.1s cubic-bezier(0.22,1,0.36,1) both;
+}
+.mode-trait {
+    width: 5rem; height: 2px; margin: 0.9rem 0 1.1rem;
+    background: linear-gradient(90deg, var(--or), transparent);
+    animation: etire 0.6s 0.18s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes etire { from { transform: scaleX(0); transform-origin: left; } }
+.mode-desc { font-size: 0.86rem; line-height: 1.6; color: #b9b9c4; animation: monte 0.5s 0.22s cubic-bezier(0.22,1,0.36,1) both; }
+.mode-faits { display: flex; gap: 1.6rem; margin: 1.5rem 0 1.8rem; animation: monte 0.5s 0.28s cubic-bezier(0.22,1,0.36,1) both; }
+.fait small { display: block; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--or-sombre); }
+.fait b { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lancer {
+    position: relative; align-self: flex-start; overflow: hidden;
+    padding: 0.95rem 2.3rem;
+    background: linear-gradient(135deg, var(--or), var(--or-chaud));
+    color: #17120a; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.17em; text-transform: uppercase;
+    box-shadow: 0 14px 34px -14px rgba(255,170,0,0.85);
+    transition: transform var(--zoom), box-shadow var(--zoom);
+    animation: monte 0.5s 0.34s cubic-bezier(0.22,1,0.36,1) both;
+}
+.lancer:hover { transform: scale(1.05); box-shadow: 0 20px 42px -14px rgba(255,170,0,1); }
+.lancer:active { transform: scale(1.01); transition-duration: 0.07s; }
+.lancer::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(104deg, transparent 38%, rgba(255,255,255,0.5) 50%, transparent 62%);
+    transform: translateX(-130%);
+}
+.lancer:hover::after { animation: balaie 0.7s ease; }
+
+/* ════════════════════════════════════════════════════════════════
+   LES QUATRE TRANSITIONS
+
+   ⚠️ UNE SEULE RÈGLE LES GOUVERNE TOUTES : la vue change EXACTEMENT au
+   milieu, quand l'écran est intégralement couvert. Chaque variante déclare
+   sa durée totale et son milieu dans la table `TRANSITIONS` ; si le milieu
+   glisse de 100 ms on voit l'ancienne vue disparaître derrière un rideau
+   déjà ouvert, et tout l'effet tombe.
+
+   ⚠️ TROIS DES QUATRE NE SONT PAS DU YURO, ET C'ÉTAIT LE BUT. Le rideau
+   (1) est la référence, gardée pour comparer. La frappe (2) coupe l'écran
+   au lieu de le couvrir. Les lamelles (3) viennent du tableau à volets des
+   plateaux de jeu. La grille (4) est le damier de Codanime — c'est la
+   seule qui ne pourrait exister sur aucun autre site.
+   ════════════════════════════════════════════════════════════════ */
+.trans { position: fixed; inset: 0; z-index: 90; pointer-events: none; display: none; }
+.trans.on { display: block; }
+.trans .t { position: absolute; inset: 0; display: none; }
+.trans.v1 .t-rideau, .trans.v2 .t-frappe,
+.trans.v3 .t-lamelles, .trans.v4 .t-grille { display: block; }
+
+/* ── 1. LE RIDEAU (la référence Yuro) ── */
+.volet { position: absolute; top: -10%; height: 120%; width: 62%; background: linear-gradient(135deg, #111118, #06060a); }
+.volet.g { left: 0;  clip-path: polygon(0 0, 100% 0, calc(100% - 180px) 100%, 0 100%); transform: translateX(-102%); }
+.volet.d { right: 0; clip-path: polygon(180px 0, 100% 0, 100% 100%, 0 100%);           transform: translateX(102%); }
+.trans.joue.v1 .volet.g { animation: volet-g 0.9s cubic-bezier(0.76,0,0.24,1) forwards; }
+.trans.joue.v1 .volet.d { animation: volet-d 0.9s cubic-bezier(0.76,0,0.24,1) forwards; }
+@keyframes volet-g { 0% { transform: translateX(-102%); } 42%,58% { transform: translateX(0); } 100% { transform: translateX(-102%); } }
+@keyframes volet-d { 0% { transform: translateX(102%); }  42%,58% { transform: translateX(0); } 100% { transform: translateX(102%); } }
+.couture {
+    position: absolute; top: -20%; left: 50%; width: 3px; height: 140%;
+    background: linear-gradient(180deg, transparent, var(--or) 18%, #fff8d8 50%, var(--or) 82%, transparent);
+    box-shadow: 0 0 34px 7px rgba(255,200,0,0.6);
+    transform: translateX(-50%) rotate(9deg) scaleY(0); opacity: 0;
+}
+.trans.joue.v1 .couture { animation: couture 0.9s cubic-bezier(0.76,0,0.24,1) forwards; }
+@keyframes couture {
+    0%   { opacity: 0; transform: translateX(-50%) rotate(9deg) scaleY(0); }
+    38%, 62% { opacity: 1; transform: translateX(-50%) rotate(9deg) scaleY(1); }
+    100% { opacity: 0; transform: translateX(-50%) rotate(9deg) scaleY(0); }
+}
+
+/* ── 2. LA FRAPPE ──
+   ⚠️ CE N'EST PAS UN RIDEAU PENCHÉ. Un rideau COUVRE puis DÉCOUVRE : les
+   deux panneaux font le même geste à l'endroit puis à l'envers. Ici
+   l'écran est TRANCHÉ : un éclair passe, et les deux moitiés tombent de
+   part et d'autre de la coupe, perpendiculairement à elle. Le geste de
+   sortie n'est pas l'inverse de celui d'entrée, c'est sa conséquence. */
+.eclair {
+    position: absolute; top: 50%; left: -60%; width: 220%; height: 3px;
+    transform: translateY(-50%) rotate(-13.5deg); opacity: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,245,200,0) 30%, #fff8d8 50%, rgba(255,245,200,0) 70%, transparent);
+    box-shadow: 0 0 30px 6px rgba(255,200,0,0.75);
+}
+.trans.joue.v2 .eclair { animation: eclair 0.82s cubic-bezier(0.3,0,0.2,1) forwards; }
+@keyframes eclair {
+    0%  { opacity: 0; transform: translateY(-50%) rotate(-13.5deg) translateX(-45%) scaleX(0.4); }
+    12% { opacity: 1; }
+    34% { opacity: 1; transform: translateY(-50%) rotate(-13.5deg) translateX(45%) scaleX(1); }
+    48%, 100% { opacity: 0; transform: translateY(-50%) rotate(-13.5deg) translateX(55%) scaleX(1); }
+}
+.moitie { position: absolute; inset: -12%; background: linear-gradient(135deg, #12121a, #05050a); }
+.moitie.ht { clip-path: polygon(0 0, 100% 0, 100% 38%, 0 62%); }
+.moitie.bs { clip-path: polygon(0 62%, 100% 38%, 100% 100%, 0 100%); }
+.trans.joue.v2 .moitie.ht { animation: frappe-ht 0.82s cubic-bezier(0.68,0,0.22,1) forwards; }
+.trans.joue.v2 .moitie.bs { animation: frappe-bs 0.82s cubic-bezier(0.68,0,0.22,1) forwards; }
+@keyframes frappe-ht {
+    0%      { transform: translate(-4%, -112%); }
+    40%,54% { transform: translate(0, 0); }
+    100%    { transform: translate(-7%, -118%) rotate(-1.4deg); }
+}
+@keyframes frappe-bs {
+    0%      { transform: translate(4%, 112%); }
+    40%,54% { transform: translate(0, 0); }
+    100%    { transform: translate(7%, 118%) rotate(-1.4deg); }
+}
+
+/* ── 3. LES LAMELLES ──
+   Le tableau à volets d'une salle de jeu : neuf lames tombent en cascade,
+   une sur deux par le bas, puis repartent du même pas. Les délais sont
+   portés par `--i`, posé en JS. */
+.lamelle {
+    position: absolute; top: -6%; height: 112%;
+    width: calc(100% / 9 + 1px);
+    background: linear-gradient(176deg, #15151d, #07070c);
+    border-left: 1px solid rgba(255,215,0,0.09);
+}
+.trans.joue.v3 .lamelle { animation: lam 0.72s cubic-bezier(0.72,0,0.22,1) calc(var(--i) * 30ms) both; }
+@keyframes lam {
+    0%      { transform: translateY(calc(var(--s) * 110%)); }
+    38%,56% { transform: translateY(0); }
+    100%    { transform: translateY(calc(var(--s) * -110%)); }
+}
+
+/* ── 4. LA GRILLE ──
+   ⚠️ CINQ SUR CINQ, parce que le plateau de Codanime fait vingt-cinq
+   portraits. C'est la seule transition du lot qui parle du jeu et pas
+   d'une mise en scène : elle ne pourrait pas servir ailleurs. */
+.tuile-t {
+    position: absolute; width: calc(100% / 5 + 1px); height: calc(100% / 5 + 1px);
+    background: linear-gradient(140deg, #16161f, #08080d);
+    box-shadow: inset 0 0 0 1px rgba(255,215,0,0.11);
+    transform: scale(0);
+}
+.trans.joue.v4 .tuile-t { animation: gril 0.62s cubic-bezier(0.34,1.3,0.5,1) calc(var(--i) * 38ms) both; }
+@keyframes gril {
+    0%      { transform: scale(0) rotate(-14deg); }
+    26%,62% { transform: scale(1.02) rotate(0deg); }
+    100%    { transform: scale(0) rotate(14deg); }
+}
+
+/* ── LE CARTON, commun aux quatre ──
+   Le kanji et le nom s'affichent PENDANT la couverture, pas après : c'est
+   ce quart de seconde qui transforme un masque en carton de titre. */
+.carton {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1.1rem; opacity: 0;
+}
+.trans.joue .carton { animation: carton var(--d) ease forwards; }
+@keyframes carton {
+    0%, 30%  { opacity: 0; transform: scale(0.94); }
+    46%, 58% { opacity: 1; transform: scale(1); }
+    72%,100% { opacity: 0; transform: scale(1.04); }
+}
+.carton .kj { font-size: 11rem; line-height: 0.8; color: transparent; -webkit-text-stroke: 2.5px var(--or); }
+.carton .nom {
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.9rem; letter-spacing: 0.1em;
+    background: #f2ecdc; color: #0b0b0f; padding: 0.22rem 1.5rem;
+    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+/* ── L'AIDE DU PROTOTYPE ──
+   ⚠️ Ce n'est PAS la barre d'outil d'avant. Elle occupait le bas de
+   l'écran au milieu, donc elle faisait partie de la maquette qu'on
+   regardait. Là c'est une ligne de 10 px dans un coin, à 24 % — on la lit
+   si on la cherche, on ne la voit pas sinon. */
+.aide {
+    position: fixed; right: 1.4rem; bottom: 1.3rem; z-index: 95;
+    font-size: 0.6rem; letter-spacing: 0.06em; color: #6d6d7a;
+    opacity: 0.28; transition: opacity 0.25s ease; user-select: none;
+}
+.aide:hover { opacity: 1; }
+.aide b { color: var(--or); font-weight: 700; padding: 0 0.1rem; }
+.aide em { font-style: normal; color: var(--or); }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="fonds"></div>
+<canvas id="braises"></canvas>
+
+<div class="scene">
+
+    <!-- ══════════ ACCUEIL ══════════ -->
+    <section class="vue on" id="vue-accueil">
+        <header class="haut">
+            <div class="marque">SHONENMASTER <i>結</i></div>
+            <div class="profil son">
+                <span class="rubis"><em>◈</em> <b>4 750</b></span>
+                <span class="avatar" style="--p:68"><b>9</b></span>
+            </div>
+        </header>
+
+        <div class="accueil">
+            <div class="sceau" aria-hidden="true">結</div>
+            <aside class="gauche">
+                <div class="code-bloc">
+                    <div class="titre-col">Un code ?</div>
+                    <div class="code-champ">
+                        <input type="text" maxlength="6" placeholder="ABCDEF" aria-label="Code du salon">
+                        <button class="go son" aria-label="Rejoindre">→</button>
+                    </div>
+                    <p class="code-aide">Six lettres, pas de compte, pas d'installation.</p>
+                </div>
+            </aside>
+
+            <div class="centre">
+                <h1 class="logo"><span class="a">Shonen</span><span class="b">Master</span></h1>
+                <div class="chiffres">
+                    <div class="chiffre"><b>7</b><span>Modes</span></div>
+                    <div class="chiffre"><b>2 500+</b><span>Questions</span></div>
+                    <div class="chiffre"><b>340+</b><span>Parties</span></div>
+                </div>
+            </div>
+
+            <div class="portes">
+                <button class="porte maitre lame son" data-va="modes" data-kj="創" data-nom="Créer">
+                    <span class="kanji">創</span>
+                    <small>Hôte</small><strong>Créer</strong>
+                    <p>Choisis le mode, ouvre la salle.</p>
+                </button>
+                <button class="porte lame son" data-kj="参" data-nom="Rejoindre">
+                    <span class="kanji">参</span>
+                    <small>Invité</small><strong>Rejoindre</strong>
+                    <p>Un code à six lettres suffit.</p>
+                </button>
+
+                <div class="tuiles">
+                    <button class="tuile lame son"><span class="kj">位</span><b>Classement</b><span>Le tableau</span></button>
+                    <button class="tuile lame son"><span class="kj">級</span><b>Rangs</b><span>Les paliers</span></button>
+                    <button class="tuile lame inerte" disabled><span class="kj">店</span><b>Boutique</b><span>Bientôt</span></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="pied">
+            <span class="marq">ShonenMaster © 2026</span>
+            <a href="#" class="son">Règles</a>
+            <a href="#" class="son">Conditions</a>
+            <a href="#" class="son">Discord</a>
+        </div>
+    </section>
+
+    <!-- ══════════ MODES ══════════ -->
+    <section class="vue" id="vue-modes">
+        <header class="haut">
+            <div class="marque">SHONENMASTER <i>結</i></div>
+            <a class="retour son" href="#" data-va="accueil" data-kj="結" data-nom="Accueil">← Retour</a>
+            <div class="profil son">
+                <span class="rubis"><em>◈</em> <b>4 750</b></span>
+                <span class="avatar" style="--p:68"><b>9</b></span>
+            </div>
+        </header>
+
+        <div class="modes">
+            <div class="liste" id="liste"></div>
+            <div class="scene-mode lame" id="panneau"></div>
+        </div>
+    </section>
+</div>
+
+<!-- ══════════ LES TRANSITIONS ══════════ -->
+<div class="trans v2" id="trans">
+    <div class="t t-rideau">
+        <div class="volet g"></div><div class="volet d"></div><div class="couture"></div>
+    </div>
+    <div class="t t-frappe">
+        <div class="moitie ht"></div><div class="moitie bs"></div><div class="eclair"></div>
+    </div>
+    <div class="t t-lamelles" id="lamelles"></div>
+    <div class="t t-grille" id="grille"></div>
+    <div class="carton"><div class="kj" id="trans-kj">戦</div><div class="nom" id="trans-nom">Classique</div></div>
+</div>
+
+<div class="aide" id="aide">
+    Transition <b>1</b> rideau <b>2</b> frappe <b>3</b> lamelles <b>4</b> grille &nbsp;·&nbsp;
+    <b>R</b> rejouer &nbsp;·&nbsp; <b>S</b> son &nbsp;·&nbsp; <em id="aide-nom">frappe</em>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// LE SON — fabriqué, pas chargé
+// ════════════════════════════════════════════════════════════════
+// ⚠️ AUCUN FICHIER. Un clic sobre, c'est 40 ms : le charger coûterait une
+// requête et un décodage pour moins de son qu'un bip. On le synthétise, on
+// le règle ici, et on ne grave un .mp3 que si le réglage est validé.
+//
+// ⚠️ DEUX COUCHES, ET IL EN FAUT DEUX. Le bruit filtré donne le « tac »
+// (l'attaque, ce qu'on entend) ; la sinusoïde grave donne le POIDS (ce
+// qu'on sent). Le bruit seul fait téléphone, la sinusoïde seule fait jouet.
+//
+// ⚠️ Le contexte audio ne s'ouvre qu'au PREMIER CLIC : les navigateurs
+// refusent de démarrer un son sans geste de l'utilisateur, et un contexte
+// créé au chargement reste « suspended » à vie sans prévenir.
+const Son = (() => {
+    let ctx = null, actif = true;
+    const ouvrir = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+
+    function clic({ gain = 0.16, couleur = 2600, poids = 180, duree = 0.042, dans = 0 } = {}) {
+        if (!actif) return;
+        const c = ouvrir(); if (c.state === 'suspended') c.resume();
+        const t = c.currentTime + dans;
+
+        // 1. L'attaque — un bruit très court, passé en bande étroite.
+        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
+        const d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.2);
+        const src = c.createBufferSource(); src.buffer = n;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = couleur; bp.Q.value = 1.3;
+        const g1 = c.createGain(); g1.gain.setValueAtTime(gain, t);
+        src.connect(bp); bp.connect(g1); g1.connect(c.destination);
+        src.start(t); src.stop(t + duree);
+
+        // 2. Le poids — une sinusoïde qui tombe, inaudible toute seule.
+        const o = c.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(poids, t);
+        o.frequency.exponentialRampToValueAtTime(poids * 0.52, t + 0.05);
+        const g2 = c.createGain();
+        g2.gain.setValueAtTime(gain * 0.55, t);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+        o.connect(g2); g2.connect(c.destination);
+        o.start(t); o.stop(t + 0.07);
+    }
+
+    // Un souffle filtré : la base de tous les sons de transition.
+    function souffle({ de = 4200, vers = 700, duree = 0.42, gain = 0.1, q = 2.4 } = {}) {
+        if (!actif) return;
+        const c = ouvrir(); if (c.state === 'suspended') c.resume();
+        const t = c.currentTime;
+        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
+        const d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.4);
+        const src = c.createBufferSource(); src.buffer = n;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+        bp.frequency.setValueAtTime(de, t);
+        bp.frequency.exponentialRampToValueAtTime(vers, t + duree * 0.95);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(gain, t + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+        src.connect(bp); bp.connect(g); g.connect(c.destination);
+        src.start(t); src.stop(t + duree + 0.01);
+    }
+
+    // Un coup grave : l'impact, pour la frappe.
+    function impact({ dans = 0, gain = 0.3, de = 150, vers = 42 } = {}) {
+        if (!actif) return;
+        const c = ouvrir(); if (c.state === 'suspended') c.resume();
+        const t = c.currentTime + dans;
+        const o = c.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(de, t);
+        o.frequency.exponentialRampToValueAtTime(vers, t + 0.22);
+        const g = c.createGain();
+        g.gain.setValueAtTime(gain, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + 0.31);
+    }
+
+    // ⚠️ CHAQUE TRANSITION A SON SON, et ce n'est pas de la décoration :
+    // c'est ce qui empêche quatre animations de se ressembler à l'oreille.
+    // Les lamelles et la grille n'ont pas un son « long » mais une SÉRIE de
+    // clics calée sur leurs propres délais — on entend la cascade.
+    const AIRS = {
+        1: () => souffle({ de: 4200, vers: 700, duree: 0.42, gain: 0.1 }),
+        2: () => { souffle({ de: 7000, vers: 1400, duree: 0.2, gain: 0.13, q: 4 }); impact({ dans: 0.31 }); },
+        3: () => { for (let i = 0; i < 9; i++) clic({ gain: 0.075, couleur: 1700 + i * 110, poids: 150, duree: 0.03, dans: i * 0.03 }); },
+        4: () => { for (let i = 0; i < 9; i++) clic({ gain: 0.06, couleur: 2200 + i * 190, poids: 220, duree: 0.026, dans: i * 0.038 }); impact({ dans: 0.35, gain: 0.16, de: 110 }); },
+    };
+    return { clic, air: (n) => AIRS[n] && AIRS[n](), bascule() { actif = !actif; return actif; } };
+})();
+
+// Tout ce qui porte « son » claque au clic, sans avoir à le brancher un à un.
+document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.son, .ligne, .lancer')) Son.clic();
+}, true);
+
+// ════════════════════════════════════════════════════════════════
+// LES BRAISES
+// ════════════════════════════════════════════════════════════════
+// ⚠️ ELLES MONTENT, elles ne tombent pas. Une particule qui descend se lit
+// comme de la neige ou de la poussière — froid, lent, passif. Qui monte,
+// elle se lit comme une braise au-dessus d'un feu, ce qui est exactement
+// le registre de l'or de la marque.
+(() => {
+    const cv = document.getElementById('braises');
+    const cx = cv.getContext('2d');
+    const lent = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let L = 0, H = 0, dpr = 1, motes = [];
+
+    const neuve = (partout) => ({
+        x: Math.random() * L,
+        y: partout ? Math.random() * H : H + 20 * dpr,
+        r: (0.5 + Math.random() * 1.8) * dpr,
+        v: (0.10 + Math.random() * 0.36) * dpr,
+        a: 0.08 + Math.random() * 0.46,
+        p: Math.random() * Math.PI * 2,
+        w: 0.003 + Math.random() * 0.007,
+        amp: (5 + Math.random() * 24) * dpr,
+        x0: 0,
+    });
+
+    function dim() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        L = cv.width = Math.floor(innerWidth * dpr);
+        H = cv.height = Math.floor(innerHeight * dpr);
+        cv.style.width = innerWidth + 'px';
+        cv.style.height = innerHeight + 'px';
+        motes = Array.from({ length: 52 }, () => neuve(true));
+        motes.forEach((m) => (m.x0 = m.x));
+    }
+
+    function image() {
+        cx.clearRect(0, 0, L, H);
+        for (const m of motes) {
+            m.y -= m.v;
+            m.p += m.w;
+            m.x = m.x0 + Math.sin(m.p) * m.amp;
+            if (m.y < -20 * dpr) { Object.assign(m, neuve(false)); m.x0 = m.x; }
+            // Le dégradé donne le halo ; un disque plat ferait un confetti.
+            const g = cx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 3.4);
+            g.addColorStop(0, `rgba(255, 222, 120, ${m.a})`);
+            g.addColorStop(0.42, `rgba(255, 176, 0, ${m.a * 0.32})`);
+            g.addColorStop(1, 'rgba(255, 150, 0, 0)');
+            cx.fillStyle = g;
+            cx.beginPath(); cx.arc(m.x, m.y, m.r * 3.4, 0, Math.PI * 2); cx.fill();
+        }
+        requestAnimationFrame(image);
+    }
+
+    addEventListener('resize', dim);
+    dim();
+    if (!lent) image();
+})();
+
+// ════════════════════════════════════════════════════════════════
+// LES MODES  (inchangés)
+// ════════════════════════════════════════════════════════════════
+const MODES = [
+    { id: 'classic',   nom: 'Classique', kj: '戦', img: 'kenshin2.webp', genre: 'Solo / Équipe', min: 3, max: '∞',
+      desc: "Quiz anime et manga. La même question pour tout le monde, un temps limité pour répondre. Mode vie ou points, seul ou en équipes." },
+    { id: 'bombanime', nom: 'BombAnime', kj: '爆', img: 'lambo3.webp', genre: 'Solo', min: 1, max: 15,
+      desc: "Le jeu de la bombe, version anime. Cite un personnage de la série avant qu'elle n'explose sur toi. Le dernier debout l'emporte." },
+    { id: 'rush',      nom: 'Rush',      kj: '疾', img: 'nagi.webp', genre: 'Solo', min: 1, max: '∞',
+      desc: "Une suite de personnages défile. La plus longue série reconnue gagne. Deux jokers par manche, et le multiplicateur monte." },
+    { id: 'ascension', nom: 'Ascension', kj: '登', img: 'esdeath.webp', genre: 'Solo', min: 1, max: '∞',
+      desc: "Une tour à gravir étage par étage, chacun à son rythme. Chaque étage est une épreuve différente. Le premier au sommet l'emporte." },
+    { id: 'collect',   nom: 'Collect',   kj: '集', img: 'sora.webp', genre: 'Solo', min: 2, max: 5,
+      desc: "Jeu de cartes à plusieurs. Réunis des personnages d'un même anime avant les autres et pose-les au milieu de la table." },
+    { id: 'codanime',  nom: 'Codanime',  kj: '密', img: 'ranpo3.webp', genre: 'Équipe', min: 4, max: 8,
+      desc: "Deux camps, deux espions, vingt-cinq portraits. L'espion annonce un mot et un nombre, ses agents désignent. Un piège attend." },
+    { id: 'choice',    nom: 'Choice',    kj: '択', img: 'mitsuri3.webp', genre: 'Solo', min: 2, max: '∞', bientot: true,
+      desc: "Vrai ou faux, à la chaîne. Une affirmation, deux portes, et de moins en moins de temps pour choisir." },
+];
+
+let choisi = MODES[0];
+const liste = document.getElementById('liste');
+const panneau = document.getElementById('panneau');
+
+function dessinerListe() {
+    liste.innerHTML = MODES.map((m, i) => `
+        <button class="ligne lame ${m.id === choisi.id ? 'actif' : ''} ${m.bientot ? 'bientot' : ''}"
+                data-id="${m.id}" style="animation-delay:${0.04 * i}s">
+            <span class="kj">${m.kj}</span>
+            <span class="ligne-txt"><b>${m.nom}</b><i>${m.genre}</i></span>
+            <span class="nb">${m.min}–${m.max}</span>
+        </button>`).join('');
+}
+
+function dessinerPanneau() {
+    const m = choisi;
+    panneau.innerHTML = `
+        <div class="art-kanji">${m.kj}</div>
+        <img class="art" src="/${m.img}" alt="">
+        <div class="mode-txt">
+            <span class="mode-tag">${m.bientot ? 'Bientôt' : m.genre}</span>
+            <h2 class="mode-nom">${m.nom}</h2>
+            <div class="mode-trait"></div>
+            <p class="mode-desc">${m.desc}</p>
+            <div class="mode-faits">
+                <div class="fait"><small>Joueurs</small><b>${m.min} – ${m.max}</b></div>
+                <div class="fait"><small>Format</small><b>${m.genre}</b></div>
+            </div>
+            <button class="lancer lame">${m.bientot ? 'Bientôt disponible' : 'Créer un salon'}</button>
+        </div>`;
+}
+
+liste.addEventListener('click', (e) => {
+    const b = e.target.closest('.ligne'); if (!b) return;
+    const m = MODES.find((x) => x.id === b.dataset.id);
+    if (!m || m.id === choisi.id) return;
+    choisi = m;
+    dessinerListe(); dessinerPanneau();
+});
+
+// ════════════════════════════════════════════════════════════════
+// LES TRANSITIONS
+// ════════════════════════════════════════════════════════════════
+// ⚠️ LA TABLE EST LA SOURCE UNIQUE. `duree` doit valoir exactement la plus
+// longue animation de la variante (durée + plus grand délai), et `milieu`
+// le moment où l'écran est intégralement couvert. Si on retouche une
+// `@keyframes`, c'est ici qu'il faut revenir — pas ailleurs.
+const TRANSITIONS = {
+    1: { nom: 'rideau',   duree: 900, milieu: 450 },
+    2: { nom: 'frappe',   duree: 820, milieu: 380 },  // 0.82s, couverture entre 40 % et 54 %
+    3: { nom: 'lamelles', duree: 990, milieu: 450 },  // 0.72s + 8 × 30 ms de décalage
+    4: { nom: 'grille',   duree: 925, milieu: 430 },  // 0.62s + 8 × 38 ms de décalage
+};
+
+const trans = document.getElementById('trans');
+let variante = 2, enTransit = false;
+
+// Les lamelles et les tuiles sont posées une fois pour toutes.
+(() => {
+    const lam = document.getElementById('lamelles');
+    for (let i = 0; i < 9; i++) {
+        const d = document.createElement('div');
+        d.className = 'lamelle';
+        // `--s` vaut -1 ou +1 : une lame sur deux arrive par le bas.
+        d.style.cssText = `left:calc(${i} * 100% / 9); --i:${i}; --s:${i % 2 ? 1 : -1}`;
+        lam.appendChild(d);
+    }
+    const gr = document.getElementById('grille');
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+        const d = document.createElement('div');
+        d.className = 'tuile-t';
+        // Le délai suit la diagonale : la vague part du coin haut-gauche.
+        d.style.cssText = `left:calc(${c} * 100% / 5); top:calc(${r} * 100% / 5); --i:${r + c}`;
+        gr.appendChild(d);
+    }
+})();
+
+function choisirVariante(n) {
+    if (!TRANSITIONS[n] || enTransit) return;
+    variante = n;
+    document.getElementById('aide-nom').textContent = TRANSITIONS[n].nom;
+}
+
+function aller(nom, kj, titre) {
+    if (enTransit) return;
+    enTransit = true;
+    const t = TRANSITIONS[variante];
+    document.getElementById('trans-kj').textContent = kj || '結';
+    document.getElementById('trans-nom').textContent = titre || nom;
+    trans.className = 'trans on v' + variante;
+    trans.style.setProperty('--d', t.duree + 'ms');
+    requestAnimationFrame(() => trans.classList.add('joue'));
+    Son.air(variante);
+
+    setTimeout(() => {
+        document.querySelectorAll('.vue').forEach((v) => v.classList.remove('on'));
+        document.getElementById('vue-' + nom).classList.add('on');
+        if (nom === 'modes') { dessinerListe(); dessinerPanneau(); }
+    }, t.milieu);
+
+    setTimeout(() => { trans.className = 'trans v' + variante; enTransit = false; }, t.duree + 30);
+}
+
+document.addEventListener('click', (e) => {
+    const p = e.target.closest('[data-va]');
+    if (!p) return;
+    e.preventDefault();
+    aller(p.dataset.va, p.dataset.kj, p.dataset.nom);
+});
+
+addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key >= '1' && e.key <= '4') { choisirVariante(+e.key); return; }
+    if (e.key === 'r' || e.key === 'R') {
+        const v = document.querySelector('.vue.on').id.replace('vue-', '');
+        aller(v, v === 'modes' ? '選' : '結', v === 'modes' ? 'Modes' : 'Accueil');
+    }
+    if (e.key === 's' || e.key === 'S') {
+        const on = Son.bascule();
+        document.getElementById('aide').style.opacity = on ? '' : '0.6';
+    }
+});
+
+dessinerListe(); dessinerPanneau();
+</script>
+</body></html>

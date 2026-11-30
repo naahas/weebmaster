@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA — Cartes</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════
+   DIRECTION 8 — « CARTES »
+
+   LA THÈSE : ShonenMaster a déjà des titres, des rangs, des rubis et
+   une boutique. C'est DÉJÀ une collection — simplement, aucune page ne
+   le dit. Ici la page l'assume : une main de cartes posée sur du
+   velours, sous une lampe. Créer une salle, c'est abattre une carte.
+
+   ⚠️ C'EST LA SEULE DIRECTION EN VRAIE 3D. Les sept autres sont plates.
+   Les cartes s'inclinent sous le pointeur avec un reflet spéculaire qui
+   suit la main : c'est son argument unique, et c'est aussi ce qui la
+   rend impossible à confondre avec une maquette de site.
+
+   ⚠️ LE FOIL N'EST PAS UN ARC-EN-CIEL. L'holographique rose-cyan-vert
+   est le réflexe, et c'est ce qui fait qu'une carte « premium » finit
+   par ressembler à toutes les autres. Ici le reflet ne contient que de
+   l'or, du blanc et un violet sourd — les couleurs du velours et de
+   l'accent. Une seule carte en porte : celle qu'on veut qu'on clique.
+
+   ⚠️ LE VIDE, C'EST LE TAPIS. Adem veut de l'espace sur l'accueil. Une
+   table de jeu est faite de ça : quelques cartes et beaucoup de drap.
+   Les quatre cartes occupent la bande centrale, le reste est du velours
+   sous une lampe — donc du vide qui a une matière et une lumière, pas
+   un fond laissé noir.
+   ════════════════════════════════════════════════════════════════ */
+
+:root {
+    --velours:  #131021;
+    --drap:     #1a1630;
+    --or:       #FFD700;
+    --or2:      #c79b16;
+    --violet:   #6d4fb8;   /* uniquement dans le reflet, jamais en aplat */
+    --carte1:   #241f3d;
+    --carte2:   #16122a;
+    --texte:    #ece9f4;
+    --gris:     #8b84a8;
+    --sourd:    #443d63;
+    --vite:     0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    --zoom:     0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+    --leve:     0.34s cubic-bezier(0.2, 1.1, 0.3, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+    background: var(--velours); color: var(--texte);
+    font-family: 'Outfit', system-ui, sans-serif; font-weight: 300;
+    overflow: hidden; -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+.sc { font-family: 'Marcellus', Georgia, serif; }
+.pc { font-size: 0.59rem; font-weight: 500; letter-spacing: 0.28em; text-transform: uppercase; }
+
+/* ── LE TAPIS ──
+   Une lampe au-dessus, un drap plus clair au centre, un grain. Trois
+   couches, et le « vide » cesse d'être un fond noir. */
+.tapis { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.tapis::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+        radial-gradient(74% 62% at 50% 24%, rgba(255, 220, 150, 0.1), transparent 68%),
+        radial-gradient(120% 90% at 50% 46%, var(--drap), var(--velours) 62%),
+        radial-gradient(100% 100% at 50% 110%, rgba(0, 0, 0, 0.55), transparent 58%);
+}
+/* Le feutre : un bruit très fin. Sans lui le dégradé est du plastique. */
+.tapis::after {
+    content: ''; position: absolute; inset: 0; opacity: 0.5;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23f)' opacity='0.06'/%3E%3C/svg%3E");
+}
+
+.scene { position: relative; z-index: 1; height: 100%; }
+.vue { position: absolute; inset: 0; display: none; }
+.vue.on { display: block; }
+
+/* ════════════════════════════════════════════════════════════════
+   LA CARTE — le seul composant de la page
+   ════════════════════════════════════════════════════════════════ */
+.carte {
+    position: relative; border-radius: 14px; overflow: hidden;
+    background: linear-gradient(158deg, var(--carte1), var(--carte2) 78%);
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 215, 0, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 18px 40px rgba(0, 0, 0, 0.55);
+    transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0)) scale(var(--sc, 1));
+    transition: transform var(--leve), box-shadow var(--vite);
+    will-change: transform;
+}
+/* Le reflet spéculaire : il suit le pointeur, donc l'œil croit à une
+   surface vernie. C'est un radial-gradient dont le centre est une
+   variable — rien de plus. */
+.carte::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.16), transparent 44%);
+    opacity: 0; transition: opacity var(--vite);
+}
+.carte:hover::after { opacity: 1; }
+.carte:hover { box-shadow: inset 0 0 0 1px rgba(255,215,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1), 0 26px 56px rgba(0,0,0,0.62); }
+
+/* Le liseré intérieur : toutes les cartes de jeu en ont un, et c'est
+   lui qui fait qu'un rectangle arrondi devient une carte. */
+.carte .bord {
+    position: absolute; inset: 9px; border-radius: 7px; pointer-events: none;
+    box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.17);
+}
+
+/* ── LE FOIL ──
+   Une seule carte le porte. Trois teintes, pas sept. */
+.carte.foil {
+    background:
+        linear-gradient(158deg, #26200c, #120e04 78%);
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 215, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 26px 58px rgba(0, 0, 0, 0.62),
+        0 0 48px rgba(255, 180, 20, 0.14);
+}
+/* ⚠️ soft-light À 0,45, PAS overlay À 0,85. Premier essai : la carte
+   virait au jaune olive plein et devenait un gros rectangle plat — on
+   ne voyait plus ni le texte or ni le reflet, juste un aplat. Une carte
+   foil est SOMBRE avec une lueur qui se déplace ; c'est le contraste
+   entre le fond noir et le lustre qui fait le prix, pas la quantité
+   de doré. */
+.carte.foil::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background: conic-gradient(from 210deg at 32% 18%,
+        rgba(255, 215, 0, 0.3), rgba(255, 255, 255, 0.22) 22%,
+        rgba(109, 79, 184, 0.26) 44%, rgba(255, 215, 0, 0.12) 64%,
+        rgba(255, 255, 255, 0.2) 82%, rgba(255, 215, 0, 0.3));
+    mix-blend-mode: soft-light; opacity: 0.45;
+    animation: foil 9s linear infinite;
+}
+@keyframes foil { to { transform: rotate(360deg) scale(1.9); } }
+
+/* ════════════════════════════════════════════════════════════════
+   LA TABLE (accueil)
+   ════════════════════════════════════════════════════════════════ */
+.table { position: absolute; inset: 0; padding: 2.6rem 3rem 2.4rem; display: flex; flex-direction: column; }
+
+.haut { display: flex; align-items: center; gap: 1.6rem; }
+.logo { font-size: 1.32rem; letter-spacing: 0.4em; color: var(--texte); }
+.logo b { font-weight: 400; color: var(--or); }
+.compteur { display: flex; gap: 1.5rem; margin-left: 1.2rem; }
+.compteur span { color: var(--gris); }
+.compteur b { color: var(--or); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* Le profil : une petite carte horizontale, comme une carte d'identité
+   glissée au bord du tapis. Même grammaire que le reste. */
+.ident {
+    margin-left: auto; display: flex; align-items: center; gap: 1rem;
+    padding: 0.5rem 0.8rem 0.5rem 1rem; border-radius: 8px;
+    background: linear-gradient(150deg, rgba(36,31,61,0.9), rgba(22,18,42,0.9));
+    box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.22), 0 6px 18px rgba(0,0,0,0.4);
+}
+.ident .rb { font-variant-numeric: tabular-nums; font-size: 0.82rem; font-weight: 400; }
+.ident .rb em { font-style: normal; color: var(--or); margin-right: 0.26rem; }
+.ident .niv {
+    position: relative; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+    background: conic-gradient(var(--or) calc(var(--p) * 1%), rgba(255,255,255,0.08) 0);
+}
+.ident .niv::before { content: ''; position: absolute; inset: 2.5px; border-radius: 50%; background: #1b1733; }
+.ident .niv b { position: relative; font-size: 0.74rem; font-weight: 500; }
+
+/* ── LA MAIN ──
+   Une carte abattue à gauche, trois en éventail à droite. Le reste de
+   la table reste nu : c'est le sujet de la composition. */
+.main {
+    flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+    gap: 5.5rem; padding-bottom: 2rem;
+}
+
+.abattue {
+    width: 17rem; aspect-ratio: 5 / 7; padding: 1.6rem 1.5rem;
+    display: flex; flex-direction: column; text-align: left;
+    animation: pose 0.75s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+@keyframes pose { from { opacity: 0; transform: perspective(1000px) translateY(30px) rotate(-3deg); } }
+.abattue .rang { color: rgba(255, 215, 0, 0.75); }
+/* ⚠️ LE KANJI EST ENTIER ET CENTRÉ, PAS COINCÉ DANS UN ANGLE. Premier
+   essai : 創 en 11rem posé en bas à droite, donc coupé par DEUX bords.
+   Un caractère amputé de deux côtés cesse d'être un caractère — il ne
+   restait que trois traits jaunes sans raison. Entier et plus petit, il
+   occupe le haut de la carte, qui était vide. */
+.abattue .kj {
+    position: absolute; top: 3.4rem; left: 50%; transform: translateX(-50%);
+    font-size: 7.6rem; line-height: 1;
+    color: transparent; -webkit-text-stroke: 1.5px rgba(255, 215, 0, 0.17); pointer-events: none;
+}
+.abattue .nom {
+    margin-top: auto; font-family: 'Marcellus', serif; font-size: 2.5rem; line-height: 1.02;
+    color: var(--or); letter-spacing: 0.005em;
+}
+.abattue .sous { margin-top: 0.55rem; font-size: 0.82rem; color: #b4adce; }
+.abattue .fl {
+    margin-top: 1.1rem; display: inline-flex; align-items: center; gap: 0.55rem;
+    color: var(--or); transition: transform var(--vite);
+}
+.abattue:hover .fl { transform: translateX(6px); }
+
+/* Les trois posées sur la table.
+   ⚠️ PAS UN ÉVENTAIL PIVOTÉ. Premier essai : trois cartes tournant
+   autour d'un point commun à ±15°. Deux défauts d'un coup — elles se
+   recouvraient presque entièrement au lieu de s'étaler, et l'étiquette
+   de la troisième arrivait inclinée à 15°, illisible. Ici elles sont
+   simplement POSÉES l'une à côté de l'autre avec un léger désordre :
+   trois angles différents, trois hauteurs différentes. Ça dit « jetées
+   sur la table » sans coûter un degré de lisibilité.
+   ⚠️ ET L'ORDRE DE PILE SUIT L'ORDRE DE LECTURE. La version précédente
+   mettait la carte DÉSACTIVÉE au-dessus des deux autres : l'élément
+   qu'on ne peut pas cliquer dominait la composition. */
+.eventail { position: relative; width: 25.5rem; height: 16rem; }
+/* ⚠️ LE TEXTE EST CALÉ À DROITE, ET CE N'EST PAS UN GOÛT. Les cartes se
+   recouvrent par la GAUCHE (la première est au-dessus). Centré, le mot
+   « BOUTIQUE » passait sous la carte « RANGS » et on en lisait la
+   moitié. Le bord droit de chaque carte, lui, n'est jamais couvert. */
+.eventail .carte {
+    position: absolute; top: 50%; width: 10.2rem; aspect-ratio: 5 / 7;
+    padding: 1rem 0.95rem; display: flex; flex-direction: column;
+    align-items: flex-end; text-align: right;
+    animation: donne 0.7s cubic-bezier(0.19, 1, 0.22, 1) both;
+    transform: translateY(calc(-50% + var(--oy) + var(--ty, 0rem))) rotate(var(--a))
+               perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+@keyframes donne { from { opacity: 0; transform: translateY(10%) rotate(0deg); } }
+.eventail .c1 { left: 0;     --a: -6deg; --oy: -0.7rem; animation-delay: 0.1s; z-index: 3; }
+.eventail .c2 { left: 7.6rem; --a: -1deg; --oy: 0.2rem;  animation-delay: 0.2s; z-index: 2; }
+.eventail .c3 { left: 15.2rem; --a: 5deg;  --oy: 1.2rem;  animation-delay: 0.3s; z-index: 1; }
+.eventail .carte:hover { --ty: -1.3rem; z-index: 9; }
+.eventail .carte .dos {
+    position: absolute; inset: 9px; border-radius: 7px; pointer-events: none; opacity: 0.5;
+    box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.17);
+    background:
+        repeating-linear-gradient(45deg, rgba(255,215,0,0.05) 0 2px, transparent 2px 9px),
+        repeating-linear-gradient(-45deg, rgba(255,215,0,0.05) 0 2px, transparent 2px 9px);
+}
+.eventail .carte .mkj { font-family: 'Marcellus', serif; font-size: 2.1rem; color: rgba(255,215,0,0.5); line-height: 1; }
+.eventail .carte .lbl { margin-top: auto; font-size: 0.72rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
+.eventail .carte .num { font-size: 0.58rem; letter-spacing: 0.2em; color: var(--sourd); margin-top: 0.25rem; }
+.eventail .carte.off { cursor: not-allowed; filter: saturate(0.3) brightness(0.72); }
+.eventail .carte.off:hover { --ty: 0; }
+
+/* ── LE DÉPÔT : le code ──
+   Une fente dans le tapis, pas un champ de formulaire. */
+.depot {
+    display: flex; align-items: center; gap: 1.4rem; align-self: center;
+    padding: 0.55rem 0.6rem 0.55rem 1.3rem; border-radius: 10px;
+    background: rgba(8, 6, 18, 0.5); box-shadow: inset 0 2px 9px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,215,0,0.13);
+    animation: pose 0.7s 0.4s cubic-bezier(0.19,1,0.22,1) both;
+}
+.depot > span { color: var(--gris); }
+.depot input {
+    width: 9.5rem; background: none; border: 0; outline: none; color: var(--texte);
+    font-family: 'Marcellus', serif; font-size: 1.12rem; letter-spacing: 0.34em;
+}
+.depot input::placeholder { color: var(--sourd); }
+.depot .jouer {
+    padding: 0.52rem 1.2rem; border-radius: 7px; color: #1a1430;
+    background: linear-gradient(170deg, var(--or), var(--or2));
+    font-size: 0.68rem; font-weight: 600; letter-spacing: 0.17em; text-transform: uppercase;
+    transition: transform var(--zoom), filter var(--vite);
+}
+.depot .jouer:hover { transform: scale(1.045); filter: brightness(1.08); }
+
+.pied {
+    display: flex; align-items: center; gap: 1.5rem; margin-top: 1.5rem;
+    color: var(--sourd);
+}
+.pied .liens { margin-left: auto; display: flex; gap: 1.4rem; }
+.pied a { transition: color var(--vite); }
+.pied a:hover { color: var(--or); }
+
+/* ════════════════════════════════════════════════════════════════
+   LA VUE DES MODES — L'ÉVENTAIL DE SEPT
+   ⚠️ UN ARC, PAS UNE RANGÉE. Les sept cartes pivotent autour d'un même
+   point situé SOUS l'écran, donc elles s'ouvrent exactement comme une
+   main qu'on étale. Celle qu'on vise sort de l'éventail et se retourne
+   face visible. Aucune autre maquette de la série ne peut faire ce
+   geste — c'est le seul endroit où le choix d'un mode est un geste de
+   joueur et pas une sélection dans une liste.
+   ════════════════════════════════════════════════════════════════ */
+.pose { position: absolute; inset: 0; padding: 2.6rem 3rem 0; display: flex; flex-direction: column; }
+.titre-m { display: flex; align-items: center; gap: 1.5rem; }
+.titre-m h2 { font-family: 'Marcellus', serif; font-size: 1.5rem; letter-spacing: 0.2em; }
+.titre-m .de { color: var(--gris); }
+.retour { margin-left: auto; color: var(--gris); transition: color var(--vite), transform var(--zoom); display: inline-block; }
+.retour:hover { color: var(--or); transform: translateX(-4px); }
+
+.lu { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 1rem; }
+.lu .kj { font-family: 'Marcellus', serif; font-size: 1.2rem; color: rgba(255,215,0,0.55); letter-spacing: 0.4em; }
+.lu h3 { font-family: 'Marcellus', serif; font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1; color: var(--or); margin: 0.5rem 0 0.75rem; }
+.lu .genre {
+    display: inline-block; padding: 0.24rem 0.8rem; border-radius: 20px; color: var(--gris);
+    box-shadow: inset 0 0 0 1px rgba(255,215,0,0.22);
+}
+.lu p { margin: 1rem auto 0; max-width: 37rem; font-size: 0.93rem; line-height: 1.68; color: #b9b2d2; }
+.lu .ouvrir {
+    margin-top: 1.5rem; padding: 0.75rem 2rem; border-radius: 9px; color: #1a1430;
+    background: linear-gradient(170deg, var(--or), var(--or2));
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase;
+    transition: transform var(--zoom), filter var(--vite);
+}
+.lu .ouvrir:hover { transform: scale(1.035); filter: brightness(1.08); }
+.lu .ouvrir.off { background: #241f3d; color: var(--sourd); cursor: not-allowed; }
+
+/* L'arc.
+   ⚠️ LE RAYON ET L'ÉCARTEMENT SONT LIÉS, ET C'EST CE QUI AVAIT TOUT
+   CASSÉ. Avec un pivot à 420 % de la hauteur de la carte, 7,5° d'écart
+   ne séparaient les cartes que de quelques centimètres : elles
+   s'empilaient, et la rotation les faisait plonger sous le bas de
+   l'écran. Un éventail large À FAIBLE PLONGÉE demande au contraire un
+   pivot TRÈS loin. À 610 % (≈ 71rem sous le centre), 6° d'écart donnent
+   ±21,6rem d'étalement pour seulement 3,4rem de creux au bord — un arc,
+   pas une roue. */
+.arc { position: relative; height: 13.5rem; flex: none; }
+.arc .carte {
+    position: absolute; left: 50%; bottom: -2rem; width: 9rem; aspect-ratio: 5 / 7;
+    transform-origin: 50% 610%; cursor: pointer;
+    transform: translateX(-50%) rotate(var(--a)) translateY(var(--ty, 0)) scale(var(--sc, 1));
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 0.85rem 0.6rem;
+    animation: etale 0.65s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+@keyframes etale { from { opacity: 0; transform: translateX(-50%) rotate(0deg) translateY(2.5rem); } }
+.arc .carte img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 16%;
+    opacity: 0; transition: opacity 0.4s ease;
+}
+/* ⚠️ LE VOILE EST FONCÉ EN HAUT, PAS EN BAS. Le bas de la carte est
+   sous le bord de l'écran : tout ce qui y serait écrit n'existe pas.
+   Le kanji et le nom sont donc dans le tiers HAUT, et c'est là que le
+   voile doit tenir. */
+.arc .carte::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(180deg, rgba(19,16,33,0.92) 0%, rgba(19,16,33,0.62) 34%, rgba(19,16,33,0.12) 66%);
+    opacity: 0; transition: opacity 0.4s ease; z-index: 1;
+}
+.arc .carte > * { position: relative; z-index: 2; }
+.arc .carte .mkj { font-family: 'Marcellus', serif; font-size: 1.55rem; color: rgba(255,215,0,0.55); line-height: 1; transition: color var(--vite); }
+.arc .carte .pt { margin-top: 0.45rem; font-size: 0.58rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gris); transition: color var(--vite); }
+.arc .carte:hover { --ty: -1.1rem; }
+
+/* −1,9rem et non −3,2 : le translateY arrive APRÈS le rotate, donc la
+   carte se soulève le long de SON axe, en diagonale. À 18° d'inclinaison
+   et 3,2rem, la carte visée décollait si loin de l'éventail qu'elle ne
+   semblait plus en faire partie. */
+.arc .carte.vise {
+    --ty: -1.9rem; --sc: 1.07; z-index: 20;
+    box-shadow: inset 0 0 0 1px rgba(255,215,0,0.6), 0 30px 60px rgba(0,0,0,0.66), 0 0 46px rgba(255,180,20,0.16);
+}
+.arc .carte.vise img { opacity: 0.92; }
+.arc .carte.vise::before { opacity: 1; }
+.arc .carte.vise .mkj { color: var(--or); }
+.arc .carte.vise .pt { color: var(--texte); }
+/* Désaturée, pas assombrie : sur un fond déjà très sombre, baisser la
+   luminosité creusait un trou noir dans l'éventail au lieu de montrer
+   une carte inerte. */
+.arc .carte.ferme { filter: grayscale(0.75); opacity: 0.78; }
+
+/* ════════════════════════════════════════════════════════════════
+   LA TRANSITION — « LA CARTE SE RETOURNE »
+   ⚠️ RIEN NE GLISSE ET RIEN NE S'OUVRE. Une carte grand format arrive
+   de chant, pivote jusqu'à être à plat devant l'écran, puis repart de
+   chant de l'autre côté. C'est le seul effet de la série qui tourne
+   dans l'espace ; les sept autres sont des déplacements dans le plan.
+   ════════════════════════════════════════════════════════════════ */
+.trans { position: fixed; inset: 0; z-index: 200; pointer-events: none; display: none; perspective: 1900px; }
+.trans.on { display: block; }
+.grande {
+    position: absolute; left: 50%; top: 50%; width: 152vw; height: 132vh;
+    margin: -66vh 0 0 -76vw; transform: rotateY(92deg); transform-origin: 50% 50%;
+    background: linear-gradient(150deg, #2a2348, #140f26 72%);
+    box-shadow: inset 0 0 0 3px rgba(255, 215, 0, 0.5), 0 0 120px rgba(0,0,0,0.8);
+    display: grid; place-items: center; backface-visibility: hidden;
+}
+/* Le dos : un treillis en losanges, le motif de dos le plus ancien du
+   monde. Deux dégradés répétés, zéro image. */
+.grande::before {
+    content: ''; position: absolute; inset: 22px; border: 1px solid rgba(255, 215, 0, 0.26);
+    background:
+        repeating-linear-gradient(45deg, rgba(255,215,0,0.045) 0 2px, transparent 2px 13px),
+        repeating-linear-gradient(-45deg, rgba(255,215,0,0.045) 0 2px, transparent 2px 13px);
+}
+.trans.joue .grande { animation: retourne var(--d) cubic-bezier(0.55, 0, 0.45, 1) both; }
+@keyframes retourne {
+    0%   { transform: rotateY(92deg); }
+    40%  { transform: rotateY(0deg); }
+    60%  { transform: rotateY(0deg); }
+    100% { transform: rotateY(-92deg); }
+}
+.ecusson { position: relative; text-align: center; }
+.ecusson b {
+    display: block; font-family: 'Marcellus', serif; font-size: clamp(2rem, 4.6vw, 3.4rem);
+    letter-spacing: 0.18em; color: var(--or);
+}
+.ecusson i {
+    display: block; margin-top: 0.8rem; font-style: normal; font-size: 0.6rem;
+    letter-spacing: 0.4em; text-transform: uppercase; color: var(--gris);
+}
+.ecusson::before, .ecusson::after {
+    content: ''; position: absolute; left: 50%; width: 7rem; height: 1px; margin-left: -3.5rem;
+    background: linear-gradient(90deg, transparent, rgba(255,215,0,0.6), transparent);
+}
+.ecusson::before { top: -1.7rem; }
+.ecusson::after { bottom: -1.7rem; }
+
+.aide {
+    position: fixed; right: 3rem; bottom: 0.5rem; z-index: 95;
+    font-size: 0.6rem; letter-spacing: 0.14em; color: var(--gris);
+    opacity: 0.34; transition: opacity 0.25s ease; user-select: none;
+}
+.aide:hover { opacity: 1; }
+.aide b { color: var(--or); font-weight: 500; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="tapis"></div>
+
+<div class="scene">
+
+    <!-- ══════════ LA TABLE ══════════ -->
+    <section class="vue on" id="vue-accueil">
+        <div class="table">
+            <header class="haut">
+                <span class="logo sc">SHONEN<b>MASTER</b></span>
+                <div class="compteur pc">
+                    <span><b>7</b> modes</span>
+                    <span><b>2 500</b> questions</span>
+                    <span><b>340</b> parties</span>
+                </div>
+                <div class="ident">
+                    <span class="rb"><em>◈</em> 4 750</span>
+                    <span class="niv" style="--p:68"><b>9</b></span>
+                </div>
+            </header>
+
+            <div class="main">
+                <button class="carte foil abattue incl son" data-va="modes" data-nom="LES SEPT MODES" data-sous="choisis ta carte">
+                    <span class="bord"></span>
+                    <span class="kj sc">創</span>
+                    <span class="rang pc">Hôte</span>
+                    <span class="nom sc">Créer<br>une salle</span>
+                    <span class="sous">Choisis le mode, envoie le code.</span>
+                    <span class="fl pc">Abattre <span>→</span></span>
+                </button>
+
+                <div class="eventail">
+                    <button class="carte c1 incl son">
+                        <span class="bord"></span><span class="dos"></span>
+                        <span class="mkj sc">位</span>
+                        <span class="lbl">Classement</span><span class="num">I</span>
+                    </button>
+                    <button class="carte c2 incl son">
+                        <span class="bord"></span><span class="dos"></span>
+                        <span class="mkj sc">級</span>
+                        <span class="lbl">Rangs</span><span class="num">II</span>
+                    </button>
+                    <button class="carte c3 off" disabled>
+                        <span class="bord"></span><span class="dos"></span>
+                        <span class="mkj sc">店</span>
+                        <span class="lbl">Boutique</span><span class="num">III — bientôt</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="depot">
+                <span class="pc">Code</span>
+                <input type="text" maxlength="6" placeholder="ABCDEF" aria-label="Code du salon">
+                <button class="jouer son">Rejoindre</button>
+            </div>
+
+            <footer class="pied pc">
+                <span>© 2026 ShonenMaster</span>
+                <div class="liens">
+                    <a href="#" class="son">Règles</a>
+                    <a href="#" class="son">Conditions</a>
+                    <a href="#" class="son">Discord</a>
+                </div>
+            </footer>
+        </div>
+    </section>
+
+    <!-- ══════════ LA POSE ══════════ -->
+    <section class="vue" id="vue-modes">
+        <div class="pose">
+            <header class="titre-m">
+                <h2>Les sept modes</h2>
+                <span class="de pc">Une carte, une soirée</span>
+                <a class="retour pc son" href="#" data-va="accueil" data-nom="SHONENMASTER" data-sous="retour à la table">← Retour</a>
+            </header>
+
+            <div class="lu" id="lu"></div>
+            <div class="arc" id="arc"></div>
+        </div>
+    </section>
+</div>
+
+<div class="trans" id="trans" style="--d:800ms">
+    <div class="grande">
+        <div class="ecusson"><b id="trans-nom">LES SEPT MODES</b><i id="trans-sous">choisis ta carte</i></div>
+    </div>
+</div>
+
+<div class="aide">LA CARTE SE RETOURNE &nbsp;·&nbsp; <b>←→</b> choisir &nbsp;·&nbsp; <b>R</b> rejouer &nbsp;·&nbsp; <b>S</b> son</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// LE SON
+// ════════════════════════════════════════════════════════════════
+// ⚠️ LE RISQUE ÉTAIT DE SONNER COMME « AFFICHE » : du papier dans les
+// deux cas. La différence est le NOMBRE D'ÉVÉNEMENTS. L'affiche, c'est
+// un frottement continu ; une carte, c'est une rafale — l'effeuillage
+// fait six contacts en 90 ms, puis un claquement sec sur la table.
+// Deux textures de papier qu'on ne peut pas confondre.
+const Son = (() => {
+    let ctx = null, actif = true;
+    const ouvrir = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+
+    function clic({ gain = 0.1, couleur = 1900, poids = 200, duree = 0.022, dans = 0, q = 1.6 } = {}) {
+        if (!actif) return;
+        const c = ouvrir(); if (c.state === 'suspended') c.resume();
+        const t = c.currentTime + dans;
+        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
+        const d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.8);
+        const src = c.createBufferSource(); src.buffer = n;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = couleur; bp.Q.value = q;
+        const g1 = c.createGain(); g1.gain.setValueAtTime(gain, t);
+        src.connect(bp); bp.connect(g1); g1.connect(c.destination);
+        src.start(t); src.stop(t + duree);
+
+        const o = c.createOscillator(); o.type = 'triangle';
+        o.frequency.setValueAtTime(poids, t);
+        o.frequency.exponentialRampToValueAtTime(poids * 0.46, t + 0.03);
+        const g2 = c.createGain();
+        g2.gain.setValueAtTime(gain * 0.26, t);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+        o.connect(g2); g2.connect(c.destination);
+        o.start(t); o.stop(t + 0.045);
+    }
+
+    // L'effeuillage puis le claquement.
+    function retourne() {
+        if (!actif) return;
+        for (let i = 0; i < 6; i++) {
+            clic({ gain: 0.055, couleur: 2300 + i * 220, poids: 240, duree: 0.016, dans: i * 0.016, q: 2.4 });
+        }
+        clic({ gain: 0.14, couleur: 1500, poids: 170, duree: 0.034, dans: 0.36, q: 1 });
+        const c = ouvrir(); const t = c.currentTime + 0.36;
+        const o = c.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(140, t);
+        o.frequency.exponentialRampToValueAtTime(46, t + 0.24);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.19, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + 0.3);
+        for (let i = 0; i < 4; i++) clic({ gain: 0.04, couleur: 2600 - i * 300, poids: 200, duree: 0.014, dans: 0.58 + i * 0.018, q: 2.4 });
+    }
+    return { clic, retourne, bascule() { actif = !actif; return actif; } };
+})();
+
+document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.son, .arc .carte, .ouvrir')) Son.clic();
+}, true);
+
+// ════════════════════════════════════════════════════════════════
+// L'INCLINAISON — la 3D de la direction
+// ⚠️ ON ÉCRIT DES VARIABLES CSS, PAS UN style.transform. La carte a
+// déjà une rotation de base dans l'éventail (--a) ; écrire transform
+// depuis le JS l'écraserait et les trois cartes retomberaient droites.
+// En passant par --rx / --ry, les deux rotations se composent dans la
+// feuille de style et chacune reste maîtresse de ce qu'elle décrit.
+// ════════════════════════════════════════════════════════════════
+const FORCE = 9;
+function incliner(el) {
+    el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        el.style.setProperty('--rx', (-y * FORCE).toFixed(2) + 'deg');
+        el.style.setProperty('--ry', (x * FORCE).toFixed(2) + 'deg');
+        el.style.setProperty('--mx', ((x + 0.5) * 100).toFixed(1) + '%');
+        el.style.setProperty('--my', ((y + 0.5) * 100).toFixed(1) + '%');
+    });
+    el.addEventListener('pointerleave', () => {
+        el.style.setProperty('--rx', '0deg');
+        el.style.setProperty('--ry', '0deg');
+    });
+}
+document.querySelectorAll('.incl').forEach(incliner);
+
+// ════════════════════════════════════════════════════════════════
+// LES MODES
+// ════════════════════════════════════════════════════════════════
+const MODES = [
+    { id: 'classic',   nom: 'Classique', kj: '対戦', img: 'kenshin2.webp', genre: 'Solo / Équipe', min: 3, max: '∞',
+      desc: "Quiz anime et manga. La même question pour tout le monde, un temps limité pour répondre. Mode vie ou points, seul ou en équipes." },
+    { id: 'bombanime', nom: 'BombAnime', kj: '爆弾', img: 'lambo3.webp', genre: 'Solo', min: 1, max: 15,
+      desc: "Le jeu de la bombe, version anime. Cite un personnage de la série avant qu'elle n'explose sur toi. Le dernier debout l'emporte." },
+    { id: 'rush',      nom: 'Rush',      kj: '疾走', img: 'nagi.webp', genre: 'Solo', min: 1, max: '∞',
+      desc: "Une suite de personnages défile. La plus longue série reconnue gagne. Deux jokers par manche, et le multiplicateur monte." },
+    { id: 'ascension', nom: 'Ascension', kj: '登頂', img: 'esdeath.webp', genre: 'Solo', min: 1, max: '∞',
+      desc: "Une tour à gravir étage par étage, chacun à son rythme. Chaque étage est une épreuve différente. Le premier au sommet l'emporte." },
+    { id: 'collect',   nom: 'Collect',   kj: '収集', img: 'sora.webp', genre: 'Solo', min: 2, max: 5,
+      desc: "Jeu de cartes à plusieurs. Réunis des personnages d'un même anime avant les autres et pose-les au milieu de la table." },
+    { id: 'codanime',  nom: 'Codanime',  kj: '密偵', img: 'ranpo3.webp', genre: 'Équipe', min: 4, max: 8,
+      desc: "Deux camps, deux espions, vingt-cinq portraits. L'espion annonce un mot et un nombre, ses agents désignent. Un piège attend." },
+    { id: 'choice',    nom: 'Choice',    kj: '二択', img: 'mitsuri3.webp', genre: 'Solo', min: 2, max: '∞', bientot: true,
+      desc: "Vrai ou faux, à la chaîne. Une affirmation, deux portes, et de moins en moins de temps pour choisir." },
+];
+
+let iMode = 0;
+const arc = document.getElementById('arc');
+const lu = document.getElementById('lu');
+
+// L'arc : sept cartes à 6° d'écart, centrées sur la quatrième.
+const PAS = 6;
+function dessinerArc() {
+    arc.innerHTML = MODES.map((m, i) => `
+        <button class="carte ${i === iMode ? 'vise' : ''} ${m.bientot ? 'ferme' : ''}"
+                data-i="${i}" style="--a:${((i - (MODES.length - 1) / 2) * PAS).toFixed(2)}deg; animation-delay:${(0.04 * i).toFixed(2)}s">
+            <img src="/${m.img}" alt="">
+            <span class="bord"></span>
+            <span class="mkj sc">${m.kj[0]}</span>
+            <span class="pt">${m.nom}</span>
+        </button>`).join('');
+}
+
+function dessinerLu() {
+    const m = MODES[iMode];
+    lu.innerHTML = `
+        <span class="kj sc">${m.kj}</span>
+        <h3>${m.nom}</h3>
+        <span class="genre pc">${m.bientot ? 'Bientôt' : m.genre + ' · ' + m.min + '–' + m.max + ' joueurs'}</span>
+        <p>${m.desc}</p>
+        <button class="ouvrir ${m.bientot ? 'off' : 'son'}" ${m.bientot ? 'disabled' : ''}>
+            ${m.bientot ? 'Indisponible' : 'Ouvrir la salle'}
+        </button>`;
+}
+
+arc.addEventListener('click', (e) => {
+    const b = e.target.closest('.carte'); if (!b) return;
+    const i = Number(b.dataset.i);
+    if (i === iMode) return;
+    iMode = i; dessinerArc(); dessinerLu();
+});
+
+// ════════════════════════════════════════════════════════════════
+// LA TRANSITION
+// ⚠️ 800 ms, BASCULE À 400. La carte fait 152vw de large : sa largeur
+// projetée est 152·cos θ, donc elle couvre les 100vw de l'écran dès que
+// cos θ ≥ 0,658, soit θ ≤ 48,8°. Avec une arrivée de 92° à 0° sur 40 %
+// du temps, on passe sous 48,8° à 19 % — et symétriquement on en
+// ressort à 81 %. La couverture tient donc de 152 à 648 ms, et 400
+// tombe au milieu du palier à plat.
+// ════════════════════════════════════════════════════════════════
+const DUREE = 800, MILIEU = 400;
+const trans = document.getElementById('trans');
+let enTransit = false;
+
+function aller(nom, titre, sous) {
+    if (enTransit) return;
+    enTransit = true;
+    document.getElementById('trans-nom').textContent = titre || nom;
+    document.getElementById('trans-sous').textContent = sous || '';
+    trans.classList.add('on');
+    requestAnimationFrame(() => trans.classList.add('joue'));
+    Son.retourne();
+
+    setTimeout(() => {
+        document.querySelectorAll('.vue').forEach((v) => v.classList.remove('on'));
+        document.getElementById('vue-' + nom).classList.add('on');
+        if (nom === 'modes') { dessinerArc(); dessinerLu(); }
+    }, MILIEU);
+
+    setTimeout(() => { trans.classList.remove('on', 'joue'); enTransit = false; }, DUREE + 40);
+}
+
+document.addEventListener('click', (e) => {
+    const p = e.target.closest('[data-va]');
+    if (!p) return;
+    e.preventDefault();
+    aller(p.dataset.va, p.dataset.nom, p.dataset.sous);
+});
+
+addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    const surModes = document.querySelector('.vue.on').id === 'vue-modes';
+    if (surModes && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault();
+        iMode = (iMode + (e.key === 'ArrowRight' ? 1 : -1) + MODES.length) % MODES.length;
+        Son.clic({ gain: 0.07 }); dessinerArc(); dessinerLu();
+        return;
+    }
+    if (e.key === 'r' || e.key === 'R') {
+        const v = document.querySelector('.vue.on').id.replace('vue-', '');
+        aller(v, v === 'modes' ? 'LES SEPT MODES' : 'SHONENMASTER',
+                 v === 'modes' ? 'choisis ta carte' : 'retour à la table');
+    }
+    if (e.key === 's' || e.key === 'S') Son.bascule();
+});
+
+dessinerArc(); dessinerLu();
+</script>
+</body></html>

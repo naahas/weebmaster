@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boutons d'accueil — essais</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════════════
+   LES DEUX BOUTONS DE L'ACCUEIL MOBILE — huit traitements
+
+   ⚠️ CE QUI EST FIXE ET CE QUI VARIE. Fixes : la forme (le biseau de la
+   DA), la taille, les deux kanji, l'or pour « créer » et le bleu acier
+   pour « rejoindre ». Ce sont des décisions déjà prises et il ne s'agit
+   pas de les rouvrir. Varient : le BORD et la MATIÈRE du fond — c'est-à-
+   dire exactement ce qui faisait qu'ils paraissaient « plats » ou « trop
+   clairs ».
+   ⚠️ ET LES HUIT SONT MONTRÉS SUR LE VRAI FOND, l'un au-dessus de
+   l'autre. Un bouton se juge sur ce qui l'entoure : posé sur du blanc,
+   n'importe quel aplat sombre paraît élégant.
+   ════════════════════════════════════════════════════════════════════════ */
+:root {
+    --or1: #e0b400; --or2: #b87400;
+    --bl1: #2a5ca8; --bl2: #14305e;
+    --nuit: #07070b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    background: radial-gradient(120% 70% at 50% 0%, #121019, var(--nuit) 70%);
+    color: #e9eef5; font-family: 'Rajdhani', system-ui, sans-serif;
+    min-height: 100%; padding: 1.4rem 1rem 4rem;
+    -webkit-font-smoothing: antialiased;
+}
+h1 { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; letter-spacing: 0.18em;
+     color: #ffd700; margin-bottom: 0.2rem; }
+.intro { font-size: 0.78rem; color: #8b97a8; margin-bottom: 1.8rem; max-width: 34rem; line-height: 1.5; }
+
+.lot { margin-bottom: 2.4rem; max-width: 26rem; }
+.eti {
+    display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.7rem;
+    font-size: 0.56rem; font-weight: 700; letter-spacing: 0.22em;
+    text-transform: uppercase; color: #5a6676;
+}
+.eti b { font-family: 'Bebas Neue', sans-serif; font-size: 0.95rem; font-weight: 400;
+         letter-spacing: 0.1em; color: #e9eef5; }
+.eti i { font-style: normal; font-size: 0.62rem; letter-spacing: 0.02em;
+         text-transform: none; color: #8b97a8; }
+.paire { display: flex; flex-direction: column; gap: 0.7rem; }
+
+/* ── LE GABARIT COMMUN ── */
+.b {
+    position: relative; display: flex; align-items: center; gap: 0.9rem;
+    width: 100%; padding: 1.3rem 1.2rem; border: 0; cursor: pointer;
+    color: #1a1405; font-family: inherit;
+    clip-path: polygon(0 13px, 13px 0, 100% 0,
+                       100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%);
+    background: linear-gradient(118deg, var(--or1), var(--or2));
+    transition: transform 0.16s cubic-bezier(0.2, 1.55, 0.35, 1), box-shadow 0.18s ease;
+}
+.b.rej { color: #eaf2ff; background: linear-gradient(118deg, var(--bl1), var(--bl2)); }
+.b i { font-family: 'Bebas Neue', sans-serif; font-style: normal; font-size: 2.1rem;
+       line-height: 0.8; opacity: 0.4; }
+.b b { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 1.85rem;
+       letter-spacing: 0.04em; }
+.b u { margin-left: auto; text-decoration: none; font-size: 1rem; }
+.b:active { transform: translateY(2px); }
+
+/* ① EN SERVICE — double liseré, sombre dehors et clair dedans.
+      C'est l'état actuel, montré pour comparer. */
+.v1 .b {
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,0.42),
+                inset 0 0 0 3.5px rgba(255,255,255,0.26),
+                0 16px 38px -16px rgba(255,170,0,0.55);
+}
+.v1 .b.rej {
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,0.42),
+                inset 0 0 0 3.5px rgba(255,255,255,0.22),
+                0 16px 38px -16px rgba(47,111,208,0.5);
+}
+
+/* ② PLINTHE — le bouton a une épaisseur sous lui, comme une touche.
+      ⚠️ En `drop-shadow` et non en `box-shadow` : le clip-path rogne les
+      ombres de boîte, la plinthe serait coupée net aux deux angles. Un
+      filtre travaille sur la forme alpha et épouse le biseau. */
+.v2 .b {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.3);
+    filter: drop-shadow(0 4px 0 #6b4400) drop-shadow(0 5px 10px rgba(0,0,0,0.7));
+}
+.v2 .b.rej { filter: drop-shadow(0 4px 0 #0c1d3c) drop-shadow(0 5px 10px rgba(0,0,0,0.7)); }
+.v2 .b:active { transform: translateY(3px); filter: drop-shadow(0 1px 0 #6b4400); }
+.v2 .b.rej:active { filter: drop-shadow(0 1px 0 #0c1d3c); }
+
+/* ③ CONTOUR SEUL — pas d'aplat, un cadre et un fond très sombre teinté.
+      Le plus discret ; le libellé porte la couleur, pas le fond. */
+.v3 .b {
+    background: linear-gradient(118deg, rgba(224,180,0,0.14), rgba(184,116,0,0.05));
+    color: #ffd24a;
+    box-shadow: inset 0 0 0 1.5px rgba(255,210,74,0.55);
+}
+.v3 .b.rej {
+    background: linear-gradient(118deg, rgba(42,92,168,0.18), rgba(20,48,94,0.06));
+    color: #8fb8ff;
+    box-shadow: inset 0 0 0 1.5px rgba(143,184,255,0.45);
+}
+.v3 .b i { opacity: 0.55; }
+
+/* ④ BISEAU LUMINEUX — deux arêtes, claire en haut à gauche, sombre en
+      bas à droite. C'est le relief d'un objet moulé : la lumière vient
+      d'en haut, comme partout ailleurs sur le site. */
+.v4 .b {
+    box-shadow: inset 2px 2px 0 rgba(255,255,255,0.3),
+                inset -2px -2px 0 rgba(0,0,0,0.38),
+                0 14px 30px -14px rgba(255,170,0,0.5);
+}
+.v4 .b.rej {
+    box-shadow: inset 2px 2px 0 rgba(255,255,255,0.24),
+                inset -2px -2px 0 rgba(0,0,0,0.45),
+                0 14px 30px -14px rgba(47,111,208,0.45);
+}
+
+/* ⑤ BANDE DE TÊTE — une barre pleine et claire sur le bord gauche, qui
+      tient le kanji. Le bouton devient une étiquette plutôt qu'un pavé. */
+.v5 .b {
+    padding-left: 4.6rem;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.3);
+}
+.v5 .b::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3.4rem;
+    background: rgba(0,0,0,0.26);
+}
+.v5 .b i { position: absolute; left: 1rem; opacity: 0.7; }
+
+/* ⑥ DEUX TONS — la moitié basse est plus sombre, séparée par un filet.
+      Un aplat qui se partage en deux lit comme une pièce pliée. */
+.v6 .b {
+    background:
+        linear-gradient(rgba(0,0,0,0.22), rgba(0,0,0,0.22)) 0 100% / 100% 42% no-repeat,
+        linear-gradient(118deg, var(--or1), var(--or2));
+    box-shadow: inset 0 -42% 0 -41.5% rgba(255,255,255,0.3),
+                inset 0 0 0 1.5px rgba(0,0,0,0.35);
+}
+.v6 .b.rej {
+    background:
+        linear-gradient(rgba(0,0,0,0.26), rgba(0,0,0,0.26)) 0 100% / 100% 42% no-repeat,
+        linear-gradient(118deg, var(--bl1), var(--bl2));
+}
+
+/* ⑦ TRAME — une trame fine à 3 px par-dessus l'aplat. Elle donne une
+      matière sans changer la couleur, et c'est la même trame que le
+      fond du site, donc la même famille.
+      ⚠️ 3 px et jamais 2 : à 2 px, la trame moire avec la grille de
+      pixels sur les mises à l'échelle non entières de Windows. */
+.v7 .b {
+    background:
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.11) 0 1px, transparent 1px 3px),
+        linear-gradient(118deg, var(--or1), var(--or2));
+    box-shadow: inset 0 0 0 1.5px rgba(0,0,0,0.3),
+                inset 0 1px 0 2px rgba(255,255,255,0.22);
+}
+.v7 .b.rej {
+    background:
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.13) 0 1px, transparent 1px 3px),
+        linear-gradient(118deg, var(--bl1), var(--bl2));
+}
+
+/* ⑧ ANGLE MARQUÉ — le pan coupé en haut à gauche est rempli d'un ton
+      plus clair, comme sur les cartes de Codanime. C'est le seul qui
+      reprend un motif d'un autre écran du jeu : il fait famille. */
+.v8 .b { box-shadow: inset 0 0 0 1.5px rgba(0,0,0,0.32); }
+.v8 .b::after {
+    content: ''; position: absolute; left: 0; top: 0;
+    width: 2.6rem; height: 2.6rem;
+    background: rgba(255,255,255,0.22);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+    pointer-events: none;
+}
+.v8 .b.rej::after { background: rgba(255,255,255,0.16); }
+
+@media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<h1>BOUTONS D'ACCUEIL — HUIT BORDS</h1>
+<p class="intro">
+    La forme, la taille, les kanji et les deux couleurs ne bougent pas :
+    seuls le bord et la matière du fond changent. Le ① est ce qui tourne
+    aujourd'hui, mis là pour comparer. Regarde-les sur téléphone — c'est
+    le seul endroit où ces boutons existent.
+</p>
+
+<div class="lot v1">
+    <div class="eti"><b>①</b> Double liseré <i>— en service</i></div>
+    <div class="paire">
+        <button class="b"><i>創</i><b>Créer salon</b><u>▸</u></button>
+        <button class="b rej"><i>参</i><b>Rejoindre salon</b><u>▸</u></button>
+    </div>
+</div>
+
+<div class="lot v2">
+    <div class="eti"><b>②</b> Plinthe <i>— une touche qu'on enfonce</i></div>
+    <div class="paire">
+        <button class="b"><i>創</i><b>Créer salon</b><u>▸</u></button>
+        <button class="b rej"><i>参</i><b>Rejoindre salon</b><u>▸</u></button>
+    </div>
+</div>
+
+<div class="lot v3">
+    <div class="eti"><b>③</b> Contour seul <i>— le plus sombre</i></div>
+    <div class="paire">
+        <button class="b"><i>創</i><b>Créer salon</b><u>▸</u></button>
+        <button class="b rej"><i>参</i><b>Rejoindre salon</b><u>▸</u></button>
+    </div>
+</div>
+
+<div class="lot v4">
+    <div class="eti"><b>④</b> Biseau lumineux <i>— moulé, lumière d'en haut</i></div>
+    <div class="paire">
+        <button class="b"><i>創</i><b>Créer salon</b><u>▸</u></button>
+        <button class="b rej"><i>参</i><b>Rejoindre salon</b><u>▸</u></button>
+    </div>
+</div>
+
+<div class="lot v5">
+    <div class="eti"><b>⑤</b> Bande de tête <i>— une étiquette</i></div>
+    <div class="paire">
+        <button class="b"><i>創</i><b>Créer salon</b><u>▸</u></button>
+        <button class="b rej"><i>参</i><b>Rejoindre salon</b><u>▸</u></button>
+    </div>
+</div>
+
+<div class="lot v6">
+    <div class="eti"><b>⑥</b> Deux tons <i>— une pièce pliée</i></div>
+    <div class="paire">
+        <button class="b"><i>創</i><b>Créer salon</b><u>▸</u></button>
+        <button class="b rej"><i>参</i><b>Rejoindre salon</b><u>▸</u></button>
+    </div>
+</div>
+
+<div class="lot v7">
+    <div class="eti"><b>⑦</b> Trame <i>— la matière du fond du site</i></div>
+    <div class="paire">
+        <button class="b"><i>創</i><b>Créer salon</b><u>▸</u></button>
+        <button class="b rej"><i>参</i><b>Rejoindre salon</b><u>▸</u></button>
+    </div>
+</div>
+
+<div class="lot v8">
+    <div class="eti"><b>⑧</b> Angle marqué <i>— le motif des cartes de Codanime</i></div>
+    <div class="paire">
+        <button class="b"><i>創</i><b>Créer salon</b><u>▸</u></button>
+        <button class="b rej"><i>参</i><b>Rejoindre salon</b><u>▸</u></button>
+    </div>
+</div>
+
+</body></html>

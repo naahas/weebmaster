@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boutique — ShonenMaster</title>
+    <meta name="description"
+        content="La boutique de ShonenMaster : soixante-cinq titres à composer, de Commun à Mythique, payables en rubis gagnés en jouant.">
+    <meta name="theme-color" content="#0a0a0a">
+    <link rel="icon" type="image/png" href="/logo.png">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&family=Poppins:wght@400;600;800&family=Bebas+Neue&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/legal.css">
+    <!-- ⚠️ LES DEUX FICHIERS PARTAGES SONT CHARGES, PAS RECOPIES.
+         `titres.js` porte le catalogue, les cinq raretes et les prix — et le
+         SERVEUR lit le meme fichier pour valider l achat, donc la page ne peut
+         pas afficher un prix qu il refuse.
+         `niveaux.js` porte les paliers : la carte montre le RANG du joueur,
+         qui se deduit de son xp et ne s invente pas ici.
+         Ni l un ni l autre n a d `import`/`export` : une balise suffit. -->
+    <script src="/titres.js"></script>
+    <script src="/niveaux.js"></script>
+    <style>
+        /* ══════════════════════════════════════════════════════════
+           LA BOUTIQUE
+           ══════════════════════════════════════════════════════════
+           ⚠️ LA PAGE NE DEFILE PAS : `100dvh` + `overflow: hidden` sur le
+           corps, et la seule chose qui peut defiler est la grille des titres.
+           `dvh` et non `vh` — sur telephone, `vh` compte la barre d adresse du
+           navigateur comme si elle n existait pas.
+
+           ⚠️ CE SONT LES ONGLETS QUI REMPLACENT LE DEFILEMENT. Soixante-cinq
+           cartes spacieuses ne tiennent dans aucun ecran ; par rarete, on
+           descend a 4, 10, 14, 16 et 21. L onglet n est donc pas un filtre de
+           confort. */
+
+        html, body { height: 100%; }
+        body { overflow: hidden; }
+
+        .b-app {
+            height: 100dvh;
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr);
+            /* ⚠️ La colonne de droite est plus large que la carte (25rem pour
+               23) : c est ce qui DECALE la carte vers la droite sans la sortir
+               de la page — voir `align-items: flex-end` plus bas. */
+            grid-template-columns: minmax(0, 1fr) 25rem;
+            grid-template-areas: "tete tete" "liste carte";
+            gap: 0 2.25rem;
+            max-width: 96rem;
+            margin: 0 auto;
+            padding: 1.1rem 1.75rem 1.5rem;
+        }
+
+        /* ── L EN-TETE, VOLONTAIREMENT DISCRET ── */
+        .b-tete {
+            grid-area: tete;
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            padding-bottom: 0.85rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--l-trait);
+        }
+        .b-tete .l-retour { margin: 0; font-size: 0.82rem; }
+        .b-nom-page {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--l-doux);
+            margin: 0;
+        }
+        .b-tete-espace { flex: 1 1 auto; }
+
+        /* 💎 LE SOLDE. ⚠️ SANS LE MOT « RUBIS » : le chiffre est a cote de son
+           dessin, c est assez — meme regle que la pastille de l accueil, ou le
+           nom ne survit que dans le `title`. */
+        .b-solde {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.45rem 1rem;
+            border: 1px solid rgba(255, 215, 0, 0.24);
+            border-radius: 999px;
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.12), rgba(255, 165, 0, 0.03));
+            white-space: nowrap;
+        }
+        /* ⚠️ IL FAUT LE REDIRE : la regle du navigateur est
+           `[hidden] { display: none }`, qui porte sur un ATTRIBUT — une classe
+           la bat. Sans cette ligne, `solde.hidden = true` ne masque rien. */
+        .b-solde[hidden] { display: none; }
+        .b-solde img { width: 1.2rem; height: 1.2rem; display: block; }
+        /* ⚠️ PAS ORBITRON POUR LES NOMBRES : son zero est BARRE, si bien que
+           « 150 000 » se lit « 150 ØØØ ». */
+        .b-solde b { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+        /* ══════════ LA COLONNE DE GAUCHE ══════════ */
+        .b-liste {
+            grid-area: liste;
+            min-height: 0;      /* ⚠️ sans lui, une colonne de grille refuse de
+                                   retrecir sous son contenu, et c est la PAGE
+                                   qui se met a defiler */
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        /* ── 🏷️ LES ONGLETS DE RARETE ──
+           ⚠️ ILS NE PORTENT PAS LE PRIX. Ecrire « Mythique · 150 000 » dans
+           l onglet redisait a cote de chaque carte ce que la carte dit deja. */
+        .b-onglets { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .b-onglet {
+            position: relative;
+            font: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.6rem 1.15rem;
+            border: 1px solid var(--l-trait);
+            border-radius: 0.7rem;
+            background: linear-gradient(170deg, rgba(255, 255, 255, 0.035), transparent);
+            color: var(--l-doux);
+            cursor: pointer;
+            overflow: hidden;
+            transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.14s ease;
+        }
+        .b-onglet:hover { color: var(--l-texte); border-color: color-mix(in srgb, var(--r, #fff) 45%, transparent); transform: translateY(-1px); }
+        .b-onglet-nom {
+            font-size: 0.74rem;
+            font-weight: 800;
+            letter-spacing: 0.13em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .b-onglet-n {
+            font-size: 0.68rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            padding: 0.1rem 0.42rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.07);
+            color: var(--l-doux);
+        }
+        .b-onglet i {
+            width: 0.5rem; height: 0.5rem; border-radius: 50%;
+            background: var(--r); box-shadow: 0 0 8px -1px var(--r);
+            flex: 0 0 auto;
+        }
+        /* ⚠️ L ONGLET ACTIF EST PLEIN DE SA COULEUR, pas seulement cerne : a
+           cote de cinq onglets deja teintes d un point, un changement de
+           bordure ne se retrouve pas du regard. */
+        .b-onglet[aria-selected="true"] {
+            color: #0d0b10;
+            border-color: var(--r, var(--l-or));
+            background: linear-gradient(170deg,
+                        color-mix(in srgb, var(--r, #FFD700) 88%, #fff),
+                        var(--r, #FFD700));
+            box-shadow: 0 0 0 1px color-mix(in srgb, var(--r, #FFD700) 50%, transparent),
+                        0 10px 26px -14px var(--r, #FFD700),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+            transform: none;
+        }
+        .b-onglet[aria-selected="true"] .b-onglet-n { background: rgba(0, 0, 0, 0.16); color: #0d0b10; }
+        .b-onglet[aria-selected="true"] i { background: #0d0b10; box-shadow: none; }
+
+        /* ── Les filtres d emplacement ──
+           ⚠️ « TITRE 1 » ET « TITRE 2 », PAS « PREFIXE » ET « SUFFIXE ». Les
+           deux mots sont justes et personne ne les emploie : un joueur voit
+           deux emplacements, pas une analyse grammaticale. Les identifiants du
+           catalogue, eux, restent `prefixe` / `suffixe` — ils sont en base. */
+        .b-filtres { display: flex; gap: 0.4rem; align-items: center; }
+        .b-filtre {
+            font: inherit;
+            font-size: 0.74rem;
+            padding: 0.28rem 0.82rem;
+            border-radius: 999px;
+            border: 1px solid var(--l-trait);
+            background: transparent;
+            color: var(--l-doux);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+        }
+        .b-filtre:hover { color: var(--l-texte); border-color: rgba(255, 255, 255, 0.24); }
+        .b-filtre[aria-pressed="true"] {
+            color: #0a0a0a; background: var(--l-texte); border-color: var(--l-texte); font-weight: 600;
+        }
+        .b-filtre b { font-variant-numeric: tabular-nums; opacity: 0.55; font-weight: 400; }
+
+        /* ── LA GRILLE DES TITRES ──
+           ⚠️ TOUTES LES CARTES ONT LA MEME TAILLE, d un onglet a l autre. Une
+           grille qui etirait ses rangees pour remplir la colonne donnait des
+           cartes de 288 px en Mythique et de 144 en Commun : le meme objet
+           changeait de taille selon l onglet, et plus rien ne se comparait. */
+        .b-grille-boite {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 0.5rem;
+        }
+        .b-grille-boite::-webkit-scrollbar { width: 6px; }
+        .b-grille-boite::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 3px; }
+        .b-grille-boite::-webkit-scrollbar-track { background: transparent; }
+        .b-grille {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+            grid-auto-rows: 9.8rem;
+            align-content: start;
+            gap: 0.8rem;
+            padding-bottom: 0.4rem;
+        }
+
+        /* ── 🃏 UNE CARTE DE TITRE ── */
+        .b-titre {
+            position: relative;
+            display: grid;
+            /* ⚠️ Trois rangees, celle du milieu elastique : c est ce qui cale
+               le nom au CENTRE de la carte quelle que soit sa longueur, avec
+               l etiquette en haut et le prix en bas. Un `space-between` en
+               flex aurait reparti l espace, pas centre le nom. */
+            grid-template-rows: auto 1fr auto;
+            justify-items: center;
+            gap: 0.4rem;
+            padding: 0.85rem 0.8rem;
+            border: 1px solid var(--l-trait);
+            border-radius: 0.85rem;
+            background: linear-gradient(165deg, rgba(28, 26, 34, 0.9), rgba(13, 12, 18, 0.95));
+            color: var(--l-texte);
+            font: inherit;
+            cursor: pointer;
+            overflow: hidden;
+            /* 🎬 L ARRIVEE. Le retard est pose en ligne par le script (`--d`),
+               parce qu il depend du RANG de la carte dans la grille filtree —
+               ce qu une feuille de style ne peut pas savoir. */
+            animation: b-pop 0.38s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+            animation-delay: var(--d, 0ms);
+            transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.22s ease;
+        }
+        @keyframes b-pop {
+            from { opacity: 0; transform: translateY(10px) scale(0.95); }
+            to   { opacity: 1; transform: none; }
+        }
+        /* La nappe de rarete : elle monte du bas, comme la lueur d un objet
+           pose sur un presentoir. */
+        .b-titre::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(130% 80% at 50% 118%, var(--r), transparent 68%);
+            opacity: 0.2;
+            transition: opacity 0.22s ease;
+        }
+        /* Le liseré de rarete, en haut : la lumiere tombe du haut. */
+        .b-titre::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--r) 22%, var(--r) 78%, transparent);
+            opacity: 0.85;
+        }
+        .b-titre:hover {
+            border-color: color-mix(in srgb, var(--r) 55%, transparent);
+            transform: translateY(-3px);
+            box-shadow: 0 16px 34px -18px var(--r);
+        }
+        .b-titre:hover::before { opacity: 0.34; }
+        .b-titre:focus-visible { outline: 2px solid var(--r); outline-offset: 2px; }
+        .b-titre.choisi {
+            border-color: var(--r);
+            box-shadow: 0 0 0 1px var(--r), 0 18px 40px -20px var(--r);
+        }
+        .b-titre.choisi::before { opacity: 0.4; }
+        .b-titre.possede { opacity: 0.5; }
+        .b-titre.possede:hover { transform: none; box-shadow: none; }
+
+        .b-titre > * { position: relative; }
+        .b-titre-haut { display: flex; align-items: center; gap: 0.4rem; }
+        .b-titre-type {
+            font-size: 0.56rem;
+            font-weight: 800;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--r);
+            opacity: 0.9;
+            white-space: nowrap;
+        }
+        .b-titre-vu { width: 0.8rem; height: 0.8rem; color: #34d399; flex: 0 0 auto; }
+
+        /* ⚠️ BEBAS NEUE, EN CAPITALES. C est la seule famille deja chargee par
+           la page qui soit une VRAIE lettre d affiche : condensee, haute,
+           faite pour un mot seul au milieu d un cadre. Orbitron, l autre
+           display du site, est reserve aux etiquettes et aux rangs — l employer
+           en grand aurait fait deborder « Le plus grand » de sa carte.
+           ⚠️ Bebas n a QUE des capitales dans sa fonte : le `text-transform`
+           n est donc pas une coquetterie, il evite qu une minuscule tombe sur
+           une capitale de meme taille. */
+        .b-titre-mot {
+            align-self: center;
+            font-family: 'Bebas Neue', 'Orbitron', sans-serif;
+            font-size: 1.85rem;
+            line-height: 0.96;
+            letter-spacing: 0.035em;
+            text-transform: uppercase;
+            text-align: center;
+            color: #fff;
+            overflow-wrap: anywhere;
+            text-wrap: balance;
+        }
+        .b-titre-prix {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.88rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: var(--r);
+        }
+        .b-titre-prix img { width: 0.9rem; height: 0.9rem; }
+        .b-titre.pauvre .b-titre-prix { color: var(--l-doux); }
+
+        .b-vide { padding: 2rem 0; color: var(--l-doux); font-size: 0.9rem; }
+
+        /* ══════════ LA COLONNE DE DROITE — la carte du joueur ══════════
+           ⚠️ C EST LE FORMAT DE LA CARTE DU SALON, A L IDENTIQUE : meme
+           silhouette, meme tete, meme bloc de mode, memes trois tuiles, meme
+           pied. Seules les VALEURS disent « xxx » — la boutique ne connait ni
+           classement ni derniere partie, et inventer des chiffres sur une
+           carte que le joueur reconnait serait pire que de ne rien dire.
+           ⚠️ CES REGLES SONT UNE REPRISE de `.v2-carte*` (home.css), pas un
+           partage : la carte du salon vit dans une feuille de 19 000 lignes
+           que cette page n a aucune raison de charger. Si la peau de la carte
+           du salon change, CELLE-CI NE SUIVRA PAS TOUTE SEULE. */
+        .b-carte-col {
+            grid-area: carte;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            /* Centree verticalement, demande explicite. */
+            justify-content: center;
+            /* ⚠️ `flex-end` DECALE LA CARTE VERS LA DROITE : la colonne fait
+               25rem, la carte 23 — les 2rem de reste passent a sa gauche. Une
+               marge negative l aurait sortie de la page sur les ecrans ou la
+               grille atteint sa largeur maximale. */
+            align-items: flex-end;
+            gap: 1.1rem;
+        }
+
+        .b-carte {
+            --rang: #9a9aa6;
+            position: relative;
+            width: 23rem;
+            max-width: 100%;
+            padding: 2.1rem 1.95rem 1.65rem;
+            border-radius: 1.1rem;
+            background: linear-gradient(165deg, rgba(26, 24, 33, 0.97), rgba(13, 12, 18, 0.98));
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            overflow: visible;
+            transform-style: preserve-3d;
+            transform: rotateY(-7deg) rotateX(2deg);
+            animation: b-levite 5.4s ease-in-out infinite;
+        }
+        @keyframes b-levite {
+            0%, 100% { translate: 0 0;        box-shadow: 0 1.4rem 3rem rgba(0, 0, 0, 0.6); }
+            50%      { translate: 0 -0.38rem; box-shadow: 0 2rem 3.8rem rgba(0, 0, 0, 0.68); }
+        }
+        /* Le halo du rang, DANS la carte : pose dessous il ne depasserait que
+           par les bords d une carte opaque. */
+        .b-carte-nappe {
+            position: absolute;
+            inset: 0;
+            border-radius: 1.1rem;
+            pointer-events: none;
+            background: radial-gradient(120% 70% at 50% -10%, var(--rang), transparent 62%);
+            opacity: 0.22;
+            transition: background 0.3s ease;
+        }
+        .b-carte::before {
+            content: '';
+            position: absolute;
+            inset: 0.5rem;
+            border-radius: 0.8rem;
+            border: 1px solid color-mix(in srgb, var(--rang) 30%, transparent);
+            transform: translateZ(0.3rem);
+            pointer-events: none;
+        }
+        .b-carte > * { position: relative; }
+        .b-carte-tete { display: flex; align-items: center; gap: 1.1rem; margin-bottom: 1.5rem; transform: translateZ(3.4rem); }
+        .b-carte-portrait { position: relative; width: 4.6rem; height: 4.6rem; flex: 0 0 auto; }
+        .b-carte-portrait img {
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            display: block;
+            background: #23232b;
+            border: 0.1rem solid rgba(255, 255, 255, 0.14);
+        }
+        .b-carte-portrait::after {
+            content: '';
+            position: absolute;
+            inset: -0.4rem;
+            border-radius: 50%;
+            border: 0.1rem solid var(--rang);
+            opacity: 0.55;
+            pointer-events: none;
+        }
+        .b-carte-ident { min-width: 0; }
+        .b-carte-pseudo {
+            margin: 0 0 0.22rem;
+            font-size: 1.12rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            color: #fff;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .b-carte-rang {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.64rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--rang);
+        }
+        .b-carte-rang::before {
+            content: '';
+            width: 0.4rem; height: 0.4rem;
+            background: var(--rang);
+            transform: rotate(45deg);
+        }
+
+        .b-carte-titre {
+            margin: 0 0 1.1rem;
+            min-height: 2.9rem;
+            display: flex;
+            align-items: center;
+            font-size: 1rem;
+            font-style: italic;
+            line-height: 1.45;
+            color: #d9d2e6;
+            transform: translateZ(1.2rem);
+            text-wrap: balance;
+        }
+        /* 🎬 Le titre se REJOUE a chaque changement : le script remplace
+           l element, ce qui relance l animation — une animation CSS ne rejoue
+           pas quand seul le texte change. */
+        .b-carte-titre > span { animation: b-fondu 0.28s ease both; }
+        @keyframes b-fondu {
+            from { opacity: 0; transform: translateY(5px); filter: blur(3px); }
+        }
+        .b-carte-titre .essai { color: var(--r, var(--l-or)); font-weight: 700; }
+        .b-carte-titre .porte { color: #9b94a8; }
+        .b-carte-titre .rien { color: #6e6880; font-style: normal; font-size: 0.85rem; }
+
+        .b-carte-mode { margin: 0.55rem 0 1.4rem; transform: translateZ(1rem); }
+        .b-carte-mode-tete {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.6rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--rang);
+            margin-bottom: 0.62rem;
+        }
+        .b-carte-mode-tete::before {
+            content: '';
+            width: 0.34rem; height: 0.34rem;
+            flex: 0 0 auto;
+            background: var(--rang);
+            transform: rotate(45deg);
+        }
+        .b-carte-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.6rem;
+            margin: 0 0 1.2rem;
+            transform: translateZ(0.8rem);
+        }
+        .b-carte-stats.deux { grid-template-columns: repeat(2, 1fr); margin-bottom: 0; }
+        .b-carte-stats > div {
+            padding: 0.7rem 0.5rem;
+            border-radius: 0.6rem;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .b-carte-stats dt {
+            font-size: 0.58rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #8d869c;
+        }
+        /* ⚠️ `xxx` ET PAS UN TIRET. Un tiret se lit « zero » ou « rien a
+           signaler » — c est d ailleurs ce qu il veut dire sur la carte du
+           salon. Ici il n y a pas de chiffre PARCE QUE la boutique n est pas
+           une partie : trois x disent « sans objet » sans mentir. */
+        .b-carte-stats dd {
+            margin: 0.2rem 0 0;
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #6e6880;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.08em;
+        }
+        .b-carte-pied {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.6rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 0.645rem;
+            color: #8d869c;
+            transform: translateZ(0.6rem);
+        }
+        .b-carte-place { color: var(--rang); font-weight: 800; }
+
+        /* ── 💎 LE BOUTON, SEUL SOUS LA CARTE ──
+           ⚠️ IL EST TOUT CE QUI RESTE DU COMPTOIR. Il portait au-dessus de lui
+           une ligne « SUFFIXE · LEGENDAIRE — 60 000 » et, en dessous, deux
+           phrases d explication : trois informations que la carte survolee
+           donne deja, empilees a l endroit ou l on veut cliquer.
+           ⚠️ ET IL NE DIT PLUS « il te manque 149 800 ». Le bouton reste donc
+           CLIQUABLE quand le solde ne suffit pas, et c est l ardoise qui le
+           dit — une fois, au moment ou on le demande, au lieu d un reproche
+           affiche en permanence. */
+        .b-acheter {
+            position: relative;
+            width: 23rem;
+            max-width: 100%;
+            font: inherit;
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            padding: 0.95rem 1rem;
+            border: 0;
+            border-radius: 0.65rem;
+            cursor: pointer;
+            color: #0f0d12;
+            background: linear-gradient(170deg,
+                        color-mix(in srgb, var(--r, #FFD700) 92%, #fff),
+                        var(--r, #FFD700));
+            box-shadow: 0 0 0 1px color-mix(in srgb, var(--r, #FFD700) 55%, transparent),
+                        0 10px 26px -12px var(--r, #FFD700),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+            overflow: hidden;
+            transition: transform 0.14s ease, box-shadow 0.18s ease, filter 0.18s ease;
+        }
+        .b-acheter:hover:not(:disabled) {
+            transform: translateY(-1px);
+            filter: brightness(1.07);
+            box-shadow: 0 0 0 1px var(--r, #FFD700),
+                        0 14px 32px -12px var(--r, #FFD700),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+        .b-acheter:active:not(:disabled) { transform: translateY(0); }
+        .b-acheter::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.5) 50%, transparent 65%);
+            transform: translateX(-120%);
+            pointer-events: none;
+        }
+        .b-acheter:hover:not(:disabled)::after { animation: b-reflet 0.7s ease; }
+        @keyframes b-reflet { to { transform: translateX(120%); } }
+        .b-acheter:disabled {
+            cursor: default;
+            color: var(--l-doux);
+            background: transparent;
+            box-shadow: inset 0 0 0 1px var(--l-trait);
+        }
+        /* Hors de portee : le bouton garde sa couleur de rarete mais s eteint.
+           Il reste cliquable — c est l ardoise qui dira ce qui manque. */
+        .b-acheter.pauvre {
+            color: color-mix(in srgb, var(--r, #FFD700) 70%, #fff);
+            background: transparent;
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--r, #FFD700) 40%, transparent);
+        }
+        .b-acheter.pauvre:hover { filter: none; box-shadow: inset 0 0 0 1px var(--r, #FFD700); }
+        .b-acheter.confirmer {
+            color: #fff;
+            background: linear-gradient(170deg, #e8445f, #c32740);
+            box-shadow: 0 0 0 1px #e8445f, 0 12px 28px -12px #e8445f, inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+        .b-annuler {
+            font: inherit;
+            font-size: 0.74rem;
+            padding: 0.1rem;
+            border: 0;
+            background: transparent;
+            color: var(--l-doux);
+            cursor: pointer;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+            align-self: center;
+        }
+        .b-annuler:hover { color: var(--l-texte); }
+
+        /* 🔔 L ardoise : elle porte tout ce qui a quitte le comptoir. */
+        .b-flash {
+            position: fixed;
+            right: 1.25rem; bottom: 1.25rem;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            max-width: min(24rem, calc(100vw - 2.5rem));
+            padding: 0.85rem 1.1rem;
+            border: 1px solid var(--l-trait);
+            border-left: 3px solid var(--l-or);
+            border-radius: 0.6rem;
+            background: rgba(20, 20, 20, 0.97);
+            box-shadow: 0 16px 40px -18px #000;
+            font-size: 0.875rem;
+            animation: b-entre 0.24s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+        }
+        .b-flash img { width: 0.95rem; height: 0.95rem; flex: 0 0 auto; }
+        .b-flash.erreur { border-left-color: #f87171; }
+        @keyframes b-entre { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
+
+        /* ══════════ Ecrans etroits ══════════
+           ⚠️ SOUS 1 100 px LA CARTE PASSE AU-DESSUS de la liste : c est elle
+           qui montre ce qu on achete. La page retrouve alors le droit de
+           defiler — empiler deux blocs dans une hauteur d ecran ne laisserait
+           rien a la grille. */
+        @media (max-width: 1100px) {
+            html, body { height: auto; }
+            body { overflow: auto; }
+            .b-app {
+                height: auto;
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-areas: "tete" "carte" "liste";
+                gap: 1.4rem 0;
+                padding: 1rem 1.1rem 2.5rem;
+            }
+            .b-carte-col { justify-content: flex-start; align-items: center; }
+            .b-carte { transform: none; animation: none; }
+            .b-grille-boite { overflow: visible; padding-right: 0; }
+            .b-grille { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); grid-auto-rows: 8.6rem; }
+            .b-flash { left: 1rem; right: 1rem; max-width: none; }
+        }
+        @media (max-width: 600px) {
+            .b-tete { gap: 0.7rem; }
+            .b-tete .l-retour span { display: none; }
+            .b-onglet { padding: 0.5rem 0.85rem; }
+            .b-onglet-nom { font-size: 0.68rem; }
+            .b-carte { padding: 1.6rem 1.4rem 1.3rem; }
+            .b-titre-mot { font-size: 1.5rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .b-titre, .b-carte-titre > span, .b-flash { animation: none; }
+            .b-carte { animation: none; transform: none; }
+            .b-acheter:hover::after { animation: none; }
+            .b-titre:hover, .b-acheter:hover:not(:disabled), .b-onglet:hover { transform: none; }
+        }
+    </style>
+    <!-- ⚠️ LA MEME COUPE QUE L'ACCUEIL, PAS UNE IMITATION. La feuille
+         est celle que `home.html` charge aussi ; le script se contente
+         d'en poser le balisage et les classes.
+         ⚠️ LE SCRIPT N'EST PAS `defer` : la moitie d'ARRIVEE doit
+         peindre avant le premier rendu, sinon elle couvre un ecran
+         que le joueur a deja vu. -->
+    <link rel="stylesheet" href="/transition.css">
+    <script src="/transition-page.js"></script>
+</head>
+
+<body>
+    <div class="b-app">
+        <header class="b-tete">
+            <a class="l-retour" href="/">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                    stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+                <span>Retour au jeu</span>
+            </a>
+            <h1 class="b-nom-page">Boutique</h1>
+            <span class="b-tete-espace"></span>
+            <!-- ⚠️ Le mot « rubis » ne s ecrit pas : le dessin le dit. Il ne
+                 survit que dans le `title`, pour la premiere fois ou on le
+                 croise. -->
+            <span class="b-solde" id="solde" hidden title="Rubis">
+                <img src="/smoney.webp" alt="" draggable="false">
+                <b id="soldeNombre">0</b>
+            </span>
+        </header>
+
+        <section class="b-liste" aria-label="Les titres en vente">
+            <div class="b-onglets" id="onglets" role="tablist" aria-label="Rareté"></div>
+            <div class="b-filtres" id="filtres" role="group" aria-label="Emplacement"></div>
+            <div class="b-grille-boite">
+                <div class="b-grille" id="grille"></div>
+            </div>
+        </section>
+
+        <aside class="b-carte-col" aria-label="Aperçu">
+            <article class="b-carte" id="carte">
+                <span class="b-carte-nappe" aria-hidden="true"></span>
+                <div class="b-carte-tete">
+                    <span class="b-carte-portrait">
+                        <img id="cartePortrait" src="/novice.png" alt="" draggable="false">
+                    </span>
+                    <div class="b-carte-ident">
+                        <h2 class="b-carte-pseudo" id="cartePseudo">Toi</h2>
+                        <span class="b-carte-rang" id="carteRang">Invité</span>
+                    </div>
+                </div>
+
+                <p class="b-carte-titre" id="carteTitre" aria-live="polite"></p>
+
+                <!-- ⚠️ LE BLOC DU MODE ET LES TUILES SONT LA, VIDES. Ils ne
+                     servent a rien ici — et c est exactement pour ca qu ils y
+                     sont : la carte doit avoir la MEME SILHOUETTE que celle du
+                     salon, sinon le joueur ne reconnait pas ce qu il habille.
+                     Les valeurs disent « xxx », jamais un chiffre invente. -->
+                <div class="b-carte-mode">
+                    <div class="b-carte-mode-tete">Aperçu</div>
+                    <dl class="b-carte-stats deux">
+                        <div><dt>Classement</dt><dd>xxx</dd></div>
+                        <div><dt>Dernière partie</dt><dd>xxx</dd></div>
+                    </dl>
+                </div>
+
+                <dl class="b-carte-stats">
+                    <div><dt>Parties</dt><dd>xxx</dd></div>
+                    <div><dt>Victoires</dt><dd>xxx</dd></div>
+                    <div><dt>Taux</dt><dd>xxx</dd></div>
+                </dl>
+
+                <div class="b-carte-pied">
+                    <span>Membre depuis xxx</span>
+                    <span class="b-carte-place">#xxx au général</span>
+                </div>
+            </article>
+
+            <button class="b-acheter" type="button" id="acheter" disabled>Choisis un titre</button>
+            <button class="b-annuler" type="button" id="annuler" hidden>Annuler</button>
+        </aside>
+    </div>
+
+    <script>
+        // ════════════════════════════════════════════════════════════
+        // 💎 LA BOUTIQUE
+        // ════════════════════════════════════════════════════════════
+        // ⚠️ SANS VUE, comme /classement et /rangs : les pages « a cote du
+        // jeu » ne chargent pas le moteur de l accueil.
+
+        if (typeof TITRES_CATALOGUE === 'undefined' || typeof RARETES === 'undefined') {
+            document.getElementById('grille').innerHTML =
+                '<p class="b-vide">Le catalogue n’a pas chargé. Recharge la page&nbsp;; si ça recommence, ' +
+                'c’est <code>/titres.js</code> qui ne répond pas.</p>';
+        }
+
+        const RAR = {};
+        if (typeof RARETES !== 'undefined') for (const r of RARETES) RAR[r.id] = r;
+        // Du plus rare au plus commun : `RARETES` est rangee dans l autre sens
+        // dans titres.js, parce que c est l ordre dans lequel on la LIT. Ici
+        // c est une vitrine, on ouvre par le haut.
+        const PAR_RARETE = typeof RARETES === 'undefined' ? [] : [...RARETES].reverse();
+        const RANG_RARETE = {};
+        PAR_RARETE.forEach((r, i) => { RANG_RARETE[r.id] = i; });
+
+        // ⚠️ « Titre 1 » et « Titre 2 » A L ECRAN, `prefixe` / `suffixe` EN
+        // BASE. Les identifiants du catalogue ne bougent pas : ils sont ecrits
+        // sur les lignes des comptes, et les renommer ferait perdre leur titre
+        // a tout le monde.
+        const NOM_SLOT = { prefixe: 'Titre 1', suffixe: 'Titre 2' };
+
+        // ⚠️ `prix !== null` AUTANT que `source === 'boutique'` : un titre sans
+        // rarete attribuee garde `prix: null`, et « pas encore en vente » ne
+        // doit pas s afficher a 0 rubis.
+        const EN_VENTE = (typeof TITRES_CATALOGUE === 'undefined' ? [] : TITRES_CATALOGUE)
+            .filter((t) => t.source === 'boutique' && t.prix !== null)
+            .sort((a, b) => (RANG_RARETE[a.rarete] - RANG_RARETE[b.rarete])
+                || (a.type === b.type ? 0 : a.type === 'prefixe' ? -1 : 1)
+                || a.nom.localeCompare(b.nom, 'fr'));
+
+        const etat = {
+            connecte: false,
+            pseudo: null,
+            avatar: 'novice.png',
+            xp: 0,
+            rubis: 0,
+            titres: [],
+            prefixe: null,
+            suffixe: null,
+            // ⚠️ L ONGLET D ARRIVEE EST LE MYTHIQUE : quatre grandes cartes
+            // font une vitrine, « Tout » en ferait un inventaire de
+            // soixante-cinq qu il faudrait derouler.
+            rarete: 'mythique',
+            slot: 'tout',
+            choisi: null,
+            survole: null,
+            confirme: false,
+            jeton: null,
+            achatEnCours: false,
+        };
+
+        const $ = (id) => document.getElementById(id);
+        const nombre = (n) => Number(n || 0).toLocaleString('fr-FR');
+        const possede = (id) => etat.titres.includes(id);
+        const echapper = (s) => String(s).replace(/[&<>"']/g, (c) =>
+            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        // Le survol l emporte sur le choix : c est l intention du moment.
+        const enVedette = () => etat.survole || etat.choisi;
+        const filtre = (t) => (etat.rarete === 'tout' || t.rarete === etat.rarete)
+                           && (etat.slot === 'tout' || t.type === etat.slot);
+
+        // ── 🔑 LA CONNEXION ──────────────────────────────────────────
+        // ⚠️ La boutique ne CONNECTE personne : on se connecte sur l accueil,
+        // la session suit.
+        async function chargerMoi() {
+            try {
+                const cfg = await (await fetch('/api/auth-config')).json();
+                if (cfg && cfg.actif) {
+                    const { createClient } = await import(
+                        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/+esm');
+                    const sb = createClient(cfg.url, cfg.cle);
+                    const { data } = await sb.auth.getSession();
+                    if (data && data.session) etat.jeton = data.session.access_token;
+                }
+            } catch (e) { /* CDN injoignable : la boutique reste consultable */ }
+
+            try {
+                const r = await fetch('/api/boutique/moi', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ jeton: etat.jeton }),
+                });
+                const p = await r.json();
+                etat.connecte = !!p.connecte;
+                etat.pseudo = p.pseudo || null;
+                etat.avatar = p.avatar || 'novice.png';
+                etat.xp = p.xp || 0;
+                etat.rubis = p.rubis || 0;
+                etat.titres = Array.isArray(p.titres) ? p.titres : [];
+                etat.prefixe = p.prefixe || null;
+                etat.suffixe = p.suffixe || null;
+            } catch (e) { /* on reste en visiteur */ }
+        }
+
+        // ── 💰 L ACHAT ───────────────────────────────────────────────
+        async function acheter(t) {
+            // ⚠️ UN SEUL ACHAT A LA FOIS. Le serveur rattrape les requetes qui
+            // se croisent (l ecriture y est conditionnelle), mais autant ne pas
+            // les envoyer.
+            if (etat.achatEnCours) return;
+            etat.achatEnCours = true;
+            dessinerComptoir();
+            try {
+                const r = await fetch('/api/boutique/acheter', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ jeton: etat.jeton, titre: t.id }),
+                });
+                const d = await r.json();
+                if (!r.ok) { flash(d.error || 'L’achat a échoué.', true); return; }
+                etat.rubis = d.rubis;
+                etat.titres = d.titres;
+                flash('<b>' + echapper(t.nom) + '</b> est à toi.&nbsp; −' + nombre(d.depense), false, true);
+            } catch (e) {
+                flash('Le serveur n’a pas répondu. Réessaie.', true);
+            } finally {
+                etat.achatEnCours = false;
+                etat.confirme = false;
+                dessiner();
+            }
+        }
+
+        let minuteurFlash = null;
+        // ⚠️ `gemme` plutot que le mot « rubis » : la regle vaut aussi ici.
+        function flash(html, erreur, gemme) {
+            const vieux = document.querySelector('.b-flash');
+            if (vieux) vieux.remove();
+            const d = document.createElement('div');
+            d.className = 'b-flash' + (erreur ? ' erreur' : '');
+            d.setAttribute('role', erreur ? 'alert' : 'status');
+            d.innerHTML = '<span>' + html + '</span>'
+                + (gemme ? '<img src="/smoney.webp" alt="" draggable="false">' : '');
+            document.body.appendChild(d);
+            clearTimeout(minuteurFlash);
+            minuteurFlash = setTimeout(() => d.remove(), 5000);
+        }
+
+        // ── 👤 LA CARTE ──────────────────────────────────────────────
+        function dessinerCarte() {
+            const t = enVedette();
+
+            // Le rang, deduit de l xp — jamais invente ici.
+            let rang = { nom: 'Invité', couleur: '#6e6880' };
+            if (etat.connecte && typeof titrePourNiveau === 'function') {
+                rang = titrePourNiveau(niveauPourXp(etat.xp));
+            }
+            $('carte').style.setProperty('--rang', rang.couleur);
+            $('carteRang').textContent = rang.nom;
+            $('cartePseudo').textContent = etat.pseudo || 'Toi';
+            $('cartePortrait').src = '/' + (etat.avatar || 'novice.png');
+
+            // ⚠️ LE TITRE SE COMPOSE SUR CE QU IL PORTE DEJA : essayer un
+            // premier emplacement garde le second en place. C est la seule
+            // facon de voir qu on achete une MOITIE.
+            const nomDe = (id) => (TITRES_PAR_ID[id] ? TITRES_PAR_ID[id].nom : null);
+            let p = nomDe(etat.prefixe), s = nomDe(etat.suffixe), essai = null;
+            if (t) {
+                if (t.type === 'prefixe') { p = t.nom; essai = 'p'; }
+                else { s = t.nom; essai = 's'; }
+            }
+            const bout = (txt, e) => txt ? '<span class="' + (e ? 'essai' : 'porte') + '">' + echapper(txt) + '</span>' : '';
+            const morceaux = [bout(p, essai === 'p'), bout(s, essai === 's')].filter(Boolean);
+            const dedans = morceaux.length
+                ? '«&nbsp;' + morceaux.join(' ') + '&nbsp;»'
+                : '<span class="rien">Aucun titre porté</span>';
+
+            // ⚠️ ON REMPLACE L ELEMENT au lieu d ecrire dedans : une animation
+            // CSS ne rejoue pas quand seul le texte change.
+            const cle = (t ? t.id : '∅') + '|' + etat.prefixe + '|' + etat.suffixe;
+            if ($('carteTitre').dataset.cle !== cle) {
+                $('carteTitre').dataset.cle = cle;
+                $('carteTitre').innerHTML = '<span>' + dedans + '</span>';
+            }
+            $('carteTitre').style.setProperty('--r', t ? RAR[t.rarete].couleur : '');
+        }
+
+        // ── 🧾 LE BOUTON ─────────────────────────────────────────────
+        // ⚠️ IL NE CHANGE JAMAIS DE HAUTEUR. Il portait avant une ligne de prix
+        // au-dessus et deux phrases en dessous ; tout cela est parti, et ce qui
+        // reste doit garder sa place, sinon la colonne saute sous le curseur au
+        // moment ou l on vise.
+        function dessinerComptoir() {
+            const t = enVedette();
+            const b = $('acheter');
+            const a = $('annuler');
+            b.style.setProperty('--r', t ? RAR[t.rarete].couleur : '#FFD700');
+            b.classList.remove('confirmer', 'pauvre');
+            a.hidden = true;
+
+            if (!t) { b.disabled = true; b.textContent = 'Choisis un titre'; return; }
+            if (possede(t.id)) { b.disabled = true; b.textContent = 'Déjà à toi'; return; }
+            if (!etat.connecte) { b.disabled = true; b.textContent = 'Connecte-toi pour acheter'; return; }
+            if (etat.achatEnCours) { b.disabled = true; b.textContent = 'Achat…'; return; }
+
+            b.disabled = false;
+            if (etat.confirme && etat.choisi && etat.choisi.id === t.id) {
+                b.classList.add('confirmer');
+                b.textContent = 'Confirmer — ' + nombre(t.prix);
+                a.hidden = false;
+                return;
+            }
+            // ⚠️ Hors de portee, le bouton RESTE CLIQUABLE : c est l ardoise
+            // qui dira ce qui manque, au moment ou on le demande. Desactive, il
+            // n aurait rien explique du tout.
+            if (t.prix > etat.rubis) b.classList.add('pauvre');
+            b.textContent = 'Acheter';
+        }
+
+        $('acheter').addEventListener('click', () => {
+            const t = enVedette();
+            if (!t || possede(t.id) || !etat.connecte || etat.achatEnCours) return;
+            if (etat.confirme && etat.choisi && etat.choisi.id === t.id) { acheter(t); return; }
+            if (t.prix > etat.rubis) {
+                flash('Il te manque <b>' + nombre(t.prix - etat.rubis) + '</b>', true, true);
+                return;
+            }
+            // ⚠️ Confirmer FIGE le choix : sans ca, un coup de souris sur une
+            // autre carte pendant la confirmation aurait fait acheter autre
+            // chose que ce qu on venait de confirmer.
+            etat.choisi = t;
+            etat.survole = null;
+            etat.confirme = true;
+            dessiner();
+        });
+        $('annuler').addEventListener('click', () => { etat.confirme = false; dessiner(); });
+
+        // ── 🏷️ LES ONGLETS ET LES FILTRES ───────────────────────────
+        function dessinerOnglets() {
+            const o = $('onglets');
+            // ⚠️ L effectif compte les titres de CETTE rarete apres le filtre
+            // d emplacement : passer en « Titre 2 » doit faire tomber le
+            // compteur des onglets, sinon un onglet annonce 7 et en montre 2.
+            const n = (id) => EN_VENTE.filter((t) => t.rarete === id
+                && (etat.slot === 'tout' || t.type === etat.slot)).length;
+            const total = EN_VENTE.filter((t) => etat.slot === 'tout' || t.type === etat.slot).length;
+
+            let html = '<button class="b-onglet" type="button" role="tab" aria-selected="' + (etat.rarete === 'tout')
+                + '" data-r="tout"><span class="b-onglet-nom">Tout</span>'
+                + '<span class="b-onglet-n">' + total + '</span></button>';
+            for (const r of PAR_RARETE) {
+                html += '<button class="b-onglet" type="button" role="tab" aria-selected="' + (etat.rarete === r.id)
+                    + '" data-r="' + r.id + '" style="--r:' + r.couleur + '">'
+                    + '<i></i><span class="b-onglet-nom">' + echapper(r.nom) + '</span>'
+                    + '<span class="b-onglet-n">' + n(r.id) + '</span></button>';
+            }
+            o.innerHTML = html;
+            o.querySelectorAll('.b-onglet').forEach((b) => b.addEventListener('click', () => {
+                etat.rarete = b.dataset.r; etat.confirme = false; dessiner();
+            }));
+        }
+
+        function dessinerFiltres() {
+            const f = $('filtres');
+            const n = (p) => EN_VENTE.filter((t) => p(t)
+                && (etat.rarete === 'tout' || t.rarete === etat.rarete)).length;
+            const b = (txt, actif, compte, val) =>
+                '<button class="b-filtre" type="button" aria-pressed="' + actif + '" data-s="' + val + '">'
+                + txt + '<b>' + compte + '</b></button>';
+            f.innerHTML =
+                b('Tout', etat.slot === 'tout', n(() => true), 'tout') +
+                b(NOM_SLOT.prefixe, etat.slot === 'prefixe', n((t) => t.type === 'prefixe'), 'prefixe') +
+                b(NOM_SLOT.suffixe, etat.slot === 'suffixe', n((t) => t.type === 'suffixe'), 'suffixe');
+            f.querySelectorAll('.b-filtre').forEach((x) => x.addEventListener('click', () => {
+                etat.slot = x.dataset.s; etat.confirme = false; dessiner();
+            }));
+        }
+
+        // ── 🎨 LA GRILLE ─────────────────────────────────────────────
+        function dessinerGrille() {
+            const hote = $('grille');
+            const lot = EN_VENTE.filter(filtre);
+            hote.innerHTML = '';
+            if (!lot.length) {
+                hote.innerHTML = '<p class="b-vide">Aucun titre ne correspond à ces filtres.</p>';
+                return;
+            }
+
+            const frag = document.createDocumentFragment();
+            lot.forEach((t, i) => {
+                const aMoi = possede(t.id);
+                const pauvre = etat.connecte && !aMoi && t.prix > etat.rubis;
+                const el = document.createElement('button');
+                el.type = 'button';
+                el.className = 'b-titre' + (aMoi ? ' possede' : '') + (pauvre ? ' pauvre' : '')
+                    + (etat.choisi && etat.choisi.id === t.id ? ' choisi' : '');
+                el.style.setProperty('--r', RAR[t.rarete].couleur);
+                // ⚠️ Le retard est PLAFONNE : vingt et un crans a 22 ms font
+                // deja presque une demi-seconde avant la derniere carte.
+                el.style.setProperty('--d', Math.min(i * 22, 400) + 'ms');
+                el.innerHTML =
+                    '<span class="b-titre-haut">' +
+                    '<span class="b-titre-type">' + NOM_SLOT[t.type] + '</span>' +
+                    (aMoi ? '<svg class="b-titre-vu" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+                            'stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                            '<path d="M20 6 9 17l-5-5"/></svg>' : '') +
+                    '</span>' +
+                    '<span class="b-titre-mot">' + echapper(t.nom) + '</span>' +
+                    '<span class="b-titre-prix"><img src="/smoney.webp" alt="">' + nombre(t.prix) + '</span>';
+
+                // ⚠️ `mouseenter` et non `mouseover` : `mouseover` se
+                // redeclenche a chaque enfant survole. `focus` double le survol
+                // au clavier — sans lui, la carte ne bougerait que pour la
+                // souris.
+                el.addEventListener('mouseenter', () => { etat.survole = t; dessinerCarte(); dessinerComptoir(); });
+                el.addEventListener('focus', () => { etat.survole = t; dessinerCarte(); dessinerComptoir(); });
+                el.addEventListener('mouseleave', () => { etat.survole = null; dessinerCarte(); dessinerComptoir(); });
+                el.addEventListener('blur', () => { etat.survole = null; dessinerCarte(); dessinerComptoir(); });
+                el.addEventListener('click', () => {
+                    const ouvre = !(etat.choisi && etat.choisi.id === t.id);
+                    etat.choisi = ouvre ? t : null;
+                    etat.survole = null;
+                    etat.confirme = false;
+                    dessiner();
+                    // ⚠️ SUR TELEPHONE SEULEMENT : sous 1 100 px la carte passe
+                    // AU-DESSUS de la grille, et taper un titre du bas mettait
+                    // a jour un apercu situe deux ecrans plus haut.
+                    if (ouvre && window.matchMedia('(max-width: 1100px)').matches) {
+                        const doux = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                        $('carte').scrollIntoView({ behavior: doux ? 'smooth' : 'auto', block: 'nearest' });
+                    }
+                });
+                frag.appendChild(el);
+            });
+            hote.appendChild(frag);
+        }
+
+        function dessiner() {
+            $('solde').hidden = !etat.connecte;
+            $('soldeNombre').textContent = nombre(etat.rubis);
+            dessinerOnglets();
+            dessinerFiltres();
+            dessinerGrille();
+            dessinerCarte();
+            dessinerComptoir();
+        }
+
+        // Échap annule la confirmation, puis le choix.
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (etat.confirme) { etat.confirme = false; dessiner(); }
+            else if (etat.choisi) { etat.choisi = null; dessiner(); }
+        });
+
+        // ⚠️ ON DESSINE AVANT D AVOIR LE PROFIL : la verification du jeton
+        // demande un aller-retour a Supabase, et attendre laisserait une page
+        // blanche une seconde.
+        dessiner();
+        chargerMoi().then(dessiner);
+    </script>
+</body>
+
+</html>
