@@ -152,14 +152,22 @@ function ok(titre, condition, detail) {
     // ── Le plafond lui-même, sur les cas qu'Adem a nommés ──
     ok('⚠️ Shouichi Irie (REBORN!, 27 favoris) est joignable',
        !!A.trouverPerso('Irie Shouichi'));
+    // ⚠️ LES PLAFONDS SE DISENT EN METRES, PLUS EN NUMERO DE PALIER. L'echelle
+    // est passee de huit a cent crans le 4 decembre 2026 : le numero a change,
+    // le PRIX non. Un test ecrit sur le numero rougirait a chaque regraduation
+    // sans que rien n'ait bouge pour le joueur — et c'est le prix qui est la
+    // promesse.
+    const enMetres = (p) => A.PALIERS[p];
     ok('⚠️ un obscur d’une série CONNUE garde son palier',
-       A.plafondSerie([[90, 1]]) === 6, `Blue Lock -> ${A.plafondSerie([[90, 1]])}`);
+       enMetres(A.plafondSerie([[90, 1]])) === 1700,
+       `Blue Lock -> ${enMetres(A.plafondSerie([[90, 1]]))} m`);
     ok('⚠️ un obscur d’une série inconnue est plafonné au plancher',
-       A.plafondSerie([[9000, 3]]) === 2, `rang 9000 -> ${A.plafondSerie([[9000, 3]])}`);
+       enMetres(A.plafondSerie([[9000, 3]])) === 80,
+       `rang 9000 -> ${enMetres(A.plafondSerie([[9000, 3]]))} m`);
     ok('⚠️ et un personnage sans série du tout aussi',
-       A.plafondSerie([]) === 2 && A.plafondSerie(null) === 2);
+       enMetres(A.plafondSerie([])) === 80 && enMetres(A.plafondSerie(null)) === 80);
     ok('la plus CONNUE de ses séries décide, pas la première',
-       A.plafondSerie([[9000, 1], [7, 40]]) === 6);
+       enMetres(A.plafondSerie([[9000, 1], [7, 40]])) === 1700);
 
     console.log('\n— Énoncés —');
     ok('aucune année parasite « (2011) » en fin de titre',
@@ -301,7 +309,14 @@ function ok(titre, condition, detail) {
     for (const q of tirage.slice(0, 3)) {
         const l = Q.listeReponses(q);
         ok(`« ${q.texte.replace(/<\/?em>/g, '').slice(0, 40)} » : ${l.length} réponses`,
-           l.length >= 14 && l.every((x) => x.clefs.length && x.palier >= 1 && x.palier <= 6));
+           // ⚠️ LA BORNE HAUTE EST CELLE QUE LE GENERE PEUT ATTEINDRE, pas le
+           // haut de l'echelle. Les deux echelles de rarete s'arretent a
+           // l'equivalent de l'ancien palier 6 — 1700 m — et les plafonds
+           // aussi : au-dela, c'est une liste posee a la main. Ecrit en dur a
+           // « 6 », ce test rougissait des que l'echelle a change de
+           // graduation, sans qu'aucun prix ait bouge.
+           l.length >= 14 && l.every((x) => x.clefs.length
+               && x.palier >= 1 && A.PALIERS[x.palier] <= 1700));
     }
 
     console.log(`\n${rouge ? '✗' : '✓'} ${vert} verts, ${rouge} rouge${rouge > 1 ? 's' : ''}\n`);

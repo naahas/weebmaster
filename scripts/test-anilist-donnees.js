@@ -177,11 +177,17 @@ function perso(texte, attendu) {
     // 3 décembre 2026. Elles disent la même chose de deux façons : ce dont
     // on ne peut pas mesurer la rareté est payé au plancher, pas au maximum.
     // Les retirer, c'est rouvrir la ferme à 1 700 m sur 83 000 figurants.
-    ok('⚠️ zéro favori : plafonné au plancher', A.plafondFavoris(0) === 2);
-    ok('un seul favori suffit à être coté', A.plafondFavoris(1) === 6);
+    ok('⚠️ zéro favori : plafonné au plancher', A.plafondFavoris(0) === A.depuisHuit(2));
+    ok('un seul favori suffit à être coté', A.plafondFavoris(1) === A.depuisHuit(6));
     ok('⚠️ une œuvre sous 1 000 de popularité n’est pas cotable',
        A.cotable(999) === false && A.cotable(1000) === true);
-    ok('le plancher vaut 80 m (palier 2)', A.PLANCHER === 2);
+    // ⚠️ LE PLANCHER SE DIT EN METRES, PLUS EN NUMERO. L'echelle est passee a
+    // cent crans le 4 decembre 2026 : le numero change, le PRIX non, et
+    // c'est le prix qui est la promesse. Un test ecrit sur le numero
+    // casserait a chaque regraduation sans que rien n'ait bouge pour le
+    // joueur.
+    ok('le plancher vaut toujours 80 m', A.PALIERS[A.PLANCHER] === 80,
+       `palier ${A.PLANCHER} = ${A.PALIERS[A.PLANCHER]} m`);
     // Et le catalogue est bien celui, complet, qu'on a basculé ce jour-là.
     ok('le catalogue porte les persos sans favori',
        A.base.c.filter((p) => (p[4] || 0) === 0).length > 50000,
@@ -191,9 +197,11 @@ function perso(texte, attendu) {
 
     console.log('\n— Rareté —');
     ok('favoris : le plus aimé est au palier 1', A.palierParFavoris(39000, 39000) === 1);
-    ok('favoris : un inconnu est au palier 6', A.palierParFavoris(1, 39000) === 6);
+    ok('favoris : un inconnu paie 1700 m', A.PALIERS[A.palierParFavoris(1, 39000)] === 1700,
+       `${A.PALIERS[A.palierParFavoris(1, 39000)]} m`);
     ok('rang : le 1er centile est au palier 1', A.palierParRang(10, 10000) === 1);
-    ok('rang : la queue est au palier 6', A.palierParRang(9500, 10000) === 6);
+    ok('rang : la queue paie 1700 m', A.PALIERS[A.palierParRang(9500, 10000)] === 1700,
+       `${A.PALIERS[A.palierParRang(9500, 10000)]} m`);
 
     console.log(`\n${rouge ? '✗' : '✓'} ${vert} vert${vert > 1 ? 's' : ''}, ${rouge} rouge${rouge > 1 ? 's' : ''}\n`);
     process.exit(rouge ? 1 : 0);

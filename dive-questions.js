@@ -456,7 +456,12 @@ function construire() {
             // paliers manuels sont serrés : une liste écrite à la main n'a
             // pas de queue de figurants, son palier 3 vaut le palier 2
             // d'une liste AniList. On compare donc ce qui se compare.
-            connus: liste.filter((r) => r.palier <= 3).length,
+            // ⚠️ ÉCRIT EN MÈTRES DEPUIS QUE L'ÉCHELLE A CENT CRANS. C'était
+            // « palier <= 3 » ; sur cent crans, 3 ne vaut plus 200 m mais 35,
+            // et les trois questions d'industrie ont aussitôt disparu du
+            // normal. Le seuil n'a pas changé de valeur, il a changé
+            // d'écriture : 200 m, c'est-à-dire l'ancien palier 3.
+            connus: liste.filter((r) => A.PALIERS[r.palier] <= 200).length,
             texte: m.texte,
             src: { type: 'main', i },
         });

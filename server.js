@@ -265,10 +265,17 @@ const DIVE_CONFIG = {
     // etaler une liste qu on classe soi-meme. Les valeurs continuent la
     // courbe, dont le rapport se resserre a chaque cran (3,2 puis 2,5 ·
     // 2,25 · 2 · 1,9) : 1700 -> 3000 -> 5000.
-    // ⚠️ RIEN DE GENERE NE PEUT LES ATTEINDRE : `palierParFavoris` et
-    // `palierParRang` s arretent a 6, et les plafonds aussi. Sept et huit
-    // n existent que pour une liste posee a la main.
-    PALIERS: [0, 25, 80, 200, 450, 900, 1700, 3000, 5000],
+    // ⚠️ CENT CRANS DEPUIS LE 4 DECEMBRE 2026, ET L ECHELLE VIT DANS LE
+    // SOCLE. Elle y est definie une seule fois (`anilist.PALIERS`), parce
+    // que c est le socle qui fabrique les paliers generes : deux tables a
+    // tenir d accord, c est une table de trop.
+    // Les huit anciens crans existent toujours, aux memes metres, aux
+    // positions 1, 23, 40, 55, 68, 80, 90 et 100. Verifie sur les 171 859
+    // personnages : aucun ne change de prix.
+    // ⚠️ RIEN DE GENERE N ATTEINT LE HAUT : `palierParFavoris` et
+    // `palierParRang` s arretent a l equivalent de l ancien 6, soit 80, et
+    // les plafonds aussi. Au-dela, c est une liste posee a la main.
+    PALIERS: anilist.PALIERS,
     BONUS_VITESSE: 0.15,        // jusqu a +15 % pour une reponse donnee tot
     // Temps ecoule sans reponse : on remonte, sans jamais repasser au-dessus
     // de la surface. Douze pour cent, et au moins soixante metres.

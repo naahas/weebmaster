@@ -9895,15 +9895,29 @@ createApp({
             const r = Math.sqrt(Math.max(0, d || 0) / 12000);
             return Math.min(100, r * 100);
         },
+        // ⚠️ HUIT BANDES POUR CENT CRANS, ET C EST VOLONTAIRE. L echelle est
+        // passee a cent le 4 decembre 2026 pour qu Adem puisse CLASSER
+        // finement ; le joueur, lui, n a pas besoin de cent couleurs ni de
+        // cent adjectifs — ils n existent pas. Il lit une bande : commune,
+        // connue, rare… Les bornes sont celles des huit anciens paliers, donc
+        // le vocabulaire a l ecran n a pas bouge d un mot.
+        diveBande(p) {
+            const bornes = [1, 23, 40, 55, 68, 80, 90, 100];
+            const n = Math.max(1, Math.min(100, p | 0));
+            for (let k = 0; k < bornes.length; k++) if (n <= bornes[k]) return k + 1;
+            return bornes.length;
+        },
         divePalierCouleur(p) {
             // Du gris a l or, puis deux crans au-dela pour les listes
             // ecrites a la main : le blanc chaud, puis le blanc pur.
+            if (!p) return '#8b93a6';
             return ['#8b93a6', '#8b93a6', '#3ecf8e', '#3fa9ff', '#a46bff',
-                    '#ff7a3d', '#f2b705', '#ffe08a', '#ffffff'][p] || '#8b93a6';
+                    '#ff7a3d', '#f2b705', '#ffe08a', '#ffffff'][this.diveBande(p)] || '#8b93a6';
         },
         diveNomPalier(p) {
+            if (!p) return '';
             return ['', 'commune', 'connue', 'rare', 'pointue', 'obscure',
-                    'abyssale', 'introuvable', 'mythique'][p] || '';
+                    'abyssale', 'introuvable', 'mythique'][this.diveBande(p)] || '';
         },
 
         // ⚠️ C'EST LE JOUEUR QUI AVANCE, pas un minuteur. En solo la question

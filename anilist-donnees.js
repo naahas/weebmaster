@@ -422,13 +422,71 @@ function trouverOeuvre(texte) {
 // s'étalent sur quatre ordres de grandeur, le log donne donc une courbe
 // juste ; pour les ŒUVRES la popularité est bien trop resserrée en haut de
 // tableau, et seul le rang en percentile sépare quelque chose.
+// ── ⚠️ L'ÉCHELLE A CENT CRANS, ET AUCUN PRIX NE BOUGE ───────────────
+// Demandé par Adem le 4 décembre 2026 : « permettre de donner des nombres de
+// 1 à 100 dans saisie dive ». Huit crans pour trier soixante-quatre épéistes,
+// c'est trop grossier — il range à la main et il lui faut de la place.
+//
+// ⚠️ ON INTERCALE, ON N'ÉTEND PAS. Ajouter des crans AU-DESSUS de 5 000 m
+// était exclu : la fosse la plus profonde du monde est à 9 500 m, donc une
+// seule réponse enverrait déjà à mi-chemin et deux toucheraient le fond. Ce
+// qu'il demande, c'est de la FINESSE DE CLASSEMENT, pas des récompenses plus
+// grosses. Les deux bornes ne bougent donc pas : 1 vaut 25 m, 100 vaut 5 000.
+//
+// ⚠️ ET LES HUIT ANCIENS CRANS SURVIVENT, AUX MÊMES MÈTRES, aux positions
+// ci-dessous. C'est ce qui rend la bascule sûre : tout ce qui était écrit en
+// 1..8 — les listes à la main d'Adem, les quatre plafonds, les deux échelles
+// de rareté — se traduit par cette table, et le catalogue entier garde
+// exactement le prix qu'il avait. Vérifiable, et vérifié.
+//
+// ⚠️ LA COURBE S'INTERPOLE ENTRE LES ANCRES, elle ne se recalcule pas. Une
+// formule géométrique continue de 25 à 5 000 passait à 2 928 m là où l'ancien
+// palier 7 valait 3 000 : propre sur le papier, mais c'est un catalogue qui
+// change de prix en silence. On remplit donc segment par segment, et les huit
+// ancres tombent juste par construction.
+const ANCIENS = [0, 1, 23, 40, 55, 68, 80, 90, 100];
+const ANCIENS_METRES = [0, 25, 80, 200, 450, 900, 1700, 3000, 5000];
+const PALIER_MAX = 100;
+
+const PALIERS = (() => {
+    const t = new Array(PALIER_MAX + 1).fill(0);
+    for (let k = 1; k < ANCIENS.length; k++) {
+        const p0 = ANCIENS[k - 1] || 1, p1 = ANCIENS[k];
+        const m0 = ANCIENS_METRES[k - 1] || 25, m1 = ANCIENS_METRES[k];
+        for (let p = p0; p <= p1; p++) {
+            const f = p1 === p0 ? 1 : (p - p0) / (p1 - p0);
+            // Géométrique, comme l'échelle d'origine : chaque cran multiplie,
+            // il n'ajoute pas. Arrondi à cinq mètres — un mètre près n'a
+            // aucun sens à l'écran, et des prix ronds se relisent.
+            t[p] = Math.round(m0 * Math.pow(m1 / m0, f) / 5) * 5;
+        }
+    }
+    t[1] = 25;
+    return t;
+})();
+
+// Traduit un palier de l'ancienne échelle (1..8) vers la neuve.
+const depuisHuit = (p) => ANCIENS[Math.max(1, Math.min(8, p | 0))] || 1;
+
+// Dans quelle des huit bandes d'origine tombe un palier ? C'est ce qui donne
+// sa couleur et son mot : on garde HUIT noms pour cent crans, parce que cent
+// adjectifs de rareté n'existent pas et que le joueur lit une bande, pas un
+// numéro.
+function bandeDePalier(p) {
+    const n = Math.max(1, Math.min(PALIER_MAX, p | 0));
+    for (let k = 1; k < ANCIENS.length; k++) if (n <= ANCIENS[k]) return k;
+    return ANCIENS.length - 1;
+}
+
 function palierParFavoris(favoris, max) {
     const r = Math.log((favoris || 0) + 1) / Math.log((max || 1) + 1);
-    return r >= 0.86 ? 1 : r >= 0.74 ? 2 : r >= 0.62 ? 3 : r >= 0.5 ? 4 : r >= 0.36 ? 5 : 6;
+    return depuisHuit(r >= 0.86 ? 1 : r >= 0.74 ? 2 : r >= 0.62 ? 3
+        : r >= 0.5 ? 4 : r >= 0.36 ? 5 : 6);
 }
 function palierParRang(rang, total) {
     const p = total ? rang / total : 1;
-    return p < 0.04 ? 1 : p < 0.12 ? 2 : p < 0.25 ? 3 : p < 0.45 ? 4 : p < 0.7 ? 5 : 6;
+    return depuisHuit(p < 0.04 ? 1 : p < 0.12 ? 2 : p < 0.25 ? 3
+        : p < 0.45 ? 4 : p < 0.7 ? 5 : 6);
 }
 
 // ── Le plafond de notoriété ─────────────────────────────────────────
@@ -456,6 +514,12 @@ function palierParRang(rang, total) {
 // CORRECTION par-dessus, et elle ne réglerait pas cet exploit-ci.
 //
 // Les bornes sont des rangs dans `base.sr`, lues « en dessous de, plafond ».
+// ⚠️ ÉCRITS EN ANCIENNE ÉCHELLE, TRADUITS À L'USAGE. Les seuils de notoriété
+// se raisonnent par bandes — « au-delà de la trois-centième série, on peut
+// descendre jusqu'à l'avant-dernier cran » —, pas en nombres sur cent. On
+// garde donc l'écriture d'origine, lisible, et `depuisHuit` fait la
+// conversion : c'est aussi ce qui garantit que les plafonds tombent EXACTEMENT
+// où ils tombaient avant.
 const PLAFOND_SERIE = [[300, 6], [800, 5], [2000, 4], [5000, 3]];
 // Idem pour les œuvres, mais le rang est celui de `OEUVRES`, triée par
 // popularité : l'index EST le rang, sur 29 325.
@@ -465,9 +529,9 @@ const PLAFOND_OEUVRE = [[1000, 6], [3000, 5], [8000, 4], [15000, 3]];
 const PLAFOND_PLANCHER = 2;
 
 function plafondDepuis(bornes, rang) {
-    if (!Number.isFinite(rang)) return PLAFOND_PLANCHER;
-    for (const [borne, p] of bornes) if (rang < borne) return p;
-    return PLAFOND_PLANCHER;
+    if (!Number.isFinite(rang)) return depuisHuit(PLAFOND_PLANCHER);
+    for (const [borne, p] of bornes) if (rang < borne) return depuisHuit(p);
+    return depuisHuit(PLAFOND_PLANCHER);
 }
 
 // ⚠️ LA PLUS CONNUE DE SES SÉRIES, PAS LA PREMIÈRE. Un personnage qui
@@ -475,7 +539,7 @@ function plafondDepuis(bornes, rang) {
 // par la seconde : le plafonner sur la première reviendrait à punir un
 // crossover. On prend donc le plus petit index, c'est-à-dire la plus célèbre.
 function plafondSerie(series) {
-    if (!series || !series.length) return PLAFOND_PLANCHER;
+    if (!series || !series.length) return depuisHuit(PLAFOND_PLANCHER);
     let meilleure = Infinity;
     for (const s of series) {
         const i = Array.isArray(s) ? s[0] : s;
@@ -509,7 +573,7 @@ function plafondOeuvre(rangGlobal) {
 // garde ses 353 chères ; One Piece de 1 250 à 1 494, et garde ses 1 141.
 // Strictement plus de choses à dire, exactement autant à farmer.
 function plafondFavoris(favoris) {
-    return (favoris || 0) > 0 ? 6 : PLAFOND_PLANCHER;
+    return depuisHuit((favoris || 0) > 0 ? 6 : PLAFOND_PLANCHER);
 }
 
 // ⚠️ LE MÊME RAISONNEMENT POUR LES ŒUVRES, et il fallait y venir : sans
@@ -722,7 +786,13 @@ module.exports = {
     trouverPerso, trouverOeuvre,
     palierParFavoris, palierParRang,
     plafondSerie, plafondOeuvre, plafondFavoris,
-    cotable, POPULARITE_COTABLE, PLANCHER: PLAFOND_PLANCHER,
+    // ⚠️ `PLANCHER` SORT EN NOUVELLE ÉCHELLE. `dive-questions` s'en sert
+    // comme d'un palier, pas comme d'un repère : le laisser à 2 paierait
+    // 30 m là où il en vaut 80.
+    cotable, POPULARITE_COTABLE, PLANCHER: depuisHuit(PLAFOND_PLANCHER),
+    // L'échelle elle-même, pour le serveur et la page de saisie : un seul
+    // endroit la définit.
+    PALIERS, PALIER_MAX, depuisHuit, bandeDePalier,
     correspondre,
     ALIAS_FR, RACCOURCIS, raccourcisDe, estVolee,
     get CLEFS_VOLEES() { return CLEFS_VOLEES; },

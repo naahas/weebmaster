@@ -21,7 +21,11 @@ function ok(titre, condition, detail) {
 
 const CONFIG = {
     MIN_PLAYERS: 1,
-    PALIERS: [0, 25, 80, 200, 450, 900, 1700],
+    // ⚠️ L'ÉCHELLE VIENT DU SOCLE, elle n'est plus recopiée ici. Elle a cent
+    // crans depuis le 4 décembre 2026 : une copie à huit rendait `undefined`
+    // sur tous les paliers au-dessus, donc zéro mètre, donc cinq assertions
+    // rouges qui accusaient le moteur d'un défaut du banc d'essai.
+    PALIERS: A.PALIERS,
     BONUS_VITESSE: 0.15,
     REMONTEE_PART: 0.12,
     REMONTEE_MIN: 60,
