@@ -330,8 +330,25 @@ function construire() {
     // ── Personnages, par série ──
     // 40 personnages minimum : en dessous, les réponses s'épuisent avant la
     // fin d'un tour à six joueurs et tout le monde se retrouve à sec.
+    //
+    // ⚠️ SAUF POUR LES SÉRIES CÉLÈBRES, OÙ LE PLANCHER TOMBE À QUINZE.
+    // Mesuré le 4 décembre 2026, en cherchant pourquoi Horimiya n'avait pas
+    // de question : elle est la TRENTIÈME série la plus suivie du catalogue
+    // et elle a trente personnages. Avec elle manquaient A Silent Voice
+    // (rang 11), Steins;Gate, Toradora, Evangelion, No Game No Life, Bunny
+    // Girl Senpai — que des titres que tout le monde cite.
+    //
+    // Et la raison du plancher ne tient pas pour elles : en tour par tour,
+    // PLUSIEURS JOUEURS PEUVENT DONNER LA MÊME RÉPONSE — c'est la règle du
+    // partage, le cœur du mode. Le vivier n'a donc jamais à couvrir un
+    // joueur par réponse. Quinze noms dont quatre que chacun connaît
+    // suffisent largement à une manche, et `facile` juste en dessous exige
+    // déjà ces quatre-là.
+    //
+    // ⚠️ LE PLANCHER RESTE À 40 AILLEURS. Sur une série que personne ne
+    // connaît, quinze personnages c'est une question qu'on subit.
     for (const [s, membres] of parSerie) {
-        if (membres.length < 40) continue;
+        if (membres.length < (s < SERIE_CELEBRE ? 15 : 40)) continue;
         const connus = membres.filter((i) => (base.c[i][4] || 0) >= CONNU_PERSO).length;
         q.push({
             id: `serie:${s}`, famille: 'persos', genre: 'c', connus,
