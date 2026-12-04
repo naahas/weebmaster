@@ -1443,13 +1443,13 @@ createApp({
                 // carte ne s affiche plus. Pour le remettre : decommenter ces
                 // deux lignes, rien d autre.
                 //
-                // ⚠️ CE RETRAIT DEPLACE LA BANNIERE « PROCHAIN MODE » de
-                // l accueil, qui montre le PREMIER mode marque `soon` : c est
-                // desormais Dive. En production il est bien `soon` (son drapeau
-                // vaut `!EN_LOCAL`), donc la banniere reste remplie — mais le
-                // jour ou Dive ouvrira, plus aucun mode ne sera `soon` et la
-                // banniere disparaitra d elle-meme. C est prevu : elle porte un
-                // `v-if` sur `prochainMode`.
+                // ⚠️ CE RETRAIT DEPLACE LA BANNIERE DE L ACCUEIL, qui prenait
+                // le PREMIER mode marque `soon`. Depuis l ouverture de Dive
+                // (4 decembre 2026) plus aucun mode marque `soon` n est une
+                // promesse immediate : c est Clash qui tient ce role, et c est
+                // `nouveau` sur Dive qui passe devant — voir `modeAVenir`. La
+                // banniere porte un `v-if`, elle disparait d elle-meme le jour
+                // ou il n y a plus ni nouveaute ni promesse.
                 //
                 // { id: 'choice',    name: 'Choice',    kind: 'Solo',   min: '2', max: '∞',  img: 'mitsuri3.webp', soon: true,
                 //   kj: '択', coul: '#f472b6' },
@@ -1457,10 +1457,14 @@ createApp({
                 // questions ouvertes ; une reponse que personne d autre n a trouvee
                 // fait plonger loin, une evidence rapporte des miettes.
                 //
-                // ⚠️ `soon: !EN_LOCAL`, PAS `soon: true` — c est ce qu a fait
-                // Codanime avant son ouverture. Le mode reste JOUABLE A LA MAISON
-                // pendant qu on le finit et s annonce « bientot » en ligne, sans
-                // rien a defaire le jour de la sortie : on retire le drapeau.
+                // ⚠️ OUVERT EN PRODUCTION LE 4 DECEMBRE 2026. Il a porte
+                // `soon: !EN_LOCAL` jusque-la — jouable a la maison, « bientot »
+                // en ligne, comme Codanime avant son ouverture. Le drapeau est
+                // retire, il n en reste rien a defaire.
+                // ⚠️ `nouveau` RESTE, LUI, et c est un drapeau different : il
+                // n a jamais rien verrouille, il ne fait qu occuper la
+                // bandelette de l accueil. A retirer quand Dive cessera d etre
+                // une nouveaute — disons un mois, soit debut janvier 2027.
                 //
                 // 💧 AQUA (KonoSuba), deesse de l eau. Son bleu et ses bulles
                 // repondent au cyan de la carte sans qu on ait eu a le choisir
@@ -1526,12 +1530,11 @@ createApp({
                 // d Ascension (#7fb4ff) sans s y confondre ; si les deux cartes
                 // se repondent trop une fois cote a cote, l alternative est un
                 // violet abyssal (#8b5cf6), libre lui aussi.
-                // ⚠️ DEUX DRAPEAUX, ET IL FAUDRA RETIRER LES DEUX A L OUVERTURE.
-                // `soon: !EN_LOCAL` verrouille la carte en ligne et la laisse
-                // jouable a la maison. `annonce` est independant : il ne fait
-                // qu allumer la banniere « prochain mode » de l accueil, donc
-                // elle se voit AUSSI en local — c est ce qu Adem a demande le
-                // 3 decembre 2026, pour pouvoir la regarder sans deployer.
+                // ⚠️ LE VERROU EST TOMBE LE 4 DECEMBRE 2026. Il restait
+                // `soon: !EN_LOCAL` ici ; la carte etait grisee en ligne avec
+                // « Bientot disponible », et Adem l a vue ainsi juste apres le
+                // deploiement. Il n y a plus que `nouveau`, qui ne verrouille
+                // rien et ne fait qu occuper la bandelette de l accueil.
                 // ⚠️ 30 ET PAS « ∞ », depuis le 4 decembre 2026 : Dive est le
                 // premier mode a avoir un vrai plafond, et la carte doit tenir
                 // la promesse que la porte tiendra. Voir `plafondDuSalon` et
@@ -1542,7 +1545,7 @@ createApp({
                 // Les deux drapeaux se retirent le jour ou Dive cesse d etre
                 // une nouveaute — disons un mois.
                 { id: 'dive',      name: 'Dive',      kind: 'Solo',   min: '1', max: '30', img: 'aqua.webp',
-                  soon: !EN_LOCAL, nouveau: true,
+                  nouveau: true,
                   kj: '深', coul: '#22d3ee', dx: 'calc(51.5% - 311px - 2rem)',
                   // ⚠️ `accroche` NE SERT QU A LA BANNIERE DE L ACCUEIL, pas
                   // a la carte — celle-ci a deja `desc`, qui explique la
@@ -2779,13 +2782,13 @@ createApp({
         // `soon` veut dire « VERROUILLÉ » : carte grisée, bouton « Bientôt
         // disponible », portrait en silhouette. `annonce` veut dire « je
         // m'affiche sur l'accueil ». Les deux allaient ensemble tant qu'un
-        // mode à venir était forcément injouable — mais Dive porte
-        // `soon: !EN_LOCAL`, donc À LA MAISON il est jouable, et la bannière
+        // mode à venir était forcément injouable — mais Dive portait
+        // `soon: !EN_LOCAL`, donc À LA MAISON il était jouable, et la bannière
         // disparaissait pile là où Adem voulait la regarder (3 déc. 2026).
         //
         // Avec `annonce`, on peut jouer un mode chez soi ET voir comment il
-        // sera présenté en ligne. Le jour de l'ouverture, on retire les DEUX
-        // drapeaux — c'est écrit sur la carte de Dive.
+        // sera présenté en ligne. Dive est ouvert depuis le 4 décembre 2026 et
+        // n'a plus que `nouveau` ; c'est Clash qui porte maintenant les deux.
         // ⚠️ UNE NOUVEAUTÉ PASSE AVANT UNE PROMESSE, posé le 4 décembre 2026.
         // Un mode qui vient de SORTIR se clique ; un mode à venir se regarde.
         // Tant que les deux cohabitent — Dive qui sort, Clash qui se prépare
