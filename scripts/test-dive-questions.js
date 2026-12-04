@@ -31,7 +31,20 @@ function ok(titre, condition, detail) {
     const ms = Date.now() - t0;
 
     console.log('— Construction —');
-    ok(`${cat.length} questions`, cat.length > 400, `obtenu ${cat.length}`);
+    // ⚠️ LE SEUIL NE PEUT PLUS ÊTRE « BEAUCOUP ». Il était à 400, écrit quand
+    // rien n'était retiré ; le 4 décembre 2026 Adem a retiré les 757
+    // questions hors jeu et le test a viré au rouge sur un catalogue
+    // parfaitement sain. CURER FAIT BAISSER CE NOMBRE, C'EST LE BUT — un test
+    // qui s'y oppose empêche le travail qu'il est censé protéger.
+    // Ce qu'il faut garder, c'est qu'une PARTIE PLEINE se remplisse encore :
+    // c'est éprouvé trois lignes plus bas, et c'est la vraie borne.
+    ok(`${cat.length} questions tirables`, cat.length >= 100, `obtenu ${cat.length}`);
+    // ⚠️ ET LA SEULE BORNE QUI COMPTE : trente questions, la partie la plus
+    // longue qu'on puisse régler, dans les deux difficultés. En dessous, le
+    // tirage se répète ou rend court, et c'est là qu'il faut s'alarmer.
+    const plein = (d) => Q.tirer({ nb: 30, difficulte: d }).length;
+    ok('une partie de 30 se remplit en normale', plein('normal') === 30, `${plein('normal')}`);
+    ok('et en difficile', plein('difficile') === 30, `${plein('difficile')}`);
     // Le seuil est à 1,5 s et non à 350 ms : un dyno Heroku est plus lent
     // qu'une machine de bureau, et c'est la RÉGRESSION qu'on surveille —
     // la première version mettait 6,7 s.
@@ -58,8 +71,15 @@ function ok(titre, condition, detail) {
     // décide bien la plupart du temps, mais pas toujours, et il n'avait
     // aucune prise dessus. Une question forcée ne doit plus rien devoir au
     // compte — c'est tout l'intérêt.
+    // ⚠️ LE TÉMOIN « HORS JEU » SE CHERCHE DANS `catalogue()`, PAS DANS `cat`.
+    // `construire()` rend ce que le jeu peut TIRER, donc sans les retirées —
+    // et depuis qu'Adem a retiré les hors-jeu, il n'y en a plus une seule
+    // dedans : le test ne trouvait plus de témoin et rougissait. C'est aussi
+    // l'explication du rouge intermittent vu plus tôt dans la journée : le
+    // fichier changeait sous les pieds du test, pendant qu'il curait.
+    // `catalogue()` rend TOUT, retirées comprises — c'est là qu'ils vivent.
     const dure = cat.find((q) => Q.jouable(q, 'normal'));
-    const molle = cat.find((q) => !Q.jouable(q, 'normal') && !Q.jouable(q, 'difficile'));
+    const molle = Q.catalogue().find((q) => !Q.jouable(q, 'normal') && !Q.jouable(q, 'difficile'));
     if (dure && molle) {
         Q.FORCEES.set(dure.id, 'difficile');
         Q.FORCEES.set(molle.id, 'normal');
