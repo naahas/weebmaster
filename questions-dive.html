@@ -653,8 +653,17 @@ function garde(q) {
     // ses décisions voudrait dire parcourir neuf cent soixante cartes à la
     // recherche des quelques-unes qu'on a forcées.
     if (filtreEtat === 'forcees' && !etat.difficultes[q.id]) return false;
-    if (filtreEtat === 'retirees' && !off) return false;
-    if (filtreEtat !== 'retirees' && off && filtreEtat) return false;
+    // ⚠️ UNE QUESTION RETIRÉE SORT DE LA LISTE, elle n'y reste pas barrée.
+    // Elle y restait tant qu'aucun filtre d'état n'était actif — c'est-à-dire
+    // dans la vue par défaut, celle où l'on travaille. Adem en avait des
+    // dizaines à l'écran, barrées et grises : retirer une question ne la
+    // faisait pas disparaître, ça la laissait encombrer la page qu'on était
+    // précisément en train de nettoyer.
+    // Elles ne sont pas perdues pour autant : le filtre « retirées » les
+    // montre toutes, et le compteur rouge dit combien. C'est là qu'on les
+    // remet, et c'est le seul endroit où elles s'affichent désormais.
+    if (filtreEtat === 'retirees') { if (!off) return false; }
+    else if (off) return false;
     if (recherche) {
         const nu = q.texte.replace(/<[^>]+>/g, '').toLowerCase();
         if (!nu.includes(recherche)) return false;
