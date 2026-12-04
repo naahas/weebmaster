@@ -306,12 +306,38 @@
    explose pile au moment d'une grosse plongée, quand le flash et les
    étincelles repeignent déjà tout l'écran.
    Le fond opaque rend presque la même chose sur un monde sombre. */
+/* ── ⚠️ LE BISEAU SE PEINT, IL NE DÉCOUPE PLUS LA CARTE ──────────────
+   `clip-path` ne découpe pas seulement l'image : il découpe AUSSI LA ZONE
+   SENSIBLE. Et WebKit la calcule mal sur un élément loin de l'origine —
+   la carte est en bas de l'écran, et sur l'iPhone d'Adem plus rien n'y
+   répondait : ni le champ de réponse, ni « Question suivante ». Le bouton
+   quitter, lui, en haut à gauche et hors de la carte, répondait — c'est ce
+   qui a désigné le coupable. Même chose dans Safari et dans Chrome iOS, qui
+   partagent WebKit.
+   ⚠️ CHROME DE BUREAU NE LE MONTRE PAS : mesuré à 320, 375 et 393 px, la
+   pile sous le champ y est propre et `elementFromPoint` rend bien le champ.
+   Ce n'est donc pas une faute de mise en page, c'est le moteur.
+
+   Le dessin ne change pas d'un pixel : le fond, le liseré et le biseau
+   passent sur un `::before` qui ne capte rien, et la carte redevient un
+   rectangle pour le toucher. `isolation: isolate` garde ce calque DANS la
+   carte — sans lui, un `z-index: -1` descendrait derrière le canvas du
+   monde et le fond disparaîtrait. */
 .dive-carte {
+    position: relative;
+    isolation: isolate;
     width: min(42rem, 100%);
+    padding: 1.1rem 1.25rem 1.2rem;
+}
+.dive-carte::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background: rgba(7, 11, 18, 0.94);
     border: 1px solid rgba(255, 255, 255, 0.08);
     clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
-    padding: 1.1rem 1.25rem 1.2rem;
+    pointer-events: none;
 }
 
 .dive-eyebrow {
@@ -418,8 +444,16 @@
     70% { transform: translateX(-3px); }
 }
 
+/* ⚠️ LE BISEAU EST PEINT PAR UN CALQUE, IL N'EST PLUS DÉCOUPÉ DANS LE
+   BOUTON. Voir l'explication complète sur `.dive-carte` : `clip-path`
+   découpe AUSSI la zone sensible, et WebKit la place au mauvais endroit sur
+   un élément bas dans la page. « Valider » et « Question suivante »
+   partagent cette classe, et c'est exactement les deux boutons qu'Adem ne
+   pouvait pas presser sur son iPhone. */
 .dive-valider {
-    background: var(--dive-or);
+    position: relative;
+    isolation: isolate;
+    background: none;
     color: #16100a;
     border: 0;
     font: inherit;
@@ -429,7 +463,15 @@
     text-transform: uppercase;
     padding: 0 1.3rem;
     cursor: pointer;
+}
+.dive-valider::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--dive-or);
     clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    pointer-events: none;
 }
 .dive-valider:disabled { opacity: 0.4; cursor: default; }
 
@@ -828,12 +870,23 @@
 /* Même raison que `.dive-carte` : pas de flou d'arrière-plan au-dessus
    d'un canvas animé. Et c'est encore plus vrai ici — le révélé s'affiche
    pile au moment où le monde joue sa descente. */
+/* Même traitement que `.dive-carte`, et pour la même raison : c'est l'écran
+   où se trouve « Question suivante ». */
 .dive-reveil {
+    position: relative;
+    isolation: isolate;
     width: min(42rem, 100%);
+    padding: 0.9rem 1.1rem 1rem;
+}
+.dive-reveil::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background: rgba(7, 11, 18, 0.95);
     border: 1px solid rgba(255, 255, 255, 0.08);
     clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
-    padding: 0.9rem 1.1rem 1rem;
+    pointer-events: none;
 }
 .dive-reveil-tete {
     display: flex;
@@ -1283,8 +1336,12 @@
     .dive-carte, .dive-reveil {
         width: 100%;
         padding: 0.9rem 0.85rem 1rem;
-        background: rgba(7, 11, 18, 0.95);
     }
+    /* ⚠️ LE FOND EST SUR LE CALQUE DEPUIS LE 4 DÉCEMBRE 2026, donc c'est lui
+       qu'il faut opacifier ici. Laisser `background` sur la carte elle-même
+       ne peindrait plus rien, et les étiquettes de strates du canvas
+       repasseraient à travers la question. */
+    .dive-carte::before, .dive-reveil::before { background: rgba(7, 11, 18, 0.95); }
     .dive-q { font-size: clamp(1.15rem, 5.4vw, 1.6rem); }
     .dive-valider { padding: 0 0.9rem; font-size: 0.7rem; }
     .dive-lignes { max-height: 8rem; }
