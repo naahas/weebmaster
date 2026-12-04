@@ -747,8 +747,8 @@
             // a posé est de la même eau que le joueur.
             //
             // ⚠️ ET SANS HALO, parce que c'est ce qui reste au joueur. Son
-            // bateau garde sa lueur, son reflet, sa bulle qui respire et son
-            // « T O I » ; un voisin allumé ne lui ressemble pas pour autant.
+            // bateau garde sa lueur, son reflet et sa bulle qui respire ; un
+            // voisin allumé ne lui ressemble pas pour autant.
             const flash = (doux || !a.ping) ? 0 : 1 - clamp((now - a.ping) / ECHO);
             if (a.pose) {
                 cx.strokeStyle = hexA(zc, 0.34 + 0.46 * flash);
@@ -948,30 +948,22 @@
         cx.fill();
         cx.restore();
 
-        // ── « TOI » ─────────────────────────────────────────────────
-        // ⚠️ IL FAUT LE DIRE, ET ÇA NE SE DEVINAIT PLUS. Tant qu'on était
-        // quatre, le bateau du milieu était évidemment le sien : il est plus
-        // gros, il a un halo, il ne bouge pas. À vingt, la flotte s'étire sur
-        // toute la largeur et le regard ne sait plus lequel suivre — demandé
-        // par Adem le 4 décembre 2026, une capture à trente sous les yeux.
+        // ── PAS DE « TOI » SOUS LE BATEAU ───────────────────────────
+        // ⚠️ IL A ÉTÉ ÉCRIT ICI, PUIS RETIRÉ LE MÊME JOUR, le 4 décembre
+        // 2026, et les deux décisions sont d'Adem. Ajouté le matin devant
+        // une capture à trente bateaux — la flotte s'étire sur toute la
+        // largeur et on ne savait plus lequel suivre. Retiré le soir, une
+        // fois la règle de droite en place : celle-ci porte le losange de
+        // couleur du joueur au milieu des points blancs des autres, et le
+        // dire une seconde fois sous la coque ne faisait que répéter.
+        // Son bateau reste identifiable par ce qu'il est — plus gros, avec
+        // un halo, un reflet, une bulle qui respire, et toujours au centre.
         //
-        // ⚠️ À LA COULEUR DE LA STRATE, pas en blanc : les voisins ont des
-        // pseudos blancs à demi effacés, et c'est exactement ce dont il faut
-        // se distinguer. La couleur en fait une étiquette du joueur, pas un
-        // pseudo de plus.
-        cx.save();
-        cx.globalAlpha = ecl;
-        cx.textAlign = 'center';
-        cx.textBaseline = 'top';
-        // ⚠️ L'espacement est posé à la main, lettre par lettre, et non avec
-        // `ctx.letterSpacing` : celui-ci fait partie de l'état du contexte
-        // dans la spec, mais tous les moteurs ne le restaurent pas avec
-        // `restore()` — un réglage qui fuit ici espacerait aussi les pseudos
-        // des voisins, dessinés juste après.
-        cx.font = '700 11px Poppins, system-ui, sans-serif';
-        cx.fillStyle = hexA(zc, 0.85);
-        cx.fillText('T O I', x, my + rb + 7);
-        cx.restore();
+        // Si le besoin revient, le texte se remet ici en quatre lignes :
+        // `fillText` centré sur `x`, à `my + rb + 7`, dans `hexA(zc, 0.85)`,
+        // l'espacement des lettres posé à la main (jamais `ctx.letterSpacing`,
+        // qui fuit hors du `restore()` sur certains moteurs et espacerait
+        // aussi les pseudos des voisins).
 
         // ── L'ONDE D'ATTERRISSAGE ──
         // Une ellipse très aplatie, pas un cercle : vue de côté dans un

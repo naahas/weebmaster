@@ -533,21 +533,26 @@ function listeReponses(question) {
             const clefs = new Set();
             const poser = (n) => {
                 const k = A.norm(n);
-                // ⚠️ UNE SEULE LETTRE N'EST PAS UNE CLÉ. Les alias d'AniList
-                // sont écrits dans toutes les langues, et une fois le
-                // cyrillique ou le japonais retiré il ne reste parfois qu'un
-                // chiffre : « Сага о Винланде 2 » laissait la clé « 2 », et
-                // taper « 2 » payait 200 m. Deux caractères suffisent à
-                // garder les vrais titres courts — « 86 », « Ex ».
-                if (!k || k.length < 2) return;
+                // ⚠️ UN CHIFFRE SEUL N'EST PAS UNE CLÉ, UNE LETTRE SEULE SI.
+                // Les alias d'AniList sont écrits dans toutes les langues, et
+                // une fois le cyrillique ou le japonais retiré il ne reste
+                // parfois qu'un chiffre : « Сага о Винланде 2 » laissait la
+                // clé « 2 », et taper « 2 » payait 200 m.
+                //
+                // ⚠️ MAIS « AU MOINS DEUX CARACTÈRES » ÉTAIT TROP LARGE, et
+                // la mesure l'a dit : l'anime qui s'appelle « K » devenait
+                // injouable sous son propre nom. Un chiffre isolé n'est le
+                // titre de rien ; une lettre isolée, si. Et ça n'ouvre
+                // aucune porte : on ne donne qu'UNE réponse par question,
+                // donc essayer les vingt-six lettres n'est pas une
+                // stratégie, c'est un tour perdu.
+                if (!k || (k.length < 2 && !/[a-z]/.test(k))) return;
                 clefs.add(k);
                 const mots = String(n).trim().split(/\s+/);
                 if (mots.length > 1) clefs.add(A.norm(mots.slice().reverse().join(' ')));
             };
-            poser(p[0]);
-            (p[1] || []).forEach((a) => poser(a));
-            if (p[2]) poser(p[2]);
-            if (p[3]) poser(p[3]);
+            const noms = [p[0], ...(p[1] || []), p[2], p[3]].filter(Boolean);
+            noms.forEach(poser);
             // ⚠️ LA RARETÉ DIT COMBIEN ON GAGNE, LA NOTORIÉTÉ COMBIEN ON
             // PEUT GAGNER. Sans ce `min`, un figurant à deux favoris dans
             // une série que personne n'a lue vaudrait 1 700 m — et le mode
@@ -559,8 +564,36 @@ function listeReponses(question) {
             // cas des zéro favori, qui n'ont pas de rareté mesurable du
             // tout. C'est le second qui rend le catalogue complet jouable
             // — voir `plafondFavoris` dans le socle.
+            // ── ⚠️ LE NOM AFFICHÉ DOIT ÊTRE UN NOM QU'ON PEUT TAPER ──────
+            // Posé le 4 décembre 2026, après mesure : 0,91 % des entrées de
+            // liste étaient injouables PAR LEUR PROPRE NOM AFFICHÉ.
+            //
+            // Deux causes, une seule réparation. La première est arrivée
+            // avec le rangement par initiale sur TOUS les noms : « L
+            // Lawliet » figure désormais dans la liste des R, par son alias
+            // « Ryuga Hideki » — à bon droit, mais affiché « L Lawliet » sur
+            // une question en R, il a l'air d'une erreur. Le dévoilement de
+            // fin et les indices « les plus citées » le montraient tel quel.
+            // La seconde est plus ancienne : « Ou » se normalise en « o »,
+            // une seule lettre, donc ce n'est pas une clé — le personnage
+            // n'était atteignable que par son alias « Wang ».
+            //
+            // On affiche donc LE NOM PAR LEQUEL IL ENTRE DANS CETTE
+            // LISTE-CI : le premier qui soit à la fois une vraie clé et,
+            // pour une question par initiale, de la bonne lettre.
+            const utilisable = (n) => {
+                const k = A.norm(n);
+                if (!k || !clefs.has(k)) return false;
+                return src.type !== 'initiale' || k[0] === src.clef;
+            };
+            // ⚠️ ET ON RETIRE LA PARENTHÈSE D'ÉCRITURE. Les alias d'AniList
+            // trimballent souvent leur original : « Hachibi (八尾) ». Affiché
+            // tel quel au dévoilement, c'est illisible et ça n'apprend rien.
+            // On ne coupe QUE si la parenthèse ne contient aucune lettre
+            // latine — sinon on amputerait un vrai titre.
+            const propre = (n) => String(n).replace(/\s*\([^)a-zA-Z]*\)\s*$/, '').trim() || n;
             const brut = A.palierParFavoris(p[4] || 0, max);
-            return { nom: p[0],
+            return { nom: propre(noms.find(utilisable) || p[0]),
                      palier: Math.min(brut, A.plafondSerie(p[6]), A.plafondFavoris(p[4])),
                      clefs: [...clefs], poids: p[4] || 0 };
         }).filter((e) => e.clefs.length);
@@ -606,13 +639,14 @@ function listeReponses(question) {
         // était compté « Onigiri » dans la liste d'une question même après
         // que le socle l'eut retiré de son index : la liste se fabrique ici,
         // à partir des titres bruts. Voir `repererLesVols`.
-        // ⚠️ ET UNE SEULE LETTRE N'EST PAS UNE CLÉ, pour la même raison que
+        // ⚠️ ET UN CHIFFRE SEUL N'EST PAS UNE CLÉ, pour la même raison que
         // chez les personnages : « Сага о Винланде 2 » ne laisse que « 2 »
-        // une fois le cyrillique retiré, et taper « 2 » payait 200 m sur
-        // une question MAPPA. Deux caractères gardent « 86 » et « Ex ».
+        // une fois le cyrillique retiré, et taper « 2 » payait 200 m sur une
+        // question MAPPA. Une LETTRE seule reste une clé, elle : l'anime
+        // « K » s'appelle vraiment comme ça.
         [o[0], ...(o[1] || [])].forEach((n) => {
             const k = A.norm(n);
-            if (k && k.length >= 2 && !A.estVolee(k)) clefs.add(k);
+            if (k && (k.length >= 2 || /[a-z]/.test(k)) && !A.estVolee(k)) clefs.add(k);
         });
         // Les abréviations d'un mot, nommées une par une dans le socle.
         const courts = A.raccourcisDe(o[0]);

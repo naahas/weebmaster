@@ -146,17 +146,34 @@
    la jauge lisible : les sept strates vont de 0 à 9 500 m, donc en
    linéaire les quatre premières se tasseraient sur le premier dixième.
    La racine étale le haut, là où se joue l'essentiel des parties. */
+/* ── La règle de profondeur ─────────────────────────────────────────
+   ⚠️ DEUX COLONNES, DE PART ET D'AUTRE DU RAIL, et c'est la correction du
+   4 décembre 2026. Tout était du même côté : les noms de strates et les
+   pseudos avaient la même taille, le même gris et la même colonne, si bien
+   que « Ronin99 » tombait pile sous « ZONE DE MINUIT » et se lisait comme
+   sa seconde ligne. Adem l'a vu tout de suite, capture à l'appui.
+   Changer la couleur ou la graisse n'aurait pas suffi : deux étiquettes à la
+   même hauteur se recouvrent, quelle que soit leur teinte. Il fallait leur
+   donner chacune son côté. À GAUCHE LE MONDE — les strates traversées, qui
+   sont un décor. À DROITE LES GENS. Elles ne peuvent plus se croiser.
+
+   ⚠️ `--rail` EST LA SEULE MESURE À TOUCHER. Le trait, les crans, les points
+   et le losange se placent tous par rapport à elle ; la changer déplace la
+   colonne entière sans rien désaligner. Le centre du trait est à
+   `--rail + 1px` du bord droit (il fait 2 px), et c'est sur ce centre que
+   tout se cale. */
 .dive-jauge {
+    --rail: 4.6rem;
     position: absolute;
     right: max(14px, env(safe-area-inset-right, 0));
     top: 22%;
     bottom: 22%;
-    width: 7.5rem;
+    width: 12.5rem;
     pointer-events: none;
 }
 .dive-rail {
     position: absolute;
-    right: 0.35rem;
+    right: var(--rail);
     top: 0;
     bottom: 0;
     width: 2px;
@@ -165,7 +182,9 @@
 }
 .dive-cran {
     position: absolute;
-    right: 0;
+    /* Le cran finit par sa pastille de 0,3rem : pour la centrer sur le
+       trait, le bloc s'arrête une demi-pastille avant son centre. */
+    right: calc(var(--rail) + 1px - 0.15rem);
     transform: translateY(-50%);
     display: flex;
     align-items: center;
@@ -174,7 +193,8 @@
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.32);
+    /* Plus sourd qu'avant : c'est du décor, et il passe derrière les gens. */
+    color: rgba(255, 255, 255, 0.26);
     white-space: nowrap;
 }
 .dive-cran i {
@@ -183,46 +203,50 @@
     border-radius: 50%;
     background: currentColor;
 }
-.dive-cran.atteint { color: rgba(255, 255, 255, 0.74); }
-/* Les autres plongeurs sur la règle. Un point blanc, pas un losange : le
-   losange de couleur reste au joueur, et c'est ce qui permet de se trouver
-   d'un coup d'œil au milieu de vingt-neuf points.
-   ⚠️ LE POINT EST CENTRÉ SUR LE RAIL, comme `.dive-moi` : `right` + la moitié
-   de la largeur doivent tomber sur 0,375rem, sinon la colonne de points
-   passe à côté de la ligne et on ne lit plus une échelle mais deux. */
+.dive-cran.atteint { color: rgba(255, 255, 255, 0.58); }
+/* Les autres plongeurs, À DROITE DU TRAIT. Un point plein puis le pseudo,
+   qui part vers l'extérieur — l'inverse exact des crans, qui écrivent vers
+   l'intérieur et finissent par leur pastille.
+   ⚠️ LE POINT SE CENTRE SUR LE TRAIT, ET C'EST UN CALCUL DEPUIS LA GAUCHE :
+   le bloc s'étend vers la droite, on ne peut donc pas l'ancrer par `right`
+   sans que la longueur du pseudo déplace sa pastille. `100% - --rail - 1px`
+   est le centre du trait mesuré depuis le bord gauche de la règle ; on
+   recule d'un demi-point pour poser le bloc. */
 .dive-eux {
     position: absolute;
-    right: 0.175rem;
+    left: calc(100% - var(--rail) - 1px - 0.22rem);
     transform: translateY(-50%);
     display: flex;
     align-items: center;
-    justify-content: flex-end;
     gap: 0.4rem;
     white-space: nowrap;
     transition: top 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+/* ⚠️ PAS DE MAJUSCULES, PAS D'INTERLETTRAGE, et plus clair que les strates.
+   Les trois vont ensemble : c'est ce qui fait lire « quelqu'un » et non
+   « un repère de plus ». Un pseudo s'écrit comme son auteur l'a tapé. */
 .dive-eux span {
-    font-size: 0.5rem;
+    font-size: 0.56rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    color: rgba(255, 255, 255, 0.46);
-    max-width: 5rem;
+    color: rgba(255, 255, 255, 0.86);
+    max-width: 4.1rem;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 .dive-eux i {
-    width: 0.4rem;
-    height: 0.4rem;
+    width: 0.44rem;
+    height: 0.44rem;
     flex: none;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.66);
+    background: #fff;
     /* Le liseré sombre détache le point du rail, qui est de la même
        luminosité sur une partie de sa hauteur. */
-    box-shadow: 0 0 0 2px rgba(5, 10, 20, 0.55);
+    box-shadow: 0 0 0 2px rgba(5, 10, 20, 0.62);
 }
 .dive-moi {
     position: absolute;
-    right: 0.1rem;
+    /* Centré sur le trait comme tout le reste : une demi-largeur avant. */
+    right: calc(var(--rail) + 1px - 0.275rem);
     width: 0.55rem;
     height: 0.55rem;
     transform: translate(0, -50%) rotate(45deg);

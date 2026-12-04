@@ -5919,7 +5919,7 @@
                                      profondeurs se croisent. -->
                                 <div v-for="j in diveAutresJauge" :key="j.playerId"
                                      class="dive-eux" :style="{ top: j.pos + '%' }">
-                                    <span v-if="j.nom">{{ j.username }}</span><i></i>
+                                    <i></i><span v-if="j.nom">{{ j.username }}</span>
                                 </div>
                                 <div class="dive-moi" :style="{ top: diveJaugePos + '%' }"></div>
                             </div>
