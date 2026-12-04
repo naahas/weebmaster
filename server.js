@@ -235,7 +235,11 @@ const DIVE_CONFIG = {
     QUESTIONS_MIN: 10,
     QUESTIONS_MAX: 30,
     QUESTIONS_DEFAUT: 15,
-    DIFFICULTES: ['normal', 'expert'],
+    // ⚠️ « DIFFICILE », PLUS « EXPERT », depuis le 4 décembre 2026 : Adem a
+    // tranché le mot, qui décrit la question et non le joueur. L'ancien reste
+    // accepté EN ENTRÉE par `set-difficulte`, le temps qu'un onglet resté
+    // ouvert sur l'ancienne page se recharge.
+    DIFFICULTES: ['normal', 'difficile'],
     // ⚠️ L ECHELLE A MONTE DE DIX SECONDES le 3 decembre 2026, en deux fois
     // et sur la meme soiree : 15/20/25 au depart, puis 20/25/30, puis
     // 25/30/35 — Adem a rejoue entre les deux et trouvait toujours le debut
@@ -983,6 +987,25 @@ function reglagesDeLaPartie(gameState) {
                 voirLesAutres: !!(g.choice && g.choice.voirLesAutres),
                 filtre: g.choice && g.choice.serieFiltre,
             });
+        case 'dive': {
+            const d = g.dive || {};
+            return avec({
+                decor: d.decor,
+                souffle: d.souffle,
+                // ⚠️ PAS DE NOMBRE DE QUESTIONS EN SANS-FOND, et ce n'est pas
+                // un oubli : on y descend tant qu'on tient. Afficher « 15 »
+                // ferait lire une partie bornée là où il n'y en avait pas.
+                // (Au demeurant une plongée sans fond ne s'enregistre pas —
+                // voir `terminer` — mais le réglage doit rester honnête si
+                // ça change un jour.)
+                questions: d.sansFond ? undefined : d.questions,
+                sansFond: !!d.sansFond,
+                // ⚠️ `!== false` : la mêlée est le défaut depuis le
+                // 3 décembre 2026, donc un champ absent se lit « mêlée ».
+                tourParTour: d.tourParTour === true,
+                difficulte: d.difficulte,
+            });
+        }
         default:
             // Meme sans reglage connu, l hote vaut la peine d etre garde.
             return hote ? { hote } : null;
@@ -5314,7 +5337,10 @@ app.post('/admin/dive/set-questions', (req, res) => {
 app.post('/admin/dive/set-difficulte', (req, res) => {
     const gameState = req.room;
     if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
-    const d = req.body && req.body.difficulte;
+    // L'ancien mot entre et ressort traduit : un onglet pas encore rechargé
+    // envoie « expert », et il doit obtenir ce qu'il demande plutôt qu'un 400.
+    const d = (req.body && req.body.difficulte) === 'expert'
+        ? 'difficile' : (req.body && req.body.difficulte);
     if (!DIVE_CONFIG.DIFFICULTES.includes(d)) return res.status(400).json({ error: 'Difficulté invalide' });
     gameState.dive.difficulte = d;
     diffuser(gameState, 'dive-config', { difficulte: d });
@@ -9767,7 +9793,13 @@ function diveFiche(q, retirees) {
         connus: q.connus,
         exigeDouble: !!q.exigeDouble,
         normal: diveQuestions.jouable(q, 'normal'),
-        expert: diveQuestions.jouable(q, 'expert'),
+        difficile: diveQuestions.jouable(q, 'difficile'),
+        // ⚠️ L'ÉTAT EFFECTIF ET LA RAISON, séparément. `normal`/`difficile`
+        // disent où la question SORT ; `force` dit si c'est le compte des
+        // réponses qui l'a décidé (absent) ou Adem (présent). La page a
+        // besoin des deux : sans `force` elle ne saurait pas quoi afficher
+        // comme sélectionné, ni proposer de revenir au compte.
+        force: diveQuestions.FORCEES.get(q.id) || null,
         retiree: retirees.has(q.id),
         // Les écrites à la main voyagent entières : ce sont les seules qui
         // s'éditent, et leur liste tient en une ligne.
@@ -9853,6 +9885,27 @@ app.post('/api/dive/questions', (req, res) => {
     if (!retirees || !manuelles) {
         return res.status(400).json({ error: 'Il faut `retirees` et `manuelles`.' });
     }
+    // ⚠️ LES DIFFICULTÉS FORCÉES SONT FACULTATIVES, et il faut qu'elles le
+    // restent : une page d'avant le 4 décembre 2026 n'en envoie pas, et son
+    // enregistrement ne doit pas être refusé. Absentes, on ne touche pas à
+    // celles qui existent — c'est `{}` qui veut dire « plus aucune ».
+    const brutDiff = corps.difficultes;
+    let difficultes = null;
+    if (brutDiff !== undefined) {
+        if (!brutDiff || typeof brutDiff !== 'object' || Array.isArray(brutDiff)) {
+            return res.status(400).json({ error: '`difficultes` doit être un objet.' });
+        }
+        difficultes = {};
+        for (const id of Object.keys(brutDiff)) {
+            const v = brutDiff[id] === 'expert' ? 'difficile' : brutDiff[id];
+            if (v !== 'normal' && v !== 'difficile') {
+                return res.status(400).json({
+                    error: `Difficulté invalide pour « ${id} » : « ${brutDiff[id]} ».`,
+                });
+            }
+            difficultes[id] = v;
+        }
+    }
     // ⚠️ ON REFUSE UN ENREGISTREMENT VIDE. Une page qui part en erreur en
     // plein chargement enverrait une liste vide, et le fichier perdrait
     // tout ce qui est écrit à la main — sans filet, puisqu'il est le seul
@@ -9884,10 +9937,19 @@ app.post('/api/dive/questions', (req, res) => {
         }
     }
     try {
+        // Ce qui n'est pas envoyé est conservé : voir plus haut.
+        const gardees = {};
+        diveQuestions.FORCEES.forEach((v, k) => { gardees[k] = v; });
         const fichier = {
             v: 1,
             at: new Date().toISOString().slice(0, 10),
             retirees: [...new Set(retirees.map(String))].sort(),
+            // ⚠️ TRIÉES PAR CLÉ. Le fichier est versionné et se relit dans
+            // des diffs : un ordre d'objet qui suit les aléas du JSON rendrait
+            // chaque enregistrement illisible en revue.
+            difficultes: Object.fromEntries(
+                Object.entries(difficultes === null ? gardees : difficultes).sort(
+                    (a, b) => a[0].localeCompare(b[0]))),
             manuelles: manuelles.map((m) => ({
                 famille: m.famille,
                 texte: String(m.texte).trim(),
@@ -9899,9 +9961,10 @@ app.post('/api/dive/questions', (req, res) => {
         // ⚠️ RELIRE TOUT DE SUITE : le catalogue est mémorisé, sans ça le
         // serveur continuerait de tirer celui d'avant jusqu'au redémarrage.
         const apres = anilist.estPret() ? diveQuestions.recharger()
-            : { manuelles: fichier.manuelles.length, retirees: fichier.retirees.length };
+            : { manuelles: fichier.manuelles.length, retirees: fichier.retirees.length,
+                forcees: Object.keys(fichier.difficultes).length };
         console.log(`🌊 Catalogue Dive enregistré : ${apres.manuelles} à la main, `
-            + `${apres.retirees} retirée(s).`);
+            + `${apres.retirees} retirée(s), ${apres.forcees} difficulté(s) forcée(s).`);
         res.json({ success: true, ...apres });
     } catch (e) {
         console.error('Erreur écriture dive-sur-mesure.json :', e);

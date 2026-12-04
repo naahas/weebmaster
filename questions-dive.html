@@ -25,6 +25,7 @@
   .puce.or{border-color:rgba(255,210,74,.35)} .puce.or b{color:var(--or)}
   .puce.vert{border-color:rgba(74,222,128,.35)} .puce.vert b{color:var(--vert)}
   .puce.rouge{border-color:rgba(255,107,107,.35)} .puce.rouge b{color:var(--rouge)}
+  .puce.bleu{border-color:rgba(93,169,255,.35)} .puce.bleu b{color:#5da9ff}
 
   /* Le code du back-office : il n'ouvre pas la page, il n'autorise que
      l'enregistrement — d'ou un champ discret, rouge seulement s'il manque. */
@@ -142,8 +143,19 @@
   .g .et{font-size:.65rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
          padding:.12rem .4rem;border-radius:.25rem;white-space:nowrap}
   .et.normal{background:rgba(74,222,128,.15);color:var(--vert)}
-  .et.expert{background:rgba(255,200,0,.15);color:#ffc800}
+  .et.difficile{background:rgba(255,200,0,.15);color:#ffc800}
   .et.hors{background:rgba(139,143,160,.15);color:var(--pale)}
+  /* Tranchée à la main : un liseré, pas une couleur de plus. L'étiquette dit
+     DÉJÀ le niveau ; le liseré dit seulement d'où il vient. */
+  .et.force{box-shadow:inset 0 0 0 1px currentColor}
+  /* Les deux boutons de difficulté. Aucun allumé = c'est le compte des
+     réponses qui décide, et c'est le cas de l'immense majorité. */
+  .g .dur{display:inline-flex;gap:.2rem;white-space:nowrap}
+  .g .dur .d{background:transparent;border:1px solid var(--bord);color:var(--pale);
+             border-radius:.3rem;font-size:.62rem;padding:.14rem .4rem;cursor:pointer;
+             text-transform:uppercase;letter-spacing:.04em}
+  .g .dur .d:hover{color:#fff;border-color:var(--pale)}
+  .g .dur .d.on{background:rgba(93,169,255,.16);border-color:rgba(93,169,255,.55);color:#5da9ff}
   .g.retiree{opacity:.42}
   .g.retiree .txt{text-decoration:line-through}
   button.bascule{background:transparent;border:1px solid var(--bord);color:var(--pale);
@@ -270,22 +282,51 @@ const propre = (m) => ({
     texte: String(m.texte || '').trim(),
     reponses: String(m.reponses || '').trim(),
 });
-const signature = (retirees, manuelles) =>
-    JSON.stringify({ r: [...retirees].sort(), m: manuelles.map(propre) });
+// ⚠️ LES CLÉS TRIÉES, SINON LE BOUTON « ENREGISTRER » S'ALLUME TOUT SEUL.
+// `difficultes` est un objet : forcer A puis B, ou B puis A, donne le même
+// réglage mais deux JSON différents. Comparés tels quels, le second passerait
+// pour une modification.
+const trie = (o) => JSON.stringify(Object.keys(o || {}).sort().map((k) => [k, o[k]]));
+const signature = (retirees, manuelles, difficultes) =>
+    JSON.stringify({ r: [...retirees].sort(), m: manuelles.map(propre), d: trie(difficultes) });
 
-function neuf(sig, retirees, manuelles) {
+function neuf(sig, retirees, manuelles, difficultes) {
     return { sig, retirees: [...retirees], manuelles: JSON.parse(JSON.stringify(manuelles)),
-             origine: signature(retirees, manuelles) };
+             difficultes: Object.assign({}, difficultes),
+             origine: signature(retirees, manuelles, difficultes) };
 }
-function charger(sig, retirees, manuelles) {
+function charger(sig, retirees, manuelles, difficultes) {
     try {
         const brut = JSON.parse(localStorage.getItem(CLEF) || 'null');
-        if (brut && brut.sig === sig) return brut;
+        // ⚠️ UN BROUILLON D'AVANT LE 4 DÉCEMBRE 2026 N'A PAS DE
+        // `difficultes`. Le laisser `undefined` ferait planter `trie` au
+        // premier rendu, et la page resterait blanche sur un brouillon
+        // parfaitement valide par ailleurs.
+        if (brut && brut.sig === sig) {
+            if (!brut.difficultes) brut.difficultes = Object.assign({}, difficultes);
+            return brut;
+        }
     } catch (e) { /* brouillon illisible : on repart du serveur */ }
-    return neuf(sig, retirees, manuelles);
+    return neuf(sig, retirees, manuelles, difficultes);
 }
 function modifie() {
-    return signature(etat.retirees, etat.manuelles) !== etat.origine;
+    return signature(etat.retirees, etat.manuelles, etat.difficultes) !== etat.origine;
+}
+
+// ⚠️ OÙ SORT CETTE QUESTION, AVEC LES DÉCISIONS EN COURS. `q.normal` et
+// `q.difficile` datent du chargement : ils disent ce que le COMPTE des
+// réponses décide, et le serveur ne les recalculera qu'au prochain
+// enregistrement. Forcer une question doit se voir TOUT DE SUITE — sur son
+// étiquette comme sur les compteurs, sinon on tranche à l'aveugle.
+// Les deux s'en servent, et c'est pour ça que ce n'est pas écrit deux fois :
+// la première version ne corrigeait que les compteurs, et l'étiquette
+// continuait d'annoncer « normale » sur une question qu'on venait de passer
+// en difficile.
+function niveau(q) {
+    const f = etat.difficultes[q.id];
+    if (f === 'normal') return { normal: true, difficile: true };
+    if (f === 'difficile') return { normal: false, difficile: true };
+    return { normal: q.normal, difficile: q.difficile };
 }
 
 // ── la cotation ──────────────────────────────────────────────────────
@@ -330,8 +371,9 @@ function peindreComptes() {
     const retirees = new Set(etat.retirees);
     const vivantes = CATALOGUE.filter((q) => !retirees.has(q.id)).length + etat.manuelles.length
                      - CATALOGUE.filter((q) => q.type === 'main' && !retirees.has(q.id)).length;
-    const normal = CATALOGUE.filter((q) => q.normal && !retirees.has(q.id)).length;
-    const expert = CATALOGUE.filter((q) => q.expert && !retirees.has(q.id)).length;
+    const normal = CATALOGUE.filter((q) => niveau(q).normal && !retirees.has(q.id)).length;
+    const difficile = CATALOGUE.filter((q) => niveau(q).difficile && !retirees.has(q.id)).length;
+    const forcees = CATALOGUE.filter((q) => etat.difficultes[q.id] && !retirees.has(q.id)).length;
     const mettre = (classe, libelle, valeur) => {
         const p = el('span', 'puce ' + classe);
         p.appendChild(el('b', null, String(valeur)));
@@ -339,8 +381,9 @@ function peindreComptes() {
         b.appendChild(p);
     };
     mettre('', 'questions en tout', vivantes);
-    mettre('vert', 'jouables en normal', normal);
-    mettre('or', 'jouables en expert', expert);
+    mettre('vert', 'jouables en normale', normal);
+    mettre('or', 'jouables en difficile', difficile);
+    if (forcees) mettre('bleu', 'tranchées à la main', forcees);
     mettre('', 'écrites à la main', etat.manuelles.length);
     mettre('rouge', 'retirées', etat.retirees.length);
     mettre('', 'générées', generees.length);
@@ -484,7 +527,7 @@ function carteManuelle(m, i) {
     const info = el('div', 'info');
     info.textContent = n + ' réponse' + (n > 1 ? 's' : '') + ' · ' + connues + ' connue'
         + (connues > 1 ? 's' : '') + (connues >= 10 ? ' → jouable en normal'
-            : connues >= 3 ? ' → expert seulement' : ' → pas encore jouable');
+            : connues >= 3 ? ' → difficile seulement' : ' → pas encore jouable');
     pied.appendChild(info);
 
     const plus = el('button', 'lien', '+ une réponse');
@@ -534,10 +577,47 @@ function ligneGeneree(q) {
     enonce(t, q.texte);
     g.appendChild(t);
 
-    const et = el('span', 'et ' + (q.normal ? 'normal' : q.expert ? 'expert' : 'hors'));
-    et.textContent = q.normal ? 'normal' : q.expert ? 'expert' : 'hors jeu';
-    et.title = q.normal ? 'Sort en normal comme en expert'
-        : q.expert ? 'Ne sort qu’en expert' : 'Trop peu de réponses connues : ne sort jamais';
+    // ── ⚠️ LA DIFFICULTÉ SE LIT ET SE TRANCHE ───────────────────────
+    // Elle était seulement DÉDUITE du nombre de réponses connues, et Adem
+    // n'avait aucune prise dessus (4 décembre 2026) : une question large
+    // mais retorse sortait en normale, une question courte mais évidente
+    // n'y sortait jamais. Le compte reste le défaut — il a raison la plupart
+    // du temps — et les deux boutons le contredisent quand il a tort.
+    //
+    // ⚠️ TROIS ÉTATS, PAS DEUX : « normale », « difficile », et AUCUN des
+    // deux allumés quand c'est le compte qui décide. Sans ce troisième état,
+    // ouvrir la page montrerait neuf cent soixante questions « forcées »
+    // alors qu'aucune ne l'est, et on ne saurait plus lesquelles ont été
+    // tranchées à la main.
+    const force = etat.difficultes[q.id] || null;
+    const dur = el('span', 'dur');
+    const choix = (v, lib, titre) => {
+        const b = el('button', 'd' + (force === v ? ' on' : ''), lib);
+        b.type = 'button';
+        b.title = titre;
+        b.onclick = () => {
+            // Recliquer sur le niveau actif rend la main au compte.
+            if (force === v) delete etat.difficultes[q.id];
+            else etat.difficultes[q.id] = v;
+            sauver(); peindre();
+        };
+        return b;
+    };
+    dur.appendChild(choix('normal', 'normale', 'Sort en normale comme en difficile'));
+    dur.appendChild(choix('difficile', 'difficile', 'Ne sort qu’en difficile'));
+    g.appendChild(dur);
+
+    const ou = niveau(q);
+    const horsJeu = !ou.normal && !ou.difficile;
+    const etat_ = horsJeu ? 'hors' : (ou.normal ? 'normal' : 'difficile');
+    const et = el('span', 'et ' + etat_);
+    et.textContent = horsJeu ? 'hors jeu' : (ou.normal ? 'normale' : 'difficile');
+    et.title = force
+        ? 'Tranché à la main — recliquer sur le niveau allumé rend la main au compte.'
+        : (q.normal ? 'Le compte des réponses la met en normale'
+            : q.difficile ? 'Le compte des réponses ne la met qu’en difficile'
+                : 'Trop peu de réponses connues : ne sort jamais');
+    if (force) et.classList.add('force');
     g.appendChild(et);
 
     const nb = el('span', 'nb', q.connus + ' connues'
@@ -562,9 +642,17 @@ function ligneGeneree(q) {
 function garde(q) {
     if (filtreFamille && q.famille !== filtreFamille) return false;
     const off = etat.retirees.includes(q.id);
-    if (filtreEtat === 'normal' && !q.normal) return false;
-    if (filtreEtat === 'expert' && !(q.expert && !q.normal)) return false;
-    if (filtreEtat === 'hors' && q.expert) return false;
+    // ⚠️ LES FILTRES AUSSI LISENT LES DÉCISIONS EN COURS : passer une
+    // question en difficile doit la faire quitter le filtre « normale » sans
+    // attendre l'enregistrement, sinon elle reste là en se contredisant.
+    const ou = niveau(q);
+    if (filtreEtat === 'normal' && !ou.normal) return false;
+    if (filtreEtat === 'difficile' && !(ou.difficile && !ou.normal)) return false;
+    if (filtreEtat === 'hors' && ou.difficile) return false;
+    // ⚠️ UN FILTRE POUR CE QU'ON A TRANCHÉ SOI-MÊME. Sans lui, revenir sur
+    // ses décisions voudrait dire parcourir neuf cent soixante cartes à la
+    // recherche des quelques-unes qu'on a forcées.
+    if (filtreEtat === 'forcees' && !etat.difficultes[q.id]) return false;
     if (filtreEtat === 'retirees' && !off) return false;
     if (filtreEtat !== 'retirees' && off && filtreEtat) return false;
     if (recherche) {
@@ -590,8 +678,9 @@ function peindre() {
     FAMILLES.forEach((x) => f.appendChild(
         bouton(x, filtreFamille === x, () => { filtreFamille = x; peindre(); })));
     f.appendChild(el('span', 'sep'));
-    [['', 'Tout état'], ['normal', 'normal'], ['expert', 'expert seul'],
-     ['hors', 'hors jeu'], ['retirees', 'retirées']].forEach(([v, lib]) =>
+    [['', 'Tout état'], ['normal', 'normale'], ['difficile', 'difficile seul'],
+     ['hors', 'hors jeu'], ['forcees', 'tranchées à la main'],
+     ['retirees', 'retirées']].forEach(([v, lib]) =>
         f.appendChild(bouton(lib, filtreEtat === v, () => { filtreEtat = v; peindre(); })));
     const r = el('input', 'rech');
     r.type = 'search'; r.placeholder = 'chercher dans les énoncés…'; r.value = recherche;
@@ -692,7 +781,8 @@ async function enregistrer() {
     try {
         const rep = await fetch('/api/dive/questions', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ adminCode: CODE, retirees: etat.retirees, manuelles: propres }),
+            body: JSON.stringify({ adminCode: CODE, retirees: etat.retirees,
+                                   manuelles: propres, difficultes: etat.difficultes }),
         });
         const d = await rep.json().catch(() => ({}));
         if (!rep.ok || !d.success) throw new Error(d.error || ('HTTP ' + rep.status));
@@ -700,7 +790,7 @@ async function enregistrer() {
         // devient la nouvelle origine. Sans ça le bouton resterait allumé
         // et on renverrait la même chose en boucle.
         etat.manuelles = propres;
-        etat.origine = signature(etat.retirees, propres);
+        etat.origine = signature(etat.retirees, propres, etat.difficultes);
         sauver(); peindre();
         e.className = 'etat ok';
         e.textContent = '✓ enregistré — ' + d.manuelles + ' à la main, ' + d.retirees + ' retirée(s). '
@@ -728,7 +818,12 @@ async function enregistrer() {
         CATALOGUE = d.questions || [];
         if (Array.isArray(d.paliers) && d.paliers.length > 1) PALIERS = d.paliers;
         const sig = CATALOGUE.length + '|' + (CATALOGUE[0] ? CATALOGUE[0].id : '');
-        etat = charger(sig, d.retirees || [], d.manuelles || []);
+        // Les difficultés tranchées se relisent depuis les fiches : le
+        // serveur les y a déjà posées (`force`), inutile d'un second champ
+        // qui pourrait diverger du premier.
+        const dejaForcees = {};
+        CATALOGUE.forEach((q) => { if (q.force) dejaForcees[q.id] = q.force; });
+        etat = charger(sig, d.retirees || [], d.manuelles || [], dejaForcees);
     } catch (e) {
         $('corps').className = '';
         $('corps').textContent = 'Catalogue indisponible : ' + e.message;

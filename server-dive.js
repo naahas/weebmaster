@@ -1119,12 +1119,28 @@ function creerModule(deps) {
         // il est assumé : on y joue pour le record, qui vit dans le
         // classement de fin, pas pour la fiche.
         if (etat.sansFond) return;
+        // ⚠️ `gameState` ET `gagnants`, ET LEUR ABSENCE COÛTAIT DEUX CHOSES.
+        // Jusqu'au 4 décembre 2026 cet appel passait un `classement` que
+        // `recordFinishedGame` n'accepte pas, et rien d'autre. Donc :
+        //   · `reglagesDeLaPartie(undefined)` rendait `null`, et le panneau
+        //     n'avait AUCUNE bulle d'info sur une partie de Dive — ni les
+        //     réglages, ni même l'hôte. Signalé par Adem, capture à l'appui.
+        //   · `crediterXpDeLaPartie` sort sur `!gameState` : personne n'a
+        //     jamais touché d'XP ni de rubis sur Dive. Celui-là ne se voyait
+        //     pas du tout, et c'est le plus grave des deux.
+        // La signature est `{ mode, playersCount, winnerName, duration,
+        // gagnants, gameState }` — s'en écarter échoue en silence.
+        //
+        // ⚠️ `gagnants` EST UNE LISTE DE playerId, jamais de pseudos : deux
+        // joueurs peuvent porter le même nom dans un salon, et créditer par
+        // le nom paierait les deux. Voir le commentaire du socle.
         recordFinishedGame({
             mode: 'dive',
             playersCount: gameState.initialPlayerCount || table.length,
             winnerName: gagnant ? gagnant.username : null,
+            gagnants: gagnant ? [gagnant.playerId] : [],
             duration: etat.demarreA ? Math.round((Date.now() - etat.demarreA) / 1000) : 0,
-            classement: table.map((j) => ({ playerId: j.playerId, score: j.profondeur })),
+            gameState,
         });
     }
 

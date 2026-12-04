@@ -157,6 +157,27 @@ const MANUELLES_SOCLE = [
 const FICHIER_SUR_MESURE = path.join(__dirname, 'dive-sur-mesure.json');
 let MANUELLES = MANUELLES_SOCLE;
 let RETIREES = new Set();
+// Map<idQuestion, 'normal' | 'difficile'> — les difficultés tranchées à la
+// main, qui priment sur le compte des réponses connues. Voir `jouable`.
+let FORCEES = new Map();
+
+// ⚠️ UNE MAP, PAS UN OBJET, et c'est pour la même raison que `RETIREES` est
+// un Set : les identifiants de questions ressemblent à `studio:12` ou
+// `serie:1419`, et un objet nu les mélangerait à ses propres propriétés
+// héritées — `constructor` est un identifiant parfaitement possible.
+function lireForcees(d) {
+    const m = new Map();
+    const brut = d && d.difficultes;
+    if (!brut || typeof brut !== 'object') return m;
+    Object.keys(brut).forEach((id) => {
+        const v = brut[id];
+        // L'ancien mot est accepté à la lecture : un fichier écrit avant le
+        // renommage du 4 décembre 2026 ne doit pas perdre ses réglages.
+        if (v === 'normal') m.set(id, 'normal');
+        else if (v === 'difficile' || v === 'expert') m.set(id, 'difficile');
+    });
+    return m;
+}
 
 function lireSurMesure() {
     try {
@@ -164,6 +185,7 @@ function lireSurMesure() {
         MANUELLES = Array.isArray(d.manuelles) && d.manuelles.length
             ? d.manuelles : MANUELLES_SOCLE;
         RETIREES = new Set(Array.isArray(d.retirees) ? d.retirees : []);
+        FORCEES = lireForcees(d);
         return d;
     } catch (e) {
         if (e.code !== 'ENOENT') {
@@ -171,6 +193,7 @@ function lireSurMesure() {
         }
         MANUELLES = MANUELLES_SOCLE;
         RETIREES = new Set();
+        FORCEES = new Map();
         return null;
     }
 }
@@ -416,15 +439,38 @@ function recharger() {
     QUESTIONS = null;
     TOUTES = null;
     construire();
-    return { manuelles: MANUELLES.length, retirees: RETIREES.size, total: TOUTES.length };
+    return { manuelles: MANUELLES.length, retirees: RETIREES.size,
+             forcees: FORCEES.size, total: TOUTES.length };
 }
 
 // ── Tirage ──────────────────────────────────────────────────────────
-// `difficulte` : 'normal' exige dix réponses connues de tous, 'expert' se
+// `difficulte` : 'normal' exige dix réponses connues de tous, 'difficile' se
 // contente de trois. C'est le seul réglage qui change la SÉLECTION ; tout
 // le reste du mode se joue à l'identique.
+//
+// ⚠️ LE NIVEAU S'APPELAIT « EXPERT » JUSQU'AU 4 DÉCEMBRE 2026. Adem l'a
+// renommé « difficile » — le mot décrit la question, pas le joueur. L'ancien
+// mot est encore accepté EN ENTRÉE, et nulle part ailleurs : un onglet resté
+// ouvert sur l'ancienne page, ou une partie reprise, ne doivent pas se voir
+// refuser un réglage qui était valide il y a cinq minutes.
+const DIFFICILE = (d) => d === 'difficile' || d === 'expert';
+
+// ⚠️ ET ELLE SE FORCE, DEPUIS LE 4 DÉCEMBRE 2026. Jusque-là la difficulté
+// d'une question était ENTIÈREMENT DÉDUITE de son nombre de réponses connues,
+// et Adem n'avait aucune prise dessus : une question large mais retorse
+// sortait en normal, une question courte mais évidente n'y sortait jamais.
+// Le compte reste le défaut — il a raison la plupart du temps — mais la page
+// de saisie peut désormais trancher question par question.
+//   · forcée 'normal'    : elle sort dans les deux difficultés ;
+//   · forcée 'difficile' : elle ne sort qu'en difficile, quel que soit le
+//     nombre de réponses.
+// Pour la retirer complètement il y a déjà `retirees` ; forcer n'a donc que
+// ces deux valeurs, et « hors jeu » reste une conséquence du compte, jamais
+// un choix.
 function jouable(question, difficulte) {
-    const seuil = (difficulte === 'expert' ? 3 : 10) * (question.exigeDouble ? 2 : 1);
+    const force = FORCEES.get(question.id);
+    if (force) return force === 'normal' || DIFFICILE(difficulte);
+    const seuil = (DIFFICILE(difficulte) ? 3 : 10) * (question.exigeDouble ? 2 : 1);
     return question.connus >= seuil;
 }
 
@@ -674,6 +720,7 @@ module.exports = {
     // toujours le socle du démarrage.
     get MANUELLES() { return MANUELLES; },
     get RETIREES() { return RETIREES; },
+    get FORCEES() { return FORCEES; },
     MANUELLES_SOCLE,
     catalogue, recharger, FICHIER_SUR_MESURE,
 };

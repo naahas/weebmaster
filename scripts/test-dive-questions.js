@@ -44,9 +44,35 @@ function ok(titre, condition, detail) {
 
     console.log('\n— Difficulté —');
     const n = cat.filter((q) => Q.jouable(q, 'normal')).length;
-    const e = cat.filter((q) => Q.jouable(q, 'expert')).length;
-    ok(`normal ${n} < expert ${e}`, n < e);
-    ok('normal garde de quoi jouer', n >= 40, `${n} questions`);
+    const e = cat.filter((q) => Q.jouable(q, 'difficile')).length;
+    ok(`normale ${n} < difficile ${e}`, n < e);
+    ok('normale garde de quoi jouer', n >= 40, `${n} questions`);
+    // ⚠️ L'ANCIEN MOT RESTE COMPRIS. Le niveau s'appelait « expert » jusqu'au
+    // 4 décembre 2026 ; un salon ouvert avant le déploiement, ou un onglet
+    // pas encore rechargé, continue de l'envoyer. Le refuser transformerait
+    // un renommage en panne.
+    ok('⚠️ et « expert » veut encore dire « difficile »',
+       cat.filter((q) => Q.jouable(q, 'expert')).length === e);
+    // ── ⚠️ La difficulté se force, et elle prime sur le compte ──
+    // Demandée par Adem le 4 décembre 2026 : le nombre de réponses connues
+    // décide bien la plupart du temps, mais pas toujours, et il n'avait
+    // aucune prise dessus. Une question forcée ne doit plus rien devoir au
+    // compte — c'est tout l'intérêt.
+    const dure = cat.find((q) => Q.jouable(q, 'normal'));
+    const molle = cat.find((q) => !Q.jouable(q, 'normal') && !Q.jouable(q, 'difficile'));
+    if (dure && molle) {
+        Q.FORCEES.set(dure.id, 'difficile');
+        Q.FORCEES.set(molle.id, 'normal');
+        ok('⚠️ forcée « difficile » : elle quitte la normale malgré son compte',
+           !Q.jouable(dure, 'normal') && Q.jouable(dure, 'difficile'));
+        ok('⚠️ forcée « normale » : elle entre, même sans assez de réponses',
+           Q.jouable(molle, 'normal') && Q.jouable(molle, 'difficile'),
+           `${molle.connus} connues`);
+        Q.FORCEES.delete(dure.id);
+        Q.FORCEES.delete(molle.id);
+        ok('et tout revient au compte une fois la décision retirée',
+           Q.jouable(dure, 'normal') && !Q.jouable(molle, 'normal'));
+    } else { ok('⚠️ de quoi éprouver le forçage', false, 'pas de question témoin'); }
     // Régression : avec un seuil à 2 au lieu de 3, les manuelles d'industrie
     // comptaient 8 connues contre 10 exigées et disparaissaient toutes.
     ok('⚠️ les manuelles d’industrie restent jouables en normal',

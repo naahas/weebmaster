@@ -1172,7 +1172,7 @@ createApp({
             dive: {
                 decor: 'ocean',        // ocean | gouffre | cosmos | abime
                 questions: 15,
-                difficulte: 'normal',  // normal | expert
+                difficulte: 'normal',  // normal | difficile
                 souffle: 30,           // le depart ; il se reduit a chaque palier franchi
                 familles: ['persos', 'oeuvres', 'industrie'],
                 // Le rythme du salon. `true` : une question pour tous, et les

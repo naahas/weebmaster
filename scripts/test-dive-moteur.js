@@ -46,6 +46,12 @@ const CONFIG = {
 function salon(joueurs, reglages = {}, surcharge = {}) {
     const emis = [];
     const prives = [];
+    // ⚠️ ON GARDE CE QUI PART À L'HISTORIQUE. Il était jeté (`() => {}`), et
+    // c'est ce qui a laissé passer le trou du 4 décembre 2026 : l'appel
+    // omettait `gameState`, donc le panneau n'avait aucun réglage à montrer
+    // et PERSONNE n'a jamais touché d'XP sur Dive. Rien ne le disait, puisque
+    // rien ne regardait la charge utile.
+    const archives = [];
     const gs = {
         roomCode: 'TEST',
         players: new Map(joueurs.map((j, i) => [`sock${i}`, j])),
@@ -54,11 +60,11 @@ function salon(joueurs, reglages = {}, surcharge = {}) {
     const mod = diveMoteur.creerModule({
         diffuser: (g, evt, data) => emis.push({ evt, data }),
         versJoueur: (g, pid, evt, data) => prives.push({ pid, evt, data }),
-        recordFinishedGame: () => {},
+        recordFinishedGame: (x) => archives.push(x),
         CONFIG: Object.assign({}, CONFIG, surcharge),
     });
     return {
-        gs, mod, emis, prives,
+        gs, mod, emis, prives, archives,
         dernier: (evt) => [...emis].reverse().find((e) => e.evt === evt),
         // La mêlée parle à UN joueur, pas au salon : ses questions et ses
         // dévoilements passent par `versJoueur`, donc par cette pile-ci.
@@ -241,6 +247,28 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
        fin.prives.filter((p) => p.evt === 'dive-relecture').length === 3,
        `${fin.prives.filter((p) => p.evt === 'dive-relecture').length} envoi(s)`);
     ok('la partie est bien close', fin.gs.dive.active === false);
+
+    // ── ⚠️ CE QUI PART À L'HISTORIQUE ──
+    // Posé le 4 décembre 2026, après deux trous restés invisibles des
+    // semaines. L'appel passait un `classement` que `recordFinishedGame`
+    // n'accepte pas, et RIEN d'autre : ni `gameState`, ni `gagnants`.
+    // Conséquences, aucune bruyante :
+    //   · `reglagesDeLaPartie(undefined)` rend `null`, donc le panneau
+    //     n'avait pas une ligne d'info sur une partie de Dive ;
+    //   · `crediterXpDeLaPartie` sort sur `!gameState`, donc personne n'a
+    //     jamais gagné un point d'XP ni un rubis sur ce mode.
+    // Le banc jetait l'appel (`() => {}`), et c'est ce qui a permis au trou
+    // de vivre. Il le garde maintenant, et ces trois lignes le gardent.
+    const arch = fin.archives[fin.archives.length - 1];
+    ok('⚠️ la partie part bien à l’historique', !!arch);
+    ok('⚠️ avec le `gameState` — sans lui, aucun réglage et aucun XP',
+       !!(arch && arch.gameState), JSON.stringify(arch && Object.keys(arch)));
+    ok('⚠️ et les gagnants par playerId, jamais par pseudo',
+       !!(arch && Array.isArray(arch.gagnants)
+          && (!arch.winnerName || arch.gagnants.length === 1)),
+       JSON.stringify(arch && arch.gagnants));
+    ok('le mode et la durée sont renseignés',
+       !!(arch && arch.mode === 'dive' && typeof arch.duration === 'number'));
 
     // ── L'enchaînement, demandé le 2 décembre 2026 ──
     console.log('\n— ⚠️ L’enchaînement (« faut que tout s’enchaîne vite ») —');

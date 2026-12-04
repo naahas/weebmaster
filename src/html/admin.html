@@ -340,6 +340,12 @@ button { font-family: inherit; color: inherit; }
    autre barre ne va du bleu au rouge, elle se reconnaît sans lire. */
 .mode[data-m="codanime"]  .barre > i { background: linear-gradient(90deg, #2f9bff, #ff3b5c); }
 .mode[data-m="choice"]    .barre > i { background: linear-gradient(90deg, #a3e635, #65a30d); }
+/* 🌊 Dive : sa propre règle de profondeur, couchée. Le cyan de la surface, le
+   violet des abysses, l'ambre du Challenger Deep — exactement les teintes que
+   le joueur voit défiler en descendant. C'est la seule barre à trois arrêts et
+   la seule à traverser tout le spectre : elle se reconnaît sans lire, ce qui
+   est tout ce qu'on demande à ces barres. */
+.mode[data-m="dive"]      .barre > i { background: linear-gradient(90deg, #22d3ee, #8b5cf6, #f59e0b); }
 
 /* ── Le tableau ──────────────────────────── */
 .filtres { display: flex; gap: .35rem; flex-wrap: wrap; margin-left: auto; }
@@ -427,6 +433,13 @@ tbody tr.part { opacity: 0; transition: opacity .2s; }
    pastille de camp. */
 .etiq[data-m="codanime"]  { background: rgba(255,95,90,.13);  color: #ff6f66; }
 .etiq[data-m="choice"]    { background: rgba(163,230,53,.13); color: #a3e635; }
+/* ⚠️ PAS LE CYAN DU MODE. Dive se porte en #22d3ee dans le jeu, mais c'est
+   EXACTEMENT la teinte d'Ascension ici, et deux étiquettes identiques dans un
+   tableau qu'on parcourt vite valent moins que pas d'étiquette du tout. Le
+   bleu franc (218°) est le dernier creux : 31° du cyan d'Ascension, 32° du
+   violet du Classique — au-dessus des 20° qui avaient fait rejeter le rouge
+   des camps contre le rose de Collect. */
+.etiq[data-m="dive"]      { background: rgba(79,139,255,.14); color: #4f8bff; }
 /* ── Le point info des réglages ──────────── */
 /* Une bulle en CSS et non un attribut « title » : le title met une bonne
    seconde à sortir, et on survole ces lignes en les parcourant vite. */
@@ -1999,7 +2012,7 @@ const mode = p => REPLI[p.mode] || p.mode || 'inconnu';
 // en gris, sous leur identifiant brut, au milieu des autres.
 const NOMS = { classic: 'Classique', bombanime: 'BombAnime', rush: 'Rush',
                ascension: 'Ascension', collect: 'Collect',
-               codanime: 'Codanime', choice: 'Choice' };
+               codanime: 'Codanime', choice: 'Choice', dive: 'Dive' };
 
 // ── Les formats ─────────────────────────────────────────────────────
 function duree(s) {
@@ -2429,6 +2442,11 @@ const BAREMES = { lives: 'Vies', points: 'Points' };
 // les sert. Deux `const` du même nom dans un script, et tout meurt — c'est
 // `npm run check:vue` qui l'a arrêté.
 const ORDRE_DIFF = { croissante: 'Croissante', aleatoire: 'Aléatoire' };
+// 🌊 Les quatre décors de Dive. ⚠️ Recopiés de `DECORS` dans `dive-monde.js`,
+// et c'est volontaire : le panneau ne charge pas le monde, qui pèse un canvas
+// entier pour quatre libellés. Si un décor s'ajoute là-bas, il s'ajoute ici —
+// à défaut la clé brute s'affiche, ce qui reste lisible.
+const DECORS_DIVE = { ocean: 'Océan', gouffre: 'Gouffre', cosmos: 'Cosmos', abime: 'Abîme' };
 
 // ⚠️ TOUT ce que la partie a enregistré, et rien de plus. Les valeurs sont
 // brutes en base — le libellé se fabrique ICI : un texte figé à
@@ -2495,6 +2513,18 @@ function lignesReglages(p) {
         met('Durée', g.duree, v => v + 's');
         met('Voir les autres', g.voirLesAutres, oui);
         met('Filtre', g.filtre, v => FILTRES[v] || v);
+    } else if (k === 'dive') {
+        met('Décor', g.decor, v => DECORS_DIVE[v] || v);
+        met('Souffle', g.souffle, v => v + 's');
+        // ⚠️ Absent en plongée sans fond, et c'est exact : on y descend tant
+        // qu'on tient. `met` saute les `undefined`, donc la ligne disparaît
+        // d'elle-même au lieu d'annoncer un nombre qui n'existait pas.
+        met('Questions', g.questions);
+        met('Sans fond', g.sansFond, oui);
+        // Le nom du réglage côté salon est « Rythme ». On garde ce mot-là :
+        // c'est celui qu'Adem lit dans le panneau de la partie.
+        met('Rythme', g.tourParTour, v => v ? 'Tour par tour' : 'Mêlée');
+        met('Difficulté', g.difficulte);
     }
     if (g.hote) L.push(['Hôte', g.hote]);
 
