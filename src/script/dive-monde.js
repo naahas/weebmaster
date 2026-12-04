@@ -151,8 +151,18 @@
         const R = graine(7), entre = (a, b) => a + R() * (b - a);
         const w = [];
         if (decor === 'ocean') {
-            for (let k = 0; k < 14; k++) w.push({ k: 'banc', d: entre(60, 950), x: R(), v: entre(0.4, 1.2) * (R() < 0.5 ? -1 : 1), n: 4 + Math.floor(R() * 5), p: 0.9 });
-            for (let k = 0; k < 45; k++) w.push({ k: 'meduse', d: entre(1500, 13000), x: entre(0.06, 0.94), s: entre(10, 26), c: ['#45d0ff', '#ff5fa2', '#a46bff', '#3fd6c0'][k % 4], ph: R() * 6, p: 0.8 });
+            // ⚠️ LA FAUNE EST DÉCROCHÉE, TEMPORAIREMENT — Adem, le 4 décembre
+            // 2026. Bancs de poissons et méduses ne sont pas supprimés mais
+            // mis en commentaire : retirer les deux barres les ramène
+            // EXACTEMENT comme avant, mêmes positions comprises — `graine(7)`
+            // est déterministe, le décor se refabrique à l'identique.
+            //
+            // ⚠️ LES LUEURS RESTENT, et ce n'est pas un oubli : ce sont des
+            // points de lumière, pas des bêtes. Sans elles la colonne d'eau
+            // n'est plus qu'un dégradé, et on ne voit plus qu'on descend — un
+            // défilement a besoin de quelque chose à faire défiler.
+            // for (let k = 0; k < 14; k++) w.push({ k: 'banc', d: entre(60, 950), x: R(), v: entre(0.4, 1.2) * (R() < 0.5 ? -1 : 1), n: 4 + Math.floor(R() * 5), p: 0.9 });
+            // for (let k = 0; k < 45; k++) w.push({ k: 'meduse', d: entre(1500, 13000), x: entre(0.06, 0.94), s: entre(10, 26), c: ['#45d0ff', '#ff5fa2', '#a46bff', '#3fd6c0'][k % 4], ph: R() * 6, p: 0.8 });
             for (let k = 0; k < 170; k++) w.push({ k: 'lueur', d: entre(1200, 15000), x: R(), s: entre(1, 2.4), c: ['#45d0ff', '#3fd6c0', '#b4ff9a'][k % 3], ph: R() * 6, p: 0.7 });
         } else if (decor === 'gouffre') {
             for (let k = 0; k < 60; k++) w.push({ k: 'cristal', d: entre(1700, 4900), cote: R() < 0.5 ? 0 : 1, s: entre(10, 28), c: ['#b07bff', '#45d0ff', '#ff8ad8'][k % 3], p: 1 });
