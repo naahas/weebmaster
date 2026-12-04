@@ -260,6 +260,18 @@
     display: flex;
     justify-content: center;
     align-items: flex-end;
+    /* ⚠️ `min-width: 0`, ET C'EST CE QUI MANQUAIT SUR TÉLÉPHONE ÉTROIT.
+       `.dive-hud` est une GRILLE, et un élément de grille vaut par défaut
+       `min-width: auto` : il refuse de descendre sous la largeur minimale de
+       son contenu et DÉBORDE au lieu de rétrécir. La rangée « champ +
+       Valider » réclame 327 px ; à 320 px d'écran la carte sortait de 52 px
+       à droite et le bouton était coupé net — Adem l'a vu sur son iPhone,
+       capture à l'appui. Et comme le débordement est masqué plus haut, la
+       page ne scrollait même pas : elle rognait en silence.
+       ⚠️ Ça ne se voyait pas à 393 px, la largeur nominale d'un iPhone 16 :
+       il faut descendre à 375 pour le reproduire. Son téléphone rend une
+       largeur logique plus petite que sa fiche technique. */
+    min-width: 0;
 }
 
 /* Le biseau : la forme de la maison, reprise de la direction artistique
@@ -359,6 +371,9 @@
 .dive-form {
     display: flex;
     gap: 0.6rem;
+    /* Même raison que `.dive-bas` : sans ça la rangée impose sa largeur
+       minimale à la carte, et la carte à la grille. */
+    min-width: 0;
 }
 .dive-inp {
     flex: 1;
@@ -1218,7 +1233,25 @@
    déjà. Le nom de la strate, lui, reste — c'est l'information qu'elle
    portait vraiment. */
 @media (max-width: 680px) {
-    .dive-jauge { display: none; }
+    /* ── La règle, en version maigre ────────────────────────────────
+       ⚠️ ELLE ÉTAIT `display: none`, ET ADEM LA RÉCLAME. Sur téléphone le
+       canvas est étroit : un voisin à huit cents mètres en dessous sort du
+       cadre, et c'est justement là que la règle sert le plus.
+       Ce qui tombe, c'est le TEXTE : à 320 px, « ZONE CRÉPUSCULAIRE » et
+       quatre pseudos mangeraient la moitié de l'écran et passeraient par-
+       dessus la carte de question. Il reste le trait, les crans, les points
+       des autres et le losange du joueur — c'est-à-dire la barre de
+       progression, qui est ce qu'il a demandé.
+       Deux rems de large au lieu de douze et demie. */
+    .dive-jauge {
+        --rail: 0.55rem;
+        width: 2rem;
+        top: 16%;
+        bottom: 26%;
+    }
+    .dive-cran { font-size: 0; gap: 0; }
+    .dive-eux span { display: none; }
+    .dive-eux { gap: 0; }
     .dive-prof-n { font-size: clamp(2.2rem, 13vw, 3.4rem); }
     .dive-record { display: none; }
     /* ⚠️ PLUS OPAQUE QUE SUR GRAND ÉCRAN, et ce n'est pas un caprice : la
