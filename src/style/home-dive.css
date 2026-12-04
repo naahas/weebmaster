@@ -15,9 +15,30 @@
    `.dive`, et tout ce qui doit s'y accorder la lit. Écrire un cyan en dur
    ici le ferait mentir dès la deuxième strate. */
 
+/* ⚠️ UN `z-index` EXPLICITE, ET C'EST LE BUG DU TOUCHER SUR IPHONE.
+   Sur mobile, `home.css` donne au conteneur du quiz classique
+   (`.question-container-wrapper`) un `overflow-y: auto` avec
+   `-webkit-overflow-scrolling: touch`. Ce drapeau est l'ancien défilement
+   inertiel d'iOS, et il PROMEUT l'élément en couche composite. Une couche
+   composite voisine passe devant un `position: fixed` qui n'a pas de
+   `z-index` — l'écran de Dive se voyait, mais c'est le conteneur du quiz qui
+   recevait les touchers.
+   ⚠️ CE QUI L'A DÉSIGNÉ : Adem ne pouvait rien presser DANS la carte — ni le
+   champ, ni « Valider », ni « Question suivante » — alors que le bouton
+   quitter, en haut, au-dessus de la zone du conteneur, répondait. Et tout
+   fonctionnait en paysage, c'est-à-dire dès que la media query mobile ne
+   s'applique plus. Safari et Chrome iOS pareil : ils partagent WebKit.
+   ⚠️ ET CHROME DE BUREAU NE LE MONTRE PAS, parce qu'il ne compose pas ce
+   conteneur en couche séparée : mesuré à 320, 375 et 393 px, la pile sous le
+   champ y est propre. Deux hypothèses sont tombées avant celle-ci — le
+   calque invisible de `.dive-bas` et le `clip-path` de la carte. Les deux
+   corrections valaient d'être faites, aucune des deux n'était la cause.
+   50 : au-dessus de tout ce que l'écran de jeu pose, loin sous les modales
+   du site, qui vivent au-dessus de 1 400. */
 .dive {
     position: fixed;
     inset: 0;
+    z-index: 50;
     overflow: hidden;
     background: #04060b;
     font-family: 'Poppins', system-ui, sans-serif;
@@ -1307,6 +1328,22 @@
    déjà. Le nom de la strate, lui, reste — c'est l'information qu'elle
    portait vraiment. */
 @media (max-width: 680px) {
+    /* ⚠️ ET ON ÉTEINT LE DÉFILEMENT DU CONTENEUR DU QUIZ PENDANT UNE PLONGÉE.
+       Le `z-index` ci-dessus suffit en principe, mais autant retirer la
+       couche composite elle-même : elle n'a aucune raison d'exister ici, où
+       l'écran est un plein-écran fixe qui ne défile pas. Ceinture et
+       bretelles sur un défaut que je ne peux pas reproduire depuis ma
+       machine — et une couche de compositing en moins sur un téléphone, ce
+       n'est jamais une perte.
+       `:has` demande iOS 15.4 ; en dessous il ne s'applique pas, et c'est le
+       `z-index` qui tient. */
+    .question-container-wrapper:has(.dive) {
+        max-height: none;
+        padding-top: 0;
+        overflow: visible;
+        -webkit-overflow-scrolling: auto;
+    }
+
     /* ── La règle, en version maigre ────────────────────────────────
        ⚠️ ELLE ÉTAIT `display: none`, ET ADEM LA RÉCLAME. Sur téléphone le
        canvas est étroit : un voisin à huit cents mètres en dessous sort du
