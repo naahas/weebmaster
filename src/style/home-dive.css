@@ -272,7 +272,28 @@
        il faut descendre à 375 pour le reproduire. Son téléphone rend une
        largeur logique plus petite que sa fiche technique. */
     min-width: 0;
+    /* ⚠️ ELLE NE CAPTE RIEN, SEULE LA CARTE CAPTE. `.dive-bas` occupe la
+       rangée souple de la grille : à 375 px elle fait 742 px de haut et
+       toute la largeur, pour un contenu qui tient dans les deux cents
+       derniers. Le reste est un calque TRANSPARENT qui recevait quand même
+       les touchers, posé par-dessus le canvas.
+       Adem, le 4 décembre 2026 : sur son iPhone rien n'était cliquable dans
+       la carte — ni le champ, ni « Question suivante » — et tout marchait en
+       paysage, c'est-à-dire dès que la mise en page mobile ne s'applique
+       plus. Je ne l'ai PAS reproduit dans Chrome à la même largeur : la pile
+       sous le champ y est propre et le champ répond. C'est donc un défaut de
+       Safari, et ce calque est le seul candidat que je puisse retirer sans
+       toucher à la direction artistique.
+       Dans tous les cas il n'avait aucune raison d'exister : un bloc
+       invisible qui avale les touchers sur la moitié de l'écran est une
+       faute en soi, reproductible ou pas. */
+    pointer-events: none;
 }
+.dive-bas > * { pointer-events: auto; }
+/* ⚠️ `manipulation` COUPE L'ATTENTE DU DOUBLE-TAP. Safari retarde le premier
+   toucher pour voir si un second arrive — le zoom. Le méta viewport l'exclut
+   déjà, mais le dire sur la carte ne coûte rien et lève le doute. */
+.dive-carte, .dive-reveil, .dive-fini { touch-action: manipulation; }
 
 /* Le biseau : la forme de la maison, reprise de la direction artistique
    d'Adem (angle coupé en haut à gauche et en bas à droite). */
