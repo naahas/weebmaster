@@ -165,14 +165,43 @@ function creerModule(deps) {
         // dire quelque chose.
         const voulues = etat.sansFond ? 9999 : etat.questions;
         const minimum = etat.sansFond ? 20 : etat.questions;
-        const tirage = Q.tirer({
+
+        // ── ⚠️ LE SALON SE SOUVIENT DE CE QU'IL A DÉJÀ POSÉ ─────────
+        // `tirer` sait exclure depuis toujours, et PERSONNE NE S'EN SERVAIT :
+        // chaque partie repartait du catalogue entier. Adem l'a vu avec de
+        // vrais joueurs le 4 décembre 2026 — « les questions revenaient déjà
+        // en 3/4 parties ». Ce n'était pas de la malchance : à quinze
+        // questions tirées dans un vivier de cent, la deuxième partie en
+        // répète trois en moyenne, et la quatrième en répète la moitié.
+        //
+        // ⚠️ ET LE VIVIER S'ÉPUISE, DONC IL FAUT UN RETOUR. Au bout de
+        // quelques parties il ne reste plus de quoi en servir quinze
+        // neuves : on repart alors du catalogue entier plutôt que de rendre
+        // une partie courte. Oublier ce filet, c'est un salon qui refuse de
+        // lancer la septième partie de la soirée.
+        //
+        // ⚠️ RIEN DE TOUT ÇA EN SANS-FOND, qui tire le catalogue ENTIER d'un
+        // coup : y retirer les vues ne ferait que raccourcir les plongées
+        // suivantes, c'est-à-dire saboter le record, qui est tout le mode.
+        if (!Array.isArray(etat.vues)) etat.vues = [];
+        let tirage = Q.tirer({
             nb: voulues,
             familles: etat.familles,
             difficulte: etat.difficulte,
+            exclure: etat.sansFond ? [] : etat.vues,
         });
+        if (tirage.length < minimum && etat.vues.length) {
+            etat.vues = [];
+            tirage = Q.tirer({
+                nb: voulues,
+                familles: etat.familles,
+                difficulte: etat.difficulte,
+            });
+        }
         if (tirage.length < minimum) {
             return { success: false, error: 'Pas assez de questions pour ces réglages — ajoute une famille.' };
         }
+        if (!etat.sansFond) etat.vues = etat.vues.concat(tirage.map((q) => q.id));
 
         etat.active = true;
         etat.numero = 0;

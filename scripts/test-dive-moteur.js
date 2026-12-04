@@ -270,6 +270,38 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
     ok('le mode et la durée sont renseignés',
        !!(arch && arch.mode === 'dive' && typeof arch.duration === 'number'));
 
+    // ── ⚠️ Le salon se souvient de ce qu'il a déjà posé ──
+    // Adem, le 4 décembre 2026, après une soirée avec de vrais joueurs :
+    // « les questions revenaient déjà en 3/4 parties ». `tirer` savait
+    // exclure depuis toujours et personne ne s'en servait — chaque partie
+    // repartait du catalogue entier.
+    console.log('\n— ⚠️ Deux parties d’affilée dans le même salon —');
+    const suite = salon(JOUEURS, { questions: 10, tourParTour: true });
+    suite.mod.demarrer(suite.gs, JOUEURS);
+    const p1q = [...suite.gs.dive.tirage.map((q) => q.id)];
+    suite.gs.dive.numero = 10;
+    suite.mod.terminer(suite.gs);
+    suite.mod.demarrer(suite.gs, JOUEURS);
+    const p2q = suite.gs.dive.tirage.map((q) => q.id);
+    const communes = p2q.filter((id) => p1q.includes(id));
+    ok('la deuxième partie ne repose AUCUNE question de la première',
+       communes.length === 0, `${communes.length} en commun : ${communes.slice(0, 3).join(', ')}`);
+    ok('et elle en sert bien dix', p2q.length === 10, `${p2q.length}`);
+    // ⚠️ LE FILET : au bout de quelques parties le vivier s'épuise, et un
+    // salon qui refuserait de lancer la septième partie de la soirée serait
+    // pire que des répétitions. On repart alors du catalogue entier.
+    let parties = 2;
+    let derniere = null;
+    for (let i = 0; i < 40; i++) {
+        suite.gs.dive.numero = 10;
+        suite.mod.terminer(suite.gs);
+        const r = suite.mod.demarrer(suite.gs, JOUEURS);
+        if (!r.success) { derniere = r.error; break; }
+        parties++;
+    }
+    ok('⚠️ et le salon ne se bloque JAMAIS, même après quarante parties',
+       parties >= 40, `${parties} parties, puis « ${derniere} »`);
+
     // ── L'enchaînement, demandé le 2 décembre 2026 ──
     console.log('\n— ⚠️ L’enchaînement (« faut que tout s’enchaîne vite ») —');
     const rapide = salon(JOUEURS, { questions: 4 });

@@ -108,6 +108,15 @@ const INITIALES = 'ABCDEGHIKMNORSTY'.split('');
 // personnage et la popularité d'une œuvre ne mesurent pas la même chose.
 const CONNU_OEUVRE = 80000;
 const CONNU_PERSO = 1500;
+// ── Ce qui fait qu'une série célèbre est FACILE ─────────────────────
+// Le rang dans `base.sr` EST la notoriété : 0 est la série la plus suivie du
+// catalogue, 17 219 la moins. Trois cents, c'est large — Konosuba et Noragami
+// y sont — et c'est voulu : au-delà on quitte ce que « tout le monde »
+// connaît. Quatre personnages citables, parce qu'une manche à six joueurs
+// demande six réponses et que les quatre connus entraînent les suivants.
+// Voir `facile` sur les questions de série, et `jouable`.
+const SERIE_CELEBRE = 300;
+const CONNUS_CELEBRE = 4;
 
 // ── Questions écrites à la main ─────────────────────────────────────
 // ⚠️ CELLES-CI SONT IRREMPLAÇABLES, et c'est démontré : AniList ne sait pas
@@ -326,6 +335,27 @@ function construire() {
         const connus = membres.filter((i) => (base.c[i][4] || 0) >= CONNU_PERSO).length;
         q.push({
             id: `serie:${s}`, famille: 'persos', genre: 'c', connus,
+            // ⚠️ UNE SÉRIE CÉLÈBRE EST FACILE, MÊME À PETIT CASTING.
+            // Mesuré le 4 décembre 2026, et le résultat était intenable :
+            // Death Note, One Punch Man, Sword Art Online, Spy × Family,
+            // Code Geass, Konosuba, Dr. Stone, Mob Psycho — tous classés
+            // « difficile », parce que le seuil exige DIX personnages à plus
+            // de 1 500 favoris et que Death Note n'en a que sept. Le critère
+            // ne mesurait pas l'obscurité, il mesurait la LONGUEUR DU
+            // CASTING : il punissait les œuvres courtes et bien écrites.
+            //
+            // Le rang dans `base.sr` est la notoriété de la série. Dans les
+            // trois cents premières, quatre personnages citables suffisent —
+            // à six joueurs il faut six réponses, et les quatre connus
+            // entraînent les suivants, qu'on retrouve en cherchant.
+            // Résultat : 23 séries en normale deviennent 79, et parmi les
+            // trente plus connues il ne reste dehors que Violet Evergarden,
+            // qui n'a que deux personnages citables — là c'est vrai.
+            //
+            // ⚠️ SEUL LE SEUIL DE LA NORMALE BOUGE. Rien ici ne rend jouable
+            // une série qui ne l'était pas : à moins de trois connus elle
+            // reste hors jeu, célèbre ou non.
+            facile: s < SERIE_CELEBRE && connus >= CONNUS_CELEBRE,
             texte: `Cite un personnage de <em>${titrePropre(base.sr[s][0])}</em>`,
             src: { type: 'serie', s },
         });
@@ -470,6 +500,9 @@ const DIFFICILE = (d) => d === 'difficile' || d === 'expert';
 function jouable(question, difficulte) {
     const force = FORCEES.get(question.id);
     if (force) return force === 'normal' || DIFFICILE(difficulte);
+    // Une série célèbre sort dans les deux difficultés : voir `facile`, posé
+    // à la construction, et le commentaire qui l'accompagne.
+    if (question.facile) return true;
     const seuil = (DIFFICILE(difficulte) ? 3 : 10) * (question.exigeDouble ? 2 : 1);
     return question.connus >= seuil;
 }
