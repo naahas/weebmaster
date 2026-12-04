@@ -171,6 +171,9 @@
   .quai .dedans{max-width:62rem;margin:0 auto;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
   .quai .etat{flex:1;min-width:0;font-size:.82rem;color:var(--pale)}
   .quai .etat.ok{color:var(--vert)} .quai .etat.ko{color:var(--rouge)}
+  /* Le conflit n'est pas une erreur : rien n'est casse, il faut seulement
+     choisir. L'ambre le dit mieux que le rouge. */
+  .quai .etat.conflit{color:var(--or);font-weight:600}
   button.gros{background:var(--or);border:0;color:#12131a;font-weight:700;
               border-radius:.45rem;font-size:.85rem;padding:.5rem 1.2rem;cursor:pointer;
               transition:filter .15s}
@@ -304,6 +307,25 @@ function charger(sig, retirees, manuelles, difficultes) {
         // parfaitement valide par ailleurs.
         if (brut && brut.sig === sig) {
             if (!brut.difficultes) brut.difficultes = Object.assign({}, difficultes);
+            // ── ⚠️ LE BROUILLON NE DOIT PAS MASQUER LE SERVEUR ──────
+            // `sig` ne compte que les questions du catalogue : il ne bouge
+            // PAS quand les retirées changent. Un brouillon enregistré hier
+            // passait donc pour valide aujourd'hui et écrasait à l'écran ce
+            // que le fichier contient vraiment. Adem a vu des questions
+            // hors jeu reparaître alors que le fichier les avait retirées
+            // depuis longtemps — elles n'étaient jamais parties de SON
+            // navigateur.
+            //
+            // La règle : un brouillon SANS modification n'a rien à perdre,
+            // donc le serveur gagne. Un brouillon qui en a est du travail,
+            // donc il reste — et on le dit, au lieu d'écraser en silence
+            // l'un ou l'autre.
+            const duServeur = signature(retirees, manuelles, difficultes);
+            const intact = signature(brut.retirees, brut.manuelles, brut.difficultes) === brut.origine;
+            if (brut.origine !== duServeur) {
+                if (intact) return neuf(sig, retirees, manuelles, difficultes);
+                brut.conflit = true;
+            }
             return brut;
         }
     } catch (e) { /* brouillon illisible : on repart du serveur */ }
@@ -766,6 +788,18 @@ function majQuai() {
     const sale = modifie();
     bouton.disabled = !sale;
     $('annuler').disabled = !sale;
+    // ⚠️ LE CONFLIT PASSE AVANT TOUT LE RESTE. Le fichier a bougé ailleurs —
+    // un autre onglet, un commit, un script — pendant qu'un brouillon non
+    // enregistré attendait ici. Enregistrer écraserait l'un par l'autre, et
+    // c'est le genre de perte qu'on ne remarque qu'une semaine plus tard.
+    if (etat.conflit) {
+        e.className = 'etat conflit';
+        e.textContent = 'Le fichier a changé ailleurs depuis ce brouillon. '
+            + 'Enregistrer écrasera l’autre version — « Tout annuler » reprend celle du serveur.';
+        bouton.disabled = false;
+        $('annuler').disabled = false;
+        return;
+    }
     if (!sale) { e.className = 'etat'; e.textContent = 'Rien à enregistrer.'; return; }
     e.className = 'etat';
     e.textContent = 'Modifications non enregistrées.';
@@ -842,8 +876,21 @@ async function enregistrer() {
     $('enregistrer').onclick = enregistrer;
     $('annuler').onclick = () => {
         if (!confirm('Abandonner toutes les modifications non enregistrées ?')) return;
+        // ⚠️ EN CONFLIT, « ANNULER » DOIT REPRENDRE LE SERVEUR, et surtout
+        // pas `origine` : celle-ci est l'état du fichier au moment où ce
+        // brouillon a commencé, c'est-à-dire exactement la version périmée
+        // qu'on cherche à quitter. On jette le brouillon et on recharge.
+        if (etat.conflit) {
+            try { localStorage.removeItem(CLEF); } catch (e) { /* tant pis */ }
+            location.reload();
+            return;
+        }
         const o = JSON.parse(etat.origine);
         etat.retirees = o.r; etat.manuelles = o.m;
+        // ⚠️ `d` EST LA FORME TRIÉE, PAS L'OBJET — voir `trie`. Oublier cette
+        // ligne laissait les difficultés tranchées survivre à « Tout
+        // annuler », donc un bouton « annuler » qui n'annulait pas tout.
+        etat.difficultes = Object.fromEntries(JSON.parse(o.d));
         sauver(); peindre();
     };
     // Ctrl+S : on enregistre plutôt que de laisser le navigateur proposer
