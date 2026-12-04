@@ -6944,10 +6944,16 @@ body.game-active:has(.poll-game-container) #particles-js {
    utilisé par personne. Il reste : c'est lui qui va aux trois images
    mises de côté, et c'est le bon réglage pour une illustration qui
    s'éteint à droite. Celui-ci est pour celles qui ne s'éteignent pas. */
+/* ⚠️ `f10` (Iori) REJOINT CE GROUPE SANS HÉSITATION, et c'est mesuré :
+   149 de luminance moyenne sur l'image entière, 127 là où le bloc se pose.
+   C'est la plus claire des cinq — devant la clairière de Rem. Une image
+   sous-marine n'a aucune zone qui s'éteint : la lumière vient de la
+   surface et se diffuse partout. */
 .sm-plan.f6::after,
 .sm-plan.f7::after,
 .sm-plan.f8::after,
-.sm-plan.f9::after {
+.sm-plan.f9::after,
+.sm-plan.f10::after {
     background:
         linear-gradient(265deg,
             rgba(8, 11, 17, 0.96) 30%, rgba(8, 11, 17, 0.88) 46%,
@@ -7263,6 +7269,22 @@ body.a-rem {
     --acc: #56a8e6; --plinthe: #2f6d99;
     --btn-a: #a8dcff; --btn-b: #2f84c9; --btn-txt: #05253a;
     --btn-h1: #c9e9ff; --btn-h2: #f2fbff;
+}
+
+/* 🐠 IORI — le récif. La couleur la plus saturée de toute l'illustration
+   est un cyan profond, #005d89, relevé sur le fichier ; c'est elle qui
+   mène, et non les coraux orange qui n'occupent que les deux bords.
+   ⚠️ LE VRAI PROBLÈME ICI, C'EST REM, pas l'image. Les deux décors sont
+   bleus, et deux thèmes bleus côte à côte dans le sélecteur de fonds ne
+   se distinguent pas. On les sépare par la PROFONDEUR du dégradé plutôt
+   que par la teinte : Rem va d'un bleu pâle à un bleu moyen (#a8dcff →
+   #2f84c9, deux tons de ciel), Iori d'un cyan clair à un bleu abyssal
+   presque noir (#7dd3fc → #0c4a6e). Posés l'un à côté de l'autre, l'un
+   est un ciel, l'autre une descente — ce qui est exactement le sujet. */
+body.a-iori {
+    --acc: #22a7d6; --plinthe: #0b4763;
+    --btn-a: #7dd3fc; --btn-b: #0c4a6e; --btn-txt: #04212f;
+    --btn-h1: #a5e4ff; --btn-h2: #e3f6ff;
 }
 
 .v2-bg-aurora {
@@ -10481,12 +10503,187 @@ html.rendu-logiciel .v2-dust { display: none; }
 .sm-entree.ko { animation: smSecousse 0.4s both; }
 
 /* ── LE PROCHAIN MODE ───────────────────────────────────────────── */
+/* ⚠️ LA BANNIÈRE PREND LA COULEUR DU MODE QU'ELLE ANNONCE. `--tc` arrive
+   en style en ligne depuis sa carte ; le repli en or garde l'ancien
+   rendu si un mode n'en déclare pas. Tout ce qui était doré en dur est
+   passé en `var(--tc)` — sinon la bannière aurait annoncé Dive en jaune,
+   et le joueur aurait découvert un mode cyan en cliquant.
+   ⚠️ `color-mix` tient le fond teinté sans qu'on ait à écrire une
+   seconde variable : il mélange la couleur du mode au noir du site. */
+/* ⚠️ LA BANNIÈRE S'ALIGNE SUR LA LIGNE DU DESSUS, PAS SUR LE BLOC.
+   `.sm-entree` — le champ de code et « Rejoindre » — sort de 16 px de
+   chaque côté (`margin: 0 -16px`). La bannière, elle, s'arrêtait au
+   bord du bloc : elle était donc RÉELLEMENT 32 px plus courte que la
+   ligne qu'elle suit, et ça se voyait. Le débord est repris ici à
+   l'identique, pas approché.
+   ⚠️ IL A EXISTÉ UN `.sm-teaser-hote` AUTOUR DE CETTE RÈGLE, et il est
+   parti : il servait à laisser le personnage DÉBORDER de la bandelette,
+   puisque le `clip-path` ci-dessous découpe tout ce qu'elle contient.
+   Le portrait est maintenant une silhouette posée dedans, donc plus
+   rien ne dépasse et l'enveloppe n'avait plus de raison d'être. Elle
+   emportait avec elle un `overflow: clip` qui existait pour une seule
+   chose : le débord agrandissait la zone défilable de `.v2-home` (en
+   `overflow: auto`) et faisait apparaître une barre — mesuré à
+   1280×720, 723 px de contenu pour 720 de fenêtre. Le problème n'a
+   plus de cause, le correctif n'a plus d'objet. */
 .sm-teaser {
+    position: relative; overflow: hidden;
     display: flex; align-items: center; gap: 1.1rem;
-    margin-top: 0.9rem; padding: 0.9rem 1.1rem;
-    background: linear-gradient(100deg, rgba(26, 22, 12, 0.92), rgba(14, 17, 23, 0.78));
-    border: 1px solid rgba(255, 215, 0, 0.26);
+    margin: 0.9rem -16px 0; padding: 0.9rem 1.1rem;
+    --tc: #FFD700;
+    background: linear-gradient(100deg,
+        color-mix(in srgb, var(--tc) 12%, rgba(14, 17, 23, 0.95)),
+        rgba(14, 17, 23, 0.78));
+    border: 1px solid color-mix(in srgb, var(--tc) 30%, transparent);
     clip-path: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
+
+/* ── ET QUAND LE MODE EST SORTI ─────────────────────────────────── */
+/* ⚠️ LA MÊME BANDELETTE, MAIS ELLE SE CLIQUE — c'est un `<button>` et
+   plus une `<div>` (voir le gabarit). Trois conséquences qu'un bouton
+   impose et qu'il faut défaire une par une, sinon il ne ressemble plus
+   à rien : il ne s'étire pas à la largeur du parent, il centre son
+   texte, et il hérite de la police du navigateur.
+   ⚠️ `calc(100 % + 32px)` À CAUSE DES MARGES NÉGATIVES : la bandelette
+   déborde de 16 px de chaque côté pour toucher les bords de la colonne.
+   Une `div` le fait toute seule, un bouton non. */
+.sm-teaser.neuf {
+    width: calc(100% + 32px);
+    box-sizing: border-box;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    /* Elle appelle : bordure plus franche et une lueur, là où la version
+       « bientôt » reste en retrait. */
+    border-color: color-mix(in srgb, var(--tc) 55%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--tc) 32%, transparent);
+    transition: box-shadow 0.25s ease, border-color 0.25s ease,
+                background 0.25s ease, transform 0.18s ease;
+}
+
+/* ⚠️ AQUA GLISSE VERS LA DROITE sur la version « nouveau », demandé le
+   4 décembre 2026 : sa main tendue tombait sur le nom du mode. Les
+   2 rem la sortent du texte sans la pousser sous les chevrons.
+   Le décalage reste dans le `transform` et pas dans le `left` — un
+   pourcentage se recalculerait avec la largeur de la bandelette et la
+   ferait dériver d'un écran à l'autre. */
+.sm-teaser.neuf .sm-teaser-perso { transform: translateX(calc(-50% + 0.8rem)); }
+/* ⚠️ LE SURVOL AGIT SUR TROIS CHOSES À LA FOIS, et c'est volontaire :
+   déplacer la bandelette d'un pixel ne se voyait pas sur une bande de
+   cette largeur. Le fond se teinte, le liseré s'allume, et l'ombre
+   portée la décolle du fond — plus les chevrons qui partent. Un seul de
+   ces effets passait inaperçu ; les quatre ensemble se lisent sans
+   qu'aucun ne crie. */
+.sm-teaser.neuf:hover,
+.sm-teaser.neuf:focus-visible {
+    border-color: color-mix(in srgb, var(--tc) 90%, transparent);
+    background: linear-gradient(100deg,
+        color-mix(in srgb, var(--tc) 22%, rgba(14, 17, 23, 0.95)),
+        rgba(14, 17, 23, 0.72));
+    box-shadow: 0 0.35rem 1.6rem -0.4rem color-mix(in srgb, var(--tc) 55%, transparent);
+    transform: translateY(-2px);
+}
+.sm-teaser.neuf:focus-visible { outline: 2px solid var(--tc); outline-offset: 2px; }
+.sm-teaser.neuf:active { transform: translateY(0); }
+
+/* ── LES CHEVRONS ───────────────────────────────────────────────── */
+/* ⚠️ ILS REMPLACENT LE PAVÉ « JOUER », et la raison est une règle, pas un
+   goût : un bouton DANS un bouton fait croire qu'il faut viser le petit
+   pavé, alors que toute la bandelette se clique. Trois chevrons ne
+   délimitent aucune cible — ils disent seulement « ça mène quelque part »,
+   et de quel côté.
+   ⚠️ TRACÉS À LA BORDURE, pas en SVG ni en caractère : un « › » dépend de
+   la police installée et saute d'un système à l'autre, un SVG de plus
+   alourdit un gabarit qui en compte déjà cent. Deux bords et une rotation
+   donnent exactement la même forme, à la bonne couleur, sans rien
+   charger. */
+.sm-teaser-go {
+    margin-left: auto; flex: 0 0 auto;
+    position: relative; z-index: 2;
+    display: flex; align-items: center; gap: 0.18rem;
+    padding-right: 0.15rem;
+}
+.sm-teaser-go i {
+    width: 0.42rem; height: 0.42rem;
+    border-top: 2px solid var(--tc);
+    border-right: 2px solid var(--tc);
+    transform: rotate(45deg);
+    opacity: 0.32;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+/* ⚠️ LA CASCADE PART DU PREMIER, et les retards sont à l'envers de ce
+   qu'on écrirait d'instinct : le chevron de GAUCHE s'allume en premier,
+   celui de droite en dernier. C'est ce sens-là qui donne le mouvement
+   vers la droite ; l'inverse donnerait une vague qui recule. */
+.sm-teaser.neuf:hover .sm-teaser-go i,
+.sm-teaser.neuf:focus-visible .sm-teaser-go i {
+    opacity: 1;
+    transform: rotate(45deg) translate(0.12rem, -0.12rem);
+}
+.sm-teaser.neuf:hover .sm-teaser-go i:nth-child(1) { transition-delay: 0s; }
+.sm-teaser.neuf:hover .sm-teaser-go i:nth-child(2) { transition-delay: 0.06s; }
+.sm-teaser.neuf:hover .sm-teaser-go i:nth-child(3) { transition-delay: 0.12s; }
+/* Au repos, les trois reviennent ensemble : une cascade au retour
+   ressemblerait à un bug d'affichage. */
+.sm-teaser.neuf .sm-teaser-go i { transition-delay: 0s; }
+
+@media (prefers-reduced-motion: reduce) {
+    .sm-teaser-go i { transition: opacity 0.2s ease; }
+    .sm-teaser.neuf:hover .sm-teaser-go i { transform: rotate(45deg); }
+}
+
+/* ⚠️ ET LA SILHOUETTE SORT DE L'OMBRE. Elle était noircie parce que la
+   bandelette annonçait un mode qu'on ne pouvait pas jouer : cacher le
+   personnage faisait partie du teasing. Le mode est sorti, il n'y a plus
+   rien à taire — on garde la pulsation lumineuse, on retire le noir. */
+.sm-teaser.neuf .sm-teaser-perso { animation-name: smSilhouetteNeuve; }
+@keyframes smSilhouetteNeuve {
+    0%, 28%, 72%, 100% {
+        filter: brightness(0.82)
+                drop-shadow(0 0 0 color-mix(in srgb, var(--tc) 0%, transparent));
+    }
+    50% {
+        filter: brightness(1.05)
+                drop-shadow(0 0 10px color-mix(in srgb, var(--tc) 55%, transparent));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sm-teaser.neuf { transition: none; }
+    .sm-teaser.neuf:hover { transform: none; }
+}
+
+/* ── LE COURANT ─────────────────────────────────────────────────── */
+/* ⚠️ UN SEUL GESTE, DEUX EFFETS — et c'est ce qui l'a fait choisir
+   parmi neuf essais (page `/prototypes/teaser`, 2 décembre 2026).
+   Les deux retenus au premier tour avaient chacun un trou : le balayage
+   attendait cinq secondes entre deux passages, le scintillement du
+   kanji était irrégulier par construction. Ici la lumière traverse SANS
+   PAUSE, et le kanji s'allume au moment précis où elle le traverse : la
+   lueur n'est plus un tic posé à côté, c'est la conséquence de ce qui
+   passe devant. Une cause, deux manifestations.
+   ⚠️ LE DÉGRADÉ EST ÉTALÉ SUR 60 % DE LA LARGEUR (20 % → 80 %), pas sur
+   30 comme le balayage d'origine. Un dégradé serré donne un TRAIT qui
+   coupe la bannière en deux et attire l'œil par à-coups ; étalé, il
+   donne une lueur qui glisse. La bannière est juste sous « Créer
+   salon », le seul geste qui compte sur cet écran : elle doit vivre
+   sans réclamer.
+   ⚠️ `z-index: 3` PARCE QUE LA SILHOUETTE EST ARRIVÉE ENTRE-TEMPS.
+   La nappe de lumière doit passer PAR-DESSUS tout le contenu, sinon
+   elle s'arrête au personnage et la bannière se coupe en deux à chaque
+   passage. L'étagement est : silhouette 1, texte 2, lumière 3. */
+.sm-teaser::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background: linear-gradient(100deg, transparent 20%,
+        color-mix(in srgb, var(--tc) 17%, transparent) 50%, transparent 80%);
+    animation: smCourant 7s linear infinite;
+}
+@keyframes smCourant {
+    from { transform: translateX(-100%); }
+    to   { transform: translateX(100%); }
 }
 /* ⚠️ LE KANJI NE SE RÈGLE PAS COMME LE CHIFFRE QU'IL REMPLACE. À
    0,84rem en Rajdhani, « 07 » remplissait l'hexagone ; un idéogramme
@@ -10506,27 +10703,169 @@ html.rendu-logiciel .v2-dust { display: none; }
    un dessin différent sur chaque machine. */
 .sm-teaser-num {
     flex: 0 0 auto; width: 2.1rem; display: grid; place-items: center;
+    position: relative; z-index: 2;
     font-family: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
     font-size: 1.65rem; font-weight: 500; line-height: 1;
-    color: #FFD700; opacity: 0.85;
+    color: var(--tc); opacity: 0.85;
+    /* La moitié visible du Courant : la lueur du kanji est calée sur le
+       passage de la lumière, pas lancée de son côté. */
+    animation: smCourantKj 7s linear infinite;
 }
-.sm-teaser-txt { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+/* ⚠️ LE 27 % N'EST PAS CHOISI À L'OREILLE, IL SE CALCULE. Le cœur
+   lumineux du dégradé est au milieu du pseudo-élément, qui va de
+   `translateX(-100%)` à `+100%` : sa position dans la bannière vaut
+   donc `translate + 50 %`, soit -50 % au départ et 150 % à l'arrivée.
+   Le kanji est à ~5 % de la largeur ; le cœur l'atteint quand le
+   translate vaut -45 %, c'est-à-dire à 27,5 % du cycle.
+   Et comme tout est en pourcentages, le calage tient à n'importe quelle
+   largeur : sur mobile le kanji passe à 6,7 %, ce qui déplace le pic de
+   27,5 à 28,4 % — un dixième de seconde, invisible. */
+@keyframes smCourantKj {
+    0%, 14%, 42%, 100% { opacity: 0.85; text-shadow: none; }
+    27% { opacity: 1; text-shadow: 0 0 1.2rem color-mix(in srgb, var(--tc) 60%, transparent); }
+}
+/* Le Courant tourne en permanence : c'est précisément le genre de
+   mouvement que ce réglage demande d'arrêter. La bannière reste
+   lisible sans lui — elle n'a rien qui ne se voie qu'en mouvement.
+   ⚠️ LA SILHOUETTE, ELLE, NE PEUT PAS SIMPLEMENT S'ARRÊTER. Son
+   animation porte aussi son `filter` : coupée net, l'image reviendrait
+   EN COULEUR, c'est-à-dire tout l'inverse du teasing voulu. On lui
+   repose donc à la main l'état de repos — noire, avec le contour
+   lumineux qui la détache du fond. */
+@media (prefers-reduced-motion: reduce) {
+    .sm-teaser::after, .sm-teaser-num, .sm-teaser-perso { animation: none; }
+    .sm-teaser-perso {
+        filter: brightness(0)
+                drop-shadow(0 0 1px color-mix(in srgb, var(--tc) 85%, transparent))
+                drop-shadow(0 0 7px color-mix(in srgb, var(--tc) 55%, transparent));
+    }
+}
+/* ⚠️ `z-index: 2` SUR LE TEXTE, PAS PAR PRÉCAUTION. La silhouette est
+   positionnée avec un `z-index` : elle passerait donc PAR-DESSUS tout
+   contenu non positionné du même conteneur, texte compris. Elle est au
+   milieu et le texte sur les bords, donc on ne le verrait pas tout de
+   suite — jusqu'au jour où un mode porte un nom long. */
+.sm-teaser-txt { display: flex; flex-direction: column; gap: 0.12rem; min-width: 0;
+                 position: relative; z-index: 2; }
 .sm-teaser-txt em {
     font-style: normal; font-size: 0.58rem; font-weight: 700;
-    letter-spacing: 0.18em; text-transform: uppercase; color: #FFD700;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--tc);
 }
-/* Le nom est flouté, pas remplacé par des barres : il tient ainsi la
-   place exacte d'un vrai nom sans en promettre un. */
-.sm-caviard {
-    font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 1.1rem;
-    letter-spacing: 0.05em; color: #e9eef5; filter: blur(5px); user-select: none;
+/* ⚠️ `.sm-caviard` A ÉTÉ REMPLACÉ PAR `.sm-teaser-nom`, et sa règle est
+   partie avec lui. Le floutage servait Choice, dont le sujet était le
+   secret ; le garder « au cas où » aurait laissé une règle morte de plus
+   dans un fichier qui en traîne déjà. Elle est dans l'historique. */
+.sm-teaser-nom {
+    font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 1.25rem;
+    letter-spacing: 0.05em; color: #fff; line-height: 1.1;
+}
+/* L'accroche : une seule ligne, et elle se coupe plutôt que de pousser la
+   bannière sur deux hauteurs. */
+.sm-teaser-accroche {
+    font-size: 0.68rem; line-height: 1.25;
+    color: rgba(233, 238, 245, 0.55);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .sm-teaser-tag {
     margin-left: auto; flex: 0 0 auto; padding: 0.3rem 0.7rem;
+    position: relative; z-index: 2;
     font-size: 0.56rem; font-weight: 700; letter-spacing: 0.16em;
-    text-transform: uppercase; color: #FFD700;
-    border: 1px solid rgba(255, 215, 0, 0.4);
+    text-transform: uppercase; color: var(--tc);
+    border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent);
 }
+
+/* ── LA SILHOUETTE ──────────────────────────────────────────────── */
+/* ⚠️ ELLE EST EN OMBRE, ET C'EST UN CHOIX DE FOND, PAS UN FILTRE.
+   La bannière annonce un mode qu'on ne peut pas encore jouer : montrer
+   le personnage en clair, c'est tout donner d'un coup. En ombre, elle
+   dit « il y a quelqu'un » sans dire qui — c'est l'idée du nom
+   caviardé d'avant, reportée sur l'image.
+   ⚠️ UNE SILHOUETTE SE DIMENSIONNE À L'ENVERS D'UN PORTRAIT, et c'est
+   la leçon de la version précédente. En couleur, il fallait AGRANDIR
+   (16rem) pour que le visage soit lisible. Noircie, cette même taille
+   ne donne plus rien : le visage n'existe plus, il ne reste qu'une
+   masse sombre qu'on prend pour une tache. Une ombre ne se reconnaît
+   pas à ses traits mais à son CONTOUR — il faut donc la figure, pas le
+   gros plan. 10rem la laissent s'étaler en hauteur, la tête complète
+   et la main tendue dans le cadre ; le bas du corps est coupé par la
+   bandelette, et c'est assumé.
+   ⚠️ `brightness(0)` ÉCRASE LES COULEURS SANS TOUCHER À LA
+   TRANSPARENCE : il reste la forme EXACTE du fichier, bulles comprises.
+   C'est ce qui évite d'avoir à dessiner une silhouette à la main.
+   ⚠️ PLUS DE MASQUE NI DE DÉBORD. Tout ce qui suivait ici — fondu à
+   gauche, fondu en bas, marge réservée à droite pour que « Bientôt »
+   ne passe pas sous le personnage — existait parce que le portrait
+   sortait du cadre et se posait sur le texte. Il est au milieu
+   maintenant, découpé par le `clip-path` de la bannière : rien ne
+   dépasse, rien ne recouvre, et l'étiquette a retrouvé le bord droit. */
+/* ⚠️ LE FONDU DU HAUT N'EST PAS UN EFFET, C'EST CE QUI AUTORISE LE
+   `top` NÉGATIF. Le fichier n'offre aucune marge au-dessus du
+   personnage : sa ligne 0 contient déjà 22 pixels opaques, la pointe de
+   la mèche. Remonter l'image entame donc forcément l'anneau de la
+   queue-de-cheval, et une fois l'arc du sommet sectionné il ne reste que
+   deux pointes — une coiffure devenue des cornes, déjà vue et déjà
+   rejetée. Mesuré à l'écran sur l'image allumée : l'anneau tient à 29
+   lignes source coupées (-0,4rem), il est rompu à 65 (-0,8rem). Le
+   masque règle le problème autrement : le haut de l'image ne s'arrête
+   plus net sur le bord, il se dissout dedans. Une coupure se lit comme
+   une coupure, un fondu se lit comme de la profondeur — elle sort du
+   noir par le haut, ce qui est exactement le sujet du mode.
+   ⚠️ LES DEUX NOMBRES DU MASQUE SUIVENT LE `top`. Le fondu doit
+   commencer au bord de la bannière, pas au bord de l'image : la part
+   d'image au-dessus du bord est déjà rognée, la faire fondre ne
+   servirait à rien. D'où la première borne égale au `top` (1,7rem) et la
+   seconde 1,4rem plus bas. Si le `top` bouge, ces deux-là bougent avec.
+   ⚠️ `-webkit-mask-image` EN PLUS DE `mask-image` : Safari iOS ne
+   connaît toujours que le préfixe, et sans lui l'image s'arrêterait net
+   sur iPhone — c'est-à-dire les cornes, chez les seuls visiteurs qu'on
+   ne peut pas voir d'ici. */
+.sm-teaser-perso {
+    position: absolute; left: 50%; top: -1.7rem;
+    height: 16rem; width: auto; z-index: 1;
+    transform: translateX(calc(-50% - 1.2rem));
+    opacity: 0.8;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 1.7rem, #000 3.1rem);
+    mask-image: linear-gradient(to bottom, transparent 1.7rem, #000 3.1rem);
+    pointer-events: none; user-select: none; -webkit-user-drag: none;
+    animation: smSilhouette 7s linear infinite;
+}
+/* ⚠️ LE DÉCALAGE EST DANS LE `transform`, PAS DANS LE `left`. Un
+   `left: 44 %` se recalculerait avec la largeur de la bannière : le
+   personnage glisserait d'autant que l'écran change. Les 1,2rem sont un
+   écart fixe à partir du milieu, il tient à toutes les largeurs.
+   ⚠️ LE 50 % SE CALCULE, COMME LE 27 % DU KANJI. Le cœur lumineux du
+   Courant se trouve à `translate + 50 %` de la bannière ; la silhouette
+   est au milieu, donc à 50 % — ce qui arrive quand le translate vaut
+   zéro, c'est-à-dire à la moitié du cycle. Une seule cause, trois
+   manifestations : la lumière passe, le kanji s'allume à 27 %, elle
+   s'allume à 50 %. Rien n'est lancé de son côté. Les 1,2rem de décalage
+   avancent son passage de moins de 2 % du cycle — invisible dans une
+   fenêtre de révélation qui en fait 44.
+   ⚠️ LES TROIS FILTRES SONT ÉCRITS DANS CHAQUE ÉTAPE, MÊME À ZÉRO. Une
+   liste de filtres ne s'interpole que si les fonctions se correspondent
+   une à une : avec un `drop-shadow` absent de l'étape de départ, le
+   navigateur ne fond pas, il saute — et la révélation devient un
+   clignotement. */
+@keyframes smSilhouette {
+    0%, 28%, 72%, 100% {
+        filter: brightness(0)
+                drop-shadow(0 0 0 color-mix(in srgb, var(--tc) 0%, transparent))
+                drop-shadow(0 0 0 color-mix(in srgb, var(--tc) 0%, transparent));
+    }
+    50% {
+        filter: brightness(0.12)
+                drop-shadow(0 0 2px color-mix(in srgb, var(--tc) 90%, transparent))
+                drop-shadow(0 0 12px color-mix(in srgb, var(--tc) 65%, transparent));
+    }
+}
+
+/* ⚠️ LA BULLE DE RÉSINE N'EST PAS DANS CE FICHIER, ET CE N'EST PAS UN
+   OUBLI. Elle a été essayée ici, autour du Sunny, à la place de la
+   silhouette — puis rendue à sa vraie place : le canvas de la plongée,
+   où elle entoure le plongeur (`plongeur()` dans `dive-monde.js`). Une
+   bannière qui annonce le mode et un bateau qui descend pour de vrai ne
+   demandent pas le même objet. Garder la version CSS « au cas où »
+   aurait laissé soixante règles que rien n'appelle. */
 
 /* ⚠️ LES RÈGLES DE `.sm-acces` ET `.sm-tuile` ONT ÉTÉ SUPPRIMÉES AVEC
    LEUR BALISAGE. Les trois tuiles doublonnaient les trois liens du
@@ -12247,6 +12586,14 @@ input, textarea,
     border-radius: 0.5rem;
     transition: border-color 0.25s ease, background 0.25s ease;
 }
+/* ⚠️ UN RÉGLAGE QUE LE MODE A RENDU SANS OBJET, pas un réglage interdit.
+   La plongée sans fond éteint « Questions » : il n'y a plus de dernière
+   question à compter. On le grise au lieu de le retirer — une case qui
+   disparaît se lit comme un bug, une case éteinte explique le mode. Le
+   `pointer-events` sur les seules options laisse le libellé et sa bulle
+   d'aide accessibles. */
+.v2-set.eteint { opacity: 0.4; }
+.v2-set.eteint .v2-set-opts { pointer-events: none; }
 
 /* Au survol, c'est le tiroir qui porte le liseré : la ligne s'efface derrière
    lui pour éviter le double contour. */
@@ -15961,14 +16308,20 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     .v2-token { width: 2.5rem; height: 2.5rem; }
     .v2-token img { width: 1.15rem; height: 1.15rem; }
 
-    /* La sortie cède la place aux jetons, et la reprend aux résultats.
-       ⚠️ `visibility` et non `display` : il faut que la transition ait un
-       état de départ, sinon l échange se fait d un coup sec.
-       ⚠️ Et elle se recale sur les MÊMES ancres que les jetons et que l icône
-       des défis : elle était à 0,9 rem quand les deux autres sont sur un
-       `clamp`. Les trois ne se voient jamais ensemble, mais la sortie
-       remplace les jetons EN PLACE — un décalage se verrait au moment de
-       l échange, qui est précisément le moment qu on regarde. */
+    /* ⚠️ LA SORTIE MONTE EN HAUT À GAUCHE SUR TÉLÉPHONE, demandé par Adem le
+       3 décembre 2026 — et ça règle du même coup la cohabitation décrite
+       au-dessus. Le bas de l écran est le bord du POUCE : c est là que vivent
+       les jetons, le clavier et le bouton « valider ». Y poser aussi la
+       porte de sortie, c était mettre « quitter la partie » à un centimètre
+       de « valider ma réponse ». En haut à gauche, elle est hors de la zone
+       de frappe, et le coin y est libre dans les sept modes.
+
+       ⚠️ ET DU COUP L ÉCHANGE AVEC LES JETONS N A PLUS LIEU D ÊTRE. Il
+       n existait que parce que les deux se disputaient le coin du bas ;
+       `.rangee` est donc neutralisée ici, et la sortie reste visible pendant
+       la question. On ne cache pas une porte de sortie à quelqu un qui joue.
+       La classe reste posée par le gabarit : elle sert toujours sur
+       ordinateur, et c est elle qui libère le coin pour les jetons. */
     .v2-hoststop {
         left: clamp(0.8rem, 2vw, 1.6rem);
         bottom: clamp(0.8rem, 2vw, 1.6rem);
@@ -15986,6 +16339,36 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
         pointer-events: none;
         transition: opacity 0.13s ease, transform 0.13s ease, visibility 0s linear 0.13s;
     }
+
+    /* ── Et pour Dive, elle monte dans l angle ────────────────────── */
+    /* ⚠️ `.en-haut` n est posée QUE pour Dive — le gabarit dit pourquoi :
+       les autres modes ont déjà quelque chose dans ce coin sur téléphone.
+
+       Le bas de l écran est le bord du POUCE : c est là que vivent les
+       jetons, le clavier et « valider ». Y poser aussi la porte de sortie,
+       c était mettre « quitter la partie » à un centimètre de « valider ma
+       réponse » — et dans Dive on tape à chaque question.
+
+       ⚠️ ET L ÉCHANGE AVEC LES JETONS N A PLUS LIEU D ÊTRE : il n existait
+       que parce que les deux se disputaient le coin du bas. `.rangee` est
+       donc neutralisée ici, et la sortie reste visible pendant la question.
+       On ne cache pas une porte de sortie à quelqu un qui joue. */
+    .v2-hoststop.en-haut,
+    .v2-hoststop.en-haut.rangee {
+        top: clamp(0.7rem, 2.4vw, 1.1rem);
+        bottom: auto;
+        left: clamp(0.7rem, 2.4vw, 1.1rem);
+        /* Plus petite : en haut elle n a plus à se défendre contre les
+           jetons, et une porte de sortie n a pas à peser lourd. */
+        width: 2.05rem;
+        height: 2.05rem;
+        opacity: 1;
+        transform: none;
+        visibility: visible;
+        pointer-events: auto;
+        transition: color 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+    .v2-hoststop.en-haut svg { width: 0.88rem; height: 0.88rem; }
 }
 
 /* Points x2 en cours : un marqueur qui bat à côté du score */

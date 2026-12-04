@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teaser — la silhouette</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;600;700&family=Noto+Sans+JP:wght@500&display=swap">
+<style>
+/* Troisieme tour. Deux choses sont tranchees et ne bougent plus :
+   l'effet de lumiere (le Courant) et le PRINCIPE B — le portrait passe
+   DANS la bandelette, coupe net par son cadre, donc rien ne depasse et
+   aucune barre de defilement ne peut apparaitre.
+   Ce qui se joue ici : comment on la noircit. Elle est au milieu,
+   « Bientot » a retrouve le bord droit, et les cinq pistes ne
+   different que par le traitement de la silhouette.
+   ⚠️ LA SILHOUETTE EST UN CHOIX DE FOND, PAS UN FILTRE. La bandelette
+   annonce un mode qu'on ne peut pas encore jouer : montrer le
+   personnage en clair, c'est tout donner d'un coup. En ombre, elle dit
+   « il y a quelqu'un » sans dire qui — c'est la meme idee que le nom
+   caviarde d'avant, mais sur l'image. */
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+    margin: 0; padding: 2.2rem 1.4rem 6rem;
+    background: #0b0e14; color: #e9eef5;
+    font-family: 'Poppins', system-ui, sans-serif;
+}
+h1 { font-family: 'Bebas Neue', sans-serif; font-size: 1.7rem; letter-spacing: 0.04em; margin: 0 0 0.3rem; }
+.intro { max-width: 46rem; font-size: 0.85rem; line-height: 1.5; color: rgba(233,238,245,.55); margin: 0 0 2.6rem; }
+.intro b { color: #e9eef5; font-weight: 600; }
+.lot { max-width: 36rem; margin: 0 auto; }
+.etiq { display: flex; align-items: baseline; gap: 0.7rem; margin-bottom: 0.7rem; }
+.etiq b { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #22d3ee; }
+.etiq span { font-size: 0.78rem; color: rgba(233,238,245,.45); }
+.note { max-width: 36rem; margin: 0 auto; font-size: 0.72rem; line-height: 1.45;
+        color: rgba(233,238,245,.38); padding: 0.75rem 0 3.2rem; }
+
+/* ── LA BANDELETTE, telle qu'elle est sur l'accueil ─────────────── */
+.hote { position: relative; --tc: #22d3ee; }
+.sm-teaser {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 1.1rem;
+    padding: 0.9rem 1.1rem;
+    background: linear-gradient(100deg,
+        color-mix(in srgb, var(--tc) 12%, rgba(14, 17, 23, 0.95)),
+        rgba(14, 17, 23, 0.78));
+    border: 1px solid color-mix(in srgb, var(--tc) 30%, transparent);
+    clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+}
+.sm-teaser::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background: linear-gradient(100deg, transparent 20%,
+        color-mix(in srgb, var(--tc) 17%, transparent) 50%, transparent 80%);
+    animation: smCourant 7s linear infinite;
+}
+@keyframes smCourant { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.sm-teaser-num {
+    flex: 0 0 auto; width: 2.1rem; display: grid; place-items: center; position: relative; z-index: 2;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 1.65rem; font-weight: 500; line-height: 1;
+    color: var(--tc); opacity: 0.85;
+    animation: smCourantKj 7s linear infinite;
+}
+@keyframes smCourantKj {
+    0%, 14%, 42%, 100% { opacity: 0.85; text-shadow: none; }
+    27% { opacity: 1; text-shadow: 0 0 1.2rem color-mix(in srgb, var(--tc) 60%, transparent); }
+}
+.sm-teaser-txt { display: flex; flex-direction: column; gap: 0.12rem; min-width: 0; position: relative; z-index: 2; }
+.sm-teaser-txt em {
+    font-style: normal; font-size: 0.58rem; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--tc);
+}
+.sm-teaser-nom {
+    font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 1.25rem;
+    letter-spacing: 0.05em; color: #fff; line-height: 1.1;
+}
+/* « Bientot » est revenu au bord droit : plus de `padding-right` a
+   reserver, puisque la silhouette est au milieu et ne l'atteint plus. */
+.sm-teaser-tag {
+    margin-left: auto; flex: 0 0 auto; padding: 0.3rem 0.7rem; position: relative; z-index: 2;
+    font-size: 0.56rem; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--tc);
+    border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent);
+}
+
+/* ⚠️ LE CADRAGE EST COMMUN AUX QUATRE, et il est volontairement a
+   l'identique : si la taille ou la position changeaient d'une piste a
+   l'autre, on comparerait trois choses au lieu d'une.
+   `left: 50%` + `translateX(-50%)` centre la BOITE de l'image. La
+   figure n'est pas centree dans son fichier — elle penche a droite —
+   donc le decalage de -4% la ramene au milieu optique. */
+/* ⚠️ UNE SILHOUETTE SE JOUE À L'INVERSE D'UN PORTRAIT. Pour la version
+   en couleur on avait AGRANDI l'image — a 16rem le visage passait de
+   20 a 33 px et devenait lisible. Noircie, cette meme taille ne donne
+   plus rien : le visage n'existe plus, il ne reste qu'une masse sombre
+   qu'on prend pour une tache. Une ombre ne se reconnait pas a ses
+   traits mais a son CONTOUR, donc il faut la figure entiere, petite —
+   la queue-de-cheval, la jupe, la main tendue. 6,6rem laisse la tete
+   complete et coupe au-dessus des genoux. */
+.sil {
+    position: absolute; left: 50%; top: -0.2rem;
+    height: 6.6rem; width: auto; z-index: 1;
+    transform: translateX(-50%);
+    pointer-events: none; user-select: none; -webkit-user-drag: none;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   1 · OMBRE — le degre zero : la silhouette, rien d'autre. `brightness(0)`
+   ecrase toutes les couleurs a zero sans toucher a la transparence, donc
+   il reste la FORME exacte, bulles comprises. Le plus sobre, et celui
+   qui ressemble le plus a une ombre portee dans l'eau.
+   ════════════════════════════════════════════════════════════════ */
+.fx-ombre .sil { filter: brightness(0); opacity: 0.62; }
+
+/* ════════════════════════════════════════════════════════════════
+   2 · LISERÉ — la meme silhouette, plus un contour. Deux `drop-shadow`
+   sans decalage : le premier serre, le second large. Sur une forme
+   noire ca donne un bord lumineux, comme un contre-jour. On lit mieux
+   la pose, et ca raccroche la silhouette a la couleur du mode.
+   ════════════════════════════════════════════════════════════════ */
+.fx-lisere .sil {
+    filter: brightness(0)
+            drop-shadow(0 0 1px color-mix(in srgb, var(--tc) 85%, transparent))
+            drop-shadow(0 0 7px color-mix(in srgb, var(--tc) 55%, transparent));
+    opacity: 0.85;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   3 · RÉVÉLÉE PAR LE COURANT — noire en permanence, SAUF au moment ou
+   la lumiere lui passe dessus. C'est la suite logique de ce qu'on a
+   deja choisi : le Courant allume deja le kanji quand il le traverse,
+   il allume maintenant la silhouette quand il l'atteint.
+   ⚠️ LE 50 % SE CALCULE, comme le 27 % du kanji. Le coeur du degrade
+   se trouve a `translate + 50 %` de la bandelette ; la silhouette est
+   au milieu, donc a 50 % — ce qui arrive quand le translate vaut zero,
+   c'est-a-dire a la moitie du cycle. La aussi, c'est une seule cause
+   qui produit tout : la lumiere passe, et ce qu'elle touche s'allume.
+   ⚠️ LES QUATRE FILTRES SONT ÉCRITS DANS CHAQUE ÉTAPE, meme a zero.
+   Une liste de filtres ne s'interpole que si les fonctions se
+   correspondent une a une : avec un `drop-shadow` absent de l'etape de
+   depart, le navigateur ne fond pas, il saute. */
+.fx-revelee .sil {
+    opacity: 0.8;
+    animation: silRevele 7s linear infinite;
+}
+@keyframes silRevele {
+    0%, 28%, 72%, 100% {
+        filter: brightness(0)
+                drop-shadow(0 0 0 color-mix(in srgb, var(--tc) 0%, transparent))
+                drop-shadow(0 0 0 color-mix(in srgb, var(--tc) 0%, transparent));
+    }
+    50% {
+        filter: brightness(0.12)
+                drop-shadow(0 0 2px color-mix(in srgb, var(--tc) 90%, transparent))
+                drop-shadow(0 0 12px color-mix(in srgb, var(--tc) 65%, transparent));
+    }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   4 · ENCRE — elle n'est plus noire mais remplie d'un degrade, du bleu
+   du mode en haut vers le noir en bas. Ce n'est plus un filtre : le
+   fichier sert de MASQUE a un aplat, donc on peint ce qu'on veut dans
+   sa forme. La plus travaillee des cinq, et la seule qui dise
+   « profondeur » — elle s'assombrit en descendant, comme l'eau.
+   ════════════════════════════════════════════════════════════════ */
+/* ⚠️ LA LARGEUR EST ÉCRITE EN DUR, ET ELLE DOIT SUIVRE LA HAUTEUR.
+   Ce n'est plus une image mais un aplat masque : `width: auto` ne veut
+   rien dire sur une div. 6,6rem × 1200/1400 = 5,657rem — si la hauteur
+   change un jour, celle-ci change avec, sinon le masque ne remplit plus
+   la boite et la silhouette s'etire. */
+.fx-encre .sil-encre {
+    position: absolute; left: 50%; top: -0.2rem;
+    width: 5.657rem; height: 6.6rem; z-index: 1;
+    transform: translateX(-50%);
+    pointer-events: none;
+    background: linear-gradient(168deg,
+        color-mix(in srgb, var(--tc) 62%, #03070b) 0%,
+        color-mix(in srgb, var(--tc) 22%, #03070b) 38%,
+        #03070b 74%);
+    -webkit-mask: url('/aqua.webp') no-repeat center / contain;
+    mask: url('/aqua.webp') no-repeat center / contain;
+    filter: drop-shadow(0 0 7px color-mix(in srgb, var(--tc) 30%, transparent));
+}
+
+/* ════════════════════════════════════════════════════════════════
+   5 · HALO — la reponse au defaut de la piste 1. Une ombre PURE ne se
+   voit que sur un fond plus clair qu'elle ; or la bandelette est
+   presque noire sur sa moitie droite, et la silhouette y disparaissait.
+   Ici une nappe de lumiere est posee DERRIERE elle : le fond s'eclaire
+   juste a cet endroit, et la forme noire s'y decoupe franchement.
+   C'est le principe du contre-jour, et ca raconte quelque chose du
+   mode — une lueur au fond de l'eau, quelqu'un devant.
+   ⚠️ LA NAPPE EST SOUS LA SILHOUETTE (`z-index` 0 contre 1) et plus
+   large qu'elle : si elle s'arretait au contour, on verrait un
+   halo-decoupe au lieu d'une lumiere. */
+.fx-halo .sil { filter: brightness(0); opacity: 0.88; }
+.fx-halo .nappe {
+    position: absolute; left: 50%; top: 50%; z-index: 0;
+    width: 16rem; height: 16rem; transform: translate(-50%, -50%);
+    pointer-events: none;
+    background: radial-gradient(closest-side,
+        color-mix(in srgb, var(--tc) 38%, transparent) 0%,
+        color-mix(in srgb, var(--tc) 14%, transparent) 45%,
+        transparent 100%);
+}
+
+/* Pour comparer : la version en couleur, celle d'hier. */
+.fx-couleur .sil { opacity: 0.9; }
+
+@media (prefers-reduced-motion: reduce) {
+    .sm-teaser::after, .sm-teaser-num, .fx-revelee .sil { animation: none; }
+    .fx-revelee .sil { filter: brightness(0)
+        drop-shadow(0 0 1px color-mix(in srgb, var(--tc) 85%, transparent))
+        drop-shadow(0 0 7px color-mix(in srgb, var(--tc) 55%, transparent)); }
+}
+</style>
+</head>
+<body>
+
+<h1>Teaser — la silhouette</h1>
+<p class="intro">
+    Le principe est arrêté : elle passe <b>dans</b> la bandelette, coupée net
+    par le cadre, au milieu, et « Bientôt » a retrouvé le bord droit. Rien ne
+    dépasse, donc plus aucun risque de barre de défilement quelle que soit la
+    fenêtre. Ce qui se joue ici, c'est <b>comment on la noircit</b> — même
+    cadrage, même taille, même position dans les cinq.
+</p>
+
+<div class="lot">
+    <div class="etiq"><b>1 · Ombre</b><span>Le degré zéro. La forme, rien d'autre.</span></div>
+    <div class="hote fx-ombre">
+        <div class="sm-teaser">
+            <span class="sm-teaser-num">深</span>
+            <span class="sm-teaser-txt"><em>Prochain mode</em><b class="sm-teaser-nom">Dive</b></span>
+            <span class="sm-teaser-tag">Bientôt</span>
+            <img class="sil" src="/aqua.webp" alt="" aria-hidden="true">
+        </div>
+    </div>
+</div>
+<p class="note"><b style="color:rgba(255,160,160,.8)">Celui-ci ne marche pas, et c'est instructif :</b> une ombre pure ne se voit que sur un fond plus clair qu'elle. La bandelette est presque noire sur sa moitié droite, donc la silhouette y disparaît. Je le laisse pour que tu voies le problème — la piste <b>5</b> est la réponse.</p>
+
+<div class="lot">
+    <div class="etiq"><b>2 · Liseré</b><span>La même, avec un contour lumineux. Contre-jour.</span></div>
+    <div class="hote fx-lisere">
+        <div class="sm-teaser">
+            <span class="sm-teaser-num">深</span>
+            <span class="sm-teaser-txt"><em>Prochain mode</em><b class="sm-teaser-nom">Dive</b></span>
+            <span class="sm-teaser-tag">Bientôt</span>
+            <img class="sil" src="/aqua.webp" alt="" aria-hidden="true">
+        </div>
+    </div>
+</div>
+<p class="note">Le contour raccroche la silhouette à la couleur du mode, et on lit la pose — la main tendue se voit. C'est le plus « affiche de film » des cinq.</p>
+
+<div class="lot">
+    <div class="etiq"><b>3 · Révélée par le Courant</b><span>Noire, sauf quand la lumière lui passe dessus.</span></div>
+    <div class="hote fx-revelee">
+        <div class="sm-teaser">
+            <span class="sm-teaser-num">深</span>
+            <span class="sm-teaser-txt"><em>Prochain mode</em><b class="sm-teaser-nom">Dive</b></span>
+            <span class="sm-teaser-tag">Bientôt</span>
+            <img class="sil" src="/aqua.webp" alt="" aria-hidden="true">
+        </div>
+    </div>
+</div>
+<p class="note">La suite logique de ce qu'on a déjà choisi : le Courant allume le kanji en le traversant, il allume maintenant la silhouette en l'atteignant. Une seule cause, trois manifestations. C'est aussi le plus « teasing » — elle n'existe qu'un instant toutes les sept secondes.</p>
+
+<div class="lot">
+    <div class="etiq"><b>4 · Encre</b><span>Remplie d'un dégradé, du bleu du mode vers le noir.</span></div>
+    <div class="hote fx-encre">
+        <div class="sm-teaser">
+            <span class="sm-teaser-num">深</span>
+            <span class="sm-teaser-txt"><em>Prochain mode</em><b class="sm-teaser-nom">Dive</b></span>
+            <span class="sm-teaser-tag">Bientôt</span>
+            <span class="sil-encre" aria-hidden="true"></span>
+        </div>
+    </div>
+</div>
+<p class="note">La seule qui dise « profondeur » : elle s'assombrit en descendant, comme l'eau. Techniquement ce n'est plus un filtre mais un masque — le fichier donne la forme, et on peint dedans ce qu'on veut.</p>
+
+<div class="lot">
+    <div class="etiq"><b>5 · Halo</b><span>Noire franche, sur une nappe de lumière posée derrière elle.</span></div>
+    <div class="hote fx-halo">
+        <div class="sm-teaser">
+            <span class="sm-teaser-num">深</span>
+            <span class="sm-teaser-txt"><em>Prochain mode</em><b class="sm-teaser-nom">Dive</b></span>
+            <span class="sm-teaser-tag">Bientôt</span>
+            <span class="nappe" aria-hidden="true"></span>
+            <img class="sil" src="/aqua.webp" alt="" aria-hidden="true">
+        </div>
+    </div>
+</div>
+<p class="note">Le contre-jour : le fond s'éclaire juste derrière elle, et la forme noire s'y découpe franchement. C'est la seule piste où le noir est vraiment du noir — ailleurs il faut tricher avec un contour ou un dégradé. Et une lueur au fond de l'eau avec quelqu'un devant, ça raconte le mode.</p>
+
+<div class="lot">
+    <div class="etiq"><b>Repère</b><span>En couleur, pour comparer.</span></div>
+    <div class="hote fx-couleur">
+        <div class="sm-teaser">
+            <span class="sm-teaser-num">深</span>
+            <span class="sm-teaser-txt"><em>Prochain mode</em><b class="sm-teaser-nom">Dive</b></span>
+            <span class="sm-teaser-tag">Bientôt</span>
+            <img class="sil" src="/aqua.webp" alt="" aria-hidden="true">
+        </div>
+    </div>
+</div>
+<p class="note">Même cadrage, sans traitement. C'est ce qu'on perd — et ce qu'on gagne à ne pas tout montrer avant la sortie.</p>
+
+</body>
+</html>

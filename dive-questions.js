@@ -1,0 +1,606 @@
+// ════════════════════════════════════════════════════════════════════
+// 🌊 DIVE — la fabrique de questions.
+// ════════════════════════════════════════════════════════════════════
+// Elle produit des énoncés (« Cite un personnage de One Piece ») et, à la
+// demande, la LISTE DES RÉPONSES ACCEPTÉES de chacun, avec le palier de
+// rareté de chaque réponse.
+//
+// ⚠️ LA LISTE N'EST JAMAIS GARDÉE DANS LA QUESTION. Le catalogue compte
+// 88 627 personnages ; si chacune des ~1 000 questions portait sa liste, on
+// multiplierait la mémoire par dix pour un seul salon. On garde donc de quoi
+// la RECONSTRUIRE (`src`), et `listeReponses()` la fabrique au moment où le
+// joueur commence à taper. Le serveur la met en cache pour la question en
+// cours, et la jette au tour suivant.
+//
+// ⚠️ ET LES ÉNONCÉS CONTIENNENT DU `<em>`. C'est du contenu que NOUS
+// fabriquons, jamais une saisie de joueur — mais le jour où un pseudo
+// entrerait dans un énoncé, il faudrait l'échapper d'abord.
+
+const fs = require('fs');
+const path = require('path');
+const A = require('./anilist-donnees');
+
+// ── Traductions ─────────────────────────────────────────────────────
+// Reprises du prototype. Un genre AniList sans traduction ici ne produit
+// aucune question : c'est voulu, mieux vaut une famille plus courte qu'un
+// énoncé en anglais au milieu du français.
+const GENRES_FR = {
+    Action: 'd’action', Adventure: 'd’aventure', Comedy: 'de comédie',
+    Drama: 'dramatique', Fantasy: 'de fantasy', Horror: 'd’horreur',
+    'Mahou Shoujo': 'de magical girl', Mecha: 'de mecha', Music: 'musical',
+    Mystery: 'à mystère', Psychological: 'psychologique', Romance: 'de romance',
+    'Sci-Fi': 'de science-fiction', 'Slice of Life': 'slice of life',
+    Sports: 'de sport', Supernatural: 'surnaturel', Thriller: 'thriller',
+};
+
+const TAGS_FR = {
+    Isekai: 'un <em>isekai</em>',
+    Swordplay: 'un anime/manga avec des <em>combats à l’épée</em>',
+    Military: 'un anime/manga <em>militaire</em>',
+    Space: 'un anime/manga qui se passe <em>dans l’espace</em>',
+    Robots: 'un anime/manga avec des <em>robots</em>',
+    Demons: 'un anime/manga avec des <em>démons</em>',
+    Historical: 'un anime/manga <em>historique</em>',
+    'Martial Arts': 'un anime/manga d’<em>arts martiaux</em>',
+    Detective: 'un anime/manga de <em>détective</em>',
+    Mythology: 'un anime/manga inspiré de la <em>mythologie</em>',
+    'Post-Apocalyptic': 'un anime/manga <em>post-apocalyptique</em>',
+    Revenge: 'un anime/manga de <em>vengeance</em>',
+    Superhero: 'un anime/manga de <em>super-héros</em>',
+    Survival: 'un anime/manga de <em>survie</em>',
+    Cyberpunk: 'un anime/manga <em>cyberpunk</em>',
+    'Time Manipulation': 'un anime/manga où l’on <em>manipule le temps</em>',
+    Youkai: 'un anime/manga avec des <em>yōkai</em>',
+    Food: 'un anime/manga sur la <em>cuisine</em>',
+    Kaiju: 'un anime/manga de <em>kaijū</em>',
+    Police: 'un anime/manga de <em>police</em>',
+    Crime: 'un anime/manga sur le <em>crime</em>',
+    'Super Power': 'un anime/manga de <em>super-pouvoirs</em>',
+    Magic: 'un anime/manga de <em>magie</em>',
+    'Anti-Hero': 'un anime/manga avec un <em>anti-héros</em>',
+    Ninja: 'un anime/manga de <em>ninjas</em>',
+    Samurai: 'un anime/manga de <em>samouraïs</em>',
+    Pirates: 'un anime/manga de <em>pirates</em>',
+    Vampire: 'un anime/manga de <em>vampires</em>',
+    Zombie: 'un anime/manga de <em>zombies</em>',
+    Dystopian: 'un anime/manga <em>dystopique</em>',
+    'Battle Royale': 'un <em>battle royale</em>',
+    Football: 'un anime/manga de <em>foot</em>',
+    Basketball: 'un anime/manga de <em>basket</em>',
+    Volleyball: 'un anime/manga de <em>volley</em>',
+    Baseball: 'un anime/manga de <em>baseball</em>',
+    Boxing: 'un anime/manga de <em>boxe</em>',
+};
+
+// ⚠️ PAS TOUT L'ALPHABET. Les lettres absentes (F, J, L, P, Q, U, V, W, X, Z)
+// ne portent pas assez de personnages connus pour faire une question jouable
+// en japonais romanisé : « commence par Q » n'a que des inconnus.
+const INITIALES = 'ABCDEGHIKMNORSTY'.split('');
+
+// ⚠️ LES LISTES NE SONT PLUS TRONQUÉES — 3 décembre 2026 — ET IL FAUT
+// SAVOIR CE QU'ON A DÉFAIT. Jusqu'ici une question par initiale gardait ses
+// 500 réponses les plus connues et une question large d'œuvres ses 800 :
+// c'était une correction d'exploit, mesurée sur la lettre R (5 330 réponses,
+// dont 4 228 au palier Abyssale — quatre mille figurants anonymes qui
+// payaient 1 700 m chacun, le maximum du jeu, pour un savoir qui n'en est
+// pas un).
+//
+// Le prix de cette borne, mesuré le 3 décembre : les questions d'initiale
+// n'atteignaient que **12 577 personnages sur 88 624**, soit 14 % du
+// catalogue, et les questions larges 800 œuvres sur 29 325. Adem citait
+// Shouichi Irie (REBORN!, 27 favoris, rang 2 129 de sa lettre) et le manga
+// Himizu (rang 5 902) : tous deux PRÉSENTS dans le catalogue, tous deux
+// refusés par la troncature. Une vraie connaissance de niche se faisait
+// répondre « introuvable ». C'était le défaut le plus grave du mode.
+//
+// Ce qui remplace la borne : `plafondSerie` / `plafondOeuvre` dans le socle.
+// La troncature coupait l'ACCÈS pour corriger le BARÈME — un instrument
+// grossier. Le plafond corrige le barème directement : tout le catalogue est
+// accepté, et ce qui est inconnu rapporte peu au lieu d'être refusé. Un
+// figurant d'une série que personne n'a lue vaut 80 m ; Pandaman en vaut
+// toujours 1 700.
+//
+// ⚠️ NE PAS REMETTRE DE BORNE ICI sans retirer le plafond, sinon on paie
+// deux fois la même protection et on reperd la niche.
+
+// « Connue » : ce qu'un fan moyen sait citer. Les deux seuils sont ceux du
+// prototype, et ils ne se comparent pas entre eux — les favoris d'un
+// personnage et la popularité d'une œuvre ne mesurent pas la même chose.
+const CONNU_OEUVRE = 80000;
+const CONNU_PERSO = 1500;
+
+// ── Questions écrites à la main ─────────────────────────────────────
+// ⚠️ CELLES-CI SONT IRREMPLAÇABLES, et c'est démontré : AniList ne sait pas
+// ce qu'est l'Akatsuki, un Pilier ou un Grand Corsaire. Aucun tag, aucun
+// champ. Ce sont pourtant les questions que les joueurs préfèrent, parce
+// qu'elles demandent de connaître une ŒUVRE, pas un catalogue.
+// Format : « Nom|Alias|Autre:palier ». Le palier est posé à la main, de 1
+// (tout le monde) à 6 (il faut avoir lu le manga).
+//
+// ⚠️ CE N'EST PLUS ICI QU'ON LES ÉCRIT depuis le 3 décembre 2026 : la liste
+// ci-dessous est le SOCLE DE SECOURS, et la vérité vit dans
+// `dive-sur-mesure.json`, que la page `/saisie/dive` écrit. Voir plus bas.
+const MANUELLES_SOCLE = [
+    { famille: 'persos', texte: 'Cite un membre de <em>l’Akatsuki</em>',
+      reponses: 'Itachi:1;Pain|Nagato|Pein:1;Deidara:1;Kisame:2;Konan:2;Sasori:2;Hidan:2;Kakuzu:2;Obito|Tobi:2;Zetsu:3;Orochimaru:4;Madara:4;Yahiko:5;Sasuke:6' },
+    { famille: 'persos', texte: 'Cite un <em>Pilier</em> de Demon Slayer',
+      reponses: 'Rengoku|Kyojuro Rengoku|Kyojuro:1;Giyu|Tomioka|Giyu Tomioka:1;Shinobu|Kocho Shinobu:1;Tengen|Uzui|Tengen Uzui:2;Mitsuri|Kanroji:2;Muichiro|Tokito:2;Gyomei|Himejima:3;Obanai|Iguro:3;Sanemi|Shinazugawa:3' },
+    { famille: 'persos', texte: 'Cite un <em>Grand Corsaire</em> de One Piece',
+      reponses: 'Mihawk|Dracule Mihawk:1;Crocodile:1;Doflamingo:1;Hancock|Boa Hancock:1;Kuma|Bartholomew Kuma:2;Moria|Gecko Moria:2;Jinbe|Jimbei:2;Law|Trafalgar Law:2;Barbe Noire|Blackbeard|Teach:3;Buggy|Baggy:3;Weevil|Edward Weevil:6' },
+    { famille: 'industrie', texte: 'Cite un <em>studio d’animation</em> japonais',
+      reponses: 'Ghibli|Studio Ghibli:1;MAPPA:1;Toei|Toei Animation:1;Ufotable:2;Kyoto Animation|KyoAni:2;Wit|Wit Studio:2;Madhouse:2;Bones:2;Pierrot|Studio Pierrot:3;Sunrise:3;A-1 Pictures|A1 Pictures:3;CloverWorks:3;Trigger|Studio Trigger:3;Production I.G|Production IG:3;Shaft:4;Science SARU:4;David Production:4;TMS|TMS Entertainment:4;Gainax:4;J.C.Staff|JC Staff:4;Studio Deen|Deen:4;P.A. Works|PA Works:5;White Fox:5;Kinema Citrus:5;Lerche:5;Doga Kobo:5;Silver Link:5;Gonzo:5;Orange:5;Tatsunoko:5;Studio 4C|4C:5;CoMix Wave|CoMix Wave Films:5;OLM:5;8bit:6;Studio Bind:6;Shuka:6;Studio Chizu:6;Feel:6;Manglobe:6;Tezuka Productions:6;Studio VOLN:6;Lay-duce:6;Bibury:6' },
+    { famille: 'industrie', texte: 'Cite un <em>mangaka</em>',
+      reponses: 'Eiichiro Oda|Oda:1;Akira Toriyama|Toriyama:1;Masashi Kishimoto|Kishimoto:1;Tite Kubo|Kubo:2;Hajime Isayama|Isayama:2;Gege Akutami|Akutami:2;Kohei Horikoshi|Horikoshi:2;Yoshihiro Togashi|Togashi:2;Koyoharu Gotouge|Gotouge:3;Tatsuki Fujimoto|Fujimoto:3;Kentaro Miura|Miura:3;Hirohiko Araki|Araki:3;Osamu Tezuka|Tezuka:3;Rumiko Takahashi:3;ONE:3;Takehiko Inoue|Inoue:3;Hiromu Arakawa|Arakawa:3;Junji Ito:3;Hiro Mashima|Mashima:3;Naoki Urasawa|Urasawa:4;Yusuke Murata|Murata:4;Tsugumi Ohba|Ohba:4;Takeshi Obata|Obata:4;Makoto Yukimura|Yukimura:4;Inio Asano|Asano:4;CLAMP:4;Naoko Takeuchi|Takeuchi:4;Sui Ishida:4;Tatsuya Endo|Endo:4;Kazuki Takahashi:4;Ken Akamatsu|Akamatsu:5;Atsushi Ohkubo|Ohkubo:5;Yuki Tabata|Tabata:5;Kazue Kato:5;Riichiro Inagaki|Inagaki:5;Boichi:5;Tetsuo Hara:5;Masami Kurumada|Kurumada:5;Nobuhiro Watsuki|Watsuki:5;Kaiu Shirai|Shirai:5;Go Nagai|Nagai:5;Ai Yazawa|Yazawa:5;Yana Toboso|Toboso:5;Haruichi Furudate|Furudate:5;Ryoko Kui:5;Kanehito Yamada:5;Aka Akasaka|Akasaka:5;Mitsuru Adachi|Adachi:6;Taiyo Matsumoto:6;Kaoru Mori:6;Q Hayashida|Hayashida:6;Yoshitoki Oima|Oima:6' },
+    { famille: 'industrie', texte: 'Cite un manga publié dans le <em>Weekly Shōnen Jump</em>',
+      reponses: 'One Piece:1;Naruto:1;Dragon Ball:1;Bleach:2;My Hero Academia|Boku no Hero Academia:2;Jujutsu Kaisen:2;Demon Slayer|Kimetsu no Yaiba:2;Hunter x Hunter|HxH:2;Death Note:3;Haikyu|Haikyuu:3;Kuroko no Basket:3;Slam Dunk:3;Yu-Gi-Oh|Yugioh:3;Yu Yu Hakusho:3;JoJo:3;Chainsaw Man:3;Black Clover:3;The Promised Neverland|Yakusoku no Neverland:4;Dr. Stone:4;Assassination Classroom|Ansatsu Kyoshitsu:4;Gintama:4;Kenshin|Rurouni Kenshin:4;Saint Seiya|Les Chevaliers du Zodiaque:4;Hokuto no Ken|Ken le Survivant:4;Captain Tsubasa|Olive et Tom:4;City Hunter|Nicky Larson:4;Reborn|Katekyo Hitman Reborn:4;Shaman King:4;D.Gray-man:4;Sakamoto Days:4;Mashle:4;Bakuman:4;Food Wars|Shokugeki no Soma:4;Hikaru no Go:5;Eyeshield 21:5;Toriko:5;Kagura Bachi:5;Undead Unluck:5;Blue Box|Ao no Hako:5;Beelzebub:5;World Trigger:5;Dr. Slump:5;Nisekoi:5;To Love-Ru:5;Medaka Box:6;Kochikame:6;Kinnikuman:6;Cat’s Eye:6;Psyren:6;Witch Watch:6' },
+    { famille: 'persos', texte: 'Cite un <em>épéiste</em> d’anime/manga',
+      reponses: 'Zoro|Roronoa Zoro:1;Tanjiro:1;Kirito:1;Ichigo|Kurosaki Ichigo:2;Guts:2;Kenshin|Himura Kenshin:2;Mihawk:2;Livai|Levi:3;Erza|Erza Scarlet:3;Trunks:3;Rengoku:3;Giyu|Tomioka:3;Asta:3;Gintoki|Gintoki Sakata:3;Kenpachi|Zaraki:3;Byakuya:3;Hitsugaya:3;Saber|Artoria:3;Inosuke:3;Zenitsu:3;Shanks:3;Inuyasha:3;Mikasa:3;Yoriichi:3;Sasuke:4;Musashi|Miyamoto Musashi:4;Kokushibo:4;Mugen:4;Jin:4;Sesshomaru:4;Brook:4;Oden:4;Tashigi:4;Maki|Maki Zenin:4;Yuta|Okkotsu:4;Grimmjow:4;Muichiro:4;Mitsuri:4;Kanao:4;Hiei:4;Griffith:4;Yamamoto|Genryusai:4;Kyoraku|Shunsui:4;Ryuma:5;Squalo:5;Jubei:5;Afro|Afro Samurai:5;Yuno:5;Kinemon:5;Kuina:5;Cavendish:5;Eugeo:5;Raphtalia:5;Okita|Sougo:5;Hijikata:5;Kuwabara:5;Hyakkimaru:5;Shishio:5;Saito|Hajime Saito:5;Atomic Samurai:5;Casca:5;Aoshi:6;Sojiro|Seta Sojiro:6;Serpico:6' },
+];
+
+// ── Le catalogue sur mesure ─────────────────────────────────────────
+// ⚠️ LE CATALOGUE SE CURE DEPUIS UNE PAGE, PAS EN ÉDITANT CE FICHIER.
+// `dive-sur-mesure.json` porte deux choses :
+//   • `manuelles` — les questions écrites à la main, celles du socle
+//     ci-dessus y étant recopiées telles quelles au départ ;
+//   • `retirees` — les identifiants des questions GÉNÉRÉES qu'on ne veut
+//     plus voir sortir (« Cite un anime produit par le studio Bibury »).
+// La page `/saisie/dive` écrit ce fichier, le serveur le relit.
+//
+// ⚠️ IL EST VERSIONNÉ, comme `anilistdata.json` et pour la même raison : le
+// disque d'Heroku est jetable, un fichier écrit en production disparaît au
+// premier redémarrage. Ce qui est curé doit donc passer par un commit.
+//
+// ⚠️ ET IL PEUT MANQUER SANS QUE RIEN NE CASSE : on retombe alors sur le
+// socle, qui reste la vérité de secours. Un fichier illisible fait pareil,
+// avec un avertissement — refuser de démarrer pour une virgule en trop
+// dans un fichier de confort serait disproportionné.
+const FICHIER_SUR_MESURE = path.join(__dirname, 'dive-sur-mesure.json');
+let MANUELLES = MANUELLES_SOCLE;
+let RETIREES = new Set();
+
+function lireSurMesure() {
+    try {
+        const d = JSON.parse(fs.readFileSync(FICHIER_SUR_MESURE, 'utf8'));
+        MANUELLES = Array.isArray(d.manuelles) && d.manuelles.length
+            ? d.manuelles : MANUELLES_SOCLE;
+        RETIREES = new Set(Array.isArray(d.retirees) ? d.retirees : []);
+        return d;
+    } catch (e) {
+        if (e.code !== 'ENOENT') {
+            console.error(`⚠️ dive-sur-mesure.json illisible (${e.message}) — on garde le socle.`);
+        }
+        MANUELLES = MANUELLES_SOCLE;
+        RETIREES = new Set();
+        return null;
+    }
+}
+lireSurMesure();
+
+// ── État ────────────────────────────────────────────────────────────
+let QUESTIONS = null;       // ce que le jeu tire : tout, moins les retirées
+let TOUTES = null;          // tout, retirées comprises — pour la curation
+let parSerie = null;        // Map<idxSérie, indices de personnages>
+// ⚠️ LES QUATRE INDEX D'ŒUVRES, ET ILS SONT LA RAISON D'ÊTRE D'UN SEUL
+// PARCOURS. Première version : une boucle sur les 29 325 œuvres POUR CHAQUE
+// genre, chaque tag, chaque studio et chaque année — soit près de deux cents
+// parcours complets, et 6,7 SECONDES mesurées pour construire le catalogue.
+// Un salon aurait attendu sept secondes avant sa première question. Un seul
+// parcours qui remplit les quatre tables tombe sous la seconde, et
+// `listeReponses` les relit au lieu de chercher à nouveau.
+let parGenre = null;        // Map<idxGenre, indices d'œuvres>
+let parTag = null;
+let parStudio = null;
+let parAnnee = null;
+let parInitiale = null;     // Map<lettre, indices de personnages>
+
+function decouperManuelle(brut) {
+    return brut.split(';').map((bloc) => bloc.trim()).filter(Boolean).map((bloc) => {
+        const coupe = bloc.lastIndexOf(':');
+        const noms = bloc.slice(0, coupe).split('|').map((x) => x.trim());
+        return {
+            nom: noms[0],
+            palier: +bloc.slice(coupe + 1),
+            clefs: [...new Set(noms.map(A.norm))].filter(Boolean),
+        };
+    });
+}
+
+// ⚠️ UN SEUL PARCOURS DES 88 627 PERSONNAGES, et il sert à tout : le
+// regroupement par série, et le compte de « connus » de chaque série.
+// Refaire ce parcours par question coûtait 300 ms à chaque tour.
+function grouperParSerie() {
+    parSerie = new Map();
+    parInitiale = new Map();
+    A.base.c.forEach((p, i) => {
+        (p[6] || []).forEach(([s]) => {
+            if (!parSerie.has(s)) parSerie.set(s, []);
+            parSerie.get(s).push(i);
+        });
+        const l = A.norm(p[0])[0];
+        if (l) {
+            if (!parInitiale.has(l)) parInitiale.set(l, []);
+            parInitiale.get(l).push(i);
+        }
+    });
+    // `base.c` est trié par favoris décroissants, donc chaque seau l'est
+    // aussi — et on les garde ENTIERS depuis le 3 décembre 2026 : c'est le
+    // plafond de notoriété qui cote les inconnus, plus la troncature. Le
+    // plus gros seau (« S ») tient 9 988 entrées, sans incidence mesurable.
+}
+
+// ⚠️ LE TITRE D'UNE SÉRIE S'AFFICHE DANS L'ÉNONCÉ, et AniList y colle
+// l'année de l'adaptation : « Hunter x Hunter (2011) ». Dans une liste de
+// catalogue c'est utile, dans une question posée à l'écran c'est du bruit —
+// et pire, ça fait croire que la réponse doit porter sur CETTE version.
+// On retire donc la parenthèse finale quand elle n'est qu'une année.
+function titrePropre(t) {
+    return String(t || '').replace(/\s*\((?:19|20)\d{2}\)\s*$/, '').trim();
+}
+
+// Le parcours unique des œuvres. Même principe, même raison.
+function grouperOeuvres() {
+    parGenre = new Map();
+    parTag = new Map();
+    parStudio = new Map();
+    parAnnee = new Map();
+    const pousser = (table, clef, i) => {
+        if (!table.has(clef)) table.set(clef, []);
+        table.get(clef).push(i);
+    };
+    A.oeuvres.forEach((o, i) => {
+        (o[5] || []).forEach((g) => pousser(parGenre, g, i));
+        (o[6] || []).forEach((t) => pousser(parTag, t, i));
+        (o[7] || []).forEach((s) => pousser(parStudio, s, i));
+        if (o[3]) pousser(parAnnee, o[3], i);
+    });
+    // `A.oeuvres` est trié par popularité décroissante, donc chaque seau
+    // l'est aussi — et il reste ENTIER depuis le 3 décembre 2026. L'ordre
+    // sert toujours : `palierParRang` s'en sert pour le palier relatif, et
+    // l'index y est le rang de notoriété absolu dont le plafond a besoin.
+    // `parStudio` ne l'était déjà pas, pour la raison qui vaut maintenant
+    // pour tous : citer un titre obscur de Madhouse est une connaissance.
+}
+
+// Construit le catalogue. Idempotent.
+function construire() {
+    if (QUESTIONS) return QUESTIONS;
+    if (!A.estPret()) throw new Error('Socle AniList non chargé');
+    grouperParSerie();
+    grouperOeuvres();
+
+    const q = [];
+    const base = A.base;
+    const oeuvres = A.oeuvres;
+
+    // ── Personnages, par série ──
+    // 40 personnages minimum : en dessous, les réponses s'épuisent avant la
+    // fin d'un tour à six joueurs et tout le monde se retrouve à sec.
+    for (const [s, membres] of parSerie) {
+        if (membres.length < 40) continue;
+        const connus = membres.filter((i) => (base.c[i][4] || 0) >= CONNU_PERSO).length;
+        q.push({
+            id: `serie:${s}`, famille: 'persos', genre: 'c', connus,
+            texte: `Cite un personnage de <em>${titrePropre(base.sr[s][0])}</em>`,
+            src: { type: 'serie', s },
+        });
+    }
+
+    // ── Personnages, par initiale ──
+    // Le `must` est renvoyé au serveur : la validation refuse une réponse
+    // juste qui ne commence pas par la bonne lettre, plutôt que de la
+    // chercher dans une liste où elle ne peut pas être.
+    for (const lettre of INITIALES) {
+        const clef = lettre.toLowerCase();
+        const membres = parInitiale.get(clef) || [];
+        if (membres.length < 40) continue;
+        q.push({
+            id: `initiale:${clef}`, famille: 'persos', genre: 'c',
+            connus: membres.filter((i) => (base.c[i][4] || 0) >= CONNU_PERSO).length,
+            texte: `Cite un personnage dont le nom commence par <em>${lettre}</em>`,
+            src: { type: 'initiale', clef },
+        });
+    }
+
+    // ── Œuvres, par genre et par thème ──
+    // ⚠️ ANIME ET MANGA CONFONDUS, et ce n'est pas un raccourci : Battle
+    // Royale n'existe qu'en manga, et séparer les deux rendait la question
+    // injouable. Le prototype avait déjà tranché ainsi.
+    const parIndex = (table, traductions, type, phrase, index) => {
+        table.forEach((nom, idx) => {
+            const fr = traductions[nom];
+            if (!fr) return;
+            const membres = index.get(idx) || [];
+            if (membres.length < 25) return;
+            q.push({
+                id: `${type}:${idx}`, famille: 'oeuvres', genre: 'm',
+                connus: membres.filter((i) => (oeuvres[i][2] || 0) >= CONNU_OEUVRE).length,
+                texte: phrase(fr),
+                src: { type, idx },
+            });
+        });
+    };
+    parIndex(base.g, GENRES_FR, 'genre', (fr) => `Cite un anime/manga ${fr}`, parGenre);
+    parIndex(base.t, TAGS_FR, 'tag', (fr) => `Cite ${fr}`, parTag);
+
+    // ── Œuvres, par studio ──
+    base.s.forEach((nom, idx) => {
+        const membres = parStudio.get(idx) || [];
+        if (membres.length < 30) return;
+        q.push({
+            id: `studio:${idx}`, famille: 'oeuvres', genre: 'm',
+            connus: membres.filter((i) => (oeuvres[i][2] || 0) >= CONNU_OEUVRE).length,
+            texte: `Cite un anime produit par le studio <em>${nom}</em>`,
+            // ⚠️ Deux fois plus exigeant que les autres : un studio n'a de
+            // sens comme question que si le joueur peut citer plusieurs de
+            // ses titres sans réfléchir. À dix, seuls ses fans jouent.
+            exigeDouble: true,
+            src: { type: 'studio', idx },
+        });
+    });
+
+    // ── Œuvres, par année ──
+    for (let an = 1995; an <= 2025; an++) {
+        const membres = parAnnee.get(an) || [];
+        if (membres.length < 25) continue;
+        q.push({
+            id: `annee:${an}`, famille: 'oeuvres', genre: 'm',
+            connus: membres.filter((i) => (oeuvres[i][2] || 0) >= CONNU_OEUVRE).length,
+            texte: `Cite un anime/manga sorti en <em>${an}</em>`,
+            src: { type: 'annee', an },
+        });
+    }
+
+    // ── Les écrites à la main ──
+    MANUELLES.forEach((m, i) => {
+        const liste = decouperManuelle(m.reponses);
+        q.push({
+            id: `main:${i}`, famille: m.famille, genre: 'main',
+            // ⚠️ ICI LE SEUIL EST À 3, PAS À 2 COMME AILLEURS, et ce n'est
+            // pas une faveur. Mesuré : à 2, mes trois questions d'industrie
+            // comptaient huit réponses connues chacune, le seuil « normal »
+            // en demande dix — et les questions les PLUS jouables du
+            // catalogue étaient les seules écartées. La cause est que les
+            // paliers manuels sont serrés : une liste écrite à la main n'a
+            // pas de queue de figurants, son palier 3 vaut le palier 2
+            // d'une liste AniList. On compare donc ce qui se compare.
+            connus: liste.filter((r) => r.palier <= 3).length,
+            texte: m.texte,
+            src: { type: 'main', i },
+        });
+    });
+
+    // ⚠️ LE RETRAIT SE FAIT ICI, APRÈS LA FABRICATION, et pas en sautant la
+    // question dans les boucles ci-dessus. Une question retirée doit rester
+    // CALCULÉE pour que la page de curation puisse la montrer barrée, avec
+    // son compte de réponses — sans quoi on ne pourrait jamais la reprendre.
+    // C'est `catalogue()` qui rend tout, `construire()` qui rend le jouable.
+    TOUTES = q;
+    QUESTIONS = RETIREES.size ? q.filter((x) => !RETIREES.has(x.id)) : q;
+    return QUESTIONS;
+}
+
+// Tout le catalogue, retirées comprises. Pour la page de curation.
+function catalogue() {
+    construire();
+    return TOUTES;
+}
+
+// Relit `dive-sur-mesure.json` et refabrique. Appelé après un
+// enregistrement depuis la page : sans ça le serveur garderait en mémoire
+// le catalogue d'avant jusqu'au prochain redémarrage.
+function recharger() {
+    lireSurMesure();
+    QUESTIONS = null;
+    TOUTES = null;
+    construire();
+    return { manuelles: MANUELLES.length, retirees: RETIREES.size, total: TOUTES.length };
+}
+
+// ── Tirage ──────────────────────────────────────────────────────────
+// `difficulte` : 'normal' exige dix réponses connues de tous, 'expert' se
+// contente de trois. C'est le seul réglage qui change la SÉLECTION ; tout
+// le reste du mode se joue à l'identique.
+function jouable(question, difficulte) {
+    const seuil = (difficulte === 'expert' ? 3 : 10) * (question.exigeDouble ? 2 : 1);
+    return question.connus >= seuil;
+}
+
+function tirer({ nb = 7, familles = ['persos', 'oeuvres', 'industrie'], difficulte = 'normal', exclure = [] } = {}) {
+    const toutes = construire();
+    const dehors = new Set(exclure);
+    const dispo = toutes.filter((x) => familles.includes(x.famille)
+        && jouable(x, difficulte) && !dehors.has(x.id));
+    if (!dispo.length) return [];
+
+    // ⚠️ ON ÉQUILIBRE LES FAMILLES AU LIEU DE TIRER À PLAT. Les questions
+    // « personnage de telle série » sont des centaines quand les manuelles
+    // sont une poignée : un tirage uniforme donnerait sept fois la même
+    // forme de question, et le joueur ne verrait jamais l'Akatsuki.
+    const paquets = familles.map((f) => dispo.filter((x) => x.famille === f)).filter((p) => p.length);
+    const choisies = [];
+    // ⚠️ ON ÉVITE AUSSI DE RÉPÉTER LA FORME, pas seulement la famille.
+    // Mesuré sur un tirage : deux « personnage dont le nom commence par… »
+    // sur sept questions. Les deux appartiennent bien à des familles
+    // différentes de celles de leurs voisines, l'équilibrage par famille
+    // était donc satisfait — mais le joueur, lui, voyait deux fois la même
+    // question avec une lettre différente. La forme (`src.type`) compte
+    // autant que la famille.
+    // Le `secours` rouvre les types déjà pris quand il ne reste plus que
+    // ceux-là : mieux vaut répéter une forme que rendre six questions sur
+    // sept demandées.
+    const typesPris = new Set();
+    let tour = 0;
+    while (choisies.length < nb && paquets.some((p) => p.length)) {
+        const p = paquets[tour++ % paquets.length];
+        if (!p.length) continue;
+        let candidats = p.filter((x) => !typesPris.has(x.src.type));
+        const secours = !candidats.length;
+        if (secours) candidats = p;
+        const choix = candidats[Math.floor(Math.random() * candidats.length)];
+        p.splice(p.indexOf(choix), 1);
+        typesPris.add(choix.src.type);
+        choisies.push(choix);
+    }
+    return choisies.slice(0, nb);
+}
+
+// ── La liste des réponses d'une question ────────────────────────────
+// ⚠️ C'est ici que les paliers se calculent, et les deux échelles ne sont
+// pas interchangeables : voir `anilist-donnees`. Pour les personnages le
+// maximum est celui DE LA LISTE, pas du catalogue — sinon dans une petite
+// série tout le monde serait « obscur », y compris le héros.
+function listeReponses(question) {
+    const base = A.base;
+    const oeuvres = A.oeuvres;
+    const src = question.src;
+
+    if (src.type === 'main') {
+        return decouperManuelle(MANUELLES[src.i].reponses);
+    }
+
+    if (question.genre === 'c') {
+        let membres = src.type === 'serie'
+            ? (parSerie.get(src.s) || [])
+            : (parInitiale.get(src.clef) || []);
+        membres = membres.slice().sort((a, b) => (base.c[b][4] || 0) - (base.c[a][4] || 0));
+        const max = membres.length ? (base.c[membres[0]][4] || 0) : 1;
+        // ⚠️ UN PRÉNOM SEUL SUFFIT, ET IL DÉSIGNE LE PLUS CONNU.
+        //
+        // Le prototype exigeait qu'un prénom ne désigne qu'une seule
+        // personne de la liste, sans quoi il le refusait. Résultat, signalé
+        // par Adem le 2 décembre 2026 : sur « un personnage dont le nom
+        // commence par I », taper « Iori » était refusé — il fallait écrire
+        // « Iori Kitahara » en entier. Sur une liste de cinq cents
+        // personnages, presque aucun prénom n'est unique, donc la règle
+        // refusait à peu près tout ce qu'un joueur tape spontanément.
+        //
+        // La règle qui la remplace, et elle traite le PRÉNOM et le NOM DE
+        // FAMILLE différemment — c'est tout l'objet de la correction
+        // demandée par Adem le 2 décembre 2026 :
+        //
+        //   · LE PRÉNOM EST TOUJOURS ACCEPTÉ, et désigne le plus aimé.
+        //     `membres` est trié par favoris décroissants et `correspondre`
+        //     garde la PREMIÈRE clé posée, donc « Iori » tombe sur le Iori
+        //     le plus connu. Celui qui visait un homonyme de niche écrit son
+        //     nom complet, et il est reconnu exactement.
+        //
+        //   · LE NOM DE FAMILLE N'EST ACCEPTÉ QUE S'IL EST UNIQUE dans la
+        //     liste. Sa raison, et elle est excellente : « Uchiha » désigne
+        //     un CLAN, pas quelqu'un — et une question manuelle « Cite un
+        //     Uchiha » est prévue. L'accepter ici reviendrait à payer la
+        //     réponse d'une autre question. Mais on ne peut pas refuser tous
+        //     les noms de famille pour autant : « Gojo », « Nanami »,
+        //     « Todoroki », « Bakugo » SONT des noms de famille, et ce sont
+        //     ceux que tout le monde emploie. L'unicité sépare exactement
+        //     les deux cas — un clan a plusieurs membres dans la liste, un
+        //     personnage qu'on appelle par son nom n'en a qu'un.
+        const clans = {};
+        membres.forEach((i) => {
+            const k = base.c[i][3] && A.norm(base.c[i][3]);
+            if (k) clans[k] = (clans[k] || 0) + 1;
+        });
+        return membres.map((i) => {
+            const p = base.c[i];
+            const clefs = new Set();
+            const poser = (n) => {
+                const k = A.norm(n);
+                if (!k) return;
+                clefs.add(k);
+                const mots = String(n).trim().split(/\s+/);
+                if (mots.length > 1) clefs.add(A.norm(mots.slice().reverse().join(' ')));
+            };
+            poser(p[0]);
+            (p[1] || []).forEach((a) => poser(a));
+            if (p[2]) poser(p[2]);
+            if (p[3] && clans[A.norm(p[3])] === 1) poser(p[3]);
+            // ⚠️ LA RARETÉ DIT COMBIEN ON GAGNE, LA NOTORIÉTÉ COMBIEN ON
+            // PEUT GAGNER. Sans ce `min`, un figurant à deux favoris dans
+            // une série que personne n'a lue vaudrait 1 700 m — et le mode
+            // se gagnerait en apprenant vingt noms par cœur. Voir
+            // `plafondSerie` dans le socle, qui explique le barème.
+            // ⚠️ PALIER 1 = COMMUN, 6 = RARE : plafonner, c'est donc prendre
+            // le PLUS PETIT des deux, pas le plus grand.
+            // ⚠️ DEUX PLAFONDS, PAS UN : la notoriété de la SÉRIE, et le
+            // cas des zéro favori, qui n'ont pas de rareté mesurable du
+            // tout. C'est le second qui rend le catalogue complet jouable
+            // — voir `plafondFavoris` dans le socle.
+            const brut = A.palierParFavoris(p[4] || 0, max);
+            return { nom: p[0],
+                     palier: Math.min(brut, A.plafondSerie(p[6]), A.plafondFavoris(p[4])),
+                     clefs: [...clefs], poids: p[4] || 0 };
+        }).filter((e) => e.clefs.length);
+    }
+
+    // Œuvres : le rang décide, la liste est déjà triée par popularité.
+    const table = src.type === 'genre' ? parGenre
+        : src.type === 'tag' ? parTag
+            : src.type === 'studio' ? parStudio : parAnnee;
+    // ⚠️ Les index sont remplis DANS L'ORDRE de `A.oeuvres`, qui est trié par
+    // popularité décroissante — donc la liste sort déjà classée, et le rang
+    // vaut directement le percentile. Un `sort` ici serait non seulement
+    // inutile mais faux : il casserait l'ordre sur les ex æquo.
+    const membres = table.get(src.type === 'annee' ? src.an : src.idx) || [];
+    // ⚠️ SEULES LES COTABLES SE CLASSENT ENTRE ELLES, et c'est tout l'objet
+    // de ces deux lignes. `membres` arrive trié par popularité décroissante,
+    // donc les cotables sont en tête : un compteur suffit, et il ne bouge
+    // pas quand le catalogue s'ouvre. Compter `membres.length` ici, c'était
+    // laisser 86 000 œuvres inconnues diluer le centile de toutes les
+    // autres — voir `cotable` dans le socle, qui raconte la mesure.
+    const total = membres.reduce((n, i) => n + (A.cotable(oeuvres[i][2]) ? 1 : 0), 0);
+    let rang = -1;
+    return membres.map((i) => {
+        const o = oeuvres[i];
+        const clefs = new Set();
+        // ⚠️ POUR UNE ŒUVRE, ON N'ACCEPTE QUE LE TITRE ENTIER ET SES ALIAS —
+        // jamais le premier mot seul, et c'est un retour en arrière assumé.
+        //
+        // J'avais ajouté « le premier mot du titre à partir de quatre
+        // lettres », par symétrie avec les prénoms : « Shingeki » pour
+        // Shingeki no Kyojin, « Jujutsu » pour Jujutsu Kaisen. Adem l'a
+        // arrêté le 2 décembre 2026, et il avait raison — un prénom désigne
+        // quelqu'un, le premier mot d'un titre ne désigne souvent rien :
+        // « Dragon » vaut Dragon Ball ou Dragon Quest, « Attack » et « My »
+        // n'identifient aucune œuvre, et « Shingeki » lui-même est partagé
+        // avec Shingeki no Bahamut.
+        //
+        // Ce qu'on ne perd presque pas : AniList livre déjà plusieurs alias
+        // par œuvre — « Shingeki no Kyojin » est reconnu comme alias
+        // d'Attack on Titan, « AoT » aussi. Les variantes utiles sont donc
+        // déjà là, nommées une par une plutôt que devinées par découpage.
+        // ⚠️ ET ON ÉCARTE LES TITRES VOLÉS. Sans ce test, « demon slayer »
+        // était compté « Onigiri » dans la liste d'une question même après
+        // que le socle l'eut retiré de son index : la liste se fabrique ici,
+        // à partir des titres bruts. Voir `repererLesVols`.
+        [o[0], ...(o[1] || [])].forEach((n) => {
+            const k = A.norm(n);
+            if (k && !A.estVolee(k)) clefs.add(k);
+        });
+        // Les abréviations d'un mot, nommées une par une dans le socle.
+        const courts = A.raccourcisDe(o[0]);
+        if (courts) courts.forEach((m) => clefs.add(m));
+        // ⚠️ MÊME PLAFOND QUE POUR LES PERSONNAGES, et il est encore plus
+        // nécessaire ici : `palierParRang` est RELATIF à la liste, donc le
+        // bas d'une question large vaut 1 700 m quelle que soit la question.
+        // `i` est l'index dans `A.oeuvres`, triée par popularité : c'est
+        // donc le rang de notoriété ABSOLU, celui qu'il faut.
+        // Une œuvre que moins de mille personnes suivent est citable, mais
+        // au plancher : elle n'a pas de rareté mesurable, et l'apprendre
+        // par cœur ne doit pas valoir une plongée.
+        const palier = A.cotable(o[2])
+            ? Math.min(A.palierParRang(++rang, total), A.plafondOeuvre(i))
+            : A.PLANCHER;
+        return { nom: o[0], palier, clefs: [...clefs], poids: o[2] || 0 };
+    }).filter((e) => e.clefs.length);
+}
+
+module.exports = {
+    construire, tirer, listeReponses, jouable,
+    GENRES_FR, TAGS_FR, INITIALES,
+    // ⚠️ UN ACCESSEUR, PAS LA VALEUR : `MANUELLES` est réaffectée quand on
+    // relit `dive-sur-mesure.json`. Figée à l'export, elle rendrait pour
+    // toujours le socle du démarrage.
+    get MANUELLES() { return MANUELLES; },
+    get RETIREES() { return RETIREES; },
+    MANUELLES_SOCLE,
+    catalogue, recharger, FICHIER_SUR_MESURE,
+};

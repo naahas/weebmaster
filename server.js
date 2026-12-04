@@ -182,6 +182,10 @@ const ascension = require('./server-ascension.js');
 const collect = require('./server-collect.js');
 const choixVF = require('./server-choice.js');
 const codanimeMoteur = require('./server-codanime.js');
+// 🌊 Le socle AniList. Le `require` ne lit RIEN du disque : le module se
+// contente d'exister tant que personne n'appelle `charger()`.
+const anilist = require('./anilist-donnees.js');
+const diveMoteur = require('./server-dive.js');
 const jetons = require('./jetons-images.js');
 const interdits = require('./pseudos-interdits.js');
 jetons.recenser('rushpic');
@@ -210,6 +214,72 @@ for (const f of Object.values(RUSH_FILTRES)) {
         ? RUSH_PERSOS.filter(p => f.animes.includes(p.anime)).length
         : RUSH_PERSOS.length;
 }
+
+// 🌊 DIVE — les bornes des reglages d hote. Tout ce qui n y figure pas est
+// refuse par les routes, comme chez Rush : le client n est jamais la source
+// de verite sur ce qui est jouable.
+const DIVE_CONFIG = {
+    MIN_PLAYERS: 1,             // jouable seul, comme Rush : on descend contre son record
+    // ⚠️ TRENTE, ET C EST LA LARGEUR DE L EAU QUI LE DIT. Voir
+    // `plafondDuSalon` : le moteur en tient cinquante sans broncher, c est
+    // l ecran qui plafonne. Changer ce nombre sans toucher a `colonnes`
+    // dans `dive-monde.js` rendrait les bulles trop petites pour etre lues.
+    MAX_PLAYERS: 30,
+    DECORS: ['ocean', 'gouffre', 'cosmos', 'abime'],
+    DECOR_DEFAUT: 'ocean',
+    // ⚠️ UNE PLAGE, ET PLUS UNE LISTE, depuis le 4 decembre 2026 : l hote
+    // regle le nombre de questions au curseur, de dix a trente. Les trois
+    // choix d avant (5, 7, 10) allaient avec un souffle de vingt secondes ;
+    // les parties se sont allongees, et sept questions passaient en trois
+    // minutes. Quinze par defaut.
+    QUESTIONS_MIN: 10,
+    QUESTIONS_MAX: 30,
+    QUESTIONS_DEFAUT: 15,
+    DIFFICULTES: ['normal', 'expert'],
+    // ⚠️ L ECHELLE A MONTE DE DIX SECONDES le 3 decembre 2026, en deux fois
+    // et sur la meme soiree : 15/20/25 au depart, puis 20/25/30, puis
+    // 25/30/35 — Adem a rejoue entre les deux et trouvait toujours le debut
+    // trop serre. C est le DEPART qui monte ; la degressivite ci-dessous ne
+    // bouge pas, et elle n est pas reglable.
+    SOUFFLES: [25, 30, 35],
+    SOUFFLE_DEFAUT: 30,
+    // ⚠️ Ce que l on retire au souffle a chaque palier franchi, en secondes.
+    // C est l anti-triche du mode : vingt secondes laissent le temps d ouvrir
+    // un autre onglet, dix non. La liste est volontairement plus courte que le
+    // nombre de questions possibles — au-dela, on reste sur la derniere valeur.
+    // Avec le depart a 30 : 30, 28, 26, 24, 22, 21, 20.
+    // ⚠️ ET LE GARDE-FOU NE MORD PLUS EN NORMAL : a 30 de depart, la
+    // septieme question a encore 20 s, soit le temps d ouvrir un onglet.
+    // C est assume — Adem a joue et trouvait trop court — mais si la triche
+    // se voit un jour, c est ici qu il faut creuser, pas sur le depart.
+    SOUFFLE_PALIERS: [0, 2, 4, 6, 8, 9, 10],
+    FAMILLES: ['persos', 'oeuvres', 'industrie'],
+    // L echelle de rarete, en metres. Elle n est pas reglee par l hote :
+    // c est l echelle du mode.
+    // ⚠️ DEUX PALIERS DE PLUS depuis le 3 decembre 2026, demandes par Adem
+    // pour les questions ecrites a la main : six crans ne suffisaient pas a
+    // etaler une liste qu on classe soi-meme. Les valeurs continuent la
+    // courbe, dont le rapport se resserre a chaque cran (3,2 puis 2,5 ·
+    // 2,25 · 2 · 1,9) : 1700 -> 3000 -> 5000.
+    // ⚠️ RIEN DE GENERE NE PEUT LES ATTEINDRE : `palierParFavoris` et
+    // `palierParRang` s arretent a 6, et les plafonds aussi. Sept et huit
+    // n existent que pour une liste posee a la main.
+    PALIERS: [0, 25, 80, 200, 450, 900, 1700, 3000, 5000],
+    BONUS_VITESSE: 0.15,        // jusqu a +15 % pour une reponse donnee tot
+    // Temps ecoule sans reponse : on remonte, sans jamais repasser au-dessus
+    // de la surface. Douze pour cent, et au moins soixante metres.
+    REMONTEE_PART: 0.12,
+    REMONTEE_MIN: 60,
+    // Le temps de lire qui a trouvé quoi avant la question suivante. Assez
+    // long pour voir le partage — c'est le moment où l'on comprend qu'on
+    // s'est fait prendre sa réponse —, assez court pour ne pas casser le
+    // rythme sur sept questions.
+    // ⚠️ UN PLAFOND, PAS UN DÉLAI. C'est le joueur qui avance (Entrée ou le
+    // bouton), et cette valeur ne sert qu'à débloquer un salon où quelqu'un
+    // est parti sans cliquer. Généreuse exprès : à six, le dernier à lire ne
+    // doit pas être bousculé par le premier.
+    PLAFOND_REVEIL: 22000,
+};
 
 const RUSH_CONFIG = {
     MIN_PLAYERS: 1,             // jouable seul : c'est une course contre soi
@@ -478,6 +548,16 @@ const AVATARS_AUTORISES = new Set([
     'yuki.webp',
     // Chainsaw Man
     'denji.webp',
+    'makima.webp',
+    'power.webp',
+    'reze.webp',
+    // ⚠️ « yoru » est le DÉMON DE LA GUERRE, deuxième partie — la vignette
+    //    montre Asa Mitaka avec la cicatrice en travers du visage. Rien dans
+    //    le nom ne le dit, et « Yoru » tout court se retrouve ailleurs ; si
+    //    un jour un autre Yoru arrive, c'est le nouveau qui prendra un
+    //    suffixe, pas celui-ci — le renommer casserait l'avatar de ceux qui
+    //    le portent, comme pour « hinata » plus haut.
+    'yoru.webp',
     // The Quintessential Quintuplets
     'nino.webp',
     // Fullmetal Alchemist
@@ -502,6 +582,9 @@ const AVATARS_AUTORISES = new Set([
     'soma.webp',
     // Evangelion
     'rei.webp',
+    // Sakamoto Days
+    'nagumo.webp',
+    'sakamoto.webp',
 ]);
 
 // ⚠️ Un nom listé dont le FICHIER manque laisse une vignette cassée dans le
@@ -766,6 +849,18 @@ function reglagesDuSalon(gameState) {
             multiplicateur: gameState.rush.multiplicateur,
             jokers: gameState.rush.jokers,
             sequencePartagee: gameState.rush.sequencePartagee,
+        },
+        // 🌊 Les six reglages d hote de Dive, et eux seuls : `brulees`,
+        // `reponses` et les profondeurs sont de l etat de manche, ils partent
+        // par `dive-etat` pendant la partie et n ont rien a faire ici.
+        dive: {
+            decor: gameState.dive.decor,
+            questions: gameState.dive.questions,
+            difficulte: gameState.dive.difficulte,
+            souffle: gameState.dive.souffle,
+            familles: gameState.dive.familles.slice(),
+            tourParTour: gameState.dive.tourParTour !== false,
+            sansFond: !!gameState.dive.sansFond,
         },
         collect: {
             main: gameState.collect.main,
@@ -1653,6 +1748,14 @@ function plafondDuSalon(gameState) {
         const regardent = (gameState.codanime.spectateurs || []).length;
         return 2 * (1 + codanimeMoteur.AGENTS_MAX) + regardent;
     }
+    // 🌊 Dive : trente, et c est la LARGEUR DE L EAU qui le dit, pas le
+    // serveur — mesure du 3 decembre 2026, une partie a cinquante tient
+    // sans broncher cote moteur (1,3 Mo de reseau, 13 ms au pire). C est a
+    // l ecran que ca se joue : les bateaux se rangent de part et d autre du
+    // joueur et se resserrent a mesure qu ils sont nombreux. A vingt-neuf
+    // voisins il reste 38 px entre deux bulles de 34, et les pseudos ont
+    // deja disparu faute de place. Au-dela, on empilerait.
+    if (gameState.lobbyMode === 'dive') return DIVE_CONFIG.MAX_PLAYERS;
     return Infinity;
 }
 
@@ -1793,6 +1896,25 @@ app.get('/game/state', (req, res) => {
             animesPossibles: collect.CONFIG.ANIMES_POSSIBLES,
             maxJoueurs: collect.CONFIG.MAX_JOUEURS,
         } : null,
+        // 🌊 Les réglages ET les listes de valeurs possibles : `/game/state`
+        // s'ouvre avec le seul code du salon, et c'est ce qui permet à un
+        // tableau de bord externe d'afficher les choix sans connaître le code
+        // du site. Rien de la manche en cours ici.
+        dive: gameState.lobbyMode === 'dive' ? {
+            active: gameState.dive.active,
+            decor: gameState.dive.decor,
+            questions: gameState.dive.questions,
+            difficulte: gameState.dive.difficulte,
+            souffle: gameState.dive.souffle,
+            familles: gameState.dive.familles.slice(),
+            tourParTour: gameState.dive.tourParTour !== false,
+            sansFond: !!gameState.dive.sansFond,
+            decorsPossibles: DIVE_CONFIG.DECORS,
+            questionsMin: DIVE_CONFIG.QUESTIONS_MIN,
+            questionsMax: DIVE_CONFIG.QUESTIONS_MAX,
+            soufflesPossibles: DIVE_CONFIG.SOUFFLES,
+            famillesPossibles: DIVE_CONFIG.FAMILLES,
+        } : null,
         rush: gameState.lobbyMode === 'rush' ? {
             duree: gameState.rush.duree,
             limite: gameState.rush.tempsParPerso,
@@ -1908,6 +2030,17 @@ const choice = choixVF.creerModule({
     supabase,
     recordFinishedGame: (args) => recordFinishedGame(args),
     MIN_JOUEURS: 2,
+});
+
+// 🌊 Dive, raccordé de la même façon.
+// ⚠️ `versJoueur` est pris PARESSEUSEMENT, comme `io` l'est pour Codanime :
+// `rushVersJoueur` est déclaré quelque dix mille lignes plus bas, et une
+// référence directe ici capturerait `undefined`.
+const dive = diveMoteur.creerModule({
+    diffuser,
+    versJoueur: (gs, pid, evt, data) => rushVersJoueur(gs, pid, evt, data),
+    recordFinishedGame: (args) => recordFinishedGame(args),
+    CONFIG: DIVE_CONFIG,
 });
 
 // 🕵️ Codanime, raccordé de la même façon. Le vivier est relu à CHAQUE
@@ -2205,6 +2338,24 @@ function etatNeuf() {
 
     // 🕵️ Codanime : la grille de portraits et ses deux espions
     codanime: codanimeMoteur.etatNeuf(),
+
+    // 🌊 Dive : « plus la reponse est rare, plus on descend ».
+    //
+    // ⚠️ `brulees` EST A L ECHELLE DU SALON, pas de la question, et c est le
+    // seul etat du mode qui ne se remet pas a zero entre deux questions. Une
+    // reponse donnee une fois est morte pour toute la partie : Zoro cite sur
+    // « un perso de One Piece » ne comptera plus sur « un epeiste ». Les
+    // questions etant toutes differentes, le recoupement reste rare — c est
+    // voulu, c est du sel et non la regle centrale.
+    //
+    // ⚠️ La regle centrale, c est le PARTAGE : au sein d une meme question,
+    // ceux qui donnent la meme reponse se divisent les metres. D ou
+    // `reponses`, qui groupe par cle normalisee et n est vide qu entre deux
+    // questions. On ne peut donc pas resoudre une question avant que tout le
+    // monde ait repondu ou que le souffle soit tombe.
+    // L etat neuf vient du moteur, comme pour Choice et Codanime : les
+    // champs sont decrits la-bas, aupres du code qui s en sert.
+    dive: diveMoteur.etatNeuf(),
 
     rush: {
         active: false,
@@ -3393,6 +3544,19 @@ app.get('/prototypes/codanime-series', (req, res) => {
 app.get('/prototypes/avatars-ios', (req, res) => {
     if (process.env.NODE_ENV === 'production') return res.status(404).send('Introuvable');
     res.sendFile(__dirname + '/src/html/prototypes-avatars-ios.html');
+});
+
+// 🌊 Les cinq effets possibles pour la bannière « prochain mode ». Une
+// animation ne se juge ni sur une capture ni sur une description : il faut
+// les voir tourner côte à côte.
+app.get('/prototypes/teaser', (req, res) => {
+    if (process.env.NODE_ENV === 'production') return res.status(404).send('Introuvable');
+    res.sendFile(__dirname + '/src/html/prototypes-teaser.html');
+});
+
+app.get('/prototypes/teaser-perso', (req, res) => {
+    if (process.env.NODE_ENV === 'production') return res.status(404).send('Introuvable');
+    res.sendFile(__dirname + '/src/html/prototypes-teaser-perso.html');
 });
 
 app.get('/prototypes/codanime-series/data', (req, res) => {
@@ -5007,7 +5171,7 @@ app.post('/admin/toggle-game', async (req, res) => {
     //
     // Le contrôle vient AVANT creerRoom : un refus ne doit pas laisser
     // derrière lui un salon fantôme que personne ne viendrait fermer.
-    const MODES_CONNUS = ['classic', 'rivalry', 'rush', 'bombanime', 'collect', 'ascension', 'choice', 'codanime'];
+    const MODES_CONNUS = ['classic', 'rivalry', 'rush', 'bombanime', 'collect', 'ascension', 'choice', 'codanime', 'dive'];
     const modeDemande = (req.body && req.body.lobbyMode) || 'classic';
 
     if (!MODES_CONNUS.includes(modeDemande)) {
@@ -5027,6 +5191,14 @@ app.post('/admin/toggle-game', async (req, res) => {
     // rouvrirait la porte que la liste blanche vient de fermer.
     gameState.lobbyMode = modeDemande;
     if (teamNames) gameState.teamNames = teamNames;
+
+    // 🌊 Dive a besoin du socle AniList — 68 Mo une fois déplié, une seconde
+    // de travail. On ne le charge donc PAS au démarrage du serveur mais ici,
+    // à l'ouverture du premier salon qui s'en sert ; `charger()` est
+    // idempotent et retourne la même promesse si deux salons partent
+    // ensemble. On n'attend pas : l'hôte arrive dans le salon, règle sa
+    // partie, et le socle est prêt bien avant qu'il clique sur Lancer.
+    if (modeDemande === 'dive') anilist.charger();
 
     // 💣 Configuration BombAnime
     if (lobbyMode === 'bombanime') {
@@ -5106,6 +5278,122 @@ app.post('/admin/ascension/set-timer', (req, res) => {
     gameState.ascension.timer = t;
     diffuser(gameState, 'ascension-config', { timer: t });
     res.json({ success: true, timer: t });
+});
+
+// ============================================
+// 🌊 DIVE — réglages du salon
+// ============================================
+// Les cinq routes suivent le moule de Rush : refus si la partie tourne,
+// validation contre DIVE_CONFIG, écriture, diffusion, réponse. Le client
+// applique d'abord et annule si la route refuse (`applySetting`), donc une
+// valeur refusée doit l'être AVANT d'avoir touché `gameState`.
+app.post('/admin/dive/set-decor', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const d = req.body && req.body.decor;
+    if (!DIVE_CONFIG.DECORS.includes(d)) return res.status(400).json({ error: 'Décor invalide' });
+    gameState.dive.decor = d;
+    diffuser(gameState, 'dive-config', { decor: d });
+    res.json({ success: true, decor: d });
+});
+
+app.post('/admin/dive/set-questions', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const n = parseInt(req.body && req.body.nb, 10);
+    if (!(n >= DIVE_CONFIG.QUESTIONS_MIN && n <= DIVE_CONFIG.QUESTIONS_MAX)) {
+        return res.status(400).json({
+            error: `Entre ${DIVE_CONFIG.QUESTIONS_MIN} et ${DIVE_CONFIG.QUESTIONS_MAX} questions`,
+        });
+    }
+    gameState.dive.questions = n;
+    diffuser(gameState, 'dive-config', { questions: n });
+    res.json({ success: true, questions: n });
+});
+
+app.post('/admin/dive/set-difficulte', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const d = req.body && req.body.difficulte;
+    if (!DIVE_CONFIG.DIFFICULTES.includes(d)) return res.status(400).json({ error: 'Difficulté invalide' });
+    gameState.dive.difficulte = d;
+    diffuser(gameState, 'dive-config', { difficulte: d });
+    res.json({ success: true, difficulte: d });
+});
+
+app.post('/admin/dive/set-souffle', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const s = parseInt(req.body && req.body.souffle, 10);
+    if (!DIVE_CONFIG.SOUFFLES.includes(s)) return res.status(400).json({ error: 'Souffle invalide' });
+    gameState.dive.souffle = s;
+    diffuser(gameState, 'dive-config', { souffle: s });
+    res.json({ success: true, souffle: s });
+});
+
+// ⚠️ La SEULE route du lot qui reçoit une liste, et la seule qui peut la vider.
+// Sans famille il n'y a plus de question à tirer : on refuse, et le bouton du
+// client reste allumé puisqu'il annule sur erreur.
+app.post('/admin/dive/set-familles', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const recues = (req.body && req.body.familles) || [];
+    if (!Array.isArray(recues)) return res.status(400).json({ error: 'Familles invalides' });
+    // On filtre contre la liste de référence plutôt que de faire confiance :
+    // l'ordre vient de DIVE_CONFIG, les doublons disparaissent.
+    const familles = DIVE_CONFIG.FAMILLES.filter((f) => recues.includes(f));
+    if (!familles.length) return res.status(400).json({ error: 'Il faut au moins une famille' });
+    gameState.dive.familles = familles;
+    diffuser(gameState, 'dive-config', { familles });
+    res.json({ success: true, familles });
+});
+
+// ⚠️ LE RYTHME DU SALON — tour par tour, ou mêlée.
+//
+// Tour par tour (par défaut) : une question pour tous en même temps, et les
+// mètres d'une réponse se PARTAGENT entre ceux qui l'ont donnée. Mêlée :
+// même suite de questions, mais chacun descend à son rythme et personne
+// n'attend personne — le partage disparaît, faute de simultanéité.
+//
+// Comme les autres réglages du lot, il se refuse en pleine partie : le
+// moteur distribue des minuteurs par joueur ou un seul pour le salon selon
+// ce drapeau, et le changer en vol laisserait les deux moitiés en place.
+app.post('/admin/dive/set-tour', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const tourParTour = !!(req.body && req.body.tourParTour);
+    gameState.dive.tourParTour = tourParTour;
+    diffuser(gameState, 'dive-config', { tourParTour });
+    res.json({ success: true, tourParTour });
+});
+
+// ⚠️ LA PLONGÉE SANS FOND. Pas de nombre de questions : on descend tant
+// qu'on tient, deux vies, et à zéro on remonte à la surface pour repartir.
+// Le souffle perd une seconde par question jusqu'à cinq. Elle ne rapporte
+// pas d'xp et n'entre pas dans l'historique — voir `terminer` dans
+// server-dive.js, qui dit pourquoi.
+app.post('/admin/dive/set-sansfond', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const sansFond = !!(req.body && req.body.sansFond);
+    gameState.dive.sansFond = sansFond;
+    diffuser(gameState, 'dive-config', { sansFond });
+    res.json({ success: true, sansFond });
+});
+
+// ⚠️ LA SEULE SORTIE D'UNE PARTIE QUI N'EN A PAS. Les six autres modes
+// finissent tout seuls — un nombre de manches, un chrono, un dernier
+// survivant. La sans-fond, par construction, ne finit jamais : il faut
+// donc que quelqu'un puisse dire stop, et ce quelqu'un est l'hôte. Le
+// podium se calcule alors sur les records, pas sur les profondeurs du
+// moment — celui qui vient de couler est à zéro.
+app.post('/admin/dive/terminer', (req, res) => {
+    const gameState = req.room;
+    if (!gameState.inProgress || !gameState.dive.active) {
+        return res.status(400).json({ error: 'Aucune plongée en cours' });
+    }
+    dive.terminer(gameState);
+    res.json({ success: true });
 });
 
 // ============================================
@@ -5911,6 +6199,20 @@ app.post('/admin/start-game', async (req, res) => {
         const r = demarrerRush(gameState);
         if (!r.success) return res.status(400).json({ success: false, error: r.error });
         return res.json({ success: true, mode: 'rush', duree: gameState.rush.duree });
+    }
+
+    // 🌊 MODE DIVE — chacun sa profondeur, tout le monde répond en même
+    // temps, donc jouable seul lui aussi.
+    // ⚠️ `await` : le socle AniList a été lancé à l'ouverture du salon, mais
+    // rien ne garantit qu'il soit prêt — un hôte très rapide peut cliquer
+    // sur Lancer avant la fin du chargement. `charger()` rend la promesse
+    // déjà en cours, donc on attend au pire la fin de CE chargement-là, pas
+    // un second.
+    if (gameState.lobbyMode === 'dive') {
+        await anilist.charger();
+        const r = dive.demarrer(gameState, [...gameState.players.values()]);
+        if (!r.success) return res.status(400).json({ success: false, error: r.error });
+        return res.json({ success: true, mode: 'dive', questions: gameState.dive.questions });
     }
 
     // 🆕 Minimum 2 joueurs pour lancer une partie
@@ -9294,6 +9596,17 @@ app.get('/saisie/:lot', (req, res) => {
     // point ni barre oblique, sinon « ../.env » serait un lot valable.
     const lot = String(req.params.lot || '');
     if (!/^[a-z0-9-]+$/.test(lot)) return res.status(400).send('Nom de lot invalide.');
+    // ⚠️ LA CURATION DE DIVE N'EXISTE PAS EN PRODUCTION, et c'est pour
+    // éviter un piège, pas pour cacher quoi que ce soit. Elle écrit
+    // `dive-sur-mesure.json` SUR LE DISQUE ; or celui d'Heroku est jetable.
+    // Une heure de tri des questions y serait enregistrée avec un ✓ vert,
+    // puis effacée au premier redémarrage, sans que rien ne prévienne. On
+    // cure en local, on commite le fichier, on déploie.
+    if (lot === 'dive' && process.env.NODE_ENV === 'production') {
+        return res.status(404).send(
+            'La curation de Dive ne tourne qu’en local : le disque est jeté à chaque '
+            + 'redémarrage ici. Cure chez toi, puis commite dive-sur-mesure.json.');
+    }
     const fichier = __dirname + '/questions-' + lot + '.html';
     if (!require('fs').existsSync(fichier)) return res.status(404).send('Lot introuvable : ' + lot);
     res.sendFile(fichier);
@@ -9424,6 +9737,175 @@ app.post('/api/delete-suggestion', async (req, res) => {
     } catch (e) {
         console.error('Erreur suppression suggestion:', e);
         res.status(500).json({ error: 'Erreur serveur' });
+    }
+});
+
+// ════════════════════════════════════════════════════════════════════
+// 🌊 LE CATALOGUE DE DIVE — lecture, curation, cotation.
+// ════════════════════════════════════════════════════════════════════
+// Servent la page `/saisie/dive`. Trois routes, et une seule écrit.
+//
+// ⚠️ LA LECTURE EST OUVERTE, L'ÉCRITURE EST GARDÉE, exactement comme les
+// lots de saisie : la page s'ouvre nue, `codeBackOffice()` garde l'envoi.
+// Le catalogue de Dive n'est pas un secret — il sort déjà question par
+// question dans n'importe quelle partie.
+//
+// ⚠️ ET LA LECTURE PEUT COÛTER UNE SECONDE : si personne n'a encore ouvert
+// de salon Dive, le socle AniList n'est pas chargé. On l'attend plutôt que
+// de répondre « pas prêt » — la page est faite pour être ouverte seule.
+const diveQuestions = require('./dive-questions.js');
+
+// Ce que la page a besoin de savoir d'une question, et rien de plus : la
+// LISTE des réponses, elle, se compte mais ne se transporte pas (certaines
+// en ont onze mille).
+function diveFiche(q, retirees) {
+    return {
+        id: q.id,
+        famille: q.famille,
+        type: q.src.type,
+        texte: q.texte,
+        connus: q.connus,
+        exigeDouble: !!q.exigeDouble,
+        normal: diveQuestions.jouable(q, 'normal'),
+        expert: diveQuestions.jouable(q, 'expert'),
+        retiree: retirees.has(q.id),
+        // Les écrites à la main voyagent entières : ce sont les seules qui
+        // s'éditent, et leur liste tient en une ligne.
+        main: q.src.type === 'main' ? (diveQuestions.MANUELLES[q.src.i] || null) : null,
+        i: q.src.type === 'main' ? q.src.i : undefined,
+    };
+}
+
+app.get('/api/dive/catalogue', async (req, res) => {
+    try {
+        if (!anilist.estPret()) await anilist.charger();
+        if (!anilist.estPret()) {
+            return res.status(503).json({ error: 'Socle AniList indisponible' });
+        }
+        const retirees = diveQuestions.RETIREES;
+        const tout = diveQuestions.catalogue();
+        res.json({
+            questions: tout.map((q) => diveFiche(q, retirees)),
+            retirees: [...retirees],
+            manuelles: diveQuestions.MANUELLES,
+            // ⚠️ L'ÉCHELLE VOYAGE, elle n'est pas recopiée dans la page :
+            // ajouter un palier ici doit suffire à le voir apparaître dans
+            // les menus de la page, avec ses mètres.
+            paliers: DIVE_CONFIG.PALIERS,
+        });
+    } catch (e) {
+        console.error('Erreur catalogue Dive :', e);
+        res.status(500).json({ error: 'Erreur serveur : ' + e.message });
+    }
+});
+
+// ⚠️ LE COTEUR, ET C'EST LUI QUI REND LA PAGE UTILISABLE. Écrire une
+// question à la main, c'est poser un palier de 1 à 6 sur chaque réponse ;
+// à la main, sur quarante noms, c'est long et c'est faux. Cette route rend
+// pour chaque nom le palier que le MOTEUR lui donnerait — plafond de
+// notoriété compris — et le nom canonique du catalogue. L'auteur garde le
+// dernier mot : il corrige ce qui lui déplaît, il ne part pas de rien.
+app.post('/api/dive/coter', (req, res) => {
+    if (!codeBackOffice(req, res)) return;
+    if (!anilist.estPret()) return res.status(503).json({ error: 'Socle AniList pas encore chargé' });
+    const noms = Array.isArray(req.body && req.body.noms) ? req.body.noms.slice(0, 200) : [];
+    const base = anilist.base;
+    const maxFav = (base.c[0] && base.c[0][4]) || 1;
+    res.json({
+        cotes: noms.map((brut) => {
+            const texte = String(brut || '').trim();
+            if (!texte) return { texte, trouve: false };
+            const p = anilist.trouverPerso(texte);
+            if (p) {
+                const brutP = anilist.palierParFavoris(p.favoris, maxFav);
+                return { texte, trouve: true, quoi: 'perso', nom: p.nom, favoris: p.favoris,
+                         palier: Math.min(brutP, anilist.plafondSerie(p.series)) };
+            }
+            const o = anilist.trouverOeuvre(texte);
+            if (o) {
+                // ⚠️ UNE SUGGESTION, PAS LA VÉRITÉ DU MOTEUR. En partie, le
+                // palier d'une œuvre est son rang DANS LA LISTE de la
+                // question ; ici il n'y a pas de liste, on prend donc le
+                // rang global. C'est l'auteur qui tranche, la page le dit.
+                const total = anilist.oeuvres.length || 1;
+                return { texte, trouve: true, quoi: 'oeuvre', nom: o.titre, favoris: o.popularite,
+                         palier: Math.min(anilist.palierParRang(o.i, total), anilist.plafondOeuvre(o.i)) };
+            }
+            return { texte, trouve: false };
+        }),
+    });
+});
+
+app.post('/api/dive/questions', (req, res) => {
+    // ⚠️ MÊME REFUS QUE LA PAGE, et il faut les deux : la page est bloquée
+    // en production, mais la route, elle, resterait appelable à la main avec
+    // le code. Elle écrirait sur un disque jeté au redémarrage suivant.
+    if (process.env.NODE_ENV === 'production') {
+        return res.status(403).json({
+            error: 'La curation ne s’enregistre qu’en local — le disque est jetable ici. '
+                + 'Cure chez toi, puis commite dive-sur-mesure.json.',
+        });
+    }
+    if (!codeBackOffice(req, res)) return;
+    const corps = req.body || {};
+    const retirees = Array.isArray(corps.retirees) ? corps.retirees : null;
+    const manuelles = Array.isArray(corps.manuelles) ? corps.manuelles : null;
+    if (!retirees || !manuelles) {
+        return res.status(400).json({ error: 'Il faut `retirees` et `manuelles`.' });
+    }
+    // ⚠️ ON REFUSE UN ENREGISTREMENT VIDE. Une page qui part en erreur en
+    // plein chargement enverrait une liste vide, et le fichier perdrait
+    // tout ce qui est écrit à la main — sans filet, puisqu'il est le seul
+    // endroit où ça vit. Vider volontairement se fait en retirant les
+    // questions une par une, pas en envoyant rien.
+    if (!manuelles.length) {
+        return res.status(400).json({ error: 'Aucune question écrite à la main : refusé.' });
+    }
+    for (const m of manuelles) {
+        if (!m || typeof m.texte !== 'string' || !m.texte.trim()) {
+            return res.status(400).json({ error: 'Une question sans énoncé.' });
+        }
+        if (!['persos', 'oeuvres', 'industrie'].includes(m.famille)) {
+            return res.status(400).json({ error: `Famille inconnue : ${m.famille}` });
+        }
+        const reps = String(m.reponses || '').split(';').map((x) => x.trim()).filter(Boolean);
+        if (!reps.length) {
+            return res.status(400).json({ error: `Aucune réponse pour « ${m.texte} ».` });
+        }
+        for (const r of reps) {
+            const c = r.lastIndexOf(':');
+            // ⚠️ LA BORNE SUIT L'ÉCHELLE, elle n'est pas écrite à la main :
+            // ajouter un palier dans DIVE_CONFIG.PALIERS doit suffire.
+            const haut = DIVE_CONFIG.PALIERS.length - 1;
+            const p = c < 0 ? NaN : +r.slice(c + 1);
+            if (!(p >= 1 && p <= haut)) {
+                return res.status(400).json({ error: `Palier invalide dans « ${r} » (1 à ${haut}).` });
+            }
+        }
+    }
+    try {
+        const fichier = {
+            v: 1,
+            at: new Date().toISOString().slice(0, 10),
+            retirees: [...new Set(retirees.map(String))].sort(),
+            manuelles: manuelles.map((m) => ({
+                famille: m.famille,
+                texte: String(m.texte).trim(),
+                reponses: String(m.reponses).trim(),
+            })),
+        };
+        fs.writeFileSync(diveQuestions.FICHIER_SUR_MESURE,
+                         JSON.stringify(fichier, null, 2) + '\n');
+        // ⚠️ RELIRE TOUT DE SUITE : le catalogue est mémorisé, sans ça le
+        // serveur continuerait de tirer celui d'avant jusqu'au redémarrage.
+        const apres = anilist.estPret() ? diveQuestions.recharger()
+            : { manuelles: fichier.manuelles.length, retirees: fichier.retirees.length };
+        console.log(`🌊 Catalogue Dive enregistré : ${apres.manuelles} à la main, `
+            + `${apres.retirees} retirée(s).`);
+        res.json({ success: true, ...apres });
+    } catch (e) {
+        console.error('Erreur écriture dive-sur-mesure.json :', e);
+        res.status(500).json({ error: 'Écriture impossible : ' + e.message });
     }
 });
 
@@ -12716,6 +13198,13 @@ io.on('connection', (socket) => {
             if (gameState.lobbyMode === 'codanime' && gameState.inProgress) {
                 codanime.quitter(gameState, player.playerId);
             }
+            // Dive : meme contrat que Choice — il garde sa place au
+            // classement, il ne bloque plus rien. En melee c est ce qui
+            // evite que les presents attendent le souffle et le filet d un
+            // onglet ferme, question apres question, jusqu au podium.
+            if (gameState.lobbyMode === 'dive' && gameState.inProgress) {
+                dive.quitter(gameState, player.playerId);
+            }
             // Hors partie, il LIBÈRE sa place : sinon le suivant tombe dans
             // un camp plein et reste spectateur sans savoir pourquoi.
             if (gameState.lobbyMode === 'codanime' && !gameState.inProgress) {
@@ -13008,6 +13497,12 @@ io.on('connection', (socket) => {
             }
             if (gameState.lobbyMode === 'codanime' && gameState.inProgress) {
                 codanime.quitter(gameState, targetPlayer.playerId);
+            }
+            // Dive : il reste au classement, il cesse d'etre attendu. En
+            // melee, chaque plongeur a sa propre chaine de minuteurs — celle
+            // d un exclu tournerait jusqu au bout et retiendrait le podium.
+            if (gameState.lobbyMode === 'dive' && gameState.inProgress) {
+                dive.quitter(gameState, targetPlayer.playerId);
             }
 
             // Supprimer le joueur
@@ -13366,6 +13861,44 @@ io.on('connection', (socket) => {
         const j = gameState.players.get(socket.id);
         if (!j) return;
         socket.emit('codanime-etat', codanime.etatPourLeClient(gameState, j.playerId));
+    });
+
+    // 🌊 DIVE — ici, à L'INVERSE DE RUSH, la validation est explicite et
+    // le serveur répond toujours. Il le faut : une réponse peut être juste
+    // ET refusée, parce que quelqu'un l'a déjà brûlée dans cette partie.
+    // Sans retour, le joueur croirait avoir mal tapé.
+    //
+    // ⚠️ ET LE VERDICT NE DIT JAMAIS COMBIEN DE MÈTRES. Ils dépendent du
+    // nombre de joueurs qui ont donné la même réponse, donc ils n'existent
+    // pas encore au moment de la saisie — c'est tout le principe du mode.
+    // Ils arrivent avec `dive-reveil`, pour tout le monde en même temps.
+    socket.on('dive-saisie', (data) => {
+        const gameState = roomDeSocket(socket);
+        if (!gameState || !gameState.dive.active) return;
+        const joueur = gameState.players.get(socket.id);
+        if (!joueur) return;
+        const texte = String((data && data.texte) || '').slice(0, 80);
+        if (!texte.trim()) return;
+        const verdict = dive.saisir(gameState, joueur.playerId, texte);
+        socket.emit('dive-verdict', { ...verdict, texte });
+    });
+
+    // Le joueur a fini de lire le révélé. En solo, la question suivante
+    // part aussitôt ; à plusieurs, on attend que tout le monde ait cliqué.
+    socket.on('dive-suivant', () => {
+        const gameState = roomDeSocket(socket);
+        if (!gameState || !gameState.dive.active) return;
+        const joueur = gameState.players.get(socket.id);
+        if (!joueur) return;
+        dive.pret(gameState, joueur.playerId);
+    });
+
+    socket.on('dive-get-state', () => {
+        const gameState = roomDeSocket(socket);
+        if (!gameState) return;
+        const joueur = gameState.players.get(socket.id);
+        if (!joueur) return;
+        socket.emit('dive-reprise', dive.etatPour(gameState, joueur.playerId));
     });
 
     // ⚡ RUSH — la saisie se valide sans touche Entrée : le client envoie ce

@@ -101,6 +101,26 @@ const DECORS = [
     // prolonge l'image au lieu de se poser dessus.
     { src: 'neofond9.webp', cls: 'f9', teinte: 'a-rem',      meteo: 'papillons', nom: 'Rem',
       mini: 'minifond9.webp', serie: 'Re:Zero' },
+    // 🐠 LA PREMIÈRE SOUS L EAU, et la plus claire de toutes — devant Rem,
+    // qui detenait le record. Releve sur le fichier : 149 de luminance
+    // moyenne sur l image entiere, et 127 LA OU LE BLOC SE POSE, contre des
+    // nuits a 30-60 pour Giyu et Itachi. Elle prend donc le voile renforce
+    // (`f10`, celui de f6-f9) sans discussion possible : sans lui, le texte
+    // blanc se poserait sur du bleu clair.
+    // ⚠️ ELLE A AMENE SA PROPRE METEO, « bulles », le septieme profil et le
+    // seul qui MONTE. L essai avec « spores » est instructif et merite d
+    // etre garde en memoire : les particules sont VERTES, et sous l eau
+    // elles se lisaient comme des lucioles tombees dans un aquarium. Un
+    // profil de meteo n est pas une texture interchangeable, il porte une
+    // physique — voir le commentaire de `Meteo`.
+    // La serie manquait ici : je ne l avais pas reconnue et j ai prefere un
+    // trou a une invention. Adem l a donnee le 3 decembre 2026 — Grand Blue,
+    // ce qui explique tout le reste de la fiche : le seul fond sous l eau,
+    // le seul a faire MONTER sa meteo, et le plus clair du lot.
+    // Couleurs : la plus saturee de toute l image est #005d89, un cyan
+    // profond ; c est elle qui donne le theme `a-iori`.
+    { src: 'neofond10.webp', cls: 'f10', teinte: 'a-iori',   meteo: 'bulles',  nom: 'Iori',
+      mini: 'minifond10.webp', serie: 'Grand Blue' },
 ];
 
 // ⚠️ LE DÉCOR SE CHOISIT AVANT LE PREMIER RENDU, et c'est pour ça que ces
@@ -156,7 +176,7 @@ function decorInitial() {
 // ailleurs.
 const Meteo = (() => {
     let cv = null, cx = null, L = 0, H = 0, mode = 'pluie', actif = false, img = 0;
-    const gouttes = [], petales = [], spores = [], cendres = [], neons = [], papillons = [];
+    const gouttes = [], petales = [], spores = [], cendres = [], neons = [], papillons = [], bulles = [];
 
     function semer() {
         if (gouttes.length) return;
@@ -250,6 +270,25 @@ const Meteo = (() => {
             amp: 14 + Math.random() * 34,
             pu: Math.random() * Math.PI * 2, vpu: 0.022 + Math.random() * 0.036,
             a: 0.22 + Math.random() * 0.36,
+        });
+        // 🫧 LES BULLES — le seul profil qui MONTE.
+        // ⚠️ Et c'est tout ce qui le sépare vraiment des spores : une spore
+        // pulse sur place, une bulle a une destination. Prendre les spores
+        // et inverser la vitesse n'aurait pas suffi pour autant, parce
+        // qu'une bulle accélère en montant (la pression tombe, elle gonfle)
+        // et qu'elle ne clignote JAMAIS — elle est une surface, pas une
+        // lueur. D'où un rayon qui croît avec la remontée, et aucune
+        // pulsation d'opacité.
+        // Les tailles sont volontairement très inégales : un rideau de
+        // bulles toutes semblables se lit comme une trame, pas comme de
+        // l'eau.
+        for (let i = 0; i < 44; i++) bulles.push({
+            x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+            v: 0.45 + Math.random() * 1.15,
+            r: 1.4 + Math.random() * (Math.random() < 0.18 ? 7 : 2.8),
+            ph: Math.random() * Math.PI * 2, vp: 0.012 + Math.random() * 0.026,
+            amp: 6 + Math.random() * 18,
+            a: 0.18 + Math.random() * 0.3,
         });
     }
 
@@ -357,6 +396,32 @@ const Meteo = (() => {
                 cx.beginPath(); cx.arc(x, s.y, s.r * 0.5, 0, Math.PI * 2); cx.fill();
                 s.y += s.v;
                 if (s.y > H + 10) { s.y = -10; s.x = Math.random() * (L + 60); }
+            }
+        } else if (mode === 'bulles') {
+            for (const b of bulles) {
+                b.ph += b.vp;
+                const x = b.x + Math.cos(b.ph) * b.amp;
+                // Elle grossit en remontant : 1,0 en bas, 1,35 en surface.
+                const r = b.r * (1 + 0.35 * (1 - b.y / Math.max(1, H)));
+                // Une bulle est une PAROI, pas un disque : le remplissage
+                // reste presque transparent et c'est le contour qui la
+                // dessine. Un disque plein donnerait des confettis.
+                cx.fillStyle = `rgba(190, 230, 255, ${b.a * 0.22})`;
+                cx.beginPath(); cx.arc(x, b.y, r, 0, Math.PI * 2); cx.fill();
+                cx.lineWidth = Math.max(0.6, r * 0.16);
+                cx.strokeStyle = `rgba(215, 243, 255, ${b.a})`;
+                cx.beginPath(); cx.arc(x, b.y, r, 0, Math.PI * 2); cx.stroke();
+                // Le reflet, en haut à gauche comme sur toute sphère
+                // éclairée par la surface. Sous 2,2 px il ne reste qu'un
+                // pixel sale, on s'en passe.
+                if (r > 2.2) {
+                    cx.fillStyle = `rgba(255, 255, 255, ${b.a * 0.75})`;
+                    cx.beginPath();
+                    cx.arc(x - r * 0.34, b.y - r * 0.34, r * 0.2, 0, Math.PI * 2);
+                    cx.fill();
+                }
+                b.y -= b.v;
+                if (b.y < -12) { b.y = H + 12; b.x = Math.random() * (L + 60); }
             }
         } else {
             for (const p of (mode === 'cendres' ? cendres : petales)) {
@@ -1097,6 +1162,108 @@ createApp({
                 mot: '',
             },
 
+            // 🌊 DIVE — l etat du salon, puis celui de la plongee en cours.
+            //
+            // ⚠️ Les cinq premiers champs sont des REGLAGES D HOTE : ils
+            // arrivent par `dive-config` (Object.assign), exactement comme
+            // ceux de Rush. Tout ce qui appartient a la manche porte donc un
+            // autre nom — meme piege que `jokers` / `jokersRestants` chez
+            // Rush, ou un nom commun ferait ecraser le compte par le reglage.
+            dive: {
+                decor: 'ocean',        // ocean | gouffre | cosmos | abime
+                questions: 15,
+                difficulte: 'normal',  // normal | expert
+                souffle: 30,           // le depart ; il se reduit a chaque palier franchi
+                familles: ['persos', 'oeuvres', 'industrie'],
+                // Le rythme du salon. `true` : une question pour tous, et les
+                // metres se partagent. `false` (melee) : chacun a son rythme
+                // dans la meme suite, sans partage. Voir server-dive.js.
+                tourParTour: false,   // la melee par defaut depuis le 3 dec. 2026
+                // La plongee sans fond : pas de nombre de questions, deux
+                // vies, et le record pour seul score. Pas d xp.
+                sansFond: false,
+                vies: 2,
+                // La bulle en train d eclater (1 ou 2), 0 quand aucune. Elle
+                // remplace le « −1 vie » ecrit : voir `diveEclater`.
+                eclat: 0,
+                // ⚠️ COMBIEN ONT DEJA POSE LEUR REPONSE, et sur combien. Deux
+                // chiffres, et rien d autre : ni les noms, ni les reponses.
+                // Tour par tour seulement — en melee personne n est sur la
+                // meme question, le compte ne voudrait rien dire.
+                poses: 0,
+                sur: 0,
+                // Le bouton « Terminer la plongee » de l hote, pendant son
+                // aller-retour : il ne doit pas partir deux fois.
+                finBusy: false,
+
+                // ── La manche ──
+                // `profondeur` est CELLE DU JOUEUR : chacun son pion, c est la
+                // regle tranchee le 1er decembre 2026. Le classement se lit
+                // dans `plongeurs`, que le serveur renvoie trie.
+                profondeur: 0,
+                record: 0,
+                numero: 0,
+                texte: '',
+                famille: '',
+                // Le chrono est tenu PAR LE CLIENT entre deux messages : le
+                // serveur annonce une echeance, l ecran la decompte. Sinon il
+                // faudrait un message par seconde et par joueur.
+                finA: 0,
+                reste: 0,
+                // L echeance du devoilement et ce qu il en reste, en
+                // secondes : le plafond au-dela duquel on passe a la
+                // question suivante meme si quelqu un n a pas clique.
+                finReveil: 0,
+                resteReveil: 0,
+                part: 1,               // la fraction de souffle visee par la barre
+                // ⚠️ La DUREE de la transition CSS de la barre, en secondes.
+                // C est elle qui rend le timer fluide : le JS pose la cible
+                // une fois, le navigateur interpole. Voir home-dive.css.
+                glisse: '0s',
+                jattends: false,       // j ai clique « suivante », j attends les autres
+                // Melee seulement : j ai fini mes questions, les autres non.
+                fini: false,
+                finClassement: [],
+                zone: '',
+                couleurZone: '#7fe3ff',
+                saisie: '',
+                maRep: '',             // la reponse posee, montree en grand pendant l attente
+                fb: '',
+                fbType: '',
+                secoue: false,
+                aRepondu: false,
+                plongeurs: [],
+                // ⚠️ Ce que le joueur a deja donne DANS LA PARTIE. Sert a lui
+                // dire « tu l as deja citee » avant d envoyer au serveur, qui
+                // refuserait de toute facon : un aller-retour en moins quand le
+                // souffle se compte en secondes.
+                donnees: [],
+                // Le reveil de fin de question : qui a repondu quoi, et combien
+                // se sont partage la reponse. Vide pendant la saisie.
+                reveil: null,
+                // La relecture de fin : une ligne par question, avec ce
+                // qu on a repondu et ou ca nous a menes.
+                relecture: [],
+                galOuverte: false,
+            },
+            // Les quatre mondes de Dive. Memes profondeurs, memes paliers : seuls
+            // le fond, les strates et leurs noms changent. Les cles sont celles
+            // du prototype, a une pres — `grotte` y portait deja le nom
+            // « Gouffre » et `encre` le nom « Abime » ; on garde les noms et on
+            // aligne les cles dessus, pour ne pas avoir a traduire dans les deux
+            // sens a chaque lecture.
+            decorsDive: Object.freeze([
+                { id: 'ocean', nom: 'Océan' },
+                { id: 'gouffre', nom: 'Gouffre' },
+                { id: 'cosmos', nom: 'Cosmos' },
+                { id: 'abime', nom: 'Abîme' },
+            ]),
+            famillesDive: Object.freeze([
+                { id: 'persos', nom: 'Persos' },
+                { id: 'oeuvres', nom: 'Œuvres' },
+                { id: 'industrie', nom: 'Industrie' },
+            ]),
+
             rush: {
                 duree: 60,
                 limite: 8,          // secondes par portrait, 0 = sans limite
@@ -1182,10 +1349,10 @@ createApp({
                 // ne sont pas cadrees pareil, un decalage unique en rapprocherait
                 // quatre du texte et en pousserait trois dans le vide.
                 { id: 'classic',   name: 'Classique', kind: 'Solo / Équipe', min: String(MIN_CLASSIQUE), max: '∞',  img: 'kenshin2.webp',
-                  kj: '戦', coul: '#ffd24a', dx: '9%',
+                  kj: '戦', coul: '#ffd24a', dx: 'calc(9% + 3.5rem)',
                   desc: "Quiz de culture anime/manga général. En solo ou par équipe, mode vie ou point disponible, temps limité et filtres variés disponibles." },
                 { id: 'bombanime', name: 'BombAnime', kind: 'Solo',   min: '1', max: '15', img: 'lambo3.webp',
-                  kj: '爆', coul: '#4ade80', dx: '8%',
+                  kj: '爆', coul: '#4ade80', dx: 'calc(8% + 3.5rem)',
                   desc: "Le jeu de la bombe, version anime. Chaque joueur cite un personnage d'une série donnée avant que la bombe n'explose sur lui. Le dernier survivant l'emporte." },
                 // ⚠️ `min: '1'` pour Rush et Ascension, et ce n'est pas un
                 // assouplissement : le serveur les ouvrait DÉJÀ à un joueur
@@ -1193,7 +1360,7 @@ createApp({
                 // mode conçu pour se jouer seul). La carte annonçait deux :
                 // elle décourageait une partie que le jeu acceptait.
                 { id: 'rush',      name: 'Rush',      kind: 'Solo',   min: '1', max: '∞',  img: 'nagi.webp',
-                  kj: '疾', coul: '#ffffff', dx: '4%',
+                  kj: '疾', coul: '#ffffff', dx: 'calc(4% + 3.5rem)',
                   desc: "Une suite de personnages s'affiche à l'écran, l'un après l'autre. Le joueur avec la plus longue série de personnages reconnus l'emporte." },
                 { id: 'ascension', name: 'Ascension', kind: 'Solo',   min: '1', max: '∞',  img: 'esdeath.webp',
                   kj: '登', coul: '#7fb4ff', dx: '4%', sh: '93%',
@@ -1233,7 +1400,12 @@ createApp({
                 // Choice, lui, reste à `true` : il attend des énoncés, pas du
                 // code, et on n'a rien à y éprouver en local pour l'instant.
                 { id: 'codanime',  name: 'Codanime',  kind: 'Équipe', min: '4', max: '8',  img: 'ranpo3.webp',
-                  kj: '密', coul: '#bf8a5f', dx: '4%',
+                  // ⚠️ `dx` EST UN `right`, DONC L AUGMENTER POUSSE VERS LA
+                  // GAUCHE (voir `.sm-art` dans la feuille). Le `calc` garde
+                  // les 4 % d origine — qui suivent la largeur de la scene —
+                  // et y ajoute un ecart fixe de 2rem, qui lui n en depend
+                  // pas : c est ce qu Adem a demande le 3 decembre 2026.
+                  kj: '密', coul: '#bf8a5f', dx: 'calc(4% + 2rem)',
                   desc: "L'espion de chaque camp fait deviner les personnages de sa couleur à ses coéquipiers avec des indices. Le premier camp à faire deviner tous ses personnages remporte la partie." },
                 // Cette description est un COUPLET : ses retours à la ligne sont
                 // écrits dans la donnée et rendus tels quels, grâce au
@@ -1264,8 +1436,150 @@ createApp({
                 // porte un `v-if` sur `desc` — sans elle le paragraphe n'existe
                 // pas, il ne laisse pas un trou. À réécrire le jour de
                 // l'ouverture, en même temps qu'on retire le drapeau.
-                { id: 'choice',    name: 'Choice',    kind: 'Solo',   min: '2', max: '∞',  img: 'mitsuri3.webp', soon: true,
-                  kj: '択', coul: '#f472b6' },
+                // ⚠️ CHOICE EST RETIRE DE LA LISTE, PAS SUPPRIME — decembre 2026,
+                // « pour l instant ». Le mode reste ENTIER partout ailleurs :
+                // `choice` figure toujours dans MODES_CONNUS, ses reglages de
+                // salon, ses routes et son ecran de jeu sont intacts. Seule sa
+                // carte ne s affiche plus. Pour le remettre : decommenter ces
+                // deux lignes, rien d autre.
+                //
+                // ⚠️ CE RETRAIT DEPLACE LA BANNIERE « PROCHAIN MODE » de
+                // l accueil, qui montre le PREMIER mode marque `soon` : c est
+                // desormais Dive. En production il est bien `soon` (son drapeau
+                // vaut `!EN_LOCAL`), donc la banniere reste remplie — mais le
+                // jour ou Dive ouvrira, plus aucun mode ne sera `soon` et la
+                // banniere disparaitra d elle-meme. C est prevu : elle porte un
+                // `v-if` sur `prochainMode`.
+                //
+                // { id: 'choice',    name: 'Choice',    kind: 'Solo',   min: '2', max: '∞',  img: 'mitsuri3.webp', soon: true,
+                //   kj: '択', coul: '#f472b6' },
+                // 🌊 DIVE — « plus la reponse est rare, plus on descend ». Sept
+                // questions ouvertes ; une reponse que personne d autre n a trouvee
+                // fait plonger loin, une evidence rapporte des miettes.
+                //
+                // ⚠️ `soon: !EN_LOCAL`, PAS `soon: true` — c est ce qu a fait
+                // Codanime avant son ouverture. Le mode reste JOUABLE A LA MAISON
+                // pendant qu on le finit et s annonce « bientot » en ligne, sans
+                // rien a defaire le jour de la sortie : on retire le drapeau.
+                //
+                // 💧 AQUA (KonoSuba), deesse de l eau. Son bleu et ses bulles
+                // repondent au cyan de la carte sans qu on ait eu a le choisir
+                // pour elle.
+                //
+                // ⚠️ LE FICHIER S APPELLE `aqua.webp`, PAS « dive » — regle du
+                // depot : une image porte le nom de son PERSONNAGE. src/img est
+                // servi avec sept jours de cache, et c est permis parce qu une
+                // image ne change pas sans changer de nom. Un « dive.webp »
+                // remplace sur place laisserait l ancien portrait une semaine.
+                // Le depot d origine (`dive2.png`, 2 Mo) reste a cote, non suivi.
+                //
+                // ⚠️ ELLE A ETE RECADREE SUR SA BOITE ALPHA avant conversion :
+                // le PNG portait 18,9 % de vide transparent DE CHAQUE COTE. Sans
+                // ce recadrage elle aurait mordu sa borne de largeur bien avant
+                // sa hauteur et paru deux fois plus petite que ses voisines —
+                // c est exactement ce qui etait arrive a la premiere version de
+                // Codanime. Recette : crop 1493x1742+454+33, puis hauteur 1400
+                // comme les six autres, libwebp qualite 80, `yuva420p` pour
+                // garder la transparence. 207 Ko, soit le poids de ranpo3.
+                //
+                // Son rapport est de 0,857 : c est la plus HAUTE et la plus
+                // ETROITE des sept (sebastian 1,00 · nagi 1,04 · ranpo3 1,16 ·
+                // esdeath 1,26).
+                //
+                // ⚠️ `dx` EST UNE DISTANCE DEPUIS LA DROITE (`.sm-art` se pose
+                // par `right: var(--dx)`), donc l AUGMENTER pousse vers la
+                // GAUCHE. Sans valeur elle tombe sur le defaut -1 % et se colle
+                // au bord du panneau, en depassant meme de onze pixels.
+                //
+                // ⚠️ ET C EST LA SEULE DES SEPT EN `calc()`, PAS EN POURCENTAGE
+                // SIMPLE. Raison : le reperage visé est la TETE d Aqua, pas le
+                // centre de l illustration — elle est a 63 % de la largeur du
+                // fichier, les bulles et la chevelure occupant toute la moitie
+                // gauche. Or l image garde une largeur FIXE (747 px : sa hauteur
+                // vaut celle du panneau, son rapport 0,857), pendant que le
+                // panneau, lui, s elargit avec la fenetre. Un pourcentage seul
+                // demandait donc 31,4 % a 1920 px et 25,4 % a 1600 — deux
+                // valeurs inconciliables, et celle de 1920 faisait entrer
+                // l illustration dans le texte a 1600.
+                //
+                // La formule tient aux deux. En posant la tete a 48,5 % du
+                // panneau (le point qu il a marque en rouge le 2 dec. 2026) :
+                //   right = 0,515 x largeurPanneau - (1 - 0,63) x 747
+                //         = 51,5 % - 276 px
+                // Verifie par le rendu a 1600 ET a 1920.
+                // ⚠️ Le terme est ensuite passe de 276 a 311 px, sur sa
+                // demande (« decale legerement Aqua sur la droite ») : trente-
+                // cinq pixels de retour vers la droite, a toutes les largeurs
+                // puisque la constante est en pixels. Ne pas « corriger » ce
+                // 311 en le ramenant au calcul theorique, c est un reglage a
+                // l oeil pose par-dessus.
+                // ⚠️ Le terme en pixels suppose la hauteur de panneau usuelle
+                // (871 px, d ou les 747 de large). Sur une fenetre tres basse
+                // l image retrecit et le decalage derive un peu : a reprendre
+                // si le cadrage parait faux en plein ecran 16:10.
+                //
+                // ⚠️ Et la `desc` RESTE, contrairement a Choice. Choice la cache
+                // pour garder son sujet secret ; Dive n a rien a cacher, et une
+                // annonce « bientot » qui dit la regle donne envie d y revenir.
+                //
+                // Le cyan ne sert a aucun autre mode. Il frole le bleu clair
+                // d Ascension (#7fb4ff) sans s y confondre ; si les deux cartes
+                // se repondent trop une fois cote a cote, l alternative est un
+                // violet abyssal (#8b5cf6), libre lui aussi.
+                // ⚠️ DEUX DRAPEAUX, ET IL FAUDRA RETIRER LES DEUX A L OUVERTURE.
+                // `soon: !EN_LOCAL` verrouille la carte en ligne et la laisse
+                // jouable a la maison. `annonce` est independant : il ne fait
+                // qu allumer la banniere « prochain mode » de l accueil, donc
+                // elle se voit AUSSI en local — c est ce qu Adem a demande le
+                // 3 decembre 2026, pour pouvoir la regarder sans deployer.
+                // ⚠️ 30 ET PAS « ∞ », depuis le 4 decembre 2026 : Dive est le
+                // premier mode a avoir un vrai plafond, et la carte doit tenir
+                // la promesse que la porte tiendra. Voir `plafondDuSalon` et
+                // `colonnes` — ce n est pas le moteur qui borne, c est la
+                // largeur de l eau.
+                // ⚠️ `nouveau` REMPLACE `annonce` SUR LA BANDELETTE : elle ne
+                // promet plus, elle annonce une sortie et elle se clique.
+                // Les deux drapeaux se retirent le jour ou Dive cesse d etre
+                // une nouveaute — disons un mois.
+                { id: 'dive',      name: 'Dive',      kind: 'Solo',   min: '1', max: '30', img: 'aqua.webp',
+                  soon: !EN_LOCAL, nouveau: true,
+                  kj: '深', coul: '#22d3ee', dx: 'calc(51.5% - 311px - 2rem)',
+                  // ⚠️ `accroche` NE SERT QU A LA BANNIERE DE L ACCUEIL, pas
+                  // a la carte — celle-ci a deja `desc`, qui explique la
+                  // regle en trois phrases. Ici il faut UNE phrase qui donne
+                  // envie sans rien apprendre : la banniere se lit en
+                  // passant, entre le code de salon et le pied de page.
+                  // Celle-ci dit le mode entier en huit mots.
+                  accroche: 'Plus ta réponse est rare, plus tu descends.',
+                  // ⚠️ TROIS PHRASES, ET PLUS UN MOT SUR LE PARTAGE — reecrite
+                  // sur la demande d Adem le 4 decembre 2026. L ancienne
+                  // decrivait le partage des metres ; il n est plus la regle
+                  // par defaut depuis que le salon demarre en melee, et une
+                  // carte qui annonce une regle qu on ne jouera pas est pire
+                  // qu une carte avare.
+                  // ⚠️ C est la REPONSE qui est rare, pas la question — la
+                  // note d Adem disait « question », mais c est la reponse
+                  // donnee qui est cotee, et la confusion se paierait au
+                  // premier tour de jeu.
+                  desc: "Chacun propose sa réponse à la question. Plus elle est rare, plus on descend profond. Le plus profond l'emporte." },
+                // ⚠️ LE HUITIEME MODE, ET C EST LUI QUE LA BANNIERE ANNONCE
+                // DESORMAIS — `annonce` est passe de Dive a lui le 3 decembre
+                // 2026, parce que Dive sort et qu une banniere « prochain
+                // mode » qui montre le mode qu on vient d ouvrir ne promet
+                // plus rien.
+                //
+                // ⚠️ « Clash », choisi par Adem le 3 decembre 2026 parmi six
+                // propositions. Et PAS D IMAGE, volontairement : la
+                // silhouette d un personnage dirait de quelle serie parle le
+                // mode, or il les prend toutes. Le kanji et le nom suffisent.
+                //
+                // ⚠️ 比 PARCE QUE C EST DEJA LE LOGO DU PROTOTYPE, et il veut
+                // dire « comparer ».
+                { id: 'clash',     name: 'Clash',     kind: 'Solo',   min: '1', max: '∞',
+                  soon: true, annonce: true,
+                  kj: '比', coul: '#f0883e',
+                  accroche: 'Deux personnages, un seul chiffre les sépare.',
+                  desc: "Deux personnages côte à côte, une seule question : lequel a le plus ? Le plus de fans, le plus de centimètres, le plus d'openings. Le gagnant reste, le perdant est remplacé, et on enchaîne tant qu'on ne s'est pas trompé." },
                 // Les modes a venir se rajoutent ici avec « soon: true » : le badge
                 // « bientot » et le bouton verrouille sont deja cables pour eux.
             ],
@@ -2017,6 +2331,126 @@ createApp({
             return d ? d.nom.toUpperCase() : 'ALÉATOIRE';
         },
 
+        // 🌊 Dive — le decor et les familles, tels qu ils s affichent dans le
+        // resume du salon. Pas de `.toUpperCase()` ici : les valeurs de `v2-set`
+        // sont capitalisees par la feuille de style, et « Œuvres » passe mal la
+        // mise en majuscules du navigateur sur certaines polices.
+        nomDecorDive() {
+            const d = this.decorsDive.find((x) => x.id === this.dive.decor);
+            return d ? d.nom : 'Océan';
+        },
+        // ⚠️ LA LISTE BLANCHE DES MODES « QUIZ », ET ELLE REMPLACE UNE LISTE
+        // D'EXCLUSIONS QUI S'ALLONGEAIT À CHAQUE MODE.
+        //
+        // Le défaut, signalé par Adem le 2 décembre 2026 et « comme d'hab au
+        // début de chaque mode » : la barre de l'hôte (question suivante,
+        // mode auto) s'affichait par-dessus l'écran de Dive. Sa condition
+        // était `lobbyMode !== 'bombanime' && !== 'rush' && !== 'ascension'
+        // && !== 'collect' && !== 'choice' && !== 'codanime'` — six
+        // exclusions, et un septième mode qui oubliait de s'y inscrire
+        // héritait donc de commandes qui ne le concernent pas.
+        //
+        // Écrit à l'endroit : SEULS le Classique et le Rivalry enchaînent des
+        // questions qu'un hôte fait avancer. Les autres pilotent leur propre
+        // rythme. Un mode ajouté demain n'a plus rien à faire ici — c'est
+        // tout l'intérêt du renversement.
+        modeQuiz() {
+            return this.lobbyMode === 'classic' || this.lobbyMode === 'rivalry';
+        },
+
+        // 🌊 Les places affichées au podium. Cinq comme chez Rush : au-delà,
+        // on se contente de dire son rang.
+        divePlaces() {
+            return ((this.gameEndData && this.gameEndData.classement) || []).slice(0, 5);
+        },
+
+        // 🌊 Mon rang, quand je ne suis pas dans les cinq affichés.
+        monRangDive() {
+            const t = (this.gameEndData && this.gameEndData.classement) || [];
+            const i = t.findIndex((j) => j.playerId === this.playerId);
+            return i < 0 ? 0 : i + 1;
+        },
+        // Le bilan d'une plongée, en une ligne : ce qu'on a trouvé et le
+        // palier le plus rare atteint — c'est de ça qu'on se vante.
+        diveBilan() {
+            const r = this.dive.relecture || [];
+            if (!r.length) return '';
+            const trouves = r.filter((x) => x.nom).length;
+            const meilleur = r.reduce((m, x) => Math.max(m, x.palier || 0), 0);
+            const mot = this.diveNomPalier(meilleur);
+            return `${trouves}/${r.length} trouvée${trouves > 1 ? 's' : ''}`
+                + (mot ? ` · meilleure : ${mot}` : '');
+        },
+
+        // 🌊 Ma ligne dans le révélé, retrouvée par mon `playerId` — qui est
+        // la raison d'être du champ `ids` renvoyé par le serveur. La chercher
+        // par le pseudo casserait dès que deux joueurs en partagent un.
+        diveMaLigne() {
+            const r = this.dive.reveil;
+            if (!r) return null;
+            return (r.lignes || []).find((l) => (l.ids || []).includes(this.playerId)) || null;
+        },
+        diveAutresLignes() {
+            const r = this.dive.reveil;
+            if (!r) return [];
+            return (r.lignes || []).filter((l) => !(l.ids || []).includes(this.playerId));
+        },
+        // Ai-je coulé à cette manche ? Le dévoilement du tour par tour est
+        // commun au salon, le naufrage ne l'est pas : chacun cherche son
+        // identifiant dans la liste.
+        diveCoule() {
+            const r = this.dive.reveil;
+            return !!r && (r.coules || []).includes(this.playerId);
+        },
+        // Ce que j'ai perdu quand je n'ai rien trouvé : on le relit sur le
+        // classement plutôt que de refaire le calcul du serveur ici.
+        diveRemontee() {
+            const moi = (this.dive.plongeurs || []).find((c) => c.playerId === this.playerId);
+            return moi && this.dive._avant !== undefined
+                ? Math.max(0, this.dive._avant - moi.profondeur) : 0;
+        },
+
+        // 🌊 La profondeur affichée. Le signe moins fait partie du chiffre :
+        // « −1 480 » se lit comme une position, « 1 480 » comme un score.
+        diveMetres() {
+            const p = Math.round(this.dive.profondeur || 0);
+            return p > 0 ? `−${p.toLocaleString('fr-FR')}` : '0';
+        },
+        diveNomFamille() {
+            const f = this.famillesDive.find((x) => x.id === this.dive.famille);
+            return f ? f.nom : '';
+        },
+        // Les sept strates placées sur la jauge, en racine carrée.
+        diveStrates() {
+            const M = window.DiveMonde;
+            if (!M) return [];
+            const noms = M.nomsDesStrates(this.dive.decor);
+            return M.PROFONDEURS.map((d, i) => ({
+                d, nom: noms[i], pos: this.divePos(d),
+            }));
+        },
+        diveJaugePos() {
+            return this.divePos(this.dive.profondeur);
+        },
+        // Le rail reprend les couleurs des sept strates, aux mêmes hauteurs.
+        diveRail() {
+            const M = window.DiveMonde;
+            if (!M) return 'rgba(255,255,255,.2)';
+            const d = M.DECORS[this.dive.decor] || M.DECORS.ocean;
+            const arrets = M.PROFONDEURS.map((p, i) => `${d.z[i][2]} ${Math.round(this.divePos(p))}%`);
+            return `linear-gradient(180deg, ${arrets.join(', ')})`;
+        },
+
+        resumeFamillesDive() {
+            const choisies = this.dive.familles || [];
+            if (choisies.length >= this.famillesDive.length) return 'Toutes';
+            if (!choisies.length) return 'Aucune';
+            return this.famillesDive
+                .filter((f) => choisies.includes(f.id))
+                .map((f) => f.nom)
+                .join(', ');
+        },
+
         // Ce que la grille montre : les quatre illustrations de bureau, ou
         // la seule du fil mobile. Voir FOND_MOBILE.
         fondsAffiches() {
@@ -2340,8 +2774,26 @@ createApp({
         // drapeau et l'annonce disparaît avec le badge de sa carte.
         // ⚠️ S'il y en avait deux un jour, c'est le premier de la liste qui
         // passe : une bannière qui annonce deux choses n'en annonce aucune.
+        // ⚠️ DEUX NOTIONS DISTINCTES, ET ELLES ÉTAIENT CONFONDUES.
+        //
+        // `soon` veut dire « VERROUILLÉ » : carte grisée, bouton « Bientôt
+        // disponible », portrait en silhouette. `annonce` veut dire « je
+        // m'affiche sur l'accueil ». Les deux allaient ensemble tant qu'un
+        // mode à venir était forcément injouable — mais Dive porte
+        // `soon: !EN_LOCAL`, donc À LA MAISON il est jouable, et la bannière
+        // disparaissait pile là où Adem voulait la regarder (3 déc. 2026).
+        //
+        // Avec `annonce`, on peut jouer un mode chez soi ET voir comment il
+        // sera présenté en ligne. Le jour de l'ouverture, on retire les DEUX
+        // drapeaux — c'est écrit sur la carte de Dive.
+        // ⚠️ UNE NOUVEAUTÉ PASSE AVANT UNE PROMESSE, posé le 4 décembre 2026.
+        // Un mode qui vient de SORTIR se clique ; un mode à venir se regarde.
+        // Tant que les deux cohabitent — Dive qui sort, Clash qui se prépare
+        // — c'est le jouable qui occupe la bandelette : une place, et on la
+        // donne à celui sur lequel on peut appuyer.
         modeAVenir() {
-            return this.modes.find(m => m.soon) || null;
+            return this.modes.find(m => m.nouveau)
+                || this.modes.find(m => m.annonce || m.soon) || null;
         },
 
         // Les deux compteurs de l'accueil s'arrondissent VERS LE BAS, avec un
@@ -2646,6 +3098,12 @@ createApp({
             // lançait donc à deux, injouable, et l'écran annonçait
             // « 2 minimum » juste en dessous d'une carte qui disait 4.
             if (this.lobbyMode === 'codanime') return 4;
+            // 🌊 DIVE SE JOUE SEUL, et sa carte annonce 1. C'est un mode
+            // solo-simultané comme Rush : personne n'attend son tour, et une
+            // descente contre son propre record se tient très bien. Le
+            // serveur l'accepte (`DIVE_CONFIG.MIN_PLAYERS`), donc l'écran ne
+            // doit pas réclamer un second joueur qui ne sert à rien.
+            if (this.lobbyMode === 'dive') return 1;
             return 2;
         },
 
@@ -6322,6 +6780,7 @@ createApp({
             else {
                 const m = (this.gameEndData || {}).gameMode;
                 if (m === 'rush') this.quitterRush();
+                else if (m === 'dive') this.quitterDive();
                 else if (m === 'ascension') this.quitterAsc();
                 else if (this.lobbyMode === 'choice') this.quitterChoice();
                 else this.returnToLobby();
@@ -6850,6 +7309,16 @@ createApp({
                 poser(this.rush, 'multiplicateur', r.rush.multiplicateur);
                 poser(this.rush, 'jokers', r.rush.jokers);
                 poser(this.rush, 'sequencePartagee', r.rush.sequencePartagee);
+            }
+            if (r.dive) {
+                poser(this.dive, 'decor', r.dive.decor);
+                poser(this.dive, 'questions', r.dive.questions);
+                poser(this.dive, 'difficulte', r.dive.difficulte);
+                poser(this.dive, 'souffle', r.dive.souffle);
+                // ⚠️ Une COPIE : le tableau arrive du serveur et
+                // `basculerFamilleDive` le remplace entier plutot que de le
+                // muter, mais rien ne garantit qu un futur appel fera pareil.
+                if (Array.isArray(r.dive.familles)) this.dive.familles = r.dive.familles.slice();
             }
             if (r.collect) {
                 poser(this.col, 'regleMain', r.collect.main);
@@ -7638,6 +8107,13 @@ createApp({
 
         ascEndSlot(i) {
             return this.ascPlaces.length - i;
+        },
+
+        // 🌊 Même mécanique que Rush et Ascension : la révélation monte de la
+        // dernière place vers la première, donc le créneau d'une ligne est son
+        // rang compté depuis le bas.
+        diveEndSlot(i) {
+            return this.divePlaces.length - i;
         },
 
         // ── 🗺️ Le plateau de Codanime, rouvert depuis le podium ──
@@ -8484,6 +8960,25 @@ createApp({
             this.allerEcran('modes', '創', 'Modes');
         },
 
+        // ⚠️ LA BANDELETTE EST UN RACCOURCI, PAS UNE AFFICHE. Demandé le
+        // 4 decembre 2026 : annoncer un mode sans y mener, c est obliger le
+        // joueur a retenir un nom, cliquer « Creer salon », puis le
+        // retrouver dans une grille de huit. Un clic suffit maintenant, et
+        // le mode arrive deja choisi.
+        // ⚠️ `selectedMode` EST POSE AVANT LE CHANGEMENT D ECRAN, pas apres :
+        // l ecran des modes lit la selection a l ouverture pour cadrer sa
+        // carte. Pose apres, on voyait la grille s ouvrir sur le mode
+        // precedent puis sauter.
+        ouvrirModeVedette() {
+            const m = this.modeAVenir;
+            if (!m) return;
+            if (!m.soon) {
+                this.selectedMode = m.id;
+                try { localStorage.setItem('lastMode', m.id); } catch (e) { /* tant pis */ }
+            }
+            this.goToModes();
+        },
+
         // ── Partir vers une AUTRE PAGE, sous la frappe ──
         //
         // ⚠️ CLASSEMENT, RANGS ET BOUTIQUE NE SONT PAS DES ÉCRANS, CE SONT
@@ -9152,6 +9647,56 @@ createApp({
             this.backToHome();
         },
 
+        // ── 🌊 Sortir de la plongée ──
+        // ⚠️ `demonterDive` D ABORD, TOUJOURS. Il arrête la boucle du canvas,
+        // retire l écouteur clavier et RALLUME les particules de l accueil :
+        // sans lui, on reviendrait sur un accueil sans lucioles, avec un
+        // monde qui tourne encore dans un canvas que plus personne ne
+        // regarde.
+        revenirAuSalonDive() {
+            this.demonterDive();
+            Object.assign(this.dive, {
+                profondeur: 0, numero: 0, texte: '', famille: '',
+                finA: 0, reste: 0, part: 1, glisse: '0s',
+                zone: '', saisie: '', maRep: '', fb: '', fbType: '', secoue: false,
+                aRepondu: false, jattends: false, reveil: null,
+                // ⚠️ `fini` AUSSI, et il n'est pas décoratif : resté vrai, la
+                // plongée suivante s'ouvrirait sur « Plongée terminée — les
+                // autres descendent encore », par-dessus une partie qui
+                // commence. Le réglage `tourParTour`, lui, N'est pas remis :
+                // c'est un réglage de salon, il survit à la manche.
+                fini: false, finClassement: [],
+                plongeurs: [], relecture: [], galOuverte: false,
+            });
+            // ⚠️ ET LE MÉNAGE COMMUN PAR-DESSUS, au lieu d'en recopier trois
+            // lignes. Celles qui étaient recopiées ici oubliaient `endStep` :
+            // c'est lui qui dévoile les places une à une sur l'écran de fin,
+            // et resté en haut, la plongée suivante affichait son classement
+            // d'un bloc, sans la montée. Un correctif posé dans le ménage
+            // commun n'arrivait jamais jusqu'à Dive.
+            this.revenirAuSalon();
+        },
+
+        async hostRejouerDive() {
+            if (this.rejouerBusy) return;
+            this.rejouerBusy = true;
+            try {
+                const res = await this.hostFetch('/admin/replay', { method: 'POST' });
+                const data = await res.json();
+                if (data.error) this.hostError = data.error;
+                else this.revenirAuSalonDive();
+            } catch (e) {
+                this.hostError = 'Erreur de connexion';
+            } finally {
+                setTimeout(() => { this.rejouerBusy = false; }, 500);
+            }
+        },
+
+        quitterDive() {
+            this.revenirAuSalonDive();
+            this.backToHome();
+        },
+
         // ── Sortir de la tour ──
         // ── Sortir de l'arène ──
         async hostRejouerChoice() {
@@ -9298,6 +9843,313 @@ createApp({
             const v = parseInt(valeur, 10) || 0;
             if (v === 0) return 0;
             return Math.min(12, Math.max(5, v));
+        },
+
+        // 🌊 Le seul reglage a choix multiple du salon : le clic bascule au lieu
+        // de choisir.
+        // ⚠️ On REFUSE de decocher la derniere famille, en silence plutot qu avec
+        // une erreur : sans famille il n y a plus de question a tirer, et la
+        // partie ne demarrerait pas. Le bouton reste simplement allume — c est
+        // le meme parti pris que le plancher de joueurs, qui ne s explique pas
+        // non plus, il se constate.
+        // ── 🌊 Dive, l ecran de descente ──
+        diveFmt(m) {
+            return Math.round(Math.abs(m || 0)).toLocaleString('fr-FR');
+        },
+        // ⚠️ RACINE CARRÉE, et c est ce qui rend la jauge lisible : les sept
+        // strates vont de 0 a 9 500 m, donc en lineaire les quatre premieres
+        // se tasseraient sur le premier dixieme de la hauteur. Or c est la
+        // que se joue l essentiel des parties.
+        divePos(d) {
+            const r = Math.sqrt(Math.max(0, d || 0) / 12000);
+            return Math.min(100, r * 100);
+        },
+        divePalierCouleur(p) {
+            // Du gris a l or, puis deux crans au-dela pour les listes
+            // ecrites a la main : le blanc chaud, puis le blanc pur.
+            return ['#8b93a6', '#8b93a6', '#3ecf8e', '#3fa9ff', '#a46bff',
+                    '#ff7a3d', '#f2b705', '#ffe08a', '#ffffff'][p] || '#8b93a6';
+        },
+        diveNomPalier(p) {
+            return ['', 'commune', 'connue', 'rare', 'pointue', 'obscure',
+                    'abyssale', 'introuvable', 'mythique'][p] || '';
+        },
+
+        // ⚠️ C'EST LE JOUEUR QUI AVANCE, pas un minuteur. En solo la question
+        // suivante part aussitôt ; à plusieurs, le serveur attend que tout le
+        // monde ait cliqué — d'où `jattends`, qui désarme le bouton sans le
+        // faire disparaître.
+        // ⚠️ L'HÔTE EST LA SEULE FIN POSSIBLE D'UNE PLONGÉE SANS FOND. Elle
+        // ne se termine jamais d'elle-même : pas de nombre de questions, et
+        // on repart de la surface à chaque naufrage. Le podium se calcule
+        // alors sur les records.
+        diveTerminer() {
+            if (this.dive.finBusy) return;
+            this.dive.finBusy = true;
+            this.applySetting('/admin/dive/terminer', {}, () => {});
+            setTimeout(() => { this.dive.finBusy = false; }, 1500);
+        },
+
+        diveSuivant() {
+            if (this.dive.jattends || !this.socket) return;
+            // ⚠️ EN MÊLÉE, ON N'ATTEND PERSONNE. `jattends` grise le bouton et
+            // écrit « on attend les autres » — vrai en tour par tour, où la
+            // question suivante ne part que lorsque tout le monde a cliqué ;
+            // faux ici, où elle part pour soi seul. Laisser le drapeau aurait
+            // affiché une attente qui n'existe pas, juste avant une question
+            // qui arrive dans la milliseconde.
+            if (this.dive.tourParTour) this.dive.jattends = true;
+            this.socket.emit('dive-suivant');
+        },
+
+        // ⚠️ DEUX CANVAS PLEIN ECRAN ANIMES EN MEME TEMPS, C EST UN DE TROP.
+        //
+        // `#particles-js` tourne depuis le chargement de la page et ne
+        // s arrete jamais : il n est lie a aucun ecran. Pendant Dive, il
+        // repeint donc 1600×1000 pixels de lucioles DERRIERE un monde qui
+        // en repeint autant. Adem l a senti tout de suite — « quand c est
+        // une grosse plongee ca lague de fou alors que dans le prototype ca
+        // lague pas » : le prototype, lui, est une page seule.
+        //
+        // ⚠️ Le CACHER NE SUFFIRAIT PAS. `display: none` supprime la
+        // peinture mais pas la boucle : particles.js continuerait de
+        // calculer cinquante positions par image. On le detruit donc
+        // vraiment, par son API (`destroypJS`), et on le relance en
+        // sortant.
+        arreterParticules() {
+            try {
+                const dom = window.pJSDom;
+                if (!dom || !dom.length) return;
+                dom.forEach((d) => {
+                    if (d && d.pJS && d.pJS.fn && d.pJS.fn.vendors) d.pJS.fn.vendors.destroypJS();
+                });
+                window.pJSDom = [];
+                this._particulesCoupees = true;
+            } catch (e) { /* pas de particules : rien a arreter */ }
+        },
+        reprendreParticules() {
+            if (!this._particulesCoupees) return;
+            this._particulesCoupees = false;
+            try { if (typeof particlesJS === 'function') this.initParticles(); } catch (e) {}
+        },
+
+        // Monte le monde. Appelé quand l écran apparaît, jamais avant : le
+        // canvas n existe pas tant que le `v-if` est faux.
+        monterDive() {
+            const M = window.DiveMonde;
+            const cv = this.$refs.diveMonde;
+            // ⚠️ LE CANVAS PEUT NE PAS ÊTRE LÀ, et abandonner sans rien dire
+            // était la moitié du bug : si l événement de reprise arrive avant
+            // que le `v-if` ne soit passé, on repartait les mains vides et
+            // RIEN NE RÉESSAYAIT. On redemande au prochain tick, trois fois,
+            // puis on renonce — mieux vaut une boucle bornée qu un écran noir.
+            if (!M) return;
+            if (!cv) {
+                this._diveEssais = (this._diveEssais || 0) + 1;
+                if (this._diveEssais <= 3) this.$nextTick(() => this.monterDive());
+                return;
+            }
+            this._diveEssais = 0;
+            // ⚠️ LE GARDE-FOU EST LE CANVAS, PAS LE MINUTEUR. `_diveTic` dit
+            // qu une boucle tourne, pas qu elle dessine dans le canvas qu on a
+            // sous les yeux : `v-if` en fabrique un NEUF à chaque partie, et
+            // le monde continuait de peindre dans l ancien, détaché du
+            // document. D où l écran noir au relancement — vu par Adem le
+            // 3 décembre 2026, capture à l appui.
+            if (this._diveCanvas === cv && this._diveTic) return;
+            this._diveCanvas = cv;
+            this.arreterParticules();
+            M.demarrer(cv, {
+                decor: this.dive.decor,
+                profondeur: this.dive.profondeur,
+                record: this.dive.record,
+            });
+            this.diveSuivre();
+            // ⚠️ ENTRÉE AVANCE, et l écouteur est posé sur le DOCUMENT parce
+            // que le révélé n a pas de champ de saisie : il n y a rien qui
+            // ait le focus, donc rien qui puisse recevoir la touche. Il se
+            // retire au démontage, sinon une partie suivante en empilerait
+            // un second et sauterait deux questions d un coup.
+            this._diveClavier = (e) => {
+                if (e.key !== 'Enter' || !this.dive.reveil || this.dive.jattends) return;
+                e.preventDefault();
+                this.diveSuivant();
+            };
+            document.addEventListener('keydown', this._diveClavier);
+        },
+        // ⚠️ UNE SEULE BOUCLE POUR LE CHRONO ET LA COULEUR, et elle tourne à
+        // 10 Hz, pas à 60 : le canvas s anime tout seul dans sa propre
+        // boucle. Celle-ci ne fait que recopier dans Vue ce qui doit se voir
+        // en texte. Une boucle réactive à 60 Hz rendrait tout le HUD à
+        // chaque image pour un chiffre qui change une fois par seconde.
+        diveSuivre() {
+            clearInterval(this._diveTic);
+            this._diveTic = setInterval(() => {
+                const M = window.DiveMonde;
+                if (!M) return;
+                this.dive.profondeur = Math.round(M.profondeur());
+                const z = M.zone();
+                if (z) { this.dive.zone = z.n; this.dive.couleurZone = z.c; }
+                // ⚠️ ON NE TOUCHE PLUS À `part` ICI, ET C'ÉTAIT LE BUG DU
+                // SOUFFLE QUI N'AVANÇAIT PAS. La barre est pilotée par une
+                // transition CSS lancée une fois par question (voir
+                // `diveLancerSouffle`) ; cette boucle en recopiait par-dessus
+                // la valeur « vraie » dix fois par seconde. Chaque écriture
+                // RELANÇAIT la transition — vers une cible à peine plus basse,
+                // mais avec la durée du souffle entier. La barre repartait
+                // donc toutes les 100 ms pour un voyage de douze secondes
+                // qu'elle ne finissait jamais : au moment où le temps tombait
+                // à zéro, elle en était encore aux deux tiers. Signalé par
+                // Adem le 3 décembre 2026, capture à l'appui — douze secondes
+                // affichées, barre pleine.
+                // `reste` reste calculé : il sert au rouge des cinq dernières
+                // secondes, et il ne pilote aucune transition.
+                if (this.dive.finA) {
+                    this.dive.reste = Math.max(0, (this.dive.finA - Date.now()) / 1000);
+                }
+                // Le décompte du dévoilement, dans la même boucle : un
+                // deuxième minuteur pour un chiffre qui change une fois par
+                // seconde n'aurait rien apporté.
+                if (this.dive.finReveil) {
+                    this.dive.resteReveil =
+                        Math.max(0, Math.ceil((this.dive.finReveil - Date.now()) / 1000));
+                }
+            }, 100);
+        },
+
+        // ⚠️ LE SOUFFLE SE LANCE EN DEUX TEMPS, ET IL FAUT FORCER UNE MESURE
+        // ENTRE LES DEUX. On remet la barre pleine sans transition, puis on
+        // la lance vers zéro avec la durée du souffle.
+        //
+        // `$nextTick` seul ne suffit PAS : Vue écrit bien les deux styles dans
+        // le DOM, mais le navigateur regroupe les changements d'un même cycle
+        // avant de recalculer. Il pouvait donc ne jamais voir l'état
+        // « pleine », partir d'une valeur intermédiaire, et la barre se
+        // retrouvait à mi-course quand le chrono tombait à zéro. Lire
+        // `offsetWidth` force le calcul immédiat : le navigateur DOIT résoudre
+        // le style courant pour répondre. C'est le seul moyen fiable de rendre
+        // le premier état observable.
+        //
+        // ⚠️ ET C'EST LE SEUL ENDROIT QUI ÉCRIT `part`. Une question qui
+        // arrive et une reprise après reconnexion passent toutes les deux
+        // par ici : la reprise posait `part: 1` sans jamais lancer la
+        // descente, et la barre serait restée pleine jusqu'au bout.
+        // ⚠️ UN SEUL ENDROIT QUI PARLE AU MONDE DES VOISINS, et il est appelé
+        // de quatre endroits : le départ, chaque question, chaque
+        // dévoilement, et la reprise après reconnexion. Les trois premiers
+        // posent sans voyage (`duree` nulle) — ils ne font que dire où tout
+        // le monde se trouve ; seul le dévoilement fait descendre, et il
+        // passe `avant`, la carte des profondeurs d'où chacun part.
+        //
+        // ⚠️ RÉPÉTÉ À CHAQUE QUESTION, ET C'EST VOULU. C'est idempotent (même
+        // liste, même profondeurs, aucun mouvement), et ça rattrape tout seul
+        // un joueur arrivé ou parti entre deux manches.
+        diveVoisins(classement, duree, avant) {
+            const M = window.DiveMonde;
+            if (!M) return;
+            M.voisins((classement || [])
+                .filter((c) => c.playerId !== this.playerId)
+                .map((c) => ({
+                    id: c.playerId, nom: c.username,
+                    de: avant && avant.has(c.playerId) ? avant.get(c.playerId) : c.profondeur,
+                    a: c.profondeur,
+                })), duree || 0);
+        },
+
+        diveLancerSouffle(secondes) {
+            this.dive.glisse = '0s';
+            this.dive.part = 1;
+            if (!(secondes > 0)) { this.dive.part = 0; return; }
+            this.$nextTick(() => {
+                const barre = this.$refs.diveBarre;
+                if (barre) void barre.offsetWidth;
+                this.dive.glisse = `${secondes}s`;
+                this.dive.part = 0;
+            });
+        },
+        // ⚠️ LA BULLE QUI CÈDE REMPLACE UN TEXTE, elle porte donc une
+        // information et pas seulement du décor. `eclat` est le numéro de la
+        // bulle en train de se briser (1 ou 2), remis à zéro quand c est
+        // fini — sans ça la classe resterait et la bulle suivante naîtrait
+        // déjà cassée. Le délai suit la durée de `dive-brise` dans la feuille.
+        diveEclater(n) {
+            this.dive.eclat = n;
+            clearTimeout(this._diveEclatT);
+            this._diveEclatT = setTimeout(() => { this.dive.eclat = 0; }, 820);
+        },
+        demonterDive() {
+            clearInterval(this._diveTic);
+            this._diveTic = null;
+            clearTimeout(this._diveEclatT);
+            clearTimeout(this._diveViesT);
+            this.dive.eclat = 0;
+            // Le canvas retenu part avec la boucle : la partie suivante en
+            // aura un autre, et comparer avec celui d avant n aurait aucun sens.
+            this._diveCanvas = null;
+            if (this._diveClavier) {
+                document.removeEventListener('keydown', this._diveClavier);
+                this._diveClavier = null;
+            }
+            if (window.DiveMonde) window.DiveMonde.arreter();
+            this.reprendreParticules();
+        },
+
+        envoyerDive() {
+            const texte = (this.dive.saisie || '').trim();
+            if (!texte || this.dive.aRepondu || !this.socket) return;
+            this.socket.emit('dive-saisie', { texte });
+        },
+
+        // Le retour du serveur sur une saisie. Il ne dit JAMAIS combien de
+        // mètres — ils n existent pas encore, ils dépendent de ce que les
+        // autres auront répondu.
+        diveVerdict(v) {
+            if (v.ok) {
+                this.dive.aRepondu = true;
+                this.dive.saisie = '';
+                // ⚠️ LA RÉPONSE POSÉE N'EST PLUS UNE PHRASE DE RETOUR, c'est
+                // l'écran lui-même : le champ et le bouton s'effacent, et le
+                // mot prend leur place en grand (voir `.dive-posee`). D'où
+                // `maRep` à côté de `fb` — le premier porte le mot, le second
+                // ne sert plus qu'aux refus. Laisser « posée » dans `fb`
+                // aurait écrit deux fois la même chose, l'une sous l'autre.
+                this.dive.maRep = v.nom;
+                this.dive.fb = '';
+                this.dive.fbType = '';
+                return;
+            }
+            this.dive.secoue = false;
+            this.$nextTick(() => { this.dive.secoue = true; });
+            if (window.DiveSon) window.DiveSon.rate();
+            if (v.raison === 'brulee') {
+                this.dive.fbType = 'brule';
+                this.dive.fb = `« ${v.nom} » a déjà été citée dans cette partie.`;
+            } else if (v.raison === 'deja') {
+                this.dive.fbType = '';
+                this.dive.fb = 'Tu as déjà répondu à cette question.';
+            } else {
+                this.dive.fbType = 'rate';
+                this.dive.fb = `« ${v.texte} » : introuvable, essaie autre chose.`;
+            }
+            clearTimeout(this._diveFb);
+            this._diveFb = setTimeout(() => {
+                this.dive.secoue = false;
+                if (this.dive.fbType !== 'pose') { this.dive.fb = ''; this.dive.fbType = ''; }
+            }, 2200);
+        },
+
+        basculerFamilleDive(id) {
+            const choisies = (this.dive.familles || []).slice();
+            const i = choisies.indexOf(id);
+            if (i >= 0) {
+                if (choisies.length === 1) return;
+                choisies.splice(i, 1);
+            } else {
+                choisies.push(id);
+            }
+            this.applySetting('/admin/dive/set-familles', { familles: choisies }, () => {
+                this.dive.familles = choisies;
+            });
         },
 
         nomFiltreRush(id) {
@@ -11561,6 +12413,18 @@ createApp({
                     console.log('🕵️ Demande état Codanime après connexion');
                 }
 
+                // 🌊 Idem pour Dive, ET CE N'ÉTAIT PAS LÀ — c'est tout le bug
+                // du rafraîchissement. Le serveur savait répondre
+                // (`dive-get-state`), le client savait recevoir
+                // (`dive-reprise`), mais PERSONNE NE POSAIT LA QUESTION :
+                // l'écran revenait avec son HUD à zéro sur un monde jamais
+                // monté, donc un canvas noir et aucune profondeur. Chaque
+                // mode a sa ligne ici ; Dive n'avait jamais eu la sienne.
+                if (this.lobbyMode === 'dive') {
+                    this.socket.emit('dive-get-state');
+                    console.log('🌊 Demande état Dive après connexion');
+                }
+
             });
 
             // Restauration du joueur
@@ -11629,8 +12493,16 @@ createApp({
             });
 
             // L'hôte relance : tout le monde revient au salon, personne n'en sort
+            // ⚠️ DIVE A BESOIN DE SA PROPRE SORTIE, comme BombAnime. Le ménage
+            // commun remet des variables ; il n'arrête pas une boucle de canvas
+            // ni un écouteur clavier. Sans cette branche, l'invité renvoyé au
+            // salon par « Rejouer » gardait le monde qui tourne dans un canvas
+            // que Vue venait de démonter, le `keydown` de la plongée toujours
+            // posé sur le document, et un accueil sans ses lucioles. L'hôte ne
+            // voyait rien : lui passe par `hostRejouerDive`, qui démonte.
             this.socket.on('retour-au-salon', () => {
                 if (this.lobbyMode === 'bombanime') this.revenirAuSalonBomb();
+                else if (this.lobbyMode === 'dive') this.revenirAuSalonDive();
                 else this.revenirAuSalon();
             });
 
@@ -13570,6 +14442,313 @@ createApp({
 
             this.socket.on('rush-config', (data) => {
                 Object.assign(this.rush, data);
+            });
+
+            // ════════════════════════════════════════════
+            // 🌊 DIVE
+            // ════════════════════════════════════════════
+            // ⚠️ Object.assign comme les autres, et c est pour ca que l etat de
+            // manche de `dive` porte des noms distincts des cinq reglages :
+            // `profondeur`, `donnees`, `reveil`… Un nom commun et un reglage
+            // d hote ecraserait la descente en cours.
+            this.socket.on('dive-config', (data) => {
+                Object.assign(this.dive, data);
+            });
+
+            this.socket.on('dive-game-started', (d) => {
+                Object.assign(this.dive, {
+                    decor: d.decor, questions: d.questions,
+                    difficulte: d.difficulte, souffle: d.souffle,
+                    // Le rythme arrive avec le décor : l'écran doit savoir
+                    // s'il y a quelqu'un à attendre avant la 1re question.
+                    tourParTour: d.tourParTour !== false,
+                    sansFond: !!d.sansFond, vies: 2,
+                    fini: false, finClassement: [],
+                    profondeur: 0, numero: 0, reveil: null,
+                    // ⚠️ `texte` REMIS À VIDE, et ce n'est pas du ménage : la
+                    // carte de question n'apparaît que lorsqu'il y en a une
+                    // (voir son `v-if`), et l'entrée en scène se joue pendant
+                    // qu'il n'y en a pas encore. Gardé de la partie
+                    // précédente, il aurait affiché l'énoncé d'hier par-
+                    // dessus l'ouverture.
+                    texte: '',
+                    // Tout le monde à zéro, mais la liste compte : c'est elle
+                    // qui peuple le monde de voisins dès la première
+                    // question, et non au premier dévoilement.
+                    //
+                    // ⚠️ ET LE SALON EN SECOURS, parce que cette liste peut
+                    // manquer. Le serveur ne l'envoie que depuis le
+                    // 3 décembre 2026 ; un onglet rechargé devant un serveur
+                    // qui tourne encore avec l'ancien code reçoit un
+                    // `dive-game-started` sans classement, et les bateaux
+                    // n'apparaissaient qu'au premier dévoilement — vu par
+                    // Adem, capture à l'appui. Le salon connaît déjà tout le
+                    // monde, et tout le monde part de la surface : on n'a
+                    // besoin de rien d'autre pour peupler le monde.
+                    plongeurs: (d.classement && d.classement.length)
+                        ? d.classement
+                        : (this.lobbyPlayers || []).map((p) => ({
+                            playerId: p.playerId, username: p.username, profondeur: 0,
+                        })),
+                    saisie: '', fb: '', fbType: '', aRepondu: false,
+                });
+                this.gameInProgress = true;
+                this.gameEnded = false;
+                // ⚠️ LE MONDE SE MONTE ICI DÉSORMAIS, ET PLUS À LA PREMIÈRE
+                // QUESTION. Il le pouvait déjà — le canvas ne dépend que de
+                // `gameInProgress` — mais rien ne l'exigeait tant que la
+                // question arrivait dans la foulée. Depuis que le serveur la
+                // retient le temps de l'ouverture, c'est l'inverse : le monde
+                // doit exister AVANT, sinon il n'y a rien pour la jouer.
+                this.$nextTick(() => {
+                    this.monterDive();
+                    this.diveVoisins(this.dive.plongeurs, 0);
+                    const M = window.DiveMonde;
+                    if (M) M.entree();
+                });
+            });
+
+            // ⚠️ COMBIEN ONT REPONDU, JAMAIS QUOI. Le serveur n envoie que
+            // deux chiffres : montrer la reponse d un autre permettrait de la
+            // recopier, et recopier PARTAGE ses metres — ce serait donner a
+            // chacun le pouvoir de diviser le gain du plus rapide.
+            this.socket.on('dive-poses', (d) => {
+                this.dive.poses = d.poses || 0;
+                this.dive.sur = d.sur || 0;
+                // Et dans l eau : un souffle d air s echappe de la coque de
+                // celui qui vient de poser, et son lisere reste allume
+                // jusqu au devoilement. Voir `aPose` dans `dive-monde.js`.
+                if (window.DiveMonde && d.qui) window.DiveMonde.aPose(d.qui);
+            });
+
+            this.socket.on('dive-question', (d) => {
+                this.dive.numero = d.numero;
+                // ⚠️ `total` VAUT ZÉRO EN SANS-FOND, et l'écraser écraserait
+                // le réglage du salon : la bandelette n'affiche alors pas de
+                // total, mais `dive.questions` sert encore au retour au
+                // salon et aux pastilles des parties normales.
+                if (d.total) this.dive.questions = d.total;
+                if (typeof d.vies === 'number' && this.dive.sansFond) this.dive.vies = d.vies;
+                this.dive.texte = d.texte;
+                this.dive.famille = d.famille;
+                this.dive.finA = Date.now() + d.souffle * 1000;
+                this.dive.reste = d.souffle;
+                this.dive.saisie = '';
+                this.dive.maRep = '';
+                this.dive.fb = '';
+                this.dive.fbType = '';
+                this.dive.aRepondu = false;
+                this.dive.jattends = false;
+                // Le compteur des reponses posees repart a zero : il parle de
+                // CETTE question. Voir l evenement `dive-poses`.
+                this.dive.poses = 0;
+                this.dive.sur = 0;
+                // ⚠️ ET LA FLOTTE S ETEINT ICI, SYNCHRONE, PAS DANS LE
+                // `$nextTick` PLUS BAS. C est le seul endroit qui remet les
+                // liseres au sourd : `voisins` ne peut pas s en charger,
+                // puisqu il tourne aussi au devoilement, ou tout le monde a
+                // deja repondu.
+                if (window.DiveMonde) window.DiveMonde.repondu([]);
+                this.dive.reveil = null;
+                this.dive.finReveil = 0;
+                this.dive.resteReveil = 0;
+                this.diveLancerSouffle(d.souffle);
+                // ⚠️ Le monde se monte ICI et pas au `watch` du mode : le
+                // canvas n existe qu une fois le `v-if` passé, et la
+                // première question est précisément ce qui le fait passer.
+                this.$nextTick(() => {
+                    this.monterDive();
+                    // Les voisins reposés à chaque question : idempotent, et
+                    // ça rattrape une arrivée ou un départ entre deux manches.
+                    this.diveVoisins(this.dive.plongeurs, 0);
+                    const inp = this.$refs.diveInp;
+                    if (inp && !this.isMobile) inp.focus();
+                });
+            });
+
+            this.socket.on('dive-verdict', (v) => this.diveVerdict(v));
+
+            // ⚠️ LA MÊLÉE N'A PAS DE MANCHE COMMUNE, donc pas de moment où
+            // tout le monde bouge ensemble : les profondeurs changent une par
+            // une, quand chacun répond. Cet événement est le seul lien entre
+            // les plongeurs — c'est lui qui fait descendre le bateau du
+            // voisin sur ton écran, à la seconde où il trouve.
+            this.socket.on('dive-plongeurs', (d) => {
+                const avant = new Map((this.dive.plongeurs || [])
+                    .map((p) => [p.playerId, p.profondeur]));
+                this.dive.plongeurs = d.classement || [];
+                // 900 ms : la durée d'un voyage court. On ne connaît pas
+                // celle du voisin — elle dépend de sa distance — et la lui
+                // demander ne vaudrait pas un message de plus.
+                this.diveVoisins(d.classement, 900, avant);
+            });
+
+            // Mêlée : j'ai fini mes sept questions, les autres descendent
+            // encore. On reste dans le monde à les regarder.
+            this.socket.on('dive-attente-fin', (d) => {
+                this.dive.fini = true;
+                this.dive.reveil = null;
+                this.dive.finA = 0;
+                this.dive.jattends = false;
+                this.dive.finClassement = d.classement || [];
+                this.dive.plongeurs = d.classement || [];
+                this.diveLancerSouffle(0);
+            });
+
+            this.socket.on('dive-reveil', (d) => {
+                this.dive._avant = this.dive.profondeur;
+                this.dive.reveil = d;
+                // Les vies voyagent dans le classement, une par joueur : en
+                // tour par tour le dévoilement est commun, les vies non.
+                if (this.dive.sansFond) {
+                    const moiC = (d.classement || []).find((c) => c.playerId === this.playerId);
+                    const neuf = moiC && typeof moiC.vies === 'number' ? moiC.vies : this.dive.vies;
+                    const jeCoule = (d.coules || []).includes(this.playerId);
+                    // ⚠️ QUELLE BULLE ÉCLATE, ET POURQUOI LES DEUX CAS DIFFÈRENT.
+                    // En régime normal on perd la dernière allumée : deux vies
+                    // -> la n°2 cède. Quand on COULE, le serveur a déjà remis le
+                    // compteur à deux — la bulle qui vient de céder est la n°1,
+                    // et il faut retarder le remplissage, sinon elle se recharge
+                    // avant d avoir fini de se briser.
+                    if (jeCoule) {
+                        this.diveEclater(1);
+                        clearTimeout(this._diveViesT);
+                        this._diveViesT = setTimeout(() => { this.dive.vies = neuf; }, 700);
+                    } else {
+                        if (neuf < this.dive.vies) this.diveEclater(this.dive.vies);
+                        this.dive.vies = neuf;
+                    }
+                }
+                this.dive.finA = 0;
+                // L'échéance du dévoilement : le pied de l'écran la
+                // décompte, pour que l'attente soit bornée à l'œil.
+                this.dive.finReveil = d.finReveil || 0;
+                this.dive.resteReveil = d.finReveil
+                    ? Math.max(0, Math.ceil((d.finReveil - Date.now()) / 1000)) : 0;
+                this.dive.jattends = false;
+                this.dive.glisse = '0.2s';
+                this.dive.part = 0;
+
+                const moi = (d.classement || []).find((c) => c.playerId === this.playerId);
+                const maLigne = (d.lignes || []).find((l) => (l.ids || []).includes(this.playerId));
+                const M = window.DiveMonde;
+                const S = window.DiveSon;
+                if (!moi || !M) { this.dive.plongeurs = d.classement || []; return; }
+
+                // ⚠️ LA DESCENTE EST JOUÉE, PAS AFFICHÉE. Le son dure
+                // exactement le voyage (`aller` rend sa durée), et l'onde
+                // part À L'ARRIVÉE, via le rappel — pas au départ, sinon
+                // elle célébrerait un plongeon en cours.
+                const palier = maLigne ? maLigne.palier : 0;
+                const couleur = this.divePalierCouleur(palier);
+                const descend = moi.profondeur >= this.dive.profondeur;
+                // ⚠️ OÙ ÉTAIENT LES AUTRES, LU AVANT D'ÉCRASER LA LISTE. Le
+                // serveur n'envoie que la profondeur du moment ; c'est le
+                // classement PRÉCÉDENT qui dit d'où chacun part. À la
+                // première manche il n'y en a pas, et zéro est la bonne
+                // réponse : tout le monde partait de la surface.
+                const avant = new Map((this.dive.plongeurs || [])
+                    .map((p) => [p.playerId, p.profondeur]));
+                M.teinter(couleur);
+                const ms = M.aller(moi.profondeur, () => {
+                    if (maLigne) {
+                        M.atterrissage(palier, couleur);
+                        if (S) S.atterrir(palier);
+                    } else {
+                        M.secouer(7);
+                    }
+                });
+                if (S) {
+                    if (maLigne && descend) S.plonger(palier, ms);
+                    else if (!maLigne) S.remonter();
+                }
+                const delta = Math.round(moi.profondeur - this.dive.profondeur);
+                M.flotter(`${delta >= 0 ? '+' : '−'}${this.diveFmt(delta)} m`,
+                          maLigne ? couleur : '#ff4d5a', palier >= 5);
+
+                if (moi.record > this.dive.record) {
+                    this.dive.record = moi.record;
+                    M.record(moi.record);
+                }
+                // Les voisins descendent pendant le même voyage que le sien.
+                this.diveVoisins(d.classement, ms, avant);
+                this.dive.plongeurs = d.classement || [];
+            });
+
+            this.socket.on('dive-game-ended', (d) => {
+                this.demonterDive();
+                this.gameEnded = true;
+                this.gameEndData = d;
+                // ⚠️ LA MÊME RÉVÉLATION QUE RUSH ET ASCENSION, par la fonction
+                // qu ils partagent déjà : les places montent de la dernière
+                // vers la première, le pas s allonge près du podium, et le
+                // dernier découvre les boutons. La réécrire pour Dive aurait
+                // donné un troisième rythme pour le même geste.
+                this.$nextTick(() => {
+                    this.lancerRevelationListe(this.divePlaces.length, '.dive-fin');
+                });
+            });
+
+            this.socket.on('dive-relecture', (d) => {
+                this.dive.relecture = d.resultats || [];
+                this.dive.record = d.record || this.dive.record;
+                this.dive.galOuverte = false;
+            });
+
+            // Reconnexion en pleine partie : on retrouve sa profondeur, sa
+            // question et le temps qu il restait.
+            // ⚠️ UN RAFRAÎCHISSEMENT DOIT RENDRE L'ÉCRAN QU'ON AVAIT, pas un
+            // écran approchant. `phase` dit lequel des quatre remonter ; le
+            // client ne le déduit plus d'un `texte` vide, qui recouvrait
+            // trois situations — l'ouverture, le dévoilement, et la plongée
+            // finie en mêlée — et en rendait une carte de question vide.
+            this.socket.on('dive-reprise', (d) => {
+                if (!d || !d.enCours) return;
+                const surQuestion = d.phase === 'question';
+                const surReveil = d.phase === 'reveil' && d.reveil;
+                Object.assign(this.dive, {
+                    // Le rythme d'abord : tout le reste de l'écran en dépend.
+                    tourParTour: d.tourParTour !== false,
+                    sansFond: !!d.sansFond,
+                    vies: typeof d.vies === 'number' && d.sansFond ? d.vies : 2,
+                    // ⚠️ `numero` À ZÉRO PENDANT L'OUVERTURE, sinon la carte de
+                    // question s'affiche avec un énoncé vide — c'est son `v-if`
+                    // qui le dit. La vraie question arrive une seconde après.
+                    numero: d.phase === 'entree' ? 0 : d.numero,
+                    questions: d.total, texte: d.texte || '', famille: d.famille || '',
+                    profondeur: d.profondeur,
+                    record: Math.max(this.dive.record || 0, d.record || 0),
+                    aRepondu: !!d.aRepondu, maRep: d.maRep || '',
+                    decor: d.decor, plongeurs: d.classement || [],
+                    finA: surQuestion && d.reste ? Date.now() + d.reste * 1000 : 0,
+                    reste: surQuestion ? (d.reste || 0) : 0,
+                    saisie: '', fb: '', fbType: '', secoue: false, jattends: false,
+                    fini: d.phase === 'fini',
+                    finClassement: d.phase === 'fini' ? (d.classement || []) : [],
+                    reveil: surReveil ? d.reveil : null,
+                    finReveil: surReveil ? (d.reveil.finReveil || 0) : 0,
+                    resteReveil: surReveil && d.reveil.finReveil
+                        ? Math.max(0, Math.ceil((d.reveil.finReveil - Date.now()) / 1000)) : 0,
+                });
+                // La barre repart de plein, mais sur le temps QUI RESTE : un
+                // joueur qui revient à trois secondes de la fin doit voir
+                // trois secondes, pas le souffle entier. Hors question, elle
+                // est vide.
+                this.diveLancerSouffle(surQuestion ? (d.reste || 0) : 0);
+                this.$nextTick(() => {
+                    this.monterDive();
+                    // Les voisins posés où ils en sont, sans voyage : celui
+                    // qui revient n'a pas à revoir leur descente. L'appel est
+                    // ICI et pas plus haut, parce que `monterDive` démarre le
+                    // monde et qu'un monde arrêté vide sa liste de voisins.
+                    this.diveVoisins(d.classement, 0);
+                    // Et les liseres de ceux qui ont deja pose se rallument.
+                    // ⚠️ APRES `diveVoisins`, PAS AVANT : allumer un bateau
+                    // que le monde ne connait pas encore ne fait rien du
+                    // tout, et il resterait eteint jusqu a la question
+                    // suivante. L ordre est la regle, pas une habitude.
+                    if (window.DiveMonde) window.DiveMonde.repondu(d.repondu || []);
+                });
             });
 
             // ════════════════════════════════════════════

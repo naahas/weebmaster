@@ -1,0 +1,1203 @@
+/* ════════════════════════════════════════════════════════════════
+   🌊 DIVE — l'écran de descente
+   ════════════════════════════════════════════════════════════════
+   Le <canvas> occupe tout, le HUD flotte par-dessus. Trois zones et pas
+   une de plus : la profondeur en haut, la jauge de strates à droite, la
+   carte de question en bas.
+
+   ⚠️ TOUT TIENT DANS LA FENÊTRE, JAMAIS DE DÉFILEMENT. C'est la règle de
+   la direction artistique, et ici elle est doublement vraie : la page
+   DÉFILE DÉJÀ, verticalement, dans le canvas. Une barre de scroll
+   par-dessus un monde qui descend, et plus personne ne sait ce qui bouge.
+
+   ⚠️ ET LES COULEURS VIENNENT DU CANVAS, PAS DE LA FEUILLE. La couleur de
+   la strate change avec la profondeur ; le JS la pousse dans `--dz` sur
+   `.dive`, et tout ce qui doit s'y accorder la lit. Écrire un cyan en dur
+   ici le ferait mentir dès la deuxième strate. */
+
+.dive {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: #04060b;
+    font-family: 'Poppins', system-ui, sans-serif;
+    --dz: #7fe3ff;          /* la couleur de la strate courante */
+    --dive-or: #f2b705;
+}
+
+.dive-monde {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* ⚠️ `pointer-events: none` sur le calque, et rétabli sur ses enfants
+   actifs : sans ça, un HUD plein écran avalerait tous les clics destinés
+   au canvas — et il y en aura le jour où l'on pourra viser une strate. */
+.dive-hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    /* ⚠️ 20 px EN HAUT, PAS 14 : la profondeur est écrite en 3,4rem de
+       Bebas, et un chiffre de cette taille collé au bord se lit comme s'il
+       était coupé — même quand il ne l'est pas. Les quatre côtés n'ont
+       aucune raison d'être égaux, c'est le contenu qui décide. */
+    padding: max(20px, env(safe-area-inset-top, 0)) max(16px, env(safe-area-inset-right, 0))
+             max(14px, env(safe-area-inset-bottom, 0)) max(16px, env(safe-area-inset-left, 0));
+}
+.dive-hud > * { pointer-events: auto; }
+
+/* ── Le haut : la profondeur ───────────────────────────────────── */
+.dive-tete {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: start;
+    gap: 12px;
+}
+
+.dive-prof {
+    grid-column: 2;
+    text-align: center;
+    line-height: 1;
+    /* L'ancre des bulles de vie, qui se posent à sa droite en absolu. */
+    position: relative;
+}
+
+/* Bebas pour le chiffre : c'est le seul endroit de l'écran où un nombre
+   doit se lire d'un coup d'œil, de loin, pendant qu'on tape. */
+.dive-prof-n {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: clamp(2.6rem, 7vw, 4.6rem);
+    letter-spacing: 0.02em;
+    color: #fff;
+    text-shadow: 0 0 30px rgba(0, 0, 0, 0.55);
+    font-variant-numeric: tabular-nums;
+}
+.dive-prof-n small {
+    font-size: 0.38em;
+    margin-left: 0.15em;
+    opacity: 0.6;
+}
+.dive-prof-zone {
+    margin-top: 0.15rem;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--dz);
+    transition: color 0.6s ease;
+}
+
+/* Les pastilles : une par question. Pleine = passée, cerclée = à venir. */
+/* ⚠️ ELLES PASSENT À LA LIGNE, depuis que l'hôte peut demander trente
+   questions (4 décembre 2026). Une pastille et son écart font 13,4 px :
+   trente tiennent sur 395, soit plus large qu'un téléphone. Sur deux
+   rangs elles restent lisibles et le nombre se compte encore d'un coup
+   d'œil.
+   ⚠️ `max-width` SANS DANGER POUR LES BULLES DE VIE, qui se posent à
+   `left: 100%` de `.dive-prof` : les deux ne coexistent jamais, les
+   pastilles étant propres aux parties à nombre fixe et les vies à la
+   sans-fond. Le jour où l'une des deux change de condition, il faudra
+   relire ça. */
+.dive-puces {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.42rem;
+    max-width: min(24rem, 78vw);
+    margin: 0.5rem auto 0;
+}
+.dive-puce {
+    width: 0.42rem;
+    height: 0.42rem;
+    transform: rotate(45deg);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+.dive-puce.faite { background: var(--dz); border-color: var(--dz); }
+.dive-puce.ici {
+    background: #fff;
+    border-color: #fff;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14);
+}
+
+.dive-record {
+    grid-column: 3;
+    justify-self: end;
+    text-align: right;
+    font-size: 0.6rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.38);
+}
+.dive-record b {
+    display: block;
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+/* ── La droite : les strates ───────────────────────────────────── */
+/* ⚠️ L'ÉCHELLE EST EN RACINE CARRÉE, pas linéaire, et c'est ce qui rend
+   la jauge lisible : les sept strates vont de 0 à 9 500 m, donc en
+   linéaire les quatre premières se tasseraient sur le premier dixième.
+   La racine étale le haut, là où se joue l'essentiel des parties. */
+.dive-jauge {
+    position: absolute;
+    right: max(14px, env(safe-area-inset-right, 0));
+    top: 22%;
+    bottom: 22%;
+    width: 7.5rem;
+    pointer-events: none;
+}
+.dive-rail {
+    position: absolute;
+    right: 0.35rem;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    opacity: 0.55;
+    border-radius: 2px;
+}
+.dive-cran {
+    position: absolute;
+    right: 0;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.52rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.32);
+    white-space: nowrap;
+}
+.dive-cran i {
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+.dive-cran.atteint { color: rgba(255, 255, 255, 0.74); }
+.dive-moi {
+    position: absolute;
+    right: 0.1rem;
+    width: 0.55rem;
+    height: 0.55rem;
+    transform: translate(0, -50%) rotate(45deg);
+    background: var(--dz);
+    box-shadow: 0 0 12px var(--dz);
+    transition: top 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ── Le bas : la question ──────────────────────────────────────── */
+.dive-bas {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+/* Le biseau : la forme de la maison, reprise de la direction artistique
+   d'Adem (angle coupé en haut à gauche et en bas à droite). */
+/* ⚠️ PAS DE `backdrop-filter` ICI, ET C'EST UNE DÉCISION DE PERFORMANCE.
+   Il y en avait un (blur 14px). Au-dessus d'une image fixe il ne coûte
+   presque rien : le navigateur floute une fois et garde le résultat. Au-
+   dessus d'un CANVAS QUI CHANGE À CHAQUE IMAGE, il doit refloutter la zone
+   soixante fois par seconde — et la zone, c'est une carte de 42 rem. C'est
+   le genre de coût qui ne se voit pas tant que rien ne bouge, puis qui
+   explose pile au moment d'une grosse plongée, quand le flash et les
+   étincelles repeignent déjà tout l'écran.
+   Le fond opaque rend presque la même chose sur un monde sombre. */
+.dive-carte {
+    width: min(42rem, 100%);
+    background: rgba(7, 11, 18, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+    padding: 1.1rem 1.25rem 1.2rem;
+}
+
+.dive-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--dive-or);
+}
+.dive-eyebrow span { color: rgba(255, 255, 255, 0.4); }
+
+.dive-q {
+    margin: 0.45rem 0 0.75rem;
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: clamp(1.5rem, 3.4vw, 2.3rem);
+    line-height: 1.05;
+    letter-spacing: 0.01em;
+    color: #fff;
+    text-wrap: balance;
+}
+.dive-q em {
+    font-style: normal;
+    color: var(--dive-or);
+}
+
+/* ── Le souffle ────────────────────────────────────────────────── */
+.dive-souffle {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.7rem;
+}
+.dive-souffle label {
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.4);
+}
+.dive-barre {
+    position: relative;
+    flex: 1;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+/* ⚠️ LA BARRE N'EST PAS PILOTÉE PAR LE JS, ET C'EST TOUT LE SUJET.
+   Première version : un minuteur JS recalculait `scaleX` dix fois par
+   seconde. Résultat signalé par Adem — « faut que le timer s'écoule très
+   fluidement, pas de saccade » : dix pas par seconde SE VOIENT, surtout
+   au-dessus d'un canvas qui tourne à soixante.
+   Maintenant le JS ne fait qu'une chose : poser `scaleX(0)` avec une
+   `transition-duration` égale au souffle restant. Le navigateur interpole
+   lui-même, sur le fil de composition, à la fréquence de l'écran. Zéro
+   travail JS pendant toute la question, et zéro saccade possible.
+   La durée arrive en ligne depuis le gabarit ; celle écrite ici n'est que
+   le repli du cas où elle manque. */
+.dive-barre i {
+    position: absolute;
+    inset: 0;
+    background: var(--dz);
+    transform-origin: left center;
+    transition: transform 0.2s linear, background-color 0.3s ease;
+    will-change: transform;
+}
+.dive-barre.court i { background: #ff5a5a; }
+
+/* ⚠️ LA BARRE EST SEULE DEPUIS LE 3 DÉCEMBRE 2026 — le chiffre a été
+   retiré, et `.dive-num` avec lui. Elle porte donc toute l'information du
+   temps : on l'épaissit un peu pour qu'elle se lise sans compagnon, et on
+   lui laisse de la place. */
+.dive-souffle .dive-barre { height: 5px; }
+
+/* ── La saisie ─────────────────────────────────────────────────── */
+.dive-form {
+    display: flex;
+    gap: 0.6rem;
+}
+.dive-inp {
+    flex: 1;
+    min-width: 0;
+    background: rgba(0, 0, 0, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font: inherit;
+    font-size: 1rem;
+    padding: 0.7rem 0.9rem;
+    outline: none;
+}
+.dive-inp::placeholder { color: rgba(255, 255, 255, 0.3); }
+.dive-inp:focus { border-color: var(--dz); }
+.dive-inp.rate { animation: dive-secoue 0.38s ease; border-color: #ff5a5a; }
+
+@keyframes dive-secoue {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-7px); }
+    45% { transform: translateX(6px); }
+    70% { transform: translateX(-3px); }
+}
+
+.dive-valider {
+    background: var(--dive-or);
+    color: #16100a;
+    border: 0;
+    font: inherit;
+    font-weight: 700;
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0 1.3rem;
+    cursor: pointer;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+.dive-valider:disabled { opacity: 0.4; cursor: default; }
+
+.dive-fb {
+    min-height: 1.1rem;
+    margin-top: 0.5rem;
+    font-size: 0.76rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+/* ⚠️ SOBRE, ET C'EST TOUT LE CAHIER DES CHARGES. Le compte des réponses
+   posées occupe la ligne du retour de frappe pendant qu'on cherche : il
+   doit se voir du coin de l'œil et disparaître de l'attention dès qu'on
+   tape. D'où la couleur de la strate très diluée, et pas d'animation —
+   un chiffre qui change SUFFIT à attirer l'œil, le faire clignoter en
+   plus volerait l'attention qu'on doit à la question. */
+.dive-poses {
+    color: color-mix(in srgb, var(--dz) 55%, rgba(255, 255, 255, 0.45));
+    font-variant-numeric: tabular-nums;
+}
+.dive-fb.rate { color: #ff8a8a; }
+.dive-fb.brule { color: #ffc46b; }
+.dive-fb.pose { color: #7ee7a8; }
+
+/* ── Sans fond : les vies, et la sortie de l'hôte ──────────────── */
+/* ⚠️ DEUX BULLES D'AIR, PAS DES CŒURS : sous l'eau, ce qui manque n'est
+   pas la vie, c'est l'air. Et elles ne portent AUCUN texte — deux bulles
+   de cette taille à côté d'un nombre de cette taille se lisent seules ;
+   un « 2 VIES » en petites capitales n'ajoutait qu'un mot à lire.
+
+   ⚠️ POSÉES EN ABSOLU À DROITE DU NOMBRE, et c'est la condition pour les
+   grossir. Dans le flux elles auraient décentré la profondeur, qui est
+   l'ancre de l'écran : on la lit pendant qu'on tape, elle ne doit pas
+   bouger.
+
+   ⚠️ L'AXE EST L'ENCRE DU CHIFFRE, PAS SA BOÎTE, et c'est tout l'objet de
+   ces trois lignes. La boîte de `.dive-prof-n` fait exactement un cadratin
+   (`line-height: 1`), mais Bebas ne remplit pas son cadratin : les chiffres
+   n'ont pas de jambage et laissent du vide sous la ligne de base. Centrer
+   sur la boîte posait donc les bulles trop bas d'environ un dixième de
+   cadratin. On reprend la hauteur du chiffre à l'identique — même `clamp`,
+   sinon l'axe se décale dès que la fenêtre change de largeur — et on
+   remonte du vide mesuré au rendu. Toucher au `clamp` de `.dive-prof-n`
+   sans toucher à celui-ci décentrerait les bulles en silence. */
+.dive-vies {
+    position: absolute;
+    left: 100%;
+    top: 0;
+    height: clamp(2.6rem, 7vw, 4.6rem);
+    /* −0,021 cadratin : le vide sous la ligne de base, mesuré au rendu
+       (encre du chiffre à 52,8 px, milieu de la boîte à 54,4). */
+    margin-top: calc(clamp(2.6rem, 7vw, 4.6rem) * -0.021);
+    margin-left: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.dive-vie {
+    position: relative;
+    /* ⚠️ 1,55rem ET PAS MOINS. À 1,15 elles se lisaient comme deux
+       pastilles à côté d'un nombre de 4,6rem : au rendu, l'œil ne les
+       voyait pas. Il faut qu'une bulle pèse à peu près le tiers de la
+       hauteur du chiffre pour exister à côté de lui. */
+    width: 1.55rem;
+    height: 1.55rem;
+    border-radius: 50%;
+    border: 1.5px solid color-mix(in srgb, var(--dz) 80%, #fff);
+    /* Deux dégradés : le reflet en haut à gauche fait la bulle, le fond
+       plus dense en bas à droite lui donne son volume. */
+    background:
+        radial-gradient(circle at 32% 27%, rgba(255, 255, 255, 0.9) 0 11%,
+                        rgba(255, 255, 255, 0) 44%),
+        radial-gradient(circle at 62% 72%, color-mix(in srgb, var(--dz) 58%, transparent) 0 55%,
+                        color-mix(in srgb, var(--dz) 22%, transparent) 100%);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--dz) 50%, transparent),
+                inset 0 0 7px color-mix(in srgb, var(--dz) 45%, transparent);
+    transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    animation: dive-flotte 3.6s ease-in-out infinite;
+}
+/* Décalées, sinon les deux bulles respirent à l'unisson et on voit la
+   boucle au lieu de voir de l'eau. */
+.dive-vie:nth-child(2) { animation-delay: -1.7s; }
+
+@keyframes dive-flotte {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50%      { transform: translateY(-2.5px) scale(1.035); }
+}
+
+/* Une vie perdue laisse son emplacement : on doit voir qu'il en manque
+   une, pas croire qu'il n'y en a jamais eu que deux. */
+.dive-vie.perdue {
+    background: none;
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: none;
+    animation: none;
+}
+/* ⚠️ LA BULLE RESTANTE NE VIRE PAS AU ROUGE, et la règle qui le faisait a
+   été retirée le 3 décembre 2026. Les bulles sont peintes avec `--dz`, la
+   couleur de la strate : c'est le repère de profondeur, il change tout seul
+   à chaque palier et c'est ce qui se voit en premier. Une bulle rouge au
+   milieu d'une eau qui vire au violet ne disait pas « dernière vie », elle
+   cassait le repère — et l'emplacement vide à côté l'a déjà dit. */
+
+/* ── L'éclatement ──────────────────────────────────────────────── */
+/* ⚠️ C'EST CE QUI REMPLACE LE « −1 VIE » ÉCRIT EN ROUGE. Le texte disait
+   la perte, il ne la faisait pas sentir : on le lisait après coup, dans
+   une carte qu'on parcourt. Une bulle qui cède se voit au moment où ça
+   arrive, en haut de l'écran, là où on regarde déjà le chiffre.
+   La membrane se tend d'abord — une bulle grossit avant de rompre — puis
+   elle part, et sept gouttes s'en échappent. */
+/* ⚠️ 0,78 s ET PAS 0,62 : à 0,62 la rupture était finie avant qu'on ait
+   fini de la voir — mesuré au rendu image par image, les gouttes
+   n'existaient plus à 430 ms. Une bulle qui cède doit laisser le temps de
+   comprendre qu'on vient de perdre quelque chose. */
+.dive-vie.eclate {
+    animation: dive-brise 0.78s cubic-bezier(0.2, 0.75, 0.3, 1) forwards;
+}
+@keyframes dive-brise {
+    0%   { transform: scale(1);    opacity: 1; }
+    26%  { transform: scale(1.38); opacity: 1; border-color: #fff;
+           box-shadow: 0 0 28px rgba(255, 255, 255, 0.7); }
+    38%  { transform: scale(1.12); opacity: 0.8; }
+    100% { transform: scale(0.55); opacity: 0; box-shadow: none; }
+}
+
+/* Les éclats. Invisibles au repos : ils n'existent que pendant la rupture.
+   Les directions sont posées à la main plutôt que tirées au sort — sept
+   gouttes régulières feraient une étoile, et une bulle ne casse pas en
+   étoile. */
+.dive-vie u {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0.27rem;
+    height: 0.27rem;
+    margin: -0.135rem 0 0 -0.135rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--dz) 45%, #fff);
+    box-shadow: 0 0 7px color-mix(in srgb, var(--dz) 75%, #fff);
+    opacity: 0;
+    pointer-events: none;
+}
+/* ⚠️ ELLES VONT BEAUCOUP PLUS LOIN QU'AU PREMIER JET, où la plus
+   ambitieuse parcourait 0,95rem pour une bulle de 1,15rem : les gouttes
+   ne sortaient pas de la bulle et on voyait une tache, pas un
+   éclatement. Il faut au moins deux diamètres. */
+.dive-vie u:nth-child(1) { --ex:  2.45rem; --ey: -1.05rem; }
+.dive-vie u:nth-child(2) { --ex:  1.30rem; --ey:  1.95rem; }
+.dive-vie u:nth-child(3) { --ex: -2.20rem; --ey:  0.85rem; }
+.dive-vie u:nth-child(4) { --ex: -0.85rem; --ey: -2.35rem; }
+.dive-vie u:nth-child(5) { --ex:  0.45rem; --ey: -2.90rem; }
+.dive-vie u:nth-child(6) { --ex: -1.85rem; --ey: -1.40rem; }
+.dive-vie u:nth-child(7) { --ex:  2.00rem; --ey:  0.55rem; }
+
+.dive-vie.eclate u { animation: dive-eclat 0.78s ease-out forwards; }
+@keyframes dive-eclat {
+    /* Rien tant que la membrane se tend : les gouttes ne précèdent pas la
+       rupture, elles en sortent. */
+    0%, 22% { opacity: 0; transform: translate(0, 0) scale(0.85); }
+    32%     { opacity: 1;
+              transform: translate(calc(var(--ex) * 0.3), calc(var(--ey) * 0.3)) scale(1.15); }
+    70%     { opacity: 0.9; }
+    /* Elles remontent en fin de course : c'est de l'air, il ne retombe pas. */
+    100%    { opacity: 0;
+              transform: translate(var(--ex), calc(var(--ey) - 0.8rem)) scale(0.3); }
+}
+
+/* ⚠️ IL SE RANGE SOUS LE RECORD, DANS LA TROISIÈME COLONNE. La tête est
+   une grille `1fr auto 1fr` : sans colonne assignée, le bouton partait à la
+   ligne suivante et s'étirait sur toute la largeur de l'écran — une barre
+   géante au-dessus du monde pour une action qu'on fait une fois. Il doit se
+   lire comme une sortie de secours, pas comme le sujet de l'écran. */
+.dive-stop {
+    grid-column: 3;
+    justify-self: end;
+    margin-top: 0.5rem;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: rgba(255, 255, 255, 0.5);
+    font: inherit;
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.45rem 0.8rem;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+.dive-stop:hover { color: #fff; border-color: rgba(255, 255, 255, 0.45); }
+.dive-stop:disabled { opacity: 0.4; cursor: default; }
+
+/* ── Mêlée : ma plongée est finie, pas la partie ───────────────── */
+/* ⚠️ CET ÉCRAN N'EXISTE QU'EN MÊLÉE, et il existe POUR une raison : en
+   tour par tour, le dernier clic ouvre le podium — tout le monde a fini en
+   même temps. En mêlée, finir le premier est fréquent, et sans cet écran
+   le joueur resterait devant une carte de question vide pendant que les
+   autres descendent. Ici il voit sa profondeur en grand, le classement
+   vivant, et surtout il garde le monde sous les yeux : les bateaux des
+   autres continuent de s'enfoncer, et c'est la meilleure attente qu'on
+   puisse lui offrir. */
+.dive-fini { text-align: center; }
+.dive-fini-prof {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: 3.4rem;
+    line-height: 0.95;
+    color: #fff;
+    text-shadow: 0 0 26px color-mix(in srgb, var(--dz) 55%, transparent);
+}
+.dive-fini-prof small {
+    font-size: 1.2rem;
+    margin-left: 0.15rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+.dive-fini-att {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    margin-top: 0.35rem;
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.42);
+}
+.dive-fini-att i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--dz);
+    animation: dive-attend 1.45s ease-in-out infinite;
+}
+.dive-fini-att i:nth-child(2) { animation-delay: 0.18s; }
+/* Le même écart que sur la réponse posée : les deux blocs disent la même
+   attente, ils doivent la dire pareil. */
+.dive-fini-att i:nth-child(3) { animation-delay: 0.36s; margin-right: 0.3rem; }
+
+.dive-fini-rang {
+    list-style: none;
+    margin: 0.9rem 0 0;
+    padding: 0.7rem 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    text-align: left;
+}
+.dive-fini-rang li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.6);
+}
+.dive-fini-rang li.moi { color: #fff; }
+.dive-fini-rang b {
+    width: 1.1rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.3);
+}
+.dive-fini-rang li.moi b { color: var(--dz); }
+.dive-fini-rang span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dive-fini-rang em {
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dive-fini-att i { animation: none; opacity: 0.7; }
+    /* ⚠️ LA BULLE NE FLOTTE PLUS, MAIS ELLE CÈDE ENCORE : le flottement
+       est un décor, l'éclatement est une INFORMATION — c'est lui qui dit
+       qu'on vient de perdre une vie, et il n'y a plus de texte pour le
+       dire à sa place. On le raccourcit, on ne le supprime pas. */
+    .dive-vie { animation: none; }
+    .dive-vie.eclate { animation-duration: 0.3s; }
+    .dive-vie.eclate u { animation: none; opacity: 0; }
+}
+
+/* ── La réponse posée, pendant qu'on attend les autres ─────────── */
+/* ⚠️ ELLE OCCUPE EXACTEMENT LA PLACE DU FORMULAIRE, et c'est la seule
+   contrainte dure : la carte est ancrée en bas de l'écran, donc tout ce
+   qui grandit ici pousse l'énoncé vers le haut. Un bloc plus grand que le
+   champ ferait sauter la question au moment précis où l'on vient de
+   répondre — c'est-à-dire au moment où l'on relit. D'où la même rangée,
+   le mot à gauche là où était le champ, l'attente à droite là où était
+   le bouton, et la hauteur du champ (2,7rem) reprise telle quelle.
+   ⚠️ LE BISEAU EST CELUI DE LA MAISON, mais pris du côté opposé à celui
+   du bouton « Valider » : le bloc n'est pas un bouton de plus, c'est ce
+   qui vient à leur place.
+   ⚠️ LE MOT NE REVIENT PAS À LA LIGNE. « Studio Bones » tient, « Shin-Ei
+   Animation Co., Ltd. » non : il est coupé par une ellipse plutôt que de
+   doubler la hauteur du bloc pour un cas rare. */
+.dive-posee {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 2.7rem;
+    padding: 0.4rem 0.95rem;
+    background: linear-gradient(100deg,
+        color-mix(in srgb, var(--dz) 13%, rgba(0, 0, 0, 0.42)),
+        rgba(0, 0, 0, 0.42));
+    border: 1px solid color-mix(in srgb, var(--dz) 38%, transparent);
+    clip-path: polygon(0 10px, 10px 0, 100% 0, 100% calc(100% - 10px),
+                       calc(100% - 10px) 100%, 0 100%);
+    animation: dive-posee-entre 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dive-posee-txt {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+.dive-posee-txt em {
+    font-style: normal;
+    font-size: 0.56rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.38);
+}
+.dive-posee-txt b {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-weight: 400;
+    font-size: 1.7rem;
+    line-height: 1;
+    letter-spacing: 0.015em;
+    color: #fff;
+    text-shadow: 0 0 18px color-mix(in srgb, var(--dz) 45%, transparent);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.dive-posee-att {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    white-space: nowrap;
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.42);
+}
+/* Trois points qui montent l'un après l'autre : la seule chose qui bouge
+   pendant l'attente, et elle dit que ça tourne toujours.
+   ⚠️ ILS SONT DÉCALÉS VERS LA GAUCHE de leur propre écart, demandé le
+   4 décembre 2026. Les points et le texte forment une seule phrase — « ça
+   tourne, 8 sur 11 ont répondu » — et l'écart de 0,45 rem les en séparait
+   comme deux informations distinctes. Serrés contre le texte, ils
+   redeviennent sa ponctuation. */
+.dive-posee-att i:first-of-type { margin-left: -0.5rem; }
+.dive-posee-att i + i { margin-left: -0.15rem; }
+.dive-posee-att i:last-of-type { margin-right: 0.15rem; }
+.dive-posee-att i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--dz);
+    animation: dive-attend 1.45s ease-in-out infinite;
+}
+.dive-posee-att i:nth-child(2) { animation-delay: 0.18s; }
+/* ⚠️ LE DERNIER POINT POUSSE LE TEXTE, ET C'EST CE QUI DÉCALE LES TROIS
+   VERS LA GAUCHE. Le bloc est collé au bord droit de la carte : le libellé
+   ne peut pas bouger, donc ouvrir l'écart ici recule les points au lieu
+   d'avancer les mots. Trois points serrés contre « on attend les autres »
+   se lisaient comme une faute de frappe. */
+.dive-posee-att i:nth-child(3) { animation-delay: 0.36s; margin-right: 0.3rem; }
+
+@keyframes dive-attend {
+    0%, 100% { opacity: 0.22; transform: translateY(0); }
+    50%      { opacity: 1;    transform: translateY(-3px); }
+}
+@keyframes dive-posee-entre {
+    from { opacity: 0; transform: translateY(7px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dive-posee { animation: none; }
+    .dive-posee-att i { animation: none; opacity: 0.7; }
+}
+
+/* Sur téléphone, le mot passe avant l'attente : si la place manque,
+   c'est « on attend les autres » qui s'efface, pas la réponse. */
+@media (max-width: 560px) {
+    .dive-posee-txt b { font-size: 1.45rem; }
+    .dive-posee-att span { display: none; }
+}
+
+/* ── Le révélé ─────────────────────────────────────────────────── */
+/* ⚠️ C'EST L'ÉCRAN LE PLUS IMPORTANT DU MODE, et il ne dure que quatre
+   secondes. C'est là que le joueur découvre qu'on lui a pris sa réponse —
+   la règle entière de Dive se comprend à ce moment-là, pas avant. D'où le
+   `partage` écrit en toutes lettres plutôt qu'une icône. */
+/* Même raison que `.dive-carte` : pas de flou d'arrière-plan au-dessus
+   d'un canvas animé. Et c'est encore plus vrai ici — le révélé s'affiche
+   pile au moment où le monde joue sa descente. */
+.dive-reveil {
+    width: min(42rem, 100%);
+    background: rgba(7, 11, 18, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+    padding: 0.9rem 1.1rem 1rem;
+}
+.dive-reveil-tete {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--dive-or);
+    margin-bottom: 0.3rem;
+}
+.dive-reveil-tete span {
+    color: rgba(255, 255, 255, 0.34);
+    letter-spacing: 0.1em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dive-reveil-tete em { font-style: normal; color: rgba(255, 255, 255, 0.5); }
+
+/* Ma réponse, en grand : c'est la seule ligne que le joueur lit vraiment. */
+.dive-moi-rep {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+}
+.dive-moi-nom {
+    flex: 1;
+    min-width: 0;
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: clamp(1.7rem, 4vw, 2.6rem);
+    line-height: 1.02;
+    color: #fff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dive-moi-m {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: clamp(1.7rem, 4vw, 2.6rem);
+    line-height: 1.02;
+    color: var(--pc, #fff);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.dive-moi-m small { font-size: 0.45em; opacity: 0.6; }
+.dive-moi-rep.rate .dive-moi-nom { color: rgba(255, 138, 138, 0.9); }
+.dive-moi-rep.rate .dive-moi-m { color: #ff8a8a; }
+
+.dive-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    margin-top: 0.45rem;
+    font-size: 0.68rem;
+    color: rgba(255, 255, 255, 0.42);
+}
+.dive-tag {
+    padding: 0.16rem 0.5rem;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--pc, #fff);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+/* Le partage, dit en toutes lettres : c'est la seule information de
+   l'écran qu'un joueur ne peut pas deviner seul. */
+.dive-partage {
+    padding: 0.16rem 0.5rem;
+    font-weight: 700;
+    color: #16100a;
+    background: #ffc46b;
+}
+
+/* L'échelle des six paliers : elle situe la trouvaille d'un coup d'œil,
+   là où « palier 4 » ne dit rien à personne. */
+.dive-echelle {
+    display: flex;
+    gap: 0.28rem;
+    margin-top: 0.7rem;
+}
+.dive-echelle i {
+    flex: 1;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.08);
+}
+.dive-echelle i.on { background: var(--bc); }
+
+.dive-sstitre {
+    margin-bottom: 0.2rem;
+    font-size: 0.55rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.34);
+}
+.dive-sstitre.or { color: rgba(242, 183, 5, 0.7); }
+
+.dive-autres {
+    margin-top: 0.8rem;
+    max-height: 6.5rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+/* ⚠️ DEUX COLONNES, PLUS TROIS : le pseudo est passé DANS la réponse,
+   entre parenthèses, parce qu'une troisième colonne l'envoyait à l'autre
+   bout de la carte et qu'il fallait traverser l'écran pour savoir qui
+   avait dit quoi. Les mètres gardent la leur — eux se comparent
+   verticalement, d'une ligne à l'autre. */
+.dive-autre {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 0.6rem;
+    padding: 0.16rem 0;
+    font-size: 0.78rem;
+}
+.dive-autre-nom { color: rgba(255, 255, 255, 0.82); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Assez pâle pour ne pas disputer la vedette à la réponse, assez lisible
+   pour qu'on sache de qui elle vient sans plisser les yeux. */
+.dive-autre-qui { font-size: 0.68rem; font-style: normal; color: rgba(255, 255, 255, 0.4); }
+.dive-autre-m { font-family: 'Bebas Neue', Impact, sans-serif; font-size: 1rem; font-variant-numeric: tabular-nums; }
+
+.dive-conseils {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem;
+    margin-top: 0.85rem;
+}
+.dive-conseils p {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.72);
+}
+.dive-conseils p.or { color: var(--dive-or); }
+
+.dive-pied {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+/* ⚠️ LE BOUTON A BESOIN D'UNE HAUTEUR ICI, et c'est ce qui manquait.
+   `.dive-valider` ne définit qu'un padding horizontal : dans le
+   formulaire de saisie il s'étire tout seul sur la hauteur du champ, par
+   le `align-items: stretch` du flex. Dans ce pied-là il n'a aucun voisin
+   haut, donc il se réduisait à la hauteur de son texte — « beaucoup trop
+   petit en hauteur », signalé le 2 décembre 2026. */
+.dive-pied .dive-valider {
+    min-height: 2.9rem;
+    font-size: 0.82rem;
+    padding: 0 1.8rem;
+}
+.dive-astuce {
+    flex: 1;
+    font-size: 0.68rem;
+    color: rgba(255, 255, 255, 0.36);
+}
+.dive-astuce kbd {
+    font: inherit;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.6);
+}
+/* Le décompte avant le passage automatique. Chiffres à chasse fixe :
+   sinon la ligne se décale d'un pixel à chaque seconde, et c'est le
+   mouvement qu'on voit au lieu du chiffre. */
+.dive-compte {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--dz);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   🌊 LA FIN DE PLONGÉE
+   ════════════════════════════════════════════════════════════════ */
+/* ⚠️ CALQUÉ SUR `.rush-fin`, AU PIXEL PRÈS OU PRESQUE, et c'est le but.
+   La première version avait son propre cadre biseauté, son gros titre en
+   Bebas et des lignes à fond gris : elle était jolie mais elle ne
+   ressemblait à aucun autre écran de fin du site. Un podium est le même
+   geste pour les huit modes ; seule l'unité de score change — des séries
+   chez Rush, des mètres ici.
+   Ce qui est repris tel quel : le fond, l'absence de cadre, la largeur de
+   26 rem, le titre discret en capitales, le filet entre les lignes, la
+   révélation place par place et son balayage de lumière. */
+.dive-fin {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: grid;
+    place-items: center;
+    padding: 1.2rem;
+    background: radial-gradient(60% 50% at 50% 40%, rgba(60, 170, 255, 0.06), transparent 70%), #08080b;
+    font-family: 'Poppins', system-ui, sans-serif;
+}
+
+.dive-fin-boite {
+    width: min(26rem, 92vw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.2rem;
+}
+
+.dive-fin-titre {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.32);
+}
+
+.dive-fin-liste {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Chaque place occupe sa hauteur dès le départ : la boîte ne bouge pas
+   entre le premier et le dernier dévoilement. */
+.dive-fin-liste li {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: 0.7rem;
+    padding: 0.7rem 0.2rem;
+    border-bottom: 0.06rem solid rgba(255, 255, 255, 0.05);
+    opacity: 0;
+    transform: translateY(0.55rem);
+    transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.dive-fin-liste li.vu { opacity: 1; transform: none; }
+
+.dive-fin-sweep {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.09), transparent);
+    opacity: 0;
+}
+.dive-fin-liste li.vu .dive-fin-sweep {
+    animation: diveFinSweep 0.85s cubic-bezier(0.3, 0.8, 0.2, 1) 0.1s both;
+}
+@keyframes diveFinSweep {
+    0%   { opacity: 0; transform: translateX(-100%); }
+    30%  { opacity: 1; }
+    100% { opacity: 0; transform: translateX(100%); }
+}
+
+.dive-fin-liste .rang {
+    width: 1.2rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    color: rgba(255, 255, 255, 0.28);
+}
+.dive-fin-liste .nom {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.75);
+}
+.dive-fin-liste .detail { font-size: 0.7rem; color: rgba(255, 255, 255, 0.28); }
+.dive-fin-liste .record {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    color: rgba(255, 255, 255, 0.55);
+    font-variant-numeric: tabular-nums;
+}
+
+/* La première place, dévoilée en dernier, tombe plus lourdement. */
+.dive-fin-liste li.premier { padding: 0.95rem 0.2rem; }
+.dive-fin-liste li.premier .rang { font-size: 1.7rem; text-shadow: 0 0 0.9rem rgba(255, 215, 0, 0.45); }
+.dive-fin-liste li.premier .record { font-size: 2.1rem; }
+.dive-fin-liste li.premier .rang,
+.dive-fin-liste li.premier .record { color: var(--neon-primary, #ffd700); }
+.dive-fin-liste li.premier .nom { color: #fff; font-size: 1.1rem; }
+.dive-fin-liste li.moi .nom { color: var(--neon-primary, #ffd700); }
+.dive-fin-liste li.premier.vu { animation: diveFinChoc 0.7s cubic-bezier(0.2, 1.4, 0.35, 1) both; }
+@keyframes diveFinChoc {
+    0%   { opacity: 0; transform: scale(0.9); }
+    60%  { opacity: 1; transform: scale(1.03); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+/* Le rappel de rang, le bouton de relecture et les sorties paraissent
+   ensemble, au dernier pas de la révélation. */
+.dive-fin-moi,
+.dive-fin-revoir,
+.dive-fin-actions {
+    opacity: 0;
+    transform: translateY(0.4rem);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.dive-fin-moi.vu,
+.dive-fin-revoir.vu,
+.dive-fin-actions.vu { opacity: 1; transform: none; }
+
+.dive-fin-moi {
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.4);
+}
+.dive-fin-moi b { color: var(--neon-primary, #ffd700); }
+
+.dive-fin-revoir {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.8rem;
+    background: transparent;
+    border: 0.06rem solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.6);
+    font: inherit;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 0.25s ease, border-color 0.25s ease, opacity 0.45s ease, transform 0.45s ease;
+}
+.dive-fin-revoir:hover { color: #fff; border-color: rgba(255, 255, 255, 0.3); }
+.dive-fin-revoir svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+.dive-fin-actions { display: flex; gap: 0.7rem; width: 100%; }
+.dive-fin-actions button { flex: 1; }
+
+/* ── La relecture ─────────────────────────────────────────────── */
+.dive-gal {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: grid;
+    place-items: center;
+    padding: 1.2rem;
+    background: rgba(2, 4, 8, 0.82);
+}
+.dive-gal-boite {
+    width: min(40rem, 100%);
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    background: rgba(9, 13, 20, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+}
+.dive-gal-tete {
+    display: flex;
+    align-items: baseline;
+    gap: 0.8rem;
+    padding: 1rem 1.1rem 0.7rem;
+}
+.dive-gal-titre {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: 1.5rem;
+    color: #fff;
+}
+.dive-gal-bilan { flex: 1; font-size: 0.72rem; color: rgba(255, 255, 255, 0.4); }
+.dive-gal-fermer {
+    background: none; border: 0; color: rgba(255, 255, 255, 0.45);
+    font-size: 1rem; cursor: pointer; padding: 0 0.2rem;
+}
+.dive-gal-fermer:hover { color: #fff; }
+/* ⚠️ `overflow-x: hidden` EXPLICITE : un seul axe en `auto` suffit à faire
+   calculer l'autre en `auto` aussi, et une barre horizontale apparaît sur
+   un énoncé long. Le piège a déjà servi deux fois dans ce projet. */
+.dive-gal-defile {
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0 1.1rem 1.1rem;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+.dive-gal-ligne {
+    display: grid;
+    grid-template-columns: 1.4rem 1fr auto;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.5rem 0.2rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.dive-gal-n {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: 1rem;
+    color: var(--pc, rgba(255, 255, 255, 0.3));
+}
+.dive-gal-txt { min-width: 0; }
+.dive-gal-q {
+    display: block;
+    font-size: 0.64rem;
+    color: rgba(255, 255, 255, 0.34);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dive-gal-q em { font-style: normal; color: rgba(255, 255, 255, 0.5); }
+.dive-gal-rep { font-size: 0.9rem; font-weight: 600; color: #fff; }
+.dive-gal-pal { font-weight: 400; font-size: 0.68rem; color: var(--pc, rgba(255, 255, 255, 0.4)); }
+.dive-gal-m {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: 1.15rem;
+    color: var(--pc, #fff);
+    font-variant-numeric: tabular-nums;
+}
+.dive-gal-ligne.rate .dive-gal-rep { color: rgba(255, 138, 138, 0.8); }
+.dive-gal-ligne.rate .dive-gal-m { color: #ff8a8a; }
+
+/* ── Mobile ────────────────────────────────────────────────────── */
+/* ⚠️ LA JAUGE DISPARAÎT, elle ne rétrécit pas. À 390 px elle mangerait un
+   cinquième de la largeur pour redire ce que le compteur du haut annonce
+   déjà. Le nom de la strate, lui, reste — c'est l'information qu'elle
+   portait vraiment. */
+@media (max-width: 680px) {
+    .dive-jauge { display: none; }
+    .dive-prof-n { font-size: clamp(2.2rem, 13vw, 3.4rem); }
+    .dive-record { display: none; }
+    /* ⚠️ PLUS OPAQUE QUE SUR GRAND ÉCRAN, et ce n'est pas un caprice : la
+       carte prend ici toute la largeur, donc elle passe PAR-DESSUS les
+       étiquettes de strates que le canvas écrit à gauche. À 0.86 on lisait
+       « −800 M ZONE CRÉPUSCULAIRE » en travers de la jauge de souffle. Sur
+       grand écran la carte est centrée et étroite, le conflit n'existe pas. */
+    .dive-carte, .dive-reveil {
+        width: 100%;
+        padding: 0.9rem 0.85rem 1rem;
+        background: rgba(7, 11, 18, 0.95);
+    }
+    .dive-q { font-size: clamp(1.15rem, 5.4vw, 1.6rem); }
+    .dive-valider { padding: 0 0.9rem; font-size: 0.7rem; }
+    .dive-lignes { max-height: 8rem; }
+
+    /* ⚠️ LES BULLES REPASSENT SOUS LE NOMBRE, et c'est une correction vue
+       au rendu à 390 px : à droite, elles tombaient EN PLEIN SUR le bouton
+       « Terminer la plongée » de l'hôte — les deux se chevauchaient, les
+       deux devenaient illisibles. Le téléphone n'a pas la largeur, donc on
+       change d'axe plutôt que de rapetisser : elles restent grosses, elles
+       descendent. Elles gardent leur taille, c'est tout le sujet. */
+    /* `order` et pas un déplacement dans le gabarit : dans le flux elles
+       se glisseraient entre le nombre et le nom de la strate, qui vont
+       ensemble. Elles passent donc en dernier, là où étaient les
+       pastilles en partie normale. */
+    .dive-prof { display: flex; flex-direction: column; align-items: center; }
+    .dive-vies {
+        position: static;
+        order: 3;
+        /* La hauteur du desktop sert d'axe au chiffre ; dans le flux elle
+           n'ouvrirait qu'un trou de 4,6 rem sous les bulles. */
+        height: auto;
+        margin: 0.55rem 0 0;
+        justify-content: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dive-inp.rate { animation: none; }
+    .dive-moi { transition: none; }
+}

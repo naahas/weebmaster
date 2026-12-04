@@ -1,0 +1,42 @@
+{
+  "v": 1,
+  "at": "2026-12-03",
+  "retirees": [],
+  "manuelles": [
+    {
+      "famille": "persos",
+      "texte": "Cite un membre de <em>l’Akatsuki</em>",
+      "reponses": "Itachi:1;Pain|Nagato|Pein:1;Deidara:1;Kisame:2;Konan:2;Sasori:2;Hidan:2;Kakuzu:2;Obito|Tobi:2;Zetsu:3;Orochimaru:4;Madara:4;Yahiko:5;Sasuke:6"
+    },
+    {
+      "famille": "persos",
+      "texte": "Cite un <em>Pilier</em> de Demon Slayer",
+      "reponses": "Rengoku|Kyojuro Rengoku|Kyojuro:1;Giyu|Tomioka|Giyu Tomioka:1;Shinobu|Kocho Shinobu:1;Tengen|Uzui|Tengen Uzui:2;Mitsuri|Kanroji:2;Muichiro|Tokito:2;Gyomei|Himejima:3;Obanai|Iguro:3;Sanemi|Shinazugawa:3"
+    },
+    {
+      "famille": "persos",
+      "texte": "Cite un <em>Grand Corsaire</em> de One Piece",
+      "reponses": "Mihawk|Dracule Mihawk:1;Crocodile:1;Doflamingo:1;Hancock|Boa Hancock:1;Kuma|Bartholomew Kuma:2;Moria|Gecko Moria:2;Jinbe|Jimbei:2;Law|Trafalgar Law:2;Barbe Noire|Blackbeard|Teach:3;Buggy|Baggy:3;Weevil|Edward Weevil:6"
+    },
+    {
+      "famille": "industrie",
+      "texte": "Cite un <em>studio d’animation</em> japonais",
+      "reponses": "Ghibli|Studio Ghibli:1;MAPPA:1;Toei|Toei Animation:1;Ufotable:2;Kyoto Animation|KyoAni:2;Wit|Wit Studio:2;Madhouse:2;Bones:2;Pierrot|Studio Pierrot:3;Sunrise:3;A-1 Pictures|A1 Pictures:3;CloverWorks:3;Trigger|Studio Trigger:3;Production I.G|Production IG:3;Shaft:4;Science SARU:4;David Production:4;TMS|TMS Entertainment:4;Gainax:4;J.C.Staff|JC Staff:4;Studio Deen|Deen:4;P.A. Works|PA Works:5;White Fox:5;Kinema Citrus:5;Lerche:5;Doga Kobo:5;Silver Link:5;Gonzo:5;Orange:5;Tatsunoko:5;Studio 4C|4C:5;CoMix Wave|CoMix Wave Films:5;OLM:5;8bit:6;Studio Bind:6;Shuka:6;Studio Chizu:6;Feel:6;Manglobe:6;Tezuka Productions:6;Studio VOLN:6;Lay-duce:6;Bibury:6"
+    },
+    {
+      "famille": "industrie",
+      "texte": "Cite un <em>mangaka</em>",
+      "reponses": "Eiichiro Oda|Oda:1;Akira Toriyama|Toriyama:1;Masashi Kishimoto|Kishimoto:1;Tite Kubo|Kubo:2;Hajime Isayama|Isayama:2;Gege Akutami|Akutami:2;Kohei Horikoshi|Horikoshi:2;Yoshihiro Togashi|Togashi:2;Koyoharu Gotouge|Gotouge:3;Tatsuki Fujimoto|Fujimoto:3;Kentaro Miura|Miura:3;Hirohiko Araki|Araki:3;Osamu Tezuka|Tezuka:3;Rumiko Takahashi:3;ONE:3;Takehiko Inoue|Inoue:3;Hiromu Arakawa|Arakawa:3;Junji Ito:3;Hiro Mashima|Mashima:3;Naoki Urasawa|Urasawa:4;Yusuke Murata|Murata:4;Tsugumi Ohba|Ohba:4;Takeshi Obata|Obata:4;Makoto Yukimura|Yukimura:4;Inio Asano|Asano:4;CLAMP:4;Naoko Takeuchi|Takeuchi:4;Sui Ishida:4;Tatsuya Endo|Endo:4;Kazuki Takahashi:4;Ken Akamatsu|Akamatsu:5;Atsushi Ohkubo|Ohkubo:5;Yuki Tabata|Tabata:5;Kazue Kato:5;Riichiro Inagaki|Inagaki:5;Boichi:5;Tetsuo Hara:5;Masami Kurumada|Kurumada:5;Nobuhiro Watsuki|Watsuki:5;Kaiu Shirai|Shirai:5;Go Nagai|Nagai:5;Ai Yazawa|Yazawa:5;Yana Toboso|Toboso:5;Haruichi Furudate|Furudate:5;Ryoko Kui:5;Kanehito Yamada:5;Aka Akasaka|Akasaka:5;Mitsuru Adachi|Adachi:6;Taiyo Matsumoto:6;Kaoru Mori:6;Q Hayashida|Hayashida:6;Yoshitoki Oima|Oima:6"
+    },
+    {
+      "famille": "industrie",
+      "texte": "Cite un manga publié dans le <em>Weekly Shōnen Jump</em>",
+      "reponses": "One Piece:1;Naruto:1;Dragon Ball:1;Bleach:2;My Hero Academia|Boku no Hero Academia:2;Jujutsu Kaisen:2;Demon Slayer|Kimetsu no Yaiba:2;Hunter x Hunter|HxH:2;Death Note:3;Haikyu|Haikyuu:3;Kuroko no Basket:3;Slam Dunk:3;Yu-Gi-Oh|Yugioh:3;Yu Yu Hakusho:3;JoJo:3;Chainsaw Man:3;Black Clover:3;The Promised Neverland|Yakusoku no Neverland:4;Dr. Stone:4;Assassination Classroom|Ansatsu Kyoshitsu:4;Gintama:4;Kenshin|Rurouni Kenshin:4;Saint Seiya|Les Chevaliers du Zodiaque:4;Hokuto no Ken|Ken le Survivant:4;Captain Tsubasa|Olive et Tom:4;City Hunter|Nicky Larson:4;Reborn|Katekyo Hitman Reborn:4;Shaman King:4;D.Gray-man:4;Sakamoto Days:4;Mashle:4;Bakuman:4;Food Wars|Shokugeki no Soma:4;Hikaru no Go:5;Eyeshield 21:5;Toriko:5;Kagura Bachi:5;Undead Unluck:5;Blue Box|Ao no Hako:5;Beelzebub:5;World Trigger:5;Dr. Slump:5;Nisekoi:5;To Love-Ru:5;Medaka Box:6;Kochikame:6;Kinnikuman:6;Cat’s Eye:6;Psyren:6;Witch Watch:6"
+    },
+    {
+      "famille": "persos",
+      "texte": "Cite un <em>épéiste</em> d’anime/manga",
+      "reponses": "Zoro|Roronoa Zoro:1;Tanjiro:1;Kirito:1;Ichigo|Kurosaki Ichigo:2;Guts:2;Kenshin|Himura Kenshin:2;Mihawk:2;Livai|Levi:3;Erza|Erza Scarlet:3;Trunks:3;Rengoku:3;Giyu|Tomioka:3;Asta:3;Gintoki|Gintoki Sakata:3;Kenpachi|Zaraki:3;Byakuya:3;Hitsugaya:3;Saber|Artoria:3;Inosuke:3;Zenitsu:3;Shanks:3;Inuyasha:3;Mikasa:3;Yoriichi:3;Sasuke:4;Musashi|Miyamoto Musashi:4;Kokushibo:4;Mugen:4;Jin:4;Sesshomaru:4;Brook:4;Oden:4;Tashigi:4;Maki|Maki Zenin:4;Yuta|Okkotsu:4;Grimmjow:4;Muichiro:4;Mitsuri:4;Kanao:4;Hiei:4;Griffith:4;Yamamoto|Genryusai:4;Kyoraku|Shunsui:4;Ryuma:5;Squalo:5;Jubei:5;Afro|Afro Samurai:5;Yuno:5;Kinemon:5;Kuina:5;Cavendish:5;Eugeo:5;Raphtalia:5;Okita|Sougo:5;Hijikata:5;Kuwabara:5;Hyakkimaru:5;Shishio:5;Saito|Hajime Saito:5;Atomic Samurai:5;Casca:5;Aoshi:6;Sojiro|Seta Sojiro:6;Serpico:6"
+    }
+  ]
+}

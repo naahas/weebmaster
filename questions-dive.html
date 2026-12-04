@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalogue Dive — ShonenMaster</title>
+<style>:root{
+    --fond:#0d0e12; --carte:#15171d; --bord:#242731; --or:#ffd24a;
+    --texte:#e8e9ee; --pale:#8b8fa0; --vert:#4ade80; --rouge:#ff6b6b;
+    --eau:#3fa9ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:1.6rem 1rem 7rem;background:var(--fond);color:var(--texte);
+       font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .page{max-width:62rem;margin:0 auto}
+  h1{font-size:1.5rem;margin:0 0 .3rem}
+  h1 em{font-style:normal;color:var(--eau)}
+  .sous{color:var(--pale);margin:0 0 1.4rem;font-size:.9rem}
+  h2{font-size:1rem;margin:2.4rem 0 .9rem;display:flex;align-items:baseline;gap:.6rem}
+  h2 small{font-weight:400;color:var(--pale);font-size:.78rem}
+
+  /* ── le bandeau de comptes ────────────────────────────────────── */
+  .barre{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+  .puce{font-size:.72rem;padding:.28rem .65rem;border-radius:999px;
+        border:1px solid var(--bord);background:var(--carte);color:var(--pale)}
+  .puce b{color:var(--texte);font-weight:700}
+  .puce.or{border-color:rgba(255,210,74,.35)} .puce.or b{color:var(--or)}
+  .puce.vert{border-color:rgba(74,222,128,.35)} .puce.vert b{color:var(--vert)}
+  .puce.rouge{border-color:rgba(255,107,107,.35)} .puce.rouge b{color:var(--rouge)}
+
+  /* Le code du back-office : il n'ouvre pas la page, il n'autorise que
+     l'enregistrement — d'ou un champ discret, rouge seulement s'il manque. */
+  .codeboite{display:flex;align-items:center;gap:.7rem;background:var(--carte);
+             border:1px solid var(--bord);border-radius:.5rem;padding:.6rem .9rem;
+             margin-bottom:1rem;font-size:.85rem}
+  .codeboite label{color:var(--pale);white-space:nowrap}
+  .codeboite input{flex:1;min-width:0;background:rgba(0,0,0,.35);color:var(--texte);
+                   border:1px solid var(--bord);border-radius:.4rem;
+                   padding:.4rem .6rem;font:inherit;letter-spacing:.08em}
+  .codeboite input:focus{outline:none;border-color:rgba(255,210,74,.5)}
+  .codeboite.manque{border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.08)}
+  .codeboite.manque label{color:#ffb0b0}
+
+  /* ── filtres ──────────────────────────────────────────────────── */
+  .filtres{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-bottom:1.2rem}
+  button.f{background:var(--carte);border:1px solid var(--bord);color:var(--pale);
+           border-radius:999px;font-size:.75rem;padding:.3rem .8rem;cursor:pointer;
+           transition:border-color .15s,color .15s,background .15s}
+  button.f:hover{border-color:var(--or);color:var(--or)}
+  button.f.actif{border-color:var(--or);color:var(--fond);background:var(--or);font-weight:600}
+  .filtres .sep{width:1px;height:1.3rem;background:var(--bord);margin:0 .35rem}
+  input.rech{flex:1;min-width:11rem;background:var(--carte);color:var(--texte);
+             border:1px solid var(--bord);border-radius:999px;padding:.32rem .9rem;font:inherit;
+             font-size:.8rem}
+  input.rech:focus{outline:none;border-color:var(--or)}
+
+  /* ── les paliers ──────────────────────────────────────────────── */
+  .p1{--c:#4ade80} .p2{--c:#00c8ff} .p3{--c:#ffc800}
+  .p4{--c:#ff8a3c} .p5{--c:#ff5c5c} .p6{--c:#c77dff}
+  /* Les deux crans au-delà de l'échelle générée : ils n'existent que pour
+     les listes écrites à la main, d'où le blanc, qui ne ressemble à rien
+     de ce que le catalogue sait produire tout seul. */
+  .p7{--c:#ffe08a} .p8{--c:#ffffff}
+  .pal{display:inline-flex;align-items:center;justify-content:center;
+       width:1.45rem;height:1.45rem;border-radius:.35rem;font-size:.75rem;font-weight:700;
+       background:color-mix(in srgb, var(--c) 18%, transparent);color:var(--c);
+       border:1px solid color-mix(in srgb, var(--c) 35%, transparent)}
+  select.pal{appearance:none;cursor:pointer;width:2.4rem;padding-right:.1rem;text-align:center}
+  select.pal option{background:var(--carte);color:var(--texte)}
+
+  /* ── écrites à la main ────────────────────────────────────────── */
+  .q{background:var(--carte);border:1px solid var(--bord);border-radius:.8rem;
+     padding:1rem 1.1rem;margin-bottom:1rem}
+  .q.neuve{border-left:3px solid var(--vert)}
+  .q.touchee{border-left:3px solid var(--or)}
+  .tete{display:flex;align-items:center;gap:.6rem;margin-bottom:.8rem;flex-wrap:wrap}
+  .tete .num{font-weight:700;color:var(--or)}
+  .ed{width:100%;background:transparent;color:var(--texte);font:inherit;
+      border:1px solid transparent;border-radius:.35rem;padding:.3rem .45rem;
+      transition:border-color .15s,background .15s}
+  .ed:hover{border-color:var(--bord);background:rgba(255,255,255,.02)}
+  .ed:focus{outline:none;border-color:var(--or);background:rgba(255,210,74,.05)}
+  .ed.enonce{font-size:1.02rem;font-weight:600}
+  select.fam{background:var(--carte);color:var(--texte);border:1px solid var(--bord);
+             border-radius:.35rem;padding:.25rem .5rem;font:inherit;font-size:.78rem;cursor:pointer}
+
+  /* ⚠️ 21rem ET PAS 17 : les alias s'empilent dans le même champ
+     (« Rengoku|Kyojuro Rengoku|Kyojuro ») et à 17 la moitié des lignes
+     étaient tronquées à l'écran — vu au rendu. Deux colonnes lisibles
+     valent mieux que trois qu'il faut faire défiler. */
+  .reps{margin-top:.7rem;border-top:1px solid var(--bord);padding-top:.7rem;
+        display:grid;grid-template-columns:repeat(auto-fill,minmax(21rem,1fr));gap:.3rem .8rem}
+
+  /* ⚠️ L'APERÇU EXISTE PARCE QUE LE CHAMP MONTRE LA SOURCE. Un énoncé
+     porte du <em> — c'est le mot que le jeu met en couleur — donc le champ
+     doit laisser l'écrire. Mais « Cite un membre de <em>l'Akatsuki</em> »
+     ne ressemble pas à ce que le joueur lit, et sans cette ligne on écrit
+     à l'aveugle. */
+  .apercu{margin:.2rem 0 0 .45rem;font-size:.82rem;color:var(--pale)}
+  .apercu b{font-weight:400;color:var(--texte)}
+  .apercu em{font-style:normal;color:var(--or);font-weight:600}
+  .rep{display:flex;align-items:center;gap:.45rem}
+  .rep input{flex:1;min-width:0}
+  .rep button.x{background:transparent;border:0;color:var(--pale);cursor:pointer;
+                font-size:1rem;line-height:1;padding:.1rem .3rem;border-radius:.25rem}
+  .rep button.x:hover{color:var(--rouge);background:rgba(255,107,107,.1)}
+  .rep.inconnue input{color:#ffb0b0}
+
+  /* ⚠️ DEUX BARRES, DEUX CLASSES, et ce n'est pas de la coquetterie : la
+     carte a un pied (ajouter, coller, supprimer) ET une barre au bas du
+     collage en vrac. Les deux portaient `.pied`, et le premier
+     `button.lien` de la carte n'était donc pas celui qu'on croyait — je
+     m'y suis fait prendre en écrivant le test du bouton « + une réponse ». */
+  .pied, .vrac-pied{display:flex;align-items:center;gap:.6rem;margin-top:.9rem;
+        padding-top:.7rem;border-top:1px solid var(--bord);flex-wrap:wrap}
+  .pied .info, .vrac-pied .info{flex:1;min-width:0;font-size:.78rem;color:var(--pale)}
+  button.lien{background:transparent;border:1px solid var(--bord);color:var(--pale);
+              border-radius:.35rem;font-size:.72rem;padding:.3rem .65rem;cursor:pointer;
+              white-space:nowrap;transition:border-color .15s,color .15s}
+  button.lien:hover{border-color:var(--or);color:var(--or)}
+  button.lien.danger:hover{border-color:var(--rouge);color:var(--rouge)}
+
+  /* Le collage en vrac : un nom par ligne, la cotation fait le reste. */
+  .vrac{margin-top:.7rem;display:none}
+  .vrac.ouvert{display:block}
+  .vrac textarea{width:100%;min-height:5rem;background:rgba(0,0,0,.3);color:var(--texte);
+                 border:1px solid var(--bord);border-radius:.45rem;padding:.5rem .6rem;
+                 font:inherit;font-size:.85rem;resize:vertical}
+  .vrac textarea:focus{outline:none;border-color:var(--or)}
+  .vrac .aide{font-size:.74rem;color:var(--pale);margin:.4rem 0 .5rem}
+
+  /* ── générées ─────────────────────────────────────────────────── */
+  .groupe{margin-bottom:1.6rem}
+  .groupe > .entete{display:flex;align-items:baseline;gap:.6rem;margin-bottom:.4rem;
+                    font-size:.76rem;text-transform:uppercase;letter-spacing:.08em;
+                    color:var(--pale);font-weight:700}
+  .groupe > .entete b{color:var(--eau)}
+  .g{display:flex;align-items:center;gap:.6rem;padding:.3rem .55rem;border-radius:.4rem;
+     font-size:.86rem;border:1px solid transparent}
+  .g:hover{background:rgba(255,255,255,.028);border-color:var(--bord)}
+  .g .txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .g .txt em{font-style:normal;color:var(--eau)}
+  .g .nb{font-size:.72rem;color:var(--pale);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .g .et{font-size:.65rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+         padding:.12rem .4rem;border-radius:.25rem;white-space:nowrap}
+  .et.normal{background:rgba(74,222,128,.15);color:var(--vert)}
+  .et.expert{background:rgba(255,200,0,.15);color:#ffc800}
+  .et.hors{background:rgba(139,143,160,.15);color:var(--pale)}
+  .g.retiree{opacity:.42}
+  .g.retiree .txt{text-decoration:line-through}
+  button.bascule{background:transparent;border:1px solid var(--bord);color:var(--pale);
+                 border-radius:.3rem;font-size:.68rem;padding:.18rem .5rem;cursor:pointer;
+                 white-space:nowrap;min-width:4.6rem}
+  button.bascule:hover{border-color:var(--rouge);color:var(--rouge)}
+  .g.retiree button.bascule:hover{border-color:var(--vert);color:var(--vert)}
+
+  /* ── la barre du bas ──────────────────────────────────────────── */
+  .quai{position:fixed;left:0;right:0;bottom:0;background:rgba(13,14,18,.94);
+        border-top:1px solid var(--bord);padding:.7rem 1rem;z-index:20;
+        backdrop-filter:blur(8px)}
+  .quai .dedans{max-width:62rem;margin:0 auto;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+  .quai .etat{flex:1;min-width:0;font-size:.82rem;color:var(--pale)}
+  .quai .etat.ok{color:var(--vert)} .quai .etat.ko{color:var(--rouge)}
+  button.gros{background:var(--or);border:0;color:#12131a;font-weight:700;
+              border-radius:.45rem;font-size:.85rem;padding:.5rem 1.2rem;cursor:pointer;
+              transition:filter .15s}
+  button.gros:hover:not(:disabled){filter:brightness(1.12)}
+  button.gros:disabled{opacity:.45;cursor:default}
+  button.gros.plat{background:transparent;border:1px solid var(--bord);color:var(--pale);font-weight:600}
+  button.gros.plat:hover:not(:disabled){border-color:var(--or);color:var(--or);filter:none}
+
+  .vide{color:var(--pale);font-size:.85rem;padding:1rem 0;font-style:italic}
+  .chargement{text-align:center;color:var(--pale);padding:4rem 0}
+</style></head>
+<body>
+<div class="page">
+  <h1>Le catalogue de <em>Dive</em></h1>
+  <p class="sous">Toutes les questions que le mode peut tirer, difficultés confondues.
+     Les générées se retirent ; celles écrites à la main s'écrivent ici.</p>
+
+  <div class="codeboite" id="codeboite">
+    <label for="code">Code back-office</label>
+    <input id="code" type="password" placeholder="pour enregistrer"
+           autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+  </div>
+
+  <div class="barre" id="comptes"></div>
+
+  <div id="corps" class="chargement">Chargement du catalogue…</div>
+</div>
+
+<div class="quai"><div class="dedans">
+  <span class="etat" id="etat">—</span>
+  <button class="gros plat" id="annuler" type="button">Tout annuler</button>
+  <button class="gros" id="enregistrer" type="button">Enregistrer</button>
+</div></div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════
+// 🌊 LE POSTE DE CURATION DU CATALOGUE DE DIVE
+// ════════════════════════════════════════════════════════════════════
+// Servie par /saisie/dive, donc de MÊME ORIGINE que l'API : elle appelle
+// /api/dive/* directement.
+//
+// ⚠️ DEUX NATURES DE QUESTION, ET ELLES NE S'ÉDITENT PAS PAREIL.
+//   • Les GÉNÉRÉES (une par série, genre, thème, studio, année, initiale)
+//     n'ont pas d'énoncé à corriger : il est fabriqué. Tout ce qu'on peut
+//     en faire, c'est les retirer — et les remettre. D'où la bascule.
+//   • Les ÉCRITES À LA MAIN sont du texte libre, avec un palier posé sur
+//     chaque réponse. Ce sont celles qu'on ajoute « plein ».
+// Mélanger les deux dans un même formulaire aurait donné des champs grisés
+// partout ; la page les sépare donc en deux sections.
+//
+// ⚠️ LE TRAVAIL EST GARDÉ DANS LE NAVIGATEUR à chaque frappe. Curer cinq
+// cents questions ne se fait pas d'une traite, et un rafraîchissement ne
+// doit pas tout reprendre. La signature protège d'un catalogue régénéré
+// entre-temps (nouvelle photo AniList) : si le nombre de questions a bougé,
+// le brouillon est abandonné plutôt qu'appliqué au mauvais catalogue.
+'use strict';
+
+const CLEF_CODE = 'saisie:code';
+const CLEF = 'dive:catalogue';
+const FAMILLES = ['persos', 'oeuvres', 'industrie'];
+const NOM_TYPE = {
+    serie: 'par série', initiale: 'par initiale', genre: 'par genre',
+    tag: 'par thème', studio: 'par studio', annee: 'par année', main: 'à la main',
+};
+
+let CODE = new URLSearchParams(location.search).get('code') || '';
+try {
+    if (CODE) localStorage.setItem(CLEF_CODE, CODE);
+    else CODE = localStorage.getItem(CLEF_CODE) || '';
+} catch (e) { /* navigation privée : on s'en passe */ }
+
+let CATALOGUE = [];        // les fiches du serveur, jamais modifiées
+// ⚠️ L'ÉCHELLE VIENT DU SERVEUR, elle n'est pas recopiée ici : le jour où
+// un palier s'ajoute dans `DIVE_CONFIG.PALIERS`, il apparaît dans les menus
+// sans qu'on touche à cette page. La valeur ci-dessous ne sert qu'avant la
+// première réponse de l'API.
+let PALIERS = [0, 25, 80, 200, 450, 900, 1700];
+let etat = null;           // { sig, retirees: [], manuelles: [], origine }
+let filtreFamille = '';
+let filtreEtat = '';
+let recherche = '';
+
+// ── petits outils ────────────────────────────────────────────────────
+const $ = (id) => document.getElementById(id);
+function el(balise, classe, texte) {
+    const n = document.createElement(balise);
+    if (classe) n.className = classe;
+    if (texte !== undefined) n.textContent = texte;
+    return n;
+}
+// ⚠️ Les énoncés PORTENT du <em> : ils viennent de nous, jamais d'un
+// joueur, et c'est ce qui permet de les écrire tels quels. Tout le reste
+// — un nom de réponse, un titre tapé ici — passe par textContent.
+function enonce(n, html) { n.innerHTML = String(html || ''); }
+function sauver() {
+    try { localStorage.setItem(CLEF, JSON.stringify(etat)); } catch (e) { /* tant pis */ }
+    peindreComptes();
+    majQuai();
+}
+
+// ── l'état de travail ────────────────────────────────────────────────
+// ⚠️ LA SIGNATURE NE REGARDE QUE LES TROIS VRAIS CHAMPS, et c'est ce qui
+// permet à une carte de porter son brouillon d'édition. Une question en
+// cours de saisie trimballe des champs de travail (`_lignes`, `_neuve`) ;
+// les compter aurait allumé « modifications non enregistrées » dès qu'on
+// déplie une carte, sans que rien n'ait changé.
+const propre = (m) => ({
+    famille: m.famille,
+    texte: String(m.texte || '').trim(),
+    reponses: String(m.reponses || '').trim(),
+});
+const signature = (retirees, manuelles) =>
+    JSON.stringify({ r: [...retirees].sort(), m: manuelles.map(propre) });
+
+function neuf(sig, retirees, manuelles) {
+    return { sig, retirees: [...retirees], manuelles: JSON.parse(JSON.stringify(manuelles)),
+             origine: signature(retirees, manuelles) };
+}
+function charger(sig, retirees, manuelles) {
+    try {
+        const brut = JSON.parse(localStorage.getItem(CLEF) || 'null');
+        if (brut && brut.sig === sig) return brut;
+    } catch (e) { /* brouillon illisible : on repart du serveur */ }
+    return neuf(sig, retirees, manuelles);
+}
+function modifie() {
+    return signature(etat.retirees, etat.manuelles) !== etat.origine;
+}
+
+// ── la cotation ──────────────────────────────────────────────────────
+// Rend, pour chaque nom, le palier que le moteur lui donnerait. C'est une
+// SUGGESTION : sur une liste écrite à la main les paliers sont plus serrés
+// que ceux d'AniList (voir le seuil à 3 dans `construire`), donc l'auteur
+// corrige. Mais partir de quarante paliers plausibles plutôt que de zéro
+// change tout quand on en ajoute « plein ».
+async function coter(noms) {
+    const rep = await fetch('/api/dive/coter', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminCode: CODE, noms }),
+    });
+    if (!rep.ok) {
+        const d = await rep.json().catch(() => ({}));
+        throw new Error(d.error || ('HTTP ' + rep.status));
+    }
+    return (await rep.json()).cotes || [];
+}
+
+// ── les réponses d'une question écrite à la main ─────────────────────
+// Format stocké : « Nom|Alias|Autre:palier;Nom2:palier2 ». On le découpe
+// pour l'éditer en lignes, et on le recompose à chaque frappe — le fichier
+// reste la seule vérité, la page n'invente pas de structure parallèle.
+function decouper(brut) {
+    return String(brut || '').split(';').map((b) => b.trim()).filter(Boolean).map((bloc) => {
+        const c = bloc.lastIndexOf(':');
+        return c < 0 ? { noms: bloc, palier: 3 }
+                     : { noms: bloc.slice(0, c).trim(), palier: +bloc.slice(c + 1) || 3 };
+    });
+}
+function recomposer(lignes) {
+    return lignes.filter((l) => l.noms.trim())
+        .map((l) => l.noms.trim() + ':' + l.palier).join(';');
+}
+
+// ── peinture : les comptes du haut ───────────────────────────────────
+function peindreComptes() {
+    const b = $('comptes');
+    b.textContent = '';
+    const generees = CATALOGUE.filter((q) => q.type !== 'main');
+    const retirees = new Set(etat.retirees);
+    const vivantes = CATALOGUE.filter((q) => !retirees.has(q.id)).length + etat.manuelles.length
+                     - CATALOGUE.filter((q) => q.type === 'main' && !retirees.has(q.id)).length;
+    const normal = CATALOGUE.filter((q) => q.normal && !retirees.has(q.id)).length;
+    const expert = CATALOGUE.filter((q) => q.expert && !retirees.has(q.id)).length;
+    const mettre = (classe, libelle, valeur) => {
+        const p = el('span', 'puce ' + classe);
+        p.appendChild(el('b', null, String(valeur)));
+        p.appendChild(document.createTextNode(' ' + libelle));
+        b.appendChild(p);
+    };
+    mettre('', 'questions en tout', vivantes);
+    mettre('vert', 'jouables en normal', normal);
+    mettre('or', 'jouables en expert', expert);
+    mettre('', 'écrites à la main', etat.manuelles.length);
+    mettre('rouge', 'retirées', etat.retirees.length);
+    mettre('', 'générées', generees.length);
+}
+
+// ── peinture : une question écrite à la main ─────────────────────────
+function carteManuelle(m, i) {
+    const c = el('div', 'q');
+    if (m._neuve) c.classList.add('neuve');
+    else if (m._touchee) c.classList.add('touchee');
+
+    const tete = el('div', 'tete');
+    tete.appendChild(el('span', 'num', '#' + (i + 1)));
+    const fam = el('select', 'fam');
+    FAMILLES.forEach((f) => {
+        const o = el('option', null, f);
+        o.value = f;
+        if (f === m.famille) o.selected = true;
+        fam.appendChild(o);
+    });
+    fam.onchange = () => { m.famille = fam.value; m._touchee = true; sauver(); peindre(); };
+    tete.appendChild(fam);
+    c.appendChild(tete);
+
+    const txt = el('input', 'ed enonce');
+    txt.value = m.texte;
+    txt.placeholder = 'Cite un membre de <em>l’Akatsuki</em>';
+    const vu = el('div', 'apercu');
+    // ⚠️ `enonce()` pose du HTML, et c'est voulu ICI et seulement ici : ce
+    // texte vient de l'auteur du catalogue, qui est la même personne que
+    // celle qui lit la page. Rien de ce qu'un joueur tape n'arrive jamais
+    // dans ce champ.
+    const montrer = () => {
+        const t = String(m.texte || '');
+        vu.style.display = t.includes('<') ? '' : 'none';
+        if (t.includes('<')) enonce(vu, '<b>' + t + '</b>');
+    };
+    txt.oninput = () => { m.texte = txt.value; m._touchee = true; montrer(); sauver(); };
+    c.appendChild(txt);
+    montrer();
+    c.appendChild(vu);
+
+    // ── les réponses ──
+    // ⚠️ LES LIGNES VIVENT SUR LA QUESTION, ET C'EST LA CORRECTION D'UN BUG.
+    // Au premier jet elles étaient refaites à chaque peinture depuis
+    // `m.reponses` ; or `recomposer` écarte les lignes vides — légitime,
+    // pour ne pas écrire « :3 » tout seul dans le fichier. Résultat :
+    // « + une réponse » ajoutait une ligne vide, la recomposition la
+    // jetait aussitôt, et le bouton ne faisait VISIBLEMENT rien. La ligne
+    // vide doit survivre à l'écran sans exister dans le fichier : il faut
+    // donc deux états, et c'est celui-ci qui tient l'écran.
+    if (!m._lignes) m._lignes = decouper(m.reponses);
+    const lignes = m._lignes;
+    const reps = el('div', 'reps');
+    const redessiner = () => { m.reponses = recomposer(lignes); m._touchee = true; sauver(); peindre(); };
+
+    lignes.forEach((l, j) => {
+        const r = el('div', 'rep');
+        const sel = el('select', 'pal p' + l.palier);
+        for (let p = 1; p < PALIERS.length; p++) {
+            const o = el('option', null, String(p));
+            o.value = p;
+            if (p === l.palier) o.selected = true;
+            sel.appendChild(o);
+        }
+        sel.title = 'Palier ' + l.palier + ' : ' + (PALIERS[l.palier] || '?') + ' m'
+            + ' — 1 = tout le monde, ' + (PALIERS.length - 1) + ' = il faut avoir lu le manga';
+        sel.onchange = () => { l.palier = +sel.value; redessiner(); };
+        const nom = el('input', 'ed');
+        nom.value = l.noms;
+        nom.placeholder = 'Nom|Alias';
+        nom.oninput = () => { l.noms = nom.value; m.reponses = recomposer(lignes); m._touchee = true; sauver(); };
+        // La ligne qu'on vient d'ajouter prend le curseur : on en ajoute
+        // dix d'affilée, pas une.
+        if (l._focus) { delete l._focus; setTimeout(() => nom.focus(), 0); }
+        // Entrée au bout d'une ligne en ouvre une autre, comme une liste.
+        nom.onkeydown = (ev) => {
+            if (ev.key !== 'Enter') return;
+            ev.preventDefault();
+            lignes.splice(j + 1, 0, { noms: '', palier: l.palier, _focus: true });
+            redessiner();
+        };
+        const x = el('button', 'x', '×');
+        x.type = 'button';
+        x.title = 'Retirer cette réponse';
+        x.onclick = () => { lignes.splice(j, 1); redessiner(); };
+        r.appendChild(sel); r.appendChild(nom); r.appendChild(x);
+        reps.appendChild(r);
+    });
+    c.appendChild(reps);
+
+    // ── le collage en vrac ──
+    const vrac = el('div', 'vrac');
+    // ⚠️ LE COTEUR NE CONNAÎT QUE LES PERSOS ET LES ŒUVRES. Les studios,
+    // les mangakas et les magazines ne sont pas des entrées cotables du
+    // catalogue : la famille « industrie » se pose donc entièrement à la
+    // main, et il vaut mieux le dire ici que le laisser découvrir.
+    const aide = el('div', 'aide',
+        'Un nom par ligne. Les paliers sont proposés par le moteur — à toi de les corriger. '
+        + 'Il ne sait coter que les personnages et les œuvres : studios, mangakas et magazines '
+        + 'arrivent au palier 3, à poser à la main.');
+    const zone = el('textarea');
+    zone.placeholder = 'Itachi\nPain|Nagato\nDeidara';
+    const lancer = el('button', 'lien', 'Ajouter et coter');
+    lancer.type = 'button';
+    const dit = el('span', 'info');
+    lancer.onclick = async () => {
+        const noms = zone.value.split('\n').map((x) => x.trim()).filter(Boolean);
+        if (!noms.length) { dit.textContent = 'Rien à ajouter.'; return; }
+        if (!CODE) { dit.textContent = 'Il faut le code back-office pour coter.'; return; }
+        lancer.disabled = true; dit.textContent = 'cotation…';
+        try {
+            // Le premier alias sert de clef de recherche : « Pain|Nagato »
+            // se cote sur « Pain ».
+            const cotes = await coter(noms.map((n) => n.split('|')[0].trim()));
+            cotes.forEach((co, k) => lignes.push({ noms: noms[k], palier: co.trouve ? co.palier : 3 }));
+            const perdus = cotes.filter((co) => !co.trouve).length;
+            zone.value = '';
+            redessiner();
+            dit.textContent = cotes.length + ' ajoutée(s)'
+                + (perdus ? ' — dont ' + perdus + ' inconnus du coteur, posés au palier 3.' : '.');
+        } catch (e) {
+            dit.textContent = 'Échec : ' + e.message;
+        } finally { lancer.disabled = false; }
+    };
+    vrac.appendChild(aide); vrac.appendChild(zone);
+    const barreVrac = el('div', 'vrac-pied');
+    barreVrac.appendChild(dit); barreVrac.appendChild(lancer);
+    vrac.appendChild(barreVrac);
+    c.appendChild(vrac);
+
+    // ── le pied ──
+    const pied = el('div', 'pied');
+    // ⚠️ ON NE COMPTE QUE LES LIGNES ÉCRITES. Les rangées vides sont un
+    // échafaudage de saisie ; les compter annonçait « 18 réponses » pour
+    // quatorze, et surtout faisait croire la question jouable alors que le
+    // fichier, lui, n'en garderait que les remplies.
+    const faites = lignes.filter((l) => l.noms.trim());
+    const n = faites.length;
+    const connues = faites.filter((l) => l.palier <= 3).length;
+    const info = el('div', 'info');
+    info.textContent = n + ' réponse' + (n > 1 ? 's' : '') + ' · ' + connues + ' connue'
+        + (connues > 1 ? 's' : '') + (connues >= 10 ? ' → jouable en normal'
+            : connues >= 3 ? ' → expert seulement' : ' → pas encore jouable');
+    pied.appendChild(info);
+
+    const plus = el('button', 'lien', '+ une réponse');
+    plus.type = 'button';
+    plus.onclick = () => { lignes.push({ noms: '', palier: 3, _focus: true }); redessiner(); };
+    pied.appendChild(plus);
+
+    const coller = el('button', 'lien', 'Coller une liste');
+    coller.type = 'button';
+    coller.onclick = () => { vrac.classList.toggle('ouvert'); if (vrac.classList.contains('ouvert')) zone.focus(); };
+    pied.appendChild(coller);
+
+    const toutCoter = el('button', 'lien', 'Recoter tout');
+    toutCoter.type = 'button';
+    toutCoter.onclick = async () => {
+        if (!CODE) { info.textContent = 'Il faut le code back-office pour coter.'; return; }
+        toutCoter.disabled = true;
+        const avant = info.textContent;
+        info.textContent = 'cotation…';
+        try {
+            const cotes = await coter(lignes.map((l) => l.noms.split('|')[0].trim()));
+            cotes.forEach((co, k) => { if (co.trouve) lignes[k].palier = co.palier; });
+            redessiner();
+        } catch (e) { info.textContent = avant + ' — échec : ' + e.message; }
+        finally { toutCoter.disabled = false; }
+    };
+    pied.appendChild(toutCoter);
+
+    const sup = el('button', 'lien danger', 'Supprimer');
+    sup.type = 'button';
+    sup.onclick = () => {
+        if (!confirm('Supprimer « ' + m.texte.replace(/<[^>]+>/g, '') + ' » ?')) return;
+        etat.manuelles.splice(i, 1); sauver(); peindre();
+    };
+    pied.appendChild(sup);
+    c.appendChild(pied);
+    return c;
+}
+
+// ── peinture : une question générée ──────────────────────────────────
+function ligneGeneree(q) {
+    const retirees = new Set(etat.retirees);
+    const off = retirees.has(q.id);
+    const g = el('div', 'g' + (off ? ' retiree' : ''));
+
+    const t = el('div', 'txt');
+    enonce(t, q.texte);
+    g.appendChild(t);
+
+    const et = el('span', 'et ' + (q.normal ? 'normal' : q.expert ? 'expert' : 'hors'));
+    et.textContent = q.normal ? 'normal' : q.expert ? 'expert' : 'hors jeu';
+    et.title = q.normal ? 'Sort en normal comme en expert'
+        : q.expert ? 'Ne sort qu’en expert' : 'Trop peu de réponses connues : ne sort jamais';
+    g.appendChild(et);
+
+    const nb = el('span', 'nb', q.connus + ' connues'
+        + (q.exigeDouble ? ' · seuil ×2' : ''));
+    nb.title = q.exigeDouble
+        ? 'Les studios demandent deux fois plus : à dix titres connus, seuls leurs fans jouent.'
+        : 'Réponses qu’un fan moyen sait citer.';
+    g.appendChild(nb);
+
+    const b = el('button', 'bascule', off ? 'remettre' : 'retirer');
+    b.type = 'button';
+    b.onclick = () => {
+        if (off) etat.retirees = etat.retirees.filter((x) => x !== q.id);
+        else etat.retirees.push(q.id);
+        sauver(); peindre();
+    };
+    g.appendChild(b);
+    return g;
+}
+
+// ── peinture : tout ──────────────────────────────────────────────────
+function garde(q) {
+    if (filtreFamille && q.famille !== filtreFamille) return false;
+    const off = etat.retirees.includes(q.id);
+    if (filtreEtat === 'normal' && !q.normal) return false;
+    if (filtreEtat === 'expert' && !(q.expert && !q.normal)) return false;
+    if (filtreEtat === 'hors' && q.expert) return false;
+    if (filtreEtat === 'retirees' && !off) return false;
+    if (filtreEtat !== 'retirees' && off && filtreEtat) return false;
+    if (recherche) {
+        const nu = q.texte.replace(/<[^>]+>/g, '').toLowerCase();
+        if (!nu.includes(recherche)) return false;
+    }
+    return true;
+}
+
+function peindre() {
+    const corps = $('corps');
+    corps.className = '';
+    corps.textContent = '';
+
+    // ── filtres ──
+    const f = el('div', 'filtres');
+    const bouton = (libelle, actif, clic) => {
+        const b = el('button', 'f' + (actif ? ' actif' : ''), libelle);
+        b.type = 'button'; b.onclick = clic;
+        return b;
+    };
+    f.appendChild(bouton('Toutes familles', !filtreFamille, () => { filtreFamille = ''; peindre(); }));
+    FAMILLES.forEach((x) => f.appendChild(
+        bouton(x, filtreFamille === x, () => { filtreFamille = x; peindre(); })));
+    f.appendChild(el('span', 'sep'));
+    [['', 'Tout état'], ['normal', 'normal'], ['expert', 'expert seul'],
+     ['hors', 'hors jeu'], ['retirees', 'retirées']].forEach(([v, lib]) =>
+        f.appendChild(bouton(lib, filtreEtat === v, () => { filtreEtat = v; peindre(); })));
+    const r = el('input', 'rech');
+    r.type = 'search'; r.placeholder = 'chercher dans les énoncés…'; r.value = recherche;
+    r.oninput = () => { recherche = r.value.trim().toLowerCase(); peindre(); };
+    f.appendChild(r);
+    corps.appendChild(f);
+
+    // ── écrites à la main ──
+    const hMain = el('h2');
+    hMain.appendChild(document.createTextNode('Écrites à la main'));
+    hMain.appendChild(el('small', null,
+        'AniList ne sait pas ce qu’est l’Akatsuki — celles-ci sont irremplaçables.'));
+    corps.appendChild(hMain);
+
+    const visiblesMain = etat.manuelles
+        .map((m, i) => ({ m, i }))
+        .filter(({ m }) => (!filtreFamille || m.famille === filtreFamille)
+            && (!recherche || m.texte.replace(/<[^>]+>/g, '').toLowerCase().includes(recherche)));
+    if (!visiblesMain.length) corps.appendChild(el('div', 'vide', 'Aucune, avec ce filtre.'));
+    visiblesMain.forEach(({ m, i }) => corps.appendChild(carteManuelle(m, i)));
+
+    const ajouter = el('button', 'lien', '+ Nouvelle question à la main');
+    ajouter.type = 'button';
+    ajouter.onclick = () => {
+        // Une ligne de réponse déjà ouverte : une carte vide avec zéro
+        // champ donne l'impression qu'il manque quelque chose.
+        etat.manuelles.unshift({ famille: filtreFamille || 'persos', texte: '', reponses: '',
+                                 _neuve: true, _lignes: [{ noms: '', palier: 3 }] });
+        sauver(); peindre();
+        const premier = document.querySelector('.q .ed.enonce');
+        if (premier) premier.focus();
+    };
+    corps.appendChild(ajouter);
+
+    // ── générées, par type ──
+    const generees = CATALOGUE.filter((q) => q.type !== 'main' && garde(q));
+    const hGen = el('h2');
+    hGen.appendChild(document.createTextNode('Générées'));
+    hGen.appendChild(el('small', null,
+        generees.length + ' affichée' + (generees.length > 1 ? 's' : '')
+        + ' · fabriquées depuis le catalogue, on ne peut que les retirer'));
+    corps.appendChild(hGen);
+
+    if (!generees.length) {
+        corps.appendChild(el('div', 'vide', 'Aucune, avec ces filtres.'));
+    } else {
+        const parType = new Map();
+        generees.forEach((q) => {
+            const clef = q.famille + ' · ' + q.type;
+            if (!parType.has(clef)) parType.set(clef, []);
+            parType.get(clef).push(q);
+        });
+        [...parType.entries()].sort((a, b) => b[1].length - a[1].length).forEach(([clef, liste]) => {
+            const g = el('div', 'groupe');
+            const e = el('div', 'entete');
+            const [fam, type] = clef.split(' · ');
+            e.appendChild(el('b', null, fam));
+            e.appendChild(document.createTextNode(NOM_TYPE[type] || type));
+            e.appendChild(el('span', null, '· ' + liste.length));
+            g.appendChild(e);
+            liste.sort((a, b) => b.connus - a.connus).forEach((q) => g.appendChild(ligneGeneree(q)));
+            corps.appendChild(g);
+        });
+    }
+
+    peindreComptes();
+    majQuai();
+}
+
+// ── le quai du bas ───────────────────────────────────────────────────
+function majQuai() {
+    const e = $('etat');
+    const bouton = $('enregistrer');
+    const sale = modifie();
+    bouton.disabled = !sale;
+    $('annuler').disabled = !sale;
+    if (!sale) { e.className = 'etat'; e.textContent = 'Rien à enregistrer.'; return; }
+    e.className = 'etat';
+    e.textContent = 'Modifications non enregistrées.';
+}
+
+async function enregistrer() {
+    const e = $('etat');
+    if (!CODE) {
+        $('codeboite').classList.add('manque');
+        e.className = 'etat ko'; e.textContent = 'Il faut le code back-office.';
+        return;
+    }
+    const propres = etat.manuelles.map(propre);
+    const vide = propres.find((m) => !m.texte || !m.reponses);
+    if (vide) {
+        e.className = 'etat ko';
+        e.textContent = 'Une question à la main est incomplète : ' + (vide.texte || '(sans énoncé)');
+        return;
+    }
+    $('enregistrer').disabled = true;
+    e.className = 'etat'; e.textContent = 'enregistrement…';
+    try {
+        const rep = await fetch('/api/dive/questions', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ adminCode: CODE, retirees: etat.retirees, manuelles: propres }),
+        });
+        const d = await rep.json().catch(() => ({}));
+        if (!rep.ok || !d.success) throw new Error(d.error || ('HTTP ' + rep.status));
+        // ⚠️ LE SERVEUR A RELU : ce qu'on a envoyé EST le fichier, donc ça
+        // devient la nouvelle origine. Sans ça le bouton resterait allumé
+        // et on renverrait la même chose en boucle.
+        etat.manuelles = propres;
+        etat.origine = signature(etat.retirees, propres);
+        sauver(); peindre();
+        e.className = 'etat ok';
+        e.textContent = '✓ enregistré — ' + d.manuelles + ' à la main, ' + d.retirees + ' retirée(s). '
+            + 'Pense à commiter dive-sur-mesure.json.';
+    } catch (err) {
+        e.className = 'etat ko'; e.textContent = 'Échec : ' + err.message;
+    } finally { majQuai(); }
+}
+
+// ── démarrage ────────────────────────────────────────────────────────
+(async () => {
+    const champ = $('code');
+    champ.value = CODE;
+    if (!CODE) $('codeboite').classList.add('manque');
+    champ.oninput = () => {
+        CODE = champ.value.trim();
+        $('codeboite').classList.toggle('manque', !CODE);
+        try { localStorage.setItem(CLEF_CODE, CODE); } catch (e) { /* tant pis */ }
+    };
+
+    try {
+        const rep = await fetch('/api/dive/catalogue');
+        const d = await rep.json();
+        if (!rep.ok) throw new Error(d.error || ('HTTP ' + rep.status));
+        CATALOGUE = d.questions || [];
+        if (Array.isArray(d.paliers) && d.paliers.length > 1) PALIERS = d.paliers;
+        const sig = CATALOGUE.length + '|' + (CATALOGUE[0] ? CATALOGUE[0].id : '');
+        etat = charger(sig, d.retirees || [], d.manuelles || []);
+    } catch (e) {
+        $('corps').className = '';
+        $('corps').textContent = 'Catalogue indisponible : ' + e.message;
+        return;
+    }
+
+    $('enregistrer').onclick = enregistrer;
+    $('annuler').onclick = () => {
+        if (!confirm('Abandonner toutes les modifications non enregistrées ?')) return;
+        const o = JSON.parse(etat.origine);
+        etat.retirees = o.r; etat.manuelles = o.m;
+        sauver(); peindre();
+    };
+    // Ctrl+S : on enregistre plutôt que de laisser le navigateur proposer
+    // d'archiver la page, ce qui n'a aucun sens ici.
+    document.addEventListener('keydown', (ev) => {
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
+            ev.preventDefault();
+            if (modifie()) enregistrer();
+        }
+    });
+    window.addEventListener('beforeunload', (ev) => {
+        if (modifie()) { ev.preventDefault(); ev.returnValue = ''; }
+    });
+    peindre();
+})();
+</script>
+</body></html>

@@ -5,98 +5,127 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* ════════════════════════════════════════════════════════════════
-   POURQUOI LA GRILLE D'AVATARS BAVE SUR IPHONE
+   POURQUOI LA GRILLE D'AVATARS BAVE SUR IPHONE — DEUXIÈME PAGE
 
-   Signalé le 30 nov. 2026 : sur un vrai iPhone — jamais dans les
-   outils de Chrome — les vignettes du panneau de profil sortent
-   étirées et SUPERPOSÉES, des traînées de visages les unes sur les
-   autres, avec deux ou trois tuiles nettes seulement.
+   ⚠️⚠️ LA PREMIÈRE VERSION DE CETTE PAGE A DONNÉ CINQ FOIS « PROPRE »,
+   Y COMPRIS LE CAS CENSÉ COPIER LA PRODUCTION — et c'est elle qui a
+   trouvé la réponse, justement en échouant. Si le cas témoin ne
+   reproduit pas le défaut, c'est que le témoin est faux.
 
-   ⚠️ TROIS PARADES ONT DÉJÀ ÉCHOUÉ, et c'est ce qui justifie cette
-   page. Déployées le 30 nov. : `overflow-x: hidden` sur la zone qui
-   défile, `translateZ(0)` pour lui donner son propre calque, et les
-   images passées en absolu. Le défaut persiste. Deviner une
-   quatrième fois à l'aveugle coûterait un aller-retour de plus pour
-   une chance sur deux ; cette page coûte une minute et tranche.
+   Ce qui lui manquait : sur téléphone (≤ 880 px) le panneau de profil
+   passe en `position: fixed` (`.v2-home .v2-topbar.site
+   .v2-profil.sm-pnl`), alors que la page de test le posait dans le
+   flux. Or une zone qui défile À L'INTÉRIEUR d'un élément `fixed` est
+   le cas d'école du défaut de repeinture sur WebKit — bien plus que
+   les `clip-path`, sur lesquels j'avais parié trois fois pour rien.
 
-   LA MÉTHODE : la même grille, cinq fois, en ne changeant QU'UNE
-   chose à chaque fois. On fait défiler les cinq sur l'appareil, et
-   celle qui ne bave pas désigne le coupable.
+   ⚠️ ET C'EST AUSSI POURQUOI LES TROIS PREMIÈRES PARADES N'ONT RIEN
+   DONNÉ : `translateZ(0)` posé sur la GRILLE ne sert à rien si c'est le
+   calque du PANNEAU qui ne se repeint pas.
 
-   Les cinq sont dans l'ordre du plus proche du site au plus dépouillé,
-   pour qu'une seule lecture suffise :
-     A — exactement ce qui est en ligne aujourd'hui ;
-     B — sans le `clip-path` des TUILES (biseau → arrondi) ;
-     C — sans le `clip-path` du PANNEAU ;
-     D — la zone qui défile en `contain: paint` ;
-     E — sans l'opacité ni la transition sur les tuiles.
+   LA MÉTHODE : un seul panneau à l'écran à la fois, en `fixed` comme
+   dans le vrai jeu, au-dessus d'une page qui défile. On passe d'un cas
+   à l'autre par les onglets du haut, on fait défiler la grille, on dit
+   si ça bave.
    ════════════════════════════════════════════════════════════════ */
 :root { color-scheme: dark; }
-
 * { box-sizing: border-box; }
 
 body {
     margin: 0;
-    padding: 1rem 0.9rem 4rem;
+    /* ⚠️ 23,5 rem EN HAUT : le panneau est FIXE et couvre tout ce qui
+       commencerait plus haut. À 5,6 rem, l'encadré qui explique ce qu'on
+       cherche se retrouvait caché derrière lui — la consigne du test était
+       sous le test. Le contenu part donc sous le panneau.
+       Et 60 vh en bas : de quoi faire défiler DERRIÈRE lui, ce qui fait
+       partie de ce qu'on teste. */
+    padding: 23.5rem 0.9rem 60vh;
     background: #07070b;
     color: #e9eef5;
     font-family: 'Poppins', system-ui, sans-serif;
 }
 
-h1 { font-size: 1.1rem; margin: 0 0 0.3rem; }
-
-.intro {
-    margin: 0 0 1.4rem;
+/* Du contenu derrière, pour que le panneau fixe ait quelque chose à
+   survoler : sans fond qui bouge, un calque fixe n'a aucune raison de
+   mal se recomposer. */
+.fond p {
+    margin: 0 0 0.9rem;
+    padding: 0.9rem;
+    background: linear-gradient(135deg, rgba(190, 215, 255, 0.05), transparent);
+    border-left: 2px solid rgba(255, 215, 0, 0.25);
     font-size: 0.78rem;
     line-height: 1.5;
     color: #8b97a8;
 }
 
-.intro b { color: #ffd700; }
-
-.cas { margin-bottom: 1.6rem; }
-
-.cas > h2 {
+/* ── Les onglets, eux aussi fixés en haut ── */
+.onglets {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 950;
     display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    margin: 0 0 0.5rem;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: #8b97a8;
+    gap: 0.3rem;
+    padding: 0.5rem 0.6rem;
+    background: rgba(7, 7, 11, 0.96);
+    border-bottom: 1px solid rgba(190, 215, 255, 0.12);
 }
 
-.cas > h2 span { font-size: 1.1rem; color: #ffd700; }
-
-.verdict {
-    display: flex;
-    gap: 0.5rem;
-    margin-top: 0.55rem;
-}
-
-.verdict button {
+.onglets button {
     flex: 1;
-    padding: 0.45rem;
+    padding: 0.5rem 0.2rem;
     background: rgba(190, 215, 255, 0.05);
     border: 1px solid rgba(190, 215, 255, 0.14);
     border-radius: 0.4rem;
     color: #8b97a8;
     font: inherit;
-    font-size: 0.68rem;
-    font-weight: 600;
+    font-size: 0.7rem;
+    font-weight: 700;
     cursor: pointer;
 }
 
-.verdict button.ok.on   { background: rgba(110, 231, 183, 0.16); border-color: #6ee7b7; color: #6ee7b7; }
-.verdict button.ko.on   { background: rgba(255, 120, 120, 0.16); border-color: #ff8080; color: #ff8080; }
+.onglets button.on { background: rgba(255, 215, 0, 0.14); border-color: #ffd700; color: #ffd700; }
 
-/* ── LE PANNEAU, copié du site ──
-   `clip-path` + `overflow: hidden` + une animation d'échelle. C'est
-   cette combinaison, autour d'une zone qui défile, qui est suspectée. */
+.titre {
+    position: fixed;
+    top: 3.1rem; left: 0; right: 0;
+    z-index: 950;
+    padding: 0.35rem 0.8rem 0.5rem;
+    background: rgba(7, 7, 11, 0.96);
+    font-size: 0.68rem;
+    line-height: 1.4;
+    color: #8b97a8;
+}
+
+.titre b { color: #ffd700; }
+
+/* ⚠️ CE BLOC EXISTE PARCE QUE « PROPRE / ÇA BAVE » N'A RIEN DIT À PERSONNE.
+   C'était mon vocabulaire, pas le sien : la page demandait un verdict sans
+   jamais définir ce qu'elle appelait un défaut. Une consigne de test qui
+   suppose connue la chose à tester ne sert à rien. */
+.quoi {
+    margin: 0 0 1rem;
+    padding: 0.7rem 0.8rem;
+    background: rgba(255, 120, 120, 0.07);
+    border: 1px solid rgba(255, 120, 120, 0.22);
+    border-radius: 0.45rem;
+    font-size: 0.74rem;
+    line-height: 1.55;
+    color: #c6cedb;
+}
+
+.quoi b { color: #ff9c9c; }
+.quoi i { font-style: normal; color: #6ee7b7; font-weight: 700; }
+
+
+/* ════════ LE PANNEAU, COMME SUR TÉLÉPHONE ════════
+   `position: fixed`, plus `clip-path` + `overflow: hidden` + l'animation
+   d'échelle — tout ce que porte le vrai. */
 .panneau {
-    position: relative;
+    position: fixed;
+    top: 7.2rem;
+    left: 0.75rem;
+    right: 0.75rem;
+    z-index: 901;
     background: linear-gradient(165deg, rgba(20, 27, 38, 0.985), rgba(10, 14, 20, 0.985));
     border: 1px solid rgba(190, 215, 255, 0.12);
     box-shadow: 0 34px 80px -26px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.07);
@@ -108,7 +137,6 @@ h1 { font-size: 1.1rem; margin: 0 0 0.3rem; }
 
 @keyframes cran { from { opacity: 0; transform: scale(0.94); } }
 
-/* ── LA GRILLE QUI DÉFILE, telle qu'en ligne ── */
 .grille {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -116,10 +144,9 @@ h1 { font-size: 1.1rem; margin: 0 0 0.3rem; }
     max-height: 13rem;
     overflow-y: auto;
     overflow-x: hidden;
-    transform: translateZ(0);
+    transform: translateZ(0);          /* la parade déjà en ligne, qui n'a pas suffi */
 }
 
-/* ── UNE TUILE, telle qu'en ligne ── */
 .vig {
     position: relative;
     aspect-ratio: 1;
@@ -129,136 +156,219 @@ h1 { font-size: 1.1rem; margin: 0 0 0.3rem; }
     border: 1px solid rgba(190, 215, 255, 0.09);
     clip-path: polygon(0 7px, 7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
     opacity: 0.45;
-    transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-                transform 0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
+    transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .vig img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center top;
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover; object-position: center top;
     display: block;
 }
 
 .vig.on { opacity: 1; border-color: #ffd700; box-shadow: inset 0 0 0 1px rgba(255, 215, 0, 0.5); }
 
-/* ════════ LES QUATRE VARIANTES ════════ */
+/* ════════ LES VARIANTES ════════ */
 
-/* B — le biseau des TUILES devient un arrondi. Un `clip-path` par tuile,
-   soit cinquante-neuf masques dans une zone qui défile ; `border-radius`
-   emprunte un chemin de découpe bien plus simple. */
-.b .vig { clip-path: none; border-radius: 6px; }
+/* B — LE PANNEAU prend un VRAI calque 3D.
+   ⚠️ `animation: none` EST DANS LA VARIANTE, ET IL LE FAUT. Une valeur
+   posée par une animation l'emporte sur une déclaration ordinaire : avec
+   l'animation en place, ce `translateZ(0)` était purement et simplement
+   ignoré — mesuré, le panneau restait sur la transformation identité de
+   `cran`. C'est aussi pourquoi la case G existe : elle isole l'effet de
+   retirer l'animation seule, et B dit ce que le calque explicite ajoute
+   par-dessus. */
+body.b .panneau { animation: none; transform: translateZ(0); }
 
-/* C — le PANNEAU perd son biseau. C'est lui qui oblige le moteur à poser
-   un masque autour de TOUT, zone de défilement comprise. */
-.c .panneau { clip-path: none; border-radius: 10px; }
+/* C — on le lui annonce à l'avance, plutôt que de le forcer. Les deux ne
+   produisent pas toujours le même calque sur WebKit. */
+body.c .panneau { will-change: transform; }
 
-/* D — la zone qui défile se déclare autonome pour la peinture. Elle ne
-   dépend plus du découpage de son ancêtre pour savoir ce qu'elle a à
-   repeindre. */
-.d .grille { contain: paint; }
+/* D — LE PANNEAU N'EST PLUS `fixed`. Si celui-ci est propre et que A bave,
+   la cause est là, et la correction consiste à ne plus faire défiler
+   quelque chose à l'intérieur d'un calque fixe. */
+body.d .panneau { position: absolute; top: 7.2rem; }
 
-/* E — plus d'opacité ni de transition sur les tuiles. Cinquante-neuf
-   éléments translucides dans une zone qui bouge, c'est l'autre façon de
-   fabriquer un calque par tuile. */
-.e .vig { opacity: 1; transition: none; }
-.e .vig:not(.on) { filter: brightness(0.55); }
+/* E — PLUS DE ZONE QUI DÉFILE DU TOUT : la grille s'étale, et c'est le
+   panneau entier qui défile. Un seul niveau de défilement au lieu de deux
+   emboîtés. */
+body.e .grille { max-height: none; overflow: visible; transform: none; }
+body.e .panneau { max-height: 60vh; overflow-y: auto; }
+
+/* F — sans aucun `clip-path`, ni sur le panneau ni sur les tuiles. Le pari
+   des trois premières parades, refait cette fois sur un panneau FIXE. */
+body.f .panneau { clip-path: none; border-radius: 10px; }
+body.f .vig { clip-path: none; border-radius: 6px; }
+
+/* ⚠️ G — SANS L'ANIMATION D'OUVERTURE, et ce cas vient d'une mesure, pas
+   d'une intuition. `animation: cran … both` laisse une transformation
+   IDENTITÉ sur le panneau une fois finie : assez pour qu'il garde son
+   calque de composition et pour qu'il devienne un bloc conteneur, sans que
+   rien ne le montre dans la feuille. Un calque dont plus personne ne
+   s'occupe est exactement ce qui ne se repeint pas.
+   ℹ️ C'est aussi ce qui explique que la parade B serve peut-être à rien :
+   le panneau EST déjà promu. */
+body.g .panneau { animation: none; }
+
+/* ── Le verdict ── */
+.verdict {
+    position: fixed;
+    left: 0.75rem; right: 0.75rem; bottom: 0.75rem;
+    z-index: 950;
+    display: flex;
+    gap: 0.5rem;
+}
+
+.verdict button {
+    flex: 1;
+    padding: 0.6rem;
+    background: rgba(7, 7, 11, 0.96);
+    border: 1px solid rgba(190, 215, 255, 0.16);
+    border-radius: 0.45rem;
+    color: #8b97a8;
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.resume {
+    position: fixed;
+    left: 0.75rem; right: 0.75rem; bottom: 3.4rem;
+    z-index: 950;
+    padding: 0.5rem 0.7rem;
+    background: rgba(7, 7, 11, 0.96);
+    border-radius: 0.4rem;
+    font-size: 0.68rem;
+    line-height: 1.5;
+    color: #8b97a8;
+}
+
+.resume b { color: #ffd700; }
+
+/* ⚠️ SUR ORDINATEUR, LE PANNEAU GARDE SA LARGEUR DU JEU. La page est faite
+   pour le téléphone — mais elle a été ouverte sur un PC, où `left`/`right`
+   à 0,75 rem l'étalaient sur dix-neuf cents pixels : quatre avatars énormes
+   par rangée, et une page qui avait l'air cassée avant même d'être lue.
+   ⚠️ ET CE BLOC EST EN FIN DE FEUILLE, PAS EN TÊTE. Il y était, et il ne
+   servait à rien : `.panneau` et `@media { .panneau }` ont la MÊME
+   spécificité — une requête de média n'en ajoute aucune —, donc c'est la
+   dernière écrite qui gagne. Mesuré : le panneau sortait à gauche de
+   l'écran, à −176 px. Le même piège que `.v2-profil.sm-pnl` dans home.css,
+   qui s'en sort, lui, par un sélecteur d'un cran plus fort. */
+@media (min-width: 881px) {
+    .panneau,
+    .verdict,
+    .resume { left: 50%; right: auto; width: 23.5rem; margin-left: -11.75rem; }
+}
 </style>
 </head>
 
-<body>
-<h1>Avatars — pourquoi ça bave sur iPhone</h1>
-<p class="intro">
-    Fais défiler <b>chacune</b> des cinq grilles de haut en bas, deux ou trois
-    allers-retours, assez vite. Note celles qui laissent des traînées.
-    Une seule chose change d'un cas à l'autre.
-</p>
+<body class="a">
 
-<div id="cas"></div>
+<div class="onglets" id="onglets"></div>
+<div class="titre" id="titre"></div>
+
+<div class="panneau">
+    <div class="grille" id="grille"></div>
+</div>
+
+<div class="fond" id="fond">
+    <p class="quoi">
+        <b>« ça bave »</b> = ce que tu as vu sur ton iPhone : les visages
+        <b>étirés et superposés</b>, plusieurs qui transparaissent les uns à
+        travers les autres, des traînées qui restent après le défilement.<br>
+        <i>« propre »</i> = chaque avatar dans son carré, net, rien qui dépasse
+        ni ne persiste.<br>
+        Fais défiler <b>la page</b> sous le panneau, <b>et</b> la grille dans le
+        panneau : les deux comptent.
+    </p>
+</div>
+
+<p class="resume" id="resume"></p>
+<!-- ⚠️ LES LIBELLÉS DISENT CE QU'ON VOIT, pas un jugement. « propre » et
+     « ça bave » étaient mon vocabulaire : il fallait déjà savoir de quel
+     défaut on parlait pour répondre. -->
+<div class="verdict">
+    <button id="ok">visages nets</button>
+    <button id="ko">ça se superpose</button>
+</div>
 
 <script>
-// ⚠️ LES AVATARS VIENNENT DE `/api/avatars`, comme dans le jeu : une liste
-// recopiée à la main aurait vieilli, et surtout n'aurait pas eu les mêmes
-// fichiers ni le même nombre — or c'est le NOMBRE qui fait défiler.
+// ⚠️ UN SEUL PANNEAU À L'ÉCRAN, et c'est obligatoire : en `fixed`, cinq
+// panneaux se superposeraient au même endroit. On change de cas par les
+// onglets, ce qui a l'avantage de reproduire exactement la situation du
+// jeu — un panneau fixe, seul, au-dessus d'une page qui défile.
 const CAS = [
-    ['A', 'a', 'Tel quel, en ligne aujourd’hui'],
-    ['B', 'b', 'Sans le biseau des tuiles'],
-    ['C', 'c', 'Sans le biseau du panneau'],
-    ['D', 'd', 'Zone qui défile en contain: paint'],
-    ['E', 'e', 'Sans opacité ni transition'],
+    ['A', 'a', 'Tel quel : panneau <b>fixed</b>, grille qui défile dedans'],
+    ['B', 'b', 'Sans animation + <b>translateZ(0)</b> : vrai calque'],
+    ['C', 'c', 'Panneau en <b>will-change: transform</b>'],
+    ['D', 'd', 'Panneau <b>plus fixed</b> du tout'],
+    ['E', 'e', 'Plus de grille qui défile : <b>le panneau défile</b>'],
+    ['F', 'f', 'Sans aucun <b>clip-path</b>, sur panneau fixe'],
+    ['G', 'g', 'Sans l’<b>animation d’ouverture</b> du panneau'],
 ];
 
-fetch('/api/avatars').then(r => r.json()).then((d) => {
-    const liste = (d.avatars || []).slice(0, 59);
-    const racine = document.getElementById('cas');
+const verdicts = {};
+let courant = 'a';
 
-    CAS.forEach(([lettre, classe, titre]) => {
-        const bloc = document.createElement('section');
-        bloc.className = 'cas ' + classe;
+const onglets = document.getElementById('onglets');
+CAS.forEach(([lettre, classe]) => {
+    const b = document.createElement('button');
+    b.textContent = lettre;
+    b.dataset.c = classe;
+    b.onclick = () => choisir(classe);
+    onglets.appendChild(b);
+});
 
-        const h = document.createElement('h2');
-        h.innerHTML = '<span>' + lettre + '</span>' + titre;
-        bloc.appendChild(h);
-
-        const pan = document.createElement('div');
-        pan.className = 'panneau';
-        const g = document.createElement('div');
-        g.className = 'grille';
-        liste.forEach((a, i) => {
-            const b = document.createElement('button');
-            b.className = 'vig' + (i === 6 ? ' on' : '');
-            const im = document.createElement('img');
-            // ⚠️ LA BARRE DE TETE EST OBLIGATOIRE ICI. Dans le jeu, `srcAvatar`
-            // rend un nom de fichier nu et ça marche parce que l'accueil est
-            // servi à la racine ; cette page-ci vit sous `/prototypes/`, et un
-            // chemin relatif y cherchait `/prototypes/naruto.webp`.
-            im.src = '/' + a.f + '?v=' + a.v;
-            im.loading = 'lazy';
-            im.decoding = 'async';
-            im.alt = '';
-            b.appendChild(im);
-            g.appendChild(b);
-        });
-        pan.appendChild(g);
-        bloc.appendChild(pan);
-
-        // Un verdict par cas, pour n'avoir qu'une ligne à me recopier.
-        const v = document.createElement('div');
-        v.className = 'verdict';
-        [['ok', 'propre'], ['ko', 'ça bave']].forEach(([cl, mot]) => {
-            const bt = document.createElement('button');
-            bt.className = cl;
-            bt.textContent = mot;
-            bt.onclick = () => {
-                v.querySelectorAll('button').forEach(x => x.classList.remove('on'));
-                bt.classList.add('on');
-                resume();
-            };
-            v.appendChild(bt);
-        });
-        bloc.appendChild(v);
-
-        racine.appendChild(bloc);
-    });
-
-    const fin = document.createElement('p');
-    fin.className = 'intro';
-    fin.id = 'resume';
-    fin.style.marginTop = '1.5rem';
-    racine.appendChild(fin);
-
-    function resume() {
-        const r = CAS.map(([lettre], i) => {
-            const b = document.querySelectorAll('.cas')[i].querySelector('.verdict .on');
-            return lettre + ' ' + (b ? (b.classList.contains('ok') ? 'propre' : 'bave') : '?');
-        }).join('  ·  ');
-        document.getElementById('resume').innerHTML = '<b>À me recopier :</b> ' + r;
-    }
+function choisir(classe) {
+    courant = classe;
+    document.body.className = classe;
+    [...onglets.children].forEach(b => b.classList.toggle('on', b.dataset.c === classe));
+    const cas = CAS.find(c => c[1] === classe);
+    document.getElementById('titre').innerHTML = '<b>' + cas[0] + '</b> — ' + cas[2];
+    // On remonte la grille : un cas se juge en la faisant défiler depuis le haut.
+    const g = document.getElementById('grille');
+    if (g) g.scrollTop = 0;
+    window.scrollTo(0, 0);
     resume();
+}
+
+function resume() {
+    const r = CAS.map(([l, c]) => l + ' ' + (verdicts[c] || '?')).join('  ·  ');
+    document.getElementById('resume').innerHTML = '<b>À me recopier :</b> ' + r;
+}
+
+document.getElementById('ok').onclick = () => { verdicts[courant] = 'NET'; resume(); };
+document.getElementById('ko').onclick = () => { verdicts[courant] = 'superpose'; resume(); };
+
+// Du texte derrière, pour avoir quelque chose à faire défiler sous le panneau.
+const fond = document.getElementById('fond');
+for (let i = 0; i < 14; i++) {
+    const p = document.createElement('p');
+    p.textContent = 'Fais défiler la PAGE sous le panneau, puis la GRILLE dans le panneau. '
+        + 'Les deux comptent : un calque fixe se recompose mal quand le fond bouge dessous.';
+    fond.appendChild(p);
+}
+
+// ⚠️ Les avatars viennent de `/api/avatars`, comme dans le jeu : c'est leur
+// NOMBRE qui fait défiler, une liste recopiée à la main n'aurait pas eu le bon.
+// ⚠️ Et la barre de tête est obligatoire : cette page vit sous `/prototypes/`,
+// un chemin relatif chercherait `/prototypes/naruto.webp`.
+fetch('/api/avatars').then(r => r.json()).then((d) => {
+    const g = document.getElementById('grille');
+    (d.avatars || []).slice(0, 59).forEach((a, i) => {
+        const b = document.createElement('button');
+        b.className = 'vig' + (i === 6 ? ' on' : '');
+        const im = document.createElement('img');
+        im.src = '/' + a.f + '?v=' + a.v;
+        im.loading = 'lazy';
+        im.decoding = 'async';
+        im.alt = '';
+        b.appendChild(im);
+        g.appendChild(b);
+    });
+    choisir('a');
 });
 </script>
 </body></html>

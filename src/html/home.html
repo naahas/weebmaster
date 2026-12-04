@@ -48,6 +48,7 @@
     <link rel="stylesheet" href="home-ascension.css">
     <link rel="stylesheet" href="home-collect.css">
     <link rel="stylesheet" href="home-codanime.css">
+    <link rel="stylesheet" href="home-dive.css">
     <!-- ══════════════════════════════════════════════════════════════
          🖥️ LE RENDU LOGICIEL SE DETECTE, IL NE SE DEMANDE PAS
          ══════════════════════════════════════════════════════════════
@@ -1335,14 +1336,87 @@
                              次 veut dire « le suivant » — c'est exactement ce
                              que la ligne annonce, et c'est la seule chose
                              qu'on peut dire d'un mode dont le nom est caché. -->
-                        <div class="sm-teaser" v-if="modeAVenir">
-                            <span class="sm-teaser-num" aria-hidden="true">次</span>
+                        <!-- ⚠️ LE NOM EST MONTRÉ MAINTENANT, et c'est un
+                             renversement assumé — demandé le 3 décembre 2026
+                             pour Dive. Le caviardage servait Choice, dont le
+                             sujet même était le secret ; Dive n'a rien à
+                             cacher, et un mode qu'on peut nommer se raconte.
+                             Le kanji suit : 次 (« le suivant ») était tout ce
+                             qu'on pouvait dire d'un nom masqué, le sceau du
+                             mode dit mieux dès qu'on le nomme.
+                             ⚠️ `--tc` PORTE LA COULEUR DU MODE, lue sur sa
+                             carte : la bannière s'accorde donc toute seule au
+                             prochain mode, quel qu'il soit, sans qu'on ait à
+                             repasser dans la feuille de style. -->
+                        <!-- ⚠️ DEUX BANDELETTES EN UNE, et c'est le drapeau
+                             `nouveau` qui tranche. Un mode à VENIR se regarde :
+                             c'est une `div`, elle dit « Bientôt », elle ne mène
+                             nulle part. Un mode qui vient de SORTIR se clique :
+                             c'est un `button`, il dit « Nouveau », et il ouvre
+                             l'écran des modes avec celui-ci déjà choisi.
+                             Demandé par Adem le 4 décembre 2026 — annoncer un
+                             mode sans y mener, c'est demander au joueur de
+                             retenir un nom puis de le retrouver dans une
+                             grille de huit. -->
+                        <component :is="modeAVenir && modeAVenir.nouveau ? 'button' : 'div'"
+                                   class="sm-teaser" v-if="modeAVenir"
+                                   :class="{ neuf: modeAVenir.nouveau }"
+                                   :type="modeAVenir.nouveau ? 'button' : null"
+                                   :style="{ '--tc': modeAVenir.coul || '#FFD700' }"
+                                   @click="modeAVenir.nouveau && ouvrirModeVedette()"
+                                   :aria-label="modeAVenir.nouveau
+                                       ? 'Nouveau mode disponible : ' + modeAVenir.name + '. Ouvrir les modes.'
+                                       : null">
+                            <span class="sm-teaser-num" aria-hidden="true">{{ modeAVenir.kj }}</span>
                             <span class="sm-teaser-txt">
-                                <em>Prochain mode</em>
-                                <b class="sm-caviard" aria-label="Nom masqué">Nouveau mode</b>
+                                <!-- ⚠️ PAS DE DESCRIPTION ICI — retirée le
+                                     3 décembre 2026. Le nom et le kanji
+                                     suffisent : la bannière se lit en passant,
+                                     et une phrase de plus la fait ressembler à
+                                     la carte du mode, qui est l'écran d'après.
+                                     `accroche` reste dans la donnée, au cas où
+                                     elle resserve ailleurs. -->
+                                <!-- ⚠️ LE « ! » EST SUR LE SUR-TITRE, PAS SUR LE NOM
+                                     — déplacé le 4 décembre 2026. C'est la NOUVELLE
+                                     qui s'exclame, pas le mot « Dive » : « Dive ! »
+                                     se lisait comme si le mode s'appelait ainsi,
+                                     alors que la carte, elle, dit « Dive ». -->
+                                <em>{{ modeAVenir.nouveau ? 'Nouveau mode disponible !' : 'Prochain mode' }}</em>
+                                <b class="sm-teaser-nom">{{ modeAVenir.name }}</b>
                             </span>
-                            <span class="sm-teaser-tag">Bientôt</span>
-                        </div>
+                            <!-- ⚠️ DES CHEVRONS, ET PLUS UN BOUTON « JOUER ». Un
+                                 bouton dans un bouton, c'est une cible dans une
+                                 cible : on visait le petit pavé alors que toute la
+                                 bandelette se clique. Trois chevrons ne promettent
+                                 aucune zone de clic, ils disent seulement « ça mène
+                                 quelque part » — et ils partent en cascade au survol,
+                                 ce qui montre de quel côté. -->
+                            <span v-if="modeAVenir.nouveau" class="sm-teaser-go" aria-hidden="true">
+                                <i></i><i></i><i></i>
+                            </span>
+                            <span v-else class="sm-teaser-tag">Bientôt</span>
+                            <!-- ⚠️ `aria-hidden` ET `alt` VIDE, LES DEUX.
+                                 La silhouette est une décoration, et elle
+                                 cache délibérément son sujet : le nom du
+                                 mode est déjà écrit en toutes lettres à
+                                 côté, et un lecteur d'écran qui annoncerait
+                                 « Aqua » ici dirait à voix haute ce que
+                                 l'image passe son temps à taire.
+                                 ⚠️ LA SOURCE VIENT DE LA CARTE DU MODE,
+                                 elle n'est pas écrite en dur : la bannière
+                                 annonce le prochain mode, quel qu'il soit,
+                                 et doit suivre quand ce sera le suivant.
+                                 `v-if` parce qu'un mode peut très bien
+                                 n'avoir pas encore d'illustration.
+                                 ⚠️ ELLE EST DANS LA BANNIÈRE, et c'est le
+                                 `clip-path` de celle-ci qui la coupe en
+                                 haut et en bas — c'est voulu. Sortie dans
+                                 une enveloppe, elle débordait, et ce débord
+                                 agrandissait la zone défilable de la page
+                                 au point d'y faire apparaître une barre. -->
+                            <img v-if="modeAVenir.img" class="sm-teaser-perso"
+                                 :src="'/' + modeAVenir.img" alt="" aria-hidden="true">
+                        </component>
 
                         <!-- ⚠️ LES TROIS TUILES CLASSEMENT / RANGS / BOUTIQUE
                              ONT ÉTÉ RETIRÉES D'ICI. Elles faisaient DOUBLON
@@ -2813,6 +2887,153 @@
                                 </div>
                             </template>
 
+                            <!-- 🌊 Dive -->
+                            <template v-else-if="lobbyMode === 'dive'">
+                                <!-- ⚠️ LE DÉCOR EST UN RÉGLAGE DE SALON, PAS UNE PRÉFÉRENCE DE
+                                     JOUEUR — contrairement au fond d'écran de l'accueil. Tout le
+                                     monde descend dans le même monde, sinon « regarde où j'en
+                                     suis » ne veut plus rien dire d'un écran à l'autre. Les
+                                     quatre partagent les mêmes profondeurs et les mêmes paliers :
+                                     seuls le fond, les strates et leurs noms changent. -->
+                                <div class="v2-set">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M3 10c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0"/><path d="M3 16c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0"/></svg>
+                                    <span class="v2-set-label">Décor</span>
+                                    <span class="v2-set-value">{{ nomDecorDive }}</span>
+                                    <span class="v2-set-opts">
+                                        <button v-for="d in decorsDive" :key="d.id"
+                                                class="v2-set-opt" :class="{ on: dive.decor === d.id }"
+                                                @click="applySetting('/admin/dive/set-decor', { decor: d.id }, () => dive.decor = d.id)">{{ d.nom }}</button>
+                                    </span>
+                                </div>
+
+                                <!-- ⚠️ UN CURSEUR, ET PLUS TROIS BOUTONS, demandé le
+                                     4 décembre 2026 : de 10 à 30, par pas de 1, 15 par
+                                     défaut. Trois choix fixes allaient avec sept questions ;
+                                     vingt-et-une valeurs ne tiendraient pas en boutons, et le
+                                     Classique règle déjà les siennes au curseur — c'est le
+                                     même geste, donc le même ordre : étiquette, réglette,
+                                     NOMBRE À DROITE. Il était à gauche, ce qui faisait de
+                                     cette ligne la seule du panneau à se lire à l'envers.
+                                     ⚠️ `input` suit le doigt, `change` seul parle au serveur :
+                                     sans ça on enverrait vingt requêtes en traversant la
+                                     réglette. -->
+                                <div class="v2-set static" :class="{ eteint: dive.sansFond }">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="13" rx="1.5"/><path d="M7.5 4h11a1.5 1.5 0 0 1 1.5 1.5v11"/></svg>
+                                    <span class="v2-set-label">Questions</span>
+                                    <input class="v2-range" type="range" min="10" max="30" step="1"
+                                           :value="dive.questions" :disabled="dive.sansFond"
+                                           @input="dive.questions = parseInt($event.target.value)"
+                                           @change="applySetting('/admin/dive/set-questions', { nb: dive.questions }, () => {})">
+                                    <span class="v2-set-value num">{{ dive.sansFond ? '∞' : dive.questions }}</span>
+                                </div>
+
+                                <!-- ⚠️ SANS FOND ET RYTHME REMONTENT ICI, juste sous
+                                     « Questions » — demandé le 4 décembre 2026. Les trois
+                                     disent ensemble la FORME de la partie : combien de
+                                     questions, ou bien aucune limite, et qui attend qui.
+                                     Timer, difficulté et familles règlent le CONTENU ; ils
+                                     passent donc après. La sans-fond grise « Questions »
+                                     juste au-dessus d'elle, ce qui se comprend d'un coup
+                                     d'œil maintenant qu'elles se touchent. -->
+                                <!-- ⚠️ LA SANS-FOND GRISE « QUESTIONS », et c'est le
+                                     seul réglage du salon qui en désactive un autre :
+                                     un nombre de questions n'a aucun sens quand il
+                                     n'y en a pas de dernière. Le bouton reste visible
+                                     plutôt que de disparaître — une case qui s'efface
+                                     laisse croire à un bug, une case grisée explique
+                                     le mode. -->
+                                <div class="v2-set" data-info="dive-sansfond">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M7 8l5-5 5 5"/><path d="M7 16l5 5 5-5"/></svg>
+                                    <span class="v2-set-label">Sans fond</span>
+                                    <span class="v2-set-value">{{ dive.sansFond ? 'Oui' : 'Non' }}</span>
+                                    <span class="v2-set-opts">
+                                        <button v-for="o in [{ v: false, t: 'Non' }, { v: true, t: 'Oui' }]" :key="o.t"
+                                                class="v2-set-opt" :class="{ on: dive.sansFond === o.v }"
+                                                @click="applySetting('/admin/dive/set-sansfond', { sansFond: o.v }, () => dive.sansFond = o.v)">{{ o.t }}</button>
+                                    </span>
+                                </div>
+
+                                <!-- ⚠️ LE SEUL RÉGLAGE QUI CHANGE LA RÈGLE, pas le
+                                     dosage. Les cinq autres règlent un cadran ; celui-ci
+                                     enlève le partage des mètres, qui est la trouvaille
+                                     du mode. D'où le libellé « Rythme » et pas
+                                     « Attente » : on ne propose pas de supprimer une
+                                     gêne, on propose deux jeux. -->
+                                <!-- ⚠️ LA SANS-FOND ÉTEINT LE RYTHME AUSSI : elle est
+                                     toujours une mêlée. Attendre les autres n'a pas
+                                     de sens quand personne n'a de dernière question
+                                     — l'un coule et repart de la surface pendant que
+                                     l'autre descend, ils ne seront jamais au même
+                                     rang. Le réglage du salon reste là où l'hôte l'a
+                                     laissé, il ne s'applique simplement pas. -->
+                                <div class="v2-set" data-info="dive-rythme" :class="{ eteint: dive.sansFond }">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg>
+                                    <span class="v2-set-label">Rythme</span>
+                                    <span class="v2-set-value">{{ dive.sansFond ? 'Mêlée' : (dive.tourParTour ? 'Tour par tour' : 'Mêlée') }}</span>
+                                    <span class="v2-set-opts">
+                                        <button v-for="o in [{ v: true, t: 'Tour par tour' }, { v: false, t: 'Mêlée' }]" :key="o.t"
+                                                class="v2-set-opt"
+                                                :class="{ on: dive.sansFond ? o.v === false : dive.tourParTour === o.v }"
+                                                :disabled="dive.sansFond"
+                                                @click="applySetting('/admin/dive/set-tour', { tourParTour: o.v }, () => dive.tourParTour = o.v)">{{ o.t }}</button>
+                                    </span>
+                                </div>
+
+                                <!-- Le départ seulement : le souffle se réduit à chaque palier
+                                     franchi, et cette descente-là n'est pas réglable. C'est elle
+                                     qui empêche d'aller chercher la réponse dans un autre onglet. -->
+                                <div class="v2-set" data-info="dive-souffle">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                                    <span class="v2-set-label">Timer</span>
+                                    <span class="v2-set-value">{{ dive.souffle }}s</span>
+                                    <span class="v2-set-opts">
+                                        <button v-for="s in [25, 30, 35]" :key="s"
+                                                class="v2-set-opt" :class="{ on: dive.souffle === s }"
+                                                @click="applySetting('/admin/dive/set-souffle', { souffle: s }, () => dive.souffle = s)">{{ s }}</button>
+                                    </span>
+                                </div>
+
+                                <!-- Pas de point d'info : « Normal / Expert » se lit
+                                     sur le bouton. -->
+                                <div class="v2-set">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6.1L12 16.8 6.7 19.7l1.1-6.1L3.4 9.4l6-.8z"/></svg>
+                                    <span class="v2-set-label">Difficulté</span>
+                                    <span class="v2-set-value">{{ dive.difficulte === 'expert' ? 'Expert' : 'Normal' }}</span>
+                                    <span class="v2-set-opts">
+                                        <button v-for="o in [{ v: 'normal', t: 'Normal' }, { v: 'expert', t: 'Expert' }]" :key="o.v"
+                                                class="v2-set-opt" :class="{ on: dive.difficulte === o.v }"
+                                                @click="applySetting('/admin/dive/set-difficulte', { difficulte: o.v }, () => dive.difficulte = o.v)">{{ o.t }}</button>
+                                    </span>
+                                </div>
+
+                                <!-- ⚠️ « FAMILLES » EST RETIRÉ DU PANNEAU, PAS DU JEU —
+                                     décidé le 4 décembre 2026, « pour l'instant ». Le
+                                     réglage reste entier côté serveur
+                                     (`/admin/dive/set-familles`), le salon démarre donc
+                                     avec les trois familles, ce qui est le réglage que
+                                     tout le monde choisissait de toute façon. Ce qu'on
+                                     retire, c'est une case de plus à comprendre avant de
+                                     jouer : persos, œuvres et industrie ne disent rien à
+                                     qui n'a jamais lancé le mode.
+                                     ⚠️ `basculerFamilleDive`, `famillesDive` et
+                                     `resumeFamillesDive` RESTENT dans le composant : la
+                                     ligne se remet en décommentant ce bloc, et rien
+                                     d'autre. Les supprimer obligerait à les réécrire. -->
+                                <!--
+                                <div class="v2-set">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+                                    <span class="v2-set-label">Familles</span>
+                                    <span class="v2-set-value">{{ resumeFamillesDive }}</span>
+                                    <span class="v2-set-opts">
+                                        <button v-for="f in famillesDive" :key="f.id"
+                                                class="v2-set-opt" :class="{ on: dive.familles.includes(f.id) }"
+                                                @click="basculerFamilleDive(f.id)">{{ f.nom }}</button>
+                                    </span>
+                                </div>
+                                -->
+
+                            </template>
+
                             <!-- 🎴 Collect -->
                             <template v-else-if="lobbyMode === 'collect'">
                                 <!-- L'hôte ne choisit que la taille de main : l'objectif suit
@@ -3439,6 +3660,29 @@
                     </span>
                 </template>
 
+                <template v-if="isHost && lobbyMode === 'dive'">
+                    <!-- ⚠️ TROIS BULLES, ET D'UNE LIGNE CHACUNE, décidé avec Adem le
+                         3 décembre 2026. Celles de DIFFICULTÉ et de FAMILLES ont été
+                         retirées : les deux réglages montrent déjà leurs options en
+                         toutes lettres (« Normal / Expert », « Persos / Œuvres /
+                         Industrie »), et une bulle qui paraphrase un bouton qu'on
+                         vient de lire n'apprend rien — elle apprend seulement qu'il
+                         y a quelque chose à comprendre. Les trois qui restent disent
+                         chacune une règle qu'on ne peut PAS deviner du bouton. -->
+                    <span class="v2-set-info" data-pour="dive-souffle" tabindex="0">!
+                        <span class="v2-set-bulle">Le temps au <b>départ</b>. Il se réduit
+                            au fur et à mesure qu'on descend.</span>
+                    </span>
+                    <span class="v2-set-info" data-pour="dive-sansfond" tabindex="0">!
+                        <span class="v2-set-bulle">Partie <b>sans limite de fond</b> : on
+                            descend jusqu'à ne plus avoir de vie.</span>
+                    </span>
+                    <span class="v2-set-info" data-pour="dive-rythme" tabindex="0">!
+                        <span class="v2-set-bulle"><b>Tour par tour</b> : chacun avance en
+                            même temps.<br><b>Mêlée</b> : chacun avance à son rythme.</span>
+                    </span>
+                </template>
+
                 <template v-if="isHost && lobbyMode === 'choice'">
                     <!-- Une phrase, comme celle de la mèche : le réglage est un
                          oui/non qui se comprend seul, la bulle n a qu à dire de
@@ -3533,7 +3777,12 @@
                  après tour, et il n'y a pas de « question » à passer. Les deux
                  ronds du quiz flottaient sur le coin bas droit du plateau, par-
                  dessus les cartes de la dernière colonne. -->
-            <div class="v2-hostbar" v-if="isHost && gameInProgress && !gameEnded && lobbyMode !== 'bombanime' && lobbyMode !== 'rush' && lobbyMode !== 'ascension' && lobbyMode !== 'collect' && lobbyMode !== 'choice' && lobbyMode !== 'codanime'">
+            <!-- ⚠️ `modeQuiz` A REMPLACÉ SIX EXCLUSIONS. La condition
+                 énumérait les modes qui ne voulaient PAS de cette barre, si
+                 bien qu'un mode neuf en héritait tant qu'il n'avait pas pensé
+                 à s'y inscrire — c'est arrivé à Dive, et à tous ses aînés
+                 avant lui. Voir le commentaire de `modeQuiz` dans app.js. -->
+            <div class="v2-hostbar" v-if="isHost && gameInProgress && !gameEnded && modeQuiz">
                 <button class="v2q-cmd-btn"
                         @click="hostNextQuestion" :disabled="nextQuestionBusy || !showResults || autoMode"
                         :title="autoMode ? 'Le mode auto enchaîne tout seul' : (showResults ? 'Question suivante' : 'Disponible à la fin de la question')">
@@ -3572,7 +3821,17 @@
                  repartait aussitot. Il clignotait a chaque question, et les jetons
                  semblaient attendre qu il ait fini de sortir. Le coin reste
                  simplement vide le temps que le panel se pose. -->
-            <button class="v2-hoststop" :class="{ rangee: questionEnCours }" v-if="!isHost && gameInProgress && !gameEnded"
+            <!-- ⚠️ « en-haut » N'EST POSÉE QUE POUR DIVE, et ce n'est pas un
+                 oubli pour les autres : sur téléphone, le coin haut-gauche
+                 est DÉJÀ occupé ailleurs — le chrono rond et la rangée de
+                 consultation dans le quiz, l'étage dans l'Ascension, le
+                 rappel de manche dans le Rush, tous en `position: fixed` au
+                 même endroit. Dive y a le coin libre, puisque sa profondeur
+                 est centrée. Le jour où un autre mode libère son angle, il
+                 suffit de l'ajouter ici. -->
+            <button class="v2-hoststop"
+                    :class="{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive' }"
+                    v-if="!isHost && gameInProgress && !gameEnded"
                     @click="askLeaveRoom" title="Quitter la partie" aria-label="Quitter la partie">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M10 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h4"/>
@@ -3580,7 +3839,9 @@
                 </svg>
             </button>
 
-            <button class="v2-hoststop" :class="{ rangee: questionEnCours }" v-if="isHost && gameInProgress && !gameEnded"
+            <button class="v2-hoststop"
+                    :class="{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive' }"
+                    v-if="isHost && gameInProgress && !gameEnded"
                     @click="askCloseRoom" title="Arrêter la partie" aria-label="Arrêter la partie">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M10 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h4"/>
@@ -5577,6 +5838,349 @@
                     </div>
                 </template>
 
+                <!-- ══════════════════════════════════════════════════════════
+                     🌊 DIVE — la descente
+                     ══════════════════════════════════════════════════════════
+                     ⚠️ LE CANVAS NE SAIT RIEN DE VUE ET VUE NE DESSINE RIEN.
+                     `dive-monde.js` prend le <canvas> au montage et le garde ;
+                     Vue ne touche qu'au HUD. C'est ce qui évite le piège
+                     classique — un rendu réactif qui redessine un monde animé
+                     à chaque frappe au clavier.
+                     ⚠️ `--dz` porte la couleur de la strate courante, poussée
+                     par le JS à chaque image. Tout ce qui doit s'accorder à la
+                     profondeur la lit : la jauge, le souffle, les pastilles. -->
+                <template v-if="lobbyMode === 'dive' && !gameEnded">
+                    <div class="dive" :style="{ '--dz': dive.couleurZone }">
+                        <canvas class="dive-monde" ref="diveMonde"></canvas>
+
+                        <div class="dive-hud">
+                            <div class="dive-tete">
+                                <div class="dive-prof">
+                                    <div class="dive-prof-n">{{ diveMetres }}<small>M</small></div>
+                                    <!-- ⚠️ LES VIES SE POSENT À DROITE DU NOMBRE, EN
+                                         ABSOLU, et c'est ce qui permet de les
+                                         grossir : le chiffre de profondeur est
+                                         l'ancre de l'écran — on le lit en tapant —
+                                         et le mettre dans une rangée avec les
+                                         bulles l'aurait décentré. Les `<u>` sont
+                                         les éclats : invisibles, ils ne servent
+                                         qu'au moment où la bulle cède. -->
+                                    <!-- ⚠️ PLUS DE BULLE ROUGE SUR LA DERNIÈRE VIE,
+                                         demandé le 3 décembre 2026. La couleur des
+                                         bulles est celle de la strate, et c'est elle
+                                         qui dit où l'on est : la voir virer au rouge
+                                         pendant que toute l'eau change de teinte
+                                         cassait le seul repère de profondeur qu'on
+                                         ait. L'emplacement vide suffit à dire qu'il
+                                         n'en reste qu'une. -->
+                                    <div class="dive-vies" v-if="dive.sansFond">
+                                        <i v-for="n in 2" :key="n" class="dive-vie"
+                                           :class="{ perdue: n > dive.vies, eclate: dive.eclat === n }">
+                                            <u v-for="e in 7" :key="e"></u>
+                                        </i>
+                                    </div>
+                                    <div class="dive-prof-zone">{{ dive.zone }}</div>
+                                    <!-- ⚠️ EN SANS-FOND, LES PASTILLES DEVIENNENT DES
+                                         VIES. Une pastille par question n'a plus de
+                                         sens quand il n'y en a pas de dernière — et
+                                         avec le catalogue entier pour borne, la
+                                         boucle en aurait dessiné cent vingt-quatre.
+                                         Ce qu'il faut voir à la place, c'est ce qui
+                                         reste avant de couler. -->
+                                    <div class="dive-puces" v-if="!dive.sansFond">
+                                        <i v-for="n in dive.questions" :key="n" class="dive-puce"
+                                           :class="{ faite: n < dive.numero, ici: n === dive.numero }"></i>
+                                    </div>
+                                </div>
+                                <div class="dive-record" v-if="dive.record > 0">
+                                    Record<b>−{{ diveFmt(dive.record) }}</b>
+                                </div>
+                                <!-- ⚠️ LA SEULE SORTIE D'UNE PARTIE QUI N'EN A PAS.
+                                     Les six autres modes finissent tout seuls ; la
+                                     sans-fond, par construction, jamais. Il faut
+                                     donc que quelqu'un puisse dire stop, et c'est
+                                     l'hôte. Le bouton ne s'affiche que là : ailleurs
+                                     il proposerait d'écourter une partie qui sait
+                                     déjà se terminer. -->
+                                <button class="dive-stop" v-if="isHost && dive.sansFond"
+                                        :disabled="dive.finBusy" @click="diveTerminer">
+                                    Terminer la plongée
+                                </button>
+                            </div>
+
+                            <!-- L'échelle est en racine carrée : voir la feuille. -->
+                            <div class="dive-jauge">
+                                <div class="dive-rail" :style="{ background: diveRail }"></div>
+                                <div v-for="s in diveStrates" :key="s.d" class="dive-cran"
+                                     :class="{ atteint: dive.profondeur >= s.d }"
+                                     :style="{ top: s.pos + '%' }">{{ s.nom }}<i></i></div>
+                                <div class="dive-moi" :style="{ top: diveJaugePos + '%' }"></div>
+                            </div>
+
+                            <div class="dive-bas">
+                                <!-- ⚠️ QUATRE ÉTATS, ET ILS S'EXCLUENT. L'ouverture
+                                     (rien), la question, le dévoilement, et — en
+                                     mêlée seulement — « j'ai fini, les autres
+                                     descendent encore ». Les conditions sont
+                                     écrites en toutes lettres plutôt qu'en `v-else`
+                                     terminal : un `v-else` sur le dévoilement
+                                     s'allumait pendant l'entrée en scène, quand il
+                                     n'y a ni question ni révélé, et tentait de lire
+                                     `dive.reveil.numero` sur un révélé absent. -->
+
+                                <!-- Mêlée : ma plongée est finie, pas la partie. -->
+                                <div class="dive-carte dive-fini" v-if="dive.fini">
+                                    <div class="dive-eyebrow">Plongée terminée
+                                        <span>· {{ dive.questions }} questions</span></div>
+                                    <div class="dive-fini-prof">−{{ diveFmt(dive.profondeur) }}<small>m</small></div>
+                                    <div class="dive-fini-att">
+                                        <i></i><i></i><i></i>
+                                        <span>Les autres descendent encore</span>
+                                    </div>
+                                    <ol class="dive-fini-rang" v-if="(dive.finClassement || []).length > 1">
+                                        <li v-for="(j, i) in dive.finClassement" :key="j.playerId"
+                                            :class="{ moi: j.playerId === playerId }">
+                                            <b>{{ i + 1 }}</b>
+                                            <span>{{ j.username }}</span>
+                                            <em>−{{ diveFmt(j.profondeur) }} m</em>
+                                        </li>
+                                    </ol>
+                                </div>
+
+                                <!-- La carte de question -->
+                                <!-- ⚠️ `dive.numero` DANS LA CONDITION : l'entrée
+                                     en scène se joue avant la première question,
+                                     le serveur la retient le temps du voile et
+                                     des bulles. Sans ce test, l'ouverture se
+                                     jouerait derrière une carte « Question 0/7 »
+                                     à l'énoncé vide. -->
+                                <div class="dive-carte" v-else-if="!dive.reveil && dive.numero">
+                                    <div class="dive-eyebrow">
+                                        Question {{ dive.numero }}<template v-if="!dive.sansFond">/{{ dive.questions }}</template>
+                                        <span>· {{ diveNomFamille }}</span>
+                                        <!-- ⚠️ PLUS DE « TIMER 19 S » ICI, retiré le
+                                             3 décembre 2026. Le nombre disait la même
+                                             chose que la barre juste en dessous, en
+                                             mot au lieu d'en longueur, et deux fois
+                                             le même temps sur une carte qu'on lit en
+                                             trois secondes, c'est un mot de trop à
+                                             lire au moment où il faut taper. Le
+                                             resserrement du chrono se voit à la barre
+                                             qui part plus vite ; il s'explique dans
+                                             la bulle du réglage, au salon. -->
+                                    </div>
+                                    <div class="dive-q" v-html="dive.texte"></div>
+
+                                    <!-- ⚠️ PLUS DE CHIFFRE, seulement la barre —
+                                         demandé le 3 décembre 2026. Deux
+                                         affichages du même temps ne peuvent
+                                         être parfaitement d'accord : le chiffre
+                                         vient d'un minuteur JS, la barre d'une
+                                         transition CSS que le compositeur
+                                         pilote. Le moindre écart entre les deux
+                                         se lit comme un bug, et aucun des deux
+                                         n'a tort. Une seule source, donc. -->
+                                    <div class="dive-souffle">
+                                        <label>Timer</label>
+                                        <div class="dive-barre" :class="{ court: dive.reste < 5 }" ref="diveBarre">
+                                            <i :style="{ transform: 'scaleX(' + dive.part + ')',
+                                                         transitionDuration: dive.glisse }"></i>
+                                        </div>
+                                    </div>
+
+                                    <!-- ⚠️ UNE FOIS POSÉE, LE CHAMP DISPARAÎT —
+                                         il ne se grise plus. Un champ désactivé
+                                         avec son bouton éteint, c'est une porte
+                                         fermée qu'on laisse en évidence : le
+                                         joueur a fini son tour, et ce qu'il veut
+                                         voir à ce moment-là c'est ce qu'il a
+                                         répondu, pas ce qu'il ne peut plus faire.
+                                         Le mot prend donc toute la place, et
+                                         l'attente se dit en petit, à côté. -->
+                                    <div class="dive-posee" v-if="dive.aRepondu">
+                                        <div class="dive-posee-txt">
+                                            <em>Ta réponse</em>
+                                            <b>{{ dive.maRep }}</b>
+                                        </div>
+                                        <!-- ⚠️ LE COMPTE REMPLACE LA PHRASE DÈS QU'IL Y A
+                                             QUELQU'UN À COMPTER. « On attend les autres »
+                                             ne dit pas si on en attend un ou cinq ;
+                                             « 3/6 ont répondu » le dit, en moins de
+                                             caractères, et il bouge — c'est ce mouvement
+                                             qu'on regarde en attendant. Seul le compte
+                                             voyage : jamais un nom, jamais une réponse. -->
+                                        <div class="dive-posee-att" aria-live="polite">
+                                            <i></i><i></i><i></i>
+                                            <span v-if="dive.sur > 1">{{ dive.poses }}/{{ dive.sur }} ont répondu</span>
+                                            <span v-else>On attend les autres</span>
+                                        </div>
+                                    </div>
+                                    <template v-else>
+                                        <form class="dive-form" @submit.prevent="envoyerDive">
+                                            <input class="dive-inp" ref="diveInp" v-model="dive.saisie"
+                                                   :class="{ rate: dive.secoue }"
+                                                   autocomplete="off" spellcheck="false"
+                                                   placeholder="Ta réponse…"
+                                                   aria-label="Ta réponse">
+                                            <button class="dive-valider" type="submit"
+                                                    :disabled="!dive.saisie.trim()">Valider</button>
+                                        </form>
+                                        <!-- ⚠️ PAS DE COMPTE PENDANT QU'ON CHERCHE, et c'est
+                                             un retour en arrière assumé, décidé le
+                                             4 décembre 2026 après l'avoir essayé. Je l'avais
+                                             mis là pour la pression — voir les autres partir
+                                             pendant qu'on tape. Mais une question de Dive se
+                                             joue en trente secondes à fouiller sa mémoire,
+                                             et un chiffre qui bouge sous le champ tire l'œil
+                                             hors de l'énoncé à chaque fois : ce n'est pas de
+                                             la tension, c'est de la distraction. Le compte
+                                             reste, mais APRÈS avoir répondu — là il n'y a
+                                             plus rien à chercher, et savoir combien on
+                                             attend est exactement ce qu'on veut lire. -->
+                                        <div class="dive-fb" :class="dive.fbType" aria-live="polite">{{ dive.fb }}</div>
+                                    </template>
+                                </div>
+
+                                <!-- ⚠️ LE RÉVÉLÉ EST L'ÉCRAN QUI APPREND, et il
+                                     n'a plus de minuteur : c'est le joueur qui
+                                     avance, par Entrée ou par le bouton. Avant,
+                                     on imposait quatre secondes — en solo on
+                                     avait fini de lire en une.
+                                     Il montre d'abord SA réponse en grand, puis
+                                     ce que les autres ont trouvé, puis ce qu'il
+                                     aurait pu dire : « les plus citées » pour
+                                     comprendre pourquoi ça rapportait peu, et
+                                     « pour descendre plus bas » pour savoir ce
+                                     qu'il fallait oser. -->
+                                <div class="dive-reveil" v-else-if="dive.reveil" :style="{ '--pc': divePalierCouleur(diveMaLigne ? diveMaLigne.palier : 0) }">
+                                    <div class="dive-reveil-tete">
+                                        Question {{ dive.reveil.numero }}<template
+                                            v-if="!dive.sansFond">/{{ dive.reveil.total || dive.questions }}</template>
+                                        <span v-html="dive.texte"></span>
+                                    </div>
+
+                                    <!-- Ma réponse -->
+                                    <div class="dive-moi-rep" v-if="diveMaLigne">
+                                        <div class="dive-moi-nom">{{ diveMaLigne.nom }}</div>
+                                        <div class="dive-moi-m">+{{ diveFmt(diveMaLigne.metres) }} <small>m</small></div>
+                                    </div>
+                                    <!-- ⚠️ TROIS ÉCHECS DIFFÉRENTS, TROIS PHRASES.
+                                         En partie normale on remonte de douze pour
+                                         cent ; en sans-fond un raté coûte une vie et
+                                         zéro mètre, et au deuxième on remonte TOUT
+                                         en haut. Écrire « −0 m » dans ce dernier cas
+                                         aurait dit l'inverse de ce qui s'est passé. -->
+                                    <div class="dive-moi-rep rate" v-else-if="diveCoule">
+                                        <div class="dive-moi-nom">Tu as coulé</div>
+                                        <div class="dive-moi-m">Retour à la surface</div>
+                                    </div>
+                                    <!-- ⚠️ PLUS DE « −1 VIE » ÉCRIT ICI, et c'est
+                                         voulu : la bulle qui éclate en haut de
+                                         l'écran le dit mieux, au moment où ça
+                                         arrive, là où le regard est déjà posé. Le
+                                         texte le répétait après coup, dans une
+                                         carte qu'on parcourt. -->
+                                    <div class="dive-moi-rep rate" v-else-if="dive.sansFond">
+                                        <div class="dive-moi-nom">Rien trouvé</div>
+                                    </div>
+                                    <div class="dive-moi-rep rate" v-else>
+                                        <div class="dive-moi-nom">Rien trouvé</div>
+                                        <div class="dive-moi-m">−{{ diveFmt(diveRemontee) }} <small>m</small></div>
+                                    </div>
+
+                                    <div class="dive-meta" v-if="diveMaLigne">
+                                        <span class="dive-tag">◆ Réponse {{ diveNomPalier(diveMaLigne.palier) }}</span>
+                                        <!-- ⚠️ ON NE NOMME PAS LA BASE D'OÙ VIENT
+                                             CE CHIFFRE, ni ici ni ailleurs dans
+                                             la page — demandé le 2 décembre
+                                             2026, et un commentaire HTML part
+                                             au navigateur comme le reste. Le
+                                             nombre se suffit : il dit au joueur
+                                             à quel point sa réponse est connue,
+                                             pas d'où sort la donnée. -->
+                                        <span class="dive-fav" v-if="diveMaLigne.poids">
+                                            {{ diveMaLigne.poids.toLocaleString('fr-FR') }}
+                                            {{ dive.famille === 'oeuvres' ? 'lecteurs' : 'fans' }}</span>
+                                        <span class="dive-partage" v-if="diveMaLigne.partage > 1">
+                                            partagée à {{ diveMaLigne.partage }}</span>
+                                    </div>
+
+                                    <!-- Les six paliers, celui atteint allumé -->
+                                    <div class="dive-echelle" v-if="diveMaLigne">
+                                        <i v-for="n in 6" :key="n" :class="{ on: n <= diveMaLigne.palier }"
+                                           :style="{ '--bc': divePalierCouleur(n) }"
+                                           :title="diveNomPalier(n)"></i>
+                                    </div>
+
+                                    <!-- Ce que les autres ont trouvé -->
+                                    <div class="dive-autres" v-if="diveAutresLignes.length">
+                                        <div class="dive-sstitre">Les autres</div>
+                                        <!-- ⚠️ LE PSEUDO COLLÉ À LA RÉPONSE, ENTRE
+                                             PARENTHÈSES — demandé le 4 décembre 2026.
+                                             Les deux étaient aux deux bouts de la
+                                             ligne, séparés par trente centimètres de
+                                             vide : il fallait balayer l'écran pour
+                                             relier « Yu-Gi-Oh » à « Kitsune397 », et
+                                             la colonne de droite se lisait comme une
+                                             liste de joueurs plutôt que comme l'auteur
+                                             de la réponse d'à côté. Collés, ça se lit
+                                             d'un seul regard. Les mètres restent à
+                                             droite : eux se comparent en colonne. -->
+                                        <div v-for="(l, i) in diveAutresLignes" :key="i" class="dive-autre">
+                                            <span class="dive-autre-nom">{{ l.nom }}
+                                                <em class="dive-autre-qui">({{ l.qui.join(', ') }})</em>
+                                            </span>
+                                            <span class="dive-autre-m" :style="{ color: divePalierCouleur(l.palier) }">+{{ diveFmt(l.metres) }}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="dive-conseils">
+                                        <div v-if="dive.reveil.plusCitees && dive.reveil.plusCitees.length">
+                                            <div class="dive-sstitre">Les plus citées</div>
+                                            <p>{{ dive.reveil.plusCitees.join(' · ') }}</p>
+                                        </div>
+                                        <div v-if="dive.reveil.pourDescendre && dive.reveil.pourDescendre.length">
+                                            <div class="dive-sstitre or">Pour descendre plus bas</div>
+                                            <p class="or">{{ dive.reveil.pourDescendre.join(' · ') }}</p>
+                                        </div>
+                                    </div>
+
+                                    <!-- ⚠️ LE DÉCOMPTE EST LÀ POUR BORNER L'ATTENTE,
+                                         pas pour presser. Le plafond de 22 s
+                                         existait déjà et faisait passer la question
+                                         tout seul ; mais rien ne l'annonçait, et
+                                         « on attend les autres… » devant un bouton
+                                         éteint pouvait durer deux secondes comme une
+                                         minute, pour qui regardait. Une attente dont
+                                         on voit la fin n'est plus la même attente.
+                                         Il ne s'affiche qu'à moins de dix secondes :
+                                         au-delà, personne n'attend encore, et un
+                                         chiffre qui tourne dès la première seconde
+                                         transformerait l'écran qui APPREND en écran
+                                         qui presse. -->
+                                    <div class="dive-pied">
+                                        <span class="dive-astuce" v-if="!dive.jattends">
+                                            <kbd>Entrée</kbd> pour continuer
+                                            <b class="dive-compte" v-if="dive.resteReveil && dive.resteReveil <= 10">
+                                                · {{ dive.resteReveil }} s</b></span>
+                                        <span class="dive-astuce" v-else>On attend les autres…<b
+                                              class="dive-compte" v-if="dive.resteReveil"> · {{ dive.resteReveil }} s</b></span>
+                                        <!-- ⚠️ « Voir le podium » MENT EN MÊLÉE : le
+                                             dernier clic n'ouvre pas le classement, il
+                                             termine SA plongée — le podium attend que
+                                             le dernier plongeur remonte. -->
+                                        <button class="dive-valider" @click="diveSuivant" :disabled="dive.jattends">
+                                            {{ dive.sansFond || dive.reveil.numero < (dive.reveil.total || dive.questions)
+                                                 ? 'Question suivante'
+                                                 : (dive.tourParTour ? 'Voir le podium' : 'Terminer la plongée') }}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
                 <template v-if="lobbyMode === 'rush' && !gameEnded">
                     <!-- ⚠️ `--palier` EST POSÉ SUR LA RACINE, en style en ligne, et
                          tout le HUD s'y branche : le chiffre, le tampon, la coupe,
@@ -6847,6 +7451,89 @@
             </p>
         </div>
 
+        <!-- ══════════════════════════════════════════════════════════════
+             🌊 DIVE — la fin de plongée
+             ══════════════════════════════════════════════════════════════
+             ⚠️ ON CLASSE SUR LA PROFONDEUR ATTEINTE, pas sur le record. Les
+             deux diffèrent dès qu'on remonte : un joueur peut avoir touché
+             −3 000 m puis s'être fait remonter à −1 800. C'est là où il
+             FINIT qui compte, sinon une mauvaise fin ne coûterait rien.
+             Le record reste affiché à côté, parce que c'est lui dont on se
+             souvient. -->
+        <div class="dive-fin" v-if="gameEnded && gameEndData && gameEndData.gameMode === 'dive'">
+            <!-- ⚠️ AU GABARIT DE RUSH ET D'ASCENSION, et volontairement : pas
+                 de cadre, pas de clip-path, un titre discret en capitales, des
+                 lignes séparées par un filet. La première version avait sa
+                 propre boîte biseautée et son gros titre — « ça ressemble pas
+                 aux autres modes », dit le 3 décembre 2026, et c'était juste.
+                 Un écran de fin est le même geste pour tous les modes ; seule
+                 l'unité de score change. -->
+            <div class="dive-fin-boite">
+                <span class="dive-fin-titre">Plongées</span>
+
+                <ol class="dive-fin-liste">
+                    <li v-for="(j, i) in divePlaces" :key="j.playerId"
+                        :class="{ moi: j.playerId === playerId, premier: i === 0,
+                                  vu: endStep >= diveEndSlot(i) }">
+                        <span class="dive-fin-sweep"></span>
+                        <span class="rang">{{ i + 1 }}</span>
+                        <span class="nom">{{ j.username }}</span>
+                        <span class="detail" v-if="j.record > j.profondeur">record {{ diveFmt(j.record) }} m</span>
+                        <span class="record">−{{ diveFmt(j.profondeur) }}</span>
+                    </li>
+                </ol>
+
+                <div class="dive-fin-moi" :class="{ vu: endStep > divePlaces.length }"
+                     v-if="monRangDive > divePlaces.length">
+                    Tu es <b>{{ monRangDive }}<sup>e</sup></b>
+                </div>
+
+                <!-- Même place que chez Rush et Ascension : au-dessus des deux
+                     sorties, parce que celui-ci OUVRE un panneau au lieu de
+                     quitter l'écran. -->
+                <button class="dive-fin-revoir" v-if="dive.relecture.length"
+                        :class="{ vu: endStep > divePlaces.length }"
+                        @click="dive.galOuverte = true">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 6h16M4 12h16M4 18h10"/>
+                    </svg>
+                    <span>Revoir mes réponses</span>
+                </button>
+
+                <div class="dive-fin-actions" :class="{ vu: endStep > divePlaces.length }">
+                    <button class="winner-replay-btn" v-if="isHost" :disabled="rejouerBusy"
+                            @click="hostRejouerDive">Rejouer</button>
+                    <button class="winner-back-btn" @click="quitterDive">Retour</button>
+                </div>
+            </div>
+
+            <!-- La relecture : les sept questions, ce qu'on a répondu, et
+                 où ça nous a menés. -->
+            <div class="dive-gal" v-if="dive.galOuverte" @click.self="dive.galOuverte = false">
+                <div class="dive-gal-boite">
+                    <div class="dive-gal-tete">
+                        <span class="dive-gal-titre">Ta plongée</span>
+                        <span class="dive-gal-bilan">{{ diveBilan }}</span>
+                        <button class="dive-gal-fermer" @click="dive.galOuverte = false" aria-label="Fermer">✕</button>
+                    </div>
+                    <div class="dive-gal-defile">
+                        <div v-for="r in dive.relecture" :key="r.numero" class="dive-gal-ligne"
+                             :class="{ rate: !r.nom }"
+                             :style="{ '--pc': divePalierCouleur(r.palier) }">
+                            <span class="dive-gal-n">{{ r.numero }}</span>
+                            <span class="dive-gal-txt">
+                                <span class="dive-gal-q" v-html="r.question"></span>
+                                <span class="dive-gal-rep">{{ r.nom || 'Rien trouvé' }}<span
+                                    class="dive-gal-pal" v-if="r.nom"> · {{ diveNomPalier(r.palier) }}</span><span
+                                    class="dive-gal-pal" v-if="r.partage > 1"> · partagée à {{ r.partage }}</span></span>
+                            </span>
+                            <span class="dive-gal-m">{{ r.delta >= 0 ? '+' : '−' }}{{ diveFmt(r.delta) }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="rush-fin" v-if="gameEnded && gameEndData && gameEndData.gameMode === 'rush'">
             <div class="rush-fin-boite">
                 <span class="rush-fin-titre">Meilleures séries</span>
@@ -7879,6 +8566,16 @@
          ligne. Il est partage avec le classement, qui est une page a part :
          un seul moteur, donc un seul interrupteur de sourdine. -->
     <script src="son.js"></script>
+    <!-- 🌊 Le monde de Dive. AVANT app.js, comme les autres, parce que la
+         méthode qui monte l'écran l'appelle directement.
+         ⚠️ Le charger ne COÛTE RIEN tant que personne ne joue à Dive : le
+         fichier ne fait que déposer `window.DiveMonde` et s'arrête là. Pas
+         de canvas, pas de boucle, pas une image dessinée avant que
+         `demarrer()` soit appelé. -->
+    <script src="dive-monde.js"></script>
+    <!-- 🔊 Les sons de Dive. APRÈS son.js, dont il emprunte l'AudioContext —
+         un seul moteur, donc un seul interrupteur de sourdine. -->
+    <script src="dive-son.js"></script>
     <script src="app.js"></script>
 </body>
 

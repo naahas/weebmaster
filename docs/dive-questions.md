@@ -1,0 +1,1012 @@
+# Les questions de Dive
+
+966 au total · 124 jouables en **normal**
+
+> Elles sont générées à chaque démarrage du serveur : cette liste est
+> une photo, pas une source. Pour la régénérer : `npm run dive:questions`.
+
+## industrie · main
+
+3 questions · 3 jouables en normal
+
+- Cite un mangaka  *(52 réponses, 19 connues)*
+- Cite un manga publié dans le Weekly Shōnen Jump  *(50 réponses, 17 connues)*
+- Cite un studio d’animation japonais  *(43 réponses, 14 connues)*
+
+## oeuvres · annee
+
+31 questions · 20 jouables en normal
+
+- Cite un anime/manga sorti en 2021  *(6840 réponses, 79 connues)*
+- Cite un anime/manga sorti en 2018  *(5008 réponses, 71 connues)*
+- Cite un anime/manga sorti en 2023  *(6012 réponses, 69 connues)*
+- Cite un anime/manga sorti en 2022  *(6586 réponses, 67 connues)*
+- Cite un anime/manga sorti en 2019  *(5763 réponses, 66 connues)*
+- Cite un anime/manga sorti en 2020  *(6308 réponses, 66 connues)*
+- Cite un anime/manga sorti en 2016  *(4173 réponses, 59 connues)*
+- Cite un anime/manga sorti en 2017  *(4482 réponses, 57 connues)*
+- Cite un anime/manga sorti en 2015  *(3734 réponses, 54 connues)*
+- Cite un anime/manga sorti en 2024  *(6004 réponses, 53 connues)*
+- Cite un anime/manga sorti en 2014  *(3664 réponses, 52 connues)*
+- Cite un anime/manga sorti en 2013  *(3350 réponses, 45 connues)*
+- Cite un anime/manga sorti en 2012  *(3143 réponses, 41 connues)*
+- Cite un anime/manga sorti en 2025  *(5578 réponses, 36 connues)*
+- Cite un anime/manga sorti en 2011  *(3049 réponses, 28 connues)*
+- Cite un anime/manga sorti en 2010  *(2788 réponses, 24 connues)*
+- Cite un anime/manga sorti en 2007  *(2354 réponses, 19 connues)*
+- Cite un anime/manga sorti en 2006  *(2151 réponses, 18 connues)*
+- Cite un anime/manga sorti en 2009  *(2846 réponses, 16 connues)*
+- Cite un anime/manga sorti en 2008  *(2645 réponses, 12 connues)*
+- ~~Cite un anime/manga sorti en 1998~~  *(889 réponses, 9 connues)*
+- ~~Cite un anime/manga sorti en 2004~~  *(1623 réponses, 8 connues)*
+- ~~Cite un anime/manga sorti en 2002~~  *(1207 réponses, 7 connues)*
+- ~~Cite un anime/manga sorti en 1997~~  *(783 réponses, 6 connues)*
+- ~~Cite un anime/manga sorti en 2000~~  *(1010 réponses, 6 connues)*
+- ~~Cite un anime/manga sorti en 2001~~  *(1130 réponses, 6 connues)*
+- ~~Cite un anime/manga sorti en 1999~~  *(977 réponses, 5 connues)*
+- ~~Cite un anime/manga sorti en 2003~~  *(1343 réponses, 5 connues)*
+- ~~Cite un anime/manga sorti en 1995~~  *(677 réponses, 4 connues)*
+- ~~Cite un anime/manga sorti en 2005~~  *(1766 réponses, 4 connues)*
+- ~~Cite un anime/manga sorti en 1996~~  *(691 réponses, 3 connues)*
+
+## oeuvres · genre
+
+17 questions · 16 jouables en normal
+
+- Cite un anime/manga d’action  *(23523 réponses, 521 connues)*
+- Cite un anime/manga de comédie  *(36966 réponses, 483 connues)*
+- Cite un anime/manga dramatique  *(30690 réponses, 440 connues)*
+- Cite un anime/manga de fantasy  *(29335 réponses, 387 connues)*
+- Cite un anime/manga de romance  *(46631 réponses, 362 connues)*
+- Cite un anime/manga d’aventure  *(12907 réponses, 300 connues)*
+- Cite un anime/manga surnaturel  *(13088 réponses, 289 connues)*
+- Cite un anime/manga slice of life  *(18547 réponses, 267 connues)*
+- Cite un anime/manga à mystère  *(6132 réponses, 178 connues)*
+- Cite un anime/manga de science-fiction  *(8638 réponses, 168 connues)*
+- Cite un anime/manga psychologique  *(4539 réponses, 167 connues)*
+- Cite un anime/manga thriller  *(1798 réponses, 71 connues)*
+- Cite un anime/manga d’horreur  *(4454 réponses, 60 connues)*
+- Cite un anime/manga de sport  *(3381 réponses, 38 connues)*
+- Cite un anime/manga de mecha  *(2124 réponses, 30 connues)*
+- Cite un anime/manga musical  *(1870 réponses, 22 connues)*
+- ~~Cite un anime/manga de magical girl~~  *(882 réponses, 5 connues)*
+
+## oeuvres · studio
+
+90 questions · 14 jouables en normal
+
+- Cite un anime produit par le studio A-1 Pictures  *(215 réponses, 61 connues)*
+- Cite un anime produit par le studio J.C.STAFF  *(361 réponses, 51 connues)*
+- Cite un anime produit par le studio MADHOUSE  *(333 réponses, 47 connues)*
+- Cite un anime produit par le studio bones  *(133 réponses, 42 connues)*
+- Cite un anime produit par le studio Production I.G  *(267 réponses, 33 connues)*
+- Cite un anime produit par le studio Kyoto Animation  *(124 réponses, 30 connues)*
+- Cite un anime produit par le studio MAPPA  *(104 réponses, 28 connues)*
+- Cite un anime produit par le studio SILVER LINK.  *(119 réponses, 28 connues)*
+- Cite un anime produit par le studio CloverWorks  *(79 réponses, 27 connues)*
+- Cite un anime produit par le studio TMS Entertainment  *(243 réponses, 25 connues)*
+- Cite un anime produit par le studio WIT STUDIO  *(91 réponses, 23 connues)*
+- Cite un anime produit par le studio Studio Pierrot  *(206 réponses, 21 connues)*
+- Cite un anime produit par le studio Shaft  *(123 réponses, 21 connues)*
+- Cite un anime produit par le studio WHITE FOX  *(43 réponses, 20 connues)*
+- ~~Cite un anime produit par le studio Studio DEEN~~  *(275 réponses, 19 connues)*
+- ~~Cite un anime produit par le studio Doga Kobo~~  *(91 réponses, 19 connues)*
+- ~~Cite un anime produit par le studio Lerche~~  *(67 réponses, 18 connues)*
+- ~~Cite un anime produit par le studio 8-bit~~  *(63 réponses, 18 connues)*
+- ~~Cite un anime produit par le studio ufotable~~  *(59 réponses, 16 connues)*
+- ~~Cite un anime produit par le studio david production~~  *(47 réponses, 16 connues)*
+- ~~Cite un anime produit par le studio Brain's Base~~  *(93 réponses, 16 connues)*
+- ~~Cite un anime produit par le studio Sunrise~~  *(414 réponses, 13 connues)*
+- ~~Cite un anime produit par le studio Studio Ghibli~~  *(43 réponses, 13 connues)*
+- ~~Cite un anime produit par le studio LIDENFILMS~~  *(107 réponses, 13 connues)*
+- ~~Cite un anime produit par le studio feel.~~  *(60 réponses, 13 connues)*
+- ~~Cite un anime produit par le studio Toei Animation~~  *(551 réponses, 12 connues)*
+- ~~Cite un anime produit par le studio TRIGGER~~  *(36 réponses, 12 connues)*
+- ~~Cite un anime produit par le studio P.A.WORKS~~  *(58 réponses, 12 connues)*
+- ~~Cite un anime produit par le studio OLM~~  *(240 réponses, 11 connues)*
+- ~~Cite un anime produit par le studio Kinema Citrus~~  *(67 réponses, 9 connues)*
+- ~~Cite un anime produit par le studio Satelight~~  *(91 réponses, 8 connues)*
+- ~~Cite un anime produit par le studio diomedéa~~  *(50 réponses, 8 connues)*
+- ~~Cite un anime produit par le studio project No.9~~  *(45 réponses, 8 connues)*
+- ~~Cite un anime produit par le studio Shin-Ei Animation~~  *(143 réponses, 7 connues)*
+- ~~Cite un anime produit par le studio Passione~~  *(39 réponses, 7 connues)*
+- ~~Cite un anime produit par le studio Bandai Namco Pictures~~  *(68 réponses, 6 connues)*
+- ~~Cite un anime produit par le studio CoMix Wave~~  *(46 réponses, 5 connues)*
+- ~~Cite un anime produit par le studio GAINAX~~  *(56 réponses, 5 connues)*
+- ~~Cite un anime produit par le studio Tezuka Productions~~  *(65 réponses, 5 connues)*
+- ~~Cite un anime produit par le studio Seven Arcs~~  *(33 réponses, 5 connues)*
+- ~~Cite un anime produit par le studio Zero-G~~  *(43 réponses, 5 connues)*
+- ~~Cite un anime produit par le studio Ajiado~~  *(58 réponses, 5 connues)*
+- ~~Cite un anime produit par le studio GONZO~~  *(104 réponses, 5 connues)*
+- ~~Cite un anime produit par le studio EMT Squared~~  *(42 réponses, 5 connues)*
+- ~~Cite un anime produit par le studio Telecom Animation Film~~  *(49 réponses, 4 connues)*
+- ~~Cite un anime produit par le studio TNK~~  *(43 réponses, 4 connues)*
+- ~~Cite un anime produit par le studio Studio Gokumi~~  *(49 réponses, 4 connues)*
+- ~~Cite un anime produit par le studio GoHands~~  *(34 réponses, 4 connues)*
+- ~~Cite un anime produit par le studio Xebec~~  *(105 réponses, 4 connues)*
+- ~~Cite un anime produit par le studio Tatsunoko Production~~  *(126 réponses, 3 connues)*
+- ~~Cite un anime produit par le studio ARMS~~  *(43 réponses, 3 connues)*
+- ~~Cite un anime produit par le studio Artland~~  *(36 réponses, 3 connues)*
+- ~~Cite un anime produit par le studio Actas~~  *(51 réponses, 3 connues)*
+- ~~Cite un anime produit par le studio Signal.MD~~  *(34 réponses, 3 connues)*
+- ~~Cite un anime produit par le studio Studio Gallop~~  *(53 réponses, 3 connues)*
+- ~~Cite un anime produit par le studio Asahi Production~~  *(40 réponses, 2 connues)*
+- ~~Cite un anime produit par le studio SynergySP~~  *(61 réponses, 2 connues)*
+- ~~Cite un anime produit par le studio A.C.G.T.~~  *(32 réponses, 2 connues)*
+- ~~Cite un anime produit par le studio Seven~~  *(36 réponses, 2 connues)*
+- ~~Cite un anime produit par le studio AIC~~  *(147 réponses, 2 connues)*
+- ~~Cite un anime produit par le studio Studio Hibari~~  *(49 réponses, 2 connues)*
+- ~~Cite un anime produit par le studio Tokyo Movie Shinsha~~  *(82 réponses, 1 connues)*
+- ~~Cite un anime produit par le studio Ashi Productions~~  *(71 réponses, 1 connues)*
+- ~~Cite un anime produit par le studio ZEXCS~~  *(56 réponses, 1 connues)*
+- ~~Cite un anime produit par le studio Haoliners Animation~~  *(51 réponses, 1 connues)*
+- ~~Cite un anime produit par le studio Nippon Animation~~  *(143 réponses, 1 connues)*
+- ~~Cite un anime produit par le studio POLYGON PICTURES~~  *(48 réponses, 1 connues)*
+- ~~Cite un anime produit par le studio Studio Comet~~  *(52 réponses, 1 connues)*
+- ~~Cite un anime produit par le studio Studio PuYUKAI~~  *(49 réponses, 1 connues)*
+- ~~Cite un anime produit par le studio Nomad~~  *(38 réponses, 1 connues)*
+- ~~Cite un anime produit par le studio Magic Bus~~  *(52 réponses, 1 connues)*
+- ~~Cite un anime produit par le studio Hal Film Maker~~  *(36 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio SANZIGEN~~  *(44 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio Fanworks~~  *(63 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio Studio 4°C~~  *(52 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio Mushi Production~~  *(31 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio Foch~~  *(51 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio Group TAC~~  *(70 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio Animate Film~~  *(37 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio DLE~~  *(122 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio ILCA~~  *(30 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio Gathering~~  *(35 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio Sparkly Key Animation~~  *(80 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio AQUA ARIS~~  *(55 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio Ruo Hong Culture~~  *(75 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio Kachidoki Studio~~  *(50 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio Soyep~~  *(50 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio Shanghai Animation Film Studio~~  *(97 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio CG Year~~  *(36 réponses, 0 connues)*
+- ~~Cite un anime produit par le studio SAMG Animation~~  *(31 réponses, 0 connues)*
+
+## oeuvres · tag
+
+36 questions · 29 jouables en normal
+
+- Cite un anime/manga de magie  *(3736 réponses, 270 connues)*
+- Cite un anime/manga de super-pouvoirs  *(1939 réponses, 242 connues)*
+- Cite un anime/manga avec des combats à l’épée  *(1437 réponses, 161 connues)*
+- Cite un anime/manga avec un anti-héros  *(866 réponses, 149 connues)*
+- Cite un anime/manga avec des démons  *(1734 réponses, 140 connues)*
+- Cite un isekai  *(2398 réponses, 137 connues)*
+- Cite un anime/manga de survie  *(621 réponses, 92 connues)*
+- Cite un anime/manga sur le crime  *(977 réponses, 90 connues)*
+- Cite un anime/manga de vengeance  *(825 réponses, 82 connues)*
+- Cite un anime/manga militaire  *(1100 réponses, 81 connues)*
+- Cite un anime/manga historique  *(2510 réponses, 73 connues)*
+- Cite un anime/manga dystopique  *(471 réponses, 60 connues)*
+- Cite un anime/manga inspiré de la mythologie  *(670 réponses, 59 connues)*
+- Cite un anime/manga post-apocalyptique  *(689 réponses, 58 connues)*
+- Cite un anime/manga d’arts martiaux  *(906 réponses, 53 connues)*
+- Cite un anime/manga de détective  *(738 réponses, 52 connues)*
+- Cite un battle royale  *(207 réponses, 43 connues)*
+- Cite un anime/manga avec des yōkai  *(698 réponses, 42 connues)*
+- Cite un anime/manga de vampires  *(692 réponses, 37 connues)*
+- Cite un anime/manga sur la cuisine  *(1108 réponses, 36 connues)*
+- Cite un anime/manga où l’on manipule le temps  *(663 réponses, 36 connues)*
+- Cite un anime/manga de kaijū  *(301 réponses, 35 connues)*
+- Cite un anime/manga avec des robots  *(858 réponses, 32 connues)*
+- Cite un anime/manga de police  *(693 réponses, 30 connues)*
+- Cite un anime/manga de super-héros  *(401 réponses, 25 connues)*
+- Cite un anime/manga de samouraïs  *(375 réponses, 21 connues)*
+- Cite un anime/manga cyberpunk  *(278 réponses, 19 connues)*
+- Cite un anime/manga de ninjas  *(296 réponses, 15 connues)*
+- Cite un anime/manga qui se passe dans l’espace  *(771 réponses, 15 connues)*
+- ~~Cite un anime/manga de zombies~~  *(285 réponses, 9 connues)*
+- ~~Cite un anime/manga de pirates~~  *(181 réponses, 8 connues)*
+- ~~Cite un anime/manga de volley~~  *(75 réponses, 8 connues)*
+- ~~Cite un anime/manga de basket~~  *(140 réponses, 6 connues)*
+- ~~Cite un anime/manga de foot~~  *(188 réponses, 5 connues)*
+- ~~Cite un anime/manga de boxe~~  *(115 réponses, 3 connues)*
+- ~~Cite un anime/manga de baseball~~  *(291 réponses, 1 connues)*
+
+## persos · initiale
+
+16 questions · 16 jouables en normal
+
+- Cite un personnage dont le nom commence par S  *(19648 réponses, 135 connues)*
+- Cite un personnage dont le nom commence par K  *(17458 réponses, 123 connues)*
+- Cite un personnage dont le nom commence par M  *(18252 réponses, 104 connues)*
+- Cite un personnage dont le nom commence par A  *(11212 réponses, 86 connues)*
+- Cite un personnage dont le nom commence par R  *(9601 réponses, 82 connues)*
+- Cite un personnage dont le nom commence par T  *(11302 réponses, 78 connues)*
+- Cite un personnage dont le nom commence par H  *(10139 réponses, 62 connues)*
+- Cite un personnage dont le nom commence par Y  *(9033 réponses, 58 connues)*
+- Cite un personnage dont le nom commence par N  *(6652 réponses, 49 connues)*
+- Cite un personnage dont le nom commence par C  *(6755 réponses, 42 connues)*
+- Cite un personnage dont le nom commence par G  *(5536 réponses, 36 connues)*
+- Cite un personnage dont le nom commence par E  *(4092 réponses, 31 connues)*
+- Cite un personnage dont le nom commence par I  *(3924 réponses, 31 connues)*
+- Cite un personnage dont le nom commence par B  *(4656 réponses, 26 connues)*
+- Cite un personnage dont le nom commence par D  *(5270 réponses, 23 connues)*
+- Cite un personnage dont le nom commence par O  *(3559 réponses, 18 connues)*
+
+## persos · main
+
+4 questions · 3 jouables en normal
+
+- Cite un épéiste d’anime/manga  *(64 réponses, 24 connues)*
+- Cite un membre de l’Akatsuki  *(14 réponses, 10 connues)*
+- Cite un Grand Corsaire de One Piece  *(11 réponses, 10 connues)*
+- ~~Cite un Pilier de Demon Slayer~~  *(9 réponses, 9 connues)*
+
+## persos · serie
+
+769 questions · 23 jouables en normal
+
+- Cite un personnage de ONE PIECE  *(1494 réponses, 35 connues)*
+- Cite un personnage de JoJo's Bizarre Adventure (TV)  *(385 réponses, 29 connues)*
+- Cite un personnage de My Hero Academia  *(442 réponses, 27 connues)*
+- Cite un personnage de Naruto  *(586 réponses, 23 connues)*
+- Cite un personnage de Bleach  *(359 réponses, 20 connues)*
+- Cite un personnage de HAIKYU!!  *(243 réponses, 20 connues)*
+- Cite un personnage de JUJUTSU KAISEN  *(239 réponses, 18 connues)*
+- Cite un personnage de Hunter x Hunter  *(170 réponses, 18 connues)*
+- Cite un personnage de Demon Slayer: Kimetsu no Yaiba  *(146 réponses, 18 connues)*
+- Cite un personnage de The Seven Deadly Sins  *(480 réponses, 18 connues)*
+- Cite un personnage de Attack on Titan  *(221 réponses, 17 connues)*
+- Cite un personnage de Hunter x Hunter  *(200 réponses, 17 connues)*
+- Cite un personnage de Fate/Zero  *(734 réponses, 17 connues)*
+- Cite un personnage de Bakemonogatari  *(98 réponses, 16 connues)*
+- Cite un personnage de Chainsaw Man  *(159 réponses, 14 connues)*
+- Cite un personnage de Fullmetal Alchemist: Brotherhood  *(109 réponses, 14 connues)*
+- Cite un personnage de Fullmetal Alchemist  *(123 réponses, 14 connues)*
+- Cite un personnage de Kaguya-sama: Love is War  *(225 réponses, 13 connues)*
+- Cite un personnage de Fire Force  *(119 réponses, 13 connues)*
+- Cite un personnage de Black Clover  *(176 réponses, 12 connues)*
+- Cite un personnage de Bungo Stray Dogs  *(74 réponses, 11 connues)*
+- Cite un personnage de Re:ZERO -Starting Life in Another World-  *(153 réponses, 10 connues)*
+- Cite un personnage de Tokyo Ghoul  *(98 réponses, 10 connues)*
+- ~~Cite un personnage de Fruits Basket~~  *(57 réponses, 9 connues)*
+- ~~Cite un personnage de Fruits Basket~~  *(68 réponses, 9 connues)*
+- ~~Cite un personnage de Gintama~~  *(271 réponses, 8 connues)*
+- ~~Cite un personnage de One-Punch Man~~  *(210 réponses, 8 connues)*
+- ~~Cite un personnage de Tokyo Revengers~~  *(57 réponses, 8 connues)*
+- ~~Cite un personnage de Food Wars!~~  *(115 réponses, 8 connues)*
+- ~~Cite un personnage de Death Note~~  *(59 réponses, 7 connues)*
+- ~~Cite un personnage de DAN DA DAN~~  *(115 réponses, 7 connues)*
+- ~~Cite un personnage de The Disastrous Life of Saiki K.~~  *(40 réponses, 7 connues)*
+- ~~Cite un personnage de Dr. STONE~~  *(161 réponses, 7 connues)*
+- ~~Cite un personnage de Assassination Classroom~~  *(74 réponses, 7 connues)*
+- ~~Cite un personnage de That Time I Got Reincarnated as a Slime~~  *(202 réponses, 7 connues)*
+- ~~Cite un personnage de Akame ga Kill!~~  *(120 réponses, 7 connues)*
+- ~~Cite un personnage de Ouran High School Host Club~~  *(52 réponses, 7 connues)*
+- ~~Cite un personnage de When They Cry~~  *(112 réponses, 7 connues)*
+- ~~Cite un personnage de KONOSUBA -God's blessing on this wonderful world!~~  *(121 réponses, 6 connues)*
+- ~~Cite un personnage de Mushoku Tensei: Jobless Reincarnation~~  *(176 réponses, 6 connues)*
+- ~~Cite un personnage de Sword Art Online~~  *(201 réponses, 6 connues)*
+- ~~Cite un personnage de Kakegurui~~  *(58 réponses, 6 connues)*
+- ~~Cite un personnage de Soul Eater~~  *(75 réponses, 6 connues)*
+- ~~Cite un personnage de BLUE LOCK~~  *(111 réponses, 6 connues)*
+- ~~Cite un personnage de Code Geass: Lelouch of the Rebellion~~  *(121 réponses, 5 connues)*
+- ~~Cite un personnage de Mob Psycho 100~~  *(112 réponses, 5 connues)*
+- ~~Cite un personnage de Frieren: Beyond Journey’s End~~  *(177 réponses, 5 connues)*
+- ~~Cite un personnage de Vinland Saga~~  *(142 réponses, 5 connues)*
+- ~~Cite un personnage de The Quintessential Quintuplets~~  *(70 réponses, 5 connues)*
+- ~~Cite un personnage de Classroom of the Elite~~  *(84 réponses, 5 connues)*
+- ~~Cite un personnage de Cowboy Bebop~~  *(82 réponses, 5 connues)*
+- ~~Cite un personnage de BOCCHI THE ROCK!~~  *(91 réponses, 5 connues)*
+- ~~Cite un personnage de Puella Magi Madoka Magica~~  *(88 réponses, 5 connues)*
+- ~~Cite un personnage de Monster~~  *(71 réponses, 5 connues)*
+- ~~Cite un personnage de The Promised Neverland~~  *(72 réponses, 5 connues)*
+- ~~Cite un personnage de K-ON!~~  *(87 réponses, 5 connues)*
+- ~~Cite un personnage de Made in Abyss~~  *(52 réponses, 5 connues)*
+- ~~Cite un personnage de Miss Kobayashi's Dragon Maid~~  *(46 réponses, 5 connues)*
+- ~~Cite un personnage de A Certain Magical Index~~  *(309 réponses, 5 connues)*
+- ~~Cite un personnage de Tower of God~~  *(100 réponses, 5 connues)*
+- ~~Cite un personnage de Tower of God~~  *(148 réponses, 5 connues)*
+- ~~Cite un personnage de Danganronpa: The Animation~~  *(112 réponses, 5 connues)*
+- ~~Cite un personnage de Delicious in Dungeon~~  *(67 réponses, 5 connues)*
+- ~~Cite un personnage de Kuroko's Basketball~~  *(79 réponses, 5 connues)*
+- ~~Cite un personnage de Dorohedoro~~  *(83 réponses, 5 connues)*
+- ~~Cite un personnage de Detective Conan~~  *(2216 réponses, 5 connues)*
+- ~~Cite un personnage de Berserk~~  *(70 réponses, 4 connues)*
+- ~~Cite un personnage de SPY x FAMILY~~  *(108 réponses, 4 connues)*
+- ~~Cite un personnage de Noragami~~  *(60 réponses, 4 connues)*
+- ~~Cite un personnage de Gurren Lagann~~  *(41 réponses, 4 connues)*
+- ~~Cite un personnage de Date A Live~~  *(55 réponses, 4 connues)*
+- ~~Cite un personnage de Komi Can’t Communicate~~  *(137 réponses, 4 connues)*
+- ~~Cite un personnage de High School DxD~~  *(110 réponses, 4 connues)*
+- ~~Cite un personnage de Overlord~~  *(124 réponses, 4 connues)*
+- ~~Cite un personnage de SK8 the Infinity~~  *(79 réponses, 4 connues)*
+- ~~Cite un personnage de Black Butler~~  *(177 réponses, 4 connues)*
+- ~~Cite un personnage de Hell’s Paradise~~  *(103 réponses, 4 connues)*
+- ~~Cite un personnage de Is It Wrong to Try to Pick Up Girls in a Dungeon?~~  *(132 réponses, 4 connues)*
+- ~~Cite un personnage de SSSS.GRIDMAN~~  *(43 réponses, 4 connues)*
+- ~~Cite un personnage de Magi: The Labyrinth of Magic~~  *(118 réponses, 4 connues)*
+- ~~Cite un personnage de Yu Yu Hakusho: Ghostfiles~~  *(120 réponses, 4 connues)*
+- ~~Cite un personnage de Carnival Phantasm~~  *(176 réponses, 4 connues)*
+- ~~Cite un personnage de Fate/Grand Order Absolute Demonic Front: Babylonia~~  *(402 réponses, 4 connues)*
+- ~~Cite un personnage de Kaiju No. 8~~  *(101 réponses, 4 connues)*
+- ~~Cite un personnage de Gachiakuta~~  *(75 réponses, 4 connues)*
+- ~~Cite un personnage de The Apothecary Diaries~~  *(54 réponses, 3 connues)*
+- ~~Cite un personnage de Solo Leveling~~  *(119 réponses, 3 connues)*
+- ~~Cite un personnage de Solo Leveling~~  *(113 réponses, 3 connues)*
+- ~~Cite un personnage de 86 EIGHTY-SIX~~  *(43 réponses, 3 connues)*
+- ~~Cite un personnage de Cyberpunk: Edgerunners~~  *(81 réponses, 3 connues)*
+- ~~Cite un personnage de The Eminence in Shadow~~  *(105 réponses, 3 connues)*
+- ~~Cite un personnage de The Rising of the Shield Hero~~  *(76 réponses, 3 connues)*
+- ~~Cite un personnage de March comes in like a lion~~  *(48 réponses, 3 connues)*
+- ~~Cite un personnage de EDENS ZERO~~  *(91 réponses, 3 connues)*
+- ~~Cite un personnage de Charlotte~~  *(102 réponses, 3 connues)*
+- ~~Cite un personnage de Yona of the Dawn~~  *(54 réponses, 3 connues)*
+- ~~Cite un personnage de Sound! Euphonium~~  *(191 réponses, 3 connues)*
+- ~~Cite un personnage de Clannad~~  *(42 réponses, 3 connues)*
+- ~~Cite un personnage de Durarara!!~~  *(264 réponses, 3 connues)*
+- ~~Cite un personnage de PSYCHO-PASS~~  *(80 réponses, 3 connues)*
+- ~~Cite un personnage de KAGINADO~~  *(74 réponses, 3 connues)*
+- ~~Cite un personnage de Sayonara, Zetsubou-Sensei~~  *(51 réponses, 3 connues)*
+- ~~Cite un personnage de WONDER EGG PRIORITY~~  *(50 réponses, 3 connues)*
+- ~~Cite un personnage de Witch Hat Atelier~~  *(79 réponses, 3 connues)*
+- ~~Cite un personnage de Free! -Iwatobi Swim Club-~~  *(55 réponses, 3 connues)*
+- ~~Cite un personnage de Arifureta: From Commonplace to World's Strongest~~  *(42 réponses, 3 connues)*
+- ~~Cite un personnage de FLCL~~  *(49 réponses, 3 connues)*
+- ~~Cite un personnage de Golden Kamuy~~  *(70 réponses, 3 connues)*
+- ~~Cite un personnage de InuYasha~~  *(106 réponses, 3 connues)*
+- ~~Cite un personnage de Welcome to Demon School! Iruma-kun~~  *(180 réponses, 3 connues)*
+- ~~Cite un personnage de PERSONA5 the Animation~~  *(59 réponses, 3 connues)*
+- ~~Cite un personnage de SAKAMOTO DAYS~~  *(173 réponses, 3 connues)*
+- ~~Cite un personnage de Violet Evergarden~~  *(56 réponses, 2 connues)*
+- ~~Cite un personnage de Daemons of the Shadow Realm~~  *(168 réponses, 2 connues)*
+- ~~Cite un personnage de My Dress-Up Darling~~  *(53 réponses, 2 connues)*
+- ~~Cite un personnage de Black Lagoon~~  *(56 réponses, 2 connues)*
+- ~~Cite un personnage de Hyouka~~  *(60 réponses, 2 connues)*
+- ~~Cite un personnage de BEASTARS~~  *(74 réponses, 2 connues)*
+- ~~Cite un personnage de Dororo~~  *(45 réponses, 2 connues)*
+- ~~Cite un personnage de Young Black Jack~~  *(117 réponses, 2 connues)*
+- ~~Cite un personnage de Trigun~~  *(74 réponses, 2 connues)*
+- ~~Cite un personnage de Maid-Sama!~~  *(50 réponses, 2 connues)*
+- ~~Cite un personnage de Samurai Champloo~~  *(48 réponses, 2 connues)*
+- ~~Cite un personnage de Devilman~~  *(232 réponses, 2 connues)*
+- ~~Cite un personnage de Moriarty the Patriot~~  *(106 réponses, 2 connues)*
+- ~~Cite un personnage de TONIKAWA: Over The Moon For You~~  *(75 réponses, 2 connues)*
+- ~~Cite un personnage de Lucky☆Star~~  *(54 réponses, 2 connues)*
+- ~~Cite un personnage de To Your Eternity~~  *(104 réponses, 2 connues)*
+- ~~Cite un personnage de Hajime no Ippo: The Fighting!~~  *(62 réponses, 2 connues)*
+- ~~Cite un personnage de Hajime no Ippo: Fighting Spirit!~~  *(79 réponses, 2 connues)*
+- ~~Cite un personnage de Parasyte -the maxim-~~  *(48 réponses, 2 connues)*
+- ~~Cite un personnage de Parasyte~~  *(47 réponses, 2 connues)*
+- ~~Cite un personnage de Link Click~~  *(60 réponses, 2 connues)*
+- ~~Cite un personnage de Natsume's Book of Friends Season 1~~  *(204 réponses, 2 connues)*
+- ~~Cite un personnage de The Dangers in My Heart~~  *(41 réponses, 2 connues)*
+- ~~Cite un personnage de Legend of the Galactic Heroes~~  *(181 réponses, 2 connues)*
+- ~~Cite un personnage de Legend of the Galactic Heroes: Die Neue These~~  *(72 réponses, 2 connues)*
+- ~~Cite un personnage de The Ancient Magus' Bride~~  *(107 réponses, 2 connues)*
+- ~~Cite un personnage de The Founder of Diabolism~~  *(52 réponses, 2 connues)*
+- ~~Cite un personnage de Umamusume: Pretty Derby~~  *(212 réponses, 2 connues)*
+- ~~Cite un personnage de Sailor Moon~~  *(288 réponses, 2 connues)*
+- ~~Cite un personnage de Pretty Guardian Sailor Moon Crystal: Seasons 1-2~~  *(86 réponses, 2 connues)*
+- ~~Cite un personnage de My Love Story with Yamada-kun at Lv999~~  *(64 réponses, 2 connues)*
+- ~~Cite un personnage de The Irregular at Magic High School~~  *(64 réponses, 2 connues)*
+- ~~Cite un personnage de WIND BREAKER~~  *(48 réponses, 2 connues)*
+- ~~Cite un personnage de Great Pretender~~  *(66 réponses, 2 connues)*
+- ~~Cite un personnage de BAKI~~  *(102 réponses, 2 connues)*
+- ~~Cite un personnage de Chihayafuru~~  *(125 réponses, 2 connues)*
+- ~~Cite un personnage de A Sign of Affection~~  *(41 réponses, 2 connues)*
+- ~~Cite un personnage de To Love Ru~~  *(51 réponses, 2 connues)*
+- ~~Cite un personnage de You and I Are Polar Opposites~~  *(84 réponses, 2 connues)*
+- ~~Cite un personnage de Record of Ragnarok~~  *(179 réponses, 2 connues)*
+- ~~Cite un personnage de Yu-Gi-Oh!~~  *(285 réponses, 2 connues)*
+- ~~Cite un personnage de Nichijou - My Ordinary Life~~  *(98 réponses, 2 connues)*
+- ~~Cite un personnage de Love Live! School Idol Project~~  *(70 réponses, 2 connues)*
+- ~~Cite un personnage de The Summer Hikaru Died~~  *(67 réponses, 2 connues)*
+- ~~Cite un personnage de Ace of the Diamond~~  *(89 réponses, 2 connues)*
+- ~~Cite un personnage de Land of the Lustrous~~  *(54 réponses, 1 connues)*
+- ~~Cite un personnage de My Deer Friend Nokotan~~  *(41 réponses, 1 connues)*
+- ~~Cite un personnage de The Legend of Hei~~  *(85 réponses, 1 connues)*
+- ~~Cite un personnage de GTO: Great Teacher Onizuka~~  *(307 réponses, 1 connues)*
+- ~~Cite un personnage de Saga of Tanya the Evil~~  *(79 réponses, 1 connues)*
+- ~~Cite un personnage de Blue Exorcist~~  *(78 réponses, 1 connues)*
+- ~~Cite un personnage de Cyberpunk: Edgerunners 2~~  *(102 réponses, 1 connues)*
+- ~~Cite un personnage de Wandering Witch: The Journey of Elaina~~  *(76 réponses, 1 connues)*
+- ~~Cite un personnage de DON'T TOY WITH ME, MISS NAGATORO~~  *(56 réponses, 1 connues)*
+- ~~Cite un personnage de Slam Dunk~~  *(79 réponses, 1 connues)*
+- ~~Cite un personnage de MUSHI-SHI~~  *(113 réponses, 1 connues)*
+- ~~Cite un personnage de Tomodachi Game~~  *(52 réponses, 1 connues)*
+- ~~Cite un personnage de Ranking of Kings~~  *(99 réponses, 1 connues)*
+- ~~Cite un personnage de Megalobox~~  *(88 réponses, 1 connues)*
+- ~~Cite un personnage de Domestic Girlfriend~~  *(40 réponses, 1 connues)*
+- ~~Cite un personnage de Ghost in the Shell: Stand Alone Complex~~  *(70 réponses, 1 connues)*
+- ~~Cite un personnage de THE GHOST IN THE SHELL~~  *(104 réponses, 1 connues)*
+- ~~Cite un personnage de MASHLE: MAGIC AND MUSCLES~~  *(83 réponses, 1 connues)*
+- ~~Cite un personnage de Another~~  *(42 réponses, 1 connues)*
+- ~~Cite un personnage de Kaiji - Ultimate Survivor~~  *(53 réponses, 1 connues)*
+- ~~Cite un personnage de The Little Lies We All Tell~~  *(45 réponses, 1 connues)*
+- ~~Cite un personnage de WataMote: No Matter How I Look At It, It's You Guys' Fault I'm Not Popular!~~  *(102 réponses, 1 connues)*
+- ~~Cite un personnage de The God of High School~~  *(40 réponses, 1 connues)*
+- ~~Cite un personnage de The God of High School~~  *(59 réponses, 1 connues)*
+- ~~Cite un personnage de The Misfit of Demon King Academy: History’s Strongest Demon King Reincarnates and Goes to School with His Descendants~~  *(62 réponses, 1 connues)*
+- ~~Cite un personnage de Mobile Suit Gundam: The Witch from Mercury~~  *(1278 réponses, 1 connues)*
+- ~~Cite un personnage de Girls und Panzer~~  *(144 réponses, 1 connues)*
+- ~~Cite un personnage de D.Gray-man~~  *(72 réponses, 1 connues)*
+- ~~Cite un personnage de Rurouni Kenshin~~  *(109 réponses, 1 connues)*
+- ~~Cite un personnage de Rurouni Kenshin~~  *(76 réponses, 1 connues)*
+- ~~Cite un personnage de Learning with Manga! Fate/Grand Order~~  *(55 réponses, 1 connues)*
+- ~~Cite un personnage de Little Witch Academia (TV)~~  *(41 réponses, 1 connues)*
+- ~~Cite un personnage de Initial D 1st Stage~~  *(140 réponses, 1 connues)*
+- ~~Cite un personnage de Mieruko-chan~~  *(82 réponses, 1 connues)*
+- ~~Cite un personnage de Kino's Journey~~  *(50 réponses, 1 connues)*
+- ~~Cite un personnage de WITCH WATCH~~  *(288 réponses, 1 connues)*
+- ~~Cite un personnage de Ayakashi: Samurai Horror Tales~~  *(61 réponses, 1 connues)*
+- ~~Cite un personnage de Kingdom~~  *(103 réponses, 1 connues)*
+- ~~Cite un personnage de Gate~~  *(67 réponses, 1 connues)*
+- ~~Cite un personnage de So I'm a Spider, So What?~~  *(55 réponses, 1 connues)*
+- ~~Cite un personnage de The Devil is a Part-Timer!~~  *(41 réponses, 1 connues)*
+- ~~Cite un personnage de Kokoro Connect~~  *(46 réponses, 1 connues)*
+- ~~Cite un personnage de In/Spectre~~  *(123 réponses, 1 connues)*
+- ~~Cite un personnage de The Greatest Estate Developer~~  *(59 réponses, 1 connues)*
+- ~~Cite un personnage de Deadman Wonderland~~  *(41 réponses, 1 connues)*
+- ~~Cite un personnage de My Next Life as a Villainess: All Routes Lead to Doom!~~  *(49 réponses, 1 connues)*
+- ~~Cite un personnage de The 100 Girlfriends Who Really, Really, Really, Really, REALLY Love You~~  *(61 réponses, 1 connues)*
+- ~~Cite un personnage de Urusei Yatsura (2022) Seasons 1 & 2~~  *(59 réponses, 1 connues)*
+- ~~Cite un personnage de Urusei Yatsura~~  *(102 réponses, 1 connues)*
+- ~~Cite un personnage de Maison Ikkoku~~  *(62 réponses, 1 connues)*
+- ~~Cite un personnage de Darker than Black~~  *(69 réponses, 1 connues)*
+- ~~Cite un personnage de takt op.Destiny~~  *(50 réponses, 1 connues)*
+- ~~Cite un personnage de ARIA The ANIMATION~~  *(55 réponses, 1 connues)*
+- ~~Cite un personnage de Persona 3 the Movie: #1 Spring of Birth~~  *(44 réponses, 1 connues)*
+- ~~Cite un personnage de The Tatami Galaxy~~  *(42 réponses, 1 connues)*
+- ~~Cite un personnage de Sleepy Princess in the Demon Castle~~  *(73 réponses, 1 connues)*
+- ~~Cite un personnage de GOLDEN BOY~~  *(51 réponses, 1 connues)*
+- ~~Cite un personnage de Blood Blockade Battlefront~~  *(43 réponses, 1 connues)*
+- ~~Cite un personnage de Junji Ito Maniac: Japanese Tales of the Macabre~~  *(54 réponses, 1 connues)*
+- ~~Cite un personnage de Ascendance of a Bookworm~~  *(142 réponses, 1 connues)*
+- ~~Cite un personnage de xxxHOLiC~~  *(94 réponses, 1 connues)*
+- ~~Cite un personnage de Tsubasa RESERVoir CHRoNiCLE~~  *(59 réponses, 1 connues)*
+- ~~Cite un personnage de Orange~~  *(122 réponses, 1 connues)*
+- ~~Cite un personnage de Lord of Mysteries~~  *(66 réponses, 1 connues)*
+- ~~Cite un personnage de Secrets of the Silent Witch~~  *(49 réponses, 1 connues)*
+- ~~Cite un personnage de 'Tis Time for "Torture," Princess~~  *(71 réponses, 1 connues)*
+- ~~Cite un personnage de Pokémon~~  *(1221 réponses, 1 connues)*
+- ~~Cite un personnage de Dead Dead Demon's Dededede Destruction~~  *(40 réponses, 1 connues)*
+- ~~Cite un personnage de Gosick~~  *(45 réponses, 1 connues)*
+- ~~Cite un personnage de Zom 100: Bucket List of the Dead~~  *(73 réponses, 1 connues)*
+- ~~Cite un personnage de Space Dandy~~  *(99 réponses, 0 connues)*
+- ~~Cite un personnage de Ranma ½~~  *(101 réponses, 0 connues)*
+- ~~Cite un personnage de ONIMAI: I'm Now Your Sister!~~  *(55 réponses, 0 connues)*
+- ~~Cite un personnage de Medaka Box~~  *(112 réponses, 0 connues)*
+- ~~Cite un personnage de Aoashi~~  *(149 réponses, 0 connues)*
+- ~~Cite un personnage de Chained Soldier~~  *(56 réponses, 0 connues)*
+- ~~Cite un personnage de HINAMATSURI~~  *(130 réponses, 0 connues)*
+- ~~Cite un personnage de Katanagatari~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Claymore~~  *(69 réponses, 0 connues)*
+- ~~Cite un personnage de REBORN!~~  *(147 réponses, 0 connues)*
+- ~~Cite un personnage de Journal with Witch~~  *(75 réponses, 0 connues)*
+- ~~Cite un personnage de Cells at Work!~~  *(65 réponses, 0 connues)*
+- ~~Cite un personnage de Shangri-La Frontier~~  *(110 réponses, 0 connues)*
+- ~~Cite un personnage de The World God Only Knows~~  *(130 réponses, 0 connues)*
+- ~~Cite un personnage de TSUKIMICHI -Moonlit Fantasy-~~  *(56 réponses, 0 connues)*
+- ~~Cite un personnage de K~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de Buddy Daddies~~  *(70 réponses, 0 connues)*
+- ~~Cite un personnage de The Familiar of Zero~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de The Fruit of Grisaia~~  *(119 réponses, 0 connues)*
+- ~~Cite un personnage de Yamada and the Seven Witches~~  *(52 réponses, 0 connues)*
+- ~~Cite un personnage de NEEDY GIRL OVERDOSE~~  *(73 réponses, 0 connues)*
+- ~~Cite un personnage de Log Horizon~~  *(51 réponses, 0 connues)*
+- ~~Cite un personnage de The Great Jahy Will Not Be Defeated!~~  *(92 réponses, 0 connues)*
+- ~~Cite un personnage de Rosario + Vampire~~  *(63 réponses, 0 connues)*
+- ~~Cite un personnage de Vermeil in Gold~~  *(72 réponses, 0 connues)*
+- ~~Cite un personnage de Princess Connect! Re:Dive~~  *(76 réponses, 0 connues)*
+- ~~Cite un personnage de Tengoku Daimakyo~~  *(60 réponses, 0 connues)*
+- ~~Cite un personnage de Revue Starlight~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de PLUTO~~  *(90 réponses, 0 connues)*
+- ~~Cite un personnage de Kagurabachi~~  *(91 réponses, 0 connues)*
+- ~~Cite un personnage de Kabaneri of the Iron Fortress~~  *(125 réponses, 0 connues)*
+- ~~Cite un personnage de Scissor Seven~~  *(119 réponses, 0 connues)*
+- ~~Cite un personnage de SHAMAN KING~~  *(126 réponses, 0 connues)*
+- ~~Cite un personnage de Shaman King~~  *(97 réponses, 0 connues)*
+- ~~Cite un personnage de Holo no Graffiti~~  *(126 réponses, 0 connues)*
+- ~~Cite un personnage de HOLOLIVE ALTERNATIVE Teaser PVs~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de LOVE and LIES~~  *(49 réponses, 0 connues)*
+- ~~Cite un personnage de Innocent~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Inazuma Eleven~~  *(567 réponses, 0 connues)*
+- ~~Cite un personnage de Battle Angel Alita~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Kubikiri Cycle: The Blue Savant and the Nonsense User~~  *(71 réponses, 0 connues)*
+- ~~Cite un personnage de SHADOWS HOUSE~~  *(75 réponses, 0 connues)*
+- ~~Cite un personnage de Wistoria: Wand and Sword~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Monster Musume: Everyday Life With Monster Girls~~  *(56 réponses, 0 connues)*
+- ~~Cite un personnage de Shakugan no Shana~~  *(79 réponses, 0 connues)*
+- ~~Cite un personnage de BanG Dream!~~  *(324 réponses, 0 connues)*
+- ~~Cite un personnage de Kingdom Hearts~~  *(69 réponses, 0 connues)*
+- ~~Cite un personnage de Michiko & Hatchin~~  *(58 réponses, 0 connues)*
+- ~~Cite un personnage de Undead Unluck~~  *(74 réponses, 0 connues)*
+- ~~Cite un personnage de Gantz~~  *(110 réponses, 0 connues)*
+- ~~Cite un personnage de Akane-banashi~~  *(133 réponses, 0 connues)*
+- ~~Cite un personnage de Sonic X~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de KENGAN ASHURA Part I~~  *(124 réponses, 0 connues)*
+- ~~Cite un personnage de World Trigger~~  *(122 réponses, 0 connues)*
+- ~~Cite un personnage de Orb: On the Movements of the Earth~~  *(62 réponses, 0 connues)*
+- ~~Cite un personnage de Eleceed~~  *(68 réponses, 0 connues)*
+- ~~Cite un personnage de Medalist~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Princess Principal~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de Villainess Level 99: I May Be the Hidden Boss but I'm Not the Demon Lord~~  *(73 réponses, 0 connues)*
+- ~~Cite un personnage de Insomniacs After School~~  *(67 réponses, 0 connues)*
+- ~~Cite un personnage de Fist of the North Star~~  *(173 réponses, 0 connues)*
+- ~~Cite un personnage de Tamon's B-Side~~  *(80 réponses, 0 connues)*
+- ~~Cite un personnage de Eyeshield 21~~  *(68 réponses, 0 connues)*
+- ~~Cite un personnage de Kuma Kuma Kuma Bear~~  *(101 réponses, 0 connues)*
+- ~~Cite un personnage de Symphogear~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de Noblesse~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Love Live! Nijigasaki High School Idol Club~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de May I Ask for One Final Thing?~~  *(68 réponses, 0 connues)*
+- ~~Cite un personnage de The Fable~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de Granblue Fantasy: The Animation~~  *(104 réponses, 0 connues)*
+- ~~Cite un personnage de This Monster Wants to Eat Me~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Bakuman.~~  *(63 réponses, 0 connues)*
+- ~~Cite un personnage de Beelzebub~~  *(98 réponses, 0 connues)*
+- ~~Cite un personnage de NANBAKA~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de Ron Kamonohashi's Forbidden Deductions~~  *(123 réponses, 0 connues)*
+- ~~Cite un personnage de Pokémon Generations~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Schwarzes Marken~~  *(528 réponses, 0 connues)*
+- ~~Cite un personnage de Hell Girl~~  *(149 réponses, 0 connues)*
+- ~~Cite un personnage de Anne of Green Gables~~  *(46 réponses, 0 connues)*
+- ~~Cite un personnage de Full Metal Panic!~~  *(69 réponses, 0 connues)*
+- ~~Cite un personnage de Go For It, Nakamura-kun!!~~  *(70 réponses, 0 connues)*
+- ~~Cite un personnage de The King's Avatar~~  *(69 réponses, 0 connues)*
+- ~~Cite un personnage de INUYASHIKI LAST HERO~~  *(168 réponses, 0 connues)*
+- ~~Cite un personnage de The Slayers~~  *(86 réponses, 0 connues)*
+- ~~Cite un personnage de Ichi the Witch~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de Space Brothers~~  *(51 réponses, 0 connues)*
+- ~~Cite un personnage de RuriDragon~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de SHIROBAKO~~  *(67 réponses, 0 connues)*
+- ~~Cite un personnage de School Rumble~~  *(58 réponses, 0 connues)*
+- ~~Cite un personnage de Shangri-La Frontier~~  *(66 réponses, 0 connues)*
+- ~~Cite un personnage de Doraemon~~  *(83 réponses, 0 connues)*
+- ~~Cite un personnage de Utawarerumono~~  *(80 réponses, 0 connues)*
+- ~~Cite un personnage de DRIFTERS~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Campfire Cooking in Another World with my Absurd Skill~~  *(63 réponses, 0 connues)*
+- ~~Cite un personnage de Atelier Ryza: Ever Darkness & the Secret Hideout The Animation~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Scott Pilgrim Takes Off~~  *(66 réponses, 0 connues)*
+- ~~Cite un personnage de Lookism~~  *(49 réponses, 0 connues)*
+- ~~Cite un personnage de Cooking with Valkyries~~  *(50 réponses, 0 connues)*
+- ~~Cite un personnage de Fate/Grand Order: You've Lost Ritsuka Fujimaru~~  *(152 réponses, 0 connues)*
+- ~~Cite un personnage de Boogiepop and Others~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de Shinkansen Henkei Robo Shinkalion THE ANIMATION~~  *(57 réponses, 0 connues)*
+- ~~Cite un personnage de Onegai My Melody~~  *(78 réponses, 0 connues)*
+- ~~Cite un personnage de Seirei Gensouki: Spirit Chronicles~~  *(54 réponses, 0 connues)*
+- ~~Cite un personnage de The Legend of Zelda: Ocarina of Time~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Infinite Stratos~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Penguindrum~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Akiba Maid War~~  *(80 réponses, 0 connues)*
+- ~~Cite un personnage de Touhou Ibarakasen: Wild and Horned Hermit~~  *(68 réponses, 0 connues)*
+- ~~Cite un personnage de Touhou Sangetsusei: Eastern and Little Nature Deity~~  *(61 réponses, 0 connues)*
+- ~~Cite un personnage de Helck~~  *(96 réponses, 0 connues)*
+- ~~Cite un personnage de My Stepmom's Daughter is My Ex~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Shiki~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de Alderamin on the Sky~~  *(52 réponses, 0 connues)*
+- ~~Cite un personnage de Magical Girl Lyrical Nanoha EXCEEDS Gun Blaze Vengeance~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de Shugo Chara!~~  *(79 réponses, 0 connues)*
+- ~~Cite un personnage de Mobile Police Patlabor~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de The Vampire Dies in No Time~~  *(143 réponses, 0 connues)*
+- ~~Cite un personnage de City Hunter~~  *(320 réponses, 0 connues)*
+- ~~Cite un personnage de SHIBOYUGI: Playing Death Games to Put Food on the Table~~  *(76 réponses, 0 connues)*
+- ~~Cite un personnage de Shin Chan~~  *(72 réponses, 0 connues)*
+- ~~Cite un personnage de Wonderful Precure!~~  *(98 réponses, 0 connues)*
+- ~~Cite un personnage de Skeleton Knight in Another World~~  *(67 réponses, 0 connues)*
+- ~~Cite un personnage de LIAR GAME~~  *(55 réponses, 0 connues)*
+- ~~Cite un personnage de Sentenced to Be a Hero~~  *(121 réponses, 0 connues)*
+- ~~Cite un personnage de Tiger & Bunny~~  *(56 réponses, 0 connues)*
+- ~~Cite un personnage de Major S1~~  *(72 réponses, 0 connues)*
+- ~~Cite un personnage de GOTCHA!~~  *(100 réponses, 0 connues)*
+- ~~Cite un personnage de Myriad Colors Phantom World~~  *(47 réponses, 0 connues)*
+- ~~Cite un personnage de KOWLOON GENERIC ROMANCE~~  *(59 réponses, 0 connues)*
+- ~~Cite un personnage de Carole & Tuesday~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de Maoyu: Archenemy & Hero~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de I Want to Love You Till Your Dying Day~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Uma Musume: Pretty Derby - Uma Musumeshi~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de Mission: Yozakura Family~~  *(106 réponses, 0 connues)*
+- ~~Cite un personnage de Mr. Osomatsu~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Kirby: Right Back at Ya!~~  *(87 réponses, 0 connues)*
+- ~~Cite un personnage de Interviews with Monster Girls~~  *(54 réponses, 0 connues)*
+- ~~Cite un personnage de Zatch Bell!~~  *(107 réponses, 0 connues)*
+- ~~Cite un personnage de Dark Gathering~~  *(57 réponses, 0 connues)*
+- ~~Cite un personnage de Arknights: PRELUDE TO DAWN~~  *(254 réponses, 0 connues)*
+- ~~Cite un personnage de Aikatsu!~~  *(67 réponses, 0 connues)*
+- ~~Cite un personnage de I May Be a Guild Receptionist, but I’ll Solo Any Boss to Clock Out on Time~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Magical DoReMi~~  *(66 réponses, 0 connues)*
+- ~~Cite un personnage de Go! Go! Loser Ranger!~~  *(60 réponses, 0 connues)*
+- ~~Cite un personnage de Mistress Kanan is Devilishly Easy~~  *(64 réponses, 0 connues)*
+- ~~Cite un personnage de Ensemble Stars!~~  *(113 réponses, 0 connues)*
+- ~~Cite un personnage de Ensemble Stars!! 5th Anniversary ANIMATION PV~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de The Idol Master~~  *(131 réponses, 0 connues)*
+- ~~Cite un personnage de CLAMP in Wonderland 2~~  *(51 réponses, 0 connues)*
+- ~~Cite un personnage de The Prince of Tennis~~  *(178 réponses, 0 connues)*
+- ~~Cite un personnage de Beyblade: Metal Fusion~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Choujin X~~  *(61 réponses, 0 connues)*
+- ~~Cite un personnage de Eureka Seven~~  *(93 réponses, 0 connues)*
+- ~~Cite un personnage de Chainsmoker Cat~~  *(84 réponses, 0 connues)*
+- ~~Cite un personnage de Amagami SS~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Moribito: Guardian of the Spirit~~  *(56 réponses, 0 connues)*
+- ~~Cite un personnage de Digimon: Digital Monsters~~  *(467 réponses, 0 connues)*
+- ~~Cite un personnage de Uzumaki: Spiral into Horror~~  *(95 réponses, 0 connues)*
+- ~~Cite un personnage de Nodame Cantabile~~  *(50 réponses, 0 connues)*
+- ~~Cite un personnage de Blade of the Immortal~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Last Period: the journey to the end of the despair~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de Chaika -The Coffin Princess-~~  *(69 réponses, 0 connues)*
+- ~~Cite un personnage de IDOLiSH7~~  *(146 réponses, 0 connues)*
+- ~~Cite un personnage de Mr. Villain's Day Off~~  *(58 réponses, 0 connues)*
+- ~~Cite un personnage de Jellyfish Can’t Swim in the Night~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de The Twelve Kingdoms~~  *(50 réponses, 0 connues)*
+- ~~Cite un personnage de The Twelve Kingdoms: Sea of Shadow~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de AZUR LANE~~  *(272 réponses, 0 connues)*
+- ~~Cite un personnage de KAIJU GIRL CARAMELISE~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de Farming Life in Another World~~  *(63 réponses, 0 connues)*
+- ~~Cite un personnage de Black Cat~~  *(58 réponses, 0 connues)*
+- ~~Cite un personnage de Pop Team Epic~~  *(112 réponses, 0 connues)*
+- ~~Cite un personnage de Minna Atsumare! Falcom Gakuen~~  *(81 réponses, 0 connues)*
+- ~~Cite un personnage de Blue Archive Anime PVs~~  *(54 réponses, 0 connues)*
+- ~~Cite un personnage de Galaxy Express 999~~  *(192 réponses, 0 connues)*
+- ~~Cite un personnage de Dead Mount Death Play~~  *(143 réponses, 0 connues)*
+- ~~Cite un personnage de DRAMAtical Murder~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de Robot Girls Z~~  *(64 réponses, 0 connues)*
+- ~~Cite un personnage de Tsuredure Children~~  *(54 réponses, 0 connues)*
+- ~~Cite un personnage de Beast Tamer~~  *(76 réponses, 0 connues)*
+- ~~Cite un personnage de Saint Seiya: Knights of the Zodiac~~  *(238 réponses, 0 connues)*
+- ~~Cite un personnage de Silver Spoon~~  *(61 réponses, 0 connues)*
+- ~~Cite un personnage de BASTARD!! -Heavy Metal, Dark Fantasy-~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de Bastard!!~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de Kakuriyo -Bed & Breakfast for Spirits-~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Toshiwasure Guda Guda Order 2016~~  *(68 réponses, 0 connues)*
+- ~~Cite un personnage de The Elusive Samurai~~  *(49 réponses, 0 connues)*
+- ~~Cite un personnage de Macross~~  *(159 réponses, 0 connues)*
+- ~~Cite un personnage de MAGICAL GIRL SITE~~  *(54 réponses, 0 connues)*
+- ~~Cite un personnage de Tales of Demons and Gods~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de SKET Dance~~  *(316 réponses, 0 connues)*
+- ~~Cite un personnage de Honkai: Star Rail - On the Journey~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de Air Gear~~  *(59 réponses, 0 connues)*
+- ~~Cite un personnage de HUGtto! Precure~~  *(88 réponses, 0 connues)*
+- ~~Cite un personnage de Tropical-Rouge! Precure~~  *(163 réponses, 0 connues)*
+- ~~Cite un personnage de HUGtto! Precure ♡ Futari wa Precure All Stars Memories~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too~~  *(58 réponses, 0 connues)*
+- ~~Cite un personnage de Jaadugar: A Witch in Mongolia~~  *(91 réponses, 0 connues)*
+- ~~Cite un personnage de Genshiken~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Kenichi: The Mightiest Disciple~~  *(87 réponses, 0 connues)*
+- ~~Cite un personnage de Tenchi Muyo! War on Geminar~~  *(68 réponses, 0 connues)*
+- ~~Cite un personnage de Precure~~  *(79 réponses, 0 connues)*
+- ~~Cite un personnage de Soaring Sky! Precure~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de Platinum End~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de Sweetness & Lightning~~  *(57 réponses, 0 connues)*
+- ~~Cite un personnage de Freezing~~  *(63 réponses, 0 connues)*
+- ~~Cite un personnage de Hayate the Combat Butler~~  *(82 réponses, 0 connues)*
+- ~~Cite un personnage de Blood+~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de Ms. vampire who lives in my neighborhood.~~  *(71 réponses, 0 connues)*
+- ~~Cite un personnage de LAZARUS~~  *(111 réponses, 0 connues)*
+- ~~Cite un personnage de Captain Tsubasa~~  *(130 réponses, 0 connues)*
+- ~~Cite un personnage de Captain Tsubasa~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Fate/Grand Order: From Lostbelt~~  *(57 réponses, 0 connues)*
+- ~~Cite un personnage de Agents of the Four Seasons: Dance of Spring~~  *(101 réponses, 0 connues)*
+- ~~Cite un personnage de Welcome to Japan, Ms. Elf!~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Rock is a Lady’s Modesty~~  *(73 réponses, 0 connues)*
+- ~~Cite un personnage de The Faraway Paladin~~  *(77 réponses, 0 connues)*
+- ~~Cite un personnage de Doctor Elise: The Royal Lady with the Lamp~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de Tearmoon Empire~~  *(100 réponses, 0 connues)*
+- ~~Cite un personnage de Senpai is an Otokonoko~~  *(55 réponses, 0 connues)*
+- ~~Cite un personnage de UQ Holder!~~  *(75 réponses, 0 connues)*
+- ~~Cite un personnage de Nura: Rise of the Yokai Clan~~  *(117 réponses, 0 connues)*
+- ~~Cite un personnage de THE IDOLM@STER CINDERELLA GIRLS~~  *(157 réponses, 0 connues)*
+- ~~Cite un personnage de Smile Down the Runway~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de The Weakest Tamer Began a Journey to Pick Up Trash~~  *(56 réponses, 0 connues)*
+- ~~Cite un personnage de Gunslinger Girl~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de Nina the Starry Bride~~  *(51 réponses, 0 connues)*
+- ~~Cite un personnage de In Another World With My Smartphone~~  *(73 réponses, 0 connues)*
+- ~~Cite un personnage de Lone Wolf and Cub~~  *(50 réponses, 0 connues)*
+- ~~Cite un personnage de Dragon Quest: The Adventure of Dai~~  *(51 réponses, 0 connues)*
+- ~~Cite un personnage de Dragon Quest: Your Story~~  *(78 réponses, 0 connues)*
+- ~~Cite un personnage de Majikoi: Oh! Samurai Girls~~  *(57 réponses, 0 connues)*
+- ~~Cite un personnage de Tomb Raider King~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de Goodbye, Lara~~  *(86 réponses, 0 connues)*
+- ~~Cite un personnage de Star☆Twinkle Precure~~  *(66 réponses, 0 connues)*
+- ~~Cite un personnage de Delicious Party Precure~~  *(46 réponses, 0 connues)*
+- ~~Cite un personnage de Precure All Stars F~~  *(132 réponses, 0 connues)*
+- ~~Cite un personnage de Cross Game~~  *(66 réponses, 0 connues)*
+- ~~Cite un personnage de KamiKatsu: Working for God in a Godless World~~  *(70 réponses, 0 connues)*
+- ~~Cite un personnage de KIRA KIRA☆PRECURE A LA MODE~~  *(65 réponses, 0 connues)*
+- ~~Cite un personnage de NIPPON SANGOKU: The Three Nations of the Crimson Sun~~  *(131 réponses, 0 connues)*
+- ~~Cite un personnage de The Strongest Sage with the Weakest Crest~~  *(55 réponses, 0 connues)*
+- ~~Cite un personnage de CROWS~~  *(246 réponses, 0 connues)*
+- ~~Cite un personnage de Beyblade~~  *(80 réponses, 0 connues)*
+- ~~Cite un personnage de Hetalia Axis Powers~~  *(70 réponses, 0 connues)*
+- ~~Cite un personnage de KanColle~~  *(75 réponses, 0 connues)*
+- ~~Cite un personnage de BIRDIE WING -Golf Girls' Story-~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Good Luck Girl!~~  *(54 réponses, 0 connues)*
+- ~~Cite un personnage de Drug Store in Another World - The Slow Life of a Cheat Pharmacist~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Reign of the Seven Spellblades~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de Studio Apartment, Good Lighting, Angel Included~~  *(74 réponses, 0 connues)*
+- ~~Cite un personnage de Sacrificial Princess and the King of Beasts~~  *(47 réponses, 0 connues)*
+- ~~Cite un personnage de Trinity Blood~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Show By Rock!!~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Aikatsu Friends!~~  *(70 réponses, 0 connues)*
+- ~~Cite un personnage de Transformers: Robots in Disguise~~  *(242 réponses, 0 connues)*
+- ~~Cite un personnage de Transformers 40th Anniversary Special Movie~~  *(66 réponses, 0 connues)*
+- ~~Cite un personnage de Sgt. Frog~~  *(95 réponses, 0 connues)*
+- ~~Cite un personnage de Berserk of Gluttony~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de Paranoia Agent~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de Sekirei~~  *(50 réponses, 0 connues)*
+- ~~Cite un personnage de Fate/Grand Order: turas réalta~~  *(155 réponses, 0 connues)*
+- ~~Cite un personnage de RADIANT~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de I'm Standing on a Million Lives~~  *(54 réponses, 0 connues)*
+- ~~Cite un personnage de Big Windup!~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de Dimension W~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Laughing Under the Clouds~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de By the Grace of the Gods~~  *(77 réponses, 0 connues)*
+- ~~Cite un personnage de Armored Trooper Votoms~~  *(53 réponses, 0 connues)*
+- ~~Cite un personnage de PriPara~~  *(613 réponses, 0 connues)*
+- ~~Cite un personnage de Go! Princess Precure~~  *(100 réponses, 0 connues)*
+- ~~Cite un personnage de Persona 3~~  *(47 réponses, 0 connues)*
+- ~~Cite un personnage de The Heroic Legend of Arslan~~  *(65 réponses, 0 connues)*
+- ~~Cite un personnage de The Heroic Legend of Arslan~~  *(68 réponses, 0 connues)*
+- ~~Cite un personnage de Toriko~~  *(56 réponses, 0 connues)*
+- ~~Cite un personnage de Hitori no Shita - The Outcast~~  *(67 réponses, 0 connues)*
+- ~~Cite un personnage de Tawawa on Monday~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Karakuri Circus~~  *(82 réponses, 0 connues)*
+- ~~Cite un personnage de The Ambition of Oda Nobuna~~  *(58 réponses, 0 connues)*
+- ~~Cite un personnage de Metallic Rouge~~  *(49 réponses, 0 connues)*
+- ~~Cite un personnage de .hack//SIGN~~  *(127 réponses, 0 connues)*
+- ~~Cite un personnage de Knight's & Magic~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de Magical Girl Raising Project~~  *(68 réponses, 0 connues)*
+- ~~Cite un personnage de Fresh Precure!~~  *(50 réponses, 0 connues)*
+- ~~Cite un personnage de Player~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Baby Steps~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Outlaw Star~~  *(53 réponses, 0 connues)*
+- ~~Cite un personnage de Fire Emblem Heroes: A Day in the Life~~  *(492 réponses, 0 connues)*
+- ~~Cite un personnage de HIGH CARD~~  *(72 réponses, 0 connues)*
+- ~~Cite un personnage de You're Under Arrest!~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de Restaurant to Another World~~  *(49 réponses, 0 connues)*
+- ~~Cite un personnage de Reborn as a Vending Machine, I Now Wander the Dungeon~~  *(81 réponses, 0 connues)*
+- ~~Cite un personnage de The Demon King's Daughter is Too Kind!!~~  *(86 réponses, 0 connues)*
+- ~~Cite un personnage de Kaleido Star~~  *(66 réponses, 0 connues)*
+- ~~Cite un personnage de Kubera~~  *(87 réponses, 0 connues)*
+- ~~Cite un personnage de The Aristocrat’s Otherworldly Adventure: Serving Gods Who Go Too Far~~  *(58 réponses, 0 connues)*
+- ~~Cite un personnage de The Swordmaster's Son~~  *(54 réponses, 0 connues)*
+- ~~Cite un personnage de Strike Witches~~  *(75 réponses, 0 connues)*
+- ~~Cite un personnage de Tenjho Tenge~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Dream Eater Merry~~  *(51 réponses, 0 connues)*
+- ~~Cite un personnage de Unlimited Psychic Squad~~  *(91 réponses, 0 connues)*
+- ~~Cite un personnage de Yes! Precure 5~~  *(228 réponses, 0 connues)*
+- ~~Cite un personnage de 100 METERS~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de Kemono Friends~~  *(65 réponses, 0 connues)*
+- ~~Cite un personnage de Cardfight Vanguard~~  *(182 réponses, 0 connues)*
+- ~~Cite un personnage de Peter Grill and the Philosopher's Time~~  *(47 réponses, 0 connues)*
+- ~~Cite un personnage de Sparks of Tomorrow~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Dirty Pair~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Dirty Pair Flash~~  *(92 réponses, 0 connues)*
+- ~~Cite un personnage de Battle Vixens: Ikki Tousen~~  *(62 réponses, 0 connues)*
+- ~~Cite un personnage de The Reincarnation of the Strongest Exorcist in Another World~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de BUCCHIGIRI?!~~  *(65 réponses, 0 connues)*
+- ~~Cite un personnage de MAYONAKA PUNCH~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de Fool Night~~  *(46 réponses, 0 connues)*
+- ~~Cite un personnage de Digimon~~  *(71 réponses, 0 connues)*
+- ~~Cite un personnage de Full-Time Magister~~  *(148 réponses, 0 connues)*
+- ~~Cite un personnage de The Iceblade Sorcerer Shall Rule the World~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de 7SEEDS~~  *(50 réponses, 0 connues)*
+- ~~Cite un personnage de Mahoromatic: Automatic Maiden~~  *(51 réponses, 0 connues)*
+- ~~Cite un personnage de Rave Master~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de Star Wars: Visions~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de Ghost Hunt~~  *(46 réponses, 0 connues)*
+- ~~Cite un personnage de Fushigi Yugi: The Mysterious Play~~  *(56 réponses, 0 connues)*
+- ~~Cite un personnage de Train to the End of the World~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de You and Idol Precure ♪~~  *(69 réponses, 0 connues)*
+- ~~Cite un personnage de Ikebukuro West Gate Park~~  *(80 réponses, 0 connues)*
+- ~~Cite un personnage de Mazinger Edition Z: The Impact!~~  *(50 réponses, 0 connues)*
+- ~~Cite un personnage de The Qwaser of Stigmata~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de The Dark History of the Reincarnated Villainess~~  *(85 réponses, 0 connues)*
+- ~~Cite un personnage de Bakugan Battle Brawlers~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de Code:Breaker~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Girls’ Frontline~~  *(59 réponses, 0 connues)*
+- ~~Cite un personnage de Shaonü Qianxian: Renxing Xiaojuchang~~  *(124 réponses, 0 connues)*
+- ~~Cite un personnage de Arknights Comic Anthology~~  *(61 réponses, 0 connues)*
+- ~~Cite un personnage de Valkyrie Drive: Mermaid~~  *(49 réponses, 0 connues)*
+- ~~Cite un personnage de Katsugeki TOUKEN RANBU~~  *(114 réponses, 0 connues)*
+- ~~Cite un personnage de Saiyuki~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de Bubblegum Crisis~~  *(81 réponses, 0 connues)*
+- ~~Cite un personnage de Witchy Precure!~~  *(74 réponses, 0 connues)*
+- ~~Cite un personnage de ORIENT~~  *(62 réponses, 0 connues)*
+- ~~Cite un personnage de Star Blazers: Space Battleship Yamato 2199~~  *(107 réponses, 0 connues)*
+- ~~Cite un personnage de Martian Successor Nadesico~~  *(116 réponses, 0 connues)*
+- ~~Cite un personnage de Healin' Good Precure~~  *(87 réponses, 0 connues)*
+- ~~Cite un personnage de A New Journey~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de Terra Formars~~  *(74 réponses, 0 connues)*
+- ~~Cite un personnage de Azur Lane: 8 Shuunen Kinen Anime PV~~  *(47 réponses, 0 connues)*
+- ~~Cite un personnage de Grandpa and Grandma Turn Young Again~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de Yano-kun's Ordinary Days~~  *(57 réponses, 0 connues)*
+- ~~Cite un personnage de A Terrified Teacher at Ghoul School!~~  *(111 réponses, 0 connues)*
+- ~~Cite un personnage de The Invisible Man and His Soon-to-Be Wife~~  *(91 réponses, 0 connues)*
+- ~~Cite un personnage de Puniru is a Kawaii Slime~~  *(122 réponses, 0 connues)*
+- ~~Cite un personnage de Thunderbolt Fantasy: Sword Travels in the East~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de Tatsuki Fujimoto 17-26~~  *(102 réponses, 0 connues)*
+- ~~Cite un personnage de Brave Bang Bravern!~~  *(81 réponses, 0 connues)*
+- ~~Cite un personnage de The Stellar Swordmaster~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de KILL BLUE~~  *(52 réponses, 0 connues)*
+- ~~Cite un personnage de The Law of Ueki~~  *(50 réponses, 0 connues)*
+- ~~Cite un personnage de Letter Bee~~  *(69 réponses, 0 connues)*
+- ~~Cite un personnage de Magus of the Library~~  *(47 réponses, 0 connues)*
+- ~~Cite un personnage de MegaMan NT Warrior~~  *(95 réponses, 0 connues)*
+- ~~Cite un personnage de Magical Destroyers~~  *(69 réponses, 0 connues)*
+- ~~Cite un personnage de Last Exile~~  *(89 réponses, 0 connues)*
+- ~~Cite un personnage de Nights with a Cat~~  *(130 réponses, 0 connues)*
+- ~~Cite un personnage de Yu-Gi-Oh! VRAINS~~  *(56 réponses, 0 connues)*
+- ~~Cite un personnage de selector infected WIXOSS~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Rhodes Kitchen - Tidbits~~  *(57 réponses, 0 connues)*
+- ~~Cite un personnage de Saki~~  *(149 réponses, 0 connues)*
+- ~~Cite un personnage de Horizon in the Middle of Nowhere~~  *(90 réponses, 0 connues)*
+- ~~Cite un personnage de B-PROJECT~~  *(59 réponses, 0 connues)*
+- ~~Cite un personnage de The Frontier Lord Begins with Zero Subjects~~  *(61 réponses, 0 connues)*
+- ~~Cite un personnage de Detective Opera Milky Holmes~~  *(62 réponses, 0 connues)*
+- ~~Cite un personnage de The Yuzuki Family’s Four Sons~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Dara-san of the Reiwa Era~~  *(59 réponses, 0 connues)*
+- ~~Cite un personnage de High School Fleet~~  *(56 réponses, 0 connues)*
+- ~~Cite un personnage de Arms Alchemy~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de GeGeGe no Kitaro~~  *(151 réponses, 0 connues)*
+- ~~Cite un personnage de Ultimate Muscle~~  *(105 réponses, 0 connues)*
+- ~~Cite un personnage de Fluffy Paradise~~  *(86 réponses, 0 connues)*
+- ~~Cite un personnage de Hakumei and Mikochi~~  *(62 réponses, 0 connues)*
+- ~~Cite un personnage de Bananya~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de Ascendance of a Bookworm: Part 1~~  *(268 réponses, 0 connues)*
+- ~~Cite un personnage de Ascendance of a Bookworm ~I'll do anything to become a librarian!~ Part 1 If there aren't any books, I'll just have make some!~~  *(98 réponses, 0 connues)*
+- ~~Cite un personnage de Maria Watches Over Us~~  *(54 réponses, 0 connues)*
+- ~~Cite un personnage de My Isekai Life: I Gained a Second Character Class and Became the Strongest Sage in the World!~~  *(59 réponses, 0 connues)*
+- ~~Cite un personnage de Grow Up Show~~  *(70 réponses, 0 connues)*
+- ~~Cite un personnage de Gun x Sword~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de Hana-Kimi~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de Magical Angel Creamy Mami~~  *(59 réponses, 0 connues)*
+- ~~Cite un personnage de BEYBLADE X~~  *(49 réponses, 0 connues)*
+- ~~Cite un personnage de Delico's Nursery~~  *(64 réponses, 0 connues)*
+- ~~Cite un personnage de Sakura Wars~~  *(71 réponses, 0 connues)*
+- ~~Cite un personnage de Tojima Wants to Be a Kamen Rider~~  *(152 réponses, 0 connues)*
+- ~~Cite un personnage de I Shall Survive Using Potions!~~  *(128 réponses, 0 connues)*
+- ~~Cite un personnage de Kekkaishi~~  *(49 réponses, 0 connues)*
+- ~~Cite un personnage de Pretty Rhythm: Aurora Dream~~  *(364 réponses, 0 connues)*
+- ~~Cite un personnage de Vampire Princess Miyu (TV)~~  *(75 réponses, 0 connues)*
+- ~~Cite un personnage de Patalliro!~~  *(53 réponses, 0 connues)*
+- ~~Cite un personnage de Polar Bear's Café~~  *(58 réponses, 0 connues)*
+- ~~Cite un personnage de Cute High Earth Defense Club LOVE!~~  *(78 réponses, 0 connues)*
+- ~~Cite un personnage de Prima Doll~~  *(62 réponses, 0 connues)*
+- ~~Cite un personnage de Kaya-chan Isn't Scary~~  *(55 réponses, 0 connues)*
+- ~~Cite un personnage de RPG Real Estate~~  *(51 réponses, 0 connues)*
+- ~~Cite un personnage de Battle Royale~~  *(46 réponses, 0 connues)*
+- ~~Cite un personnage de YAWARA! a fashionable judo girl!~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Lady Jewelpet~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de ISHURA~~  *(148 réponses, 0 connues)*
+- ~~Cite un personnage de Marchen Awakens Romance~~  *(86 réponses, 0 connues)*
+- ~~Cite un personnage de Queen's Blade: The Exiled Virgin~~  *(60 réponses, 0 connues)*
+- ~~Cite un personnage de King's Game~~  *(47 réponses, 0 connues)*
+- ~~Cite un personnage de Shadowverse~~  *(186 réponses, 0 connues)*
+- ~~Cite un personnage de Bodacious Space Pirates~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Promise of Wizard~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de Fafner~~  *(84 réponses, 0 connues)*
+- ~~Cite un personnage de Kindaichi Shounen no Jikenbo (TV)~~  *(54 réponses, 0 connues)*
+- ~~Cite un personnage de Rin-ne~~  *(339 réponses, 0 connues)*
+- ~~Cite un personnage de Official Four-Panel Comic - HBR Theater~~  *(51 réponses, 0 connues)*
+- ~~Cite un personnage de Space Runaway Ideon~~  *(81 réponses, 0 connues)*
+- ~~Cite un personnage de Tari Tari~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Ingoku Danchi~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Waccha PriMagi!~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de Dead Account~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Basilisk~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de Bikini Warriors~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de CUE!~~  *(47 réponses, 0 connues)*
+- ~~Cite un personnage de Mouryou no Hako~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de The Laughing Salesman~~  *(49 réponses, 0 connues)*
+- ~~Cite un personnage de Scum of the Brave~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de A Journey Through Another World: Raising Kids While Adventuring~~  *(49 réponses, 0 connues)*
+- ~~Cite un personnage de Mewkledreamy~~  *(66 réponses, 0 connues)*
+- ~~Cite un personnage de You're Being Summoned, Azazel~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Summoned to Another World for a Second Time~~  *(56 réponses, 0 connues)*
+- ~~Cite un personnage de SAMURAI DEEPER KYO~~  *(59 réponses, 0 connues)*
+- ~~Cite un personnage de Aquarion EVOL~~  *(59 réponses, 0 connues)*
+- ~~Cite un personnage de MAO~~  *(49 réponses, 0 connues)*
+- ~~Cite un personnage de Yu-Gi-Oh! SEVENS~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Ginga: Nagareboshi Gin~~  *(440 réponses, 0 connues)*
+- ~~Cite un personnage de Violence Jack~~  *(54 réponses, 0 connues)*
+- ~~Cite un personnage de YAIBA: Samurai Legend~~  *(57 réponses, 0 connues)*
+- ~~Cite un personnage de TRILLION GAME~~  *(177 réponses, 0 connues)*
+- ~~Cite un personnage de HAKYU HOSHIN ENGI~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Hoshin Engi~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de La Corda D'Oro: Primo Passo~~  *(47 réponses, 0 connues)*
+- ~~Cite un personnage de Godchild~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de OVERTAKE!~~  *(54 réponses, 0 connues)*
+- ~~Cite un personnage de You're My Pet~~  *(51 réponses, 0 connues)*
+- ~~Cite un personnage de Tonbo!~~  *(59 réponses, 0 connues)*
+- ~~Cite un personnage de Aku no Musume~~  *(272 réponses, 0 connues)*
+- ~~Cite un personnage de Cinderella Chef~~  *(54 réponses, 0 connues)*
+- ~~Cite un personnage de Yakitate!! Japan~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de The Magnificent KOTOBUKI~~  *(46 réponses, 0 connues)*
+- ~~Cite un personnage de Smile of the Arsnotoria the Animation~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de Witch Hunter~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Toward the Terra (TV)~~  *(46 réponses, 0 connues)*
+- ~~Cite un personnage de Popotan~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de Lord El-Melloi II-sei no Jikenbo~~  *(76 réponses, 0 connues)*
+- ~~Cite un personnage de Kaiketsu Zorori~~  *(744 réponses, 0 connues)*
+- ~~Cite un personnage de Super Psychic Policeman Chojo~~  *(66 réponses, 0 connues)*
+- ~~Cite un personnage de Koihime†Musou~~  *(68 réponses, 0 connues)*
+- ~~Cite un personnage de Captain Earth~~  *(54 réponses, 0 connues)*
+- ~~Cite un personnage de Fei Ren Zai~~  *(50 réponses, 0 connues)*
+- ~~Cite un personnage de Fabulous Beasts~~  *(98 réponses, 0 connues)*
+- ~~Cite un personnage de Love You Baby~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de Seiyu's Life!~~  *(50 réponses, 0 connues)*
+- ~~Cite un personnage de Himitsu no AiPri~~  *(85 réponses, 0 connues)*
+- ~~Cite un personnage de My-Otome~~  *(73 réponses, 0 connues)*
+- ~~Cite un personnage de SutoFuro 4-koma~~  *(46 réponses, 0 connues)*
+- ~~Cite un personnage de D.C.~Da Capo~~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de AKB0048~~  *(65 réponses, 0 connues)*
+- ~~Cite un personnage de Fairy Ranmaru~~  *(65 réponses, 0 connues)*
+- ~~Cite un personnage de Cipher Academy~~  *(47 réponses, 0 connues)*
+- ~~Cite un personnage de The Dinner Table Detective~~  *(58 réponses, 0 connues)*
+- ~~Cite un personnage de Yuusha Keisatsu J-Decker~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Neko mix Genkitan Toraji~~  *(60 réponses, 0 connues)*
+- ~~Cite un personnage de KIBA~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de Angel Sanctuary~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Captivated, By You~~  *(59 réponses, 0 connues)*
+- ~~Cite un personnage de Dekin no Mogura: The Earthbound Mole~~  *(74 réponses, 0 connues)*
+- ~~Cite un personnage de Kurenai~~  *(61 réponses, 0 connues)*
+- ~~Cite un personnage de Sorcerer Hunters~~  *(56 réponses, 0 connues)*
+- ~~Cite un personnage de Zegapain~~  *(57 réponses, 0 connues)*
+- ~~Cite un personnage de Elegant Yokai Apartment Life~~  *(53 réponses, 0 connues)*
+- ~~Cite un personnage de HOTEL INHUMANS~~  *(74 réponses, 0 connues)*
+- ~~Cite un personnage de Crying Freeman~~  *(49 réponses, 0 connues)*
+- ~~Cite un personnage de Sore Ike! Anpanman~~  *(64 réponses, 0 connues)*
+- ~~Cite un personnage de Monster Strike the Animation~~  *(111 réponses, 0 connues)*
+- ~~Cite un personnage de Brave of the Sun Fighbird~~  *(82 réponses, 0 connues)*
+- ~~Cite un personnage de The Legendary Hero is an Academy Honors Student~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Super Robot Wars OG: The Inspector~~  *(108 réponses, 0 connues)*
+- ~~Cite un personnage de Attacker You!~~  *(53 réponses, 0 connues)*
+- ~~Cite un personnage de Kyouran Kazoku Nikki~~  *(46 réponses, 0 connues)*
+- ~~Cite un personnage de Duel Masters~~  *(63 réponses, 0 connues)*
+- ~~Cite un personnage de Kusunoki's Garden of Gods~~  *(52 réponses, 0 connues)*
+- ~~Cite un personnage de Ling Cage~~  *(50 réponses, 0 connues)*
+- ~~Cite un personnage de Sakon the Ventriloquist~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de Yuusha Tokkyuu Might Gaine~~  *(139 réponses, 0 connues)*
+- ~~Cite un personnage de Angel Heart~~  *(47 réponses, 0 connues)*
+- ~~Cite un personnage de High School! Kimengumi~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de High School! Kimengumi~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Hibiki: Shousetsuka ni Naru Houhou~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de Yuusha Exkaiser~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Agatha Christie's Great Detectives Poirot and Marple~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Gall Force 1: Eternal Story~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de Yamato Takeru~~  *(74 réponses, 0 connues)*
+- ~~Cite un personnage de Sengoku Collection~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de Shoot! Goal to the Future~~  *(71 réponses, 0 connues)*
+- ~~Cite un personnage de Junket Bank~~  *(53 réponses, 0 connues)*
+- ~~Cite un personnage de Zoids New Century/Zero~~  *(68 réponses, 0 connues)*
+- ~~Cite un personnage de KAGEWANI~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de 1 Second~~  *(65 réponses, 0 connues)*
+- ~~Cite un personnage de Ninja Vs. Gokudo~~  *(63 réponses, 0 connues)*
+- ~~Cite un personnage de Hidamari no Ki~~  *(46 réponses, 0 connues)*
+- ~~Cite un personnage de Alpen Rose~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Flint the Time Detective~~  *(47 réponses, 0 connues)*
+- ~~Cite un personnage de Kuromajo-san ga Tooru!!~~  *(48 réponses, 0 connues)*
+- ~~Cite un personnage de Dora Ichihimon~~  *(56 réponses, 0 connues)*
+- ~~Cite un personnage de Mirage QUEEN Prefers Circus~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de Jade Dynasty~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de Haruka: Beyond the Stream of Time – A Tale of the Eight Guardians~~  *(52 réponses, 0 connues)*
+- ~~Cite un personnage de Dawang Bu Gaoxing~~  *(49 réponses, 0 connues)*
+- ~~Cite un personnage de Shaonian Ge Xing~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de Shinkalion: Change the World~~  *(81 réponses, 0 connues)*
+- ~~Cite un personnage de Madogiwa no Totto-chan~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Matchless Raijin-Oh~~  *(60 réponses, 0 connues)*
+- ~~Cite un personnage de Venus Wars~~  *(45 réponses, 0 connues)*
+- ~~Cite un personnage de Bakumatsu Gijinden Roman~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Zai x 10~~  *(52 réponses, 0 connues)*
+- ~~Cite un personnage de Tousouchuu: The Great Mission~~  *(167 réponses, 0 connues)*
+- ~~Cite un personnage de Delusional Monthly Magazine~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de Kishin Taisen Gigantic Formula~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de ARGEVOLLEN~~  *(42 réponses, 0 connues)*
+- ~~Cite un personnage de CLUSTER EDGE~~  *(44 réponses, 0 connues)*
+- ~~Cite un personnage de Genius Party~~  *(54 réponses, 0 connues)*
+- ~~Cite un personnage de Sazae-san~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Fushigi Dagashiya: Zenitendou~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de PALM~~  *(215 réponses, 0 connues)*
+- ~~Cite un personnage de Sylvanian Families~~  *(52 réponses, 0 connues)*
+- ~~Cite un personnage de Harlem Beat~~  *(43 réponses, 0 connues)*
+- ~~Cite un personnage de Beshari Gurashi~~  *(51 réponses, 0 connues)*
+- ~~Cite un personnage de Oudou no Inu~~  *(74 réponses, 0 connues)*
+- ~~Cite un personnage de Sangokushi Daiichibu Eiyuutachi no Yoake~~  *(40 réponses, 0 connues)*
+- ~~Cite un personnage de Nozomi Witches~~  *(41 réponses, 0 connues)*
+- ~~Cite un personnage de Mugen Senki Portriss~~  *(41 réponses, 0 connues)*

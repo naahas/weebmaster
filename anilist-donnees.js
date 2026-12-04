@@ -1,0 +1,663 @@
+// ════════════════════════════════════════════════════════════════════
+// 🌊 LE SOCLE ANILIST — le catalogue, sa normalisation et ses index.
+// ════════════════════════════════════════════════════════════════════
+// Il ne connaît aucun mode de jeu. Dive s'en sert le premier, mais il est
+// écrit pour les suivants : tout ce qui est propre à une règle (paliers,
+// mètres, souffle) vit dans `server-dive.js`, pas ici.
+//
+// Source : `anilistdata.json`, 21 Mo, fabriqué par `build-deepcut.js`
+// (hors dépôt, chez Adem, dans Documents/ShonenMaster/data) à partir des
+// exports AniList complets.
+//
+// ⚠️ IL N'Y A PLUS AUCUN SEUIL, depuis le 3 décembre 2026 : le fichier est
+// construit par `node build-deepcut.js <sortie> 0 0`, et il porte
+// 171 859 personnages, 18 218 animes, 97 476 mangas, 17 220 séries.
+// Avant, trois seuils taillaient dedans — 1 favori minimum pour un
+// personnage, 1 000 de popularité pour un manga — et ils écartaient
+// 83 232 personnages et 86 369 mangas.
+//
+// ⚠️ CE QUI A RENDU L'OUVERTURE POSSIBLE, ce ne sont pas les seuils qui
+// étaient inutiles : c'est qu'on a remplacé l'EXCLUSION par un PRIX. Les
+// seuils protégeaient un vrai danger — un personnage sans favori n'a pas
+// de rareté mesurable, donc `palierParFavoris` lui rendait 6, le palier le
+// plus cher, et vingt noms appris par cœur battaient quelqu'un qui connaît
+// les œuvres. La réponse est plus bas, en deux règles jumelles :
+// `plafondFavoris` et `cotable`. Ce qu'on ne sait pas coter est payé au
+// plancher — citable, jamais rentable.
+//
+// ⚠️ ET LE RÉSULTAT EST MESURÉ, pas espéré : à l'ouverture, le nombre de
+// personnages payés 900 ou 1 700 m est resté EXACTEMENT celui d'avant,
+// 26 920. Naruto est passé de 420 à 586 réponses acceptées en gardant ses
+// 353 chères. Les questions jouables en normal sont restées 124 : tout ce
+// qui est entré est entré en « hors jeu », parce que `connus` ne compte
+// que les favoris et que les nouveaux n'en ont pas. Plus de choses à dire,
+// autant à farmer, même difficulté.
+//
+// ⚠️ LE FICHIER EST VERSIONNÉ, ET C'EST UN CHOIX. On ne commite pas un
+// fichier généré d'ordinaire — on commite le script qui le fabrique. Mais
+// `build-deepcut.js` vit hors du dépôt : sans la photo dans git, Heroku
+// déploie un serveur où `charger()` ne trouve rien, `estPret()` reste faux
+// et Dive refuse de démarrer, en annonçant « les données ne sont pas
+// encore prêtes ». Le coût réel est de 7,9 Mo compressés par version, dans
+// un dépôt qui en pèse 575 : un et demi pour cent.
+//
+// ⚠️ ON LA REPREND TOUS LES TROIS OU QUATRE MOIS — décidé avec Adem le
+// 3 décembre 2026. Pas par hygiène : une saison d'animes qui sort n'existe
+// pas dans une vieille photo et ses personnages sont refusés comme
+// « introuvables » ; et surtout la popularité DÉRIVE, or c'est elle le
+// barème. Un personnage qui explose en janvier resterait coté rare et
+// rapporterait 1 700 m à ceux qui le citent alors que tout le monde le
+// connaît. Le champ `at` du JSON porte la date de la photo.
+//
+// ⚠️ LE CHARGEMENT EST PARESSEUX, et depuis l'ouverture ce n'est plus un
+// confort mais une nécessité : le catalogue complet pèse 233 Mo de tas et
+// porte le processus à 294 Mo de RSS (mesuré, pas estimé), pour 2,3 s de
+// travail, plus 0,4 s pour fabriquer les 966 questions. Un serveur où
+// personne ne lance de partie qui s'en sert n'a aucune raison de porter
+// ça. On appelle donc `charger()` à la création du premier salon qui en a
+// besoin.
+//
+// ⚠️ ET C'EST LE CHIFFRE À SURVEILLER EN PRODUCTION : un dyno Heroku
+// standard-1x plafonne à 512 Mo, au-delà desquels il swappe (R14) et tout
+// ralentit visiblement. 294 Mo laissent de la marge pour les six autres
+// modes, mais pas énormément. Si un jour ça coince, la sortie n'est pas de
+// retailler le catalogue — c'est de passer le dyno à 1 Go.
+
+const fs = require('fs');
+const path = require('path');
+
+const FICHIER = path.join(__dirname, 'anilistdata.json');
+
+// ── Normalisation ───────────────────────────────────────────────────
+// Reprise telle quelle du prototype, et il ne faut pas y toucher à la
+// légère : les trois `replace` de la fin absorbent les romanisations
+// concurrentes (Katekyou = Katekyo, Gokuu = Goku, Shippuuden = Shippuden).
+// Sans eux, la moitié des titres japonais se valident dans une graphie et
+// se refusent dans l'autre.
+function norm(s) {
+    return String(s || '')
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '')
+        .replace(/ou/g, 'o')
+        .replace(/uu/g, 'u')
+        .replace(/oo/g, 'o');
+}
+
+// Distance de Levenshtein, en n'gardant que deux lignes de la matrice.
+// Sert à pardonner une faute de frappe, jamais à deviner une réponse : le
+// seuil est appliqué par l'appelant, pas ici.
+function lev(a, b) {
+    let prec = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+        const cour = [i];
+        for (let j = 1; j <= b.length; j++) {
+            cour[j] = Math.min(
+                prec[j] + 1,
+                cour[j - 1] + 1,
+                prec[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+            );
+        }
+        prec = cour;
+    }
+    return prec[b.length];
+}
+
+// ── Les noms français qu'AniList ignore ─────────────────────────────
+// ⚠️ CETTE TABLE EST UNE SÉCURITÉ, PAS UN CONFORT. Mesuré le 2 déc. 2026 :
+// sans elle, « sangoku » ne tombe pas dans le vide, il tombe sur un figurant
+// réel — « Taichi Sangoku », 13 favoris — donc classé au palier le plus rare.
+// Le joueur qui tape le nom français le plus évident de France encaisserait
+// 1 700 m. Chaque entrée ajoutée ici ferme un trou de ce genre.
+//
+// La clé est la graphie française normalisée ; la valeur, un nom que l'index
+// AniList connaît déjà. Les alias que l'export porte DÉJÀ (« Freezer » est
+// dans AniList) n'ont rien à faire ici.
+const ALIAS_FR = {
+    // ⚠️ LES CLÉS SONT DÉJÀ NORMALISÉES — pas d'accent, pas d'espace, pas
+    // de majuscule : elles sont comparées telles quelles au texte normalisé
+    // du joueur. Une clé « sasuké » ne serait jamais atteinte.
+    //
+    // Les fautes de frappe très courantes sur des noms courts. Depuis que
+    // la tolérance est redescendue à cinq lettres, « zorro » se rattraperait
+    // tout seul — mais il reste écrit ici, et les suivants aussi : un alias
+    // nommé ne se trompe jamais de personnage, une distance d'édition si.
+    // C'est aussi lui qui dit à `dejaUnNomDuCatalogue` que « zorro » et Zoro
+    // sont la même personne, donc qu'il n'y a rien à refuser.
+    zorro: 'Zoro',
+    //
+    sangoku: 'Son Goku',
+    sangohan: 'Son Gohan',
+    sangoten: 'Son Goten',
+    tortuegeniale: 'Muten Roshi',
+    kamesennin: 'Muten Roshi',
+    petitcoeur: 'Piccolo',
+    tenshinhan: 'Tenshinhan',
+    krilin: 'Kuririn',
+    livai: 'Levi',
+    livaii: 'Levi',
+    hansi: 'Hange Zoe',
+    olivietom: 'Captain Tsubasa',
+    nickylarson: 'City Hunter',
+    kenlesurvivant: 'Hokuto no Ken',
+    lattaquedestitans: 'Attack on Titan',
+    leschevaliersduzodiaque: 'Saint Seiya',
+};
+
+// ── Les titres qu'on peut abréger d'un mot ──────────────────────────
+// ⚠️ UNE TABLE À LA MAIN, ET C'EST UNE DÉCISION PRISE CONTRE L'AUTOMATIQUE.
+//
+// Adem, le 2 décembre 2026 : « on peut juste dire Kabaneri, mais Shingeki
+// c'est bof, il y a Shingeki no Bahamut ». J'ai cherché un critère qui
+// sépare les deux tout seul, et il n'y en a pas. Mesuré sur le catalogue
+// entier — nombre de titres contenant le mot :
+//     kabaneri 6 · bahamut 7 · frieren 8 · jujutsu 16 · naruto 45
+// « Kabaneri » (explicite) et « Bahamut » (ambigu) sont à un titre d'écart,
+// et « Naruto », le cas le plus évident qui soit, en compte quarante-cinq.
+// Aucun seuil ne passe entre les deux. Un découpage automatique du premier
+// mot a donc été retiré : il acceptait « Dragon » (254 titres) et « Hero »
+// (342).
+//
+// ⚠️ LES ABRÉVIATIONS N'ONT RIEN À FAIRE ICI : AniList les livre déjà en
+// synonymes. Vérifié — mha, snk, aot, jjk, hxh, fma, opm, sao, kny, bnha et
+// csm tombent tous sur la bonne œuvre sans qu'on écrive une ligne.
+//
+// Clé : le mot normalisé que le joueur tape. Valeur : le titre exact tel
+// qu'AniList l'écrit. À étoffer au fil des parties — c'est fait pour.
+const RACCOURCIS = {
+    kabaneri: 'Kabaneri of the Iron Fortress',
+    frieren: 'Frieren: Beyond Journey’s End',
+    dorohedoro: 'Dorohedoro',
+    vinland: 'Vinland Saga',
+    mushoku: 'Mushoku Tensei: Jobless Reincarnation',
+    steins: 'Steins;Gate',
+    evangelion: 'Neon Genesis Evangelion',
+    haikyu: 'HAIKYU!!',
+    gintama: 'Gintama',
+    berserk: 'Berserk',
+    chainsaw: 'Chainsaw Man',
+    jujutsu: 'JUJUTSU KAISEN',
+    bleach: 'Bleach',
+    naruto: 'Naruto',
+    // ⚠️ CEUX-CI REPRENNENT UN TITRE VOLÉ, ajoutés le 3 décembre 2026 après
+    // qu'Adem a tapé « demon slayer » et s'est vu créditer « Onigiri ». Voir
+    // `repererLesVols` : la détection RETIRE la clé au petit, elle ne la
+    // donne à personne. C'est ici, et seulement ici, qu'on dit à qui elle
+    // revient — et on ne le dit que pour les noms qui ne désignent qu'une
+    // œuvre. « attack », « princess », « samurai » ou « psycho » restent
+    // sans propriétaire : ce sont des mots, pas des titres.
+    demonslayer: 'Demon Slayer: Kimetsu no Yaiba',
+    myhero: 'My Hero Academia',
+    kuroko: 'Kuroko’s Basketball',
+    kaguya: 'Kaguya-sama: Love is War',
+    digimon: 'Digimon: Digital Monsters',
+    lovelive: 'Love Live! School Idol Project',
+    sakamoto: 'SAKAMOTO DAYS',
+    tonikawa: 'TONIKAWA: Over The Moon For You',
+    akudama: 'Akudama Drive',
+    inazuma: 'Inazuma Eleven',
+    eureka: 'Eureka Seven',
+    azumanga: 'Azumanga Daioh',
+    michiko: 'Michiko & Hatchin',
+    seitokai: 'Seitokai Yakuindomo',
+    maquia: 'Maquia: When the Promised Flower Blooms',
+    oresuki: 'ORESUKI: Are you the only one who loves me?',
+    majikoi: 'Majikoi: Oh! Samurai Girls',
+    rosario: 'Rosario + Vampire',
+    // ⚠️ CES TROIS-LÀ SONT LE NOM USUEL D'UNE SÉRIE À SAISONS, et personne
+    // ne tape le sous-titre. Ils étaient déjà cassés avant la détection des
+    // vols : « kaguya sama » tombait sur un homonyme minuscule. Repérés en
+    // essayant cinquante titres tels que les joueurs les écrivent.
+    kaguyasama: 'Kaguya-sama: Love is War',
+    mobpsycho: 'Mob Psycho 100',
+    codegeass: 'Code Geass: Lelouch of the Rebellion',
+};
+
+// ── Les titres volés ────────────────────────────────────────────────
+// ⚠️ UN VRAI BUG, TROUVÉ EN JOUANT le 3 décembre 2026 : Adem répond
+// « demon slayer » à une question sur les démons, et le jeu lui compte
+// « Onigiri ». Ce n'était ni la tolérance aux fautes ni un hasard —
+// AniList donne littéralement « Demon Slayer » comme titre anglais d'un
+// ONA de 2016 appelé Onigiri, et Kimetsu no Yaiba, lui, est enregistré
+// sous « Demon Slayer: Kimetsu no Yaiba ». La clé courte n'appartenait
+// donc qu'au petit, sans la moindre ambiguïté à arbitrer.
+//
+// ⚠️ ET CE N'ÉTAIT PAS UN CAS ISOLÉ : 188 clés sont dans ce cas. « attack »
+// rendait « Attack!! » (88 de popularité) et non Attack on Titan, « kuroko »
+// rendait « KUROKO » et non Kuroko's Basketball, « kaguya », « goblin »,
+// « rascal », « digimon », « sakamoto », « assassin »… à chaque fois une
+// œuvre minuscule qui porte, en entier, le nom usuel d'un monument.
+//
+// La règle : si une œuvre au moins vingt fois plus connue a un titre qui
+// COMMENCE par cette clé et continue, la clé est retirée au petit — et
+// elle n'est donnée à personne. C'est voulu : « princess » ne désigne pas
+// Princess Mononoke, « samurai » ne désigne pas Samurai Champloo, et les
+// attribuer serait refaire le même bug dans l'autre sens. Seul `RACCOURCIS`
+// nomme, à la main, les clés qui ne désignent vraiment qu'une œuvre.
+const VOL_RATIO = 20;         // combien de fois plus connu il faut être
+const VOL_MIN = 6;            // en dessous de six lettres, on ne touche à rien
+const VOL_POPULAIRE = 50000;  // qui est assez connu pour se faire voler son nom
+let CLEFS_VOLEES = new Set();
+
+function repererLesVols() {
+    CLEFS_VOLEES = new Set();
+    // Tous les préfixes des titres connus, avec la popularité du plus connu
+    // qui les porte. `OEUVRES` est triée, donc on s'arrête au premier petit.
+    const prefixes = new Map();
+    for (const o of OEUVRES) {
+        const pop = o[2] || 0;
+        if (pop < VOL_POPULAIRE) break;
+        const t = norm(o[0]);
+        for (let L = VOL_MIN; L < t.length; L++) {
+            const p = t.slice(0, L);
+            const d = prefixes.get(p);
+            if (d === undefined || pop > d) prefixes.set(p, pop);
+        }
+    }
+    // ⚠️ ON JUGE LA CLÉ SUR SON DÉTENTEUR LE PLUS CONNU, pas sur chacun de
+    // ses détenteurs — et c'est une correction, pas un détail. Au premier
+    // jet, il suffisait qu'un doujin obscur porte « my hero academia » pour
+    // que la clé soit bannie À TOUT LE MONDE, My Hero Academia comprise :
+    // taper le titre exact du quatrième anime le plus populaire du
+    // catalogue rendait « réponse inconnue ».
+    const tenue = new Map();
+    for (const o of OEUVRES) {
+        const pop = o[2] || 0;
+        for (const n of [o[0], ...(o[1] || [])]) {
+            const k = norm(n);
+            if (!k || k.length < VOL_MIN) continue;
+            const d = tenue.get(k);
+            if (d === undefined || pop > d) tenue.set(k, pop);
+        }
+    }
+    for (const [k, pop] of tenue) {
+        const grand = prefixes.get(k);
+        if (grand !== undefined && grand >= pop * VOL_RATIO) CLEFS_VOLEES.add(k);
+    }
+}
+const estVolee = (clef) => CLEFS_VOLEES.has(clef);
+
+// Index inverse, construit une fois : titre normalisé -> mots acceptés.
+let parTitre = null;
+function raccourcisDe(titre) {
+    if (!parTitre) {
+        parTitre = new Map();
+        for (const [mot, cible] of Object.entries(RACCOURCIS)) {
+            const k = norm(cible);
+            if (!parTitre.has(k)) parTitre.set(k, []);
+            parTitre.get(k).push(mot);
+        }
+    }
+    return parTitre.get(norm(titre)) || null;
+}
+
+// ── État du module ──────────────────────────────────────────────────
+let base = null;          // le JSON brut
+let idxPersos = null;     // clé normalisée -> indice dans base.c
+let idxOeuvres = null;    // clé normalisée -> indice dans OEUVRES
+let OEUVRES = null;       // animes et mangas confondus, triés par popularité
+let chargement = null;    // la promesse en cours, pour ne charger qu'une fois
+
+function estPret() {
+    return base !== null;
+}
+
+// ⚠️ « LE PLUS AIMÉ GAGNE », ET C'EST LA RÈGLE CENTRALE DE TOUT LE SOCLE.
+// Elle a l'air anodine ; elle a pris trois essais. Les deux règles plus
+// savantes essayées avant donnaient des résultats absurdes :
+//   · « un prénom seul ne compte que s'il est unique » (celle du prototype)
+//     rendait « Itachi » à The Minotaur, 7 favoris, parce qu'Itachi Uchiha
+//     est indexé sous son nom complet et que son prénom était jugé ambigu ;
+//   · « le nom complet l'emporte » rendait « Goku » à un figurant qui
+//     s'appelle exactement Goku, devant Son Goku.
+// Le plus aimé gagne, sans exception, et tout rentre dans l'ordre. Elle ne
+// coûte rien non plus : `base.c` arrive déjà trié par favoris décroissants,
+// donc il suffit de ne JAMAIS réécrire une clé déjà posée.
+//
+// Ce qu'on perd, assumé : un figurant qui porterait exactement le nom d'une
+// vedette devient inatteignable. Personne ne le cherchait.
+function indexer() {
+    idxPersos = new Map();
+    base.c.forEach((p, i) => {
+        const poser = (n) => {
+            const k = norm(n);
+            if (k && !idxPersos.has(k)) idxPersos.set(k, i);
+        };
+        poser(p[0]);
+        (p[1] || []).forEach(poser);
+        if (p[2]) poser(p[2]);
+        if (p[3]) poser(p[3]);
+        // « Gokudera Hayato » vaut « Hayato Gokudera » : l'ordre occidental
+        // et l'ordre japonais sont tous les deux employés par les joueurs.
+        const mots = String(p[0] || '').trim().split(/\s+/);
+        if (mots.length > 1) poser(mots.slice().reverse().join(' '));
+    });
+
+    // Les noms français, posés APRÈS coup et en écrasant : c'est tout
+    // l'intérêt. « sangoku » pointe déjà sur un figurant à ce stade.
+    for (const [clef, cible] of Object.entries(ALIAS_FR)) {
+        const i = idxPersos.get(norm(cible));
+        if (i !== undefined) idxPersos.set(clef, i);
+    }
+
+    OEUVRES = [...base.a, ...base.m].sort((x, y) => (y[2] || 0) - (x[2] || 0));
+    repererLesVols();
+    idxOeuvres = new Map();
+    OEUVRES.forEach((o, i) => {
+        [o[0], ...(o[1] || [])].forEach((n) => {
+            const k = norm(n);
+            // ⚠️ Une clé volée n'est posée par PERSONNE — voir `repererLesVols`.
+            if (k && !CLEFS_VOLEES.has(k) && !idxOeuvres.has(k)) idxOeuvres.set(k, i);
+        });
+    });
+    // ⚠️ ET LES RACCOURCIS NOMMÉS LA REPRENNENT, en écrasant : c'est le seul
+    // endroit où l'on décide qu'un mot court désigne une œuvre précise.
+    // L'avertissement n'est pas décoratif — un titre mal recopié ici échoue
+    // en silence, et on ne s'en aperçoit qu'en jouant.
+    for (const [mot, cible] of Object.entries(RACCOURCIS)) {
+        const i = idxOeuvres.get(norm(cible));
+        if (i === undefined) console.warn(`⚠️ RACCOURCIS : « ${cible} » introuvable (clé « ${mot} »)`);
+        else idxOeuvres.set(mot, i);
+    }
+    for (const [clef, cible] of Object.entries(ALIAS_FR)) {
+        const i = idxOeuvres.get(norm(cible));
+        if (i !== undefined && !idxPersos.has(clef)) idxOeuvres.set(clef, i);
+    }
+}
+
+// Charge et indexe. Idempotent, et sûr si deux salons démarrent ensemble :
+// la promesse est mémorisée, le travail n'a lieu qu'une fois.
+function charger() {
+    if (base) return Promise.resolve(true);
+    if (chargement) return chargement;
+    chargement = fs.promises.readFile(FICHIER, 'utf8')
+        .then((txt) => {
+            const t0 = Date.now();
+            base = JSON.parse(txt);
+            indexer();
+            console.log(`🌊 Socle AniList : ${base.c.length} persos · ${base.a.length} animes · `
+                + `${base.m.length} mangas · ${base.sr.length} series · `
+                + `${idxPersos.size} clefs (${Date.now() - t0} ms)`);
+            return true;
+        })
+        .catch((e) => {
+            // ⚠️ On n'abat pas le serveur : les six autres modes n'en ont pas
+            // besoin. C'est l'ouverture d'un salon Dive qui devra refuser.
+            console.error(`⚠️ Socle AniList indisponible (${FICHIER}) :`, e.message);
+            chargement = null;
+            return false;
+        });
+    return chargement;
+}
+
+// ── Accès ───────────────────────────────────────────────────────────
+const persoAt = (i) => {
+    const p = base.c[i];
+    return p && { i, nom: p[0], alias: p[1] || [], prenom: p[2], famille: p[3],
+                  favoris: p[4] || 0, genre: p[5], series: p[6] || [] };
+};
+const oeuvreAt = (i) => {
+    const o = OEUVRES[i];
+    return o && { i, titre: o[0], alias: o[1] || [], popularite: o[2] || 0,
+                  annee: o[3], format: o[4], genres: o[5] || [], tags: o[6] || [], studios: o[7] || [] };
+};
+
+function trouverPerso(texte) {
+    const k = norm(texte);
+    if (!k) return null;
+    const i = idxPersos.get(k);
+    return i === undefined ? null : persoAt(i);
+}
+
+function trouverOeuvre(texte) {
+    const k = norm(texte);
+    if (!k) return null;
+    const i = idxOeuvres.get(k);
+    return i === undefined ? null : oeuvreAt(i);
+}
+
+// ── Rareté ──────────────────────────────────────────────────────────
+// Deux échelles, et ce n'est pas un oubli : pour les PERSONNAGES les favoris
+// s'étalent sur quatre ordres de grandeur, le log donne donc une courbe
+// juste ; pour les ŒUVRES la popularité est bien trop resserrée en haut de
+// tableau, et seul le rang en percentile sépare quelque chose.
+function palierParFavoris(favoris, max) {
+    const r = Math.log((favoris || 0) + 1) / Math.log((max || 1) + 1);
+    return r >= 0.86 ? 1 : r >= 0.74 ? 2 : r >= 0.62 ? 3 : r >= 0.5 ? 4 : r >= 0.36 ? 5 : 6;
+}
+function palierParRang(rang, total) {
+    const p = total ? rang / total : 1;
+    return p < 0.04 ? 1 : p < 0.12 ? 2 : p < 0.25 ? 3 : p < 0.45 ? 4 : p < 0.7 ? 5 : 6;
+}
+
+// ── Le plafond de notoriété ─────────────────────────────────────────
+// ⚠️ C'EST CE QUI REND LE CATALOGUE OUVRABLE, et il faut comprendre contre
+// quoi il protège. Les deux échelles ci-dessus mesurent la RARETÉ : moins
+// un personnage a de favoris, plus il rapporte. Prise seule, cette règle
+// paie le maximum pour un figurant que personne ne peut vérifier — il
+// suffirait d'apprendre vingt noms inconnus pour descendre plus vite que
+// quelqu'un qui connaît vraiment les œuvres. C'est l'objection d'Adem du
+// 3 décembre 2026, et elle est juste.
+//
+// La réponse tient en une phrase : **la rareté dit combien on gagne, la
+// notoriété de l'ŒUVRE dit combien on PEUT gagner.** Un personnage obscur
+// d'une série connue garde son palier maximum — c'est le beau coup, celui
+// qu'on veut payer. Un figurant d'une série que personne n'a lue est
+// plafonné bas, quel que soit son nombre de favoris.
+//
+// ⚠️ ET LA DONNÉE EST DÉJÀ LÀ, ce qui évite tout amorçage : `base.sr` est
+// TRIÉE PAR NOTORIÉTÉ (vérifié le 3 décembre 2026 — 0 Attack on Titan,
+// 150 Berserk, 534 REBORN!, 1500 Battle Angel Alita, 9000 Shiro Ali,
+// 12 937 l'inconnu total) et chaque personnage porte l'index de ses séries.
+// Rien à collecter, rien à attendre : la règle vaut dès le premier soir.
+// Elle ne remplace pas l'idée de recalculer la rareté sur les vraies
+// réponses des joueurs — celle-là reste bonne, mais elle viendra en
+// CORRECTION par-dessus, et elle ne réglerait pas cet exploit-ci.
+//
+// Les bornes sont des rangs dans `base.sr`, lues « en dessous de, plafond ».
+const PLAFOND_SERIE = [[300, 6], [800, 5], [2000, 4], [5000, 3]];
+// Idem pour les œuvres, mais le rang est celui de `OEUVRES`, triée par
+// popularité : l'index EST le rang, sur 29 325.
+const PLAFOND_OEUVRE = [[1000, 6], [3000, 5], [8000, 4], [15000, 3]];
+// Ce qu'on paie en dessous de tout : 80 m. Assez pour que citer juste ne
+// soit jamais puni, trop peu pour que l'apprendre par cœur vaille le coup.
+const PLAFOND_PLANCHER = 2;
+
+function plafondDepuis(bornes, rang) {
+    if (!Number.isFinite(rang)) return PLAFOND_PLANCHER;
+    for (const [borne, p] of bornes) if (rang < borne) return p;
+    return PLAFOND_PLANCHER;
+}
+
+// ⚠️ LA PLUS CONNUE DE SES SÉRIES, PAS LA PREMIÈRE. Un personnage qui
+// apparaît dans un spin-off confidentiel ET dans la série mère est connu
+// par la seconde : le plafonner sur la première reviendrait à punir un
+// crossover. On prend donc le plus petit index, c'est-à-dire la plus célèbre.
+function plafondSerie(series) {
+    if (!series || !series.length) return PLAFOND_PLANCHER;
+    let meilleure = Infinity;
+    for (const s of series) {
+        const i = Array.isArray(s) ? s[0] : s;
+        if (Number.isFinite(i) && i < meilleure) meilleure = i;
+    }
+    return plafondDepuis(PLAFOND_SERIE, meilleure);
+}
+
+function plafondOeuvre(rangGlobal) {
+    return plafondDepuis(PLAFOND_OEUVRE, rangGlobal);
+}
+
+// ⚠️ ZÉRO FAVORI, DONC INCOTABLE — ET C'EST CE QUI A PERMIS D'OUVRIR LE
+// CATALOGUE ENTIER, le 3 décembre 2026.
+//
+// Le barème des personnages vient du NOMBRE DE FAVORIS. À zéro, il n'y a
+// plus rien à mesurer : `palierParFavoris` rend mécaniquement 6, le palier
+// le plus rare, et un figurant que personne n'a jamais coché vaudrait
+// 1 700 m. C'est exactement pour ça que le builder les écartait — 95 000
+// personnages jetés pour une division par zéro déguisée.
+//
+// Les exclure n'était pas la bonne réponse : ils sont des réponses JUSTES,
+// et Adem veut qu'on puisse les citer. La bonne réponse est de les PAYER AU
+// PLANCHER, comme un personnage de série inconnue : citer juste n'est jamais
+// puni, et l'apprendre par cœur ne vaut pas le coup.
+//
+// ⚠️ MESURÉ, et c'est le chiffre qui a emporté la décision : en ouvrant tout
+// AVEC cette règle, le nombre de personnages payés 900 ou 1 700 m est
+// EXACTEMENT celui d'avant — 26 920, au personnage près, puisque la règle ne
+// touche que les nouveaux. Naruto passe de 420 à 586 réponses citables et
+// garde ses 353 chères ; One Piece de 1 250 à 1 494, et garde ses 1 141.
+// Strictement plus de choses à dire, exactement autant à farmer.
+function plafondFavoris(favoris) {
+    return (favoris || 0) > 0 ? 6 : PLAFOND_PLANCHER;
+}
+
+// ⚠️ LE MÊME RAISONNEMENT POUR LES ŒUVRES, et il fallait y venir : sans
+// lui, ouvrir le catalogue des mangas rendait toute la famille « œuvres »
+// moins chère d'un palier d'un coup. Mesuré le 3 décembre 2026 sur « Cite
+// un anime/manga dramatique » : Himizu tombait de 450 m à 80 m, Death Note
+// de 80 à 25, et plus aucune réponse n'atteignait 450.
+//
+// La cause n'est pas le plafond mais `palierParRang`, qui classe une œuvre
+// DANS LA LISTE de sa question : la liste passant de 7 970 à 30 741
+// entrées, le centile de chaque œuvre déjà présente était divisé par
+// quatre, et son prix avec. Un barème relatif ne survit pas à un catalogue
+// qui grossit — c'est la faiblesse que le commentaire de `dive-questions`
+// signalait déjà.
+//
+// La règle : une œuvre que moins de mille personnes suivent n'est pas
+// cotable, donc elle est payée au plancher ET ELLE NE PARTICIPE PAS AU
+// CLASSEMENT. Les 29 284 cotables se classent entre elles, exactement comme
+// avant l'ouverture — donc aux mêmes prix, au palier près. C'est l'ancien
+// seuil du builder qui devient un prix au lieu d'une exclusion.
+const POPULARITE_COTABLE = 1000;
+function cotable(popularite) {
+    return (popularite || 0) >= POPULARITE_COTABLE;
+}
+
+// ── Correspondance dans une liste de réponses ───────────────────────
+// `liste` : [{ nom, clefs: [...], palier, ... }], fabriquée par l'appelant
+// pour UNE question. L'index exact est construit à la volée et mémorisé sur
+// la liste, sinon une question à 90 000 réponses relirait tout à chaque essai.
+//
+// La tolérance aux fautes ne s'ouvre qu'à partir de cinq lettres : en dessous,
+// une faute transforme un mot en un autre mot (« Ace » / « Ice »), et on
+// validerait une réponse que le joueur n'a pas donnée.
+function correspondre(liste, texte, options = {}) {
+    const t = norm(texte);
+    if (!t) return null;
+    if (options.initiale && t[0] !== options.initiale) return null;
+
+    if (!liste._idx) {
+        liste._idx = new Map();
+        liste.forEach((e) => e.clefs.forEach((k) => {
+            if (!liste._idx.has(k)) liste._idx.set(k, e);
+        }));
+    }
+    const exact = liste._idx.get(t);
+    if (exact) return exact;
+
+    // ⚠️ CINQ LETTRES, COMME BOMBANIME — redescendu de sept le 3 décembre
+    // 2026, à la demande d'Adem : il veut la même indulgence dans les deux
+    // modes, une lettre fausse ou une lettre en trop ou en moins.
+    //
+    // Sept était une rustine, et elle coûtait cher : tout ce qui fait cinq
+    // ou six lettres était refusé sec, faute de frappe ou pas. Ce qu'elle
+    // réparait, c'est l'exploit mesuré le 2 décembre — taper « Ichigo »
+    // dans une question sur Bungo Stray Dogs validait « Ichiyou Higuchi »
+    // et payait 450 m, parce qu'une fois normalisés les deux ne sont qu'à
+    // une substitution l'un de l'autre.
+    //
+    // Le garde juste en dessous règle ce cas-là à la racine, et il permet
+    // de rouvrir le seuil. Voir `dejaUnNomDuCatalogue`.
+    if (t.length < 5) return null;
+    const tol = t.length >= 11 ? 2 : 1;
+    let meilleur = null;
+    let distance = 99;
+    let exaequo = 0;
+    for (const e of liste) {
+        // La distance de l'ENTRÉE, c'est celle de sa meilleure clé : un
+        // personnage reconnu par son prénom à une faute près ne doit pas
+        // être classé sur son nom complet, qui est à dix.
+        let d = 99;
+        for (const k of e.clefs) {
+            if (Math.abs(k.length - t.length) > tol) continue;
+            if (options.initiale && k[0] !== options.initiale) continue;
+            const x = lev(t, k);
+            if (x < d) d = x;
+            if (d === 0) break;
+        }
+        if (d > tol) continue;
+        if (d < distance) { distance = d; meilleur = e; exaequo = 1; continue; }
+        if (d > distance) continue;
+        // ⚠️ À ÉGALITÉ DE DISTANCE, LE PLUS AIMÉ GAGNE — la règle centrale du
+        // socle, celle qui sert déjà à poser l'index exact, appliquée ici
+        // aussi. Posé le 3 décembre 2026, et c'est ce qui rend la marge
+        // utilisable : sur une liste générée, « Nami » cohabite avec « Nami
+        // Koyama » et « Sanji » avec un homonyme à zéro favori. Refuser
+        // l'égalité revenait à refuser « namii » et « sanjii », c'est-à-dire
+        // précisément les fautes de frappe qu'on venait d'ouvrir.
+        //
+        // ⚠️ ET CE N'EST PAS UNE BRÈCHE, parce que le plus aimé est aussi le
+        // MOINS cher : plus un personnage est connu, plus son palier est bas.
+        // Trancher vers lui ne peut jamais payer davantage que refuser.
+        const pe = e.poids || 0;
+        const pm = meilleur.poids || 0;
+        if (pe > pm) { meilleur = e; exaequo = 1; }
+        else if (pe === pm) exaequo++;
+    }
+    // ⚠️ IL RESTE UN CAS QUI NE PARDONNE RIEN : deux entrées à la même
+    // distance ET aussi aimées l'une que l'autre. Là, il n'y a plus de règle
+    // pour départager — en choisir une revient à tirer au sort, et le tirage
+    // se paierait en mètres.
+    if (exaequo > 1) return null;
+    return meilleur && dejaUnNomDuCatalogue(t, meilleur) ? null : meilleur;
+}
+
+// ── Le garde qui rouvre la tolérance ────────────────────────────────
+// ⚠️ ON NE CORRIGE JAMAIS UN MOT QUI EST DÉJÀ JUSTE. Repris de BombAnime,
+// où il rend le même service depuis le 29 novembre 2026.
+//
+// Le raisonnement : si le texte tapé est, tel quel, le nom d'un personnage
+// ou d'une œuvre que le catalogue connaît, le joueur ne s'est pas trompé de
+// FRAPPE. Il s'est trompé de question — il pense à quelqu'un de réel qui
+// n'est pas dans cette liste-ci. Le créditer du voisin le plus proche,
+// c'est tirer au sort à sa place et lui payer le résultat au palier.
+//
+// C'est ce garde, et lui seul, qui permet de redescendre le seuil à cinq
+// lettres : « ichigo » est un vrai nom, donc il ne corrige plus rien ;
+// « sakamto » n'en est pas un, donc il se rattrape.
+//
+// ⚠️ ET IL COMPARE AU NOM CANONIQUE, PAS AU TEXTE. Sans ça il mangerait
+// les alias français : « zorro » est une clé d'`ALIAS_FR`, donc un « vrai
+// nom » de l'index — mais il pointe sur Roronoa Zoro, qui est exactement
+// l'entrée qu'on s'apprêtait à créditer. Même chose, donc on laisse passer.
+// Pour « ichigo » l'index rend Ichigo Kurosaki, qui n'a rien à voir avec
+// Ichiyou Higuchi : on refuse.
+function dejaUnNomDuCatalogue(t, candidat) {
+    if (!base) return false;
+    let canon = null;
+    const ip = idxPersos && idxPersos.get(t);
+    if (ip !== undefined && ip !== null) canon = norm(base.c[ip][0]);
+    else {
+        const io = idxOeuvres && idxOeuvres.get(t);
+        if (io !== undefined && io !== null) canon = norm(OEUVRES[io][0]);
+    }
+    if (!canon) return false;
+    return !candidat.clefs.includes(canon);
+}
+
+module.exports = {
+    charger, estPret, norm, lev,
+    trouverPerso, trouverOeuvre,
+    palierParFavoris, palierParRang,
+    plafondSerie, plafondOeuvre, plafondFavoris,
+    cotable, POPULARITE_COTABLE, PLANCHER: PLAFOND_PLANCHER,
+    correspondre,
+    ALIAS_FR, RACCOURCIS, raccourcisDe, estVolee,
+    get CLEFS_VOLEES() { return CLEFS_VOLEES; },
+    // Accès brut, pour la génération des questions (étape suivante).
+    get base() { return base; },
+    get oeuvres() { return OEUVRES; },
+    persoAt, oeuvreAt,
+};

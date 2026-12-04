@@ -301,6 +301,18 @@ const Son = (() => {
     return {
         clic, frappe, souffle, tour, indice, casse,
         estActif: () => actif,
+        // 🌊 ⚠️ OUVERT POUR DIVE, ET C'EST UN PARTAGE VOLONTAIRE. Le mode
+        // synthétise ses propres sons (plongée, atterrissage, remontée) dans
+        // `dive-son.js`, mais il devait pouvoir le faire DANS CE
+        // contexte-ci : un second `AudioContext` aurait sa propre horloge,
+        // son propre déverrouillage au premier geste, et surtout il
+        // ignorerait l'interrupteur de sourdine du site. Un seul moteur,
+        // donc un seul interrupteur — c'est la règle écrite dans home.html,
+        // et elle vaut aussi pour les modes.
+        // Rend `null` tant que personne n'a bougé : l'appelant doit s'en
+        // accommoder et réessayer, jamais forcer l'ouverture.
+        contexte: () => ctx,
+        ouvrirContexte: (rejouer) => ouvrir(rejouer),
         bascule() {
             actif = !actif;
             localStorage.setItem('sm-son', actif ? '1' : '0');

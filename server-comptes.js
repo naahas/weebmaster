@@ -463,6 +463,21 @@ const XP_MODES = {
     // ligne est donc la : l oublier le ferait tomber sur le defaut en
     // silence, et personne ne s en apercevrait avant son ouverture.
     choice:    { partie:  50, victoire: 125, seuil: 4, duree: 60, rubis: 300, rubisVictoire:  700 },
+    // 🌊 Dive, pose le 2 decembre 2026. Meme raison que Choice : pas encore
+    // ouvert, mais il appelle deja `recordFinishedGame`.
+    //
+    // ⚠️ SON PLANCHER DE DUREE EST LE PLUS DELICAT DES HUIT, et c est la
+    // lecon de Rush qui le dicte. Depuis que le joueur enchaine lui-meme les
+    // questions, une partie peut tenir en TRENTE SECONDES : sept reponses
+    // tapees de reflexe et sept fois Entree. Ce n est pas de la triche —
+    // c est une vraie partie, juste bâclee —, mais la payer plein ferait de
+    // Dive le mode le plus rentable du jeu, exactement ce qui etait arrive
+    // a Rush a 25 s.
+    // 50 s laisse passer une partie ou l on reflechit (les sept souffles
+    // cumules valent 101 s a eux seuls) et refuse celle ou l on ne reflechit
+    // pas. Le bareme, lui, se place entre Rush et le Classique : plus long
+    // et plus exigeant que Rush, moins social que le quiz.
+    dive:      { partie:  90, victoire: 175, seuil: 4, duree: 50, rubis: 350, rubisVictoire:  850 },
 };
 
 // ⚠️ Un mode inconnu rapporte QUELQUE CHOSE plutot que rien. Le jour ou un

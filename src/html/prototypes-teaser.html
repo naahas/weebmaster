@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teaser — effets continus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;600;700&family=Noto+Sans+JP:wght@500&display=swap">
+<style>
+/* Une page d'essai, pas un écran du site : elle ne sert qu'à REGARDER les
+   effets tourner côte à côte. Une animation ne se juge pas sur une capture,
+   et la décrire ne sert a rien.
+   La banniere est recopiee de `home.css` a l'identique — si on la
+   reinventait ici, on choisirait un effet sur une forme qui n'existe pas.
+
+   Deuxieme tour. Le premier a retenu le balayage et le scintillement, mais
+   tous deux ont des TROUS : le balayage attend cinq secondes entre deux
+   passages, le scintillement est irregulier par construction. Les quatre
+   pistes ci-dessous gardent leur matiere — une lumiere qui glisse, une lueur
+   qui monte et descend — et suppriment l'attente : cadence fixe, jamais
+   d'arret, amplitude tenue basse pour ne pas tirer l'oeil du bouton. */
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+    margin: 0; padding: 2.2rem 1.4rem 5rem;
+    background: #0b0e14;
+    color: #e9eef5;
+    font-family: 'Poppins', system-ui, sans-serif;
+}
+h1 { font-family: 'Bebas Neue', sans-serif; font-size: 1.7rem; letter-spacing: 0.04em; margin: 0 0 0.3rem; }
+.intro { max-width: 46rem; font-size: 0.85rem; line-height: 1.5; color: rgba(233,238,245,.55); margin: 0 0 2.2rem; }
+.lot { max-width: 46rem; margin: 0 auto 2.4rem; }
+.sep {
+    max-width: 46rem; margin: 3.4rem auto 2.4rem;
+    border-top: 1px solid rgba(233,238,245,.12); padding-top: 1.1rem;
+    font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase;
+    color: rgba(233,238,245,.35);
+}
+.etiq {
+    display: flex; align-items: baseline; gap: 0.7rem; margin-bottom: 0.6rem;
+}
+.etiq b { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #22d3ee; }
+.etiq span { font-size: 0.78rem; color: rgba(233,238,245,.45); }
+
+/* ── La banniere, telle qu'elle est dans home.css ───────────────── */
+.sm-teaser {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 1.1rem;
+    padding: 0.9rem 1.1rem;
+    --tc: #22d3ee;
+    background: linear-gradient(100deg,
+        color-mix(in srgb, var(--tc) 12%, rgba(14, 17, 23, 0.95)),
+        rgba(14, 17, 23, 0.78));
+    border: 1px solid color-mix(in srgb, var(--tc) 30%, transparent);
+    clip-path: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
+.sm-teaser-num {
+    flex: 0 0 auto; width: 2.1rem; display: grid; place-items: center;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 1.65rem; font-weight: 500; line-height: 1;
+    color: var(--tc); opacity: 0.85;
+}
+.sm-teaser-txt { display: flex; flex-direction: column; gap: 0.12rem; min-width: 0; }
+.sm-teaser-txt em {
+    font-style: normal; font-size: 0.58rem; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--tc);
+}
+.sm-teaser-nom {
+    font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 1.25rem;
+    letter-spacing: 0.05em; color: #fff; line-height: 1.1;
+}
+.sm-teaser-tag {
+    margin-left: auto; flex: 0 0 auto; padding: 0.3rem 0.7rem;
+    font-size: 0.56rem; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--tc);
+    border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   F · COURANT — le balayage, mais sans la pause. La lumiere traverse
+   en boucle, 7 s par passage, et le kanji s'allume AU MOMENT ou elle
+   le traverse : le scintillement n'est plus un tic aleatoire, c'est la
+   consequence de ce qui passe devant. Un seul geste, deux effets.
+   Le degrade est tres etale (35 % de large) : on voit une lueur qui
+   glisse, pas un trait qui coupe.
+   ════════════════════════════════════════════════════════════════ */
+.fx-courant::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(100deg, transparent 20%,
+        color-mix(in srgb, var(--tc) 17%, transparent) 50%, transparent 80%);
+    animation: tzCourant 7s linear infinite;
+}
+@keyframes tzCourant {
+    from { transform: translateX(-100%); }
+    to   { transform: translateX(100%); }
+}
+/* Le kanji est a ~5 % de la largeur ; le coeur lumineux l'atteint donc
+   vers 27 % du cycle. La lueur monte avant et redescend apres. */
+.fx-courant .sm-teaser-num { animation: tzCourantKj 7s linear infinite; }
+@keyframes tzCourantKj {
+    0%, 14%, 42%, 100% { opacity: 0.85; text-shadow: none; }
+    27% { opacity: 1; text-shadow: 0 0 1.2rem color-mix(in srgb, var(--tc) 60%, transparent); }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   G · HOULE — pas de trait du tout : trois lueurs larges se suivent a
+   la queue leu leu et glissent en continu. Comme il y en a toujours une
+   a l'ecran, l'effet n'a ni debut ni fin — c'est le plus proche d'une
+   eau eclairee. Le motif fait exactement un tiers du pseudo-element,
+   et la translation vaut un tiers : la boucle est raccord, sans saut.
+   ════════════════════════════════════════════════════════════════ */
+.fx-houle::after {
+    content: ''; position: absolute; top: 0; bottom: 0; left: 0;
+    width: 300%; pointer-events: none;
+    background: repeating-linear-gradient(90deg,
+        transparent 0, transparent 8%,
+        color-mix(in srgb, var(--tc) 15%, transparent) 16.667%,
+        transparent 25.3%, transparent 33.333%);
+    animation: tzHoule 9s linear infinite;
+}
+@keyframes tzHoule { to { transform: translateX(-33.333%); } }
+
+/* ════════════════════════════════════════════════════════════════
+   H · SONAR RÉGULIER — une onde part du kanji toutes les 1,4 s,
+   indefiniment. Deux cercles suffisent : le second part quand le
+   premier est a mi-course, donc il y en a toujours une en vol.
+   C'est le seul des quatre qui raconte le mode plutot que de le
+   decorer — c'est ce que fait le plongeur en touchant le fond.
+   ════════════════════════════════════════════════════════════════ */
+.fx-sonar .sm-teaser-num { position: relative; }
+.fx-sonar .sm-teaser-num::before,
+.fx-sonar .sm-teaser-num::after {
+    content: ''; position: absolute; inset: 50% auto auto 50%;
+    width: 2.2rem; height: 2.2rem; margin: -1.1rem 0 0 -1.1rem;
+    border: 1px solid var(--tc); border-radius: 50%;
+    animation: tzSonar 2.8s linear infinite;
+}
+.fx-sonar .sm-teaser-num::after { animation-delay: 1.4s; }
+@keyframes tzSonar {
+    0%   { transform: scale(0.5); opacity: 0.55; }
+    100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   I · POULS — la respiration du premier tour, mais assumee : 2,8 s au
+   lieu de 3,4, et la lueur du kanji monte plus haut. Rien ne traverse,
+   rien ne clignote ; la banniere monte et descend, toujours au meme
+   rythme. Le plus discret des quatre, et le moins cher a afficher.
+   ════════════════════════════════════════════════════════════════ */
+.fx-pouls { animation: tzPouls 2.8s ease-in-out infinite; }
+.fx-pouls .sm-teaser-num { animation: tzPoulsKj 2.8s ease-in-out infinite; }
+@keyframes tzPouls {
+    0%, 100% { border-color: color-mix(in srgb, var(--tc) 20%, transparent); }
+    50%      { border-color: color-mix(in srgb, var(--tc) 70%, transparent); }
+}
+@keyframes tzPoulsKj {
+    0%, 100% { opacity: 0.58; text-shadow: none; }
+    50%      { opacity: 1; text-shadow: 0 0 1.3rem color-mix(in srgb, var(--tc) 65%, transparent); }
+}
+
+/* ── Les deux du premier tour, pour comparer ────────────────────── */
+.fx-balayage::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(100deg, transparent 35%,
+        color-mix(in srgb, var(--tc) 22%, transparent) 50%, transparent 65%);
+    transform: translateX(-100%);
+    animation: tzBalaye 5s cubic-bezier(0.35, 0, 0.2, 1) infinite;
+}
+@keyframes tzBalaye {
+    0%, 55%  { transform: translateX(-100%); }
+    85%, 100%{ transform: translateX(100%); }
+}
+.fx-scintille .sm-teaser-num { animation: tzScintille 4.5s linear infinite; }
+@keyframes tzScintille {
+    0%, 40%, 44%, 58%, 100% { opacity: 0.85; text-shadow: none; }
+    42%  { opacity: 1; text-shadow: 0 0 0.9rem var(--tc); }
+    56%  { opacity: 0.5; }
+    60%  { opacity: 1; text-shadow: 0 0 1.4rem var(--tc); }
+    64%  { opacity: 0.75; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fx-courant::after, .fx-courant .sm-teaser-num,
+    .fx-houle::after,
+    .fx-sonar .sm-teaser-num::before, .fx-sonar .sm-teaser-num::after,
+    .fx-pouls, .fx-pouls .sm-teaser-num,
+    .fx-balayage::after, .fx-scintille .sm-teaser-num { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<h1>Teaser — effets continus</h1>
+<p class="intro">
+    Deuxième tour. Le balayage attendait cinq secondes entre deux passages et
+    le scintillement était irrégulier exprès : voilà les trous bouchés. Les
+    quatre gardent leur matière — une lumière qui glisse, une lueur qui monte
+    et descend — mais tournent sans arrêt, à cadence fixe, et restent assez
+    basses pour ne pas tirer l'œil loin de « Créer salon ». Les deux
+    originaux sont en bas, pour comparer.
+</p>
+
+<div class="lot">
+    <div class="etiq"><b>F · Courant</b><span>Le balayage sans la pause — et le kanji s'allume au passage de la lumière.</span></div>
+    <div class="sm-teaser fx-courant">
+        <span class="sm-teaser-num">深</span>
+        <span class="sm-teaser-txt"><em>Prochain mode</em><b class="sm-teaser-nom">Dive</b></span>
+        <span class="sm-teaser-tag">Bientôt</span>
+    </div>
+</div>
+
+<div class="lot">
+    <div class="etiq"><b>G · Houle</b><span>Trois lueurs larges qui se suivent. Ni début ni fin.</span></div>
+    <div class="sm-teaser fx-houle">
+        <span class="sm-teaser-num">深</span>
+        <span class="sm-teaser-txt"><em>Prochain mode</em><b class="sm-teaser-nom">Dive</b></span>
+        <span class="sm-teaser-tag">Bientôt</span>
+    </div>
+</div>
+
+<div class="lot">
+    <div class="etiq"><b>H · Sonar régulier</b><span>Une onde toutes les 1,4 s, sans jamais s'arrêter.</span></div>
+    <div class="sm-teaser fx-sonar">
+        <span class="sm-teaser-num">深</span>
+        <span class="sm-teaser-txt"><em>Prochain mode</em><b class="sm-teaser-nom">Dive</b></span>
+        <span class="sm-teaser-tag">Bientôt</span>
+    </div>
+</div>
+
+<div class="lot">
+    <div class="etiq"><b>I · Pouls</b><span>Rien ne traverse. La bordure et le kanji respirent, toujours au même rythme.</span></div>
+    <div class="sm-teaser fx-pouls">
+        <span class="sm-teaser-num">深</span>
+        <span class="sm-teaser-txt"><em>Prochain mode</em><b class="sm-teaser-nom">Dive</b></span>
+        <span class="sm-teaser-tag">Bientôt</span>
+    </div>
+</div>
+
+<div class="sep">Les deux du premier tour, pour comparer</div>
+
+<div class="lot">
+    <div class="etiq"><b>B · Balayage</b><span>Celui que tu aimais — avec ses cinq secondes d'attente.</span></div>
+    <div class="sm-teaser fx-balayage">
+        <span class="sm-teaser-num">深</span>
+        <span class="sm-teaser-txt"><em>Prochain mode</em><b class="sm-teaser-nom">Dive</b></span>
+        <span class="sm-teaser-tag">Bientôt</span>
+    </div>
+</div>
+
+<div class="lot">
+    <div class="etiq"><b>D · Scintillement</b><span>L'autre — irrégulier par construction.</span></div>
+    <div class="sm-teaser fx-scintille">
+        <span class="sm-teaser-num">深</span>
+        <span class="sm-teaser-txt"><em>Prochain mode</em><b class="sm-teaser-nom">Dive</b></span>
+        <span class="sm-teaser-tag">Bientôt</span>
+    </div>
+</div>
+
+</body>
+</html>
