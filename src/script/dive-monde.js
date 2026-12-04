@@ -835,13 +835,31 @@
             else cx.fillRect(x - 3, my, 6, traine);
         }
 
-        // Les bulles ne sortent qu'en descendant, et seulement sous l'eau.
-        if (decor === 'ocean' && cam >= 0) {
+        // ── CE QUI FILE LE LONG DE LA COQUE QUAND ON DESCEND ────────
+        // ⚠️ DANS TOUS LES DÉCORS, PLUS SEULEMENT DANS L'OCÉAN. C'était
+        // `decor === 'ocean'` et rien d'autre : dans l'espace, le gouffre ou
+        // l'abîme, rien ne quittait la coque et une plongée de mille mètres
+        // ne se distinguait pas d'une image fixe. Adem l'a dit en partie, le
+        // 4 décembre 2026, en jouant dans la ceinture d'astéroïdes : « on ne
+        // les voit pas couler, et sans bulles ».
+        //
+        // Le mouvement est le même partout — ça remonte le long de l'écran à
+        // la vitesse de la descente, c'est ÇA qui dit qu'on tombe. Seule la
+        // couleur change : l'air a sa teinte propre dans l'eau, ailleurs on
+        // prend celle de la strate traversée, et les particules se lisent
+        // comme de la poussière, des braises ou des débris selon le décor.
+        //
+        // ⚠️ `cam >= 0` NE VAUT QUE POUR L'OCÉAN, parce que c'est le seul
+        // décor qui a une SURFACE : au-dessus, on est à l'air libre et des
+        // bulles n'auraient pas de sens. L'espace n'a pas de surface.
+        const sousLEau = decor !== 'ocean' || cam >= 0;
+        if (sousLEau) {
             if (!doux && (vitesse > 30 || Math.random() < 0.05) && bulles.length < 60) {
                 bulles.push({ x: x + (Math.random() - 0.5) * 26, y: my + 10,
                               r: 1.5 + Math.random() * 3, v: 0.6 + Math.random() * 0.8, ph: Math.random() * 6 });
             }
-            cx.strokeStyle = 'rgba(210,245,255,.55)'; cx.lineWidth = 1;
+            cx.strokeStyle = decor === 'ocean' ? 'rgba(210,245,255,.55)' : hexA(zc, 0.5);
+            cx.lineWidth = 1;
             for (let i = bulles.length - 1; i >= 0; i--) {
                 const b = bulles[i];
                 b.y += -dpx * 0.9 - b.v;
@@ -1209,8 +1227,30 @@
                     autres.push(e);
                 }
                 e.nom = v.nom || '';
+                // ⚠️ UN REPOSITIONNEMENT SANS VOYAGE N'INTERROMPT PAS UN
+                // VOYAGE EN COURS, et c'est LE bug des bateaux qui se
+                // teleportent — vu par Adem le 4 decembre 2026 avec deux
+                // joueurs reels, en melee.
+                //
+                // Cette fonction est appelee de cinq endroits, dont trois
+                // avec `duree: 0` : ils ne font que dire OU se trouve la
+                // flotte, sans rien animer. En tour par tour c'etait sans
+                // consequence — la question suivante ne part qu'une fois
+                // tout le monde arrive. En melee, chacun avance a son
+                // rythme : le voisin part pour 900 ms, et MA question
+                // suivante, qui arrive au milieu, le reposait a `duree: 0`.
+                // Son glissement etait coupe net et il sautait a l'arrivee.
+                // Plus on enchainait vite, moins on voyait descendre.
+                //
+                // On ne touche donc pas a celui qui est deja en route vers
+                // la MEME profondeur : il y arrivera tout seul. Le reste est
+                // inchange, l'appel reste idempotent — c'etait meme son
+                // intention, et il ne la tenait pas.
+                const maintenant = performance.now();
+                const enRoute = e.duree > 0 && (maintenant - e.t0) < e.duree;
+                if (!duree && enRoute && e.a === a) return;
                 e.de = de; e.a = a;
-                e.t0 = performance.now();
+                e.t0 = maintenant;
                 e.duree = doux ? 0 : (duree || 0);
             });
             for (let i = autres.length - 1; i >= 0; i--) {

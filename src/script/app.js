@@ -2435,6 +2435,34 @@ createApp({
         diveJaugePos() {
             return this.divePos(this.dive.profondeur);
         },
+        // ── Les autres plongeurs sur la règle de droite ─────────────
+        // ⚠️ ELLE EXISTE POUR CEUX QU'ON NE VOIT PLUS. Le monde ne montre
+        // que la tranche d'eau autour de soi : un voisin à huit cents mètres
+        // en dessous sort du cadre, et jusqu'au 4 décembre 2026 il
+        // disparaissait purement et simplement — demandé par Adem en partie,
+        // avec deux amis dont il perdait la trace. La règle, elle, tient
+        // toute la plongée, donc tout le monde y est, toujours.
+        diveAutresJauge() {
+            const liste = (this.dive.plongeurs || [])
+                .filter((p) => p.playerId !== this.playerId)
+                .map((p) => ({
+                    playerId: p.playerId, username: p.username,
+                    pos: this.divePos(p.profondeur),
+                }))
+                .sort((a, b) => a.pos - b.pos);
+            // ⚠️ UN NOM NE S'ÉCRIT QUE S'IL A LA PLACE. Deux joueurs à la
+            // même profondeur, c'est deux pseudos l'un sur l'autre ; à
+            // trente, c'est un mur illisible. On garde le point pour tout le
+            // monde — c'est lui qui porte l'information — et on n'écrit le
+            // nom que lorsqu'il reste de quoi le lire. Même règle que les
+            // pseudos de la flotte, qui s'effacent quand ça se serre.
+            let dernier = -99;
+            liste.forEach((j) => {
+                j.nom = (j.pos - dernier) >= 4;
+                if (j.nom) dernier = j.pos;
+            });
+            return liste;
+        },
         // Le rail reprend les couleurs des sept strates, aux mêmes hauteurs.
         diveRail() {
             const M = window.DiveMonde;

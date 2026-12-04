@@ -5914,6 +5914,13 @@
                                 <div v-for="s in diveStrates" :key="s.d" class="dive-cran"
                                      :class="{ atteint: dive.profondeur >= s.d }"
                                      :style="{ top: s.pos + '%' }">{{ s.nom }}<i></i></div>
+                                <!-- Les autres, avant soi : le losange du
+                                     joueur doit passer par-dessus quand deux
+                                     profondeurs se croisent. -->
+                                <div v-for="j in diveAutresJauge" :key="j.playerId"
+                                     class="dive-eux" :style="{ top: j.pos + '%' }">
+                                    <span v-if="j.nom">{{ j.username }}</span><i></i>
+                                </div>
                                 <div class="dive-moi" :style="{ top: diveJaugePos + '%' }"></div>
                             </div>
 

@@ -216,11 +216,34 @@ function grouperParSerie() {
             if (!parSerie.has(s)) parSerie.set(s, []);
             parSerie.get(s).push(i);
         });
-        const l = A.norm(p[0])[0];
-        if (l) {
+        // ⚠️ TOUS LES NOMS QU'IL PORTE, PAS SEULEMENT LE PREMIER. Signalé par
+        // Adem le 4 décembre 2026, en partie : « Hachibi » était refusé sur
+        // une question en H. Le personnage s'appelle Gyuuki au catalogue, et
+        // « Hachibi » n'est qu'un de ses alias — il tombait donc dans le seul
+        // seau G, et la liste des H ne le contenait pas. Or la question
+        // demande un NOM qui commence par H, et Hachibi en est un.
+        //
+        // Un personnage peut donc figurer dans plusieurs seaux : Gyuuki est
+        // dans G (son nom), H (Hachibi) et E (Eight-Tails). Ça ne permet pas
+        // de tricher — `options.initiale` refuse en amont toute réponse dont
+        // la PREMIÈRE LETTRE TAPÉE n'est pas la bonne, donc « Gyuki » reste
+        // refusé sur la question en H.
+        //
+        // Les alias en japonais ou en cyrillique ne laissent rien après
+        // `norm` et sont ignorés d'eux-mêmes.
+        const lettres = new Set();
+        const ajouter = (n) => {
+            const k = n && A.norm(n);
+            if (k && k[0]) lettres.add(k[0]);
+        };
+        ajouter(p[0]);
+        (p[1] || []).forEach(ajouter);
+        ajouter(p[2]);
+        ajouter(p[3]);
+        lettres.forEach((l) => {
             if (!parInitiale.has(l)) parInitiale.set(l, []);
             parInitiale.get(l).push(i);
-        }
+        });
     });
     // `base.c` est trié par favoris décroissants, donc chaque seau l'est
     // aussi — et on les garde ENTIERS depuis le 3 décembre 2026 : c'est le
@@ -484,27 +507,39 @@ function listeReponses(question) {
         //     le plus connu. Celui qui visait un homonyme de niche écrit son
         //     nom complet, et il est reconnu exactement.
         //
-        //   · LE NOM DE FAMILLE N'EST ACCEPTÉ QUE S'IL EST UNIQUE dans la
-        //     liste. Sa raison, et elle est excellente : « Uchiha » désigne
-        //     un CLAN, pas quelqu'un — et une question manuelle « Cite un
-        //     Uchiha » est prévue. L'accepter ici reviendrait à payer la
-        //     réponse d'une autre question. Mais on ne peut pas refuser tous
-        //     les noms de famille pour autant : « Gojo », « Nanami »,
-        //     « Todoroki », « Bakugo » SONT des noms de famille, et ce sont
-        //     ceux que tout le monde emploie. L'unicité sépare exactement
-        //     les deux cas — un clan a plusieurs membres dans la liste, un
-        //     personnage qu'on appelle par son nom n'en a qu'un.
-        const clans = {};
-        membres.forEach((i) => {
-            const k = base.c[i][3] && A.norm(base.c[i][3]);
-            if (k) clans[k] = (clans[k] || 0) + 1;
-        });
+        //   · LE NOM DE FAMILLE EST TOUJOURS ACCEPTÉ LUI AUSSI, et désigne
+        //     le plus aimé, exactement comme le prénom. Tranché par Adem le
+        //     4 décembre 2026, devant deux joueurs réels : « Rengoku » avait
+        //     été refusé sur une question Demon Slayer.
+        //
+        //     ⚠️ CE QUI ÉTAIT ÉCRIT ICI, ET POURQUOI ÇA NE TENAIT PAS. Le
+        //     nom de famille n'était posé que s'il était UNIQUE dans la
+        //     liste, pour qu'« Uchiha » — un clan, pas quelqu'un — ne paie
+        //     pas d'avance la réponse d'une question « Cite un Uchiha ».
+        //     L'intention était bonne, l'effet non : Demon Slayer compte
+        //     CINQ Rengoku, donc la clé disparaissait pour les cinq, y
+        //     compris pour Kyojuro que tout le monde appelle ainsi. La règle
+        //     punissait exactement les familles célèbres, puisque ce sont
+        //     elles qui ont plusieurs membres connus.
+        //
+        //     La règle d'Adem est plus simple et se dit en une phrase :
+        //     prénom seul ou nom seul, on prend le plus aimé ; qui veut
+        //     désigner quelqu'un de précis écrit le nom complet. Le cas
+        //     « Uchiha » reste vrai mais il coûte moins cher que celui-ci —
+        //     il se réglera, si besoin, du côté de la question « Cite un
+        //     Uchiha », pas en mutilant toutes les listes.
         return membres.map((i) => {
             const p = base.c[i];
             const clefs = new Set();
             const poser = (n) => {
                 const k = A.norm(n);
-                if (!k) return;
+                // ⚠️ UNE SEULE LETTRE N'EST PAS UNE CLÉ. Les alias d'AniList
+                // sont écrits dans toutes les langues, et une fois le
+                // cyrillique ou le japonais retiré il ne reste parfois qu'un
+                // chiffre : « Сага о Винланде 2 » laissait la clé « 2 », et
+                // taper « 2 » payait 200 m. Deux caractères suffisent à
+                // garder les vrais titres courts — « 86 », « Ex ».
+                if (!k || k.length < 2) return;
                 clefs.add(k);
                 const mots = String(n).trim().split(/\s+/);
                 if (mots.length > 1) clefs.add(A.norm(mots.slice().reverse().join(' ')));
@@ -512,7 +547,7 @@ function listeReponses(question) {
             poser(p[0]);
             (p[1] || []).forEach((a) => poser(a));
             if (p[2]) poser(p[2]);
-            if (p[3] && clans[A.norm(p[3])] === 1) poser(p[3]);
+            if (p[3]) poser(p[3]);
             // ⚠️ LA RARETÉ DIT COMBIEN ON GAGNE, LA NOTORIÉTÉ COMBIEN ON
             // PEUT GAGNER. Sans ce `min`, un figurant à deux favoris dans
             // une série que personne n'a lue vaudrait 1 700 m — et le mode
@@ -571,9 +606,13 @@ function listeReponses(question) {
         // était compté « Onigiri » dans la liste d'une question même après
         // que le socle l'eut retiré de son index : la liste se fabrique ici,
         // à partir des titres bruts. Voir `repererLesVols`.
+        // ⚠️ ET UNE SEULE LETTRE N'EST PAS UNE CLÉ, pour la même raison que
+        // chez les personnages : « Сага о Винланде 2 » ne laisse que « 2 »
+        // une fois le cyrillique retiré, et taper « 2 » payait 200 m sur
+        // une question MAPPA. Deux caractères gardent « 86 » et « Ex ».
         [o[0], ...(o[1] || [])].forEach((n) => {
             const k = A.norm(n);
-            if (k && !A.estVolee(k)) clefs.add(k);
+            if (k && k.length >= 2 && !A.estVolee(k)) clefs.add(k);
         });
         // Les abréviations d'un mot, nommées une par une dans le socle.
         const courts = A.raccourcisDe(o[0]);

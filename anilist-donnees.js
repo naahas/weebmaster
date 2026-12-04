@@ -543,19 +543,88 @@ function cotable(popularite) {
 // La tolérance aux fautes ne s'ouvre qu'à partir de cinq lettres : en dessous,
 // une faute transforme un mot en un autre mot (« Ace » / « Ice »), et on
 // validerait une réponse que le joueur n'a pas donnée.
+// Le texte tapé est-il un début de titre QUI S'ARRÊTE SUR UN MOT ? On
+// recompose les préfixes du nom mot à mot et on compare : « vinlandsaga » est
+// le préfixe de deux mots de « Vinland Saga Season 2 », « vinlandsa » ne l'est
+// d'aucun.
+//
+// ⚠️ ON JUGE SUR LE NOM AFFICHÉ, PAS SUR LES ALIAS, et c'est délibérément
+// conservateur : un alias peut être une traduction entière, découper dessus
+// multiplierait les débuts acceptables sans qu'on puisse les relire. « sorcery »
+// ne vaudra donc pas « Sorcery Fight » — il faudra le titre entier, qui est
+// déjà une clé exacte.
+function estFrontiere(e, t) {
+    const mots = String(e.nom || '').trim().split(/\s+/);
+    let cumul = '';
+    for (const m of mots) {
+        cumul += norm(m);
+        if (!cumul) continue;
+        if (cumul === t) return true;
+        if (cumul.length > t.length) return false;
+    }
+    return false;
+}
+
 function correspondre(liste, texte, options = {}) {
     const t = norm(texte);
     if (!t) return null;
     if (options.initiale && t[0] !== options.initiale) return null;
 
+    // ⚠️ À CLÉ PARTAGÉE, LE PLUS AIMÉ GAGNE — et pas « le premier posé ».
+    // C'est la règle centrale du socle, déjà appliquée plus bas à égalité de
+    // distance ; l'index exact, lui, gardait la première entrée rencontrée et
+    // dépendait donc de l'ordre de la liste. Depuis que le nom de famille est
+    // toujours une clé (4 décembre 2026), « Rengoku » est porté par cinq
+    // personnages de Demon Slayer : il doit tomber sur Kyojuro, pas sur un
+    // figurant que le tri aurait mis devant.
     if (!liste._idx) {
         liste._idx = new Map();
         liste.forEach((e) => e.clefs.forEach((k) => {
-            if (!liste._idx.has(k)) liste._idx.set(k, e);
+            const vu = liste._idx.get(k);
+            if (!vu || (e.poids || 0) > (vu.poids || 0)) liste._idx.set(k, e);
         }));
     }
     const exact = liste._idx.get(t);
     if (exact) return exact;
+
+    // ⚠️ LE DÉBUT DU TITRE SUFFIT, et c'est le cas « Vinland Saga » : la
+    // question demandait un anime du studio MAPPA, la liste contient
+    // « Vinland Saga Season 2 » — MAPPA — mais pas « Vinland Saga », qui est
+    // de WIT. Le joueur tape le nom de la série, pas celui de la saison, et
+    // il avait raison. Même chose pour « Naruto » quand la liste ne tient que
+    // « Naruto Shippuden ».
+    //
+    // ⚠️ ET IL FAUT AVOIR TAPÉ UN VRAI TITRE, pas n'importe quel début de
+    // mot. C'est le garde qui sépare « vinland saga » de « dragon », et il
+    // m'a manqué au premier jet : sans lui, « dragon » payait Dragon Ball et
+    // « shingeki » Shingeki no Kyojin, alors que la banque refuse ces deux
+    // mots depuis toujours comme trop vagues. On exige donc que le texte
+    // existe TEL QUEL au catalogue — « Vinland Saga » y est une œuvre à part
+    // entière, « dragon » n'est le titre de rien. La règle se dit en une
+    // phrase : tu as nommé une vraie œuvre, et la liste en contient une
+    // suite.
+    //
+    // ⚠️ LE PLANCHER DE CINQ LETTRES S'APPLIQUE ICI AUSSI, et le préfixe doit
+    // s'arrêter sur une FRONTIÈRE DE MOT du titre d'origine, sinon « naruto »
+    // attraperait un « Narutomaki » quelconque. À plusieurs candidats, le
+    // plus aimé — comme partout.
+    // ⚠️ UNE ŒUVRE, ET SEULEMENT UNE ŒUVRE. J'avais écrit « œuvre OU
+    // personnage », et ça rouvrait la porte en grand : il existe un
+    // personnage nommé « Dragon » (le père de Luffy), donc « dragon » passait
+    // le garde et payait Dragon Ball. Les saisons sont un problème d'œuvres —
+    // « Vinland Saga Season 2 », « Naruto Shippuden » — et les personnages
+    // n'en ont pas. Côté personnages, la règle d'Adem passe par les clés :
+    // prénom seul et nom seul en sont déjà.
+    if (t.length < 5) return null;
+    if (idxOeuvres.has(t)) {
+        let parDebut = null;
+        for (const e of liste) {
+            if (!e.clefs.some((k) => k.length > t.length && k.startsWith(t)
+                                     && estFrontiere(e, t))) continue;
+            if (!parDebut || (e.poids || 0) > (parDebut.poids || 0)) parDebut = e;
+        }
+        if (parDebut) return parDebut;
+    }
 
     // ⚠️ CINQ LETTRES, COMME BOMBANIME — redescendu de sept le 3 décembre
     // 2026, à la demande d'Adem : il veut la même indulgence dans les deux
@@ -570,7 +639,8 @@ function correspondre(liste, texte, options = {}) {
     //
     // Le garde juste en dessous règle ce cas-là à la racine, et il permet
     // de rouvrir le seuil. Voir `dejaUnNomDuCatalogue`.
-    if (t.length < 5) return null;
+    // (Le plancher lui-même est appliqué plus haut, avant la règle du début
+    // de titre, qui en a besoin pour la même raison.)
     const tol = t.length >= 11 ? 2 : 1;
     let meilleur = null;
     let distance = 99;

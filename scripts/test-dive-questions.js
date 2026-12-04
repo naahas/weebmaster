@@ -133,11 +133,31 @@ function ok(titre, condition, detail) {
         ok('un prénom seul passe : « Sasuke »', !!dit('Sasuke'), 'refusé');
         ok('et désigne le plus aimé : « Itachi » → Itachi Uchiha',
            dit('Itachi') && /Itachi/.test(dit('Itachi').nom));
-        // ⚠️ Un CLAN ne passe pas : « Cite un Uchiha » est une question à
-        // part entière, et l'accepter ici paierait sa réponse.
-        ok('⚠️ un nom de clan est refusé : « Uchiha »', !dit('Uchiha'),
-           dit('Uchiha') ? dit('Uchiha').nom : '');
-        ok('⚠️ idem « Uzumaki »', !dit('Uzumaki'));
+        // ⚠️ RETOURNÉ LE 4 DÉCEMBRE 2026, PAR ADEM, EN PARTIE. Un nom de
+        // famille était refusé quand plusieurs personnages de la liste le
+        // portaient — pour qu'« Uchiha », qui désigne un clan, ne paie pas
+        // d'avance la réponse d'une question « Cite un Uchiha ». L'effet
+        // réel était l'inverse de l'intention : Demon Slayer compte cinq
+        // Rengoku, donc « Rengoku » était refusé, et la règle punissait
+        // exactement les familles que tout le monde connaît.
+        // Sa décision, mot pour mot : « on va accepter juste les prénom
+        // seul / nom seul, si quelqu'un veut dire un perso précis il dit le
+        // nom prénom ». Un nom de famille partagé désigne donc le plus aimé.
+        ok('un nom de famille seul passe : « Uchiha » → le plus aimé',
+           dit('Uchiha') && /Uchiha/.test(dit('Uchiha').nom),
+           dit('Uchiha') ? dit('Uchiha').nom : 'refusé');
+        ok('idem « Uzumaki »', dit('Uzumaki') && /Uzumaki/.test(dit('Uzumaki').nom),
+           dit('Uzumaki') ? dit('Uzumaki').nom : 'refusé');
+        // ⚠️ ET LE NOM COMPLET RESTE EXACT : c'est la contrepartie de la
+        // règle, celle qui permet de viser quelqu'un de précis.
+        ok('⚠️ et le nom complet désigne toujours le bon',
+           dit('Sasuke Uchiha') && /Sasuke/.test(dit('Sasuke Uchiha').nom),
+           dit('Sasuke Uchiha') ? dit('Sasuke Uchiha').nom : 'refusé');
+        // ⚠️ LE CAS QUI A DÉCLENCHÉ TOUT ÇA, en partie réelle : « Hachibi »
+        // est un alias de Gyuuki, et il était refusé.
+        ok('⚠️ un alias seul passe : « Hachibi » → Gyuuki',
+           dit('Hachibi') && /Gyuuki/i.test(dit('Hachibi').nom),
+           dit('Hachibi') ? dit('Hachibi').nom : 'refusé');
     }
     const qJJK = cat.find((q) => /JUJUTSU KAISEN<\/em>/.test(q.texte));
     if (qJJK) {
@@ -172,6 +192,54 @@ function ok(titre, condition, detail) {
         ok('mais le titre entier passe toujours',
            !!dit('Attack on Titan') && !!dit('Shingeki no Kyojin'));
     }
+
+    // ── ⚠️ Ce qu'une vraie partie a trouvé, le 4 décembre 2026 ──
+    // Trois refus signalés par Adem pendant que deux de ses amis jouaient.
+    // Chacun avait une cause différente, et c'est pour ça qu'ils sont ici
+    // ensemble : ce bloc est la mémoire de la soirée.
+    console.log('\n— ⚠️ Les refus d’une partie réelle —');
+    const qH = cat.find((q) => /commence par <em>H<\/em>/.test(q.texte));
+    if (qH) {
+        const lh = Q.listeReponses(qH);
+        const ditH = (m) => A.correspondre(lh, m, { initiale: 'h' });
+        // Gyuuki tombait dans le seul seau G : la liste des H ne le contenait
+        // pas, et son alias le plus connu était donc injouable.
+        ok('⚠️ un alias qui commence par la lettre passe : « Hachibi »',
+           !!ditH('Hachibi'), 'refusé');
+        ok('⚠️ et son nom de catalogue, qui commence par G, reste refusé',
+           !ditH('Gyuki'), ditH('Gyuki') ? ditH('Gyuki').nom : '');
+    } else { ok('⚠️ la question en H existe', false, 'introuvable'); }
+
+    const qDS = cat.find((q) => /personnage de <em>Demon Slayer/.test(q.texte));
+    if (qDS) {
+        const lds = Q.listeReponses(qDS);
+        // Cinq Rengoku dans la série : l'ancienne règle les privait tous les
+        // cinq de leur nom de famille.
+        const r = A.correspondre(lds, 'Rengoku');
+        ok('⚠️ « Rengoku » passe, et désigne Kyojuro — le plus aimé des cinq',
+           r && /Kyoujurou|Kyojuro/i.test(r.nom), r ? r.nom : 'refusé');
+    } else { ok('⚠️ la question Demon Slayer existe', false, 'introuvable'); }
+
+    const qM = cat.find((q) => /studio <em>MAPPA<\/em>/.test(q.texte));
+    if (qM) {
+        const lm = Q.listeReponses(qM);
+        const ditM = (m) => A.correspondre(lm, m);
+        // La liste tient « Vinland Saga Season 2 » (MAPPA) mais pas « Vinland
+        // Saga » (WIT). Le joueur tape le nom de la série, et il a raison.
+        const v = ditM('Vinland Saga');
+        ok('⚠️ le nom de la série vaut pour la saison que la liste contient',
+           v && /Vinland Saga/i.test(v.nom), v ? v.nom : 'refusé');
+        // ⚠️ ET LE GARDE QUI VA AVEC. Sans lui la règle du début de titre
+        // ouvre tout : « dragon » est le nom d'un PERSONNAGE au catalogue, et
+        // il payait Dragon Ball.
+        ok('⚠️ mais un mot qui n’est le titre d’aucune œuvre reste refusé',
+           !ditM('dragon') && !ditM('shingeki'),
+           [ditM('dragon'), ditM('shingeki')].filter(Boolean).map((x) => x.nom).join(', '));
+        // ⚠️ ET UNE SEULE LETTRE N'EST PAS UNE RÉPONSE : l'alias russe de
+        // Vinland Saga Season 2 ne laissait que « 2 » après normalisation, et
+        // taper « 2 » payait 200 m.
+        ok('⚠️ et « 2 » ne paie rien', !ditM('2'), ditM('2') ? ditM('2').nom : '');
+    } else { ok('⚠️ la question MAPPA existe', false, 'introuvable'); }
 
     console.log('\n— Tirage —');
     const tirage = Q.tirer({ nb: 7 });
