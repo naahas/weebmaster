@@ -1,0 +1,5624 @@
+{
+  "v": 1,
+  "at": "2026-12-05",
+  "source": "MyAnimeList API v2, champ num_favorites",
+  "methode": "rushdata.json rapproche serie par serie de /v2/anime/{id}/characters, franchises suivies par les relations declarees par MAL",
+  "absents": {
+    "ecartes": {
+      "nana": "deux personnages differents portent ce nom dans Nana ; impossible de dire lequel est MAL 702",
+      "nana2": "idem — a trancher a la main, en regardant les deux portraits",
+      "grey": "doublon de `gray` dans rushdata.json : le meme Gray Fullbuster, deux fichiers",
+      "archer": "Archer (EMIYA) a ete confondu avec Gilgamesh par le champ alternative_name",
+      "regis": "son alias est « blue » : c est le rival, pas Sacha — ma table de noms francais se trompait"
+    },
+    "introuvables": [
+      "Hawks et Stain (My Hero Academia) : noms de heros, MAL les range sous leur etat civil",
+      "Boruto, Kawaki, Mitsuki, Sarada : la chaine de suites de Naruto n a pas mene jusqu a Boruto",
+      "Pixis (Attack on Titan) : MAL ecrit Pyxis",
+      "Ishtar (Fate), Sonic (One Punch Man), CC (Code Geass), Momo (To Love Ru), Volg (Hajime no Ippo)",
+      "Rintaro et Waguri : ⚠️ rushdata.json les range sous « Bloom Into You », mais ils viennent de Kaoru Hana wa Rin to Saku — defaut de NOS donnees"
+    ]
+  },
+  "personnages": [
+    {
+      "id": "lelouch",
+      "nom": "Lelouch",
+      "anime": "Code Geass",
+      "img": "lelouch.webp",
+      "malId": 417,
+      "favoris": 182116
+    },
+    {
+      "id": "luffy",
+      "nom": "Luffy",
+      "anime": "One Piece",
+      "img": "luffy.webp",
+      "malId": 40,
+      "favoris": 150467
+    },
+    {
+      "id": "levi",
+      "nom": "Levi",
+      "anime": "Attack on Titan",
+      "img": "levi.webp",
+      "malId": 45627,
+      "favoris": 147489
+    },
+    {
+      "id": "l",
+      "nom": "L",
+      "anime": "Death Note",
+      "img": "l.webp",
+      "malId": 71,
+      "favoris": 132448
+    },
+    {
+      "id": "zoro",
+      "nom": "Zoro",
+      "anime": "One Piece",
+      "img": "zoro.webp",
+      "malId": 62,
+      "favoris": 116772
+    },
+    {
+      "id": "killua",
+      "nom": "Killua",
+      "anime": "Hunter Hunter",
+      "img": "killua.webp",
+      "malId": 27,
+      "favoris": 102122
+    },
+    {
+      "id": "okabe",
+      "nom": "Okabe",
+      "anime": "Steins;Gate",
+      "img": "okabe.webp",
+      "malId": 35252,
+      "favoris": 101400
+    },
+    {
+      "id": "light",
+      "nom": "Light",
+      "anime": "Death Note",
+      "img": "light.webp",
+      "malId": 80,
+      "favoris": 100433
+    },
+    {
+      "id": "edward",
+      "nom": "Edward",
+      "anime": "Fullmetal Alchemist",
+      "img": "edward.webp",
+      "malId": 11,
+      "favoris": 92283
+    },
+    {
+      "id": "naruto",
+      "nom": "Naruto",
+      "anime": "Naruto",
+      "img": "naruto.webp",
+      "malId": 17,
+      "favoris": 88564
+    },
+    {
+      "id": "guts",
+      "nom": "Guts",
+      "anime": "Berserk",
+      "img": "guts.webp",
+      "malId": 422,
+      "favoris": 86636
+    },
+    {
+      "id": "gintoki",
+      "nom": "Gintoki",
+      "anime": "Gintama",
+      "img": "gintoki.webp",
+      "malId": 672,
+      "favoris": 77208
+    },
+    {
+      "id": "eren",
+      "nom": "Eren",
+      "anime": "Attack on Titan",
+      "img": "eren.webp",
+      "malId": 40882,
+      "favoris": 75650
+    },
+    {
+      "id": "kurisu",
+      "nom": "Kurisu",
+      "anime": "Steins;Gate",
+      "img": "kurisu.webp",
+      "malId": 34470,
+      "favoris": 69958
+    },
+    {
+      "id": "itachi",
+      "nom": "Itachi",
+      "anime": "Naruto",
+      "img": "itachi.webp",
+      "malId": 14,
+      "favoris": 68098
+    },
+    {
+      "id": "gojo",
+      "nom": "Gojo",
+      "anime": "Jujutsu Kaisen",
+      "img": "gojo.webp",
+      "malId": 164471,
+      "favoris": 64465
+    },
+    {
+      "id": "mikasa",
+      "nom": "Mikasa",
+      "anime": "Attack on Titan",
+      "img": "mikasa.webp",
+      "malId": 40881,
+      "favoris": 57489
+    },
+    {
+      "id": "kaneki",
+      "nom": "Kaneki",
+      "anime": "Tokyo Ghoul",
+      "img": "kaneki.webp",
+      "malId": 87275,
+      "favoris": 56080
+    },
+    {
+      "id": "hikki",
+      "nom": "Hikigaya",
+      "anime": "Oregairu",
+      "img": "hikki.webp",
+      "malId": 67065,
+      "favoris": 54050
+    },
+    {
+      "id": "spike",
+      "nom": "Spike",
+      "anime": "Cowboy Bebop",
+      "img": "spike.webp",
+      "malId": 1,
+      "favoris": 49553
+    },
+    {
+      "id": "kakashi",
+      "nom": "Kakashi",
+      "anime": "Naruto",
+      "img": "kakashi.webp",
+      "malId": 85,
+      "favoris": 49389
+    },
+    {
+      "id": "rem",
+      "nom": "Rem",
+      "anime": "Re:Zero",
+      "img": "rem.webp",
+      "malId": 118763,
+      "favoris": 48683
+    },
+    {
+      "id": "saitama",
+      "nom": "Saitama",
+      "anime": "One Punch Man",
+      "img": "saitama.webp",
+      "malId": 73935,
+      "favoris": 48010
+    },
+    {
+      "id": "joseph",
+      "nom": "Joseph",
+      "anime": "JoJo",
+      "img": "joseph.webp",
+      "malId": 6356,
+      "favoris": 44830
+    },
+    {
+      "id": "reigen",
+      "nom": "Reigen",
+      "anime": "Mob Psycho 100",
+      "img": "reigen.webp",
+      "malId": 109931,
+      "favoris": 43087
+    },
+    {
+      "id": "megumin",
+      "nom": "Megumin",
+      "anime": "Konosuba",
+      "img": "megumin.webp",
+      "malId": 117225,
+      "favoris": 42564
+    },
+    {
+      "id": "hitagi",
+      "nom": "Hitagi",
+      "anime": "Monogatari",
+      "img": "hitagi.webp",
+      "malId": 22037,
+      "favoris": 41675
+    },
+    {
+      "id": "kirito",
+      "nom": "Kirito",
+      "anime": "Sword Art Online",
+      "img": "kirito.webp",
+      "malId": 36765,
+      "favoris": 40899
+    },
+    {
+      "id": "mai",
+      "nom": "Mai",
+      "anime": "Bunny Girl Senpai",
+      "img": "mai.webp",
+      "malId": 118739,
+      "favoris": 40717
+    },
+    {
+      "id": "violet",
+      "nom": "Violet",
+      "anime": "Violet Evergarden",
+      "img": "violet.webp",
+      "malId": 141354,
+      "favoris": 40274
+    },
+    {
+      "id": "roy_mustang",
+      "nom": "Roy Mustang",
+      "anime": "Fullmetal Alchemist",
+      "img": "roy_mustang.webp",
+      "malId": 68,
+      "favoris": 40028
+    },
+    {
+      "id": "yato",
+      "nom": "Yato",
+      "anime": "Noragami",
+      "img": "yato.webp",
+      "malId": 84677,
+      "favoris": 39632
+    },
+    {
+      "id": "002",
+      "nom": "002",
+      "anime": "Darling in the Franxx",
+      "img": "002.webp",
+      "malId": 155679,
+      "favoris": 38081
+    },
+    {
+      "id": "ichigo",
+      "nom": "Ichigo",
+      "anime": "Bleach",
+      "img": "ichigo.webp",
+      "malId": 5,
+      "favoris": 37865
+    },
+    {
+      "id": "dazai",
+      "nom": "Dazai",
+      "anime": "Bungou Stray Dogs",
+      "img": "dazai.webp",
+      "malId": 125056,
+      "favoris": 36523
+    },
+    {
+      "id": "thorfinn",
+      "nom": "Thorfinn",
+      "anime": "Vinland Saga",
+      "img": "thorfinn.webp",
+      "malId": 10138,
+      "favoris": 36492
+    },
+    {
+      "id": "hisoka",
+      "nom": "Hisoka",
+      "anime": "Hunter Hunter",
+      "img": "hisoka.webp",
+      "malId": 31,
+      "favoris": 35556
+    },
+    {
+      "id": "kamina",
+      "nom": "Kamina",
+      "anime": "Gurren Lagann",
+      "img": "kamina.webp",
+      "malId": 2075,
+      "favoris": 35149
+    },
+    {
+      "id": "onizuka",
+      "nom": "Onizuka",
+      "anime": "GTO",
+      "img": "onizuka.webp",
+      "malId": 434,
+      "favoris": 34217
+    },
+    {
+      "id": "sanji",
+      "nom": "Sanji",
+      "anime": "One Piece",
+      "img": "sanji.webp",
+      "malId": 305,
+      "favoris": 33826
+    },
+    {
+      "id": "saber",
+      "nom": "Saber",
+      "anime": "Fate",
+      "img": "saber.webp",
+      "malId": 497,
+      "favoris": 33745
+    },
+    {
+      "id": "frieren",
+      "nom": "Frieren",
+      "anime": "Frieren",
+      "img": "frieren.webp",
+      "malId": 184947,
+      "favoris": 33601
+    },
+    {
+      "id": "shinobu-bakemonoga",
+      "nom": "Shinobu",
+      "anime": "Monogatari",
+      "img": "shinobu-bakemonoga.webp",
+      "malId": 23602,
+      "favoris": 33593
+    },
+    {
+      "id": "aisaka",
+      "nom": "Taiga",
+      "anime": "Toradora",
+      "img": "aisaka.webp",
+      "malId": 12064,
+      "favoris": 32003
+    },
+    {
+      "id": "asukalangley",
+      "nom": "Asuka Langley",
+      "anime": "Evangelion",
+      "img": "asukalangley.webp",
+      "malId": 94,
+      "favoris": 31588
+    },
+    {
+      "id": "araragi",
+      "nom": "Araragi",
+      "anime": "Monogatari",
+      "img": "araragi.webp",
+      "malId": 22036,
+      "favoris": 31098
+    },
+    {
+      "id": "goku",
+      "nom": "Goku",
+      "anime": "Dragon Ball",
+      "img": "goku.webp",
+      "malId": 246,
+      "favoris": 31011
+    },
+    {
+      "id": "askeladd",
+      "nom": "Askeladd",
+      "anime": "Vinland Saga",
+      "img": "askeladd.webp",
+      "malId": 13020,
+      "favoris": 30857
+    },
+    {
+      "id": "subaru",
+      "nom": "Subaru",
+      "anime": "Re:Zero",
+      "img": "subaru.webp",
+      "malId": 118735,
+      "favoris": 30786
+    },
+    {
+      "id": "sasuke",
+      "nom": "Sasuke",
+      "anime": "Naruto",
+      "img": "sasuke.webp",
+      "malId": 13,
+      "favoris": 30575
+    },
+    {
+      "id": "asuna",
+      "nom": "Asuna",
+      "anime": "Sword Art Online",
+      "img": "asuna.webp",
+      "malId": 36828,
+      "favoris": 30015
+    },
+    {
+      "id": "yuno-mirainikki",
+      "nom": "Yuno",
+      "anime": "Mirai Nikki",
+      "img": "yuno-mirainikki.webp",
+      "malId": 4963,
+      "favoris": 29495
+    },
+    {
+      "id": "erwin",
+      "nom": "Erwin",
+      "anime": "Attack on Titan",
+      "img": "erwin.webp",
+      "malId": 46496,
+      "favoris": 29257
+    },
+    {
+      "id": "cc-codegeassh",
+      "nom": "C.C.",
+      "anime": "Code Geass",
+      "img": "cc-codegeassh.webp",
+      "malId": 1111,
+      "favoris": 28738
+    },
+    {
+      "id": "mob",
+      "nom": "Mob",
+      "anime": "Mob Psycho 100",
+      "img": "mob.webp",
+      "malId": 109929,
+      "favoris": 28311
+    },
+    {
+      "id": "homura",
+      "nom": "Homura",
+      "anime": "Madoka Magica",
+      "img": "homura.webp",
+      "malId": 38005,
+      "favoris": 28101
+    },
+    {
+      "id": "johan",
+      "nom": "Johan",
+      "anime": "Monster",
+      "img": "johan.webp",
+      "malId": 719,
+      "favoris": 27979
+    },
+    {
+      "id": "maomao",
+      "nom": "Maomao",
+      "anime": "The Apothecary Diaries",
+      "img": "maomao.webp",
+      "malId": 155904,
+      "favoris": 27411
+    },
+    {
+      "id": "jotaro",
+      "nom": "Jotaro",
+      "anime": "JoJo",
+      "img": "jotaro.webp",
+      "malId": 4003,
+      "favoris": 27404
+    },
+    {
+      "id": "kurapika",
+      "nom": "Kurapika",
+      "anime": "Hunter Hunter",
+      "img": "kurapika.webp",
+      "malId": 28,
+      "favoris": 27022
+    },
+    {
+      "id": "marin",
+      "nom": "Marin",
+      "anime": "My Dress-Up Darling",
+      "img": "marin.webp",
+      "malId": 166439,
+      "favoris": 26998
+    },
+    {
+      "id": "kaguya",
+      "nom": "Kaguya",
+      "anime": "Kaguya-sama",
+      "img": "kaguya.webp",
+      "malId": 136359,
+      "favoris": 26923
+    },
+    {
+      "id": "deku",
+      "nom": "Deku",
+      "anime": "My Hero Academia",
+      "img": "deku.webp",
+      "malId": 117909,
+      "favoris": 26642
+    },
+    {
+      "id": "kaori",
+      "nom": "Kaori",
+      "anime": "Your Lie in April",
+      "img": "kaori.webp",
+      "malId": 69411,
+      "favoris": 25624
+    },
+    {
+      "id": "rin",
+      "nom": "Rin",
+      "anime": "Fate",
+      "img": "rin.webp",
+      "malId": 498,
+      "favoris": 25553
+    },
+    {
+      "id": "tanjiro",
+      "nom": "Tanjiro",
+      "anime": "Demon Slayer",
+      "img": "tanjiro.webp",
+      "malId": 146156,
+      "favoris": 25480
+    },
+    {
+      "id": "emilia",
+      "nom": "Emilia",
+      "anime": "Re:Zero",
+      "img": "emilia.webp",
+      "malId": 118737,
+      "favoris": 25475
+    },
+    {
+      "id": "todoroki",
+      "nom": "Todoroki",
+      "anime": "My Hero Academia",
+      "img": "todoroki.webp",
+      "malId": 118489,
+      "favoris": 25426
+    },
+    {
+      "id": "saiki",
+      "nom": "Saiki",
+      "anime": "Saiki K",
+      "img": "saiki.webp",
+      "malId": 90291,
+      "favoris": 25240
+    },
+    {
+      "id": "bakugo",
+      "nom": "Bakugo",
+      "anime": "My Hero Academia",
+      "img": "bakugo.webp",
+      "malId": 117911,
+      "favoris": 24772
+    },
+    {
+      "id": "limule",
+      "nom": "limule",
+      "anime": "Tensura",
+      "img": "limule.webp",
+      "malId": 131549,
+      "favoris": 24726
+    },
+    {
+      "id": "senku",
+      "nom": "Senku",
+      "anime": "Dr. Stone",
+      "img": "senku.webp",
+      "malId": 148984,
+      "favoris": 24579
+    },
+    {
+      "id": "robin",
+      "nom": "Robin",
+      "anime": "One Piece",
+      "img": "robin.webp",
+      "malId": 61,
+      "favoris": 24408
+    },
+    {
+      "id": "yukino",
+      "nom": "Yukino",
+      "anime": "Oregairu",
+      "img": "yukino.webp",
+      "malId": 67067,
+      "favoris": 23756
+    },
+    {
+      "id": "denji",
+      "nom": "Denji",
+      "anime": "Chainsaw Man",
+      "img": "denji.webp",
+      "malId": 170732,
+      "favoris": 23685
+    },
+    {
+      "id": "power",
+      "nom": "Power",
+      "anime": "Chainsaw Man",
+      "img": "power.webp",
+      "malId": 170733,
+      "favoris": 23543
+    },
+    {
+      "id": "revy",
+      "nom": "Revy",
+      "anime": "Black Lagoon",
+      "img": "revy.webp",
+      "malId": 458,
+      "favoris": 23443
+    },
+    {
+      "id": "gon",
+      "nom": "Gon",
+      "anime": "Hunter Hunter",
+      "img": "gon.webp",
+      "malId": 30,
+      "favoris": 23138
+    },
+    {
+      "id": "izaya",
+      "nom": "Izaya",
+      "anime": "Durarara",
+      "img": "izaya.webp",
+      "malId": 24596,
+      "favoris": 22930
+    },
+    {
+      "id": "sebastian",
+      "nom": "Sebastian",
+      "anime": "Black Butler",
+      "img": "sebastian.webp",
+      "malId": 10863,
+      "favoris": 22723
+    },
+    {
+      "id": "rei",
+      "nom": "Rei",
+      "anime": "Evangelion",
+      "img": "rei.webp",
+      "malId": 86,
+      "favoris": 22696
+    },
+    {
+      "id": "natsu",
+      "nom": "Natsu",
+      "anime": "Fairy Tail",
+      "img": "natsu.webp",
+      "malId": 5187,
+      "favoris": 22536
+    },
+    {
+      "id": "miku",
+      "nom": "Miku",
+      "anime": "Gotoubun no Hanayome",
+      "img": "miku.webp",
+      "malId": 160603,
+      "favoris": 22517
+    },
+    {
+      "id": "law",
+      "nom": "Law",
+      "anime": "One Piece",
+      "img": "law.webp",
+      "malId": 13767,
+      "favoris": 22077
+    },
+    {
+      "id": "armin",
+      "nom": "Armin",
+      "anime": "Attack on Titan",
+      "img": "armin.webp",
+      "malId": 46494,
+      "favoris": 22019
+    },
+    {
+      "id": "yuu",
+      "nom": "Yuu",
+      "anime": "Kaguya-sama",
+      "img": "yuu.webp",
+      "malId": 143185,
+      "favoris": 22005
+    },
+    {
+      "id": "shinji",
+      "nom": "Shinji",
+      "anime": "Evangelion",
+      "img": "shinji.webp",
+      "malId": 89,
+      "favoris": 21785
+    },
+    {
+      "id": "vegeta",
+      "nom": "Vegeta",
+      "anime": "Dragon Ball",
+      "img": "vegeta.webp",
+      "malId": 913,
+      "favoris": 21742
+    },
+    {
+      "id": "kazuma",
+      "nom": "Kazuma",
+      "anime": "Konosuba",
+      "img": "kazuma.webp",
+      "malId": 117221,
+      "favoris": 21558
+    },
+    {
+      "id": "hange",
+      "nom": "Hange",
+      "anime": "Attack on Titan",
+      "img": "hange.webp",
+      "malId": 71121,
+      "favoris": 21424
+    },
+    {
+      "id": "gyro",
+      "nom": "Gyro",
+      "anime": "JoJo",
+      "img": "gyro.webp",
+      "malId": 11772,
+      "favoris": 20339
+    },
+    {
+      "id": "korosensei",
+      "nom": "Koro-sensei",
+      "anime": "Assassination Classroom",
+      "img": "korosensei.webp",
+      "malId": 65643,
+      "favoris": 20260
+    },
+    {
+      "id": "rias",
+      "nom": "Rias",
+      "anime": "High School DxD",
+      "img": "rias.webp",
+      "malId": 50389,
+      "favoris": 20216
+    },
+    {
+      "id": "shoyo",
+      "nom": "Hinata",
+      "anime": "Haikyuu",
+      "img": "shoyo.webp",
+      "malId": 64769,
+      "favoris": 19756
+    },
+    {
+      "id": "erza",
+      "nom": "Erza",
+      "anime": "Fairy Tail",
+      "img": "erza.webp",
+      "malId": 5189,
+      "favoris": 19510
+    },
+    {
+      "id": "shikamaru",
+      "nom": "Shikamaru",
+      "anime": "Naruto",
+      "img": "shikamaru.webp",
+      "malId": 2007,
+      "favoris": 19033
+    },
+    {
+      "id": "takumi",
+      "nom": "Takumi",
+      "anime": "Maid Sama",
+      "img": "takumi.webp",
+      "malId": 14523,
+      "favoris": 18967
+    },
+    {
+      "id": "misato",
+      "nom": "Misato",
+      "anime": "Evangelion",
+      "img": "misato.webp",
+      "malId": 1259,
+      "favoris": 18641
+    },
+    {
+      "id": "meruem",
+      "nom": "Meruem",
+      "anime": "Hunter Hunter",
+      "img": "meruem.webp",
+      "malId": 23277,
+      "favoris": 18450
+    },
+    {
+      "id": "hitori",
+      "nom": "Hitori",
+      "anime": "Bocchi the Rock",
+      "img": "hitori.webp",
+      "malId": 206276,
+      "favoris": 18170
+    },
+    {
+      "id": "itadori",
+      "nom": "Itadori",
+      "anime": "Jujutsu Kaisen",
+      "img": "itadori.webp",
+      "malId": 163847,
+      "favoris": 18071
+    },
+    {
+      "id": "makima",
+      "nom": "Makima",
+      "anime": "Chainsaw Man",
+      "img": "makima.webp",
+      "malId": 170734,
+      "favoris": 17994
+    },
+    {
+      "id": "simon",
+      "nom": "Simon",
+      "anime": "Gurren Lagann",
+      "img": "simon.webp",
+      "malId": 2257,
+      "favoris": 17940
+    },
+    {
+      "id": "kiritsugu",
+      "nom": "Kiritsugu",
+      "anime": "Fate",
+      "img": "kiritsugu.webp",
+      "malId": 10010,
+      "favoris": 17183
+    },
+    {
+      "id": "chopper",
+      "nom": "Chopper",
+      "anime": "One Piece",
+      "img": "chopper.webp",
+      "malId": 309,
+      "favoris": 17168
+    },
+    {
+      "id": "ryuuko",
+      "nom": "Ryuuko",
+      "anime": "Kill la Kill",
+      "img": "ryuuko.webp",
+      "malId": 83797,
+      "favoris": 17039
+    },
+    {
+      "id": "sakuta",
+      "nom": "Sakuta",
+      "anime": "Bunny Girl Senpai",
+      "img": "sakuta.webp",
+      "malId": 118733,
+      "favoris": 16943
+    },
+    {
+      "id": "soma",
+      "nom": "Soma",
+      "anime": "Food Wars",
+      "img": "soma.webp",
+      "malId": 75216,
+      "favoris": 16928
+    },
+    {
+      "id": "zenitsu",
+      "nom": "Zenitsu",
+      "anime": "Demon Slayer",
+      "img": "zenitsu.webp",
+      "malId": 146158,
+      "favoris": 16826
+    },
+    {
+      "id": "nami",
+      "nom": "Nami",
+      "anime": "One Piece",
+      "img": "nami.webp",
+      "malId": 723,
+      "favoris": 16794
+    },
+    {
+      "id": "shouko",
+      "nom": "Shouko",
+      "anime": "A Silent Voice",
+      "img": "shouko.webp",
+      "malId": 80243,
+      "favoris": 16662
+    },
+    {
+      "id": "miyamura",
+      "nom": "Miyamura",
+      "anime": "Horimiya",
+      "img": "miyamura.webp",
+      "malId": 66173,
+      "favoris": 16613
+    },
+    {
+      "id": "dio",
+      "nom": "Dio",
+      "anime": "JoJo",
+      "img": "dio.webp",
+      "malId": 4004,
+      "favoris": 16586
+    },
+    {
+      "id": "lain",
+      "nom": "Lain",
+      "anime": "Serial Experiments Lain",
+      "img": "lain.webp",
+      "malId": 2219,
+      "favoris": 16530
+    },
+    {
+      "id": "karma",
+      "nom": "Karma",
+      "anime": "Assassination Classroom",
+      "img": "karma.webp",
+      "malId": 71933,
+      "favoris": 16524
+    },
+    {
+      "id": "griffith",
+      "nom": "Griffith",
+      "anime": "Berserk",
+      "img": "griffith.webp",
+      "malId": 424,
+      "favoris": 16464
+    },
+    {
+      "id": "shizuo",
+      "nom": "Shizuo",
+      "anime": "Durarara",
+      "img": "shizuo.webp",
+      "malId": 24595,
+      "favoris": 16340
+    },
+    {
+      "id": "gilgamesh",
+      "nom": "Gilgamesh",
+      "anime": "Fate",
+      "img": "gilgamesh.webp",
+      "malId": 2514,
+      "favoris": 16308
+    },
+    {
+      "id": "shiina",
+      "nom": "Shiina",
+      "anime": "Sakurasou",
+      "img": "shiina.webp",
+      "malId": 61371,
+      "favoris": 16207
+    },
+    {
+      "id": "okazaki",
+      "nom": "Okazaki",
+      "anime": "Clannad",
+      "img": "okazaki.webp",
+      "malId": 4606,
+      "favoris": 16188
+    },
+    {
+      "id": "yami",
+      "nom": "Yami",
+      "anime": "Black Clover",
+      "img": "yami.webp",
+      "malId": 127764,
+      "favoris": 16121
+    },
+    {
+      "id": "kyo",
+      "nom": "Kyo",
+      "anime": "Fruits Basket",
+      "img": "kyo.webp",
+      "malId": 209,
+      "favoris": 16000
+    },
+    {
+      "id": "urahara",
+      "nom": "Urahara",
+      "anime": "Bleach",
+      "img": "urahara.webp",
+      "malId": 210,
+      "favoris": 15862
+    },
+    {
+      "id": "chika",
+      "nom": "Chika",
+      "anime": "Kaguya-sama",
+      "img": "chika.webp",
+      "malId": 140810,
+      "favoris": 15754
+    },
+    {
+      "id": "alphonse",
+      "nom": "Alphonse",
+      "anime": "Fullmetal Alchemist",
+      "img": "alphonse.webp",
+      "malId": 12,
+      "favoris": 15692
+    },
+    {
+      "id": "nino",
+      "nom": "Nino",
+      "anime": "Gotoubun no Hanayome",
+      "img": "nino.webp",
+      "malId": 161472,
+      "favoris": 15642
+    },
+    {
+      "id": "zaraki",
+      "nom": "Zaraki",
+      "anime": "Bleach",
+      "img": "zaraki.webp",
+      "malId": 909,
+      "favoris": 15600
+    },
+    {
+      "id": "asta",
+      "nom": "Asta",
+      "anime": "Black Clover",
+      "img": "asta.webp",
+      "malId": 124731,
+      "favoris": 15581
+    },
+    {
+      "id": "aizen",
+      "nom": "Aizen",
+      "anime": "Bleach",
+      "img": "aizen.webp",
+      "malId": 1086,
+      "favoris": 15554
+    },
+    {
+      "id": "anya",
+      "nom": "Anya",
+      "anime": "Spy Family",
+      "img": "anya.webp",
+      "malId": 170256,
+      "favoris": 15491
+    },
+    {
+      "id": "inosuke",
+      "nom": "Inosuke",
+      "anime": "Demon Slayer",
+      "img": "inosuke.webp",
+      "malId": 146159,
+      "favoris": 15463
+    },
+    {
+      "id": "jiraiya",
+      "nom": "Jiraiya",
+      "anime": "Naruto",
+      "img": "jiraiya.webp",
+      "malId": 2423,
+      "favoris": 15261
+    },
+    {
+      "id": "mugen",
+      "nom": "Mugen",
+      "anime": "Samurai Champloo",
+      "img": "mugen.webp",
+      "malId": 390,
+      "favoris": 15220
+    },
+    {
+      "id": "sora",
+      "nom": "Sora",
+      "anime": "No Game No Life",
+      "img": "sora.webp",
+      "malId": 82523,
+      "favoris": 15067
+    },
+    {
+      "id": "rengoku",
+      "nom": "Rengoku",
+      "anime": "Demon Slayer",
+      "img": "rengoku.webp",
+      "malId": 151143,
+      "favoris": 14808
+    },
+    {
+      "id": "usopp",
+      "nom": "Usopp",
+      "anime": "One Piece",
+      "img": "usopp.webp",
+      "malId": 724,
+      "favoris": 14762
+    },
+    {
+      "id": "kageyama",
+      "nom": "Kageyama",
+      "anime": "Haikyuu",
+      "img": "kageyama.webp",
+      "malId": 64771,
+      "favoris": 14755
+    },
+    {
+      "id": "nezuko",
+      "nom": "Nezuko",
+      "anime": "Demon Slayer",
+      "img": "nezuko.webp",
+      "malId": 146157,
+      "favoris": 14729
+    },
+    {
+      "id": "shiro",
+      "nom": "Shiro",
+      "anime": "No Game No Life",
+      "img": "shiro.webp",
+      "malId": 82525,
+      "favoris": 14558
+    },
+    {
+      "id": "lena",
+      "nom": "Lena",
+      "anime": "86",
+      "img": "lena.webp",
+      "malId": 150824,
+      "favoris": 14450
+    },
+    {
+      "id": "kira",
+      "nom": "Kira",
+      "anime": "JoJo",
+      "img": "kira.webp",
+      "malId": 12055,
+      "favoris": 14412
+    },
+    {
+      "id": "kanade",
+      "nom": "Kanade",
+      "anime": "Angel Beats",
+      "img": "kanade.webp",
+      "malId": 22369,
+      "favoris": 14349
+    },
+    {
+      "id": "juuzou",
+      "nom": "Juuzou",
+      "anime": "Tokyo Ghoul",
+      "img": "juuzou.webp",
+      "malId": 104437,
+      "favoris": 14309
+    },
+    {
+      "id": "ash",
+      "nom": "Ash",
+      "anime": "Banana Fish",
+      "img": "ash.webp",
+      "malId": 13580,
+      "favoris": 14277
+    },
+    {
+      "id": "nana-nana",
+      "nom": "Nana",
+      "anime": "Nana",
+      "img": "nana-nana.webp",
+      "malId": 702,
+      "favoris": 14155
+    },
+    {
+      "id": "nanami",
+      "nom": "Nanami",
+      "anime": "Jujutsu Kaisen",
+      "img": "nanami.webp",
+      "malId": 164473,
+      "favoris": 14144
+    },
+    {
+      "id": "kenzou",
+      "nom": "Kenzou",
+      "anime": "Monster",
+      "img": "kenzou.webp",
+      "malId": 718,
+      "favoris": 13843
+    },
+    {
+      "id": "gaara",
+      "nom": "Gaara",
+      "anime": "Naruto",
+      "img": "gaara.webp",
+      "malId": 1662,
+      "favoris": 13742
+    },
+    {
+      "id": "megumi",
+      "nom": "Megumi",
+      "anime": "Jujutsu Kaisen",
+      "img": "megumi.webp",
+      "malId": 164470,
+      "favoris": 13727
+    },
+    {
+      "id": "madara",
+      "nom": "Madara",
+      "anime": "Naruto",
+      "img": "madara.webp",
+      "malId": 53901,
+      "favoris": 13715
+    },
+    {
+      "id": "sukuna",
+      "nom": "Sukuna",
+      "anime": "Jujutsu Kaisen",
+      "img": "sukuna.webp",
+      "malId": 175198,
+      "favoris": 13501
+    },
+    {
+      "id": "okumura",
+      "nom": "Okumura",
+      "anime": "Blue Exorcist",
+      "img": "okumura.webp",
+      "malId": 24482,
+      "favoris": 13456
+    },
+    {
+      "id": "oikawa",
+      "nom": "Oikawa",
+      "anime": "Haikyuu",
+      "img": "oikawa.webp",
+      "malId": 71611,
+      "favoris": 13434
+    },
+    {
+      "id": "howl",
+      "nom": "Howl",
+      "anime": "Howl's Moving Castle",
+      "img": "howl.webp",
+      "malId": 507,
+      "favoris": 13187
+    },
+    {
+      "id": "hinata",
+      "nom": "Hinata",
+      "anime": "Naruto",
+      "img": "hinata.webp",
+      "malId": 1555,
+      "favoris": 13097
+    },
+    {
+      "id": "akeno",
+      "nom": "Akeno",
+      "anime": "High School DxD",
+      "img": "akeno.webp",
+      "malId": 51347,
+      "favoris": 13089
+    },
+    {
+      "id": "kagura",
+      "nom": "Kagura",
+      "anime": "Gintama",
+      "img": "kagura.webp",
+      "malId": 674,
+      "favoris": 13042
+    },
+    {
+      "id": "hori",
+      "nom": "Hori",
+      "anime": "Horimiya",
+      "img": "hori.webp",
+      "malId": 66171,
+      "favoris": 13015
+    },
+    {
+      "id": "ai2",
+      "nom": "Ai",
+      "anime": "Kaguya-sama",
+      "img": "ai2.webp",
+      "malId": 143196,
+      "favoris": 13008
+    },
+    {
+      "id": "mayuri-steinsgate",
+      "nom": "Mayuri",
+      "anime": "Steins;Gate",
+      "img": "mayuri-steinsgate.webp",
+      "malId": 35253,
+      "favoris": 13000
+    },
+    {
+      "id": "ryuk",
+      "nom": "Ryuk",
+      "anime": "Death Note",
+      "img": "ryuk.webp",
+      "malId": 75,
+      "favoris": 12981
+    },
+    {
+      "id": "nishinoya",
+      "nom": "Nishinoya",
+      "anime": "Haikyuu",
+      "img": "nishinoya.webp",
+      "malId": 67327,
+      "favoris": 12754
+    },
+    {
+      "id": "akame",
+      "nom": "Akame",
+      "anime": "Akame ga Kill",
+      "img": "akame.webp",
+      "malId": 63351,
+      "favoris": 12743
+    },
+    {
+      "id": "shinobu",
+      "nom": "Shinobu",
+      "anime": "Demon Slayer",
+      "img": "shinobu.webp",
+      "malId": 146736,
+      "favoris": 12582
+    },
+    {
+      "id": "giyu",
+      "nom": "Giyu",
+      "anime": "Demon Slayer",
+      "img": "giyu.webp",
+      "malId": 146735,
+      "favoris": 12560
+    },
+    {
+      "id": "esdeath",
+      "nom": "Esdeath",
+      "anime": "Akame ga Kill",
+      "img": "esdeath.webp",
+      "malId": 65239,
+      "favoris": 12544
+    },
+    {
+      "id": "shouya",
+      "nom": "Shouya",
+      "anime": "A Silent Voice",
+      "img": "shouya.webp",
+      "malId": 80491,
+      "favoris": 12522
+    },
+    {
+      "id": "deaththekid",
+      "nom": "Death the Kid",
+      "anime": "Soul Eater",
+      "img": "deaththekid.webp",
+      "malId": 8455,
+      "favoris": 12082
+    },
+    {
+      "id": "tooru",
+      "nom": "Tooru",
+      "anime": "Fruits Basket",
+      "img": "tooru.webp",
+      "malId": 207,
+      "favoris": 12082
+    },
+    {
+      "id": "yor",
+      "nom": "Yor",
+      "anime": "Spy Family",
+      "img": "yor.webp",
+      "malId": 170329,
+      "favoris": 12045
+    },
+    {
+      "id": "touka",
+      "nom": "Touka",
+      "anime": "Tokyo Ghoul",
+      "img": "touka.webp",
+      "malId": 87277,
+      "favoris": 12019
+    },
+    {
+      "id": "johnny",
+      "nom": "Johnny",
+      "anime": "JoJo",
+      "img": "johnny.webp",
+      "malId": 19492,
+      "favoris": 11987
+    },
+    {
+      "id": "reze",
+      "nom": "Reze",
+      "anime": "Chainsaw Man",
+      "img": "reze.webp",
+      "malId": 174751,
+      "favoris": 11960
+    },
+    {
+      "id": "yumeko",
+      "nom": "Yumeko",
+      "anime": "Gambling School",
+      "img": "yumeko.webp",
+      "malId": 119413,
+      "favoris": 11861
+    },
+    {
+      "id": "ban",
+      "nom": "Ban",
+      "anime": "Seven Deadly Sins",
+      "img": "ban.webp",
+      "malId": 77605,
+      "favoris": 11792
+    },
+    {
+      "id": "ace",
+      "nom": "Ace",
+      "anime": "One Piece",
+      "img": "ace.webp",
+      "malId": 2072,
+      "favoris": 11779
+    },
+    {
+      "id": "rudeus",
+      "nom": "Rudeus",
+      "anime": "Mushoku Tensei",
+      "img": "rudeus.webp",
+      "malId": 111245,
+      "favoris": 11761
+    },
+    {
+      "id": "nagisa",
+      "nom": "Nagisa",
+      "anime": "Clannad",
+      "img": "nagisa.webp",
+      "malId": 4604,
+      "favoris": 11673
+    },
+    {
+      "id": "wolfgang",
+      "nom": "Wolfgang",
+      "anime": "Monster",
+      "img": "wolfgang.webp",
+      "malId": 3096,
+      "favoris": 11612
+    },
+    {
+      "id": "tsubasa",
+      "nom": "Tsubasa",
+      "anime": "Monogatari",
+      "img": "tsubasa.webp",
+      "malId": 22055,
+      "favoris": 11556
+    },
+    {
+      "id": "minato",
+      "nom": "Minato",
+      "anime": "Naruto",
+      "img": "minato.webp",
+      "malId": 2535,
+      "favoris": 11474
+    },
+    {
+      "id": "aqua",
+      "nom": "Aqua",
+      "anime": "Konosuba",
+      "img": "aqua.webp",
+      "malId": 117223,
+      "favoris": 11365
+    },
+    {
+      "id": "chitoge",
+      "nom": "Chitoge",
+      "anime": "Nisekoi",
+      "img": "chitoge.webp",
+      "malId": 48391,
+      "favoris": 11333
+    },
+    {
+      "id": "brook",
+      "nom": "Brook",
+      "anime": "One Piece",
+      "img": "brook.webp",
+      "malId": 5627,
+      "favoris": 11291
+    },
+    {
+      "id": "kenma",
+      "nom": "Kenma",
+      "anime": "Haikyuu",
+      "img": "kenma.webp",
+      "malId": 71267,
+      "favoris": 11271
+    },
+    {
+      "id": "josuke",
+      "nom": "Josuke",
+      "anime": "JoJo",
+      "img": "josuke.webp",
+      "malId": 13085,
+      "favoris": 11259
+    },
+    {
+      "id": "chrollo",
+      "nom": "Chrollo",
+      "anime": "Hunter Hunter",
+      "img": "chrollo.webp",
+      "malId": 58,
+      "favoris": 11244
+    },
+    {
+      "id": "allmight",
+      "nom": "All Might",
+      "anime": "My Hero Academia",
+      "img": "allmight.webp",
+      "malId": 117921,
+      "favoris": 11024
+    },
+    {
+      "id": "chizuru",
+      "nom": "Chizuru",
+      "anime": "Rent a Girlfriend",
+      "img": "chizuru.webp",
+      "malId": 161286,
+      "favoris": 11019
+    },
+    {
+      "id": "sasha",
+      "nom": "Sasha",
+      "anime": "Attack on Titan",
+      "img": "sasha.webp",
+      "malId": 45887,
+      "favoris": 11002
+    },
+    {
+      "id": "aki",
+      "nom": "Aki",
+      "anime": "Chainsaw Man",
+      "img": "aki.webp",
+      "malId": 170735,
+      "favoris": 10949
+    },
+    {
+      "id": "nanachi",
+      "nom": "Nanachi",
+      "anime": "Made in Abyss",
+      "img": "nanachi.webp",
+      "malId": 140060,
+      "favoris": 10749
+    },
+    {
+      "id": "rukia",
+      "nom": "Rukia",
+      "anime": "Bleach",
+      "img": "rukia.webp",
+      "malId": 6,
+      "favoris": 10660
+    },
+    {
+      "id": "mikey",
+      "nom": "Mikey",
+      "anime": "Tokyo Revengers",
+      "img": "mikey.webp",
+      "malId": 175294,
+      "favoris": 10614
+    },
+    {
+      "id": "shinya",
+      "nom": "Shinya",
+      "anime": "Psycho-Pass",
+      "img": "shinya.webp",
+      "malId": 68315,
+      "favoris": 10549
+    },
+    {
+      "id": "nobara",
+      "nom": "Nobara",
+      "anime": "Jujutsu Kaisen",
+      "img": "nobara.webp",
+      "malId": 164472,
+      "favoris": 10516
+    },
+    {
+      "id": "roxy",
+      "nom": "Roxy",
+      "anime": "Mushoku Tensei",
+      "img": "roxy.webp",
+      "malId": 111341,
+      "favoris": 10511
+    },
+    {
+      "id": "tsukishima",
+      "nom": "Tsukishima",
+      "anime": "Haikyuu",
+      "img": "tsukishima.webp",
+      "malId": 67329,
+      "favoris": 10341
+    },
+    {
+      "id": "ulquiorra",
+      "nom": "Ulquiorra",
+      "anime": "Bleach",
+      "img": "ulquiorra.webp",
+      "malId": 1081,
+      "favoris": 10304
+    },
+    {
+      "id": "tamaki",
+      "nom": "Tamaki",
+      "anime": "Ouran High School Host Club",
+      "img": "tamaki.webp",
+      "malId": 19,
+      "favoris": 10288
+    },
+    {
+      "id": "reiner",
+      "nom": "Reiner",
+      "anime": "Attack on Titan",
+      "img": "reiner.webp",
+      "malId": 46484,
+      "favoris": 10280
+    },
+    {
+      "id": "shougo",
+      "nom": "Shougo",
+      "anime": "Psycho-Pass",
+      "img": "shougo.webp",
+      "malId": 69725,
+      "favoris": 10277
+    },
+    {
+      "id": "maki",
+      "nom": "Maki",
+      "anime": "Jujutsu Kaisen",
+      "img": "maki.webp",
+      "malId": 164482,
+      "favoris": 9844
+    },
+    {
+      "id": "kuroko",
+      "nom": "Kuroko",
+      "anime": "Kuroko no Basket",
+      "img": "kuroko.webp",
+      "malId": 18769,
+      "favoris": 9760
+    },
+    {
+      "id": "faye",
+      "nom": "Faye",
+      "anime": "Cowboy Bebop",
+      "img": "faye.webp",
+      "malId": 2,
+      "favoris": 9751
+    },
+    {
+      "id": "kaworu",
+      "nom": "Kaworu",
+      "anime": "Evangelion",
+      "img": "kaworu.webp",
+      "malId": 1261,
+      "favoris": 9712
+    },
+    {
+      "id": "toshiro",
+      "nom": "Toshiro",
+      "anime": "Bleach",
+      "img": "toshiro.webp",
+      "malId": 245,
+      "favoris": 9692
+    },
+    {
+      "id": "meliodas",
+      "nom": "Meliodas",
+      "anime": "Seven Deadly Sins",
+      "img": "meliodas.webp",
+      "malId": 72921,
+      "favoris": 9642
+    },
+    {
+      "id": "aomine",
+      "nom": "Aomine",
+      "anime": "Kuroko no Basket",
+      "img": "aomine.webp",
+      "malId": 36820,
+      "favoris": 9617
+    },
+    {
+      "id": "nagato",
+      "nom": "Nagato",
+      "anime": "Naruto",
+      "img": "nagato.webp",
+      "malId": 3180,
+      "favoris": 9587
+    },
+    {
+      "id": "kana",
+      "nom": "Kana",
+      "anime": "Oshi no Ko",
+      "img": "kana.webp",
+      "malId": 188038,
+      "favoris": 9492
+    },
+    {
+      "id": "katsura",
+      "nom": "Katsura",
+      "anime": "Gintama",
+      "img": "katsura.webp",
+      "malId": 1533,
+      "favoris": 9460
+    },
+    {
+      "id": "naofumi",
+      "nom": "Naofumi",
+      "anime": "Shield Hero",
+      "img": "naofumi.webp",
+      "malId": 112891,
+      "favoris": 9432
+    },
+    {
+      "id": "komi",
+      "nom": "Komi",
+      "anime": "Komi-san",
+      "img": "komi.webp",
+      "malId": 141790,
+      "favoris": 9429
+    },
+    {
+      "id": "madoka",
+      "nom": "Madoka",
+      "anime": "Madoka Magica",
+      "img": "madoka.webp",
+      "malId": 37832,
+      "favoris": 9344
+    },
+    {
+      "id": "yui",
+      "nom": "Yui",
+      "anime": "Oregairu",
+      "img": "yui.webp",
+      "malId": 67069,
+      "favoris": 9249
+    },
+    {
+      "id": "obito",
+      "nom": "Obito",
+      "anime": "Naruto",
+      "img": "obito.webp",
+      "malId": 2910,
+      "favoris": 9188
+    },
+    {
+      "id": "ippo",
+      "nom": "Ippo",
+      "anime": "Hajime no Ippo",
+      "img": "ippo.webp",
+      "malId": 15,
+      "favoris": 9168
+    },
+    {
+      "id": "jolyne",
+      "nom": "Jolyne",
+      "anime": "JoJo",
+      "img": "jolyne.webp",
+      "malId": 11222,
+      "favoris": 9089
+    },
+    {
+      "id": "sakuragi",
+      "nom": "Sakuragi",
+      "anime": "Slam Dunk",
+      "img": "sakuragi.webp",
+      "malId": 310,
+      "favoris": 8942
+    },
+    {
+      "id": "yona",
+      "nom": "Yona",
+      "anime": "Akatsuki no Yona",
+      "img": "yona.webp",
+      "malId": 43814,
+      "favoris": 8874
+    },
+    {
+      "id": "yuta",
+      "nom": "Yuta",
+      "anime": "Jujutsu Kaisen",
+      "img": "yuta.webp",
+      "malId": 168067,
+      "favoris": 8717
+    },
+    {
+      "id": "kosei",
+      "nom": "Kosei",
+      "anime": "Your Lie in April",
+      "img": "kosei.webp",
+      "malId": 69407,
+      "favoris": 8703
+    },
+    {
+      "id": "yusuke",
+      "nom": "Yusuke",
+      "anime": "Yu Yu Hakusho",
+      "img": "yusuke.webp",
+      "malId": 729,
+      "favoris": 8545
+    },
+    {
+      "id": "lucy2",
+      "nom": "Lucy",
+      "anime": "Cyberpunk Edgerunners",
+      "img": "lucy2.webp",
+      "malId": 213159,
+      "favoris": 8528
+    },
+    {
+      "id": "sawako",
+      "nom": "Sawako",
+      "anime": "Kimi ni Todoke",
+      "img": "sawako.webp",
+      "malId": 6977,
+      "favoris": 8526
+    },
+    {
+      "id": "hijikata",
+      "nom": "Hijikata",
+      "anime": "Gintama",
+      "img": "hijikata.webp",
+      "malId": 2650,
+      "favoris": 8482
+    },
+    {
+      "id": "shirogane",
+      "nom": "Shirogane",
+      "anime": "Kaguya-sama",
+      "img": "shirogane.webp",
+      "malId": 136685,
+      "favoris": 8467
+    },
+    {
+      "id": "lucy",
+      "nom": "Lucy",
+      "anime": "Fairy Tail",
+      "img": "lucy.webp",
+      "malId": 5186,
+      "favoris": 8391
+    },
+    {
+      "id": "rider",
+      "nom": "Rider",
+      "anime": "Fate",
+      "img": "rider.webp",
+      "malId": 16021,
+      "favoris": 8321
+    },
+    {
+      "id": "toji",
+      "nom": "Toji",
+      "anime": "Jujutsu Kaisen",
+      "img": "toji.webp",
+      "malId": 175543,
+      "favoris": 8292
+    },
+    {
+      "id": "escanor",
+      "nom": "Escanor",
+      "anime": "Seven Deadly Sins",
+      "img": "escanor.webp",
+      "malId": 95985,
+      "favoris": 8268
+    },
+    {
+      "id": "nagisa-ansatsukyo",
+      "nom": "Nagisa",
+      "anime": "Assassination Classroom",
+      "img": "nagisa-ansatsukyo.webp",
+      "malId": 65645,
+      "favoris": 8186
+    },
+    {
+      "id": "ray",
+      "nom": "Ray",
+      "anime": "The Promised Neverland",
+      "img": "ray.webp",
+      "malId": 144919,
+      "favoris": 8177
+    },
+    {
+      "id": "itsuki",
+      "nom": "Itsuki",
+      "anime": "Gotoubun no Hanayome",
+      "img": "itsuki.webp",
+      "malId": 161471,
+      "favoris": 8176
+    },
+    {
+      "id": "aizawa",
+      "nom": "Aizawa",
+      "anime": "My Hero Academia",
+      "img": "aizawa.webp",
+      "malId": 117915,
+      "favoris": 8160
+    },
+    {
+      "id": "toge",
+      "nom": "Toge",
+      "anime": "Jujutsu Kaisen",
+      "img": "toge.webp",
+      "malId": 164478,
+      "favoris": 8144
+    },
+    {
+      "id": "giorno",
+      "nom": "Giorno",
+      "anime": "JoJo",
+      "img": "giorno.webp",
+      "malId": 10529,
+      "favoris": 8142
+    },
+    {
+      "id": "ai",
+      "nom": "Ai",
+      "anime": "Oshi no Ko",
+      "img": "ai.webp",
+      "malId": 188037,
+      "favoris": 8139
+    },
+    {
+      "id": "haruhi",
+      "nom": "Haruhi",
+      "anime": "Ouran High School Host Club",
+      "img": "haruhi.webp",
+      "malId": 18,
+      "favoris": 8073
+    },
+    {
+      "id": "garou",
+      "nom": "Garou",
+      "anime": "One Punch Man",
+      "img": "garou.webp",
+      "malId": 112889,
+      "favoris": 7978
+    },
+    {
+      "id": "rohan",
+      "nom": "Rohan",
+      "anime": "JoJo",
+      "img": "rohan.webp",
+      "malId": 12659,
+      "favoris": 7936
+    },
+    {
+      "id": "gohan",
+      "nom": "Gohan",
+      "anime": "Dragon Ball",
+      "img": "gohan.webp",
+      "malId": 2093,
+      "favoris": 7800
+    },
+    {
+      "id": "leorio",
+      "nom": "Leorio",
+      "anime": "Hunter Hunter",
+      "img": "leorio.webp",
+      "malId": 29,
+      "favoris": 7792
+    },
+    {
+      "id": "mitsuha",
+      "nom": "Mitsuha",
+      "anime": "Your Name",
+      "img": "mitsuha.webp",
+      "malId": 137467,
+      "favoris": 7784
+    },
+    {
+      "id": "takamura",
+      "nom": "Takamura",
+      "anime": "Hajime no Ippo",
+      "img": "takamura.webp",
+      "malId": 845,
+      "favoris": 7775
+    },
+    {
+      "id": "gray",
+      "nom": "Gray",
+      "anime": "Fairy Tail",
+      "img": "gray.webp",
+      "malId": 4839,
+      "favoris": 7722
+    },
+    {
+      "id": "onodera",
+      "nom": "Onodera",
+      "anime": "Nisekoi",
+      "img": "onodera.webp",
+      "malId": 52723,
+      "favoris": 7716
+    },
+    {
+      "id": "satsuki",
+      "nom": "Satsuki",
+      "anime": "Kill la Kill",
+      "img": "satsuki.webp",
+      "malId": 83799,
+      "favoris": 7633
+    },
+    {
+      "id": "jean",
+      "nom": "Jean",
+      "anime": "Attack on Titan",
+      "img": "jean.webp",
+      "malId": 46498,
+      "favoris": 7562
+    },
+    {
+      "id": "misa",
+      "nom": "Misa",
+      "anime": "Death Note",
+      "img": "misa.webp",
+      "malId": 835,
+      "favoris": 7547
+    },
+    {
+      "id": "mayoi",
+      "nom": "Mayoi",
+      "anime": "Monogatari",
+      "img": "mayoi.webp",
+      "malId": 22052,
+      "favoris": 7514
+    },
+    {
+      "id": "haruko",
+      "nom": "Haruko",
+      "anime": "FLCL",
+      "img": "haruko.webp",
+      "malId": 627,
+      "favoris": 7505
+    },
+    {
+      "id": "bruno",
+      "nom": "Bruno",
+      "anime": "JoJo",
+      "img": "bruno.webp",
+      "malId": 13045,
+      "favoris": 7494
+    },
+    {
+      "id": "erisboreas",
+      "nom": "Eris Boreas",
+      "anime": "Mushoku Tensei",
+      "img": "erisboreas.webp",
+      "malId": 111335,
+      "favoris": 7473
+    },
+    {
+      "id": "mako",
+      "nom": "Mako",
+      "anime": "Kill la Kill",
+      "img": "mako.webp",
+      "malId": 91675,
+      "favoris": 7390
+    },
+    {
+      "id": "shirou",
+      "nom": "Shirou",
+      "anime": "Fate",
+      "img": "shirou.webp",
+      "malId": 496,
+      "favoris": 7338
+    },
+    {
+      "id": "byakuya",
+      "nom": "Byakuya",
+      "anime": "Bleach",
+      "img": "byakuya.webp",
+      "malId": 907,
+      "favoris": 7133
+    },
+    {
+      "id": "yoruichi",
+      "nom": "Yoruichi",
+      "anime": "Bleach",
+      "img": "yoruichi.webp",
+      "malId": 908,
+      "favoris": 7105
+    },
+    {
+      "id": "kuroo",
+      "nom": "Kuroo",
+      "anime": "Haikyuu",
+      "img": "kuroo.webp",
+      "malId": 71269,
+      "favoris": 7092
+    },
+    {
+      "id": "misaki",
+      "nom": "Misaki",
+      "anime": "Maid Sama",
+      "img": "misaki.webp",
+      "malId": 14941,
+      "favoris": 7065
+    },
+    {
+      "id": "grimmjow",
+      "nom": "Grimmjow",
+      "anime": "Bleach",
+      "img": "grimmjow.webp",
+      "malId": 1080,
+      "favoris": 6937
+    },
+    {
+      "id": "franky",
+      "nom": "Franky",
+      "anime": "One Piece",
+      "img": "franky.webp",
+      "malId": 64,
+      "favoris": 6859
+    },
+    {
+      "id": "katakuri",
+      "nom": "Katakuri",
+      "anime": "One Piece",
+      "img": "katakuri.webp",
+      "malId": 150775,
+      "favoris": 6842
+    },
+    {
+      "id": "shanks",
+      "nom": "Shanks",
+      "anime": "One Piece",
+      "img": "shanks.webp",
+      "malId": 727,
+      "favoris": 6791
+    },
+    {
+      "id": "tatsuhiro",
+      "nom": "Tatsuhiro",
+      "anime": "Welcome to the NHK",
+      "img": "tatsuhiro.webp",
+      "malId": 1839,
+      "favoris": 6713
+    },
+    {
+      "id": "vanitas",
+      "nom": "Vanitas",
+      "anime": "Vanitas no Carte",
+      "img": "vanitas.webp",
+      "malId": 136691,
+      "favoris": 6706
+    },
+    {
+      "id": "akashi",
+      "nom": "Akashi",
+      "anime": "Kuroko no Basket",
+      "img": "akashi.webp",
+      "malId": 42038,
+      "favoris": 6676
+    },
+    {
+      "id": "darkness",
+      "nom": "Darkness",
+      "anime": "Konosuba",
+      "img": "darkness.webp",
+      "malId": 117285,
+      "favoris": 6675
+    },
+    {
+      "id": "geto",
+      "nom": "Geto",
+      "anime": "Jujutsu Kaisen",
+      "img": "geto.webp",
+      "malId": 175542,
+      "favoris": 6672
+    },
+    {
+      "id": "akane-psychopass",
+      "nom": "Akane",
+      "anime": "Psycho-Pass",
+      "img": "akane-psychopass.webp",
+      "malId": 68583,
+      "favoris": 6667
+    },
+    {
+      "id": "celty",
+      "nom": "Celty",
+      "anime": "Durarara",
+      "img": "celty.webp",
+      "malId": 28331,
+      "favoris": 6641
+    },
+    {
+      "id": "sinbad",
+      "nom": "Sinbad",
+      "anime": "Magi",
+      "img": "sinbad.webp",
+      "malId": 42528,
+      "favoris": 6631
+    },
+    {
+      "id": "akane-oshinoko",
+      "nom": "Akane",
+      "anime": "Oshi no Ko",
+      "img": "akane-oshinoko.webp",
+      "malId": 195178,
+      "favoris": 6607
+    },
+    {
+      "id": "loid",
+      "nom": "Loid",
+      "anime": "Spy Family",
+      "img": "loid.webp",
+      "malId": 170258,
+      "favoris": 6603
+    },
+    {
+      "id": "maes",
+      "nom": "Maes",
+      "anime": "Fullmetal Alchemist",
+      "img": "maes.webp",
+      "malId": 69,
+      "favoris": 6587
+    },
+    {
+      "id": "rock_lee",
+      "nom": "Rock Lee",
+      "anime": "Naruto",
+      "img": "rock_lee.webp",
+      "malId": 306,
+      "favoris": 6549
+    },
+    {
+      "id": "nazuna",
+      "nom": "Nazuna",
+      "anime": "Call of the Night",
+      "img": "nazuna.webp",
+      "malId": 177826,
+      "favoris": 6453
+    },
+    {
+      "id": "decim",
+      "nom": "Decim",
+      "anime": "Death Parade",
+      "img": "decim.webp",
+      "malId": 81853,
+      "favoris": 6395
+    },
+    {
+      "id": "sougo",
+      "nom": "Sougo",
+      "anime": "Gintama",
+      "img": "sougo.webp",
+      "malId": 2282,
+      "favoris": 6320
+    },
+    {
+      "id": "edward-cowboybebo",
+      "nom": "Edward",
+      "anime": "Cowboy Bebop",
+      "img": "edward-cowboybebo.webp",
+      "malId": 16,
+      "favoris": 6300
+    },
+    {
+      "id": "greed",
+      "nom": "Greed",
+      "anime": "Fullmetal Alchemist",
+      "img": "greed.webp",
+      "malId": 351,
+      "favoris": 6272
+    },
+    {
+      "id": "yoko",
+      "nom": "Yoko",
+      "anime": "Gurren Lagann",
+      "img": "yoko.webp",
+      "malId": 2063,
+      "favoris": 6239
+    },
+    {
+      "id": "misaki-nhkniyouko",
+      "nom": "Misaki",
+      "anime": "Welcome to the NHK",
+      "img": "misaki-nhkniyouko.webp",
+      "malId": 2552,
+      "favoris": 6239
+    },
+    {
+      "id": "annie",
+      "nom": "Annie",
+      "anime": "Attack on Titan",
+      "img": "annie.webp",
+      "malId": 46490,
+      "favoris": 6236
+    },
+    {
+      "id": "norman",
+      "nom": "Norman",
+      "anime": "The Promised Neverland",
+      "img": "norman.webp",
+      "malId": 144916,
+      "favoris": 6195
+    },
+    {
+      "id": "kirishima",
+      "nom": "Kirishima",
+      "anime": "My Hero Academia",
+      "img": "kirishima.webp",
+      "malId": 118487,
+      "favoris": 6186
+    },
+    {
+      "id": "kallen",
+      "nom": "Kallen",
+      "anime": "Code Geass",
+      "img": "kallen.webp",
+      "malId": 558,
+      "favoris": 6177
+    },
+    {
+      "id": "sakura2",
+      "nom": "Sakura",
+      "anime": "Cardcaptor Sakura",
+      "img": "sakura2.webp",
+      "malId": 2671,
+      "favoris": 6171
+    },
+    {
+      "id": "tengen",
+      "nom": "Tengen",
+      "anime": "Demon Slayer",
+      "img": "tengen.webp",
+      "malId": 151144,
+      "favoris": 6165
+    },
+    {
+      "id": "yotsuba",
+      "nom": "Yotsuba",
+      "anime": "Gotoubun no Hanayome",
+      "img": "yotsuba.webp",
+      "malId": 161469,
+      "favoris": 6151
+    },
+    {
+      "id": "fern",
+      "nom": "Fern",
+      "anime": "Frieren",
+      "img": "fern.webp",
+      "malId": 188176,
+      "favoris": 6134
+    },
+    {
+      "id": "ryuji",
+      "nom": "Ryuji",
+      "anime": "Toradora",
+      "img": "ryuji.webp",
+      "malId": 12295,
+      "favoris": 6034
+    },
+    {
+      "id": "toga",
+      "nom": "Toga",
+      "anime": "My Hero Academia",
+      "img": "toga.webp",
+      "malId": 135879,
+      "favoris": 6033
+    },
+    {
+      "id": "tsuna",
+      "nom": "Tsuna",
+      "anime": "Reborn",
+      "img": "tsuna.webp",
+      "malId": 670,
+      "favoris": 6022
+    },
+    {
+      "id": "genos",
+      "nom": "Genos",
+      "anime": "One Punch Man",
+      "img": "genos.webp",
+      "malId": 73979,
+      "favoris": 5989
+    },
+    {
+      "id": "kakyoin",
+      "nom": "Kakyoin",
+      "anime": "JoJo",
+      "img": "kakyoin.webp",
+      "malId": 8945,
+      "favoris": 5986
+    },
+    {
+      "id": "kyouko",
+      "nom": "Kyouko",
+      "anime": "Madoka Magica",
+      "img": "kyouko.webp",
+      "malId": 40006,
+      "favoris": 5955
+    },
+    {
+      "id": "hawkeye",
+      "nom": "Hawkeye",
+      "anime": "Fullmetal Alchemist",
+      "img": "hawkeye.webp",
+      "malId": 70,
+      "favoris": 5917
+    },
+    {
+      "id": "soul",
+      "nom": "Soul",
+      "anime": "Soul Eater",
+      "img": "soul.webp",
+      "malId": 8456,
+      "favoris": 5897
+    },
+    {
+      "id": "jin",
+      "nom": "Jin",
+      "anime": "Samurai Champloo",
+      "img": "jin.webp",
+      "malId": 391,
+      "favoris": 5851
+    },
+    {
+      "id": "uraraka",
+      "nom": "Uraraka",
+      "anime": "My Hero Academia",
+      "img": "uraraka.webp",
+      "malId": 117917,
+      "favoris": 5816
+    },
+    {
+      "id": "sakura",
+      "nom": "Sakura",
+      "anime": "Naruto",
+      "img": "sakura.webp",
+      "malId": 145,
+      "favoris": 5767
+    },
+    {
+      "id": "koushi",
+      "nom": "Koushi",
+      "anime": "Haikyuu",
+      "img": "koushi.webp",
+      "malId": 67321,
+      "favoris": 5634
+    },
+    {
+      "id": "bell",
+      "nom": "Bell",
+      "anime": "DanMachi",
+      "img": "bell.webp",
+      "malId": 96643,
+      "favoris": 5569
+    },
+    {
+      "id": "ryou",
+      "nom": "Ryou",
+      "anime": "Bocchi the Rock",
+      "img": "ryou.webp",
+      "malId": 206278,
+      "favoris": 5549
+    },
+    {
+      "id": "todo",
+      "nom": "Todo",
+      "anime": "Jujutsu Kaisen",
+      "img": "todo.webp",
+      "malId": 164484,
+      "favoris": 5481
+    },
+    {
+      "id": "shinichi",
+      "nom": "Shinichi",
+      "anime": "Parasyte",
+      "img": "shinichi.webp",
+      "malId": 12323,
+      "favoris": 5396
+    },
+    {
+      "id": "hiei",
+      "nom": "Hiei",
+      "anime": "Yu Yu Hakusho",
+      "img": "hiei.webp",
+      "malId": 732,
+      "favoris": 5393
+    },
+    {
+      "id": "rebecca",
+      "nom": "Rebecca",
+      "anime": "Cyberpunk Edgerunners",
+      "img": "rebecca.webp",
+      "malId": 215035,
+      "favoris": 5369
+    },
+    {
+      "id": "aquamarine",
+      "nom": "Aquamarine",
+      "anime": "Oshi no Ko",
+      "img": "aquamarine.webp",
+      "malId": 185313,
+      "favoris": 5368
+    },
+    {
+      "id": "sayaka",
+      "nom": "Sayaka",
+      "anime": "Madoka Magica",
+      "img": "sayaka.webp",
+      "malId": 38395,
+      "favoris": 5363
+    },
+    {
+      "id": "polnareff",
+      "nom": "Polnareff",
+      "anime": "JoJo",
+      "img": "polnareff.webp",
+      "malId": 4368,
+      "favoris": 5312
+    },
+    {
+      "id": "kou",
+      "nom": "Kou",
+      "anime": "Ao Haru Ride",
+      "img": "kou.webp",
+      "malId": 41026,
+      "favoris": 5256
+    },
+    {
+      "id": "erina",
+      "nom": "Erina",
+      "anime": "Food Wars",
+      "img": "erina.webp",
+      "malId": 75284,
+      "favoris": 5232
+    },
+    {
+      "id": "nadeko",
+      "nom": "Nadeko",
+      "anime": "Monogatari",
+      "img": "nadeko.webp",
+      "malId": 22050,
+      "favoris": 5205
+    },
+    {
+      "id": "jibril",
+      "nom": "Jibril",
+      "anime": "No Game No Life",
+      "img": "jibril.webp",
+      "malId": 97761,
+      "favoris": 5202
+    },
+    {
+      "id": "himmel",
+      "nom": "Himmel",
+      "anime": "Frieren",
+      "img": "himmel.webp",
+      "malId": 186854,
+      "favoris": 5191
+    },
+    {
+      "id": "meiko",
+      "nom": "Meiko",
+      "anime": "Anohana",
+      "img": "meiko.webp",
+      "malId": 40592,
+      "favoris": 5126
+    },
+    {
+      "id": "shun-saikikusuo",
+      "nom": "Shun",
+      "anime": "Saiki K",
+      "img": "shun-saikikusuo.webp",
+      "malId": 90289,
+      "favoris": 5091
+    },
+    {
+      "id": "piccolo",
+      "nom": "Piccolo",
+      "anime": "Dragon Ball",
+      "img": "piccolo.webp",
+      "malId": 914,
+      "favoris": 5089
+    },
+    {
+      "id": "suruga",
+      "nom": "Suruga",
+      "anime": "Monogatari",
+      "img": "suruga.webp",
+      "malId": 22054,
+      "favoris": 5085
+    },
+    {
+      "id": "casca",
+      "nom": "Casca",
+      "anime": "Berserk",
+      "img": "casca.webp",
+      "malId": 423,
+      "favoris": 5015
+    },
+    {
+      "id": "beatrice",
+      "nom": "Beatrice",
+      "anime": "Re:Zero",
+      "img": "beatrice.webp",
+      "malId": 118767,
+      "favoris": 5015
+    },
+    {
+      "id": "hibari",
+      "nom": "Hibari",
+      "anime": "Reborn",
+      "img": "hibari.webp",
+      "malId": 1858,
+      "favoris": 4977
+    },
+    {
+      "id": "kirei",
+      "nom": "Kirei",
+      "anime": "Fate",
+      "img": "kirei.webp",
+      "malId": 506,
+      "favoris": 4956
+    },
+    {
+      "id": "morgiana",
+      "nom": "Morgiana",
+      "anime": "Magi",
+      "img": "morgiana.webp",
+      "malId": 43121,
+      "favoris": 4949
+    },
+    {
+      "id": "ling",
+      "nom": "Ling",
+      "anime": "Fullmetal Alchemist",
+      "img": "ling.webp",
+      "malId": 3293,
+      "favoris": 4936
+    },
+    {
+      "id": "benimaru",
+      "nom": "Benimaru",
+      "anime": "Fire Force",
+      "img": "benimaru.webp",
+      "malId": 141573,
+      "favoris": 4914
+    },
+    {
+      "id": "bondrewd",
+      "nom": "Bondrewd",
+      "anime": "Made in Abyss",
+      "img": "bondrewd.webp",
+      "malId": 151195,
+      "favoris": 4900
+    },
+    {
+      "id": "ichigo-darlingint",
+      "nom": "Ichigo",
+      "anime": "Darling in the Franxx",
+      "img": "ichigo-darlingint.webp",
+      "malId": 155680,
+      "favoris": 4884
+    },
+    {
+      "id": "kobeni",
+      "nom": "Kobeni",
+      "anime": "Chainsaw Man",
+      "img": "kobeni.webp",
+      "malId": 174749,
+      "favoris": 4823
+    },
+    {
+      "id": "minene",
+      "nom": "Minene",
+      "anime": "Mirai Nikki",
+      "img": "minene.webp",
+      "malId": 4966,
+      "favoris": 4818
+    },
+    {
+      "id": "newgate",
+      "nom": "Newgate",
+      "anime": "One Piece",
+      "img": "newgate.webp",
+      "malId": 2751,
+      "favoris": 4810
+    },
+    {
+      "id": "tomoyo",
+      "nom": "Tomoyo",
+      "anime": "Clannad",
+      "img": "tomoyo.webp",
+      "malId": 4603,
+      "favoris": 4789
+    },
+    {
+      "id": "rio",
+      "nom": "Rio",
+      "anime": "Bunny Girl Senpai",
+      "img": "rio.webp",
+      "malId": 163452,
+      "favoris": 4789
+    },
+    {
+      "id": "migi",
+      "nom": "Migi",
+      "anime": "Parasyte",
+      "img": "migi.webp",
+      "malId": 13773,
+      "favoris": 4747
+    },
+    {
+      "id": "tsuyu",
+      "nom": "Tsuyu",
+      "anime": "My Hero Academia",
+      "img": "tsuyu.webp",
+      "malId": 119209,
+      "favoris": 4725
+    },
+    {
+      "id": "netero",
+      "nom": "Netero",
+      "anime": "Hunter Hunter",
+      "img": "netero.webp",
+      "malId": 14489,
+      "favoris": 4697
+    },
+    {
+      "id": "doflamingo",
+      "nom": "Doflamingo",
+      "anime": "One Piece",
+      "img": "doflamingo.webp",
+      "malId": 2754,
+      "favoris": 4630
+    },
+    {
+      "id": "iroha",
+      "nom": "Iroha",
+      "anime": "Oregairu",
+      "img": "iroha.webp",
+      "malId": 110743,
+      "favoris": 4624
+    },
+    {
+      "id": "illyasviel",
+      "nom": "Illyasviel",
+      "anime": "Fate",
+      "img": "illyasviel.webp",
+      "malId": 503,
+      "favoris": 4615
+    },
+    {
+      "id": "emma",
+      "nom": "Emma",
+      "anime": "The Promised Neverland",
+      "img": "emma.webp",
+      "malId": 144337,
+      "favoris": 4553
+    },
+    {
+      "id": "blackstar",
+      "nom": "Black star",
+      "anime": "Soul Eater",
+      "img": "blackstar.webp",
+      "malId": 8464,
+      "favoris": 4535
+    },
+    {
+      "id": "mitsuri",
+      "nom": "Mitsuri",
+      "anime": "Demon Slayer",
+      "img": "mitsuri.webp",
+      "malId": 151145,
+      "favoris": 4516
+    },
+    {
+      "id": "gen",
+      "nom": "Gen",
+      "anime": "Dr. Stone",
+      "img": "gen.webp",
+      "malId": 153843,
+      "favoris": 4503
+    },
+    {
+      "id": "Gin",
+      "nom": "Gin",
+      "anime": "Bleach",
+      "img": "Gin.webp",
+      "malId": 1087,
+      "favoris": 4467
+    },
+    {
+      "id": "kurama",
+      "nom": "Kurama",
+      "anime": "Yu Yu Hakusho",
+      "img": "kurama.webp",
+      "malId": 731,
+      "favoris": 4465
+    },
+    {
+      "id": "david",
+      "nom": "David",
+      "anime": "Cyberpunk Edgerunners",
+      "img": "david.webp",
+      "malId": 213390,
+      "favoris": 4413
+    },
+    {
+      "id": "bachira",
+      "nom": "Bachira",
+      "anime": "Blue Lock",
+      "img": "bachira.webp",
+      "malId": 178716,
+      "favoris": 4407
+    },
+    {
+      "id": "sakuramatou",
+      "nom": "Sakura",
+      "anime": "Fate",
+      "img": "sakuramatou.webp",
+      "malId": 500,
+      "favoris": 4405
+    },
+    {
+      "id": "isagi",
+      "nom": "Isagi",
+      "anime": "Blue Lock",
+      "img": "isagi.webp",
+      "malId": 177491,
+      "favoris": 4368
+    },
+    {
+      "id": "mami",
+      "nom": "Mami",
+      "anime": "Madoka Magica",
+      "img": "mami.webp",
+      "malId": 38194,
+      "favoris": 4361
+    },
+    {
+      "id": "speedwagon",
+      "nom": "Speedwagon",
+      "anime": "JoJo",
+      "img": "speedwagon.webp",
+      "malId": 21938,
+      "favoris": 4335
+    },
+    {
+      "id": "jinbe",
+      "nom": "Jinbe",
+      "anime": "One Piece",
+      "img": "jinbe.webp",
+      "malId": 18938,
+      "favoris": 4318
+    },
+    {
+      "id": "yukine",
+      "nom": "Yukine",
+      "anime": "Noragami",
+      "img": "yukine.webp",
+      "malId": 84681,
+      "favoris": 4314
+    },
+    {
+      "id": "hiruma",
+      "nom": "Hiruma",
+      "anime": "Eyeshield 21",
+      "img": "hiruma.webp",
+      "malId": 945,
+      "favoris": 4248
+    },
+    {
+      "id": "happy",
+      "nom": "Happy",
+      "anime": "Fairy Tail",
+      "img": "happy.webp",
+      "malId": 5188,
+      "favoris": 4245
+    },
+    {
+      "id": "tokito",
+      "nom": "Tokito",
+      "anime": "Demon Slayer",
+      "img": "tokito.webp",
+      "malId": 151147,
+      "favoris": 4242
+    },
+    {
+      "id": "suzaku",
+      "nom": "Suzaku",
+      "anime": "Code Geass",
+      "img": "suzaku.webp",
+      "malId": 559,
+      "favoris": 4213
+    },
+    {
+      "id": "tatsumaki",
+      "nom": "Tatsumaki",
+      "anime": "One Punch Man",
+      "img": "tatsumaki.webp",
+      "malId": 81929,
+      "favoris": 4192
+    },
+    {
+      "id": "winry",
+      "nom": "Winry",
+      "anime": "Fullmetal Alchemist",
+      "img": "winry.webp",
+      "malId": 63,
+      "favoris": 4157
+    },
+    {
+      "id": "alexlouis",
+      "nom": "Alex Louis",
+      "anime": "Fullmetal Alchemist",
+      "img": "alexlouis.webp",
+      "malId": 2079,
+      "favoris": 4151
+    },
+    {
+      "id": "isaac",
+      "nom": "Isaac",
+      "anime": "Durarara",
+      "img": "isaac.webp",
+      "malId": 3662,
+      "favoris": 4117
+    },
+    {
+      "id": "hikaru",
+      "nom": "Hikaru",
+      "anime": "Ouran High School Host Club",
+      "img": "hikaru.webp",
+      "malId": 22,
+      "favoris": 4114
+    },
+    {
+      "id": "oliviermira",
+      "nom": "Olivier Mira",
+      "anime": "Fullmetal Alchemist",
+      "img": "oliviermira.webp",
+      "malId": 3934,
+      "favoris": 4095
+    },
+    {
+      "id": "mine",
+      "nom": "Mine",
+      "anime": "Akame ga Kill",
+      "img": "mine.webp",
+      "malId": 65229,
+      "favoris": 4095
+    },
+    {
+      "id": "noelle",
+      "nom": "Noelle",
+      "anime": "Black Clover",
+      "img": "noelle.webp",
+      "malId": 127141,
+      "favoris": 4090
+    },
+    {
+      "id": "kise",
+      "nom": "Kise",
+      "anime": "Kuroko no Basket",
+      "img": "kise.webp",
+      "malId": 21332,
+      "favoris": 4073
+    },
+    {
+      "id": "mista",
+      "nom": "Mista",
+      "anime": "JoJo",
+      "img": "mista.webp",
+      "malId": 13084,
+      "favoris": 4070
+    },
+    {
+      "id": "orihime",
+      "nom": "Orihime",
+      "anime": "Bleach",
+      "img": "orihime.webp",
+      "malId": 7,
+      "favoris": 4003
+    },
+    {
+      "id": "kyoraku",
+      "nom": "Kyoraku",
+      "anime": "Bleach",
+      "img": "kyoraku2.webp",
+      "malId": 1088,
+      "favoris": 3996
+    },
+    {
+      "id": "kushieda",
+      "nom": "Kushieda",
+      "anime": "Toradora",
+      "img": "kushieda.webp",
+      "malId": 12305,
+      "favoris": 3993
+    },
+    {
+      "id": "pitou",
+      "nom": "Pitou",
+      "anime": "Hunter Hunter",
+      "img": "pitou.webp",
+      "malId": 12300,
+      "favoris": 3989
+    },
+    {
+      "id": "stark-sousounofr",
+      "nom": "Stark",
+      "anime": "Frieren",
+      "img": "stark-sousounofr.webp",
+      "malId": 188177,
+      "favoris": 3973
+    },
+    {
+      "id": "ichika",
+      "nom": "Ichika",
+      "anime": "Gotoubun no Hanayome",
+      "img": "ichika.webp",
+      "malId": 161470,
+      "favoris": 3970
+    },
+    {
+      "id": "yuki2",
+      "nom": "Yuki",
+      "anime": "Fruits Basket",
+      "img": "yuki2.webp",
+      "malId": 208,
+      "favoris": 3939
+    },
+    {
+      "id": "boa_hancock",
+      "nom": "Boa Hancock",
+      "anime": "One Piece",
+      "img": "boa_hancock.webp",
+      "malId": 16342,
+      "favoris": 3929
+    },
+    {
+      "id": "nagi",
+      "nom": "Nagi",
+      "anime": "Blue Lock",
+      "img": "nagi.webp",
+      "malId": 178722,
+      "favoris": 3928
+    },
+    {
+      "id": "yamii",
+      "nom": "Yamii",
+      "anime": "To Love Ru",
+      "img": "yamii.webp",
+      "malId": 5513,
+      "favoris": 3908
+    },
+    {
+      "id": "pochita",
+      "nom": "Pochita",
+      "anime": "Chainsaw Man",
+      "img": "pochita.webp",
+      "malId": 174750,
+      "favoris": 3888
+    },
+    {
+      "id": "near",
+      "nom": "N",
+      "anime": "Death Note",
+      "img": "near.webp",
+      "malId": 464,
+      "favoris": 3883
+    },
+    {
+      "id": "juvia",
+      "nom": "Juvia",
+      "anime": "Fairy Tail",
+      "img": "juvia.webp",
+      "malId": 9719,
+      "favoris": 3876
+    },
+    {
+      "id": "mirio",
+      "nom": "Mirio",
+      "anime": "My Hero Academia",
+      "img": "mirio.webp",
+      "malId": 149296,
+      "favoris": 3874
+    },
+    {
+      "id": "sylphiette",
+      "nom": "Sylphiette",
+      "anime": "Mushoku Tensei",
+      "img": "sylphiette.webp",
+      "malId": 111337,
+      "favoris": 3865
+    },
+    {
+      "id": "neji",
+      "nom": "Neji",
+      "anime": "Naruto",
+      "img": "neji.webp",
+      "malId": 1694,
+      "favoris": 3849
+    },
+    {
+      "id": "satoru",
+      "nom": "Satoru",
+      "anime": "Erased",
+      "img": "satoru.webp",
+      "malId": 98737,
+      "favoris": 3837
+    },
+    {
+      "id": "shigaraki",
+      "nom": "Shigaraki",
+      "anime": "My Hero Academia",
+      "img": "shigaraki.webp",
+      "malId": 122103,
+      "favoris": 3830
+    },
+    {
+      "id": "kyou",
+      "nom": "Kyou",
+      "anime": "Clannad",
+      "img": "kyou.webp",
+      "malId": 4605,
+      "favoris": 3830
+    },
+    {
+      "id": "mamimi",
+      "nom": "Mamimi",
+      "anime": "FLCL",
+      "img": "mamimi.webp",
+      "malId": 632,
+      "favoris": 3814
+    },
+    {
+      "id": "fuuko",
+      "nom": "Fuuko",
+      "anime": "Clannad",
+      "img": "fuuko.webp",
+      "malId": 4601,
+      "favoris": 3778
+    },
+    {
+      "id": "miria",
+      "nom": "Miria",
+      "anime": "Durarara",
+      "img": "miria.webp",
+      "malId": 3796,
+      "favoris": 3765
+    },
+    {
+      "id": "choso",
+      "nom": "Choso",
+      "anime": "Jujutsu Kaisen",
+      "img": "choso.webp",
+      "malId": 180764,
+      "favoris": 3764
+    },
+    {
+      "id": "meme",
+      "nom": "Meme",
+      "anime": "Monogatari",
+      "img": "meme.webp",
+      "malId": 22552,
+      "favoris": 3759
+    },
+    {
+      "id": "shin2",
+      "nom": "Shin",
+      "anime": "Nana",
+      "img": "shin2.webp",
+      "malId": 1424,
+      "favoris": 3718
+    },
+    {
+      "id": "jonathan",
+      "nom": "Jonathan",
+      "anime": "JoJo",
+      "img": "jonathan.webp",
+      "malId": 8087,
+      "favoris": 3718
+    },
+    {
+      "id": "shin",
+      "nom": "Shin",
+      "anime": "Kingdom",
+      "img": "shin.webp",
+      "malId": 64573,
+      "favoris": 3658
+    },
+    {
+      "id": "deidara",
+      "nom": "Deidara",
+      "anime": "Naruto",
+      "img": "deidara.webp",
+      "malId": 1902,
+      "favoris": 3637
+    },
+    {
+      "id": "kyouya",
+      "nom": "Kyouya",
+      "anime": "Ouran High School Host Club",
+      "img": "kyouya.webp",
+      "malId": 23,
+      "favoris": 3615
+    },
+    {
+      "id": "takasugi",
+      "nom": "Takasugi",
+      "anime": "Gintama",
+      "img": "takasugi.webp",
+      "malId": 2948,
+      "favoris": 3556
+    },
+    {
+      "id": "mumenrider",
+      "nom": "Mumen Rider",
+      "anime": "One Punch Man",
+      "img": "mumenrider.webp",
+      "malId": 81935,
+      "favoris": 3543
+    },
+    {
+      "id": "alya",
+      "nom": "Alya",
+      "anime": "Alya-san",
+      "img": "alya.webp",
+      "malId": 195230,
+      "favoris": 3540
+    },
+    {
+      "id": "suzuha",
+      "nom": "Suzuha",
+      "anime": "Steins;Gate",
+      "img": "suzuha.webp",
+      "malId": 35255,
+      "favoris": 3506
+    },
+    {
+      "id": "akio",
+      "nom": "Akio",
+      "anime": "Clannad",
+      "img": "akio.webp",
+      "malId": 7095,
+      "favoris": 3499
+    },
+    {
+      "id": "mello",
+      "nom": "Mello",
+      "anime": "Death Note",
+      "img": "mello.webp",
+      "malId": 463,
+      "favoris": 3491
+    },
+    {
+      "id": "uta",
+      "nom": "Uta",
+      "anime": "Tokyo Ghoul",
+      "img": "uta.webp",
+      "malId": 93343,
+      "favoris": 3480
+    },
+    {
+      "id": "sumi",
+      "nom": "Sumi",
+      "anime": "Rent a Girlfriend",
+      "img": "sumi.webp",
+      "malId": 171851,
+      "favoris": 3478
+    },
+    {
+      "id": "ruka",
+      "nom": "Ruka",
+      "anime": "Rent a Girlfriend",
+      "img": "ruka.webp",
+      "malId": 175269,
+      "favoris": 3460
+    },
+    {
+      "id": "eiji",
+      "nom": "Eiji",
+      "anime": "Bakuman",
+      "img": "eiji.webp",
+      "malId": 16596,
+      "favoris": 3429
+    },
+    {
+      "id": "jinshi",
+      "nom": "Jinshi",
+      "anime": "The Apothecary Diaries",
+      "img": "jinshi.webp",
+      "malId": 156096,
+      "favoris": 3423
+    },
+    {
+      "id": "feitan",
+      "nom": "Feitan",
+      "anime": "Hunter Hunter",
+      "img": "feitan.webp",
+      "malId": 3195,
+      "favoris": 3401
+    },
+    {
+      "id": "ouzen",
+      "nom": "Ouzen",
+      "anime": "Made in Abyss",
+      "img": "ouzen.webp",
+      "malId": 140106,
+      "favoris": 3391
+    },
+    {
+      "id": "kaiba",
+      "nom": "Kaiba",
+      "anime": "Yugioh",
+      "img": "kaiba.webp",
+      "malId": 1378,
+      "favoris": 3357
+    },
+    {
+      "id": "taki",
+      "nom": "Taki",
+      "anime": "Your Name",
+      "img": "taki.webp",
+      "malId": 136805,
+      "favoris": 3336
+    },
+    {
+      "id": "yuri",
+      "nom": "Yuri",
+      "anime": "Angel Beats",
+      "img": "yuri.webp",
+      "malId": 22370,
+      "favoris": 3335
+    },
+    {
+      "id": "taizou",
+      "nom": "Taizou",
+      "anime": "Gintama",
+      "img": "taizou.webp",
+      "malId": 3760,
+      "favoris": 3312
+    },
+    {
+      "id": "kaoru",
+      "nom": "Kaoru",
+      "anime": "Ouran High School Host Club",
+      "img": "kaoru.webp",
+      "malId": 24,
+      "favoris": 3286
+    },
+    {
+      "id": "diablo",
+      "nom": "Diablo",
+      "anime": "Tensura",
+      "img": "diablo.webp",
+      "malId": 131941,
+      "favoris": 3281
+    },
+    {
+      "id": "eiji-bananafish",
+      "nom": "Eiji",
+      "anime": "Banana Fish",
+      "img": "eiji-bananafish.webp",
+      "malId": 21928,
+      "favoris": 3254
+    },
+    {
+      "id": "ram",
+      "nom": "Ram",
+      "anime": "Re:Zero",
+      "img": "ram.webp",
+      "malId": 118765,
+      "favoris": 3234
+    },
+    {
+      "id": "nijika",
+      "nom": "Nijika",
+      "anime": "Bocchi the Rock",
+      "img": "nijika.webp",
+      "malId": 206277,
+      "favoris": 3226
+    },
+    {
+      "id": "yui-angelbeats",
+      "nom": "Yui",
+      "anime": "Angel Beats",
+      "img": "yui-angelbeats.webp",
+      "malId": 24515,
+      "favoris": 3219
+    },
+    {
+      "id": "kazehaya",
+      "nom": "Kazehaya",
+      "anime": "Kimi ni Todoke",
+      "img": "kazehaya.webp",
+      "malId": 13531,
+      "favoris": 3212
+    },
+    {
+      "id": "envy",
+      "nom": "Envy",
+      "anime": "Fullmetal Alchemist",
+      "img": "envy.webp",
+      "malId": 651,
+      "favoris": 3210
+    },
+    {
+      "id": "ami",
+      "nom": "Ami",
+      "anime": "Toradora",
+      "img": "ami.webp",
+      "malId": 13725,
+      "favoris": 3206
+    },
+    {
+      "id": "shinra",
+      "nom": "Shinra",
+      "anime": "Fire Force",
+      "img": "shinra.webp",
+      "malId": 133767,
+      "favoris": 3203
+    },
+    {
+      "id": "himeno",
+      "nom": "Himeno",
+      "anime": "Chainsaw Man",
+      "img": "himeno.webp",
+      "malId": 170765,
+      "favoris": 3195
+    },
+    {
+      "id": "aru",
+      "nom": "Aru",
+      "anime": "Mirai Nikki",
+      "img": "aru.webp",
+      "malId": 8306,
+      "favoris": 3190
+    },
+    {
+      "id": "angeldevil",
+      "nom": "Angel Devil",
+      "anime": "Chainsaw Man",
+      "img": "angeldevil.webp",
+      "malId": 174744,
+      "favoris": 3157
+    },
+    {
+      "id": "mereoleona",
+      "nom": "Mereoleona",
+      "anime": "Black Clover",
+      "img": "mereoleona.webp",
+      "malId": 151247,
+      "favoris": 3140
+    },
+    {
+      "id": "hiyori",
+      "nom": "Hiyori",
+      "anime": "Noragami",
+      "img": "hiyori.webp",
+      "malId": 84679,
+      "favoris": 3104
+    },
+    {
+      "id": "renji",
+      "nom": "Renji",
+      "anime": "Bleach",
+      "img": "renji.webp",
+      "malId": 906,
+      "favoris": 3099
+    },
+    {
+      "id": "milim",
+      "nom": "Milim",
+      "anime": "Tensura",
+      "img": "milim.webp",
+      "malId": 131936,
+      "favoris": 3094
+    },
+    {
+      "id": "zeke",
+      "nom": "Zeke",
+      "anime": "Attack on Titan",
+      "img": "zeke.webp",
+      "malId": 142314,
+      "favoris": 3076
+    },
+    {
+      "id": "tsukuyo",
+      "nom": "Tsukuyo",
+      "anime": "Gintama",
+      "img": "tsukuyo.webp",
+      "malId": 18823,
+      "favoris": 3071
+    },
+    {
+      "id": "ikuyo",
+      "nom": "Ikuyo",
+      "anime": "Bocchi the Rock",
+      "img": "ikuyo.webp",
+      "malId": 206279,
+      "favoris": 3068
+    },
+    {
+      "id": "ruby",
+      "nom": "Ruby",
+      "anime": "Oshi no Ko",
+      "img": "ruby.webp",
+      "malId": 186921,
+      "favoris": 3045
+    },
+    {
+      "id": "yuzuru",
+      "nom": "Yuzuru",
+      "anime": "Angel Beats",
+      "img": "yuzuru.webp",
+      "malId": 24502,
+      "favoris": 3045
+    },
+    {
+      "id": "kagami",
+      "nom": "Kagami",
+      "anime": "Kuroko no Basket",
+      "img": "kagami.webp",
+      "malId": 18770,
+      "favoris": 3032
+    },
+    {
+      "id": "miko",
+      "nom": "Miko",
+      "anime": "Kaguya-sama",
+      "img": "miko.webp",
+      "malId": 152052,
+      "favoris": 3007
+    },
+    {
+      "id": "alibaba",
+      "nom": "Alibaba",
+      "anime": "Magi",
+      "img": "alibaba.webp",
+      "malId": 42501,
+      "favoris": 2995
+    },
+    {
+      "id": "akaza",
+      "nom": "Akaza",
+      "anime": "Demon Slayer",
+      "img": "akaza.webp",
+      "malId": 174147,
+      "favoris": 2847
+    },
+    {
+      "id": "thorkell",
+      "nom": "Thorkell",
+      "anime": "Vinland Saga",
+      "img": "thorkell.webp",
+      "malId": 17440,
+      "favoris": 2833
+    },
+    {
+      "id": "baki",
+      "nom": "Baki",
+      "anime": "Baki",
+      "img": "baki.webp",
+      "malId": 10498,
+      "favoris": 2806
+    },
+    {
+      "id": "kanao",
+      "nom": "Kanao",
+      "anime": "Demon Slayer",
+      "img": "kanao.webp",
+      "malId": 151142,
+      "favoris": 2792
+    },
+    {
+      "id": "denki",
+      "nom": "Denki",
+      "anime": "My Hero Academia",
+      "img": "denki.webp",
+      "malId": 118657,
+      "favoris": 2744
+    },
+    {
+      "id": "gajeel",
+      "nom": "Gajeel",
+      "anime": "Fairy Tail",
+      "img": "gajeel.webp",
+      "malId": 16893,
+      "favoris": 2720
+    },
+    {
+      "id": "shizuka",
+      "nom": "Shizuka",
+      "anime": "Oregairu",
+      "img": "shizuka.webp",
+      "malId": 67077,
+      "favoris": 2683
+    },
+    {
+      "id": "gokudera",
+      "nom": "Gokudera",
+      "anime": "Reborn",
+      "img": "gokudera.webp",
+      "malId": 1535,
+      "favoris": 2658
+    },
+    {
+      "id": "yasu",
+      "nom": "Yasu",
+      "anime": "Nana",
+      "img": "yasu.webp",
+      "malId": 2450,
+      "favoris": 2656
+    },
+    {
+      "id": "alice",
+      "nom": "Alice",
+      "anime": "Food Wars",
+      "img": "alice.webp",
+      "malId": 89339,
+      "favoris": 2650
+    },
+    {
+      "id": "orochimaru",
+      "nom": "Orochimaru",
+      "anime": "Naruto",
+      "img": "orochimaru.webp",
+      "malId": 2455,
+      "favoris": 2615
+    },
+    {
+      "id": "okuyasu",
+      "nom": "Okuyasu",
+      "anime": "JoJo",
+      "img": "okuyasu.webp",
+      "malId": 28991,
+      "favoris": 2606
+    },
+    {
+      "id": "aladdin",
+      "nom": "Aladdin",
+      "anime": "Magi",
+      "img": "aladdin.webp",
+      "malId": 41949,
+      "favoris": 2583
+    },
+    {
+      "id": "kaede",
+      "nom": "Kaede",
+      "anime": "Bunny Girl Senpai",
+      "img": "kaede.webp",
+      "malId": 151021,
+      "favoris": 2564
+    },
+    {
+      "id": "megumif",
+      "nom": "Megumi",
+      "anime": "Food Wars",
+      "img": "megumif.webp",
+      "malId": 76026,
+      "favoris": 2562
+    },
+    {
+      "id": "lancer",
+      "nom": "Lancer",
+      "anime": "Fate",
+      "img": "lancer.webp",
+      "malId": 499,
+      "favoris": 2520
+    },
+    {
+      "id": "krista",
+      "nom": "Krista",
+      "anime": "Attack on Titan",
+      "img": "krista.webp",
+      "malId": 62481,
+      "favoris": 2487
+    },
+    {
+      "id": "nanami2",
+      "nom": "Nanami",
+      "anime": "Sakurasou",
+      "img": "nanami2.webp",
+      "malId": 64167,
+      "favoris": 2444
+    },
+    {
+      "id": "okarun",
+      "nom": "Okarun",
+      "anime": "Dandadan",
+      "img": "okarun.webp",
+      "malId": 196899,
+      "favoris": 2436
+    },
+    {
+      "id": "gai",
+      "nom": "Gai",
+      "anime": "Naruto",
+      "img": "gai.webp",
+      "malId": 307,
+      "favoris": 2422
+    },
+    {
+      "id": "mordred",
+      "nom": "Mordred",
+      "anime": "Fate",
+      "img": "mordred.webp",
+      "malId": 55977,
+      "favoris": 2419
+    },
+    {
+      "id": "ymir",
+      "nom": "Ymir",
+      "anime": "Attack on Titan",
+      "img": "ymir.webp",
+      "malId": 71479,
+      "favoris": 2411
+    },
+    {
+      "id": "suwa",
+      "nom": "Suwa",
+      "anime": "Orange",
+      "img": "suwa.webp",
+      "malId": 66595,
+      "favoris": 2360
+    },
+    {
+      "id": "kite",
+      "nom": "Kite",
+      "anime": "Hunter Hunter",
+      "img": "kite.webp",
+      "malId": 20594,
+      "favoris": 2342
+    },
+    {
+      "id": "fumikage",
+      "nom": "Fumikage",
+      "anime": "My Hero Academia",
+      "img": "fumikage.webp",
+      "malId": 129826,
+      "favoris": 2312
+    },
+    {
+      "id": "yuno",
+      "nom": "Yuno",
+      "anime": "Black Clover",
+      "img": "yuno.webp",
+      "malId": 124732,
+      "favoris": 2312
+    },
+    {
+      "id": "hirako",
+      "nom": "Hirako",
+      "anime": "Bleach",
+      "img": "hirako.webp",
+      "malId": 1084,
+      "favoris": 2295
+    },
+    {
+      "id": "ranma",
+      "nom": "Ranma",
+      "anime": "Ranma 1/2",
+      "img": "ranma.webp",
+      "malId": 668,
+      "favoris": 2293
+    },
+    {
+      "id": "tadano",
+      "nom": "Tadano",
+      "anime": "Komi-san",
+      "img": "tadano.webp",
+      "malId": 151722,
+      "favoris": 2273
+    },
+    {
+      "id": "pieck",
+      "nom": "Pieck",
+      "anime": "Attack on Titan",
+      "img": "pieck.webp",
+      "malId": 150596,
+      "favoris": 2254
+    },
+    {
+      "id": "king",
+      "nom": "King",
+      "anime": "Seven Deadly Sins",
+      "img": "king.webp",
+      "malId": 83801,
+      "favoris": 2203
+    },
+    {
+      "id": "sacha",
+      "nom": "Sacha",
+      "anime": "Pokemon",
+      "img": "sacha.webp",
+      "malId": 2473,
+      "favoris": 2199
+    },
+    {
+      "id": "laxus",
+      "nom": "Laxus",
+      "anime": "Fairy Tail",
+      "img": "laxus.webp",
+      "malId": 8294,
+      "favoris": 2198
+    },
+    {
+      "id": "midorima",
+      "nom": "Midorima",
+      "anime": "Kuroko no Basket",
+      "img": "midorima.webp",
+      "malId": 22253,
+      "favoris": 2194
+    },
+    {
+      "id": "tsunade",
+      "nom": "Tsunade",
+      "anime": "Naruto",
+      "img": "tsunade.webp",
+      "malId": 2767,
+      "favoris": 2185
+    },
+    {
+      "id": "takemichi",
+      "nom": "Takemichi",
+      "anime": "Tokyo Revengers",
+      "img": "takemichi.webp",
+      "malId": 171969,
+      "favoris": 2178
+    },
+    {
+      "id": "tsugumi",
+      "nom": "Tsugumi",
+      "anime": "Nisekoi",
+      "img": "tsugumi.webp",
+      "malId": 58885,
+      "favoris": 2146
+    },
+    {
+      "id": "yamato",
+      "nom": "Yamato",
+      "anime": "One Piece",
+      "img": "yamato.webp",
+      "malId": 184114,
+      "favoris": 2144
+    },
+    {
+      "id": "scar",
+      "nom": "Scar",
+      "anime": "Fullmetal Alchemist",
+      "img": "scar.webp",
+      "malId": 66,
+      "favoris": 2142
+    },
+    {
+      "id": "sasori",
+      "nom": "Sasori",
+      "anime": "Naruto",
+      "img": "sasori.webp",
+      "malId": 1900,
+      "favoris": 2099
+    },
+    {
+      "id": "luck",
+      "nom": "Luck",
+      "anime": "Black Clover",
+      "img": "luck.webp",
+      "malId": 127886,
+      "favoris": 2015
+    },
+    {
+      "id": "illumi",
+      "nom": "Illumi",
+      "anime": "Hunter Hunter",
+      "img": "illumi.webp",
+      "malId": 57,
+      "favoris": 2002
+    },
+    {
+      "id": "zeref",
+      "nom": "Zeref",
+      "anime": "Fairy Tail",
+      "img": "zeref.webp",
+      "malId": 37720,
+      "favoris": 1988
+    },
+    {
+      "id": "mash",
+      "nom": "Mash",
+      "anime": "Mashle",
+      "img": "mash.webp",
+      "malId": 178609,
+      "favoris": 1985
+    },
+    {
+      "id": "nero",
+      "nom": "Nero",
+      "anime": "Black Clover",
+      "img": "nero.webp",
+      "malId": 166026,
+      "favoris": 1980
+    },
+    {
+      "id": "ishida",
+      "nom": "Ishida",
+      "anime": "Bleach",
+      "img": "ishida.webp",
+      "malId": 564,
+      "favoris": 1962
+    },
+    {
+      "id": "pucci",
+      "nom": "Pucci",
+      "anime": "JoJo",
+      "img": "pucci.webp",
+      "malId": 17676,
+      "favoris": 1960
+    },
+    {
+      "id": "reborn",
+      "nom": "Reborn",
+      "anime": "Reborn",
+      "img": "reborn.webp",
+      "malId": 671,
+      "favoris": 1950
+    },
+    {
+      "id": "futaba",
+      "nom": "Futaba",
+      "anime": "Ao Haru Ride",
+      "img": "futaba.webp",
+      "malId": 41025,
+      "favoris": 1916
+    },
+    {
+      "id": "nel",
+      "nom": "Nelliel",
+      "anime": "Bleach",
+      "img": "nel.webp",
+      "malId": 4730,
+      "favoris": 1913
+    },
+    {
+      "id": "yamamoto",
+      "nom": "Yamamoto",
+      "anime": "Reborn",
+      "img": "yamamoto.webp",
+      "malId": 1556,
+      "favoris": 1890
+    },
+    {
+      "id": "mihawk",
+      "nom": "Mihawk",
+      "anime": "One Piece",
+      "img": "mihawk.webp",
+      "malId": 2064,
+      "favoris": 1869
+    },
+    {
+      "id": "osana",
+      "nom": "Osana",
+      "anime": "Komi-san",
+      "img": "osana.webp",
+      "malId": 152632,
+      "favoris": 1849
+    },
+    {
+      "id": "julius",
+      "nom": "Julius",
+      "anime": "Black Clover",
+      "img": "julius.webp",
+      "malId": 136804,
+      "favoris": 1847
+    },
+    {
+      "id": "mukuro",
+      "nom": "Mukuro",
+      "anime": "Reborn",
+      "img": "mukuro.webp",
+      "malId": 1853,
+      "favoris": 1847
+    },
+    {
+      "id": "wendy",
+      "nom": "Wendy",
+      "anime": "Fairy Tail",
+      "img": "wendy.webp",
+      "malId": 28886,
+      "favoris": 1828
+    },
+    {
+      "id": "broly",
+      "nom": "Broly",
+      "anime": "Dragon Ball",
+      "img": "broly.webp",
+      "malId": 4945,
+      "favoris": 1806
+    },
+    {
+      "id": "gojo2",
+      "nom": "Gojo",
+      "anime": "My Dress-Up Darling",
+      "img": "gojo2.webp",
+      "malId": 166438,
+      "favoris": 1804
+    },
+    {
+      "id": "mahito",
+      "nom": "Mahito",
+      "anime": "Jujutsu Kaisen",
+      "img": "mahito.webp",
+      "malId": 164481,
+      "favoris": 1800
+    },
+    {
+      "id": "sabo",
+      "nom": "Sabo",
+      "anime": "One Piece",
+      "img": "sabo.webp",
+      "malId": 32893,
+      "favoris": 1795
+    },
+    {
+      "id": "frieza",
+      "nom": "Freezer",
+      "anime": "Dragon Ball",
+      "img": "frieza.webp",
+      "malId": 3694,
+      "favoris": 1789
+    },
+    {
+      "id": "tsubaki",
+      "nom": "Tsubaki",
+      "anime": "Your Lie in April",
+      "img": "tsubaki.webp",
+      "malId": 69409,
+      "favoris": 1770
+    },
+    {
+      "id": "mashiro",
+      "nom": "Mashiro",
+      "anime": "Bakuman",
+      "img": "mashiro.webp",
+      "malId": 14545,
+      "favoris": 1770
+    },
+    {
+      "id": "tomoe",
+      "nom": "Tomoe",
+      "anime": "Bunny Girl Senpai",
+      "img": "tomoe.webp",
+      "malId": 163451,
+      "favoris": 1703
+    },
+    {
+      "id": "rindou",
+      "nom": "Rindo",
+      "anime": "Food Wars",
+      "img": "rindou.webp",
+      "malId": 129046,
+      "favoris": 1690
+    },
+    {
+      "id": "kishibe",
+      "nom": "Kishibe",
+      "anime": "Chainsaw Man",
+      "img": "kishibe.webp",
+      "malId": 174748,
+      "favoris": 1676
+    },
+    {
+      "id": "jaden",
+      "nom": "Jaden",
+      "anime": "Yugioh",
+      "img": "jaden.webp",
+      "malId": 1300,
+      "favoris": 1667
+    },
+    {
+      "id": "mirajane",
+      "nom": "Mirajane",
+      "anime": "Fairy Tail",
+      "img": "mirajane.webp",
+      "malId": 5190,
+      "favoris": 1589
+    },
+    {
+      "id": "mayuri",
+      "nom": "Mayuri",
+      "anime": "Bleach",
+      "img": "mayuri.webp",
+      "malId": 1168,
+      "favoris": 1584
+    },
+    {
+      "id": "thors",
+      "nom": "Thors",
+      "anime": "Vinland Saga",
+      "img": "thors.webp",
+      "malId": 13021,
+      "favoris": 1581
+    },
+    {
+      "id": "murasakibara",
+      "nom": "Murasakibara",
+      "anime": "Kuroko no Basket",
+      "img": "murasakibara.webp",
+      "malId": 36976,
+      "favoris": 1574
+    },
+    {
+      "id": "perona",
+      "nom": "Perona",
+      "anime": "One Piece",
+      "img": "perona.webp",
+      "malId": 7467,
+      "favoris": 1544
+    },
+    {
+      "id": "nobuo",
+      "nom": "Nobuo",
+      "anime": "Nana",
+      "img": "nobuo.webp",
+      "malId": 2449,
+      "favoris": 1542
+    },
+    {
+      "id": "hidan",
+      "nom": "Hidan",
+      "anime": "Naruto",
+      "img": "hidan.webp",
+      "malId": 2792,
+      "favoris": 1517
+    },
+    {
+      "id": "baggy",
+      "nom": "Baggy",
+      "anime": "One Piece",
+      "img": "baggy.webp",
+      "malId": 725,
+      "favoris": 1471
+    },
+    {
+      "id": "gowther",
+      "nom": "Gowther",
+      "anime": "Seven Deadly Sins",
+      "img": "gowther.webp",
+      "malId": 95977,
+      "favoris": 1463
+    },
+    {
+      "id": "makioze",
+      "nom": "Maki",
+      "anime": "Fire Force",
+      "img": "makioze.webp",
+      "malId": 133768,
+      "favoris": 1458
+    },
+    {
+      "id": "trunks",
+      "nom": "Trunks",
+      "anime": "Dragon Ball",
+      "img": "trunks.webp",
+      "malId": 2707,
+      "favoris": 1454
+    },
+    {
+      "id": "sanemi",
+      "nom": "Sanemi",
+      "anime": "Demon Slayer",
+      "img": "sanemi.webp",
+      "malId": 151149,
+      "favoris": 1419
+    },
+    {
+      "id": "diavolo",
+      "nom": "Diavolo",
+      "anime": "JoJo",
+      "img": "diavolo.webp",
+      "malId": 27155,
+      "favoris": 1396
+    },
+    {
+      "id": "marika",
+      "nom": "Marika",
+      "anime": "Nisekoi",
+      "img": "marika.webp",
+      "malId": 66597,
+      "favoris": 1390
+    },
+    {
+      "id": "obanai",
+      "nom": "Obanai",
+      "anime": "Demon Slayer",
+      "img": "obanai.webp",
+      "malId": 151148,
+      "favoris": 1359
+    },
+    {
+      "id": "koichi",
+      "nom": "Koichi",
+      "anime": "JoJo",
+      "img": "koichi.webp",
+      "malId": 24496,
+      "favoris": 1355
+    },
+    {
+      "id": "charmy",
+      "nom": "Charmy",
+      "anime": "Black Clover",
+      "img": "charmy.webp",
+      "malId": 143724,
+      "favoris": 1348
+    },
+    {
+      "id": "crocodile",
+      "nom": "Crocodile",
+      "anime": "One Piece",
+      "img": "crocodile.webp",
+      "malId": 2749,
+      "favoris": 1345
+    },
+    {
+      "id": "bulma",
+      "nom": "Bulma",
+      "anime": "Dragon Ball",
+      "img": "bulma.webp",
+      "malId": 678,
+      "favoris": 1342
+    },
+    {
+      "id": "diane",
+      "nom": "Diane",
+      "anime": "Seven Deadly Sins",
+      "img": "diane.webp",
+      "malId": 74653,
+      "favoris": 1342
+    },
+    {
+      "id": "iida",
+      "nom": "Iida",
+      "anime": "My Hero Academia",
+      "img": "iida.webp",
+      "malId": 117913,
+      "favoris": 1326
+    },
+    {
+      "id": "komugi",
+      "nom": "Komugi",
+      "anime": "Hunter Hunter",
+      "img": "komugi.webp",
+      "malId": 14313,
+      "favoris": 1322
+    },
+    {
+      "id": "sendo",
+      "nom": "Sendo",
+      "anime": "Hajime no Ippo",
+      "img": "sendo.webp",
+      "malId": 1821,
+      "favoris": 1311
+    },
+    {
+      "id": "temari",
+      "nom": "Temari",
+      "anime": "Naruto",
+      "img": "temari.webp",
+      "malId": 2174,
+      "favoris": 1310
+    },
+    {
+      "id": "beam",
+      "nom": "Beam",
+      "anime": "Chainsaw Man",
+      "img": "beam.webp",
+      "malId": 174745,
+      "favoris": 1303
+    },
+    {
+      "id": "elizabeth",
+      "nom": "Elizabeth",
+      "anime": "Seven Deadly Sins",
+      "img": "elizabeth.webp",
+      "malId": 72923,
+      "favoris": 1287
+    },
+    {
+      "id": "endeavor",
+      "nom": "Endeavor",
+      "anime": "My Hero Academia",
+      "img": "endeavor.webp",
+      "malId": 141624,
+      "favoris": 1284
+    },
+    {
+      "id": "kuma",
+      "nom": "Kuma",
+      "anime": "One Piece",
+      "img": "kuma.webp",
+      "malId": 7453,
+      "favoris": 1274
+    },
+    {
+      "id": "rinitoshi",
+      "nom": "Rin",
+      "anime": "Blue Lock",
+      "img": "rinitoshi.webp",
+      "malId": 188026,
+      "favoris": 1251
+    },
+    {
+      "id": "judar",
+      "nom": "Judar",
+      "anime": "Magi",
+      "img": "judar.webp",
+      "malId": 42502,
+      "favoris": 1251
+    },
+    {
+      "id": "zora",
+      "nom": "Zora",
+      "anime": "Black Clover",
+      "img": "zora.webp",
+      "malId": 156018,
+      "favoris": 1242
+    },
+    {
+      "id": "ff",
+      "nom": "FF",
+      "anime": "JoJo",
+      "img": "ff.webp",
+      "malId": 32507,
+      "favoris": 1227
+    },
+    {
+      "id": "ging",
+      "nom": "Ging",
+      "anime": "Hunter Hunter",
+      "img": "ging.webp",
+      "malId": 26,
+      "favoris": 1225
+    },
+    {
+      "id": "asahi",
+      "nom": "Asahi",
+      "anime": "Haikyuu",
+      "img": "asahi.webp",
+      "malId": 67333,
+      "favoris": 1204
+    },
+    {
+      "id": "fuutarou",
+      "nom": "Fuutarou",
+      "anime": "Gotoubun no Hanayome",
+      "img": "fuutarou.webp",
+      "malId": 159332,
+      "favoris": 1202
+    },
+    {
+      "id": "roshi",
+      "nom": "Roshi",
+      "anime": "Dragon Ball",
+      "img": "roshi.webp",
+      "malId": 6167,
+      "favoris": 1192
+    },
+    {
+      "id": "lambo",
+      "nom": "Lambo",
+      "anime": "Reborn",
+      "img": "lambo.webp",
+      "malId": 1859,
+      "favoris": 1185
+    },
+    {
+      "id": "rangiku",
+      "nom": "Rangiku",
+      "anime": "Bleach",
+      "img": "rangiku.webp",
+      "malId": 904,
+      "favoris": 1183
+    },
+    {
+      "id": "chigiri",
+      "nom": "chigiri",
+      "anime": "Blue Lock",
+      "img": "chigiri.webp",
+      "malId": 178712,
+      "favoris": 1179
+    },
+    {
+      "id": "mitsui",
+      "nom": "Mitsui",
+      "anime": "Slam Dunk",
+      "img": "mitsui.webp",
+      "malId": 313,
+      "favoris": 1171
+    },
+    {
+      "id": "chrome",
+      "nom": "Chrome",
+      "anime": "Dr. Stone",
+      "img": "chrome.webp",
+      "malId": 153528,
+      "favoris": 1171
+    },
+    {
+      "id": "kakeru",
+      "nom": "Kakeru",
+      "anime": "Orange",
+      "img": "kakeru.webp",
+      "malId": 66593,
+      "favoris": 1168
+    },
+    {
+      "id": "soifon",
+      "nom": "Soi Fon",
+      "anime": "Bleach",
+      "img": "soifon.webp",
+      "malId": 905,
+      "favoris": 1164
+    },
+    {
+      "id": "konan",
+      "nom": "Konan",
+      "anime": "Naruto",
+      "img": "konan.webp",
+      "malId": 3179,
+      "favoris": 1151
+    },
+    {
+      "id": "raku",
+      "nom": "Raku",
+      "anime": "Nisekoi",
+      "img": "raku.webp",
+      "malId": 48393,
+      "favoris": 1144
+    },
+    {
+      "id": "medaka",
+      "nom": "Medaka",
+      "anime": "Medaka Box",
+      "img": "medaka.webp",
+      "malId": 21794,
+      "favoris": 1141
+    },
+    {
+      "id": "hakuryuu",
+      "nom": "Hakuryuu",
+      "anime": "Magi",
+      "img": "hakuryuu.webp",
+      "malId": 46823,
+      "favoris": 1133
+    },
+    {
+      "id": "overhaul",
+      "nom": "Overhaul",
+      "anime": "My Hero Academia",
+      "img": "overhaul.webp",
+      "malId": 148286,
+      "favoris": 1120
+    },
+    {
+      "id": "unohana",
+      "nom": "Unohana",
+      "anime": "Bleach",
+      "img": "unohana.webp",
+      "malId": 3845,
+      "favoris": 1113
+    },
+    {
+      "id": "krillin",
+      "nom": "Krilin",
+      "anime": "Dragon Ball",
+      "img": "krillin.webp",
+      "malId": 2159,
+      "favoris": 1101
+    },
+    {
+      "id": "baro",
+      "nom": "baro",
+      "anime": "Blue Lock",
+      "img": "baro.webp",
+      "malId": 178723,
+      "favoris": 1099
+    },
+    {
+      "id": "kei",
+      "nom": "Kei",
+      "anime": "Kaguya-sama",
+      "img": "kei.webp",
+      "malId": 161287,
+      "favoris": 1086
+    },
+    {
+      "id": "shizuku",
+      "nom": "Shizuku",
+      "anime": "Hunter Hunter",
+      "img": "shizuku.webp",
+      "malId": 5833,
+      "favoris": 1084
+    },
+    {
+      "id": "bardock",
+      "nom": "Bardock",
+      "anime": "Dragon Ball",
+      "img": "bardock.webp",
+      "malId": 6122,
+      "favoris": 1078
+    },
+    {
+      "id": "chad",
+      "nom": "Chad",
+      "anime": "Bleach",
+      "img": "chad.webp",
+      "malId": 575,
+      "favoris": 1066
+    },
+    {
+      "id": "beerus",
+      "nom": "Beerus",
+      "anime": "Dragon Ball",
+      "img": "beerus.webp",
+      "malId": 76348,
+      "favoris": 1057
+    },
+    {
+      "id": "nacht",
+      "nom": "Nacht",
+      "anime": "Black Clover",
+      "img": "nacht.webp",
+      "malId": 191609,
+      "favoris": 1046
+    },
+    {
+      "id": "satoshi",
+      "nom": "Satoshi",
+      "anime": "Food Wars",
+      "img": "satoshi.webp",
+      "malId": 78475,
+      "favoris": 1040
+    },
+    {
+      "id": "doma",
+      "nom": "Doma",
+      "anime": "Demon Slayer",
+      "img": "doma.webp",
+      "malId": 170152,
+      "favoris": 1019
+    },
+    {
+      "id": "ren",
+      "nom": "Ren",
+      "anime": "Nana",
+      "img": "ren.webp",
+      "malId": 1425,
+      "favoris": 1014
+    },
+    {
+      "id": "kushina",
+      "nom": "Kushina",
+      "anime": "Naruto",
+      "img": "kushina.webp",
+      "malId": 7302,
+      "favoris": 1010
+    },
+    {
+      "id": "kokushibo",
+      "nom": "Kokushibo",
+      "anime": "Demon Slayer",
+      "img": "kokushibo.webp",
+      "malId": 174145,
+      "favoris": 986
+    },
+    {
+      "id": "sai",
+      "nom": "Sai",
+      "anime": "Naruto",
+      "img": "sai.webp",
+      "malId": 1901,
+      "favoris": 985
+    },
+    {
+      "id": "cell",
+      "nom": "Cell",
+      "anime": "Dragon Ball",
+      "img": "cell.webp",
+      "malId": 3908,
+      "favoris": 984
+    },
+    {
+      "id": "miyagi",
+      "nom": "Ryota",
+      "anime": "Slam Dunk",
+      "img": "miyagi.webp",
+      "malId": 312,
+      "favoris": 937
+    },
+    {
+      "id": "C-18",
+      "nom": "C-18",
+      "anime": "Dragon Ball",
+      "img": "C-18.webp",
+      "malId": 4318,
+      "favoris": 934
+    },
+    {
+      "id": "mina",
+      "nom": "Mina",
+      "anime": "My Hero Academia",
+      "img": "mina.webp",
+      "malId": 125318,
+      "favoris": 916
+    },
+    {
+      "id": "iggy",
+      "nom": "Iggy",
+      "anime": "JoJo",
+      "img": "iggy.webp",
+      "malId": 21089,
+      "favoris": 914
+    },
+    {
+      "id": "merlin",
+      "nom": "Merlin",
+      "anime": "Seven Deadly Sins",
+      "img": "merlin.webp",
+      "malId": 95981,
+      "favoris": 906
+    },
+    {
+      "id": "stark",
+      "nom": "Stark",
+      "anime": "Bleach",
+      "img": "stark.webp",
+      "malId": 3212,
+      "favoris": 897
+    },
+    {
+      "id": "ryoga",
+      "nom": "Ryoga",
+      "anime": "Ranma 1/2",
+      "img": "ryoga.webp",
+      "malId": 2369,
+      "favoris": 896
+    },
+    {
+      "id": "hashirama",
+      "nom": "Hashirama",
+      "anime": "Naruto",
+      "img": "hashirama.webp",
+      "malId": 12464,
+      "favoris": 882
+    },
+    {
+      "id": "biscuit",
+      "nom": "Biscuit",
+      "anime": "Hunter Hunter",
+      "img": "biscuit.webp",
+      "malId": 13898,
+      "favoris": 879
+    },
+    {
+      "id": "teach",
+      "nom": "Teach",
+      "anime": "One Piece",
+      "img": "teach.webp",
+      "malId": 3331,
+      "favoris": 874
+    },
+    {
+      "id": "sena",
+      "nom": "Sena",
+      "anime": "Eyeshield 21",
+      "img": "sena.webp",
+      "malId": 944,
+      "favoris": 869
+    },
+    {
+      "id": "rayleigh",
+      "nom": "Rayleigh",
+      "anime": "One Piece",
+      "img": "rayleigh.webp",
+      "malId": 17142,
+      "favoris": 865
+    },
+    {
+      "id": "lust",
+      "nom": "Lust",
+      "anime": "Fullmetal Alchemist",
+      "img": "lust.webp",
+      "malId": 650,
+      "favoris": 861
+    },
+    {
+      "id": "akane",
+      "nom": "Akane",
+      "anime": "Ranma 1/2",
+      "img": "akane.webp",
+      "malId": 669,
+      "favoris": 842
+    },
+    {
+      "id": "ikki",
+      "nom": "ikki",
+      "anime": "Saint Seiya",
+      "img": "ikki.webp",
+      "malId": 5923,
+      "favoris": 833
+    },
+    {
+      "id": "marco",
+      "nom": "Marco",
+      "anime": "One Piece",
+      "img": "marco.webp",
+      "malId": 9323,
+      "favoris": 832
+    },
+    {
+      "id": "kisame",
+      "nom": "Kisame",
+      "anime": "Naruto",
+      "img": "kisame.webp",
+      "malId": 2672,
+      "favoris": 828
+    },
+    {
+      "id": "genya",
+      "nom": "Genya",
+      "anime": "Demon Slayer",
+      "img": "genya.webp",
+      "malId": 170070,
+      "favoris": 822
+    },
+    {
+      "id": "kougyoku",
+      "nom": "Kougyoku",
+      "anime": "Magi",
+      "img": "kougyoku.webp",
+      "malId": 46819,
+      "favoris": 821
+    },
+    {
+      "id": "rukawa",
+      "nom": "Rukawa",
+      "anime": "Slam Dunk",
+      "img": "rukawa.webp",
+      "malId": 311,
+      "favoris": 816
+    },
+    {
+      "id": "kazuya",
+      "nom": "Kazuya",
+      "anime": "Rent a Girlfriend",
+      "img": "kazuya.webp",
+      "malId": 161283,
+      "favoris": 810
+    },
+    {
+      "id": "jafar",
+      "nom": "Ja'far",
+      "anime": "Magi",
+      "img": "jafar.webp",
+      "malId": 42529,
+      "favoris": 808
+    },
+    {
+      "id": "muzan",
+      "nom": "Muzan",
+      "anime": "Demon Slayer",
+      "img": "muzan.webp",
+      "malId": 151156,
+      "favoris": 784
+    },
+    {
+      "id": "avdol",
+      "nom": "Avdol",
+      "anime": "JoJo",
+      "img": "avdol.webp",
+      "malId": 8946,
+      "favoris": 772
+    },
+    {
+      "id": "aokiji",
+      "nom": "Aokiji",
+      "anime": "One Piece",
+      "img": "aokiji.webp",
+      "malId": 2752,
+      "favoris": 755
+    },
+    {
+      "id": "gyomei",
+      "nom": "Gyomei",
+      "anime": "Demon Slayer",
+      "img": "gyomei.webp",
+      "malId": 151146,
+      "favoris": 752
+    },
+    {
+      "id": "sabito",
+      "nom": "Sabito",
+      "anime": "Demon Slayer",
+      "img": "sabito.webp",
+      "malId": 169779,
+      "favoris": 750
+    },
+    {
+      "id": "yugi",
+      "nom": "Yugi",
+      "anime": "Yugioh",
+      "img": "yugi.webp",
+      "malId": 1374,
+      "favoris": 749
+    },
+    {
+      "id": "bertolt",
+      "nom": "Bertolt",
+      "anime": "Attack on Titan",
+      "img": "bertolt.webp",
+      "malId": 46488,
+      "favoris": 742
+    },
+    {
+      "id": "tsukasa",
+      "nom": "Tsukasa",
+      "anime": "Dr. Stone",
+      "img": "tsukasa.webp",
+      "malId": 149444,
+      "favoris": 719
+    },
+    {
+      "id": "kizaru",
+      "nom": "Kizaru",
+      "anime": "One Piece",
+      "img": "kizaru.webp",
+      "malId": 21093,
+      "favoris": 713
+    },
+    {
+      "id": "connie",
+      "nom": "Connie",
+      "anime": "Attack on Titan",
+      "img": "connie.webp",
+      "malId": 46486,
+      "favoris": 700
+    },
+    {
+      "id": "reo",
+      "nom": "Reo",
+      "anime": "Blue Lock",
+      "img": "reo.webp",
+      "malId": 178719,
+      "favoris": 693
+    },
+    {
+      "id": "roger",
+      "nom": "Roger",
+      "anime": "One Piece",
+      "img": "roger.webp",
+      "malId": 4883,
+      "favoris": 674
+    },
+    {
+      "id": "shiryu",
+      "nom": "Shiryu",
+      "anime": "Saint Seiya",
+      "img": "shiryu.webp",
+      "malId": 5922,
+      "favoris": 652
+    },
+    {
+      "id": "halibel",
+      "nom": "Halibel",
+      "anime": "Bleach",
+      "img": "halibel.webp",
+      "malId": 3217,
+      "favoris": 645
+    },
+    {
+      "id": "Goten",
+      "nom": "Goten",
+      "anime": "Dragon Ball",
+      "img": "Goten.webp",
+      "malId": 2551,
+      "favoris": 644
+    },
+    {
+      "id": "seiya",
+      "nom": "Seiya",
+      "anime": "Saint Seiya",
+      "img": "seiya.webp",
+      "malId": 2285,
+      "favoris": 623
+    },
+    {
+      "id": "kars",
+      "nom": "Kars",
+      "anime": "JoJo",
+      "img": "kars.webp",
+      "malId": 21966,
+      "favoris": 618
+    },
+    {
+      "id": "buu",
+      "nom": "Buu",
+      "anime": "Dragon Ball",
+      "img": "buu.webp",
+      "malId": 1012,
+      "favoris": 618
+    },
+    {
+      "id": "yhwach",
+      "nom": "Yhwach",
+      "anime": "Bleach",
+      "img": "yhwach.webp",
+      "malId": 68537,
+      "favoris": 586
+    },
+    {
+      "id": "naho",
+      "nom": "Naho",
+      "anime": "Orange",
+      "img": "naho.webp",
+      "malId": 66591,
+      "favoris": 583
+    },
+    {
+      "id": "xanxus",
+      "nom": "Xanxus",
+      "anime": "Reborn",
+      "img": "xanxus.webp",
+      "malId": 4373,
+      "favoris": 572
+    },
+    {
+      "id": "vivi",
+      "nom": "Vivi",
+      "anime": "One Piece",
+      "img": "vivi.webp",
+      "malId": 726,
+      "favoris": 567
+    },
+    {
+      "id": "c17",
+      "nom": "C-17",
+      "anime": "Dragon Ball",
+      "img": "c17.webp",
+      "malId": 2147,
+      "favoris": 543
+    },
+    {
+      "id": "machi",
+      "nom": "Machi",
+      "anime": "Hunter Hunter",
+      "img": "machi.webp",
+      "malId": 5830,
+      "favoris": 543
+    },
+    {
+      "id": "shun",
+      "nom": "Shun",
+      "anime": "Saint Seiya",
+      "img": "shun.webp",
+      "malId": 2440,
+      "favoris": 525
+    },
+    {
+      "id": "kimimaro",
+      "nom": "Kimimaro",
+      "anime": "Naruto",
+      "img": "kimimaro.webp",
+      "malId": 3438,
+      "favoris": 518
+    },
+    {
+      "id": "ener",
+      "nom": "Ener",
+      "anime": "One Piece",
+      "img": "ener.webp",
+      "malId": 1541,
+      "favoris": 513
+    },
+    {
+      "id": "toriko",
+      "nom": "Toriko",
+      "anime": "Toriko",
+      "img": "toriko.webp",
+      "malId": 19939,
+      "favoris": 503
+    },
+    {
+      "id": "sting",
+      "nom": "Sting",
+      "anime": "Fairy Tail",
+      "img": "sting.webp",
+      "malId": 51171,
+      "favoris": 483
+    },
+    {
+      "id": "falco",
+      "nom": "Falco",
+      "anime": "Attack on Titan",
+      "img": "falco.webp",
+      "malId": 150103,
+      "favoris": 478
+    },
+    {
+      "id": "yamcha",
+      "nom": "Yamcha",
+      "anime": "Dragon Ball",
+      "img": "yamcha.webp",
+      "malId": 4014,
+      "favoris": 466
+    },
+    {
+      "id": "mimosa",
+      "nom": "Mimosa",
+      "anime": "Black Clover",
+      "img": "mimosa.webp",
+      "malId": 150704,
+      "favoris": 459
+    },
+    {
+      "id": "sairenji",
+      "nom": "Sairenji",
+      "anime": "To Love Ru",
+      "img": "sairenji.webp",
+      "malId": 5512,
+      "favoris": 456
+    },
+    {
+      "id": "miyata",
+      "nom": "Miyata",
+      "anime": "Hajime no Ippo",
+      "img": "miyata.webp",
+      "malId": 4110,
+      "favoris": 451
+    },
+    {
+      "id": "akira",
+      "nom": "Akira",
+      "anime": "Food Wars",
+      "img": "akira.webp",
+      "malId": 96901,
+      "favoris": 435
+    },
+    {
+      "id": "remi",
+      "nom": "Remi",
+      "anime": "Horimiya",
+      "img": "remi.webp",
+      "malId": 66965,
+      "favoris": 430
+    },
+    {
+      "id": "finral",
+      "nom": "Finral",
+      "anime": "Black Clover",
+      "img": "finral.webp",
+      "malId": 153561,
+      "favoris": 410
+    },
+    {
+      "id": "reira",
+      "nom": "Reira",
+      "anime": "Nana",
+      "img": "reira.webp",
+      "malId": 2089,
+      "favoris": 410
+    },
+    {
+      "id": "saga",
+      "nom": "Saga",
+      "anime": "Saint Seiya",
+      "img": "saga.webp",
+      "malId": 5912,
+      "favoris": 406
+    },
+    {
+      "id": "gyutaro",
+      "nom": "Gyutaro",
+      "anime": "Demon Slayer",
+      "img": "gyutaro.webp",
+      "malId": 174150,
+      "favoris": 401
+    },
+    {
+      "id": "tenshinhan",
+      "nom": "Tenshinhan",
+      "anime": "Dragon Ball",
+      "img": "tenshinhan.webp",
+      "malId": 5499,
+      "favoris": 398
+    },
+    {
+      "id": "vanessa",
+      "nom": "Vanessa",
+      "anime": "Black Clover",
+      "img": "vanessa.webp",
+      "malId": 146420,
+      "favoris": 396
+    },
+    {
+      "id": "kakuzu",
+      "nom": "Kakuzu",
+      "anime": "Naruto",
+      "img": "kakuzu.webp",
+      "malId": 3178,
+      "favoris": 392
+    },
+    {
+      "id": "hyoga",
+      "nom": "Hyoga",
+      "anime": "Saint Seiya",
+      "img": "hyoga.webp",
+      "malId": 5921,
+      "favoris": 389
+    },
+    {
+      "id": "sendou",
+      "nom": "Sendou",
+      "anime": "Slam Dunk",
+      "img": "sendou.webp",
+      "malId": 3403,
+      "favoris": 382
+    },
+    {
+      "id": "daki",
+      "nom": "Daki",
+      "anime": "Demon Slayer",
+      "img": "daki.webp",
+      "malId": 174151,
+      "favoris": 378
+    },
+    {
+      "id": "kouha",
+      "nom": "Kouha",
+      "anime": "Magi",
+      "img": "kouha.webp",
+      "malId": 62443,
+      "favoris": 372
+    },
+    {
+      "id": "ultear",
+      "nom": "Ultear",
+      "anime": "Fairy Tail",
+      "img": "ultear.webp",
+      "malId": 23842,
+      "favoris": 366
+    },
+    {
+      "id": "iruka",
+      "nom": "Iruka",
+      "anime": "Naruto",
+      "img": "iruka.webp",
+      "malId": 2011,
+      "favoris": 363
+    },
+    {
+      "id": "akainu",
+      "nom": "Akainu",
+      "anime": "One Piece",
+      "img": "akainu.webp",
+      "malId": 22687,
+      "favoris": 345
+    },
+    {
+      "id": "asuma",
+      "nom": "Asuma",
+      "anime": "Naruto",
+      "img": "asuma.webp",
+      "malId": 4775,
+      "favoris": 341
+    },
+    {
+      "id": "kaido",
+      "nom": "Kaido",
+      "anime": "One Piece",
+      "img": "kaido.webp",
+      "malId": 46109,
+      "favoris": 318
+    },
+    {
+      "id": "bang",
+      "nom": "Bang",
+      "anime": "One Punch Man",
+      "img": "bang.webp",
+      "malId": 81141,
+      "favoris": 312
+    },
+    {
+      "id": "ryohei",
+      "nom": "Ryohei",
+      "anime": "Reborn",
+      "img": "ryohei.webp",
+      "malId": 1861,
+      "favoris": 311
+    },
+    {
+      "id": "magna",
+      "nom": "Magna",
+      "anime": "Black Clover",
+      "img": "magna.webp",
+      "malId": 127049,
+      "favoris": 298
+    },
+    {
+      "id": "whis",
+      "nom": "Whis",
+      "anime": "Dragon Ball",
+      "img": "whis.webp",
+      "malId": 76346,
+      "favoris": 274
+    },
+    {
+      "id": "mashiba",
+      "nom": "Mashiba",
+      "anime": "Hajime no Ippo",
+      "img": "mashiba.webp",
+      "malId": 1817,
+      "favoris": 268
+    },
+    {
+      "id": "nodoka",
+      "nom": "Nodoka",
+      "anime": "Bunny Girl Senpai",
+      "img": "nodoka.webp",
+      "malId": 163453,
+      "favoris": 260
+    },
+    {
+      "id": "acnologia",
+      "nom": "Acnologia",
+      "anime": "Fairy Tail",
+      "img": "acnologia.webp",
+      "malId": 49003,
+      "favoris": 259
+    },
+    {
+      "id": "yuki",
+      "nom": "Yuki",
+      "anime": "Jujutsu Kaisen",
+      "img": "yuki.webp",
+      "malId": 178998,
+      "favoris": 258
+    },
+    {
+      "id": "ego",
+      "nom": "Ego",
+      "anime": "Blue Lock",
+      "img": "ego.webp",
+      "malId": 178715,
+      "favoris": 249
+    },
+    {
+      "id": "videl",
+      "nom": "Videl",
+      "anime": "Dragon Ball",
+      "img": "videl.webp",
+      "malId": 2111,
+      "favoris": 248
+    },
+    {
+      "id": "trish",
+      "nom": "Trish",
+      "anime": "JoJo",
+      "img": "trish.webp",
+      "malId": 27153,
+      "favoris": 247
+    },
+    {
+      "id": "fuegoleon",
+      "nom": "Fuegoleon",
+      "anime": "Black Clover",
+      "img": "fuegoleon.webp",
+      "malId": 153801,
+      "favoris": 238
+    },
+    {
+      "id": "lucci",
+      "nom": "Lucci",
+      "anime": "One Piece",
+      "img": "lucci.webp",
+      "malId": 5677,
+      "favoris": 235
+    },
+    {
+      "id": "satan",
+      "nom": "Satan",
+      "anime": "Dragon Ball",
+      "img": "satan.webp",
+      "malId": 9377,
+      "favoris": 232
+    },
+    {
+      "id": "akagi",
+      "nom": "Akagi",
+      "anime": "Slam Dunk",
+      "img": "akagi.webp",
+      "malId": 314,
+      "favoris": 227
+    },
+    {
+      "id": "kankuro",
+      "nom": "Kankuro",
+      "anime": "Naruto",
+      "img": "kankuro.webp",
+      "malId": 4694,
+      "favoris": 214
+    },
+    {
+      "id": "boros",
+      "nom": "Boros",
+      "anime": "One Punch Man",
+      "img": "boros.webp",
+      "malId": 108235,
+      "favoris": 213
+    },
+    {
+      "id": "lance",
+      "nom": "Lance",
+      "anime": "Mashle",
+      "img": "lance.webp",
+      "malId": 182831,
+      "favoris": 204
+    },
+    {
+      "id": "yunan",
+      "nom": "Yunan",
+      "anime": "Magi",
+      "img": "yunan.webp",
+      "malId": 65107,
+      "favoris": 202
+    },
+    {
+      "id": "makarov",
+      "nom": "Makarov",
+      "anime": "Fairy Tail",
+      "img": "makarov.webp",
+      "malId": 5333,
+      "favoris": 197
+    },
+    {
+      "id": "gagamaru",
+      "nom": "Gagamaru",
+      "anime": "Blue Lock",
+      "img": "gagamaru.webp",
+      "malId": 178709,
+      "favoris": 192
+    },
+    {
+      "id": "uvogin",
+      "nom": "Uvogin",
+      "anime": "Hunter Hunter",
+      "img": "uvogin.webp",
+      "malId": 5836,
+      "favoris": 191
+    },
+    {
+      "id": "nozel",
+      "nom": "Nozel",
+      "anime": "Black Clover",
+      "img": "nozel.webp",
+      "malId": 153800,
+      "favoris": 173
+    },
+    {
+      "id": "hit",
+      "nom": "Hit",
+      "anime": "Dragon Ball",
+      "img": "hit.webp",
+      "malId": 138959,
+      "favoris": 163
+    },
+    {
+      "id": "jogo",
+      "nom": "Jogo",
+      "anime": "Jujutsu Kaisen",
+      "img": "jogo.webp",
+      "malId": 176770,
+      "favoris": 148
+    },
+    {
+      "id": "charlotte",
+      "nom": "Charlotte",
+      "anime": "Black Clover",
+      "img": "charlotte.webp",
+      "malId": 153824,
+      "favoris": 144
+    },
+    {
+      "id": "arthur",
+      "nom": "Arthur",
+      "anime": "Seven Deadly Sins",
+      "img": "arthur.webp",
+      "malId": 110235,
+      "favoris": 144
+    },
+    {
+      "id": "tayuya",
+      "nom": "Tayuya",
+      "anime": "Naruto",
+      "img": "tayuya.webp",
+      "malId": 3052,
+      "favoris": 141
+    },
+    {
+      "id": "pan",
+      "nom": "Pan",
+      "anime": "Dragon Ball",
+      "img": "pan.webp",
+      "malId": 3168,
+      "favoris": 139
+    },
+    {
+      "id": "tashigi",
+      "nom": "Tashigi",
+      "anime": "One Piece",
+      "img": "tashigi.webp",
+      "malId": 2750,
+      "favoris": 134
+    },
+    {
+      "id": "silva",
+      "nom": "Silva",
+      "anime": "Hunter Hunter",
+      "img": "silva.webp",
+      "malId": 60,
+      "favoris": 131
+    },
+    {
+      "id": "junko",
+      "nom": "Junko",
+      "anime": "Nana",
+      "img": "junko.webp",
+      "malId": 8017,
+      "favoris": 130
+    },
+    {
+      "id": "kurenai",
+      "nom": "Kurenai",
+      "anime": "Naruto",
+      "img": "kurenai.webp",
+      "malId": 4773,
+      "favoris": 119
+    },
+    {
+      "id": "pamu",
+      "nom": "Palm",
+      "anime": "Hunter Hunter",
+      "img": "pamu.webp",
+      "malId": 34054,
+      "favoris": 117
+    },
+    {
+      "id": "nobunaga",
+      "nom": "Nobunaga",
+      "anime": "Hunter Hunter",
+      "img": "nobunaga.webp",
+      "malId": 5831,
+      "favoris": 105
+    },
+    {
+      "id": "darui",
+      "nom": "Darui",
+      "anime": "Naruto",
+      "img": "darui.webp",
+      "malId": 23476,
+      "favoris": 101
+    },
+    {
+      "id": "danzo",
+      "nom": "Danzo",
+      "anime": "Naruto",
+      "img": "danzo.webp",
+      "malId": 23424,
+      "favoris": 101
+    },
+    {
+      "id": "gotenks",
+      "nom": "Gotenks",
+      "anime": "Dragon Ball",
+      "img": "gotenks.webp",
+      "malId": 170676,
+      "favoris": 101
+    },
+    {
+      "id": "lemon",
+      "nom": "Lemon",
+      "anime": "Mashle",
+      "img": "lemon.webp",
+      "malId": 182830,
+      "favoris": 94
+    },
+    {
+      "id": "raditz",
+      "nom": "Raditz",
+      "anime": "Dragon Ball",
+      "img": "raditz.webp",
+      "malId": 6155,
+      "favoris": 77
+    },
+    {
+      "id": "tarou",
+      "nom": "Tarou",
+      "anime": "Eyeshield 21",
+      "img": "tarou.webp",
+      "malId": 955,
+      "favoris": 72
+    },
+    {
+      "id": "ginjo",
+      "nom": "Ginjo",
+      "anime": "Bleach",
+      "img": "ginjo.webp",
+      "malId": 38471,
+      "favoris": 71
+    },
+    {
+      "id": "shoot",
+      "nom": "Shoot",
+      "anime": "Hunter Hunter",
+      "img": "shoot.webp",
+      "malId": 29807,
+      "favoris": 63
+    },
+    {
+      "id": "nappa",
+      "nom": "Nappa",
+      "anime": "Dragon Ball",
+      "img": "nappa.webp",
+      "malId": 5224,
+      "favoris": 62
+    },
+    {
+      "id": "ginyu",
+      "nom": "Ginyu",
+      "anime": "Dragon Ball",
+      "img": "ginyu.webp",
+      "malId": 6134,
+      "favoris": 53
+    },
+    {
+      "id": "zushi",
+      "nom": "Zushi",
+      "anime": "Hunter Hunter",
+      "img": "zushi.webp",
+      "malId": 43931,
+      "favoris": 52
+    },
+    {
+      "id": "yagura",
+      "nom": "Yagura",
+      "anime": "Naruto",
+      "img": "yagura.webp",
+      "malId": 23222,
+      "favoris": 39
+    },
+    {
+      "id": "razor",
+      "nom": "Razor",
+      "anime": "Hunter Hunter",
+      "img": "razor.webp",
+      "malId": 22518,
+      "favoris": 31
+    },
+    {
+      "id": "mars",
+      "nom": "Mars",
+      "anime": "Black Clover",
+      "img": "mars.webp",
+      "malId": 152431,
+      "favoris": 31
+    },
+    {
+      "id": "kogure",
+      "nom": "Kogure",
+      "anime": "Slam Dunk",
+      "img": "kogure.webp",
+      "malId": 8451,
+      "favoris": 30
+    },
+    {
+      "id": "gyokko",
+      "nom": "Gyokko",
+      "anime": "Demon Slayer",
+      "img": "gyokko.webp",
+      "malId": 174149,
+      "favoris": 12
+    },
+    {
+      "id": "hantengu",
+      "nom": "Hantengu",
+      "anime": "Demon Slayer",
+      "img": "hantengu.webp",
+      "malId": 174148,
+      "favoris": 10
+    },
+    {
+      "id": "brogy",
+      "nom": "Brogy",
+      "anime": "One Piece",
+      "img": "brogy.webp",
+      "malId": 5421,
+      "favoris": 6
+    },
+    {
+      "id": "dorry",
+      "nom": "Dorry",
+      "anime": "One Piece",
+      "img": "dorry.webp",
+      "malId": 5420,
+      "favoris": 5
+    }
+  ]
+}

@@ -4,12 +4,14 @@
   "retirees": [
     "serie:100",
     "serie:1000",
+    "serie:1007",
     "serie:10081",
     "serie:1011",
     "serie:10128",
     "serie:1015",
     "serie:1021",
     "serie:1025",
+    "serie:104",
     "serie:1044",
     "serie:10478",
     "serie:1049",
@@ -33,6 +35,8 @@
     "serie:1096",
     "serie:110",
     "serie:1101",
+    "serie:1103",
+    "serie:111",
     "serie:11187",
     "serie:11190",
     "serie:112",
@@ -44,6 +48,7 @@
     "serie:1133",
     "serie:1137",
     "serie:1138",
+    "serie:114",
     "serie:11493",
     "serie:115",
     "serie:1153",
@@ -51,6 +56,7 @@
     "serie:11592",
     "serie:1162",
     "serie:1168",
+    "serie:117",
     "serie:1171",
     "serie:1179",
     "serie:1185",
@@ -69,10 +75,12 @@
     "serie:1231",
     "serie:1234",
     "serie:12374",
+    "serie:124",
     "serie:1242",
     "serie:1247",
     "serie:1248",
     "serie:1255",
+    "serie:1256",
     "serie:1258",
     "serie:1259",
     "serie:1272",
@@ -116,6 +124,7 @@
     "serie:1418",
     "serie:142",
     "serie:1421",
+    "serie:1427",
     "serie:143",
     "serie:1431",
     "serie:1434",
@@ -134,6 +143,7 @@
     "serie:1467",
     "serie:1468",
     "serie:148",
+    "serie:1483",
     "serie:1488",
     "serie:1490",
     "serie:150",
@@ -169,10 +179,13 @@
     "serie:1612",
     "serie:1613",
     "serie:1618",
+    "serie:162",
     "serie:1623",
     "serie:163",
     "serie:1638",
     "serie:16387",
+    "serie:164",
+    "serie:165",
     "serie:166",
     "serie:167",
     "serie:16731",
@@ -189,22 +202,26 @@
     "serie:1720",
     "serie:1721",
     "serie:1727",
+    "serie:173",
     "serie:1738",
     "serie:174",
     "serie:1740",
     "serie:175",
     "serie:1751",
     "serie:1756",
+    "serie:176",
     "serie:1764",
     "serie:1771",
     "serie:178",
     "serie:1782",
     "serie:1785",
     "serie:1789",
+    "serie:179",
     "serie:1796",
     "serie:180",
     "serie:1801",
     "serie:1803",
+    "serie:182",
     "serie:1826",
     "serie:1831",
     "serie:184",
@@ -215,7 +232,10 @@
     "serie:186",
     "serie:187",
     "serie:1882",
+    "serie:189",
+    "serie:190",
     "serie:1905",
+    "serie:191",
     "serie:1917",
     "serie:192",
     "serie:1923",
@@ -229,12 +249,14 @@
     "serie:1989",
     "serie:1994",
     "serie:1995",
+    "serie:200",
     "serie:2011",
     "serie:2015",
     "serie:2019",
     "serie:2021",
     "serie:2039",
     "serie:2041",
+    "serie:205",
     "serie:206",
     "serie:2067",
     "serie:207",
@@ -252,6 +274,7 @@
     "serie:2157",
     "serie:2162",
     "serie:2168",
+    "serie:2169",
     "serie:2170",
     "serie:2171",
     "serie:2172",
@@ -274,13 +297,16 @@
     "serie:2309",
     "serie:2318",
     "serie:2322",
+    "serie:233",
     "serie:2338",
+    "serie:234",
     "serie:2342",
     "serie:2353",
     "serie:2361",
     "serie:2362",
     "serie:2364",
     "serie:2369",
+    "serie:238",
     "serie:2382",
     "serie:2387",
     "serie:2388",
@@ -308,21 +334,25 @@
     "serie:2603",
     "serie:2604",
     "serie:2605",
+    "serie:262",
     "serie:2626",
     "serie:2632",
     "serie:2633",
     "serie:264",
     "serie:2648",
+    "serie:265",
     "serie:266",
     "serie:267",
     "serie:2671",
     "serie:269",
     "serie:2697",
     "serie:270",
+    "serie:271",
     "serie:2715",
     "serie:2719",
     "serie:272",
     "serie:2726",
+    "serie:273",
     "serie:276",
     "serie:2773",
     "serie:280",
@@ -348,6 +378,7 @@
     "serie:298",
     "serie:2995",
     "serie:300",
+    "serie:302",
     "serie:3031",
     "serie:304",
     "serie:3040",
@@ -356,6 +387,7 @@
     "serie:306",
     "serie:307",
     "serie:3075",
+    "serie:31",
     "serie:310",
     "serie:3101",
     "serie:3105",
@@ -405,6 +437,7 @@
     "serie:3604",
     "serie:3628",
     "serie:3629",
+    "serie:363",
     "serie:3640",
     "serie:365",
     "serie:3659",
@@ -428,6 +461,7 @@
     "serie:3880",
     "serie:3885",
     "serie:3891",
+    "serie:39",
     "serie:393",
     "serie:3935",
     "serie:3939",
@@ -475,6 +509,7 @@
     "serie:447",
     "serie:4473",
     "serie:4476",
+    "serie:45",
     "serie:450",
     "serie:4534",
     "serie:454",
@@ -489,6 +524,7 @@
     "serie:4725",
     "serie:473",
     "serie:4761",
+    "serie:48",
     "serie:4806",
     "serie:483",
     "serie:484",
@@ -522,8 +558,10 @@
     "serie:553",
     "serie:555",
     "serie:5564",
+    "serie:56",
     "serie:561",
     "serie:562",
+    "serie:563",
     "serie:5650",
     "serie:5662",
     "serie:567",
@@ -532,15 +570,18 @@
     "serie:574",
     "serie:576",
     "serie:577",
+    "serie:58",
     "serie:5840",
     "serie:587",
     "serie:589",
     "serie:5946",
     "serie:5998",
     "serie:600",
+    "serie:603",
     "serie:6049",
     "serie:605",
     "serie:6071",
+    "serie:608",
     "serie:6084",
     "serie:610",
     "serie:6121",
@@ -599,6 +640,7 @@
     "serie:7131",
     "serie:717",
     "serie:7173",
+    "serie:72",
     "serie:720",
     "serie:723",
     "serie:726",
@@ -629,9 +671,11 @@
     "serie:784",
     "serie:786",
     "serie:7878",
+    "serie:79",
     "serie:795",
     "serie:7955",
     "serie:798",
+    "serie:80",
     "serie:8037",
     "serie:804",
     "serie:8041",
@@ -649,6 +693,7 @@
     "serie:84",
     "serie:840",
     "serie:845",
+    "serie:85",
     "serie:850",
     "serie:8508",
     "serie:8509",
@@ -674,6 +719,7 @@
     "serie:9236",
     "serie:927",
     "serie:928",
+    "serie:93",
     "serie:931",
     "serie:932",
     "serie:94",
@@ -688,6 +734,7 @@
     "serie:968",
     "serie:98",
     "serie:981",
+    "serie:982",
     "serie:99",
     "serie:992",
     "serie:994",
@@ -757,9 +804,11 @@
     "studio:9",
     "studio:92",
     "studio:99",
+    "tag:0",
     "tag:121",
     "tag:319",
-    "tag:41"
+    "tag:41",
+    "tag:44"
   ],
   "difficultes": {},
   "manuelles": [
@@ -831,12 +880,12 @@
     {
       "famille": "persos",
       "texte": "Cite un <em>héros de classe S</em> (One Punch Man)",
-      "reponses": "Tatsumaki:1;King:2;Genos:3;Bang|Silver Fang:3;Flashy Flash|Flash:4;Child Emperor:5;Atomic Samurai:6;Zombieman:7;Metal Knight|Bofoi:8;Metal Bat:9;Blast:10;Puri-Puri Prisoner:11;Drive Knight:12;Darkshine|Superalloy Darkshine:14;Watchdog Man:15;Tank-Top Master:16;Pig God:20"
+      "reponses": "Tatsumaki:3;King:5;Genos:3;Bang|Silver Fang:5;Flashy Flash|Flash:15;Child Emperor:18;Atomic Samurai:15;Zombieman:18;Metal Knight|Bofoi:25;Metal Bat:15;Blast:12;Puri-Puri Prisoner:20;Drive Knight:35;Darkshine|Superalloy Darkshine:40;Watchdog Man:35;Tank-Top Master:45;Pig God:50"
     },
     {
       "famille": "persos",
       "texte": "Cite un des <em>Neuf Titans</em> (L’Attaque des Titans)",
-      "reponses": "Titan Colossal|Colossal|Colossal Titan:1;Titan Cuirassé|Cuirassé|Armored Titan:1;Titan Assaillant|Assaillant|Attack Titan:2;Titan Féminin|Féminin|Female Titan:3;Titan Bestial|Bestial|Beast Titan:4;Titan Originel|Originel|Founding Titan:5;Titan Mâchoire|Mâchoire|Dansant|Jaw Titan:6;Titan Charrette|Charrette|Cart Titan:8;Titan Marteau d’armes|Marteau d’armes|Marteau|War Hammer Titan:12"
+      "reponses": "Titan Colossal|Colossal|Colossal Titan:3;Titan Cuirassé|Cuirassé|Armored Titan:3;Titan Assaillant|Assaillant|Attack Titan:5;Titan Féminin|Féminin|Female Titan:5;Titan Bestial|Bestial|Beast Titan:8;Titan Originel|Originel|Founding Titan:12;Titan Mâchoire|Mâchoire|Dansant|Jaw Titan:15;Titan Charrette|Charrette|Cart Titan:25;Titan Marteau d’armes|Marteau d’armes|Marteau|War Hammer Titan:30"
     },
     {
       "famille": "persos",
@@ -866,7 +915,7 @@
     {
       "famille": "persos",
       "texte": "Cite un <em>exorciste</em> de Jujutsu Kaisen",
-      "reponses": "Gojo|Satoru Gojo:1;Itadori|Yuji:1;Megumi|Fushiguro:1;Nobara|Kugisaki:2;Nanami|Kento Nanami:2;Maki|Maki Zenin:3;Yuta|Okkotsu:3;Geto|Suguru Geto:3;Inumaki|Toge:4;Panda:4;Todo|Aoi Todo:5;Mei Mei:12;Mai|Mai Zenin:12;Yuki Tsukumo|Tsukumo:12;Hakari|Kinji Hakari:15;Shoko|Ieiri:15;Mechamaru|Kokichi Muta:18;Miwa|Kasumi Miwa:20;Utahime:20;Kamo|Noritoshi Kamo:22;Higuruma:25;Yaga|Masamichi Yaga:25;Nishimiya|Momo Nishimiya:28;Kusakabe:30;Naoya|Naoya Zenin:30;Ijichi:35;Kirara:35;Gakuganji:40;Naobito:40;Ino|Takuma Ino:45;Ui Ui:50"
+      "reponses": "Gojo|Satoru Gojo:1;Itadori|Yuji:1;Megumi|Fushiguro:2;Nobara|Kugisaki:3;Nanami|Kento Nanami:4;Maki|Maki Zenin:6;Yuta|Okkotsu:6;Geto|Suguru Geto:5;Inumaki|Toge:8;Panda:10;Todo|Aoi Todo:6;Mei Mei:18;Mai|Mai Zenin:20;Yuki Tsukumo|Tsukumo:25;Hakari|Kinji Hakari:22;Shoko|Ieiri:22;Mechamaru|Kokichi Muta:30;Miwa|Kasumi Miwa:30;Utahime:30;Kamo|Noritoshi Kamo:32;Higuruma:30;Yaga|Masamichi Yaga:35;Nishimiya|Momo Nishimiya:40;Kusakabe:45;Naoya|Naoya Zenin:35;Ijichi:45;Kirara:50;Gakuganji:50;Naobito:50;Ino|Takuma Ino:60;Ui Ui:65"
     },
     {
       "famille": "persos",
@@ -876,7 +925,7 @@
     {
       "famille": "persos",
       "texte": "Cite un élève de la <em>classe 1-A</em> (My Hero Academia)",
-      "reponses": "Deku|Izuku|Midoriya:1;Bakugo|Katsuki:1;Todoroki|Shoto:1;Uraraka|Ochaco:2;Iida|Tenya:3;Tsuyu|Asui|Froppy:5;Kirishima:5;Momo|Yaoyorozu:6;Kaminari|Denki:7;Tokoyami:10;Jiro|Kyoka Jiro:10;Mineta:12;Ashido|Mina:18;Aoyama:28;Sero:30;Hagakure|Toru:35;Shoji:38;Ojiro:40;Shinso:45;Koda:50;Sato|Rikido Sato:55"
+      "reponses": "Deku|Izuku|Midoriya:1;Bakugo|Katsuki:1;Todoroki|Shoto:2;Uraraka|Ochaco:3;Iida|Tenya:5;Tsuyu|Asui|Froppy:8;Kirishima:8;Momo|Yaoyorozu:10;Kaminari|Denki:12;Tokoyami:18;Jiro|Kyoka Jiro:18;Mineta:20;Ashido|Mina:25;Aoyama:35;Sero:40;Hagakure|Toru:45;Shoji:45;Ojiro:50;Shinso:50;Koda:55;Sato|Rikido Sato:60"
     },
     {
       "famille": "persos",
@@ -886,7 +935,7 @@
     {
       "famille": "persos",
       "texte": "Cite un des <em>Sept Péchés capitaux</em>",
-      "reponses": "Meliodas:1;Ban:2;Escanor:2;Diane:3;King|Harlequin:4;Merlin:4;Gowther:5"
+      "reponses": "Meliodas:3;Ban:5;Escanor:6;Diane:8;King|Harlequin:10;Merlin:10;Gowther:15"
     },
     {
       "famille": "persos",
@@ -906,7 +955,7 @@
     {
       "famille": "persos",
       "texte": "Cite un membre de la <em>Pire Génération</em> (One Piece)",
-      "reponses": "Luffy:1;Zoro:1;Law|Trafalgar Law:1;Kid|Eustass Kid:2;Barbe Noire|Teach:5;Killer:8;Bonney|Jewelry Bonney:9;Hawkins|Basil Hawkins:15;Drake|X Drake:15;Bege|Capone Bege:18;Apoo|Scratchmen Apoo:20;Urouge:30"
+      "reponses": "Luffy:1;Zoro:1;Law|Trafalgar Law:2;Kid|Eustass Kid:5;Barbe Noire|Teach:8;Killer:15;Bonney|Jewelry Bonney:18;Hawkins|Basil Hawkins:30;Drake|X Drake:30;Bege|Capone Bege:35;Apoo|Scratchmen Apoo:40;Urouge:50"
     },
     {
       "famille": "persos",
@@ -916,7 +965,7 @@
     {
       "famille": "persos",
       "texte": "Cite un membre de l’équipage aux <em>Cent Bêtes</em> de Kaido (Calamités et Tobi Roppo)",
-      "reponses": "King:5;Queen:5;Jack:6;Yamato:10;Ulti:20;Page One:25;Black Maria:25;Who’s-Who|Whos Who:30;Sasaki:35;Drake|X Drake:40"
+      "reponses": "King:10;Queen:10;Jack:12;Yamato:8;Ulti:25;Page One:30;Black Maria:30;Who’s-Who|Whos Who:35;Sasaki:40;Drake|X Drake:40"
     },
     {
       "famille": "persos",
@@ -926,22 +975,22 @@
     {
       "famille": "persos",
       "texte": "Cite un <em>Démon à Queues</em> (Naruto)",
-      "reponses": "Kyubi|Kurama|Neuf-Queues:1;Shukaku|Ichibi|Une-Queue:2;Hachibi|Gyuki|Huit-Queues:5;Jubi|Dix-Queues|Juubi:6;Matatabi|Nibi|Deux-Queues:15;Isobu|Sanbi|Trois-Queues:20;Son Goku|Yonbi|Quatre-Queues:25;Kokuo|Gobi|Cinq-Queues:30;Saiken|Rokubi|Six-Queues:30;Chomei|Nanabi|Sept-Queues:28"
+      "reponses": "Kyubi|Kurama|Neuf-Queues:2;Shukaku|Ichibi|Une-Queue:5;Hachibi|Gyuki|Huit-Queues:10;Jubi|Dix-Queues|Juubi:12;Matatabi|Nibi|Deux-Queues:30;Isobu|Sanbi|Trois-Queues:40;Son Goku|Yonbi|Quatre-Queues:35;Kokuo|Gobi|Cinq-Queues:45;Saiken|Rokubi|Six-Queues:45;Chomei|Nanabi|Sept-Queues:45"
     },
     {
       "famille": "persos",
       "texte": "Cite un membre de l’<em>équipe Taka</em> de Sasuke",
-      "reponses": "Sasuke:1;Suigetsu:3;Karin:3;Jugo:5"
+      "reponses": "Sasuke:1;Suigetsu:10;Karin:10;Jugo:15"
     },
     {
       "famille": "persos",
       "texte": "Cite un <em>Vizard</em> de Bleach",
-      "reponses": "Shinji|Hirako:2;Ichigo:5;Hiyori:4;Kensei|Muguruma:10;Mashiro|Kuna:15;Lisa|Yadomaru:15;Love|Aikawa:18;Rose|Rojuro|Otoribashi:18;Hachigen|Hachi|Ushoda:25"
+      "reponses": "Shinji|Hirako:10;Ichigo:15;Hiyori:15;Kensei|Muguruma:25;Mashiro|Kuna:35;Lisa|Yadomaru:30;Love|Aikawa:40;Rose|Rojuro|Otoribashi:40;Hachigen|Hachi|Ushoda:50"
     },
     {
       "famille": "persos",
       "texte": "Cite un <em>vice-capitaine du Gotei 13</em> (Bleach)",
-      "reponses": "Renji|Abarai:1;Rangiku|Matsumoto:2;Momo|Hinamori:3;Yachiru|Kusajishi:3;Hisagi|Shuhei:5;Kira|Izuru:5;Nemu|Kurotsuchi:8;Isane|Kotetsu:12;Ikkaku|Madarame:15;Nanao|Ise:12;Omaeda:15;Sasakibe:20;Iba|Tetsuzaemon:25;Kaien|Shiba:15;Rukia:10;Gin|Ichimaru:30;Aizen:35;Hiyori:30;Lisa|Yadomaru:35;Mashiro:35"
+      "reponses": "Renji|Abarai:3;Rangiku|Matsumoto:5;Momo|Hinamori:10;Yachiru|Kusajishi:8;Hisagi|Shuhei:15;Kira|Izuru:15;Nemu|Kurotsuchi:20;Isane|Kotetsu:30;Nanao|Ise:20;Omaeda:30;Sasakibe:40;Iba|Tetsuzaemon:45;Kaien|Shiba:30;Rukia:15;Gin|Ichimaru:35;Aizen:30;Hiyori:40;Lisa|Yadomaru:45;Mashiro:45"
     },
     {
       "famille": "persos",
@@ -951,27 +1000,27 @@
     {
       "famille": "persos",
       "texte": "Cite un <em>Androïde</em> (C-) de Dragon Ball",
-      "reponses": "C-17|C17|Numéro 17|Android 17|C 17:1;C-18|C18|Numéro 18|Android 18|C 18:1;C-16|C16|Android 16:3;C-19|C19|Android 19:5;C-20|C20|Docteur Gero|Dr Gero|Android 20:5;Cell:6;C-13|C13|Android 13:12;C-14|C14|Android 14:20;C-15|C15|Android 15:20;C-21|C21|Android 21:10;C-8|C8|Hatchan|Android 8:25"
+      "reponses": "C-17|C17|Numéro 17|Android 17|C 17:3;C-18|C18|Numéro 18|Android 18|C 18:3;C-16|C16|Android 16:8;C-19|C19|Android 19:15;C-20|C20|Docteur Gero|Dr Gero|Android 20:15;Cell:20;C-13|C13|Android 13:30;C-14|C14|Android 14:40;C-15|C15|Android 15:40;C-21|C21|Android 21:25;C-8|C8|Hatchan|Android 8:35"
     },
     {
       "famille": "persos",
       "texte": "Cite un membre du <em>Commando Ginyu</em> (Dragon Ball)",
-      "reponses": "Ginyu|Capitaine Ginyu:1;Recoome|Reacum:3;Jeice|Jeese:4;Burter|Barta:4;Guldo:5"
+      "reponses": "Ginyu|Capitaine Ginyu:5;Recoome|Reacum:10;Jeice|Jeese:12;Burter|Barta:12;Guldo:15"
     },
     {
       "famille": "persos",
       "texte": "Cite un <em>Dieu de la Destruction</em> (Dragon Ball)",
-      "reponses": "Beerus|Beerus-sama|Bills:1;Champa:3;Belmod:8;Quitela:10;Sidra:15;Heles:20;Liquiir:25;Rumsshi:25;Iwne:30;Mosco:30;Arack:35;Geene:35;Toppo:20"
+      "reponses": "Beerus|Beerus-sama|Bills:1;Champa:8;Belmod|Vermoud:25;Quitela|Quitella:30;Sidra:35;Heles:40;Liquiir:45;Rumsshi:45;Iwne:55;Mosco:55;Arack:60;Geene:60;Toppo:30"
     },
     {
       "famille": "persos",
-      "texte": "Cite un <em>chasseur de dragons</em> de Fairy Tail",
-      "reponses": "Natsu:1;Gajeel:2;Wendy:3;Laxus:5;Sting:6;Rogue|Rogue Cheney:7;Cobra|Erik:12;Acnologia:10;Irene|Irene Belserion:15;God Serena:20"
+      "texte": "Cite un <em>Dragon Slayer</em> de Fairy Tail",
+      "reponses": "Natsu:3;Gajeel:8;Wendy:10;Laxus:15;Sting:20;Rogue|Rogue Cheney:22;Cobra|Erik:35;Acnologia:25;Irene|Irene Belserion:40;God Serena:45"
     },
     {
       "famille": "persos",
       "texte": "Cite un <em>Homonculus</em> de Fullmetal Alchemist",
-      "reponses": "Envy:1;Lust:1;Greed:2;Gluttony:3;Wrath|King Bradley|Bradley:3;Pride|Selim:4;Sloth:5;Père|Pere|Father:5"
+      "reponses": "Envy:3;Lust:5;Greed:5;Gluttony:10;Wrath|King Bradley|Bradley:10;Pride|Selim:12;Sloth:20;Père|Pere|Father:20"
     },
     {
       "famille": "persos",
@@ -981,22 +1030,22 @@
     {
       "famille": "persos",
       "texte": "Cite un membre des <em>Taureaux Noirs</em> (Black Clover)",
-      "reponses": "Asta:1;Yami|Yami Sukehiro:1;Noelle:2;Magna:4;Luck|Luck Voltia:4;Vanessa:5;Finral:6;Gauche:7;Charmy:8;Secre|Nero:8;Zora:10;Grey:12;Gordon:12;Henry:15"
+      "reponses": "Asta:3;Yami|Yami Sukehiro:5;Noelle:6;Magna:15;Luck|Luck Voltia:15;Vanessa:15;Finral:18;Gauche|Gosh:20;Charmy:20;Secre|Nero:30;Zora:30;Grey:30;Gordon:35;Henry:50"
     },
     {
       "famille": "persos",
       "texte": "Cite un <em>Capitaine de Chevaliers-Mages</em> (Black Clover)",
-      "reponses": "Yami|Yami Sukehiro:1;Julius|Julius Novachrono:3;William|William Vangeance:4;Fuegoleon:4;Mereoleona:5;Nozel:5;Jack|Jack le Faucheur:6;Charlotte|Charlotte Roselei:6;Rill|Rill Boismortier:8;Dorothy|Dorothy Unsworth:8;Gueldre|Gueldre Poizot:15"
+      "reponses": "Yami|Yami Sukehiro:5;Julius|Julius Novachrono:15;William|William Vangeance:25;Fuegoleon:20;Mereoleona:22;Nozel:22;Jack|Jack le Faucheur:30;Charlotte|Charlotte Roselei:30;Rill|Rill Boismortier:40;Dorothy|Dorothy Unsworth:40;Gueldre|Gueldre Poizot:55"
     },
     {
       "famille": "persos",
       "texte": "Cite un <em>Chevalier de Bronze</em> (Saint Seiya)",
-      "reponses": "Seiya:1;Shiryu:1;Hyoga:1;Shun:1;Ikki:1;Jabu:10;Nachi:15;Ichi:18;Geki:18;Ban:18"
+      "reponses": "Seiya:2;Shiryu:3;Hyoga:3;Shun:3;Ikki:4;Jabu:30;Nachi:40;Ichi:45;Geki:45;Ban:50"
     },
     {
       "famille": "persos",
       "texte": "Cite une <em>guerrière Sailor</em> (Sailor Moon)",
-      "reponses": "Sailor Moon|Usagi|Bunny:1;Sailor Mercury|Ami|Mercure:2;Sailor Mars|Rei|Raye:2;Sailor Jupiter|Makoto|Marcy:2;Sailor Venus|Minako|Mina:2;Sailor Chibi Moon|Chibiusa|Chibi Moon:4;Sailor Pluto|Setsuna|Pluton:5;Sailor Uranus|Haruka:5;Sailor Neptune|Michiru:5;Sailor Saturn|Hotaru:6;Sailor Star Fighter|Seiya Kou:15;Sailor Star Maker|Taiki:18;Sailor Star Healer|Yaten:18;Sailor Galaxia|Galaxia:20"
+      "reponses": "Sailor Moon|Usagi|Bunny:1;Sailor Mercury|Ami|Mercure:4;Sailor Mars|Rei|Raye:4;Sailor Jupiter|Makoto|Marcy:6;Sailor Venus|Minako|Mina:5;Sailor Chibi Moon|Chibiusa|Chibi Moon:15;Sailor Pluto|Setsuna|Pluton:20;Sailor Uranus|Haruka:18;Sailor Neptune|Michiru:20;Sailor Saturn|Hotaru:25;Sailor Star Fighter|Seiya Kou:45;Sailor Star Maker|Taiki:50;Sailor Star Healer|Yaten:50;Sailor Galaxia|Galaxia:50"
     },
     {
       "famille": "persos",
@@ -1006,7 +1055,7 @@
     {
       "famille": "persos",
       "texte": "Cite un membre de la <em>Ligue des Super-Vilains</em> (My Hero Academia)",
-      "reponses": "Shigaraki|Tomura Shigaraki:1;Dabi:1;Toga|Himiko Toga:1;Twice|Jin Bubaigawara:3;All For One:3;Kurogiri:4;Spinner:5;Mr. Compress|Mister Compress:5;Magne:12;Mustard:18;Moonfish:20;Muscular:12;Gigantomachia:15"
+      "reponses": "Shigaraki|Tomura Shigaraki:2;Dabi:2;Toga|Himiko Toga:2;Twice|Jin Bubaigawara:10;All For One:6;Kurogiri:15;Spinner:20;Mr. Compress|Mister Compress:20;Magne:35;Mustard:45;Moonfish:45;Muscular:30;Gigantomachia:35"
     },
     {
       "famille": "persos",
@@ -1016,27 +1065,27 @@
     {
       "famille": "persos",
       "texte": "Cite un des <em>Douze du Zodiaque</em> (Hunter x Hunter)",
-      "reponses": "Ging:3;Pariston:5;Cheadle:10;Leorio:8;Kurapika:8;Mizaistom:12;Botobai:15;Saccho:20;Kanzai:20;Gel:22;Pyon:25;Ginta:25;Cluck:25"
+      "reponses": "Ging:5;Pariston:15;Cheadle:25;Leorio:5;Kurapika:3;Mizaistom:30;Botobai:40;Saccho:45;Kanzai:45;Gel:50;Pyon:50;Ginta:55;Cluck:55"
     },
     {
       "famille": "persos",
       "texte": "Cite un membre de la <em>Génération des Miracles</em> (Kuroko’s Basket)",
-      "reponses": "Kuroko:1;Kise:1;Aomine:1;Midorima:2;Murasakibara:2;Akashi:1;Haizaki:15"
+      "reponses": "Kuroko:3;Kise:5;Aomine:5;Midorima:8;Murasakibara:8;Akashi:6;Haizaki:40"
     },
     {
       "famille": "persos",
       "texte": "Cite un membre du club de volley de <em>Karasuno</em> (Haikyu)",
-      "reponses": "Hinata|Shoyo:1;Kageyama|Tobio:1;Nishinoya|Noya:2;Tsukishima|Tsukki:2;Daichi|Sawamura:3;Sugawara|Suga:3;Asahi|Azumane:3;Tanaka|Ryunosuke:3;Yamaguchi:4;Ennoshita:8;Kinoshita:20;Narita:20;Kiyoko|Shimizu:6;Yachi|Hitoka:8;Ukai|Keishin Ukai:8;Takeda|Ittetsu Takeda:12"
+      "reponses": "Hinata|Shoyo:2;Kageyama|Tobio:2;Nishinoya|Noya:5;Tsukishima|Tsukki:5;Daichi|Sawamura:8;Sugawara|Suga:8;Asahi|Azumane:10;Tanaka|Ryunosuke:8;Yamaguchi:15;Ennoshita:30;Kinoshita:50;Narita:50;Kiyoko|Shimizu:15;Yachi|Hitoka:20;Ukai|Keishin Ukai:20;Takeda|Ittetsu Takeda:30"
     },
     {
       "famille": "persos",
       "texte": "Cite un membre de l’équipe de <em>Shohoku</em> (Slam Dunk)",
-      "reponses": "Sakuragi|Hanamichi:1;Rukawa|Kaede:1;Akagi|Gori:2;Mitsui|Hisashi:2;Miyagi|Ryota:2;Kogure:5;Anzai:6;Haruko:5;Ayako:6;Yasuda:20;Kakuta:30;Shiozaki:30;Ishii:35;Sasaoka:35;Kuwata:35"
+      "reponses": "Sakuragi|Hanamichi:3;Rukawa|Kaede:3;Akagi|Gori:6;Mitsui|Hisashi:6;Miyagi|Ryota:8;Kogure:20;Anzai:15;Haruko:15;Ayako:25;Yasuda:50;Kakuta:60;Shiozaki:60;Ishii:65;Sasaoka:65;Kuwata:65"
     },
     {
       "famille": "persos",
       "texte": "Cite un membre de la <em>4ème section spéciale Anti-Démons</em> (Chainsaw Man)",
-      "reponses": "Denji:1;Power:1;Aki|Aki Hayakawa:1;Makima:1;Kobeni:3;Himeno:3;Kishibe:5;Angel|Angel Devil|Démon Ange:6;Arai:15;Beam|Démon Requin:12;Violence|Galgali|Démon Violence:12;Princi|Démon Araignée:18;Kurose:40;Tendo:40"
+      "reponses": "Denji:1;Power:1;Aki|Aki Hayakawa:2;Makima:1;Kobeni:6;Himeno:6;Kishibe:10;Angel|Angel Devil|Démon Ange:12;Arai:35;Beam|Démon Requin:25;Violence|Galgali|Démon Violence:30;Princi|Démon Araignée:40;Kurose:60;Tendo:60"
     },
     {
       "famille": "persos",
@@ -1046,17 +1095,17 @@
     {
       "famille": "persos",
       "texte": "Cite un des <em>Neuf Fourreaux rouges</em> (One Piece)",
-      "reponses": "Kinemon:3;Kiku|Kikunojo:2;Kanjuro:5;Ashura Doji|Ashura:5;Raizo:6;Denjiro:6;Kawamatsu:7;Inuarashi:8;Nekomamushi:8;Izo:15"
+      "reponses": "Kinemon:15;Kiku|Kikunojo:20;Kanjuro:20;Ashura Doji|Ashura:25;Raizo:25;Denjiro:30;Kawamatsu:30;Inuarashi:25;Nekomamushi:25;Izo:30"
     },
     {
       "famille": "persos",
       "texte": "Cite un membre de l’organisation <em>Kara</em> (Boruto)",
-      "reponses": "Jigen|Isshiki|Isshiki Otsutsuki:3;Kashin Koji|Koji Kashin:5;Code:8;Delta:8;Kawaki:10;Boro:10;Amado:10;Ao:12;Deepa:15;Garo:25;Victor:30"
+      "reponses": "Jigen|Isshiki|Isshiki Otsutsuki:20;Kashin Koji|Koji Kashin:25;Code:20;Delta:25;Kawaki:8;Boro:35;Amado:25;Ao:35;Deepa:40;Garo:50;Victor:55"
     },
     {
       "famille": "persos",
       "texte": "Cite un membre du clan <em>Hyûga</em> (Naruto)",
-      "reponses": "Hinata|Hinata Hyuga:1;Neji|Neji Hyuga:1;Hiashi|Hiashi Hyuga:3;Hanabi|Hanabi Hyuga:4;Hizashi|Hizashi Hyuga:6;Ko|Ko Hyuga:20;Hamura|Hamura Otsutsuki:25;Hoheto|Hoheto Hyuga:30;Natsu|Natsu Hyuga:40;Tokuma|Tokuma Hyuga:40"
+      "reponses": "Hinata|Hinata Hyuga:2;Neji|Neji Hyuga:2;Hiashi|Hiashi Hyuga:15;Hanabi|Hanabi Hyuga:15;Hizashi|Hizashi Hyuga:25;Ko|Ko Hyuga:50;Hamura|Hamura Otsutsuki:35;Hoheto|Hoheto Hyuga:60;Natsu|Natsu Hyuga:60;Tokuma|Tokuma Hyuga:55"
     },
     {
       "famille": "persos",
@@ -1066,32 +1115,32 @@
     {
       "famille": "persos",
       "texte": "Cite un membre de la <em>Division Zéro</em> (Bleach)",
-      "reponses": "Ichibe|Ichibe Hyosube:3;Oetsu|Oetsu Nimaiya|Nimaiya:8;Tenjiro|Tenjiro Kirinji|Kirinji:10;Senjumaru|Senjumaru Shutara|Shutara:10;Kirio|Kirio Hikifune|Hikifune:12"
+      "reponses": "Ichibe|Ichibe Hyosube:25;Oetsu|Oetsu Nimaiya|Nimaiya:30;Tenjiro|Tenjiro Kirinji|Kirinji:35;Senjumaru|Senjumaru Shutara|Shutara:35;Kirio|Kirio Hikifune|Hikifune:40"
     },
     {
       "famille": "persos",
       "texte": "Cite un <em>Fullbringer</em> de Bleach (Xcution et ses alliés)",
-      "reponses": "Ginjo|Kugo Ginjo:2;Tsukishima|Shukuro Tsukishima:3;Riruka|Riruka Dokugamine:5;Yukio|Yukio Vorarlberna:6;Giriko|Giriko Kutsuzawa:8;Jackie|Jackie Tristan:8;Moe|Moe Shishigawara:10;Ichigo:15;Chad|Sado|Yasutora Sado:15"
+      "reponses": "Ginjo|Kugo Ginjo:15;Tsukishima|Shukuro Tsukishima:15;Riruka|Riruka Dokugamine:25;Yukio|Yukio Vorarlberna:30;Giriko|Giriko Kutsuzawa:35;Jackie|Jackie Tristan:35;Moe|Moe Shishigawara:45;Ichigo:20;Chad|Sado|Yasutora Sado:25"
     },
     {
       "famille": "persos",
       "texte": "Cite un <em>Ange</em> de Dragon Ball Super",
-      "reponses": "Whis:1;Vados:2;Grand Prêtre|Daishinkan:3;Marcarita:8;Martinu:20;Kusu:20;Mojito:20;Cus:22;Cognac:25;Sour:25;Camparri:25;Cukatail:25;Awamo:30"
+      "reponses": "Whis:2;Vados:10;Grand Prêtre|Daishinkan:15;Marcarita:35;Martinu:50;Kusu:50;Mojito:50;Cus:55;Cognac:60;Sour:60;Camparri:60;Cukatail:60;Awamo:65"
     },
     {
       "famille": "persos",
       "texte": "Cite un <em>gardien Vongola</em> (Reborn), toutes générations",
-      "reponses": "Tsuna|Tsunayoshi Sawada|Sawada:1;Hibari|Kyoya Hibari:1;Gokudera|Hayato Gokudera:2;Yamamoto|Takeshi Yamamoto:2;Mukuro|Rokudo Mukuro:2;Ryohei|Ryohei Sasagawa:3;Lambo:3;Chrome|Chrome Dokuro:4;Giotto|Primo|Vongola Primo:10;Daemon Spade:20;Alaude:30;G.|G:30;Asari Ugetsu|Ugetsu:35;Knuckle:35;Lampo:40"
+      "reponses": "Tsuna|Tsunayoshi Sawada|Sawada:8;Hibari|Kyoya Hibari:10;Gokudera|Hayato Gokudera:12;Yamamoto|Takeshi Yamamoto:12;Mukuro|Rokudo Mukuro:12;Ryohei|Ryohei Sasagawa:18;Lambo:18;Chrome|Chrome Dokuro|Nagi:22;Giotto|Primo|Vongola Primo:30;Daemon Spade:55;Alaude:50;G.|G:50;Asari Ugetsu|Ugetsu:55;Knuckle:55;Lampo:60"
     },
     {
       "famille": "persos",
       "texte": "Cite un joueur de l’<em>équipe Z</em> (Blue Lock)",
-      "reponses": "Isagi|Yoichi Isagi:1;Bachira|Meguru Bachira:2;Chigiri|Hyoma Chigiri:3;Kunigami|Rensuke Kunigami:4;Raichi|Jingo Raichi:8;Gagamaru|Gin Gagamaru:10;Igarashi|Gurimu Igarashi:12;Kuon|Wataru Kuon:15;Imamura|Yudai Imamura:20;Naruhaya|Asahi Naruhaya:25;Iemon|Okuhiko Iemon:25"
+      "reponses": "Isagi|Yoichi Isagi:3;Bachira|Meguru Bachira:6;Chigiri|Hyoma Chigiri:8;Kunigami|Rensuke Kunigami:10;Raichi|Jingo Raichi:25;Gagamaru|Gin Gagamaru:25;Igarashi|Gurimu Igarashi:30;Kuon|Wataru Kuon:30;Imamura|Yudai Imamura:40;Naruhaya|Asahi Naruhaya:45;Iemon|Okuhiko Iemon:45"
     },
     {
       "famille": "persos",
       "texte": "Cite un <em>Namek</em> de Dragon Ball",
-      "reponses": "Piccolo:1;Dende:2;Kami|Kami-sama|Tout-Puissant:3;Roi Piccolo|Piccolo Daimao|Satan Petit-Cœur|Demon King Piccolo:4;Nail:5;Grand Chef|Guru|Saichoro:6;Slug|Lord Slug|Seigneur Slug:10;Moori|Mouri:20;Cargo:25;Tsuno:30;Katas:40;Saonel:40;Pirina:40"
+      "reponses": "Piccolo:1;Dende:6;Kami|Kami-sama|Tout-Puissant:8;Roi Piccolo|Piccolo Daimao|Satan Petit-Cœur|Demon King Piccolo:10;Nail:15;Grand Chef|Guru|Saichoro:20;Slug|Lord Slug|Seigneur Slug:25;Moori|Mouri:45;Cargo:50;Tsuno:55;Katas:55;Saonel:60;Pirina:60"
     },
     {
       "famille": "persos",
@@ -1101,12 +1150,12 @@
     {
       "famille": "persos",
       "texte": "Cite un membre de la guilde <em>Sabertooth</em> (Fairy Tail)",
-      "reponses": "Sting|Sting Eucliffe:1;Rogue|Rogue Cheney:1;Minerva:3;Yukino|Yukino Aguria:3;Frosch|Fro:4;Rufus|Rufus Lore:4;Lector:5;Orga|Orga Nanagear:5;Jiemma:8;Dobengal:20"
+      "reponses": "Sting|Sting Eucliffe:15;Rogue|Rogue Cheney:15;Minerva:20;Yukino|Yukino Aguria:22;Frosch|Fro:25;Rufus|Rufus Lore:30;Lector:30;Orga|Orga Nanagear:30;Jiemma:40;Dobengal:55"
     },
     {
       "famille": "persos",
       "texte": "Cite un membre de la <em>classe 3-E</em> (Assassination Classroom)",
-      "reponses": "Koro-sensei|Koro sensei:1;Nagisa|Nagisa Shiota:1;Karma|Karma Akabane:1;Kayano|Kaede Kayano|Kaede:2;Karasuma:4;Irina|Irina Jelavic|Bitch-sensei:4;Ritsu:5;Sugino|Tomohito Sugino:6;Terasaka|Ryoma Terasaka:6;Itona|Itona Horibe:6;Isogai|Yuma Isogai:8;Kataoka|Megu Kataoka:8;Okuda|Manami Okuda:8;Kanzaki|Yukiko Kanzaki:8;Nakamura|Rio Nakamura:8;Maehara|Hiroto Maehara:10;Hayami|Rinka Hayami:12;Chiba|Ryunosuke Chiba:12;Okano|Hinata Okano:15;Yada|Toka Yada:15;Kurahashi|Hinano Kurahashi:15;Fuwa|Yuzuki Fuwa:15;Takebayashi|Kotaro Takebayashi:15;Okajima|Taiga Okajima:15;Hazama|Kirara Hazama:18;Hara|Sumire Hara:20;Kimura|Masayoshi Kimura:20;Mimura|Koki Mimura:20;Sugaya|Sosuke Sugaya:20;Muramatsu|Takuya Muramatsu:20;Yoshida|Taisei Yoshida:20"
+      "reponses": "Koro-sensei|Koro sensei:3;Nagisa|Nagisa Shiota:4;Karma|Karma Akabane:4;Kayano|Kaede Kayano|Kaede:10;Karasuma:12;Irina|Irina Jelavic|Bitch-sensei:12;Ritsu:15;Sugino|Tomohito Sugino:20;Terasaka|Ryoma Terasaka:25;Itona|Itona Horibe:25;Isogai|Yuma Isogai:30;Kataoka|Megu Kataoka:35;Okuda|Manami Okuda:35;Kanzaki|Yukiko Kanzaki:30;Nakamura|Rio Nakamura:35;Maehara|Hiroto Maehara:35;Hayami|Rinka Hayami:40;Chiba|Ryunosuke Chiba:40;Okano|Hinata Okano:45;Yada|Toka Yada:45;Kurahashi|Hinano Kurahashi:45;Fuwa|Yuzuki Fuwa:45;Takebayashi|Kotaro Takebayashi:45;Okajima|Taiga Okajima:45;Hazama|Kirara Hazama:50;Hara|Sumire Hara:55;Kimura|Masayoshi Kimura:55;Mimura|Koki Mimura:55;Sugaya|Sosuke Sugaya:55;Muramatsu|Takuya Muramatsu:55;Yoshida|Taisei Yoshida:55"
     },
     {
       "famille": "persos",
@@ -1116,12 +1165,12 @@
     {
       "famille": "persos",
       "texte": "Cite un membre de la <em>Varia</em> (Reborn)",
-      "reponses": "Xanxus:1;Squalo|Superbi Squalo:2;Belphegor|Bel:3;Mammon|Viper:4;Fran:4;Lussuria:5;Levi|Levi A Than|Leviathan:6;Gola Mosca:20"
+      "reponses": "Xanxus:10;Squalo|Superbi Squalo:12;Belphegor|Bel:15;Mammon|Viper:20;Fran:20;Lussuria:25;Levi|Levi A Than|Leviathan:30;Gola Mosca:50"
     },
     {
       "famille": "persos",
       "texte": "Cite un membre de l’équipe de <em>Seirin</em> (Kuroko’s Basket)",
-      "reponses": "Kuroko|Tetsuya Kuroko:1;Kagami|Taiga Kagami:1;Hyuga|Junpei Hyuga:3;Riko|Riko Aida:3;Kiyoshi|Teppei Kiyoshi:3;Izuki|Shun Izuki:5;Koganei:8;Mitobe:10;Furihata:10;Nigou|Tetsuya 2|Numéro 2:12;Tsuchida:15;Kawahara:15;Fukuda:15"
+      "reponses": "Kuroko|Tetsuya Kuroko:3;Kagami|Taiga Kagami:3;Hyuga|Junpei Hyuga:15;Riko|Riko Aida:15;Kiyoshi|Teppei Kiyoshi:18;Izuki|Shun Izuki:25;Koganei:35;Mitobe:40;Furihata:35;Nigou|Tetsuya 2|Numéro 2:30;Tsuchida:50;Kawahara:50;Fukuda:50"
     },
     {
       "famille": "persos",

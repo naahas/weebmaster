@@ -1,0 +1,689 @@
+/* ════════════════════════════════════════════════════════════════
+   🧱 home-accueil.css — LA REFONTE DE L'ACCUEIL DU 5 DÉCEMBRE 2026
+   ════════════════════════════════════════════════════════════════
+   Choisie par Adem sur maquette, élément par élément :
+   · des PAVÉS de papier tramé cernés d'encre, dont on voit l'épaisseur
+     (dix tranches d'un pixel), toute la colonne tournée de 10° ;
+   · le mode vedette (Dive aujourd'hui) en grand carré, avec ses bulles
+     et sa silhouette ; Classement, Rangs, Boutique en gros pavés ;
+   · le logo « Pavé » : un sceau doré épais et un mot en relief ;
+   · une trame de points sur la droite de l'illustration ;
+   · au clic un « pop », au survol un tic de bois (voir son.js).
+   ⚠️ CHARGÉE APRÈS home.css. Elle surcharge la barre (logo, liens)
+   pour tout l'accueil ; le bloc, lui, a ses propres classes `pv-*` et
+   ne dépend d'aucune règle `sm-*` à part la fiche du joueur.
+   ════════════════════════════════════════════════════════════════ */
+
+.v2-home {
+    --pv-encre: #111111;
+    --pv-papier: #f2ece0;
+    --pv-or: #ffc94a;
+    --pv-or-tranche: #7a5a12;
+    --pv-rouge: #c8102e;
+    --pv-choc: 'Dela Gothic One', 'Arial Black', 'Poppins', sans-serif;
+    --pv-ui: 'Rajdhani', 'Arial Narrow', sans-serif;
+    --pv-courbe: cubic-bezier(.2, .9, .25, 1);
+    --pv-ressort: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* ── La trame, sur la droite de l'illustration ─────────────────── */
+/* ⚠️ ELLE S'EFFACE AUSSI EN HAUT (130 px). Vu par Adem le 5 déc. 2026 :
+   sous la plaque du profil, les points brouillaient le pseudo. Deux
+   masques croisés — de gauche à droite ET de haut en bas — et seule
+   leur intersection garde la trame. */
+.pv-trame {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(rgba(242, 236, 224, .11) 1.3px, transparent 1.6px) 0 0 / 9px 9px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 45%, #000 100%), linear-gradient(180deg, transparent 60px, #000 130px);
+    -webkit-mask-composite: source-in;
+            mask-image: linear-gradient(90deg, transparent 45%, #000 100%), linear-gradient(180deg, transparent 60px, #000 130px);
+            mask-composite: intersect;
+}
+.v2-hub { position: relative; z-index: 1; }
+/* La plaque du profil, plus opaque : elle se lit sur n'importe quel décor. */
+.v2-home .v2-moi-grp::before { background: rgba(9, 12, 18, .78); border-color: rgba(190, 215, 255, .16); }
+.v2-home .v2-moi-grp:hover::before { background: rgba(20, 17, 8, .85); }
+
+/* ── Le bloc : plus large, et décalé vers la gauche ───────────────
+   ⚠️ 36rem ET NON 34 : Classement, à côté du pavé vedette, se coupait
+   en « Classer » sur la maquette. Le retrait à droite est remonté
+   le 5 déc. 2026 à la demande d'Adem : le bloc collait trop au bord. */
+.v2-hub { padding-right: clamp(5rem, 11vw, 14rem); }
+.sm-bloc.pv { width: min(36rem, 46vw); }
+.pv-plan {
+    transform: perspective(1200px) rotateY(-10deg) rotateX(3deg);
+    transform-origin: 70% 50%;
+}
+/* La fiche garde ses règles ; seul le filet du bas s'en va — les pavés
+   juste dessous font déjà la séparation. */
+.sm-bloc.pv .sm-fiche { border-bottom: 0; margin-bottom: 1rem; padding-bottom: 0; }
+/* L'avatar de la fiche, un cran plus grand (5 déc. 2026). Le retrait de
+   6 px qui dessine l'anneau d'XP grandit avec lui (voir `.sm-av img`). */
+.sm-bloc.pv .sm-av { width: 88px; height: 88px; }
+.sm-bloc.pv .sm-av img { inset: 7px; width: calc(100% - 14px); height: calc(100% - 14px); }
+
+/* ── La grille : tout tient dans un rectangle ──────────────────── */
+.pv-grille {
+    display: grid; gap: 18px;
+    /* Créer salon, le code et Boutique ont pris de la hauteur le 5 déc.
+       2026 (demande d'Adem) : leurs rangées passent de 1,1 / 0,8 / 0,9 à
+       1,35 / 1,05 / 1,15, et le bloc grandit d'autant. */
+    height: clamp(25rem, 60vh, 33rem);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: 1.35fr 1.05fr 1fr 1fr 1.15fr;
+    grid-template-areas:
+        "creer creer creer creer creer creer creer"
+        "code  code  code  code  code  code  code"
+        "ved   ved   ved   ved   clas  clas  clas"
+        "ved   ved   ved   ved   rang  rang  rang"
+        "bout  bout  bout  bout  bout  bout  bout";
+}
+/* Sans mode vedette, Classement et Rangs se partagent la rangée. */
+.pv-grille.sans-vedette {
+    grid-template-rows: 1.35fr 1.05fr 1fr 1.15fr;
+    grid-template-areas:
+        "creer creer creer creer creer creer creer"
+        "code  code  code  code  code  code  code"
+        "clas  clas  clas  clas  rang  rang  rang"
+        "bout  bout  bout  bout  bout  bout  bout";
+}
+.pv-creer { grid-area: creer; } .pv-code { grid-area: code; } .pv-vedette { grid-area: ved; }
+.pv-clas { grid-area: clas; } .pv-rang { grid-area: rang; } .pv-bout { grid-area: bout; }
+
+/* ── Un pavé ──────────────────────────────────────────────────────
+   ⚠️ LE BOUTON NE BOUGE PAS, SA FACE SI. Voir le commentaire du gabarit :
+   c'est ce qui empêche le son de survol de boucler. */
+.pv-carte {
+    position: relative; display: block; width: 100%; height: 100%; min-width: 0;
+    padding: 0; border: 0; background: none; cursor: pointer; text-align: left;
+    color: var(--pv-encre); text-decoration: none; font: inherit;
+}
+.pv-face {
+    --c: var(--pv-encre);
+    --ep: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--c),
+          6px 6px 0 var(--c), 7px 7px 0 var(--c), 8px 8px 0 var(--c), 9px 9px 0 var(--c), 10px 10px 0 var(--pv-encre),
+          14px 16px 18px rgba(0, 0, 0, .45);
+    position: relative; display: flex; align-items: center; gap: 12px; height: 100%;
+    padding: 12px 18px; overflow: hidden; isolation: isolate;
+    background: var(--pv-papier); border: 3px solid var(--pv-encre); box-shadow: var(--ep);
+    transition: transform 90ms var(--pv-courbe), box-shadow 90ms var(--pv-courbe);
+}
+/* la trame du papier */
+.pv-face::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
+    background: radial-gradient(rgba(0, 0, 0, .16) 1.2px, transparent 1.4px) 0 0 / 7px 7px;
+}
+/* les lignes de vitesse, au survol */
+.pv-face::before {
+    content: ""; position: absolute; inset: -40%; z-index: -1; pointer-events: none; opacity: 0; transform: scale(.6);
+    background: repeating-conic-gradient(from 0deg at 82% 50%, rgba(0, 0, 0, .17) 0 2deg, transparent 2deg 9deg);
+    transition: transform 140ms var(--pv-courbe), opacity 90ms;
+}
+.pv-carte:hover .pv-face { transform: translate(-3px, -3px); }
+.pv-carte:hover .pv-face::before { opacity: 1; transform: scale(1); }
+.pv-carte:active .pv-face {
+    transform: translate(9px, 9px); transition-duration: 45ms;
+    box-shadow: 1px 1px 0 var(--pv-encre), 2px 4px 6px rgba(0, 0, 0, .35);
+}
+.pv-carte:focus-visible { outline: none; }
+.pv-carte:focus-visible .pv-face { outline: 3px solid var(--pv-or); outline-offset: 3px; }
+
+.pv-kj { flex: none; font: 400 26px/1 var(--pv-choc); transform: rotate(-8deg); transition: transform 120ms var(--pv-ressort), color 90ms; }
+.pv-carte:hover .pv-kj { transform: rotate(6deg) scale(1.25); color: var(--pv-rouge); }
+.pv-txt { min-width: 0; }
+.pv-txt b, .pv-vedette b { display: block; font: 400 19px/1.05 var(--pv-choc); overflow-wrap: anywhere; }
+.pv-txt small, .pv-vedette small {
+    display: block; margin-top: 8px; font: 700 11px/1.2 var(--pv-ui);
+    letter-spacing: .14em; text-transform: uppercase; color: #3b3b3b;
+}
+.pv-fl { margin-left: auto; font: 400 20px var(--pv-choc); transition: transform 100ms var(--pv-courbe); }
+.pv-carte:hover .pv-fl { transform: translateX(6px); }
+
+/* ── Créer salon : le pavé qui prend la couleur du fond ─────────────
+   ⚠️ COMME AVANT LA REFONTE (demandé le 5 déc. 2026) : chaque fond
+   d'accueil pose sur `body` ses couleurs de bouton — `--btn-a` en haut,
+   `--btn-b` en bas, `--btn-txt` pour le libellé, `--plinthe` pour
+   l'ombre (voir « body.a-itachi », « body.a-toga »… dans home.css).
+   Le pavé les reprend telles quelles : le rouge d'Itachi, le kaki de
+   Giyû, le beige de Toga, et l'or par défaut. La tranche est la plinthe. */
+/* ⚠️⚠️ REVIREMENT DU 5 DÉC. 2026 AU SOIR : LE BOUTON RESTE EN OR, quel que
+   soit le fond — décidé par Adem après avoir vu les teintes par fond sur les
+   pavés. La règle « le bouton prend la couleur du fond » (CLAUDE.md, 30 nov.)
+   ne vaut donc plus pour Créer salon. L'or est éclairci d'un cran par
+   rapport à l'or plat d'avant. Les autres accents du fond (`--acc` : kanji
+   survolés, « ドン! ») suivent toujours l'image. */
+.pv-creer .pv-face {
+    --c: #8a6512;
+    background: linear-gradient(160deg, #ffe08a, #f6bd36);
+    color: var(--pv-encre);
+}
+.pv-creer .pv-txt small { color: inherit; opacity: .72; }
+/* ⚠️ LES KANJI SUIVENT LE FOND AUSSI (5 déc. 2026, demandé par Adem : un
+   創 rouge sur le kaki de Giyû jurait). Sur les pavés de papier, le kanji
+   survolé prend `--acc`, l'accent du fond ; sur Créer salon, dont le fond
+   EST déjà la couleur du thème, il prend `--plinthe`, sa version sombre —
+   l'accent y disparaîtrait. « ドン! » prend l'accent, cerné d'encre. */
+.pv-carte:hover .pv-kj { color: var(--acc, var(--pv-rouge)); }
+.pv-creer .pv-kj,
+.pv-creer:hover .pv-kj { color: #8a6512; }
+.pv-creer .pv-txt b { font-size: 25px; }
+.pv-onom {
+    position: absolute; right: 50px; top: -6px; z-index: 2; pointer-events: none;
+    /* Papier cerné d'encre, ombre dans l'accent du fond : lisible sur
+       n'importe quel bouton (en kaki sur le kaki de Giyû, il disparaissait). */
+    font: 400 22px var(--pv-choc); color: var(--pv-papier);
+    -webkit-text-stroke: 1.5px var(--pv-encre); paint-order: stroke fill;
+    text-shadow: 2px 2px 0 var(--acc, var(--pv-rouge)), 3px 3px 0 var(--pv-encre);
+    transform: rotate(12deg) scale(0); transition: transform 120ms var(--pv-ressort);
+}
+.pv-creer:hover .pv-onom { transform: rotate(12deg) scale(1); }
+
+/* ── Le code et Rejoindre ───────────────────────────────────────── */
+.pv-code {
+    --c: var(--pv-encre);
+    position: relative; display: flex; min-width: 0;
+    background: var(--pv-papier); border: 3px solid var(--pv-encre);
+    box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--c),
+                6px 6px 0 var(--c), 7px 7px 0 var(--c), 8px 8px 0 var(--c), 9px 9px 0 var(--c), 10px 10px 0 var(--pv-encre),
+                14px 16px 18px rgba(0, 0, 0, .45);
+}
+.pv-code.ko { animation: pv-secoue .36s cubic-bezier(.36, .07, .19, .97); }
+@keyframes pv-secoue { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.pv-champ { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; cursor: text; }
+.pv-champ-lab {
+    position: absolute; left: 16px; top: 5px; font: 700 10px var(--pv-ui); letter-spacing: .18em;
+    text-transform: uppercase; color: #6b6458; pointer-events: none;
+}
+.pv-champ.ko .pv-champ-lab { color: var(--pv-rouge); }
+.pv-saisie {
+    width: 100%; min-width: 0; height: 100%; padding: 12px 16px 0; background: transparent; border: 0; outline: none;
+    color: var(--pv-encre); font: 700 22px var(--pv-ui); letter-spacing: .5em; text-transform: uppercase;
+}
+.pv-saisie::placeholder { color: rgba(0, 0, 0, .3); }
+.pv-rejoindre {
+    flex: none; padding: 0 22px; border: 0; border-left: 3px solid var(--pv-encre); cursor: pointer;
+    background: var(--pv-encre); color: var(--pv-papier); font: 400 18px var(--pv-choc);
+    transition: background 90ms, color 90ms;
+}
+.pv-rejoindre:hover { background: var(--plinthe, var(--pv-rouge)); }
+.pv-rejoindre:active { transform: translateY(2px); }
+.pv-rejoindre:focus-visible { outline: 3px solid var(--pv-or); outline-offset: -6px; }
+
+/* ── Le pavé vedette ──────────────────────────────────────────────
+   ⚠️ LA TEINTE VIENT DE `--tc`, LA COULEUR DU MODE, mélangée au papier :
+   le pavé suivra le prochain mode sans repasser par cette feuille. */
+.pv-vedette .pv-face {
+    --c: color-mix(in srgb, var(--tc, #36c6e6) 45%, #000);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--tc, #36c6e6) 12%, #fff),
+                                        color-mix(in srgb, var(--tc, #36c6e6) 40%, #f2ece0));
+    flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 2px; padding: 16px 18px;
+}
+.pv-vedette .pv-kj { position: absolute; left: 16px; top: 14px; font-size: 40px; color: var(--c); }
+.pv-vedette b { font-size: 34px; }
+.pv-vedette small { margin: 0 0 6px; color: var(--c); max-width: 60%; }
+.pv-vedette-art {
+    position: absolute; right: -6%; bottom: -4%; height: 112%; width: auto; z-index: -1; pointer-events: none;
+    filter: drop-shadow(-3px 0 0 var(--pv-encre)); transition: transform 160ms var(--pv-courbe);
+}
+.pv-vedette:hover .pv-vedette-art { transform: translate(-6px, -4px) scale(1.04); }
+.pv-badge {
+    position: absolute; top: 12px; right: 12px; z-index: 3; padding: 3px 9px;
+    background: var(--pv-rouge); color: var(--pv-papier); border: 2px solid var(--pv-encre); box-shadow: 3px 3px 0 var(--pv-encre);
+    font: 700 11px var(--pv-ui); letter-spacing: .18em; text-transform: uppercase;
+    transform: rotate(6deg); animation: pv-badge 1.6s var(--pv-ressort) infinite;
+}
+.pv-vedette:not(.neuf) .pv-badge { background: var(--pv-encre); animation: none; }
+@keyframes pv-badge { 0%, 70%, 100% { transform: rotate(6deg) scale(1); } 80% { transform: rotate(-2deg) scale(1.15); } 90% { transform: rotate(8deg) scale(.97); } }
+/* les bulles qui montent, trois fois plus vite au survol */
+.pv-bulles { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.pv-bulles i {
+    position: absolute; bottom: -20px; left: var(--x); width: var(--t); height: var(--t);
+    border: 2px solid rgba(17, 17, 17, .55); border-radius: 50%; background: rgba(255, 255, 255, .35);
+    animation: pv-monte var(--d) linear infinite; animation-delay: var(--r);
+}
+.pv-vedette:hover .pv-bulles i { animation-duration: calc(var(--d) / 2.5); }
+@keyframes pv-monte { to { transform: translate(var(--dx), -260px); opacity: 0; } }
+/* un mode qui n'est pas encore sorti ne se clique pas */
+div.pv-vedette { cursor: default; }
+div.pv-vedette .pv-face { transform: none !important; }
+
+/* ── Classement, Rangs : kanji en haut, titre en bas ────────────── */
+.pv-clas .pv-face, .pv-rang .pv-face {
+    flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 4px; padding: 12px 14px;
+}
+.pv-clas .pv-txt b, .pv-rang .pv-txt b { font-size: 18px; }
+/* ── La boutique fermée ─────────────────────────────────────────── */
+.pv-bout.inactif { cursor: default; }
+.pv-bout.inactif .pv-face { opacity: .62; transform: none !important; }
+.pv-bout.inactif .pv-face::before { display: none; }
+
+/* ════════════════════════════════════════════════════════════════
+   LA BARRE DU HAUT : LE LOGO « PAVÉ » ET LES LIENS EN TOUCHES
+   ════════════════════════════════════════════════════════════════ */
+.v2-home .v2-marque { gap: 12px; filter: none; }
+.v2-home .v2-marque:hover { transform: none; filter: none; }
+.v2-home .v2-marque-sceau {
+    width: 36px; height: 36px; clip-path: none;
+    font: 400 19px/1 var(--pv-choc); color: var(--pv-encre);
+    background: var(--pv-or); border: 3px solid var(--pv-encre);
+    box-shadow: 1px 1px 0 var(--pv-or-tranche), 2px 2px 0 var(--pv-or-tranche), 3px 3px 0 var(--pv-or-tranche),
+                4px 4px 0 var(--pv-or-tranche), 5px 5px 0 var(--pv-encre);
+    transform: perspective(300px) rotateY(-12deg);
+    transition: transform 90ms var(--pv-courbe), box-shadow 90ms;
+}
+.v2-home .v2-marque:hover .v2-marque-sceau {
+    transform: perspective(300px) rotateY(-12deg) translate(-2px, -2px);
+    box-shadow: 1px 1px 0 var(--pv-or-tranche), 2px 2px 0 var(--pv-or-tranche), 3px 3px 0 var(--pv-or-tranche),
+                4px 4px 0 var(--pv-or-tranche), 5px 5px 0 var(--pv-or-tranche), 6px 6px 0 var(--pv-or-tranche), 7px 7px 0 var(--pv-encre);
+}
+.v2-home .v2-marque:active .v2-marque-sceau { transform: perspective(300px) rotateY(-12deg) translate(4px, 4px); box-shadow: 1px 1px 0 var(--pv-encre); }
+.v2-home .v2-marque-mot {
+    font: 400 19px/1 var(--pv-choc); letter-spacing: .02em; color: var(--pv-papier);
+    text-shadow: 1px 1px 0 var(--pv-encre), 2px 2px 0 var(--pv-encre), 3px 3px 0 var(--pv-encre);
+}
+.v2-home .v2-marque-mot b {
+    font-weight: 400; color: var(--pv-or);
+    text-shadow: 1px 1px 0 var(--pv-or-tranche), 2px 2px 0 var(--pv-or-tranche), 3px 3px 0 var(--pv-encre);
+}
+
+/* Les liens d'ordinateur deviennent de petites touches de papier,
+   couchées, qui se redressent au survol. ⚠️ PAS DANS LE TIROIR DU
+   TÉLÉPHONE (`.tiroir`), qui garde sa liste. */
+.v2-home .v2-nav:not(.tiroir) { perspective: 500px; gap: 12px; }
+/* ⚠️ LA TRANCHE EST EN PAPIER FONCÉ, PAS EN ENCRE : la barre est posée
+   sur le noir, et une épaisseur noire sur du noir ne se voit pas (rendu
+   du 5 déc. 2026 — les touches paraissaient plates). */
+.v2-home .v2-nav:not(.tiroir) .v2-nav-lien {
+    --c: #8a8172;
+    padding: 6px 12px; color: var(--pv-encre); background: var(--pv-papier); border: 2px solid var(--pv-encre);
+    font: 700 12px var(--pv-ui); letter-spacing: .16em; text-transform: uppercase;
+    box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c);
+    transform: rotateX(18deg); transition: transform 80ms, box-shadow 80ms;
+}
+.v2-home .v2-nav:not(.tiroir) .v2-nav-lien::before,
+.v2-home .v2-nav:not(.tiroir) .v2-nav-lien::after { content: none; }
+.v2-home .v2-nav:not(.tiroir) .v2-nav-lien:hover,
+.v2-home .v2-nav:not(.tiroir) .v2-nav-lien:focus-visible {
+    color: var(--pv-encre); transform: rotateX(0deg) translate(-2px, -2px);
+    box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--pv-or), 6px 6px 0 var(--pv-or);
+}
+.v2-home .v2-nav:not(.tiroir) .v2-nav-lien:active { transform: translate(4px, 4px); box-shadow: none; }
+.v2-home .v2-nav:not(.tiroir) .v2-nav-lien.inactif { opacity: .55; }
+
+/* ── Le pied de page : des touches d'ENCRE, plus discrètes que celles
+   du haut. Les mentions légales se lisent quand on les cherche : le
+   papier clair est réservé à la navigation, le pied garde le noir et
+   ne s'éclaire qu'au survol. Même épaisseur, même enfoncement. ── */
+.v2-home .v2-pied-marque,
+.v2-home .v2-pied-liens a,
+.v2-home .v2-pied-sign .v2-reseau {
+    --c: #3a352c;
+    clip-path: none; border: 2px solid #8a8172; background: var(--pv-encre); color: #d9d1c1;
+    font-family: var(--pv-ui); text-shadow: none;
+    box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 #000;
+    transition: transform 80ms var(--pv-courbe), box-shadow 80ms, background 80ms, color 80ms;
+}
+.v2-home .v2-pied-liens a:hover,
+.v2-home .v2-pied-sign .v2-reseau:hover {
+    background: var(--pv-papier); color: var(--pv-encre); border-color: var(--pv-encre);
+    transform: translate(-2px, -2px);
+    box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--pv-or), 5px 5px 0 var(--pv-or);
+}
+.v2-home .v2-pied-liens a:active,
+.v2-home .v2-pied-sign .v2-reseau:active { transform: translate(3px, 3px); box-shadow: none; }
+.v2-home .v2-pied-liens { gap: 10px; }
+.v2-home .v2-pied-dedans { gap: 10px; }
+.v2-home .v2-pied-sign { gap: 10px; }
+
+/* ════════════════════════════════════════════════════════════════
+   🏯 L'ÉCRAN DES MODES — « LAQUE D'OR » (5 décembre 2026)
+   ════════════════════════════════════════════════════════════════
+   Retenue par Adem sur maquette, parmi trois. Encre noire à filets
+   d'or ; la bandelette VERROUILLÉE se détache en papier, de biais,
+   avec l'épaisseur de la couleur du mode ; la scène devient un écrin
+   noir à double filet d'or et trame colorée ; « Créer un salon » est
+   un pavé de la couleur du mode.
+   ⚠️ LE COMPORTEMENT NE BOUGE PAS, ET C'EST VOULU : le panneau se
+   remplit au SURVOL (`pointerenter` → `survolerMode`), le CLIC
+   verrouille (`lockMode`), l'œil lance l'aperçu, et le bouton garde
+   ses deux formes (plein quand le mode est verrouillé, en attente
+   sinon). Cette section ne fait qu'habiller — aucune classe n'est
+   ajoutée au gabarit. `--mc` est la couleur du mode, posée par lui. */
+
+/* Le filtre : un champ de papier, des bascules d'encre */
+.v2-home .sm-cherche {
+    background: var(--pv-papier); border: 3px solid var(--pv-encre); border-radius: 0; clip-path: none;
+    box-shadow: 1px 1px 0 #8a8172, 2px 2px 0 #8a8172, 3px 3px 0 #8a8172, 4px 4px 0 #000;
+}
+.v2-home .sm-cherche:focus-within { background: #fffaf0; border-color: var(--pv-encre); }
+.v2-home .sm-cherche > span { color: #6b6458; }
+.v2-home .sm-cherche input { color: var(--pv-encre); font-family: var(--pv-ui); font-weight: 600; }
+.v2-home .sm-cherche input::placeholder { color: #8a8172; }
+.v2-home .sm-bsc { background: var(--pv-encre); color: #d9d1c1; border: 2px solid #8a8172; clip-path: none; font-family: var(--pv-ui); }
+.v2-home .sm-bsc:hover { background: #1c1d22; color: var(--pv-papier); transform: translateY(-1px); }
+.v2-home .sm-bsc.on { background: var(--pv-or); color: var(--pv-encre); border-color: var(--pv-encre); }
+
+/* Les bandelettes : laque noire, filet d'or */
+.v2-home .sm-ligne {
+    background: linear-gradient(100deg, #15171d, #0c0d11);
+    border: 1px solid rgba(255, 201, 74, .22);
+    overflow: visible;
+    transition: transform 110ms var(--pv-courbe), background 110ms, border-color 110ms, box-shadow 110ms, opacity .35s ease;
+}
+.v2-home .sm-ligne:hover { background: linear-gradient(100deg, #1a1c23, #0f1015); border-color: rgba(255, 201, 74, .6); transform: translateX(4px); }
+.v2-home .sm-ligne-kj { font-family: var(--pv-choc); color: var(--mc); -webkit-text-stroke: 0; }
+.v2-home .sm-ligne:hover .sm-ligne-kj { color: var(--mc); }
+.v2-home .sm-ligne-txt b { font-family: var(--pv-choc); font-weight: 400; letter-spacing: .01em; }
+.v2-home .sm-nb { font-family: var(--pv-ui); font-weight: 700; }
+/* La verrouillée sort du rang : du papier, de biais, épaisse de la couleur du mode */
+.v2-home .sm-ligne.verrou {
+    --c: color-mix(in srgb, var(--mc) 55%, #000);
+    background: var(--pv-papier) radial-gradient(rgba(0, 0, 0, .1) 1.2px, transparent 1.4px) 0 0 / 7px 7px;
+    color: var(--pv-encre); border: 3px solid var(--pv-encre);
+    transform: translateX(14px) perspective(600px) rotateY(-6deg);
+    box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--c), 6px 6px 0 #000;
+}
+.v2-home .sm-ligne.verrou::before { box-shadow: none; }
+.v2-home .sm-ligne.verrou .sm-ligne-kj { color: color-mix(in srgb, var(--mc) 65%, #000); }
+.v2-home .sm-ligne.verrou .sm-ligne-txt i,
+.v2-home .sm-ligne.verrou .sm-nb { color: #3b3b3b; }
+
+/* La scène : un écrin noir à double filet d'or, trame de la couleur du mode */
+.v2-home .sm-scene {
+    background: linear-gradient(135deg, #121318, #07080b 70%);
+    border: 1px solid rgba(255, 201, 74, .5);
+    box-shadow: inset 0 0 0 6px #07080b, inset 0 0 0 7px rgba(255, 201, 74, .25), 0 30px 70px rgba(0, 0, 0, .65);
+}
+.v2-home .sm-panneau::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(color-mix(in srgb, var(--mc) 22%, transparent) 1.4px, transparent 1.8px) 0 0 / 10px 10px;
+    -webkit-mask-image: radial-gradient(60% 70% at 72% 55%, #000, transparent);
+            mask-image: radial-gradient(60% 70% at 72% 55%, #000, transparent);
+}
+.v2-home .sm-tag { background: transparent; color: var(--pv-or); border: 1px solid rgba(255, 201, 74, .6); clip-path: none; }
+.v2-home .sm-mnom {
+    font-family: var(--pv-choc); font-weight: 400; letter-spacing: .01em; color: var(--pv-papier);
+    text-shadow: 0 0 40px color-mix(in srgb, var(--mc) 35%, transparent), 3px 3px 0 #000;
+}
+.v2-home .sm-mtrait { width: 72px; height: 3px; background: var(--mc); }
+.v2-home .sm-fait { border-left: 2px solid var(--pv-or); padding-left: 14px; }
+.v2-home .sm-fait small { color: var(--pv-or); }
+.v2-home .sm-fait b { font-family: var(--pv-choc); font-weight: 400; }
+
+/* « Créer un salon » : un pavé de la couleur du mode… */
+.v2-home .sm-lancer {
+    --c: color-mix(in srgb, var(--mc) 45%, #000);
+    overflow: visible; clip-path: none;
+    padding: 16px 26px; background: var(--mc); color: var(--pv-encre); border: 3px solid var(--pv-encre);
+    font: 400 19px var(--pv-choc); letter-spacing: .01em; text-transform: none;
+    box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--c),
+                6px 6px 0 var(--c), 7px 7px 0 var(--c), 8px 8px 0 #000, 12px 14px 18px rgba(0, 0, 0, .5);
+    transition: transform 80ms var(--pv-courbe), box-shadow 80ms;
+}
+.v2-home .sm-lancer::after { display: none; }
+.v2-home .sm-lancer:hover {
+    transform: translate(-3px, -3px);
+    box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--c),
+                6px 6px 0 var(--c), 7px 7px 0 var(--c), 8px 8px 0 var(--c), 9px 9px 0 var(--c), 10px 10px 0 #000, 14px 16px 20px rgba(0, 0, 0, .5);
+}
+.v2-home .sm-lancer:active { transform: translate(8px, 8px); box-shadow: 1px 1px 0 #000; transition-duration: 40ms; }
+/* … et, tant que le mode n'est que survolé, le même pavé vide, cerné de sa
+   couleur et cadenassé : il dit « clique la bandelette pour choisir ». */
+.v2-home .sm-lancer.attente {
+    background: #0c0d11; color: var(--mc); border-color: var(--mc);
+    box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 #000;
+}
+.v2-home .sm-lancer.attente:hover { transform: none; box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 #000; }
+
+/* ════════════════════════════════════════════════════════════════
+   🪪 LE PANNEAU DE PROFIL — « CARTE DE MEMBRE » (5 décembre 2026)
+   ════════════════════════════════════════════════════════════════
+   Retenue par Adem sur maquette. Le panneau devient une carte de
+   joueur : bandeau d'encre avec le nom, photo d'identité épinglée qui
+   déborde, tampon du niveau dans la couleur du rang, XP en jauge
+   crantée, cases de stats en pointillés, menu en onglets en bas.
+   ⚠️ LES COULEURS PASSENT PAR LES VARIABLES DU PANNEAU. home.css y
+   pose `--texte`, `--doux`, `--faible` (du clair sur du sombre) et
+   toutes ses règles s'en servent — y compris les vues Préférences et
+   Fonds. Les inverser ici retourne tout le contenu sur le papier d'un
+   coup ; le bandeau, lui, remet du clair pour lui seul.
+   ⚠️ PLUS DE CLIP-PATH SUR LE PANNEAU NI SUR LES VIGNETTES. C'est la
+   combinaison clip-path + zone qui défile qui avait étiré la grille
+   d'avatars sur iPhone le 30 nov. 2026 (défaut de repeinture WebKit). */
+.v2-home .v2-profil.sm-pnl {
+    --texte: #111111; --doux: #4a453c; --faible: #8a8172; --or: #b07f10;
+    background: var(--pv-papier) radial-gradient(rgba(0, 0, 0, .08) 1.2px, transparent 1.4px) 0 0 / 7px 7px;
+    color: var(--pv-encre); border: 3px solid var(--pv-encre); border-radius: 10px;
+    clip-path: none; overflow: visible;
+    box-shadow: 0 0 0 6px #0b0c10, 0 0 0 7px rgba(255, 201, 74, .4), 0 30px 60px rgba(0, 0, 0, .7);
+}
+.v2-home .v2-profil.sm-pnl::before { display: none; }
+
+/* Le bandeau d'encre */
+.v2-home .sm-pnl-tete {
+    position: relative; align-items: flex-end; padding: 34px 18px 14px;
+    background: var(--pv-encre); color: var(--pv-papier); border-radius: 7px 7px 0 0; border-bottom: 0;
+}
+.v2-home .sm-pnl-tete::before {
+    content: "ShonenMaster · carte de joueur"; position: absolute; left: 18px; top: 11px;
+    font: 700 10px var(--pv-ui); letter-spacing: .24em; text-transform: uppercase; color: var(--pv-or);
+}
+.v2-home .sm-pnl-tete::after { content: "結"; position: absolute; right: 18px; top: 6px; font: 400 24px 'Yuji Syuku', serif; color: rgba(255, 201, 74, .35); }
+/* la photo d'identité, épinglée de travers, qui déborde sous le bandeau */
+.v2-home .sm-pnl-av {
+    width: 78px; height: 92px; margin-bottom: -40px; padding: 3px; z-index: 2;
+    clip-path: none; background: #fff; border: 3px solid var(--pv-encre);
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, .35); transform: rotate(-2deg);
+}
+.v2-home .sm-pnl-av img { position: static; inset: auto; width: 100%; height: 100%; clip-path: none; object-fit: cover; }
+.v2-home .sm-pnl-nom input { color: var(--pv-papier); font-family: var(--pv-choc); font-weight: 400; font-size: 1.35rem; letter-spacing: .01em; }
+.v2-home .sm-pnl-nom i { color: rgba(242, 236, 224, .45); }
+.v2-home .sm-pnl-lig b { color: var(--pv-or); }
+.v2-home .sm-pnl-lig em, .v2-home .sm-pnl-lig.hors em { color: #9a9284; }
+.v2-home .sm-pnl-lig.hors b { color: var(--pv-or); }
+/* le tampon du niveau */
+.pv-tampon {
+    /* ⚠️ 132 PX DU BORD ET NON 22 : collé à droite, il tombait sur le
+       « 0 / 300 » de la jauge d'XP (vu connecté le 5 déc. 2026). */
+    position: absolute; right: 132px; bottom: -50px; z-index: 3; width: 62px; height: 62px;
+    display: grid; place-items: center; border: 3px solid var(--rc, #c8102e); border-radius: 50%;
+    color: var(--rc, #c8102e); font: 400 22px/1 var(--pv-choc); transform: rotate(-14deg);
+    mix-blend-mode: multiply; opacity: .9; pointer-events: none;
+}
+.pv-tampon small { position: absolute; bottom: 8px; font: 700 7px var(--pv-ui); letter-spacing: .12em; }
+
+/* Le corps : la photo déborde, il laisse la place */
+.v2-home .sm-pnl-xp { padding: 52px 18px 6px; }
+.v2-home .sm-pnl-appel { padding-top: 54px; }
+.v2-home .sm-pnl-appel p { color: var(--pv-encre); }
+.v2-home .sm-pnl-xp-l span { color: var(--pv-encre); }
+.v2-home .sm-pnl-xp-l b { color: var(--pv-rouge); font-family: var(--pv-ui); }
+.v2-home .sm-pnl-barre {
+    height: 10px; border: 2px solid var(--pv-encre); border-radius: 6px; overflow: hidden;
+    background: repeating-linear-gradient(90deg, #fff 0 9px, #e6dfd0 9px 10px);
+}
+.v2-home .sm-pnl-barre i { background: var(--pv-rouge); }
+/* ⚠️ LES LIBELLÉS DES STATS PLUS LISIBLES — demandé par Adem sur la maquette :
+   plus gros, plus foncés, et le chiffre en dessous. */
+.v2-home .sm-pnl-stats { padding: 12px 18px 14px; gap: 10px; }
+.v2-home .sm-rel {
+    flex-direction: column; gap: 4px; padding: 9px 6px; clip-path: none;
+    background: rgba(255, 255, 255, .55); border: 2px dashed rgba(0, 0, 0, .4); border-radius: 6px; color: var(--pv-encre);
+}
+.v2-home .sm-rel span { font: 700 11px var(--pv-ui); letter-spacing: .14em; color: #2b2822; }
+.v2-home .sm-rel b { font: 400 19px var(--pv-choc); color: var(--pv-encre); }
+/* Discord / Twitch */
+.v2-home .sm-pnl-cnx {
+    clip-path: none; border-radius: 6px; border: 2px solid var(--pv-encre); box-shadow: 0 3px 0 var(--pv-encre);
+    font-family: var(--pv-choc); font-weight: 400; transition: transform 70ms, box-shadow 70ms;
+}
+.v2-home .sm-pnl-cnx:hover { transform: translateY(-1px); filter: none; box-shadow: 0 4px 0 var(--pv-encre); }
+.v2-home .sm-pnl-cnx:active { transform: translateY(3px); box-shadow: none; }
+/* les avatars */
+.v2-home .sm-pnl-inter { color: #6b6458; }
+/* un filet sombre autour de chaque portrait (5 déc. 2026, demandé par Adem) */
+.v2-home .sm-pnl-vig { clip-path: none; border-radius: 6px; border: 2px solid #2b2822; background: #fff; opacity: .8; }
+.v2-home .sm-pnl-vig:hover { opacity: 1; transform: scale(1.06); }
+.v2-home .sm-pnl-vig.on { opacity: 1; border-color: var(--pv-rouge); box-shadow: 0 0 0 2px var(--pv-papier), 0 0 0 4px var(--pv-rouge); }
+.v2-home .sm-pnl-grille { scrollbar-color: rgba(0, 0, 0, .45) transparent; padding: 4px; }
+/* le menu du bas, en onglets */
+.v2-home .sm-pnl-pied {
+    display: flex; gap: 3px; padding: 0; margin-top: 6px;
+    background: var(--pv-encre); border-top: 3px solid var(--pv-encre); border-radius: 0 0 7px 7px; overflow: hidden;
+}
+.v2-home .sm-pnl-pied .sm-pnl-l {
+    flex: 1; flex-direction: column; justify-content: center; gap: 5px; padding: 11px 4px; text-align: center;
+    background: var(--pv-papier); color: var(--pv-encre); font: 700 11px var(--pv-ui); letter-spacing: .12em; text-transform: uppercase;
+    transition: background 80ms;
+}
+.v2-home .sm-pnl-pied .sm-pnl-l:hover { background: var(--pv-or); padding-left: 4px; }
+.v2-home .sm-pnl-pied .sm-pnl-l em { margin: 0; color: var(--pv-rouge); }
+.v2-home .sm-pnl-pied .sm-pnl-l.ouvert { background: #fff3c4; }
+.v2-home .sm-pnl-pied .sm-pnl-l.sortie { color: var(--pv-rouge); }
+
+/* ════════════════════════════════════════════════════════════════
+   📱 LE MENU LATÉRAL DU TÉLÉPHONE — « LAQUE D'OR » (5 décembre 2026)
+   ════════════════════════════════════════════════════════════════
+   Retenu par Adem sur maquette, comme l'écran des modes : un écrin
+   d'encre à filet d'or, les trois pages en lettres épaisses séparées de
+   filets dorés, un liseré d'or qui pousse au toucher.
+   ⚠️ TOUT EN CSS : les kanji des trois pages sont posés d'après l'ADRESSE
+   du lien (`[href="/classement"]`…), et la boutique fermée — qui n'a pas
+   d'adresse, c'est ce qui la désarme — se reconnaît à son `:not([href])`.
+   Aucune classe ajoutée au gabarit. */
+.v2-home .v2-nav.tiroir {
+    background: linear-gradient(170deg, #15171d, #07080b 70%);
+    border-right: 1px solid rgba(255, 201, 74, .55);
+    box-shadow: inset -6px 0 0 #07080b, inset -7px 0 0 rgba(255, 201, 74, .22), 0 0 2.5rem rgba(0, 0, 0, .6);
+    padding-left: 18px; padding-right: 20px;
+}
+.v2-home .v2-nav.tiroir::before { background: none; height: 2px; top: 0; left: 10%; right: 10%; background: linear-gradient(90deg, transparent, var(--pv-or), transparent); }
+.v2-home .v2-nav.tiroir .v2-nav-lien {
+    position: relative; display: flex; align-items: center; gap: 14px;
+    margin: 0; padding: 18px 6px; border: 0; border-bottom: 1px solid rgba(255, 201, 74, .25); border-radius: 0;
+    background: none; clip-path: none; box-shadow: none; transform: none;
+    font: 400 19px/1 var(--pv-choc); letter-spacing: .01em; text-transform: none; color: var(--pv-papier);
+    transition: padding 110ms var(--pv-courbe), background 110ms;
+}
+.v2-home .v2-nav.tiroir .v2-nav-lien:first-of-type { border-top: 1px solid rgba(255, 201, 74, .25); }
+/* le kanji de la page, d'après son adresse */
+/* ⚠️ `order: -1` ET `margin: 0` : la passe mobile de home.css range ce
+   pseudo-élément À DROITE (`order: 2; margin-left: auto`) pour y dessiner
+   l'ancien chevron — sans ces deux lignes le kanji partait au bout de la
+   ligne, encore cerné de son cadre (vu au rendu le 5 déc. 2026). */
+.v2-home .v2-nav.tiroir .v2-nav-lien::before {
+    order: -1; margin: 0; border: 0; box-shadow: none; clip-path: none; border-radius: 0;
+    position: static; display: block; width: 26px; height: auto; inset: auto; opacity: 1; background: none; transform: none;
+    font: 400 22px/1 var(--pv-choc); color: var(--pv-or); text-align: center;
+}
+.v2-home .v2-nav.tiroir .v2-nav-lien[href="/classement"]::before { content: "位"; }
+.v2-home .v2-nav.tiroir .v2-nav-lien[href="/rangs"]::before { content: "段"; }
+.v2-home .v2-nav.tiroir .v2-nav-lien[href="/boutique"]::before,
+.v2-home .v2-nav.tiroir .v2-nav-lien.inactif::before { content: "店"; }
+/* le liseré d'or qui pousse au toucher */
+.v2-home .v2-nav.tiroir .v2-nav-lien::after {
+    content: ""; display: block; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; height: auto; right: auto; opacity: 1;
+    background: var(--pv-or); transform: scaleY(0); transition: transform 120ms var(--pv-courbe);
+}
+.v2-home .v2-nav.tiroir .v2-nav-lien:hover,
+.v2-home .v2-nav.tiroir .v2-nav-lien:active { padding-left: 16px; background: rgba(255, 201, 74, .06); color: var(--pv-papier); }
+.v2-home .v2-nav.tiroir .v2-nav-lien:hover::after,
+.v2-home .v2-nav.tiroir .v2-nav-lien:active::after { transform: scaleY(1); }
+.v2-home .v2-nav.tiroir .v2-nav-lien.inactif { opacity: .5; }
+.v2-home .v2-nav.tiroir .v2-nav-lien.inactif:hover { padding-left: 6px; background: none; }
+.v2-home .v2-nav.tiroir .v2-nav-lien.inactif:hover::after { transform: scaleY(0); }
+/* « Le site » : titre en or, liens clairs, réseaux cerclés d'or */
+.v2-home .v2-nav-plus { border-top: 0; }
+.v2-home .v2-nav-plus-titre { color: var(--pv-or); font-family: var(--pv-ui); letter-spacing: .24em; }
+.v2-home .v2-nav-plus-lien { color: #d9d1c1; font-family: var(--pv-ui); font-weight: 600; font-size: 15px; letter-spacing: .04em; }
+.v2-home .v2-nav-plus-lien:hover, .v2-home .v2-nav-plus-lien:active { color: var(--pv-or); }
+.v2-home .v2-nav-plus .v2-reseau { background: transparent; border: 1px solid rgba(255, 201, 74, .5); color: var(--pv-or); clip-path: none; border-radius: 0; }
+
+/* ════════════════════════════════════════════════════════════════
+   📱 LE TÉLÉPHONE — les deux gros boutons passent en pavés
+   ════════════════════════════════════════════════════════════════
+   Demandé par Adem le 5 décembre 2026 (« adapter un peu ») : même
+   matière qu'au bureau — papier, encre, épaisseur — mais la structure
+   du fil mobile ne bouge pas : toujours deux boutons sous le pouce,
+   le pseudo au-dessus, le décor en haut.
+   ⚠️ SÉLECTEURS À TROIS CLASSES (`.v2-home .smm-actes .smm-gros`) :
+   home.css écrit déjà ces boutons avec `.smm-actes .smm-gros` dans une
+   requête média, et c'est précisément la guerre de spécificité qu'il
+   raconte en commentaire. Une classe de plus suffit à passer devant
+   sans `!important`. */
+.v2-home .smm-actes { gap: 18px; transform: perspective(900px) rotateY(-6deg) rotateX(2deg); transform-origin: 60% 50%; }
+.v2-home .smm-actes .smm-gros {
+    --c: var(--pv-encre);
+    clip-path: none; border: 3px solid var(--pv-encre); color: var(--pv-encre);
+    background: var(--pv-papier) radial-gradient(rgba(0, 0, 0, .14) 1.2px, transparent 1.4px) 0 0 / 7px 7px;
+    box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--c),
+                6px 6px 0 var(--c), 7px 7px 0 var(--c), 8px 8px 0 var(--pv-encre), 12px 14px 16px rgba(0, 0, 0, .45);
+    transition: transform 70ms var(--pv-courbe), box-shadow 70ms var(--pv-courbe);
+}
+/* la poussière animée des anciens pavés n'a plus de raison d'être sur du papier */
+.v2-home .smm-actes .smm-gros::before,
+.v2-home .smm-actes .smm-gros::after { display: none; }
+/* En or, comme au bureau, quel que soit le fond (voir `.pv-creer`). */
+.v2-home .smm-actes .smm-gros.creer {
+    --c: #8a6512;
+    color: var(--pv-encre);
+    background: radial-gradient(rgba(0, 0, 0, .12) 1.2px, transparent 1.4px) 0 0 / 7px 7px,
+                linear-gradient(160deg, #ffe08a, #f6bd36);
+}
+.v2-home .smm-actes .smm-gros.creer i { color: #8a6512; }
+.v2-home .smm-actes .smm-gros:active {
+    transform: translate(7px, 7px);
+    box-shadow: 1px 1px 0 var(--pv-encre), 2px 3px 5px rgba(0, 0, 0, .35);
+}
+.v2-home .smm-actes .smm-gros i { font: 400 1.7rem/1 var(--pv-choc); opacity: 1; transform: rotate(-8deg); }
+.v2-home .smm-actes .smm-gros b { font: 400 1.35rem/1.05 var(--pv-choc); letter-spacing: .01em; }
+.v2-home .smm-actes .smm-gros u { font-family: var(--pv-choc); }
+/* Rejoindre ouvert : le papier blanchit et se cerne d'or, on y écrit à l'encre. */
+.v2-home .smm-actes .smm-gros.rejoindre.ouvert {
+    background: #fffaf0 radial-gradient(rgba(0, 0, 0, .08) 1.2px, transparent 1.4px) 0 0 / 7px 7px;
+    box-shadow: 0 0 0 3px var(--pv-or), 8px 8px 0 var(--pv-encre);
+}
+.v2-home .smm-code { color: var(--pv-encre); }
+.v2-home .smm-code::placeholder { color: rgba(0, 0, 0, .3); }
+
+/* 📱 Erza, le fond du fil mobile — la teinte que `FOND_MOBILE.teinte` pose sur
+   <body> au téléphone (voir app.js). Relevée sur l'illustration : le cramoisi
+   des cheveux (#b32738), dans sa version sombre comme avant la refonte. */
+/* ⚠️ Plus de couleurs de BOUTON ici : Créer salon reste en or (revirement
+   du 5 déc. au soir). Restent l'accent et la plinthe, que lisent les kanji
+   survolés, « ドン! » et le survol de Rejoindre. */
+body.m-erza { --acc: #e0485a; --plinthe: #3d0a12; }
+
+/* Le logo, plus petit : sur téléphone il tient entre le menu et l'avatar.
+   ⚠️ 12 PX ET NON 14 depuis le 5 déc. 2026 : à 14 le nom touchait presque
+   le menu et l'avatar, la barre ne respirait pas (demandé par Adem). */
+@media (max-width: 768px) {
+    .v2-home .v2-marque { gap: 7px; }
+    .v2-home .v2-marque-sceau { width: 26px; height: 26px; font-size: 13px; border-width: 2px;
+        box-shadow: 1px 1px 0 var(--pv-or-tranche), 2px 2px 0 var(--pv-or-tranche), 3px 3px 0 var(--pv-encre); }
+    .v2-home .v2-marque-mot { font-size: 12px;
+        text-shadow: 1px 1px 0 var(--pv-encre), 2px 2px 0 var(--pv-encre); }
+    .v2-home .v2-marque-mot b { text-shadow: 1px 1px 0 var(--pv-or-tranche), 2px 2px 0 var(--pv-encre); }
+}
+/* ⚠️ 360 PX ET MOINS (rendu à 320 le 5 déc. 2026) : le logo touchait
+   l'avatar et « Rejoindre salon » passait sur deux lignes. */
+@media (max-width: 360px) {
+    .v2-home .v2-marque { gap: 6px; }
+    .v2-home .v2-marque-sceau { width: 24px; height: 24px; font-size: 12px; }
+    .v2-home .v2-marque-mot { font-size: 10.5px; }
+    .v2-home .smm-actes .smm-gros b { font-size: 1.12rem; white-space: nowrap; }
+    .v2-home .smm-actes .smm-gros i { font-size: 1.4rem; }
+}
+/* ⚠️ SOUS 340 PX, LE SCEAU SEUL. Mesuré à 320 : même à 11,5 px le mot
+   finissait 18 px SOUS l'avatar — entre le menu et lui il n'y a pas la
+   place d'écrire douze lettres. Le sceau 結 reste, il suffit à dire où
+   l'on est. */
+@media (max-width: 340px) {
+    .v2-home .v2-marque-mot { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pv-face, .pv-kj, .pv-fl, .pv-onom, .pv-vedette-art, .v2-home .v2-marque-sceau, .v2-home .v2-nav-lien,
+    .v2-home .smm-actes .smm-gros { transition: none; }
+    .pv-badge, .pv-bulles i, .pv-code.ko { animation: none; }
+}

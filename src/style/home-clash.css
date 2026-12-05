@@ -1,0 +1,436 @@
+/* ════════════════════════════════════════════════════════════════════
+   ⚔️ CLASH — l'Arène, style Encre
+   ════════════════════════════════════════════════════════════════════
+   Porté du prototype `prototypes/versus/index.html`, dont il ne garde que
+   ce qui sert : le décor Encre, l'arrivée en zoom et la casse en poussière.
+   Les sept autres décors, les cinq survols et les six autres casses sont
+   restés dans le prototype, où ils servent encore à comparer.
+
+   ⚠️ TOUT EST PRÉFIXÉ `.clash`, sans exception. home.css fait 23 000 lignes :
+   un nom aussi courant que `.card`, `.side`, `.info` ou `.val` y croiserait
+   une autre règle, et on chercherait longtemps. Même parti pris que `sm-`
+   sur l'écran des modes.
+
+   ⚠️ LE DÉCOR N'EST PAS TRANCHÉ. Adem a dit « Encre pour l'instant » ; sept
+   autres sont encore en lice. Tout ce qui est propre à Encre est rangé dans
+   le bloc de variables en tête et dans la section marquée DÉCOR : changer de
+   style ne devrait pas obliger à relire la mise en page.
+   ════════════════════════════════════════════════════════════════════ */
+
+.clash {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    user-select: none;
+
+    /* ── le décor Encre ── */
+    --cl-fond: #0e0d0c;
+    --cl-encre: #d8342a;        /* le vermillon du sceau */
+    --cl-encre-vif: #ff6a3d;
+    --cl-papier: #f4eee1;
+    --cl-sourd: #8d857a;
+    --cl-rouge: #ff3b52;        /* la défaite, jamais le décor */
+
+    /* ⚠️ `--biais` EST LE DÉCALAGE HORIZONTAL DU TRAIT À CHAQUE BOUT, et il
+       vaut tan(angle) × 50vh. Encre penche à 3°, d'où 2.62vh. Si le trait
+       change d'angle, cette valeur change AVEC lui — sinon les fonds des
+       deux camps ne se rejoignent plus sur le trait, et on voit un bout de
+       chaque camp dépasser de l'autre côté. */
+    --cl-biais: 2.62vh;
+
+    /* ⚠️ LA BORNE EN PIXELS N'EST PAS DÉCORATIVE. Mesuré au rendu le 5 déc.
+       2026 : le portrait source fait 350 px de haut, et la carte l'agrandit
+       ×1,19 en 1366×768, ×1,39 en 1600×900, ×1,67 en 1080p — net partout.
+       En 1440p sans borne elle monte à 778 px, soit ×2,22, et le flou se
+       voit. 620 px ramène le pire des cas sous ×1,8. */
+    --cl-h-carte: min(54vh, calc(100vh - 300px), 620px);
+
+    background: var(--cl-fond);
+    color: var(--cl-papier);
+    font: 15px/1.5 Poppins, system-ui, sans-serif;
+}
+
+/* ── la scène et les deux camps ─────────────────────────────────── */
+.clash-scene { position: absolute; inset: 0; display: flex; overflow: hidden; }
+
+.clash-camp {
+    position: relative;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 96px 24px 40px;
+    overflow: hidden; cursor: pointer; isolation: isolate;
+}
+
+/* ⚠️ LA FRONTIÈRE DES CAMPS SUIT LE BIAIS DU TRAIT. Sans ces deux règles le
+   trait penche mais les fonds se rencontrent à la verticale. Chaque camp est
+   élargi du biais, une marge négative annule l'élargissement dans la mise en
+   page, et le clip-path taille la diagonale exacte. */
+.clash-camp.g {
+    flex: 0 0 calc(50% + var(--cl-biais));
+    margin-right: calc(-1 * var(--cl-biais));
+    clip-path: polygon(0 0, 100% 0, calc(100% - 2 * var(--cl-biais)) 100%, 0 100%);
+    z-index: 2;
+}
+.clash-camp.d {
+    flex: 0 0 calc(50% + var(--cl-biais));
+    margin-left: calc(-1 * var(--cl-biais));
+    clip-path: polygon(calc(2 * var(--cl-biais)) 0, 100% 0, 100% 100%, 0 100%);
+}
+
+/* Le portrait flouté en fond de camp. DÉCOR : le lavis va ici, jamais sur
+   le personnage — c'est le reproche d'Adem au premier Encre, dont les
+   portraits sortaient ternes. */
+.clash-amb {
+    position: absolute; inset: -60px; z-index: -3;
+    background-size: cover; background-position: center;
+    filter: grayscale(1) blur(30px) brightness(.32) contrast(1.2);
+    opacity: .7; transform: scale(1.15);
+    animation: clash-respire 18s ease-in-out infinite alternate;
+}
+.clash-camp.d .clash-amb { animation-delay: -9s; }
+@keyframes clash-respire { to { transform: scale(1.3) translate(2%, -2%); } }
+
+.clash-camp::before {
+    content: ""; position: absolute; inset: 0; z-index: -2;
+    background: radial-gradient(ellipse at 50% 45%, transparent 30%, rgba(7, 9, 15, .85) 100%);
+}
+/* DÉCOR : la trame de papier. */
+.clash-camp::after {
+    content: ""; position: absolute; inset: 0; z-index: -2;
+    background-image: radial-gradient(rgba(255, 240, 220, .035) 1px, transparent 1px);
+    background-size: 3px 3px;
+}
+
+/* DÉCOR : le kanji géant en filigrane. 愛 = « aimé », le thème des favoris. */
+.clash-kanji {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    z-index: -1; pointer-events: none; white-space: nowrap;
+    font: clamp(240px, 28vw, 500px)/1 "Yuji Syuku", serif;
+    color: rgba(216, 52, 42, .13);
+}
+
+/* ── la carte ───────────────────────────────────────────────────── */
+/* ⚠️ LA COURBE COMPTE PLUS QUE LA DURÉE. cubic-bezier(.2,.8,.2,1) faisait
+   80 % du chemin dans les cent premières millisecondes : le zoom paraissait
+   instantané même sur une demi-seconde. C'est la courbe SYMÉTRIQUE qui fait
+   glisser, pas la lenteur — d'où 260 ms, demandé par Adem le 5 déc. 2026
+   après une demi-seconde jugée trop molle. Ne pas revenir à .2,.8,.2,1 en
+   croyant accélérer : ça rendrait le départ sec et la fin traînante. */
+.clash-porte {
+    position: relative; display: flex; flex-direction: column; align-items: center;
+    transition: transform .26s cubic-bezier(.4, 0, .2, 1),
+                filter .24s cubic-bezier(.4, 0, .2, 1);
+}
+
+.clash-carte {
+    position: relative; height: var(--cl-h-carte); aspect-ratio: 225/350;
+    background: #111;
+    /* DÉCOR : les bords déchirés du papier. */
+    clip-path: polygon(2% 1%, 20% 0, 45% 1.6%, 70% 0, 98% 1.2%, 100% 20%,
+                       98.8% 45%, 100% 70%, 98.4% 99%, 75% 100%, 50% 98.4%,
+                       25% 100%, 1.2% 99%, 0 75%, 1.6% 50%, 0 25%);
+}
+.clash-carte img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    filter: saturate(1.1) contrast(1.06);
+}
+
+.clash-camp:hover .clash-porte { transform: translateY(-6px) scale(1.015); }
+.clash-scene.jouable:has(.clash-camp:hover) .clash-camp:not(:hover) .clash-porte {
+    filter: brightness(.6) saturate(.7);
+}
+/* ⚠️ LE CLIC SE MARQUE, IL NE BOUGE PAS. Premier essai : la carte
+   s'enfonçait puis remontait plus haut. Deux temps, et le second tombait
+   pile pendant la montée des chiffres — ça bougeait encore quand il fallait
+   lire. Retiré sur la remarque d'Adem le 5 déc. 2026.
+   À la place : un liseré qui se REFERME sur la carte choisie, en un seul
+   geste de 160 ms, et qui reste. La carte ne se déplace pas d'un pixel. */
+.clash-camp.choisi .clash-carte {
+    filter: drop-shadow(0 0 0 #000) drop-shadow(0 0 18px rgba(216, 52, 42, .6));
+}
+.clash-camp.choisi .clash-carte::after {
+    content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    /* ⚠️ `inset` ET PAS UNE BORDURE : la carte porte un clip-path aux bords
+       déchirés, et une bordure serait découpée avec. Une ombre intérieure,
+       elle, épouse la forme. */
+    box-shadow: inset 0 0 0 3px var(--cl-encre-vif), inset 0 0 30px rgba(216, 52, 42, .4);
+    animation: clash-verrou .16s cubic-bezier(.3, .8, .4, 1) both;
+}
+@keyframes clash-verrou {
+    from { box-shadow: inset 0 0 0 16px rgba(255, 106, 61, 0),
+                       inset 0 0 0 rgba(216, 52, 42, 0); }
+}
+/* L'autre camp recule. C'est ce qui dit « tu as choisi celui-là » sans
+   rien déplacer — le contraste fait le travail que le mouvement faisait.
+   ⚠️ MAIS SEULEMENT TANT QU'ON NE SAIT PAS. Sans le `:not(:has(.gagne))`,
+   le camp non cliqué restait éteint APRÈS la révélation — on voyait un
+   gagnant dans l'ombre et un perdant en pleine lumière, l'inverse de ce
+   qu'il faut lire. L'estompage dit « tu as choisi », pas « tu as perdu ». */
+.clash-scene:has(.clash-camp.choisi):not(:has(.clash-camp.gagne))
+    .clash-camp:not(.choisi) .clash-porte {
+    filter: brightness(.6) saturate(.72);
+}
+
+/* ── le nom et le nombre ────────────────────────────────────────── */
+.clash-txt { text-align: center; margin-top: -1.05em; position: relative; z-index: 4; }
+
+/* ⚠️ L'ÉCRITURE DES NOMS VIENT DE « MANGA NUIT », PAS D'ENCRE — Adem a
+   composé les deux. Bebas cerné d'un liseré sombre, jamais le serif. */
+.clash-nom {
+    font: clamp(34px, 3.6vw, 64px)/.9 "Bebas Neue", sans-serif;
+    letter-spacing: .01em; color: var(--cl-papier);
+    text-shadow: 3px 3px 0 #15120f, -3px -3px 0 #15120f,
+                 3px -3px 0 #15120f, -3px 3px 0 #15120f;
+}
+.clash-serie-nom {
+    font: 600 11px/1 Poppins; letter-spacing: .32em; text-transform: uppercase;
+    color: var(--cl-sourd); margin-top: 6px;
+}
+
+/* Le nombre est ce que le joueur attend : il pèse autant que le nom. */
+.clash-val {
+    margin-top: 14px; display: flex; align-items: baseline; justify-content: center;
+    gap: 13px; height: clamp(50px, 5vw, 80px);
+}
+.clash-val b {
+    font: clamp(50px, 5vw, 80px)/1 "Bebas Neue"; font-weight: 400;
+    letter-spacing: .015em; font-variant-numeric: tabular-nums;
+    color: #efe8da;
+}
+.clash-val span {
+    font: 600 14px Poppins; letter-spacing: .3em; text-transform: uppercase;
+    color: var(--cl-sourd);
+}
+/* Tant que le chiffre est caché, il respire au lieu de rester vide. */
+.clash-val.cache b {
+    color: transparent;
+    background: linear-gradient(90deg, #3a4152, #8a93a6, #3a4152);
+    background-size: 200%; -webkit-background-clip: text; background-clip: text;
+    animation: clash-attente 1.6s ease-in-out infinite;
+}
+@keyframes clash-attente { 50% { background-position: 100%; } }
+
+/* ── gagné / perdu ──────────────────────────────────────────────── */
+/* ⚠️ LE GAGNANT NE PASSE PAS AU ROUGE, et c'est propre à Encre. Le
+   prototype met le nombre du vainqueur à la couleur d'accent du décor et
+   celui du perdant au rouge — lisible partout, sauf ici : l'accent d'Encre
+   EST un vermillon. Au rendu, les deux nombres se lisaient « rouge », et
+   rien ne disait lequel avait gagné. Le vainqueur garde donc le papier et
+   gagne une lueur ; seul le perdant change de couleur. */
+.clash-camp.gagne .clash-val b {
+    color: var(--cl-papier);
+    text-shadow: 0 0 26px rgba(255, 106, 61, .75), 0 0 6px rgba(216, 52, 42, .6);
+}
+/* Une lueur DERRIÈRE la carte, pas une tache sur le camp. Le dégradé du
+   prototype faisait 150vmax : rogné par le clip-path du camp, il laissait
+   un pan rouge irrégulier au lieu d'un halo. */
+.clash-halo {
+    position: absolute; left: 50%; top: 46%;
+    width: 72vh; height: 72vh; transform: translate(-50%, -50%);
+    background: radial-gradient(circle,
+        rgba(255, 106, 61, .30) 0%, rgba(216, 52, 42, .16) 34%, transparent 66%);
+    opacity: 0; z-index: -1; pointer-events: none;
+}
+.clash-camp.gagne .clash-halo { opacity: 1; animation: clash-parait .4s ease; }
+@keyframes clash-parait { from { opacity: 0; } }
+
+.clash-camp.casse .clash-carte { background: transparent; }
+.clash-camp.casse .clash-carte img { opacity: 0; }
+.clash-camp.casse .clash-val b { color: var(--cl-rouge); }
+
+/* ── l'arrivée : ZOOM RAPIDE, le gauche puis le droit à 90 ms ──────
+   ⚠️ L'animation porte sur `.clash-porte`, PAS sur le camp : le camp a un
+   clip-path, et une transformée dessus ferait glisser la découpe du biais
+   avec la carte. */
+.clash-camp.entre .clash-porte {
+    animation: clash-entre .5s cubic-bezier(.2, .9, .25, 1) both;
+}
+.clash-camp.d.entre .clash-porte { animation-delay: .09s; }
+@keyframes clash-entre {
+    from { transform: scale(.36) rotate(-18deg); opacity: 0; filter: blur(9px); }
+}
+.clash-camp.sort { animation: clash-sort .3s ease forwards; }
+@keyframes clash-sort { to { opacity: 0; transform: scale(.94); } }
+
+/* ── la casse : POUSSIÈRE, une grille de 24 carrés ─────────────────
+   ⚠️ LES MORCEAUX NE VONT PAS DANS LA CARTE : elle porte un clip-path, qui
+   découpe aussi ses enfants — ils ne sortiraient jamais du cadre. On pose
+   donc un calque AUX DIMENSIONS de la carte, mais dans le camp. */
+.clash-eclats { position: absolute; z-index: 6; pointer-events: none; }
+.clash-eclat {
+    position: absolute; inset: 0; z-index: 2;
+    background-size: cover; background-position: center;
+    animation: clash-poussiere 1s cubic-bezier(.15, .7, .4, 1) forwards;
+    animation-delay: calc(var(--i) * 7ms);
+}
+@keyframes clash-poussiere {
+    to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(.82);
+         opacity: 0; filter: grayscale(1) brightness(.45); }
+}
+
+/* ── le trait du milieu et le sceau ─────────────────────────────── */
+/* ⚠️ LE TRAIT NE DOIT PAS TRAVERSER LE BANDEAU. Il montait jusqu'en haut de
+   l'écran et passait derrière la question et les compteurs : techniquement
+   dessous (z-index 3 contre 8), mais visuellement il coupait le texte en
+   deux. On allonge sa part transparente — 22 % de la hauteur, soit environ
+   200 px en 1080p — pour qu'il commence FRANCHEMENT sous le bandeau, et en
+   pourcentage pour qu'il suive la taille de l'écran. */
+.clash-trait {
+    position: absolute; left: 50%; top: -5%; bottom: -5%; width: 5px;
+    transform: translateX(-50%) skewX(-3deg);
+    background: linear-gradient(180deg,
+        transparent 0%, transparent 14%, #e9e2d3 22%, #e9e2d3 86%, transparent 100%);
+    opacity: .75; z-index: 3; pointer-events: none;
+    clip-path: polygon(0 0, 100% 3%, 70% 30%, 100% 55%, 60% 80%, 100% 100%,
+                       0 97%, 30% 70%, 0 45%, 35% 20%);
+}
+/* ── LE BADGE : « VS lame », choisi par Adem le 5 décembre 2026 parmi huit
+   propositions. Deux lettres cernées de sombre, fendues par un trait de
+   pinceau vermillon. Les sept autres — Sceau, Sceau XL, Ensō, Tampon
+   oblique, Médaillon, Éclat, Deux traits — restent sur la planche :
+   https://claude.ai/artifact/CSFRnJqUDiJiPKA8eCtaAU
+   ⚠️ Le petit sceau rouge au kanji 比 qu'il remplaçait était l'ancien. Ne
+   pas le remettre : il était trop petit, c'est ce qui a lancé la série. */
+.clash-sceau {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    z-index: 4; display: grid; place-items: center;
+    width: 170px; height: 120px; pointer-events: none;
+}
+/* La lame. Le `clip-path` lui donne l'irrégularité d'un trait tiré à la
+   main : un rectangle net ressemblerait à une barre de menu. */
+.clash-sceau i {
+    position: absolute; left: -6%; top: 50%; width: 112%; height: 7px;
+    background: var(--cl-encre);
+    transform: translateY(-50%) rotate(-14deg);
+    clip-path: polygon(0 42%, 14% 10%, 40% 30%, 66% 4%, 88% 34%, 100% 18%,
+                       100% 66%, 82% 92%, 58% 64%, 32% 96%, 12% 70%, 0 90%);
+    box-shadow: 0 0 26px rgba(216, 52, 42, .75);
+}
+.clash-sceau b {
+    position: relative;
+    font: 96px/1 "Bebas Neue", sans-serif; letter-spacing: .04em;
+    color: var(--cl-papier);
+    text-shadow: 4px 4px 0 #15120f, -4px -4px 0 #15120f,
+                 4px -4px 0 #15120f, -4px 4px 0 #15120f;
+}
+
+/* ── le bandeau du haut : série, record, question ───────────────── */
+/* ⚠️ 42 px DU BORD, PAS 18. Le bandeau collait au haut de l'écran — demandé
+   par Adem le 5 déc. 2026. Ça le dégage aussi de la barre d'onglets du
+   navigateur, qui le serrait en fenêtré. */
+.clash-tete {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 8;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 42px 16px 0; pointer-events: none;
+}
+.clash-question {
+    font: clamp(16px, 1.9vw, 25px)/1.2 "Bebas Neue", sans-serif;
+    letter-spacing: .06em; color: var(--cl-papier); text-align: center;
+    text-shadow: 0 2px 18px #000;
+}
+/* ⚠️ UNE SEULE FOIS CHACUN : la série et le record se lisent ici, et nulle
+   part ailleurs. Les répéter sous les cartes les ferait clignoter deux fois
+   au même moment. */
+.clash-compte {
+    display: flex; align-items: baseline; gap: 24px; font: 600 12px Poppins;
+    letter-spacing: .28em; text-transform: uppercase; color: var(--cl-sourd);
+}
+/* ⚠️ LE NOMBRE EST EN BEBAS, PAS EN POPPINS GRAS. Il faisait 12 px comme son
+   libellé : les deux seules valeurs qui montent de toute la partie se
+   lisaient comme de la légende. Même couple que sur les cartes — capitales
+   espacées pour le mot, Bebas pour le chiffre. */
+.clash-compte b {
+    display: inline-block; margin-left: 3px;
+    font: 400 21px/1 "Bebas Neue", sans-serif; letter-spacing: .03em;
+    font-variant-numeric: tabular-nums; color: var(--cl-papier);
+}
+
+/* ── L'INCRÉMENT ───────────────────────────────────────────────────
+   Le chiffre bondit, vire au vermillon le temps du rebond, et retombe.
+   La courbe dépasse 1 (`cubic-bezier(…, 1.7, …)`) : c'est ce dépassement
+   qui donne le claquement, pas l'amplitude. */
+.clash-compte b.pop { animation: clash-pop .52s cubic-bezier(.2, 1.7, .4, 1); }
+@keyframes clash-pop {
+    0%   { transform: scale(1); }
+    30%  { transform: scale(1.55); color: var(--cl-encre-vif);
+           text-shadow: 0 0 20px rgba(255, 106, 61, .95), 0 0 6px rgba(216, 52, 42, .8); }
+    100% { transform: scale(1); }
+}
+/* ⚠️ LE RECORD BAT PLUS FORT QUE LA SÉRIE, et c'est voulu : il ne tombe que
+   quand on dépasse son meilleur. Lui donner le même bond que la série
+   rendrait les deux moments équivalents, alors que l'un est l'événement de
+   la partie et l'autre un pas de plus. */
+.clash-compte b.pop-record {
+    animation: clash-pop-record .74s cubic-bezier(.2, 1.7, .4, 1);
+}
+@keyframes clash-pop-record {
+    0%   { transform: scale(1); }
+    26%  { transform: scale(1.9) rotate(-4deg); color: #ffe9a8;
+           text-shadow: 0 0 26px rgba(255, 106, 61, 1), 0 0 10px rgba(255, 233, 168, .9); }
+    62%  { transform: scale(1.12) rotate(1.5deg); }
+    100% { transform: scale(1) rotate(0); }
+}
+
+/* ── LA COUPURE DE SÉRIE ───────────────────────────────────────────
+   ⚠️ UNE SECONDE DANS LE BANDEAU, ET RIEN D'AUTRE. Il y avait un écran de
+   fin plein cadre avec un bouton « Rejouer » : il coupait le jeu toutes les
+   cinq manches pour faire recliquer, alors que tout l'intérêt de l'Arène est
+   d'enchaîner. Adem l'a retiré le 5 décembre 2026. La défaite se dit donc
+   ici — un trait rouge qui barre le compte, et on repart. */
+.clash-serie { position: relative; display: inline-block; }
+.clash-compte.rompu .clash-serie {
+    color: var(--cl-rouge);
+    animation: clash-secousse .42s cubic-bezier(.36, .07, .19, .97);
+}
+.clash-compte.rompu .clash-serie b { color: var(--cl-rouge); }
+/* Le trait se tire de gauche à droite, puis reste le temps qu'on le voie. */
+.clash-compte.rompu .clash-serie::after {
+    content: ""; position: absolute; left: -4px; right: -4px; top: 52%;
+    height: 2px; background: var(--cl-rouge); transform-origin: left center;
+    box-shadow: 0 0 10px rgba(255, 59, 82, .8);
+    animation: clash-barre .26s cubic-bezier(.3, .8, .4, 1) both;
+}
+@keyframes clash-barre { from { transform: scaleX(0); } }
+@keyframes clash-secousse {
+    20% { transform: translateX(-4px); } 40% { transform: translateX(3px); }
+    60% { transform: translateX(-2px); } 80% { transform: translateX(1px); }
+}
+
+
+/* ════════════════════════════════════════════════════════════════
+   TÉLÉPHONE — les camps passent l'un AU-DESSUS de l'autre
+   ⚠️ ET LE BIAIS TOMBE À ZÉRO. Le trait en biais n'a de sens que côte à
+   côte ; en colonne il découperait les deux cartes en travers.
+   ════════════════════════════════════════════════════════════════ */
+@media (orientation: portrait), (max-width: 760px) {
+    .clash { --cl-biais: 0vh; --cl-h-carte: min(34vh, calc(50vh - 112px)); }
+    .clash-scene { flex-direction: column; }
+    .clash-camp.g, .clash-camp.d {
+        flex: 1 1 50%; margin: 0; clip-path: none; padding: 54px 16px 16px;
+    }
+    .clash-trait {
+        left: 0; right: 0; top: 50%; bottom: auto;
+        width: auto; height: 5px; transform: translateY(-50%);
+        background: linear-gradient(90deg, transparent, #e9e2d3 12%, #e9e2d3 88%, transparent);
+        clip-path: polygon(0 0, 3% 100%, 30% 70%, 55% 100%, 80% 60%, 100% 100%,
+                           97% 0, 70% 30%, 45% 0, 20% 35%);
+    }
+    /* La lame tient en largeur sur un téléphone, mais pas à sa taille de
+       bureau : elle mordrait sur les deux cartes. */
+    .clash-sceau { width: 118px; height: 80px; }
+    .clash-sceau b { font-size: 58px; }
+    .clash-sceau i { height: 5px; }
+    .clash-kanji { font-size: clamp(150px, 42vw, 280px); }
+    .clash-val { height: clamp(34px, 9vw, 52px); }
+    .clash-val b { font-size: clamp(34px, 9vw, 52px); }
+    .clash-nom { font-size: clamp(24px, 6.5vw, 40px); }
+    .clash-tete { padding: 10px 12px 0; gap: 3px; }
+}
+
+/* On respecte le réglage système : plus de respiration de fond ni de
+   kanji qui glisse, mais les animations qui PORTENT l'information — la
+   carte qui casse, le nombre qui monte — restent. */
+@media (prefers-reduced-motion: reduce) {
+    .clash-amb { animation: none; }
+    .clash-porte { transition: none; }
+}

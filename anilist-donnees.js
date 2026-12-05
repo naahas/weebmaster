@@ -214,6 +214,118 @@ const RACCOURCIS = {
     codegeass: 'Code Geass: Lelouch of the Rebellion',
 };
 
+// ── Le titre qu'on AFFICHE ──────────────────────────────────────────
+// ⚠️ DEMANDÉ PAR ADEM LE 5 DÉCEMBRE 2026, devant « (Attack on Titan Season 3,
+// My Hero Academia Season 3) » en exemples : on montre la série, pas la
+// saison, et le titre français quand la France en a un.
+//
+// ⚠️ ÇA NE TOUCHE QUE L'AFFICHAGE ET LES CLÉS EN PLUS. Le titre AniList reste
+// dans `titre`, et c'est lui que juge `estFrontiere`.
+//
+// La table est écrite À LA MAIN et ne contient que des titres VRAIMENT
+// employés en France. Aucune source n'en donne automatiquement : AniList
+// mélange toutes les langues dans ses alias, MAL n'a pas de champ français.
+// Beaucoup de séries gardent leur titre anglais ou japonais en France
+// (Demon Slayer, Jujutsu Kaisen…) : elles n'ont rien à faire ici.
+// Clé : le titre AniList SANS SAISON, tel quel (il est normalisé au chargement).
+const TITRES_FR_BRUT = {
+    // Ghibli et les films
+    'Spirited Away': 'Le Voyage de Chihiro',
+    'Howl‘s Moving Castle': 'Le Château ambulant',
+    'Princess Mononoke': 'Princesse Mononoké',
+    'My Neighbor Totoro': 'Mon voisin Totoro',
+    "Kiki's Delivery Service": 'Kiki la petite sorcière',
+    'Castle in the Sky': 'Le Château dans le ciel',
+    'Grave of the Fireflies': 'Le Tombeau des lucioles',
+    'Ponyo': 'Ponyo sur la falaise',
+    'The Wind Rises': 'Le vent se lève',
+    'Whisper of the Heart': "Si tu tends l'oreille",
+    'The Cat Returns': 'Le Royaume des chats',
+    'When Marnie Was There': 'Souvenirs de Marnie',
+    'The Secret World of Arrietty': 'Arrietty, le petit monde des chapardeurs',
+    'The Tale of The Princess Kaguya': 'Le Conte de la princesse Kaguya',
+    'The Boy and the Heron': 'Le Garçon et le Héron',
+    'From Up on Poppy Hill': 'La Colline aux coquelicots',
+    'Tales from Earthsea': 'Les Contes de Terremer',
+    'Only Yesterday': 'Souvenirs goutte à goutte',
+    'Pom Poko': 'Pompoko',
+    'Nausicaä of the Valley of the Wind': 'Nausicaä de la Vallée du Vent',
+    'Wolf Children': 'Les Enfants loups, Ame et Yuki',
+    'The Girl Who Leapt Through Time': 'La Traversée du temps',
+    'The Boy and the Beast': 'Le Garçon et la Bête',
+    'Mirai': 'Miraï, ma petite sœur',
+    'Weathering With You': 'Les Enfants du temps',
+    'I Want to Eat Your Pancreas': 'Je veux manger ton pancréas',
+    'Children of the Sea': 'Les Enfants de la mer',
+    // Les séries
+    'Attack on Titan': "L'Attaque des Titans",
+    'Detective Conan': 'Détective Conan',
+    'Cells at Work!': 'Les Brigades immunitaires',
+    'That Time I Got Reincarnated as a Slime': 'Moi, quand je me réincarne en Slime',
+    'The Apothecary Diaries': "Les Carnets de l'apothicaire",
+    'Witch Hat Atelier': "L'Atelier des sorciers",
+    'Land of the Lustrous': "L'Ère des cristaux",
+    'Blade of the Immortal': "L'Habitant de l'infini",
+    'The Melancholy of Haruhi Suzumiya': 'La Mélancolie de Haruhi Suzumiya',
+    'The Prince of Tennis': 'Prince du Tennis',
+    'Record of Lodoss War': 'Les Chroniques de la guerre de Lodoss',
+    // Le Club Dorothée et les classiques de la télé
+    'Saint Seiya: Knights of the Zodiac': 'Les Chevaliers du Zodiaque',
+    'Fist of the North Star': 'Ken le Survivant',
+    'City Hunter': 'Nicky Larson',
+    'Captain Tsubasa': 'Olive et Tom',
+    'Captain Harlock Space Pirate': 'Albator',
+    'UFO Robo Grendizer': 'Goldorak',
+    'Captain Future': 'Capitaine Flam',
+    'The Mysterious Cities of Gold': "Les Mystérieuses Cités d'or",
+    'Maison Ikkoku': "Juliette je t'aime",
+    'Kimagure Orange Road': 'Max et Compagnie',
+    'High School! Kimengumi': 'Le Collège fou fou fou',
+    'Urusei Yatsura': 'Lamu',
+    'Lady Oscar: The Rose of Versailles': 'Lady Oscar',
+    'The Rose of Versailles': 'Lady Oscar',
+    'Attack No.1': 'Les Attaquantes',
+    'Astro Boy': 'Astro, le petit robot',
+    'Jungle Emperor Leo': 'Le Roi Léo',
+    'Princess Knight': 'Princesse Saphir',
+    'Heidi, Girl of the Alps': 'Heidi',
+    'Fairy Princess Minky Momo': 'Gigi',
+    'Magical Angel Creamy Mami': 'Creamy, merveilleuse Creamy',
+    'Ulysses 31': 'Ulysse 31',
+    '3000 Leagues in Search of Mother': 'Marco',
+};
+
+// Le titre sans sa saison. Prudent : on ne coupe que ce qui est sans
+// ambiguïté une saison, une partie ou une année entre parenthèses — jamais
+// un chiffre romain (« Lupin III » n'est pas une troisième saison).
+function sansSaison(titre) {
+    const avant = String(titre || '');
+    const s = avant
+        .replace(/\s*\((TV|\d{4})\)/gi, '')
+        .replace(/[\s:\-–]*(The )?Final Season\b.*$/i, '')
+        .replace(/[\s:\-–]*(Seasons? \d+|\d+(st|nd|rd|th) Season)\b.*$/i, '')
+        .replace(/[\s:\-–]*(Part|Cour) \d+\s*$/i, '')
+        .trim();
+    return s || avant;
+}
+
+let TITRES_FR = null;
+function titreAffiche(titre) {
+    if (!TITRES_FR) {
+        TITRES_FR = new Map();
+        for (const [k, v] of Object.entries(TITRES_FR_BRUT)) TITRES_FR.set(norm(k), v);
+    }
+    const court = sansSaison(titre);
+    return TITRES_FR.get(norm(court)) || TITRES_FR.get(norm(titre)) || court;
+}
+
+// ── Les franchises ──────────────────────────────────────────────────
+// Clés normalisées qui valent « la plus aimée des œuvres de la liste dont le
+// titre commence par ce mot ». Voir `correspondre`. À étoffer comme
+// `RACCOURCIS` : un nom n'entre ici que s'il ouvre TOUS les titres de sa
+// franchise et ne désigne rien d'autre.
+const FRANCHISES = new Set(['fate', 'jojo']);
+
 // ── Les titres volés ────────────────────────────────────────────────
 // ⚠️ UN VRAI BUG, TROUVÉ EN JOUANT le 3 décembre 2026 : Adem répond
 // « demon slayer » à une question sur les démons, et le jeu lui compte
@@ -363,6 +475,13 @@ function indexer() {
     for (const [clef, cible] of Object.entries(ALIAS_FR)) {
         const i = idxOeuvres.get(norm(cible));
         if (i !== undefined && !idxPersos.has(clef)) idxOeuvres.set(clef, i);
+    }
+    // Les titres français affichés sont aussi des noms du catalogue : sans
+    // ça, « le voyage de chihiro » tapé ailleurs ne serait le titre de rien.
+    for (const [titre, fr] of Object.entries(TITRES_FR_BRUT)) {
+        const i = idxOeuvres.get(norm(titre));
+        if (i === undefined) console.warn(`⚠️ TITRES_FR : « ${titre} » introuvable`);
+        else if (!idxOeuvres.has(norm(fr))) idxOeuvres.set(norm(fr), i);
     }
 }
 
@@ -618,7 +737,9 @@ function cotable(popularite) {
 // ne vaudra donc pas « Sorcery Fight » — il faudra le titre entier, qui est
 // déjà une clé exacte.
 function estFrontiere(e, t) {
-    const mots = String(e.nom || '').trim().split(/\s+/);
+    // `titre` est le titre AniList d'une œuvre ; `nom` peut être sa version
+    // française ou sans saison (voir `titreAffiche`), et ne doit pas juger.
+    const mots = String(e.titre || e.nom || '').trim().split(/\s+/);
     let cumul = '';
     for (const m of mots) {
         cumul += norm(m);
@@ -650,6 +771,27 @@ function correspondre(liste, texte, options = {}) {
     }
     const exact = liste._idx.get(t);
     if (exact) return exact;
+
+    // ⚠️ LE NOM DE LA FRANCHISE SUFFIT, ET IL DÉSIGNE LA PLUS AIMÉE DE LA
+    // LISTE. Demandé par Adem le 5 décembre 2026 : sur « un anime du studio
+    // ufotable », taper « fate » doit passer et rendre Fate/Zero. Trois
+    // gardes l'en empêchaient à la fois, plus bas : quatre lettres (le
+    // plancher est à cinq), « fate » n'est le titre d'aucune œuvre, et
+    // « Fate/Zero » ne fait qu'un mot, donc pas de frontière après « fate ».
+    //
+    // On ne desserre aucun des trois — ils tiennent « dragon » et
+    // « shingeki » à distance. On NOMME à la place, une par une, les
+    // franchises dont le nom est le début de tous les titres, comme
+    // `RACCOURCIS` nomme les clés qui ne désignent qu'une œuvre. Le juge est
+    // le NOM AFFICHÉ, pour que la règle ne s'étende pas aux alias traduits.
+    if (FRANCHISES.has(t)) {
+        let plusAimee = null;
+        for (const e of liste) {
+            if (!norm(e.titre || e.nom || '').startsWith(t)) continue;
+            if (!plusAimee || (e.poids || 0) > (plusAimee.poids || 0)) plusAimee = e;
+        }
+        if (plusAimee) return plusAimee;
+    }
 
     // ⚠️ LE DÉBUT DU TITRE SUFFIT, et c'est le cas « Vinland Saga » : la
     // question demandait un anime du studio MAPPA, la liste contient
@@ -794,7 +936,7 @@ module.exports = {
     // endroit la définit.
     PALIERS, PALIER_MAX, depuisHuit, bandeDePalier,
     correspondre,
-    ALIAS_FR, RACCOURCIS, raccourcisDe, estVolee,
+    ALIAS_FR, RACCOURCIS, raccourcisDe, estVolee, titreAffiche, sansSaison,
     get CLEFS_VOLEES() { return CLEFS_VOLEES; },
     // Accès brut, pour la génération des questions (étape suivante).
     get base() { return base; },

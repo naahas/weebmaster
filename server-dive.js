@@ -359,7 +359,7 @@ function creerModule(deps) {
         diffuser(gameState, 'dive-question', {
             numero: etat.numero + 1,
             total: etat.sansFond ? 0 : etat.questions,
-            texte: question.texte,
+            texte: texteAffiche(question, etat.liste),
             famille: question.famille,
             souffle,
             // Le nombre de réponses acceptées : c'est l'indice de difficulté
@@ -407,7 +407,7 @@ function creerModule(deps) {
         // le mot de test ne doit rien devoir à la liste de la question. Sa
         // clé est unique par joueur et par question, ce qui lui évite d'un
         // coup le partage ET le brûlage, sans toucher à leur code.
-        const trouve = laTriche(texte)
+        let trouve = laTriche(texte)
             ? { nom: 'Triche', palier: CONFIG.PALIERS.length - 1, poids: 0,
                 metres: TRICHE_METRES,
                 clefs: ['triche:' + playerId + ':' + (melee ? moi.numero : etat.numero)] }
@@ -415,6 +415,15 @@ function creerModule(deps) {
         if (!trouve) return { ok: false, raison: 'inconnue' };
 
         const clef = trouve.clefs[0];
+        // ⚠️ UNE SUGGESTION NE PAIE QUE LE MINIMUM. Signalé par Adem le
+        // 5 décembre 2026 : sur « un anime de volley », la liste est courte
+        // et la deuxième plus connue (Hell's Angels) valait 488 m — recopier
+        // ce qu'on lit entre parenthèses ne doit pas faire plonger. On paie
+        // donc le premier palier, quelle que soit la cote de la réponse.
+        // Copie, jamais la liste elle-même : elle est en cache et partagée.
+        if (liste && liste._exemplesClefs && liste._exemplesClefs.has(clef)) {
+            trouve = Object.assign({}, trouve, { palier: 1 });
+        }
         // ⚠️ Deux refus distincts, et il faut les distinguer à l'écran :
         // « brûlée » veut dire que la réponse était bonne mais déjà prise
         // dans cette partie, ce qui est une information de jeu ;
@@ -514,16 +523,25 @@ function creerModule(deps) {
 
     // Les deux listes qui font apprendre le joueur, communes aux deux
     // rythmes. `evitees` : ce qu'on ne propose pas, parce que déjà cité.
+    // ⚠️ UN NOM AFFICHÉ UNE SEULE FOIS. Depuis que l'affichage retire la
+    // saison (5 déc. 2026), « BLUE LOCK », « BLUE LOCK Season 2 » et « Blue
+    // Lock » (le manga) s'écrivent pareil : « les plus citées » montrait
+    // « BLUE LOCK · BLUE LOCK · Blue Lock ». On garde le premier de chaque nom,
+    // sans tenir compte de la casse.
+    const unique = (noms) => {
+        const vus = new Set();
+        return noms.filter((n) => { const k = A.norm(n); if (vus.has(k)) return false; vus.add(k); return true; });
+    };
     function apprendre(liste, evitees) {
         const dispo = (liste || []).filter((r) => !evitees.has(r.clefs[0]));
         return {
-            plusCitees: (liste || []).slice(0, 4).map((r) => r.nom),
-            pourDescendre: dispo
+            plusCitees: unique((liste || []).slice(0, 12).map((r) => r.nom)).slice(0, 4),
+            pourDescendre: unique(dispo
                 .filter((r) => r.palier >= 5)
                 .slice(0, 60)
                 .sort(() => Math.random() - 0.5)
-                .slice(0, 4)
-                .map((r) => r.nom),
+                .map((r) => r.nom))
+                .slice(0, 4),
         };
     }
 
@@ -571,6 +589,51 @@ function creerModule(deps) {
     // considère le plongeur parti. Voir `resoudrePour`.
     const MUETTES_MAX = 3;
     const MAX_LISTES = 12;
+    // ── Les deux exemples entre parenthèses ─────────────────────────
+    // ⚠️ DEMANDÉ PAR ADEM LE 5 DÉCEMBRE 2026, « comme dans le vrai jeu » :
+    // devant « Cite un personnage de High School DxD », celui qui ne connaît
+    // pas la série reste bloqué. On lui donne donc deux réponses qui passent
+    // — et ce sont LES PLUS CONNUES, celles qui font descendre le moins.
+    // Les recopier ne rapporte presque rien ; elles débloquent, elles ne
+    // paient pas. Tri : palier le plus bas, puis le plus aimé.
+    //
+    // Ajoutées à l'énoncé ENVOYÉ, jamais à `question.texte` : l'historique
+    // de la partie et la relecture gardent l'énoncé nu.
+    const echapper = (s) => String(s).replace(/[&<>"]/g,
+        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function texteAffiche(question, liste) {
+        if (!question) return null;
+        // ⚠️ PAS DE SUGGESTIONS SOUS DIX RÉPONSES (Adem, 5 déc. 2026) : sur
+        // « l'équipe Taka » (4 réponses), en donner deux, c'est livrer la
+        // moitié de la liste. Les suggestions débloquent une question large ;
+        // sur une liste courte elles la vident.
+        if (!liste || liste.length < 10) {
+            if (liste) liste._exemplesClefs = new Set();
+            return question.texte;
+        }
+        if (!liste._exemples) {
+            const tries = liste.slice().sort((a, b) =>
+                (a.palier - b.palier) || ((b.poids || 0) - (a.poids || 0)));
+            // ⚠️ DEUX EXEMPLES QUI NE COMMENCENT PAS PAREIL. Sans ce garde, la
+            // question ufotable affichait « Demon Slayer: Kimetsu no Yaiba,
+            // Demon Slayer […] Mugen Train » : deux fois la même réponse.
+            const debut = (n) => A.norm(n).slice(0, 5);
+            const noms = [];
+            const clefs = new Set();
+            for (const e of tries) {
+                // Pas de surnom en suggestion (voir `parSurnom`).
+                if (e.parSurnom) continue;
+                if (noms.some((n) => debut(n) === debut(e.nom))) continue;
+                noms.push(e.nom);
+                clefs.add(e.clefs[0]);
+                if (noms.length === 2) break;
+            }
+            liste._exemples = noms;
+            liste._exemplesClefs = clefs;
+        }
+        return `${question.texte} <span class="dive-ex">(${liste._exemples.map(echapper).join(', ')})</span>`;
+    }
+
     function listeDe(etat, question) {
         if (!etat.listes) etat.listes = new Map();
         const deja = etat.listes.get(question.id);
@@ -672,7 +735,7 @@ function creerModule(deps) {
             numero: e.numero + 1,
             total: etat.sansFond ? 0 : etat.questions,
             vies: etat.sansFond ? e.vies : 0,
-            texte: question.texte,
+            texte: texteAffiche(question, e.liste),
             famille: question.famille,
             souffle,
             possibles: e.liste.length,
@@ -1213,7 +1276,8 @@ function creerModule(deps) {
             phase,
             numero: numero + 1,
             total: etat.questions,
-            texte: question ? question.texte : null,
+            // La liste est au cache (`listeDe`) : la reprendre ne coûte rien.
+            texte: question ? texteAffiche(question, listeDe(etat, question)) : null,
             famille: question ? question.famille : '',
             // Le souffle DE CETTE QUESTION, pas ce qu'il en reste : c'est lui
             // que la bandelette annonce (« Souffle 14 s »), et il se réduit

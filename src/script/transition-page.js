@@ -108,18 +108,47 @@
     // ⚠️ ET LA BALISE QUI CHARGE CE FICHIER N'A PAS DE `defer` : avec
     // lui, le navigateur repousse l'exécution à la fin de l'analyse,
     // c'est-à-dire précisément au moment qu'on cherche à devancer.
+    // ════════════════════════════════════════════════════════════════
+    // ⚡ LA PAGE PRÉ-RENDUE (5 décembre 2026)
+    // ════════════════════════════════════════════════════════════════
+    // L'accueil demande au navigateur de PRÉPARER /classement, /rangs… au
+    // survol (règles de spéculation, dans home.html) : au clic, la page est
+    // déjà prête et le changement est instantané. Le « lag » de la coupe
+    // venait de là — le trou entre la moitié de départ et la moitié
+    // d'arrivée, le temps que la page se charge et attende ses polices.
+    // ⚠️ MAIS UNE PAGE PRÉ-RENDUE S'EXÉCUTE AVANT LE CLIC, donc avant que le
+    // départ ait posé son témoin : lire le relais maintenant ne trouverait
+    // rien, et la page s'afficherait d'un coup, sans moitié d'arrivée.
+    // On pose donc la coupe FERMÉE et FIGÉE pendant la préparation (le
+    // pré-rendu ne se voit pas), puis, à l'activation (`prerenderingchange`) :
+    // témoin présent → on la relâche et elle s'ouvre ; absent → on l'ôte.
+    // Fermée d'avance, elle couvre déjà la première image de l'activation :
+    // la poser à l'activation laisserait voir la page une fraction de
+    // seconde avant la coupe.
+    var enPrerendu = document.prerendering === true;
+
     function decouvrir() {
         if (sobre) return;
         // Pas de témoin, pas d'arrivée : on est entré par la porte (lien
         // externe, favori, rafraîchissement), et il n'y a aucun geste à
         // finir.
-        var relais = prendreRelais();
+        var relais = enPrerendu ? { kj: '結', nom: '' } : prendreRelais();
         if (!relais) return;
         var d = batir(relais.kj || '結', relais.nom || '');
         // On reprend l'animation à son milieu : retard négatif.
         var r = '-' + MILIEU + 'ms';
         var n = d.querySelectorAll('.sm-moitie, .sm-eclair, .sm-carton');
         for (var i = 0; i < n.length; i++) n[i].style.animationDelay = r;
+        if (enPrerendu) {
+            d.classList.add('tient');
+            document.addEventListener('prerenderingchange', function () {
+                var vrai = prendreRelais();
+                if (!vrai) { if (d.parentNode) d.parentNode.removeChild(d); return; }
+                d.querySelector('.sm-trans-kj').textContent = vrai.kj || '結';
+                d.querySelector('.sm-trans-nom').textContent = vrai.nom || '';
+                d.classList.remove('tient');
+            }, { once: true });
+        }
         (document.body || document.documentElement).appendChild(d);
 
         // ⚠️⚠️ ON ATTEND LA FIN DE L'ANIMATION, PAS UN MINUTEUR — et c'est
@@ -140,10 +169,33 @@
         var oter = function () { if (d.parentNode) d.parentNode.removeChild(d); };
         var ht = d.querySelector('.sm-moitie.ht');
         if (ht) ht.addEventListener('animationend', oter, { once: true });
-        setTimeout(oter, 4000);
+        // Le filet ne démarre qu'à l'activation : pendant le pré-rendu la
+        // coupe attend, et l'ôter au bout de 4 s rendrait l'arrivée muette.
+        if (enPrerendu) document.addEventListener('prerenderingchange', function () { setTimeout(oter, 4000); }, { once: true });
+        else setTimeout(oter, 4000);
     }
 
     decouvrir();
+
+    // ── LE PRÉCHARGEMENT AU SURVOL, POUR SAFARI ET FIREFOX ──
+    // Ils n'ont pas le pré-rendu des règles de spéculation : on leur fait au
+    // moins TÉLÉCHARGER la page au survol (ou au toucher), une fois par
+    // adresse. Le trou entre les deux moitiés rétrécit, sans disparaître.
+    // Chrome ignore ce doublon : la page qu'il a déjà préparée sert d'abord.
+    var PAGES = ['/classement', '/rangs', '/regles', '/signaler', '/conditions', '/confidentialite'];
+    var dejaPrecharge = {};
+    function precharger(e) {
+        var a = e.target && e.target.closest && e.target.closest('a[href]');
+        if (!a || a.origin !== location.origin) return;
+        var p = a.pathname;
+        if (PAGES.indexOf(p) < 0 || dejaPrecharge[p] || p === location.pathname) return;
+        dejaPrecharge[p] = true;
+        var l = document.createElement('link');
+        l.rel = 'prefetch'; l.href = p;
+        document.head.appendChild(l);
+    }
+    document.addEventListener('pointerover', precharger, { passive: true });
+    document.addEventListener('touchstart', precharger, { passive: true });
 
     // ── LA MOITIÉ DE DÉPART ──
     var parti = false;
@@ -203,7 +255,19 @@
             else setTimeout(prechauffer, 300);
         };
         var attendre = function () { setTimeout(lancer, 500); };
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(attendre, attendre);
+        // ⚠️ ON DEMANDE LES POLICES DU CARTON, on n'attend pas seulement
+        // celles qui sont prêtes (5 déc. 2026). `fonts.ready` ne couvre que
+        // les polices DÉJÀ employées par la page : depuis la refonte le
+        // kanji et le nom de la coupe sont en Dela Gothic One, que ni le
+        // classement ni les pages légales n'affichent ailleurs. Elle ne se
+        // chargeait donc qu'à la PREMIÈRE vraie coupe — en plein geste, d'où
+        // l'à-coup de la première fois. `fonts.load` la fait venir d'avance.
+        if (document.fonts && document.fonts.load) {
+            Promise.all([
+                document.fonts.load('400 1em "Dela Gothic One"', '結'),
+                document.fonts.load('400 1em "Bebas Neue"'),
+            ]).then(function () { return document.fonts.ready; }).then(attendre, attendre);
+        } else if (document.fonts && document.fonts.ready) document.fonts.ready.then(attendre, attendre);
         else setTimeout(lancer, 1500);
     }
 

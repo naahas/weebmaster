@@ -10,6 +10,7 @@
     "test:anilist": "node --max-old-space-size=2048 scripts/test-anilist-donnees.js",
     "test:dive-questions": "node --max-old-space-size=3072 scripts/test-dive-questions.js",
     "test:dive-moteur": "node --max-old-space-size=3072 scripts/test-dive-moteur.js",
+    "test:clash": "node scripts/test-clash.js",
     "dive:questions": "node --max-old-space-size=3072 scripts/lister-dive-questions.js",
     "test:host": "node scripts/test-host-controls.js",
     "test:tie": "node scripts/test-departage.js",
@@ -74,7 +75,10 @@
     "test:comptes-panneau": "node scripts/test-comptes-panneau.js",
     "test:invites": "node scripts/test-invites.js",
     "test:master": "node scripts/test-master.js",
-    "test:codanime-marques": "node scripts/test-codanime-marques.js"
+    "test:codanime-marques": "node scripts/test-codanime-marques.js",
+    "test:clash-salon": "node scripts/test-clash-salon.js",
+    "clash:page": "node scripts/clash-page.js . clash-personnages.html",
+    "clash:ajouter": "node scripts/clash-ajouter.js"
   },
   "keywords": [
     "quiz",

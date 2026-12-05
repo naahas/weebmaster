@@ -580,6 +580,9 @@ const FRAPPE_MILIEU = 380;
 // d attente — aux endroits ou l on choisit, pas a ceux ou l on joue.
 const SONNENT = [
     '.sm-creer', '.sm-rejoindre', '.sm-nom',                        // l accueil
+    // « Se connecter » sur la fiche (bureau) et sous le pseudo (téléphone) —
+    // ajouté le 5 décembre 2026 : il ouvrait le panneau en silence.
+    '.sm-cnx', '.smm-rg button',
     // ⚠️ DEUX BOUTONS DE CODANIME, ET DEUX SEULEMENT. La liste reste
     // nommee pour la raison dite plus haut — un plateau qui claque a
     // chaque carte marquee serait insupportable sur une heure de
@@ -600,8 +603,29 @@ const SONNENT = [
     '.v2-marque', '.v2-nav-lien', '.v2-moi-av',                     // la barre du haut
 ].join(', ');
 
+// 🫧 LES PAVÉS DE L'ACCUEIL ONT LEUR PROPRE SON — refonte du 5 décembre
+// 2026 : un « pop » au clic, un tic de bois au survol. Ils passent AVANT
+// la liste générale, et elle ne les contient pas : un pavé ne doit
+// jamais sonner deux fois.
+// ⚠️ ET LES BANDELETTES DE L'ÉCRAN DES MODES, depuis qu'il est passé en
+// « laque d'or » le même jour : même matière, même son.
+const PAVES = '.pv-carte, .pv-rejoindre, .sm-ligne, .sm-lancer';
 document.addEventListener('pointerdown', (e) => {
-    if (e.target.closest(SONNENT)) Son.clic();
+    if (e.target.closest(PAVES)) Son.pop();
+    else if (e.target.closest(SONNENT)) Son.clic();
+}, true);
+// ⚠️ UN SURVOL, UN SON. On ne rejoue que si l'on passe à un AUTRE pavé, ou
+// si l'on revient sur le même après l'avoir vraiment quitté (250 ms
+// dehors). Sans ce délai, le moindre frémissement au bord d'un pavé —
+// dont la face bouge au survol — le faisait sonner en boucle : vu sur la
+// maquette le 5 décembre 2026.
+let pavSurvole = null, pavQuitteA = 0;
+document.addEventListener('pointerover', (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    const el = e.target.closest(PAVES);
+    if (!el) { if (pavSurvole) pavQuitteA = performance.now(); return; }
+    if (el !== pavSurvole || performance.now() - pavQuitteA > 250) Son.bois();
+    pavSurvole = el; pavQuitteA = Infinity;
 }, true);
 
 // ════════════════════════════════════════════════════════════════
@@ -1246,6 +1270,59 @@ createApp({
                 relecture: [],
                 galOuverte: false,
             },
+
+            // ⚔️ CLASH — l etat d un duel, et rien d autre.
+            //
+            // ⚠️ `gauche.valeur` ET `droite.valeur` VALENT `null` TANT QUE LE
+            // JOUEUR N A PAS CHOISI, et ce n est pas un defaut d affichage :
+            // le serveur ne les envoie pas. Les remplir ici d une valeur
+            // devinee, meme pour faire joli, remettrait la reponse dans la
+            // page. Voir `carteVisible` dans server-clash.js.
+            clash: {
+                // ── les deux reglages d hote, qui arrivent par `clash-config` ──
+                // ⚠️ MEME PIEGE QUE CHEZ RUSH ET DIVE : tout ce qui appartient
+                // a la manche porte un AUTRE nom que ces deux-la, sinon un
+                // `Object.assign` du reglage ecraserait l etat du duel.
+                // ⚠️ `nouveaux` par defaut : voir `etatNeuf` dans
+                // server-clash.js, « le gagnant reste » se fige sur le perso
+                // le plus aime et le duel n a plus de question.
+                sousMode: 'nouveaux',   // nouveaux | reste
+                // ⚠️ « Montee » et pas « Difficulte » : le reglage ne dit pas
+                // si c est dur, il dit si ca DEVIENT dur au fil de la serie.
+                montee: true,
+                gauche: null,
+                droite: null,
+                serie: 0,
+                record: 0,
+                // `tour` ne sert qu a la cle du v-for : l incrementer force Vue
+                // a REFAIRE les deux camps au lieu de les recycler, ce qui
+                // rejoue les animations d arrivee. Sans lui, la carte suivante
+                // apparaissait sans zoom, parce que le noeud n avait pas bouge.
+                tour: 0,
+                // ⚠️ UNE ARRIVEE PAR CAMP, pas une pour les deux. En « le
+                // gagnant reste », la carte de gauche n a pas disparu : la
+                // faire reapparaitre en zoom ferait clignoter un personnage
+                // qui etait deja la. Le serveur dit lequel est neuf (`gardee`).
+                anime: { g: false, d: false },
+                attend: false,     // on a repondu, on regarde le resultat
+                // ⚠️ `rupture` N EST PAS UNE FIN DE PARTIE, c est un marqueur
+                // d une seconde sur le compteur. L Arene ne s arrete jamais :
+                // une serie ratee en relance une tout de suite. L ecran de fin
+                // avec son bouton « Rejouer » est retire depuis le 5 dec. 2026.
+                rupture: false,
+                // Le bond du chiffre quand il monte. Deux drapeaux et pas un :
+                // le record ne tombe que lorsqu on depasse son meilleur, il a
+                // droit a un bond plus fort que la serie.
+                pulseSerie: false,
+                pulseRecord: false,
+                choisi: null,      // 'g' | 'd' — le camp clique
+                gagnant: null,     // 'g' | 'd' — celui qui vaut le plus
+                casse: null,       // 'g' | 'd' — celui qui part en poussiere
+                boite: null,       // position du calque des morceaux
+                // Le nombre AFFICHE pendant qu il monte, cote par cote. Il
+                // part de zero et rejoint la vraie valeur en 1 100 ms.
+                montre: { g: 0, d: 0 },
+            },
             // Les quatre mondes de Dive. Memes profondeurs, memes paliers : seuls
             // le fond, les strates et leurs noms changent. Les cles sont celles
             // du prototype, a une pres — `grotte` y portait deja le nom
@@ -1578,11 +1655,36 @@ createApp({
                 //
                 // ⚠️ 比 PARCE QUE C EST DEJA LE LOGO DU PROTOTYPE, et il veut
                 // dire « comparer ».
+                //
+                // ⚠️ LA DESCRIPTION NE PROMET PLUS QUE LES FANS — resserrée le
+                // 5 décembre 2026, sur la décision d'Adem de n'ouvrir que les
+                // duels de personnages. L'ancienne annonçait aussi « le plus de
+                // centimètres » et « le plus d'openings » : deux thèmes qui
+                // n'existeront pas au lancement, et la carte de Dive porte déjà
+                // la leçon quinze lignes plus haut — une carte qui annonce une
+                // règle qu'on ne jouera pas est pire qu'une carte avare. Les
+                // tailles sont « indicatives » et les vues d'openings étaient
+                // inventées dans le prototype ; les favoris, eux, sont mesurés.
+                // Elles reviendront dans la phrase le jour où elles seront
+                // sourcées.
+                //
+                // ⚠️ `coul` SUIT LE STYLE ENCRE, pas l'inverse. Le vermillon du
+                // sceau (`--or2` du prototype) remplace l'orange choisi avant
+                // qu'un style soit retenu : cette couleur peint la bandelette,
+                // le filet, la lueur, le kanji géant et le bouton, et c'est
+                // l'avant-goût du mode. Si le décor change, cette ligne change.
+                // ⚠️ `soon: !EN_LOCAL` — JOUABLE À LA MAISON, « BIENTÔT » EN
+                // LIGNE, posé le 5 décembre 2026 pour qu'Adem puisse éprouver
+                // l'Arène sans la sortir. Même montage que Dive et Codanime
+                // avant leur ouverture. Le jour de la sortie, cette ligne
+                // repasse à `soon: false` tout court, et `annonce` tombe :
+                // une bannière « prochain mode » qui montre un mode ouvert
+                // ne promet plus rien.
                 { id: 'clash',     name: 'Clash',     kind: 'Solo',   min: '1', max: '∞',
-                  soon: true, annonce: true,
-                  kj: '比', coul: '#f0883e',
+                  soon: !EN_LOCAL, annonce: true,
+                  kj: '比', coul: '#ff6a3d',
                   accroche: 'Deux personnages, un seul chiffre les sépare.',
-                  desc: "Deux personnages côte à côte, une seule question : lequel a le plus ? Le plus de fans, le plus de centimètres, le plus d'openings. Le gagnant reste, le perdant est remplacé, et on enchaîne tant qu'on ne s'est pas trompé." },
+                  desc: "Deux personnages face à face : lequel a le plus de fans ? Le gagnant reste, le perdant est remplacé. On enchaîne tant qu'on ne s'est pas trompé." },
                 // Les modes a venir se rajoutent ici avec « soon: true » : le badge
                 // « bientot » et le bouton verrouille sont deja cables pour eux.
             ],
@@ -2127,6 +2229,19 @@ createApp({
     },
 
     async mounted() {
+        // 🖼️ ⚠️ LES ILLUSTRATIONS DES MODES, TÉLÉCHARGÉES D'AVANCE (5 déc. 2026).
+        // L'écran des modes s'ouvre sous la coupe, et c'est à ce moment-là
+        // qu'il demandait ses huit portraits (200 à 500 Ko chacun) : la
+        // PREMIÈRE ouverture saccadait et l'image arrivait après la coupe,
+        // les suivantes étaient fluides (cache). On les fait venir en temps
+        // mort, quelques secondes après le chargement.
+        // ⚠️ PAS SUR TÉLÉPHONE : l'écran des modes n'y affiche pas ces
+        // illustrations (`v-if="!isMobile && currentMode.img"`), les
+        // télécharger coûterait près de 2 Mo de forfait pour rien.
+        if (!this.isMobile) {
+            const charger = () => this.modes.forEach((m) => { if (m.img) { const i = new Image(); i.decoding = 'async'; i.src = '/' + m.img; } });
+            setTimeout(() => (window.requestIdleCallback ? window.requestIdleCallback(charger, { timeout: 4000 }) : charger()), 2500);
+        }
         // ════════════════════════════════════════════════════════════════
         // ⚠️ UN `lastMode` PÉRIMÉ RENDAIT LE BOUTON « CRÉER UN SALON »
         // INERTE, ET SANS RIEN DIRE.
@@ -2154,6 +2269,13 @@ createApp({
         // donc un ancêtre commun, et Vue ne peut pas poser de classe sur
         // la racine qu'il monte.
         document.body.classList.add(this.decor.teinte);
+        // 📱 ⚠️ SUR TÉLÉPHONE, LE FOND AFFICHÉ EST `FOND_MOBILE`, PAS LE DÉCOR
+        // DU BUREAU — et sa teinte n'était jamais posée : le bouton « Créer
+        // salon » prenait la couleur du décor tiré au hasard (le kaki de Giyû
+        // sur Erza, vu par Adem le 5 décembre 2026). Elle s'ajoute ici ; ses
+        // couleurs sont dans home-accueil.css, sous `body.m-erza`, et ne
+        // touchent que le fil mobile.
+        if (this.isMobile) document.body.classList.add(FOND_MOBILE.teinte);
         this.$nextTick(() => {
             if (this.$refs.meteo) Meteo.demarrer(this.$refs.meteo, this.decor.meteo);
         });
@@ -2415,6 +2537,29 @@ createApp({
 
         // 🌊 La profondeur affichée. Le signe moins fait partie du chiffre :
         // « −1 480 » se lit comme une position, « 1 480 » comme un score.
+        // ⚔️ Les 24 morceaux de la casse en poussière : une grille de 4 × 6.
+        // ⚠️ LE DÉSORDRE EST REPRODUCTIBLE — un sinus, pas `Math.random`.
+        // Deux parties doivent casser pareil : sinon on ne peut pas comparer
+        // deux captures, et un défaut d'animation devient introuvable.
+        clashMorceaux() {
+            const C = 4, R = 6, out = [];
+            for (let i = 0; i < C * R; i++) {
+                const x = i % C, y = (i / C) | 0;
+                const s = Math.sin(i * 12.9898) * 43758.5453, j = s - Math.floor(s);
+                out.push({
+                    i,
+                    style: {
+                        '--i': String(i),
+                        clipPath: `inset(${(y * 100 / R).toFixed(1)}% ${(100 - (x + 1) * 100 / C).toFixed(1)}%`
+                                + ` ${(100 - (y + 1) * 100 / R).toFixed(1)}% ${(x * 100 / C).toFixed(1)}%)`,
+                        '--dx': `${((x - (C - 1) / 2) * 9 + (j - .5) * 9).toFixed(1)}vh`,
+                        '--dy': `${((y - (R - 1) / 2) * 7 - 7 + (j - .5) * 9).toFixed(1)}vh`,
+                        '--r': `${((j - .5) * 70).toFixed(0)}deg`,
+                    },
+                });
+            }
+            return out;
+        },
         diveMetres() {
             const p = Math.round(this.dive.profondeur || 0);
             return p > 0 ? `−${p.toLocaleString('fr-FR')}` : '0';
@@ -2778,6 +2923,18 @@ createApp({
         // Les sept braises des boutons de l'accueil. Écrites à la main dans le
         // gabarit, elles seraient parfaitement alignées et régulières — ce qui se
         // voit tout de suite. Abscisse, retard et durée sont décalés pour chacune.
+        // 🫧 Les bulles qui montent dans le pavé du mode vedette. Même règle
+        // que les braises : écrites à la main elles seraient régulières, et
+        // ça se voit. Taille, abscisse, durée, retard et dérive varient.
+        bullesVedette() {
+            return Array.from({ length: 14 }, (_, i) => ({
+                '--t': (6 + (i * 7) % 14) + 'px',
+                '--x': ((i * 37) % 95) + '%',
+                '--d': (3 + (i * 0.43) % 3).toFixed(2) + 's',
+                '--r': (-(i * 0.71) % 6).toFixed(2) + 's',
+                '--dx': (((i * 13) % 40) - 20) + 'px',
+            }));
+        },
         braises() {
             return Array.from({ length: 7 }, (_, i) => ({
                 left: (6 + i * 13 + (i % 3) * 4) + '%',
@@ -3135,6 +3292,13 @@ createApp({
             // serveur l'accepte (`DIVE_CONFIG.MIN_PLAYERS`), donc l'écran ne
             // doit pas réclamer un second joueur qui ne sert à rien.
             if (this.lobbyMode === 'dive') return 1;
+            // ⚔️ CLASH EST UN MODE SOLO, et sa carte annonce 1. L'Arène se
+            // joue contre son propre record : chacun enchaîne sa suite de
+            // duels sans attendre personne, exactement comme Rush et Dive.
+            // Le serveur l'accepte déjà — il démarre à un joueur — donc
+            // l'écran ne doit pas réclamer un second joueur qui ne changerait
+            // rien à la partie.
+            if (this.lobbyMode === 'clash') return 1;
             return 2;
         },
 
@@ -7351,6 +7515,10 @@ createApp({
                 // muter, mais rien ne garantit qu un futur appel fera pareil.
                 if (Array.isArray(r.dive.familles)) this.dive.familles = r.dive.familles.slice();
             }
+            if (r.clash) {
+                poser(this.clash, 'sousMode', r.clash.sousMode);
+                poser(this.clash, 'montee', r.clash.montee);
+            }
             if (r.collect) {
                 poser(this.col, 'regleMain', r.collect.main);
                 poser(this.col, 'regleAnimes', r.collect.animes);
@@ -8983,7 +9151,12 @@ createApp({
             // supprimé : rejoindre se fait désormais sans quitter l'accueil
             // — un champ en ligne sur ordinateur, un pavé qui se change en
             // champ sur téléphone. Le seul appelant restant passe 'create'.
-            setTimeout(() => this.goToModes(), 90);
+            // ⚠️ 20 MS DEPUIS LE 5 DÉCEMBRE 2026 (c'était 90), demandé par
+            // Adem : le clic doit lancer la coupe tout de suite. Les pavés
+            // n'ont plus besoin de l'onde pour montrer qu'on a cliqué — leur
+            // face s'enfonce dès l'appui, en CSS, avant même ce délai. Les
+            // 20 ms restants laissent juste passer l'image de l'enfoncement.
+            setTimeout(() => this.goToModes(), 20);
         },
 
         goToModes() {
@@ -9933,6 +10106,189 @@ createApp({
             this.dive.finBusy = true;
             this.applySetting('/admin/dive/terminer', {}, () => {});
             setTimeout(() => { this.dive.finBusy = false; }, 1500);
+        },
+
+        // ════════════════════════════════════════════════════════════
+        // ⚔️ CLASH — l'Arène
+        // ════════════════════════════════════════════════════════════
+        clashCarte(c) {
+            const p = c === 'g' ? this.clash.gauche : this.clash.droite;
+            if (!p) return { nom: '', anime: '', src: '', valeur: null };
+            return {
+                nom: p.nom, anime: p.anime,
+                src: '/rushpic/' + p.img,
+                // ⚠️ `undefined` VEUT DIRE « le serveur ne l'a pas envoyé »,
+                // et on le traduit en `null` pour que le gabarit n'ait qu'un
+                // seul cas à tester. Zéro serait un chiffre, pas une absence.
+                valeur: p.valeur === undefined ? null : p.valeur,
+            };
+        },
+        clashFond(c) {
+            const p = c === 'g' ? this.clash.gauche : this.clash.droite;
+            return p ? `url('/rushpic/${p.img}')` : 'none';
+        },
+        clashAffiche(c) {
+            return (this.clash.montre[c] || 0).toLocaleString('fr-FR');
+        },
+
+        // Le nombre monte de zéro à sa valeur. Courbe exponentielle amortie :
+        // il part vite et se pose, ce qui laisse lire les derniers chiffres.
+        clashCompter(cote, vers, duree = 1100) {
+            const t0 = performance.now();
+            // ⚠️ UN TIC TOUTES LES 60 ms, PAS UN PAR IMAGE. À soixante images
+            // par seconde le compteur ferait soixante sons par seconde : une
+            // bouillie, et autant d'oscillateurs créés pour rien.
+            let dernier = 0;
+            const pas = (t) => {
+                const k = Math.min(1, (t - t0) / duree);
+                const e = 1 - Math.pow(2, -10 * k);
+                this.clash.montre[cote] = Math.round(vers * e);
+                if (k < 1 && t - dernier > 60) { this.clashSonTic(); dernier = t; }
+                if (k < 1) requestAnimationFrame(pas);
+                else this.clash.montre[cote] = vers;
+            };
+            requestAnimationFrame(pas);
+        },
+
+        clashChoisir(c) {
+            if (!this.socket) return;
+            if (this.clash.attend || !this.clash.gauche) return;
+            this.clash.choisi = c;
+            this.clash.attend = true;
+            this.clashSonClic();
+            this.socket.emit('clash-choix', { cote: c === 'g' ? 'gauche' : 'droite' });
+        },
+
+        clashSuivant() {
+            if (!this.socket) return;
+            this.socket.emit('clash-suivant');
+        },
+
+        // ── les sons, synthétisés ──────────────────────────────────
+        // ⚠️ AUCUN FICHIER : un duel enchaîne clic, tics, victoire et casse
+        // en moins de trois secondes, et quatre requêtes réseau pour ça
+        // seraient quatre occasions d'arriver en retard. Repris du prototype,
+        // où ils ont été réglés à l'oreille.
+        // ⚠️ Et ils respectent le réglage du site — `soundMuted` et
+        // `soundVolume`, comme `jouerSonJauge`. Un mode qui s'en affranchit
+        // est un mode qu'on coupe au haut-parleur.
+        clashTon(f, duree, type = 'sine', gain = .1, f2 = null) {
+            if (this.soundMuted) return;
+            const vol = Math.max(0, Math.min(1, (this.soundVolume || 0) / 100));
+            if (!vol) return;
+            const ctx = this._contexteAudio();
+            if (!ctx) return;
+            const t = ctx.currentTime;
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = type;
+            o.frequency.setValueAtTime(f, t);
+            if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + duree);
+            g.gain.setValueAtTime(gain * vol, t);
+            // ⚠️ `exponential` et jamais `linear` jusqu'à zéro : une coupure
+            // franche fait un « clac », c'est le signal qui tombe d'un coup.
+            g.gain.exponentialRampToValueAtTime(.0001, t + duree);
+            o.connect(g).connect(ctx.destination);
+            o.start(); o.stop(t + duree);
+        },
+        clashSonClic()    { this.clashTon(900, .08, 'triangle', .08, 500); },
+        clashSonTic()     { this.clashTon(1400, .03, 'square', .025); },
+        clashSonSouffle() { this.clashTon(300, .25, 'sine', .05, 1200); },
+        clashSonGagne() {
+            this.clashTon(523, .18, 'triangle', .1);
+            setTimeout(() => this.clashTon(784, .22, 'triangle', .1), 90);
+            setTimeout(() => this.clashTon(1046, .4, 'triangle', .09), 180);
+        },
+        clashSonCasse() {
+            this.clashTon(220, .5, 'sawtooth', .09, 55);
+            this.clashTon(90, .4, 'sine', .2, 40);
+        },
+
+        // Un duel arrive : on remet tout à neuf et on relance l'arrivée.
+        clashDuel(d) {
+            if (!d) return;
+            const cl = this.clash;
+            cl.gauche = d.gauche; cl.droite = d.droite;
+            cl.serie = d.serie; cl.record = d.record;
+            cl.choisi = null; cl.gagnant = null; cl.casse = null;
+            cl.boite = null; cl.attend = false; cl.rupture = false;
+            cl.pulseSerie = false; cl.pulseRecord = false;
+            // Le chiffre de gauche est déjà connu quand le tenant reste :
+            // il ne doit pas remonter de zéro, il était là avant le duel.
+            cl.montre = { g: (d.gauche && d.gauche.valeur) || 0, d: 0 };
+            cl.tour++;
+            // La droite est toujours neuve ; la gauche seulement si le
+            // serveur ne l'a pas gardée du duel précédent.
+            cl.anime = { g: !d.gardee, d: true };
+            this.clashSonSouffle();
+            setTimeout(() => { this.clash.anime = { g: false, d: false }; }, 650);
+        },
+
+        // Le verdict : les deux chiffres montent, puis la perdante casse.
+        clashVerdict(v) {
+            if (!v || !v.ok) return;
+            const cl = this.clash;
+            // On complète les cartes avec ce que le serveur vient de livrer.
+            if (cl.gauche) cl.gauche = { ...cl.gauche, valeur: v.gauche.valeur };
+            if (cl.droite) cl.droite = { ...cl.droite, valeur: v.droite.valeur };
+            const dejaVu = cl.montre.g > 0;
+            if (!dejaVu) this.clashCompter('g', v.gauche.valeur);
+            this.clashCompter('d', v.droite.valeur);
+
+            // ⚠️ LA CASSE PART À 1 430 ms. Le décompte dure 1 100 ms. Trois
+            // réglages le 5 déc. 2026 : 1 180 au départ, puis 1 480 sur sa
+            // demande (« 300 ms de plus », le temps de LIRE les deux
+            // nombres), puis 1 430 — 50 ms repris une fois le reste en place.
+            // Elle part que l'on ait vu juste ou non : c'est la carte qui
+            // vaut le MOINS qui casse, jamais celle qu'on a cliquée.
+            setTimeout(() => {
+                const perdant = v.perdant === 'gauche' ? 'g' : 'd';
+                cl.gagnant = perdant === 'g' ? 'd' : 'g';
+                cl.boite = this.clashBoite(perdant);
+                cl.casse = perdant;
+                // ⚠️ ON COMPARE AVANT D'ÉCRIRE. Le bond ne doit se jouer que
+                // si le chiffre MONTE : à la défaite le serveur renvoie la
+                // série atteinte, donc l'affectation seule ne dit pas si
+                // c'est une progression ou le dernier état avant la coupure.
+                const monteSerie = v.juste && v.serie > cl.serie;
+                const monteRecord = v.record > cl.record;
+                cl.serie = v.serie; cl.record = v.record;
+                cl.pulseSerie = monteSerie;
+                cl.pulseRecord = monteRecord;
+                setTimeout(() => {
+                    this.clash.pulseSerie = false;
+                    this.clash.pulseRecord = false;
+                }, 800);
+                // ⚠️ LA SÉRIE ATTEINTE S'AFFICHE AVANT D'ÊTRE BARRÉE. Le
+                // serveur renvoie le compte atteint, pas zéro — c'est ce
+                // nombre qu'on raye, et il repasse à zéro tout seul au duel
+                // suivant. L'afficher déjà à zéro ne montrerait rien à couper.
+                cl.rupture = !v.juste;
+                this.clashSonCasse();
+                if (v.juste) this.clashSonGagne();
+            }, 1430);
+
+            // ⚠️ ON ENCHAÎNE TOUJOURS, qu'on ait gagné ou perdu. Il y avait
+            // ici un écran de fin qui attendait un clic sur « Rejouer » :
+            // il coupait le jeu toutes les cinq manches. `clashSuivant`
+            // remet la série à zéro côté serveur et garde le record.
+            setTimeout(() => this.clashSuivant(), 2750);
+        },
+
+        // ⚠️ LE CALQUE DES MORCEAUX EST MESURÉ, PAS DEVINÉ. Il doit recouvrir
+        // exactement la carte, et la carte est dimensionnée en `vh` avec un
+        // ratio : la calculer en JS la ferait diverger du CSS au premier
+        // changement de `--cl-h-carte`.
+        clashBoite(cote) {
+            const camp = document.querySelector('.clash-camp.' + (cote === 'g' ? 'g' : 'd'));
+            const carte = camp && camp.querySelector('.clash-carte');
+            if (!carte) return null;
+            const r = carte.getBoundingClientRect();
+            const p = carte.parentElement.getBoundingClientRect();
+            return {
+                left: (r.left - p.left) + 'px', top: (r.top - p.top) + 'px',
+                width: r.width + 'px', height: r.height + 'px',
+            };
         },
 
         diveSuivant() {
@@ -12470,6 +12826,18 @@ createApp({
                     console.log('🌊 Demande état Dive après connexion');
                 }
 
+                // ⚔️ Idem pour Clash, et le symptôme est le même que celui
+                // décrit juste au-dessus : le serveur savait répondre
+                // (`clash-get-state`), le client savait recevoir
+                // (`clash-reprise`), mais personne ne posait la question.
+                // Après un rafraîchissement l'écran revenait avec deux cartes
+                // VIDES — pas de portrait, pas de nom, et le clic refusé sans
+                // que rien ne l'explique.
+                if (this.lobbyMode === 'clash') {
+                    this.socket.emit('clash-get-state');
+                    console.log('⚔️ Demande état Clash après connexion');
+                }
+
             });
 
             // Restauration du joueur
@@ -14498,6 +14866,42 @@ createApp({
             // d hote ecraserait la descente en cours.
             this.socket.on('dive-config', (data) => {
                 Object.assign(this.dive, data);
+            });
+
+            // ⚔️ CLASH. Les réglages, puis le jeu : le duel arrive, le
+            // verdict tombe, et la reprise remet le joueur où il était.
+            this.socket.on('clash-config', (data) => {
+                Object.assign(this.clash, data);
+            });
+            // ⚠️ C'EST CETTE LIGNE QUI FAIT ENTRER DANS LA PARTIE. Sans
+            // elle, l'Arène démarrait côté serveur et l'hôte restait sur
+            // l'écran du salon : recliquer disait « partie en cours », et il
+            // fallait rafraîchir pour voir le jeu. Chaque mode a la sienne.
+            this.socket.on('clash-game-started', (d) => {
+                Object.assign(this.clash, {
+                    sousMode: d.sousMode, theme: d.theme,
+                    // ⚠️ REMIS À NEUF, sinon une seconde partie s'ouvrirait
+                    // sur le duel résolu de la précédente : les deux chiffres
+                    // affichés, une carte déjà brisée.
+                    gauche: null, droite: null, serie: 0, record: 0,
+                    choisi: null, gagnant: null, casse: null, boite: null,
+                    attend: false, fini: false, montre: { g: 0, d: 0 },
+                    anime: { g: false, d: false },
+                });
+                this.gameInProgress = true;
+                this.gameEnded = false;
+                document.body.classList.add('game-active');
+            });
+            this.socket.on('clash-duel', (d) => this.clashDuel(d));
+            this.socket.on('clash-verdict', (v) => this.clashVerdict(v));
+            this.socket.on('clash-reprise', (e) => {
+                if (!e || !e.active) return;
+                this.clashDuel(e.duel);
+                // ⚠️ UN JOUEUR QUI RECHARGE PENDANT L'ANIMATION ne doit pas
+                // retrouver deux cartes muettes dont le clic est refusé sans
+                // explication. `attend` dit que la réponse est partie ; on
+                // redemande alors la suite au lieu de laisser l'écran figé.
+                if (e.attend) this.clashSuivant();
             });
 
             this.socket.on('dive-game-started', (d) => {

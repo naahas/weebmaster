@@ -120,13 +120,25 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
     await apresEntree();
     const q1 = dernier('dive-question');
     ok('la première question est posée', !!q1 && q1.data.numero === 1, JSON.stringify(q1 && q1.data));
-    ok('elle annonce son nombre de réponses possibles', q1 && q1.data.possibles > 10);
+    // ⚠️ AU MOINS TROIS, PAS « PLUS DE DIX » : depuis le 5 décembre 2026 le
+    // tirage puise dans tout le catalogue, et « l'équipe Taka » (4 réponses)
+    // peut sortir en premier. Trois, c'est le plancher de `jouable`.
+    ok('elle annonce son nombre de réponses possibles', q1 && q1.data.possibles >= 3,
+       q1 && `${q1.data.possibles}`);
 
     // ── LE PARTAGE ──
     console.log('\n— ⚠️ Le partage des mètres —');
     const liste = gs.dive.liste;
-    const commune = liste[0];       // la plus connue de la question
-    const rare = liste[liste.length - 1];
+    // ⚠️ LA PLUS CONNUE QUI N'EST PAS UNE SUGGESTION : depuis le 5 décembre
+    // 2026, les deux réponses affichées entre parenthèses ne paient que le
+    // premier palier, ce qui fausserait le calcul du partage ci-dessous.
+    const sugg = liste._exemplesClefs || new Set();
+    // ⚠️ Sous dix réponses il n'y a PAS de suggestions (5 déc. 2026) : la
+    // question tirée au hasard peut être courte, on vérifie donc les deux cas.
+    ok('les suggestions suivent la taille de la liste',
+       liste.length >= 10 ? sugg.size >= 1 : sugg.size === 0, `${liste.length} réponses, ${sugg.size} suggestion(s)`);
+    const commune = liste.find((r) => !sugg.has(r.clefs[0]));
+    const rare = [...liste].reverse().find((r) => r !== commune && !sugg.has(r.clefs[0]));
     ok('la liste va du plus connu au plus rare',
        commune.palier <= rare.palier, `${commune.palier} → ${rare.palier}`);
 
@@ -210,7 +222,10 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
     ok('qui ne répond pas remonte', p3.profondeur < avant, `${avant} → ${p3.profondeur}`);
     ok('mais jamais au-dessus de la surface',
        [...gs.dive.joueurs.values()].every((e) => e.profondeur >= 0));
-    const attendu = Math.max(CONFIG.REMONTEE_MIN, Math.round(avant * CONFIG.REMONTEE_PART));
+    // ⚠️ BORNÉ PAR LA PROFONDEUR, comme dans le moteur : un joueur à 30 m ne
+    // remonte pas de 60. Le cas arrive dès que la question tirée a une réponse
+    // « rare » peu profonde — ce test échouait alors au hasard.
+    const attendu = Math.min(avant, Math.max(CONFIG.REMONTEE_MIN, Math.round(avant * CONFIG.REMONTEE_PART)));
     ok(`la remontée vaut le plancher ou 12 % (${attendu} m)`,
        Math.abs((avant - p3.profondeur) - attendu) <= 1,
        `perdu ${avant - p3.profondeur}`);
@@ -625,6 +640,31 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
     ok('l’hôte la termine, et le podium se lit sur le record',
        !!finSF && finSF.data.sansFond === true
        && finSF.data.winner.profondeur === atteint, JSON.stringify(finSF && finSF.data.winner));
+
+    // ── ⚠️ Une suggestion ne paie que le minimum ──
+    // Ajouté le 5 décembre 2026 : « Hell's Angels » affiché entre parenthèses
+    // sur une question volley valait 488 m. Recopier ne doit pas faire plonger.
+    console.log('\n— ⚠️ Les suggestions —');
+    const SG = salon([JOUEURS[0]], { sansFond: true }, { PLAFOND_REVEIL: 4000 });
+    SG.mod.demarrer(SG.gs, [JOUEURS[0]]);
+    await apresEntree();
+    const sg = SG.gs.dive.joueurs.get('p1');
+    const qSg = SG.dernierPrive('p1', 'dive-question');
+    const aDesSugg = /class="dive-ex">\(.+\)<\/span>$/.test((qSg && qSg.data.texte) || '');
+    if (sg.liste.length < 10) {
+        // ⚠️ Liste courte : PAS de parenthèses — deux suggestions sur quatre
+        // réponses livraient la moitié de la question (« l'équipe Taka »).
+        ok('⚠️ sous dix réponses, l’énoncé n’a pas de suggestions', !aDesSugg, qSg && qSg.data.texte);
+    } else {
+        ok('l’énoncé porte ses deux suggestions entre parenthèses', aDesSugg, qSg && qSg.data.texte);
+        const exemple = sg.liste.find((r) => sg.liste._exemplesClefs.has(r.clefs[0]));
+        SG.mod.saisir(SG.gs, 'p1', exemple.nom);
+        await attendre(90);
+        const plafondSg = CONFIG.PALIERS[1] * (1 + CONFIG.BONUS_VITESSE);
+        ok(`⚠️ recopier une suggestion rapporte au plus ${Math.round(plafondSg)} m`,
+           sg.profondeur > 0 && sg.profondeur <= plafondSg + 1,
+           `${exemple.nom} (palier ${exemple.palier}) → ${sg.profondeur} m`);
+    }
 
     // ── 🧪 La réponse de test ──
     // ⚠️ CE BLOC EST LÀ POUR LA PRODUCTION, pas pour la triche : ce qui

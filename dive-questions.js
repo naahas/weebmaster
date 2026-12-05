@@ -302,9 +302,23 @@ function grouperOeuvres() {
         if (!table.has(clef)) table.set(clef, []);
         table.get(clef).push(i);
     };
+    // ⚠️ UN TAG DE SPORT NE SUFFIT PAS, IL FAUT AUSSI LE GENRE « SPORTS ».
+    // Vu par Adem le 5 décembre 2026 : « un anime de foot » acceptait Great
+    // Pretender et xxxHOLiC. AniList leur colle bien le tag « Football », mais
+    // c'est un tag mineur (une scène, un épisode) — et notre export ne garde
+    // pas la force des tags, on ne peut donc pas trier dessus. Le genre, lui,
+    // dit de quoi parle l'œuvre : Inazuma Eleven, Blue Lock et Aoashi l'ont,
+    // les deux intrus non.
+    const iSports = A.base.g.indexOf('Sports');
+    const TAGS_SPORT = new Set(['Football', 'Basketball', 'Volleyball', 'Baseball', 'Boxing']
+        .map((n) => A.base.t.indexOf(n)).filter((i) => i >= 0));
     A.oeuvres.forEach((o, i) => {
         (o[5] || []).forEach((g) => pousser(parGenre, g, i));
-        (o[6] || []).forEach((t) => pousser(parTag, t, i));
+        const sportive = (o[5] || []).includes(iSports);
+        (o[6] || []).forEach((t) => {
+            if (TAGS_SPORT.has(t) && !sportive) return;
+            pousser(parTag, t, i);
+        });
         (o[7] || []).forEach((s) => pousser(parStudio, s, i));
         if (o[3]) pousser(parAnnee, o[3], i);
     });
@@ -422,7 +436,12 @@ function construire() {
         q.push({
             id: `studio:${idx}`, famille: 'oeuvres', genre: 'm',
             connus: membres.filter((i) => (oeuvres[i][2] || 0) >= CONNU_OEUVRE).length,
-            texte: `Cite un anime produit par le studio <em>${nom}</em>`,
+            // ⚠️ « le studio Studio Ghibli » : AniList écrit parfois le mot
+            // dans le nom, devant (Studio Deen) ou derrière (Wit Studio). On
+            // ne le dit alors qu'une fois : « produit par Wit Studio ».
+            texte: /\bstudios?\b/i.test(nom)
+                ? `Cite un anime produit par <em>${nom}</em>`
+                : `Cite un anime produit par le studio <em>${nom}</em>`,
             // ⚠️ Deux fois plus exigeant que les autres : un studio n'a de
             // sens comme question que si le joueur peut citer plusieurs de
             // ses titres sans réfléchir. À dix, seuls ses fans jouent.
@@ -699,7 +718,31 @@ function listeReponses(question) {
             // latine — sinon on amputerait un vrai titre.
             const propre = (n) => String(n).replace(/\s*\([^)a-zA-Z]*\)\s*$/, '').trim() || n;
             const brut = A.palierParFavoris(p[4] || 0, max);
-            return { nom: propre(noms.find(utilisable) || p[0]),
+            // ⚠️ PAR INITIALE, LE NOM COMPLET PLUTÔT QUE LE NOM DE FAMILLE
+            // SEUL. Vu le 5 décembre 2026 en suggestion : « Ackerman » sur une
+            // question en A. On cherche d'abord un nom en plusieurs mots qui
+            // passe, retournés compris — « Ackerman Mikasa » —, et seulement
+            // ensuite un mot seul. Pas « Mikasa Ackerman » : il commence par M
+            // et serait refusé sur une question en A.
+            let affiche = null;
+            if (src.type === 'initiale') {
+                // Le VRAI nom seulement (le nom AniList, prénom + nom) : les
+                // alias en plusieurs mots sont souvent des surnoms — « Auto
+                // Memories Doll » pour Violet — et ne sont pas des noms.
+                const vrais = [p[0], [p[2], p[3]].filter(Boolean).join(' ')].filter(Boolean);
+                const complets = vrais.flatMap((n) => {
+                    const m = String(n).trim().split(/\s+/);
+                    return m.length > 1 ? [n, m.slice().reverse().join(' ')] : [];
+                });
+                affiche = complets.find(utilisable) || null;
+            }
+            const choisi = affiche || noms.find(utilisable) || p[0];
+            // `parSurnom` : il n'entre dans cette liste que par un alias
+            // (« Straw Hat » pour Luffy, en S). Valable comme réponse, mais
+            // pas comme suggestion — voir `texteAffiche` dans server-dive.js.
+            const parSurnom = ![p[0], p[2], p[3]].includes(choisi)
+                && !(affiche && affiche === choisi);
+            return { nom: propre(choisi), parSurnom,
                      palier: Math.min(brut, A.plafondSerie(p[6]), A.plafondFavoris(p[4])),
                      clefs: [...clefs], poids: p[4] || 0 };
         }).filter((e) => e.clefs.length);
@@ -768,7 +811,17 @@ function listeReponses(question) {
         const palier = A.cotable(o[2])
             ? Math.min(A.palierParRang(++rang, total), A.plafondOeuvre(i))
             : A.PLANCHER;
-        return { nom: o[0], palier, clefs: [...clefs], poids: o[2] || 0 };
+        // ⚠️ ON AFFICHE LA SÉRIE, PAS LA SAISON, ET EN FRANÇAIS SI ON PEUT —
+        // voir `titreAffiche` dans le socle. Le nom affiché devient aussi une
+        // clé : ce qu'on montre doit pouvoir se taper (les bots le tapent).
+        // Le titre AniList reste dans `titre`, c'est lui qui juge les débuts
+        // de titre.
+        const nom = A.titreAffiche(o[0]);
+        if (nom !== o[0]) {
+            const k = A.norm(nom);
+            if (k && k.length >= 2 && !A.estVolee(k)) clefs.add(k);
+        }
+        return { nom, titre: o[0], palier, clefs: [...clefs], poids: o[2] || 0 };
     }).filter((e) => e.clefs.length);
 }
 

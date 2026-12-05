@@ -386,6 +386,13 @@
     font-style: normal;
     color: var(--dive-or);
 }
+/* Les deux exemples ajoutés par le serveur (voir `texteAffiche` dans
+   server-dive.js) : un coup de pouce, pas l'énoncé — plus petit, plus pâle. */
+.dive-ex {
+    font-size: 0.6em;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.7);
+}
 
 /* ── Le souffle ────────────────────────────────────────────────── */
 .dive-souffle {

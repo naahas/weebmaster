@@ -298,8 +298,54 @@ const Son = (() => {
         });
     }
 
+    // 🫧 LE « POP » ET LE BOIS — les pavés de l'accueil, refonte du
+    // 5 décembre 2026. Choisis par Adem sur maquette : au clic, le pop
+    // d'une bulle (une sinusoïde qui MONTE, plus un grain de bruit) ; au
+    // survol, un tic de bois très bas, presque une texture. Le survol
+    // doit rester en dessous du clic — sinon promener la souris sur
+    // l'accueil devient un xylophone.
+    function pop() {
+        if (!actif) return;
+        const c = pret(pop);
+        if (!c) return;
+        const t = c.currentTime;
+        const o = c.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(380, t);
+        o.frequency.exponentialRampToValueAtTime(1250, t + 0.07);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.22, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + 0.09);
+        const duree = 0.02;
+        const n = c.createBuffer(1, Math.ceil(c.sampleRate * duree), c.sampleRate);
+        const d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+        const src = c.createBufferSource(); src.buffer = n;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3000; bp.Q.value = 2;
+        const g2 = c.createGain(); g2.gain.value = 0.11;
+        src.connect(bp); bp.connect(g2); g2.connect(c.destination);
+        src.start(t); src.stop(t + duree);
+    }
+    function bois() {
+        if (!actif) return;
+        // ⚠️ PAS DE `pret(bois)` : un survol qui arrive avant le contexte
+        // n'a pas à être rejoué plus tard — un tic en retard sur la souris
+        // sonne comme un bug, pas comme un retour.
+        const c = ctx;
+        if (!c || c.state !== 'running') return;
+        const t = c.currentTime;
+        const o = c.createOscillator(); o.type = 'triangle';
+        o.frequency.setValueAtTime(900, t);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.035, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.022);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + 0.03);
+    }
+
     return {
-        clic, frappe, souffle, tour, indice, casse,
+        clic, frappe, souffle, tour, indice, casse, pop, bois,
         estActif: () => actif,
         // 🌊 ⚠️ OUVERT POUR DIVE, ET C'EST UN PARTAGE VOLONTAIRE. Le mode
         // synthétise ses propres sons (plongée, atterrissage, remontée) dans

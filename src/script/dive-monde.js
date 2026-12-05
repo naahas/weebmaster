@@ -565,12 +565,14 @@
     // largeur, la hauteur et le rayon de la bulle — parce que c'est le
     // rapport 2,06 qui tient le bateau à l'intérieur de son verre, pas les
     // valeurs. 84 / 2,06 = 40,8, d'où le rayon à 41.
+    // ⚠️ 96×72 ET RAYON 47 DEPUIS LE 5 DÉCEMBRE 2026, Adem : « augmente encore
+    // un peu la taille du bateau ». Même règle : 96 / 2,06 = 46,6, d'où 47.
     const BATO = new Image();
     BATO.src = '/sunny.webp';
-    const BATO_L = 84, BATO_H = 63;
+    const BATO_L = 96, BATO_H = 72;
     // Le rayon de la bulle, celle du joueur comme celles des voisins. Il
     // suit la largeur du bateau et n'a pas à être réglé séparément.
-    const BULLE_R = 41;
+    const BULLE_R = 47;
     // ⚠️ UN CACHE PAR TAILLE, ET IL EST BORNÉ. Il y en a deux en usage — le
     // bateau du joueur et celui, plus petit, des autres plongeurs — plus une
     // paire supplémentaire le jour où la densité change en cours de partie.

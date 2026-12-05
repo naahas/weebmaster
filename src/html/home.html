@@ -42,13 +42,38 @@
          ⚠️ PAS DE `defer` : la coupe doit peindre avant la première
          image, sinon elle couvre un écran déjà vu. -->
     <script src="transition-page.js"></script>
+    <!-- ⚡ PRÉPARER LES PAGES À PART AU SURVOL (5 déc. 2026). Classement, Rangs
+         et les pages du site sont des documents entiers : au clic, la coupe se
+         figeait le temps qu'ils se chargent — le « lag » qu'Adem voyait. Avec
+         ces règles, Chrome et Edge préparent la page dès que la souris s'attarde
+         sur le lien (« moderate ») et le changement devient instantané.
+         ⚠️ La page préparée sait finir la coupe : voir « LA PAGE PRÉ-RENDUE »
+         dans transition-page.js. Safari et Firefox ignorent ce bloc ; ils ont
+         un simple préchargement au survol, posé dans le même fichier.
+         ⚠️ Pas la boutique : fermée en production, elle redirige. -->
+    <script type="speculationrules">
+    {
+      "prerender": [{
+        "where": { "or": [
+          { "href_matches": "/classement" }, { "href_matches": "/rangs" },
+          { "href_matches": "/regles" }, { "href_matches": "/signaler" },
+          { "href_matches": "/conditions" }, { "href_matches": "/confidentialite" }
+        ] },
+        "eagerness": "moderate"
+      }]
+    }
+    </script>
     <link rel="stylesheet" href="home.css">
+    <!-- 🧱 La refonte de l'accueil du 5 décembre 2026 (pavés d'encre, logo,
+         trame). Chargée APRÈS home.css : elle en surcharge la barre. -->
+    <link rel="stylesheet" href="home-accueil.css">
     <link rel="stylesheet" href="home-bombanime.css">
     <link rel="stylesheet" href="home-rush.css">
     <link rel="stylesheet" href="home-ascension.css">
     <link rel="stylesheet" href="home-collect.css">
     <link rel="stylesheet" href="home-codanime.css">
     <link rel="stylesheet" href="home-dive.css">
+    <link rel="stylesheet" href="home-clash.css">
     <!-- ══════════════════════════════════════════════════════════════
          🖥️ LE RENDU LOGICIEL SE DETECTE, IL NE SE DEMANDE PAS
          ══════════════════════════════════════════════════════════════
@@ -141,7 +166,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Archivo:wght@300;400;500;600&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=Bebas+Neue&family=Russo+One&family=Space+Grotesk:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Archivo:wght@300;400;500;600&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=Bebas+Neue&family=Russo+One&family=Space+Grotesk:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Yuji+Syuku&family=Dela+Gothic+One&display=swap"
         rel="stylesheet">
 
     <!-- ── L icone du site ──
@@ -399,9 +424,21 @@
                              au Ctrl-clic, au lecteur d'écran et au moteur de
                              recherche — `allerPage` les laisse tous passer
                              et ne prend la main que sur le clic simple. -->
-                        <a class="v2-nav-lien" href="/classement"
+                        <!-- 🧱 REFONTE DU 5 DÉCEMBRE 2026 : SUR ORDINATEUR, LA BARRE
+                             NE PORTE PLUS QUE RÈGLES ET SIGNALER UN BUG. Classement,
+                             Rangs et Boutique sont devenus de gros pavés dans le
+                             bloc de l'accueil. ⚠️ ILS RESTENT ICI SUR TÉLÉPHONE
+                             (`v-if="isMobile"`) : le tiroir est le seul chemin vers
+                             eux là-bas, l'accueil mobile n'a pas de pavés.
+                             ⚠️ ET ILS RESTENT AUSSI SUR L'ÉCRAN DES MODES, où le
+                             bloc de pavés n'existe pas. -->
+                        <a class="v2-nav-lien" href="/regles" v-if="!isMobile && homeScreen === 'hub'"
+                           @click="allerPage($event, '/regles', '規', 'Règles')">Règles</a>
+                        <a class="v2-nav-lien" href="/signaler" v-if="!isMobile && homeScreen === 'hub'"
+                           @click="allerPage($event, '/signaler', '報', 'Signaler un bug')">Signaler un bug</a>
+                        <a class="v2-nav-lien" href="/classement" v-if="isMobile || homeScreen !== 'hub'"
                            @click="allerPage($event, '/classement', '位', 'Classement')">Classement</a>
-                        <a class="v2-nav-lien" href="/rangs"
+                        <a class="v2-nav-lien" href="/rangs" v-if="isMobile || homeScreen !== 'hub'"
                            @click="allerPage($event, '/rangs', '段', 'Rangs')">Rangs</a>
                         <!-- ℹ️ L APERÇU AU SURVOL A ETE RETIRE le 24 nov. 2026.
                              Il montrait une vitrine de six titres sous le
@@ -427,7 +464,7 @@
                              aller-retour réseau.
                              ⚠️ Et la route `/boutique` se ferme AUSSI côté serveur :
                              une garde de gabarit ne protège rien, l'adresse se tape. -->
-                        <a class="v2-nav-lien" :class="{ inactif: !estDev }"
+                        <a class="v2-nav-lien" :class="{ inactif: !estDev }" v-if="isMobile || homeScreen !== 'hub'"
                            :href="estDev ? '/boutique' : null"
                            :aria-disabled="estDev ? null : 'true'"
                            :title="estDev ? null : 'Bientôt'"
@@ -821,6 +858,15 @@
                                 <template v-if="!estConnecte"><b>PROFIL LOCAL</b><em>NON CONNECTÉ</em></template>
                             </div>
                         </div>
+                        <!-- 🪪 LE TAMPON DE LA CARTE DE JOUEUR (refonte du 5 déc.
+                             2026, choisie par Adem) : le NIVEAU, frappé dans la
+                             couleur du rang. Rien d'inventé — `niveauJoueur` et
+                             `rangJoueur.couleur` existent déjà. Seulement connecté :
+                             un invité n'a pas de niveau (voir le bloc de la fiche). -->
+                        <span class="pv-tampon" v-if="estConnecte" aria-hidden="true"
+                              :style="{ '--rc': rangJoueur.couleur }">
+                            {{ niveauJoueur }}<small>NIVEAU</small>
+                        </span>
                         <!-- ℹ️ PAS DE CROIX. Le panneau se ferme en cliquant a
                              cote — `.v2-profil-voile` couvre tout l ecran et
                              porte `fermerProfil` — et en recliquant l avatar qui
@@ -1161,8 +1207,26 @@
                      bureau n'a pas. Aucune règle CSS ne peut fabriquer du
                      texte qui n'existe pas, donc deux gabarits, et un seul
                      monté à la fois. -->
+                <!-- 🟡 LA TRAME DE POINTS SUR LA DROITE DE L'ILLUSTRATION —
+                     refonte du 5 décembre 2026. Un calque fixe, sans clic,
+                     sous le bloc ; elle ne vit que sur l'accueil d'ordinateur. -->
+                <div class="pv-trame" v-if="homeScreen === 'hub' && !isMobile" aria-hidden="true"></div>
                 <section class="v2-hub" v-if="homeScreen === 'hub' && !isMobile">
-                    <div class="sm-bloc penche">
+                    <!-- ════════════════════════════════════════════════
+                         🧱 LA REFONTE DU 5 DÉCEMBRE 2026 — LES PAVÉS D'ENCRE
+                         ════════════════════════════════════════════════
+                         Choisie par Adem sur maquette : des pavés de papier
+                         tramé cernés d'encre, avec leur épaisseur visible,
+                         toute la colonne tournée de 10° en perspective —
+                         fiche comprise, pour que le pseudo et les boutons
+                         soient sur le même plan. Le mode vedette (Dive)
+                         prend un grand carré, Classement / Rangs / Boutique
+                         reviennent en gros boutons : ils ont QUITTÉ la barre
+                         du haut, ce n'est donc plus un doublon.
+                         ⚠️ LA ROTATION EST SUR `.pv-plan`, PAS SUR `.sm-bloc`,
+                         qui porte déjà une animation d'entrée en transform :
+                         les deux se seraient écrasés. -->
+                    <div class="sm-bloc pv"><div class="pv-plan">
 
                         <!-- ── LA FICHE ───────────────────────────────
                              ⚠️ DEUX ÉTATS, PAS UN AVEC DES ZÉROS. Sans
@@ -1266,22 +1330,22 @@
                              BOUTON. Le pavé porte `overflow:hidden` et un
                              clip-path : tout ce qu'on peindrait à
                              l'extérieur serait coupé deux fois. -->
-                        <span class="sm-cadre">
-                            <button class="sm-creer" @click="pressChoice($event, 'create')">
-                                <!-- ⚠️ LES BRAISES SONT CELLES QUI EXISTAIENT
-                                     DÉJÀ : `braises` et l'animation `v2Braise`
-                                     servaient aux anciennes cartes. En écrire
-                                     une seconde série, c'était se garantir
-                                     deux cadences qui divergent. Seule la
-                                     couleur change, parce que le fond change. -->
-                                <span class="sm-braises" aria-hidden="true">
-                                    <i v-for="(s, i) in braises" :key="i" :style="s"></i>
+                        <!-- ⚠️ CHAQUE PAVÉ = UN BOUTON QUI NE BOUGE PAS + UNE FACE
+                             QUI BOUGE. C'est la face qui monte au survol et
+                             s'enfonce au clic ; le bouton, lui, garde sa place
+                             sous la souris. Quand c'était le bouton entier qui
+                             montait, il sortait de sous le curseur, retombait,
+                             y revenait — et le son de survol rejouait en boucle
+                             (vu sur la maquette le 5 décembre 2026). -->
+                        <div class="pv-grille" :class="{ 'sans-vedette': !modeAVenir }">
+                            <button class="pv-carte pv-creer" @click="pressChoice($event, 'create')">
+                                <span class="pv-face">
+                                    <span class="pv-kj" aria-hidden="true">創</span>
+                                    <span class="pv-txt"><b>Créer salon</b><small>Choisis ton mode</small></span>
+                                    <span class="pv-fl" aria-hidden="true">▸</span>
                                 </span>
-                                <span class="sm-kj" aria-hidden="true">創</span>
-                                <span class="sm-creer-mot">Créer salon</span>
-                                <span class="sm-fl" aria-hidden="true">▸</span>
+                                <span class="pv-onom" aria-hidden="true">ドン!</span>
                             </button>
-                        </span>
 
                         <!-- ── LE CODE, SUR PLACE ─────────────────────
                              ⚠️ QUATRE CASES ET NON SIX X. La maquette en
@@ -1292,10 +1356,10 @@
                              ⚠️ `saisirCode` VALIDE TOUT SEUL au quatrième
                              caractère : il n'y a rien à confirmer, donc le
                              bouton n'est là que pour ceux qui le cherchent. -->
-                        <div class="sm-entree" :class="{ ko: joinShake }">
-                            <label class="sm-champ" :class="{ ko: joinError }"
+                        <div class="pv-code" :class="{ ko: joinShake }">
+                            <label class="pv-champ" :class="{ ko: joinError }"
                                    @click="$refs.codeHub && $refs.codeHub.focus()">
-                                <span class="sm-champ-lab">{{ joinError || 'Code' }}</span>
+                                <span class="pv-champ-lab">{{ joinError || 'Code' }}</span>
                                 <!-- ⚠️ QUATRE X ET NON SIX. Le serveur fabrique
                                      des codes de QUATRE caractères
                                      (`generateRoomCode(length = 4)`), la route
@@ -1310,14 +1374,14 @@
                                      dédié. Le gabarit en X dit « quatre
                                      caractères, ici » sans ressembler à un
                                      code valide qu'on hésiterait à effacer. -->
-                                <input ref="codeHub" class="sm-champ-saisie"
+                                <input ref="codeHub" class="pv-saisie"
                                        :value="joinCode" @input="saisirCode($event.target.value)"
                                        @focus="codeFocus = true" @blur="codeFocus = false"
                                        @keyup.enter="joinRoom()"
                                        maxlength="4" autocomplete="off" placeholder="XXXX"
                                        aria-label="Code du salon">
                             </label>
-                            <button class="sm-rejoindre" @click="joinRoom()">Rejoindre</button>
+                            <button class="pv-rejoindre" @click="joinRoom()">Rejoindre</button>
                         </div>
 
                         <!-- ── LE PROCHAIN MODE ───────────────────────
@@ -1359,7 +1423,7 @@
                              retenir un nom puis de le retrouver dans une
                              grille de huit. -->
                         <component :is="modeAVenir && modeAVenir.nouveau ? 'button' : 'div'"
-                                   class="sm-teaser" v-if="modeAVenir"
+                                   class="pv-carte pv-vedette" v-if="modeAVenir"
                                    :class="{ neuf: modeAVenir.nouveau }"
                                    :type="modeAVenir.nouveau ? 'button' : null"
                                    :style="{ '--tc': modeAVenir.coul || '#FFD700' }"
@@ -1367,6 +1431,28 @@
                                    :aria-label="modeAVenir.nouveau
                                        ? 'Nouveau mode disponible : ' + modeAVenir.name + '. Ouvrir les modes.'
                                        : null">
+                            <!-- 🧱 LE PAVÉ VEDETTE (refonte du 5 décembre 2026) :
+                                 bulles qui montent, silhouette du mode qui
+                                 déborde, kanji, sur-titre et nom ; l'étiquette
+                                 « Nouveau » / « Bientôt » sautille en coin.
+                                 La teinte du papier vient de `--tc`, la couleur
+                                 du mode : le pavé suivra le prochain mode. -->
+                            <span class="pv-face">
+                                <span class="pv-bulles" aria-hidden="true">
+                                    <i v-for="(b, i) in bullesVedette" :key="i" :style="b"></i>
+                                </span>
+                                <img v-if="modeAVenir.img" class="pv-vedette-art"
+                                     :src="'/' + modeAVenir.img" alt="" aria-hidden="true">
+                                <span class="pv-kj" aria-hidden="true">{{ modeAVenir.kj }}</span>
+                                <small>{{ modeAVenir.nouveau ? 'Nouveau mode' : 'Prochain mode' }}</small>
+                                <b>{{ modeAVenir.name }}</b>
+                            </span>
+                            <span class="pv-badge">{{ modeAVenir.nouveau ? 'Nouveau' : 'Bientôt' }}</span>
+                            <!-- ⚠️ L'ANCIEN CONTENU DE LA BANDELETTE EST GARDÉ, MASQUÉ
+                                 (`hidden`) : ses commentaires racontent des décisions
+                                 qui valent encore pour le pavé. À retirer au
+                                 prochain nettoyage. -->
+                            <span hidden>
                             <span class="sm-teaser-num" aria-hidden="true">{{ modeAVenir.kj }}</span>
                             <span class="sm-teaser-txt">
                                 <!-- ⚠️ PAS DE DESCRIPTION ICI — retirée le
@@ -1414,20 +1500,38 @@
                                  une enveloppe, elle débordait, et ce débord
                                  agrandissait la zone défilable de la page
                                  au point d'y faire apparaître une barre. -->
-                            <img v-if="modeAVenir.img" class="sm-teaser-perso"
-                                 :src="'/' + modeAVenir.img" alt="" aria-hidden="true">
+                            </span>
                         </component>
 
-                        <!-- ⚠️ LES TROIS TUILES CLASSEMENT / RANGS / BOUTIQUE
-                             ONT ÉTÉ RETIRÉES D'ICI. Elles faisaient DOUBLON
-                             avec les trois mêmes liens du bandeau, à quelques
-                             centimètres au-dessus : la colonne répétait le
-                             menu au lieu de le prolonger, et ces 5 rem en bas
-                             de bloc tiraient l'œil loin du seul geste qui
-                             compte sur cet écran — créer ou rejoindre.
-                             Le bandeau garde les trois liens, rien n'est
-                             devenu inaccessible. -->
-                    </div>
+                        <!-- 🧱 CLASSEMENT / RANGS / BOUTIQUE REVIENNENT EN PAVÉS
+                             (5 décembre 2026). Ils avaient été retirés parce
+                             qu'ils doublaient la barre du haut ; ils l'ont
+                             quittée — elle ne porte plus que Règles et
+                             Signaler un bug — donc ils sont ici, seuls.
+                             Mêmes appels que les anciens liens : `allerPage`,
+                             même kanji pour le carton de la frappe, et la
+                             Boutique garde sa fermeture en production
+                             (`estDev`, pas de `href` quand elle est fermée). -->
+                        <a class="pv-carte pv-clas" href="/classement"
+                           @click="allerPage($event, '/classement', '位', 'Classement')">
+                            <span class="pv-face"><span class="pv-kj" aria-hidden="true">位</span>
+                                <span class="pv-txt"><b>Classement</b><small>Top joueurs</small></span></span>
+                        </a>
+                        <a class="pv-carte pv-rang" href="/rangs"
+                           @click="allerPage($event, '/rangs', '段', 'Rangs')">
+                            <span class="pv-face"><span class="pv-kj" aria-hidden="true">段</span>
+                                <span class="pv-txt"><b>Rangs</b><small>Les paliers</small></span></span>
+                        </a>
+                        <a class="pv-carte pv-bout" :class="{ inactif: !estDev }"
+                           :href="estDev ? '/boutique' : null"
+                           :aria-disabled="estDev ? null : 'true'"
+                           @click="estDev ? allerPage($event, '/boutique', '店', 'Boutique') : $event.preventDefault()">
+                            <span class="pv-face"><span class="pv-kj" aria-hidden="true">店</span>
+                                <span class="pv-txt"><b>Boutique</b><small>{{ estDev ? 'Ouvrir' : 'Bientôt' }}</small></span>
+                                <span class="pv-fl" aria-hidden="true" v-if="estDev">▸</span></span>
+                        </a>
+                        </div>
+                    </div></div>
                 </section>
 
                 <!-- ════════════════════════════════════════════════════════
@@ -1675,7 +1779,17 @@
                                 <div class="sm-art-kj" aria-hidden="true">{{ currentMode.kj }}</div>
                                 <!-- Une illustration pas encore déposée ne doit pas
                                      laisser une image cassée au milieu du panneau. -->
-                                <img class="sm-art" v-if="!isMobile" :src="currentMode.img" :alt="currentMode.name"
+                                <!-- ⚠️ `currentMode.img` DANS LE `v-if`, ET PAS SEULEMENT
+                                     LE GARDE-FOU `@error` : un mode sans illustration —
+                                     Clash est le premier, volontairement — n'a pas de
+                                     `img` du tout. `:src="undefined"` ne POSE PAS
+                                     l'attribut, donc aucune erreur n'est émise, donc
+                                     `@error` ne se déclenche jamais : le navigateur
+                                     affichait le texte alternatif et son icône brisée
+                                     en haut du panneau. `@error` reste pour l'autre
+                                     cas, celui d'un fichier annoncé mais pas déposé. -->
+                                <img class="sm-art" v-if="!isMobile && currentMode.img"
+                                     :src="currentMode.img" :alt="currentMode.name"
                                      draggable="false" @error="$event.target.style.visibility = 'hidden'">
                                 <div class="sm-mtxt">
                                     <div class="sm-chips">
@@ -1785,10 +1899,14 @@
                                  bouts de la page aurait brouille cette
                                  distinction, qui est tout ce qui separe les
                                  deux barres. -->
-                            <a href="/regles">Règles</a>
-                            <span aria-hidden="true">·</span>
-                            <a href="/rangs">Rangs</a>
-                            <span aria-hidden="true">·</span>
+                            <!-- 🧱 REFONTE DU 5 DÉC. 2026 : sur l'accueil, Règles
+                                 est monté dans la barre du haut et Rangs est un
+                                 pavé ; le pied ne les répète pas. Ailleurs
+                                 (écran des modes) il les garde. -->
+                            <a href="/regles" v-if="homeScreen !== 'hub'">Règles</a>
+                            <span aria-hidden="true" v-if="homeScreen !== 'hub'">·</span>
+                            <a href="/rangs" v-if="homeScreen !== 'hub'">Rangs</a>
+                            <span aria-hidden="true" v-if="homeScreen !== 'hub'">·</span>
                             <!-- ⚠️ CES DEUX-LA SE CACHENT SUR TELEPHONE, pour
                                  que la liste tienne sur une ligne. Elles
                                  restent JOIGNABLES : le pied de chacune des
@@ -1800,8 +1918,8 @@
                             <a class="v2-pied-legal" href="/conditions">Conditions</a>
                             <span class="v2-pied-legal" aria-hidden="true">·</span>
                             <a class="v2-pied-legal" href="/confidentialite">Confidentialité</a>
-                            <span class="v2-pied-legal" aria-hidden="true">·</span>
-                            <a href="/signaler">Signaler un bug</a>
+                            <span class="v2-pied-legal" aria-hidden="true" v-if="homeScreen !== 'hub'">·</span>
+                            <a href="/signaler" v-if="homeScreen !== 'hub'">Signaler un bug</a>
                         </span>
                         <span class="v2-pied-sign">
                         <a class="v2-reseau tiktok" href="https://www.tiktok.com/@adeem7i"
@@ -3316,8 +3434,61 @@
                                      si la partie peut partir. -->
                             </template>
 
+                            <!-- ══════════════════════════════════════════════
+                                 ⚔️ CLASH — deux réglages, pas un de plus.
+                                 L'écart exigé entre deux personnages et sa
+                                 décroissance sont un ÉQUILIBRAGE, pas un choix
+                                 de partie : les offrir donnerait un tiroir que
+                                 personne ne saurait régler. ══════════════════ -->
+                            <template v-else-if="lobbyMode === 'clash'">
+                                <!-- ⚠️ UNE PROPOSITION, PAS DEUX NOMS. La ligne disait
+                                     « Enchaînement : Gagnant reste », et il fallait avoir
+                                     joué pour savoir ce que ça opposait. Formulée en
+                                     oui/non, elle se lit sans rien connaître du mode. -->
+                                <div class="v2-set" data-info="clash-cartes">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h7v10H4zM13 7h7v10h-7z"/></svg>
+                                    <span class="v2-set-label">Nouvelles cartes</span>
+                                    <span class="v2-set-value">{{ clash.sousMode === 'nouveaux' ? 'Oui' : 'Non' }}</span>
+                                    <span class="v2-set-opts">
+                                        <button class="v2-set-opt" :class="{ on: clash.sousMode === 'nouveaux' }"
+                                                @click="applySetting('/admin/clash/set-sous-mode', { sousMode: 'nouveaux' }, () => clash.sousMode = 'nouveaux')">Oui</button>
+                                        <button class="v2-set-opt" :class="{ on: clash.sousMode === 'reste' }"
+                                                @click="applySetting('/admin/clash/set-sous-mode', { sousMode: 'reste' }, () => clash.sousMode = 'reste')">Non</button>
+                                    </span>
+                                </div>
+                                <!-- ⚠️ « MONTÉE », ET PAS « DIFFICULTÉ ». Le réglage ne
+                                     dit pas si c'est dur, il dit si ça DEVIENT dur :
+                                     « Difficulté : Oui » n'aurait voulu dire rien. -->
+                                <div class="v2-set" data-info="clash-montee">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19l5-6 4 4 4-7 5 5"/></svg>
+                                    <span class="v2-set-label">Montée</span>
+                                    <span class="v2-set-value">{{ clash.montee ? 'Oui' : 'Non' }}</span>
+                                    <span class="v2-set-opts">
+                                        <button class="v2-set-opt" :class="{ on: clash.montee }"
+                                                @click="applySetting('/admin/clash/set-montee', { montee: true }, () => clash.montee = true)">Oui</button>
+                                        <button class="v2-set-opt" :class="{ on: !clash.montee }"
+                                                @click="applySetting('/admin/clash/set-montee', { montee: false }, () => clash.montee = false)">Non</button>
+                                    </span>
+                                </div>
+                                <!-- ⚠️ IL Y AVAIT ICI UN RÉGLAGE « PERSONNAGES »
+                                     (120 · 200 · 300 · Tous), retiré le 5 décembre 2026 :
+                                     « par défaut ce sera toujours tout ». Les FILTRES qui
+                                     le remplaceront — une série, les protagonistes — sont
+                                     une autre idée : ils choisissent un sous-ensemble par
+                                     son SENS, pas par son rang. Ne pas remettre un cap
+                                     numérique en attendant. -->
+
+                            </template>
+
                             <!-- BombAnime -->
-                            <template v-else>
+                            <!-- ⚠️ `v-else-if`, PLUS `v-else` : ce bloc était le
+                                 fourre-tout de la chaîne, donc tout mode qui n'était
+                                 nommé nulle part au-dessus héritait des réglages de
+                                 BombAnime. Clash montrait « Série : Naruto », « Mèche »
+                                 et « Mouvement », qui ne veulent rien dire chez lui.
+                                 Nommé, un mode oublié n'affiche plus rien — ce qui se
+                                 voit, au lieu d'afficher le mauvais tiroir. -->
+                            <template v-else-if="lobbyMode === 'bombanime'">
                                 <!-- Vingt et une séries. Le panneau s ouvre DANS la colonne,
                                      par-dessus les lignes suivantes : il ne les pousse pas vers
                                      le bas, sinon on choisit sa série en regardant le reste de
@@ -3606,6 +3777,26 @@
                     <span class="v2-set-info" data-pour="hist-vider" tabindex="0">!
                         <span class="v2-set-bulle">Vide ton historique de questions déjà
                             tombées.</span>
+                    </span>
+                </template>
+
+                <!-- ⚔️ CLASH. ⚠️ Une phrase chacune, comme partout ici : la bulle
+                     dit DE QUOI on parle, pas la règle du mode. Celle qui
+                     dépliait les deux cas débordait sur le salon. -->
+                <!-- ⚠️ `isHost` SEUL, SANS `estConnecte` — même condition que les
+                     lignes qu'elles commentent, et que la pastille « Invités » juste
+                     en dessous. Avec `estConnecte`, les deux « ! » disparaissaient
+                     pour un hôte en invité alors que leurs lignes, elles, s'affichaient. -->
+                <template v-if="isHost && lobbyMode === 'clash'">
+                    <span class="v2-set-info" data-pour="clash-cartes" tabindex="0">!
+                        <span class="v2-set-bulle"><b>Oui</b> : deux inconnus à chaque
+                            duel.<br><b>Non</b> : le gagnant reste en lice face à un
+                            nouveau.</span>
+                    </span>
+                    <span class="v2-set-info" data-pour="clash-montee" tabindex="0">!
+                        <span class="v2-set-bulle"><b>Oui</b> : plus la série monte, plus
+                            les deux scores se rapprochent.<br><b>Non</b> : l écart est
+                            tiré au hasard à chaque duel.</span>
                     </span>
                 </template>
 
@@ -6193,6 +6384,100 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </template>
+
+                <!-- ══════════════════════════════════════════════════════════
+                     ⚔️ CLASH — l'Arène
+                     ══════════════════════════════════════════════════════════
+                     Deux personnages, le joueur désigne celui qui a le plus de
+                     favoris. Juste : la série monte. Faux : elle s'arrête.
+
+                     ⚠️ LE CHIFFRE CACHÉ N'EST PAS DANS LE DOM AVANT LE CLIC.
+                     Le serveur ne l'envoie qu'avec le verdict (voir
+                     `carteVisible` dans server-clash.js) ; ici on n'affiche
+                     que ce qu'on a reçu. Inspecter la page ne doit pas plus
+                     renseigner que l'onglet réseau.
+
+                     ⚠️ LES MORCEAUX DE LA CASSE SONT HORS DE LA CARTE. Elle
+                     porte un clip-path aux bords déchirés, qui découpe aussi
+                     ses enfants : posés dedans, ils ne sortiraient jamais du
+                     cadre. Ils vivent donc dans `.clash-eclats`, calque frère
+                     dimensionné sur la carte. -->
+                <template v-if="lobbyMode === 'clash' && !gameEnded">
+                    <div class="clash">
+                        <div class="clash-scene" :class="{ jouable: !clash.attend }">
+                            <div v-for="c in ['g', 'd']" :key="c + clash.tour"
+                                 class="clash-camp" :class="[c, {
+                                     entre: clash.anime[c],
+                                     choisi: clash.choisi === c,
+                                     gagne: clash.gagnant === c,
+                                     casse: clash.casse === c }]"
+                                 @click="clashChoisir(c)">
+                                <div class="clash-amb" :style="{ backgroundImage: clashFond(c) }"></div>
+                                <div class="clash-kanji" aria-hidden="true">愛</div>
+
+                                <div class="clash-halo" aria-hidden="true"></div>
+                                <div class="clash-porte">
+                                    <!-- ⚠️ `v-if` SUR LA SOURCE : sans carte, un
+                                         `src=""` fait afficher au navigateur son
+                                         icône d'image brisée sur un fond noir. C'est
+                                         exactement ce qu'on a vu quand le duel
+                                         n'arrivait pas — une panne déguisée en
+                                         mauvais chemin d'image. Mieux vaut un cadre
+                                         vide, qui ne ment pas. -->
+                                    <div class="clash-carte">
+                                        <img v-if="clashCarte(c).src" :src="clashCarte(c).src"
+                                             :alt="clashCarte(c).nom" draggable="false">
+                                    </div>
+                                    <div class="clash-eclats" v-if="clash.casse === c"
+                                         :style="clash.boite">
+                                        <i v-for="m in clashMorceaux" :key="m.i" class="clash-eclat"
+                                           :style="{ ...m.style, backgroundImage: clashFond(c) }"></i>
+                                    </div>
+                                    <div class="clash-txt">
+                                        <div class="clash-nom">{{ clashCarte(c).nom }}</div>
+                                        <div class="clash-serie-nom">{{ clashCarte(c).anime }}</div>
+                                        <!-- ⚠️ « FAVORIS » N'APPARAÎT QU'AVEC LE
+                                             NOMBRE. Avant la révélation il n'y a rien
+                                             à qualifier : « ? favoris » posait une
+                                             unité sur une absence, et le mot tirait
+                                             l'œil loin du seul signe qui compte. -->
+                                        <div class="clash-val" :class="{ cache: clashCarte(c).valeur === null }">
+                                            <b>{{ clashCarte(c).valeur === null ? '?' : clashAffiche(c) }}</b>
+                                            <span v-if="clashCarte(c).valeur !== null">favoris</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="clash-trait" aria-hidden="true"></div>
+                            <!-- Le badge « VS lame » : le trait de pinceau, puis
+                                 les deux lettres par-dessus. -->
+                            <div class="clash-sceau" aria-hidden="true"><i></i><b>VS</b></div>
+                        </div>
+
+                        <!-- ⚠️ PLUS DE BOUTON « TERMINER LA PARTIE », retiré sur la
+                             demande d'Adem : le bouton « quitter » en bas à gauche
+                             fait le travail, et deux sorties côte à côte posaient la
+                             question de ce qui les différencie. La route
+                             `/admin/clash/terminer` reste en place — c'est elle qui
+                             écrit le classement — simplement plus rien ne la clique
+                             depuis l'écran de jeu. -->
+                        <div class="clash-tete">
+                            <div class="clash-question">Qui est le plus populaire ?</div>
+                            <!-- ⚠️ LA SÉRIE SE COUPE ICI, ET NULLE PART AILLEURS.
+                                 Il y avait un écran de fin avec un bouton « Rejouer » :
+                                 il arrêtait le jeu toutes les cinq manches pour faire
+                                 recliquer. Retiré sur la demande d'Adem — on enchaîne
+                                 à l'infini, et la rupture n'est plus qu'un trait rouge
+                                 d'une seconde sur le compteur. -->
+                            <div class="clash-compte" :class="{ rompu: clash.rupture }">
+                                <span class="clash-serie">Série <b :class="{ pop: clash.pulseSerie }">{{ clash.serie }}</b></span>
+                                <span>Record <b :class="{ 'pop-record': clash.pulseRecord }">{{ clash.record }}</b></span>
+                            </div>
+                        </div>
+
                     </div>
                 </template>
 

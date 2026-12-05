@@ -186,6 +186,19 @@ const codanimeMoteur = require('./server-codanime.js');
 // contente d'exister tant que personne n'appelle `charger()`.
 const anilist = require('./anilist-donnees.js');
 const diveMoteur = require('./server-dive.js');
+// ⚔️ Clash. Le `require` ne lit pas `clash-favoris.json` : le vivier n'est
+// chargé qu'au premier `demarrer`, comme le socle AniList.
+const clashMoteur = require('./server-clash.js');
+// ⚠️ LES QUATRE TAILLES DE VIVIER, en clair : « les 120 plus connus » donne
+// des duels qu'on tranche de mémoire, « les 556 » en donne qu'on devine.
+// 300 est le défaut, assez large pour surprendre sans tomber dans l'inconnu.
+// ⚠️ PAS DE BORNE DE VIVIER POUR CLASH. Un réglage « Personnages »
+// (120 · 200 · 300 · Tous) a vécu quelques heures le 5 décembre 2026 ; Adem
+// l'a retiré — « par défaut ce sera toujours tout » — au profit de FILTRES à
+// venir (une série, les protagonistes…), qui choisissent un sous-ensemble par
+// son SENS et non par son rang. Et sa dernière valeur portait déjà le défaut
+// classique du compte écrit en dur : elle valait 556, le fichier est passé à
+// 692, et « Tous » en excluait 136 en prétendant les prendre.
 const jetons = require('./jetons-images.js');
 const interdits = require('./pseudos-interdits.js');
 jetons.recenser('rushpic');
@@ -802,7 +815,10 @@ function avatarPropre(brut) {
     return AVATARS_AUTORISES.has(brut) ? brut : AVATAR_DEFAUT;
 }
 
-const MODE_LABELS = { classic: 'Classique', rivalry: 'Rivalité', bombanime: 'BombAnime', rush: 'Rush', ascension: 'Ascension', collect: 'Collect', choice: 'Choice', codanime: 'Codanime' };
+// ⚠️ UN MODE ABSENT D'ICI S'AFFICHE EN MINUSCULES dans l'historique et le
+// panneau — c'est `MODE_LABELS[mode] || mode` partout. Dive y manquait
+// depuis sa sortie ; il est ajouté en même temps que Clash.
+const MODE_LABELS = { classic: 'Classique', rivalry: 'Rivalité', bombanime: 'BombAnime', rush: 'Rush', ascension: 'Ascension', collect: 'Collect', choice: 'Choice', codanime: 'Codanime', dive: 'Dive', clash: 'Clash' };
 
 // Les réglages d une partie, résumés pour le panneau. On les prend À LA FIN :
 // l hôte peut les avoir changés entre l ouverture du salon et le départ.
@@ -872,6 +888,15 @@ function reglagesDuSalon(gameState) {
             familles: gameState.dive.familles.slice(),
             tourParTour: gameState.dive.tourParTour !== false,
             sansFond: !!gameState.dive.sansFond,
+        },
+        // ⚔️ Les deux réglages de Clash. ⚠️ CE CONSTRUCTEUR-CI EST CELUI DE
+        // L'OUVERTURE DU SALON, et il n'est pas le même que la section
+        // `clash` de `/game/state` : un réglage ajouté là-bas et oublié ici
+        // resterait figé sur l'écran de l'hôte, qui ne verrait jamais sa
+        // vraie valeur.
+        clash: {
+            sousMode: gameState.clash.sousMode,
+            montee: gameState.clash.montee !== false,
         },
         collect: {
             main: gameState.collect.main,
@@ -1945,6 +1970,14 @@ app.get('/game/state', (req, res) => {
             soufflesPossibles: DIVE_CONFIG.SOUFFLES,
             famillesPossibles: DIVE_CONFIG.FAMILLES,
         } : null,
+        // ⚔️ Les deux seuls réglages de Clash. ⚠️ RIEN DE LA MANCHE EN COURS
+        // ICI : `/game/state` s'ouvre avec le seul code du salon, et le duel
+        // en cours porte la réponse.
+        clash: gameState.lobbyMode === 'clash' ? {
+            active: gameState.clash.active,
+            sousMode: gameState.clash.sousMode,
+            montee: gameState.clash.montee !== false,
+        } : null,
         rush: gameState.lobbyMode === 'rush' ? {
             duree: gameState.rush.duree,
             limite: gameState.rush.tempsParPerso,
@@ -2095,6 +2128,15 @@ const codanime = codanimeMoteur.creerModule({
     // lire la même chose — le tiroir proposerait une série que le tirage ne
     // connaîtrait pas.
     vivier: () => vivierCodanime(),
+});
+
+// ⚔️ Clash, raccordé de la même façon. `versJoueur` est pris
+// PARESSEUSEMENT comme pour Dive : `rushVersJoueur` est déclaré bien plus
+// bas, et une référence directe ici capturerait `undefined`.
+const clash = clashMoteur.creerModule({
+    diffuser,
+    versJoueur: (gs, pid, evt, data) => rushVersJoueur(gs, pid, evt, data),
+    recordFinishedGame: (args) => recordFinishedGame(args),
 });
 
 // ============================================
@@ -2386,6 +2428,10 @@ function etatNeuf() {
     // L etat neuf vient du moteur, comme pour Choice et Codanime : les
     // champs sont decrits la-bas, aupres du code qui s en sert.
     dive: diveMoteur.etatNeuf(),
+
+    // ⚔️ Clash. Chacun sa suite de duels, comme Dive en mêlée : tout ce qui
+    // bouge est rangé par joueur dans `clash.joueurs`.
+    clash: clashMoteur.etatNeuf(),
 
     rush: {
         active: false,
@@ -3911,6 +3957,14 @@ app.get('/prototypes/rush-personnages', (req, res) => {
     res.sendFile(__dirname + '/rush-personnages.html');
 });
 
+// ⚔️ Le casting de Clash, par série. ⚠️ C'est un INSTANTANÉ bâti par
+// `npm run clash:page` : à régénérer après chaque ajout de personnages,
+// sinon la page montre le casting d'avant sans rien dire. Son bandeau
+// affiche la date de génération pour qu'on s'en aperçoive.
+app.get('/prototypes/clash-personnages', (req, res) => {
+    res.sendFile(__dirname + '/clash-personnages.html');
+});
+
 // 🧪 Les auras du salon d attente : sept tailles et sept matieres, chacune
 // avec son pulse et son eclat. On clique une aura, ou le ciel pour toutes.
 app.get('/prototypes/auras', (req, res) => {
@@ -5179,6 +5233,16 @@ app.post('/admin/toggle-game', async (req, res) => {
     if (req.room) {
         const gameState = req.room;
         console.log(`❌ Salon ${gameState.roomCode} fermé par son hôte`);
+        // ⚔️ CLASH N'A PAS DE BOUTON « TERMINER » — retiré le 5 déc. 2026 sur
+        // la demande d'Adem, « le bouton quitter fera le taff ». Pour que ce
+        // soit vrai, c'est ICI que la partie se clôt : sinon l'Arène, qui n'a
+        // aucune fin naturelle, ne serait JAMAIS écrite dans l'historique et
+        // ne donnerait jamais d'XP. Fermer le salon est devenu la fin.
+        // ⚠️ Avant `game-deactivated` et avant `fermerRoom` : `terminer`
+        // diffuse le classement, et il lui faut un salon encore peuplé.
+        if (gameState.lobbyMode === 'clash' && gameState.clash && gameState.clash.active) {
+            clash.terminer(gameState);
+        }
         diffuser(gameState, 'game-deactivated');
         for (const s of io.sockets.adapter.rooms.get(gameState.roomCode) || []) {
             const sock = io.sockets.sockets.get(s);
@@ -5201,7 +5265,7 @@ app.post('/admin/toggle-game', async (req, res) => {
     //
     // Le contrôle vient AVANT creerRoom : un refus ne doit pas laisser
     // derrière lui un salon fantôme que personne ne viendrait fermer.
-    const MODES_CONNUS = ['classic', 'rivalry', 'rush', 'bombanime', 'collect', 'ascension', 'choice', 'codanime', 'dive'];
+    const MODES_CONNUS = ['classic', 'rivalry', 'rush', 'bombanime', 'collect', 'ascension', 'choice', 'codanime', 'dive', 'clash'];
     const modeDemande = (req.body && req.body.lobbyMode) || 'classic';
 
     if (!MODES_CONNUS.includes(modeDemande)) {
@@ -5431,6 +5495,48 @@ app.post('/admin/dive/terminer', (req, res) => {
         return res.status(400).json({ error: 'Aucune plongée en cours' });
     }
     dive.terminer(gameState);
+    res.json({ success: true });
+});
+
+// ⚔️ CLASH — les réglages du salon.
+// ⚠️ DEUX, ET PAS UN DE PLUS. Le reste du mode (l'écart exigé entre deux
+// personnages, sa décroissance) est un équilibrage, pas un choix de partie :
+// l'exposer donnerait un tiroir que personne ne saurait régler.
+function diffuserReglagesClash(gameState) {
+    diffuser(gameState, 'clash-config', {
+        sousMode: gameState.clash.sousMode,
+        montee: gameState.clash.montee !== false,
+    });
+}
+
+app.post('/admin/clash/set-montee', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const v = !!(req.body && req.body.montee);
+    gameState.clash.montee = v;
+    diffuserReglagesClash(gameState);
+    res.json({ success: true, montee: v });
+});
+
+app.post('/admin/clash/set-sous-mode', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const v = req.body && req.body.sousMode;
+    if (v !== 'reste' && v !== 'nouveaux') return res.status(400).json({ error: 'Sous-mode inconnu' });
+    gameState.clash.sousMode = v;
+    diffuserReglagesClash(gameState);
+    res.json({ success: true, sousMode: v });
+});
+
+// ⚔️ CLASH — l'hôte arrête l'Arène. Il n'y a pas de fin naturelle : on
+// enchaîne les duels tant qu'on veut, et une série ratée en relance une.
+// C'est donc la SEULE porte de sortie, et celle qui écrit le classement.
+app.post('/admin/clash/terminer', (req, res) => {
+    const gameState = req.room;
+    if (!gameState.inProgress || !gameState.clash.active) {
+        return res.status(400).json({ error: 'Aucune partie de Clash en cours' });
+    }
+    clash.terminer(gameState);
     res.json({ success: true });
 });
 
@@ -6251,6 +6357,16 @@ app.post('/admin/start-game', async (req, res) => {
         const r = dive.demarrer(gameState, [...gameState.players.values()]);
         if (!r.success) return res.status(400).json({ success: false, error: r.error });
         return res.json({ success: true, mode: 'dive', questions: gameState.dive.questions });
+    }
+
+    // ⚔️ MODE CLASH — chacun sa suite de duels, donc jouable seul.
+    // ⚠️ PAS D'`await` ici, contrairement à Dive : le vivier de Clash est un
+    // fichier de 87 ko lu d'un coup au premier démarrage, pas un socle de
+    // 22 Mo chargé en tâche de fond. Rien à attendre.
+    if (gameState.lobbyMode === 'clash') {
+        const r = clash.demarrer(gameState, [...gameState.players.values()]);
+        if (!r.success) return res.status(400).json({ success: false, error: r.error });
+        return res.json({ success: true, mode: 'clash', sousMode: gameState.clash.sousMode });
     }
 
     // 🆕 Minimum 2 joueurs pour lancer une partie
@@ -13287,6 +13403,11 @@ io.on('connection', (socket) => {
             if (gameState.lobbyMode === 'dive' && gameState.inProgress) {
                 dive.quitter(gameState, player.playerId);
             }
+            // ⚔️ Même raison pour Clash : un partant garde sinon sa ligne au
+            // classement et son duel en cours, que plus personne ne jouera.
+            if (gameState.lobbyMode === 'clash' && gameState.inProgress) {
+                clash.quitter(gameState, player.playerId);
+            }
             // Hors partie, il LIBÈRE sa place : sinon le suivant tombe dans
             // un camp plein et reste spectateur sans savoir pourquoi.
             if (gameState.lobbyMode === 'codanime' && !gameState.inProgress) {
@@ -13585,6 +13706,9 @@ io.on('connection', (socket) => {
             // d un exclu tournerait jusqu au bout et retiendrait le podium.
             if (gameState.lobbyMode === 'dive' && gameState.inProgress) {
                 dive.quitter(gameState, targetPlayer.playerId);
+            }
+            if (gameState.lobbyMode === 'clash' && gameState.inProgress) {
+                clash.quitter(gameState, targetPlayer.playerId);
             }
 
             // Supprimer le joueur
@@ -13981,6 +14105,37 @@ io.on('connection', (socket) => {
         const joueur = gameState.players.get(socket.id);
         if (!joueur) return;
         socket.emit('dive-reprise', dive.etatPour(gameState, joueur.playerId));
+    });
+
+    // ⚔️ CLASH — le joueur désigne un camp, le serveur répond avec LES DEUX
+    // chiffres. ⚠️ C'est le seul moment où ils sortent : tant que personne
+    // n'a cliqué, la carte cachée voyage sans sa valeur, sinon le mode se
+    // gagnerait dans l'onglet réseau. Voir `carteVisible` dans server-clash.js.
+    socket.on('clash-choix', (data) => {
+        const gameState = roomDeSocket(socket);
+        if (!gameState || !gameState.clash.active) return;
+        const joueur = gameState.players.get(socket.id);
+        if (!joueur) return;
+        const cote = (data && data.cote) === 'droite' ? 'droite' : 'gauche';
+        const verdict = clash.choisir(gameState, joueur.playerId, cote);
+        if (verdict.ok) socket.emit('clash-verdict', { ...verdict, cote });
+    });
+
+    // Le joueur a fini de regarder la carte se briser et en redemande.
+    socket.on('clash-suivant', () => {
+        const gameState = roomDeSocket(socket);
+        if (!gameState || !gameState.clash.active) return;
+        const joueur = gameState.players.get(socket.id);
+        if (!joueur) return;
+        clash.suivant(gameState, joueur.playerId);
+    });
+
+    socket.on('clash-get-state', () => {
+        const gameState = roomDeSocket(socket);
+        if (!gameState) return;
+        const joueur = gameState.players.get(socket.id);
+        if (!joueur) return;
+        socket.emit('clash-reprise', clash.etatPour(gameState, joueur.playerId));
     });
 
     // ⚡ RUSH — la saisie se valide sans touche Entrée : le client envoie ce
