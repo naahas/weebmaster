@@ -308,6 +308,18 @@ function ok(titre, condition, detail) {
     console.log('\n— Listes de réponses —');
     for (const q of tirage.slice(0, 3)) {
         const l = Q.listeReponses(q);
+        // ⚠️ UNE LISTE ÉCRITE À LA MAIN SUIT D'AUTRES BORNES. Elle est
+        // exhaustive, donc parfois courte (dix Chevaliers de Bronze, onze
+        // joueurs de l'équipe Z), et ses figurants vont jusqu'au palier 100.
+        // Le jeu la laisse sortir en normale dès dix réponses connues — c'est
+        // `jouable` qui le dit, le test le reprend au lieu d'exiger 14 et
+        // 1 700 m, ce qui le faisait rougir au hasard du tirage.
+        if (q.src.type === 'main') {
+            ok(`« ${q.texte.replace(/<\/?em>/g, '').slice(0, 40)} » : ${l.length} réponses (à la main)`,
+               Q.jouable(q, 'normal') && l.every((x) => x.clefs.length
+                   && x.palier >= 1 && x.palier < A.PALIERS.length));
+            continue;
+        }
         ok(`« ${q.texte.replace(/<\/?em>/g, '').slice(0, 40)} » : ${l.length} réponses`,
            // ⚠️ LA BORNE HAUTE EST CELLE QUE LE GENERE PEUT ATTEINDRE, pas le
            // haut de l'echelle. Les deux echelles de rarete s'arretent a
