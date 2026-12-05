@@ -5341,6 +5341,11 @@ app.post('/admin/dive/set-questions', (req, res) => {
     res.json({ success: true, questions: n });
 });
 
+// ⚠️ ROUTE INERTE DEPUIS LE 5 DÉCEMBRE 2026. Elle enregistre encore la
+// valeur, mais le tirage l'ignore : server-dive.js passe `TOUT` ('difficile')
+// à `Q.tirer`, quelle que soit `etat.difficulte`. Retrait temporaire voulu par
+// Adem ; la ligne du panneau est commentée dans home.html. Pour rétablir :
+// rendre `etat.difficulte` aux deux appels de `Q.tirer`, puis décommenter.
 app.post('/admin/dive/set-difficulte', (req, res) => {
     const gameState = req.room;
     if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
@@ -9806,7 +9811,7 @@ function diveFiche(q, retirees) {
         // réponses qui l'a décidé (absent) ou Adem (présent). La page a
         // besoin des deux : sans `force` elle ne saurait pas quoi afficher
         // comme sélectionné, ni proposer de revenir au compte.
-        force: diveQuestions.FORCEES.get(q.id) || null,
+        force: q.force || diveQuestions.FORCEES.get(q.id) || null,
         retiree: retirees.has(q.id),
         // Les écrites à la main voyagent entières : ce sont les seules qui
         // s'éditent, et leur liste tient en une ligne.
@@ -9928,6 +9933,10 @@ app.post('/api/dive/questions', (req, res) => {
         if (!['persos', 'oeuvres', 'industrie'].includes(m.famille)) {
             return res.status(400).json({ error: `Famille inconnue : ${m.famille}` });
         }
+        if (m.difficulte !== undefined && m.difficulte !== null
+            && m.difficulte !== 'normal' && m.difficulte !== 'difficile') {
+            return res.status(400).json({ error: `Difficulté invalide pour « ${m.texte} ».` });
+        }
         const reps = String(m.reponses || '').split(';').map((x) => x.trim()).filter(Boolean);
         if (!reps.length) {
             return res.status(400).json({ error: `Aucune réponse pour « ${m.texte} ».` });
@@ -9957,11 +9966,14 @@ app.post('/api/dive/questions', (req, res) => {
             difficultes: Object.fromEntries(
                 Object.entries(difficultes === null ? gardees : difficultes).sort(
                     (a, b) => a[0].localeCompare(b[0]))),
-            manuelles: manuelles.map((m) => ({
+            // ⚠️ LA DIFFICULTÉ N'EST ÉCRITE QUE SI ELLE EST TRANCHÉE : une
+            // question laissée au compte des réponses n'a pas de champ, et le
+            // fichier reste identique pour toutes celles qu'on n'a pas touchées.
+            manuelles: manuelles.map((m) => Object.assign({
                 famille: m.famille,
                 texte: String(m.texte).trim(),
                 reponses: String(m.reponses).trim(),
-            })),
+            }, m.difficulte ? { difficulte: m.difficulte } : {})),
         };
         fs.writeFileSync(diveQuestions.FICHIER_SUR_MESURE,
                          JSON.stringify(fichier, null, 2) + '\n');

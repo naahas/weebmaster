@@ -2993,15 +2993,18 @@
                                     </span>
                                 </div>
 
-                                <!-- Pas de point d'info : « Normal / Expert » se lit
-                                     sur le bouton. -->
+                                <!-- ⚠️ « DIFFICULTÉ » EST RETIRÉE DU PANNEAU, ET DU TIRAGE —
+                                     décidé par Adem le 5 décembre 2026, « temporairement ».
+                                     Le serveur tire désormais dans TOUT le catalogue jouable
+                                     (voir `tirer` dans server-dive.js), quelle que soit la
+                                     valeur de `dive.difficulte`. La route
+                                     `/admin/dive/set-difficulte` et le champ restent : la
+                                     ligne se remet en décommentant ce bloc, puis en rendant
+                                     `etat.difficulte` au tirage côté serveur. -->
+                                <!--
                                 <div class="v2-set">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6.1L12 16.8 6.7 19.7l1.1-6.1L3.4 9.4l6-.8z"/></svg>
                                     <span class="v2-set-label">Difficulté</span>
-                                    <!-- ⚠️ « Difficile », plus « Expert », depuis le 4 décembre
-                                         2026 : le mot décrit la question, pas le joueur. La
-                                         comparaison accepte encore l'ancienne valeur, le temps
-                                         qu'un salon ouvert avant le déploiement se termine. -->
                                     <span class="v2-set-value">{{ dive.difficulte === 'normal' ? 'Normale' : 'Difficile' }}</span>
                                     <span class="v2-set-opts">
                                         <button v-for="o in [{ v: 'normal', t: 'Normale' }, { v: 'difficile', t: 'Difficile' }]" :key="o.v"
@@ -3009,6 +3012,7 @@
                                                 @click="applySetting('/admin/dive/set-difficulte', { difficulte: o.v }, () => dive.difficulte = o.v)">{{ o.t }}</button>
                                     </span>
                                 </div>
+                                -->
 
                                 <!-- ⚠️ « FAMILLES » EST RETIRÉ DU PANNEAU, PAS DU JEU —
                                      décidé le 4 décembre 2026, « pour l'instant ». Le

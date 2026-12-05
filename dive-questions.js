@@ -463,6 +463,11 @@ function construire() {
             // d'écriture : 200 m, c'est-à-dire l'ancien palier 3.
             connus: liste.filter((r) => A.PALIERS[r.palier] <= 200).length,
             texte: m.texte,
+            // ⚠️ LA DIFFICULTÉ TRANCHÉE VOYAGE AVEC LA QUESTION, pas dans
+            // `difficultes`. Ici l'identifiant est un INDICE (`main:4`) :
+            // supprimer la quatrième question ferait glisser son réglage sur
+            // la cinquième. Rangée dans l'objet, elle suit la question partout.
+            force: m.difficulte === 'normal' || m.difficulte === 'difficile' ? m.difficulte : null,
             src: { type: 'main', i },
         });
     });
@@ -520,7 +525,7 @@ const DIFFICILE = (d) => d === 'difficile' || d === 'expert';
 // ces deux valeurs, et « hors jeu » reste une conséquence du compte, jamais
 // un choix.
 function jouable(question, difficulte) {
-    const force = FORCEES.get(question.id);
+    const force = question.force || FORCEES.get(question.id);
     if (force) return force === 'normal' || DIFFICILE(difficulte);
     // Une série célèbre sort dans les deux difficultés : voir `facile`, posé
     // à la construction, et le commentaire qui l'accompagne.

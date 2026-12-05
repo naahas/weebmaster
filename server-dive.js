@@ -184,10 +184,18 @@ function creerModule(deps) {
         // coup : y retirer les vues ne ferait que raccourcir les plongées
         // suivantes, c'est-à-dire saboter le record, qui est tout le mode.
         if (!Array.isArray(etat.vues)) etat.vues = [];
+        // ⚠️ TOUT LE CATALOGUE, PLUS DE DIFFICULTÉ — décidé par Adem le
+        // 5 décembre 2026, « temporairement ». Le niveau « difficile » est
+        // le plus large : il contient toutes les questions de la normale,
+        // plus celles qui n'ont que trois réponses connues. Le réglage est
+        // retiré du panneau ; `etat.difficulte` reste dans l'état et la
+        // route existe encore. Pour le remettre : `difficulte: etat.difficulte`
+        // dans les deux appels ci-dessous, et décommenter la ligne du panneau.
+        const TOUT = 'difficile';
         let tirage = Q.tirer({
             nb: voulues,
             familles: etat.familles,
-            difficulte: etat.difficulte,
+            difficulte: TOUT,
             exclure: etat.sansFond ? [] : etat.vues,
         });
         if (tirage.length < minimum && etat.vues.length) {
@@ -195,7 +203,7 @@ function creerModule(deps) {
             tirage = Q.tirer({
                 nb: voulues,
                 familles: etat.familles,
-                difficulte: etat.difficulte,
+                difficulte: TOUT,
             });
         }
         if (tirage.length < minimum) {
