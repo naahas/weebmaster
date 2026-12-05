@@ -152,7 +152,7 @@
   .g .txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .g .txt em{font-style:normal;color:var(--eau)}
   .g .nb{font-size:.72rem;color:var(--pale);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .g .et{font-size:.65rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  .g .et,.tete .et{font-size:.65rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
          padding:.12rem .4rem;border-radius:.25rem;white-space:nowrap}
   .et.normal{background:rgba(74,222,128,.15);color:var(--vert)}
   .et.difficile{background:rgba(255,200,0,.15);color:#ffc800}
@@ -162,12 +162,13 @@
   .et.force{box-shadow:inset 0 0 0 1px currentColor}
   /* Les deux boutons de difficulté. Aucun allumé = c'est le compte des
      réponses qui décide, et c'est le cas de l'immense majorité. */
-  .g .dur{display:inline-flex;gap:.2rem;white-space:nowrap}
-  .g .dur .d{background:transparent;border:1px solid var(--bord);color:var(--pale);
+  .g .dur,.tete .dur{display:inline-flex;gap:.2rem;white-space:nowrap}
+  .tete .dur{margin-left:auto}
+  .g .dur .d,.tete .dur .d{background:transparent;border:1px solid var(--bord);color:var(--pale);
              border-radius:.3rem;font-size:.62rem;padding:.14rem .4rem;cursor:pointer;
              text-transform:uppercase;letter-spacing:.04em}
-  .g .dur .d:hover{color:#fff;border-color:var(--pale)}
-  .g .dur .d.on{background:rgba(93,169,255,.16);border-color:rgba(93,169,255,.55);color:#5da9ff}
+  .g .dur .d:hover,.tete .dur .d:hover{color:#fff;border-color:var(--pale)}
+  .g .dur .d.on,.tete .dur .d.on{background:rgba(93,169,255,.16);border-color:rgba(93,169,255,.55);color:#5da9ff}
   .g.retiree{opacity:.42}
   .g.retiree .txt{text-decoration:line-through}
   button.bascule{background:transparent;border:1px solid var(--bord);color:var(--pale);
@@ -304,11 +305,18 @@ function sauver() {
 // cours de saisie trimballe des champs de travail (`_lignes`, `_neuve`) ;
 // les compter aurait allumé « modifications non enregistrées » dès qu'on
 // déplie une carte, sans que rien n'ait changé.
-const propre = (m) => ({
+// La difficulté tranchée en est un quatrième, mais seulement quand elle
+// existe : une question laissée au compte n'a pas de champ du tout.
+const propre = (m) => Object.assign({
     famille: m.famille,
     texte: String(m.texte || '').trim(),
     reponses: String(m.reponses || '').trim(),
-});
+}, m.difficulte ? { difficulte: m.difficulte } : {});
+// ⚠️ « CONNUE » SE MESURE EN MÈTRES, comme côté serveur (`connus` dans
+// dive-questions.js) : 200 m, l'ancien palier 3. Écrit « palier <= 3 », le
+// compte ne voyait plus que les réponses à 25 et 80 m depuis le passage à
+// cent crans, et annonçait « pas encore jouable » des listes qui sortaient.
+const estConnue = (palier) => (PALIERS[palier] || Infinity) <= 200;
 // ⚠️ LES CLÉS TRIÉES, SINON LE BOUTON « ENREGISTRER » S'ALLUME TOUT SEUL.
 // `difficultes` est un objet : forcer A puis B, ou B puis A, donne le même
 // réglage mais deux JSON différents. Comparés tels quels, le second passerait
@@ -457,6 +465,36 @@ function carteManuelle(m, i) {
     });
     fam.onchange = () => { m.famille = fam.value; m._touchee = true; sauver(); peindre(); };
     tete.appendChild(fam);
+
+    // ── la difficulté, comme sur une question générée ──
+    // Aucun bouton allumé = le compte des réponses connues décide (dix pour
+    // la normale, trois pour la difficile). Recliquer sur le bouton allumé
+    // rend la main au compte.
+    const dur = el('span', 'dur');
+    const choix = (v, lib, titre) => {
+        const b = el('button', 'd' + (m.difficulte === v ? ' on' : ''), lib);
+        b.type = 'button';
+        b.title = titre;
+        b.onclick = () => {
+            if (m.difficulte === v) delete m.difficulte;
+            else m.difficulte = v;
+            m._touchee = true; sauver(); peindre();
+        };
+        return b;
+    };
+    dur.appendChild(choix('normal', 'normale', 'Sort en normale comme en difficile'));
+    dur.appendChild(choix('difficile', 'difficile', 'Ne sort qu’en difficile'));
+    tete.appendChild(dur);
+    const connuesTete = decouper(m.reponses).filter((l) => estConnue(l.palier)).length;
+    const parCompte = connuesTete >= 10 ? 'normal' : connuesTete >= 3 ? 'difficile' : 'hors';
+    const effectif = m.difficulte || parCompte;
+    const et = el('span', 'et ' + effectif,
+        effectif === 'normal' ? 'normale' : effectif === 'difficile' ? 'difficile' : 'hors jeu');
+    et.title = m.difficulte
+        ? 'Tranché à la main — recliquer sur le niveau allumé rend la main au compte.'
+        : connuesTete + ' réponses connues : c’est le compte qui décide';
+    if (m.difficulte) et.classList.add('force');
+    tete.appendChild(et);
     c.appendChild(tete);
 
     const txt = el('input', 'ed enonce');
@@ -590,7 +628,7 @@ function carteManuelle(m, i) {
     // fichier, lui, n'en garderait que les remplies.
     const faites = lignes.filter((l) => l.noms.trim());
     const n = faites.length;
-    const connues = faites.filter((l) => l.palier <= 3).length;
+    const connues = faites.filter((l) => estConnue(l.palier)).length;
     const info = el('div', 'info');
     info.textContent = n + ' réponse' + (n > 1 ? 's' : '') + ' · ' + connues + ' connue'
         + (connues > 1 ? 's' : '') + (connues >= 10 ? ' → jouable en normal'
