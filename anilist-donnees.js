@@ -212,6 +212,10 @@ const RACCOURCIS = {
     kaguyasama: 'Kaguya-sama: Love is War',
     mobpsycho: 'Mob Psycho 100',
     codegeass: 'Code Geass: Lelouch of the Rebellion',
+    // ⚠️ AniList donne « opm » à la saison 1 seulement (« opm2 », « opm3 »
+    // aux suivantes), et rien au webcomic de 2009. Demandé par Adem le
+    // 6 déc. 2026.
+    opm: 'One-Punch Man',
 };
 
 // ── Le titre qu'on AFFICHE ──────────────────────────────────────────
@@ -401,7 +405,10 @@ function raccourcisDe(titre) {
             parTitre.get(k).push(mot);
         }
     }
-    return parTitre.get(norm(titre)) || null;
+    // ⚠️ ET SES SAISONS AUSSI (6 déc. 2026) : « opm » ne passait pas sur
+    // « One-Punch Man Season 2 », qu'AniList ne connaît que sous « opm2 ».
+    // Une question par année de sortie tombe justement sur une saison.
+    return parTitre.get(norm(titre)) || parTitre.get(norm(sansSaison(titre))) || null;
 }
 
 // ── État du module ──────────────────────────────────────────────────

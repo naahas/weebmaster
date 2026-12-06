@@ -506,8 +506,23 @@ const Meteo = (() => {
 // trois onglets : 1500 rubis par minute de partie, quand le titre le plus cher
 // en vaut 150 000. Le premier est une porte, le second est un robinet, et ils
 // n'ont aucune raison de s'ouvrir du même cran. Conséquence assumée : une
-// partie à trois se LANCE, et la victoire n'y paye pas son bonus.
-const MIN_CLASSIQUE = 3;
+// partie sous huit se LANCE, et la victoire n'y paye pas son bonus.
+//
+// ⚠️ CINQUIÈME VALEUR : 10, puis 3, puis 8, puis 3, et CINQ depuis le
+// 6 déc. 2026. Toutes disent la même tension, et aucune n'est un calcul :
+// le quiz donne de lui une idée bien plus pauvre à trois qu'à quinze, mais
+// un mode qu'on ne peut pas essayer ne se fait pas connaître. Trois laissait
+// lancer un quiz à deux joueurs plus soi ; cinq est le premier chiffre où
+// l'on sent le mode sans avoir à réunir une soirée.
+const MIN_CLASSIQUE = 5;
+
+// 📰 L'ANNONCE DE MISE À JOUR (la fenêtre « journal de patch », home.html).
+// Elle s'affiche une fois par version et par visiteur : la version vue est
+// retenue sous `sm-annonce`. Pour la prochaine, changer CE chiffre ET le
+// contenu du gabarit — l'un sans l'autre remontrerait l'ancienne annonce, ou
+// cacherait la nouvelle à tous ceux qui ont vu la précédente.
+const ANNONCE_VERSION = '1.3';
+const ANNONCE_CLEF = 'sm-annonce';
 
 // ════════════════════════════════════════════════════════════════
 // 🎬 LES APERCUS VIDEO DE L ECRAN DES MODES
@@ -601,6 +616,7 @@ const SONNENT = [
     '.sm-ligne', '.sm-lancer', '.sm-bsc', '.sm-retour', '.sm-oeil', // les modes
     '.sm-att-bouton', '.sm-att-copie',                              // le salon d attente
     '.v2-marque', '.v2-nav-lien', '.v2-moi-av',                     // la barre du haut
+    '.ann-btn', '.ann-plus', '.ann-croix',                          // l annonce de mise a jour
 ].join(', ');
 
 // 🫧 LES PAVÉS DE L'ACCUEIL ONT LEUR PROPRE SON — refonte du 5 décembre
@@ -1197,7 +1213,7 @@ createApp({
                 decor: 'ocean',        // ocean | gouffre | cosmos | abime
                 questions: 15,
                 difficulte: 'normal',  // normal | difficile
-                souffle: 30,           // le depart ; il se reduit a chaque palier franchi
+                souffle: 15,           // le depart ; il se reduit a chaque palier franchi
                 familles: ['persos', 'oeuvres', 'industrie'],
                 // Le rythme du salon. `true` : une question pour tous, et les
                 // metres se partagent. `false` (melee) : chacun a son rythme
@@ -1206,6 +1222,14 @@ createApp({
                 // La plongee sans fond : pas de nombre de questions, deux
                 // vies, et le record pour seul score. Pas d xp.
                 sansFond: false,
+                // 🏁 Le compte à rebours final (réglage, oui par défaut) : en
+                // mêlée, quand la moitié a fini, les autres ont une minute.
+                finale: true,
+                // … et ce qu'il en reste dans CETTE manche. ⚠️ Des noms à part
+                // du réglage, pour la raison dite plus haut (Object.assign).
+                finaleFin: 0,
+                finaleTotal: 60000,
+                finaleSec: 0,
                 vies: 2,
                 // La bulle en train d eclater (1 ou 2), 0 quand aucune. Elle
                 // remplace le « −1 vie » ecrit : voir `diveEclater`.
@@ -1290,6 +1314,13 @@ createApp({
                 // ⚠️ « Montee » et pas « Difficulte » : le reglage ne dit pas
                 // si c est dur, il dit si ca DEVIENT dur au fil de la serie.
                 montee: true,
+                // 🔍 Le filtre joue, et LA LISTE de ce qui existe.
+                // ⚠️ `filtres` part VIDE et ne se remplit que par le serveur :
+                // recopier les filtres ici en ferait deux listes a tenir
+                // d accord, et le compte de personnages de chacune serait
+                // faux des le prochain ajout au casting.
+                filtre: 'tout',
+                filtres: [],
                 gauche: null,
                 droite: null,
                 serie: 0,
@@ -1680,11 +1711,25 @@ createApp({
                 // repasse à `soon: false` tout court, et `annonce` tombe :
                 // une bannière « prochain mode » qui montre un mode ouvert
                 // ne promet plus rien.
+                // ⚠️ PAS DE `desc` EN LIGNE TANT QU'IL EST « soon » — demandé
+                // le 6 déc. 2026, et c'est la règle que Choice portait déjà
+                // plus haut. La carte cache son portrait derrière une
+                // silhouette noire et la bannière tait le nom du mode :
+                // dérouler la règle en toutes lettres juste en dessous
+                // défaisait les deux d'un coup. L'`accroche`, elle, RESTE —
+                // c'est une promesse d'une ligne, pas un mode d'emploi, et
+                // c'est elle que la bannière affiche.
+                // ⚠️ MÊME CONDITION QUE `soon`, pas une seconde écrite à
+                // côté : le jour de l'ouverture, `EN_LOCAL` tombe des deux
+                // lignes ensemble. Deux tests différents, et l'on ouvrirait
+                // le mode en gardant sa carte muette.
                 { id: 'clash',     name: 'Clash',     kind: 'Solo',   min: '1', max: '∞',
                   soon: !EN_LOCAL, annonce: true,
                   kj: '比', coul: '#ff6a3d',
                   accroche: 'Deux personnages, un seul chiffre les sépare.',
-                  desc: "Deux personnages face à face : lequel a le plus de fans ? Le gagnant reste, le perdant est remplacé. On enchaîne tant qu'on ne s'est pas trompé." },
+                  desc: EN_LOCAL
+                      ? "Deux personnages face à face : lequel a le plus de fans ? Le gagnant reste, le perdant est remplacé. On enchaîne tant qu'on ne s'est pas trompé."
+                      : null },
                 // Les modes a venir se rajoutent ici avec « soon: true » : le badge
                 // « bientot » et le bouton verrouille sont deja cables pour eux.
             ],
@@ -1820,6 +1865,11 @@ createApp({
                 { id: 'Reborn', nom: 'Reborn' },
             ],
             homeScreen: 'hub',    // hub | modes | join
+            // 📰 Pas encore vue ? Lu ici, une fois. `annoncePrete` attend que
+            // l'accueil soit posé : surgir pendant le chargement, c'est
+            // couvrir l'écran avant qu'on ait vu ce qu'il y avait dessous.
+            annonceAVoir: (() => { try { return localStorage.getItem(ANNONCE_CLEF) !== ANNONCE_VERSION; } catch (e) { return false; } })(),
+            annoncePrete: false,
             // ⚔️ LA FRAPPE — la transition entre deux ecrans de l accueil.
             // `on` monte le calque, `joue` lance les animations une image
             // plus tard. Les deux sont separes pour la meme raison que dans
@@ -2229,6 +2279,22 @@ createApp({
     },
 
     async mounted() {
+        // 📰 L'annonce attend que l'accueil soit posé (et sa coupe d'arrivée jouée)
+        // ⚠️ DEUX PORTES POUR LA REVOIR, demandées par Adem le 6 déc. 2026 :
+        // ·  Alt + Maj + N (« nouveautés ») sur ordinateur, ignoré dans un champ ;
+        // ·  `?annonce` dans l'adresse, pour le téléphone, qui n'a pas de clavier.
+        // Les deux ne font que la rouvrir : elle se referme et se marque vue
+        // comme d'habitude, et personne ne tombe dessus par hasard.
+        try { if (new URLSearchParams(location.search).has('annonce')) this.annonceAVoir = true; } catch (e) { /* vieux navigateur */ }
+        window.addEventListener('keydown', (e) => {
+            if (!(e.altKey && e.shiftKey && e.code === 'KeyN')) return;
+            const t = e.target;
+            if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+            e.preventDefault();
+            this.annonceAVoir = true;
+            this.annoncePrete = true;
+        });
+        if (this.annonceAVoir) setTimeout(() => { this.annoncePrete = true; }, 1100);
         // 🖼️ ⚠️ LES ILLUSTRATIONS DES MODES, TÉLÉCHARGÉES D'AVANCE (5 déc. 2026).
         // L'écran des modes s'ouvre sous la coupe, et c'est à ce moment-là
         // qu'il demandait ses huit portraits (200 à 500 Ko chacun) : la
@@ -2333,6 +2399,7 @@ createApp({
         this.preloadModeArt();
         this.initParticles();
         this.initCursorDust();
+        this.initParallaxe();
         this.initSocket();
         await this.initTabGuard();
         if (!this.tabConflict) this.socket.connect();
@@ -2541,6 +2608,18 @@ createApp({
         // ⚠️ LE DÉSORDRE EST REPRODUCTIBLE — un sinus, pas `Math.random`.
         // Deux parties doivent casser pareil : sinon on ne peut pas comparer
         // deux captures, et un défaut d'animation devient introuvable.
+        // 🔍 Le nom du filtre choisi, pour la valeur de droite du tiroir.
+        // ⚠️ IL SE LIT DANS LA LISTE DU SERVEUR, il ne se recopie pas. Une
+        // table de correspondance ici aurait affiche l identifiant brut
+        // (« protagonistes ») le jour ou un filtre serait ajoute cote
+        // serveur sans qu on pense a revenir ici — le defaut exact qui a
+        // fait sortir « clash » en minuscules dans le panneau.
+        // ⚠️ Et le repli est « Tout » et non vide : la liste arrive par
+        // socket, donc elle est vide pendant les premieres millisecondes.
+        clashNomDuFiltre() {
+            const f = (this.clash.filtres || []).find((x) => x.id === this.clash.filtre);
+            return f ? f.nom : 'Tout';
+        },
         clashMorceaux() {
             const C = 4, R = 6, out = [];
             for (let i = 0; i < C * R; i++) {
@@ -2668,6 +2747,13 @@ createApp({
         // ⚠️ ET LA MÉTÉO SUIT. Elle est accrochée à la même condition :
         // sans ça, la pluie continuerait de tomber sur un écran qui ne
         // montre plus le ciel.
+        // 📰 Seulement sur le hub : qui arrive en pleine partie (lien de
+        // salon, rafraîchissement) la verra en revenant à l'accueil, pas
+        // par-dessus sa question. Elle n'est marquée vue qu'à la fermeture.
+        annonceAffichee() {
+            return this.annonceAVoir && this.annoncePrete && this.surHub;
+        },
+
         surHub() {
             return this.surAccueil && this.homeScreen === 'hub';
         },
@@ -4953,6 +5039,35 @@ createApp({
                 document.body.appendChild(dust);
                 setTimeout(() => dust.remove(), 760);
             }, { passive: true });
+        },
+
+        // 🪟 La parallaxe de l'illustration d'accueil (reprise du prototype
+        // « accueil-styles ») : l'image glisse de quelques pixels À L'OPPOSÉ
+        // de la souris, et c'est ce décalage qui la décolle du panneau.
+        // ⚠️ On n'écrit que deux variables sur <html>, et une fois par image
+        // au plus (requestAnimationFrame) : le CSS fait le reste, transition
+        // comprise. Rien sur téléphone (pas d'illustration, pas de souris),
+        // ni si l'on a demandé moins de mouvement.
+        initParallaxe() {
+            if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const racine = document.documentElement;
+            let x = 0, y = 0, attente = false;
+            const poser = () => {
+                attente = false;
+                racine.style.setProperty('--mx', x.toFixed(3));
+                racine.style.setProperty('--my', y.toFixed(3));
+            };
+            document.addEventListener('pointermove', (e) => {
+                if (e.pointerType !== 'mouse' || !this.surHub || this.isMobile) return;
+                x = e.clientX / window.innerWidth * 2 - 1;
+                y = e.clientY / window.innerHeight * 2 - 1;
+                if (!attente) { attente = true; requestAnimationFrame(poser); }
+            }, { passive: true });
+            // La souris sort de la fenêtre : l'image revient au centre.
+            document.documentElement.addEventListener('mouseleave', () => {
+                x = 0; y = 0;
+                if (!attente) { attente = true; requestAnimationFrame(poser); }
+            });
         },
 
         // « il y a 3 min ». Les stats se rechargent toutes les vingt secondes,
@@ -7510,6 +7625,7 @@ createApp({
                 poser(this.dive, 'questions', r.dive.questions);
                 poser(this.dive, 'difficulte', r.dive.difficulte);
                 poser(this.dive, 'souffle', r.dive.souffle);
+                poser(this.dive, 'finale', r.dive.finale);
                 // ⚠️ Une COPIE : le tableau arrive du serveur et
                 // `basculerFamilleDive` le remplace entier plutot que de le
                 // muter, mais rien ne garantit qu un futur appel fera pareil.
@@ -7518,6 +7634,13 @@ createApp({
             if (r.clash) {
                 poser(this.clash, 'sousMode', r.clash.sousMode);
                 poser(this.clash, 'montee', r.clash.montee);
+                poser(this.clash, 'filtre', r.clash.filtre);
+                // ⚠️ LA LISTE AUSSI, et pas seulement la valeur choisie :
+                // sans elle le tiroir n a aucun bouton a dessiner, donc le
+                // reglage DISPARAIT a l ouverture du salon — il ne
+                // reviendrait qu au premier changement, qu on ne peut
+                // justement pas faire.
+                poser(this.clash, 'filtres', r.clash.filtres);
             }
             if (r.collect) {
                 poser(this.col, 'regleMain', r.collect.main);
@@ -9173,6 +9296,16 @@ createApp({
         // l ecran des modes lit la selection a l ouverture pour cadrer sa
         // carte. Pose apres, on voyait la grille s ouvrir sur le mode
         // precedent puis sauter.
+        // 📰 L'annonce — fermer, c'est la marquer vue, quel que soit le bouton.
+        fermerAnnonce() {
+            this.annonceAVoir = false;
+            try { localStorage.setItem(ANNONCE_CLEF, ANNONCE_VERSION); } catch (e) { /* navigation privée */ }
+        },
+        annonceSignaler(e) {
+            this.fermerAnnonce();
+            this.allerPage(e, '/signaler', '報', 'Signaler un bug');
+        },
+
         ouvrirModeVedette() {
             const m = this.modeAVenir;
             if (!m) return;
@@ -10478,7 +10611,38 @@ createApp({
             clearTimeout(this._diveEclatT);
             this._diveEclatT = setTimeout(() => { this.dive.eclat = 0; }, 820);
         },
+        // 🏁 Le compte à rebours final. Le serveur envoie ce qu'il RESTE (en
+        // ms), et l'échéance se fabrique sur notre montre — jamais l'inverse,
+        // voir le point d'horloge du CLAUDE.md. La partie se clôt côté
+        // serveur ; ici on ne fait que l'afficher.
+        diveFinaleDemarrer(resteMs, totalMs) {
+            clearInterval(this._diveFinaleT);
+            this.dive.finaleTotal = totalMs || 60000;
+            this.dive.finaleFin = Date.now() + Math.max(0, resteMs || 0);
+            const tic = () => {
+                const s = Math.max(0, Math.ceil((this.dive.finaleFin - Date.now()) / 1000));
+                this.dive.finaleSec = s;
+                if (!s) { clearInterval(this._diveFinaleT); this._diveFinaleT = null; }
+            };
+            tic();
+            if (this.dive.finaleSec) this._diveFinaleT = setInterval(tic, 250);
+        },
+        diveFinaleArreter() {
+            clearInterval(this._diveFinaleT);
+            this._diveFinaleT = null;
+            this.dive.finaleFin = 0;
+            this.dive.finaleSec = 0;
+        },
+        // « 0:47 », comme une horloge de match.
+        diveFinaleTexte() {
+            // Au repos (compte pas encore lancé), la minute entière : c'est ce
+            // que le chrono grisé du panneau « terminé » annonce d'avance.
+            const s = this.dive.finaleSec || Math.round((this.dive.finaleTotal || 60000) / 1000);
+            return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+        },
+
         demonterDive() {
+            this.diveFinaleArreter();
             clearInterval(this._diveTic);
             this._diveTic = null;
             clearTimeout(this._diveEclatT);
@@ -10524,7 +10688,9 @@ createApp({
             if (window.DiveSon) window.DiveSon.rate();
             if (v.raison === 'brulee') {
                 this.dive.fbType = 'brule';
-                this.dive.fb = `« ${v.nom} » a déjà été citée dans cette partie.`;
+                // Les brûlées sont à chacun depuis le 6 déc. 2026 : seul
+                // SOI-MÊME ne peut plus la redire.
+                this.dive.fb = `« ${v.nom} » : tu l'as déjà donnée dans cette partie.`;
             } else if (v.raison === 'deja') {
                 this.dive.fbType = '';
                 this.dive.fb = 'Tu as déjà répondu à cette question.';
@@ -12932,7 +13098,18 @@ createApp({
                 if (data.correcteur !== undefined) this.bombanime.correcteur = data.correcteur;
             });
 
-            this.socket.on('game-deactivated', () => {
+            this.socket.on('game-deactivated', (d) => {
+                // ⏳ Fermé par le serveur pour inactivité : tout le monde
+                // repart à l'accueil, hôte compris, et le podium aussi — le
+                // garder à l'écran laisserait un salon qui n'existe plus.
+                if (d && d.raison === 'inactivite') {
+                    this.stopBombTicking();
+                    this.colOublier();
+                    this.stopTimer();
+                    this.quitterSalonLocalement();
+                    this.showNotification('Salon fermé après une période d\'inactivité.', 'info', true);
+                    return;
+                }
                 // ⚠️ PAS de colOublier() ici. Il remet « endStep » a zero, et
                 // endStep est ce qui revele les places de TOUS les ecrans de fin
                 // — quiz, Rush, Ascension, Collect. Appele avant le garde-fou
@@ -14913,6 +15090,7 @@ createApp({
                     tourParTour: d.tourParTour !== false,
                     sansFond: !!d.sansFond, vies: 2,
                     fini: false, finClassement: [],
+                    finaleFin: 0, finaleSec: 0,
                     profondeur: 0, numero: 0, reveil: null,
                     // ⚠️ `texte` REMIS À VIDE, et ce n'est pas du ménage : la
                     // carte de question n'apparaît que lorsqu'il y en a une
@@ -15026,6 +15204,12 @@ createApp({
                 const avant = new Map((this.dive.plongeurs || [])
                     .map((p) => [p.playerId, p.profondeur]));
                 this.dive.plongeurs = d.classement || [];
+                // ⚠️ L'ÉCRAN « LES AUTRES DESCENDENT ENCORE » SUIT LE DIRECT.
+                // Son classement n'était posé qu'une fois, par
+                // `dive-attente-fin` : il restait figé sur l'instant où l'on
+                // avait fini, alors que c'est précisément l'écran où l'on
+                // regarde les autres avancer.
+                if (this.dive.fini) this.dive.finClassement = d.classement || [];
                 // 900 ms : la durée d'un voyage court. On ne connaît pas
                 // celle du voisin — elle dépend de sa distance — et la lui
                 // demander ne vaudrait pas un message de plus.
@@ -15034,6 +15218,11 @@ createApp({
 
             // Mêlée : j'ai fini mes sept questions, les autres descendent
             // encore. On reste dans le monde à les regarder.
+            // 🏁 La moitié a fini : une minute pour les autres.
+            this.socket.on('dive-finale', (d) => {
+                this.diveFinaleDemarrer(d && d.reste, d && d.total);
+            });
+
             this.socket.on('dive-attente-fin', (d) => {
                 this.dive.fini = true;
                 this.dive.reveil = null;
@@ -15184,6 +15373,8 @@ createApp({
                 // trois secondes, pas le souffle entier. Hors question, elle
                 // est vide.
                 this.diveLancerSouffle(surQuestion ? (d.reste || 0) : 0);
+                if (d.finaleReste > 0) this.diveFinaleDemarrer(d.finaleReste, d.finaleTotal);
+                else this.diveFinaleArreter();
                 this.$nextTick(() => {
                     this.monterDive();
                     // Les voisins posés où ils en sont, sans voyage : celui

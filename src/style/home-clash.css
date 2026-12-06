@@ -43,7 +43,15 @@
        ×1,19 en 1366×768, ×1,39 en 1600×900, ×1,67 en 1080p — net partout.
        En 1440p sans borne elle monte à 778 px, soit ×2,22, et le flou se
        voit. 620 px ramène le pire des cas sous ×1,8. */
-    --cl-h-carte: min(54vh, calc(100vh - 300px), 620px);
+    /* ⚠️ ET UNE BORNE EN LARGEUR, posée le 6 déc. 2026 avec le passage
+       côte à côte sous 760 px. La hauteur ne disait rien de la place
+       horizontale : à 573 px de large un camp n'offre que 230 px, et la
+       carte en réclamait 281 — elle débordait sur le trait du milieu. Les
+       56 px retranchés sont le rembourrage du camp (2 × 24) plus huit de
+       jeu. ⚠️ `50vw`, PAS `50%` : la règle vit sur `.clash`, qui fait
+       toute la largeur ; `50%` y vaudrait la moitié de l'écran entier. */
+    --cl-h-carte: min(54vh, calc(100vh - 300px), 620px,
+                      calc((50vw - 56px) * 350 / 225));
 
     background: var(--cl-fond);
     color: var(--cl-papier);
@@ -290,16 +298,24 @@
    oblique, Médaillon, Éclat, Deux traits — restent sur la planche :
    https://claude.ai/artifact/CSFRnJqUDiJiPKA8eCtaAU
    ⚠️ Le petit sceau rouge au kanji 比 qu'il remplaçait était l'ancien. Ne
-   pas le remettre : il était trop petit, c'est ce qui a lancé la série. */
+   pas le remettre : il était trop petit, c'est ce qui a lancé la série.
+   ⚠️ SA TAILLE SUIT LA LARGEUR DE L'ÉCRAN, depuis le 6 déc. 2026. En
+   côte à côte, ce qui le sépare des deux cartes vaut `largeur du camp −
+   largeur de la carte` : 520 px sur un 1600, mais 56 sur une fenêtre de
+   573. À sa taille de bureau il tombait alors en plein sur le menton de
+   l'un et sur les mains de l'autre. Les trois clamps atteignent leur
+   maximum vers 970 px — au-delà, rien n'a bougé. */
 .clash-sceau {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
     z-index: 4; display: grid; place-items: center;
-    width: 170px; height: 120px; pointer-events: none;
+    width: clamp(100px, 17.5vw, 170px); height: clamp(66px, 12.4vw, 120px);
+    pointer-events: none;
 }
 /* La lame. Le `clip-path` lui donne l'irrégularité d'un trait tiré à la
    main : un rectangle net ressemblerait à une barre de menu. */
 .clash-sceau i {
-    position: absolute; left: -6%; top: 50%; width: 112%; height: 7px;
+    position: absolute; left: -6%; top: 50%; width: 112%;
+    height: clamp(4px, 0.72vw, 7px);
     background: var(--cl-encre);
     transform: translateY(-50%) rotate(-14deg);
     clip-path: polygon(0 42%, 14% 10%, 40% 30%, 66% 4%, 88% 34%, 100% 18%,
@@ -308,7 +324,7 @@
 }
 .clash-sceau b {
     position: relative;
-    font: 96px/1 "Bebas Neue", sans-serif; letter-spacing: .04em;
+    font: clamp(48px, 9.9vw, 96px)/1 "Bebas Neue", sans-serif; letter-spacing: .04em;
     color: var(--cl-papier);
     text-shadow: 4px 4px 0 #15120f, -4px -4px 0 #15120f,
                  4px -4px 0 #15120f, -4px 4px 0 #15120f;
@@ -402,29 +418,144 @@
    ⚠️ ET LE BIAIS TOMBE À ZÉRO. Le trait en biais n'a de sens que côte à
    côte ; en colonne il découperait les deux cartes en travers.
    ════════════════════════════════════════════════════════════════ */
-@media (orientation: portrait), (max-width: 760px) {
-    .clash { --cl-biais: 0vh; --cl-h-carte: min(34vh, calc(50vh - 112px)); }
+/* ⚠️⚠️ 540 px, ET PLUS « portrait OU ≤ 760 px ». L'ancienne condition
+   empilait les camps dès qu'un écran était plus haut que large — donc sur
+   une fenêtre de bureau de 573 px, et sur une tablette en portrait. Mesuré
+   le 6 déc. 2026 à 573×812 : empilée, la carte tombait à 34 % de la
+   largeur et il restait 380 px de noir de chaque côté pendant qu'on se
+   battait pour des pixels EN HAUTEUR. Côte à côte au même endroit, elle
+   passe de 177 à 230 px de large. Sous 540 px seulement, deux cartes
+   côte à côte feraient 150 px chacune : là, l'empilement reste le bon
+   choix, et c'est tout ce bloc. */
+@media (max-width: 540px) {
+    /* ⚠️⚠️ EN COLONNE, LE TEXTE MONTE SUR LA CARTE — il n'est plus dessous.
+       Mesuré le 6 déc. 2026 à 573×812 : la carte (276 px) plus ses trois
+       lignes (100 px) plus le bandeau (54 px) dépassaient la demi-page de
+       40 px. Le camp porte `overflow: hidden`, donc rien ne le disait : la
+       ligne de favoris du camp du HAUT atterrissait en plein sur la lame
+       — 44 px de recouvrement — et ses quatre derniers pixels étaient
+       rognés par le bord du camp.
+       Deux réponses étaient possibles, et une seule tient : rapetisser le
+       portrait (Adem : « encore trop petit »), ou lui rendre les cent
+       pixels du texte. Le nom chevauchait DÉJÀ le bas de la carte
+       (`margin-top: -1.05em`) ; on va au bout de ce geste et les trois
+       lignes passent DANS la carte, sur un voile. Le portrait récupère la
+       place, et le nombre ne peut plus toucher le VS puisqu'il est borné
+       par le bas de la carte.
+       ⚠️ ET LE BIAIS TOMBE À ZÉRO. Le trait en biais n'a de sens que côte
+       à côte ; en colonne il découperait les deux cartes en travers. */
+    /* ⚠️⚠️ « TAMPON DE CÔTÉ » — le badge QUITTE le milieu, retenu par Adem
+       le 6 déc. 2026 au banc `/prototypes/clash-mobile` (piste D sur six).
+       Tant que le VS siégeait entre les deux cartes, il leur mangeait
+       70 px de haut et on ne pouvait que choisir QUI reculait. Posé dans
+       la marge de droite, à hauteur de lame et hors des cartes, il ne
+       coûte plus rien : les deux cartes se calent sur la lame et prennent
+       38 px chacune. Trois pistes mortes avec lui — reculer la carte du
+       haut (A), répartir l'air aux bords (B), retourner son texte en haut
+       pour que le badge touche l'image (C).
+
+       ⚠️ LES DEUX CARTES NE SONT PLUS CENTRÉES DANS LEUR CAMP : celle du
+       haut se range EN BAS du sien, celle du bas EN HAUT. C'est ce qui les
+       met à la même distance de la lame sans calcul, et c'est pour ça que
+       le `justify-content` des deux camps est retourné. Tout l'air en trop
+       part donc aux BORDS de l'écran, là où il ne sépare rien.
+       ⚠️ Conséquence : la hauteur de carte ne se dérive plus d'un
+       centrage, elle se LIT sur les rembourrages. `50vh − 96` = la moitié
+       d'écran, moins les 84 px qui dégagent le bandeau (71 px de haut) et
+       les 12 px de jour avant la lame. Changer l'un des deux change le
+       96 — rien d'autre ne le rattrape.
+       ⚠️ ET LA CARTE DU BAS EST POSÉE 20 PX PLUS BAS que son vis-à-vis
+       (32 au lieu de 12), demandé le même jour : le bandeau occupe le haut
+       de l'écran, pas le bas, donc à distance égale de la lame l'ensemble
+       penchait vers le haut. Ces vingt pixels ne lui coûtent PAS de
+       hauteur — elle est calée par le haut, c'est l'air du bas qui paie. */
+    .clash {
+        --cl-biais: 0vh;
+        --cl-h-carte: min(42vh, calc(50vh - 96px));
+        /* La largeur que le navigateur déduit de `aspect-ratio`, écrite
+           ici parce que le tampon doit se placer PAR RAPPORT au bord de la
+           carte et que le CSS ne sait pas lire une largeur calculée. */
+        --cl-l-carte: calc(var(--cl-h-carte) * 225 / 350);
+    }
     .clash-scene { flex-direction: column; }
     .clash-camp.g, .clash-camp.d {
-        flex: 1 1 50%; margin: 0; clip-path: none; padding: 54px 16px 16px;
+        flex: 1 1 50%; margin: 0; clip-path: none; padding-left: 16px; padding-right: 16px;
     }
+    .clash-camp.g { justify-content: flex-end; padding-top: 84px; padding-bottom: 12px; }
+    .clash-camp.d { justify-content: flex-start; padding-top: 32px; padding-bottom: 14px; }
+    /* Le voile qui porte le texte. ⚠️ IL VIT DANS LA CARTE, et c'est ce
+       qui le fait épouser les bords déchirés : le `clip-path` de la carte
+       découpe ses enfants. Posé sur `.clash-txt`, qui est son frère, il
+       aurait rendu un rectangle net sous un bas de carte irrégulier. */
+    .clash-carte::before {
+        content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+        height: 48%; z-index: 2; pointer-events: none;
+        background: linear-gradient(transparent,
+            rgba(10, 9, 8, .62) 38%, rgba(10, 9, 8, .94) 78%);
+    }
+    /* La carte cassée n'a plus d'image : son voile n'aurait plus rien à
+       assombrir, il ne resterait qu'un dégradé sombre dans un cadre vide. */
+    .clash-camp.casse .clash-carte::before { opacity: 0; }
+    .clash-txt {
+        position: absolute; left: 0; right: 0; bottom: 9px; z-index: 5;
+        margin-top: 0; padding: 0 6px;
+    }
+    /* ⚠️ LA LAME EST FINE ICI — 2 px et presque transparente, contre 5 et
+       .75 au bureau. Elle n'a plus le badge pour la porter : seule au
+       milieu, à sa grosseur de bureau, elle devenait une barre de menu en
+       travers de l'écran. Elle ne sépare plus, elle marque. */
     .clash-trait {
         left: 0; right: 0; top: 50%; bottom: auto;
-        width: auto; height: 5px; transform: translateY(-50%);
+        width: auto; height: 2px; opacity: .45; transform: translateY(-50%);
         background: linear-gradient(90deg, transparent, #e9e2d3 12%, #e9e2d3 88%, transparent);
         clip-path: polygon(0 0, 3% 100%, 30% 70%, 55% 100%, 80% 60%, 100% 100%,
                            97% 0, 70% 30%, 45% 0, 20% 35%);
     }
-    /* La lame tient en largeur sur un téléphone, mais pas à sa taille de
-       bureau : elle mordrait sur les deux cartes. */
-    .clash-sceau { width: 118px; height: 80px; }
-    .clash-sceau b { font-size: 58px; }
-    .clash-sceau i { height: 5px; }
+    /* ⚠️ LE TAMPON, ET SA PLACE SE CALCULE. Il se pose au MILIEU de la
+       marge droite : la carte est centrée, son bord droit est donc à
+       `50vw + largeur/2`, et le centre du jour qui reste vaut
+       `75vw + largeur/4`. Écrit comme ça, il garde le même jour des deux
+       côtés quelle que soit la hauteur de l'écran — à 390×830 il tombe à
+       20 px du bord de la carte ET 20 px du bord de l'écran, sans qu'un
+       seul nombre ait été posé à la main.
+       ⚠️ ET IL EST BLANC, pas vermillon comme au banc (Adem, 6 déc. 2026).
+       Le vermillon ne vivait que dans le trait de pinceau du badge, qui
+       disparaît ici : un aplat rouge de cinquante pixels devenait la seule
+       tache de couleur de l'écran, et elle tirait l'œil hors des deux
+       visages qu'on vient comparer. En papier, il appartient à la lame.
+       ⚠️ Donc `text-shadow: none` ET une encre sombre sur le `b` : le
+       cernage de quatre ombres noires et le blanc des lettres sont faits
+       pour un badge posé SUR une image, pas pour un aplat clair. */
+    .clash-sceau {
+        left: calc(75vw + var(--cl-l-carte) / 4);
+        width: 52px; height: 34px;
+        background: var(--cl-papier);
+        clip-path: polygon(4% 0, 100% 3%, 96% 100%, 0 97%);
+    }
+    .clash-sceau i { display: none; }
+    .clash-sceau b { font-size: 26px; color: #15120f; text-shadow: none; }
     .clash-kanji { font-size: clamp(150px, 42vw, 280px); }
-    .clash-val { height: clamp(34px, 9vw, 52px); }
-    .clash-val b { font-size: clamp(34px, 9vw, 52px); }
-    .clash-nom { font-size: clamp(24px, 6.5vw, 40px); }
-    .clash-tete { padding: 10px 12px 0; gap: 3px; }
+    /* ⚠️ Le nombre peut DÉBORDER la carte, et c'est voulu : il est centré,
+       la carte ne fait que 200 px de large, et six chiffres plus le mot
+       « favoris » n'y tiennent pas toujours. Débordant de quelques pixels
+       sur le camp, il reste lisible ; rétréci pour entrer, il cessait
+       d'être ce qu'on vient lire. */
+    .clash-val { height: clamp(28px, 6.4vw, 40px); margin-top: 7px; gap: 9px; }
+    .clash-val b { font-size: clamp(28px, 6.4vw, 40px); }
+    .clash-val span { font-size: 11px; letter-spacing: .2em; }
+    .clash-nom { font-size: clamp(24px, 5.8vw, 36px); }
+    .clash-serie-nom { font-size: 10px; letter-spacing: .26em; margin-top: 3px; }
+    /* ⚠️ 20 px DU BORD, PAS 10. Le bandeau collait au haut de l'écran sur
+       un téléphone — demandé par Adem le 6 déc. 2026, la même remarque
+       qu'au bureau la veille. Les 64 px de rembourrage du camp s'en
+       déduisent : le bandeau fait 63 px de haut une fois descendu.
+       ⚠️ Et `gap: 10px`, pas 3 : à trois pixels, « SÉRIE 0 RECORD 0 » se
+       lisait comme la seconde ligne de la question au lieu de deux
+       compteurs à part (Adem, 6 déc. 2026). Le bandeau passe de 63 à
+       70 px — il tient donc toujours sous les 74 px de rembourrage du
+       camp, qui n'ont pas à bouger ; les porter à 81 coûterait sept
+       pixels de carte, le double en comptant le recentrage. */
+    .clash-tete { padding: 20px 12px 0; gap: 10px; }
 }
 
 /* On respecte le réglage système : plus de respiration de fond ni de

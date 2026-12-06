@@ -181,6 +181,19 @@ async function json(chemin, opts) {
     // L'état d'avant, mesuré et non supposé.
     const stats0 = (await json('/admin/site/stats?code=' + q)).corps;
     SEUILS = { seuilCompteur: stats0.seuilCompteur, seuilListe: stats0.seuilListe };
+
+    // 🧪 Hors production, le serveur n'enregistre plus ses parties — la base
+    // est celle de la PRODUCTION et les parties d'essai la polluaient. Ce
+    // test-ci a justement besoin de l'écriture : on le dit au lieu de le
+    // laisser échouer sur « 0 → 0 ligne(s) », qui ressemblerait à une
+    // régression du seuil alors que c'est l'interrupteur.
+    if (stats0.ecritLHistorique === false) {
+        console.log('\n❌ Le serveur n\'enregistre PAS les parties (hors production).');
+        console.log('   Ce test vérifie qu\'une partie à deux entre en base : il lui faut');
+        console.log('   l\'écriture. Relancer le serveur avec HISTORIQUE_LOCAL=1.');
+        console.log('   ⚠️ Et la retirer ensuite : cette base est celle de la production.');
+        process.exit(1);
+    }
     const avant = stats0.parties.length;
     const publicAvant = (await json('/api/home-stats')).corps.gamesPlayed;
     console.log('   ' + avant + ' partie(s) en base, compteur public à ' + publicAvant);

@@ -31,7 +31,11 @@ const dodo = (ms) => new Promise((r) => setTimeout(r, ms));
 function brancher(code, pseudo, id) {
     return new Promise((resolve) => {
         const s = io(BASE, { transports: ['websocket'], forceNew: true });
-        const recu = { duels: [], verdicts: [], depart: null, reprise: null };
+        // ⚠️ `fins` et `desactive` existent pour prouver une ABSENCE : Clash
+        // n'a pas de podium (Adem, 6 déc. 2026). Un test qui ne compte que ce
+        // qui arrive ne peut pas voir un écran de fin revenir par mégarde.
+        const recu = { duels: [], verdicts: [], depart: null, reprise: null,
+                       fins: [], desactive: false };
         s.on('connect', () => {
             s.emit('register-authenticated', { playerId: id, username: pseudo, avatar: 'goku.webp' });
             setTimeout(() => {
@@ -43,6 +47,8 @@ function brancher(code, pseudo, id) {
         s.on('clash-duel', (d) => { recu.duels.push(d); });
         s.on('clash-verdict', (d) => { recu.verdicts.push(d); });
         s.on('clash-reprise', (d) => { recu.reprise = d; });
+        s.on('clash-fin', (d) => { recu.fins.push(d); });
+        s.on('game-deactivated', () => { recu.desactive = true; });
     });
 }
 
@@ -106,6 +112,10 @@ function brancher(code, pseudo, id) {
     titre('3. UN SEUL JOUEUR, PUIS LE DÉPART');
 
     const ada = await brancher(code, 'Ada', 'j-ada');
+    // 🚪 Un second joueur, et il a un seul rôle : prouver qu'un départ ne
+    // coupe QUE celui qui part. Sans lui, « quitter, c'est finir » ne se
+    // distingue pas de « quitter ferme le salon ».
+    const bob = await brancher(code, 'Bob', 'j-bob');
     const depart = await (await fetch(BASE + '/admin/start-game', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Host-Token': jeton },
@@ -163,12 +173,49 @@ function brancher(code, pseudo, id) {
     }
     dire(ada.recu.duels.length >= 3, 'les duels se sont enchaînés', String(ada.recu.duels.length));
 
-    titre('5. ON S’EN VA SANS TERMINER');
-    // ⚠️ Pas de `/admin/end-game` : voir l’en-tête. On ferme la socket et on
-    // laisse le salon mourir de lui-même, sans rien écrire en base.
-    ada.s.close();
-    await dodo(300);
-    dire(true, 'partie abandonnée, rien n’entre dans l’historique');
+    titre('5. QUITTER, C’EST FINIR — ET SANS PODIUM');
+
+    // 🚪 Décision d’Adem du 6 déc. 2026 : il n’y a pas de fin de partie. Le
+    // seul moment où ça s’arrête est celui où l’on s’en va.
+    //
+    // ⚠️ ET SON ENTRÉE DOIT SURVIVRE À SON DÉPART. Elle porte son record, que
+    // la récolte du classement lit à la fermeture du salon : `quitter`
+    // l’effaçait, et le palmarès du partant valait zéro. Le défaut ne se
+    // voyait nulle part — le mode marchait, il ne classait simplement personne.
+    const duelsBobAvant = bob.recu.duels.length;
+    ada.s.emit('leave-lobby', { playerId: ada.id, username: 'Ada' });
+    await dodo(500);
+    dire(!ada.recu.fins.length, '⚠️ quitter ne renvoie AUCUN podium au partant');
+    dire(!bob.recu.desactive, '⚠️ et ça ne coupe PAS la partie de celui qui reste');
+
+    // Bob continue : la preuve que le départ d’un non-hôte n’arrête que lui.
+    bob.s.emit('clash-choix', { cote: 'gauche' });
+    await dodo(320);
+    bob.s.emit('clash-suivant');
+    await dodo(320);
+    dire(bob.recu.duels.length > duelsBobAvant,
+         '… il reçoit même un duel de plus après le départ d’Ada',
+         duelsBobAvant + ' → ' + bob.recu.duels.length);
+
+    titre('6. L’HÔTE REFERME — ET LÀ NON PLUS, PAS D’ÉCRAN DE FIN');
+
+    // ⚠️ C’est la vraie porte de sortie, et celle de TOUS les modes :
+    // « l’hôte referme son salon, il n’a rien à annoncer » (app.js). C’est
+    // elle qui appelle `terminer`, donc la seule qui récolte les records.
+    const ferme = await (await fetch(BASE + '/admin/toggle-game', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Host-Token': jeton },
+        body: JSON.stringify({ motDePasse: MDP, playerId: 'hote-clash' }),
+    })).json();
+    dire(ferme && ferme.isActive === false, 'le salon se referme',
+         JSON.stringify(ferme).slice(0, 60));
+    await dodo(500);
+    dire(!bob.recu.fins.length,
+         '⚠️ AUCUN podium n’atteint les joueurs restants',
+         bob.recu.fins.length + ' message(s) de fin');
+    dire(bob.recu.desactive === true,
+         '… c’est `game-deactivated` qui les ramène au lobby, comme partout ailleurs');
+    bob.s.close();
 
     console.log(`\n${ok} verts, ${ko} rouge${ko > 1 ? 's' : ''}`);
     process.exit(ko ? 1 : 0);

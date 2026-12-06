@@ -24,15 +24,74 @@ const FICHIER = path.join(__dirname, 'clash-favoris.json');
 
 let VIVIER = null;
 
-function charger() {
-    if (VIVIER) return VIVIER;
-    const brut = JSON.parse(fs.readFileSync(FICHIER, 'utf8'));
-    // Trié par favoris décroissants une fois pour toutes : le rang d'un
-    // personnage dans ce tableau EST sa notoriété, et le tirage s'en sert.
-    VIVIER = brut.personnages
-        .filter((p) => p && p.img && p.favoris > 0)
-        .sort((a, b) => b.favoris - a.favoris);
-    return VIVIER;
+// 🔍 LES FILTRES — choisir un sous-ensemble par son SENS.
+//
+// ⚠️ UN FILTRE N'EST PAS UNE BORNE DE RANG. Le réglage « Personnages »
+// (120 · 200 · 300 · Tous) qui a vécu une journée coupait par la notoriété ;
+// celui-ci coupe par le sujet. La différence se voit en jouant : une borne
+// rend le mode plus facile, un filtre le rend DIFFÉRENT.
+//
+// ⚠️ ET SEUL « tout » COMPTE AU CLASSEMENT (Adem, 6 déc. 2026). Les parties
+// filtrées sont enregistrées comme les autres — c'est une règle de LECTURE,
+// dans `CLASSEMENT_RECORDS.clash.filtres` — mais elles n'entrent pas au
+// palmarès : un record doit être unique pour avoir du prix. Ajouter un filtre
+// ici ne change donc rien au palmarès, et c'est voulu.
+//
+// Pour en ajouter un : une entrée ici, et rien d'autre côté serveur. Le
+// client lit la liste par `clash-config`, il ne la recopie pas.
+const FILTRES = {
+    tout:          { nom: 'Tout', garde: null },
+    // 🎭 `principal` vient du champ `role` de MAL, relevé une fois et rangé
+    // dans `clash-favoris.json`. ⚠️ Son ABSENCE vaut « second rôle » : on
+    // n'écrit que les `true`, mille `false` alourdiraient le fichier sans
+    // rien apprendre.
+    protagonistes: { nom: 'Protagonistes', garde: (p) => p.principal === true },
+};
+
+// ⚠️ LE PLANCHER, ET IL N'EST PAS DÉCORATIF. Le tirage exclut ce qu'on a
+// déjà vu (jusqu'à 66 % du vivier) et exige une bande d'écart : sous une
+// quarantaine de têtes, les mêmes reviennent au quatrième duel et la bande
+// ne trouve plus personne, donc elle se relâche — le filtre rendrait un mode
+// à la fois répétitif ET plus facile, sans que rien ne le dise. Un filtre
+// trop maigre est donc REFUSÉ au démarrage, pas rendu silencieusement bancal.
+const MIN_VIVIER = 40;
+
+// Un cache par filtre : la lecture du fichier et le tri ne se refont pas à
+// chaque duel. ⚠️ `tout` reste dans `VIVIER` pour que `charger()` sans
+// argument garde exactement son ancien comportement — les suites et
+// `clash-page.js` l'appellent comme ça.
+const CACHES = new Map();
+
+function charger(filtre) {
+    if (!VIVIER) {
+        const brut = JSON.parse(fs.readFileSync(FICHIER, 'utf8'));
+        // Trié par favoris décroissants une fois pour toutes : le rang d'un
+        // personnage dans ce tableau EST sa notoriété, et le tirage s'en sert.
+        VIVIER = brut.personnages
+            .filter((p) => p && p.img && p.favoris > 0)
+            .sort((a, b) => b.favoris - a.favoris);
+    }
+    const def = FILTRES[filtre];
+    if (!def || !def.garde) return VIVIER;
+    if (!CACHES.has(filtre)) CACHES.set(filtre, VIVIER.filter(def.garde));
+    return CACHES.get(filtre);
+}
+
+// ⚠️ Le filtre se lit sur l'ÉTAT DU SALON et nulle part ailleurs. Le lire
+// dans le réglage du client aurait fait deux vérités, et c'est le serveur
+// qui tire. Un filtre inconnu retombe sur « tout » plutôt que sur un vivier
+// vide : un salon ouvert avec une vieille valeur doit rester jouable.
+function vivierDe(etat) {
+    return charger(etat && FILTRES[etat.filtre] ? etat.filtre : 'tout');
+}
+
+// Ce que le client doit afficher dans son tiroir. ⚠️ Il reçoit AUSSI le
+// compte : « Protagonistes · 412 » répond tout seul à « est-ce que ça vaut
+// le coup », là où un libellé nu laisse deviner.
+function filtresDisponibles() {
+    return Object.entries(FILTRES).map(([id, d]) => ({
+        id, nom: d.nom, combien: charger(id).length,
+    }));
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -103,20 +162,39 @@ function avancement(serie, montee) {
 const ecart = (a, b) => (a >= b ? a / Math.max(b, 1) : b / Math.max(a, 1));
 
 // Tire un rang dans [0, n[ en favorisant le haut du classement.
-// `Math.pow(hasard, 1.7)` tasse le tirage vers 0 : le premier quart du
-// vivier sort environ deux fois plus souvent que le dernier.
+// `Math.pow(hasard, 2.2)` tasse le tirage vers 0.
 function rangPondere(n, hasard) {
-    return Math.min(n - 1, Math.floor(Math.pow(hasard(), 1.7) * n));
+    return Math.min(n - 1, Math.floor(Math.pow(hasard(), 2.2) * n));
 }
 
-// Le premier des deux : n'importe qui, à la notoriété près.
+// ⚠️ LE PREMIER TIRÉ EST BORNÉ AU HAUT DU CASTING, LE SECOND NON. C'est LUI
+// qui décide du duel : la bande colle le challenger à ses favoris, donc une
+// référence obscure appelle forcément un challenger obscur, et l'on obtient
+// un pile ou face. Mesuré à 1 290 personnages sans cette borne : **21 % des
+// duels opposaient deux personnages sous 500 favoris**, contre 0 % du temps
+// où le vivier était plafonné à 300. Avec le premier tiré pris dans les
+// 70 % du haut, on tombe à **2 %**, sans perdre la variété — 535 têtes
+// différentes sur 480 duels contre 640 sans borne, pour le même écart moyen.
+//
+// ⚠️ CE N'EST PAS LE CAP QU'ADEM A RETIRÉ. Le bas du casting reste
+// parfaitement atteignable : il sort comme CHALLENGER, face à quelqu'un de
+// sa valeur. Ce qu'on refuse, c'est qu'il serve de point de départ.
+//
+// Renforcer l'exposant ne suffisait pas : même à 4,5 il restait 11 % de
+// duels entre méconnus, et la variété tombait à 524 têtes. L'exposant
+// pondère, la borne décide.
+const PART_PREMIER = 0.7;
+
 function tirerPremier(etat, exclus, hasard) {
-    const pool = charger();
+    const tout = vivierDe(etat);
+    // Le plancher de 60 protège un casting qui rétrécirait : à 50
+    // personnages, 70 % n'en laisserait que 35 et les mêmes reviendraient.
+    const pool = tout.slice(0, Math.max(60, Math.floor(tout.length * PART_PREMIER)));
     for (let essai = 0; essai < 60; essai++) {
         const p = pool[rangPondere(pool.length, hasard)];
         if (p && !exclus.has(p.id)) return p;
     }
-    return pool.find((p) => !exclus.has(p.id)) || pool[0];
+    return pool.find((p) => !exclus.has(p.id)) || tout.find((p) => !exclus.has(p.id)) || tout[0];
 }
 
 // Le second : il doit être à la bonne distance du premier.
@@ -125,7 +203,7 @@ function tirerPremier(etat, exclus, hasard) {
 // 182 116 n'a personne à 6 % près au-dessus de lui. Un duel un peu plus
 // facile vaut mieux qu'une manche qui ne part pas.
 function tirerSecond(etat, ref, exclus, serie, hasard) {
-    const pool = charger();
+    const pool = vivierDe(etat);
     const montee = etat.montee !== false;
     const vise = ecartExige(serie, montee, hasard);
     const haut = bandeHaute(avancement(serie, montee));
@@ -172,6 +250,11 @@ function etatNeuf() {
         // Appelé « Montée » et pas « Difficulté » : le réglage ne dit pas si
         // c'est dur, il dit si ça DEVIENT dur.
         montee: true,
+        // 🔍 Le sous-ensemble joué. Voir `FILTRES` en tête de fichier.
+        // ⚠️ Le défaut est « tout », et c'est le SEUL qui compte au
+        // classement : un salon qui ouvrirait sur un filtre priverait son
+        // hôte du palmarès sans le lui dire.
+        filtre: 'tout',
         joueurs: {},
     };
 }
@@ -223,10 +306,30 @@ function creerModule(deps) {
     function poser(gameState, playerId) {
         const etat = gameState.clash;
         const j = etatDe(gameState, playerId);
-        // ⚠️ `vus` NE SERT QU'À NE PAS SE RÉPÉTER TOUT DE SUITE. On ne garde
-        // que les derniers : interdire les 300 déjà vus viderait le vivier
-        // au bout d'une longue série, et c'est justement là qu'on y tient.
-        const exclus = new Set(j.vus.slice(-40));
+        // ⚠️ PERSONNE NE REVIENT DANS UNE MÊME SÉRIE. `vus` repart à vide à
+        // chaque nouvelle série (`joueurNeuf`), donc l'exclure en entier
+        // suffit — et la série est le seul horizon qui compte, c'est elle
+        // qu'on essaie de tenir.
+        //
+        // La mémoire ne portait d'abord que sur les 40 derniers, de peur de
+        // vider la bande. Mesuré ensuite sur une série parfaite de 120 duels
+        // à 700 personnages : 206 têtes différentes et 34 retours, le premier
+        // au 34e duel. Et la bande, au plus serré (série 20, ×1,06 à ×1,43),
+        // laisse encore 74 candidats sur 700 — de quoi écarter deux cents
+        // déjà-vus sans l'assécher.
+        //
+        // ⚠️ LE PLAFOND DES DEUX TIERS N'EST PAS DÉCORATIF. Sur une série
+        // interminable, exclure tout le monde finirait par ne rien laisser :
+        // le tirage retomberait sur son filet et rendrait des duels PLUS
+        // LARGES, c'est-à-dire plus faciles, juste au moment où ils devraient
+        // être impossibles. Au-delà, on ne garde que les plus récents.
+        // ⚠️ Le plafond se compte sur le vivier FILTRÉ, pas sur les 1 364.
+        // Avec « Protagonistes », les deux tiers de 1 364 n'auraient jamais
+        // été atteints : on aurait exclu tout le monde et le tirage serait
+        // tombé sur son filet à chaque duel.
+        const vivier = vivierDe(etat).length;
+        const plafond = Math.floor(vivier * 0.66);
+        const exclus = new Set(j.vus.length > plafond ? j.vus.slice(-plafond) : j.vus);
 
         if (etat.sousMode === 'reste' && j.gauche && j.serie > 0) {
             // Le gagnant reste : c'est celui des deux qui VAUT le plus, pas
@@ -254,7 +357,18 @@ function creerModule(deps) {
         try { charger(); } catch (e) {
             return { success: false, error: 'Le vivier de Clash est introuvable.' };
         }
-        if (charger().length < 20) return { success: false, error: 'Vivier trop maigre.' };
+        // ⚠️ ON REFUSE PLUTÔT QUE DE JOUER BANCAL. Voir `MIN_VIVIER` : sous
+        // ce plancher le tirage se relâche tout seul et rend un mode à la
+        // fois répétitif et plus facile, sans rien à l'écran pour le dire.
+        // Un refus nommé coûte un clic ; un mode qui ment coûte une soirée.
+        const dispo = vivierDe(etat);
+        if (dispo.length < MIN_VIVIER) {
+            const f = FILTRES[etat.filtre];
+            return { success: false, error: f && etat.filtre !== 'tout'
+                ? `Le filtre « ${f.nom} » ne réunit que ${dispo.length} personnages, `
+                  + `il en faut ${MIN_VIVIER}.`
+                : 'Vivier trop maigre.' };
+        }
 
         etat.active = true;
         etat.demarreA = Date.now();
@@ -344,6 +458,20 @@ function creerModule(deps) {
             .sort((a, b) => b.record - a.record || b.duels - a.duels);
     }
 
+    // ⚠️ PAS DE PODIUM, et ce n est pas un oubli (Adem, 6 dec. 2026).
+    //
+    // `clash-fin` partait d ici avec le classement du salon — et PERSONNE ne
+    // l ecoutait cote client. Le defaut ne se voyait pas, puisqu on ne peut
+    // terminer qu en refermant le salon : `game-deactivated` suit d une ligne
+    // et ramene tout le monde au lobby.
+    //
+    // Plutot que de lui ecrire un ecran, on retire l evenement. Clash est un
+    // mode de RECORD : la comparaison se fait sur la page classement, entre
+    // tous les joueurs du site, pas entre les trois d un salon. Un podium de
+    // salon aurait designe un vainqueur la ou le mode n en a pas.
+    //
+    // ℹ️ `classement()` reste : `recordFinishedGame` a besoin d un nom de
+    // vainqueur pour la ligne d historique du panneau.
     function terminer(gameState) {
         const etat = gameState.clash;
         if (!etat.active) return;
@@ -351,7 +479,6 @@ function creerModule(deps) {
         gameState.inProgress = false;
         const table = classement(gameState);
         const gagnant = table.length && table[0].record > 0 ? table[0] : null;
-        diffuser(gameState, 'clash-fin', { classement: table });
         if (recordFinishedGame) {
             recordFinishedGame({
                 mode: 'clash',
@@ -384,9 +511,32 @@ function creerModule(deps) {
         };
     }
 
+    // 🚪 QUITTER, C EST FINIR — et c est la seule fin du mode (Adem,
+    // 6 dec. 2026). Il n y a pas de podium : on enchaine les duels tant
+    // qu on veut, et le seul moment ou la partie s arrete est celui ou l on
+    // s en va.
+    //
+    // ⚠️ ON NE SUPPRIME PLUS SON ENTREE, et c etait un bug silencieux : elle
+    // porte son RECORD, que `recoltePourLeClassement` lit a la fermeture du
+    // salon. Effacee ici, le classement du partant valait zero — c est-a-dire
+    // que le mode aurait eu un palmares vide sans que rien ne le dise.
+    //
+    // ℹ️ L HOTE NE PASSE PAS PAR ICI. Son « Quitter » REFERME le salon
+    // (`backToHome` dans app.js : « l hote referme son salon, il n a rien a
+    // annoncer »), ce qui appelle `terminer` et ecrit tout. C est deja le
+    // comportement de tous les modes, il n y avait rien a inventer.
+    //
+    // ⚠️ Un NON-HOTE qui part est retire de `gameState.players` par
+    // `leave-lobby`, donc la recolte ne le verra plus et son record ne sera
+    // pas ecrit. C est le sort de l abandon dans tous les modes sauf
+    // BombAnime, et ca n est pas un oubli : le mode se joue en solo.
     function quitter(gameState, playerId) {
         const etat = gameState.clash;
-        if (etat && etat.joueurs) delete etat.joueurs[playerId];
+        const j = etat && etat.joueurs && etat.joueurs[playerId];
+        if (!j) return;
+        j.fini = true;
+        j.gauche = null;
+        j.droite = null;
     }
 
     return { demarrer, choisir, suivant, classement, terminer, etatPour, quitter,
@@ -396,4 +546,8 @@ function creerModule(deps) {
                          bandeHaute, avancement } };
 }
 
-module.exports = { etatNeuf, creerModule, charger, FICHIER };
+module.exports = { etatNeuf, creerModule, charger, FICHIER,
+                   // 🔍 Les filtres : `filtresDisponibles` part au client par
+                   // `clash-config`, `FILTRES` sert au serveur à refuser une
+                   // valeur inventée, `MIN_VIVIER` est le plancher.
+                   FILTRES, MIN_VIVIER, filtresDisponibles };

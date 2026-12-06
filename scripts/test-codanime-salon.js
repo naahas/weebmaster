@@ -391,6 +391,13 @@ const post = async (chemin, corps, jeton) => {
             headers: { 'X-Admin-Code': process.env.PANEL_ADMIN_CODE },
         });
         const j = await r.json().catch(() => ({}));
+        // 🧪 Hors production le serveur n'enregistre plus rien. On sauterait
+        // alors sur une VIEILLE partie codanime de la base et le contrôle
+        // passerait au vert sans avoir rien éprouvé — un faux vert est pire
+        // qu'un rouge. `HISTORIQUE_LOCAL=1` au serveur pour l'exercer.
+        if (j.ecritLHistorique === false) {
+            console.log('   ⏭️  sauté : le serveur n\'enregistre pas (HISTORIQUE_LOCAL=1 pour l\'exercer)');
+        } else {
         const mienne = (j.parties || []).find(p => p.mode === 'codanime');
         dire(!!mienne, 'la partie est bien dans l\'historique',
             mienne ? '#' + mienne.id : 'aucune partie codanime en base');
@@ -413,6 +420,7 @@ const post = async (chemin, corps, jeton) => {
         // Codanime y serait resté à 0 % quoi qu'on joue.
         dire(!!mienne && mienne.duration > 0, 'et la partie a une durée',
             mienne ? mienne.duration + ' s' : '—');
+        }
     } else {
         console.log('\n── Ce que la partie laisse en base : passé (PANEL_ADMIN_CODE absent)');
     }

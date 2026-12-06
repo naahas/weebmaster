@@ -137,9 +137,25 @@ verif('aucun argument ne fait pas tomber', 50, c.xpDeLaPartie('codanime').xp);
 
 // ⚠️ Chaque mode que `recordFinishedGame` connaît doit avoir sa ligne. Sans
 // ce controle, un mode ajoute demain paierait le defaut en silence.
-const MODES_DU_JEU = ['classic', 'rivalry', 'bombanime', 'rush', 'ascension', 'collect', 'choice', 'codanime'];
-verif('⚠️ les 8 modes du jeu ont leur ligne', [], MODES_DU_JEU.filter((m) => !c.XP_MODES[m]));
-verif('⚠️ … et chacune porte sa durée minimale', [], MODES_DU_JEU.filter((m) => !c.XP_MODES[m].duree));
+//
+// ⚠️⚠️ ET LA LISTE ETAIT EN RETARD DE DEUX MODES. Elle en citait huit alors
+// que le jeu en a dix : `dive` et `clash` manquaient, donc le filet censé
+// attraper exactement ça ne les regardait pas. Une liste ecrite a la main
+// vieillit — on la releve en ajoutant un mode, jamais plus tard.
+const MODES_DU_JEU = ['classic', 'rivalry', 'bombanime', 'rush', 'ascension',
+                      'collect', 'choice', 'codanime', 'dive', 'clash'];
+// ⚔️ Un mode peut legitimement ne rien payer (Clash), mais il doit le dire :
+// soit il a sa ligne de bareme, soit il est dans `SANS_CREDIT`. Jamais ni
+// l un ni l autre — c est ce cas-la, et lui seul, qui paie le defaut en
+// silence.
+verif('⚠️ chaque mode du jeu a sa ligne OU est declare sans credit', [],
+    MODES_DU_JEU.filter((m) => !c.XP_MODES[m] && !c.SANS_CREDIT.has(m)));
+verif('⚠️ … et aucun n est dans les deux a la fois', [],
+    MODES_DU_JEU.filter((m) => c.XP_MODES[m] && c.SANS_CREDIT.has(m)));
+verif('⚔️ Clash ne credite rien, et c est ecrit', true, c.SANS_CREDIT.has('clash'));
+
+const MODES_PAYANTS = MODES_DU_JEU.filter((m) => !c.SANS_CREDIT.has(m));
+verif('⚠️ … et chacune porte sa durée minimale', [], MODES_PAYANTS.filter((m) => !c.XP_MODES[m].duree));
 
 console.log('\n=== 4 bis. La monnaie ===');
 // 💎 Mêmes règles que l xp, a la lettre : même seuil, même durée, et le
@@ -158,8 +174,8 @@ verif('⚠️ sous le seuil, pas de bonus de rubis non plus', 300,
     c.xpDeLaPartie('rush', { gagnant: true, joueurs: 3 }).rubis);
 verif('⚠️ jouer seul rapporte quand même des rubis', 300,
     c.xpDeLaPartie('rush', { gagnant: false, joueurs: 1 }).rubis);
-verif('⚠️ les 8 modes ont leur barème de monnaie', [],
-    MODES_DU_JEU.filter((m) => !c.XP_MODES[m].rubis || !c.XP_MODES[m].rubisVictoire));
+verif('⚠️ tous les modes payants ont leur barème de monnaie', [],
+    MODES_PAYANTS.filter((m) => !c.XP_MODES[m].rubis || !c.XP_MODES[m].rubisVictoire));
 
 console.log('\n=== 5. La durée minimale d une partie ===');
 // ⏱️ Ce qui se fermait : quatre modes terminent la partie sur-le-champ quand

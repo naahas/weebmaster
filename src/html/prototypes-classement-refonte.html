@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classement · refonte dans la DA de l'accueil</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&family=Poppins:wght@400;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<!--
+  🏆 LA PAGE CLASSEMENT DANS LA NOUVELLE DA — second tour (6 déc. 2026).
+  Retirées après le premier tour : « Nuit et or » et « Affiche ».
+  Deux reproches tenus partout ici :
+  · LES EFFETS DE LA VRAIE PAGE : la teinte du RANG (pas de la place) sur le
+    cadre, l'épaisseur et la lueur ; une cheminée de particules à cette
+    teinte (14 / 8 / 5 sur le podium) ; le reflet qui balaie le premier toutes
+    les sept secondes ; l'apparition en cascade.
+  · LE VIDE À GAUCHE ET À DROITE : plus de colonne de 1000 px au milieu d'un
+    écran de 1900. Chaque piste occupe la largeur, à sa façon.
+  Données : la vraie route `/api/classement` (lecture seule), `niveaux.js`
+  et `titres.js` comme la page réelle.
+-->
+<script src="/niveaux.js"></script>
+<script src="/titres.js"></script>
+<style>
+:root {
+    --encre: #111; --papier: #f2ece0; --or: #ffc94a; --or-tr: #7a5a12; --rouge: #c8102e;
+    --choc: 'Dela Gothic One', 'Arial Black', sans-serif; --ui: 'Rajdhani', 'Arial Narrow', sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: #0b0b0d; color: var(--papier); font-family: Poppins, sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+.choix {
+    position: sticky; top: 0; z-index: 50; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    padding: 10px 18px; background: #1d2a2d; border-bottom: 1px solid #3c5054; font-size: 13px;
+}
+.choix b { font: 20px/1 "Bebas Neue"; letter-spacing: .05em; margin-right: 8px; }
+.choix button { font: 600 12px Poppins; background: #0e1416; color: #e8e2d6; border: 1px solid #3c5054; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.choix button.on { background: var(--rouge); border-color: #ff6a3d; }
+.choix .dit { color: #9fb0b3; margin-left: 10px; max-width: 900px; }
+
+/* ── fond : la lueur de l'accueil, la trame à droite ── */
+.fond-lueur { position: fixed; inset: 0; z-index: -3; pointer-events: none;
+    background: radial-gradient(ellipse at 15% -10%, rgba(255,201,74,.12), transparent 55%),
+                radial-gradient(ellipse at 100% 100%, rgba(200,16,46,.07), transparent 50%), #0b0b0d; }
+.fond-trame { position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background: radial-gradient(rgba(242,236,224,.10) 1.3px, transparent 1.6px) 0 0 / 9px 9px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 35%, #000 100%); mask-image: linear-gradient(90deg, transparent 35%, #000 100%); }
+
+/* ⚠️ LA PAGE PREND LA LARGEUR. 1680 px au plus, et 3 vw de marge : sur
+   un écran de 1900 il reste 110 px de chaque côté, pas 450. */
+.page { position: relative; max-width: 1680px; margin: 0 auto; padding: 30px 3vw 80px; isolation: isolate; }
+.retour { display: inline-flex; gap: 8px; align-items: center; color: #b9b2a5; text-decoration: none;
+    font: 700 13px var(--ui); letter-spacing: .14em; text-transform: uppercase; }
+.retour:hover { color: var(--or); }
+
+/* ── les briques communes ── */
+.ep { --c: var(--encre);
+    box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--c),
+                6px 6px 0 var(--c), 7px 7px 0 var(--c), 8px 8px 0 var(--c), 9px 9px 0 var(--c), 10px 10px 0 var(--encre),
+                14px 16px 18px rgba(0,0,0,.45), var(--lueur, 0 0 0 transparent); }
+.ep-fine { --c: var(--encre);
+    box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--encre),
+                8px 9px 12px rgba(0,0,0,.4); }
+/* ⚠️ L'ÉPAISSEUR PREND LA TEINTE DU RANG, foncée. C'est la traduction de
+   la vraie page dans cette DA : là-bas le filet du haut est à la couleur du
+   palier, ici c'est la tranche du pavé. */
+.teinte { --c: color-mix(in srgb, var(--rc) 62%, #000); }
+.trame { position: relative; isolation: isolate; overflow: hidden; }
+.trame::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
+    background: radial-gradient(rgba(0,0,0,.16) 1.2px, transparent 1.4px) 0 0 / 7px 7px; }
+.vitesse::before { content: ""; position: absolute; inset: -40%; z-index: -1; pointer-events: none; opacity: .5;
+    background: repeating-conic-gradient(from 0deg at 50% 36%, rgba(0,0,0,.09) 0 2deg, transparent 2deg 9deg); }
+.av { display: block; object-fit: cover; background: #222; border: 3px solid var(--rc, var(--encre)); }
+.rang-l { font: 700 11px/1.2 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: color-mix(in srgb, var(--rc) 55%, #000); }
+.rang-l em { font-style: normal; opacity: .7; letter-spacing: .1em; }
+.sombre .rang-l { color: var(--rc); }
+.val { font-family: var(--choc); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.val small { font: 700 11px var(--ui); letter-spacing: .14em; margin-left: 4px; opacity: .6; }
+
+/* ── les particules, à la teinte du rang (la « cheminée » de la vraie page) ── */
+.chem { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.chem i { position: absolute; bottom: -8px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
+    background: var(--rc); box-shadow: 0 0 calc(var(--s) * 2.5) var(--rc); opacity: 0;
+    animation: chem-monte var(--d) linear var(--r) infinite; }
+@keyframes chem-monte {
+    0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: var(--o); } 80% { opacity: var(--o); }
+    100% { transform: translate(var(--dx), -22rem); opacity: 0; } }
+/* ── le reflet du premier, une fois toutes les sept secondes ── */
+.reflet::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: linear-gradient(104deg, transparent 38%, rgba(255,255,255,.10) 46%, color-mix(in srgb, var(--rc) 35%, rgba(255,255,255,.35)) 50%, rgba(255,255,255,.10) 54%, transparent 62%);
+    transform: translateX(-130%); animation: reflet 7s cubic-bezier(.35,0,.2,1) infinite; }
+@keyframes reflet { 0% { transform: translateX(-130%); } 16%, 100% { transform: translateX(130%); } }
+/* ── l'entrée en cascade ── */
+.surgit { animation: surgit .5s cubic-bezier(.2,.9,.25,1) both; animation-delay: calc(var(--i, 0) * 35ms); }
+@keyframes surgit { from { opacity: 0; transform: translate(-18px, 10px); } }
+.pop { animation: pop .6s cubic-bezier(.34,1.56,.64,1) both; animation-delay: calc(var(--i, 0) * 110ms); }
+@keyframes pop { from { opacity: 0; transform: translateY(26px) scale(.92); } }
+@media (prefers-reduced-motion: reduce) { .chem { display: none; } .reflet::before, .surgit, .pop { animation: none; } }
+
+/* ── le titre et les onglets, communs à A, E, F ── */
+.tete { display: flex; align-items: center; gap: 22px; margin: 18px 0 24px; flex-wrap: wrap; }
+h1.h { position: relative; margin: 0; font: 400 46px/1 var(--choc); color: var(--papier); text-shadow: 3px 3px 0 var(--encre), 5px 5px 0 var(--or-tr); }
+.sceau { display: inline-grid; place-items: center; width: 58px; height: 58px; margin-right: 14px; vertical-align: -6px;
+    background: linear-gradient(160deg, #ffe08a, #f6bd36); color: var(--encre); font: 400 30px var(--choc);
+    border: 3px solid var(--encre); transform: rotate(-6deg); text-shadow: none; box-shadow: 3px 3px 0 var(--or-tr), 5px 5px 0 var(--encre); }
+.onglets { display: flex; gap: 12px; flex-wrap: wrap; }
+.og { position: relative; padding: 9px 16px; border: 2.5px solid var(--encre); background: var(--papier); color: var(--encre);
+    font: 400 14px var(--choc); cursor: pointer; transition: transform 90ms; }
+.og.on { background: linear-gradient(160deg, #ffe08a, #f6bd36); --c: #8a6512; }
+.og:hover { transform: translate(-2px, -2px); }
+.cherche { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 10px; padding: 11px 16px;
+    border: 2.5px solid #2a2722; background: #151412; color: #8b8478; font: 600 15px var(--ui); letter-spacing: .06em; }
+.mesure { display: flex; justify-content: space-between; margin: 0 0 18px; font: 700 13px var(--ui); letter-spacing: .2em; text-transform: uppercase; }
+.mesure b { color: var(--or); } .mesure span { color: #7d776c; }
+
+/* ── le pavé de podium, commun à A, E et F ── */
+.pod { position: relative; isolation: isolate; overflow: hidden; padding: 24px 16px 22px; text-align: center;
+    background: var(--papier); border: 3px solid var(--encre); color: var(--encre);
+    --lueur: 0 0 2.4rem -0.4rem color-mix(in srgb, var(--rc) 70%, transparent); transition: transform 120ms; }
+.pod:hover { transform: translate(-3px, -3px); }
+.pod.p1 { background: linear-gradient(160deg, #fff3cf, #ffe08a 55%, #f6c548); }
+.pod .place { position: absolute; left: 12px; top: 6px; z-index: 2; font: 400 44px/1 var(--choc); color: transparent; -webkit-text-stroke: 2px var(--encre); opacity: .3; }
+.pod .etoile { position: absolute; right: 12px; top: 10px; z-index: 2; font: 400 24px var(--choc); transform: rotate(10deg); color: var(--rouge); }
+.pod > :not(.chem):not(.place):not(.etoile) { position: relative; z-index: 1; }
+.pod .av { width: 92px; height: 92px; margin: 0 auto 12px; box-shadow: 4px 4px 0 var(--encre), 0 0 18px color-mix(in srgb, var(--rc) 60%, transparent); }
+.pod.p1 .av { width: 116px; height: 116px; }
+.pod .nom { font: 400 21px/1.1 var(--choc); overflow-wrap: anywhere; }
+.pod .rang-l { margin-top: 6px; }
+.pod .val { margin-top: 14px; font-size: 32px; }
+.pod.p1 .val { font-size: 42px; }
+.pod .stats { display: flex; justify-content: center; gap: 16px; margin-top: 12px; font: 700 12px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: #5e574b; }
+.pod .stats b { font: 400 15px var(--choc); color: var(--encre); margin-right: 4px; letter-spacing: 0; }
+
+/* ── la ligne pavé, commune à A, E et F ── */
+.ligne { position: relative; display: grid; grid-template-columns: 48px 46px minmax(0, 1fr) auto auto; gap: 14px; align-items: center;
+    padding: 8px 18px 8px 8px; background: var(--papier); color: var(--encre); border: 2.5px solid var(--encre); transition: transform 90ms; }
+.ligne:hover { transform: translate(-2px, -2px); }
+.ligne:hover::before { opacity: .5; transform: scale(1); }
+.ligne::before { content: ""; position: absolute; inset: -40%; z-index: -1; pointer-events: none; opacity: 0; transform: scale(.6);
+    background: repeating-conic-gradient(from 0deg at 85% 50%, rgba(0,0,0,.12) 0 2deg, transparent 2deg 9deg); transition: transform 140ms, opacity 90ms; }
+.ligne .pl { font: 400 22px var(--choc); text-align: center; }
+.ligne .av { width: 46px; height: 46px; border-width: 2.5px; }
+.ligne .nom { font: 400 16px/1.1 var(--choc); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ligne .nom small { display: block; margin-top: 3px; font: 700 11px var(--ui); letter-spacing: .12em; color: #6b6458; text-transform: uppercase; }
+.ligne .tampon { padding: 3px 9px; border: 2px solid currentColor; transform: rotate(-3deg); background: rgba(255,255,255,.45); white-space: nowrap; }
+.ligne .val { font-size: 20px; min-width: 100px; text-align: right; }
+.ligne.moi { background: linear-gradient(160deg, #ffe08a, #f6bd36); --c: #8a6512; }
+.ligne.moi::after { content: "TOI"; position: absolute; left: -3px; top: -3px; padding: 1px 7px; background: var(--encre); color: var(--or); font: 400 10px var(--choc); }
+
+/* ═════════════ A · PAVÉS, PLEINE LARGEUR ═════════════
+   Le podium s'étale sur toute la largeur, la liste passe en DEUX colonnes. */
+.A .podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 30px; align-items: end; margin-bottom: 42px; }
+.A .liste { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 30px; grid-auto-flow: column; grid-template-rows: repeat(var(--rangs), auto); }
+
+/* ═════════════ B · PLANCHE, PLEINE LARGEUR ═════════════ */
+.B .planche { background: var(--encre); padding: 12px; border: 3px solid var(--encre); box-shadow: 0 0 0 2px #2a2722, 0 30px 60px rgba(0,0,0,.6); }
+.B .case { position: relative; isolation: isolate; overflow: hidden; background: var(--papier); color: var(--encre); border: 3px solid var(--encre); }
+.B .bandeau { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; margin-bottom: 12px; }
+.B .titre { padding: 18px 70px 18px 26px; clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%); }
+.B .titre h1 { margin: 0; font: 400 40px/1 var(--choc); }
+.B .titre small { display: block; margin-top: 6px; font: 700 12px var(--ui); letter-spacing: .24em; text-transform: uppercase; color: #6b6458; }
+.B .bandeau .onglets { align-content: center; gap: 8px; padding: 14px 18px; background: #1a1816; }
+.B .bandeau .og { padding: 7px 14px; border: 2px solid #4a443b; background: none; color: var(--papier); font-size: 13px; }
+.B .bandeau .og.on { background: var(--papier); color: var(--encre); border-color: var(--papier); transform: rotate(-2deg); }
+.B .bandeau .cherche { background: #1a1816; border: 0; min-width: 260px; }
+.B .scene { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 12px; margin-bottom: 12px; height: 360px; }
+.B .scene .case { display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; }
+.B .scene .p1 { order: 2; } .B .scene .p2 { order: 1; clip-path: polygon(0 0, 100% 6%, 100% 100%, 0 100%); }
+.B .scene .p3 { order: 3; clip-path: polygon(0 6%, 100% 0, 100% 100%, 0 100%); }
+.B .scene .case::before { content: ""; position: absolute; inset: -30%; z-index: -1;
+    background: repeating-conic-gradient(from 0deg at 50% 40%, color-mix(in srgb, var(--rc) 30%, rgba(0,0,0,.12)) 0 1.5deg, transparent 1.5deg 6deg); }
+.B .scene .p1::before { background: repeating-conic-gradient(from 0deg at 50% 40%, color-mix(in srgb, var(--rc) 45%, rgba(0,0,0,.2)) 0 1.2deg, transparent 1.2deg 4deg); }
+.B .scene .av { position: absolute; z-index: 1; left: 50%; top: 22px; transform: translateX(-50%); width: 130px; height: 130px; box-shadow: 6px 6px 0 var(--encre), 0 0 24px color-mix(in srgb, var(--rc) 70%, transparent); }
+.B .scene .p1 .av { width: 170px; height: 170px; top: 16px; }
+.B .scene .nom, .B .scene .rang-l, .B .scene .val { position: relative; z-index: 1; text-align: center; }
+.B .scene .nom { font: 400 22px/1 var(--choc); }
+.B .scene .rang-l { margin-top: 4px; }
+.B .scene .val { font-size: 30px; margin-top: 8px; }
+.B .scene .p1 .val { font-size: 42px; }
+.B .scene .onom { position: absolute; z-index: 3; right: 14px; top: 12px; transform: rotate(12deg); font: 400 42px var(--choc); color: var(--papier);
+    -webkit-text-stroke: 2px var(--encre); paint-order: stroke fill; text-shadow: 3px 3px 0 var(--rouge), 5px 5px 0 var(--encre); }
+.B .scene .place { position: absolute; z-index: 2; left: 12px; top: 8px; font: 400 36px/1 var(--choc); }
+.B .liste { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.B .lc { display: grid; grid-template-columns: 38px 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 14px 8px 8px; }
+.B .lc::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--rc); }
+.B .lc .pl { font: 400 19px var(--choc); text-align: center; }
+.B .lc .av { width: 44px; height: 44px; border-width: 2.5px; }
+.B .lc .nom { font: 400 15px/1.1 var(--choc); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.B .lc .nom .rang-l { margin-top: 3px; font-size: 10px; }
+.B .lc .val { font-size: 17px; }
+.B .lc.moi { background: linear-gradient(160deg, #ffe08a, #f6bd36); }
+
+/* ═════════════ E · TABLEAU DE BORD ═════════════
+   Trois colonnes : à gauche TOI et les onglets en pavés empilés, au centre
+   le podium et la liste, à droite trois mini-classements tirés des mêmes
+   données. Les marges deviennent de l'information. */
+.E .grille { display: grid; grid-template-columns: 300px minmax(0, 1fr) 320px; gap: 34px; align-items: start; }
+.E .cote { position: sticky; top: 70px; display: flex; flex-direction: column; gap: 18px; }
+.E .fiche { position: relative; isolation: isolate; overflow: hidden; padding: 18px; background: #16140f; border: 3px solid var(--encre); color: var(--papier); }
+.E .fiche .lab { font: 700 11px var(--ui); letter-spacing: .24em; text-transform: uppercase; color: var(--or); position: relative; z-index: 1; }
+.E .fiche .ligne-f { display: flex; gap: 14px; align-items: center; margin-top: 12px; position: relative; z-index: 1; }
+.E .fiche .av { width: 64px; height: 64px; }
+.E .fiche .nom { font: 400 20px/1.05 var(--choc); }
+.E .fiche .place { font: 400 46px/1 var(--choc); color: var(--or); margin-left: auto; }
+.E .fiche .barre { margin-top: 14px; height: 8px; background: #2a261d; border: 2px solid var(--encre); position: relative; z-index: 1; }
+.E .fiche .barre i { display: block; height: 100%; width: var(--p); background: var(--rc); box-shadow: 0 0 10px var(--rc); }
+.E .fiche .sous { margin-top: 8px; font: 600 12px var(--ui); letter-spacing: .08em; color: #a39b8c; position: relative; z-index: 1; }
+.E .ogv { display: flex; flex-direction: column; gap: 12px; }
+.E .ogv .og { display: flex; justify-content: space-between; align-items: center; font-size: 16px; padding: 12px 16px; }
+.E .ogv .og span { font: 400 15px var(--choc); opacity: .5; }
+.E .centre .cherche { margin-bottom: 26px; }
+.E .podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 22px; align-items: end; margin-bottom: 34px; }
+.E .liste { display: flex; flex-direction: column; gap: 14px; }
+.E .mini { position: relative; isolation: isolate; overflow: hidden; background: var(--papier); color: var(--encre); border: 3px solid var(--encre); padding: 14px 16px 10px; }
+.E .mini h3 { margin: 0 0 10px; display: flex; align-items: center; gap: 10px; font: 400 17px var(--choc); }
+.E .mini h3 .kj { display: inline-grid; place-items: center; width: 30px; height: 30px; background: var(--encre); color: var(--or); font-size: 15px; transform: rotate(-6deg); }
+.E .mini .m { display: grid; grid-template-columns: 20px 30px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; border-top: 1.5px dashed #c9c0ae; }
+.E .mini .m .av { width: 30px; height: 30px; border-width: 2px; }
+.E .mini .m b { font: 400 13px var(--choc); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.E .mini .m .n { font: 400 15px var(--choc); }
+.E .mini .m .pl { font: 400 13px var(--choc); color: #8a8174; }
+
+/* ═════════════ F · PODIUM DEBOUT ═════════════
+   Le podium devient une colonne à gauche, sticky : trois pavés empilés,
+   le premier en grand. La liste prend tout le reste, en deux colonnes. */
+.F .grille { display: grid; grid-template-columns: minmax(340px, 30%) minmax(0, 1fr); gap: 40px; align-items: start; }
+.F .colonne { position: sticky; top: 70px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.F .colonne .p1 { grid-column: 1 / -1; padding: 30px 20px 26px; }
+.F .colonne .p1 .av { width: 150px; height: 150px; }
+.F .colonne .p1 .val { font-size: 50px; }
+.F .colonne .p2 .av, .F .colonne .p3 .av { width: 74px; height: 74px; }
+.F .colonne .p2 .val, .F .colonne .p3 .val { font-size: 24px; }
+.F .colonne .p2 .nom, .F .colonne .p3 .nom { font-size: 17px; }
+.F .colonne .p2 .stats, .F .colonne .p3 .stats { display: none; }
+.F .liste { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 26px; grid-auto-flow: column; grid-template-rows: repeat(var(--rangs), auto); }
+
+@media (max-width: 1250px) {
+    .E .grille { grid-template-columns: 260px minmax(0, 1fr); } .E .droite { display: none; }
+    .A .liste, .F .liste { grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; }
+    .B .liste { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+    .A .podium, .B .scene, .E .podium { grid-template-columns: 1fr; height: auto; }
+    .B .scene .case { min-height: 280px; } .B .liste, .B .bandeau { grid-template-columns: 1fr; }
+    .E .grille, .F .grille { grid-template-columns: 1fr; } .E .cote, .F .colonne { position: static; }
+    .ligne { grid-template-columns: 38px 40px minmax(0, 1fr) auto; } .ligne .tampon { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="choix">
+    <b>Classement · refonte</b>
+    <button data-v="A" class="on">A · Pavés</button>
+    <button data-v="B">B · Planche</button>
+    <button data-v="E">E · Tableau de bord</button>
+    <button data-v="F">F · Podium debout</button>
+    <span class="dit" id="dit"></span>
+</div>
+<div id="racine"></div>
+
+<script>
+const DITS = {
+    A: 'Les pavés de l\'accueil, sur toute la largeur : podium étalé, liste en deux colonnes. Chaque pavé prend la teinte de son RANG sur sa tranche, son cerne et sa lueur ; les particules montent dans le podium.',
+    B: 'La planche de manga, élargie : trois colonnes de cases, chacune marquée de la couleur du rang sur son bord. Les lignes de vitesse du podium sont teintées par le rang de celui qui y est.',
+    E: 'Les marges deviennent de l\'information : à gauche TA place et ta progression, les onglets en gros pavés ; au centre le classement ; à droite trois mini-classements (taux, série, assiduité) tirés des mêmes données.',
+    F: 'Le podium se lève et colle à gauche pendant qu\'on fait défiler : le premier en grand, les deux suivants dessous. La liste prend tout le reste, en deux colonnes.',
+};
+const ONGLETS = [['Rang', '順'], ['Victoires', '勝'], ['Records', '記'], ['Streak', '連'], ['Parties', '戦'], ['Du mois', '月']];
+const MOI = 'slayer';
+let variante = 'A', lignes = [];
+
+const echappe = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (n) => (Number(n) || 0).toLocaleString('fr-FR');
+const av = (l) => (l.avatar ? '/' + encodeURIComponent(l.avatar) : '/novice.png');
+function rangDe(xp) { try { return titrePourNiveau(niveauPourXp(xp)); } catch (e) { return { nom: '', couleur: '#8f8f99' }; } }
+function titreDe(l) { try { return composerTitre(l.titrePrefixe, l.titreSuffixe) || ''; } catch (e) { return ''; } }
+const rc = (l) => `--rc:${rangDe(l.xp).couleur}`;
+function rangHtml(l, cls = '') {
+    const r = rangDe(l.xp), t = titreDe(l);
+    return `<div class="rang-l ${cls}">${echappe(r.nom)}${t ? ' <em>· ' + echappe(t) + '</em>' : ''}</div>`;
+}
+const valHtml = (l) => `<div class="val">${fmt(l.valeur)}<small>XP</small></div>`;
+
+// La cheminée : position, taille, durée et retard tirés au sort, comme
+// `cheminee()` sur la vraie page — sinon les trois colonnes portent le même motif.
+function chem(n) {
+    let h = '<span class="chem" aria-hidden="true">';
+    for (let k = 0; k < n; k++) {
+        h += `<i style="--x:${(Math.random() * 96 + 2).toFixed(1)}%;--s:${(2 + Math.random() * 3).toFixed(1)}px;`
+           + `--d:${(4 + Math.random() * 4).toFixed(2)}s;--r:-${(Math.random() * 8).toFixed(2)}s;`
+           + `--o:${(.45 + Math.random() * .5).toFixed(2)};--dx:${(Math.random() * 40 - 20).toFixed(0)}px"></i>`;
+    }
+    return h + '</span>';
+}
+const PARTICULES = [0, 14, 8, 5];
+
+function pod(l, n) {
+    if (!l) return '<div></div>';
+    return `<div class="pod p${n} ep teinte trame vitesse pop ${n === 1 ? 'reflet' : ''}" style="${rc(l)};--i:${n === 1 ? 0 : n - 1}">
+        ${chem(PARTICULES[n])}<span class="place">${n}</span>${n === 1 ? '<span class="etoile">王</span>' : ''}
+        <img class="av" src="${av(l)}" alt=""><div class="nom">${echappe(l.pseudo)}</div>${rangHtml(l)}${valHtml(l)}
+        <div class="stats"><span><b>${fmt(l.parties)}</b>parties</span><span><b>${l.taux || 0}%</b>victoires</span></div></div>`;
+}
+function ligne(l, i) {
+    const moi = l.pseudo === MOI ? 'moi' : '';
+    return `<div class="ligne ep-fine teinte trame surgit ${moi}" style="${rc(l)};--i:${i}">
+        <span class="pl">${i + 4}</span><img class="av" src="${av(l)}" alt="">
+        <div class="nom">${echappe(l.pseudo || '—')}<small>${fmt(l.parties)} parties</small></div>
+        ${rangHtml(l, 'tampon')}${valHtml(l)}</div>`;
+}
+const ongletsHtml = (fine) => ONGLETS.map(([o], i) => `<span class="og ${fine ? 'ep-fine' : ''} ${i === 0 ? 'on' : ''}">${o}</span>`).join('');
+const titre = () => `<h1 class="h"><span class="sceau">番</span>Classement</h1>`;
+const reste = () => lignes.slice(3, 33);
+
+function vueA() {
+    const r = reste();
+    return `<div class="tete">${titre()}<div class="cherche">⌕ Chercher un joueur…</div><div class="onglets">${ongletsHtml(true)}</div></div>
+        <div class="mesure"><b>Expérience totale</b><span>${lignes.length} joueurs</span></div>
+        <div class="podium">${pod(lignes[1], 2)}${pod(lignes[0], 1)}${pod(lignes[2], 3)}</div>
+        <div class="liste" style="--rangs:${Math.ceil(r.length / 2)}">${r.map(ligne).join('')}</div>`;
+}
+function vueB() {
+    const scene = (l, n) => l ? `<div class="case p${n} pop" style="${rc(l)};--i:${n - 1}">${chem(PARTICULES[n])}<span class="place">${n}</span>
+        ${n === 1 ? '<span class="onom">ドン!</span>' : ''}<img class="av" src="${av(l)}" alt="">
+        <div class="nom">${echappe(l.pseudo)}</div>${rangHtml(l)}${valHtml(l)}</div>` : '';
+    const lc = (l, i) => `<div class="case lc trame surgit ${l.pseudo === MOI ? 'moi' : ''}" style="${rc(l)};--i:${i}"><span class="pl">${i + 4}</span>
+        <img class="av" src="${av(l)}" alt=""><div class="nom">${echappe(l.pseudo || '—')}${rangHtml(l)}</div>${valHtml(l)}</div>`;
+    return `<div class="planche"><div class="bandeau"><div class="case titre trame"><h1>Classement</h1><small>Expérience totale · ${lignes.length} joueurs</small></div>
+        <div class="case onglets">${ongletsHtml(false)}</div><div class="case cherche">⌕ Chercher un joueur…</div></div>
+        <div class="scene">${scene(lignes[0], 1)}${scene(lignes[1], 2)}${scene(lignes[2], 3)}</div>
+        <div class="liste">${reste().map(lc).join('')}</div></div>`;
+}
+function mini(titreM, kj, tri, rendu) {
+    const top = lignes.filter((l) => l.pseudo && (l.parties || 0) >= 10).slice().sort(tri).slice(0, 5);
+    return `<div class="mini ep-fine trame pop" style="--i:2"><h3><span class="kj">${kj}</span>${titreM}</h3>`
+        + top.map((l, i) => `<div class="m" style="${rc(l)}"><span class="pl">${i + 1}</span><img class="av" src="${av(l)}" alt=""><b>${echappe(l.pseudo)}</b><span class="n">${rendu(l)}</span></div>`).join('')
+        + `</div>`;
+}
+function vueE() {
+    const moiI = lignes.findIndex((l) => l.pseudo === MOI), m = lignes[moiI];
+    let fiche = '';
+    if (m) {
+        const devant = lignes[moiI - 1];
+        const ecart = devant ? devant.valeur - m.valeur : 0;
+        const p = devant ? Math.max(6, Math.min(100, 100 * m.valeur / devant.valeur)) : 100;
+        fiche = `<div class="fiche ep teinte sombre pop" style="${rc(m)}">${chem(6)}<div class="lab">Ta place</div>
+            <div class="ligne-f"><img class="av" src="${av(m)}" alt=""><div><div class="nom">${echappe(m.pseudo)}</div>${rangHtml(m)}</div><div class="place">${moiI + 1}</div></div>
+            <div class="barre" style="--p:${p}%"><i></i></div>
+            <div class="sous">${devant ? fmt(ecart) + ' XP pour passer ' + echappe(devant.pseudo) : 'Personne devant toi.'}</div></div>`;
+    }
+    const ogv = ONGLETS.map(([o, k], i) => `<span class="og ep-fine ${i === 0 ? 'on' : ''}">${o}<span>${k}</span></span>`).join('');
+    return `<div class="tete">${titre()}</div>
+        <div class="grille">
+            <div class="cote">${fiche}<div class="ogv">${ogv}</div></div>
+            <div class="centre"><div class="cherche">⌕ Chercher un joueur…</div>
+                <div class="mesure"><b>Expérience totale</b><span>${lignes.length} joueurs</span></div>
+                <div class="podium">${pod(lignes[1], 2)}${pod(lignes[0], 1)}${pod(lignes[2], 3)}</div>
+                <div class="liste">${reste().map(ligne).join('')}</div></div>
+            <div class="cote droite">
+                ${mini('Meilleur taux', '勝', (a, b) => (b.taux || 0) - (a.taux || 0), (l) => (l.taux || 0) + '%')}
+                ${mini('Plus longue série', '連', (a, b) => (b.serie || 0) - (a.serie || 0), (l) => fmt(l.serie))}
+                ${mini('Plus assidus', '戦', (a, b) => (b.parties || 0) - (a.parties || 0), (l) => fmt(l.parties))}
+            </div>
+        </div>`;
+}
+function vueF() {
+    const r = reste();
+    return `<div class="tete">${titre()}<div class="cherche">⌕ Chercher un joueur…</div><div class="onglets">${ongletsHtml(true)}</div></div>
+        <div class="grille">
+            <div class="colonne">${pod(lignes[0], 1)}${pod(lignes[1], 2)}${pod(lignes[2], 3)}</div>
+            <div><div class="mesure"><b>Expérience totale</b><span>${lignes.length} joueurs</span></div>
+            <div class="liste" style="--rangs:${Math.ceil(r.length / 2)}">${r.map(ligne).join('')}</div></div>
+        </div>`;
+}
+const VUES = { A: vueA, B: vueB, E: vueE, F: vueF };
+
+function rendre() {
+    document.getElementById('dit').textContent = DITS[variante];
+    document.getElementById('racine').innerHTML = `<div class="${variante}"><div class="fond-lueur"></div><div class="fond-trame"></div>
+        <div class="page"><a class="retour" href="#">← Retour au jeu</a>${VUES[variante]()}</div></div>`;
+}
+document.querySelectorAll('.choix button').forEach((b) => b.addEventListener('click', () => {
+    variante = b.dataset.v;
+    document.querySelectorAll('.choix button').forEach((x) => x.classList.toggle('on', x === b));
+    history.replaceState(null, '', '#' + variante);
+    rendre();
+}));
+(async () => {
+    const h = (location.hash || '').slice(1);
+    if (VUES[h]) { variante = h; document.querySelectorAll('.choix button').forEach((x) => x.classList.toggle('on', x.dataset.v === h)); }
+    try { lignes = (await (await fetch('/api/classement?type=rang')).json()).lignes || []; } catch (e) { lignes = []; }
+    rendre();
+})();
+</script>
+</body>
+</html>

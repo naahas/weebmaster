@@ -12,6 +12,14 @@
 // de la génération. À relancer après chaque ajout de personnages, sinon elle
 // montre le casting d'avant sans rien dire. Le bandeau affiche la date de
 // génération pour qu'on s'en aperçoive.
+//
+// 🦸 DEUX VUES, ET LA SECONDE S'OUVRE PAR L'ADRESSE : `#heros` donne
+//     http://localhost:7000/prototypes/clash-personnages#heros
+// c'est-à-dire le vivier du filtre « Protagonistes », et rien d'autre.
+// ⚠️ La vue par défaut reste le casting ENTIER : c'est ce que la page
+// annonce depuis toujours, et c'est aussi la seule qui permette de JUGER le
+// filtre — on y voit le héros retenu À CÔTÉ de ceux qu'il a écartés, ce que
+// la liste des 180 seule ne montre pas.
 const fs = require('fs');
 const path = require('path');
 
@@ -48,20 +56,31 @@ const ech = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
     .replace(/"/g, '&quot;');
 const nb = (n) => n.toLocaleString('fr-FR').replace(/ | /g, ' ');
 
+// 🦸 Le vivier du filtre « Protagonistes » : `principal` ne vaut JAMAIS
+// `false`, il est absent. Un `=== true` plutôt qu'un test de vérité, pour que
+// l'absence et le faux ne se mettent pas à vouloir dire deux choses.
+const heros = P.filter((p) => p.principal === true);
+
 const vignettes = (l) => l.map((p) => `
-      <figure class="p" data-n="${ech((p.nom + ' ' + p.anime).toLowerCase())}">
+      <figure class="p${p.principal === true ? ' hero' : ''}"
+              data-n="${ech((p.nom + ' ' + p.anime).toLowerCase())}">
         <div class="ph"><img src="/rushpic/${ech(p.img)}" alt="" loading="lazy"
-             onerror="this.closest('.p').classList.add('casse')"></div>
-        <figcaption><b>${ech(p.nom)}</b><i>${nb(p.favoris)} fav</i>
-          <small>#${p.rang}</small></figcaption>
+             onerror="this.closest('.p').classList.add('casse')">
+          ${p.principal === true ? '<b class="ht" title="Protagoniste">★</b>' : ''}</div>
+        <figcaption><b>${ech(p.nom)}</b><u class="se">${ech(p.anime)}</u>
+          <i>${nb(p.favoris)} fav</i><small>#${p.rang}</small></figcaption>
       </figure>`).join('');
 
-const blocs = series.map(([nom, l]) => `
-    <section class="s" data-s="${ech(nom.toLowerCase())}">
+const blocs = series.map(([nom, l]) => {
+    const h = l.filter((p) => p.principal === true);
+    return `
+    <section class="s" data-s="${ech(nom.toLowerCase())}" data-h="${h.length}">
       <h2>${ech(nom)}<span>${l.length} perso${l.length > 1 ? 's' : ''}</span>
-        <em>le plus aimé : ${nb(l[0].favoris)}</em></h2>
+        <em>le plus aimé : ${nb(l[0].favoris)}</em>
+        <u>${h.length ? '★ ' + h.map((p) => ech(p.nom)).join(', ') : 'aucun protagoniste'}</u></h2>
       <div class="g">${vignettes(l)}</div>
-    </section>`).join('');
+    </section>`;
+}).join('');
 
 const html = `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
@@ -87,9 +106,15 @@ h1{font:clamp(30px,4vw,46px)/1 "Bebas Neue",sans-serif;letter-spacing:.07em;marg
 .alerte{width:100%;margin-top:8px;color:#ff6b6b;font-size:12px}
 .barre{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,var(--fond) 72%,transparent);
   padding:14px 0 16px;max-width:1400px;margin:0 auto}
-input{width:100%;max-width:460px;background:rgba(255,255,255,.04);border:1px solid var(--cadre);
+.barre{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+input{flex:1 1 280px;max-width:460px;background:rgba(255,255,255,.04);border:1px solid var(--cadre);
   color:var(--papier);font:14px Poppins;padding:11px 15px;border-radius:3px;outline:none}
 input:focus{border-color:var(--encre)}
+.vues{display:flex;border:1px solid var(--cadre);border-radius:3px;overflow:hidden}
+.vues button{background:none;border:0;color:var(--sourd);cursor:pointer;
+  font:600 11px Poppins;letter-spacing:.14em;text-transform:uppercase;padding:11px 16px}
+.vues button+button{border-left:1px solid var(--cadre)}
+.vues button[aria-pressed="true"]{background:rgba(255,180,60,.14);color:#ffd089}
 main{max-width:1400px;margin:0 auto}
 .s{margin:0 0 34px;border-top:1px solid var(--cadre);padding-top:16px}
 .s.off{display:none}
@@ -97,6 +122,11 @@ h2{font:26px/1 "Bebas Neue",sans-serif;letter-spacing:.05em;margin:0 0 14px;
   display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 h2 span{font:600 10px Poppins;letter-spacing:.2em;text-transform:uppercase;color:var(--encre)}
 h2 em{font:400 10px Poppins;font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--sourd)}
+h2 u{font:600 10px Poppins;text-decoration:none;letter-spacing:.1em;text-transform:uppercase;
+  color:#ffd089;margin-left:auto}
+/* ⚠️ En vue « protagonistes » ce rappel ne sert plus à rien : il répète
+   exactement les vignettes restées à l'écran. */
+main.heros h2 u{display:none}
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:16px 14px}
 .p{margin:0}
 .p.off{display:none}
@@ -106,6 +136,30 @@ h2 em{font:400 10px Poppins;font-style:normal;letter-spacing:.14em;text-transfor
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
   filter:saturate(1.1) contrast(1.06)}
 .p.casse .ph{box-shadow:inset 0 0 0 2px #ff6b6b}
+/* 🦸 Le protagoniste : un liseré doré et une étoile au coin.
+   ⚠️ Le liseré est une ombre INTÉRIEURE, pas une bordure : la vignette porte
+   un clip-path aux bords déchirés, et une bordure serait découpée avec. */
+.p.hero .ph{box-shadow:inset 0 0 0 3px #ffb43c,0 0 18px rgba(255,180,60,.35)}
+.ht{position:absolute;right:5px;top:3px;z-index:2;font:13px/1 Poppins;color:#ffb43c;
+  text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.9)}
+main.heros .p:not(.hero){display:none}
+/* ⚠️ EN VUE PROTAGONISTES, LES SECTIONS S'EFFACENT ET TOUT RETOMBE DANS UNE
+   SEULE GRILLE. Gardées, elles donnaient 154 rangées d'UNE vignette, soit
+   cinquante mille pixels de défilement pour 180 cartes — vu au rendu. Le
+   « display: contents » fait remonter les figures jusqu'à « main », qui
+   devient la grille : une seule écriture du DOM, deux mises en page.
+   ⚠️ Aucun accent grave dans ce bloc : il est écrit DANS un gabarit de
+   chaîne du générateur, un seul en sortirait et casserait le script.
+   ⚠️ Et la série repasse alors DANS la légende : sans son titre de section,
+   plus rien ne dirait d'où sort le personnage. */
+main.heros{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:20px 14px}
+main.heros .s,main.heros .g{display:contents}
+main.heros .s>h2{display:none}
+main.heros .s.off,main.heros .s[data-h="0"]{display:none}
+main.heros #vide{grid-column:1/-1}
+figcaption .se{display:none}
+main.heros figcaption .se{display:block;font:600 9px Poppins;text-decoration:none;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--sourd)}
 figcaption{margin-top:6px;text-align:center;display:flex;flex-direction:column;gap:1px}
 figcaption b{font:17px/1.1 "Bebas Neue",sans-serif;letter-spacing:.02em;color:var(--papier)}
 figcaption i{font:600 10px Poppins;font-style:normal;color:var(--vif);font-variant-numeric:tabular-nums}
@@ -118,25 +172,38 @@ figcaption small{font:600 9px Poppins;letter-spacing:.1em;color:#5d564e}
   <div class="kj" aria-hidden="true">比</div>
   <h1>Le casting de Clash</h1>
   <div class="chif"><b>${P.length}</b> personnages · <b>${series.length}</b> séries ·
-    généré le ${new Date().toISOString().slice(0, 10)}</div>
+    <b>${heros.length}</b> protagonistes · généré le ${new Date().toISOString().slice(0, 10)}</div>
   ${manquantes.length ? `<div class="alerte">⚠️ ${manquantes.length} portrait(s) manquant(s) sur le disque : ${manquantes.slice(0, 6).map((p) => ech(p.nom)).join(', ')}</div>` : ''}
 </header>
 <div class="barre"><input id="q" type="search" placeholder="Filtrer par série ou par personnage…"
-  autocomplete="off" aria-label="Filtrer"></div>
+  autocomplete="off" aria-label="Filtrer">
+  <div class="vues" role="group" aria-label="Vue">
+    <button id="v-tout" aria-pressed="true">Tout le casting</button>
+    <button id="v-heros" aria-pressed="false">★ Protagonistes</button>
+  </div></div>
 <main id="m">${blocs}
   <p class="vide" id="vide" hidden>Rien ne correspond.</p>
 </main>
 <script>
 // Un filtre qui cache les vignettes ET les sections devenues vides : laisser
 // un titre de serie sans personne dessous se lit comme un bug d affichage.
+// ⚠️ LA RECHERCHE ET LA VUE SE COMBINENT, elles ne se remplacent pas : en vue
+// « protagonistes », chercher « naruto » doit rendre Naruto seul, pas les
+// cinquante-six entrees de la serie. D ou UNE fonction qui applique les deux,
+// et jamais deux ecouteurs qui se marcheraient dessus.
 var q = document.getElementById('q'), vide = document.getElementById('vide');
+var main = document.getElementById('m');
+var bTout = document.getElementById('v-tout'), bHeros = document.getElementById('v-heros');
 var sections = [].slice.call(document.querySelectorAll('.s'));
-q.addEventListener('input', function () {
+var seulsHeros = false;
+
+function appliquer() {
   var t = q.value.trim().toLowerCase(), rien = true;
   sections.forEach(function (s) {
     var serieVa = !t || s.dataset.s.indexOf(t) !== -1, un = false;
     [].slice.call(s.querySelectorAll('.p')).forEach(function (p) {
-      var va = serieVa || p.dataset.n.indexOf(t) !== -1;
+      var va = (serieVa || p.dataset.n.indexOf(t) !== -1)
+            && (!seulsHeros || p.classList.contains('hero'));
       p.classList.toggle('off', !va);
       if (va) un = true;
     });
@@ -144,7 +211,25 @@ q.addEventListener('input', function () {
     if (un) rien = false;
   });
   vide.hidden = !rien;
-});
+}
+
+function vue(h) {
+  seulsHeros = h;
+  main.classList.toggle('heros', h);
+  bTout.setAttribute('aria-pressed', String(!h));
+  bHeros.setAttribute('aria-pressed', String(h));
+  // ⚠️ L adresse suit la vue : c est ce qui rend « #heros » partageable, et
+  // ce qui fait qu un rechargement ne ramene pas le casting entier.
+  // ⚠️ Pas d accent grave dans ce bloc : il est ecrit DANS un gabarit de
+  // chaine du generateur, un seul en sortirait et casserait le script.
+  if (history.replaceState) history.replaceState(null, '', h ? '#heros' : location.pathname);
+  appliquer();
+}
+
+q.addEventListener('input', appliquer);
+bTout.addEventListener('click', function () { vue(false); });
+bHeros.addEventListener('click', function () { vue(true); });
+if (location.hash === '#heros') vue(true);
 </script>
 </body></html>
 `;

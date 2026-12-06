@@ -11,7 +11,7 @@
     <link rel="icon" type="image/png" href="/logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Orbitron:wght@700;800&family=Poppins:wght@400;600;700&family=Bebas+Neue&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&family=Poppins:wght@400;600;700&family=Bebas+Neue&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="/classement.css">
 
@@ -41,6 +41,9 @@
 </head>
 
 <body>
+    <div class="c-fond-lueur" aria-hidden="true"></div>
+    <div class="c-fond-trame" aria-hidden="true"></div>
+
     <main class="c-page">
 
         <a class="c-retour" href="/">
@@ -51,124 +54,97 @@
             Retour au jeu
         </a>
 
-        <!-- ⚠️ LE TITRE ET LES ONGLETS SUR LA MEME LIGNE, et le chapeau est
-             descendu dans la note du bas. Le podium commençait à 390 px du
-             haut : sur un portable, on arrivait sur une page de titre et de
-             boutons, et il fallait défiler pour voir qui était premier. Or
-             c'est la seule chose qu'on vient chercher. Les trois lignes
-             gagnées le remontent au-dessus de la pliure.
-             ℹ️ La règle des dix parties n'est pas perdue : elle est dite en
-             bas, là où l'on va quand on se demande pourquoi on n'y est pas. -->
         <header class="c-tete">
-            <h1 class="c-titre">Classement</h1>
-            <!-- ⚠️ `role="tablist"` et `aria-selected` : au clavier et au
-                 lecteur d'écran, ce sont des onglets, pas six boutons
-                 indépendants. -->
-            <nav class="c-onglets" role="tablist" aria-label="Les classements">
-                <button class="c-onglet" role="tab" data-type="rang">Rang</button>
-                <button class="c-onglet" role="tab" data-type="victoires">Victoires</button>
-                <button class="c-onglet" role="tab" data-type="records">Records</button>
-                <button class="c-onglet" role="tab" data-type="serie">Streak</button>
-                <button class="c-onglet" role="tab" data-type="parties">Parties</button>
-                <button class="c-onglet" role="tab" data-type="progression">Du mois</button>
-            </nav>
+            <h1 class="c-titre"><span class="c-sceau" aria-hidden="true">番</span>Classement</h1>
         </header>
 
-        <!-- Les filtres se remplissent selon l'onglet : voir `peindreFiltres`.
-             ⚠️ On n'offre jamais un filtre qui ne rendrait rien — les seaux
-             de comparaison sont fabriqués depuis les parties réellement
-             jouées, pas écrits en dur. -->
-        <div class="c-filtres" id="filtres"></div>
+        <!-- 🏆 LE TABLEAU DE BORD — retenu le 6 déc. 2026 (piste E de
+             /prototypes/classement-refonte). Trois colonnes : à gauche ta
+             place et les onglets, au centre le classement, à droite les
+             parties récentes. Voir l'en-tête de classement.css. -->
+        <div class="c-grille">
 
-        <!-- ⚠️ LA REGLE EST REMONTEE SOUS LES FILTRES. Elle vivait en bas de
-             page, et c est l endroit ou personne ne la lit : la question
-             « pourquoi je n y suis pas » se pose en REGARDANT le tableau, pas
-             apres l avoir parcouru jusqu au bout. Une seule phrase, celle qui
-             repond a cette question-la — le reste est descendu. -->
-        <!-- ⚠️ CETTE PHRASE SE REECRIT, ET ELLE DISPARAIT QUAND ELLE NE
-             S APPLIQUE PAS. Elle disait « dix parties jouées » en dur, sur
-             TOUS les onglets — y compris Rang et Records, qui n ont aucun
-             plancher. Elle y mentait, et c est ce qui a fait croire que les
-             records attendaient dix parties alors qu ils s affichaient des la
-             premiere. Le serveur dit maintenant le seuil de l onglet demandé
-             (`minParties`), et zero veut dire « pas de mention ». -->
-        <p class="c-regle" id="c-regle" hidden></p>
+            <aside class="c-gauche">
+                <!-- 👤 TA PLACE. ⚠️ Elle remplace la barre collée en bas de
+                     l'écran : celle-ci ne paraissait que si l'on n'était
+                     PAS dans la liste, et l'on ne savait jamais à combien on
+                     était du suivant. La fiche est toujours là, et elle dit
+                     l'écart avec celui qui est juste devant. -->
+                <div class="c-fiche ep teinte trame sombre" id="fiche" hidden></div>
 
-        <!-- 🔎 ⚠️ UNE RECHERCHE SERVEUR, pas un filtre de la liste affichée.
-             La page n'en reçoit que cinquante lignes : y chercher le 312e ne
-             le trouverait jamais, et son absence se lirait comme « ce joueur
-             n'existe pas ». -->
-        <label class="c-chercher">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                 stroke-linecap="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>
-            </svg>
-            <input id="recherche" type="search" autocomplete="off"
-                   placeholder="Chercher un joueur…" aria-label="Chercher un joueur">
-        </label>
+                <!-- ⚠️ `role="tablist"` et `aria-selected` : au clavier et au
+                     lecteur d'écran, ce sont des onglets, pas six boutons
+                     indépendants. -->
+                <nav class="c-onglets" role="tablist" aria-label="Les classements">
+                    <button class="c-onglet ep-fine" role="tab" data-type="rang">Rang<span aria-hidden="true">順</span></button>
+                    <button class="c-onglet ep-fine" role="tab" data-type="victoires">Victoires<span aria-hidden="true">勝</span></button>
+                    <button class="c-onglet ep-fine" role="tab" data-type="records">Records<span aria-hidden="true">記</span></button>
+                    <button class="c-onglet ep-fine" role="tab" data-type="serie">Streak<span aria-hidden="true">連</span></button>
+                    <button class="c-onglet ep-fine" role="tab" data-type="parties">Parties<span aria-hidden="true">戦</span></button>
+                    <button class="c-onglet ep-fine" role="tab" data-type="progression">Du mois<span aria-hidden="true">月</span></button>
+                </nav>
+            </aside>
 
-        <div class="c-moi trouve" id="trouve" hidden></div>
+            <section class="c-centre">
+                <!-- 🔎 ⚠️ UNE RECHERCHE SERVEUR, pas un filtre de la liste
+                     affichée. La page n'en reçoit que cinquante lignes : y
+                     chercher le 312e ne le trouverait jamais, et son absence
+                     se lirait comme « ce joueur n'existe pas ». -->
+                <label class="c-chercher">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                         stroke-linecap="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>
+                    </svg>
+                    <input id="recherche" type="search" autocomplete="off"
+                           placeholder="Chercher un joueur…" aria-label="Chercher un joueur">
+                </label>
+                <div class="c-trouve" id="trouve" hidden></div>
 
-        <div class="c-mesure">
-            <span id="mesure">—</span>
-            <span id="compte"></span>
+                <!-- Les filtres se remplissent selon l'onglet : voir
+                     `peindreFiltres`. ⚠️ On n'offre jamais un filtre qui ne
+                     rendrait rien — les seaux viennent des parties jouées. -->
+                <div class="c-filtres" id="filtres"></div>
+
+                <!-- ⚠️ CETTE PHRASE SE RÉÉCRIT ET DISPARAÎT QUAND ELLE NE
+                     S'APPLIQUE PAS : le serveur dit le plancher de l'onglet
+                     (`minParties`), zéro veut dire « pas de mention ». -->
+                <p class="c-regle" id="c-regle" hidden></p>
+
+                <div class="c-mesure">
+                    <span id="mesure">—</span>
+                    <span id="compte"></span>
+                </div>
+
+                <div id="tableau"></div>
+            </section>
+
+            <!-- 🕘 LES PARTIES RÉCENTES, trois joueurs ou plus, et leur
+                 vainqueur. Demandées le 6 déc. 2026 à la place des trois
+                 mini-classements du prototype, qui ne faisaient que
+                 retrier la liste du milieu. Ici, c'est ce qui se joue EN
+                 CE MOMENT — ce que le classement ne dit pas. -->
+            <aside class="c-droite" id="recentes"></aside>
         </div>
-
-        <div id="tableau"></div>
-
-        <!-- 👤 LA BARRE DU VISITEUR, collée en bas de l'écran.
-             ⚠️ FIXE, et elle ne paraît QUE si le joueur n'est pas déjà dans
-             la liste affichée. Doublée d'une ligne qu'on voit juste au-dessus,
-             elle ferait répéter la page ; absente quand on est 312e, on
-             n'aurait aucun moyen de savoir où l'on est — c'est précisément
-             le cas qu'elle sert.
-             ⚠️ Elle est HORS du conteneur de la page, après lui : un
-             `position: fixed` dont un ancêtre porte un `transform` se cale
-             sur cet ancêtre et non sur l'écran. Ici il n'y en a pas, mais
-             rien n'empêche qu'on en ajoute un demain. -->
-        <div class="c-moi" id="maplace" hidden></div>
-
-        <!-- ℹ️ LA NOTE DU BAS EST PARTIE. Elle disait trois choses vraies — le
-             départage des ex æquo, le fait que le classement ne reprend pas
-             l'historique, l'exclusion des parties avec bot — mais aucune ne
-             se lit au bas d'une page qu'on parcourt pour chercher un nom.
-             Les deux premières sont des détails de mécanique, la troisième
-             est dite à sa place : sous le tableau des records, où elle
-             s'applique. La seule règle qu'un joueur doit connaître — les dix
-             parties — est en haut, sous les filtres. -->
-
-
     </main>
 
 <script>
 // ⚠️ TOUT DANS UNE IIFE. Une `const` au premier niveau d'un script de page
 // vit dans l'environnement lexical GLOBAL : `CHIFFRES`, déclaré comme ça
 // dans une autre page, est déjà entré en collision avec `niveaux.js` et a
-// tué le script sans un mot dans la console. Ici deux fichiers sont chargés
-// avant nous — `niveaux.js` et `titres.js` —, le risque est double.
+// tué le script sans un mot dans la console.
 (function () {
 'use strict';
 
-// 🔊 CE QUI SONNE SUR CETTE PAGE. Même montage que l'accueil : un seul
-// écouteur, EN CAPTURE, et une liste nommée.
-//
-// ⚠️ La liste est propre à la page et ne vit pas dans `son.js` — le son
-// appartient aux endroits où l'on CHOISIT. Ici on ne joue pas : les
-// onglets, les puces de filtre et le retour sont exactement ça, et rien
-// d'autre ne sonne.
-// ⚠️ EN CAPTURE, comme sur l'accueil : le son part avant tout
-// `stopPropagation` d'un gestionnaire plus bas.
-// ⚠️ `typeof Son` : si le moteur n'a pas pu se charger, la page doit
-// continuer de fonctionner sans bruit plutôt que de mourir sur une
-// référence manquante.
+// 🔊 CE QUI SONNE SUR CETTE PAGE — les endroits où l'on CHOISIT, et rien
+// d'autre. ⚠️ En capture, et sous `typeof` : sans moteur, la page doit
+// continuer de fonctionner sans bruit.
 var SONNENT = '.c-onglet, .c-puce, .c-retour';
 document.addEventListener('pointerdown', function (e) {
     if (typeof Son !== 'undefined' && e.target.closest(SONNENT)) Son.clic();
 }, true);
 
 // ⚠️ PAS DE « Rivalité ». Ce n'est pas un mode, c'est le réglage Format du
-// quiz : mêmes questions, même barème. Deux chips côte à côte faisaient
-// croire à deux jeux différents. Ses parties comptent dans « Tous ».
+// quiz. Ses parties comptent dans « Tous ».
 var MODES = [
     { id: null,        nom: 'Tous' },
     { id: 'classic',   nom: 'Classique' },
@@ -176,27 +152,35 @@ var MODES = [
     { id: 'rush',      nom: 'Rush' },
     { id: 'ascension', nom: 'Ascension' },
     { id: 'collect',   nom: 'Collect' },
+    // 🌊 Records : mètres descendus, filtrés par nombre de questions, en
+    // mêlée seulement — voir CLASSEMENT_RECORDS.dive dans server.js.
+    { id: 'dive',      nom: 'Dive' },
 ];
 
 // Ce que chaque onglet mesure, et comment l'écrire.
 //
-// ⚠️ `modes` dit si le tableau se décline par mode, et `nul` ce qu'on montre
-// quand il est vide. Les six onglets partagent tout le reste — le podium, la
-// liste, les filtres — et n'ont que cette table pour différer. Six fonctions
-// auraient divergé à la première retouche.
+// ⚠️ Les six onglets partagent tout le reste — le podium, la liste, les
+// filtres, la fiche — et n'ont que cette table pour différer.
+// `ecart` dit, sur la fiche, ce qui manque pour passer celui de devant ;
+// absent, la fiche dit seulement qui c'est (« d'affilée » ne se rattrape pas
+// en chiffres).
 var TABLEAUX = {
     rang: {
         titre: 'Expérience totale',
         modes: false, periodes: false,
         format: function (v) { return fmt(v) + ' <small>XP</small>'; },
-        appoint: function (l) { return l.parties ? fmt(l.parties) + ' parties' : 'aucune partie'; },
+        // Pas d'appoint : le nombre de parties n'éclaire pas l'XP, et il
+        // a son propre onglet.
+        appoint: null,
+        ecart: function (n) { return fmt(n) + ' XP'; },
         vide: 'Aucun compte pour le moment.',
     },
     victoires: {
         titre: 'Taux de victoire',
         modes: true, periodes: false,
         format: function (v) { return v + ' <small>%</small>'; },
-        appoint: function (l) { return l.victoires + ' / ' + l.parties; },
+        appoint: function (l) { return l.victoires + ' victoire' + (l.victoires > 1 ? 's' : '') + ' sur ' + l.parties; },
+        ecart: function (n) { return n + ' point' + (n > 1 ? 's' : ''); },
         vide: 'Personne ne remplit encore la condition.',
     },
     serie: {
@@ -211,13 +195,15 @@ var TABLEAUX = {
         modes: true, periodes: false,
         format: function (v) { return fmt(v) + ' <small>parties</small>'; },
         appoint: function (l) { return l.victoires + ' gagnée' + (l.victoires > 1 ? 's' : ''); },
+        ecart: function (n) { return fmt(n) + ' partie' + (n > 1 ? 's' : ''); },
         vide: 'Personne ne remplit encore la condition.',
     },
     progression: {
         titre: 'Expérience des 30 derniers jours',
         modes: false, periodes: false,
         format: function (v) { return '+' + fmt(v) + ' <small>XP</small>'; },
-        appoint: function (l) { return fmt(l.parties) + ' parties au total'; },
+        appoint: null,
+        ecart: function (n) { return fmt(n) + ' XP'; },
         vide: 'Aucune partie sur les trente derniers jours.',
     },
     records: {
@@ -232,17 +218,13 @@ var TABLEAUX = {
 };
 
 var etat = { type: 'rang', mode: null, periode: 'all', seau: 'tous' };
-// 🧪 `?demo` remplit la page de joueurs fabriqués, pour la régler. ⚠️ Le
-// serveur le REFUSE en production : ici on ne fait que transmettre, la
-// décision n'est pas prise côté navigateur — un drapeau que le client
-// contrôle n'en est pas un.
+// 🧪 `?demo` remplit la page de joueurs fabriqués. ⚠️ Le serveur le REFUSE
+// en production : ici on ne fait que transmettre.
 var DEMO = /(\?|&)demo\b/.test(location.search) ? '&demo=1' : '';
 
-// 👤 QUI REGARDE. ⚠️ Lu dans `localStorage`, où le jeu range le pseudo
-// (`pseudo`) : cette page est servie en statique, elle n'a pas de session.
+// 👤 QUI REGARDE. ⚠️ Lu dans `localStorage`, où le jeu range le pseudo.
 // Ce n'est pas une preuve d'identité et ça n'a pas à en être une — on ne
-// fait que SURLIGNER une ligne et montrer une place, deux choses déjà
-// publiques. Rien ici ne donne de droit.
+// fait que SURLIGNER une ligne et montrer une place, deux choses publiques.
 var monPseudo = (function () {
     try { return (localStorage.getItem('pseudo') || '').trim(); }
     catch (e) { return ''; }
@@ -250,6 +232,10 @@ var monPseudo = (function () {
 var maPlaceEnCours = 0;
 var seauxConnus = { nom: null, unite: '', liste: [] };
 var requeteEnCours = 0;
+// 🖼️ Les avatars et l'xp de chaque pseudo croisé dans une liste : c'est ce
+// qui donne un visage et une teinte au vainqueur d'une partie récente, sans
+// une requête de plus. Un vainqueur jamais croisé garde la couronne seule.
+var connus = {};
 
 function $(id) { return document.getElementById(id); }
 function fmt(n) { return (Number(n) || 0).toLocaleString('fr-FR'); }
@@ -258,257 +244,142 @@ function echappe(s) {
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
 }
+function estMoi(pseudo) {
+    return !!(monPseudo && pseudo && pseudo.toLowerCase() === monPseudo.toLowerCase());
+}
 
-// Le rang d'un joueur, depuis son xp. ⚠️ Calculé ICI et non envoyé par le
-// serveur : les deux côtés lisent le même `niveaux.js`, donc un palier
-// ajouté là-bas se voit ici sans toucher à l'API.
+// Le rang d'un joueur, depuis son xp. ⚠️ Calculé ICI : les deux côtés
+// lisent le même `niveaux.js`.
 function rangDe(xp) {
     try { return titrePourNiveau(niveauPourXp(xp)); }
     catch (e) { return { nom: '', couleur: '#8f8f99' }; }
 }
-
-// Le titre porté, composé depuis le catalogue partagé.
 function titreDe(l) {
     try {
         if (!l.titrePrefixe && !l.titreSuffixe) return '';
         return composerTitre(l.titrePrefixe, l.titreSuffixe) || '';
     } catch (e) { return ''; }
 }
-
-// 🎖️ L'INSIGNE DE PLACE — UN FANION ACCROCHÉ AU BORD HAUT DE LA COLONNE.
-//
-// Il a remplacé une MÉDAILLE, qui avait elle-même remplacé un « 01 ». Le
-// va-et-vient vaut d'être raconté, parce que chaque étape a réglé une chose
-// et en a cassé une autre :
-//
-//   • le « 01 » disait la place en toutes lettres, mais il répétait une
-//     information que la hauteur de la colonne donnait déjà ;
-//   • la médaille — disque à rubans, en aplats — a réglé ça et introduit
-//     son propre défaut : elle se lisait comme l'emoji « 🥇 » posé sur la
-//     carte. Ce qui la trahissait n'était PAS le dessin, qui était le
-//     nôtre, mais le TRAITEMENT : un objet réaliste, en couleurs pleines,
-//     flottant à un centimètre du cadre.
-//
-// Le fanion prend le contre-pied sur ces trois points, et c'est à ce
-// titre-là qu'il faut le juger :
-//
-//   • IL EST AU TRAIT, à peine rempli. C'est le vocabulaire des icônes de
-//     l'interface, pas celui d'un autocollant ;
-//   • IL EST OUVERT EN HAUT — aucun bord n'est dessiné de ce côté. Il sort
-//     de sous le filet de la colonne au lieu de se poser dessus, et c'est
-//     le filet lui-même qui le ferme ;
-//   • IL TOUCHE LE CADRE : `.c-place` remonte d'exactement la garde haute
-//     de la colonne. Le comment est dans classement.css, à `--pad-haut`.
-//
-// ⚠️ CE QUI NE CHANGE PAS, ET QUI AVAIT ÉTÉ PESÉ :
-//
-//   • UNE SEULE SILHOUETTE POUR LES TROIS, le métal pour dire laquelle.
-//     Trois formes différentes demanderaient qu'on apprenne laquelle vaut
-//     quoi. Et surtout pas un décompte de chevrons : trois chevrons pour
-//     le premier se lirait « troisième » la moitié du temps ;
-//   • LE PREMIER SE DISTINGUE SANS LA COULEUR — l'étoile, qu'il est seul à
-//     porter, et le calibre. Les deux tiennent si l'on ne sépare pas l'or
-//     de l'argent ;
-//   • LE MÉTAL EST UNE ÉCHELLE DE PLACE, la teinte du palier une échelle
-//     de NIVEAU. La colonne et le portrait gardent la teinte ; le métal ne
-//     vit que dans l'insigne. C'est cette confusion-là, et elle seule, qui
-//     avait fait retirer l'or du cerne de l'avatar.
-function insigne(place) {
-    var dit = place === 1 ? 'Première place' : place === 2 ? 'Deuxième place' : 'Troisième place';
-    // ⚠️ `role="img"` + `aria-label` SUR LE CONTENEUR : le numéro était du
-    // texte, un lecteur d'écran le lisait. Sans ce relais, la place
-    // disparaît purement et simplement pour qui n'a pas l'image.
-    return '<span class="c-place" role="img" aria-label="' + dit + '">'
-        // ⚠️ DEUX FOIS LE MÊME CONTOUR, ET CE N'EST PAS UN DOUBLON : le
-        // premier est FERMÉ (`z`) et ne sert qu'au remplissage, le second
-        // est OUVERT en haut et ne porte que le trait. Un seul chemin
-        // fermé et tracé dessinerait une barre en travers du sommet, juste
-        // sous le filet de la colonne — le fanion aurait l'air collé
-        // dessous au lieu d'en sortir.
-        // ⚠️ LA BASE EST ÉCHANCRÉE VERS LE HAUT, et surtout pas pointue.
-        // Essayée en pointe, rendue : les deuxième et troisième, qui n'ont
-        // rien à l'intérieur, se lisaient comme une FLÈCHE DE
-        // TÉLÉCHARGEMENT. L'échancrure est la coupe d'un ruban, et un ruban
-        // ne ressemble à rien d'autre.
-        + '<svg class="c-ins" viewBox="0 0 18 27" aria-hidden="true">'
-          + '<path class="c-ins-f" d="M0.6 0v25.8L9 19.6l8.4 6.2V0z"/>'
-          + '<path class="c-ins-t" d="M0.6 0v25.8L9 19.6l8.4 6.2V0"/>'
-          + (place === 1
-              ? '<path class="c-ins-et" d="M9 5.9l1.15 3.02 3.23.16-2.52 2.02.85 3.12L9 12.45l-2.71 1.77.85-3.12-2.52-2.02 3.23-.16z"/>'
-              : '')
-        + '</svg></span>';
+function rc(l) { return '--rc:' + rangDe(l.xp).couleur; }
+function rangHtml(l, cls) {
+    var r = rangDe(l.xp), t = titreDe(l);
+    return '<span class="c-rang' + (cls ? ' ' + cls : '') + '">' + echappe(r.nom)
+        + (t ? ' <em>· ' + echappe(t) + '</em>' : '') + '</span>';
 }
 
 function avatar(l) {
-    // ⚠️ `onerror` vide l'image plutôt que de laisser l'icône de lien cassé :
-    // un avatar supprimé du dossier ne doit pas trouer la ligne.
+    // ⚠️ `onerror` vide l'image plutôt que de laisser l'icône de lien cassé.
     var src = l.avatar ? '/' + encodeURIComponent(l.avatar) : '/novice.png';
     return '<img class="c-ava" src="' + src + '" alt="" loading="lazy" '
          + 'onerror="this.style.visibility=\'hidden\'">';
 }
 
+// 🏛️ LA CHEMINÉE — les particules montent à la teinte du rang.
+// ⚠️ LEUR NOMBRE DÉCROÎT AVEC LA PLACE (14, 8, 5) : la densité, autant que
+// la taille du pavé, dit le rang. Et elles sont tirées au sort ici : écrites
+// en CSS, les trois pavés porteraient le même motif côte à côte.
+function cheminee(n) {
+    var h = '<span class="c-chem" aria-hidden="true">';
+    for (var k = 0; k < n; k++) {
+        h += '<i style="--x:' + (Math.random() * 96 + 2).toFixed(1) + '%'
+           + ';--s:' + (2 + Math.random() * 3).toFixed(1) + 'px'
+           + ';--d:' + (4 + Math.random() * 4).toFixed(2) + 's'
+           + ';--r:-' + (Math.random() * 8).toFixed(2) + 's'
+           + ';--o:' + (0.45 + Math.random() * 0.5).toFixed(2)
+           + ';--dx:' + Math.round(Math.random() * 40 - 20) + 'px"></i>';
+    }
+    return h + '</span>';
+}
+var PARTICULES = [0, 14, 8, 5];
+
 // ───── Les filtres ─────
 function peindreFiltres() {
     var def = TABLEAUX[etat.type];
     var h = '';
-
-    // ⚠️ CHAQUE FILTRE EST UN GROUPE FERME, avec son nom dedans : c'est le
-    // rail qui porte le fond, pas les puces. Sans ça la rangée comptait une
-    // douzaine de petites boîtes encadrées de même poids, qui faisaient
-    // concurrence aux bordures du tableau juste dessous.
     if (def.modes) {
         h += '<span class="c-groupe"><span class="c-filtres-nom">Mode</span>';
         for (var i = 0; i < MODES.length; i++) {
             var m = MODES[i];
             // ⚠️ « Tous » disparaît pour les records : un record n'a de sens
-            // que dans son mode. Mélanger un temps d'Ascension et un nombre
-            // de personnages donnerait un tableau qui ne veut rien dire.
+            // que dans son mode.
             if (def.modeObligatoire && m.id === null) continue;
             h += '<button class="c-puce" data-mode="' + (m.id || '') + '" '
                + 'aria-pressed="' + (etat.mode === m.id) + '">' + m.nom + '</button>';
         }
         h += '</span>';
     }
-
     if (def.periodes) {
         h += '<span class="c-groupe"><span class="c-filtres-nom">Période</span>'
            + '<button class="c-puce" data-periode="all" aria-pressed="' + (etat.periode === 'all') + '">All time</button>'
            + '<button class="c-puce" data-periode="mois" aria-pressed="' + (etat.periode === 'mois') + '">30 jours</button>'
            + '</span>';
     }
-
-    // ⚠️ Le seau n'apparaît QUE s'il y a plus d'une valeur jouée, et son nom
-    // vient du serveur — « Durée » pour Rush, « Série » pour BombAnime,
-    // « Étages » pour Ascension. Les modes qui n'ont pas de réglage
-    // comparable, comme le Classique, n'affichent rien du tout.
-    // ⚠️ PAS DE « TOUS » ICI. Il en avait un, et il ne voulait rien dire :
-    // mélanger les personnages trouvés en Naruto et ceux trouvés toutes
-    // séries confondues ne donne pas un record, ça donne un tas. Chaque
-    // série est un sujet, et chacune a le sien. On en choisit donc toujours
-    // une — la plus jouée par défaut.
+    // ⚠️ Le seau n'apparaît QUE s'il y a des valeurs jouées, et son nom vient
+    // du serveur. PAS DE « TOUS » : mélanger les séries ne donne pas un
+    // record, ça donne un tas.
     if (def.modeObligatoire && seauxConnus.liste.length) {
-        // ⚠️ UN SAUT DE LIGNE EXPLICITE. Le groupe des séries de BombAnime
-        // passait à la ligne tout seul, mais par accident : ses cinq boutons
-        // débordaient. Les deux durées de Rush tenaient sur la première
-        // ligne, et la barre n'avait plus la même forme d'un mode à l'autre.
-        // Le saut la fixe. Voir `.c-saut` — il force le retour sans étirer
-        // la boîte, qui doit épouser ses boutons comme les deux autres.
         h += '<span class="c-saut" aria-hidden="true"></span>';
         h += '<span class="c-groupe"><span class="c-filtres-nom">' + echappe(seauxConnus.nom || 'Réglage') + '</span>';
         for (var j = 0; j < seauxConnus.liste.length; j++) {
             var s = seauxConnus.liste[j];
             // ⚠️ L'unité ne va QUE dans le libellé, jamais dans `data-seau` :
-            // c'est cette valeur-là qui repart au serveur et qui est comparée
-            // à `reglages->>duree`. Un « 60 s » dans l'attribut ne trouverait
-            // aucune ligne, et la page serait vide sans la moindre erreur.
+            // c'est cette valeur-là qui repart au serveur.
             var etiq = echappe(s.valeur) + (seauxConnus.unite ? '&nbsp;' + echappe(seauxConnus.unite) : '');
-            h += '<button class="c-puce serie" data-seau="' + echappe(s.valeur) + '" '
+            h += '<button class="c-puce" data-seau="' + echappe(s.valeur) + '" '
                + 'aria-pressed="' + (etat.seau === String(s.valeur)) + '">' + etiq + '</button>';
         }
         h += '</span>';
     }
-
     $('filtres').innerHTML = h;
     $('filtres').style.display = h ? '' : 'none';
 }
 
 // ───── Le tableau ─────
-// 🏛️ LA CHEMINÉE D'UNE COLONNE — les particules montent DEDANS.
-//
-// ⚠️ LEUR NOMBRE DÉCROÎT AVEC LA PLACE : 14, 8, 5. C'est la densité, autant
-// que la hauteur de la colonne, qui dit le rang — trois colonnes également
-// peuplées annulent la hiérarchie que le podium existe pour montrer.
-// ⚠️ ET ELLES SONT TIRÉES AU SORT ICI, pas écrites en CSS. Cinq `nth-child`
-// suffisaient quand il y en avait cinq ; à quatorze, c'est quatorze règles
-// à tenir d'accord — et toutes les colonnes auraient le même motif, ce qui
-// se voit tout de suite quand elles sont côte à côte.
-function cheminee(place) {
-    var n = [14, 8, 5][place - 1];
-    var h = '<span class="c-chem" aria-hidden="true">';
-    for (var k = 0; k < n; k++) {
-        var d = (4.5 + Math.random() * 5 + place).toFixed(1);
-        h += '<i style="--x:' + Math.round(Math.random() * 94) + '%'
-           + ';--s:' + (2 + Math.random() * 2.4).toFixed(1) + 'px'
-           + ';--d:' + d + 's;--r:' + (-Math.random() * d).toFixed(1) + 's'
-           + ';--dx:' + Math.round((Math.random() - 0.5) * 34) + 'px'
-           + ';--o:' + (place === 1 ? 0.8 : place === 2 ? 0.5 : 0.36) + '"></i>';
-    }
-    return h + '</span>';
+// ⚠️ LE PODIUM NE DIT QUE CE QUI ÉCLAIRE LE CHIFFRE DE L'ONGLET (6 déc.
+// 2026). Il affichait parties et taux de victoire PARTOUT — y compris sous
+// l'XP, où ils ne disent rien du classement. Il reprend maintenant la même
+// ligne d'appoint que la liste (« 11 / 18 » sous un taux), et rien quand
+// l'onglet n'en a pas.
+function statsPodium(l, def) {
+    var t = def.appoint ? def.appoint(l)
+        : (l.le ? 'le ' + new Date(l.le).toLocaleDateString('fr-FR') : '');
+    return t ? '<span class="c-stats"><span>' + echappe(t) + '</span></span>' : '';
 }
 
-function marche(l, place, def) {
-    var r = rangDe(l.xp);
-    var t = titreDe(l);
-    // ⚠️ LE PODIUM EST PASSÉ EN COLONNES (retenu sur
-    // /prototypes/classement-podium contre quatre autres traitements).
-    // Ce qui change : l'avatar ne déborde plus par le haut, la place est
-    // dite par un INSIGNE au sommet (`insigne()`), et la colonne porte
-    // un filet et une cheminée de particules à la couleur du palier.
-    // ⚠️ POURQUOI C'EST MIEUX QU'UNE CARTE À AVATAR DÉBORDANT : l'ancienne
-    // demandait 3,4 rem de marge au-dessus du podium pour loger la moitié
-    // du portrait qui sort, et cette marge ne servait à rien d'autre. La
-    // colonne dit la même hiérarchie par sa HAUTEUR, qui est la seule chose
-    // qu'un podium a jamais eu besoin de dire.
-    // ⚠️ `--i` porte le rang d'arrivée : c'est lui qui décale l'animation.
-    // En CSS pur il aurait fallu une règle `nth-child` par ligne, et la
-    // cinquante-et-unième n'aurait rien eu.
-    return '<div class="c-marche p' + place + '" style="--teinte:' + r.couleur
-        + ';--i:' + (place - 1) + '">'
-        // ⚠️ La cheminée est DANS la colonne, qui coupe ce qui dépasse :
-        // c'est la seule façon que les particules ne bavent jamais sur les
-        // voisines.
-        + cheminee(place)
-        + insigne(place)
-        + '<span class="c-couronne">' + avatar(l) + '</span>'
-        + '<span class="c-ident">'
-          + '<span class="c-nom">' + echappe(l.pseudo) + '</span>'
-          + '<span class="c-rang">' + echappe(r.nom) + (t ? ' · ' + echappe(t) : '') + '</span>'
-        + '</span>'
-        + '<span class="c-val">' + def.format(l.valeur) + '</span>'
+function pave(l, place, def) {
+    if (!l) return '<div></div>';
+    return '<div class="c-pod p' + place + ' ep teinte trame vitesse pop' + (place === 1 ? ' reflet' : '') + '" '
+        + 'style="' + rc(l) + ';--i:' + (place === 1 ? 0 : place - 1) + '">'
+        + cheminee(PARTICULES[place])
+        + '<span class="c-place" aria-label="' + place + 'e place">' + place + '</span>'
+        + (place === 1 ? '<span class="c-etoile" aria-hidden="true">王</span>' : '')
+        + avatar(l)
+        + '<div class="c-nom">' + echappe(l.pseudo) + '</div>'
+        + rangHtml(l)
+        + '<div class="c-val">' + def.format(l.valeur) + '</div>'
+        + statsPodium(l, def)
         + '</div>';
 }
 
 function ligne(l, place, def) {
-    var r = rangDe(l.xp);
-    // 🎖️ LE TITRE PORTE, a la suite du rang — comme sur les cartes du podium.
-    // ⚠️ Il peut etre vide : un compte neuf n en a aucun tant qu il n a pas
-    // recu le titre de depart, et le point median ne doit pas s afficher tout
-    // seul derriere le rang.
-    var t = titreDe(l);
-    var appoint = def.appoint ? def.appoint(l) : '';
-    // Le visiteur se reconnaît dans la liste. ⚠️ Comparé en minuscules :
-    // le pseudo rangé par le navigateur peut différer de celui de la base
-    // par la casse — `Nahass` et `nahass` sont le même joueur.
-    var moi = monPseudo && l.pseudo && l.pseudo.toLowerCase() === monPseudo.toLowerCase();
-    // ⚠️ LE RANG EST SUR LA LIGNE DU PSEUDO, dans une puce à sa droite, et
-    // non en dessous. En dessous il se lisait comme une légende du nom ; à
-    // côté, il se lit comme ce qu'il est — un titre que le joueur porte. Ce
-    // qui reste en seconde ligne, c'est le décompte, qui n'est qu'un détail.
-    return '<li class="c-ligne' + (moi ? ' moi' : '') + '" style="--teinte:' + r.couleur
-        + ';--i:' + (place - 4) + '">'
+    var appoint = def.appoint ? def.appoint(l)
+        : (l.le ? 'le ' + new Date(l.le).toLocaleDateString('fr-FR') : '');
+    return '<li class="c-ligne ep-fine teinte trame surgit' + (estMoi(l.pseudo) ? ' moi' : '') + '" '
+        + 'style="' + rc(l) + ';--i:' + (place - 4) + '">'
         + '<span class="c-num">' + place + '</span>'
         + avatar(l)
-        + '<span class="c-ident">'
-          + '<span class="c-tete-ligne">'
-            + '<span class="c-nom">' + echappe(l.pseudo) + '</span>'
-            + '<span class="c-puce-rang">' + echappe(r.nom)
-              + (t ? ' <span class="c-titre-ligne">· ' + echappe(t) + '</span>' : '') + '</span>'
-          + '</span>'
-          + (appoint ? '<span class="c-sous">' + echappe(appoint) + '</span>' : '')
-        + '</span>'
-        + '<span class="c-droite"><span class="c-val">' + def.format(l.valeur) + '</span></span>'
+        + '<span class="c-nom">' + echappe(l.pseudo || '—')
+          + (appoint ? '<span class="c-sous">' + echappe(appoint) + '</span>' : '') + '</span>'
+        + rangHtml(l, 'c-tampon')
+        + '<span class="c-val">' + def.format(l.valeur) + '</span>'
         + '</li>';
 }
 
 function peindre(lignes, def) {
     var h = '';
-    var podium = lignes.slice(0, 3);
     var reste = lignes.slice(3);
-
-    if (podium.length) {
-        h += '<div class="c-podium">';
-        for (var i = 0; i < podium.length; i++) h += marche(podium[i], i + 1, def);
-        h += '</div>';
+    if (lignes.length) {
+        h += '<div class="c-podium">' + pave(lignes[1], 2, def) + pave(lignes[0], 1, def) + pave(lignes[2], 3, def) + '</div>';
     }
     if (reste.length) {
         h += '<ol class="c-liste">';
@@ -522,7 +393,6 @@ function etatVide(titre, texte) {
     $('tableau').innerHTML = '<div class="c-etat"><strong>' + echappe(titre) + '</strong>'
         + '<p>' + texte + '</p></div>';
 }
-
 function squelette() {
     var h = '<div class="c-squelette">';
     for (var i = 0; i < 6; i++) h += '<span></span>';
@@ -536,30 +406,24 @@ async function charger() {
     squelette();
     $('compte').textContent = '';
 
-    // Les seaux d'abord : ils changent la barre de filtres, et il vaut mieux
-    // la peindre une fois complète que la voir s'allonger sous le curseur.
+    // Les seaux d'abord : ils changent la barre de filtres.
     if (def.modeObligatoire) {
         try {
             var rs = await fetch('/api/classement/seaux?mode=' + encodeURIComponent(etat.mode || '') + DEMO);
             var js = await rs.json();
             if (monTour !== requeteEnCours) return;
             seauxConnus = { nom: js.nom, unite: js.unite || '', liste: js.seaux || [] };
-            // ⚠️ Il n'y a plus de « Tous » : il faut donc qu'un seau soit
-            // choisi avant le premier affichage, sinon le serveur rendrait
-            // toutes les parties mêlées — exactement ce qu'on vient de
-            // retirer.
-            //
-            // ⚠️ ET ON PREND LE PREMIER SEAU **QUI A DES PARTIES**, pas le
-            // premier de la liste. Les séries de BombAnime arrivent triées
-            // par fréquence, donc les deux revenaient au même ; les durées de
-            // Rush, non — elles sont triées par valeur et toutes offertes,
-            // même vides. « 60 » ouvre donc la liste, et le choisir d'office
-            // aurait montré un classement vide à l'arrivée alors que 90 et
-            // 120 en ont un.
+            // ⚠️ ON PREND LE PREMIER SEAU **QUI A DES PARTIES** — le préféré
+            // du mode d'abord —, pas le premier de la liste : les durées de
+            // Rush sont triées par valeur et toutes offertes, même vides.
             if (seauxConnus.liste.length
                 && !seauxConnus.liste.some(function (s) { return String(s.valeur) === etat.seau; })) {
                 var plein = null;
-                for (var k = 0; k < seauxConnus.liste.length; k++) {
+                for (var p = 0; js.prefere && p < seauxConnus.liste.length; p++) {
+                    var sp = seauxConnus.liste[p];
+                    if (String(sp.valeur) === String(js.prefere) && (sp.parties || 0) > 0) { plein = sp; break; }
+                }
+                for (var k = 0; !plein && k < seauxConnus.liste.length; k++) {
                     if ((seauxConnus.liste[k].parties || 0) > 0) { plein = seauxConnus.liste[k]; break; }
                 }
                 etat.seau = String((plein || seauxConnus.liste[0]).valeur);
@@ -576,10 +440,8 @@ async function charger() {
     try {
         var rep = await fetch(url);
         var data = await rep.json();
-        // ⚠️ Une réponse qui arrive APRÈS qu'on a changé d'onglet ne doit
-        // rien peindre : sans ce garde-fou, cliquer vite sur trois onglets
-        // laisse le plus LENT gagner, et le tableau affiché ne correspond
-        // plus à l'onglet allumé.
+        // ⚠️ Une réponse qui arrive APRÈS qu'on a changé d'onglet ne peint
+        // rien : sinon le plus LENT de trois clics gagne.
         if (monTour !== requeteEnCours) return;
 
         if (data.vuesAbsentes) {
@@ -592,34 +454,26 @@ async function charger() {
         }
 
         var lignes = data.lignes || [];
+        lignes.forEach(function (l) {
+            if (l.pseudo) connus[l.pseudo.toLowerCase()] = { avatar: l.avatar, xp: l.xp };
+        });
+        peindreRecentes();
         $('compte').textContent = lignes.length
             ? lignes.length + (lignes.length > 1 ? ' joueurs' : ' joueur') : '';
 
-        // ⚠️ LE PLANCHER DE L ONGLET, DIT PAR LE SERVEUR. Zéro veut dire
-        // « aucun » — c'est le cas du Rang et des Records, et la mention
-        // disparaît alors au lieu d'annoncer une règle qui ne s'applique pas.
+        // ⚠️ LE PLANCHER DE L'ONGLET, DIT PAR LE SERVEUR. Zéro = aucun.
         var seuilOnglet = Number(data.minParties) || 0;
         var regle = $('c-regle');
-        if (regle) {
-            // On n'écrit la phrase que si on la montre : « à partir de 0
-            // parties jouées » n'a pas à traîner dans le document, même caché.
-            regle.hidden = seuilOnglet < 2;
-            regle.innerHTML = regle.hidden ? '' : 'Les comptes figurent ici à partir de <b>'
-                + seuilOnglet + ' parties jouées</b>, tous modes confondus.';
-        }
+        regle.hidden = seuilOnglet < 2;
+        regle.innerHTML = regle.hidden ? '' : 'Les comptes figurent ici à partir de <b>'
+            + seuilOnglet + ' parties jouées</b>, tous modes confondus.';
 
-        // Les records portent leur propre libellé et leur sens : c'est le
-        // serveur qui les donne, parce que c'est lui qui les décide.
         if (etat.type === 'records') {
             var rec = data.record || {};
             def.format = function (v) {
                 return fmt(v) + (rec.unite ? ' <small>' + rec.unite + '</small>' : '');
             };
             def.appoint = null;
-            // ⚠️ LE LIBELLE EN CLAIR ET EN COULEUR, le reste en gris. Toute
-            // la ligne était du même gris minuscule : on ne savait pas ce que
-            // mesurait la colonne de droite sans la lire mot à mot. Le nom de
-            // la mesure est la seule chose qu'on doit saisir d'un coup d'œil.
             $('mesure').innerHTML = '<b>' + echappe(rec.libelle || 'Record') + '</b>'
                 + '<em>' + (rec.sens === 'min' ? 'le plus court' : 'le plus élevé')
                 + (rec.precision ? ' · ' + echappe(rec.precision) : '') + '</em>';
@@ -640,18 +494,44 @@ async function charger() {
     }
 }
 
-// ───── « Ta place », en bas de l'écran ─────
+// ───── « Ta place », en haut à gauche ─────
 //
-// ⚠️ On ne la demande au serveur QUE si le joueur n'est pas déjà visible.
-// Dans le cas courant — le podium ou les cinquante premiers — la barre ne
-// sert à rien et la requête serait du bruit à chaque changement d'onglet.
+// ⚠️ Quand le joueur est dans la liste, tout se lit dessus — sa place et
+// celui de devant. On ne demande au serveur que s'il n'y est pas.
+function peindreFiche(l, position, total, devant, def) {
+    var boite = $('fiche');
+    var sous, p = null;
+    if (position === 1) {
+        p = 100;
+        sous = 'Personne devant toi.';
+    } else if (devant) {
+        var ecart = (Number(devant.valeur) || 0) - (Number(l.valeur) || 0);
+        p = devant.valeur > 0 ? Math.max(6, Math.min(100, 100 * l.valeur / devant.valeur)) : 100;
+        sous = ecart <= 0 ? 'À égalité avec <b>' + echappe(devant.pseudo) + '</b>.'
+            : def.ecart ? 'Encore ' + def.ecart(ecart) + ' pour passer <b>' + echappe(devant.pseudo) + '</b>.'
+            : 'Juste derrière <b>' + echappe(devant.pseudo) + '</b>.';
+    } else {
+        sous = 'Sur ' + fmt(total) + ' joueurs classés.';
+    }
+    boite.setAttribute('style', rc(l));
+    boite.innerHTML = cheminee(6)
+        + '<div class="c-lab">Ta place</div>'
+        + '<div class="c-fiche-l">' + avatar(l)
+          + '<div class="c-fiche-id"><div class="c-nom">' + echappe(l.pseudo) + '</div>' + rangHtml(l) + '</div>'
+          + '<div class="c-fiche-place">' + position + '</div></div>'
+        + (p !== null ? '<div class="c-barre" style="--p:' + p + '%"><i></i></div>' : '')
+        + '<div class="c-fiche-sous">' + sous + '</div>';
+    boite.hidden = false;
+}
+
 async function maPlace(lignes, def) {
-    var boite = $('maplace');
+    var boite = $('fiche');
     var demande = ++maPlaceEnCours;
+    // ⚠️ Pas de fiche sur les records : ils classent des PARTIES, et un
+    // même joueur peut y figurer plusieurs fois.
     if (!monPseudo || etat.type === 'records') { boite.hidden = true; return; }
-    if (lignes && lignes.some(function (l) {
-        return l.pseudo && l.pseudo.toLowerCase() === monPseudo.toLowerCase();
-    })) { boite.hidden = true; return; }
+    var i = lignes ? lignes.findIndex(function (l) { return estMoi(l.pseudo); }) : -1;
+    if (i >= 0) return peindreFiche(lignes[i], i + 1, lignes.length, lignes[i - 1], def);
 
     try {
         var rep = await fetch('/api/classement/joueur?pseudo=' + encodeURIComponent(monPseudo)
@@ -660,55 +540,31 @@ async function maPlace(lignes, def) {
         var d = await rep.json();
         if (demande !== maPlaceEnCours) return;
         if (!d.trouve) { boite.hidden = true; return; }
-
         if (d.souslePlancher) {
-            // ⚠️ PLUS DE TIRET A LA PLACE DU RANG. Un « — » dans la colonne
-            // des positions se lit comme une position NULLE, donc comme un
-            // echec ; or il n y a rien d anormal a ne pas encore figurer.
-            // La ligne n est plus qu une phrase.
-            // ⚠️ ET LE SEUIL SE RECALCULE — `parties + manque` — plutot que
-            // de s ecrire « dix ». Il vit dans `plancherDuClassement`
-            // (server.js), DIFFERE SELON L ONGLET — le taux de victoire en
-            // demande cinq quand les autres en demandent une — et se regle
-            // par variable d environnement : un nombre fige ici se serait mis
-            // a mentir au premier changement, sans que rien ne le signale.
+            // ⚠️ LE SEUIL SE RECALCULE — `parties + manque` — plutôt que de
+            // s'écrire en dur : il diffère selon l'onglet.
             var seuil = (d.parties || 0) + (d.manque || 0);
-            boite.innerHTML = '<span class="c-moi-txt">Tu n’apparais pas encore au '
-                + 'classement : il faut <b>' + seuil + ' parties</b> pour y entrer'
-                + (d.manque ? ', il t’en reste <b>' + d.manque + '</b>' : '') + '.</span>';
+            boite.removeAttribute('style');
+            boite.innerHTML = '<div class="c-lab">Ta place</div>'
+                + '<div class="c-fiche-sous">Tu n’apparais pas encore ici : il faut <b>' + seuil
+                + ' parties</b> pour y entrer' + (d.manque ? ', il t’en reste <b>' + d.manque + '</b>' : '') + '.</div>';
             boite.hidden = false;
             return;
         }
-        var r = rangDe(d.ligne.xp);
-        boite.style.setProperty('--teinte', r.couleur);
-        boite.innerHTML = '<span class="c-moi-rang">' + d.position + '<sup>e</sup></span>'
-            + avatar(d.ligne)
-            + '<span class="c-ident"><span class="c-tete-ligne">'
-              + '<span class="c-nom">' + echappe(d.ligne.pseudo) + '</span>'
-              + '<span class="c-puce-rang">' + echappe(r.nom) + '</span>'
-            + '</span><span class="c-sous">sur ' + fmt(d.total) + ' joueurs classés</span></span>'
-            + '<span class="c-val">' + def.format(d.ligne.valeur) + '</span>';
-        boite.hidden = false;
+        peindreFiche(d.ligne, d.position, d.total, null, def);
     } catch (e) { boite.hidden = true; }
 }
 
 // ───── Chercher un joueur ─────
-//
-// ⚠️ LA RECHERCHE PASSE PAR LE SERVEUR, elle ne filtre pas la liste
-// affichée : celle-ci n'a que cinquante lignes, et chercher le 312e dedans
-// ne le trouverait jamais — l'absence se lirait comme « ce joueur n'existe
-// pas », ce qui est faux.
 var chercheEnCours = 0;
 async function chercher(pseudo) {
     var boite = $('trouve');
     var demande = ++chercheEnCours;
     pseudo = (pseudo || '').trim();
     if (!pseudo) { boite.hidden = true; return; }
+    var phrase = function (h) { boite.innerHTML = '<p class="c-phrase">' + h + '</p>'; boite.hidden = false; };
     if (etat.type === 'records') {
-        boite.innerHTML = '<span class="c-moi-txt">La recherche ne s’applique pas aux records :'
-            + ' ils classent des parties, pas des joueurs.</span>';
-        boite.hidden = false;
-        return;
+        return phrase('La recherche ne s’applique pas aux records : ils classent des parties, pas des joueurs.');
     }
     try {
         var rep = await fetch('/api/classement/joueur?pseudo=' + encodeURIComponent(pseudo)
@@ -717,39 +573,23 @@ async function chercher(pseudo) {
         var d = await rep.json();
         if (demande !== chercheEnCours) return;
         var def = TABLEAUX[etat.type];
-        if (!d.trouve) {
-            boite.innerHTML = '<span class="c-moi-txt">Aucun compte nommé <b>'
-                + echappe(pseudo) + '</b>.</span>';
-            boite.hidden = false;
-            return;
-        }
+        if (!d.trouve) return phrase('Aucun compte nommé <b>' + echappe(pseudo) + '</b>.');
         if (d.souslePlancher) {
-            // ⚠️ Le seuil se recalcule ici AUSSI. Il etait ecrit « dix » en
-            // toutes lettres : la recherche d un autre joueur et la ligne du
-            // visiteur auraient fini par annoncer deux nombres differents.
-            boite.innerHTML = '<span class="c-moi-txt"><b>' + echappe(pseudo) + '</b> a joué '
-                + d.parties + ' partie' + (d.parties > 1 ? 's' : '')
-                + ' — il en faut <b>' + ((d.parties || 0) + (d.manque || 0))
-                + '</b> pour figurer au classement.</span>';
-            boite.hidden = false;
-            return;
+            return phrase('<b>' + echappe(pseudo) + '</b> a joué ' + d.parties + ' partie' + (d.parties > 1 ? 's' : '')
+                + ' — il en faut <b>' + ((d.parties || 0) + (d.manque || 0)) + '</b> pour figurer ici.');
         }
-        var r = rangDe(d.ligne.xp);
-        boite.style.setProperty('--teinte', r.couleur);
-        boite.innerHTML = '<span class="c-moi-rang">' + d.position + '<sup>e</sup></span>'
-            + avatar(d.ligne)
-            + '<span class="c-ident"><span class="c-tete-ligne">'
-              + '<span class="c-nom">' + echappe(d.ligne.pseudo) + '</span>'
-              + '<span class="c-puce-rang">' + echappe(r.nom) + '</span>'
-            + '</span><span class="c-sous">sur ' + fmt(d.total) + ' joueurs classés</span></span>'
-            + '<span class="c-val">' + def.format(d.ligne.valeur) + '</span>';
+        var l = d.ligne;
+        boite.innerHTML = '<div class="c-ligne ep-fine teinte trame" style="' + rc(l) + '">'
+            + '<span class="c-num">' + d.position + '<sup>e</sup></span>'
+            + avatar(l)
+            + '<span class="c-nom">' + echappe(l.pseudo)
+              + '<span class="c-sous">sur ' + fmt(d.total) + ' joueurs classés</span></span>'
+            + '<span class="c-val">' + def.format(l.valeur) + '</span></div>';
         boite.hidden = false;
     } catch (e) { boite.hidden = true; }
 }
-
-// ⚠️ On attend 320 ms après la dernière touche. Sans ce délai, « Shinobi »
-// part en huit requêtes dont sept jetées — et la septième peut revenir
-// après la huitième.
+// ⚠️ 320 ms après la dernière touche : sans ce délai, « Shinobi » part en
+// huit requêtes, et la septième peut revenir après la huitième.
 var minuteurRecherche = null;
 $('recherche').addEventListener('input', function (e) {
     var v = e.target.value;
@@ -757,18 +597,89 @@ $('recherche').addEventListener('input', function (e) {
     minuteurRecherche = setTimeout(function () { chercher(v); }, 320);
 });
 
+// ───── 🕘 Les parties récentes ─────
+//
+// ⚠️ La teinte d'un mode n'a rien à voir avec celle d'un rang : c'est une
+// étiquette, pas une échelle. Elle ne sert qu'à reconnaître un mode d'un
+// coup d'œil dans une colonne de dix.
+var TEINTES_MODE = {
+    classic: '#c9971b', bombanime: '#c8102e', rush: '#e8590c', ascension: '#7c3aed',
+    collect: '#2f9e44', codanime: '#1c7ed6', dive: '#0c8599', clash: '#d6336c', choice: '#5c5f66',
+};
+var recentes = null;
+
+function ilYA(date) {
+    var s = Math.max(0, (Date.now() - new Date(date).getTime()) / 1000);
+    if (s < 90) return 'à l’instant';
+    if (s < 3600) return 'il y a ' + Math.round(s / 60) + ' min';
+    if (s < 86400) return 'il y a ' + Math.round(s / 3600) + ' h';
+    var j = Math.round(s / 86400);
+    return j === 1 ? 'hier' : 'il y a ' + j + ' j';
+}
+
+function gagnantHtml(p) {
+    // ⚠️ CLASH N'A PAS DE VAINQUEUR, par construction : le mode est sans
+    // fin, on le quitte. Le dire plutôt qu'afficher un vide.
+    if (!p.vainqueur) {
+        return '<div class="c-gagnant sans"><b>' + (p.mode === 'clash' ? 'Mode sans vainqueur' : 'Pas de vainqueur') + '</b>'
+            + '<small>' + p.joueurs + ' joueurs</small></div>';
+    }
+    var c = connus[p.vainqueur.toLowerCase()];
+    var visage = c && !p.equipe
+        ? '<span style="--rc:' + rangDe(c.xp).couleur + '">' + avatar(c) + '</span>'
+        : '<span class="c-couronne" aria-hidden="true">王</span>';
+    return '<div class="c-gagnant">' + visage + '<b>' + echappe(p.vainqueur) + '</b>'
+        + '<small>' + p.joueurs + ' joueurs</small></div>';
+}
+
+function peindreRecentes() {
+    var boite = $('recentes');
+    if (!recentes) { boite.innerHTML = ''; return; }
+    var st = recentes.stats, h = '';
+    if (st) {
+        var v = st.vainqueurFavori, c = v && connus[v.nom.toLowerCase()];
+        h += '<div class="c-bloc ep-fine trame pop" style="--i:1"><h2><span class="c-kj" aria-hidden="true">今</span>Dernières 24 h</h2>'
+            + '<div class="c-chiffres">'
+              + '<div class="c-chiffre"><b>' + fmt(st.dernieres24h) + '</b><span>parties</span></div>'
+              + '<div class="c-chiffre"><b>' + String(st.moyenneJoueurs).replace('.', ',') + '</b><span>joueurs moy.</span></div>'
+              + '<div class="c-chiffre"><b class="mot">' + echappe(st.modeFavori ? st.modeFavori.nom : '—') + '</b><span>le plus joué</span></div>'
+            + '</div>'
+            + (v ? '<div class="c-champion">'
+                + (c ? '<span style="--rc:' + rangDe(c.xp).couleur + '">' + avatar(c) + '</span>' : '<span class="c-couronne" aria-hidden="true">王</span>')
+                + '<span><b>' + echappe(v.nom) + '</b> a gagné ' + v.victoires + ' des ' + st.sur + ' dernières</span></div>' : '')
+            + '</div>';
+    }
+    h += '<div class="c-bloc ep-fine trame pop" style="--i:2"><h2><span class="c-kj" aria-hidden="true">戦</span>Parties récentes</h2>';
+    if (!recentes.parties.length) {
+        h += '<p class="c-rien">Aucune partie à trois joueurs ou plus pour l’instant.</p>';
+    }
+    recentes.parties.forEach(function (p) {
+        h += '<div class="c-partie">'
+            + '<span class="c-mode" style="--mc:' + (TEINTES_MODE[p.mode] || '#555') + '">' + echappe(p.modeLabel) + '</span>'
+            + '<span class="c-quand">' + ilYA(p.fin) + '</span>'
+            + gagnantHtml(p)
+            + '</div>';
+    });
+    boite.innerHTML = h + '</div>';
+}
+
+async function chargerRecentes() {
+    try {
+        recentes = await (await fetch('/api/classement/recentes')).json();
+    } catch (e) { recentes = { parties: [], stats: null }; }
+    peindreRecentes();
+}
+
 // ───── Les clics ─────
 function choisirOnglet(type) {
     etat.type = type;
     var def = TABLEAUX[type];
-    // ⚠️ Un onglet qui EXIGE un mode en prend un par défaut : sans ça
-    // « Records » s'ouvrirait sur « Tous », que le serveur refuse, et la
-    // page paraîtrait cassée au premier clic.
+    // ⚠️ Un onglet qui EXIGE un mode en prend un par défaut : sinon
+    // « Records » s'ouvrirait sur « Tous », que le serveur refuse.
     if (def.modeObligatoire && !etat.mode) etat.mode = 'bombanime';
     if (!def.modes) etat.mode = null;
     etat.seau = 'tous';
     seauxConnus = { nom: null, liste: [] };
-
     var ongl = document.querySelectorAll('.c-onglet');
     for (var i = 0; i < ongl.length; i++) {
         ongl[i].setAttribute('aria-selected', String(ongl[i].dataset.type === type));
@@ -799,6 +710,7 @@ $('filtres').addEventListener('click', function (e) {
 });
 
 choisirOnglet('rang');
+chargerRecentes();
 })();
 </script>
 </body>

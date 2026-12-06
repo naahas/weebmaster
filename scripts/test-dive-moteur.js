@@ -212,6 +212,23 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
        refus.nom === commune.nom);
     ok('une réponse inexistante est refusée autrement',
        mod.saisir(gs, 'p2', 'zzzqqqxyz').raison === 'inconnue');
+    // ⚠️ Depuis le 6 déc. 2026 les brûlées sont À CHACUN : p3 n'a pas donné
+    // la commune, il peut la redire à une question suivante.
+    ok('⚠️ mais un AUTRE peut redire ce que p1 a dit',
+       mod.saisir(gs, 'p3', commune.nom).ok);
+
+    // ── « POUR DESCENDRE PLUS BAS » ──
+    // ⚠️ EN MÊLÉE, CE QU'ON LIT ICI UN AUTRE PEUT LE TAPER PLUS TARD sur la
+    // même question : « Syrup » proposé à un compte, tapé par un second,
+    // 900 m (Adem, 6 déc. 2026). Rien au-dessus de 80 m, jamais — et 40 m
+    // dès que la question en a.
+    const pd = rev.data.pourDescendre || [];
+    const prixDe = (nom) => { const r = liste.find((x) => x.nom === nom); return r ? CONFIG.PALIERS[r.palier] : 0; };
+    // Le seuil de 40 m peut retomber à 80 quand les réponses à 40 m sont
+    // déjà à l'écran (exemples, « les plus citées ») : on exige 80 au pire.
+    ok('⚠️ « pour descendre plus bas » ne propose que des réponses qui ne rapportent presque rien',
+       pd.every((n) => prixDe(n) <= 80),
+       JSON.stringify(pd.map((n) => n + ' ' + prixDe(n) + ' m')));
 
     // ── LA REMONTÉE ──
     console.log('\n— La remontée —');
@@ -241,9 +258,9 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
     // ⚠️ LE DÉPART EST À 30, monté de 20 le 3 décembre 2026 — en deux fois,
     // Adem ayant rejoué entre les deux et trouvé 25 encore trop serré.
     const neuf = diveMoteur.etatNeuf();
-    ok('⚠️ un salon neuf part à 30 s', neuf.souffle === 30, `${neuf.souffle} s`);
+    ok('⚠️ un salon neuf part à 15 s', neuf.souffle === 15, `${neuf.souffle} s`);
     ok('et la première question l’a en entier',
-       mod.souffleDe(neuf, 0) === 30, `${mod.souffleDe(neuf, 0)} s`);
+       mod.souffleDe(neuf, 0) === 15, `${mod.souffleDe(neuf, 0)} s`);
 
     // ── Fin de partie ──
     console.log('\n— Fin —');
@@ -498,7 +515,7 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
     const r1 = R.mod.etatPour(R.gs, 'p1');
     ok('pendant la question : l’énoncé, la famille, le souffle annoncé et le reste',
        r1.phase === 'question' && !!r1.texte && !!r1.famille
-       && r1.souffle === 30 && r1.reste > 0,
+       && r1.souffle === 15 && r1.reste > 0,
        JSON.stringify({ phase: r1.phase, famille: r1.famille, souffle: r1.souffle, reste: r1.reste }));
     ok('et le rythme du salon', r1.tourParTour === true);
 
@@ -582,6 +599,22 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
     ok('⚠️ mais cinq mauvaises réponses ne sortent personne', ab2.fini !== true,
        `muettes=${ab2.muettes} fini=${ab2.fini}`);
 
+    // ⚠️ Depuis le 6 déc. 2026 le filet ne vaut QU'EN SANS FOND : en partie
+    // bornée, l'absent continue de plonger (le dévoilement passe seul).
+    const AB3 = salon([JOUEURS[0]], { sansFond: false, tourParTour: false, questions: 10, souffle: 25 }, { PLAFOND_REVEIL: 10 });
+    AB3.mod.demarrer(AB3.gs, [JOUEURS[0]]);
+    await apresEntree();
+    const ab3 = AB3.gs.dive.joueurs.get('p1');
+    for (let i = 0; i < 4 && !ab3.fini; i++) {
+        AB3.mod.resoudrePour(AB3.gs, 'p1');
+        await attendre(40);
+    }
+    ok('⚠️ en partie bornée, quatre silences ne sortent personne', ab3.fini !== true,
+       `muettes=${ab3.muettes} fini=${ab3.fini} numero=${ab3.numero}`);
+    ok('et le dévoilement passe tout seul à la question suivante', ab3.numero >= 3 && !!ab3.question,
+       `numero=${ab3.numero}`);
+    AB3.mod.terminer && AB3.mod.terminer(AB3.gs);
+
     // ── 🕳️ La plongée sans fond ──
     // Ce que ce bloc garde : pas de dernière question, deux vies, et le
     // retour à la surface au deuxième raté — c'est toute la règle.
@@ -606,7 +639,7 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
     // ⚠️ Le départ est à 30 depuis le 3 décembre 2026 : la première question
     // l'a en entier (`numero` part de zéro), la 25ᵉ touche le plancher.
     ok('le souffle perd une seconde par question',
-       SF.mod.souffleDe(SF.gs.dive, 0) === 30 && SF.mod.souffleDe(SF.gs.dive, 10) === 20);
+       SF.mod.souffleDe(SF.gs.dive, 0) === 15 && SF.mod.souffleDe(SF.gs.dive, 5) === 10);
     ok('⚠️ et descend jusqu’à cinq, pas huit',
        SF.mod.souffleDe(SF.gs.dive, 25) === 5 && SF.mod.souffleDe(SF.gs.dive, 99) === 5);
 

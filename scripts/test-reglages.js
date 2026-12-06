@@ -40,11 +40,23 @@ const ATTENDUS = {
     // situation d'avant le défaut de BombAnime, et elle ne se voit pas.
     choice: { vies: 1, duree: 8, voirLesAutres: true, serieFiltre: 'overall' },
     codanime: { serie: 'overall', chrono: true, dureeTour: 45, piege: true },
+    // ⚠️ ET LA LISTE AVAIT ENCORE DEUX MODES DE RETARD, le 6 déc. 2026 :
+    // `dive` et `clash`. Le commentaire ci-dessus décrivait déjà la maladie —
+    // elle est revenue par le même chemin, parce qu'un mode s'ajoute au jeu
+    // sans que rien n'oblige à revenir ici. Même trou, le même jour, dans
+    // `scripts/test-comptes.js`.
+    dive: { decor: 'ocean', questions: 15, difficulte: 'normal', souffle: 15,
+        tourParTour: false, sansFond: false, finale: true },
+    // 🔍 `filtre: 'tout'` est le réglage du 6 déc. 2026. C'est aussi le SEUL
+    // qui compte au classement : un salon neuf qui ouvrirait sur autre chose
+    // priverait son hôte du palmarès sans le lui dire.
+    clash: { sousMode: 'nouveaux', montee: true, filtre: 'tout' },
 };
 
 // Les blocs par mode, écrits UNE fois : la boucle les vérifie tous sur
 // chaque salon, et la liste des manquants se construit à partir d'eux.
-const BLOCS = ['bombanime', 'rush', 'collect', 'ascension', 'choice', 'codanime'];
+const BLOCS = ['bombanime', 'rush', 'collect', 'ascension', 'choice', 'codanime',
+               'dive', 'clash'];
 
 async function ouvrir(mode) {
     const r = await fetch(BASE + '/admin/toggle-game', {
@@ -98,7 +110,8 @@ const fermer = (jeton) => fetch(BASE + '/admin/toggle-game', {
 
     // ── 2. Tous les modes annoncent TOUS leurs réglages ──
     console.log('\n── chaque mode dit ses réglages ──');
-    for (const mode of ['classic', 'bombanime', 'rush', 'collect', 'ascension', 'choice', 'codanime']) {
+    for (const mode of ['classic', 'bombanime', 'rush', 'collect', 'ascension',
+                        'choice', 'codanime', 'dive', 'clash']) {
         const o = await ouvrir(mode);
         const r = o.reglages || {};
 
@@ -158,6 +171,48 @@ const fermer = (jeton) => fetch(BASE + '/admin/toggle-game', {
     check('et rearme le piège', c.reglages.codanime.piege === true,
         String(c.reglages.codanime.piege) + ' (était false)');
     await fermer(c.hostToken);
+
+    // ── 2 ter. Clash : le filtre, régler / fermer / rouvrir ──
+    // ⚠️ CELUI-CI A UNE CONSÉQUENCE QU'AUCUN AUTRE RÉGLAGE N'A : seul
+    // « tout » compte au classement. Un salon neuf qui rouvrirait sur
+    // « protagonistes » priverait son hôte du palmarès sans rien lui dire —
+    // c'est exactement le défaut de BombAnime, en plus coûteux.
+    console.log('\n── Clash : le filtre ──');
+    let cl = await ouvrir('clash');
+    check('le filtre part sur « tout »', cl.reglages.clash.filtre === 'tout',
+        String(cl.reglages.clash.filtre));
+    // ⚠️ La LISTE voyage aussi, et c'est elle qui dessine les boutons : sans
+    // elle le réglage disparaît du tiroir à l'ouverture du salon, et ne
+    // reviendrait qu'au premier changement — qu'on ne peut justement pas faire.
+    const liste = cl.reglages.clash.filtres || [];
+    check('la liste des filtres voyage avec', liste.length >= 2,
+        liste.map(f => f.id + '(' + f.combien + ')').join(' '));
+    check('… chacun porte un nom et un compte',
+        liste.every(f => f.id && f.nom && typeof f.combien === 'number'),
+        JSON.stringify(liste));
+
+    await admin('/admin/clash/set-filtre', cl.hostToken, { filtre: 'protagonistes' });
+    const regleCl = (await etatSalon(cl.roomCode || cl.code)).clash || {};
+    check('le filtre a bien changé DANS le salon', regleCl.filtre === 'protagonistes',
+        JSON.stringify(regleCl));
+    // ⚠️ Une valeur inventée doit être REFUSÉE : prise telle quelle, elle
+    // donnerait un vivier vide, donc une partie qui démarre sans poser de
+    // duel. Une panne muette.
+    const refus = await fetch(BASE + '/admin/clash/set-filtre', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Host-Token': cl.hostToken },
+        body: JSON.stringify({ filtre: 'pizza' }),
+    });
+    check('⚠️ un filtre inventé est refusé', refus.status === 400, 'HTTP ' + refus.status);
+    const apresRefus = (await etatSalon(cl.roomCode || cl.code)).clash || {};
+    check('… et n écrase pas celui du salon', apresRefus.filtre === 'protagonistes',
+        String(apresRefus.filtre));
+    await fermer(cl.hostToken);
+
+    cl = await ouvrir('clash');
+    check('un salon neuf revient à « tout »', cl.reglages.clash.filtre === 'tout',
+        String(cl.reglages.clash.filtre) + ' (était protagonistes)');
+    await fermer(cl.hostToken);
 
     // ── 3. Le piège des booléens ──
     // ⚠️ Un réglage à FAUX doit revenir à VRAI sur un salon neuf. Côté client,

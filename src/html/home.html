@@ -73,6 +73,7 @@
     <link rel="stylesheet" href="home-collect.css">
     <link rel="stylesheet" href="home-codanime.css">
     <link rel="stylesheet" href="home-dive.css">
+    <link rel="stylesheet" href="home-annonce.css">
     <link rel="stylesheet" href="home-clash.css">
     <!-- ══════════════════════════════════════════════════════════════
          🖥️ LE RENDU LOGICIEL SE DETECTE, IL NE SE DEMANDE PAS
@@ -430,15 +431,16 @@
                              bloc de l'accueil. ⚠️ ILS RESTENT ICI SUR TÉLÉPHONE
                              (`v-if="isMobile"`) : le tiroir est le seul chemin vers
                              eux là-bas, l'accueil mobile n'a pas de pavés.
-                             ⚠️ ET ILS RESTENT AUSSI SUR L'ÉCRAN DES MODES, où le
-                             bloc de pavés n'existe pas. -->
+                             ℹ️ Ils sont aussi RETIRÉS de l'écran des modes (6 déc. 2026,
+                             Adem) : on n'y va que pour choisir un mode, et l'accueil
+                             reste le seul chemin vers eux sur ordinateur. -->
                         <a class="v2-nav-lien" href="/regles" v-if="!isMobile && homeScreen === 'hub'"
                            @click="allerPage($event, '/regles', '規', 'Règles')">Règles</a>
                         <a class="v2-nav-lien" href="/signaler" v-if="!isMobile && homeScreen === 'hub'"
                            @click="allerPage($event, '/signaler', '報', 'Signaler un bug')">Signaler un bug</a>
-                        <a class="v2-nav-lien" href="/classement" v-if="isMobile || homeScreen !== 'hub'"
+                        <a class="v2-nav-lien" href="/classement" v-if="isMobile"
                            @click="allerPage($event, '/classement', '位', 'Classement')">Classement</a>
-                        <a class="v2-nav-lien" href="/rangs" v-if="isMobile || homeScreen !== 'hub'"
+                        <a class="v2-nav-lien" href="/rangs" v-if="isMobile"
                            @click="allerPage($event, '/rangs', '段', 'Rangs')">Rangs</a>
                         <!-- ℹ️ L APERÇU AU SURVOL A ETE RETIRE le 24 nov. 2026.
                              Il montrait une vitrine de six titres sous le
@@ -464,7 +466,7 @@
                              aller-retour réseau.
                              ⚠️ Et la route `/boutique` se ferme AUSSI côté serveur :
                              une garde de gabarit ne protège rien, l'adresse se tape. -->
-                        <a class="v2-nav-lien" :class="{ inactif: !estDev }" v-if="isMobile || homeScreen !== 'hub'"
+                        <a class="v2-nav-lien" :class="{ inactif: !estDev }" v-if="isMobile"
                            :href="estDev ? '/boutique' : null"
                            :aria-disabled="estDev ? null : 'true'"
                            :title="estDev ? null : 'Bientôt'"
@@ -3097,18 +3099,39 @@
                                     </span>
                                 </div>
 
+                                <!-- 🏁 LE COMPTE À REBOURS FINAL (6 déc. 2026). Il ne joue
+                                     qu'en mêlée bornée : en tour par tour personne ne
+                                     finit avant les autres, en sans-fond personne ne
+                                     finit. Il se grise donc dans ces deux cas, comme
+                                     Rythme sous la sans-fond — grisé, pas caché. -->
+                                <div class="v2-set" data-info="dive-finale"
+                                     :class="{ eteint: dive.sansFond || dive.tourParTour }">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>
+                                    <span class="v2-set-label">Finale</span>
+                                    <span class="v2-set-value">{{ dive.finale ? 'Oui' : 'Non' }}</span>
+                                    <span class="v2-set-opts">
+                                        <button v-for="o in [{ v: true, t: 'Oui' }, { v: false, t: 'Non' }]" :key="o.t"
+                                                class="v2-set-opt" :class="{ on: dive.finale === o.v }"
+                                                :disabled="dive.sansFond || dive.tourParTour"
+                                                @click="applySetting('/admin/dive/set-finale', { finale: o.v }, () => dive.finale = o.v)">{{ o.t }}</button>
+                                    </span>
+                                </div>
+
                                 <!-- Le départ seulement : le souffle se réduit à chaque palier
                                      franchi, et cette descente-là n'est pas réglable. C'est elle
                                      qui empêche d'aller chercher la réponse dans un autre onglet. -->
-                                <div class="v2-set" data-info="dive-souffle">
+                                <!-- ⚠️ UNE RÉGLETTE, PLUS TROIS BOUTONS (6 déc. 2026) : de 10
+                                     à 30 par pas de 5, comme « Questions » juste au-dessus,
+                                     et même mécanique — `input` suit le doigt, `change`
+                                     seul parle au serveur. -->
+                                <div class="v2-set static" data-info="dive-souffle">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
                                     <span class="v2-set-label">Timer</span>
-                                    <span class="v2-set-value">{{ dive.souffle }}s</span>
-                                    <span class="v2-set-opts">
-                                        <button v-for="s in [25, 30, 35]" :key="s"
-                                                class="v2-set-opt" :class="{ on: dive.souffle === s }"
-                                                @click="applySetting('/admin/dive/set-souffle', { souffle: s }, () => dive.souffle = s)">{{ s }}</button>
-                                    </span>
+                                    <input class="v2-range" type="range" min="10" max="30" step="5"
+                                           :value="dive.souffle"
+                                           @input="dive.souffle = parseInt($event.target.value)"
+                                           @change="applySetting('/admin/dive/set-souffle', { souffle: dive.souffle }, () => {})">
+                                    <span class="v2-set-value num">{{ dive.souffle }}s</span>
                                 </div>
 
                                 <!-- ⚠️ « DIFFICULTÉ » EST RETIRÉE DU PANNEAU, ET DU TIRAGE —
@@ -3470,13 +3493,27 @@
                                                 @click="applySetting('/admin/clash/set-montee', { montee: false }, () => clash.montee = false)">Non</button>
                                     </span>
                                 </div>
-                                <!-- ⚠️ IL Y AVAIT ICI UN RÉGLAGE « PERSONNAGES »
-                                     (120 · 200 · 300 · Tous), retiré le 5 décembre 2026 :
-                                     « par défaut ce sera toujours tout ». Les FILTRES qui
-                                     le remplaceront — une série, les protagonistes — sont
-                                     une autre idée : ils choisissent un sous-ensemble par
-                                     son SENS, pas par son rang. Ne pas remettre un cap
-                                     numérique en attendant. -->
+                                <!-- 🔍 LES FILTRES. Ils remplacent un réglage
+                                     « Personnages » (120 · 200 · 300 · Tous) retiré le
+                                     5 décembre 2026 : « par défaut ce sera toujours
+                                     tout ». La différence tient en un mot — un cap
+                                     numérique coupait par le RANG, un filtre coupe par
+                                     le SENS. Ne pas remettre le premier.
+                                     ⚠️ LA LISTE VIENT DU SERVEUR (`clash.filtres`), elle
+                                     n'est PAS écrite ici : un filtre ajouté côté serveur
+                                     apparaît tout seul, et son compte de personnages est
+                                     toujours juste. L'écrire des deux côtés, c'est la
+                                     maladie des défauts écrits deux fois. -->
+                                <div class="v2-set" data-info="clash-filtre">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
+                                    <span class="v2-set-label">Filtre</span>
+                                    <span class="v2-set-value">{{ clashNomDuFiltre }}</span>
+                                    <span class="v2-set-opts">
+                                        <button v-for="f in clash.filtres" :key="f.id"
+                                                class="v2-set-opt" :class="{ on: clash.filtre === f.id }"
+                                                @click="applySetting('/admin/clash/set-filtre', { filtre: f.id }, () => clash.filtre = f.id)">{{ f.nom }}</button>
+                                    </span>
+                                </div>
 
                             </template>
 
@@ -3798,6 +3835,15 @@
                             les deux scores se rapprochent.<br><b>Non</b> : l écart est
                             tiré au hasard à chaque duel.</span>
                     </span>
+                    <!-- ⚠️ ELLE DIT LA CONSÉQUENCE SUR LE RECORD, et c'est la seule
+                         chose qu'on ne peut pas deviner en jouant : une partie filtrée
+                         se joue normalement, elle n'entre simplement pas au palmarès.
+                         Sans ça, un joueur battrait son record en « Protagonistes » et
+                         ne le verrait jamais apparaître. -->
+                    <span class="v2-set-info" data-pour="clash-filtre" tabindex="0">!
+                        <span class="v2-set-bulle">Le casting joué. Seul <b>Tout</b>
+                            compte pour le classement.</span>
+                    </span>
                 </template>
 
                 <template v-if="isHost && lobbyMode === 'ascension'">
@@ -3875,6 +3921,10 @@
                     <span class="v2-set-info" data-pour="dive-sansfond" tabindex="0">!
                         <span class="v2-set-bulle">Partie <b>sans limite de fond</b> : on
                             descend jusqu'à ne plus avoir de vie.</span>
+                    </span>
+                    <span class="v2-set-info" data-pour="dive-finale" tabindex="0">!
+                        <span class="v2-set-bulle">Quand <b>la moitié</b> a fini, les autres ont
+                            <b>une minute</b> avant le podium.</span>
                     </span>
                     <span class="v2-set-info" data-pour="dive-rythme" tabindex="0">!
                         <span class="v2-set-bulle"><b>Tour par tour</b> : chacun avance en
@@ -6090,6 +6140,14 @@
                                         <i v-for="n in dive.questions" :key="n" class="dive-puce"
                                            :class="{ faite: n < dive.numero, ici: n === dive.numero }"></i>
                                     </div>
+                                    <!-- 🏁 Pour ceux qui plongent encore : la remontée
+                                         approche. Sous les pastilles, là où l'œil
+                                         revient entre deux questions. -->
+                                    <div class="dive-finale" v-if="dive.finaleSec > 0 && !dive.fini"
+                                         :class="{ urgent: dive.finaleSec <= 10 }"
+                                         :style="{ '--p': dive.finaleSec / (dive.finaleTotal / 1000) }">
+                                        <span>Remontée forcée</span><b>{{ diveFinaleTexte() }}</b><i></i>
+                                    </div>
                                 </div>
                                 <div class="dive-record" v-if="dive.record > 0">
                                     Record<b>−{{ diveFmt(dive.record) }}</b>
@@ -6137,7 +6195,19 @@
                                 <!-- Mêlée : ma plongée est finie, pas la partie. -->
                                 <div class="dive-carte dive-fini" v-if="dive.fini">
                                     <div class="dive-eyebrow">Plongée terminée
-                                        <span>· {{ dive.questions }} questions</span></div>
+                                        <span>· {{ dive.questions }} questions</span>
+                                        <!-- 🏁 Le compte à rebours final, À DROITE et petit,
+                                             et TOUJOURS là quand le réglage est allumé :
+                                             grisé sur « 1:00 » tant que la moitié n'a pas
+                                             fini, il s'allume quand il part. ⚠️ Il a été
+                                             grand et centré sous la profondeur : il
+                                             poussait le classement vers le haut en
+                                             apparaissant (6 déc. 2026). -->
+                                        <span class="dive-fini-chrono" v-if="dive.finale && !dive.sansFond && !dive.tourParTour"
+                                              :class="{ actif: dive.finaleSec > 0, urgent: dive.finaleSec > 0 && dive.finaleSec <= 10 }"
+                                              :style="{ '--p': dive.finaleSec > 0 ? dive.finaleSec / (dive.finaleTotal / 1000) : 1 }">
+                                            <b>{{ diveFinaleTexte() }}</b><i></i>
+                                        </span></div>
                                     <div class="dive-fini-prof">−{{ diveFmt(dive.profondeur) }}<small>m</small></div>
                                     <div class="dive-fini-att">
                                         <i></i><i></i><i></i>
@@ -6148,6 +6218,13 @@
                                             :class="{ moi: j.playerId === playerId }">
                                             <b>{{ i + 1 }}</b>
                                             <span>{{ j.username }}</span>
+                                            <!-- 📊 Où en est chacun : le compte de
+                                                 questions résolues, « fini », ou
+                                                 « sorti » pour un absent. Absent du
+                                                 message (vieux serveur) : rien. -->
+                                            <small class="dive-fini-q" v-if="j.sorti">sorti</small>
+                                            <small class="dive-fini-q ok" v-else-if="j.fini">fini</small>
+                                            <small class="dive-fini-q" v-else-if="j.faites !== undefined">{{ j.faites }}<template v-if="!dive.sansFond">/{{ dive.questions }}</template></small>
                                             <em>−{{ diveFmt(j.profondeur) }} m</em>
                                         </li>
                                     </ol>
@@ -6256,8 +6333,8 @@
                                      ce que les autres ont trouvé, puis ce qu'il
                                      aurait pu dire : « les plus citées » pour
                                      comprendre pourquoi ça rapportait peu, et
-                                     « pour descendre plus bas » pour savoir ce
-                                     qu'il fallait oser. -->
+                                     « autres suggestions » (ex-« pour descendre plus bas », renommé le
+                                     6 déc. 2026 : elles ne paient plus que 40 à 80 m, voir `apprendre`). -->
                                 <div class="dive-reveil" v-else-if="dive.reveil" :style="{ '--pc': divePalierCouleur(diveMaLigne ? diveMaLigne.palier : 0) }">
                                     <div class="dive-reveil-tete">
                                         Question {{ dive.reveil.numero }}<template
@@ -6346,7 +6423,7 @@
                                             <p>{{ dive.reveil.plusCitees.join(' · ') }}</p>
                                         </div>
                                         <div v-if="dive.reveil.pourDescendre && dive.reveil.pourDescendre.length">
-                                            <div class="dive-sstitre or">Pour descendre plus bas</div>
+                                            <div class="dive-sstitre or">Autres suggestions</div>
                                             <p class="or">{{ dive.reveil.pourDescendre.join(' · ') }}</p>
                                         </div>
                                     </div>
@@ -8357,6 +8434,51 @@
                 <p class="v2-tab-hint">Reviens à l'autre onglet pour continuer, ou ferme-le.</p>
             </div>
         </div>
+
+        <!-- 📰 L'ANNONCE DE MISE À JOUR — « journal de quêtes », retenu le
+             6 déc. 2026 parmi dix pistes. Une fois par version et par visiteur
+             (clef `sm-annonce`, `ANNONCE_VERSION` dans app.js). Elle n'apparaît
+             QUE sur le hub : un joueur qui arrive en pleine partie la verra
+             en revenant à l'accueil, pas par-dessus sa question.
+             Prochaine annonce : changer la version ET le contenu ci-dessous.
+             Pour la revoir : Alt + Maj + N, ou `?annonce` dans l'adresse. -->
+        <transition name="ann">
+        <div class="ann-voile" v-if="annonceAffichee" @click.self="fermerAnnonce()">
+            <div class="ann" role="dialog" aria-labelledby="ann-titre">
+                <button class="ann-croix" @click="fermerAnnonce()" aria-label="Fermer">✕</button>
+                <div class="ann-tete">
+                    <img class="ann-logo" src="/smlogo-carre.webp" alt="ShonenMaster">
+                    <div><small>Journal de quêtes</small>
+                        <h2 id="ann-titre">Mise à jour <span>1.3</span></h2></div>
+                </div>
+                <p class="ann-salut">Salut à tous ! J'espère que vous prenez autant de plaisir à jouer sur ShonenMaster.</p>
+                <div class="ann-q ann-q-dive">
+                    <img class="ann-q-fond" src="/aqua-bande.webp" alt="" aria-hidden="true">
+                    <span class="ann-bulles" aria-hidden="true"><i v-for="n in 10" :key="n"></i></span>
+                    <span class="ann-ico">!</span>
+                    <div><small>Nouveau mode</small><h3>Dive</h3>
+                        <p>Plonge le plus profond possible en proposant des réponses de niche !</p>
+                        <div class="ann-rec">Récompense : la gloire des abysses</div></div>
+                </div>
+                <div class="ann-butin">
+                    <small>Aussi dans cette mise à jour</small>
+                    <div class="ann-butin-l">
+                        <div class="ann-lot"><b>+100</b><span><i>Rush</i>personnages</span></div>
+                        <div class="ann-lot"><b>+340</b><span><i>Dive</i>questions</span></div>
+                    </div>
+                </div>
+                <!-- ⚠️ L'AVIS N'EST PLUS UNE QUÊTE, c'est le pied (6 déc. 2026).
+                     Quatre cartes de même poids se lisaient comme quatre
+                     annonces ; il n'y en a qu'une, Dive. Le reste est une
+                     ligne de texte et deux gestes, rangés là où l'on finit. -->
+                <div class="ann-pied">
+                    <p class="ann-avis"><b>Une idée, une suggestion, un bug ?</b> Dis-le-moi, je lis absolument tout.</p>
+                    <a class="ann-btn or" href="/signaler" @click="annonceSignaler($event)">Signaler</a>
+                    <button class="ann-plus" @click="fermerAnnonce()">Plus tard</button>
+                </div>
+            </div>
+        </div>
+        </transition>
 
         <!-- 🆕 v2 — Confirmation avant de fermer le salon ou de le quitter -->
         <div class="v2-confirm-veil" v-if="confirmAction" @click.self="confirmAction = null">

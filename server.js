@@ -258,8 +258,11 @@ const DIVE_CONFIG = {
     // 25/30/35 — Adem a rejoue entre les deux et trouvait toujours le debut
     // trop serre. C est le DEPART qui monte ; la degressivite ci-dessous ne
     // bouge pas, et elle n est pas reglable.
-    SOUFFLES: [25, 30, 35],
-    SOUFFLE_DEFAUT: 30,
+    // ⚠️ PUIS IL EST REDESCENDU le 6 decembre 2026, demande d Adem : une
+    // reglette de 10 a 30 par pas de 5, et 15 PAR DEFAUT. Le defaut s ecrit
+    // dans `etatNeuf` (server-dive.js) — cette constante ne fait que le dire.
+    SOUFFLES: [10, 15, 20, 25, 30],
+    SOUFFLE_DEFAUT: 15,
     // ⚠️ Ce que l on retire au souffle a chaque palier franchi, en secondes.
     // C est l anti-triche du mode : vingt secondes laissent le temps d ouvrir
     // un autre onglet, dix non. La liste est volontairement plus courte que le
@@ -302,7 +305,17 @@ const DIVE_CONFIG = {
     // bouton), et cette valeur ne sert qu'à débloquer un salon où quelqu'un
     // est parti sans cliquer. Généreuse exprès : à six, le dernier à lire ne
     // doit pas être bousculé par le premier.
-    PLAFOND_REVEIL: 22000,
+    // ⚠️ 10 s DEPUIS LE 6 DÉC. 2026 (22 avant, puis 7 le même jour), demandé par Adem : c'est
+    // désormais lui SEUL qui fait avancer un plongeur parti ou endormi —
+    // l'exclusion au bout de trois silences a été retirée —, et 22 s par
+    // question faisaient d'un absent un boulet pour la finale.
+    PLAFOND_REVEIL: 10000,
+    // 🏁 LE COMPTE À REBOURS FINAL de la mêlée (réglage `finale`, oui par
+    // défaut — 6 déc. 2026, Adem). Dès que la MOITIÉ des plongeurs a fini,
+    // les autres ont une minute, puis tout le monde remonte avec ses mètres
+    // du moment. Sans lui, ceux qui avaient fini attendaient le dernier
+    // jusqu'à ses quinze souffles. `DIVE_FINALE_MS` ne sert qu'aux suites.
+    FINALE_MS: parseInt(process.env.DIVE_FINALE_MS, 10) || 60000,
 };
 
 const RUSH_CONFIG = {
@@ -888,6 +901,7 @@ function reglagesDuSalon(gameState) {
             familles: gameState.dive.familles.slice(),
             tourParTour: gameState.dive.tourParTour !== false,
             sansFond: !!gameState.dive.sansFond,
+            finale: gameState.dive.finale !== false,
         },
         // ⚔️ Les deux réglages de Clash. ⚠️ CE CONSTRUCTEUR-CI EST CELUI DE
         // L'OUVERTURE DU SALON, et il n'est pas le même que la section
@@ -897,6 +911,12 @@ function reglagesDuSalon(gameState) {
         clash: {
             sousMode: gameState.clash.sousMode,
             montee: gameState.clash.montee !== false,
+            // 🔍 Le filtre joué, et LA LISTE de ce qui existe. Le client ne
+            // recopie pas les filtres : il les reçoit, avec le nombre de
+            // personnages de chacun. Une liste écrite des deux côtés, c'est
+            // exactement la maladie des défauts écrits deux fois.
+            filtre: gameState.clash.filtre || 'tout',
+            filtres: clashMoteur.filtresDisponibles(),
         },
         collect: {
             main: gameState.collect.main,
@@ -1035,7 +1055,31 @@ function reglagesDeLaPartie(gameState) {
                 // ⚠️ `!== false` : la mêlée est le défaut depuis le
                 // 3 décembre 2026, donc un champ absent se lit « mêlée ».
                 tourParTour: d.tourParTour === true,
+                // Le compte à rebours final ne joue qu'en mêlée bornée.
+                finale: d.finale !== false,
                 difficulte: d.difficulte,
+            });
+        }
+        // ⚔️ ⚠️ CES DEUX CHAMPS SONT CE QUI FAIT LE PALMARES DE CLASH. La page
+        // classement ne retient que les parties aux regles par defaut, et elle
+        // le decide en lisant `reglages->>sousMode` et `reglages->>montee`
+        // (`CLASSEMENT_RECORDS.clash.filtres`). Sans ce bloc, `reglagesDeLaPartie`
+        // serait tombe sur le `default` ci-dessous, les deux champs n auraient
+        // jamais ete ecrits, et le filtre n aurait JAMAIS rien rendu : un
+        // palmares vide, sans rien a l ecran pour dire pourquoi.
+        case 'clash': {
+            const c = g.clash || {};
+            return avec({
+                sousMode: c.sousMode,
+                // ⚠️ `!== false` : la montee est le defaut, un champ absent
+                // se lit donc « oui ». Tester la verite de la valeur aurait
+                // range les vieilles parties du mauvais cote du filtre.
+                montee: c.montee !== false,
+                // ⚠️ `|| 'tout'` pour la meme raison : les parties jouees
+                // AVANT le reglage n en portaient pas, et elles se sont bien
+                // jouees sur le casting entier. Les laisser sans valeur les
+                // aurait sorties du palmares retroactivement.
+                filtre: c.filtre || 'tout',
             });
         }
         default:
@@ -1043,6 +1087,30 @@ function reglagesDeLaPartie(gameState) {
             return hote ? { hote } : null;
     }
 }
+
+// 🧪 LES PARTIES DE MISE AU POINT N ENTRENT PLUS EN BASE.
+//
+// Le serveur local parle a la base de PRODUCTION — c est la meme
+// `SUPABASE_URL` des deux cotes, et il n y en a jamais eu qu une. Chaque
+// partie jouee pour eprouver un mode atterrissait donc dans l historique du
+// site, melee aux vraies, et il fallait aller les cocher a la main dans
+// /admin.
+//
+// ⚠️ ET LE SENS DE LA GARDE COMPTE. En production on ecrit TOUJOURS, et
+// aucune variable ne peut l eteindre : ce qui n est pas ecrit a la fin d une
+// partie est perdu pour toujours, alors qu une ligne de test en trop se
+// supprime d un clic. On se trompe donc du cote qui se rattrape — c est la
+// meme lecon que `MIN_JOUEURS_COMPTEUR`, qui filtrait A L ECRITURE et faisait
+// disparaitre les parties a deux joueurs.
+//
+// ⚠️ Elle ne coupe QUE l insertion. L xp, le podium, le compteur et la liste
+// de l accueil continuent de vivre en memoire : sans eux on ne pourrait plus
+// eprouver en local ni la montee de niveau, ni l ecran de fin.
+//
+// `HISTORIQUE_LOCAL=1` remet l ecriture hors production. `test:panneau` en a
+// besoin — il verifie justement qu une partie a deux entre en base.
+const SANS_HISTORIQUE = process.env.NODE_ENV !== 'production'
+    && process.env.HISTORIQUE_LOCAL !== '1';
 
 // ⚠️ `gagnants` est une liste de **playerId**, jamais de pseudos. Deux
 // joueurs peuvent porter le meme pseudo dans un salon — rien ne l interdit —
@@ -1054,6 +1122,8 @@ async function recordFinishedGame({ mode, playersCount, winnerName, duration, ga
     // `await` : les deux sont independantes, et une table `game_history`
     // absente ne doit pas empecher un joueur de monter de niveau.
     crediterXpDeLaPartie(gameState, mode, gagnants, duration).catch(() => {});
+    // ⏳ Le podium commence ici : voir `INACTIF_PODIUM_MS`.
+    if (gameState) gameState.podiumDepuis = Date.now();
 
     const entry = {
         mode,
@@ -1084,6 +1154,17 @@ async function recordFinishedGame({ mode, playersCount, winnerName, duration, ga
         const { reglages, ...publique } = entry;
         recentGames.unshift(publique);
         if (recentGames.length > RECENT_GAMES_MAX) recentGames.length = RECENT_GAMES_MAX;
+    }
+
+    // 🧪 Hors production, la partie s arrete ici : voir `SANS_HISTORIQUE`.
+    // ⚠️ Et ca se DIT a chaque fois. Un interrupteur muet, c est une soiree a
+    // chercher pourquoi le panneau ne montre pas la partie qu on vient de
+    // jouer — la meme lecon que `XP_SANS_LIMITES`, dont les deux etats
+    // s annoncent depuis qu il est ouvert par defaut.
+    if (SANS_HISTORIQUE) {
+        console.log(`🧪 ${entry.modeLabel} a ${entry.playersCount} joueur(s) — PAS enregistree `
+            + '(mise au point). `HISTORIQUE_LOCAL=1` pour l ecrire en base.');
+        return;
     }
 
     if (gameHistoryTableOk === false) return;
@@ -1234,6 +1315,45 @@ function recoltePourLeClassement(gameState, mode) {
             };
         }
 
+        // 🌊 Les metres atteints a la fin de SA plongee. ⚠️ `profondeur`, pas
+        // `record` : avec fond on ne coule pas, les deux se confondent — et
+        // c est la profondeur de fin qui fait le classement de la partie, donc
+        // la place. La sans-fond n arrive jamais ici : `terminer` sort avant
+        // `recordFinishedGame` (decide avec Adem, et redit le 5 dec. 2026 :
+        // pas de record sans fond).
+        case 'dive': {
+            const joueurs = (gameState.dive || {}).joueurs;
+            if (!joueurs || typeof joueurs.get !== 'function') return {};
+            return {
+                score: (id) => {
+                    const e = joueurs.get(id);
+                    return e && !e.master ? Math.round(e.profondeur || 0) : null;
+                },
+                details: (id) => {
+                    const e = joueurs.get(id) || {};
+                    return { metres: Math.round(e.profondeur || 0),
+                             questions: (e.resultats || []).length,
+                             sorti: e.raisonFin === 'absent' };
+                },
+            };
+        }
+
+        // ⚔️ La plus longue serie de duels gagnes, et PAS le nombre de duels
+        // joues : celui-ci monte tout seul en se trompant une fois sur deux,
+        // il suffirait de rester longtemps. `record` est le meilleur de la
+        // partie, pas la serie en cours — elle vaut zero au moment ou l on
+        // quitte, c est-a-dire exactement quand on recolte.
+        case 'clash': {
+            const j = (gameState.clash || {}).joueurs || {};
+            return {
+                score: (id) => (j[id] ? j[id].record || 0 : null),
+                details: (id) => {
+                    const e = j[id] || {};
+                    return { serie: e.record || 0, duels: e.duels || 0 };
+                },
+            };
+        }
+
         // 🕵️ Codanime : rien. C est un jeu d equipe ou la performance est
         // collective — un record individuel y mentirait, et un chiffre faux
         // coute plus cher qu un chiffre absent.
@@ -1313,6 +1433,19 @@ async function crediterXpDeLaPartie(gameState, mode, gagnants, duree) {
         // efface des le retour, et la partie dure plus longtemps qu elle.
         // ⏳ LEVE HORS PRODUCTION — voir docs/restrictions-levees.md, qui
         // tient la liste des cinq et dit comment les remettre.
+        // ⚔️ LES MODES QUI NE CREDITENT RIEN prennent exactement ce chemin :
+        // le record est garde, rien n est paye. Il existait deja pour les
+        // abandons, et il fait mot pour mot ce qu on veut — inutile d en
+        // ecrire un second qui en aurait diverge.
+        //
+        // ⚠️ AVANT le filtre des abandons et SANS `SANS_LIMITES` : ce n est
+        // pas un plancher anti-farm qu on leve en developpement, c est une
+        // decision de bareme. La lever rendrait le mode payant en local et
+        // gratuit en ligne, soit la seule difference qu on ne veut jamais.
+        if (comptes.SANS_CREDIT.has(mode)) {
+            abandons.push({ id: p.playerId, pseudo: p.username });
+            continue;
+        }
         if ((p.parti || p.disconnectedAt) && !comptes.SANS_LIMITES) {
             abandons.push({ id: p.playerId, pseudo: p.username });
             continue;
@@ -1445,6 +1578,25 @@ async function crediterXpDeLaPartie(gameState, mode, gagnants, duree) {
         });
         return (id) => rangs.get(id) || null;
     })();
+
+    // 🧪 ⚠️ LE MEME GARDE-FOU QUE L HISTORIQUE, ET IL EST PLUS IMPORTANT ICI.
+    //
+    // `SANS_HISTORIQUE` ne couvrait d abord que `game_history`, c est-a-dire
+    // le panneau. Or `parties_jouees` alimente la PAGE CLASSEMENT, qui est
+    // publique : une manche d essai jouee en local depuis un compte serait
+    // entree dans le palmares du site, sous le pseudo de quelqu un. Le trou
+    // etait plus grave que celui qu on venait de fermer.
+    //
+    // ℹ️ Ce qui N EST PAS couvert, et volontairement : le credit d xp sur
+    // `comptes`. Ce n est pas une PARTIE enregistree mais un total de profil,
+    // il se corrige depuis /admin, et `XP_SANS_LIMITES` existe justement pour
+    // eprouver le bareme en local. Couper les trois rendrait l xp
+    // inessayable.
+    if (SANS_HISTORIQUE) {
+        console.log(`🧪 ${mode} — ${lignes.length + abandons.length} ligne(s) de classement `
+            + 'NON ecrites (mise au point).');
+        return;
+    }
 
     comptes.enregistrerParties(lignes.map((l) => ({
         compte_id: l.id,
@@ -1964,19 +2116,23 @@ app.get('/game/state', (req, res) => {
             familles: gameState.dive.familles.slice(),
             tourParTour: gameState.dive.tourParTour !== false,
             sansFond: !!gameState.dive.sansFond,
+            finale: gameState.dive.finale !== false,
             decorsPossibles: DIVE_CONFIG.DECORS,
             questionsMin: DIVE_CONFIG.QUESTIONS_MIN,
             questionsMax: DIVE_CONFIG.QUESTIONS_MAX,
             soufflesPossibles: DIVE_CONFIG.SOUFFLES,
             famillesPossibles: DIVE_CONFIG.FAMILLES,
         } : null,
-        // ⚔️ Les deux seuls réglages de Clash. ⚠️ RIEN DE LA MANCHE EN COURS
-        // ICI : `/game/state` s'ouvre avec le seul code du salon, et le duel
-        // en cours porte la réponse.
+        // ⚔️ Les réglages de Clash, et EUX SEULS. ⚠️ RIEN DE LA MANCHE EN
+        // COURS ICI : `/game/state` s'ouvre avec le seul code du salon, et le
+        // duel en cours porte la réponse.
+        // ℹ️ Le filtre n'est pas un secret — c'est un réglage, comme le
+        // `piege` de Codanime, qui voyage ici pour la même raison.
         clash: gameState.lobbyMode === 'clash' ? {
             active: gameState.clash.active,
             sousMode: gameState.clash.sousMode,
             montee: gameState.clash.montee !== false,
+            filtre: gameState.clash.filtre || 'tout',
         } : null,
         rush: gameState.lobbyMode === 'rush' ? {
             duree: gameState.rush.duree,
@@ -2217,6 +2373,7 @@ function creerRoom() {
     gameState.hostToken = randomUUID();
     gameState.isActive = true;
     gameState.creeA = Date.now();
+    gameState.derniereActivite = gameState.creeA;
     rooms.set(gameState.roomCode, gameState);
     console.log(`✅ Salon ouvert : ${gameState.roomCode} (${rooms.size} au total)`);
     return gameState;
@@ -2226,6 +2383,23 @@ function creerRoom() {
 // mémoire pour toujours. On laisse un délai de grâce — le temps qu'un hôte
 // qui rafraîchit sa page revienne.
 const GRACE_SALON_VIDE = parseInt(process.env.GRACE_SALON_VIDE, 10) || 10 * 60 * 1000;
+
+// ⏳ Fermeture après inactivité, demandée par Adem le 5 déc. 2026 : dix minutes
+// sur un podium sans « Rejouer » ni « Retour », vingt minutes dans un salon
+// d'attente sans action de l'hôte ni nouvel arrivant. Une partie EN COURS
+// n'est jamais concernée. Variables d'environnement pour les essais.
+const INACTIF_PODIUM_MS = parseInt(process.env.INACTIF_PODIUM_MS, 10) || 10 * 60 * 1000;
+const INACTIF_SALON_MS = parseInt(process.env.INACTIF_SALON_MS, 10) || 20 * 60 * 1000;
+
+// Ferme un salon en prévenant ceux qui y sont, comme le bouton de l'hôte.
+function congedierSalon(gameState, payload) {
+    diffuser(gameState, 'game-deactivated', payload);
+    for (const s of io.sockets.adapter.rooms.get(gameState.roomCode) || []) {
+        const sock = io.sockets.sockets.get(s);
+        if (sock) { sock.leave(gameState.roomCode); sock.data.roomCode = null; }
+    }
+    fermerRoom(gameState);
+}
 
 setInterval(() => {
     const maintenant = Date.now();
@@ -2240,6 +2414,26 @@ setInterval(() => {
         const joueurs = humainsDuSalon(r);
         const desert = joueurs.length === 0 ||
             joueurs.every(p => p.disconnectedAt && maintenant - p.disconnectedAt > GRACE_SALON_VIDE);
+
+        // ⏳ L'INACTIVITÉ — un onglet oublié ouvert garde sa socket, donc le
+        // test « désert » ci-dessous ne le voit jamais : sans ceci, un salon ou
+        // un podium laissé là sur un PC restait ouvert indéfiniment.
+        // Filet pour une fin de partie qui ne passerait pas par
+        // `recordFinishedGame` : on voit la partie retomber à l'arrêt.
+        if (r.inProgress) r._enJeu = true;
+        else if (r._enJeu) { r._enJeu = false; if (!r.podiumDepuis) r.podiumDepuis = maintenant; }
+        if (!r.inProgress) {
+            if (r.podiumDepuis && maintenant - r.podiumDepuis > INACTIF_PODIUM_MS) {
+                console.log(`🧹 Salon ${r.roomCode} : podium sans suite depuis ${Math.round(INACTIF_PODIUM_MS / 60000)} min — fermé`);
+                congedierSalon(r, { raison: 'inactivite' });
+                continue;
+            }
+            if (!r.podiumDepuis && maintenant - (r.derniereActivite || r.creeA || maintenant) > INACTIF_SALON_MS) {
+                console.log(`🧹 Salon ${r.roomCode} : aucune activité depuis ${Math.round(INACTIF_SALON_MS / 60000)} min — fermé`);
+                congedierSalon(r, { raison: 'inactivite' });
+                continue;
+            }
+        }
 
         if (!desert) { r.videDepuis = null; continue; }
         if (!r.videDepuis) { r.videDepuis = maintenant; continue; }
@@ -3965,6 +4159,18 @@ app.get('/prototypes/clash-personnages', (req, res) => {
     res.sendFile(__dirname + '/clash-personnages.html');
 });
 
+// ⚔️ Clash sur téléphone : six façons de placer le VS entre les deux
+// cartes empilées (le badge mordait sur les stats de la carte du haut).
+app.get('/prototypes/clash-mobile', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-clash-mobile.html');
+});
+
+// 🏆 La page classement dans la DA de l accueil : quatre directions,
+// nourries par la vraie route /api/classement (lecture seule).
+app.get('/prototypes/classement-refonte', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-classement-refonte.html');
+});
+
 // 🧪 Les auras du salon d attente : sept tailles et sept matieres, chacune
 // avec son pulse et son eclat. On clique une aura, ou le ciel pour toutes.
 app.get('/prototypes/auras', (req, res) => {
@@ -4388,7 +4594,7 @@ function plancherDuClassement(type) {
 // qui disparait, c est le FILTRE — parce que la Rivalite n est pas un mode,
 // c est le reglage Format du quiz. Deux chips cote a cote pour les memes
 // questions et le meme bareme faisaient croire a deux jeux differents.
-const CLASSEMENT_MODES = ['classic', 'bombanime', 'rush', 'ascension', 'collect'];
+const CLASSEMENT_MODES = ['classic', 'bombanime', 'rush', 'ascension', 'collect', 'dive', 'clash'];
 
 // 🏅 Le record de chaque mode : ce qu'on y mesure, dans quel sens, et le
 // réglage qui fait le seau de comparaison.
@@ -4446,7 +4652,55 @@ const CLASSEMENT_RECORDS = {
                  seau: 'etages', defaut: 15, precision: 'tour de 15 étages' },
     collect:   { libelle: 'Meilleur temps pour gagner', sens: 'min', unite: 's',
                  seau: 'main', defaut: 4, precision: 'main de 4 cartes' },
+    // 🌊 Trois decisions d Adem, le 5 decembre 2026 :
+    //   · LE SEAU EST LE NOMBRE DE QUESTIONS, au choix comme les series de
+    //     BombAnime. Il se regle de 10 a 30 et change tout : quinze
+    //     questions ne descendent pas aussi bas que trente. Les filtres ne
+    //     montrent que les nombres reellement joues ; 15 passe devant (voir
+    //     `seauPrefere`), c est le defaut du salon.
+    //   · MELEE SEULEMENT (`filtres`). En tour par tour, les metres d une
+    //     meme reponse se PARTAGENT entre ceux qui l ont donnee : on y
+    //     descend moins, et melanger les deux rendrait le record de la
+    //     melee imbattable pour l autre. Le tour par tour est ecrit en base
+    //     quand meme — l afficher un jour, c est changer cette ligne.
+    //   · PAS DE SANS-FOND : elle ne s enregistre pas du tout (`terminer`
+    //     dans server-dive.js).
+    dive:      { libelle: 'Mètres descendus', sens: 'max', unite: 'm',
+                 seau: 'questions', defaut: null, seauNom: 'Questions',
+                 seauPrefere: '15', filtres: { tourParTour: 'false', sansFond: 'false' },
+                 precision: 'en mêlée' },
+    // ⚔️ Decision d Adem, le 6 decembre 2026 : LES REGLES PAR DEFAUT SEULEMENT.
+    //
+    // ⚠️ Clash est le seul mode SANS SEAU, et il ne peut pas en avoir un : ses
+    // deux reglages sont justement les deux qui doivent valoir leur defaut.
+    // Il ne reste donc rien sur quoi comparer — `filtres` fait tout le travail,
+    // comme pour la melee de Dive. `seau: null` ET `defaut: null` : la route
+    // n a aucun filtre a offrir, et la page ne doit pas en dessiner.
+    //
+    // ⚠️ Et c est une regle de LECTURE, comme partout ici : une partie jouee
+    // avec « gagnant reste » ou sans montee s enregistre normalement, avec son
+    // score. Le jour ou l on voudrait son palmares, c est cette ligne qui
+    // change — rien n aura ete perdu.
+    //
+    // ℹ️ Les deux valeurs sont comparees EN TEXTE (`reglages->>`), d ou
+    // `'true'` et non `true` : le jsonb rend une chaine.
+    clash:     { libelle: 'Plus longue série de duels', sens: 'max', unite: '',
+                 seau: null, defaut: null,
+                 // ⚠️ `filtre: 'tout'` est la troisieme condition, ajoutee le
+                 // 6 dec. 2026 avec le reglage du meme nom : une partie en
+                 // « Protagonistes » se joue sur un casting plus petit et
+                 // plus connu, donc une serie y est plus facile a tenir. La
+                 // melanger au palmares general l aurait fausse.
+                 filtres: { sousMode: 'nouveaux', montee: 'true', filtre: 'tout' },
+                 precision: 'règles par défaut' },
 };
+// ⚠️ Les filtres fixes d un mode (`filtres`), appliques aux records ET a la
+// liste de ses seaux : un bouton « 20 questions » qui n aurait que des
+// parties en tour par tour rendrait un tableau vide.
+function avecFiltresDuRecord(q, def) {
+    for (const [k, v] of Object.entries(def.filtres || {})) q = q.filter('reglages->>' + k, 'eq', v);
+    return q;
+}
 
 // Ce qu'on renvoie d'un compte. ⚠️ Pas l'identifiant : il n'a rien à faire
 // dans une page publique, et le pseudo suffit à afficher une ligne.
@@ -4571,6 +4825,7 @@ app.get('/api/classement', async (req, res) => {
             if (def.seau && seau !== undefined && seau !== '' && seau !== 'tous') {
                 q = q.filter('reglages->>' + def.seau, 'eq', String(seau));
             }
+            q = avecFiltresDuRecord(q, def);
             // ⚠️ `cree_le` en SECOND critère, toujours croissant : à score
             // égal, le premier à l'avoir atteint passe devant.
             q = q.order('score', { ascending: def.sens === 'min' })
@@ -4638,6 +4893,22 @@ app.get('/api/classement', async (req, res) => {
 
         const { data, error } = await q;
         if (error) throw error;
+
+        // ⚠️ LA VUE PAR MODE NE PORTE PAS L XP DU COMPTE (`v_classement_mode`,
+        // docs/classement-vues.sql) : `ligneDeClassement` lisait donc 0, et
+        // la page affichait « Novice I » a TOUT LE MONDE des qu on choisissait
+        // un mode — Kaitos, Elite, compris. Relevé le 5 dec. 2026. On la
+        // complete ici en UNE requete, plutot que de changer la vue : une
+        // migration de plus a passer en production, c est une occasion de
+        // plus de l oublier.
+        if (mode && data && data.length) {
+            const ids = data.map((r) => r.compte_id).filter(Boolean);
+            if (ids.length) {
+                const { data: xps } = await supabase.from('comptes').select('id, xp').in('id', ids);
+                const parId = new Map((xps || []).map((c) => [c.id, c.xp]));
+                for (const r of data) if (r.xp === undefined && parId.has(r.compte_id)) r.xp = parId.get(r.compte_id);
+            }
+        }
 
         const valeurs = {
             rang:        (r) => r.xp || 0,
@@ -4712,6 +4983,12 @@ app.get('/api/classement/joueur', async (req, res) => {
         if (error) throw error;
         if (!data || !data[0]) return res.json({ trouve: false });
         const moi = data[0];
+        // ⚠️ Même trou que le tableau : la vue par mode n'a pas l'xp, et
+        // « ta place » affichait « Novice I » à tout le monde.
+        if (mode && moi.xp === undefined && moi.compte_id) {
+            const { data: c } = await supabase.from('comptes').select('xp').eq('id', moi.compte_id).limit(1);
+            if (c && c[0]) moi.xp = c[0].xp;
+        }
 
         // ⚠️ Le joueur sous le plancher n'a pas de place : il n'est dans
         // aucun tableau. On le dit, plutôt que de lui donner un rang qu'il
@@ -4935,11 +5212,27 @@ app.get('/api/rangs/effectifs', async (req, res) => {
             if (b.fin !== null) q = q.lt('xp', b.fin);
             return q;
         }));
+        // 🏅 LES TROIS PREMIERS DE CHAQUE PALIER, pour la fiche de /rangs.
+        // ⚠️ Pseudo et avatar SEULEMENT, jamais l xp : la page tait les
+        // seuils, et l xp des trois premiers d un palier les ferait deviner.
+        // Ce sont des donnees deja publiques au classement, rien de plus.
+        // ⚠️ Une panne ici ne casse pas les comptages : la fiche perd ses
+        // visages, elle garde ses nombres.
+        const tetes = await Promise.all(BORNES_PALIERS.map((b) => {
+            let q = supabase.from('comptes')
+                .select('pseudo, avatar')
+                .gte('xp', b.debut)
+                .order('xp', { ascending: false })
+                .limit(3);
+            if (b.fin !== null) q = q.lt('xp', b.fin);
+            return q.then((r) => (r.error ? [] : r.data || []), () => []);
+        }));
         const data = {
             actif: true,
             paliers: BORNES_PALIERS.map((b, i) => ({
                 nom: b.nom,
                 joueurs: comptages[i].count || 0,
+                premiers: tetes[i].map((t) => ({ pseudo: t.pseudo || '', avatar: t.avatar || null })),
             })),
         };
         rangsEffectifs = { t: Date.now(), data };
@@ -4959,6 +5252,80 @@ app.get('/api/rangs/effectifs', async (req, res) => {
 // ⚠️ Fabriqués DEPUIS LES PARTIES et non écrits en dur. Une liste figée
 // afficherait « 30 s » pour Rush des mois après sa disparition du barème, et
 // manquerait le réglage ajouté la veille.
+// 🕘 LES PARTIES RÉCENTES — la colonne de droite du classement (6 déc. 2026).
+//
+// ⚠️ TROIS JOUEURS AU MOINS, demandé tel quel : en dessous, « vainqueur »
+// ne veut rien dire, et ce sont justement les parties qu'on aurait envie
+// de forcer pour se voir affiché. ⚠️ Écrit en dur et PAS repris de
+// `MIN_JOUEURS_COMPTEUR`, qui descend à 1 hors production (`SEUIL_DEV`) :
+// la liste aurait montré des parties solo en local et pas en ligne.
+const RECENTES_MIN_JOUEURS = 3;
+// ⚠️ PUBLIQUE, donc on ne sort que cinq colonnes : jamais `reglages`.
+// ⚠️ EN CACHE trente secondes : la page se recharge à chaque visite, et
+// rien ne justifie une requête Supabase par visiteur pour une liste qui
+// bouge toutes les cinq minutes.
+// ℹ️ Les statistiques se calculent sur les cinquante dernières, pas sur
+// toute la table : c'est ce qui se passe EN CE MOMENT qu'on montre.
+let recentesCache = null, recentesA = 0;
+app.get('/api/classement/recentes', async (req, res) => {
+    if (recentesCache && Date.now() - recentesA < 30000) return res.json(recentesCache);
+    try {
+        const { data, error } = await supabase.from('game_history')
+            .select('mode, players_count, winner_name, duration, created_at')
+            .gte('players_count', RECENTES_MIN_JOUEURS)
+            .order('created_at', { ascending: false })
+            .limit(50);
+        if (error) throw error;
+        const lignes = (data || []).map((g) => ({
+            // ⚠️ Rivalité repliée sur Classique, comme partout à l'écran.
+            mode: g.mode === 'rivalry' ? 'classic' : g.mode,
+            modeLabel: MODE_LABELS[g.mode === 'rivalry' ? 'classic' : g.mode] || g.mode,
+            joueurs: g.players_count || 0,
+            vainqueur: g.winner_name || null,
+            duree: g.duration || 0,
+            fin: g.created_at,
+        }));
+        const jour = Date.now() - 24 * 3600 * 1000;
+        // ⚠️ Compté À PART, et pas sur les cinquante : un soir chargé en
+        // aurait plafonné le chiffre à cinquante sans le dire.
+        const { count: compte24h } = await supabase.from('game_history')
+            .select('id', { count: 'exact', head: true })
+            .gte('players_count', RECENTES_MIN_JOUEURS)
+            .gte('created_at', new Date(jour).toISOString());
+        const parMode = {}, parVainqueur = {};
+        let joueurs = 0;
+        for (const l of lignes) {
+            joueurs += l.joueurs;
+            parMode[l.modeLabel] = (parMode[l.modeLabel] || 0) + 1;
+            // ⚠️ Un CAMP n'est pas un joueur : « Équipe A » gagnait le
+            // titre de meilleur vainqueur sur six Codanime d'affilée.
+            // L'accent peut arriver DÉCOMPOSÉ (E + accent combinant) : on
+            // compare donc sans accents, sinon « Équipe » ne se reconnaît pas.
+            l.equipe = !!l.vainqueur && /^(equipe|camp)\b/i
+                .test(l.vainqueur.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+            if (l.vainqueur && !l.equipe) parVainqueur[l.vainqueur] = (parVainqueur[l.vainqueur] || 0) + 1;
+        }
+        const premier = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0] || null;
+        const m = premier(parMode), v = premier(parVainqueur);
+        recentesCache = {
+            parties: lignes.slice(0, 10),
+            stats: {
+                dernieres24h: compte24h || 0,
+                moyenneJoueurs: lignes.length ? Math.round(joueurs / lignes.length * 10) / 10 : 0,
+                modeFavori: m ? { nom: m[0], parties: m[1] } : null,
+                // ⚠️ Seulement s'il a gagné plus d'une fois : un « meilleur
+                // vainqueur » à une victoire, c'est juste le dernier gagnant.
+                vainqueurFavori: v && v[1] > 1 ? { nom: v[0], victoires: v[1] } : null,
+                sur: lignes.length,
+            },
+        };
+        recentesA = Date.now();
+        res.json(recentesCache);
+    } catch (e) {
+        res.json({ parties: [], stats: null });
+    }
+});
+
 app.get('/api/classement/seaux', async (req, res) => {
     // 🧪 ⚠️ LE SEAU DE DEMO SUIT LE MODE, comme le vrai. La première version
     // rendait « 60 · 90 · 120 » quel que soit le mode : on voyait donc une
@@ -4987,9 +5354,9 @@ app.get('/api/classement/seaux', async (req, res) => {
     // Un mode dont le seau est figé n'offre aucun filtre : il n'a qu'un record.
     if (!def || !def.seau || def.defaut !== null) return res.json({ seaux: [] });
     try {
-        const { data, error } = await supabase.from('parties_jouees')
+        const { data, error } = await avecFiltresDuRecord(supabase.from('parties_jouees')
             .select('reglages').eq('mode', mode).eq('avec_bots', false)
-            .not('score', 'is', null).limit(1000);
+            .not('score', 'is', null), def).limit(1000);
         if (error) throw error;
         const vus = new Map();
         for (const r of data || []) {
@@ -5010,8 +5377,13 @@ app.get('/api/classement/seaux', async (req, res) => {
             // qu'on a plus joué en 120 ferait chercher la logique. Les séries
             // de BombAnime, elles, n'ont pas d'ordre naturel : la plus jouée
             // devant reste le bon tri.
+            // Le seau à ouvrir d'office s'il a des parties (15 questions pour
+            // Dive : le défaut du salon, donc le plus comparable).
+            prefere: def.seauPrefere || null,
+            // ⚠️ Le nombre de questions de Dive est un AXE, comme les durées :
+            // « 10 · 15 · 20 » se range par valeur.
             seaux: [...vus.entries()]
-                .sort(def.seau === 'duree'
+                .sort(def.seau === 'duree' || def.seau === 'questions'
                     ? (a, b) => Number(a[0]) - Number(b[0])
                     : (a, b) => b[1] - a[1])
                 .map(([v, n]) => ({ valeur: v, parties: n })),
@@ -5201,6 +5573,14 @@ app.use('/admin', (req, res, next) => {
     if (!req.room) {
         return res.status(403).json({ error: "Réservé à l'hôte du salon" });
     }
+    // ⏳ Toute ACTION de l'hôte (un POST : réglage, Rejouer, Retour, question
+    // suivante…) prouve qu'il est là. Pas un GET : une lecture peut partir
+    // toute seule, et elle garderait en vie un salon que personne ne regarde.
+    if (req.method !== 'GET') {
+        req.room.derniereActivite = Date.now();
+        req.room.podiumDepuis = null;
+        req.room._enJeu = !!req.room.inProgress;
+    }
     next();
 });
 
@@ -5238,8 +5618,10 @@ app.post('/admin/toggle-game', async (req, res) => {
         // soit vrai, c'est ICI que la partie se clôt : sinon l'Arène, qui n'a
         // aucune fin naturelle, ne serait JAMAIS écrite dans l'historique et
         // ne donnerait jamais d'XP. Fermer le salon est devenu la fin.
-        // ⚠️ Avant `game-deactivated` et avant `fermerRoom` : `terminer`
-        // diffuse le classement, et il lui faut un salon encore peuplé.
+        // ⚠️ Avant `game-deactivated` et avant `fermerRoom`, et ça reste vrai
+        // depuis que `terminer` ne diffuse plus rien : il RÉCOLTE les records
+        // du salon pour la page classement, et il lui faut `players` encore
+        // peuplé. Appelé après, le palmarès du mode serait resté vide.
         if (gameState.lobbyMode === 'clash' && gameState.clash && gameState.clash.active) {
             clash.terminer(gameState);
         }
@@ -5469,6 +5851,18 @@ app.post('/admin/dive/set-tour', (req, res) => {
     res.json({ success: true, tourParTour });
 });
 
+// 🏁 LE COMPTE À REBOURS FINAL (voir `FINALE_MS` dans DIVE_CONFIG). Refusé
+// en pleine partie, comme les autres : il s'arme au moment où la moitié a
+// fini, et l'éteindre après coup laisserait un minuteur sans réglage.
+app.post('/admin/dive/set-finale', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const finale = !!(req.body && req.body.finale);
+    gameState.dive.finale = finale;
+    diffuser(gameState, 'dive-config', { finale });
+    res.json({ success: true, finale });
+});
+
 // ⚠️ LA PLONGÉE SANS FOND. Pas de nombre de questions : on descend tant
 // qu'on tient, deux vies, et à zéro on remonte à la surface pour repartir.
 // Le souffle perd une seconde par question jusqu'à cinq. Elle ne rapporte
@@ -5506,6 +5900,12 @@ function diffuserReglagesClash(gameState) {
     diffuser(gameState, 'clash-config', {
         sousMode: gameState.clash.sousMode,
         montee: gameState.clash.montee !== false,
+        filtre: gameState.clash.filtre || 'tout',
+        // ⚠️ La liste part À CHAQUE FOIS, et c'est volontaire : elle pèse
+        // quelques dizaines d'octets, et un client qui l'aurait reçue une
+        // seule fois à l'ouverture afficherait des comptes périmés après
+        // un ajout au casting.
+        filtres: clashMoteur.filtresDisponibles(),
     });
 }
 
@@ -5516,6 +5916,21 @@ app.post('/admin/clash/set-montee', (req, res) => {
     gameState.clash.montee = v;
     diffuserReglagesClash(gameState);
     res.json({ success: true, montee: v });
+});
+
+// 🔍 Le filtre : quel sous-ensemble du casting on joue.
+//
+// ⚠️ LA VALEUR EST VERIFIEE CONTRE `FILTRES`, jamais prise telle quelle. Une
+// chaine inventee aurait donne un vivier vide, donc un salon qui demarre et
+// ne pose aucun duel — une panne muette, la pire sorte.
+app.post('/admin/clash/set-filtre', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const v = String((req.body && req.body.filtre) || '');
+    if (!clashMoteur.FILTRES[v]) return res.status(400).json({ error: 'Filtre inconnu' });
+    gameState.clash.filtre = v;
+    diffuserReglagesClash(gameState);
+    res.json({ success: true, filtre: v });
 });
 
 app.post('/admin/clash/set-sous-mode', (req, res) => {
@@ -9404,7 +9819,13 @@ app.get('/admin/site/stats', async (req, res) => {
                 .select(champs)
                 .order('created_at', { ascending: false }));
         }
-        res.json({ parties, seuilCompteur: MIN_JOUEURS_COMPTEUR, seuilListe: MIN_JOUEURS_LISTE });
+        // 🧪 `ecritLHistorique` vaut toujours vrai en production. Hors ligne
+        // il dit si le serveur enregistre ses parties : sans lui, un panneau
+        // local qui ne montre jamais la partie qu on vient de jouer n a
+        // aucune explication a l ecran, et `test:panneau` echouerait sans
+        // pouvoir dire pourquoi.
+        res.json({ parties, seuilCompteur: MIN_JOUEURS_COMPTEUR, seuilListe: MIN_JOUEURS_LISTE,
+                   ecritLHistorique: !SANS_HISTORIQUE });
     } catch (e) {
         res.status(500).json({ error: 'Historique illisible : ' + e.message });
     }
@@ -10485,6 +10906,17 @@ const server = app.listen(PORT, () => {
     } else if (process.env.NODE_ENV !== 'production') {
         console.log('⏱️ XP_SANS_LIMITES=0 — planchers de duree et de joueurs EN PLACE.');
         console.log('   Une partie trop courte ne comptera ni xp, ni victoire, ni « +1 partie ».');
+    }
+
+    // 🧪 L historique. Les DEUX etats se disent, pour la meme raison que
+    // ci-dessus : « ma partie n apparait pas dans /admin » doit avoir sa
+    // reponse ici, et pas au bout d une demi-heure de recherche.
+    if (SANS_HISTORIQUE) {
+        console.log('🧪 Hors production — les parties NE SONT PAS enregistrees en base.');
+        console.log('   La base est celle de la PRODUCTION : les parties d essai la polluaient.');
+        console.log('   `HISTORIQUE_LOCAL=1` les y remet (test:panneau en a besoin).');
+    } else if (process.env.NODE_ENV !== 'production') {
+        console.log('🧪 HISTORIQUE_LOCAL=1 — les parties d essai ENTRENT dans la base de production.');
     }
 
     // 💎 LA BOUTIQUE, AU DEMARRAGE. `titres.js` ne lève pas quand un titre en
@@ -13090,6 +13522,10 @@ io.on('connection', (socket) => {
         if (gameState.inProgress) {
             return socket.emit('error', { message: 'Partie déjà en cours' });
         }
+        // ⏳ Un salon qui se remplit est vivant, même si l'hôte attend sans
+        // toucher à rien : c'est le streamer qui patiente pendant que son chat
+        // arrive. Le podium, lui, n'est pas prolongé par un arrivant.
+        gameState.derniereActivite = Date.now();
 
         // Le même tamis qu'à l'écran, mais celui-ci, personne ne le contourne.
         // Il vient après la porte close : à un retardataire, savoir que la

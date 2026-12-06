@@ -1,1174 +1,332 @@
 /* ════════════════════════════════════════════════════════════
-   classement.css — la page /classement
+   classement.css — la page /classement, dans la DA de l'accueil
    ════════════════════════════════════════════════════════════
-   ⚠️ SA PROPRE FEUILLE, comme legal.css, et pour la même raison : home.css
-   fait 11 500 lignes de styles de JEU et pose un `overflow: hidden` avec une
-   hauteur bloquée à 100dvh. Cette page, elle, doit défiler.
+   🏆 REFONTE DU 6 DÉC. 2026 — piste « E · Tableau de bord », retenue par
+   Adem contre trois autres (/prototypes/classement-refonte).
 
-   ⚠️ MAIS PAS legal.css NON PLUS. Les pages légales sont faites pour être
-   LUES — une colonne de 44rem, une ligne de 68 caractères. Un classement se
-   PARCOURT : on y cherche un nom, on compare des chiffres, on balaie une
-   colonne de haut en bas. Il lui faut de la largeur, de la densité et des
-   nombres alignés. Même palette, autre métier.
+   ⚠️ TROIS COLONNES, ET C'EST LA RÉPONSE AU REPROCHE D'ORIGINE : l'ancienne
+   page était une colonne de 1000 px au milieu d'un écran de 1900, avec
+   deux bandes vides de chaque côté. Les marges sont devenues de
+   l'information — à gauche TA place et les onglets, au centre le
+   classement, à droite les parties récentes (trois joueurs ou plus) et
+   leur vainqueur.
 
-   La couleur des rangs vient de `niveaux.js` et n'est jamais recopiée ici :
-   elle est posée en style en ligne sur chaque ligne. Un palier ajouté
-   là-bas se voit ici sans qu'on y touche.
+   ⚠️ SA PROPRE FEUILLE, comme legal.css : home.css pose un
+   `overflow: hidden` et une hauteur bloquée à 100dvh, et cette page doit
+   défiler.
+
+   ⚠️ LA COULEUR DU RANG N'EST JAMAIS RECOPIÉE ICI. Elle vient de
+   `niveaux.js` et arrive en style en ligne (`--rc`) sur chaque pavé : la
+   tranche, le cerne de l'avatar, la lueur et les particules la lisent.
+   Un palier ajouté là-bas se voit ici sans qu'on y touche.
    ════════════════════════════════════════════════════════════ */
 
 :root {
-    --c-fond: #0a0a0a;
-    --c-carte: #121216;
-    --c-carte-haut: #17171d;
-    --c-trait: rgba(255, 255, 255, 0.08);
-    --c-texte: #e9e9ec;
-    --c-doux: #8f8f99;
-    --c-faible: #5e5e68;
-    --c-or: #ffd700;
-    --c-ambre: #ffa500;
-    --c-argent: #cfd3da;
-    --c-bronze: #cd8c54;
+    --encre: #111; --papier: #f2ece0; --or: #ffc94a; --or-tr: #7a5a12; --rouge: #c8102e;
+    --choc: 'Dela Gothic One', 'Arial Black', sans-serif;
+    --ui: 'Rajdhani', 'Arial Narrow', sans-serif;
 }
-
 * { margin: 0; padding: 0; box-sizing: border-box; }
-
+html { background: #0b0b0d; }
 body {
-    min-height: 100%;
-    background: var(--c-fond);
-    color: var(--c-texte);
-    font-family: 'Poppins', system-ui, -apple-system, sans-serif;
-    line-height: 1.6;
-    -webkit-text-size-adjust: 100%;
-    -webkit-font-smoothing: antialiased;
+    min-height: 100vh; overflow-x: hidden;
+    color: var(--papier); font-family: 'Poppins', system-ui, sans-serif; line-height: 1.45;
 }
+button { font: inherit; color: inherit; }
 
-/* La lueur dorée du jeu, discrète : on reste chez soi en arrivant du pied
-   de page. ⚠️ `fixed` et `pointer-events: none` — elle ne doit intercepter
-   aucun clic sur la page qui défile dessous. */
-body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background: radial-gradient(ellipse at 50% -12%, rgba(255, 215, 0, 0.08) 0%, transparent 58%);
-}
+/* ── le fond : la lueur de l'accueil, la trame qui monte vers la droite ── */
+.c-fond-lueur, .c-fond-trame { position: fixed; inset: 0; pointer-events: none; }
+.c-fond-lueur { z-index: -3;
+    background: radial-gradient(ellipse at 15% -10%, rgba(255, 201, 74, .12), transparent 55%),
+                radial-gradient(ellipse at 100% 100%, rgba(200, 16, 46, .07), transparent 50%), #0b0b0d; }
+.c-fond-trame { z-index: -2;
+    background: radial-gradient(rgba(242, 236, 224, .10) 1.3px, transparent 1.6px) 0 0 / 9px 9px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 35%, #000 100%);
+            mask-image: linear-gradient(90deg, transparent 35%, #000 100%); }
 
-.c-page {
-    position: relative;
-    z-index: 1;
-    max-width: 58rem;
-    margin: 0 auto;
-    padding: 2.5rem 1.25rem 6rem;
-}
-
-/* ───── Le retour au jeu ───── */
+/* ⚠️ LA PAGE PREND LA LARGEUR : 1680 px au plus et 3 vw de marge. Sur un
+   écran de 1900, il reste 110 px de chaque côté au lieu de 450. */
+.c-page { position: relative; max-width: 1680px; margin: 0 auto; padding: 30px 3vw 80px; }
 .c-retour {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 2rem;
-    color: var(--c-doux);
-    text-decoration: none;
-    font-size: 0.85rem;
-    transition: color 0.18s ease;
+    display: inline-flex; gap: 8px; align-items: center; color: #b9b2a5; text-decoration: none;
+    font: 700 13px var(--ui); letter-spacing: .14em; text-transform: uppercase;
 }
-.c-retour:hover { color: var(--c-or); }
-.c-retour svg { width: 1rem; height: 1rem; }
+.c-retour svg { width: 15px; height: 15px; }
+.c-retour:hover, .c-retour:focus-visible { color: var(--or); }
 
-/* ───── Le titre et les onglets, sur une ligne ─────
-   ⚠️ `flex-wrap` et `align-items: baseline` : sur un écran étroit les
-   onglets passent SOUS le titre d'eux-mêmes, et tant qu'ils tiennent à côté
-   ils s'alignent sur sa ligne de base plutôt que sur son milieu — un titre
-   de 2,6 rem et des pilules de 0,78 rem centrés ensemble donnent toujours
-   l'impression que les secondes flottent. */
-.c-tete {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.8rem 1.5rem;
-    margin-bottom: 0.9rem;
+/* ════════ les briques ════════ */
+/* L'épaisseur des pavés : dix ombres d'un pixel, comme sur l'accueil. */
+.ep { --c: var(--encre);
+    box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--c),
+                6px 6px 0 var(--c), 7px 7px 0 var(--c), 8px 8px 0 var(--c), 9px 9px 0 var(--c), 10px 10px 0 var(--encre),
+                14px 16px 18px rgba(0, 0, 0, .45), var(--lueur, 0 0 0 transparent); }
+.ep-fine { --c: var(--encre);
+    box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--encre),
+                8px 9px 12px rgba(0, 0, 0, .4); }
+/* ⚠️ LA TRANCHE PREND LA TEINTE DU RANG, foncée : c'est ce qui remplace le
+   filet de couleur de l'ancienne page. */
+.teinte { --c: color-mix(in srgb, var(--rc) 62%, #000); }
+.trame { position: relative; isolation: isolate; overflow: hidden; }
+.trame::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
+    background: radial-gradient(rgba(255, 255, 255, .05) 1.2px, transparent 1.4px) 0 0 / 7px 7px; }
+.vitesse::before { content: ""; position: absolute; inset: -40%; z-index: -1; pointer-events: none; opacity: .5;
+    background: repeating-conic-gradient(from 0deg at 50% 36%, color-mix(in srgb, var(--rc, #fff) 9%, transparent) 0 2deg, transparent 2deg 9deg); }
+.c-ava { display: block; object-fit: cover; background: #222; border: 3px solid var(--rc, var(--encre)); }
+/* Le rang s'écrit dans la teinte PURE du palier : tous les pavés sont
+   sombres depuis le 6 déc. 2026 (demandé : « plus sombre comme avant »).
+   ⚠️ Sur l'éphémère version papier, il fallait la descendre à 55 % — l'or
+   et le vert clair des premiers paliers disparaissaient sur le crème. */
+.c-rang { display: block; font: 700 11px/1.3 var(--ui); letter-spacing: .14em; text-transform: uppercase;
+    color: var(--rc); }
+.c-rang em { font-style: normal; opacity: .7; letter-spacing: .1em; }
+.sombre .c-rang { color: var(--rc); }
+.c-val { font-family: var(--choc); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.c-val small { font: 700 11px var(--ui); letter-spacing: .14em; margin-left: 4px; opacity: .6; text-transform: uppercase; }
+
+/* ── la cheminée : les particules montent à la teinte du rang ── */
+.c-chem { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.c-chem i { position: absolute; bottom: -8px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
+    background: var(--rc); box-shadow: 0 0 calc(var(--s) * 2.5) var(--rc); opacity: 0;
+    animation: c-monte var(--d) linear var(--r) infinite; }
+@keyframes c-monte {
+    0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: var(--o); } 80% { opacity: var(--o); }
+    100% { transform: translate(var(--dx), -22rem); opacity: 0; } }
+/* ── le reflet du premier, une fois toutes les sept secondes ── */
+.reflet::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: linear-gradient(104deg, transparent 38%, rgba(255, 255, 255, .10) 46%,
+        color-mix(in srgb, var(--rc) 35%, rgba(255, 255, 255, .35)) 50%, rgba(255, 255, 255, .10) 54%, transparent 62%);
+    transform: translateX(-130%); animation: c-reflet 7s cubic-bezier(.35, 0, .2, 1) infinite; }
+@keyframes c-reflet { 0% { transform: translateX(-130%); } 16%, 100% { transform: translateX(130%); } }
+/* ── l'entrée en cascade ──
+   ⚠️ `backwards` ET SURTOUT PAS `both`. Une animation remplie vers l'avant
+   garde la main sur `transform` une fois finie : le survol posait alors son
+   décalage SANS transition, d'un coup — signalé le 6 déc. 2026 sur le
+   podium. `backwards` ne tient que l'attente du délai, puis rend la
+   propriété aux règles normales, transition comprise. */
+.surgit { animation: c-surgit .5s cubic-bezier(.2, .9, .25, 1) backwards; animation-delay: calc(min(var(--i, 0), 20) * 35ms); }
+@keyframes c-surgit { from { opacity: 0; transform: translate(-18px, 10px); } }
+.pop { animation: c-pop .6s cubic-bezier(.34, 1.56, .64, 1) backwards; animation-delay: calc(var(--i, 0) * 110ms); }
+@keyframes c-pop { from { opacity: 0; transform: translateY(26px) scale(.92); } }
+
+/* ════════ le titre ════════ */
+.c-tete { margin: 14px 0 18px; }
+.c-titre { font: 400 46px/1 var(--choc); color: var(--papier); text-shadow: 3px 3px 0 var(--encre), 5px 5px 0 var(--or-tr); }
+.c-sceau {
+    display: inline-grid; place-items: center; width: 58px; height: 58px; margin-right: 14px; vertical-align: -6px;
+    background: linear-gradient(160deg, #ffe08a, #f6bd36); color: var(--encre); font: 400 30px var(--choc);
+    border: 3px solid var(--encre); transform: rotate(-6deg); text-shadow: none;
+    box-shadow: 3px 3px 0 var(--or-tr), 5px 5px 0 var(--encre);
 }
 
-/* ───── Le titre ───── */
-.c-titre {
-    font-family: 'Orbitron', sans-serif;
-    font-size: clamp(1.8rem, 5vw, 2.6rem);
-    font-weight: 800;
-    letter-spacing: 0.02em;
-    line-height: 1.1;
-    background: linear-gradient(100deg, #fff 10%, var(--c-or) 55%, var(--c-ambre) 90%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    /* ⚠️ Un repli de couleur est obligatoire : si la police tarde ou si le
-       navigateur ignore `background-clip: text`, un titre en
-       `text-fill-color: transparent` devient INVISIBLE. */
-    color: var(--c-or);
+/* ════════ la grille : à gauche, au centre, à droite ════════ */
+.c-grille {
+    display: grid; grid-template-columns: 300px minmax(0, 1fr) 330px; gap: 34px; align-items: start;
+    grid-template-areas: "gauche centre droite";
 }
-/* ───── Les onglets : quel tableau ───── */
-.c-onglets {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-}
+.c-gauche { grid-area: gauche; }
+.c-centre { grid-area: centre; min-width: 0; }
+.c-droite { grid-area: droite; }
+/* ⚠️ COLLÉES EN HAUT PENDANT QU'ON DÉFILE : la liste fait cinquante
+   lignes, et les onglets ne doivent pas partir avec le podium. */
+.c-gauche, .c-droite { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 18px; }
+
+/* ── ta place ── */
+.c-fiche { padding: 18px; background: #16140f; border: 3px solid var(--encre); color: var(--papier); }
+.c-fiche > :not(.c-chem) { position: relative; z-index: 1; }
+.c-lab { font: 700 11px var(--ui); letter-spacing: .24em; text-transform: uppercase; color: var(--or); }
+.c-fiche-l { display: flex; gap: 14px; align-items: center; margin-top: 12px; }
+.c-fiche .c-ava { width: 64px; height: 64px; flex: none; }
+.c-fiche-id { min-width: 0; }
+.c-fiche .c-nom { font: 400 20px/1.05 var(--choc); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-fiche-place { margin-left: auto; font: 400 46px/1 var(--choc); color: var(--or); }
+.c-barre { margin-top: 14px; height: 8px; background: #2a261d; border: 2px solid var(--encre); }
+.c-barre i { display: block; height: 100%; width: var(--p); background: var(--rc); box-shadow: 0 0 10px var(--rc); }
+.c-fiche-sous { margin-top: 8px; font: 600 13px var(--ui); letter-spacing: .06em; color: #a39b8c; }
+.c-fiche-sous b { color: var(--papier); font-weight: 700; }
+
+/* ── les onglets en pavés empilés ── */
+.c-onglets { display: flex; flex-direction: column; gap: 12px; }
 .c-onglet {
-    padding: 0.5rem 0.95rem;
-    font: inherit;
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--c-doux);
-    background: var(--c-carte);
-    border: 1px solid var(--c-trait);
-    border-radius: 2rem;
-    cursor: pointer;
-    transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    display: flex; justify-content: space-between; align-items: center; padding: 12px 16px;
+    border: 2.5px solid var(--encre); background: var(--papier); color: var(--encre);
+    font: 400 16px var(--choc); cursor: pointer; text-align: left; transition: transform 90ms;
 }
-.c-onglet:hover { color: var(--c-texte); background: var(--c-carte-haut); }
-.c-onglet[aria-selected="true"] {
-    color: #14100a;
-    background: linear-gradient(135deg, #ffe066, var(--c-or));
-    border-color: transparent;
-    font-weight: 700;
-}
+.c-onglet span { font-size: 15px; opacity: .5; }
+.c-onglet[aria-selected="true"] { background: linear-gradient(160deg, #ffe08a, #f6bd36); --c: #8a6512; }
+.c-onglet:hover, .c-onglet:focus-visible { transform: translate(-2px, -2px); outline: none; }
 
-/* ════════════════════════════════════════════════════════════
-   LES FILTRES
-   ════════════════════════════════════════════════════════════
-   ⚠️ PLUS DE BOUTONS ENCADRES. Chaque filtre portait sa propre bordure, si
-   bien que la rangée comptait une douzaine de petites boîtes de même poids
-   — un formulaire, pas une barre d'outils. Et ces bordures concurrençaient
-   celles du tableau juste dessous, qui, elles, portent du sens.
+/* ════════ le centre ════════ */
+.c-chercher {
+    display: flex; align-items: center; gap: 10px; padding: 11px 16px; margin-bottom: 12px;
+    border: 2.5px solid #2a2722; background: #151412; color: #8b8478;
+}
+.c-chercher svg { width: 17px; height: 17px; flex: none; }
+.c-chercher input {
+    flex: 1; min-width: 0; background: none; border: 0; outline: none;
+    color: var(--papier); font: 600 15px var(--ui); letter-spacing: .06em;
+}
+.c-chercher input::placeholder { color: #8b8478; }
+.c-chercher:focus-within { border-color: var(--or-tr); }
 
-   Ici c'est le GROUPE qui a un fond, pas chaque puce : un rail sombre d'un
-   seul tenant, dans lequel l'actif seul s'allume. L'œil compte alors deux
-   objets — « mode » et « période » — au lieu de douze.
-
-   ⚠️ L'ACTIF N'EST PAS UN APLAT DORE. Il l'était, et il pesait plus lourd
-   que l'onglet choisi juste au-dessus : on ne savait plus lequel des deux
-   commandait. Il prend la couleur, pas la surface. */
-.c-filtres {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.75rem;
-    padding: 0.85rem 0 0;
-    border-top: 1px solid var(--c-trait);
-}
-/* ⚠️ LE SAUT DE LIGNE DE LA BARRE DE FILTRES : un élément de largeur pleine
-   et de hauteur nulle. C'est la seule façon de forcer un retour en flexbox
-   sans toucher à l'élément qui suit — mettre `flex-basis: 100%` sur le
-   groupe lui-même aurait étiré sa boîte jusqu'au bord, là où les deux
-   autres groupes épousent leurs boutons.
-
-   ⚠️ La marge négative n'est pas un réglage à l'œil : le saut occupe une
-   RANGÉE, et `.c-filtres` pose un `row-gap` de 0.5rem de part et d'autre.
-   Sans elle, les deux lignes seraient écartées de 1rem au lieu de 0.5. */
-.c-saut {
-    flex-basis: 100%;
-    height: 0;
-    margin-top: -0.5rem;
-}
-.c-groupe {
-    display: flex;
-    align-items: center;
-    gap: 0.1rem;
-    padding: 0.2rem;
-    background: rgba(255, 255, 255, 0.028);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 0.6rem;
-}
-.c-filtres-nom {
-    padding: 0 0.5rem 0 0.35rem;
-    font-size: 0.58rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--c-faible);
-    white-space: nowrap;
-}
+/* les filtres : un rail par groupe, des puces en papier */
+.c-filtres { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 10px; }
+.c-groupe { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; background: #151412; border: 2px solid #2a2722; }
+.c-filtres-nom { font: 700 11px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: #8b8478; margin: 0 6px 0 4px; }
+/* ⚠️ Force le retour à la ligne SANS étirer la boîte suivante. */
+.c-saut { flex-basis: 100%; height: 0; }
 .c-puce {
-    position: relative;
-    padding: 0.3rem 0.62rem;
-    font: inherit;
-    font-size: 0.74rem;
-    font-weight: 600;
-    color: var(--c-doux);
-    background: transparent;
-    border: 0;
-    border-radius: 0.42rem;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: color 0.16s ease, background 0.16s ease;
+    padding: 5px 11px; border: 2px solid #3a362e; background: none; color: #d6cfc2;
+    font: 700 13px var(--ui); letter-spacing: .06em; cursor: pointer;
 }
-.c-puce:hover { color: var(--c-texte); background: rgba(255, 255, 255, 0.055); }
-.c-puce[aria-pressed="true"] {
-    color: var(--c-or);
-    background: rgba(255, 215, 0, 0.09);
-}
-/* Un filet doré sous l'actif : il dit « choisi » sans peser autant qu'un
-   aplat, et il reprend le geste des onglets du jeu. */
-.c-puce[aria-pressed="true"]::after {
-    content: '';
-    position: absolute;
-    left: 0.5rem;
-    right: 0.5rem;
-    bottom: 0.1rem;
-    height: 1.5px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, rgba(255, 215, 0, 0.3), var(--c-or), rgba(255, 215, 0, 0.3));
-}
+.c-puce:hover { border-color: var(--or-tr); color: var(--papier); }
+.c-puce[aria-pressed="true"] { background: var(--papier); color: var(--encre); border-color: var(--papier); }
+.c-regle { margin: 0 0 8px; font: 600 14px var(--ui); color: #a39b8c; }
+.c-regle b { color: var(--papier); }
 
-/* La règle d'entrée, juste sous les filtres : c'est là qu'on se demande
-   pourquoi on n'y figure pas, pas en bas de page après l'avoir parcourue. */
-.c-regle {
-    margin: 0.9rem 0 0;
-    font-size: 0.75rem;
-    line-height: 1.6;
-    color: var(--c-faible);
-}
-.c-regle b { color: var(--c-doux); font-weight: 600; }
+.c-mesure { display: flex; justify-content: space-between; gap: 12px; margin: 2px 0 12px; font: 700 13px var(--ui); letter-spacing: .2em; text-transform: uppercase; }
+.c-mesure b { color: var(--or); }
+.c-mesure em { font-style: normal; color: #7d776c; margin-left: 10px; letter-spacing: .1em; }
+.c-mesure #compte { color: #7d776c; white-space: nowrap; }
 
-/* ───── Ce que la colonne de droite mesure ─────
-   ⚠️ LE NOM DE LA MESURE EST CLAIR ET DORE, sa précision reste grise. Toute
-   la ligne était du même gris minuscule : « PLUS LONGUE SÉRIE — LE PLUS
-   ÉLEVÉ » se lisait mot à mot, alors que c'est la seule chose qui dit ce
-   que contient la colonne de droite. */
-.c-mesure {
-    margin: 1.5rem 0 0.7rem;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--c-faible);
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 1rem;
+/* ── le podium ── */
+.c-podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 22px; align-items: end; margin-bottom: 28px; }
+.c-pod {
+    position: relative; isolation: isolate; overflow: hidden; padding: 24px 16px 22px; text-align: center;
+    background: linear-gradient(170deg, #1d1a14, #110f0b); border: 3px solid var(--encre); color: var(--papier);
+    --lueur: 0 0 2.4rem -0.4rem color-mix(in srgb, var(--rc) 70%, transparent);
+    /* Un survol qui SE SOULÈVE : la montée et la lueur suivent la même courbe. */
+    transition: transform .32s cubic-bezier(.2, .8, .2, 1), filter .32s;
 }
-.c-mesure b {
-    font-size: 0.82rem;
-    letter-spacing: 0.08em;
-    color: var(--c-or);
-}
-.c-mesure em {
-    font-style: normal;
-    /* ⚠️ 1,1rem : le nom de la mesure et sa precision sont tous deux en
-       capitales espacees, donc l oeil ne voit pas ou l un finit et ou
-       l autre commence. A 0,6rem on lisait « PERSONNAGES TROUVES LE PLUS
-       ELEVE » d un seul tenant. C est l ecart qui fait la ponctuation. */
-    margin-left: 1.1rem;
-    font-size: 0.64rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    color: var(--c-faible);
-}
+.c-pod:hover { transform: translate(-4px, -6px); filter: brightness(1.04); }
+/* Le premier garde l'or, mais en lueur sur le sombre et non en aplat. */
+.c-pod.p1 { background: radial-gradient(ellipse at 50% 0%, rgba(255, 201, 74, .22), transparent 70%), linear-gradient(170deg, #241c0d, #120e08); border-color: #3a2c0e; }
+.c-pod.p1 .c-val { color: var(--or); text-shadow: 0 0 18px rgba(255, 201, 74, .35); }
+.c-pod > :not(.c-chem):not(.c-place):not(.c-etoile) { position: relative; z-index: 1; }
+.c-place { position: absolute; left: 12px; top: 6px; z-index: 2; font: 400 44px/1 var(--choc); color: transparent; -webkit-text-stroke: 2px var(--papier); opacity: .18; }
+.c-etoile { position: absolute; right: 12px; top: 10px; z-index: 2; font: 400 24px var(--choc); transform: rotate(10deg); color: var(--rouge); }
+.c-pod .c-ava { width: 92px; height: 92px; margin: 0 auto 12px; box-shadow: 4px 4px 0 var(--encre), 0 0 18px color-mix(in srgb, var(--rc) 60%, transparent); }
+.c-pod.p1 .c-ava { width: 116px; height: 116px; }
+.c-pod .c-nom { font: 400 21px/1.1 var(--choc); overflow-wrap: anywhere; }
+.c-pod .c-rang { margin-top: 6px; }
+.c-pod .c-val { margin-top: 14px; font-size: 32px; }
+.c-pod.p1 .c-val { font-size: 42px; }
+.c-stats { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; font: 700 12px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: #8b8478; }
+.c-stats b { font: 400 15px var(--choc); color: var(--papier); margin-right: 4px; letter-spacing: 0; }
 
-/* ⚠️ LES SERIES EN CAPITALES, et SEULEMENT elles. Ce sont des identifiants
-   techniques — `overall`, `onepiece`, `dragonball` — pas des noms ecrits
-   pour etre lus : en bas-de-casse ils ressemblaient a des mots qu on aurait
-   oublie de mettre en forme. Les capitales les assument comme des etiquettes.
-   Le selecteur vise `.serie` et non toutes les puces : les modes, eux, ont
-   de vrais noms qui se lisent tres bien en casse normale. */
-.c-puce.serie { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.68rem; }
-
-/* ════════════════════════════════════════════════════════════
-   LE PODIUM
-   ⚠️ Les trois premiers sortent du tableau, et c'est tout ce qui sépare un
-   classement d'une liste. Une colonne de cinquante lignes égales ne
-   récompense personne : il faut qu'on voie d'un coup d'œil qui est en tête,
-   sans lire.
-   ⚠️ L'ordre VISUEL est 2 · 1 · 3, l'ordre du DOM est 1 · 2 · 3. Le premier
-   est au milieu pour l'œil, mais il est lu en premier par un lecteur
-   d'écran et pris en premier par la tabulation — c'est `order` qui déplace,
-   pas le balisage.
-   ════════════════════════════════════════════════════════════ */
-.c-podium {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    align-items: end;
-    gap: 0.7rem;
-    /* ⚠️ 3,4rem, ET LA MOITIE NE SE VOIT PAS. L avatar déborde du haut de
-       chaque carte de la moitié de sa hauteur — 2,2rem environ. Sur les
-       3,4rem de marge, il n en reste donc qu'un peu plus d'un entre la
-       ligne de mesure et le sommet des portraits. A 2,4 il n en restait
-       qu'un cinquième, et la ligne paraissait collée au podium alors que la
-       marge, elle, semblait généreuse dans la feuille. */
-    /* ⚠️ 1,4 rem SUFFISENT MAINTENANT, contre 3,4 avant. Cette marge ne
-       servait qu'à loger la moitié du portrait qui débordait du haut des
-       cartes ; les colonnes n'ont plus de débordement, donc plus besoin de
-       réserver sa place. Deux rem rendus à la page. */
-    margin: 1.4rem 0;
+/* ── la liste ── */
+.c-liste { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.c-ligne {
+    position: relative; display: grid; grid-template-columns: 48px 46px minmax(0, 1fr) auto auto; gap: 14px; align-items: center;
+    padding: 8px 18px 8px 8px; background: linear-gradient(90deg, #1b1813, #13110d); color: var(--papier); border: 2.5px solid var(--encre); transition: transform 90ms;
 }
-/* ════════════════════════════════════════════════════════════
-   LES COLONNES — retenu sur /prototypes/classement-podium
+.c-ligne:hover { transform: translate(-2px, -2px); }
+.c-ligne::before { content: ""; position: absolute; inset: -40%; z-index: -1; pointer-events: none; opacity: 0; transform: scale(.6);
+    background: repeating-conic-gradient(from 0deg at 85% 50%, color-mix(in srgb, var(--rc) 14%, transparent) 0 2deg, transparent 2deg 9deg); transition: transform 140ms, opacity 90ms; }
+.c-ligne:hover::before { opacity: .5; transform: scale(1); }
+.c-num { font: 400 22px var(--choc); text-align: center; }
+.c-ligne .c-ava { width: 46px; height: 46px; border-width: 2.5px; }
+.c-ligne .c-nom { font: 400 16px/1.1 var(--choc); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-sous { display: block; margin-top: 3px; font: 700 11px var(--ui); letter-spacing: .12em; color: #8b8478; text-transform: uppercase; }
+/* ⚠️ LA BANDELETTE DU RANG EST DROITE ET SUR FOND NOIR (6 déc. 2026). Penchée
+   et à 55 % de sa teinte sur du papier, on la devinait plus qu on la lisait.
+   Les lignes sont redevenues sombres le même jour : la bandelette garde son
+   encre, un cran sous le fond de la ligne, et un filet à la teinte du rang.
+   Sur l encre, la teinte PURE du palier ressort — c est d ailleurs comme ça
+   qu elle se lit sur la fiche sombre de gauche. */
+.c-rang.c-tampon { padding: 3px 10px; background: #0b0a08; color: color-mix(in srgb, var(--rc) 70%, #fff); border: 1.5px solid color-mix(in srgb, var(--rc) 45%, transparent); white-space: nowrap; font-size: 11.5px; }
+.c-rang.c-tampon em { color: #cfc7b8; opacity: 1; }
+.c-ligne .c-val { font-size: 20px; min-width: 100px; text-align: right; }
+.c-ligne.moi { background: linear-gradient(90deg, #3a2c0e, #1b150a); border-color: var(--or-tr); --c: #8a6512; }
+.c-ligne.moi::after { content: "TOI"; position: absolute; left: -3px; top: -3px; padding: 1px 7px; background: var(--encre); color: var(--or); font: 400 10px var(--choc); }
 
-   ⚠️ CE QUI CHANGE PAR RAPPORT À LA CARTE À AVATAR DÉBORDANT : la
-   hiérarchie passe entièrement dans la HAUTEUR et la DENSITÉ, et plus
-   dans la taille d'un portrait qui sort du cadre. Une colonne est un
-   socle ; trois socles étagés se lisent comme un podium avant qu'on ait
-   lu un seul chiffre.
-   ⚠️ Le filet de couleur passe EN HAUT, pleine largeur, et c'est lui qui
-   coiffe la colonne. À 12 % de retrait de chaque côté, il se lisait
-   comme un accessoire posé sur une carte ; d'un bord à l'autre, c'est
-   la colonne qui est de cette couleur-là.
-   ════════════════════════════════════════════════════════════ */
-.c-marche {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    /* ⚠️ L air entre l avatar et le pseudo se regle ICI et non par une marge
-       sur le pseudo : ils sont tous deux dans la colonne, et un `gap` ne se
-       double jamais avec la marge du voisin. */
-    gap: 0.5rem;
-    /* ⚠️ LA GARDE HAUTE PASSE PAR UNE VARIABLE, et ce n'est pas du rangement :
-       l'insigne de place remonte d'exactement cette valeur pour venir toucher
-       le filet (voir `.c-place`). Les deux doivent bouger ensemble, et le
-       téléphone, qui a sa propre garde, n'a donc rien à redire là-bas. */
-    --pad-haut: 1.1rem;
-    padding: var(--pad-haut) 0.7rem 1.2rem;
-    text-align: center;
-    overflow: hidden;
-    background: linear-gradient(180deg,
-        color-mix(in srgb, var(--teinte, #ffd700) 15%, var(--c-carte-haut)),
-        var(--c-carte) 72%);
-    border: 1px solid var(--c-trait);
-    border-top: 2px solid var(--teinte, var(--c-or));
-    border-radius: 0.2rem 0.2rem 0.85rem 0.85rem;
+/* ── le joueur cherché : un pavé de liste, au-dessus du podium ── */
+.c-trouve { margin-bottom: 22px; }
+.c-trouve .c-ligne { grid-template-columns: 58px 46px minmax(0, 1fr) auto; }
+.c-trouve .c-num sup { font-size: 11px; }
+.c-phrase { padding: 12px 16px; background: #151412; border: 2px dashed #3a362e; font: 600 14px var(--ui); color: #d6cfc2; }
+.c-phrase b { color: var(--or); }
+
+/* ── vide, erreur, chargement ── */
+.c-etat { padding: 40px 20px; text-align: center; border: 2px dashed #3a362e; color: #a39b8c; font: 600 15px var(--ui); }
+.c-etat strong { display: block; margin-bottom: 6px; font: 400 18px var(--choc); color: var(--papier); }
+.c-squelette { display: flex; flex-direction: column; gap: 14px; }
+.c-squelette span { height: 62px; background: linear-gradient(90deg, #17150f, #221f18, #17150f) 0 0 / 200% 100%; animation: c-luit 1.2s linear infinite; }
+@keyframes c-luit { to { background-position: -200% 0; } }
+
+/* ════════ à droite : les parties récentes ════════ */
+.c-bloc { padding: 14px 16px 10px; background: linear-gradient(170deg, #1b1813, #110f0b); color: var(--papier); border: 3px solid var(--encre); }
+.c-bloc h2 { margin: 0 0 10px; display: flex; align-items: center; gap: 10px; font: 400 17px var(--choc); }
+.c-kj { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none; background: var(--encre); color: var(--or); font: 400 15px var(--choc); transform: rotate(-6deg); }
+/* les trois chiffres du jour */
+.c-chiffres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.c-chiffre { min-width: 0; padding: 8px 6px 6px; text-align: center; background: rgba(255, 255, 255, .03); border: 2px solid #2a261d; }
+.c-chiffre b { display: block; font: 400 20px/1.1 var(--choc); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-chiffre b.mot { font-size: 12px; line-height: 1.7; }
+.c-chiffre span { display: block; white-space: nowrap; font: 700 10px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: #8b8478; }
+.c-champion { display: flex; align-items: center; gap: 10px; padding: 8px 0 4px; border-top: 1.5px dashed #2f2b23; font: 600 13px var(--ui); color: #a39b8c; }
+.c-champion b { font: 400 14px var(--choc); color: var(--papier); }
+.c-champion .c-ava { width: 30px; height: 30px; border-width: 2px; }
+/* une partie */
+.c-partie { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 8px 0; border-top: 1.5px dashed #2f2b23; }
+.c-partie:first-of-type { border-top: 0; }
+.c-mode { justify-self: start; padding: 1px 7px; font: 700 11px var(--ui); letter-spacing: .14em; text-transform: uppercase;
+    color: #fff; background: var(--mc, #555); border: 1.5px solid var(--encre); transform: rotate(-2deg); }
+.c-quand { font: 600 12px var(--ui); color: #8b8478; text-align: right; white-space: nowrap; }
+.c-gagnant { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 4px; }
+.c-gagnant .c-ava { width: 26px; height: 26px; border-width: 2px; flex: none; }
+.c-couronne { width: 26px; height: 26px; flex: none; display: grid; place-items: center; background: #2a2110; color: var(--or); font: 400 13px var(--choc); }
+.c-gagnant b { font: 400 14px var(--choc); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-gagnant small { margin-left: auto; font: 700 11px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: #8b8478; white-space: nowrap; }
+.c-gagnant.sans b { font: 600 13px var(--ui); color: #8b8478; }
+.c-rien { padding: 8px 0 6px; font: 600 14px var(--ui); color: #8b8478; }
+
+/* ════════ entre 761 et 1450 px : deux colonnes ════════
+   ⚠️ LES PARTIES RÉCENTES PASSENT SOUS LES ONGLETS, elles ne disparaissent
+   pas : sur un portable, c'est la colonne de gauche qui a de la place. */
+@media (max-width: 1450px) {
+    .c-grille { grid-template-columns: 270px minmax(0, 1fr); grid-template-areas: "gauche centre" "droite centre";
+        /* ⚠️ La seconde rangée prend TOUT le surplus : sans ça, la hauteur du
+           classement se répartissait sur les deux, et les parties récentes
+           tombaient mille pixels sous les onglets. */
+        grid-template-rows: auto 1fr; }
+    .c-gauche, .c-droite { position: static; }
+    .c-centre { grid-row: 1 / span 2; }
+    .c-chiffre b.mot { font-size: 12px; }
 }
-/* 🎖️ L'INSIGNE DE PLACE, ACCROCHÉ AU BORD HAUT DE LA COLONNE. Le dessin,
-   et les trois raisons qui l'ont fait remplacer la médaille, sont écrits en
-   entier au-dessus de `insigne()`, dans classement.html.
-   ⚠️ LE MÉTAL EST UNE TEINTE DE PLACE, `--teinte` une teinte de PALIER :
-   ne jamais écrire l'une avec l'autre ici. C'est précisément la confusion
-   qui avait fait retirer l'or, l'argent et le bronze du cerne. */
-.c-place {
-    position: relative; z-index: 1;
-    display: block;
-    line-height: 0;
-    /* ⚠️ C'EST CETTE LIGNE QUI FAIT « TOUCHER LE CADRE ». La colonne a une
-       garde haute ; l'insigne l'annule et vient se coller sous le filet de
-       couleur, dont il a l'air de sortir.
-       ⚠️ ON REMONTE D'EXACTEMENT LA GARDE, PAS D'UN PIXEL DE PLUS :
-       `overflow: hidden` coupe à la boîte de remplissage, et tout ce qui
-       dépasserait serait rogné en silence — on ne verrait pas l'erreur, on
-       verrait un fanion à sommet plat. */
-    margin-top: calc(-1 * var(--pad-haut));
-}
-/* ⚠️ LES MÉTAUX SE POSENT SUR LA MARCHE, PAS SUR `.c-place`, et ce n'est
-   pas un rangement : une propriété personnalisée déclarée SUR L'ÉLÉMENT
-   bat celle qu'il hérite de son parent, quelle que soit la spécificité du
-   sélecteur d'en face. Le défaut écrit sur `.c-place` écrasait donc les
-   trois `.c-marche.pN` — mesuré, les trois insignes sortaient au même
-   gris. Le garde-fou vit ici, avec eux : une quatrième marche, si elle
-   arrivait un jour, sort en métal neutre plutôt qu'en noir.
-   ℹ️ UN SEUL TON PAR MÉTAL, et c'est le CLAIR. L'insigne est au trait sur
-   un fond sombre : le métal foncé de la médaille — celui des rubans et du
-   cercle gravé — n'y aurait plus rien à tenir, il disparaîtrait. */
-.c-marche { --met: #c9cedb; }
-.c-marche.p1 { --met: #ffd25e; }
-.c-marche.p2 { --met: #e2e8f1; }
-.c-marche.p3 { --met: #e0a06a; }
-
-/* ⚠️ LA HAUTEUR SUIT LA LARGEUR, dans le rapport du `viewBox` (18 × 27).
-   Un fanion n'est pas carré : donner deux fois la même valeur l'écraserait
-   ou l'étirerait, et le `viewBox` le recentrerait sans rien dire. */
-.c-ins { display: block; width: 1.3rem; height: 1.95rem; }
-/* ⚠️ LE CALIBRE EST LE SECOND SIGNAL, et il ne dépend pas de la couleur :
-   c'est lui qui tient si l'on ne distingue pas l'or de l'argent. */
-.c-marche.p1 .c-ins {
-    width: 1.65rem; height: 2.48rem;
-    /* `drop-shadow` ET NON `box-shadow` : le SVG est à fond transparent,
-       et `box-shadow` suivrait sa boîte carrée — on verrait un rectangle
-       de lueur derrière le fanion. */
-    filter: drop-shadow(0 0 0.5rem color-mix(in srgb, var(--met) 55%, transparent));
-}
-/* ⚠️ UN REMPLISSAGE PRESQUE NUL, ET C'EST LE SUJET. C'est l'aplat qui
-   faisait « emoji » sur la médaille ; à 14 % le métal ne fait que teinter le
-   fond de la carte, et l'insigne reste une icône d'interface. */
-.c-ins-f { fill: color-mix(in srgb, var(--met) 14%, transparent); }
-.c-ins-t { fill: none; stroke: var(--met); stroke-width: 1.2; }
-/* ⚠️ L'ÉTOILE EST PLEINE, et dans le métal CLAIR : c'est la seule masse du
-   dessin. Gravée en sombre comme sur la médaille, elle n'aurait eu derrière
-   elle que 14 % de métal — autant dire rien. */
-.c-ins-et { fill: var(--met); }
-
-/* ⚠️ TROIS HAUTEURS, ET C EST CE QUI FAIT LE PODIUM. Trois cartes de même
-   taille sont une liste posée de travers ; des marches étagées se lisent
-   comme un classement avant qu'on ait lu un seul chiffre. L ordre visuel
-   reste 2 · 1 · 3, l ordre du DOM 1 · 2 · 3 — c est `order` qui déplace,
-   donc la tabulation et les lecteurs d écran gardent le bon. */
-/* ⚠️⚠️ LES TROIS HAUTEURS ONT ÉTÉ RELEVÉES, ET L'ESCALIER EN DÉPENDAIT.
-   Elles valaient 12,4 / 10,9 / 9,8 rem — des valeurs justes pour l'ancienne
-   carte, dont le contenu était plus court. Avec les colonnes, le contenu
-   fait à lui seul 13 rem : les trois `min-height` étaient donc TOUTES
-   dépassées, et p2 et p3 se retrouvaient à la même hauteur exacte. Mesuré
-   à 1 400 px : 243 / 208 / 208. Un podium à deux marches.
-   Un `min-height` ne peut pas rapetisser un contenu — il faut donc que les
-   trois soient AU-DESSUS de lui, et c'est l'écart entre elles qui fait
-   l'escalier. */
-.c-marche.p1 { order: 2; min-height: 16rem; padding-bottom: 1.3rem; }
-.c-marche.p2 { order: 1; min-height: 14.2rem; }
-.c-marche.p3 { order: 3; min-height: 13.1rem; }
-
-/* ⚠️ Seul le premier reçoit une lueur. Trois lueurs ne distinguent personne. */
-/* ⚠️ L OMBRE A BAISSE depuis que la lueur tourne derrière : les deux
-   s additionnaient et la carte traînait une tache dorée d une quarantaine
-   de pixels sous elle. La lueur fait le travail, l ombre ne fait plus que
-   poser la carte. */
-/* ⚠️⚠️ LA LUEUR DU PREMIER EST À SA COULEUR DE PALIER, PLUS À L'OR. Le
-   cadre doré sur une colonne cyan remettait exactement ce qu'on venait
-   de retirer avec la médaille : deux vocabulaires de rang sur le même
-   objet — le métal de la PLACE et la couleur du NIVEAU. Rendu, ça
-   donnait un liseré jaune autour d'un joueur Prodigy, et l'œil ne savait
-   plus laquelle des deux couleurs lire.
-   Ce qui distingue le premier reste entier : il est plus haut, sa
-   médaille est plus grande et la seule à porter une étoile, il a quatorze
-   particules contre huit et cinq, et il est le seul à porter le balayage.
-   Quatre signaux, aucun emprunté. */
-.c-marche.p1 {
-    border-color: color-mix(in srgb, var(--teinte, var(--c-or)) 42%, transparent);
-    box-shadow: 0 0.4rem 1.4rem rgba(0, 0, 0, 0.45),
-                0 0 2.2rem -0.6rem color-mix(in srgb, var(--teinte, var(--c-or)) 55%, transparent);
-}
-
-/* ════════════════════════════════════════════════════════════
-   LE BRILLANT DU PODIUM
-   ════════════════════════════════════════════════════════════
-   ⚠️ LA VERSION D AVANT ETAIT CASSEE, et il vaut la peine de dire pourquoi :
-   c'était une lueur en `conic-gradient` posée en `z-index: -1` DERRIERE la
-   carte. Or la carte a un fond opaque — la lueur ne s en échappait que par
-   les bords, et le flou en faisait une tache dorée informe au-dessus, qui
-   ne suivait ni la forme ni le coin arrondi.
-
-   La règle qu on en tire : un effet qui doit se voir SUR une carte opaque
-   se met DEDANS, et c est la carte qui le coupe. D où `overflow: hidden`
-   ici — tout ce qui suit est clippé par le rayon de la carte, et rien ne
-   peut baver sur ses voisines.
-
-   ⚠️ `isolation: isolate` : sans lui, un enfant en `z-index` négatif
-   passerait derrière le fond de la carte. On crée un contexte propre, et
-   les couches s'empilent à l'intérieur. */
-/* ℹ️ LE CALQUE INTERMÉDIAIRE N'EST PLUS UNE OBLIGATION, et il vaut la
-   peine de dire pourquoi il existait. La carte ne pouvait pas porter
-   `overflow: hidden` elle-même : l'avatar était À CHEVAL sur son bord
-   haut, et il se retrouvait tranché net en deux. Il fallait donc un
-   calque intérieur qui coupe à la place de la carte.
-   Depuis que le podium est en colonnes, le portrait rentre dans la
-   colonne — plus rien ne déborde, et la colonne coupe elle-même. Le
-   calque (`.c-chem`) reste parce qu'il porte les particules et qu'il
-   épouse le rayon, mais il ne résout plus de conflit. */
-.c-marche { isolation: isolate; }
-
-/* ── 1. Le reflet qui balaie ──
-   Une bande de lumière traverse la carte en diagonale. ⚠️ Elle passe une
-   fois toutes les SEPT secondes et traverse en une seconde : l animation
-   dure sept secondes dont six d attente, posées dans les pourcentages des
-   images-clés. Un balayage continu ferait une carte qui clignote. */
-/* ⚠️ LE BALAYAGE N'EXISTE QUE CHEZ LE PREMIER, et c'est délibéré : il
-   l'avait sur les trois marches, décalé d'une seconde — trois reflets qui
-   passent l'un après l'autre font un podium qui scintille, pas un podium
-   qui a un vainqueur. Un geste que lui seul possède le distingue mieux
-   qu'un centimètre de hauteur en plus.
-   ⚠️ Et il prend la couleur du palier comme le reste. */
-.p1 .c-chem::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(104deg,
-        transparent 38%,
-        rgba(255, 255, 255, 0.05) 46%,
-        color-mix(in srgb, var(--teinte, #ffd700) 22%, transparent) 50%,
-        rgba(255, 255, 255, 0.05) 54%,
-        transparent 62%);
-    transform: translateX(-130%);
-    animation: c-reflet 7s cubic-bezier(0.35, 0, 0.2, 1) infinite;
-}
-@keyframes c-reflet {
-    0%   { transform: translateX(-130%); }
-    16%  { transform: translateX(130%); }
-    100% { transform: translateX(130%); }
-}
-
-/* ── 2. LA CHEMINÉE ──
-   ⚠️ LES CINQ `nth-child` ONT SAUTÉ. Ils marchaient pour cinq points ; le
-   premier en a QUATORZE maintenant, et quatorze règles à tenir d'accord
-   dans la feuille auraient donné le même motif sur les trois colonnes —
-   ce qui se voit tout de suite quand elles sont côte à côte. Le JS tire
-   position, taille, durée et retard au sort, et les pose en variables
-   (`cheminee()` dans classement.html).
-   ⚠️ ET ELLES PRENNENT LA COULEUR DU PALIER, plus l'or. Trois cheminées
-   dorées sur trois joueurs de rangs différents disaient « podium » ;
-   celles-ci disent QUI est sur le podium.
-   ⚠️ 14 / 8 / 5 : la densité est le second signal de hiérarchie, après la
-   hauteur. Quatorze points sur chacune des trois, c'est une pluie — et
-   le premier doit rester celui qu'on regarde. */
-.c-chem {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    border-radius: inherit;
-}
-.c-chem i {
-    position: absolute;
-    bottom: -8px;
-    left: var(--x);
-    width: var(--s);
-    height: var(--s);
-    border-radius: 50%;
-    background: var(--teinte, var(--c-or));
-    box-shadow: 0 0 calc(var(--s) * 2.5) var(--teinte, var(--c-or));
-    opacity: 0;
-    animation: c-chem-monte var(--d) linear var(--r) infinite;
-}
-@keyframes c-chem-monte {
-    0%   { transform: translateY(0) translateX(0); opacity: 0; }
-    12%  { opacity: var(--o); }
-    80%  { opacity: var(--o); }
-    100% { transform: translateY(-15rem) translateX(var(--dx)); opacity: 0; }
+/* ════════ téléphone : une colonne ════════
+   Ta place, les onglets en grille de trois, le classement, puis les
+   parties récentes en bas. */
+@media (max-width: 760px) {
+    .c-page { padding: 20px 14px 60px; }
+    .c-titre { font-size: 34px; }
+    .c-sceau { width: 46px; height: 46px; font-size: 24px; }
+    .c-grille { grid-template-columns: minmax(0, 1fr); grid-template-areas: "gauche" "centre" "droite"; gap: 24px; }
+    .c-centre { grid-row: auto; }
+    .c-onglets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .c-onglet { justify-content: center; padding: 9px 6px; font-size: 13px; }
+    .c-onglet span { display: none; }
+    /* ⚠️ Le premier en grand sur toute la largeur, les deux suivants côte
+       à côte dessous : empilés tous les trois, le podium faisait 1 000 px
+       de haut et la liste commençait au troisième écran. */
+    .c-podium { grid-template-columns: 1fr 1fr; gap: 16px 14px; }
+    .c-podium .p1 { order: -1; grid-column: 1 / -1; }
+    .c-pod { padding: 18px 10px 16px; }
+    .c-pod .c-ava { width: 64px; height: 64px; }
+    .c-pod.p1 .c-ava { width: 96px; height: 96px; }
+    .c-pod .c-nom { font-size: 16px; }
+    .c-pod .c-val { font-size: 22px; margin-top: 10px; }
+    .c-pod.p1 .c-val { font-size: 34px; }
+    .c-pod:not(.p1) .c-stats { display: none; }
+    .c-place { font-size: 32px; }
+    .c-ligne { grid-template-columns: 34px 40px minmax(0, 1fr) auto; gap: 10px; padding-right: 12px; }
+    .c-ligne .c-ava { width: 40px; height: 40px; }
+    .c-ligne .c-val { font-size: 17px; min-width: 0; }
+    .c-ligne .c-tampon { display: none; }
+    .c-num { font-size: 18px; }
+    .c-trouve .c-ligne { grid-template-columns: 44px 40px minmax(0, 1fr) auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .c-chem { display: none; }
-}
-
-/* ── L avatar, DANS la colonne ──
-   ⚠️ IL NE DÉBORDE PLUS PAR LE HAUT. Le débordement était ce qui faisait
-   d'une carte un podium ; la colonne le dit par sa hauteur, et le
-   portrait rentre chez lui. On y gagne les deux rem de marge que le
-   podium réservait au-dessus de lui pour rien. */
-.c-couronne {
-    position: relative;
-    z-index: 1;
-    line-height: 0;
-}
-.c-ava {
-    width: 3.4rem;
-    height: 3.4rem;
-    border-radius: 0.8rem;
-    object-fit: cover;
-    background: #1c1c22;
-    border: 2px solid var(--teinte, var(--c-trait));
-    /* Le fond de la page derrière l avatar : sans lui, le filet coloré du
-       haut de la carte passerait au travers. */
-    box-shadow: 0 0 0 4px var(--c-fond);
-}
-/* ⚠️ LE CERNE DU PODIUM BRILLE, et c est une teinte DE PLACE et non de
-   rang : sur les trois marches, la couleur du rang cède la sienne a l or,
-   l argent et le bronze. Partout ailleurs — les lignes, la barre du bas —
-   le cerne garde la couleur du rang. Le podium est le seul endroit du
-   classement ou la PLACE prime sur le niveau.
-   ⚠️ Deux halos empilés : un serré et net pour le trait, un large et doux
-   pour la lueur. Un seul `box-shadow` large ne fait qu un flou sans arête,
-   et c est l arête qui donne l impression de métal. */
-/* ⚠️⚠️ OR, ARGENT, BRONZE ONT SAUTÉ — ET C'EST LA MÊME CORRECTION QUE
-   POUR LE CADRE. Les trois portraits portaient le métal de leur PLACE
-   (#ffd964, #e8ecf3, #e0a06a) pendant que leur colonne portait la
-   couleur de leur PALIER. Deux échelles de rang sur dix centimètres
-   carrés : on voyait un cercle doré autour d'un joueur cyan, un cercle
-   argenté autour d'un joueur cyan lui aussi, et l'œil cherchait ce que
-   la différence voulait dire — alors qu'elle ne disait que « premier »,
-   ce que la pièce du sommet disait déjà.
-   Le portrait prend donc la teinte du palier. Reste le CALIBRE : celui
-   du premier est plus grand, et c'est un signal qui ne se mélange avec
-   rien.
-   ⚠️ LA MÉDAILLE EST REVENUE DEPUIS, et ça ne rouvre PAS ce débat : elle
-   est au sommet de la colonne, pas sur le portrait. Le métal n'a le droit
-   de vivre que là. */
-.c-marche .c-ava {
-    border-width: 2.5px;
-    border-color: var(--teinte, var(--c-or));
-    box-shadow: 0 0 0 4px var(--c-fond),
-                0 0 0 5px color-mix(in srgb, var(--teinte, var(--c-or)) 26%, transparent),
-                0 0 1.1rem color-mix(in srgb, var(--teinte, var(--c-or)) 40%, transparent);
-}
-.p1 .c-ava {
-    width: 4.4rem; height: 4.4rem;
-    box-shadow: 0 0 0 4px var(--c-fond),
-                0 0 0 5.5px color-mix(in srgb, var(--teinte, var(--c-or)) 32%, transparent),
-                0 0 1.5rem color-mix(in srgb, var(--teinte, var(--c-or)) 58%, transparent);
-}
-
-/* 🎖️ ℹ️ L'INSIGNE DE PLACE A SON BLOC PLUS HAUT, avec `.c-place` : il vit
-   AU SOMMET DE LA COLONNE et non plus sur le coin de l'avatar. Ce coin
-   n'existe plus — le portrait ne déborde pas d'une colonne — et c'est la
-   raison pour laquelle la médaille d'alors avait disparu. Rien de métallique
-   n'a donc à faire dans la zone du portrait, qui garde, lui, la teinte de
-   son palier. */
-
-.c-nom {
-    font-weight: 700;
-    font-size: 0.92rem;
-    line-height: 1.25;
-    /* Un pseudo long ne doit pas élargir sa marche ni déborder. */
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.p1 .c-nom { font-size: 1.05rem; }
-/* ⚠️ `margin: auto 0` SUR L IDENTITE, et non `margin-top: auto` sur la
-   valeur. Les deux poussent le chiffre en bas, mais seule la première
-   CENTRE le pseudo dans l'espace qui reste : avec la seconde il restait
-   collé sous l'avatar, tout en haut d'une carte de douze centimètres, et
-   les trois noms ne tombaient même pas à la même hauteur puisque les
-   marches n'en ont pas. */
-.c-marche .c-ident { margin: auto 0; position: relative; z-index: 1;
-    /* +2 px entre le pseudo et son rang, demande le 21 nov. 2026 : sur une
-       carte, les deux lignes sont centrees et se touchaient presque. */
-    gap: 0.3rem; }
-.c-marche .c-val { position: relative; z-index: 1; }
-
-.c-rang {
-    font-size: 0.6rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--teinte, var(--c-doux));
-}
-
-.c-val {
-    font-family: 'Orbitron', sans-serif;
-    font-weight: 700;
-    font-size: 1.1rem;
-    /* ⚠️ La valeur ne se coupe JAMAIS. Son unité est un `<small>` collé au
-       nombre : sans ça, un pseudo ou un titre long pousse la colonne, et le
-       « % » part à la ligne sous son chiffre. C'est la colonne qu'on lit en
-       balayant — elle doit rester d'un bloc. */
-    white-space: nowrap;
-    /* ⚠️ Des chiffres de largeur fixe partout où une colonne s'aligne :
-       sans ça les unités ne tombent pas les unes sous les autres et l'œil
-       ne peut plus comparer deux lignes d'un coup. */
-    font-variant-numeric: tabular-nums;
-    color: var(--c-texte);
-}
-/* La valeur du premier prend la teinte de son palier, comme tout le reste
-   de sa colonne — et non l or de la place. */
-.p1 .c-val { font-size: 1.4rem; color: var(--teinte, var(--c-or)); }
-.c-val small { font-size: 0.6em; font-weight: 500; color: var(--c-faible); margin-left: 0.15em; }
-
-/* ════════════════════════════════════════════════════════════
-   LE TABLEAU
-   ════════════════════════════════════════════════════════════ */
-.c-liste { list-style: none; display: flex; flex-direction: column; gap: 0.55rem; }
-
-/* ⚠️ PLUS DE BORD GAUCHE COLORE. Chaque ligne en portait un, de la couleur
-   du rang : sur trente lignes ça faisait trente petits traits de six teintes
-   différentes, et la colonne devenait un code-barres. L idée était de rendre
-   la hiérarchie visible d un coup — elle l était, mais au prix du calme de
-   la page.
-   La couleur n est pas perdue pour autant : elle tient le CERCLE de l avatar
-   et le NOM DU RANG sous le pseudo. Deux endroits où elle veut dire quelque
-   chose, au lieu d un trait qui ne désigne rien. */
-.c-ligne {
-    display: grid;
-    grid-template-columns: 2.4rem 2.4rem 1fr auto;
-    align-items: center;
-    gap: 0.9rem;
-    padding: 0.72rem 1rem;
-    background: var(--c-carte);
-    border: 1px solid transparent;
-    border-radius: 0.6rem;
-    transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
-}
-.c-ligne:hover {
-    background: var(--c-carte-haut);
-    border-color: rgba(255, 255, 255, 0.07);
-    transform: translateX(2px);
-}
-
-.c-num {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.15rem;
-    line-height: 1;
-    text-align: right;
-    color: var(--c-faible);
-    font-variant-numeric: tabular-nums;
-}
-.c-ligne .c-ava {
-    width: 2.4rem;
-    height: 2.4rem;
-    border-radius: 0.5rem;
-    border-width: 1.5px;
-    box-shadow: none;
-}
-
-/* ⚠️ `gap` ET `line-height: 1.35` : le pseudo et sa ligne de rang étaient
-   collés — 0,05 rem d écart sur deux textes de tailles différentes se lit
-   comme un seul bloc mal composé. */
-.c-ident { min-width: 0; display: flex; flex-direction: column; gap: 0.18rem; }
-
-/* ⚠️ UNE GRILLE POUR LES SEULES LIGNES, ET PAS POUR LES CARTES DU PODIUM.
-   Les deux partagent `.c-ident`, mais pas sa composition : la carte y met le
-   pseudo PUIS le rang en dessous (`.c-nom` + `.c-rang`), la ligne y met le
-   pseudo ET le rang cote a cote, avec un decompte dessous. Posee sans
-   portee, la grille mettait les deux textes de la CARTE en colonnes — pseudo
-   tronque a gauche, rang a droite.
-   Ici : colonne 1 le pseudo et son decompte, colonne 2 le rang, qui couvre
-   les deux rangees et s y centre. `.c-tete-ligne` s efface en
-   `display: contents` pour que ses enfants entrent dans la grille.
-   ⚠️ `align-items: start` sur la grille, `center` sur le seul rang : sans ca
-   le pseudo et son decompte s etireraient sur la hauteur de la cellule au
-   lieu de rester colles l un a l autre. */
-.c-ligne .c-ident {
-    display: grid;
-    /* ⚠️ UNE LARGEUR FIXE POUR LA PREMIERE COLONNE, ET C EST CE QUI ALIGNE
-       LES RANGS D UNE LIGNE A L AUTRE. En `auto`, elle se dimensionnait sur
-       le plus large de ses deux contenus — le pseudo OU le decompte. Or
-       « 1 parties » et « aucune partie » n ont pas la meme largeur : deux
-       lignes au meme pseudo posaient leur rang a 20 px d ecart, et la colonne
-       dansait a chaque rafraichissement.
-       Figee, le rang tombe toujours au meme endroit, quel que soit le pseudo.
-       ⚠️ `vw` ET SURTOUT PAS UN POURCENTAGE. Un `%` se calcule sur la largeur
-       de `.c-ident`, qui est la colonne `1fr` de la rangee — elle varie donc
-       avec ce qu il y a a sa droite : « 25 XP » et une icone de valeur vide ne
-       font pas la meme largeur, et deux lignes posaient leur rang a 6 px
-       d ecart. Mesure a 390 px : 208 contre 214. Le `vw`, lui, vaut la meme
-       chose pour toutes les lignes, et s adapte quand meme a l ecran. */
-    grid-template-columns: clamp(5.5rem, 26vw, 11rem) auto;
-    /* L ecart vertical d avant (0,18rem) et l ecart au rang (1,15rem) : sans
-       cadre, c est le vide SEUL qui dit ou s arrete le pseudo. */
-    gap: 0.18rem 1.15rem;
-    align-items: start;
-    justify-content: start;
-}
-.c-ligne .c-ident .c-nom       { grid-column: 1; grid-row: 1; }
-.c-ligne .c-ident .c-sous      { grid-column: 1; grid-row: 2; }
-.c-ligne .c-ident .c-puce-rang {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: center;
-    /* ⚠️ Le titre peut etre long (« Purificateur des abysses ») : sur un
-       ecran etroit il doit CEDER, pas pousser la valeur hors du cadre. */
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-/* 🎖️ Le titre suit le rang mais ne lui dispute pas l attention : c est le
-   rang qui situe, le titre qui orne. Il garde la teinte du palier, en plus
-   sourd, et ne reprend PAS son gras. */
-.c-titre-ligne {
-    font-weight: 500;
-    opacity: 0.62;
-}
-/* ⚠️ LA COLONNE EST FIGEE, DONC LE TEXTE DOIT CEDER. Sans cette troncature,
-   un pseudo de seize caracteres deborderait de sa colonne et passerait SOUS
-   le rang — c est exactement ce que la largeur fixe devait empecher. */
-.c-ligne .c-ident .c-nom,
-.c-ligne .c-ident .c-sous {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.c-ident .c-nom { font-size: 0.9rem; text-align: left; line-height: 1.2; }
-.c-sous {
-    font-size: 0.68rem;
-    line-height: 1.35;
-    color: var(--c-faible);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.c-sous b { color: var(--teinte, var(--c-doux)); font-weight: 700; }
-
-.c-ligne .c-val { font-size: 0.98rem; }
-
-/* ───── L'appoint : le détail sous la valeur ───── */
-.c-droite { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 0.05rem; }
-.c-appoint { font-size: 0.64rem; color: var(--c-faible); font-variant-numeric: tabular-nums; }
-
-/* ───── Les états ───── */
-.c-etat {
-    padding: 3rem 1.5rem;
-    text-align: center;
-    color: var(--c-doux);
-    background: var(--c-carte);
-    border: 1px dashed var(--c-trait);
-    border-radius: 0.85rem;
-}
-.c-etat strong { display: block; margin-bottom: 0.4rem; color: var(--c-texte); font-size: 1rem; }
-.c-etat p { font-size: 0.85rem; max-width: 30rem; margin: 0 auto; }
-.c-etat a { color: var(--c-or); }
-
-/* ⚠️ Le chargement occupe la place du tableau plutôt que de la laisser
-   vide : sans ça la page saute de haut en bas à chaque changement
-   d'onglet, et l'on perd ce qu'on était en train de lire. */
-.c-squelette { display: flex; flex-direction: column; gap: 0.3rem; }
-.c-squelette span {
-    height: 3rem;
-    border-radius: 0.5rem;
-    background: linear-gradient(90deg, var(--c-carte), var(--c-carte-haut), var(--c-carte));
-    background-size: 200% 100%;
-    animation: c-onde 1.4s ease-in-out infinite;
-}
-@keyframes c-onde { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) {
-    .c-squelette span { animation: none; }
-    .c-ligne:hover { transform: none; }
-}
-
-/* ════════════════════════════════════════════════════════════
-   LES ARRIVEES
-   ════════════════════════════════════════════════════════════
-   ⚠️ CE N EST PAS DE LA DECORATION, c est ce qui dit qu on a change de
-   tableau. Sans animation, cliquer un onglet remplace la liste d une image
-   a l autre : rien ne bouge, et l oeil ne sait pas s il regarde un nouveau
-   classement ou le meme. Les lignes qui montent une par une racontent le
-   remplacement.
-
-   ⚠️ UN DECALAGE PAR LIGNE, POSE EN `--i` PAR LE JS. Les `nth-child`
-   auraient demande cinquante regles, et la cinquante-et-unieme ligne
-   n aurait rien eu.
-
-   ⚠️ ET TOUT RESTE COURT. 0,34 s par element, 22 ms entre deux : au-dela, on
-   ATTEND le tableau, et une page qu on consulte dix fois par soiree ne doit
-   jamais faire attendre. Le dernier arrive avant la demi-seconde.
-
-   ⚠️ `backwards` : sans lui, un element en attente de son delai s affiche a
-   son etat FINAL puis saute a l etat initial au demarrage — il clignote. */
-/* ⚠️ EN `translate`, PAS EN `transform` — ET C ETAIT UN BUG VISIBLE.
-   `.c-moi:not(.trouve)` se centre par `left: 50%` + `transform:
-   translateX(-50%)`. Cette animation ecrivait `transform`, donc elle
-   EFFACAIT le centrage pendant toute sa duree : au changement de filtre, la
-   barre apparaissait le bord gauche au milieu de l ecran — c est-a-dire
-   toute a droite — puis se recentrait d un coup quand l animation finissait
-   et que le `transform` du CSS reprenait la main.
-   `translate` est une propriete A PART, composee AVANT `transform` : les
-   deux cohabitent sans s ecraser. Les trois autres usages de ces keyframes
-   n ont pas de `transform` a eux, le changement ne leur coute rien. */
-@keyframes c-monte {
-    from { opacity: 0; translate: 0 0.7rem; }
-    to   { opacity: 1; translate: 0 0; }
-}
-/* ⚠️ LE PODIUM NE SE POSE PLUS, IL SURGIT. `c-pose` descendait de 8 px en
-   0,42 s avec un soupçon d'échelle : correct, et complètement muet. Une
-   colonne qui POUSSE depuis le bas — c'est le sens dans lequel un podium
-   se construit — avec un dépassement franc et un retour, se regarde.
-   ⚠️ LE DÉPASSEMENT PORTE SUR LA HAUTEUR, PAS SUR L'ÉCHELLE. Une colonne
-   qui grossit puis rétrécit se lit comme un bouton qu'on presse ; une
-   colonne qui monte un peu trop haut puis retombe se lit comme un socle
-   qui s'emboîte. C'est `scaleY` depuis le bas, et l'origine basse est ce
-   qui fait tout le geste : sans elle la colonne grandit par le milieu et
-   on ne voit plus d'où elle vient.
-   ⚠️ 0,38 s : court. On revient dix fois par soirée sur cette page, et
-   une animation qu'on a déjà vue dix fois doit être finie avant qu'on
-   s'en aperçoive. */
-@keyframes c-surgit {
-    0%   { opacity: 0; transform: scaleY(0.52) translateY(1.1rem); }
-    55%  { opacity: 1; transform: scaleY(1.05) translateY(-0.18rem); }
-    100% { opacity: 1; transform: none; }
-}
-/* Le contenu ne s'étire PAS avec la colonne : sans ce contre-geste, le
-   pseudo et le nombre se déforment verticalement pendant 0,38 s. */
-@keyframes c-surgit-dedans {
-    0%   { opacity: 0; transform: scaleY(1.92); }
-    55%  { opacity: 1; transform: scaleY(0.952); }
-    100% { opacity: 1; transform: none; }
-}
-/* ⚠️ LE POP D'UNE LIGNE EST PLUS SEC ET PLUS PETIT. Cinquante lignes qui
-   dépassent chacune de 5 % font une vague ; ce qu'on veut ici, c'est que
-   la liste se REMPLISSE vite, pas qu'elle rebondisse. Un huitième de
-   dépassement, 0,26 s, et 16 ms entre deux. */
-@keyframes c-pop {
-    0%   { opacity: 0; transform: translateY(0.55rem) scale(0.985); }
-    60%  { opacity: 1; transform: translateY(-0.09rem) scale(1.004); }
-    100% { opacity: 1; transform: none; }
-}
-
-.c-ligne {
-    animation: c-pop 0.26s cubic-bezier(0.25, 1.25, 0.4, 1) backwards;
-    animation-delay: calc(var(--i, 0) * 16ms + 150ms);
-}
-/* ⚠️ LES TROIS COLONNES ARRIVENT DANS L'ORDRE 2 · 1 · 3, et surtout le
-   PREMIER EN DERNIER. C'est l'inverse de l'ordre du classement, et c'est
-   exprès : l'œil termine son parcours sur le vainqueur au lieu de le
-   quitter. Les délais sont écrits par place et non dérivés de `--i`,
-   justement parce que l'ordre d'arrivée n'est pas l'ordre des places. */
-.c-marche {
-    animation: c-surgit 0.38s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
-    transform-origin: 50% 100%;
-}
-.c-marche.p2 { animation-delay: 0ms; }
-.c-marche.p3 { animation-delay: 80ms; }
-.c-marche.p1 { animation-delay: 160ms; }
-.c-marche > *:not(.c-chem) {
-    animation: c-surgit-dedans 0.38s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
-    animation-delay: inherit;
-    transform-origin: 50% 50%;
-}
-.c-marche.p2 > *:not(.c-chem) { animation-delay: 0ms; }
-.c-marche.p3 > *:not(.c-chem) { animation-delay: 80ms; }
-.c-marche.p1 > *:not(.c-chem) { animation-delay: 160ms; }
-
-/* Le bandeau de mesure et le compte suivent le meme mouvement, sinon ils
-   restent figes pendant que tout bouge sous eux. */
-.c-mesure { animation: c-monte 0.3s ease backwards; }
-
-/* ⚠️ RIEN DE TOUT CA POUR QUI DEMANDE MOINS DE MOUVEMENT. Et surtout pas
-   une duree a zero : `animation: none` est la seule forme sure — une
-   animation de 0 s laisse parfois l element a son etat de depart. */
-@media (prefers-reduced-motion: reduce) {
-    .c-ligne, .c-marche, .c-mesure, .c-marche > * { animation: none; }
-}
-
-/* ════════════════════════════════════════════════════════════
-   LE RANG SUR LA LIGNE DU PSEUDO, ET LA RECHERCHE
-   ════════════════════════════════════════════════════════════ */
-/* ⚠️ `display: contents` : LE RANG DOIT SE CENTRER SUR LA LIGNE ENTIERE, PAS
-   SUR LE PSEUDO. Il vivait dans cette enveloppe, donc sur la premiere des deux
-   lignes du bloc — mesure : 9 px au-dessus du centre de la rangee, ce qui ne
-   se voit pas sur une ligne et se voit sur six.
-   L enveloppe s efface donc, ses deux enfants deviennent enfants de `.c-ident`
-   (voir sa grille), et le rang peut couvrir les deux rangees. Aucun gabarit a
-   toucher — et il y en aurait eu trois a reprendre. */
-.c-tete-ligne {
-    display: contents;
-}
-/* ⚠️ `flex: 0 1 auto` ET `min-width: 0` sur le nom : sans eux, un pseudo
-   long pousse la puce du rang hors de la ligne au lieu de se tronquer
-   lui-même. C'est le nom qui doit céder, pas le rang. */
-.c-tete-ligne .c-nom { flex: 0 1 auto; min-width: 0; }
-/* ⚠️ PLUS DE PASTILLE AUTOUR DU RANG. Le fond et la bordure teintes en
-   faisaient une etiquette collee au pseudo ; or le rang n est pas une
-   mention administrative, c est un titre que le joueur porte. Ce qui le
-   distingue maintenant, c est sa COULEUR — celle de son palier, qui etait
-   deja la et que le cadre rendait plus pale qu elle n est.
-   ⚠️ Et la couleur passe en plein : sur le cadre elle etait diluee a 32 %,
-   il n y a plus rien pour la soutenir. */
-.c-puce-rang {
-    flex: 0 0 auto;
-    padding: 0;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    color: var(--teinte, var(--c-doux));
-    /* ⚠️ `line-height: 1` ET `align-self: center` : sans eux, la puce garde
-       l interligne du pseudo, plus haut qu elle, et se retrouve posee un
-       pixel trop bas dans une ligne ou tout le reste est centre. Ca ne se
-       voit pas isolement, ca se voit sur six lignes d affilee. */
-    line-height: 1;
-    align-self: center;
-}
-
-.c-chercher {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 0.9rem;
-    padding: 0.42rem 0.8rem;
-    color: var(--c-faible);
-    background: rgba(255, 255, 255, 0.028);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 0.6rem;
-    transition: border-color 0.18s ease, background 0.18s ease;
-}
-.c-chercher:focus-within {
-    border-color: rgba(255, 215, 0, 0.35);
-    background: rgba(255, 255, 255, 0.05);
-}
-.c-chercher svg { width: 0.95rem; height: 0.95rem; flex: 0 0 auto; }
-.c-chercher input {
-    flex: 1 1 auto;
-    /* ⚠️ `min-width: 0` : un `<input>` a une largeur intrinsèque et refuse
-       de rétrécir dans un conteneur flex sans ça — il déborde la boîte. */
-    min-width: 0;
-    font: inherit;
-    font-size: 0.82rem;
-    color: var(--c-texte);
-    background: none;
-    border: 0;
-    outline: none;
-}
-.c-chercher input::placeholder { color: var(--c-faible); }
-/* La croix native de `type="search"` est grise sur fond sombre et quasi
-   invisible : on la rend au moins visible. */
-.c-chercher input::-webkit-search-cancel-button { filter: invert(0.6); cursor: pointer; }
-
-/* ════════════════════════════════════════════════════════════
-   LA LIGNE DU VISITEUR
-   ════════════════════════════════════════════════════════════
-   Deux usages, une seule mise en forme : le résultat d'une recherche (dans
-   le flux, sous le champ) et la barre « ta place » (collée en bas).
-   ⚠️ `position: fixed` AVEC `left`/`right` calés sur la largeur de la page
-   plutôt qu'au ras de l'écran : la barre doit se lire comme la suite du
-   tableau, pas comme un bandeau de site. */
-/* ⚠️ `[hidden]` D ABORD, ET IL EN FAUT UN. L attribut `hidden` pose
-   `display: none` dans la feuille du navigateur — une règle d auteur qui
-   pose `display: grid` l écrase, et la boîte restait visible, vide, sous le
-   champ de recherche. Le piège est d autant plus sûr qu on croit que
-   `hidden` cache toujours. */
-.c-moi[hidden] { display: none; }
-
-.c-moi {
-    display: grid;
-    grid-template-columns: 3rem 2.4rem 1fr auto;
-    align-items: center;
-    gap: 0.9rem;
-    padding: 0.7rem 1rem;
-    background: #16161c;
-    border: 1px solid rgba(255, 215, 0, 0.26);
-    border-radius: 0.6rem;
-}
-.c-moi.trouve { margin-top: 0.6rem; }
-.c-moi:not(.trouve) {
-    position: fixed;
-    left: 50%;
-    bottom: 0.9rem;
-    transform: translateX(-50%);
-    z-index: 20;
-    width: min(55.5rem, calc(100% - 1.8rem));
-    box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.6);
-    animation: c-monte 0.3s ease backwards;
-}
-.c-moi-rang {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--c-or);
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-}
-.c-moi-rang sup { font-size: 0.6em; }
-/* Le message sans ligne de joueur — « pas encore classé », « aucun compte » —
-   prend toute la largeur : la grille n'a alors qu'une colonne à remplir. */
-.c-moi-txt { grid-column: 1 / -1; font-size: 0.8rem; color: var(--c-doux); }
-.c-moi-txt b { color: var(--c-texte); }
-
-/* La ligne du visiteur, quand il est DANS la liste : un cerne, pas un fond.
-   ⚠️ Pas de couleur de fond : la ligne porte déjà la teinte de son rang sur
-   l'avatar, et deux signaux sur la même ligne se neutralisent. */
-.c-ligne.moi {
-    border-color: rgba(255, 215, 0, 0.35);
-    background: rgba(255, 215, 0, 0.035);
-}
-
-/* ───── La note du bas ───── */
-.c-note {
-    margin-top: 2rem;
-    padding-top: 1.2rem;
-    border-top: 1px solid var(--c-trait);
-    font-size: 0.74rem;
-    line-height: 1.7;
-    color: var(--c-faible);
-}
-.c-note b { color: var(--c-doux); font-weight: 600; }
-
-/* ════════════════════════════════════════════════════════════
-   TÉLÉPHONE
-   ⚠️ Le podium PASSE EN COLONNE plutôt que de rétrécir. À 390 px, trois
-   marches côte à côte font 110 px chacune : l'avatar, le pseudo et le
-   chiffre n'y tiennent pas, et le pseudo se coupe à la troisième lettre.
-   En colonne, chacun garde toute la largeur — et l'ordre redevient
-   1 · 2 · 3, parce qu'une marche centrale n'a plus de sens empilée.
-   ════════════════════════════════════════════════════════════ */
-@media (max-width: 620px) {
-    .c-page { padding: 1.8rem 0.9rem 5rem; }
-    /* ⚠️ LE PODIUM RESTE UN PODIUM SUR TELEPHONE — trois colonnes, un
-       escalier, l avatar a cheval sur le bord haut. Il etait EMPILE en trois
-       rangees, et le commentaire ci-dessus disait pourquoi : a trois de
-       front, le pseudo se coupait a la troisieme lettre. C etait vrai aux
-       tailles d ordinateur ; ca ne l est plus une fois tout mis a l echelle.
-       ⚠️ CE QU ON ACCEPTE EN ECHANGE, et il faut le savoir : a 390 px chaque
-       marche fait ~116 px. Un pseudo long s y tronque, et le titre tient sur
-       deux ou trois lignes. C est le prix d un podium qui ressemble a un
-       podium — Adem l a tranche le 21 novembre 2026, apres l avoir vu empile. */
-    .c-podium {
-        /* ⚠️ `minmax(0, 1fr)` ET SURTOUT PAS `1fr`. Un `1fr` vaut
-           `minmax(auto, 1fr)`, et ce `auto` a pour plancher le MIN-CONTENT de
-           la colonne : un mot insecable comme « VAGABOND » refuse de se
-           reduire, la colonne gonfle, et les trois marches cessent d etre
-           egales. Mesure a 360 px : 116 / 105 / 98, et a 320 px : 116 / 105 /
-           64. Le `0` retire ce plancher — les textes cedent, la grille tient. */
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        align-items: end;
-        gap: 0.4rem;
-        /* L avatar deborde du haut de la moitie de sa hauteur : il faut la
-           place au-dessus, comme sur ordinateur mais a l echelle d ici. */
-        margin: 2.6rem 0 1.2rem;
-    }
-    /* L escalier, resserre. Les hauteurs gardent leur ecart relatif : c est
-       lui qui dit qui est premier avant meme qu on lise un chiffre.
-       ⚠️⚠️ ET ELLES ONT ÉTÉ RELEVÉES ICI AUSSI — c'est EXACTEMENT le défaut
-       déjà corrigé sur grand écran, qui n'avait jamais été repris sur
-       téléphone. Elles valaient 9,4 / 8,4 / 7,6 rem, soit 150 / 134 / 122 px,
-       quand le contenu en fait 208 pour la première et 187 pour les deux
-       autres : les trois `min-height` étaient donc TOUTES dépassées, et
-       mesuré à 390 px le podium rendait 208 / 187 / 187. Deux marches.
-       ⚠️ UN `min-height` NE RAPETISSE RIEN. Il faut que les deux premières
-       passent AU-DESSUS du contenu, et la troisième se pose dessus — c'est
-       la recette de l'escalier du grand écran, à l'échelle d'ici.
-       ℹ️ Revérifier ces trois nombres chaque fois qu'on ajoute ou retire
-       quelque chose dans une marche : la médaille, qui avait remplacé le
-       numéro, a coûté une dizaine de pixels à elle seule, et l'insigne qui
-       lui a succédé en a rendu autant en remontant sous le filet. */
-    .c-marche { --pad-haut: 0.6rem; padding: var(--pad-haut) 0.4rem 0.7rem; }
-    .c-marche.p1 { order: 2; min-height: 14rem; padding-bottom: 0.9rem; }
-    .c-marche.p2 { order: 1; min-height: 12.4rem; }
-    .c-marche.p3 { order: 3; min-height: 7.6rem; }
-
-    .c-ava, .p1 .c-ava { width: 2.5rem; height: 2.5rem; }
-    .p1 .c-ava { width: 2.9rem; height: 2.9rem; }
-    /* 🎖️ ⚠️ ON DIMENSIONNE LE DESSIN, et on garde l'écart entre les deux
-       calibres, puisque c'est lui qui dit qui est premier sans couleur.
-       ⚠️ Et la hauteur suit la largeur dans le rapport du `viewBox`, ici
-       comme sur grand écran : 18 × 27, donc une fois et demie. */
-    .c-ins { width: 1rem; height: 1.5rem; }
-    .c-marche.p1 .c-ins { width: 1.25rem; height: 1.88rem; }
-    /* ⚠️ Les textes CEDENT au lieu de pousser : a 116 px de large, un pseudo
-       qui ne se tronque pas deborde sur sa voisine. */
-    .c-marche .c-nom {
-        font-size: 0.66rem;
-        max-width: 100%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-    .p1 .c-nom { font-size: 0.72rem; }
-    /* ⚠️ `min-width: 0` EN CASCADE. Retirer le plancher de la GRILLE ne suffit
-       pas : chaque boite intermediaire garde le sien, et le texte ressort par
-       le cote sans que la colonne bouge. Mesure a 320 px : le pseudo et le
-       rang de la premiere marche debordaient encore. */
-    .c-marche { min-width: 0; }
-    /* ⚠️ `width: 100%` ET PAS SEULEMENT `min-width: 0`. La carte est une
-       colonne flex centree : ses enfants se dimensionnent sur LEUR contenu,
-       rien ne les comprime, et un plancher a zero n y change donc rien —
-       mesure a 320 px, `.c-ident` faisait 102 px dans une carte de 93. Il
-       faut lui DONNER la largeur, pas seulement l autoriser a maigrir. */
-    /* ⚠️ `margin-top` et non le `gap` de la carte : le `gap` ecarterait AUSSI
-       le bloc de texte de la valeur, en dessous, alors que c est seulement du
-       portrait qu il doit se detacher. */
-    .c-marche .c-ident { min-width: 0; width: 100%; margin-top: 0.85rem; }
-    .c-marche .c-rang {
-        font-size: 0.5rem;
-        letter-spacing: 0.04em;
-        line-height: 1.45;
-        /* Le titre contient des mots longs et insecables — ils cassent
-           plutot que de sortir de la carte. */
-        overflow-wrap: anywhere;
-    }
-    .c-marche .c-val { font-size: 0.95rem; }
-    .p1 .c-val { font-size: 1.1rem; }
-    /* Pas de lueur tournante sur telephone : trois cartes collees, elle
-       baverait sur ses voisines — et c est l effet qui coute le plus cher
-       la ou la machine est la plus faible. */
-    .c-marche.p1::after { content: none; }
-
-    .c-liste { gap: 0.45rem; }
-    .c-ligne { grid-template-columns: 1.7rem 2rem 1fr auto; gap: 0.6rem; padding: 0.6rem 0.75rem; }
-    .c-ligne .c-ava { width: 2rem; height: 2rem; }
-    /* ⚠️ PORTEE A `.c-ligne`, ET CE N EST PAS COSMETIQUE. Cette regle visait
-       les LIGNES, mais `.c-ident .c-nom` attrape aussi les cartes du podium —
-       a specificite egale avec `.c-marche .c-nom` et posee plus bas dans le
-       fichier, elle gagnait. Le pseudo des cartes restait donc a 0,84rem
-       quelles que soient les valeurs ecrites plus haut : mesure, 13,44 px la
-       ou l on demandait 10,56. Un reglage qui ne prend pas et ne dit rien. */
-    .c-ligne .c-ident .c-nom { font-size: 0.84rem; }
+    .reflet::before, .surgit, .pop, .c-squelette span { animation: none; }
 }

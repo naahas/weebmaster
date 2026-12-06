@@ -51,6 +51,64 @@ ok('chacun a un portrait et un nom', V.every((p) => p.img && p.nom && p.anime));
 ok('aucun à zéro favori', V.every((p) => p.favoris > 0));
 ok('aucun doublon de fiche MAL', new Set(V.map((p) => p.malId)).size === V.length);
 
+// ── les filtres ──────────────────────────────────────────────────────
+console.log('\n— 🔍 Les filtres —');
+const dispo = clash.filtresDisponibles();
+ok('« tout » existe et n enlève rien', clash.charger('tout').length === V.length);
+// ⚠️ Un filtre inventé doit RENDRE TOUT, jamais un tableau vide : un salon
+// ouvert avec une vieille valeur doit rester jouable. Un vivier vide aurait
+// donné une partie qui démarre et ne pose aucun duel — une panne muette.
+ok('⚠️ un filtre inconnu retombe sur « tout »',
+    clash.charger('pizza').length === V.length);
+ok('`filtresDisponibles` rend un nom et un compte pour chacun',
+    dispo.length >= 2 && dispo.every((f) => f.id && f.nom && typeof f.combien === 'number'),
+    JSON.stringify(dispo));
+
+const P = clash.charger('protagonistes');
+ok(`« Protagonistes » réunit ${P.length} personnages`, P.length >= clash.MIN_VIVIER,
+    `${P.length} < ${clash.MIN_VIVIER} — la récolte des rôles n a pas tourné ?`);
+ok('… tous marqués `principal`', P.every((p) => p.principal === true));
+ok('… et c est bien un SOUS-ensemble', P.length < V.length && P.every((p) => V.includes(p)));
+ok('… trié comme le reste', P.every((p, i) => !i || P[i - 1].favoris >= p.favoris));
+
+// ⚠️ LE CONTROLE QUI COMPTE : une partie filtrée ne doit tirer QUE dedans.
+// Sans lui, brancher le filtre sur deux des trois points de tirage aurait
+// suffi à le faire « marcher » — et le troisième aurait sorti des seconds
+// rôles au milieu d une partie de protagonistes, une fois sur dix.
+{
+    const gs = salon(['pro']);
+    gs.clash.filtre = 'protagonistes';
+    M.demarrer(gs, joueurs(gs));
+    const ids = new Set(P.map((p) => p.id));
+    let dehors = null;
+    for (let i = 0; i < 25 && !dehors; i++) {
+        const j = gs.clash.joueurs.pro;
+        if (!j || !j.gauche) break;
+        for (const c of [j.gauche, j.droite]) if (c && !ids.has(c.id)) dehors = c;
+        M.choisir(gs, 'pro', j.gauche.favoris >= j.droite.favoris ? 'gauche' : 'droite');
+        M.suivant(gs, 'pro');
+    }
+    ok('⚠️ 25 duels filtrés ne sortent JAMAIS du sous-ensemble', !dehors,
+        dehors ? `${dehors.nom} (${dehors.anime}) n est pas protagoniste` : '');
+}
+
+// ⚠️ UN FILTRE TROP MAIGRE EST REFUSE, pas joué de travers. Sous le plancher,
+// le tirage relâche sa bande tout seul : le mode deviendrait répétitif ET
+// plus facile sans rien à l écran pour le dire. On s en fabrique un exprès.
+{
+    clash.FILTRES.zzz_maigre = { nom: 'Maigre', garde: (p) => p.favoris > 170000 };
+    const gs = salon(['x']);
+    gs.clash.filtre = 'zzz_maigre';
+    const r = M.demarrer(gs, joueurs(gs));
+    ok('⚠️ un filtre sous le plancher refuse de démarrer', r && r.success === false,
+        JSON.stringify(r));
+    ok('… et le refus NOMME le filtre et le compte',
+        !!(r && /Maigre/.test(r.error) && new RegExp(String(clash.MIN_VIVIER)).test(r.error)),
+        r && r.error);
+    ok('… sans laisser la partie en cours', !gs.inProgress && !gs.clash.active);
+    delete clash.FILTRES.zzz_maigre;
+}
+
 // ── ce que le client reçoit ──────────────────────────────────────────
 console.log('\n— ⚠️ Le chiffre caché ne part pas avec le duel —');
 let gs = salon();
@@ -127,11 +185,21 @@ for (let i = 0; i < 200; i++) {
     const j = gs.clash.joueurs.ada;
     if (!j.gauche || !j.droite) break;
     mesures.push({ serie: j.serie, e: ecart(j.gauche.favoris, j.droite.favoris),
-                   bas: Math.min(j.gauche.favoris, j.droite.favoris) });
+                   bas: Math.min(j.gauche.favoris, j.droite.favoris),
+                   g: j.gauche.id, d: j.droite.id });
     M.choisir(gs, 'ada', j.gauche.favoris >= j.droite.favoris ? 'gauche' : 'droite');
     M.suivant(gs, 'ada');
 }
 ok(`${mesures.length} duels enchaînés sans que le vivier s’épuise`, mesures.length >= 150);
+// ⚠️ PERSONNE NE REVIENT DANS UNE MÊME SÉRIE. La mémoire ne portait d'abord
+// que sur les 40 derniers vus : mesuré, un personnage reparaissait dès le
+// 34e duel. Depuis, `vus` est exclu en entier — il repart à vide à chaque
+// nouvelle série. Si cette assertion tombe, la mémoire a été raccourcie.
+const idsVus = [];
+for (const m of mesures) idsVus.push(m.g, m.d);
+ok(`⚠️ aucun personnage ne revient dans la série (${new Set(idsVus).size} têtes sur ${idsVus.length} cartes)`,
+   new Set(idsVus).size === idsVus.length,
+   `${idsVus.length - new Set(idsVus).size} retour(s)`);
 ok('⚠️ aucun duel à égalité parfaite — il n’aurait pas de réponse',
    mesures.every((m) => m.e > 1));
 const evidents = mesures.filter((m) => m.e > 40).length;
@@ -188,8 +256,18 @@ M.choisir(gs, 'ada', 'gauche');
 rep = M.etatPour(gs, 'ada');
 ok('⚠️ après la réponse, la reprise sait qu’on attend', rep.attend === true);
 ok('un joueur inconnu ne fait rien planter', M.etatPour(gs, 'zoe').active === false);
+// 🚪 ⚠️ QUITTER NE DOIT PAS EFFACER LE JOUEUR, et le test disait l inverse.
+// Son entrée porte son RECORD, que `recoltePourLeClassement` lit à la
+// fermeture du salon : effacée, le palmarès du partant valait zéro. Ce
+// contrôle-ci a donc changé de sens le 6 déc. 2026, avec la règle
+// « quitter, c est finir ».
+const recordBob = gs.clash.joueurs.bob.record;
 M.quitter(gs, 'bob');
-ok('quitter efface le joueur', !gs.clash.joueurs.bob);
+ok('⚠️ quitter NE SUPPRIME PAS l entrée — elle porte le record', !!gs.clash.joueurs.bob);
+ok('… et le record y est intact', gs.clash.joueurs.bob.record === recordBob);
+ok('… mais il n a plus de duel sous les yeux',
+    !gs.clash.joueurs.bob.gauche && !gs.clash.joueurs.bob.droite);
+ok('… et il est marqué fini', gs.clash.joueurs.bob.fini === true);
 
 console.log('\n— Classement —');
 const t = M.classement(gs);
@@ -197,7 +275,13 @@ ok('le classement liste les joueurs du salon', t.length === 2);
 ok('il est trié par record décroissant', t.every((x, i) => !i || t[i - 1].record >= x.record));
 M.terminer(gs);
 ok('terminer coupe la partie', !gs.clash.active && !gs.inProgress);
-ok('et diffuse la fin', diffuses.some((d) => d.evt === 'clash-fin'));
+// ⚠️ PAS DE PODIUM — décision d Adem du 6 déc. 2026. `clash-fin` partait
+// d ici et personne ne l écoutait ; plutôt que de lui écrire un écran, on a
+// retiré l événement. La comparaison se fait sur la page classement, entre
+// tous les joueurs du site, pas entre les trois d un salon.
+ok('⚠️ et ne diffuse AUCUN podium', !diffuses.some((d) => d.evt === 'clash-fin'));
+ok('… le salon est ramené au lobby par `game-deactivated`, pas par Clash',
+    !diffuses.some((d) => String(d.evt).startsWith('clash-podium')));
 
 console.log(`\n${vert ? '✓' : ''} ${vert} verts, ${rouge} rouge${rouge > 1 ? 's' : ''}`);
 process.exit(rouge ? 1 : 0);

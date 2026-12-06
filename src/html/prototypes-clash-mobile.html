@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Clash · téléphone — où mettre le VS</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<!--
+  ⚔️ CLASH SUR TÉLÉPHONE — six façons de placer le VS (6 déc. 2026).
+  Le défaut d'origine : la carte du HAUT est calée contre la lame, celle du
+  BAS est centrée dans sa moitié — donc loin. Le badge mord sur les stats du
+  haut et flotte à 90 px de la carte du bas.
+  Tout est posé en JS à partir de la hauteur du téléphone (le curseur), avec
+  les vraies mesures du jeu : bandeau 74 px, portrait 225/350, voile 48 %.
+-->
+<style>
+:root { --papier: #f4eee1; --encre: #d8342a; --encre-vif: #ff6a3d; --sourd: #8d8578; }
+* { box-sizing: border-box; }
+body {
+    margin: 0; padding: 22px 26px 40px; background: #1d2a2d; color: #e8e2d6;
+    font-family: Poppins, sans-serif;
+}
+h1 { font: 34px/1 "Bebas Neue"; letter-spacing: .04em; margin: 0 0 4px; }
+.sous { color: #9fb0b3; font-size: 13px; margin: 0 0 16px; max-width: 980px; }
+.barre { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; font-size: 13px; }
+.barre button {
+    font: 600 12px Poppins; letter-spacing: .08em; text-transform: uppercase;
+    background: #0e1416; color: #e8e2d6; border: 1px solid #3c5054; border-radius: 6px;
+    padding: 7px 14px; cursor: pointer;
+}
+.barre button.on { background: var(--encre); border-color: var(--encre-vif); }
+.barre input { vertical-align: middle; }
+.grille { display: flex; flex-wrap: wrap; gap: 28px 22px; }
+.piste { width: 390px; }
+.piste h2 { font: 22px/1 "Bebas Neue"; letter-spacing: .05em; margin: 0 0 4px; }
+.piste h2 em { font-style: normal; color: var(--encre-vif); margin-right: 6px; }
+.piste p { font-size: 12px; color: #9fb0b3; margin: 0 0 10px; min-height: 48px; }
+
+/* ── le téléphone ── */
+.tel {
+    position: relative; width: 390px; overflow: hidden; border-radius: 22px;
+    background: radial-gradient(ellipse at 50% 30%, #23252b, #0b0c0e 70%);
+    box-shadow: 0 0 0 6px #0a0d0e, 0 14px 40px rgba(0,0,0,.5);
+}
+.tete { position: absolute; top: 20px; left: 0; right: 0; text-align: center; z-index: 6; }
+.tete .q { font: 15px/1 "Bebas Neue"; letter-spacing: .08em; color: var(--papier); }
+.tete .c { margin-top: 10px; font: 600 10px Poppins; letter-spacing: .26em; color: var(--sourd); }
+.tete .c b { font: 18px "Bebas Neue"; color: var(--papier); letter-spacing: 0; margin: 0 14px 0 6px; vertical-align: -2px; }
+
+.carte {
+    position: absolute; aspect-ratio: 225/350; background: #111; z-index: 2;
+    clip-path: polygon(2% 1%, 20% 0, 45% 1.6%, 70% 0, 98% 1.2%, 100% 20%,
+                       98.8% 45%, 100% 70%, 98.4% 99%, 75% 100%, 50% 98.4%,
+                       25% 100%, 1.2% 99%, 0 75%, 1.6% 50%, 0 25%);
+}
+.carte img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(1.1) contrast(1.06); }
+.carte::before {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 48%; z-index: 2;
+    background: linear-gradient(transparent, rgba(10,9,8,.62) 38%, rgba(10,9,8,.94) 78%);
+}
+.carte.haut::before { bottom: auto; top: 0; background: linear-gradient(rgba(10,9,8,.94) 22%, rgba(10,9,8,.62) 62%, transparent); }
+.txt { position: absolute; left: 0; right: 0; bottom: 9px; z-index: 5; text-align: center; padding: 0 10px; }
+.carte.haut .txt { bottom: auto; top: 10px; }
+.carte.gauche .txt { text-align: left; }
+.carte.droite .txt { text-align: right; }
+.nom {
+    font: 30px/.9 "Bebas Neue"; color: var(--papier);
+    text-shadow: 3px 3px 0 #15120f, -3px -3px 0 #15120f, 3px -3px 0 #15120f, -3px 3px 0 #15120f;
+}
+.serie { font: 600 10px/1 Poppins; letter-spacing: .26em; text-transform: uppercase; color: var(--sourd); margin-top: 3px; }
+.val { margin-top: 7px; font: 34px/1 "Bebas Neue"; color: #efe8da; white-space: nowrap; }
+.val span { font: 600 10px Poppins; letter-spacing: .2em; color: var(--sourd); margin-left: 7px; vertical-align: 4px; }
+.val.cache { color: #6b7385; }
+.gagne .val { text-shadow: 0 0 22px rgba(255,106,61,.8); }
+.perd .val { color: #ff3b52; }
+
+/* la lame horizontale */
+.lame {
+    position: absolute; left: 0; right: 0; height: 5px; transform: translateY(-50%); z-index: 3;
+    background: linear-gradient(90deg, transparent, #e9e2d3 12%, #e9e2d3 88%, transparent);
+    opacity: .75;
+    clip-path: polygon(0 0, 3% 100%, 30% 70%, 55% 100%, 80% 60%, 100% 100%, 97% 0, 70% 30%, 45% 0, 20% 35%);
+}
+.lame.fine { height: 2px; opacity: .45; }
+.vs { position: absolute; transform: translate(-50%, -50%); z-index: 4; display: grid; place-items: center; }
+.vs i {
+    position: absolute; left: -6%; top: 50%; width: 112%; height: 4px; background: var(--encre);
+    transform: translateY(-50%) rotate(-14deg); box-shadow: 0 0 22px rgba(216,52,42,.75);
+    clip-path: polygon(0 42%, 14% 10%, 40% 30%, 66% 4%, 88% 34%, 100% 18%, 100% 66%, 82% 92%, 58% 64%, 32% 96%, 12% 70%, 0 90%);
+}
+.vs b {
+    position: relative; font-family: "Bebas Neue"; font-weight: 400; letter-spacing: .04em; color: var(--papier);
+    text-shadow: 4px 4px 0 #15120f, -4px -4px 0 #15120f, 4px -4px 0 #15120f, -4px 4px 0 #15120f;
+}
+/* F : la pastille */
+.vs.pastille { border-radius: 999px; background: #121214; border: 2px solid var(--encre); box-shadow: 0 0 18px rgba(216,52,42,.55); }
+.vs.pastille i { display: none; }
+.vs.pastille b { text-shadow: none; }
+/* D : le tampon vertical posé sur le bord */
+.vs.tampon { background: var(--encre); clip-path: polygon(4% 0, 100% 3%, 96% 100%, 0 97%); }
+.vs.tampon i { display: none; }
+.vs.tampon b { text-shadow: none; color: #15120f; }
+
+/* mesure : la distance entre le badge et le texte le plus proche */
+.mesure { position: absolute; right: 8px; z-index: 8; font: 600 10px Poppins; color: #7fe3ff; }
+.dist .mesure { display: block; }
+.mesure { display: none; }
+</style>
+</head>
+<body>
+<h1>Clash · téléphone — où mettre le VS</h1>
+<p class="sous">Le défaut : la carte du haut est calée contre la lame, celle du bas centrée dans sa moitié.
+Le badge mord sur les stats du haut et reste à ~90 px de la carte du bas. Six pistes, les vraies mesures du jeu
+(bandeau 74 px, portrait 225/350). Le curseur change la hauteur du téléphone : une piste qui ne tient qu'à 844 n'en est pas une.</p>
+
+<div class="barre">
+    <span>Hauteur <input type="range" id="h" min="640" max="900" step="4" value="812"> <b id="hv">812</b> px</span>
+    <button id="rev">Révéler les chiffres</button>
+    <button id="dist">Afficher les écarts</button>
+</div>
+
+<div class="grille" id="grille"></div>
+
+<script>
+const CARTES = [
+    { nom: 'L', serie: 'Death Note', img: '/rushpic/l.webp', val: '61 204' },
+    { nom: 'Ichigo', serie: 'Bleach', img: '/rushpic/ichigo.webp', val: '38 517' },
+];
+const RATIO = 225 / 350, LARG = 390, TETE = 84;
+
+// Chaque piste rend, pour une hauteur P : les deux cartes (y, h, x, texte),
+// la lame et le badge. Tout en pixels, comme le jeu les calcule.
+const PISTES = [
+    {
+        id: 'A', titre: 'Actuel',
+        dit: 'La référence. Chaque carte est centrée dans SA moitié, rembourrage 74 en haut et 14 en bas : celle du haut finit sur la lame.',
+        pose(P) {
+            const mid = P / 2, H = Math.min(.42 * P, mid - 134);
+            return {
+                h: H,
+                a: { y: 74 + ((mid - 14 - 74) - H) / 2 },
+                b: { y: mid + 74 + ((P - 14 - mid - 74) - H) / 2 },
+                lame: mid, vs: { x: LARG / 2, y: mid, w: 104, hh: 70, f: 50 },
+            };
+        },
+    },
+    {
+        id: 'B', titre: 'Symétrique',
+        dit: 'Le même badge, mais les deux cartes à la MÊME distance de la lame. L\'air en trop part aux bords, pas au milieu. Le plus petit changement possible.',
+        pose(P) {
+            const mid = P / 2, G = 49, H = Math.min(.42 * P, mid - G - TETE);
+            return { h: H, a: { y: mid - G - H }, b: { y: mid + G }, lame: mid,
+                     vs: { x: LARG / 2, y: mid, w: 104, hh: 70, f: 50 } };
+        },
+    },
+    {
+        id: 'C', titre: 'Miroir',
+        dit: 'Le texte de la carte du HAUT passe en haut de la carte. Côté lame il ne reste que l\'image : le badge peut la toucher sans rien cacher, et les deux cartes grandissent.',
+        pose(P) {
+            const mid = P / 2, G = 20, H = mid - G - TETE;
+            return { h: H, a: { y: TETE, haut: true }, b: { y: mid + G }, lame: mid,
+                     vs: { x: LARG / 2, y: mid, w: 104, hh: 70, f: 50 } };
+        },
+    },
+    {
+        id: 'D', titre: 'Tampon de côté',
+        dit: 'La lame seule au milieu, et le VS devient un petit tampon vermillon posé dans la marge droite, hors des cartes. Elles se rapprochent et prennent 40 px de plus.',
+        pose(P) {
+            const mid = P / 2, G = 12, H = mid - G - TETE, w = H * RATIO;
+            return { h: H, a: { y: mid - G - H }, b: { y: mid + G }, lame: mid, fine: true,
+                     vs: { x: (LARG / 2 + w / 2 + LARG) / 2, y: mid, w: 52, hh: 34, f: 26, tampon: true } };
+        },
+    },
+    {
+        id: 'E', titre: 'Quinconce',
+        dit: 'Carte du haut à gauche, carte du bas à droite, textes alignés vers l\'extérieur. Le VS reste au centre, dans le creux de la diagonale : c\'est un face-à-face.',
+        pose(P) {
+            const mid = P / 2, G = 26, H = mid - G - TETE;
+            return { h: H, a: { y: mid - G - H, x: 'g' }, b: { y: mid + G, x: 'd' }, lame: mid,
+                     vs: { x: LARG / 2, y: mid, w: 92, hh: 62, f: 44 } };
+        },
+    },
+    {
+        id: 'F', titre: 'Pastille',
+        dit: 'Le badge d\'origine est trop haut pour ce format (70 px). Une pastille de 34 px, cernée de vermillon, posée sur une lame fine : il ne reste que 26 px de jour de chaque côté.',
+        pose(P) {
+            const mid = P / 2, G = 26, H = mid - G - TETE;
+            return { h: H, a: { y: mid - G - H }, b: { y: mid + G }, lame: mid, fine: true,
+                     vs: { x: LARG / 2, y: mid, w: 68, hh: 34, f: 24, pastille: true } };
+        },
+    },
+];
+
+let revele = false, ecarts = false;
+
+function carteHtml(c, pos, H, classe) {
+    const w = H * RATIO;
+    const left = pos.x === 'g' ? 22 : pos.x === 'd' ? LARG - 22 - w : (LARG - w) / 2;
+    const cls = ['carte', pos.haut ? 'haut' : '', pos.x === 'g' ? 'gauche' : pos.x === 'd' ? 'droite' : '', classe].join(' ');
+    const val = revele ? `${c.val}<span>FAVORIS</span>` : '?';
+    return `<div class="${cls}" style="top:${pos.y}px;left:${left}px;height:${H}px">
+        <img src="${c.img}" alt="">
+        <div class="txt"><div class="nom">${c.nom}</div><div class="serie">${c.serie}</div>
+        <div class="val ${revele ? '' : 'cache'}">${val}</div></div></div>`;
+}
+
+function rendre() {
+    const P = +document.getElementById('h').value;
+    document.getElementById('hv').textContent = P;
+    document.getElementById('grille').innerHTML = PISTES.map((p) => {
+        const L = p.pose(P), v = L.vs;
+        const vsCls = ['vs', v.tampon ? 'tampon' : '', v.pastille ? 'pastille' : ''].join(' ');
+        // L'écart qui compte : du bas du badge au haut de la carte du bas, et
+        // du haut du badge au bas de la carte du haut (le texte est là).
+        const hautA = L.a.y + L.h, basB = L.b.y;
+        const e1 = Math.round((v.y - v.hh / 2) - hautA), e2 = Math.round(basB - (v.y + v.hh / 2));
+        return `<div class="piste ${ecarts ? 'dist' : ''}">
+            <h2><em>${p.id}</em>${p.titre}</h2><p>${p.dit}</p>
+            <div class="tel" style="height:${P}px">
+                <div class="tete"><div class="q">QUI EST LE PLUS POPULAIRE ?</div>
+                <div class="c">SÉRIE<b>4</b>RECORD<b>11</b></div></div>
+                ${carteHtml(CARTES[0], L.a, L.h, revele ? 'gagne' : '')}
+                ${carteHtml(CARTES[1], L.b, L.h, revele ? 'perd' : '')}
+                <div class="lame ${L.fine ? 'fine' : ''}" style="top:${L.lame}px"></div>
+                <div class="${vsCls}" style="left:${v.x}px;top:${v.y}px;width:${v.w}px;height:${v.hh}px"><i></i><b style="font-size:${v.f}px">VS</b></div>
+                <div class="mesure" style="top:${v.y - 30}px">↑ ${e1} px · ↓ ${e2} px · carte ${Math.round(L.h)} px</div>
+            </div></div>`;
+    }).join('');
+}
+document.getElementById('h').addEventListener('input', rendre);
+document.getElementById('rev').addEventListener('click', (e) => { revele = !revele; e.target.classList.toggle('on', revele); rendre(); });
+document.getElementById('dist').addEventListener('click', (e) => { ecarts = !ecarts; e.target.classList.toggle('on', ecarts); rendre(); });
+rendre();
+</script>
+</body>
+</html>

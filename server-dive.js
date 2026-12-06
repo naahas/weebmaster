@@ -33,7 +33,7 @@ function etatNeuf() {
         decor: 'ocean',
         questions: 15,     // de 10 a 30, au curseur ; voir DIVE_CONFIG
         difficulte: 'normal',
-        souffle: 30,
+        souffle: 15,       // de 10 a 30 par pas de 5 ; 15 depuis le 6 dec. 2026
         familles: ['persos', 'oeuvres', 'industrie'],
         // ⚠️ LE RYTHME DU SALON. `true` : tout le monde répond à la même
         // question en même temps, et les mètres d'une réponse SE PARTAGENT
@@ -58,6 +58,12 @@ function etatNeuf() {
         // une partie sans longueur n'a pas de barème comparable aux autres,
         // et on ne saurait pas quoi récompenser.
         sansFond: false,
+        // 🏁 LE COMPTE À REBOURS FINAL, oui par défaut (6 déc. 2026, Adem) :
+        // en mêlée, dès que la moitié a fini, les autres ont une minute.
+        // Voir `armerFinale`.
+        finale: true,
+        finaleA: null,        // l'échéance, quand il est armé
+        tFinale: null,
         numero: 0,
         question: null,
         liste: null,          // les réponses acceptées de la question en cours
@@ -218,6 +224,8 @@ function creerModule(deps) {
         // Le cache des listes et l'annonce groupée repartent de zéro : une
         // partie rejouée ne doit rien hériter de la précédente.
         if (etat.tPlongeurs) { clearTimeout(etat.tPlongeurs); etat.tPlongeurs = null; }
+        if (etat.tFinale) { clearTimeout(etat.tFinale); etat.tFinale = null; }
+        etat.finaleA = null;
         etat.listes = new Map();
         etat.posees = tirage.map((q) => q.id);
         etat.joueurs = new Map();
@@ -251,8 +259,8 @@ function creerModule(deps) {
                 finA: 0,
                 minuteur: null,
                 // Ses propres brûlées : il ne peut pas se répéter, mais
-                // personne ne lui prend une réponse. En tour par tour, c'est
-                // `etat.brulees`, commun, qui fait foi.
+                // personne ne lui prend une réponse. Vrai dans les DEUX
+                // rythmes depuis le 6 déc. 2026 (voir `saisir`).
                 brulees: new Set(),
                 // Le filet contre l'absence : combien de frappes à cette
                 // question, et combien de questions traversées sans aucune.
@@ -387,7 +395,13 @@ function creerModule(deps) {
         const melee = !enTourParTour(etat);
         const question = melee ? moi.question : etat.question;
         const liste = melee ? moi.liste : etat.liste;
-        const brulees = melee ? moi.brulees : etat.brulees;
+        // ⚠️ LES BRÛLÉES SONT À CHACUN, DANS LES DEUX RYTHMES. En tour par
+        // tour elles étaient communes : une réponse donnée par quelqu'un
+        // était interdite à tous pour le reste de la partie. Levé le 6 déc.
+        // 2026 à la demande d'Adem — on peut redire ce qu'un autre a dit à
+        // une question précédente ; seul soi-même ne se répète pas. Sur la
+        // MÊME question, le partage s'en charge déjà.
+        const brulees = moi.brulees;
         const finA = melee ? moi.finA : etat.finA;
         if (!question) return { ok: false, raison: 'inactive' };
 
@@ -532,12 +546,34 @@ function creerModule(deps) {
         const vus = new Set();
         return noms.filter((n) => { const k = A.norm(n); if (vus.has(k)) return false; vus.add(k); return true; });
     };
+    // ⚠️⚠️ « POUR DESCENDRE PLUS BAS » NE PROPOSE QUE DES RÉPONSES À 40 m AU
+    // PLUS, et c'est une règle de TRICHE, pas de pédagogie. En mêlée, la
+    // même question revient plus tard chez les autres : ce qu'on lit dans
+    // son dévoilement, un autre peut le taper. Signalé par Adem le 6 déc.
+    // 2026 — « Syrup » proposé à un compte, tapé par un second : 900 m.
+    // Le seuil d'origine (`palier >= 5`) était écrit pour l'échelle à huit
+    // crans, où il voulait dire 900 m ; c'était justement le défaut.
+    // Les exemples de la question et « les plus citées » sont écartés : ils
+    // sont déjà à l'écran, deux fois le même nom n'apprend rien.
+    // Rien à 40 m (mesuré : 215 questions sur 390 — listes courtes et
+    // plafonnées) : les moins chères
+    // restantes, et jamais rien au-dessus de 80 m.
+    const SUGGESTION_MAX = 40, SUGGESTION_REPLI = 80;
     function apprendre(liste, evitees) {
-        const dispo = (liste || []).filter((r) => !evitees.has(r.clefs[0]));
+        const exemples = (liste && liste._exemplesClefs) || new Set();
+        const plusCitees = unique((liste || []).slice(0, 12).map((r) => r.nom)).slice(0, 4);
+        const dejaVus = new Set(plusCitees.map((n) => A.norm(n)));
+        const dispo = (liste || []).filter((r) => !evitees.has(r.clefs[0])
+            && !exemples.has(r.clefs[0]) && !dejaVus.has(A.norm(r.nom)));
+        const prix = (r) => CONFIG.PALIERS[r.palier] || 0;
+        let faciles = dispo.filter((r) => prix(r) <= SUGGESTION_MAX);
+        if (!faciles.length) {
+            faciles = dispo.filter((r) => prix(r) <= SUGGESTION_REPLI)
+                .sort((a, b) => prix(a) - prix(b)).slice(0, 8);
+        }
         return {
-            plusCitees: unique((liste || []).slice(0, 12).map((r) => r.nom)).slice(0, 4),
-            pourDescendre: unique(dispo
-                .filter((r) => r.palier >= 5)
+            plusCitees,
+            pourDescendre: unique(faciles
                 .slice(0, 60)
                 .sort(() => Math.random() - 0.5)
                 .map((r) => r.nom))
@@ -668,9 +704,13 @@ function creerModule(deps) {
         for (const playerId of qui) {
             const e = etat.joueurs.get(playerId);
             if (!e || !e.bot || e.master || e.fini || e.parti) continue;
-            // Entre une seconde et les deux tiers du souffle : on garde le
-            // dernier tiers libre pour voir l'écran d'attente se remplir.
-            const quand = 1000 + Math.random() * Math.max(500, souffle * 666);
+            // Entre QUATRE SECONDES et le souffle entier (6 déc. 2026, Adem) :
+            // bornés aux deux tiers, les bots finissaient tous ensemble, et
+            // le compte à rebours final ne se laissait pas éprouver. On
+            // garde 400 ms avant l'échéance, sinon la réponse arriverait
+            // après la résolution et serait refusée.
+            const max = Math.max(4000, souffle * 1000 - 400);
+            const quand = 4000 + Math.random() * (max - 4000);
             if (e.tBot) clearTimeout(e.tBot);
             e.tBot = setTimeout(() => {
                 e.tBot = null;
@@ -838,13 +878,17 @@ function creerModule(deps) {
         // qu'on n'est pas seul.
         annoncerPlongeurs(gameState);
 
-        // ⚠️ TROIS SILENCES D'AFFILÉE ET LA PLONGÉE S'ARRÊTE. On ne le fait
-        // qu'APRÈS avoir envoyé le dévoilement : celui qui revient à ce
-        // moment-là doit voir pourquoi il est sorti, pas un écran de fin
-        // tombé du ciel. Trois, parce que deux sont déjà le prix d'un
-        // naufrage en sans fond — en exiger un troisième laisse sa chance à
-        // quelqu'un qui bloque vraiment sur deux questions dures.
-        if ((e.muettes || 0) >= MUETTES_MAX) {
+        // ⚠️⚠️ TROIS SILENCES D'AFFILÉE NE SORTENT PLUS PERSONNE, SAUF EN
+        // SANS FOND. Retiré le 6 déc. 2026 à la demande d'Adem pour la
+        // partie bornée : un absent y finit de toute façon — le souffle
+        // expire seul, le dévoilement passe seul au bout de `PLAFOND_REVEIL`
+        // (10 s), et la finale coupe tout. En SANS FOND, en revanche, rien ne
+        // finit jamais : à zéro vie on remonte avec deux vies et l'on
+        // repart, donc un onglet fermé y plongerait pour toujours et le
+        // salon ne se terminerait plus. Le filet reste là, et là seulement.
+        // On le pose APRÈS le dévoilement : celui qui revient doit voir
+        // pourquoi il est sorti.
+        if (etat.sansFond && (e.muettes || 0) >= MUETTES_MAX) {
             if (e.minuteur) { clearTimeout(e.minuteur); e.minuteur = null; }
             finirPour(gameState, playerId, 'absent');
             return;
@@ -853,6 +897,17 @@ function creerModule(deps) {
         // Le filet, comme en tour par tour : un joueur parti sans cliquer ne
         // bloque que lui-même, mais sa partie doit finir quand même.
         e.minuteur = setTimeout(() => avancerPour(gameState, playerId), CONFIG.PLAFOND_REVEIL);
+
+        // 🧪 LE BOT CLIQUE « SUIVANTE » LUI AUSSI, en mêlée — hors production
+        // seulement. Sans ça il attendait le filet de 22 s après CHAQUE
+        // dévoilement, et tous les bots restaient loin derrière au même
+        // rythme : le même défaut que celui du tour par tour (voir `pret`),
+        // resté ouvert ici.
+        if (e.bot && process.env.NODE_ENV !== 'production') {
+            if (e.tBot) clearTimeout(e.tBot);
+            e.tBot = setTimeout(() => { e.tBot = null; avancerPour(gameState, playerId); },
+                                1200 + Math.random() * 1800);
+        }
     }
 
     function avancerPour(gameState, playerId) {
@@ -885,7 +940,41 @@ function creerModule(deps) {
             classement: classement(gameState),
             raison: raison || null,
         });
-        if (joueursActifs(gameState).every(([, j]) => j.fini)) terminer(gameState);
+        if (joueursActifs(gameState).every(([, j]) => j.fini)) { terminer(gameState); return; }
+        armerFinale(gameState);
+        // Les autres apprennent qu'il a fini — ou qu'il est sorti : sans ça,
+        // leur écran d'attente le montrait encore « en cours » jusqu'à la
+        // prochaine réponse de quelqu'un d'autre.
+        annoncerPlongeurs(gameState);
+    }
+
+    // 🏁 LE COMPTE À REBOURS FINAL. Mêlée bornée seulement : en tour par
+    // tour personne ne finit avant les autres, et en sans-fond personne ne
+    // finit tout court.
+    // ⚠️ LA MOITIÉ SE COMPTE SUR LES PRÉSENTS (`joueursActifs`) : un onglet
+    // fermé ne doit ni retarder le décompte ni compter comme un plongeur
+    // qu'on attend. Un parti, lui, compte comme « fini » — il ne bougera
+    // plus. À deux, le premier qui finit l'arme donc tout de suite.
+    // ⚠️ IL NE S'ARME QU'UNE FOIS : on n'allonge pas le délai à chaque
+    // nouveau fini, sinon le dernier quart repousserait la fin sans arrêt.
+    // ⚠️ L'ÉCHÉANCE PART EN `reste` (des millisecondes), jamais en date : le
+    // client la recale sur SA montre — voir le point d'horloge du CLAUDE.md.
+    // À l'échéance, `terminer` classe chacun sur ses mètres du moment : la
+    // question en cours d'un retardataire ne compte simplement pas.
+    function armerFinale(gameState) {
+        const etat = gameState.dive;
+        if (!etat.active || etat.finaleA || etat.finale === false) return;
+        if (enTourParTour(etat) || etat.sansFond) return;
+        const actifs = joueursActifs(gameState);
+        const finis = actifs.filter(([, j]) => j.fini).length;
+        if (actifs.length < 2 || finis * 2 < actifs.length) return;
+        const duree = CONFIG.FINALE_MS || 60000;
+        etat.finaleA = Date.now() + duree;
+        etat.tFinale = setTimeout(() => {
+            etat.tFinale = null;
+            if (etat.active) terminer(gameState);
+        }, duree);
+        diffuser(gameState, 'dive-finale', { reste: duree, total: duree });
     }
 
     // ── Résolution : le cœur du mode ────────────────────────────────
@@ -931,6 +1020,13 @@ function creerModule(deps) {
                 // Pour que chaque joueur retrouve SA ligne dans le lot.
                 ids: donneurs.map((d) => d.playerId),
             });
+            // Brûlée pour ceux qui l'ont donnée, pas pour le salon. Le
+            // registre commun ne sert plus qu'à ne pas la reproposer dans
+            // « pour descendre plus bas ».
+            for (const d of donneurs) {
+                const e = etat.joueurs.get(d.playerId);
+                if (e && e.brulees) e.brulees.add(clef);
+            }
             etat.brulees.add(clef);
         }
 
@@ -1112,6 +1208,7 @@ function creerModule(deps) {
             // la partie se clôt maintenant au lieu de l'attendre.
             e.fini = true;
             if (joueursActifs(gameState).every(([, j]) => j.fini)) { terminer(gameState); return; }
+            armerFinale(gameState);
             annoncerPlongeurs(gameState);
             return;
         }
@@ -1143,6 +1240,16 @@ function creerModule(deps) {
                 playerId, username: e.username,
                 profondeur: e.profondeur, record: e.record,
                 vies: gameState.dive.sansFond ? e.vies : 0,
+                // 📊 OU EN EST CHACUN, pour l écran « les autres descendent
+                // encore ». `resultats` reçoit une ligne par question
+                // RÉSOLUE — c est donc le compte juste, au moment même où la
+                // profondeur bouge, et il ne dépend pas de `numero`, qui
+                // avance au départ de la question suivante et non à la réponse.
+                faites: (e.resultats || []).length,
+                fini: !!e.fini,
+                // Sorti par le filet ou parti du salon : l écran dit « sorti »
+                // plutôt qu un compte figé qu on croirait encore en cours.
+                sorti: (!!e.fini && e.raisonFin === 'absent') || !!e.parti,
             }))
             .sort((a, b) => (parRecord ? b.record - a.record : b.profondeur - a.profondeur));
     }
@@ -1166,6 +1273,9 @@ function creerModule(deps) {
         // armée, elle diffuse un classement dans une partie finie, par-dessus
         // l'écran de fin.
         if (etat.tPlongeurs) { clearTimeout(etat.tPlongeurs); etat.tPlongeurs = null; }
+        // Le compte à rebours final : la partie a pu finir avant lui.
+        if (etat.tFinale) { clearTimeout(etat.tFinale); etat.tFinale = null; }
+        etat.finaleA = null;
         // Les listes de réponses pèsent plusieurs mégaoctets : on les rend.
         if (etat.listes) etat.listes.clear();
         // ⚠️ ET LES MINUTEURS DE CHAQUE JOUEUR, en mêlée : il y en a un par
@@ -1308,6 +1418,9 @@ function creerModule(deps) {
             sansFond: !!etat.sansFond,
             vies: etat.sansFond ? moi.vies : 0,
             fini: !!moi.fini,
+            // 🏁 Le compte à rebours final, s'il court : un F5 doit le rendre.
+            finaleReste: etat.finaleA ? Math.max(0, etat.finaleA - Date.now()) : 0,
+            finaleTotal: CONFIG.FINALE_MS || 60000,
             // Le dévoilement tel qu'il a été envoyé, renvoyé tel quel. Son
             // `finReveil` est une date absolue : le décompte reprend où il
             // en était, sans qu'on ait à le recalculer.
@@ -1320,7 +1433,10 @@ function creerModule(deps) {
     // par question pour éprouver un raté. Le jeu, lui, ne l'appelle jamais
     // de l'extérieur — c'est le minuteur du joueur qui le déclenche.
     return { demarrer, saisir, resoudre, resoudrePour, terminer, classement, etatPour,
-             souffleDe, pret, avancer, quitter };
+             souffleDe, pret, avancer, quitter,
+             // 🏁 Pour les suites seulement : c'est le seul chemin vers « il a
+             // fini » qui ne demande pas de jouer quinze souffles.
+             finirPour };
 }
 
 module.exports = { etatNeuf, creerModule };

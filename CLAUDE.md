@@ -209,6 +209,7 @@ src/img/               avatars, questionpic
   un echange ne renouvelle pas le marche. Reglages : **main** (3, 4 ou 5 — l objectif suit tout seul : 3 paires, 2 sets de 3, ou 3 sets de 3) et **animes** (8/10/12) |
 | `bombanime` | BombAnime | Bombe tournante : citer un perso d'une série, alphabet à compléter, défis + bonus. Réglages du salon : **série** (21 au choix), **temps du tour** (5–10 s, 8 par défaut), **vies** (1 ou 2, 2 par défaut), **bot** (non par défaut — un seul partenaire, qui joue vraiment), **mèche** (*Par tour* par défaut, ou *Continue*), **mouvement** (oui par défaut — la mèche se consume-t-elle à l écran), **ordre** (*Horaire* par défaut, ou *Aléatoire* — voir plus bas) et **correcteur** (oui par défaut — une lettre de tolérance, voir plus bas) ; quinze joueurs au plus |
 | `codanime`  | Codanime  | Codenames aux portraits, 4 à 8 joueurs. Deux camps, chacun un **espion** et ses **agents**, une grille de 5×5 portraits. L'espion voit les camps et annonce **un mot et un nombre** ; ses agents désignent les cartes. Réglages : **chrono** (oui par défaut), **temps par carte** (45 s par défaut, par pas de 15) et **piège** (oui par défaut — voir plus bas). Données dans `codanimedata.json`, portraits dans `src/img/rushpic/` sous jeton |
+| `clash`     | Clash     | Deux personnages face à face, lequel a le plus de **favoris MyAnimeList** ? Le perdant est remplacé, on enchaîne **sans fin**. Réglages : **nouvelles cartes** (oui par défaut — deux visages neufs à chaque duel, voir plus bas), **montée** (oui par défaut — l'écart se resserre avec la série) et **filtre** (Tout ou Protagonistes — voir plus bas). Données dans `clash-favoris.json`, portraits dans `src/img/rushpic/`. Voir plus bas : pas de podium, pas d'XP |
 
 ⚠️ **L'ORDRE de passage.** *Horaire* (le défaut) est l'ordre de toujours : la bombe tourne dans
 le cercle, chacun voit son tour venir et prépare. *Aléatoire* la fait désigner au hasard **parmi
@@ -987,6 +988,201 @@ Modes retirés en v2 (code en git sur le tag `v1-final`) : Trace (survie) et Pol
 ⚠️ Collect et Ascension y figuraient aussi — ils sont **revenus** depuis et se jouent.
 Ascension est documenté dans docs/ASCENSION.md et conservé sur la branche `archive/ascension`.
 
+## ⚔️ Clash — un mode sans fin, sans podium et sans XP
+
+Deux portraits, un seul chiffre les sépare : le nombre de **favoris MyAnimeList**. Moteur dans
+`server-clash.js` (pur, éprouvable sans serveur), puis son raccord au salon. Casting dans
+`clash-favoris.json` — **1 364 personnages sur 154 séries**, relevés par l'API MAL et triés par
+favoris décroissants. Portraits dans `src/img/rushpic/`.
+
+⚠️ **LE MODE N'A PAS DE FIN, ET LES TROIS DÉCISIONS QUI SUIVENT EN DÉCOULENT** (Adem,
+6 déc. 2026). On enchaîne les duels tant qu'on veut ; une série ratée en relance une.
+
+- **Pas de podium.** `clash-fin` a existé — émis par `terminer`, écouté par personne. Plutôt
+  que de lui écrire un écran, l'événement a été retiré : la comparaison se fait sur la **page
+  classement**, entre tous les joueurs du site, pas entre les trois d'un salon. Un podium de
+  salon aurait désigné un vainqueur là où le mode n'en a pas. C'est `game-deactivated` qui
+  ramène tout le monde au lobby, comme partout ailleurs.
+- **Quitter, c'est finir**, et c'est la seule fin. L'hôte, lui, ne passe pas par `leave-lobby` :
+  son « Quitter » **referme le salon** (`backToHome` — « l'hôte referme son salon, il n'a rien
+  à annoncer »), ce qui appelle `terminer`. Rien à inventer, c'est déjà le comportement de tous
+  les modes.
+- ⚠️ **`quitter` NE SUPPRIME PLUS l'entrée du joueur**, et c'était un bug silencieux : elle
+  porte son **record**, que `recoltePourLeClassement` lit à la fermeture du salon. Effacée, le
+  palmarès du partant valait zéro — le mode marchait, il ne classait simplement personne.
+  ℹ️ Un **non-hôte** qui part est retiré de `gameState.players` par `leave-lobby` : la récolte
+  ne le verra plus. C'est le sort de l'abandon dans tous les modes sauf BombAnime.
+
+⚠️ **CLASH NE CRÉDITE RIEN — ni XP, ni rubis, ni « +1 partie ».** `SANS_CREDIT` dans
+`server-comptes.js`. La raison tient en une phrase : quitter est la façon normale de finir, et
+quitter est précisément ce qui exclut du crédit partout ailleurs. Plutôt qu'une exception à
+« qui part ne touche rien », le mode ne paie pas — c'est un mode de **record**.
+⚠️ **Explicite, et surtout pas par omission** : sans ligne dans `XP_MODES`, il serait tombé sur
+`XP_DEFAUT` et aurait payé en silence. ⚠️ **Et pas non plus une ligne à zéro** :
+`crediterXpDeLaPartie` aurait quand même écrit le « +1 partie », donnant un profil dont le
+compteur monte sans que l'XP bouge. Le chemin emprunté est celui des **abandons**, qui garde le
+record sans rien créditer — il existait déjà, inutile d'en écrire un second.
+ℹ️ `npm run test:comptes` exige désormais que **chaque mode du jeu** soit d'un côté ou de
+l'autre. Sa liste `MODES_DU_JEU` en citait **huit** alors que le jeu en a dix — `dive` et
+`clash` manquaient, donc le filet censé attraper exactement ça ne les regardait pas.
+
+### Le palmarès : les règles par défaut seulement
+
+`CLASSEMENT_RECORDS.clash` mesure **la plus longue série de duels**, et `filtres` ne retient
+que `sousMode: 'nouveaux'` et `montee: 'true'`.
+
+⚠️ **Clash est le seul mode SANS SEAU, et il ne peut pas en avoir un** : ses deux réglages sont
+justement les deux qui doivent valoir leur défaut, il ne reste rien sur quoi comparer.
+`seau: null` — la route n'offre aucun filtre et la page n'en dessine pas (`if (!def.seau)`).
+⚠️ **Et c'est une règle de LECTURE** : une partie jouée avec « le gagnant reste » s'enregistre
+normalement, avec son score. Le jour où l'on en voudrait le palmarès, c'est cette ligne qui
+change — rien n'aura été perdu.
+⚠️ **`reglagesDeLaPartie` DOIT porter les deux champs**, sinon le filtre n'a rien à lire et le
+palmarès reste vide sans rien dire. Les valeurs sont comparées **en texte** (`reglages->>`),
+d'où `'true'` et non `true`.
+⚠️ Le score est le **record**, pas le nombre de duels joués : celui-ci monte tout seul en se
+trompant une fois sur deux.
+
+### Le tirage — deux garde-fous mesurés
+
+⚠️ **`PART_PREMIER = 0.7` ne borne QUE le premier tiré.** C'est lui la référence : la bande
+colle le second à lui, donc un premier obscur entraîne un duel entre inconnus. Mesuré sur
+1 290 personnages : monter l'exposant de pondération plafonnait à 11 % de duels sous 500
+favoris en écrasant la variété (640 → 524 têtes) ; borner le seul premier au **haut du
+casting** donne **2 %** avec 535 têtes et un écart moyen inchangé. Le bas du casting reste
+atteignable comme challenger — « tous les persos peuvent apparaître » tient.
+
+⚠️ **Aucun duel à égalité parfaite** : `tirerSecond` exige `p.favoris !== ref.favoris`. Ce
+n'est pas théorique — **144 valeurs de favoris sont partagées par 329 personnages** (six en ont
+101). Second filet dans `juste = choisi.favoris >= autre.favoris`.
+
+### Sur écran étroit — le texte monte DANS la carte
+
+⚠️ **L'empilement ne commence plus qu'à 540 px**, et plus « portrait ou ≤ 760 px ». L'ancienne
+condition mettait les camps l'un sur l'autre dès qu'un écran était plus haut que large — donc sur
+une fenêtre de bureau de 573 px et sur une tablette en portrait. Mesuré le 6 déc. 2026 à
+573×812 : empilée, la carte tombait à **34 % de la largeur** pendant qu'il restait 380 px de noir
+de chaque côté. Côte à côte au même endroit, elle passe de 177 à **230 px de large**.
+⚠️ D'où une **borne en LARGEUR** sur `--cl-h-carte` (`(50vw − 56px) × 350/225`) : la hauteur ne
+disait rien de la place horizontale, et la carte débordait sur le trait du milieu.
+⚠️ Et **le badge VS suit la largeur de l'écran** (trois `clamp`, au maximum vers 970 px) : ce qui
+le sépare des cartes vaut `largeur du camp − largeur de la carte`, soit 520 px sur un 1600 mais
+56 sur une fenêtre de 573 — à sa taille de bureau il tombait en plein sur les visages. Ça ne vaut
+que **côte à côte** : empilé, le badge n'est plus au milieu du tout — voir le tampon plus bas.
+
+⚠️⚠️ **Sous 540 px, le nom, la série et le nombre sont DANS la carte, sur un voile.** Posés
+dessous, ils coûtaient cent pixels de hauteur : carte (276) + texte (100) + bandeau (54)
+dépassaient la demi-page de 40 px, et comme le camp porte `overflow: hidden` **rien ne le
+disait** — la ligne de favoris du camp du haut atterrissait sur la lame et ses quatre derniers
+pixels étaient rognés. Le nom chevauchait déjà le bas de la carte (`margin-top: -1.05em`) ; on va
+au bout de ce geste. Le portrait récupère les cent pixels, et le nombre ne peut plus toucher le
+VS puisqu'il est borné par le bas de la carte.
+⚠️ Le voile vit **dans** `.clash-carte` (`::before`), pas sur `.clash-txt` : le `clip-path` de la
+carte découpe ses enfants, donc il épouse les bords déchirés. Sur `.clash-txt`, qui en est le
+frère, il aurait rendu un rectangle net sous un bas de carte irrégulier.
+ℹ️ Le bandeau est à **20 px du bord** sur téléphone (10 avant), la même remarque qu'au bureau la
+veille, et ses deux lignes sont séparées de **10 px** (3 avant) : à trois, « SÉRIE · RECORD » se
+lisait comme la seconde ligne de la question au lieu de deux compteurs à part.
+
+### 🔖 Le tampon de côté — le VS quitte le milieu (téléphone)
+
+Retenu par Adem le 6 déc. 2026 au banc `/prototypes/clash-mobile`, **piste D sur six**. Tant que
+le badge siégeait entre les deux cartes, il leur mangeait ses 70 px de haut et l'on ne pouvait que
+choisir **qui** reculait : la carte du haut (A), les deux à parts égales (B), ou son texte retourné
+en haut pour qu'il puisse toucher l'image (C). Posé dans la **marge de droite**, à hauteur de lame
+et hors des cartes, il ne coûte plus rien — les deux cartes se calent sur la lame et prennent
+**38 px chacune** (281 → 319 de haut à 390×830).
+
+⚠️⚠️ **LES DEUX CARTES NE SONT PLUS CENTRÉES DANS LEUR CAMP** : celle du haut se range **en bas**
+du sien (`justify-content: flex-end`), celle du bas **en haut**. C'est ce qui les met à la même
+distance de la lame sans un seul calcul, et tout l'air en trop part aux **bords de l'écran**, là
+où il ne sépare rien. Les deux `justify-content` retournés sont le cœur de la piste : les remettre
+à `center` ramène la géométrie d'avant en silence.
+⚠️ **La hauteur ne se dérive donc plus d'un centrage, elle se LIT sur les rembourrages** :
+`--cl-h-carte: min(42vh, calc(50vh − 96px))`, où 96 = les **84 px** qui dégagent le bandeau (71 px
+de haut) plus les **12 px** de jour avant la lame. Changer l'un des deux change le 96, rien
+d'autre ne le rattrape.
+⚠️ **La carte du bas est posée 20 px plus bas** que son vis-à-vis (32 au lieu de 12), demandé le
+même jour : le bandeau occupe le haut de l'écran et pas le bas, donc à distance égale de la lame
+l'ensemble penchait vers le haut. Ces vingt pixels ne lui coûtent **pas** de hauteur — elle est
+calée par le haut, c'est l'air du bas qui paie (64 px restants).
+
+⚠️ **La place du tampon se CALCULE, elle n'est pas posée à la main** : la carte est centrée, son
+bord droit vaut `50vw + largeur/2`, donc le centre du jour qui reste vaut **`75vw + largeur/4`**.
+D'où `--cl-l-carte` (`--cl-h-carte × 225/350`) dans le bloc téléphone — le CSS ne sait pas lire
+une largeur déduite d'un `aspect-ratio`. Écrit comme ça, le tampon garde le même jour des deux
+côtés quelle que soit la taille de l'écran : 20 px à 390, 22 à 430, 52 à 540, sans un nombre en
+dur.
+⚠️ **Et il est BLANC, pas vermillon comme au banc.** Le vermillon ne vivait que dans le trait de
+pinceau du badge, qui disparaît ici : un aplat rouge de cinquante pixels devenait la seule tache
+de couleur de l'écran et tirait l'œil hors des deux visages qu'on vient comparer. En papier, il
+appartient à la lame. ⚠️ Donc `text-shadow: none` **et** une encre sombre sur le `b` : le cernage
+de quatre ombres noires et les lettres blanches sont faits pour un badge posé **sur** une image.
+ℹ️ **La lame maigrit avec lui** — 2 px et `opacity: .45`, contre 5 et .75 au bureau. Elle n'a plus
+le badge pour la porter : seule au milieu, à sa grosseur d'avant, elle devenait une barre de menu
+en travers de l'écran. Elle ne sépare plus, elle marque.
+
+### Les outils
+
+- `npm run clash:ajouter -- "<recherche MAL>" "<Série affichée>" N [--ecrire]` — les N plus
+  aimés d'une série **parmi ceux qui n'y sont pas encore**. ⚠️ **Rien n'est écrit sans
+  `--ecrire`** : l'essai à blanc sert à RELIRE LES NOMS, et ce n'est pas une politesse. MAL
+  rend `first_name`, qui donne « Kiyotaka » pour Ayanokouji, « Jin-woo » pour Sung Jin-Woo et
+  « Pen » pour Pen-Pen. `--nommer "X=Y"` corrige.
+- `npm run clash:page` régénère `clash-personnages.html` (servi sous
+  `/prototypes/clash-personnages`) : tout le casting, série par série. ⚠️ C'est un
+  **instantané** — sans régénération il montre le casting d'avant sans le dire.
+  **Deux vues.** *Tout le casting* (le défaut) marque les protagonistes d'un liseré doré et
+  d'une étoile, et rappelle les retenus au bout du titre de la série : c'est la seule vue qui
+  permette de JUGER le filtre, puisqu'on y voit le héros À CÔTÉ de ceux qu'il écarte.
+  *Protagonistes* (`#heros` dans l'adresse, donc partageable) ne montre que les 180.
+  ⚠️ Elle **aplatit les sections** en une seule grille, par `display: contents` : gardées,
+  elles donnaient 154 rangées d'une vignette, soit **52 000 px de défilement pour 180 cartes**
+  contre 5 400. La série repasse alors dans la légende, sans quoi plus rien ne dirait d'où
+  sort le personnage.
+  ⚠️ **Aucun accent grave dans le CSS ni le JS de la page** : ils sont écrits dans un gabarit
+  de chaîne du générateur, et un seul en sort et casse le script. C'est arrivé deux fois.
+- Suites : `npm run test:clash` (le moteur seul, 64 contrôles) et `npm run test:clash-salon`
+  (de bout en bout, 40 — dont **l'absence de podium**, qui ne se prouve qu'en comptant ce qui
+  n'arrive pas).
+
+### Le filtre « Protagonistes » — 174 héros, écrits à la main
+
+⚠️ **IL A D'ABORD TENU 522 PERSONNAGES, ET C'ÉTAIT FAUX.** Le drapeau `principal` venait du
+champ `role: "Main"` de l'API MAL, qui veut dire **tête d'affiche**, pas *celui dont c'est
+l'histoire* : 3,4 personnages par série, jusqu'à **26 pour JoJo**, avec Gojo, Geto, Dio, Kira,
+Diavolo, Gilgamesh, Levi et Dazai dedans. Relevé par Adem le 6 déc. 2026 sur Bungou Stray Dogs,
+dont le protagoniste est **Atsushi**.
+
+⚠️ **Et le tri par popularité ne sauve pas** : sur Bungou, Dazai pèse 36 523 favoris contre
+2 874 à Atsushi. Le plus aimé n'est pas le héros — c'est même le contraire assez souvent.
+Il n'existe donc **aucun signal automatique** : la table est écrite à la main, série par série.
+
+⚠️ **Dix-sept séries gardent plusieurs héros**, et seulement quand le récit les suit vraiment
+tous : JoJo (les 7 JoBro), Yugioh (Yugi, Yami Yugi, Jaden, Yusei), Fate (Shirou et Kiritsugu),
+puis quatorze duos — Your Name, Toradora, Dandadan, Darling in the Franxx, No Game No Life,
+Oshi no Ko, Kaguya-sama, Komi-san, Horimiya, Nana, Bakuman, 86, Terror in Resonance, Samurai
+Champloo.
+
+⚠️⚠️ **QUATRE SÉRIES N'ONT AUCUN HÉROS, ET C'EST UN CHOIX** — Anohana, Call of the Night,
+Durarara et To Love Ru. Leur protagoniste (Jintan, Kou, Mikado, Rito) n'est pas au casting, et
+Adem a tranché le 6 déc. 2026 : **pas de héros plutôt qu'un faux**. Marquer Menma, Nazuna,
+Celty ou Haruna aurait rempli le filtre de personnages qui n'en sont pas, ce qui est exactement
+le défaut qu'on venait de corriger. Ces séries sont simplement absentes du filtre.
+⚠️ D'où, dans la table de `couper-aux-heros.js`, une liste **vide** et non une série manquante :
+le contrôle est `!HEROS[s]`, pas `!HEROS[s].length`. Une série absente de la table est une
+faute et s'annonce ; une liste vide est une décision.
+
+ℹ️ **Douze séries portent encore un pis-aller** — leur vrai héros n'est pas au casting, mais
+celui retenu tient debout : Another (Mei), Chuunibyou (Rikka), Black Lagoon (Revy), Higurashi
+(Rika), Sakurasou (Shiina), Made in Abyss (Reg), Spice and Wolf (Holo), Howl's (Howl), Alya-san
+(Alya), Samurai Champloo (Mugen et Jin), Pancreas (Sakura — le garçon n'a pas de nom), puis
+Baccano et Nichijou, vrais ensembles. **Le jour où l'un de ces héros entre au casting, c'est
+cette liste qu'on relit** — et les quatre séries vides avec.
+
+⚠️ `principal` ne vaut **jamais `false`** : il est absent. Tester `=== true`, sinon l'absence et
+le faux finissent par vouloir dire deux choses.
+
 ## Ascension — le visage de la cible, à l'Œil
 
 L'Œil retourne six portraits et demande « trouve Nagi ». Le **portrait de la cible paraît
@@ -1098,6 +1294,26 @@ finir une vraie partie d'Ascension appelle `onGameEnd`, qui écrit en production
   salons. Le fichier vieillit, donc le serveur ne lui fait pas confiance les yeux fermés : il
   compare le nombre de noms vu à celui qu'il a, et **toute série qui a bougé retombe sur son
   compte brut**, nommée au démarrage. Jamais de chiffre faux, au pire un chiffre trop généreux.
+- `rushdata.json` — les portraits du Rush : **676 personnages sur 126 séries** (589 dans
+  « Tout », les 87 autres portant `exclusif: true`, réservés à Romance et Sport). Un ajout
+  demande quatre champs — `id`, `nom`, `anime`, `img` — et un `alias` facultatif.
+  ⚠️ **Les filtres Big 3 et Mainstream désignent des SÉRIES, pas des personnages** : rien ne
+  s'écrit sur l'entrée, l'appartenance se déduit de `anime`. On n'y met donc un personnage
+  qu'en y mettant toute sa série. Seuls Romance et Sport se posent personnage par personnage
+  (`filtres: [...]`), parce qu'ils portent `parPersonnage: true`.
+  ⚠️ **L'`id` N'EST PAS une réponse acceptée** — seuls `nom` et `alias` le sont, et
+  `rushNormaliser` ne garde que `[a-z0-9]` : un alias qui ne diffère du nom que par un tiret,
+  un point ou une majuscule (« Chichi » pour « Chi-Chi ») ne sert à rien.
+  ⚠️ **Deux personnages peuvent porter le même nom** — Yuno (Black Clover) et Yuno (Mirai
+  Nikki), King (Nanatsu) et King (One Punch Man). Ce n'est pas un défaut : chaque portrait est
+  corrigé contre SES formes à lui. Ce qu'il ne faut pas, c'est deux homonymes **dans la même
+  série** — là, l'un des deux portraits deviendrait indevinable.
+  ℹ️ Deux pages de travail, toutes deux **instantanées** : `npm run rush:page` liste la banque
+  série par série, et `npm run rush:candidats` montre les personnages de Clash **absents** du
+  Rush, triés par favoris MAL, avec des cases à cocher. ⚠️ Le rapprochement de la seconde se
+  fait sur trois clefs (fichier, `id`, nom+série) et **ne voit pas un personnage déjà présent
+  sous un AUTRE nom** : MAL rend « Dot » pour Dot Pixis, que le Rush appelle `pixis` — il
+  ressortait donc comme candidat. Relire les noms reste nécessaire.
 - `codanimedata.json` — le vivier de Codanime : 183 portraits, tirés à 25 par partie. Ils
   viennent de `src/img/rushpic/` et sont servis **sous jeton** : le nom du fichier dirait qui
   c'est, et sur cette grille le portrait EST la carte
@@ -1254,6 +1470,10 @@ de mise au point et `/admin/ascension/solution` resteraient ouverts.
   set. ⚠️ Les images y sont en chemin ABSOLU (`/collectpic/…`) : une page servie
   sous `/prototypes/` chercherait sinon `/prototypes/collectpic/…`, qui n existe pas.
   Et `/prototypes/modes-mobile` : cinq facons de choisir un mode au doigt.
+  Et `/prototypes/clash-mobile` : six facons de poser le VS quand les deux cartes
+  s empilent, aux vraies mesures du jeu. ⚠️ Un CURSEUR DE HAUTEUR (640 a 900) le
+  traverse : sur cet ecran c est la hauteur qui decide de tout, et une piste qui ne
+  tient qu a 812 n en est pas une. Retenu : D, le tampon de cote.
   Et `/prototypes/collect-lueur2` : le second tour, en beaucoup plus violent —
   arc electrique, double flux conique, circuit, neon liquide, eclats irreguliers.
   Et `/prototypes/collect-lueur` : six facons de signaler une carte dont on tient
@@ -1475,6 +1695,46 @@ demandait de relancer une partie à chaque essai, et de tomber dessus par chance
 Elle ne vit que dans `.env` — rien à défaire dans
 le code — et le serveur l'annonce au démarrage pour qu'on ne l'oublie pas en ligne.
 
+## 🧪 Les parties de mise au point n'entrent plus en base
+
+Le serveur local parle à la base de **production** — c'est la même `SUPABASE_URL` des deux
+côtés, et il n'y en a jamais eu qu'une. Chaque partie jouée pour éprouver un mode atterrissait
+donc dans l'historique du site, mêlée aux vraies, et il fallait aller les cocher à la main
+dans `/admin`. Depuis le 5 déc. 2026, **hors production on n'insère plus rien**
+(`SANS_HISTORIQUE`, `server.js`).
+
+⚠️ **Le SENS de la garde est ce qui compte.** En production on écrit **toujours**, et aucune
+variable ne peut l'éteindre : ce qui n'est pas écrit à la fin d'une partie est perdu pour
+toujours, alors qu'une ligne de test en trop se supprime d'un clic. On se trompe du côté qui
+se rattrape — exactement la leçon de `MIN_JOUEURS_COMPTEUR`, qui filtrait à l'ÉCRITURE et
+faisait disparaître les parties à deux joueurs.
+
+⚠️ **Elle couvre DEUX tables, et la seconde est la plus importante.** `game_history` (le
+panneau) **et `parties_jouees`** (les lignes de score). La première version n'avait que
+`game_history` — or c'est `parties_jouees` qui alimente la **page classement, qui est
+publique** : une manche d'essai jouée depuis un compte serait entrée dans le palmarès du site,
+sous le pseudo de quelqu'un. Le trou était plus grave que celui qu'on venait de fermer.
+
+ℹ️ **Ce qui n'est PAS couvert, volontairement** : le crédit d'XP sur `comptes`. Ce n'est pas
+une *partie enregistrée* mais un total de profil, il se corrige depuis `/admin`, et
+`XP_SANS_LIMITES` existe justement pour éprouver le barème en local. Couper les trois rendrait
+l'XP inessayable.
+
+⚠️ **Elle ne coupe que des INSERTIONS.** Le podium, le compteur et la liste de l'accueil
+continuent de vivre en mémoire : sans eux on ne pourrait plus éprouver en local ni l'écran de
+fin, ni les seuils.
+
+⚠️ **Et les deux états s'annoncent au démarrage**, comme `XP_SANS_LIMITES` : « ma partie
+n'apparaît pas dans `/admin` » doit trouver sa réponse là, pas au bout d'une demi-heure.
+Chaque partie non écrite se dit aussi en une ligne (`🧪 Rush a 2 joueur(s) — PAS enregistree`).
+
+**`HISTORIQUE_LOCAL=1` remet l'écriture hors production**, et deux suites en ont besoin :
+`npm run test:panneau` (qui vérifie justement qu'une partie à deux entre en base) et le
+dernier bloc de `npm run test:codanime-salon`. Les deux le **disent** au lieu d'échouer —
+et le second **se saute** plutôt que de retomber sur une vieille partie codanime de la base,
+ce qui aurait fait un faux vert. C'est `/admin/site/stats` qui porte le drapeau
+(`ecritLHistorique`), toujours vrai en ligne.
+
 `GRACE_LOBBY_MS` (60 000) est le sursis d un joueur qui se deconnecte DU SALON — jamais
 en cours de partie, ou il est conserve quoi qu il arrive. Il valait cinq secondes, ce qui ne
 se voyait qu a plusieurs sur telephone : verrouiller son ecran ou passer sur le chat du stream
@@ -1506,33 +1766,34 @@ d extreme, et Bleach n en a AUCUNE — son barème est donc impossible a honorer
 quatre, Naruto et Dragon Ball trois : epuises en une ou deux parties. « Big 3 » reste, il
 reunit 218 questions et sept extreme.
 
-## Le mode Classique et son plancher de trois joueurs
+## Le mode Classique et son plancher de cinq joueurs
 
 Le Classique **s'ouvre librement**. Le mot de passe (`ADMIN_PASSWORD`) qui le fermait a été
 retiré le **3 octobre 2026** et remplacé par un **plancher au lancement** : `MIN_CLASSIQUE`
 dans `app.js`.
 
-⚠️ **Il a valu DIX, puis TROIS, puis HUIT, il vaut TROIS** — les trois premiers le 7 novembre
-2026, le dernier le **25 novembre**, et tous disent la même tension. Le quiz est le mode qui
-demande du monde : à deux ou trois il se joue en quelques questions et donne de lui une idée
-bien plus pauvre que ce qu'il est à quinze. Mais dix, c'est un salon qu'on ne remplit pas en
-montrant le site à un ami, et un mode qu'on ne peut pas essayer ne se fait pas connaître.
-Huit était le point d'équilibre théorique ; la première soirée avec de vrais joueurs a tranché
-autrement — on ne réunit pas huit personnes pour essayer un site, et le mode phare restait
-fermé à ceux qui venaient le voir.
+⚠️ **Il a valu DIX, puis TROIS, puis HUIT, puis TROIS, il vaut CINQ** — les trois premiers le
+7 novembre 2026, puis le 25 novembre, et **cinq depuis le 6 décembre**. Tous disent la même
+tension. Le quiz est le mode qui demande du monde : à deux ou trois il se joue en quelques
+questions et donne de lui une idée bien plus pauvre que ce qu'il est à quinze. Mais dix, c'est un
+salon qu'on ne remplit pas en montrant le site à un ami, et un mode qu'on ne peut pas essayer ne
+se fait pas connaître. Huit était le point d'équilibre théorique ; la première soirée avec de
+vrais joueurs a tranché autrement — on ne réunit pas huit personnes pour essayer un site. Trois,
+à l'inverse, laissait lancer le mode phare à deux joueurs plus soi. **Cinq** est le premier
+chiffre où l'on sent ce qu'est le mode sans avoir à réunir une soirée.
 
 ℹ️ **C'est un chiffre de PRODUIT, pas une constante de calcul** : rien ne s'en déduit ailleurs,
-il se change d'une ligne quand l'usage le demande — ce qui est arrivé quatre fois.
+il se change d'une ligne quand l'usage le demande — ce qui est arrivé **cinq** fois.
 Inutile de chercher la raison dans le code, elle est dans le salon.
 
 ⚠️ **Il n'est PLUS égal au seuil d'XP du mode, et c'est voulu.** `BAREME.classic.seuil`
 (`server-comptes.js`) garde **huit**. Les deux ont été le même chiffre jusqu'au 25 novembre, et
 cette page disait « ils se changent ensemble ou pas du tout » : la boutique les a séparés. Le
-plancher invite à **essayer** le mode ; le seuil décide quand une victoire **paye**. À trois, une
+plancher invite à **essayer** le mode ; le seuil décide quand une victoire **paye**. À cinq, une
 partie gagnée rapporterait 1500 rubis en soixante secondes, là où le titre le plus cher en vaut
-150 000 — trois onglets suffiraient. Une porte et un robinet ne s'ouvrent pas du même cran.
+150 000 — cinq onglets suffiraient. Une porte et un robinet ne s'ouvrent pas du même cran.
 
-⚠️ **Conséquence à connaître, ce n'est pas un bug** : un Classique à 3–7 joueurs **se lance**, et
+⚠️ **Conséquence à connaître, ce n'est pas un bug** : un Classique à 5–7 joueurs **se lance**, et
 la victoire n'y rapporte **pas** son bonus (ni XP ni rubis). L'XP de base, elle, tombe toujours.
 
 ⚠️ **Le plancher vit dans l'INTERFACE, pas dans le serveur**, comme celui de deux joueurs qu'il
@@ -1704,10 +1965,10 @@ seuls, BombAnime a son bot : un plancher posé sur toute l'XP aurait rendu le so
 que c'est par là qu'on découvre le site. Mais « gagner » à deux ne veut rien dire, et c'est
 exactement ce qu'un joueur aurait envie de forcer — d'où la porte, posée là et seulement là.
 
-⚠️ Le Classique est à **huit**, et son plancher de lancement (`MIN_CLASSIQUE`) est à **trois**
-depuis le 25 novembre 2026. L'écart est **voulu** : le plancher invite à essayer le mode, le seuil
-décide quand une victoire paye, et à trois le second ouvrirait une ferme à trois onglets face aux
-prix de la boutique. Un Classique à 3–7 joueurs se lance donc sans payer son bonus de victoire.
+⚠️ Le Classique est à **huit**, et son plancher de lancement (`MIN_CLASSIQUE`) est à **cinq**
+depuis le 6 décembre 2026. L'écart est **voulu** : le plancher invite à essayer le mode, le seuil
+décide quand une victoire paye, et à cinq le second ouvrirait une ferme à cinq onglets face aux
+prix de la boutique. Un Classique à 5–7 joueurs se lance donc sans payer son bonus de victoire.
 
 ⚠️ **Collect est à trois, et c'est son PLAFOND qui le décide** — le mode se joue à cinq au maximum.
 À quatre, la fenêtre où une victoire paye n'aurait fait que deux valeurs sur quatre, alors que la

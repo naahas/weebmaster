@@ -421,6 +421,14 @@ tbody tr.part { opacity: 0; transition: opacity .2s; }
     border-radius: 6px; white-space: nowrap;
     background: rgba(109,92,255,.15); color: var(--accent-clair);
 }
+/* Le barème du quiz, collé à son étiquette : rouge pour Vies, or pour Points */
+.sous-mode {
+    font-size: .72rem; font-weight: 700; letter-spacing: .03em; white-space: nowrap;
+    margin-left: .35rem; padding: .18rem .48rem; border-radius: 6px;
+    border: 1px solid rgba(255,255,255,.14); color: var(--doux, #9aa0ad);
+}
+.sous-mode[data-b="lives"]  { color: #ff7a85; border-color: rgba(255,122,133,.35); }
+.sous-mode[data-b="points"] { color: #fbbf24; border-color: rgba(251,191,36,.35); }
 .etiq[data-m="bombanime"] { background: rgba(251,191,36,.13); color: var(--or); }
 .etiq[data-m="rush"]      { background: rgba(52,211,153,.13); color: var(--vert); }
 .etiq[data-m="collect"]   { background: rgba(244,114,182,.13); color: var(--rose); }
@@ -2010,9 +2018,13 @@ const mode = p => REPLI[p.mode] || p.mode || 'inconnu';
 // la couleur de sa barre, celle de son étiquette, et ses réglages dans
 // `lignesReglages`. Codanime et Choice ont vécu sans : le panneau les affichait
 // en gris, sous leur identifiant brut, au milieu des autres.
+// ⚠️ Un mode absent d ici sort EN MINUSCULES dans les puces de filtre
+// (`mode(p)` rend l identifiant brut) — « clash » a vecu une journee comme ca
+// a cote de « Codanime » et « Collect ». Un mode ajoute au jeu se rajoute ici.
 const NOMS = { classic: 'Classique', bombanime: 'BombAnime', rush: 'Rush',
                ascension: 'Ascension', collect: 'Collect',
-               codanime: 'Codanime', choice: 'Choice', dive: 'Dive' };
+               codanime: 'Codanime', choice: 'Choice', dive: 'Dive',
+               clash: 'Clash' };
 
 // ── Les formats ─────────────────────────────────────────────────────
 function duree(s) {
@@ -2447,6 +2459,12 @@ const ORDRE_DIFF = { croissante: 'Croissante', aleatoire: 'Aléatoire' };
 // entier pour quatre libellés. Si un décor s'ajoute là-bas, il s'ajoute ici —
 // à défaut la clé brute s'affiche, ce qui reste lisible.
 const DECORS_DIVE = { ocean: 'Océan', gouffre: 'Gouffre', cosmos: 'Cosmos', abime: 'Abîme' };
+// ⚔️ ⚠️ Une SECONDE écriture des filtres de Clash, et elle est assumée : le
+// panneau n'a pas de socket et ne parle jamais au moteur, il relit des
+// parties déjà jouées — dont certaines porteront un filtre RETIRÉ du jeu
+// depuis. Un identifiant inconnu retombe sur lui-même (`|| v`), donc un
+// filtre ajouté côté serveur s'affiche brut ici au lieu de disparaître.
+const FILTRES_CLASH = { tout: 'Tout', protagonistes: 'Protagonistes' };
 
 // ⚠️ TOUT ce que la partie a enregistré, et rien de plus. Les valeurs sont
 // brutes en base — le libellé se fabrique ICI : un texte figé à
@@ -2525,10 +2543,36 @@ function lignesReglages(p) {
         // c'est celui qu'Adem lit dans le panneau de la partie.
         met('Rythme', g.tourParTour, v => v ? 'Tour par tour' : 'Mêlée');
         met('Difficulté', g.difficulte);
+    } else if (k === 'clash') {
+        // ⚔️ Les trois réglages qui décident si la partie compte au
+        // classement. ⚠️ C'est la seule bulle du panneau où ça se joue : une
+        // partie de Clash dont l'une des trois lignes n'est pas au défaut
+        // n'entre PAS au palmarès (`CLASSEMENT_RECORDS.clash.filtres`). Les
+        // lire ici est donc le seul moyen de comprendre pourquoi une belle
+        // série n'y figure pas.
+        met('Filtre', g.filtre, v => FILTRES_CLASH[v] || v);
+        met('Nouvelles cartes', g.sousMode, v => v === 'nouveaux' ? 'oui' : 'non');
+        met('Montée', g.montee, oui);
     }
     if (g.hote) L.push(['Hôte', g.hote]);
 
     return L.length ? L : null;
+}
+
+// ⚖️ LE BARÈME DU QUIZ, À CÔTÉ DE SON ÉTIQUETTE — demandé le 6 déc. 2026.
+// Vies et Points sont deux parties qui ne se ressemblent pas : il fallait
+// survoler la bulle pour le savoir. Le Format suit, mais seulement quand il
+// vaut « Équipes » : le solo est le cas courant, l'écrire partout serait du
+// bruit. ⚠️ Rien pour une partie sans réglages enregistrés — un vide se lirait
+// comme « ni l'un ni l'autre ».
+function sousMode(p, k) {
+    const g = p.reglages;
+    if (k !== 'classic' || !g) return '';
+    const morceaux = [];
+    if (g.bareme) morceaux.push(BAREMES[g.bareme] || g.bareme);
+    if (g.equipes || p.mode === 'rivalry') morceaux.push('Équipes');
+    if (!morceaux.length) return '';
+    return '<span class="sous-mode" data-b="' + ech(g.bareme || '') + '">' + ech(morceaux.join(' · ')) + '</span>';
 }
 
 function bulleReglages(p) {
@@ -2574,7 +2618,7 @@ function leTableau() {
             (COCHES.has(p.id) ? ' checked' : '') + '></td>' +
             '<td class="num">' + ech(ilYA(p.created_at)) +
             '<span class="doux"> · ' + ech(heure(p.created_at)) + '</span></td>' +
-            '<td><span class="etiq" data-m="' + ech(k) + '">' + ech(NOMS[k] || k) + '</span>' +
+            '<td><span class="etiq" data-m="' + ech(k) + '">' + ech(NOMS[k] || k) + '</span>' + sousMode(p, k) +
             bulleReglages(p) + '</td>' +
             '<td class="num">' + n + '</td>' +
             '<td class="num">' + duree(p.duration) + '</td>' +

@@ -737,6 +737,108 @@
    attente, ils doivent la dire pareil. */
 .dive-fini-att i:nth-child(3) { animation-delay: 0.36s; margin-right: 0.3rem; }
 
+/* ════ 🏁 LE COMPTE À REBOURS FINAL (6 déc. 2026) ════
+   Deux écrans, une même grammaire : un libellé espacé, une horloge en
+   Bebas, et un filet qui se vide vers le centre. `--p` vaut de 1 à 0, posé
+   par le gabarit ; la transition d'une seconde fait couler le filet entre
+   deux battements au lieu de le faire sauter.
+   ⚠️ SOUS DIX SECONDES, `urgent` : rouge et battement. C'est le seul rouge
+   de l'écran de Dive, où la couleur dit la strate — il ne se confond donc
+   avec rien. */
+.dive-fini-chrono,
+.dive-finale {
+    --chrono: var(--dz);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.dive-finale.urgent { --chrono: #ff5d6c; }
+.dive-finale span {
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--chrono);
+}
+.dive-fini-chrono b,
+.dive-finale b {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    color: #fff;
+    text-shadow: 0 0 22px color-mix(in srgb, var(--chrono) 70%, transparent);
+}
+.dive-fini-chrono i,
+.dive-finale i {
+    display: block;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--chrono) 18%, var(--chrono) 82%, transparent);
+    box-shadow: 0 0 10px var(--chrono);
+    transform: scaleX(var(--p, 1));
+    transition: transform 1s linear, background 0.3s;
+}
+.dive-fini-chrono.urgent b,
+.dive-finale.urgent b { animation: dive-finale-bat 1s ease-in-out infinite; }
+@keyframes dive-finale-bat {
+    0%, 100% { transform: scale(1); }
+    12%      { transform: scale(1.12); }
+}
+
+/* Dans le panneau « plongée terminée » : PETIT, au bout de la ligne du
+   titre, et toujours là. ⚠️ Il a été grand et centré sous la profondeur
+   (6 déc. 2026) : il naissait en plein milieu et poussait le classement
+   vers le haut. Sur la ligne du titre il ne déplace rien.
+   Au repos (`actif` absent) il est GRIS et figé sur la minute entière : il
+   annonce la règle avant qu'elle ne s'applique. */
+.dive-eyebrow .dive-fini-chrono {
+    margin-left: auto;
+    --chrono: rgba(255, 255, 255, 0.28);
+    color: inherit;
+}
+.dive-eyebrow .dive-fini-chrono.actif { --chrono: var(--dz); }
+.dive-eyebrow .dive-fini-chrono.urgent { --chrono: #ff5d6c; }
+.dive-fini-chrono b {
+    font-size: 1.25rem;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.3);
+    text-shadow: none;
+}
+.dive-fini-chrono.actif b {
+    color: #fff;
+    text-shadow: 0 0 14px color-mix(in srgb, var(--chrono) 70%, transparent);
+}
+.dive-fini-chrono i { width: 100%; margin-top: 0.15rem; height: 1.5px; box-shadow: none; }
+.dive-fini-chrono.actif i { box-shadow: 0 0 8px var(--chrono); }
+
+/* Pour ceux qui plongent encore : une pastille sous les pastilles de
+   question, sur une ligne — elle ne doit pas pousser la carte. */
+.dive-finale {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.55rem;
+    margin: 0.55rem auto 0;
+    padding: 0.3rem 0.85rem 0.4rem;
+    width: max-content;
+    border: 1px solid color-mix(in srgb, var(--chrono) 45%, transparent);
+    border-radius: 999px;
+    background: rgba(6, 8, 14, 0.62);
+    backdrop-filter: blur(4px);
+}
+.dive-finale b { font-size: 1.35rem; line-height: 1; }
+.dive-finale i {
+    position: absolute;
+    left: 1rem; right: 1rem; bottom: -1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dive-fini-chrono.urgent b,
+    .dive-finale.urgent b { animation: none; }
+}
+
 .dive-fini-rang {
     list-style: none;
     margin: 0.9rem 0 0;
@@ -761,8 +863,26 @@
     color: rgba(255, 255, 255, 0.3);
 }
 .dive-fini-rang li.moi b { color: var(--dz); }
-.dive-fini-rang span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ⚠️ LE PSEUDO NE S'ÉTIRE PLUS (6 déc. 2026, Adem) : le badge d'avancée se
+   colle à lui, et ce sont les mètres qui partent à droite (`margin-left:
+   auto` sur `em`). Collé aux mètres, à l'autre bout de la ligne, le badge se
+   lisait comme une seconde colonne de score, pas comme l'état du joueur. */
+.dive-fini-rang span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Le compte de questions de chacun, juste après le pseudo. Plus pâle que les
+   mètres : c'est l'avancée, pas le score. */
+.dive-fini-q {
+    flex: none;
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: rgba(255, 255, 255, 0.45);
+    padding: 0.08rem 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+}
+.dive-fini-q.ok { color: var(--dz); border-color: currentColor; }
 .dive-fini-rang em {
+    margin-left: auto;
     font-style: normal;
     font-variant-numeric: tabular-nums;
     color: rgba(255, 255, 255, 0.75);

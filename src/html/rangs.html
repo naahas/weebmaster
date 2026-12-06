@@ -6,503 +6,504 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Les rangs — ShonenMaster</title>
     <meta name="description"
-        content="Comment fonctionnent les rangs de ShonenMaster : les neuf paliers, les divisions, et comment gagner de l'expérience et des rubis.">
-    <meta name="theme-color" content="#0a0a0a">
+        content="Comment fonctionnent les rangs de ShonenMaster : les huit paliers, les divisions, et qui est où.">
+    <meta name="theme-color" content="#0c0b0a">
     <link rel="icon" type="image/png" href="/logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Orbitron:wght@700;800&family=Poppins:wght@400;600&family=Bebas+Neue&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&family=Bebas+Neue&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="/legal.css">
-    <!-- ⚠️ `niveaux.js` EST CHARGE PLUTOT QUE RECOPIE. Les neuf paliers, leurs
-         couleurs et le nombre de divisions vivent la-bas, et le jeu les lit
-         au meme endroit : une liste recopiee ici aurait diverge au premier
-         palier ajoute, et cette page se serait mise a mentir sans que rien
-         ne le signale. Elle n a ni `import` ni `export` — une balise suffit,
-         elle pose `PALIERS` dans la page. -->
+    <!-- ⚠️ `niveaux.js` EST CHARGE PLUTOT QUE RECOPIE. Les huit paliers, leurs
+         couleurs et le fait d avoir des divisions vivent la-bas, et le jeu les
+         lit au meme endroit : une liste recopiee ici aurait diverge au premier
+         palier ajoute. Ni `import` ni `export` — une balise suffit, elle pose
+         `PALIERS` dans la page. -->
     <script src="/niveaux.js"></script>
+    <!-- ⚠️ PLUS DE `legal.css`. La page portait la feuille des pages legales
+         (Poppins, titre en Orbitron dore, colonne de 44 rem) ; elle passe a la
+         DA de l accueil — papier, encre, pave en perspective — et cette feuille
+         n y aurait apporte que des regles a defaire. -->
     <style>
-        /* ══════════ LA PREMIERE VUE — deux colonnes, un seul ecran ══════════
-           ⚠️ LA REGLE EST « LES HUIT PALIERS SANS DEFILER », et elle ne se
-           verifie pas a l œil : elle se construit. L echelle est une GRILLE
-           de huit rangees egales dont la hauteur totale est bornee par la
-           fenetre — chaque palier prend donc le huitieme de ce qui reste,
-           quelle que soit la taille de l ecran. Empiles avec une hauteur
-           fixe, ils tenaient sur un portable et debordaient sur l autre,
-           sans que rien ne le signale. */
-        .l-page.r-large { max-width: 78rem; padding-bottom: 1.5rem; }
-        /* ⚠️ LE PIED COMPTE DANS LE BUDGET. Il etait oublie du calcul, et la
-           page defilait encore de 110 px pour lui seul — tout ce travail de
-           mise en page annule par trois liens en bas. Il se resserre donc,
-           et la scene lui laisse sa part (voir `--r-hors`). */
-        .l-page.r-large .l-pied { margin-top: 1.6rem; padding-top: 1rem; }
-
-        .r-scene {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-            gap: clamp(2rem, 5vw, 4.5rem);
-            align-items: center;
-            /* ⚠️ `--r-hors` EST LA SOMME DE TOUT CE QUI N EST PAS LA SCENE, et
-               elle est ECRITE UNE FOIS : le padding haut de la page (3,5rem),
-               le retour au jeu et sa marge (environ 4rem), le pied avec sa
-               marge et son filet (environ 5rem), le padding bas (1,5rem).
-               Deux endroits en dependent — la hauteur de la scene et celle de
-               l echelle —, et ils se sont deja contredits : la scene tenait,
-               le pied poussait la page de 110 px, et rien dans le CSS ne
-               permettait de voir lequel des deux chiffres etait faux. */
-            --r-hors: 14rem;
-            min-height: calc(100vh - var(--r-hors));
+        /* ══════════ LA DA DE L ACCUEIL ══════════
+           Les memes jetons que `.v2-home` dans home-accueil.css. ⚠️ RECOPIES
+           et non partages : cette feuille-la porte tout l accueil, la charger
+           ici pour six variables serait payer 60 Ko pour rien. Si l une change
+           la-bas, elle change ici. */
+        :root {
+            --encre: #111; --papier: #f2ece0; --or: #ffc94a; --or-t: #7a5a12;
+            --rouge: #c8102e; --nuit: #0c0b0a; --doux: #a39b8c; --gris: #8a8172;
+            --choc: 'Dela Gothic One', sans-serif;
+            --ui: 'Rajdhani', system-ui, sans-serif;
         }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { background: var(--nuit); color: var(--papier); }
+        body { font: 500 16px/1.5 var(--ui); min-height: 100vh; overflow-x: clip; }
 
-        .r-gauche { max-width: 34rem; }
-        .r-gauche .l-titre { font-size: clamp(2.6rem, 6.2vw, 4.4rem); }
-        .r-gauche p { font-size: 0.95rem; }
-
-        .r-resume { max-width: 32rem; }
-
-        /* ℹ️ Les regles `.r-seuils`, `.r-ligne`, `.r-mode` et `.r-attente` ont
-           ete retirees avec la grille des seuils. La regle qu elles
-           illustraient tient maintenant dans la phrase du dessus — et six
-           nombres qu un joueur decouvre en jouant n avaient pas besoin d un
-           bloc a eux. */
-
-        /* ── 👥 COMBIEN DE JOUEURS A CE RANG, AU SURVOL ──
-           ⚠️ POSEE EN ABSOLU, PAS DANS LE FLUX. Une etiquette qui s insere
-           pousserait les divisions a chaque passage de souris, et c est la
-           ligne entiere qui bougerait sous le curseur. Elle se superpose
-           donc, a droite, la ou il y a de la place.
-           ⚠️ ET ELLE NE PARAIT QUE SI LE NOMBRE EST CONNU : la classe `pret`
-           n arrive qu avec la reponse du serveur. Sans elle, survoler une
-           ligne faisait clignoter un « 0 joueur » le temps du chargement —
-           un chiffre faux, et le seul qu on aurait retenu. */
-        .r-effectif {
-            position: absolute;
-            right: clamp(0.9rem, 2vw, 1.3rem);
-            top: 50%;
-            translate: 0.5rem -50%;
-            opacity: 0;
-            pointer-events: none;
-            font-size: 0.68rem;
-            letter-spacing: 0.04em;
-            color: var(--l-doux);
-            white-space: nowrap;
-            /* ⚠️ La sortie est PLUS LENTE que l entree (0,34 contre 0,2) :
-               on veut qu elle s installe vite et s efface doucement. Une
-               disparition aussi nette que l arrivee fait clignoter la ligne
-               quand on balaie la liste. */
-            transition: opacity 0.34s ease, translate 0.34s ease;
-        }
-        .r-effectif b { color: var(--ton); font-weight: 700; }
-        /* ⚠️ Les divisions s ecartent pour lui laisser la place : sans ca
-           l etiquette se posait PAR-DESSUS les trois chiffres romains. */
-        .r-palier:hover .r-divisions,
-        .r-palier:hover .r-unique { opacity: 0; transition: opacity 0.2s ease; }
-        .r-palier:hover .r-effectif.pret {
-            opacity: 1;
-            translate: 0 -50%;
-            transition: opacity 0.2s ease 0.04s, translate 0.2s ease 0.04s;
-        }
-
-        /* ⚠️ LE PIED S EFFACE. Ce sont quatre liens legaux sur une page qui
-           parle de progression : en or plein, ils etaient l objet le plus
-           colore du bas de l ecran, juste sous l echelle qu on vient de
-           regarder. Ils restent lisibles et le survol les rallume — ce qui
-           s efface ici, c est leur insistance, pas leur existence. */
-        .l-pied { opacity: 0.45; transition: opacity 0.2s ease; }
-        .l-pied:hover { opacity: 0.9; }
-        .l-pied a { color: var(--l-doux); text-decoration-color: transparent; }
-        .l-pied a:hover,
-        .l-pied a:focus-visible { color: var(--l-or); text-decoration-color: currentColor; }
-
-        /* ── L echelle des paliers ── */
-        .r-echelle {
-            display: grid;
-            grid-template-rows: repeat(8, minmax(0, 1fr));
-            gap: clamp(0.3rem, 1vh, 0.6rem);
-            /* Elle ne depasse jamais la scene : meme budget, moins la marge
-               qui empeche les paliers de toucher les bords.
-               ⚠️ 38rem ET NON 34, ET C EST CE QUI DONNE L AIR AUTOUR DES NOMS.
-               Reduire le corps du nom n y avait rien fait : les huit rangees
-               se partagent une hauteur FIXE, donc un texte plus petit laisse
-               une ligne plus petite, et le rapport ne bouge pas. C est la
-               hauteur totale qu il faut ouvrir. Releve : 13 px au-dessus et
-               en dessous du nom a 34rem, 19 a 38. */
-            height: min(38rem, calc(100vh - var(--r-hors) - 1rem));
-            margin: 0;
-            padding: 0;
-            list-style: none;
-        }
-
-        /* ⚠️ LA BORDURE GAUCHE COLOREE A ETE RETIREE. Huit traits verticaux
-           alignes faisaient un sommaire de documentation, pas une echelle de
-           rangs — et surtout, un filet de trois pixels est ce qu on remarque
-           en DERNIER sur une ligne de cinquante de haut. Trois choses la
-           remplacent, toutes a la teinte du palier : un ECUSSON hexagonal
-           qui porte son numero, un degrade de fond qui part de la gauche et
-           s eteint au tiers, et un liisere complet. La couleur cesse d etre
-           une etiquette collee au bord : elle appartient a la ligne. */
-        .r-palier {
+        .r-page {
             position: relative;
+            min-height: 100vh;
+            padding: clamp(1.2rem, 3vh, 2rem) clamp(1rem, 3.5vw, 3.5rem) 1.2rem;
             display: flex;
-            align-items: center;
-            gap: clamp(0.7rem, 1.6vw, 1.1rem);
-            padding: 0 clamp(0.9rem, 2vw, 1.3rem);
-            border-radius: 0.7rem;
+            flex-direction: column;
             overflow: hidden;
-            /* Repli pour les navigateurs sans `color-mix` : la ligne garde un
-               fond et un contour, elle perd seulement sa teinte. */
-            background: var(--l-carte);
-            border: 1px solid var(--l-trait);
             background:
-                linear-gradient(90deg,
-                    color-mix(in srgb, var(--ton) 13%, transparent) 0%,
-                    color-mix(in srgb, var(--ton) 4%, transparent) 34%,
-                    transparent 72%),
-                var(--l-carte);
-            border: 1px solid color-mix(in srgb, var(--ton) 22%, var(--l-trait));
-            transition: border-color 0.22s ease, transform 0.22s cubic-bezier(.2,.8,.2,1);
+                radial-gradient(60% 55% at 78% 30%, #ffc94a14, transparent 70%),
+                radial-gradient(50% 60% at 10% 90%, #c8102e12, transparent 70%),
+                var(--nuit);
         }
-        .r-palier:hover {
-            border-color: color-mix(in srgb, var(--ton) 55%, transparent);
-            transform: translateX(-0.3rem);
+        /* La trame de points de l accueil, cote droit seulement. */
+        .r-trame {
+            position: absolute; inset: 0; pointer-events: none;
+            background: radial-gradient(#ffffff1c 1.2px, transparent 1.6px) 0 0 / 14px 14px;
+            -webkit-mask: linear-gradient(90deg, transparent 45%, #000 95%);
+            mask: linear-gradient(90deg, transparent 45%, #000 95%);
         }
-        /* La lueur du survol, en calque : posee sur le fond lui-meme elle
-           aurait ecrase le degrade ci-dessus a chaque transition. */
-        .r-palier::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            opacity: 0;
-            background: radial-gradient(70% 160% at 0% 50%,
-                        color-mix(in srgb, var(--ton) 26%, transparent), transparent 70%);
-            transition: opacity 0.22s ease;
-        }
-        .r-palier:hover::after { opacity: 1; }
-
-        /* L ecusson — le meme hexagone que la pastille de compte du salon et
-           que la carte de joueur. ⚠️ Un `clip-path` et non une image : il doit
-           prendre la couleur du palier, et huit fichiers auraient diverge du
-           jour ou une teinte change dans `niveaux.js`. */
-        .r-marque {
-            position: relative;
-            flex: 0 0 auto;
-            width: clamp(1.8rem, 4.2vh, 2.35rem);
-            aspect-ratio: 1;
-            display: grid;
-            place-items: center;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 0.66rem;
-            font-weight: 800;
-            color: #0d0d10;
-            background: linear-gradient(145deg,
-                        color-mix(in srgb, var(--ton) 100%, #fff 35%), var(--ton));
-            clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+        /* ⚠️ LA BANDE VERTICALE NE DIT RIEN, ET C EST VOULU. Elle est la pour
+           que le bord droit ne soit pas un trou noir a cote de l escalier :
+           un contour dore a 20 %, qu on voit sans le lire. */
+        .r-bande {
+            position: absolute; right: clamp(8px, 1.4vw, 22px); top: 5rem; bottom: 4rem;
+            writing-mode: vertical-rl; display: flex; justify-content: space-between;
+            font: 400 clamp(3.2rem, 5.5vw, 5.5rem)/1 var(--choc); letter-spacing: .12em;
+            color: transparent; -webkit-text-stroke: 1.5px #ffc94a33;
+            pointer-events: none; user-select: none;
         }
 
-        /* ⚠️ L AIR AUTOUR DU NOM NE SE REGLE PAS PAR UN PADDING. La hauteur
-           de chaque ligne est imposee par la grille — huit rangees egales
-           dans la hauteur disponible —, donc un padding vertical n ajoute
-           rien : il repousse le texte contre une boite qui ne grandit pas.
-           C est le CORPS DU NOM qui decide, et lui seul. Descendu de 1,95 a
-           1,75rem, il laisse 16 px au-dessus et en dessous au lieu de 13. */
-        .r-nom {
-            font-family: 'Bebas Neue', 'Poppins', sans-serif;
-            font-size: clamp(1.25rem, 3vh, 1.75rem);
-            line-height: 1;
-            letter-spacing: 0.04em;
-            color: var(--ton, #9a9aa6);
+        .r-retour {
+            position: relative; align-self: flex-start;
+            display: inline-flex; gap: 8px; align-items: center;
+            font: 700 14px var(--ui); color: var(--encre); text-decoration: none;
+            background: var(--papier); border: 2px solid var(--encre); border-radius: 4px;
+            padding: 6px 12px 6px 10px; box-shadow: 3px 3px 0 var(--gris);
+            transition: transform .12s, box-shadow .12s;
         }
+        .r-retour:hover, .r-retour:focus-visible { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--gris); }
+        .r-retour svg { width: 16px; height: 16px; }
 
-        /* Les trois divisions, en chiffres romains — comme dans le jeu. */
-        .r-divisions { margin-left: auto; display: flex; gap: 0.3rem; }
-        .r-div {
-            min-width: 1.75rem;
-            padding: 0.2rem 0;
-            font-size: 0.72rem;
-            font-weight: 600;
-            letter-spacing: 0.08em;
-            text-align: center;
-            color: var(--l-doux);
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--l-trait);
-            border-radius: 0.3rem;
+        /* ══════════ LA SCENE — les mots a gauche, l escalier a droite ══════════ */
+        .r-scene {
+            position: relative; flex: 1;
+            display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+            gap: clamp(1.5rem, 4vw, 4rem); align-items: center;
+            /* ⚠️ La marge de droite laisse sa place a la bande de kanji :
+               sans elle, 段 passait derriere le pave de Master. Et la largeur
+               d une marche est bornee par ce qui reste APRES le decalage
+               du bas (`100% - 7 × 5,2 %`) : a 1366 px, Master sortait de
+               l ecran par la droite. */
+            padding: 1rem clamp(3rem, 7vw, 7.5rem) 1rem 0;
         }
-        .r-unique {
-            margin-left: auto;
-            font-size: 0.7rem;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: var(--ton);
+        /* La colonne de gauche remonte un peu au-dessus du milieu et
+           s ecarte du bord : centree pile, elle paraissait tomber. */
+        .r-gauche { padding-left: clamp(0rem, 4.4vw, 5.5rem); margin-top: -10vh; }
+        .r-titre {
+            font: 400 clamp(2.6rem, 5.4vw, 4.6rem)/1 var(--choc); margin-bottom: 18px;
+            color: var(--papier); -webkit-text-stroke: 2px var(--encre); paint-order: stroke fill;
+            text-shadow: 3px 3px 0 var(--or), 5px 5px 0 var(--encre);
         }
-        /* ⚠️ LE SOMMET SE DISTINGUE PAR SA MATIERE, pas par un mot de plus :
-           son fond va d un bord a l autre au lieu de s eteindre au tiers.
-           C est le seul palier dont la couleur traverse toute la ligne —
-           exactement ce qu il raconte. */
-        .r-palier.r-sommet {
-            background:
-                linear-gradient(90deg,
-                    color-mix(in srgb, var(--ton) 20%, transparent) 0%,
-                    color-mix(in srgb, var(--ton) 7%, transparent) 60%,
-                    color-mix(in srgb, var(--ton) 12%, transparent) 100%),
-                var(--l-carte);
-            border-color: color-mix(in srgb, var(--ton) 40%, transparent);
-        }
+        .r-sous { font: 700 13px var(--ui); letter-spacing: .18em; text-transform: uppercase; color: var(--or); margin-bottom: 14px; }
+        .r-regle { max-width: 30rem; color: #d8d0c0; }
+        .r-regle strong { color: var(--or); }
 
-        /* ══════════ LES ARRIVEES ══════════
-           ⚠️ UN RETARD CALCULE A PARTIR DE `--i`, et non huit regles ecrites a
-           la main : le jour ou un palier s ajoute, la cascade le prend sans
-           qu on y touche. 55 ms par ligne — au-dela, la derniere arrive si
-           tard qu on a deja commence a lire la premiere. */
-        @keyframes rMonte {
-            from { opacity: 0; transform: translateY(0.9rem); }
-            to   { opacity: 1; transform: none; }
+        /* ── 🎴 LA FICHE DU PALIER ──
+           ⚠️ C EST CE QUI COMBLE LA COLONNE DE GAUCHE, et c etait le
+           reproche : sous trois lignes de regle, un grand vide face a un
+           escalier de huit marches. Retenue parmi trois essais (avec « qui est
+           ou » et « joue, gagne, remplis ») : la carte de membre du panneau de
+           profil, a la teinte de la marche survolee. Master par defaut — on
+           arrive sur ce vers quoi on monte.
+           ⚠️ LE NOMBRE DE JOUEURS N Y PARAIT QU AVEC LA REPONSE DU SERVEUR.
+           Avant, un « 0 » serait un chiffre FAUX, et le seul qu on retiendrait ;
+           si la requete echoue, la ligne n existe simplement pas.
+           ℹ️ Sa hauteur ne bouge pas d une marche a l autre (`min-height`) :
+           balayer l escalier ne doit pas faire sauter la colonne. */
+        .r-fiche {
+            --tr: color-mix(in srgb, var(--ton) 50%, #000);
+            position: relative; overflow: hidden; margin-top: 24px; max-width: 36rem; min-height: 10.5rem;
+            display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 18px; align-items: center; align-content: center;
+            padding: 40px 20px 16px;
+            background: var(--papier); color: var(--encre); border: 3px solid var(--encre); border-radius: 8px;
+            box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr),
+                5px 5px 0 var(--tr), 6px 6px 0 var(--tr), 7px 7px 0 var(--tr), 8px 8px 0 var(--tr),
+                9px 9px 0 var(--encre), 16px 20px 26px #000a;
+            transform: perspective(1200px) rotateY(6deg);
         }
-        @keyframes rGlisse {
-            from { opacity: 0; transform: translateX(1.6rem); }
-            to   { opacity: 1; transform: none; }
+        /* La trame a la teinte du palier, qui s eteint vers le bas a gauche. */
+        .r-fiche::before {
+            content: ''; position: absolute; inset: 0; pointer-events: none;
+            background: radial-gradient(color-mix(in srgb, var(--ton) 40%, transparent) 1.2px, transparent 1.6px) 0 0 / 8px 8px;
+            -webkit-mask: linear-gradient(200deg, #000, transparent 55%); mask: linear-gradient(200deg, #000, transparent 55%);
         }
-        .r-gauche > * {
-            animation: rMonte 0.6s cubic-bezier(.2,.8,.2,1) both;
-            animation-delay: calc(var(--i, 0) * 70ms);
+        .r-fiche.sommet { background: linear-gradient(160deg, #ffe08a, #f6bd36); }
+        .r-fiche-bande {
+            position: absolute; left: 0; right: 0; top: 0; height: 28px; padding: 0 16px;
+            display: flex; justify-content: space-between;
+            background: var(--encre); color: var(--papier);
+            font: 700 11px/28px var(--ui); letter-spacing: .2em; text-transform: uppercase;
         }
-        .r-palier {
-            animation: rGlisse 0.55s cubic-bezier(.2,.8,.2,1) both;
-            animation-delay: calc(0.18s + var(--i) * 55ms);
+        .r-fiche-bande .ici { color: var(--or); }
+        /* 🏅 LES TROIS PREMIERS DU PALIER, dans la colonne de droite de la
+           fiche, qui etait vide. Avatar, rang dans le palier, pseudo ; puis
+           « + x » s il y en a d autres. ⚠️ Aucune xp : elle trahirait les
+           seuils que la page tait. Un palier vide n a pas de colonne du
+           tout — « Siege vide » le dit deja. */
+        .r-tetes { position: relative; grid-column: 3; grid-row: 1 / span 3; display: grid; gap: 7px; min-width: 0; width: 10.4rem; }
+        .r-tete { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 9px; font: 700 16px/1.1 var(--ui); }
+        .r-tete img { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--encre); object-fit: cover; background: #fff; }
+        .r-tete span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .r-tete:first-child img { border-color: var(--tr); box-shadow: 0 0 0 1.5px var(--encre); }
+        .r-tete:first-child span { font-size: 17px; }
+        .r-fiche-kj {
+            position: relative; grid-row: span 3; font: 400 6.2rem/1 var(--choc);
+            color: color-mix(in srgb, var(--ton) 70%, #000);
+            -webkit-text-stroke: 3px var(--encre); paint-order: stroke fill; text-shadow: 6px 6px 0 var(--encre);
         }
-        /* ⚠️ L ECLAT PASSE UNE FOIS, APRES l arrivee de sa ligne : `--i` sert
-           aux deux, donc les deux restent d accord sans qu on additionne des
-           durees a la main. Il traverse de gauche a droite, dans le sens de
-           lecture — a contresens, il se lisait comme un retour en arriere. */
-        .r-palier .r-eclat {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            background: linear-gradient(105deg, transparent 38%,
-                        color-mix(in srgb, var(--ton) 42%, transparent) 50%, transparent 62%);
-            opacity: 0;
-            /* ⚠️ `backwards` ET NON `both`. Avec `both`, l eclat GARDAIT son
-               etat final — `translateX(100%)`, donc une boite de 350 px posee
-               hors de sa ligne pour toujours. Invisible (la ligne la decoupe),
-               mais comptee : le document gagnait 5 px de defilement
-               horizontal sur telephone, et c est exactement le genre de
-               defaut qu on attribue a tout sauf a une animation terminee.
-               `backwards` ne tient que l etat de DEPART, avant le retard ;
-               apres, l element revient a son style, qui est deja invisible. */
-            animation: rEclat 0.85s ease-out backwards;
-            animation-delay: calc(0.42s + var(--i) * 55ms);
-        }
-        @keyframes rEclat {
-            0%   { opacity: 0; transform: translateX(-100%); }
-            35%  { opacity: 1; }
-            100% { opacity: 0; transform: translateX(100%); }
-        }
+        .r-fiche.sommet .r-fiche-kj { color: #8a6512; }
+        .r-fiche-nom { position: relative; font: 400 32px/1 var(--choc); margin-bottom: 8px; }
+        .r-fiche .r-dv i { font-size: 13px; padding: 6px 10px; border-width: 2px; background: #fff9; }
+        .r-fiche .r-dv .seul { background: var(--encre); color: var(--or); }
+        .r-fiche-eff { position: relative; margin-top: 12px; display: flex; align-items: baseline; gap: 8px; font: 700 13px/1.1 var(--ui); color: #5a5448; }
+        .r-fiche-eff { flex-wrap: wrap; }
+        .r-fiche-eff b { font: 400 30px/1 var(--choc); color: var(--encre); white-space: nowrap; }
+        .r-fiche-eff.vide b { font-size: 20px; color: var(--rouge); }
+        /* La frappe : le kanji et le nom retombent a chaque changement de
+           palier. ⚠️ La classe est RETIREE puis reposee avec un calcul de
+           style force entre les deux, sinon le second changement d affilee
+           passe sans rien a l ecran (meme lecon que le cadenas de BombAnime). */
+        .r-fiche.frappe .r-fiche-kj, .r-fiche.frappe .r-fiche-nom { animation: rFrappe .32s cubic-bezier(.3,1.5,.5,1); }
+        @keyframes rFrappe { from { transform: scale(1.35) rotate(-4deg); opacity: 0; } }
 
-        /* ⚠️ SOUS 900 px, UNE SEULE COLONNE ET ON DEFILE. La promesse « tout
-           sans defiler » ne tient que s il y a de la largeur a donner : a
-           deux colonnes sur un telephone, les noms se couperaient et les
-           divisions passeraient a la ligne. Mieux vaut defiler que serrer. */
-        @media (max-width: 900px) {
-            .r-scene { grid-template-columns: 1fr; min-height: 0; gap: 1rem; }
-            .r-echelle { height: auto; grid-template-rows: none; }
-            .r-palier { padding: 0.75rem 1rem; }
+        /* ══════════ L ESCALIER ══════════
+           Huit paves papier, Master en haut a droite, qui montent vers l or.
+           La meme perspective que la grille de l accueil (-10°), pour que la
+           page se lise comme sa suite. */
+        .r-esc {
+            list-style: none; display: grid; gap: clamp(8px, 1.5vh, 13px);
+            transform: perspective(1200px) rotateY(-10deg) rotateX(3deg); transform-origin: left center;
+        }
+        /* ⚠️ LE DECALAGE SE CALCULE SUR `--k`, le rang depuis le haut, et non
+           sur huit regles : le jour ou un palier s ajoute, la marche se pose
+           seule. */
+        /* ℹ️ Le pas de la marche est passe de 5,2 a 3,6 % : plus serre,
+           l escalier rend de la largeur a la colonne de gauche. */
+        .r-esc li { margin-left: calc((7 - var(--k)) * 3.6%); width: min(32rem, 100% - 7 * 3.6%); animation: rMonte .5s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc((7 - var(--k)) * 60ms); }
+        @keyframes rMonte { from { opacity: 0; transform: translateY(18px); } }
 
-            /* ── 📱 L ECHELLE PASSE AVANT LE TEXTE ──
-               ⚠️ SUR TELEPHONE, LE PARAGRAPHE REPOUSSAIT L ECHELLE HORS DE
-               L ECRAN. Le titre, la ligne de sous-titre et trois lignes de
-               regle occupaient toute la premiere vue : on arrivait sur une
-               page intitulee « Les rangs » ou aucun rang n etait visible,
-               et il fallait deviner qu il y en avait plus bas. Or c est
-               l echelle que l on vient voir — la regle, on la lit APRES
-               avoir compris de quoi on parle.
-               ⚠️ LE TITRE ET SON SOUS-TITRE RESTENT EN TETE : ils disent ou
-               l on est, et une page qui s ouvre sur une liste sans nom se
-               lit comme un bout de page charge de travers.
-               ⚠️ `display: contents` DISSOUT LA COLONNE DE GAUCHE pour que
-               ses trois enfants deviennent des items de la grille — sans
-               quoi `order` ne pourrait rien : il ne classe que des freres,
-               et l echelle est la sœur du BLOC, pas des paragraphes qu il
-               contient. La boite disparait, ses enfants restent. */
+        /* ⚠️ C EST LA FACE QUI BOUGE, PAS LA MARCHE. Le meme piege qu a
+           l accueil : si l element survole se deplace, il sort de sous le
+           curseur, le survol tombe, revient, et le tic de bois rejoue en
+           boucle. */
+        .r-pave {
+            --tr: color-mix(in srgb, var(--ton) 50%, #000);
+            position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
+            padding: clamp(8px, 1.5vh, 13px) 16px clamp(8px, 1.5vh, 13px) 14px;
+            background: var(--papier); color: var(--encre);
+            border: 2.5px solid var(--encre); border-radius: 6px; user-select: none;
+            box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr),
+                5px 5px 0 var(--tr), 6px 6px 0 var(--tr), 7px 7px 0 var(--encre), 10px 14px 18px #0008;
+            transition: transform .14s cubic-bezier(.2,.8,.2,1), box-shadow .14s;
+        }
+        .r-esc li:hover .r-pave, .r-pave.verrou {
+            transform: translate(-3px, -3px);
+            box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr),
+                5px 5px 0 var(--tr), 6px 6px 0 var(--tr), 7px 7px 0 var(--tr), 8px 8px 0 var(--tr),
+                9px 9px 0 var(--tr), 10px 10px 0 var(--encre), 14px 18px 22px #0009;
+        }
+        .r-kj { font: 400 clamp(26px, 4vh, 36px)/1 var(--choc); color: color-mix(in srgb, var(--ton) 72%, #000); width: 46px; text-align: center; }
+        .r-nom { font: 400 clamp(17px, 2.6vh, 22px)/1 var(--choc); letter-spacing: .02em; }
+        .r-dv { display: flex; gap: 4px; }
+        .r-dv i { font: 700 11px/1 var(--ui); font-style: normal; padding: 4px 6px; border: 1.5px solid var(--encre); border-radius: 3px; background: #fff8; white-space: nowrap; }
+        /* L etiquette du nombre de joueurs, au survol. ⚠️ Rien tant que le
+           serveur n a pas repondu : elle n est remplie qu avec `pret`. */
+        .r-nb {
+            position: absolute; right: -12px; top: -12px; white-space: nowrap; pointer-events: none;
+            font: 700 12px/1 var(--ui); background: var(--encre); color: var(--papier);
+            padding: 5px 8px; border-radius: 3px;
+            opacity: 0; transform: translateY(4px) rotate(4deg); transition: .16s;
+        }
+        .r-nb:empty { display: none; }
+        .r-nb.vide { background: var(--rouge); }
+        .r-esc li:hover .r-nb, .r-pave.verrou .r-nb { opacity: 1; transform: rotate(4deg); }
+
+        /* ── 📍 TU ES ICI ──
+           Un joueur connecte voit sa marche marquee : une pastille rouge a
+           son avatar, posee sur le coin GAUCHE (l etiquette du nombre de
+           joueurs tient le droit), et sa division remplie d encre.
+           ⚠️ Toujours visible, pas au survol : c est la premiere chose qu il
+           cherche en ouvrant la page. */
+        .r-moi {
+            position: absolute; left: -12px; top: -15px; z-index: 1; pointer-events: none;
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 3px 11px 3px 3px; border: 2px solid var(--encre); border-radius: 999px;
+            background: var(--rouge); color: var(--papier); font: 700 14px/1 var(--ui); letter-spacing: .06em;
+            transform: rotate(-4deg); box-shadow: 2px 2px 0 var(--encre);
+            animation: rTampon .4s cubic-bezier(.3,1.6,.5,1) .7s backwards;
+        }
+        .r-moi img { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--encre); object-fit: cover; background: var(--papier); }
+        @keyframes rTampon { from { opacity: 0; transform: rotate(-4deg) scale(1.8); } }
+        .r-dv i.ici { background: var(--encre); color: var(--or); }
+
+        /* ⚠️ LE SOMMET SE DISTINGUE PAR SA MATIERE : l or de « Créer salon »,
+           et un reflet qui passe. C est la seule marche qui brille. */
+        .r-esc li.sommet .r-pave { --tr: #8a6512; background: linear-gradient(160deg, #ffe08a, #f6bd36); }
+        .r-esc li.sommet .r-kj { color: #8a6512; }
+        .r-esc li.sommet .r-pave::after {
+            content: ''; position: absolute; inset: 0; border-radius: 3px; pointer-events: none;
+            background: linear-gradient(110deg, transparent 35%, #fff9 50%, transparent 65%) -200% 0 / 250% 100% no-repeat;
+            animation: rReflet 3.2s 1s infinite;
+        }
+        @keyframes rReflet { 0%, 60% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+        /* ── Le pied : quatre liens legaux, effaces ── */
+        .r-pied { position: relative; display: flex; flex-wrap: wrap; gap: 6px 18px; padding-top: 12px; border-top: 1px dashed #ffffff1f; font-size: 14px; opacity: .55; transition: opacity .2s; }
+        .r-pied:hover { opacity: .9; }
+        .r-pied a { color: var(--doux); text-decoration: none; }
+        .r-pied a:hover, .r-pied a:focus-visible { color: var(--or); }
+
+        /* ══════════ 📱 SOUS 860 px ══════════
+           Une colonne : titre, escalier, puis la regle et la population.
+           ⚠️ L ESCALIER PASSE AVANT LE TEXTE, comme sur l ancienne page : on
+           vient voir les rangs, et un paragraphe les repoussait hors de la
+           premiere vue. `display: contents` dissout la colonne pour que
+           `order` puisse classer ses enfants avec l escalier. */
+        @media (max-width: 860px) {
+            .r-scene { grid-template-columns: minmax(0, 1fr); gap: 0; align-items: start; padding: 0; }
             .r-gauche { display: contents; }
-            .r-gauche .l-titre { order: 0; }
-            .r-gauche .l-date { order: 1; }
-            /* L echelle respire des deux cotes : le `gap` de la grille vaut
-               pour toutes les rangees, et celle-ci merite plus que l ecart
-               entre un titre et son sous-titre. */
-            .r-echelle { order: 2; margin: 0.9rem 0 0.4rem; }
-            .r-resume { order: 3; max-width: none; }
-            /* ⚠️ DEUX COLONNES ET NON TROIS. A trois sur 390 px, chaque tuile
-               tombe a 110 px et « BombAnime » se faisait couper par son
-               `text-overflow` — un seuil dont on ne lit plus le mode ne sert
-               a rien. */
-            /* ℹ️ Rien a faire pour les seuils : la ligne s enroule d
-               elle-meme. C etait tout l interet de la passer en `flex-wrap`
-               plutot qu en grille a trois colonnes. */
+            .r-titre { order: 0; margin-top: 18px; }
+            .r-sous { order: 1; }
+            .r-esc { order: 2; transform: none; margin: 10px 0 26px; gap: 12px; }
+            .r-esc li { margin-left: calc((7 - var(--k)) * 2.6%); width: auto; }
+            .r-regle { order: 3; margin-bottom: 26px; }
+            /* ⚠️ PAS DE FICHE AU DOIGT. Elle suit le SURVOL, qui n existe pas
+               ici ; et posee sous l escalier, elle changerait hors de l ecran
+               a chaque toucher. Le toucher leve la marche, et c est
+               l etiquette de la marche qui dit son nombre de joueurs. */
+            .r-fiche { display: none; }
+            .r-bande { display: none; }
+            .r-nom { font-size: 17px; }
+            .r-kj { font-size: 28px; width: 38px; }
         }
+        @media (max-width: 360px) { .r-dv i { padding: 4px 4px; } .r-pave { gap: 10px; } }
 
         @media (prefers-reduced-motion: reduce) {
-            .r-gauche > *, .r-palier, .r-palier .r-eclat { animation: none; }
-            .r-palier .r-eclat { display: none; }
-            .r-palier:hover { transform: none; }
+            .r-esc li, .r-esc li.sommet .r-pave::after, .r-fiche.frappe * { animation: none !important; }
+            .r-pave { transition: none; }
         }
-
-        /* ℹ️ Les regles `.g-*` — listes, table des seuils, cartes des deux
-             monnaies, encadre de note — ont ete retirees avec les sections
-             qu elles habillaient. Du style sans element est pire que pas de
-             style : au relecture suivante, on cherche ou il s applique. */
     </style>
     <!-- ⚠️ LA MEME COUPE QUE L'ACCUEIL, PAS UNE IMITATION. La feuille
-         est celle que `home.html` charge aussi ; le script se contente
-         d'en poser le balisage et les classes.
+         est celle que `home.html` charge aussi.
          ⚠️ LE SCRIPT N'EST PAS `defer` : la moitie d'ARRIVEE doit
          peindre avant le premier rendu, sinon elle couvre un ecran
          que le joueur a deja vu. -->
     <link rel="stylesheet" href="/transition.css">
     <script src="/transition-page.js"></script>
-    <!-- 🔊 LE MEME MOTEUR QUE L'ACCUEIL, pas une copie — il vit dans
-         `son.js` justement pour ca. Sans lui, la coupe se jouait ici en
-         SILENCE alors qu'elle sonne sur l'accueil : le meme geste et la
-         meme image, avec le son d'un cote seulement, s'entend comme un
-         bug du son et non comme un oubli de branchement. -->
+    <!-- 🔊 Le meme moteur que l'accueil : la coupe, et les sons des paves
+         (pop au toucher, bois au survol). -->
     <script src="/son.js"></script>
 </head>
 
 <body>
-    <main class="l-page r-large">
+    <main class="r-page">
+        <div class="r-trame" aria-hidden="true"></div>
+        <div class="r-bande" aria-hidden="true"><span>段位</span><span>極</span></div>
 
-        <a class="l-retour" href="/">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+        <a class="r-retour" href="/">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"
                 stroke-linejoin="round" aria-hidden="true">
                 <path d="M19 12H5M12 19l-7-7 7-7" />
             </svg>
             Retour au jeu
         </a>
 
-        <!-- ⚠️ LES HUIT PALIERS TIENNENT DANS UN ECRAN, et c est la seule
-             raison de cette mise en page. Empiles sous le texte, il fallait
-             defiler pour voir le sommet — c est-a-dire pour voir ce vers quoi
-             la page entiere est censee donner envie d aller. Les mots a
-             gauche, l echelle a droite, et le defilement ne sert plus qu au
-             reste. -->
         <section class="r-scene">
             <div class="r-gauche">
-                <h1 class="l-titre" style="--i:0">Les rangs</h1>
-                <p class="l-date" style="--i:1">Ce que l'on gagne en jouant, et où ça mène</p>
-                <!-- ⚠️ DEUX PHRASES, LA OU IL Y AVAIT DEUX SECTIONS. « Ce qui
-                     rapporte » et « Deux garde-fous » disaient en vingt lignes
-                     ce que personne ne vient lire sur une page de rangs : on y
-                     vient pour voir l echelle. La premiere phrase donne la
-                     regle et amene les seuils, la seconde dit ce qui ne compte
-                     pas. Le detail n a pas sa place ici — il se decouvre en
-                     jouant, et la page des regles le porte deja.
-                     ⚠️ Et les deux paragraphes d explication sont partis avec :
-                     ils decrivaient les divisions, les couleurs et le sommet,
-                     c est-a-dire exactement ce que l echelle de droite MONTRE.
-                     Un texte qui double une image affaiblit les deux. -->
-                <!-- ℹ️ LA GRILLE DES SEUILS A ETE RETIREE. Six nombres qu un
-                     joueur decouvre de toute facon en jouant — un salon qui
-                     ne rapporte pas le dit lui-meme, au moment ou ca compte.
-                     Ne reste que la REGLE, en une ligne : c est elle qu on ne
-                     peut pas deviner. -->
-                <p class="r-resume" style="--i:2">Chaque partie terminée rapporte de
-                    l'expérience&nbsp;; la <strong>gagner</strong> multiplie ce gain. Le seuil de
-                    joueurs requis par mode doit être atteint pour bénéficier des bonus d'XP.</p>
+                <h1 class="r-titre">Les rangs</h1>
+                <p class="r-sous">Ce que l'on gagne en jouant, et où ça mène</p>
+                <p class="r-regle">Chaque partie terminée rapporte de l'expérience&nbsp;; la <strong>gagner</strong>
+                    multiplie ce gain. Le seuil de joueurs requis par mode doit être atteint pour bénéficier des
+                    bonus d'XP.</p>
+                <div class="r-fiche" id="fiche" aria-live="polite"></div>
             </div>
 
-            <ol class="r-echelle" id="echelle"></ol>
+            <ol class="r-esc" id="echelle"></ol>
         </section>
 
-        <!-- ℹ️ Un encadre expliquait ici pourquoi les seuils d xp ne sont pas
-             ecrits. Retire : se justifier de ne pas dire quelque chose attire
-             l attention dessus. L echelle au-dessus se suffit, et la barre du
-             jeu dit a chacun ou il en est. -->
-
-        <!-- ℹ️ « Ce qui rapporte », « Deux garde-fous » et la table des seuils
-             vivaient ici, sous la premiere vue. Les trois sont remontes dans
-             la colonne de gauche : les deux premieres en DEUX PHRASES, la
-             troisieme en grille. La page ne defile plus — et c etait le but
-             de la refonte, pas un effet de bord. -->
-
-        <footer class="l-pied">
-            <a href="/regles">Règles</a> ·
-            <a href="/conditions">Conditions d'utilisation</a> ·
-            <a href="/confidentialite">Confidentialité</a> ·
+        <footer class="r-pied">
+            <a href="/regles">Règles</a>
+            <a href="/conditions">Conditions d'utilisation</a>
+            <a href="/confidentialite">Confidentialité</a>
             <a href="/signaler">Signaler un bug</a>
         </footer>
     </main>
 
     <script>
-        // L echelle se construit a partir de `PALIERS` (niveaux.js), jamais
-        // d une liste recopiee ici. ⚠️ `pas` — l xp que coute chaque division
-        // — est volontairement IGNORE : c est exactement ce qu on ne veut pas
-        // divulguer, et le plus sur est de ne pas l ecrire du tout plutot que
-        // de compter sur quelqu un pour ne pas l afficher un jour.
-        // ⚠️ TOUT DANS UNE FONCTION, et le nom n est PAS `CHIFFRES`.
-        // `niveaux.js` declare deja un `const CHIFFRES` au premier niveau, et
-        // un `const` de premier niveau vit dans l environnement lexical
-        // GLOBAL : le redeclarer ici jetait un « Identifier 'CHIFFRES' has
-        // already been declared » qui arretait tout le script — l echelle
-        // restait vide, sans un mot a l ecran. Les deux fichiers partagent
-        // la meme page, ils partagent donc le meme espace de noms.
-        (function () {
+        // ⚠️ TOUT DANS UN BLOC : `niveaux.js` declare des `const` au premier
+        // niveau (dont `CHIFFRES`), et un `const` de premier niveau vit dans
+        // l environnement GLOBAL — en redeclarer un ici arretait tout le
+        // script, l echelle restait vide sans un mot a l ecran.
+        // ⚠️ `pas` — l xp que coute chaque division — est volontairement
+        // IGNORE : c est exactement ce qu on ne veut pas divulguer.
+        {
             const ROMAINS = ['I', 'II', 'III'];
-            // ⚠️ `--i` EST POSE ICI, pas dans la feuille de style : c est lui
-            // qui donne a chaque ligne son retard d arrivee ET celui de son
-            // eclat. Ecrit en CSS, il aurait fallu huit regles, et neuf le
-            // jour ou un palier s ajoute.
-            document.getElementById('echelle').innerHTML = PALIERS.map((p, i) => {
-                const droite = p.unique
-                    ? '<span class="r-unique">sans division</span>'
-                    : '<span class="r-divisions">' +
-                      ROMAINS.map((c) => '<span class="r-div">' + c + '</span>').join('') +
-                      '</span>';
-                return '<li class="r-palier' + (p.unique ? ' r-sommet' : '') +
-                    '" data-palier="' + p.nom + '" style="--ton:' + p.couleur + ';--i:' + i + '">' +
-                    '<i class="r-eclat" aria-hidden="true"></i>' +
-                    '<span class="r-marque" aria-hidden="true">' + (i + 1) + '</span>' +
-                    '<span class="r-nom">' + p.nom + '</span>' + droite +
-                    '<span class="r-effectif"></span></li>';
-            }).join('');
-        })();
+            // Le kanji de chaque palier. ⚠️ Ici et pas dans `niveaux.js` : c est
+            // du decor de cette page, le jeu ne s en sert pas. Un palier ajoute
+            // sans kanji prend son initiale plutot que de laisser un trou.
+            const KANJI = { Novice: '初', Oracle: '託', Prodigy: '才', Elite: '精', Expert: '匠', Legend: '伝', Eternal: '永', Master: '極' };
+            const haut = PALIERS.slice().reverse();   // Master en haut, comme on monte
+            const n = haut.length;
 
-        // 👥 COMBIEN DE JOUEURS A CHAQUE PALIER.
-        //
-        // ⚠️ LA CLASSE `pret` N ARRIVE QU AVEC LA REPONSE, et c est ce qui
-        // evite le pire defaut possible ici : sans elle, survoler une ligne
-        // pendant le chargement affichait « 0 joueur » — un chiffre FAUX, et
-        // le seul qu on aurait retenu. Tant que le serveur n a pas repondu,
-        // le survol ne montre rien du tout.
-        //
-        // ⚠️ ET SI LA REQUETE ECHOUE, RIEN NE SE PASSE. Pas de message, pas
-        // de tiret : c est un detail au survol, pas une information que la
-        // page promet. Une page qui s excuse de ne pas savoir quelque chose
-        // attire l attention sur ce qui manque.
-        (function () {
+            document.getElementById('echelle').innerHTML = haut.map((p, k) =>
+                '<li class="' + (p.unique ? 'sommet' : '') + '" data-palier="' + p.nom + '" style="--k:' + (k + 8 - n) + ';--ton:' + p.couleur + '">' +
+                '<div class="r-pave"><span class="r-kj" aria-hidden="true">' + (KANJI[p.nom] || p.nom[0]) + '</span>' +
+                '<span class="r-nom">' + p.nom + '</span>' +
+                '<span class="r-dv">' + (p.unique ? '<i>sans division</i>' : ROMAINS.map((r) => '<i>' + r + '</i>').join('')) + '</span>' +
+                '<span class="r-nb"></span></div></li>').join('');
+
+            // ── 🔊 LES SONS DES PAVES ──
+            // ⚠️ Le bois du survol est DEDOUBLONNE a 250 ms et ne joue qu en
+            // entrant dans une marche : balayer l escalier de haut en bas ne
+            // doit pas faire une crecelle.
+            const son = (f) => { try { if (typeof Son !== 'undefined' && Son[f]) Son[f](); } catch (e) {} };
+            let dernierBois = 0;
+            const echelle = document.getElementById('echelle');
+            echelle.addEventListener('pointerover', (e) => {
+                const li = e.target.closest('li');
+                if (!li || li.contains(e.relatedTarget)) return;
+                montrer(li.dataset.palier);
+                const t = performance.now();
+                if (t - dernierBois > 250) { dernierBois = t; son('bois'); }
+            });
+            // ℹ️ Au doigt il n y a pas de survol : un toucher garde la marche
+            // levee, et c est ce qui montre son nombre de joueurs.
+            echelle.addEventListener('pointerdown', (e) => {
+                const pave = e.target.closest('.r-pave');
+                if (!pave) return;
+                son('pop');
+                const deja = pave.classList.contains('verrou');
+                echelle.querySelectorAll('.verrou').forEach((x) => x.classList.remove('verrou'));
+                if (!deja) pave.classList.add('verrou');
+            });
+
+            // ── 🎴 LA FICHE ──
+            // `par` reste `null` tant que le serveur n a pas repondu : la ligne
+            // du nombre de joueurs n est alors pas ecrite du tout.
+            const fiche = document.getElementById('fiche');
+            let par = null, affiche = null, moi = null, premiers = {};
+            // ⚠️ Pseudo et avatar viennent de la base : ce sont des TEXTES,
+            // jamais du balisage. Un pseudo est saisi par un joueur.
+            const echappe = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            function tetesDe(nom) {
+                const liste = premiers[nom];
+                if (!liste || !liste.length) return '';
+                return '<div class="r-tetes">' + liste.map((t) =>
+                    '<div class="r-tete"><img src="' + (t.avatar ? '/' + encodeURIComponent(t.avatar) : '/novice.png') +
+                    '" alt="" loading="lazy"><span>' + echappe(t.pseudo) + '</span></div>').join('') + '</div>';
+            }
+            function montrer(nom) {
+                const i = PALIERS.findIndex((p) => p.nom === nom);
+                if (i < 0) return;
+                const p = PALIERS[i];
+                const neuf = nom !== affiche;
+                affiche = nom;
+                fiche.className = 'r-fiche' + (p.unique ? ' sommet' : '');
+                fiche.style.setProperty('--ton', p.couleur);
+                let eff = '';
+                if (par && par[nom] !== undefined) {
+                    const j = par[nom];
+                    eff = j
+                        ? '<div class="r-fiche-eff"><b>' + j + '</b>joueur' + (j > 1 ? 's' : '') + ' à ce rang</div>'
+                        : '<div class="r-fiche-eff vide"><b>Siège vide</b>personne, pour l’instant</div>';
+                }
+                const ici = moi && moi.palier === nom;
+                fiche.innerHTML =
+                    '<div class="r-fiche-bande"><span>Palier ' + (i + 1) + ' / ' + n + '</span>' +
+                    (ici ? '<span class="ici">Tu es ici</span>' : '<span>ShonenMaster</span>') + '</div>' +
+                    '<div class="r-fiche-kj" aria-hidden="true">' + (KANJI[nom] || nom[0]) + '</div>' +
+                    '<div class="r-fiche-nom">' + nom + '</div>' +
+                    '<div class="r-dv">' + (p.unique ? '<i class="seul">Le sommet · sans division</i>'
+                        : ROMAINS.map((r, d) => '<i' + (ici && moi.division === d + 1 ? ' class="ici"' : '') + '>' + r + '</i>').join('')) + '</div>' +
+                    eff + tetesDe(nom);
+                if (neuf) { void fiche.offsetWidth; fiche.classList.add('frappe'); }
+            }
+            montrer(haut[0].nom);
+
+            // ── 📍 OU EN EST LE JOUEUR CONNECTE ──
+            // ⚠️ SEULEMENT S IL A UNE SESSION. La page est statique, elle lit
+            // le pseudo dans `localStorage` comme le classement ; mais un
+            // INVITE a un pseudo aussi, et s il porte celui d un inscrit on
+            // lui montrerait le rang d un autre. La cle de session que range
+            // Supabase (`sb-…-auth-token`, le meme test que `sessionPossible`
+            // dans app.js) dit qu il est connecte. Ce n est pas une preuve
+            // d identite et ca n a pas a en etre une : on ne fait que montrer
+            // une marche, l xp de chacun est deja publique au classement.
+            // ⚠️ Le rang se DEDUIT de l xp ici, par `niveaux.js`, comme au
+            // jeu : le serveur ne l envoie pas, et l xp elle-meme n est
+            // jamais ecrite — les seuils restent ce que la page tait.
+            const session = (() => {
+                try {
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const k = localStorage.key(i);
+                        if (k && k.startsWith('sb-') && k.includes('-auth-token')) return true;
+                    }
+                } catch (e) {}
+                return false;
+            })();
+            const pseudo = (() => { try { return (localStorage.getItem('pseudo') || '').trim(); } catch (e) { return ''; } })();
+            if (session && pseudo) {
+                fetch('/api/classement/joueur?type=rang&pseudo=' + encodeURIComponent(pseudo))
+                    .then((r) => r.json())
+                    .then((d) => {
+                        if (!d || !d.trouve || !d.ligne) return;
+                        const r = titrePourNiveau(niveauPourXp(d.ligne.xp));
+                        moi = { palier: r.palier, division: r.division };
+                        const li = echelle.querySelector('li[data-palier="' + r.palier + '"]');
+                        if (!li) return;
+                        const pastille = document.createElement('span');
+                        pastille.className = 'r-moi';
+                        const img = document.createElement('img');
+                        img.alt = '';
+                        img.src = d.ligne.avatar ? '/' + encodeURIComponent(d.ligne.avatar) : '/novice.png';
+                        pastille.append(img, 'Toi');
+                        li.querySelector('.r-pave').appendChild(pastille);
+                        if (r.division) {
+                            const puce = li.querySelectorAll('.r-dv i')[r.division - 1];
+                            if (puce) puce.classList.add('ici');
+                        }
+                        // La fiche s ouvre sur SA marche plutot que sur Master,
+                        // sauf s il a deja commence a survoler l escalier.
+                        if (affiche === haut[0].nom) montrer(r.palier); else { const a = affiche; affiche = null; montrer(a); fiche.classList.remove('frappe'); }
+                    })
+                    .catch(() => {});
+            }
+
+            // ── 👥 COMBIEN DE JOUEURS A CHAQUE PALIER ──
+            // ⚠️ Si la requete echoue, rien ne se passe : pas de message, pas de
+            // tiret. C est un detail, pas une information que la page promet.
             fetch('/api/rangs/effectifs')
                 .then((r) => r.json())
                 .then((d) => {
                     if (!d || !d.actif || !Array.isArray(d.paliers)) return;
-                    const par = {};
-                    d.paliers.forEach((p) => { par[p.nom] = p.joueurs; });
-                    document.querySelectorAll('.r-palier').forEach((li) => {
-                        const n = par[li.dataset.palier];
-                        if (n === undefined) return;
-                        const e = li.querySelector('.r-effectif');
-                        if (!e) return;
-                        // ⚠️ L accord se fait sur le nombre, y compris a zero :
-                        // « 0 joueur » et non « 0 joueurs ».
-                        e.innerHTML = '<b>' + n + '</b> joueur' + (n > 1 ? 's' : '');
-                        e.classList.add('pret');
+                    par = {};
+                    d.paliers.forEach((p) => {
+                        par[p.nom] = p.joueurs;
+                        if (Array.isArray(p.premiers)) premiers[p.nom] = p.premiers;
                     });
+                    // L etiquette de chaque marche. ⚠️ « Siege vide » et non
+                    // « 0 joueur » : au sommet, personne n y est ENCORE.
+                    echelle.querySelectorAll('li').forEach((li) => {
+                        const j = par[li.dataset.palier];
+                        if (j === undefined) return;
+                        const nb = li.querySelector('.r-nb');
+                        nb.textContent = j ? j + ' joueur' + (j > 1 ? 's' : '') : 'Siège vide';
+                        nb.classList.toggle('vide', !j);
+                    });
+                    // La fiche se reecrit pour prendre le nombre, sans rejouer
+                    // sa frappe : rien n a change sous les yeux du joueur.
+                    const nom = affiche; affiche = null; montrer(nom);
+                    fiche.classList.remove('frappe');
                 })
                 .catch(() => {});
-        })();
-
-        // ℹ️ L APPEL A `/api/bareme` A ETE RETIRE avec la grille des seuils.
-        // La route existe toujours et sert ailleurs ; c est seulement cette
-        // page qui n a plus a annoncer six nombres qu un joueur rencontre de
-        // toute facon en jouant — un salon qui ne rapporte pas le dit
-        // lui-meme, au moment ou ca compte.
+        }
     </script>
 </body>
 

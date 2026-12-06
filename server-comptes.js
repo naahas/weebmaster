@@ -539,6 +539,27 @@ function partieAssezLongue(mode, duree) {
 const SANS_LIMITES = process.env.NODE_ENV !== 'production'
     && process.env.XP_SANS_LIMITES !== '0';
 
+// ⚔️ LES MODES QUI NE CREDITENT RIEN DU TOUT — ni xp, ni rubis, ni « +1
+// partie », ni victoire. Decide par Adem le 6 decembre 2026 pour Clash.
+//
+// ⚠️ IL FALLAIT QUE CE SOIT EXPLICITE, ET PAS UNE LIGNE ABSENTE DE
+// `XP_MODES`. Sans ligne, un mode tombe sur `XP_DEFAUT` et paie en silence —
+// c est ecrit dans CLAUDE.md, et c est exactement le piege. Un ensemble
+// nomme dit « on a decide que non », une absence ne dit rien.
+//
+// ⚠️ ET PAS NON PLUS UNE LIGNE A ZERO. `xpDeLaPartie` rendrait 0 xp, mais
+// `crediterXpDeLaPartie` ecrirait quand meme le « +1 partie » : un profil
+// dont le compteur de parties monte sans que l xp bouge n a aucune
+// explication a l ecran. C est la meme leçon que le compteur « Victoires ».
+//
+// Pourquoi Clash : le mode n a pas de fin. On enchaine les duels jusqu a
+// quitter, et « quitter » est precisement ce qui exclut du credit partout
+// ailleurs. Plutot que d ouvrir une exception a « qui part ne touche rien »,
+// le mode ne paie pas — c est un mode de RECORD, il vit sur la page
+// classement. Son score y est ecrit normalement : ne rien crediter n est pas
+// ne rien enregistrer.
+const SANS_CREDIT = new Set(['clash']);
+
 // Pure : ni base, ni reseau, ni etat. C est la seule decision du bareme, donc
 // c est celle que `npm run test:comptes` rejoue.
 // ⚠️ Pure A INTERRUPTEUR ETEINT, ce qui est le cas de la suite : elle ne pose
@@ -1043,4 +1064,7 @@ module.exports = {
     // ⏳ Pour que le demarrage l annonce : un interrupteur de mise au point
     // qu on ne voit pas est un interrupteur qu on oublie allume.
     SANS_LIMITES,
+    // ⚔️ Lu par `crediterXpDeLaPartie`, et surtout par `test:comptes` : c est
+    // lui qui exige que CHAQUE mode du jeu soit d un cote ou de l autre.
+    SANS_CREDIT,
 };

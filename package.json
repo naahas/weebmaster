@@ -78,6 +78,7 @@
     "test:codanime-marques": "node scripts/test-codanime-marques.js",
     "test:clash-salon": "node scripts/test-clash-salon.js",
     "clash:page": "node scripts/clash-page.js . clash-personnages.html",
+    "rush:candidats": "node scripts/rush-candidats-page.js",
     "clash:ajouter": "node scripts/clash-ajouter.js"
   },
   "keywords": [

@@ -1,0 +1,197 @@
+/* ════════════════════════════════════════════════════════════════
+   📰 L'ANNONCE DE MISE À JOUR — « journal de quêtes »
+   ════════════════════════════════════════════════════════════════
+   Retenu le 6 déc. 2026 après deux tours de prototypes (dix pistes en
+   tout : affiche, abysse, journal de patch, planche manga, billet, puis
+   sommaire, quêtes, rouleau, ligne du temps, terminal).
+   ⚠️ Chaque quête porte SON bouton, à droite : on agit à côté de ce qu'on
+   lit. En bas il ne reste que « Plus tard ».
+   ⚠️ Le voile est à 0,93, PLUS sombre que celui du panneau de profil (0,84),
+   et c'est voulu (demandé le 6 déc. 2026) : la carte de profil est un outil
+   qu'on ouvre à côté de l'accueil, l'annonce est une page qu'on lit seule.
+   ⚠️ z-index 1000 : au niveau des modales, au-dessus des voiles (900).
+   ════════════════════════════════════════════════════════════════ */
+
+.ann-voile {
+    --ann-encre: #111; --ann-or: #ffc94a; --ann-cuivre: #6b5420; --ann-parch: #c9b27a;
+    --ann-rouge: #c8102e; --ann-mer: #7fe3ff; --ann-abysse: #04131f;
+    position: fixed; inset: 0; z-index: 1000;
+    display: grid; place-items: safe center; padding: 24px; overflow-y: auto; overflow-x: hidden;
+    background: rgba(2, 2, 2, .93); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+
+.ann {
+    position: relative; width: min(680px, 100%); padding: 0 0 14px;
+    background: linear-gradient(180deg, #201a10, #120f0a);
+    border: 2px solid var(--ann-cuivre); border-radius: 4px;
+    color: #fff3d0; font: 500 16px/1.45 'Rajdhani', system-ui, sans-serif; text-align: left;
+    /* double filet : le liseré cuivre, un trait sombre, puis un second liseré */
+    --ann-ombre: 0 24px 60px rgba(0, 0, 0, .65);
+    box-shadow: 0 0 0 4px #120f0a, 0 0 0 5px var(--ann-cuivre), var(--ann-ombre);
+}
+/* les deux losanges dorés des coins du haut */
+.ann::before, .ann::after { content: "◆"; position: absolute; top: -13px; font-size: 16px; line-height: 1; color: var(--ann-or); }
+.ann::before { left: 14px; }
+.ann::after { right: 14px; }
+
+/* l'entrée et la sortie (transition Vue « ann ») */
+.ann-enter-active { transition: opacity .3s; }
+.ann-enter-active .ann { animation: ann-entree .55s cubic-bezier(.2, 1.25, .4, 1) both; }
+.ann-leave-active { transition: opacity .22s; }
+.ann-enter-from, .ann-leave-to { opacity: 0; }
+@keyframes ann-entree { from { opacity: 0; transform: translateY(28px) scale(.95); } }
+
+.ann-croix {
+    position: absolute; top: 14px; right: 16px; width: 32px; height: 32px; z-index: 2;
+    display: grid; place-items: center; padding: 0;
+    font: 700 17px 'Rajdhani', sans-serif; color: var(--ann-parch);
+    background: transparent; border: 1px solid var(--ann-cuivre); border-radius: 3px; cursor: pointer;
+}
+.ann-croix:hover, .ann-croix:focus-visible { color: #fff3d0; border-color: var(--ann-parch); }
+
+.ann-tete {
+    display: flex; align-items: center; gap: 14px; padding: 18px 22px 14px;
+    background: linear-gradient(90deg, rgba(255, 201, 74, .12), transparent);
+    border-bottom: 1px solid #4a3a18;
+}
+.ann-logo { height: 52px; width: auto; }
+.ann-tete small { display: block; font: 700 12px 'Rajdhani', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: var(--ann-parch); }
+.ann-tete h2 { margin: 0; font: 400 27px/1.05 'Dela Gothic One', sans-serif; color: #fff3d0; text-shadow: 0 0 18px rgba(255, 201, 74, .35); }
+.ann-tete h2 span { color: var(--ann-or); }
+
+/* ⚠️ RÉORGANISÉ LE 6 DÉC. 2026 (« chiant à lire ») : une seule carte, Dive ;
+   le butin en dessous ; l'avis descendu dans le pied. Le texte monte d'un
+   cran partout et les blocs respirent — 16 px entre eux au lieu de 10. */
+.ann-salut { margin: 0; padding: 16px 22px 2px; font-size: 16px; color: #e6d8b8; }
+
+/* ── une quête : pastille, texte, bouton ── */
+.ann-q {
+    position: relative; overflow: hidden; margin: 16px 22px 0;
+    display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; align-items: center;
+    padding: 12px 14px; border: 1px solid #4a3a18; background: rgba(0, 0, 0, .25);
+}
+.ann-q > :not(.ann-bulles):not(.ann-q-fond) { position: relative; z-index: 1; }
+.ann-ico { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; font: 400 15px 'Dela Gothic One', sans-serif; }
+.ann-q small { display: block; font: 700 11px 'Rajdhani', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--ann-parch); }
+.ann-q h3 { margin: 2px 0 4px; font: 400 21px 'Dela Gothic One', sans-serif; color: #fff3d0; }
+.ann-q p { margin: 0; font-size: 15.5px; line-height: 1.35; color: #e0d3b2; max-width: 30ch; }
+.ann-rec { font: 700 13px 'Rajdhani', sans-serif; letter-spacing: .05em; color: var(--ann-or); margin-top: 8px; }
+
+.ann-q-dive { padding: 18px 16px; border-color: rgba(127, 227, 255, .5); background: linear-gradient(90deg, rgba(127, 227, 255, .14), rgba(4, 19, 31, .55)); }
+.ann-q-dive .ann-ico { background: var(--ann-mer); color: var(--ann-abysse); }
+
+/* ⚠️ AQUA EN FOND DE LA BANDELETTE — demandée le 6 déc. 2026. Calée à
+   droite, derrière le bouton, et fondue vers la gauche par un masque : le
+   texte reste sur du sombre. Fichier à part (`aqua-bande.webp`, 360 px,
+   45 Ko) : l'illustration du mode pèse 211 Ko pour une vignette de 70 px
+   de haut. */
+.ann-q-fond {
+    position: absolute; right: 92px; top: -30px; width: 220px; height: auto; z-index: 0;
+    opacity: .5; pointer-events: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%, #000 80%, transparent 100%);
+            mask-image: linear-gradient(90deg, transparent 0%, #000 45%, #000 80%, transparent 100%);
+}
+
+/* ── le butin : ce qui s'ajoute aux modes déjà là, mode par mode ──
+   Demandé le 6 déc. 2026. Pas une quête (rien à faire), donc pas de
+   pastille ni de bouton : un relevé de chiffres, posé sous la nouveauté
+   qu'il prolonge. Une tuile par mode ; la grille en ajoute une seule. */
+.ann-butin { margin: 18px 22px 0; }
+.ann-butin > small { display: block; margin-bottom: 8px; font: 700 11px 'Rajdhani', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--ann-parch); }
+.ann-butin-l { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.ann-lot {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+    border: 1px solid #4a3a18; border-left: 3px solid var(--ann-or);
+    background: linear-gradient(90deg, rgba(255, 201, 74, .1), rgba(0, 0, 0, .25));
+}
+.ann-lot b { font: 400 22px/1 'Dela Gothic One', sans-serif; color: var(--ann-or); text-shadow: 0 0 14px rgba(255, 201, 74, .3); }
+.ann-lot span { font-size: 14px; line-height: 1.15; color: #d6c8a6; }
+.ann-lot i { display: block; font: 400 13px 'Dela Gothic One', sans-serif; font-style: normal; color: #fff3d0; }
+
+.ann-btn {
+    font: 400 13.5px 'Dela Gothic One', sans-serif; letter-spacing: .05em; padding: 10px 16px 9px;
+    border: 0; border-radius: 3px; cursor: pointer; white-space: nowrap; text-decoration: none; text-align: center;
+    transition: transform .12s, box-shadow .12s;
+}
+.ann-btn:hover, .ann-btn:focus-visible { transform: translateY(-2px); }
+.ann-btn.or { background: linear-gradient(180deg, #ffe08a, var(--ann-or)); color: var(--ann-encre); }
+.ann-btn.or:hover, .ann-btn.or:focus-visible { box-shadow: 0 0 18px rgba(255, 201, 74, .4); }
+
+.ann-pied {
+    display: flex; align-items: center; gap: 14px; margin: 18px 22px 0; padding-top: 14px;
+    border-top: 1px solid #4a3a18;
+}
+.ann-avis { flex: 1; margin: 0; font-size: 15px; line-height: 1.3; color: #d6c8a6; }
+.ann-avis b { color: #fff3d0; }
+.ann-plus {
+    background: none; border: 0; padding: 4px 0; cursor: pointer;
+    font: 700 14px 'Rajdhani', sans-serif; color: var(--ann-parch);
+    text-decoration: underline; text-underline-offset: 3px;
+}
+.ann-plus:hover, .ann-plus:focus-visible { color: #fff3d0; }
+
+/* ════════ LA LÉVITATION ════════
+   La fenêtre flotte doucement, et son ombre respire avec elle : quand
+   elle monte, l'ombre s'étale et pâlit. ⚠️ L'ombre fait la moitié de
+   l'effet — sans elle, ça se lit comme une page qui tremble.
+   ⚠️ Les deux filets cuivre font partie du même `box-shadow` : ils sont
+   répétés dans chaque image clef, sinon ils disparaîtraient en vol.
+   L'entrée remplace cette animation le temps de jouer, puis la lévitation
+   reprend de la même pose : pas de saut. */
+.ann { animation: ann-flotte 5.5s ease-in-out infinite; }
+@keyframes ann-flotte {
+    0%, 100% { transform: translateY(0) rotate(0deg);
+               box-shadow: 0 0 0 4px #120f0a, 0 0 0 5px #6b5420, 0 24px 60px rgba(0, 0, 0, .65); }
+    50%      { transform: translateY(-9px) rotate(-.25deg);
+               box-shadow: 0 0 0 4px #120f0a, 0 0 0 5px #6b5420, 0 40px 70px rgba(0, 0, 0, .45), 0 0 34px rgba(255, 201, 74, .08); }
+}
+
+/* ════════ LES BULLES DE LA QUÊTE DIVE ════════ */
+.ann-bulles { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.ann-bulles i {
+    position: absolute; bottom: -14px; border-radius: 50%;
+    border: 1.5px solid rgba(191, 239, 255, .75);
+    background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, .55) 0 18%, rgba(127, 227, 255, .08) 45%, transparent 70%);
+    animation: ann-bulle linear infinite;
+}
+@keyframes ann-bulle {
+    0%   { transform: translate(0, 0); opacity: 0; }
+    12%  { opacity: 1; }
+    50%  { transform: translate(6px, -55px); }
+    100% { transform: translate(-4px, -120px); opacity: 0; }
+}
+.ann-bulles i:nth-child(1)  { left: 6%;  width: 7px;  height: 7px;  animation-duration: 4.2s; animation-delay: -.4s; }
+.ann-bulles i:nth-child(2)  { left: 14%; width: 4px;  height: 4px;  animation-duration: 3.4s; animation-delay: -2.1s; }
+.ann-bulles i:nth-child(3)  { left: 23%; width: 10px; height: 10px; animation-duration: 5.2s; animation-delay: -1.3s; }
+.ann-bulles i:nth-child(4)  { left: 34%; width: 5px;  height: 5px;  animation-duration: 3.8s; animation-delay: -3s; }
+.ann-bulles i:nth-child(5)  { left: 45%; width: 8px;  height: 8px;  animation-duration: 4.6s; animation-delay: -.9s; }
+.ann-bulles i:nth-child(6)  { left: 56%; width: 4px;  height: 4px;  animation-duration: 3.1s; animation-delay: -1.7s; }
+.ann-bulles i:nth-child(7)  { left: 64%; width: 9px;  height: 9px;  animation-duration: 5.6s; animation-delay: -3.6s; }
+.ann-bulles i:nth-child(8)  { left: 73%; width: 6px;  height: 6px;  animation-duration: 4s;   animation-delay: -2.5s; }
+.ann-bulles i:nth-child(9)  { left: 84%; width: 11px; height: 11px; animation-duration: 6s;   animation-delay: -.2s; }
+.ann-bulles i:nth-child(10) { left: 93%; width: 5px;  height: 5px;  animation-duration: 3.6s; animation-delay: -1.1s; }
+
+/* ════════ TÉLÉPHONE — les boutons passent sous leur texte ════════ */
+@media (max-width: 600px) {
+    .ann-voile { padding: 14px 10px; }
+    .ann-tete { padding: 14px 16px 12px; gap: 12px; }
+    .ann-logo { height: 42px; }
+    .ann-tete h2 { font-size: 22px; }
+    .ann-croix { top: 12px; right: 12px; }
+    .ann-salut { padding: 12px 16px 2px; font-size: 15px; }
+    .ann-q { grid-template-columns: 28px 1fr; margin: 12px 12px 0; }
+    .ann-q .ann-btn { grid-column: 1 / -1; }
+    .ann-butin { margin: 14px 12px 0; }
+    .ann-butin-l { grid-template-columns: 1fr 1fr; }
+    .ann-lot { padding: 7px 9px; gap: 8px; }
+    .ann-lot b { font-size: 18px; }
+    .ann-q-fond { width: 170px; top: -10px; right: -16px; opacity: .4; }
+    .ann-pied { flex-wrap: wrap; justify-content: center; margin: 14px 12px 0; }
+    .ann-avis { flex-basis: 100%; text-align: center; }
+    .ann-q h3 { font-size: 19px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ann, .ann-bulles i { animation: none; }
+    .ann-bulles { display: none; }
+}

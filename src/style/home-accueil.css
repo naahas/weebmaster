@@ -163,9 +163,14 @@
    survolé prend `--acc`, l'accent du fond ; sur Créer salon, dont le fond
    EST déjà la couleur du thème, il prend `--plinthe`, sa version sombre —
    l'accent y disparaîtrait. « ドン! » prend l'accent, cerné d'encre. */
-.pv-carte:hover .pv-kj { color: var(--acc, var(--pv-rouge)); }
+/* ⚠️ REVIREMENT (6 déc. 2026, Adem) : le kanji survolé repasse à l'OR
+   ÉCLAIRCI, quel que soit le fond. La teinte du fond reste aux lueurs et
+   au bouton Créer ; sur le papier, un 店 bleu Rem ou kaki Giyû se lisait
+   comme une couleur de plus, pas comme la marque du site. Le trait d'encre
+   décalé le détache du papier clair, où l'or seul se perdrait. */
+.pv-carte:hover .pv-kj { color: #ffd76a; text-shadow: 1.5px 1.5px 0 var(--pv-encre); }
 .pv-creer .pv-kj,
-.pv-creer:hover .pv-kj { color: #8a6512; }
+.pv-creer:hover .pv-kj { color: #8a6512; text-shadow: none; }
 .pv-creer .pv-txt b { font-size: 25px; }
 .pv-onom {
     position: absolute; right: 50px; top: -6px; z-index: 2; pointer-events: none;
@@ -205,7 +210,9 @@
     background: var(--pv-encre); color: var(--pv-papier); font: 400 18px var(--pv-choc);
     transition: background 90ms, color 90ms;
 }
-.pv-rejoindre:hover { background: var(--plinthe, var(--pv-rouge)); }
+/* Même revirement : l'or éclairci, et l'encre en libellé — le papier
+   clair du libellé disparaîtrait sur l'or. */
+.pv-rejoindre:hover { background: #ffd76a; color: var(--pv-encre); }
 .pv-rejoindre:active { transform: translateY(2px); }
 .pv-rejoindre:focus-visible { outline: 3px solid var(--pv-or); outline-offset: -6px; }
 
