@@ -471,6 +471,17 @@
                            :aria-disabled="estDev ? null : 'true'"
                            :title="estDev ? null : 'Bientôt'"
                            @click="estDev ? allerPage($event, '/boutique', '店', 'Boutique') : $event.preventDefault()">Boutique</a>
+                        <!-- 📣 LE MÉGAPHONE, VERSION TÉLÉPHONE : dans le tiroir, sous les
+                             pages. Dans la barre il tombait sur le logo centré.
+                             ⚠️ Un BOUTON parmi des liens : il ouvre une fenêtre, il ne
+                             mène nulle part. Le tiroir se referme d'abord, sinon le
+                             journal s'ouvrirait dessous. -->
+                        <button class="v2-nav-lien v2-nav-maj" v-if="isMobile && surHub" :class="{ neuf: annonceAVoir }"
+                                @click="menuOuvert = false; ouvrirAnnonce()">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4a1 1 0 0 0 1 1h2l1 5h3l-1-5 9 4V5l-9 4H4a1 1 0 0 0-1 1zm18 0v4a2 2 0 0 0 0-4z"/></svg>
+                            Nouveautés
+                            <i class="v2-nav-maj-pt" aria-hidden="true"></i>
+                        </button>
 
                         <!-- 📜 LE SECOND GROUPE DU TIROIR — TELEPHONE SEUL.
                              ⚠️ IL VIENT DU PIED DE PAGE, qui n existe plus sur
@@ -551,6 +562,21 @@
                          telephone on viserait a cote une fois sur deux. C est tout
                          le bouton qui ouvre le panneau ; le crayon est un signe,
                          pas une commande. -->
+                    <!-- 📰 LE POINT INFO — rouvre le journal de mise a jour
+                         (Adem, 7 dec. 2026). Le journal ne s ouvrait qu une
+                         fois par version, a l arrivee : qui l avait ferme trop
+                         vite n avait plus aucun moyen de le relire.
+                         ⚠️ Sur le HUB seulement, comme le journal lui-meme
+                         (`annonceAffichee` exige `surHub`) : ailleurs le clic
+                         ne montrerait rien.
+                         ℹ️ Il pulse plus fort tant que la version n a pas ete
+                         vue (`neuf`), doucement ensuite. -->
+                    <button class="v2-info-maj" v-if="surHub" :class="{ neuf: annonceAVoir }"
+                            @click="ouvrirAnnonce" title="Notes de mise à jour" aria-label="Notes de mise à jour">
+                        <span class="v2-info-maj-onde" aria-hidden="true"></span>
+                        <svg class="v2-info-maj-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4a1 1 0 0 0 1 1h2l1 5h3l-1-5 9 4V5l-9 4H4a1 1 0 0 0-1 1zm18 0v4a2 2 0 0 0 0-4z"/></svg>
+                        <span class="v2-info-maj-pt" aria-hidden="true"></span>
+                    </button>
                     <!-- 💎 LE SOLDE, a gauche de l avatar.
                          ⚠️ RIEN POUR UN INVITE : un « 0 » promettrait une
                          monnaie qui ne se garde nulle part, et un tiret
@@ -2009,7 +2035,20 @@
             <!-- ============================================
                  🆕 v2 — SALON (avant le lancement)
                  ============================================ -->
-            <div class="v2-room" v-if="!booting && (hasJoined || isHost) && isGameActive && !gameInProgress && isAuthenticated && !gameEnded">
+            <!-- 🌙 `--mc` EST POSÉ SUR TOUT LE SALON (refonte du 7 déc. 2026) :
+                 le lobby de l'hôte prend la couleur de son mode, comme la carte
+                 « Salon rejoint » du joueur. Voir « LE LOBBY DE L'HÔTE » en fin
+                 de home.css. -->
+            <div class="v2-room" v-if="!booting && (hasJoined || isHost) && isGameActive && !gameInProgress && isAuthenticated && !gameEnded"
+                 :class="{ hote: isHost }">
+
+                <!-- Le kanji du mode, en très grand, dans le coin bas droit, et
+                     une trame de points qui s'éteint vers le bas. Décor seul :
+                     hors du flux, sans clic, et pour l'hôte seulement — le
+                     joueur a déjà le sien dans sa carte. -->
+                <div class="v2-room-decor" v-if="isHost" aria-hidden="true">
+                    <span class="v2-room-kj">{{ modeDuSalon.kj }}</span>
+                </div>
 
                 <header class="v2-topbar">
                     <button class="v2-logo" @click="reloadHome" title="Accueil">
@@ -2020,16 +2059,17 @@
                         <button class="v2-room-code-mini" v-if="!isHost && roomCode" @click="copyRoomCode" title="Copier le lien du salon">
                             {{ roomCode }}
                         </button>
-                        <button class="v2-room-close" v-if="isHost" @click="askCloseRoom" title="Fermer le salon" aria-label="Fermer le salon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h8"/>
-                                <path d="M18 15l3-3-3-3"/><path d="M21 12H10"/>
-                            </svg>
-                        </button>
-                        <span class="v2-mode-badge" :class="'mode-' + lobbyMode">
+                        <span class="v2-mode-badge" :class="'mode-' + lobbyMode" :style="{ '--badge-c': modeDuSalon.coul }">
                             <span class="v2-mode-badge-dot"></span>
                             {{ modeLabel }}
                         </span>
+                        <!-- ❓ LES RÈGLES DU MODE, à côté de son badge (Adem, 7 déc. 2026).
+                             Un nouveau venu n'irait jamais les chercher dans le pied de
+                             page. ⚠️ NOUVEL ONGLET : quitter la page ferait quitter le
+                             salon. `transition-page.js` laisse passer les `target`. -->
+                        <a class="v2-mode-regles" v-if="ancreRegles" :href="'/regles#' + ancreRegles"
+                           target="_blank" rel="noopener" :style="{ '--badge-c': modeDuSalon.coul }"
+                           title="Les règles de ce mode" aria-label="Les règles de ce mode">?</a>
                     </div>
                 </header>
 
@@ -2131,7 +2171,16 @@
                     <section class="v2-room-main">
 
                         <div class="v2-room-code-block" v-if="isHost && roomCode">
-                            <span class="v2-room-code-label">Copie le lien du salon</span>
+                            <!-- La sortie de l'hôte vit ICI depuis le 7 déc. 2026,
+                                 à côté de l'étiquette du code, et plus en pastille
+                                 dans la barre du haut. -->
+                            <div class="v2-room-code-tete">
+                                <span class="v2-room-code-label">Copie le lien du salon</span>
+                                <button class="v2-room-fermer" @click="askCloseRoom" title="Fermer le salon pour tout le monde">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                                    Fermer le salon
+                                </button>
+                            </div>
                             <div class="v2-room-code-row">
                                 <!-- 📜 L APPEL AU COMPTE, DANS LA GOUTTIERE A GAUCHE DU CODE.
                                      ⚠️ HORS DU FLUX, ET C EST OBLIGATOIRE ICI. Pose
@@ -2249,8 +2298,14 @@
                              compte en gros à côté : la hauteur est la même
                              à 2 qu'à 60. Mesuré aux deux bouts.
                              ════════════════════════════════════════════════ -->
-                        <div class="sm-att" v-if="!isHost" :style="{ '--mc': modeDuSalon.coul }">
-                            <span class="sm-att-barre" aria-hidden="true"></span>
+                        <!-- 🌙 L'AFFICHE DE NUIT (7 déc. 2026). L'enveloppe
+                             `.sm-att-flotte` porte la lévitation du bureau et
+                             son ombre au sol ; la carte, elle, porte son
+                             inclinaison. Deux `transform` sur un même nœud :
+                             le second effacerait le premier. -->
+                        <div class="sm-att-flotte" v-if="!isHost" :style="{ '--mc': modeDuSalon.coul }">
+                        <div class="sm-att">
+                            <span class="sm-att-points" aria-hidden="true"></span>
                             <div class="sm-att-corps">
                                 <div class="sm-att-kj" aria-hidden="true">{{ modeDuSalon.kj }}</div>
 
@@ -2276,19 +2331,25 @@
                                         <span class="sm-att-copie-mot">{{ codeCopied ? 'Lien copié' : 'Copier le lien' }}</span>
                                     </button>
 
-                                    <!-- ⚠️ SIX, ET PAS DE « +54 ». Le nombre
-                                         est juste à côté, en gros : écrire le
-                                         reste dans une pastille le dirait deux
-                                         fois, et deux nombres côte à côte se
-                                         lisent comme une fraction. -->
+                                    <!-- ⚠️ SIX VISAGES, puis UN SEUL nombre : le
+                                         TOTAL, précédé d'un « + » (Adem, 7 déc.
+                                         2026) — « +26 », du monde qui arrive.
+                                         Ce n'est PAS le reste après les six :
+                                         une pastille « +20 » plus un total
+                                         dirait deux fois la même chose. La
+                                         pile et le nombre ne se séparent
+                                         jamais (`.sm-att-groupe`). -->
+                                    <span class="sm-att-groupe">
                                     <span class="sm-att-pile">
                                         <span class="sm-att-vig" v-for="p in (lobbyPlayers || []).slice(0, 6)" :key="p.playerId"
-                                              :class="{ moi: p.playerId === playerId }" :title="p.username">
+                                              :class="{ moi: p.playerId === playerId }" :title="p.username"
+                                              @mouseenter="survolerCarte(p)" @mouseleave="quitterCarte">
                                             <img :src="p.avatarUrl || 'novice.png'" alt="" draggable="false"
                                                  @error="$event.target.src='novice.png'">
                                         </span>
                                     </span>
-                                    <span class="sm-att-n">{{ playerCount }}</span>
+                                    <span class="sm-att-n">+{{ playerCount }}</span>
+                                    </span>
                                 </div>
 
                                 <!-- ⚠️ LE BOUTON REMPLACE LA FLÈCHE FLOTTANTE
@@ -2299,6 +2360,8 @@
                                      demande confirmation, comme avant. -->
                                 <button class="sm-att-bouton" @click="askLeaveRoom">Quitter le salon</button>
                             </div>
+                        </div>
+                        <span class="sm-att-sol" aria-hidden="true"></span>
                         </div>
 
                         <!-- Joueurs présents -->
@@ -2406,6 +2469,13 @@
                                          ⚠️ Et pas de croix à côté du nom : elle élargissait la
                                          vignette en apparaissant, et toute la rangée glissait
                                          au moment précis où il faut viser. -->
+                                    <!-- Le portrait d'abord : on reconnaît
+                                         quelqu'un avant de lire son pseudo.
+                                         Même repli que la pile du joueur. -->
+                                    <span class="v2-room-player-av" aria-hidden="true">
+                                        <img :src="p.avatarUrl || 'novice.png'" alt="" draggable="false"
+                                             @error="$event.target.src='novice.png'">
+                                    </span>
                                     <span class="v2-room-player-name"
                                           :class="{ compte: p.compte }">{{ p.username }}</span>
                                 </button>
@@ -3114,6 +3184,21 @@
                                                 class="v2-set-opt" :class="{ on: dive.finale === o.v }"
                                                 :disabled="dive.sansFond || dive.tourParTour"
                                                 @click="applySetting('/admin/dive/set-finale', { finale: o.v }, () => dive.finale = o.v)">{{ o.t }}</button>
+                                    </span>
+                                </div>
+
+                                <!-- 🔁 LES RÉPONSES DÉJÀ DITES (7 déc. 2026). Oui : on peut
+                                     redire ce qui a déjà été donné dans la partie, par
+                                     soi comme par un autre. Non : tout ce qui a été dit
+                                     une fois est refusé à tous jusqu'à la fin. -->
+                                <div class="v2-set" data-info="dive-redites">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+                                    <span class="v2-set-label">Doublons</span>
+                                    <span class="v2-set-value">{{ dive.redites ? 'Oui' : 'Non' }}</span>
+                                    <span class="v2-set-opts">
+                                        <button v-for="o in [{ v: true, t: 'Oui' }, { v: false, t: 'Non' }]" :key="o.t"
+                                                class="v2-set-opt" :class="{ on: dive.redites === o.v }"
+                                                @click="applySetting('/admin/dive/set-redites', { redites: o.v }, () => dive.redites = o.v)">{{ o.t }}</button>
                                     </span>
                                 </div>
 
@@ -3925,6 +4010,10 @@
                     <span class="v2-set-info" data-pour="dive-finale" tabindex="0">!
                         <span class="v2-set-bulle">Quand <b>la moitié</b> a fini, les autres ont
                             <b>une minute</b> avant le podium.</span>
+                    </span>
+                    <span class="v2-set-info" data-pour="dive-redites" tabindex="0">!
+                        <span class="v2-set-bulle">Accepter une réponse <b>déjà donnée</b> dans la
+                            partie, par toi ou par un autre.</span>
                     </span>
                     <span class="v2-set-info" data-pour="dive-rythme" tabindex="0">!
                         <span class="v2-set-bulle"><b>Tour par tour</b> : chacun avance en

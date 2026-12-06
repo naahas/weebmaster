@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="fr">
+<!-- ════════════════════════════════════════════════════════════
+     /prototypes/salon-rejoint — l'écran « Salon rejoint », passé à la DA
+     ════════════════════════════════════════════════════════════
+     Second tour (7 déc. 2026). Du premier, Adem n'a gardé que L'AFFICHE —
+     la composition actuelle posée sur un pavé papier — et a demandé
+     qu'elle LÉVITE au bureau. Les sept autres pistes (la suite de
+     l'accueil, les vestiaires, la fiche du mode, le tampon) sont retirées.
+
+     Toutes les variantes ci-dessous lévitent ; elles diffèrent par le
+     titre, la matière et un geste en plus.
+
+     ⚠️ LA LÉVITATION EST POUR LE BUREAU SEUL. Au téléphone la carte prend
+     toute la largeur : la faire flotter ferait danser le bouton « Quitter »
+     sous le pouce. Dans le vrai CSS ce sera `@media (hover: hover) and
+     (pointer: fine)` ; ici c'est la vue du banc qui décide.
+
+     ⚠️ DEUX CONTRAINTES DE L'AFFICHE SONT GARDÉES, parce qu'elles
+     n'étaient pas des goûts mais des défauts corrigés : la hauteur ne
+     dépend PAS du nombre de joueurs, et pas de « x minimum ».
+     ════════════════════════════════════════════════════════════ -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prototypes — Salon rejoint</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --encre: #111; --papier: #f2ece0; --or: #ffc94a; --or-t: #7a5a12;
+            --rouge: #c8102e; --nuit: #0c0b0a; --doux: #a39b8c; --gris: #8a8172;
+            --choc: 'Dela Gothic One', 'Arial Black', sans-serif;
+            --ui: 'Rajdhani', system-ui, sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { background: #050505; color: var(--papier); font: 500 16px/1.45 var(--ui); }
+        button { font: inherit; color: inherit; cursor: pointer; }
+
+        /* ══════════ LE BANC ══════════ */
+        .banc { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
+            padding: 10px 18px; background: #000d; backdrop-filter: blur(6px); border-bottom: 1px solid #ffffff1a; }
+        .banc h1 { font: 400 15px var(--choc); color: var(--or); margin-right: 6px; }
+        .grp { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+        .grp > span { font: 700 11px var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--gris); margin-right: 3px; }
+        .grp button { padding: 4px 10px; font: 700 13px var(--ui); border: 1.5px solid #ffffff2a; border-radius: 3px; background: #ffffff08; }
+        .grp button.on { background: var(--papier); color: var(--encre); border-color: var(--papier); }
+        .grp button[data-mode] { border-left: 4px solid var(--c); }
+        .note { padding: 12px 18px 0; max-width: 980px; color: var(--doux); font-size: 15px; }
+        .note b { color: var(--papier); }
+
+        .scene-cadre { display: flex; justify-content: center; padding: 14px; }
+        .ecran { container-type: inline-size; container-name: ecran; position: relative; overflow: hidden; isolation: isolate;
+            width: 100%; height: calc(100vh - 140px); min-height: 640px; border: 1px solid #ffffff14; background: var(--nuit); }
+        .ecran.tel { width: 390px; height: 800px; min-height: 0; border-radius: 26px; border: 8px solid #1c1c1c; }
+
+        .fond { position: absolute; inset: 0; z-index: -2;
+            background: radial-gradient(60% 55% at 80% 20%, #ffc94a12, transparent 70%),
+                        radial-gradient(50% 60% at 5% 95%, color-mix(in srgb, var(--mc) 10%, transparent), transparent 70%), var(--nuit); }
+        .fond::after { content: ''; position: absolute; inset: 0; background: radial-gradient(#ffffff1a 1.2px, transparent 1.6px) 0 0 / 14px 14px;
+            -webkit-mask: linear-gradient(90deg, transparent 40%, #000 100%); mask: linear-gradient(90deg, transparent 40%, #000 100%); }
+
+        /* La barre du haut : la marque de l'accueil, et le mode en pastille. */
+        .haut { position: absolute; left: 0; right: 0; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 22px 30px; }
+        .marque { display: flex; align-items: center; gap: 10px; font: 400 19px var(--choc); }
+        .marque i { display: grid; place-items: center; width: 30px; height: 30px; font: 400 15px var(--choc); font-style: normal; background: var(--or); color: var(--encre); border: 2px solid var(--encre); box-shadow: 2px 2px 0 var(--or-t); }
+        .marque em { font-style: normal; color: var(--or); }
+        .haut .esp { flex: 1; }
+        .pastille-mode { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px 4px 6px; background: var(--papier); color: var(--encre); border: 2px solid var(--encre); border-radius: 3px; font: 700 13px var(--ui); letter-spacing: .1em; text-transform: uppercase; box-shadow: 3px 3px 0 color-mix(in srgb, var(--mc) 55%, #000); }
+        .pastille-mode b { display: grid; place-items: center; width: 22px; height: 22px; background: var(--mc); border: 1.5px solid var(--encre); font: 400 13px var(--choc); }
+        @container ecran (max-width: 560px) { .haut { padding: 16px; } .marque span { display: none; } }
+
+        /* ══════════ L'AFFICHE — la base commune ══════════ */
+        .scene { position: absolute; inset: 0; display: grid; place-items: center; padding: 90px 20px 40px; perspective: 1400px; }
+        /* ⚠️ TROIS ÉTAGES, UN MOUVEMENT CHACUN — la leçon du cadenas de
+           BombAnime : la perspective sur `.carte`, la lévitation sur
+           `.flotte`, l'inclinaison à la souris (variante 3) sur `.penche`.
+           Deux animations qui écrivent `transform` sur le même élément, et
+           la seconde efface la première en silence. */
+        .flotte { position: relative; width: min(560px, 100%); }
+        .penche { transform-style: preserve-3d; transition: transform .25s ease-out; }
+        .carte {
+            --tr: color-mix(in srgb, var(--mc) 50%, #000);
+            position: relative; overflow: hidden; padding: 34px 36px 30px;
+            background: var(--papier); color: var(--encre); border: 2.5px solid var(--encre); border-radius: 6px;
+            transform: rotateY(-6deg);
+            box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr),
+                5px 5px 0 var(--tr), 6px 6px 0 var(--tr), 7px 7px 0 var(--encre);
+        }
+        .carte::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+            background: radial-gradient(color-mix(in srgb, var(--mc) 35%, transparent) 1.2px, transparent 1.6px) 0 0 / 8px 8px;
+            -webkit-mask: linear-gradient(200deg, #000, transparent 55%); mask: linear-gradient(200deg, #000, transparent 55%); }
+        .kj { position: absolute; right: -30px; bottom: -60px; font: 400 15rem/1 var(--choc); pointer-events: none;
+            color: color-mix(in srgb, var(--mc) 26%, transparent); -webkit-text-stroke: 3px color-mix(in srgb, var(--mc) 55%, #000); }
+        .carte > *:not(.kj):not(.bande) { position: relative; }
+        .sur { font: 700 13px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: color-mix(in srgb, var(--mc) 55%, #000); }
+        h2 { margin: 6px 0 14px; font: 400 clamp(2.6rem, 9cqi, 3.6rem)/.95 var(--choc); }
+        h2 span { display: block; color: var(--papier); -webkit-text-stroke: 2.5px var(--encre); paint-order: stroke fill; text-shadow: 4px 4px 0 var(--mc), 6px 6px 0 var(--encre); }
+        .pouls { display: inline-flex; align-items: center; gap: 8px; font: 700 14px var(--ui); letter-spacing: .04em; }
+        .pouls::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--mc) 75%, #000); animation: pouls 1.6s infinite; }
+        @keyframes pouls { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mc) 70%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
+        .regle { display: block; height: 0; border-top: 2px dashed #1113; margin: 20px 0; }
+        .rang { display: flex; align-items: center; gap: 14px 18px; flex-wrap: wrap; }
+        .copie { display: inline-flex; align-items: center; gap: 12px; padding: 8px 14px 7px; background: var(--encre); color: var(--papier); border: 2px solid var(--encre); border-radius: 4px; transition: transform .12s; }
+        .copie b { font: 400 22px/1 var(--choc); letter-spacing: .12em; color: var(--or); }
+        .copie span { font: 700 11px var(--ui); letter-spacing: .16em; text-transform: uppercase; }
+        .copie:hover { transform: translate(-1px, -1px); }
+        .copie.fait span { color: #4ade80; }
+        .pile-nb { display: inline-flex; align-items: center; white-space: nowrap; }
+        .pile { display: inline-flex; align-items: center; }
+        .vig { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; border: 2.5px solid var(--encre); background: #ddd; margin-left: -11px; flex: none; }
+        .vig:first-child { margin-left: 0; }
+        .vig img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .vig.moi { border-color: var(--rouge); box-shadow: 0 0 0 2px var(--encre); }
+        .vig.neuf { animation: arrive .45s cubic-bezier(.3,1.6,.5,1); }
+        @keyframes arrive { from { transform: scale(0) rotate(-30deg); } }
+        .nb { font: 400 30px/1 var(--choc); margin-left: 12px; }
+        .quitter { margin-top: 22px; padding: 9px 16px; font: 700 13px var(--ui); letter-spacing: .14em; text-transform: uppercase; background: transparent; border: 2px solid currentColor; border-radius: 4px; opacity: .75; }
+        .quitter:hover { opacity: 1; }
+
+        /* ── 🪶 LA LÉVITATION ──
+           La carte monte et descend de dix pixels en six secondes, et son
+           ombre au sol fait l'inverse : elle s'étale et s'éclaircit quand la
+           carte s'éloigne. C'est l'ombre qui fait croire au vol — sans elle,
+           une carte qui bouge seule se lit comme un bug de mise en page.
+           ⚠️ La courbe est un aller-retour doux (`ease-in-out`, `alternate`) :
+           un `linear` rebondirait net aux deux bouts. */
+        .sol { position: absolute; left: 8%; right: 8%; bottom: -46px; height: 26px; border-radius: 50%;
+            background: radial-gradient(closest-side, #000c, transparent); filter: blur(4px); pointer-events: none; }
+        .ecran:not(.tel) .flotte { animation: leve 6s ease-in-out infinite alternate; }
+        .ecran:not(.tel) .sol { animation: sol 6s ease-in-out infinite alternate; }
+        @keyframes leve { from { transform: translateY(6px); } to { transform: translateY(-10px); } }
+        @keyframes sol { from { transform: scaleX(1); opacity: .95; } to { transform: scaleX(.82) translateY(16px); opacity: .55; } }
+        .ecran.tel .sol { display: none; }
+
+        /* ═══════ 2 · TITRE À PLAT ═══════
+           Le contour et la double ombre de « rejoint » retirés (le reproche
+           fait au vestiaire vaut ici aussi) : le mot prend la couleur du mode,
+           assombrie pour tenir sur le papier, et c'est tout. */
+        .v2 h2 span { color: color-mix(in srgb, var(--mc) 62%, #000); -webkit-text-stroke: 0; text-shadow: none; }
+
+        /* ═══════ 3 · ELLE SUIT LA SOURIS ═══════
+           Au survol, la carte s'incline vers le curseur (± 7°) et le kanji
+           glisse un peu plus loin derrière : un parallaxe à deux plans. */
+        .v3 .kj { transition: transform .25s ease-out; transform: translate(var(--kx, 0), var(--ky, 0)); }
+
+        /* ═══════ 4 · L'AFFICHE DE NUIT ═══════
+           La même carte en sombre : le papier ne reste qu'au code et au
+           titre. Le plus « premium », et la seule qui ne fasse pas une tache
+           claire au milieu de l'écran. */
+        .v4 .carte { background: linear-gradient(170deg, #1d1a15, #11100d); color: var(--papier); border-color: #000; }
+        .v4 .kj { color: color-mix(in srgb, var(--mc) 12%, transparent); -webkit-text-stroke-color: color-mix(in srgb, var(--mc) 40%, transparent); }
+        .v4 .sur { color: var(--mc); }
+        .v4 h2 span { color: var(--mc); -webkit-text-stroke: 0; text-shadow: none; }
+        .v4 .pouls { color: var(--doux); }
+        .v4 .pouls::before { background: var(--mc); }
+        .v4 .regle { border-color: #ffffff1f; }
+        .v4 .copie { background: var(--papier); color: var(--encre); }
+        .v4 .copie b { color: var(--encre); }
+        .v4 .vig { border-color: #000; }
+        .v4 .vig.moi { border-color: var(--or); }
+        .v4 .quitter { color: var(--doux); border-width: 1.5px; }
+
+        /* ═══════ 5 · LE BANDEAU ═══════
+           Une bande d'encre en tête de carte, comme la fiche de /rangs :
+           le mode à gauche, le code à droite. Le titre descend d'un cran et
+           gagne la place ; le bouton de copie quitte la rangée du bas. */
+        .bande { position: absolute; left: 0; right: 0; top: 0; height: 30px; padding: 0 16px; display: flex; justify-content: space-between; align-items: center;
+            background: var(--encre); color: var(--papier); font: 700 11px var(--ui); letter-spacing: .2em; text-transform: uppercase; }
+        .bande b { color: var(--mc); font-weight: 700; }
+        .bande .ici { color: var(--or); letter-spacing: .3em; }
+        .v5 .carte { padding-top: 52px; }
+
+        /* ═══════ 6 · LE REVERS ═══════
+           La carte a un dos : un clic sur « Comment on joue ? » la retourne
+           et montre la règle du mode en trois lignes. On attend, autant
+           apprendre — sans rien ajouter à la face, qui reste l'affiche.
+           ⚠️ Les deux faces sont DANS la même grille d'une case : la carte
+           prend la hauteur de la plus grande, et ne saute pas au
+           retournement. */
+        .v6 .penche { display: grid; transition: transform .7s cubic-bezier(.3,.9,.3,1); }
+        .v6 .penche.dos { transform: rotateY(180deg); }
+        .v6 .carte { grid-area: 1 / 1; backface-visibility: hidden; }
+        .v6 .carte.verso { transform: rotateY(180deg) rotateY(-6deg); display: grid; align-content: start; }
+        .verso h3 { font: 700 13px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: color-mix(in srgb, var(--mc) 55%, #000); margin-bottom: 8px; }
+        .verso h4 { font: 400 30px/1 var(--choc); margin-bottom: 18px; }
+        .verso ol { list-style: none; counter-reset: r; display: grid; gap: 10px; }
+        .verso li { counter-increment: r; display: grid; grid-template-columns: 30px 1fr; gap: 10px; font: 600 17px/1.35 var(--ui); }
+        .verso li::before { content: counter(r); display: grid; place-items: center; width: 26px; height: 26px; background: var(--mc); border: 2px solid var(--encre); font: 400 13px var(--choc); }
+        .tourne { margin-top: 18px; justify-self: start; background: none; border: 0; padding: 0; font: 700 13px var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--encre); text-decoration: underline; text-underline-offset: 4px; }
+        .v6 .face .tourne { margin: 16px 0 0 16px; }
+
+        @container ecran (max-width: 560px) {
+            .carte { padding: 28px 22px 24px; transform: none; }
+            .v5 .carte { padding-top: 46px; }
+            .kj { font-size: 11rem; right: -24px; bottom: -40px; }
+            .v6 .carte.verso { transform: rotateY(180deg); }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="banc">
+        <h1>Salon rejoint · l'affiche</h1>
+        <div class="grp" id="g-piste"><span>Variante</span></div>
+        <div class="grp" id="g-mode"><span>Mode</span></div>
+        <div class="grp" id="g-nb"><span>Joueurs</span></div>
+        <div class="grp"><span>Vue</span><button id="v-bureau" class="on">Bureau</button><button id="v-tel">Téléphone</button></div>
+        <div class="grp"><button id="ajout">+ un joueur arrive</button></div>
+    </div>
+    <p class="note" id="note"></p>
+    <div class="scene-cadre"><div class="ecran" id="ecran"></div></div>
+
+<script>
+const MODES = [
+    { id: 'classic', nom: 'Classique', kj: '戦', c: '#ffd24a', regle: ['La même question pour tous, en même temps.', 'En vies, le dernier debout ; en points, le meilleur score.', 'Une égalité se tranche au départage.'] },
+    { id: 'bombanime', nom: 'BombAnime', kj: '爆', c: '#4ade80', regle: ['Cite un personnage de la série avant que la bombe n’explose.', 'Un nom déjà dit ne compte plus.', 'Le dernier survivant gagne.'] },
+    { id: 'rush', nom: 'Rush', kj: '疾', c: '#ffffff', regle: ['Tape le nom du portrait : il se valide seul.', 'Une erreur casse la série.', 'La plus longue série gagne.'] },
+    { id: 'ascension', nom: 'Ascension', kj: '登', c: '#7fb4ff', regle: ['Une tour, une épreuve par étage.', 'Chacun grimpe à son rythme.', 'Le premier au sommet gagne.'] },
+    { id: 'collect', nom: 'Collect', kj: '集', c: '#c3c9d4', regle: ['Réunis des sets de trois d’un même anime.', 'Pioche, échange, scanne, vole ou pose.', 'Le premier à tout poser gagne.'] },
+    { id: 'codanime', nom: 'Codanime', kj: '密', c: '#bf8a5f', regle: ['Deux équipes, un espion chacune.', 'Un mot et un nombre : trouve les portraits de ton camp.', 'Gare à l’assassin.'] },
+    { id: 'dive', nom: 'Dive', kj: '深', c: '#22d3ee', regle: ['Une question ouverte, une réponse chacun.', 'Plus elle est rare, plus tu descends.', 'Le plus profond gagne.'] },
+];
+const AVAS = ['luffy', 'gojo', 'makima', 'levi', 'erza', 'killua', 'denji', 'lelouch', 'asuna', 'bakugo', 'fern', 'giorno'];
+
+const PISTES = {
+    1: ['L’affiche qui lévite', 'L’affiche telle que tu l’as choisie, qui <b>flotte</b> : dix pixels en six secondes, et une ombre au sol qui s’étale quand elle monte — c’est l’ombre qui fait croire au vol. Au téléphone elle ne bouge pas.'],
+    2: ['Titre à plat', 'La même, sans le contour ni la double ombre de « rejoint » : le mot prend juste la <b>couleur du mode</b>, assombrie pour tenir sur le papier.'],
+    3: ['Elle suit la souris', 'En plus de flotter, la carte <b>s’incline vers le curseur</b> et le kanji glisse derrière elle, un cran plus loin : un parallaxe à deux plans. Passe la souris dessus.'],
+    4: ['L’affiche de nuit', 'La même carte <b>en sombre</b> : le papier ne reste qu’au code. La plus premium, et la seule qui ne fasse pas une tache claire au milieu de l’écran.'],
+    5: ['Le bandeau', 'Une <b>bande d’encre</b> en tête de carte, comme la fiche de /rangs : le mode à gauche, « en attente » à droite.'],
+    6: ['Le revers', 'La carte a un <b>dos</b> : « Comment on joue ? » la retourne et montre la règle du mode en trois lignes. On attend, autant apprendre — la face reste l’affiche.'],
+};
+
+const etat = { piste: '1', mode: 1, nb: 6, tel: false, copie: false, neuf: -1, dos: false };
+const $ = (s) => document.querySelector(s);
+
+function pile() {
+    const vs = Array.from({ length: Math.min(6, etat.nb) }, (_, i) =>
+        `<span class="vig${i === 1 ? ' moi' : ''}${i === etat.neuf ? ' neuf' : ''}"><img src="/${AVAS[i]}.webp" alt=""></span>`).join('');
+    return `<span class="pile-nb"><span class="pile">${vs}</span><span class="nb">${etat.nb}</span></span>`;
+}
+const copie = () => `<button class="copie${etat.copie ? ' fait' : ''}" data-copie><b>N22J</b><span>${etat.copie ? 'Lien copié' : 'Copier le lien'}</span></button>`;
+
+function face(m, v) {
+    return `<div class="carte face">
+        <div class="kj">${m.kj}</div>
+        ${v === '5' ? `<div class="bande"><span><b>■</b> ${m.nom}</span><span class="ici">En attente</span></div>` : ''}
+        ${v === '5' ? '' : `<span class="sur">${m.nom}</span>`}
+        <h2>Salon<span>rejoint</span></h2>
+        <p class="pouls">En attente du lancement par l’hôte…</p>
+        <i class="regle"></i>
+        <div class="rang">${copie()}${pile()}</div>
+        <button class="quitter">Quitter le salon</button>
+        ${v === '6' ? '<button class="tourne" data-tourne>Comment on joue ?</button>' : ''}
+    </div>`;
+}
+function verso(m) {
+    return `<div class="carte verso"><div class="kj">${m.kj}</div>
+        <h3>${m.nom}</h3><h4>Comment on joue</h4>
+        <ol>${m.regle.map((r) => `<li>${r}</li>`).join('')}</ol>
+        <button class="tourne" data-tourne>← Retour au salon</button></div>`;
+}
+
+function rendre() {
+    const m = MODES[etat.mode], v = etat.piste, e = $('#ecran');
+    e.className = 'ecran' + (etat.tel ? ' tel' : '');
+    e.style.setProperty('--mc', m.c);
+    e.innerHTML = `<div class="fond"></div>
+        <div class="haut"><span class="marque"><i>勝</i><span>SHONEN<em>MASTER</em></span></span><span class="esp"></span><span class="pastille-mode"><b>${m.kj}</b>${m.nom}</span></div>
+        <div class="scene v${v}"><div class="flotte"><div class="penche${etat.dos ? ' dos' : ''}">${face(m, v)}${v === '6' ? verso(m) : ''}</div><div class="sol"></div></div></div>`;
+    $('#note').innerHTML = `<b>${v} · ${PISTES[v][0]}.</b> ${PISTES[v][1]}`;
+    document.querySelectorAll('[data-piste]').forEach((b) => b.classList.toggle('on', b.dataset.piste === v));
+    document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', +b.dataset.mode === etat.mode));
+    document.querySelectorAll('[data-nb]').forEach((b) => b.classList.toggle('on', +b.dataset.nb === etat.nb));
+    $('#v-bureau').classList.toggle('on', !etat.tel); $('#v-tel').classList.toggle('on', etat.tel);
+    etat.neuf = -1;
+    history.replaceState(null, '', '#' + v + '-' + m.id + '-' + etat.nb + (etat.tel ? '-tel' : ''));
+}
+
+Object.keys(PISTES).forEach((k) => $('#g-piste').insertAdjacentHTML('beforeend', `<button data-piste="${k}">${k} · ${PISTES[k][0]}</button>`));
+MODES.forEach((m, i) => $('#g-mode').insertAdjacentHTML('beforeend', `<button data-mode="${i}" style="--c:${m.c}">${m.nom}</button>`));
+[2, 6, 41].forEach((n) => $('#g-nb').insertAdjacentHTML('beforeend', `<button data-nb="${n}">${n}</button>`));
+
+document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.piste) { etat.piste = b.dataset.piste; etat.dos = false; }
+    else if (b.dataset.mode) etat.mode = +b.dataset.mode;
+    else if (b.dataset.nb) etat.nb = +b.dataset.nb;
+    else if (b.id === 'v-bureau') etat.tel = false;
+    else if (b.id === 'v-tel') etat.tel = true;
+    else if (b.id === 'ajout') { etat.nb = Math.min(60, etat.nb + 1); etat.neuf = Math.min(etat.nb - 1, 5); }
+    else if ('tourne' in b.dataset) { etat.dos = !etat.dos; $('.penche').classList.toggle('dos', etat.dos); return; }
+    else if ('copie' in b.dataset) { etat.copie = true; setTimeout(() => { etat.copie = false; rendre(); }, 1600); }
+    else return;
+    rendre();
+});
+
+// 3 · L'inclinaison suit la souris. Sur `.penche`, jamais sur `.flotte` qui
+// porte déjà la lévitation (deux `transform` sur un même nœud, le dernier
+// gagne). Le kanji part dans l'autre sens, un peu plus loin : le parallaxe.
+document.addEventListener('pointermove', (ev) => {
+    if (etat.piste !== '3' || etat.tel) return;
+    const p = $('.penche'); if (!p) return;
+    const r = p.getBoundingClientRect();
+    const x = Math.max(-1, Math.min(1, (ev.clientX - r.left - r.width / 2) / (r.width / 2)));
+    const y = Math.max(-1, Math.min(1, (ev.clientY - r.top - r.height / 2) / (r.height / 2)));
+    const dedans = Math.abs(x) < 1.4 && Math.abs(y) < 1.4;
+    p.style.transform = dedans ? `rotateY(${x * 7}deg) rotateX(${-y * 7}deg)` : '';
+    const k = p.querySelector('.kj');
+    if (k) { k.style.setProperty('--kx', (-x * 14) + 'px'); k.style.setProperty('--ky', (-y * 14) + 'px'); }
+});
+
+const h = location.hash.slice(1).split('-');
+if (PISTES[h[0]]) etat.piste = h[0];
+const mi = MODES.findIndex((m) => m.id === h[1]); if (mi >= 0) etat.mode = mi;
+if (+h[2]) etat.nb = +h[2];
+if (h[3] === 'tel') etat.tel = true;
+rendre();
+</script>
+</body>
+</html>

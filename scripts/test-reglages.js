@@ -39,14 +39,18 @@ const ATTENDUS = {
     // `reglagesDuSalon` — mais rien ne le tenait : c'est exactement la
     // situation d'avant le défaut de BombAnime, et elle ne se voit pas.
     choice: { vies: 1, duree: 8, voirLesAutres: true, serieFiltre: 'overall' },
-    codanime: { serie: 'overall', chrono: true, dureeTour: 45, piege: true },
+    // ⚠️ `series` (une liste, vide = Overall) n'est pas ici : la comparaison
+    // est stricte, deux tableaux ne s'y égalent jamais. Elle a son propre
+    // contrôle plus bas. Et 90 s, non plus 45 : le chrono couvre le TOUR
+    // entier depuis le 29 nov. 2026 (`DUREE_TOUR_DEFAUT`, server-codanime.js).
+    codanime: { chrono: true, dureeTour: 90, dureeIndice: 40, noms: true, piege: true },
     // ⚠️ ET LA LISTE AVAIT ENCORE DEUX MODES DE RETARD, le 6 déc. 2026 :
     // `dive` et `clash`. Le commentaire ci-dessus décrivait déjà la maladie —
     // elle est revenue par le même chemin, parce qu'un mode s'ajoute au jeu
     // sans que rien n'oblige à revenir ici. Même trou, le même jour, dans
     // `scripts/test-comptes.js`.
-    dive: { decor: 'ocean', questions: 15, difficulte: 'normal', souffle: 15,
-        tourParTour: false, sansFond: false, finale: true },
+    dive: { decor: 'ocean', questions: 15, difficulte: 'normal', souffle: 20,
+        tourParTour: false, sansFond: false, finale: true, redites: true },
     // 🔍 `filtre: 'tout'` est le réglage du 6 déc. 2026. C'est aussi le SEUL
     // qui compte au classement : un salon neuf qui ouvrirait sur autre chose
     // priverait son hôte du palmarès sans le lui dire.
@@ -138,17 +142,20 @@ const fermer = (jeton) => fetch(BASE + '/admin/toggle-game', {
     let c = await ouvrir('codanime');
     check('le chrono part allumé', c.reglages.codanime.chrono === true,
         String(c.reglages.codanime.chrono));
-    check('le temps par carte part à 45 s', c.reglages.codanime.dureeTour === 45,
+    check('le temps par tour part à 90 s', c.reglages.codanime.dureeTour === 90,
         String(c.reglages.codanime.dureeTour));
     check('le piège part armé', c.reglages.codanime.piege === true,
         String(c.reglages.codanime.piege));
 
-    check('la série part sur Overall', c.reglages.codanime.serie === 'overall',
-        String(c.reglages.codanime.serie));
+    // ⚠️ `series` est une LISTE, et la liste VIDE veut dire Overall
+    // (`set-series` range ainsi le défaut). `serie` au singulier n'existe plus.
+    const overall = (r) => Array.isArray(r.series) && r.series.length === 0;
+    check('la série part sur Overall', overall(c.reglages.codanime),
+        JSON.stringify(c.reglages.codanime.series));
 
-    await admin('/admin/codanime/set-serie', c.hostToken, { serie: 'naruto' });
+    await admin('/admin/codanime/set-series', c.hostToken, { series: ['naruto'] });
     await admin('/admin/codanime/set-chrono', c.hostToken, { chrono: false });
-    await admin('/admin/codanime/set-duree', c.hostToken, { duree: 90 });
+    await admin('/admin/codanime/set-duree', c.hostToken, { duree: 135 });
     await admin('/admin/codanime/set-piege', c.hostToken, { piege: false });
     // ⚠️ On relit l'état RÉEL du salon, pas la réponse des routes : c'est le
     // seul moyen de savoir si le serveur a vraiment changé d'avis, et c'est
@@ -156,18 +163,18 @@ const fermer = (jeton) => fetch(BASE + '/admin/toggle-game', {
     // si les réglages n'avaient jamais bougé.
     const regle = (await etatSalon(c.roomCode || c.code)).codanime || {};
     check('les quatre ont bien changé DANS le salon',
-        regle.serie === 'naruto' && regle.chrono === false
-        && regle.dureeTour === 90 && regle.piege === false,
+        Array.isArray(regle.series) && regle.series[0] === 'naruto' && regle.chrono === false
+        && regle.dureeTour === 135 && regle.piege === false,
         JSON.stringify(regle));
     await fermer(c.hostToken);
 
     c = await ouvrir('codanime');
-    check('un salon neuf revient à Overall', c.reglages.codanime.serie === 'overall',
-        String(c.reglages.codanime.serie) + ' (était naruto)');
+    check('un salon neuf revient à Overall', overall(c.reglages.codanime),
+        JSON.stringify(c.reglages.codanime.series) + ' (était naruto)');
     check('un salon neuf rallume le chrono', c.reglages.codanime.chrono === true,
         String(c.reglages.codanime.chrono) + ' (était false)');
-    check('et remet 45 s', c.reglages.codanime.dureeTour === 45,
-        String(c.reglages.codanime.dureeTour) + ' (était 90)');
+    check('et remet 90 s', c.reglages.codanime.dureeTour === 90,
+        String(c.reglages.codanime.dureeTour) + ' (était 135)');
     check('et rearme le piège', c.reglages.codanime.piege === true,
         String(c.reglages.codanime.piege) + ' (était false)');
     await fermer(c.hostToken);

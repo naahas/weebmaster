@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prototypes — l'icône du journal de mise à jour</title>
+    <link rel="icon" href="/favicon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        /* Banc : douze façons de dire « il y a du neuf » à gauche du solde.
+           Chaque piste est posée dans une VRAIE barre du haut (solde + plaque
+           du profil), parce que c'est à côté d'eux qu'elle doit se lire. */
+        :root { --encre: #111; --papier: #f2ece0; --or: #ffc94a; --doux: #a39b8c; --choc: 'Dela Gothic One', 'Yu Gothic', 'Meiryo', sans-serif; }
+        * { box-sizing: border-box; margin: 0; }
+        body { min-height: 100vh; background: #0a0909; color: var(--papier); font: 500 15px 'Rajdhani', sans-serif; padding: 34px 40px 60px; }
+        h1 { font: 400 34px var(--choc); }
+        h1 + p { color: var(--doux); margin: 6px 0 22px; max-width: 70ch; line-height: 1.45; }
+        .cmd { display: flex; gap: 22px; flex-wrap: wrap; align-items: center; margin-bottom: 26px; }
+        .grp { display: flex; gap: 6px; align-items: center; }
+        .grp > span { font: 700 11px 'Rajdhani'; letter-spacing: .2em; text-transform: uppercase; color: var(--doux); margin-right: 6px; }
+        .grp button { font: 700 13px 'Rajdhani'; letter-spacing: .08em; padding: 5px 12px 4px; color: var(--papier); background: #1a1814; border: 2px solid #000; border-radius: 4px; cursor: pointer; box-shadow: 2px 2px 0 #000; }
+        .grp button.on { color: var(--encre); background: var(--or); }
+        .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 22px; }
+        .piste { background: linear-gradient(175deg, #17150f, #0e0d0a); border: 2.5px solid #000; border-radius: 8px; box-shadow: 4px 4px 0 #3a2c0c, 5px 5px 0 #000; overflow: hidden; cursor: pointer; transition: transform .15s; }
+        .piste.choisie { outline: 3px solid var(--or); outline-offset: 3px; }
+        .piste-tete { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px 0; }
+        .piste-tete b { font: 400 15px var(--choc); color: var(--or); }
+        .piste-tete h2 { font: 400 17px var(--choc); }
+        .piste p { padding: 4px 16px 0; color: var(--doux); line-height: 1.4; min-height: 42px; }
+        /* La barre : fond nuit à trame, comme l'accueil. */
+        .barre { position: relative; display: flex; align-items: center; justify-content: flex-end; gap: 16px; height: 96px; margin-top: 12px; padding: 0 22px;
+            background: radial-gradient(#ffffff0d 1px, transparent 1.5px) 0 0 / 9px 9px, linear-gradient(180deg, #0d0c10, #08080a); border-top: 1.5px solid #ffffff10; }
+        .rubis { display: inline-flex; align-items: center; gap: 6px; font: 700 15px 'Rajdhani'; color: var(--or); }
+        .rubis img { height: 18px; }
+        .plaque { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 7px; background: #0f0e12; border: 1px solid #ffffff1a; }
+        .plaque i { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #3a3a44; background: url(/novice.png) center/cover, #222; }
+        .plaque b { display: block; font: 700 14px 'Rajdhani'; letter-spacing: .04em; }
+        .plaque small { display: block; font: 700 9px 'Rajdhani'; letter-spacing: .18em; color: var(--or); }
+
+        /* ═════════ Les icônes ═════════ */
+        .ic { position: relative; display: inline-grid; place-items: center; flex: 0 0 auto; padding: 0; border: 0; background: none; color: var(--encre); cursor: pointer; }
+        .ic svg { display: block; }
+        /* La pastille « neuf » commune : un point rouge qui bat. */
+        .pt { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #ff4d4d; border: 2px solid #0a0909; display: none; }
+        .neuf .pt { display: block; animation: bat 1.4s ease-in-out infinite; }
+        @keyframes bat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.35); } 30% { transform: scale(1); } }
+        @keyframes onde { 0% { transform: scale(1); opacity: .85; } 70%, 100% { transform: scale(1.9); opacity: 0; } }
+        @keyframes balance { 0%, 60%, 100% { rotate: 0deg; } 66% { rotate: 14deg; } 74% { rotate: -12deg; } 82% { rotate: 8deg; } 90% { rotate: -4deg; } }
+        @keyframes flotte { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+        @keyframes tourne { to { rotate: 360deg; } }
+
+        /* 1. La pastille « i » — l'actuelle. */
+        .p1 { width: 32px; height: 32px; border: 2px solid #000; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a3, #ffc94a 55%, #d99a1c); box-shadow: 1px 1px 0 #7a5a12, 2px 2px 0 #7a5a12, 3px 3px 0 #000; font: 400 16px var(--choc); }
+        .p1::after { content: ''; position: absolute; inset: -2px; border: 2px solid var(--or); border-radius: 50%; animation: onde 2.8s cubic-bezier(.2,.6,.3,1) infinite; }
+        .neuf .p1::after, .neuf.p1::after { animation-duration: 1.5s; }
+
+        /* 2. Le marqueur de quête — « ! » sur losange, le journal s'appelle « Journal de quêtes ». */
+        .p2 { width: 34px; height: 40px; }
+        .p2 .los { position: absolute; width: 26px; height: 26px; rotate: 45deg; background: var(--or); border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
+        .p2 em { position: relative; font: 400 19px var(--choc); font-style: normal; color: var(--encre); }
+        .p2 { animation: flotte 2.2s ease-in-out infinite; }
+        .p2::after { content: ''; position: absolute; bottom: -8px; left: 50%; width: 22px; height: 5px; margin-left: -11px; border-radius: 50%; background: #ffc94a33; filter: blur(1px); }
+
+        /* 3. Le sceau 報 — un hanko rouge, à la japonaise. */
+        .p3 { width: 40px; height: 40px; background: #c8322a; border: 2px solid #000; border-radius: 6px; rotate: -6deg; box-shadow: 3px 3px 0 #000; font: 400 24px var(--choc); color: #fbe9d8; }
+        .p3::before { content: ''; position: absolute; inset: 3px; border: 1.5px solid #fbe9d899; border-radius: 3px; }
+        .p3:hover { rotate: 0deg; }
+
+        /* 4. La cloche — qui se balance quand il y a du neuf. */
+        .p4 { width: 36px; height: 36px; border: 2px solid #000; border-radius: 8px; background: #1c1a16; box-shadow: 3px 3px 0 #000; color: var(--or); }
+        .neuf .p4 svg, .neuf.p4 svg { transform-origin: 50% 10%; animation: balance 2.4s ease-in-out infinite; }
+
+        /* 5. Le parchemin — un rouleau qui s'entrouvre. */
+        .p5 { width: 40px; height: 34px; color: var(--encre); }
+        .p5 svg { filter: drop-shadow(2px 2px 0 #000); }
+
+        /* 6. Le livre ouvert. */
+        .p6 { width: 38px; height: 34px; border: 2px solid #000; border-radius: 6px; background: var(--papier); box-shadow: 1px 1px 0 #7a5a12, 2px 2px 0 #7a5a12, 3px 3px 0 #000; color: var(--encre); }
+
+        /* 7. L'étiquette de version — « v1.3 », qui dit ce qu'il y a dedans. */
+        .p7 { height: 28px; padding: 0 10px 0 8px; display: inline-flex; gap: 6px; align-items: center; background: var(--or); border: 2px solid #000; border-radius: 4px; box-shadow: 3px 3px 0 #000; font: 400 13px var(--choc); }
+        .p7 i { width: 7px; height: 7px; border-radius: 50%; background: #c8322a; box-shadow: 0 0 0 2px #0002; }
+        .neuf .p7 i, .neuf.p7 i { animation: bat 1.4s ease-in-out infinite; }
+        .p7 .pt { display: none !important; }
+
+        /* 8. Le mégaphone — l'annonce. */
+        .p8 { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #000; background: var(--or); box-shadow: 3px 3px 0 #000; }
+        .neuf .p8 svg, .neuf.p8 svg { animation: balance 2s ease-in-out infinite; }
+
+        /* 9. L'étoile éclatée « NEW » — le tampon de manga. */
+        .p9 { width: 46px; height: 46px; filter: drop-shadow(2px 2px 0 #000); }
+        .p9 .eclat { position: absolute; inset: 0; background: var(--or); clip-path: polygon(50% 0, 60% 22%, 82% 10%, 78% 34%, 100% 40%, 82% 55%, 96% 76%, 72% 74%, 66% 98%, 50% 82%, 34% 98%, 28% 74%, 4% 76%, 18% 55%, 0 40%, 22% 34%, 18% 10%, 40% 22%); }
+        .p9 em { position: relative; font: 400 10px var(--choc); font-style: normal; letter-spacing: .02em; rotate: -10deg; }
+        .neuf .p9 .eclat, .neuf.p9 .eclat { animation: tourne 14s linear infinite; }
+        .p9 .pt { display: none !important; }
+
+        /* 10. L'enveloppe scellée — on a du courrier. */
+        .p10 { width: 40px; height: 30px; }
+        .p10 svg { filter: drop-shadow(2px 2px 0 #000); }
+
+        /* 11. Le kanji 新 en contour — « nouveau », dans la langue du site. */
+        .p11 { width: 42px; height: 42px; font: 400 32px var(--choc); color: transparent; -webkit-text-stroke: 1.5px var(--or); text-shadow: 2px 2px 0 #000; }
+        .p11::after { content: ''; position: absolute; inset: 0; border: 1.5px solid #ffc94a55; border-radius: 50%; animation: onde 2.8s cubic-bezier(.2,.6,.3,1) infinite; }
+        .neuf .p11, .neuf.p11 { color: var(--or); }
+
+        /* 12. Le rouleau ninja — un makimono scellé d'un ruban rouge. */
+        .p12 { width: 44px; height: 30px; }
+        .p12 svg { filter: drop-shadow(2px 2px 0 #000); }
+        .neuf .p12, .neuf.p12 { animation: flotte 2s ease-in-out infinite; }
+
+        .ic:hover { transform: translate(-1px, -1px); }
+    </style>
+</head>
+<body>
+    <h1>L'icône du journal</h1>
+    <p>Douze façons d'ouvrir le journal de mise à jour, chacune à gauche du solde comme en jeu. « Neuf » montre l'état tant que
+        la version n'a pas été vue, « Déjà vu » celui d'après. Clique une piste pour la marquer — le choix s'écrit dans l'adresse.</p>
+    <div class="cmd">
+        <div class="grp" id="g-etat"><span>État</span><button data-v="neuf">Neuf</button><button data-v="vu">Déjà vu</button></div>
+    </div>
+    <div class="grille" id="grille"></div>
+
+    <script>
+        const SVG = {
+            cloche: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a1.5 1.5 0 0 1 1.5 1.5v.6A7 7 0 0 1 19 11v4l2 3H3l2-3v-4a7 7 0 0 1 5.5-6.9v-.6A1.5 1.5 0 0 1 12 2zm-2.5 18h5a2.5 2.5 0 0 1-5 0z"/></svg>',
+            parchemin: '<svg width="40" height="34" viewBox="0 0 40 34"><path d="M8 4h24v24H8z" fill="#f2ece0" stroke="#000" stroke-width="2"/><rect x="3" y="2" width="34" height="6" rx="3" fill="#ffc94a" stroke="#000" stroke-width="2"/><rect x="3" y="26" width="34" height="6" rx="3" fill="#ffc94a" stroke="#000" stroke-width="2"/><path d="M13 13h14M13 17h14M13 21h9" stroke="#111" stroke-width="2" stroke-linecap="round"/></svg>',
+            livre: '<svg width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"><path d="M12 4C9 2 5 2 2 3v14c3-1 7-1 10 1 3-2 7-2 10-1V3c-3-1-7-1-10 1z"/><path d="M12 4v14"/></svg>',
+            megaphone: '<svg width="20" height="20" viewBox="0 0 24 24" fill="#111"><path d="M3 10v4a1 1 0 0 0 1 1h2l1 5h3l-1-5 9 4V5l-9 4H4a1 1 0 0 0-1 1zm18 0v4a2 2 0 0 0 0-4z"/></svg>',
+            enveloppe: '<svg width="40" height="30" viewBox="0 0 40 30"><rect x="2" y="2" width="36" height="26" rx="3" fill="#f2ece0" stroke="#000" stroke-width="2"/><path d="M3 4l17 13L37 4" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="17" r="5.5" fill="#c8322a" stroke="#000" stroke-width="1.5"/><path d="M18 17h4" stroke="#fbe9d8" stroke-width="1.5" stroke-linecap="round"/></svg>',
+            rouleau: '<svg width="44" height="30" viewBox="0 0 44 30"><rect x="6" y="5" width="32" height="20" rx="2" fill="#f2ece0" stroke="#000" stroke-width="2"/><rect x="2" y="3" width="7" height="24" rx="3.5" fill="#6b4a2a" stroke="#000" stroke-width="2"/><rect x="35" y="3" width="7" height="24" rx="3.5" fill="#6b4a2a" stroke="#000" stroke-width="2"/><rect x="19" y="5" width="6" height="20" fill="#c8322a" stroke="#000" stroke-width="1.5"/><path d="M22 25l-4 4M22 25l4 4" stroke="#c8322a" stroke-width="2.5" stroke-linecap="round"/></svg>',
+        };
+        const PISTES = [
+            [1, 'La pastille « i »', "L'actuelle : un pavé rond d'or et une onde. Lisible, mais « i » dit « aide » autant que « nouveautés ».", '<button class="ic p1"><span class="pt"></span>i</button>'],
+            [2, 'Le marqueur de quête', "Le « ! » sur losange des jeux de rôle, qui flotte. Le journal s'appelle déjà « Journal de quêtes » : l'icône et le titre se répondent.", '<button class="ic p2"><span class="los"></span><em>!</em><span class="pt"></span></button>'],
+            [3, 'Le sceau 報', "Un hanko rouge, le kanji de « nouvelles ». Le seul rouge du coin : il se voit sans bouger.", '<button class="ic p3"><span class="pt"></span>報</button>'],
+            [4, 'La cloche', "Le signe universel des notifications ; elle se balance tant qu'il y a du neuf.", '<button class="ic p4"><span class="pt"></span>' + SVG.cloche + '</button>'],
+            [5, 'Le parchemin', "Des lignes de texte entre deux bâtons d'or : on comprend qu'il y a quelque chose à lire.", '<button class="ic p5"><span class="pt"></span>' + SVG.parchemin + '</button>'],
+            [6, 'Le livre ouvert', "Le journal, littéralement. Un pavé de papier à tranche, comme les touches de l'accueil.", '<button class="ic p6"><span class="pt"></span>' + SVG.livre + '</button>'],
+            [7, "L'étiquette de version", "« v1.3 » écrit dessus : elle dit ce qu'il y a dedans, et change d'elle-même à chaque mise à jour.", '<button class="ic p7"><i></i>v1.3<span class="pt"></span></button>'],
+            [8, 'Le mégaphone', "L'annonce. Rond d'or, il secoue la tête tant que la version n'a pas été vue.", '<button class="ic p8"><span class="pt"></span>' + SVG.megaphone + '</button>'],
+            [9, "L'éclat « NEW »", "Le tampon de manga, qui tourne lentement quand il y a du neuf. Le plus bruyant des douze.", '<button class="ic p9"><span class="eclat"></span><em>NEW</em><span class="pt"></span></button>'],
+            [10, "L'enveloppe scellée", "Du courrier, cacheté de rouge. Ça se lit « un message pour toi ».", '<button class="ic p10"><span class="pt"></span>' + SVG.enveloppe + '</button>'],
+            [11, 'Le kanji 新', "« Nouveau », en contour d'or, qui se remplit quand il y a du neuf. Dans la langue visuelle du site — les modes ont tous leur kanji.", '<button class="ic p11"><span class="pt"></span>新</button>'],
+            [12, 'Le rouleau ninja', "Un makimono noué d'un ruban rouge, qui flotte quand il est neuf. Le plus « anime » des douze.", '<button class="ic p12"><span class="pt"></span>' + SVG.rouleau + '</button>'],
+        ];
+        const etat = {
+            vu: /e=vu/.test(location.hash),
+            choix: +(location.hash.match(/c=(\d+)/) || [0, 0])[1],
+        };
+        function dessiner() {
+            document.getElementById('grille').innerHTML = PISTES.map(([n, t, d, ic]) =>
+                '<div class="piste' + (etat.choix === n ? ' choisie' : '') + '" data-n="' + n + '">' +
+                '<div class="piste-tete"><b>' + n + '</b><h2>' + t + '</h2></div><p>' + d + '</p>' +
+                '<div class="barre"><span class="' + (etat.vu ? '' : 'neuf') + '" style="display:contents">' + ic + '</span>' +
+                '<span class="rubis"><img src="/smoney.webp" alt="">14 200</span>' +
+                '<span class="plaque"><i></i><span><b>NAAHAS</b><small>PRODIGY I</small></span></span></div></div>').join('');
+            // `display: contents` ne transmet pas la classe aux sélecteurs `.neuf .x` des enfants
+            // qui la cherchent sur l'icône elle-même : on la pose aussi dessus.
+            if (!etat.vu) document.querySelectorAll('.ic').forEach(b => b.classList.add('neuf'));
+            document.querySelectorAll('#g-etat button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'vu') === etat.vu));
+            location.hash = 'e=' + (etat.vu ? 'vu' : 'neuf') + (etat.choix ? '&c=' + etat.choix : '');
+        }
+        document.getElementById('g-etat').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; etat.vu = b.dataset.v === 'vu'; dessiner(); });
+        document.getElementById('grille').addEventListener('click', e => { const p = e.target.closest('.piste'); if (!p) return; etat.choix = +p.dataset.n; dessiner(); });
+        dessiner();
+    </script>
+</body>
+</html>

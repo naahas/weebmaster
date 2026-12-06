@@ -2543,6 +2543,9 @@ function lignesReglages(p) {
         // c'est celui qu'Adem lit dans le panneau de la partie.
         met('Rythme', g.tourParTour, v => v ? 'Tour par tour' : 'Mêlée');
         met('Difficulté', g.difficulte);
+        met('Finale', g.finale, oui);
+        // 🔁 Depuis le 7 déc. 2026 ; absent des parties d'avant, donc sauté.
+        met('Doublons', g.redites, oui);
     } else if (k === 'clash') {
         // ⚔️ Les trois réglages qui décident si la partie compte au
         // classement. ⚠️ C'est la seule bulle du panneau où ça se joue : une

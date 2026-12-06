@@ -4,6 +4,10 @@
 
 const { createApp } = Vue;
 
+// ⏸️ La carte du joueur au survol d'un pseudo, suspendue le 7 déc. 2026.
+// Voir `survolerCarte` : passer à `false` la rallume.
+const CARTE_AU_SURVOL_SUSPENDUE = true;
+
 // ════════════════════════════════════════════════════════════════
 // 🎨 LE DÉCOR DE L'ACCUEIL
 // ════════════════════════════════════════════════════════════════
@@ -1213,7 +1217,7 @@ createApp({
                 decor: 'ocean',        // ocean | gouffre | cosmos | abime
                 questions: 15,
                 difficulte: 'normal',  // normal | difficile
-                souffle: 15,           // le depart ; il se reduit a chaque palier franchi
+                souffle: 20,           // le depart ; il se reduit a chaque palier franchi
                 familles: ['persos', 'oeuvres', 'industrie'],
                 // Le rythme du salon. `true` : une question pour tous, et les
                 // metres se partagent. `false` (melee) : chacun a son rythme
@@ -1225,6 +1229,8 @@ createApp({
                 // 🏁 Le compte à rebours final (réglage, oui par défaut) : en
                 // mêlée, quand la moitié a fini, les autres ont une minute.
                 finale: true,
+                // 🔁 Les réponses déjà dites, acceptées ou non (oui par défaut).
+                redites: true,
                 // … et ce qu'il en reste dans CETTE manche. ⚠️ Des noms à part
                 // du réglage, pour la raison dite plus haut (Object.assign).
                 finaleFin: 0,
@@ -3474,6 +3480,14 @@ createApp({
         modeDuSalon() {
             const id = this.lobbyMode === 'rivalry' ? 'classic' : this.lobbyMode;
             return this.modes.find(m => m.id === id) || this.modes[0];
+        },
+
+        // ❓ L'ancre du mode sur /regles — ses sections portent le nom français.
+        // Un mode sans fiche rend null, et le « ? » ne s'affiche pas.
+        ancreRegles() {
+            const A = { classic: 'classique', rivalry: 'classique', bombanime: 'bombanime', rush: 'rush',
+                ascension: 'ascension', collect: 'collect', codanime: 'codanime', dive: 'dive', clash: 'clash' };
+            return A[this.lobbyMode] || null;
         },
 
         modeLabel() {
@@ -7626,6 +7640,7 @@ createApp({
                 poser(this.dive, 'difficulte', r.dive.difficulte);
                 poser(this.dive, 'souffle', r.dive.souffle);
                 poser(this.dive, 'finale', r.dive.finale);
+                poser(this.dive, 'redites', r.dive.redites);
                 // ⚠️ Une COPIE : le tableau arrive du serveur et
                 // `basculerFamilleDive` le remplace entier plutot que de le
                 // muter, mais rien ne garantit qu un futur appel fera pareil.
@@ -8995,6 +9010,10 @@ createApp({
         //    70 ms filtrent encore un balayage — on ne reste pas 70 ms sur un
         //    nom qu on traverse — sans se faire attendre.
         survolerCarte(p) {
+            // ⏸️ SUSPENDUE (Adem, 7 déc. 2026) : la carte au survol est masquée
+            // le temps de la repenser. Tout le reste est intact — retirer ce
+            // drapeau la rallume, sans rien d'autre à toucher.
+            if (CARTE_AU_SURVOL_SUSPENDUE) return;
             if (this.isMobile || !p || p.estBot) return;
             if (p.playerId === this.carteId) return;
             clearTimeout(this._carteTimer);
@@ -9300,6 +9319,13 @@ createApp({
         fermerAnnonce() {
             this.annonceAVoir = false;
             try { localStorage.setItem(ANNONCE_CLEF, ANNONCE_VERSION); } catch (e) { /* navigation privée */ }
+        },
+        // 📰 Le point info de la barre du haut : rouvre le journal, même déjà vu.
+        // `annoncePrete` est forcé — au tout premier chargement il attend 1,1 s,
+        // et un clic dans ce délai ne doit pas tomber dans le vide.
+        ouvrirAnnonce() {
+            this.annoncePrete = true;
+            this.annonceAVoir = true;
         },
         annonceSignaler(e) {
             this.fermerAnnonce();
@@ -10688,9 +10714,10 @@ createApp({
             if (window.DiveSon) window.DiveSon.rate();
             if (v.raison === 'brulee') {
                 this.dive.fbType = 'brule';
-                // Les brûlées sont à chacun depuis le 6 déc. 2026 : seul
-                // SOI-MÊME ne peut plus la redire.
-                this.dive.fb = `« ${v.nom} » : tu l'as déjà donnée dans cette partie.`;
+                // ⚠️ IMPERSONNEL (Adem, 7 déc. 2026). Avec « Doublons : Non »
+                // le refus vient de n'importe quel joueur : « tu l'as déjà
+                // donnée » se lisait faux chez qui ne l'avait jamais tapée.
+                this.dive.fb = `« ${v.nom} » : cette réponse a déjà été donnée.`;
             } else if (v.raison === 'deja') {
                 this.dive.fbType = '';
                 this.dive.fb = 'Tu as déjà répondu à cette question.';

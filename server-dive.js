@@ -33,7 +33,7 @@ function etatNeuf() {
         decor: 'ocean',
         questions: 15,     // de 10 a 30, au curseur ; voir DIVE_CONFIG
         difficulte: 'normal',
-        souffle: 15,       // de 10 a 30 par pas de 5 ; 15 depuis le 6 dec. 2026
+        souffle: 20,       // de 10 a 30 par pas de 5 ; 20 (15 le temps du 6 dec. 2026, revenu a 20 le 7)
         familles: ['persos', 'oeuvres', 'industrie'],
         // ⚠️ LE RYTHME DU SALON. `true` : tout le monde répond à la même
         // question en même temps, et les mètres d'une réponse SE PARTAGENT
@@ -62,6 +62,13 @@ function etatNeuf() {
         // en mêlée, dès que la moitié a fini, les autres ont une minute.
         // Voir `armerFinale`.
         finale: true,
+        // 🔁 LES RÉPONSES DÉJÀ DITES, acceptées par défaut (Adem, 7 déc.
+        // 2026). `true` : on peut redire une réponse déjà donnée dans la
+        // partie, par soi comme par un autre. `false` : tout ce qui a été dit
+        // une fois — par n'importe qui — est refusé jusqu'à la fin. Voir
+        // `dejaDites` et `saisir`.
+        redites: true,
+        dejaDites: new Set(), // tout ce qui a été donné dans la partie, tous joueurs
         finaleA: null,        // l'échéance, quand il est armé
         tFinale: null,
         numero: 0,
@@ -221,6 +228,7 @@ function creerModule(deps) {
         etat.numero = 0;
         etat.tirage = tirage;
         etat.brulees = new Set();
+        etat.dejaDites = new Set();
         // Le cache des listes et l'annonce groupée repartent de zéro : une
         // partie rejouée ne doit rien hériter de la précédente.
         if (etat.tPlongeurs) { clearTimeout(etat.tPlongeurs); etat.tPlongeurs = null; }
@@ -435,14 +443,27 @@ function creerModule(deps) {
         // ce qu'on lit entre parenthèses ne doit pas faire plonger. On paie
         // donc le premier palier, quelle que soit la cote de la réponse.
         // Copie, jamais la liste elle-même : elle est en cache et partagée.
-        if (liste && liste._exemplesClefs && liste._exemplesClefs.has(clef)) {
+        // ⚠️ Pas quand on ne les a pas montrés (`moi.nues`, le dernier palier
+        // en sans fond) : trouver seul la réponse la plus connue n'est pas
+        // recopier, elle paie alors ce qu'elle vaut.
+        if (!(melee && moi.nues) && liste && liste._exemplesClefs && liste._exemplesClefs.has(clef)) {
             trouve = Object.assign({}, trouve, { palier: 1 });
         }
         // ⚠️ Deux refus distincts, et il faut les distinguer à l'écran :
         // « brûlée » veut dire que la réponse était bonne mais déjà prise
         // dans cette partie, ce qui est une information de jeu ;
         // « inconnue » veut dire qu'elle n'existe pas.
-        if (brulees.has(clef)) return { ok: false, raison: 'brulee', nom: trouve.nom };
+        // 🔁 LE RÉGLAGE `redites`. Par défaut (`true`) rien n'est refusé :
+        // ni ce qu'un autre a dit, ni ce qu'on a dit soi-même plus tôt —
+        // `brulees` ne sert plus alors qu'à `apprendre`. Éteint, tout ce qui a
+        // été donné dans la partie est refusé, à tous.
+        // ⚠️ `dejaDites` se remplit À LA RÉSOLUTION en tour par tour, pas à la
+        // saisie : sur la MÊME question, plusieurs joueurs doivent pouvoir
+        // donner la même réponse — c'est le partage des mètres, la règle du
+        // mode. En mêlée chacun a sa question, on le remplit tout de suite.
+        if (etat.redites === false && (brulees.has(clef) || etat.dejaDites.has(clef))) {
+            return { ok: false, raison: 'brulee', nom: trouve.nom };
+        }
 
         const reste = Math.max(0, (finA - Date.now()) / 1000);
         moi.aRepondu = true;
@@ -454,6 +475,7 @@ function creerModule(deps) {
             // libre pour les autres — ils ne sont pas sur la même question
             // au même moment, se la prendre n'aurait aucun sens.
             moi.brulees.add(clef);
+            etat.dejaDites.add(clef);
             moi.reponse = { reste, palier: trouve.palier, nom: trouve.nom,
                             poids: trouve.poids || 0, metres: trouve.metres };
             if (moi.minuteur) clearTimeout(moi.minuteur);
@@ -637,8 +659,19 @@ function creerModule(deps) {
     // de la partie et la relecture gardent l'énoncé nu.
     const echapper = (s) => String(s).replace(/[&<>"]/g,
         (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    function texteAffiche(question, liste) {
+    // 🕳️ LE DERNIER PALIER SE JOUE SANS SUGGESTIONS (Adem, 7 déc. 2026) — en
+    // plongée sans fond seulement, et quel que soit le décor (Trou noir,
+    // Challenger Deep…). Là, il n'y a plus de béquille : on sait, ou l'on
+    // remonte. 9500 est la dernière entrée de `PROFONDEURS`
+    // (src/script/dive-monde.js), commune aux quatre décors ; les deux
+    // doivent bouger ensemble.
+    const ABYSSE = 9500;
+    function sansSuggestions(etat, e) {
+        return !!(etat.sansFond && e && (e.profondeur || 0) >= ABYSSE);
+    }
+    function texteAffiche(question, liste, nues) {
         if (!question) return null;
+        if (nues) return question.texte;
         // ⚠️ PAS DE SUGGESTIONS SOUS DIX RÉPONSES (Adem, 5 déc. 2026) : sur
         // « l'équipe Taka » (4 réponses), en donner deux, c'est livrer la
         // moitié de la liste. Les suggestions débloquent une question large ;
@@ -771,11 +804,14 @@ function creerModule(deps) {
         if (e.minuteur) clearTimeout(e.minuteur);
         e.minuteur = setTimeout(() => resoudrePour(gameState, playerId), souffle * 1000);
 
+        // ⚠️ FIGÉ À L'ENVOI : c'est ce que le joueur a VU qui décide si une
+        // suggestion paie le minimum, pas sa profondeur au moment de répondre.
+        e.nues = sansSuggestions(etat, e);
         versJoueur(gameState, playerId, 'dive-question', {
             numero: e.numero + 1,
             total: etat.sansFond ? 0 : etat.questions,
             vies: etat.sansFond ? e.vies : 0,
-            texte: texteAffiche(question, e.liste),
+            texte: texteAffiche(question, e.liste, e.nues),
             famille: question.famille,
             souffle,
             possibles: e.liste.length,
@@ -1028,6 +1064,7 @@ function creerModule(deps) {
                 if (e && e.brulees) e.brulees.add(clef);
             }
             etat.brulees.add(clef);
+            etat.dejaDites.add(clef);
         }
 
         // Ceux qui n'ont rien trouvé remontent. Jamais au-dessus de la
@@ -1387,7 +1424,7 @@ function creerModule(deps) {
             numero: numero + 1,
             total: etat.questions,
             // La liste est au cache (`listeDe`) : la reprendre ne coûte rien.
-            texte: question ? texteAffiche(question, listeDe(etat, question)) : null,
+            texte: question ? texteAffiche(question, listeDe(etat, question), melee && moi.nues) : null,
             famille: question ? question.famille : '',
             // Le souffle DE CETTE QUESTION, pas ce qu'il en reste : c'est lui
             // que la bandelette annonce (« Souffle 14 s »), et il se réduit

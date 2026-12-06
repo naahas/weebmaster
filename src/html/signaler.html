@@ -7,170 +7,159 @@
     <title>Signaler un bug — ShonenMaster</title>
     <meta name="description"
         content="Signale un bug, propose une idée ou laisse une remarque sur ShonenMaster. Tout est lu.">
-    <meta name="theme-color" content="#0a0a0a">
-    <link rel="icon" type="image/png" href="/logo.png">
+    <meta name="theme-color" content="#0c0b0a">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+    <link rel="apple-touch-icon" href="/favicon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Orbitron:wght@700;800&family=Poppins:wght@400;600&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&display=swap"
         rel="stylesheet">
     <!-- ⚠️ LA MEME FEUILLE QUE LES PAGES LEGALES. Cette page vit a cote
-         d elles, dans le pied de l accueil : lui donner son propre habillage
-         aurait fait trois pages qui se ressemblent presque, ce qui se
-         remarque bien plus qu une difference franche. -->
+         d elles, dans le pied de l accueil : meme fond, meme titre, meme
+         bouton de retour. Seul le corps change — un formulaire, pas un texte. -->
     <link rel="stylesheet" href="/legal.css">
-    <!-- ⚠️ LA MEME COUPE QUE PARTOUT, ET ELLE MANQUAIT ICI. Voir
-         conditions.html pour le detail : script sans `defer`, et `son.js`
-         avec, sinon la coupe se joue en silence. -->
+    <!-- ⚠️ LA MEME COUPE QUE PARTOUT. Voir conditions.html pour le detail :
+         script sans `defer`, et `son.js` avec, sinon la coupe se joue en
+         silence. -->
     <link rel="stylesheet" href="/transition.css">
     <script src="/transition-page.js"></script>
     <script src="/son.js"></script>
     <style>
         /* ⚠️ CETTE PAGE SE LIT SANS DEFILER, et c est sa contrainte
-           principale. Les pages legales a cote sont LONGUES par nature : on
-           y descend, c est normal. Celle-ci demande une ACTION, et un
-           formulaire dont le bouton d envoi est sous la ligne de flottaison
-           perd une part de ceux qui l ouvrent — ils ne voient pas qu il y a
-           quelque chose a valider.
-           Les valeurs ci-dessous resserrent donc l habillage herite de
-           `legal.css` : titre, marges, encadre. Mesure a 1100 x 860, la
-           page entiere tient. */
-        .l-page { padding: 1.8rem 1.5rem 1.6rem; }
-        .l-retour { margin-bottom: 1.3rem; }
-        .l-titre { font-size: clamp(1.5rem, 4.5vw, 1.95rem); }
-        .l-date { margin-top: 0.4rem; }
-        .l-resume { margin: 1.35rem 0 0; padding: 0.9rem 1.2rem; font-size: 0.9rem; }
-        .l-pied { margin-top: 1.4rem; padding-top: 0.9rem; font-size: 0.8rem; }
+           principale. Les pages legales a cote sont LONGUES par nature ;
+           celle-ci demande une ACTION, et un formulaire dont le bouton
+           d envoi est sous la ligne de flottaison perd une part de ceux qui
+           l ouvrent. D ou DEUX COLONNES au bureau — le conseil a gauche, le
+           formulaire a droite — plutot que l un sous l autre : la DA porte
+           un titre de quatre rem, et empiles, les deux blocs repoussaient le
+           bouton sous les 860 px. */
+        .l-tete { margin-bottom: clamp(1.4rem, 3.5vh, 2.2rem); }
+        .f-corps {
+            display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 40rem);
+            gap: clamp(1.6rem, 4vw, 3.5rem); align-items: start;
+        }
+        .f-corps .l-resume { margin: 0; }
+        .f-corps .l-resume p + p { margin-top: .7rem; }
 
-        /* ── Le formulaire. Une seule colonne, des champs larges : on ecrit
-           ici depuis un telephone aussi souvent que depuis un bureau. ── */
-        .f-champ { margin: 0 0 1rem; }
-
-        /* ⚠️ L AIR SOUS L ENCADRE EST PLUS GRAND QUE LE RESTE. Le premier
-           libelle du formulaire venait se coller sous la bulle de conseil, et
-           les deux se lisaient comme un seul bloc — on ne voyait pas ou le
-           texte s arretait et ou la saisie commencait. C est la seule couture
-           de la page qui separe deux NATURES differentes. */
-        .f-formulaire { margin-top: 1.6rem; }
+        /* ── Le formulaire : un pave sombre a tranche d or, la matiere des
+           fiches de /regles. ── */
+        .f-formulaire {
+            --tr: var(--or-t);
+            padding: 22px 24px 20px;
+            background: var(--carte);
+            border: 2.5px solid var(--encre); border-radius: 8px;
+            box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr),
+                5px 5px 0 var(--tr), 6px 6px 0 var(--tr), 7px 7px 0 var(--encre), 12px 16px 22px #0009;
+        }
+        .f-champ { margin: 0 0 1.1rem; }
 
         .f-label {
-            display: block;
-            margin: 0 0 0.45rem;
-            font-size: 0.82rem;
-            font-weight: 600;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--l-or, #f0c75e);
+            display: block; margin: 0 0 .5rem;
+            font: 700 13px/1.4 var(--ui); letter-spacing: .16em; text-transform: uppercase;
+            color: var(--or);
         }
+        .f-label small { font-weight: 600; letter-spacing: .04em; text-transform: none; color: var(--gris); font-size: 13px; }
+        .f-aide { display: block; margin: .4rem 0 0; font-size: 14px; color: var(--gris); }
 
-        .f-aide {
-            display: block;
-            margin: 0.4rem 0 0;
-            font-size: 0.82rem;
-            color: #8b8699;
-        }
-
-        .f-types { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-
+        /* Les trois types : les onglets papier du sommaire, avec un kanji a
+           la place de l emoji — une emoji depend de la police du systeme, et
+           elle etait la seule chose de la page a ne pas etre dans la DA. */
+        .f-types { display: flex; flex-wrap: wrap; gap: 9px; }
         .f-type {
-            flex: 1 1 8rem;
-            padding: 0.7rem 0.9rem;
-            font: inherit;
-            font-size: 0.9rem;
-            text-align: left;
-            color: #cfcadb;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 10px;
-            cursor: pointer;
-            transition: border-color .15s, background .15s, color .15s;
+            --tr: var(--gris);
+            flex: 1 1 7.5rem;
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 7px 12px 7px 10px;
+            font: 700 15px/1.2 var(--ui); text-align: left;
+            color: var(--encre); background: var(--papier);
+            border: 2px solid var(--encre); border-radius: 4px; cursor: pointer;
+            box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--encre);
+            transition: transform .12s, box-shadow .12s;
         }
-        .f-type:hover { border-color: rgba(240, 199, 94, 0.45); color: #fff; }
-        .f-type[aria-pressed="true"] {
-            color: #0b0910;
-            background: var(--l-or, #f0c75e);
-            border-color: var(--l-or, #f0c75e);
-            font-weight: 600;
+        .f-type i { font: 400 16px/1 var(--choc); font-style: normal; color: var(--or-t); }
+        .f-type:hover, .f-type:focus-visible {
+            transform: translate(-2px, -2px);
+            box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr), 5px 5px 0 var(--encre);
         }
+        .f-type[aria-pressed="true"] { --tr: #8a6512; background: linear-gradient(160deg, #ffe08a, #f6bd36); }
+        .f-type[aria-pressed="true"] i { color: var(--encre); }
 
         .f-saisie, .f-zone {
             width: 100%;
-            padding: 0.75rem 0.9rem;
-            font: inherit;
-            font-size: 0.95rem;
-            color: #ece9f3;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 10px;
-            box-sizing: border-box;
+            padding: 11px 13px;
+            font: 500 16px/1.5 var(--ui);
+            color: var(--papier);
+            background: #0a0908;
+            border: 2px solid #ffffff21; border-radius: 4px;
         }
-        .f-saisie:focus, .f-zone:focus {
-            outline: none;
-            border-color: var(--l-or, #f0c75e);
-            background: rgba(255, 255, 255, 0.06);
-        }
-        /* ⚠️ 6rem, ET C EST SUFFISANT : la zone est REDIMENSIONNABLE, et un
+        .f-saisie::placeholder, .f-zone::placeholder { color: #6f685c; }
+        .f-saisie:focus, .f-zone:focus { outline: none; border-color: var(--or); }
+        /* ⚠️ 7rem, ET C EST SUFFISANT : la zone est REDIMENSIONNABLE, et un
            signalement utile tient en trois phrases. Une boite haute a vide
-           suggere qu on attend une dissertation, et coute la hauteur qui
-           obligeait a defiler pour trouver le bouton. */
-        .f-zone { min-height: 6rem; resize: vertical; line-height: 1.55; }
+           suggere qu on attend une dissertation. */
+        .f-zone { min-height: 7rem; resize: vertical; }
+        .f-compteur { float: right; font-weight: 600; letter-spacing: .04em; color: var(--gris); font-variant-numeric: tabular-nums; }
 
-        .f-compteur { float: right; font-size: 0.78rem; color: #6f6a80; font-variant-numeric: tabular-nums; }
-
-        /* ⚠️ LA DERNIERE LIGNE MET LE PSEUDO ET LE BOUTON COTE A COTE. Seuls,
-           ils faisaient deux rangees pour trois mots et un bouton — c est
-           cette hauteur-la qui obligeait a defiler. Le pseudo est borne :
-           seize caracteres n ont jamais demande toute la largeur d une page.
+        /* ⚠️ LA DERNIERE LIGNE MET LE PSEUDO ET LE BOUTON COTE A COTE.
+           Seuls, ils faisaient deux rangees pour trois mots et un bouton.
            `align-items: flex-end` aligne le bas du bouton sur le bas du
            champ, pas sur son libelle. */
-        .f-fin {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: flex-end;
-            gap: 1rem 1.25rem;
-            margin-top: 1.2rem;
-        }
-        .f-fin .f-champ { flex: 0 1 15rem; margin: 0; }
+        .f-fin { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 1.25rem; margin-top: 1.3rem; }
+        .f-fin .f-champ { flex: 1 1 12rem; max-width: 16rem; margin: 0; }
 
+        /* Le bouton d envoi : l or de « Créer salon ». */
         .f-envoyer {
-            padding: 0.8rem 2rem;
-            font: inherit;
-            font-size: 0.9rem;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: #0b0910;
-            background: var(--l-or, #f0c75e);
-            border: 0;
-            border-radius: 999px;
-            cursor: pointer;
+            --tr: #8a6512;
+            margin-left: auto;
+            padding: 11px 30px 10px;
+            font: 400 17px/1 var(--choc); letter-spacing: .02em;
+            color: var(--encre); background: linear-gradient(160deg, #ffe08a, #f6bd36);
+            border: 2.5px solid var(--encre); border-radius: 4px; cursor: pointer;
+            box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--encre);
+            transition: transform .12s, box-shadow .12s;
+        }
+        .f-envoyer:hover:not([disabled]), .f-envoyer:focus-visible {
+            transform: translate(-2px, -2px);
+            box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr),
+                5px 5px 0 var(--tr), 6px 6px 0 var(--encre);
         }
         .f-envoyer[disabled] { opacity: .5; cursor: default; }
 
-        .f-mot {
-            margin: 1rem 0 0;
-            font-size: 0.9rem;
-            line-height: 1.6;
-            min-height: 1.6em;
-        }
-        .f-mot.ok { color: #34d399; }
-        .f-mot.ko { color: #f87171; }
+        .f-mot { margin: .9rem 0 0; font-size: 15px; min-height: 1.5em; }
+        .f-mot:empty { display: none; }
+        .f-mot.ok { color: var(--vert); }
+        .f-mot.ko { color: #ff7a7a; }
 
-        /* L'accusé de réception remplace le formulaire : laisser le
-           formulaire rempli sous un « merci » invite à renvoyer la même
-           chose, et c'est ce qu'on reçoit en double. */
+        /* L accuse de reception remplace le formulaire : laisser le
+           formulaire rempli sous un « merci » invite a renvoyer la meme
+           chose, et c est ce qu on recoit en double. */
         .f-merci { display: none; }
-        .f-merci h2 { margin-top: 0; }
+        .f-merci h2 { margin: 0 0 1.2rem; font: 400 2rem/1.1 var(--choc); color: var(--papier); }
         body.envoye .f-formulaire { display: none; }
         body.envoye .f-merci { display: block; }
         /* ⚠️ L ENCADRE DE CONSEIL PART AVEC LE FORMULAIRE. « Ce qui aide le
-           plus : dire ce que tu faisais… » s adresse a quelqu un qui n a pas
-           encore ecrit. Laisse au-dessus du « Reçu, merci », il lisait comme
-           un reproche — voila ce que tu aurais du mettre. */
+           plus… » s adresse a quelqu un qui n a pas encore ecrit. Laisse a
+           cote du « Reçu, merci », il lisait comme un reproche. */
         body.envoye .l-resume { display: none; }
+        body.envoye .f-corps { grid-template-columns: minmax(0, 1fr); }
+
+        @media (max-width: 860px) {
+            .f-corps { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
+        }
+        @media (max-width: 600px) {
+            .f-formulaire { padding: 18px 15px 16px; }
+            .f-fin .f-champ { max-width: none; }
+            .f-envoyer { width: 100%; }
+            /* Les trois types sur UNE ligne : a la base, « Autre chose » tombait
+               seul sur la seconde et se lisait comme un bouton a part. */
+            .f-types { flex-wrap: nowrap; gap: 7px; }
+            .f-type { flex: 1 1 0; min-width: 0; padding: 7px 6px; gap: 5px; font-size: 13.5px; white-space: nowrap; justify-content: center; }
+        }
     </style>
 </head>
 
 <body>
+    <div class="l-fond" aria-hidden="true"></div>
     <main class="l-page">
 
         <a class="l-retour" href="/">
@@ -181,72 +170,75 @@
             Retour au jeu
         </a>
 
-        <h1 class="l-titre">Signaler quelque chose</h1>
-        <p class="l-date">Un bug, une idée, une remarque — tout est lu.</p>
+        <header class="l-tete">
+            <span class="l-kanji" aria-hidden="true">報</span>
+            <h1 class="l-titre">Signaler quelque chose</h1>
+            <p class="l-date">Un bug, une idée, une remarque — tout est lu</p>
+        </header>
 
-        <div class="l-resume">
-            <p><strong>Ce qui aide le plus :</strong> dire ce que tu faisais, ce que tu attendais, et ce qui
-                s'est passé à la place. Le mode de jeu et le moment précis valent mieux qu'une longue
-                explication.</p>
-        </div>
-
-        <form class="f-formulaire" id="formulaire" novalidate>
-
-            <div class="f-champ">
-                <span class="f-label" id="lbl-type">De quoi s'agit-il ?</span>
-                <div class="f-types" role="group" aria-labelledby="lbl-type">
-                    <button type="button" class="f-type" data-type="bug" aria-pressed="true">
-                        🐛 Un bug
-                    </button>
-                    <button type="button" class="f-type" data-type="suggestion" aria-pressed="false">
-                        💡 Une idée
-                    </button>
-                    <button type="button" class="f-type" data-type="autre" aria-pressed="false">
-                        💬 Autre chose
-                    </button>
-                </div>
+        <div class="f-corps">
+            <div class="l-resume">
+                <p><strong>Ce qui aide le plus :</strong> dire ce que tu faisais, ce que tu attendais, et ce qui
+                    s'est passé à la place.</p>
+                <p>Le mode de jeu et le moment précis valent mieux qu'une longue explication.</p>
             </div>
 
-            <div class="f-champ">
-                <label class="f-label" for="message">
-                    Raconte <span class="f-compteur"><span id="n">0</span> / 2000</span>
-                </label>
-                <textarea class="f-zone" id="message" maxlength="2000"
-                    placeholder="J'étais en BombAnime à 4 joueurs, j'ai validé un nom et la bombe a sauté quand même…"></textarea>
-                <span class="f-aide">Cinq caractères au minimum. Rien d'autre n'est obligatoire.</span>
-            </div>
+            <form class="f-formulaire" id="formulaire" novalidate>
 
-            <!-- ⚠️ PLUS DE CHAMP « pour te répondre ». Il demandait une
-                 adresse pour une réponse qu'on ne promet pas, et c'est
-                 justement le genre de champ qui fait refermer un formulaire.
-                 Qui veut être recontacté le met dans son message.
-                 ℹ️ La colonne `contact` reste en base et la route l'accepte
-                 toujours : une colonne vide ne coûte rien, une migration
-                 pour la retirer si — et le panneau ne l'affiche que
-                 lorsqu'elle est remplie. -->
-            <div class="f-fin">
                 <div class="f-champ">
-                    <label class="f-label" for="pseudo">Ton pseudo <span style="text-transform:none;font-weight:400;color:#6f6a80">(facultatif)</span></label>
-                    <input class="f-saisie" id="pseudo" maxlength="16" autocomplete="off" placeholder="Tengu553">
+                    <span class="f-label" id="lbl-type">De quoi s'agit-il ?</span>
+                    <div class="f-types" role="group" aria-labelledby="lbl-type">
+                        <button type="button" class="f-type" data-type="bug" aria-pressed="true">
+                            <i aria-hidden="true">虫</i>Un bug
+                        </button>
+                        <button type="button" class="f-type" data-type="suggestion" aria-pressed="false">
+                            <i aria-hidden="true">案</i>Une idée
+                        </button>
+                        <button type="button" class="f-type" data-type="autre" aria-pressed="false">
+                            <i aria-hidden="true">話</i>Autre chose
+                        </button>
+                    </div>
                 </div>
-                <button class="f-envoyer" id="envoyer" type="submit">Envoyer</button>
-            </div>
-            <p class="f-mot" id="mot" role="status" aria-live="polite"></p>
-        </form>
 
-        <!-- ⚠️ PAS DE SECONDE PHRASE. Celle d avant promettait une reponse
-             « si tu as laisse de quoi te repondre » — or le champ qui servait
-             a ca n existe plus, et promettre une reponse qu on ne tiendra pas
-             toujours vaut moins que ne rien promettre. « Reçu » est ce que la
-             personne est venue chercher. -->
-        <div class="f-merci" id="merci">
-            <h2>Reçu, merci.</h2>
-            <p><a class="l-retour" href="/" style="margin-top:1.2rem">Retour au jeu</a></p>
+                <div class="f-champ">
+                    <label class="f-label" for="message">
+                        Raconte <span class="f-compteur"><span id="n">0</span> / 2000</span>
+                    </label>
+                    <textarea class="f-zone" id="message" maxlength="2000"
+                        placeholder="J'étais en BombAnime à 4 joueurs, j'ai validé un nom et la bombe a sauté quand même…"></textarea>
+                    <span class="f-aide">Cinq caractères au minimum. Rien d'autre n'est obligatoire.</span>
+                </div>
+
+                <!-- ⚠️ PLUS DE CHAMP « pour te répondre ». Il demandait une
+                     adresse pour une réponse qu'on ne promet pas, et c'est
+                     justement le genre de champ qui fait refermer un formulaire.
+                     ℹ️ La colonne `contact` reste en base et la route l'accepte
+                     toujours ; le panneau ne l'affiche que lorsqu'elle est remplie. -->
+                <div class="f-fin">
+                    <div class="f-champ">
+                        <label class="f-label" for="pseudo">Ton pseudo <small>(facultatif)</small></label>
+                        <input class="f-saisie" id="pseudo" maxlength="16" autocomplete="off" placeholder="Tengu553">
+                    </div>
+                    <button class="f-envoyer" id="envoyer" type="submit">Envoyer</button>
+                </div>
+                <p class="f-mot" id="mot" role="status" aria-live="polite"></p>
+            </form>
+
+            <!-- ⚠️ PAS DE SECONDE PHRASE : promettre une réponse qu'on ne
+                 tiendra pas toujours vaut moins que ne rien promettre.
+                 « Reçu » est ce que la personne est venue chercher. -->
+            <div class="f-merci" id="merci">
+                <h2>Reçu, merci.</h2>
+                <a class="l-retour" href="/">Retour au jeu</a>
+            </div>
         </div>
 
         <footer class="l-pied">
-            <a href="/conditions">Conditions d'utilisation</a> ·
+            <a href="/regles">Règles</a>
+            <a href="/rangs">Rangs</a>
+            <a href="/conditions">Conditions d'utilisation</a>
             <a href="/confidentialite">Confidentialité</a>
+            <a href="/signaler" aria-current="page">Signaler un bug</a>
         </footer>
     </main>
 

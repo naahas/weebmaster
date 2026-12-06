@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prototypes — l'aperçu d'un lien de salon</title>
+    <link rel="icon" href="/favicon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        /* La vignette qui paraît quand on colle un lien /XXXX dans Discord,
+           WhatsApp ou X. UNE PAR MODE, fabriquée d'avance (npm run apercus) :
+           le serveur n'a aucune bibliothèque d'image, et le CODE voyage dans
+           le titre de l'aperçu, que Discord écrit en gras juste au-dessus.
+           ?mode=bombanime affiche une carte seule à 1200 × 630 — c'est ce que
+           le script capture. Sans paramètre, les huit en réduction. */
+        :root { --encre: #111; --papier: #f2ece0; --or: #ffc94a; --doux: #a39b8c; --choc: 'Dela Gothic One', 'Yu Gothic', sans-serif; }
+        * { box-sizing: border-box; margin: 0; }
+        body { background: #050505; color: var(--papier); font: 500 15px 'Rajdhani', sans-serif; }
+        body.seule { width: 1200px; height: 630px; overflow: hidden; }
+        .banc { padding: 34px 40px 60px; }
+        .banc h1 { font: 400 32px var(--choc); }
+        .banc > p { color: var(--doux); margin: 6px 0 24px; max-width: 72ch; line-height: 1.45; }
+        .banc .grille { display: grid; grid-template-columns: repeat(auto-fill, 600px); gap: 26px; }
+        .banc .reduc { width: 600px; height: 315px; overflow: hidden; border: 2px solid #000; box-shadow: 4px 4px 0 #3a2c0c; }
+        .banc .reduc .carte { transform: scale(.5); transform-origin: 0 0; }
+        .banc a { color: var(--or); font: 700 13px 'Rajdhani'; letter-spacing: .12em; text-transform: uppercase; display: inline-block; margin-top: 8px; }
+
+        /* ═════════ LA CARTE — 1200 × 630 ═════════ */
+        .carte { position: relative; width: 1200px; height: 630px; overflow: hidden;
+            background: radial-gradient(60% 80% at 82% 55%, color-mix(in srgb, var(--mc) 22%, transparent), transparent 70%), #0a0909; }
+        /* Les lignes de vitesse du salon de l'hôte. */
+        .carte::before { content: ''; position: absolute; inset: 0;
+            background: repeating-linear-gradient(105deg, transparent 0 26px, #ffffff08 26px 28px, transparent 28px 61px, #ffffff05 61px 62px); }
+        .kj { position: absolute; right: -40px; bottom: -150px; font: 400 600px/1 var(--choc);
+            color: color-mix(in srgb, var(--mc) 6%, transparent); -webkit-text-stroke: 3px color-mix(in srgb, var(--mc) 22%, transparent); }
+        /* L'illustration du mode, calée en bas à droite et fondue vers le texte. */
+        .illu { position: absolute; right: -20px; bottom: 0; height: 640px; width: auto;
+            -webkit-mask: linear-gradient(90deg, transparent 0, #000 30%); mask: linear-gradient(90deg, transparent 0, #000 30%);
+            filter: drop-shadow(0 0 40px #000); }
+        .gauche { position: absolute; left: 70px; top: 0; bottom: 0; width: 640px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+        .marque { position: absolute; left: 70px; top: 52px; display: flex; align-items: center; gap: 14px; font: 400 26px var(--choc); letter-spacing: .01em; }
+        .marque i { display: grid; place-items: center; width: 46px; height: 46px; font: 400 24px var(--choc); font-style: normal; color: var(--encre); background: var(--or); border: 3px solid #000; border-radius: 6px; box-shadow: 4px 4px 0 #7a5a12; }
+        .marque b { color: var(--or); font-weight: 400; }
+        .tampon { align-self: flex-start; display: inline-flex; align-items: center; gap: 12px; padding: 8px 18px 6px; font: 700 26px 'Rajdhani'; letter-spacing: .24em; text-transform: uppercase;
+            color: var(--encre); background: var(--mc); border: 3px solid #000; border-radius: 5px; box-shadow: 5px 5px 0 #000; rotate: -2deg; }
+        .tampon span { font: 400 26px var(--choc); letter-spacing: 0; }
+        h2 { font: 400 92px/1 var(--choc); color: var(--papier); text-shadow: 0 5px 0 #000, 0 18px 40px #000c; }
+        .accroche { font: 700 30px/1.2 'Rajdhani'; color: #d8d0c0; max-width: 560px; }
+        .pied { position: absolute; left: 70px; bottom: 50px; display: flex; align-items: center; gap: 14px; font: 700 20px 'Rajdhani'; letter-spacing: .16em; text-transform: uppercase; color: var(--doux); }
+        .pied em { font-style: normal; color: var(--encre); background: var(--papier); padding: 6px 14px 4px; border: 3px solid #000; border-radius: 5px; box-shadow: 4px 4px 0 color-mix(in srgb, var(--mc) 55%, #000), 6px 6px 0 #000; letter-spacing: .1em; }
+    </style>
+</head>
+<body>
+    <div id="racine"></div>
+    <script>
+        const MODES = [
+            { id: 'classic',   nom: 'Classique', kj: '戦', c: '#ffd24a', img: 'kenshin2.webp', acc: 'Le quiz anime et manga, tout le monde sur la même question.' },
+            { id: 'bombanime', nom: 'BombAnime', kj: '爆', c: '#4ade80', img: 'lambo3.webp',   acc: 'Cite un personnage avant que la bombe ne t’explose dessus.' },
+            { id: 'rush',      nom: 'Rush',      kj: '疾', c: '#ffffff', img: 'nagi.webp',     acc: 'Un portrait, un nom. La plus longue série l’emporte.' },
+            { id: 'ascension', nom: 'Ascension', kj: '登', c: '#7fb4ff', img: 'esdeath.webp',  acc: 'Quinze étages d’épreuves. Qui montera le plus haut ?' },
+            { id: 'collect',   nom: 'Collect',   kj: '集', c: '#c3c9d4', img: 'sora.webp',     acc: 'Le jeu de cartes : réunis tes sets avant les autres.' },
+            { id: 'codanime',  nom: 'Codanime',  kj: '密', c: '#bf8a5f', img: 'ranpo3.webp',   acc: 'Deux camps, deux espions, vingt-cinq visages.' },
+            { id: 'dive',      nom: 'Dive',      kj: '深', c: '#22d3ee', img: 'aqua.webp',     acc: 'Plonge le plus profond possible avec des réponses de niche.' },
+            { id: 'clash',     nom: 'Clash',     kj: '比', c: '#ff6a3d', img: null,            acc: 'Deux personnages : lequel est le plus aimé ?' },
+        ];
+        const carte = m =>
+            '<div class="carte" style="--mc:' + m.c + '">' +
+            '<span class="kj">' + m.kj + '</span>' +
+            (m.img ? '<img class="illu" src="/' + m.img + '" alt="">' : '') +
+            '<div class="marque"><i>結</i><span>SHONEN<b>MASTER</b></span></div>' +
+            '<div class="gauche"><span class="tampon"><span>' + m.kj + '</span>' + m.nom + '</span>' +
+            '<h2>Rejoins<br>la partie</h2><p class="accroche">' + m.acc + '</p></div>' +
+            '<div class="pied"><em>Clique pour entrer</em>sans compte · sans téléchargement</div></div>';
+        const voulu = new URLSearchParams(location.search).get('mode');
+        const racine = document.getElementById('racine');
+        if (voulu) {
+            document.body.classList.add('seule');
+            racine.innerHTML = carte(MODES.find(m => m.id === voulu) || MODES[0]);
+        } else {
+            racine.innerHTML = '<div class="banc"><h1>L’aperçu d’un lien de salon</h1><p>Ce qui paraît sous un lien /XXXX collé dans Discord, WhatsApp ou X. ' +
+                'Une image par mode, produite par <b>npm run apercus</b> ; le code du salon est dans le titre de l’aperçu, juste au-dessus.</p><div class="grille">' +
+                MODES.map(m => '<div><div class="reduc">' + carte(m) + '</div><a href="?mode=' + m.id + '">' + m.nom + ' en grand</a></div>').join('') + '</div></div>';
+        }
+    </script>
+</body>
+</html>

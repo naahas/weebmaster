@@ -902,6 +902,7 @@ function reglagesDuSalon(gameState) {
             tourParTour: gameState.dive.tourParTour !== false,
             sansFond: !!gameState.dive.sansFond,
             finale: gameState.dive.finale !== false,
+            redites: gameState.dive.redites !== false,
         },
         // ⚔️ Les deux réglages de Clash. ⚠️ CE CONSTRUCTEUR-CI EST CELUI DE
         // L'OUVERTURE DU SALON, et il n'est pas le même que la section
@@ -936,9 +937,15 @@ function reglagesDuSalon(gameState) {
             serieFiltre: gameState.choice.serieFiltre,
         },
         codanime: {
-            serie: gameState.codanime.serie,
+            // ⚠️ `series` AU PLURIEL, comme `codanime-config` : `serie` n'existe
+            // plus dans l'état, il partait `undefined` et l'hôte qui rouvrait
+            // un salon gardait à l'écran les séries de la session d'avant.
+            // `dureeIndice` et `noms` manquaient aussi — même maladie.
+            series: Array.isArray(gameState.codanime.series) ? gameState.codanime.series : [],
             chrono: gameState.codanime.chrono,
             dureeTour: gameState.codanime.dureeTour,
+            dureeIndice: gameState.codanime.dureeIndice,
+            noms: gameState.codanime.noms,
             piege: gameState.codanime.piege,
         },
     };
@@ -1057,6 +1064,8 @@ function reglagesDeLaPartie(gameState) {
                 tourParTour: d.tourParTour === true,
                 // Le compte à rebours final ne joue qu'en mêlée bornée.
                 finale: d.finale !== false,
+                // 🔁 Les réponses déjà dites, acceptées ou non (7 déc. 2026).
+                redites: d.redites !== false,
                 difficulte: d.difficulte,
             });
         }
@@ -2117,6 +2126,7 @@ app.get('/game/state', (req, res) => {
             tourParTour: gameState.dive.tourParTour !== false,
             sansFond: !!gameState.dive.sansFond,
             finale: gameState.dive.finale !== false,
+            redites: gameState.dive.redites !== false,
             decorsPossibles: DIVE_CONFIG.DECORS,
             questionsMin: DIVE_CONFIG.QUESTIONS_MIN,
             questionsMax: DIVE_CONFIG.QUESTIONS_MAX,
@@ -2170,9 +2180,11 @@ app.get('/game/state', (req, res) => {
             // ⚠️ La série n'est PAS un secret : elle est annoncée dans le
             // salon avant la partie, et elle ne dit rien des camps. Ce qui ne
             // sort pas d'ici, c'est la grille.
-            serie: gameState.codanime.serie,
+            series: Array.isArray(gameState.codanime.series) ? gameState.codanime.series : [],
             chrono: gameState.codanime.chrono,
             dureeTour: gameState.codanime.dureeTour,
+            dureeIndice: gameState.codanime.dureeIndice,
+            noms: gameState.codanime.noms,
             piege: gameState.codanime.piege,
             manche: gameState.codanime.manche,
         } : null,
@@ -4197,6 +4209,25 @@ app.get('/prototypes/classement-podium', (req, res) => {
 app.get('/prototypes/salon-attente', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-salon-attente.html');
 });
+// 🎴 Le meme ecran, passe a la DA de l accueil (papier, encre, or) : cinq
+// pistes, avec mode, nombre de joueurs et vue telephone au banc.
+app.get('/prototypes/salon-hote', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-salon-hote.html');
+});
+
+app.get('/prototypes/salon-rejoint', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-salon-rejoint.html');
+});
+// 📰 L icone qui rouvre le journal de mise a jour : douze pistes, chacune
+// posee a gauche du solde dans une vraie barre du haut, neuve ou deja vue.
+app.get('/prototypes/journal-icone', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-journal-icone.html');
+});
+// 🔗 La vignette d un lien de salon : la source des images og-salon-*.jpg,
+// capturees par npm run apercus. ?mode=x rend une carte seule a 1200 x 630.
+app.get('/prototypes/apercu-salon', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-apercu-salon.html');
+});
 
 // 🧪 Les avatars a l essai, dans le vrai cercle de BombAnime.
 app.get('/prototypes/avatars', (req, res) => {
@@ -4570,7 +4601,11 @@ app.post('/api/boutique/moi', async (req, res) => {
 // ℹ️ Et ça se corrige SANS DÉPLOIEMENT : les deux sont des variables
 // d'environnement, relevables depuis Heroku — et la page suit toute seule,
 // elle tient le nombre du serveur, onglet par onglet.
-const CLASSEMENT_MIN_PARTIES = parseInt(process.env.CLASSEMENT_MIN_PARTIES, 10) || 1;
+// ⚠️ CINQ PARTIES, ET PARTOUT, depuis le 7 déc. 2026 (demandé par Adem) :
+// Rang et Records compris, qui n'avaient aucun plancher. Un compte ouvert
+// pour une partie remplissait le bas de chaque tableau de lignes « 0
+// d'affilée » ; cinq parties, c'est un joueur qui est revenu.
+const CLASSEMENT_MIN_PARTIES = parseInt(process.env.CLASSEMENT_MIN_PARTIES, 10) || 5;
 const CLASSEMENT_MIN_TAUX = parseInt(process.env.CLASSEMENT_MIN_TAUX, 10) || 5;
 const CLASSEMENT_LIGNES = 50;
 
@@ -4581,9 +4616,27 @@ const CLASSEMENT_LIGNES = 50;
 // ⚠️ Zéro veut dire « aucun plancher », et c'est ce que la page attend pour
 // faire DISPARAITRE la mention au lieu d'annoncer une règle inexistante.
 function plancherDuClassement(type) {
-    if (type === 'rang' || type === 'records') return 0;
-    if (type === 'victoires') return CLASSEMENT_MIN_TAUX;
+    if (type === 'victoires') return Math.max(CLASSEMENT_MIN_TAUX, CLASSEMENT_MIN_PARTIES);
     return CLASSEMENT_MIN_PARTIES;
+}
+
+// 🚫 LES LIGNES À ZÉRO NE S'AFFICHENT PAS (7 déc. 2026). « 0 d'affilée »,
+// « 0 % » ou « +0 XP ce mois-ci » n'est pas une place, c'est une absence :
+// trente lignes de zéros en bas de l'onglet Streak ne disaient rien. La
+// colonne à tester, onglet par onglet — absente, l'onglet ne peut pas
+// produire de zéro (l'XP et les parties ne valent rien sous le plancher).
+const CLASSEMENT_SANS_ZERO = { victoires: 'taux', serie: 'meilleure_serie', progression: 'xp_30j' };
+
+// La colonne sur laquelle se compte le plancher. Sans mode : le total. Avec
+// un mode : le total aussi, sauf pour le taux et la série, qui se mesurent
+// sur les parties DU mode — voir la route du classement.
+//
+// 👥 `parties` ne compte que les parties à TROIS HUMAINS ou plus (7 déc.
+// 2026) : le filtre vit dans les vues, docs/classement-vues.sql, et le
+// plancher de cinq porte donc sur ces parties-là, onglet par onglet.
+function colonnePlancher(type, mode) {
+    if (!mode) return 'parties';
+    return type === 'victoires' || type === 'serie' ? 'parties' : 'parties_total';
 }
 
 // ⚠️ Les modes classables ne sont pas tous les modes. `choice` n'est pas
@@ -4805,10 +4858,15 @@ app.get('/api/classement', async (req, res) => {
             if (!def) return res.json({ lignes: [], seaux: [] });
 
             let q = supabase.from('parties_jouees')
-                .select('score, reglages, cree_le, comptes!inner(pseudo, avatar, titre_prefixe, titre_suffixe, xp)')
+                .select('score, reglages, cree_le, comptes!inner(pseudo, avatar, titre_prefixe, titre_suffixe, xp, parties)')
                 .eq('mode', m)
                 .eq('avec_bots', false)
-                .not('score', 'is', null);
+                .not('score', 'is', null)
+                // ⚠️ Le plancher des records se lit sur le COMPTE (son
+                // compteur de parties, tous modes confondus) : la table ne
+                // porte qu'une partie par ligne. Et zéro n'est pas un record.
+                .gte('comptes.parties', plancherDuClassement('records'))
+                .gt('score', 0);
             if (periode === 'mois') {
                 q = q.gte('cree_le', new Date(Date.now() - 30 * 86400000).toISOString());
             }
@@ -4851,12 +4909,9 @@ app.get('/api/classement', async (req, res) => {
                     { le: r.cree_le, reglages: r.reglages || {} }));
                 if (lignes.length >= CLASSEMENT_LIGNES) break;
             }
-            // ⚠️ `minParties: 0` ET CE N EST PAS UN OUBLI : les records n ont
-            // AUCUN plancher. Ils lisent une partie precise, pas une moyenne —
-            // un seul match suffit a poser un record, c est meme la definition.
-            // La page affichait pourtant « a partir de dix parties jouees » sur
-            // cet onglet, ou c etait faux. Elle le tient desormais d ici.
-            return res.json({ lignes, record: def, minParties: 0 });
+            // ℹ️ Les records n'avaient AUCUN plancher jusqu'au 7 déc. 2026 :
+            // ils ont désormais celui des autres onglets, et la page le dit.
+            return res.json({ lignes, record: def, minParties: plancherDuClassement('records') });
         }
 
         // ── Les tableaux cumulés, lus sur les vues ──
@@ -4864,11 +4919,14 @@ app.get('/api/classement', async (req, res) => {
         let q = supabase.from(vue).select('*');
         if (mode) q = q.eq('mode', mode);
 
-        // ⚠️ LE PLANCHER PORTE SUR LE TOTAL, jamais sur le mode. Cinq parties
-        // de BombAnime pour figurer au classement de BombAnime enfermerait
-        // chaque tableau dans ses habitués ; la règle dit « cinq parties »,
-        // pas « cinq parties de ce mode ».
-        const colonneTotal = mode ? 'parties_total' : 'parties';
+        // ⚠️ LE PLANCHER PORTE SUR LE TOTAL… SAUF POUR LE TAUX ET LA SÉRIE
+        // D'UN MODE (7 déc. 2026). Sur le total, MYSTIIIK trônait 2e du taux
+        // d'Ascension avec « 1 victoire sur 1 » : cinq parties ailleurs lui
+        // ouvraient un tableau où il n'en avait joué qu'une. Or le plancher
+        // existe précisément contre ça (Adem : « 1 game 1 victoire, 3 games 3
+        // victoires »). Ces deux mesures se calculent sur les parties DU
+        // mode : c'est là qu'il faut les cinq. Les cumuls gardent le total.
+        const colonneTotal = colonnePlancher(type, mode);
         // Le classement général par rang échappe au plancher : il mesure
         // l'xp d'une vie de compte, pas une moyenne — rien n'y est faussé
         // par le petit nombre. Le taux de victoire, lui, en demande plus que
@@ -4878,6 +4936,7 @@ app.get('/api/classement', async (req, res) => {
         // dans un tableau de parties jouées. Seul zéro lève le filtre.
         const plancher = plancherDuClassement(type);
         if (plancher) q = q.gte(colonneTotal, plancher);
+        if (CLASSEMENT_SANS_ZERO[type]) q = q.gt(CLASSEMENT_SANS_ZERO[type], 0);
 
         const tris = {
             rang:        [['xp', false]],
@@ -4973,7 +5032,7 @@ app.get('/api/classement/joueur', async (req, res) => {
                        serie: 'meilleure_serie', progression: 'xp_30j' };
     const col = colonnes[type] || 'xp';
     const vue = mode ? 'v_classement_mode' : 'v_classement';
-    const colonneTotal = mode ? 'parties_total' : 'parties';
+    const colonneTotal = colonnePlancher(type, mode);
 
     try {
         // ⚠️ `ilike` et non `eq` : on cherche « Nahass » comme « nahass ».
@@ -5015,6 +5074,13 @@ app.get('/api/classement/joueur', async (req, res) => {
         if (plancher) {
             c = c.gte(colonneTotal, plancher);
             t = t.gte(colonneTotal, plancher);
+        }
+        // 🚫 Et la même règle du zéro que le tableau : à zéro on n'y figure
+        // pas, donc on n'a pas de place — on le dit au lieu d'un « 31e ».
+        const sansZero = CLASSEMENT_SANS_ZERO[type];
+        if (sansZero) {
+            if (!(Number(moi[sansZero]) > 0)) return res.json({ trouve: true, aZero: true });
+            t = t.gt(sansZero, 0);
         }
         const [devant, total] = await Promise.all([c, t]);
 
@@ -5541,8 +5607,55 @@ app.post('/api/retour', async (req, res) => {
 // a l oral). Un /:code plus large avalerait /question, /prototypes, /saisie et
 // tous les fichiers servis a la racine. Les minuscules sont acceptees, le
 // client les remet en majuscules : personne ne tape un lien en capitales.
+//
+// 🔗 L'APERÇU DU LIEN (7 déc. 2026). Collé dans Discord, WhatsApp ou X, le
+// lien d'un salon OUVERT montre la vignette de SON mode et le code dans le
+// titre — « Salon K7QF · BombAnime ». Les robots ne lancent pas le script :
+// tout doit être dans le HTML servi, d'où la réécriture des balises ici.
+// ⚠️ UNE IMAGE PAR MODE, FABRIQUÉE D'AVANCE (`npm run apercus`,
+// src/img/og-salon-*.jpg) : le serveur n'a aucune bibliothèque d'image, et
+// en ajouter une pour écrire quatre lettres ne valait pas une dépendance
+// native de plus au déploiement. Le code vit dans le titre, que Discord
+// écrit en gras juste au-dessus de l'image.
+// ⚠️ `?v=` + la date du fichier : Discord garde une image en cache bien
+// plus longtemps que nous, une vignette régénérée doit changer d'adresse.
+// ⚠️ Salon inconnu ou fermé : la page telle quelle, avec l'aperçu du site.
+// Le client dira « code invalide », mais le lien partagé ne promet rien.
+// ⚠️ Rien d'autre ne sort : ni joueurs, ni hôte, ni réglages. Le code est
+// déjà dans l'adresse ; le mode, c'est ce que l'hôte veut faire savoir.
+const APERCU_NOMS = { classic: 'Classique', rivalry: 'Classique', bombanime: 'BombAnime', rush: 'Rush',
+    ascension: 'Ascension', collect: 'Collect', codanime: 'Codanime', dive: 'Dive', clash: 'Clash' };
+let pageAccueil = { mtime: 0, html: '' };
+function htmlAccueil() {
+    const chemin = __dirname + '/src/html/home.html';
+    const m = fs.statSync(chemin).mtimeMs;
+    if (m !== pageAccueil.mtime) pageAccueil = { mtime: m, html: fs.readFileSync(chemin, 'utf8') };
+    return pageAccueil.html;
+}
+function versionApercu(id) {
+    try { return Math.round(fs.statSync(__dirname + '/src/img/og-salon-' + id + '.jpg').mtimeMs).toString(36); }
+    catch (e) { return null; }
+}
 app.get('/:code([A-HJ-NP-Za-hj-np-z2-9]{4})', (req, res) => {
-    res.sendFile(__dirname + '/src/html/home.html');
+    const code = req.params.code.toUpperCase();
+    const room = roomParCode(code);
+    const nom = room && APERCU_NOMS[room.lobbyMode];
+    const id = room && (room.lobbyMode === 'rivalry' ? 'classic' : room.lobbyMode);
+    const v = nom && versionApercu(id);
+    if (!v) return res.sendFile(__dirname + '/src/html/home.html');
+    const origine = process.env.NODE_ENV === 'production' ? 'https://shonenmaster.com' : req.protocol + '://' + req.get('host');
+    const titre = 'Salon ' + code + ' · ' + nom + ' — rejoins la partie';
+    const desc = 'Une partie de ' + nom + ' t\'attend sur ShonenMaster. Clique, choisis un pseudo, tu es dedans : sans compte, sans téléchargement.';
+    const image = origine + '/og-salon-' + id + '.jpg?v=' + v;
+    let html = htmlAccueil();
+    const poser = (motif, valeur) => { html = html.replace(motif, (_, avant) => avant + valeur + '"'); };
+    poser(/(<meta property="og:title" content=")[^"]*"/, titre);
+    poser(/(<meta property="og:description"\s+content=")[^"]*"/, desc);
+    poser(/(<meta property="og:url" content=")[^"]*"/, origine + '/' + code);
+    poser(/(<meta property="og:image" content=")[^"]*"/, image);
+    poser(/(<meta name="twitter:title" content=")[^"]*"/, titre);
+    poser(/(<meta name="twitter:image" content=")[^"]*"/, image);
+    res.type('html').set('Cache-Control', 'no-store').send(html);
 });
 
 // ============================================
@@ -5854,6 +5967,18 @@ app.post('/admin/dive/set-tour', (req, res) => {
 // 🏁 LE COMPTE À REBOURS FINAL (voir `FINALE_MS` dans DIVE_CONFIG). Refusé
 // en pleine partie, comme les autres : il s'arme au moment où la moitié a
 // fini, et l'éteindre après coup laisserait un minuteur sans réglage.
+// 🔁 LES RÉPONSES DÉJÀ DITES (7 déc. 2026, Adem) : oui par défaut. Refusé en
+// pleine partie comme les autres — changer la règle au milieu rendrait
+// légale, ou interdite, une réponse que tout le monde a vue jouer autrement.
+app.post('/admin/dive/set-redites', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const redites = !!(req.body && req.body.redites);
+    gameState.dive.redites = redites;
+    diffuser(gameState, 'dive-config', { redites });
+    res.json({ success: true, redites });
+});
+
 app.post('/admin/dive/set-finale', (req, res) => {
     const gameState = req.room;
     if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });

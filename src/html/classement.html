@@ -8,7 +8,8 @@
     <meta name="description"
         content="Le classement de ShonenMaster : les meilleurs rangs, les taux de victoire par mode, les séries et les records de chaque jeu.">
     <meta name="theme-color" content="#0a0a0a">
-    <link rel="icon" type="image/png" href="/logo.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+    <link rel="apple-touch-icon" href="/favicon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&family=Poppins:wght@400;600;700&family=Bebas+Neue&display=swap"
@@ -46,16 +47,18 @@
 
     <main class="c-page">
 
-        <a class="c-retour" href="/">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19 12H5M12 19l-7-7 7-7" />
-            </svg>
-            Retour au jeu
-        </a>
-
+        <!-- ⚠️ LE RETOUR EST SUR LA LIGNE DU TITRE (7 déc. 2026) : seul
+             au-dessus, il coûtait une ligne entière et repoussait tout le
+             tableau de bord d'autant. -->
         <header class="c-tete">
             <h1 class="c-titre"><span class="c-sceau" aria-hidden="true">番</span>Classement</h1>
+            <a class="c-retour" href="/">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+                Retour au jeu
+            </a>
         </header>
 
         <!-- 🏆 LE TABLEAU DE BORD — retenu le 6 déc. 2026 (piste E de
@@ -83,6 +86,11 @@
                     <button class="c-onglet ep-fine" role="tab" data-type="parties">Parties<span aria-hidden="true">戦</span></button>
                     <button class="c-onglet ep-fine" role="tab" data-type="progression">Du mois<span aria-hidden="true">月</span></button>
                 </nav>
+                <!-- ⚠️ LA RÈGLE VIT SOUS LES ONGLETS (7 déc. 2026), en une
+                     ligne : elle dépend de l'onglet choisi, c'est donc à côté
+                     de lui qu'on la lit. Elle se réécrit et disparaît quand
+                     elle ne s'applique pas (`minParties` du serveur). -->
+                <p class="c-regle" id="c-regle" hidden></p>
             </aside>
 
             <section class="c-centre">
@@ -104,11 +112,6 @@
                      `peindreFiltres`. ⚠️ On n'offre jamais un filtre qui ne
                      rendrait rien — les seaux viennent des parties jouées. -->
                 <div class="c-filtres" id="filtres"></div>
-
-                <!-- ⚠️ CETTE PHRASE SE RÉÉCRIT ET DISPARAÎT QUAND ELLE NE
-                     S'APPLIQUE PAS : le serveur dit le plancher de l'onglet
-                     (`minParties`), zéro veut dire « pas de mention ». -->
-                <p class="c-regle" id="c-regle" hidden></p>
 
                 <div class="c-mesure">
                     <span id="mesure">—</span>
@@ -215,6 +218,14 @@ var TABLEAUX = {
         appoint: null,
         vide: 'Aucun record pour ce réglage.',
     },
+};
+
+// Ce qui manque quand le serveur répond `aZero` — seuls ces trois onglets
+// écartent les zéros (voir CLASSEMENT_SANS_ZERO dans server.js).
+var RIEN_ENCORE = {
+    victoires: 'aucune victoire pour le moment.',
+    serie: 'aucune série de victoires pour le moment.',
+    progression: 'pas d’XP gagnée ces trente derniers jours.',
 };
 
 var etat = { type: 'rang', mode: null, periode: 'all', seau: 'tous' };
@@ -346,15 +357,22 @@ function statsPodium(l, def) {
     return t ? '<span class="c-stats"><span>' + echappe(t) + '</span></span>' : '';
 }
 
+// 👤 L'étiquette « TOI », À CÔTÉ DU PSEUDO et pas en `::after` : ici
+// `::after` porte déjà la trame en pointillés (`.trame`), et les pavés sont
+// en `overflow: hidden` — une étiquette qui déborde du bord y serait rognée.
+function toi(l) {
+    return estMoi(l.pseudo) ? '<span class="c-toi">TOI</span>' : '';
+}
+
 function pave(l, place, def) {
     if (!l) return '<div></div>';
-    return '<div class="c-pod p' + place + ' ep teinte trame vitesse pop' + (place === 1 ? ' reflet' : '') + '" '
+    return '<div class="c-pod p' + place + ' ep teinte trame vitesse pop' + (place === 1 ? ' reflet' : '') + (estMoi(l.pseudo) ? ' moi' : '') + '" '
         + 'style="' + rc(l) + ';--i:' + (place === 1 ? 0 : place - 1) + '">'
         + cheminee(PARTICULES[place])
         + '<span class="c-place" aria-label="' + place + 'e place">' + place + '</span>'
         + (place === 1 ? '<span class="c-etoile" aria-hidden="true">王</span>' : '')
         + avatar(l)
-        + '<div class="c-nom">' + echappe(l.pseudo) + '</div>'
+        + '<div class="c-nom">' + echappe(l.pseudo) + toi(l) + '</div>'
         + rangHtml(l)
         + '<div class="c-val">' + def.format(l.valeur) + '</div>'
         + statsPodium(l, def)
@@ -368,7 +386,7 @@ function ligne(l, place, def) {
         + 'style="' + rc(l) + ';--i:' + (place - 4) + '">'
         + '<span class="c-num">' + place + '</span>'
         + avatar(l)
-        + '<span class="c-nom">' + echappe(l.pseudo || '—')
+        + '<span class="c-nom">' + echappe(l.pseudo || '—') + toi(l)
           + (appoint ? '<span class="c-sous">' + echappe(appoint) + '</span>' : '') + '</span>'
         + rangHtml(l, 'c-tampon')
         + '<span class="c-val">' + def.format(l.valeur) + '</span>'
@@ -465,8 +483,12 @@ async function charger() {
         var seuilOnglet = Number(data.minParties) || 0;
         var regle = $('c-regle');
         regle.hidden = seuilOnglet < 2;
-        regle.innerHTML = regle.hidden ? '' : 'Les comptes figurent ici à partir de <b>'
-            + seuilOnglet + ' parties jouées</b>, tous modes confondus.';
+        // ⚠️ Même règle que les vues (docs/classement-vues.sql) : seules
+        // comptent les parties à TROIS joueurs ou plus — et, pour le taux et
+        // la série d'un mode, celles DE ce mode (`colonnePlancher`).
+        var duMode = etat.mode && (etat.type === 'victoires' || etat.type === 'serie');
+        regle.innerHTML = regle.hidden ? '' : 'Dès <b>' + seuilOnglet + ' parties</b> à <b>3 joueurs</b>'
+            + (duMode ? ' dans ce mode' : '');
 
         if (etat.type === 'records') {
             var rec = data.record || {};
@@ -540,6 +562,15 @@ async function maPlace(lignes, def) {
         var d = await rep.json();
         if (demande !== maPlaceEnCours) return;
         if (!d.trouve) { boite.hidden = true; return; }
+        // 🚫 À zéro sur cet onglet (aucune victoire, aucune série, pas d'XP
+        // ce mois-ci) : le tableau ne montre pas les zéros, la fiche non plus.
+        if (d.aZero) {
+            boite.removeAttribute('style');
+            boite.innerHTML = '<div class="c-lab">Ta place</div>'
+                + '<div class="c-fiche-sous">Rien à classer ici pour l’instant : ' + RIEN_ENCORE[etat.type] + '</div>';
+            boite.hidden = false;
+            return;
+        }
         if (d.souslePlancher) {
             // ⚠️ LE SEUIL SE RECALCULE — `parties + manque` — plutôt que de
             // s'écrire en dur : il diffère selon l'onglet.
@@ -574,6 +605,9 @@ async function chercher(pseudo) {
         if (demande !== chercheEnCours) return;
         var def = TABLEAUX[etat.type];
         if (!d.trouve) return phrase('Aucun compte nommé <b>' + echappe(pseudo) + '</b>.');
+        if (d.aZero) {
+            return phrase('<b>' + echappe(pseudo) + '</b> n’apparaît pas dans cet onglet : ' + RIEN_ENCORE[etat.type]);
+        }
         if (d.souslePlancher) {
             return phrase('<b>' + echappe(pseudo) + '</b> a joué ' + d.parties + ' partie' + (d.parties > 1 ? 's' : '')
                 + ' — il en faut <b>' + ((d.parties || 0) + (d.manque || 0)) + '</b> pour figurer ici.');
@@ -646,14 +680,16 @@ function peindreRecentes() {
             + '</div>'
             + (v ? '<div class="c-champion">'
                 + (c ? '<span style="--rc:' + rangDe(c.xp).couleur + '">' + avatar(c) + '</span>' : '<span class="c-couronne" aria-hidden="true">王</span>')
-                + '<span><b>' + echappe(v.nom) + '</b> a gagné ' + v.victoires + ' des ' + st.sur + ' dernières</span></div>' : '')
+                + '<span><b>' + echappe(v.nom) + '</b> a gagné ' + v.victoires + ' partie' + (v.victoires > 1 ? 's' : '') + '</span></div>' : '')
             + '</div>';
     }
     h += '<div class="c-bloc ep-fine trame pop" style="--i:2"><h2><span class="c-kj" aria-hidden="true">戦</span>Parties récentes</h2>';
     if (!recentes.parties.length) {
         h += '<p class="c-rien">Aucune partie à trois joueurs ou plus pour l’instant.</p>';
     }
-    recentes.parties.forEach(function (p) {
+    // Cinq à l'écran seulement : le serveur en lit cinquante, et c'est sur
+    // ces cinquante que se calculent les chiffres du bloc du dessus.
+    recentes.parties.slice(0, 5).forEach(function (p) {
         h += '<div class="c-partie">'
             + '<span class="c-mode" style="--mc:' + (TEINTES_MODE[p.mode] || '#555') + '">' + echappe(p.modeLabel) + '</span>'
             + '<span class="c-quand">' + ilYA(p.fin) + '</span>'

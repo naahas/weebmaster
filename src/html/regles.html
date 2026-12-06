@@ -6,118 +6,144 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Les règles des modes — ShonenMaster</title>
     <meta name="description"
-        content="Comment se joue chaque mode de ShonenMaster : Classique, BombAnime, Rush, Ascension, Collect, Codanime. Règles, réglages et nombre de joueurs.">
-    <meta name="theme-color" content="#0a0a0a">
-    <link rel="icon" type="image/png" href="/logo.png">
+        content="Comment se joue chaque mode de ShonenMaster : Classique, BombAnime, Rush, Ascension, Collect, Codanime, Dive. Règles, réglages et nombre de joueurs.">
+    <meta name="theme-color" content="#0c0b0a">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+    <link rel="apple-touch-icon" href="/favicon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Orbitron:wght@700;800&family=Poppins:wght@400;600&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&display=swap"
         rel="stylesheet">
     <!-- ⚠️ LA MEME FEUILLE QUE LES PAGES LEGALES, et c est voulu : ce sont
-         les pages « a cote du jeu », celles du pied de page. Leur donner
-         chacune son habillage ferait trois pages qui se ressemblent PRESQUE,
-         ce qui se remarque bien plus qu une difference franche. -->
+         les pages « a cote du jeu », celles du pied de page. Meme ossature —
+         le sommaire a gauche, le texte a droite —, ici les modes. -->
     <link rel="stylesheet" href="/legal.css">
-    <!-- ⚠️ LA MEME COUPE QUE PARTOUT, ET ELLE MANQUAIT ICI. Voir
-         conditions.html pour le detail : script sans `defer`, et `son.js`
-         avec, sinon la coupe se joue en silence. -->
+    <!-- ⚠️ LA MEME COUPE QUE PARTOUT. Voir conditions.html pour le detail :
+         script sans `defer`, et `son.js` avec, sinon la coupe se joue en
+         silence. -->
     <link rel="stylesheet" href="/transition.css">
     <script src="/transition-page.js"></script>
     <script src="/son.js"></script>
     <style>
-        /* ── La fiche d un mode : un en-tete qui porte le nom et le nombre
-           de joueurs, puis la regle. ── */
-        .r-mode { margin: 0 0 2.75rem; }
+        /* ══════════ LES MODES ══════════
+           ⚠️ LE KANJI ET LA COULEUR DE CHAQUE MODE SONT CEUX DE L ECRAN DES
+           MODES (`modes[].kj` et `.coul` dans app.js). Recopies ici a la
+           main, faute de mieux : app.js fait 15 000 lignes et ne se charge
+           pas pour une page de texte. Un mode qui change de kanji la-bas
+           doit le changer ici, sinon la page des regles parle d un autre
+           jeu que celui qu on vient de quitter.
+           La couleur arrive en style en ligne (`--mc`) sur l onglet et sur
+           la fiche ; tout le reste la lit. */
 
-        .r-tete {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: baseline;
-            gap: 0.6rem 1rem;
-            margin: 0 0 0.6rem;
-            padding-bottom: 0.6rem;
-            border-bottom: 1px solid var(--l-trait);
+        /* L onglet du sommaire : le kanji du mode a la place du numero,
+           assombri comme les marches de /rangs — le blanc du Rush ou le
+           gris de Collect ne se liraient pas sur le papier. */
+        .l-sommaire a .kj {
+            font: 400 17px/1 var(--choc); text-align: center;
+            color: color-mix(in srgb, var(--mc) 62%, #000);
         }
-        .r-tete h2 { margin: 0; border: 0; padding: 0; }
+        .l-sommaire a .nb { display: none; }
+        .l-sommaire a.on .kj { color: var(--encre); }
+        .l-sommaire a.bientot { opacity: .55; }
 
-        /* Le nombre de joueurs se lit AVEC le nom, pas trois lignes plus
-           bas : c est la premiere chose qu on vient verifier quand on
-           choisit un mode a cinq. */
+        /* ── La fiche d un mode : un pave sombre a la tranche de sa
+           couleur. C est la seule matiere de la page qui change d un mode
+           a l autre, et c est ce qui permet de savoir ou l on est en
+           faisant defiler vite. ── */
+        .r-mode {
+            --tr: color-mix(in srgb, var(--mc) 42%, #000);
+            position: relative; isolation: isolate; overflow: hidden;
+            margin: 0 0 2.6rem;
+            padding: 24px 28px 26px;
+            background: var(--carte);
+            border: 2.5px solid var(--encre); border-radius: 8px;
+            box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr),
+                5px 5px 0 var(--tr), 6px 6px 0 var(--tr), 7px 7px 0 var(--encre), 12px 16px 22px #0009;
+            scroll-margin-top: 24px;
+        }
+        /* Le kanji geant en contour, dans le coin BAS : en haut, il passait
+           sous l etiquette des joueurs. Meme signature que le fond de l ecran des modes, a la couleur du mode. */
+        .r-mode::before {
+            content: attr(data-kj); position: absolute; right: -14px; bottom: -34px; z-index: -1;
+            font: 400 11rem/1 var(--choc); color: transparent; pointer-events: none;
+            -webkit-text-stroke: 1.5px color-mix(in srgb, var(--mc) 30%, transparent);
+        }
+        /* Et la trame de points, qui s eteint vers le bas a gauche. */
+        .r-mode::after {
+            content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+            background: radial-gradient(color-mix(in srgb, var(--mc) 16%, transparent) 1.2px, transparent 1.6px) 0 0 / 8px 8px;
+            -webkit-mask: linear-gradient(200deg, #000, transparent 50%); mask: linear-gradient(200deg, #000, transparent 50%);
+        }
+
+        .r-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 14px; }
+        .r-kj {
+            flex: none; display: grid; place-items: center; width: 44px; height: 44px;
+            font: 400 24px/1 var(--choc); color: var(--encre); background: var(--mc);
+            border: 2px solid var(--encre); border-radius: 4px; box-shadow: 3px 3px 0 var(--encre);
+            transform: rotate(-4deg);
+        }
+        .r-tete h2 { margin: 0; font: 400 clamp(1.5rem, 2.6vw, 2rem)/1 var(--choc); color: var(--papier); }
+        /* Le nombre de joueurs se lit AVEC le nom : c est la premiere chose
+           qu on vient verifier quand on choisit un mode a cinq. Une
+           etiquette papier, comme la pastille de joueurs de l accueil. */
         .r-joueurs {
-            margin-left: auto;
-            font-size: 0.78rem;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: var(--l-doux);
-            white-space: nowrap;
+            margin-left: auto; white-space: nowrap;
+            font: 700 13px/1 var(--ui); letter-spacing: .08em; text-transform: uppercase;
+            color: var(--encre); background: var(--papier);
+            border: 2px solid var(--encre); border-radius: 3px; padding: 6px 9px 5px;
+            box-shadow: 2px 2px 0 var(--encre);
         }
-        .r-joueurs b { color: var(--l-or); font-weight: 600; }
+        .r-joueurs b { font: 400 14px/1 var(--choc); }
 
-        .r-resume { margin: 0 0 1rem; }
+        /* « D apres… » : une ATTRIBUTION, pas une decoration. Ces modes sont
+           des transpositions de jeux existants, autant le dire nous-memes,
+           et avant la regle : qui connait le jeu d origine a compris en une
+           ligne. */
+        .r-dapres { margin: -4px 0 12px; font-size: 15px; color: var(--doux); }
+        .r-dapres b { color: var(--papier); }
+        .r-resume { font-size: 18px; color: #ece5d6; }
 
-        /* ── « D apres… » : le jeu dont le mode s inspire.
-           ⚠️ SOUS LE TITRE ET AVANT LA REGLE, pas noye dedans. Qui connait
-           BombParty a compris le mode en une ligne et peut passer a la
-           suivante ; qui ne le connait pas lit la regle, et la mention ne
-           lui a rien coute. Dite au milieu d un paragraphe, elle n aurait
-           servi ni a l un ni a l autre.
-           ⚠️ Et c est une ATTRIBUTION, pas une decoration : ces deux modes
-           sont des transpositions de jeux existants, autant le dire
-           nous-memes et en toutes lettres. */
-        .r-dapres {
-            margin: 0 0 0.85rem;
-            font-size: 0.85rem;
-            color: var(--l-doux);
-        }
-        .r-dapres b { color: var(--l-texte); font-weight: 600; }
-
-        /* Les reglages de l hote : une liste serree, pas des paragraphes.
-           Ce sont des entrees d un tiroir, elles se lisent en diagonale. */
+        /* ── Le tiroir de l hote : deux colonnes serrees. Ce sont les
+           entrees d un tiroir, elles se lisent en diagonale. ── */
         .r-reglages {
-            margin: 1rem 0 0;
-            padding: 0.9rem 1.15rem;
-            background: var(--l-carte);
-            border: 1px solid var(--l-trait);
-            border-radius: 0.5rem;
-            font-size: 0.92rem;
+            margin: 18px 0 0; padding: 14px 18px 16px;
+            background: #0000004d; border: 1px dashed #ffffff26; border-radius: 6px;
         }
-        .r-reglages h3 {
-            margin: 0 0 0.6rem;
-            font-size: 0.75rem;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: var(--l-doux);
-        }
-        .r-reglages ul { margin: 0; padding-left: 1.1rem; }
-        .r-reglages li { margin: 0 0 0.35rem; }
-        .r-reglages li:last-child { margin-bottom: 0; }
-        .r-reglages b { color: var(--l-or); font-weight: 600; }
+        .r-reglages + .r-reglages { margin-top: 12px; }
+        .r-reglages h3 { margin: 0 0 10px; }
+        .r-reglages ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 26px; margin: 0; }
+        .r-reglages li { margin: 0; font-size: 15.5px; line-height: 1.45; }
+        .r-reglages li::before { background: var(--mc); top: .55em; }
+        .r-reglages b { color: var(--papier); }
 
-        /* Le sommaire : on arrive ici pour UN mode, pas pour les six. */
-        .r-sommaire {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            margin: 1.5rem 0 2.5rem;
-        }
-        .r-sommaire a {
-            padding: 0.5rem 0.9rem;
-            font-size: 0.88rem;
-            color: var(--l-texte);
-            text-decoration: none;
-            background: var(--l-carte);
-            border: 1px solid var(--l-trait);
-            border-radius: 999px;
-            transition: border-color .15s, color .15s;
-        }
-        .r-sommaire a:hover,
-        .r-sommaire a:focus-visible { border-color: var(--l-or); color: var(--l-or); }
+        .r-mode.bientot { --mc: #6b645a; }
+        .r-mode.bientot .r-tete { margin: 0; }
 
-        .r-bientot { opacity: 0.6; }
+        /* 📱 ⚠️ ICI LE SOMMAIRE RESTE AU TELEPHONE, en grille de deux —
+           a l inverse des pages legales. Huit modes font 7 000 px de page :
+           sans lui on y cherchait Dive en faisant defiler a l aveugle. Huit
+           onglets tiennent en quatre rangees, douze sections juridiques
+           n auraient pas tenu. */
+        @media (max-width: 900px) {
+            .l-sommaire { display: grid; position: static; grid-template-columns: repeat(2, minmax(0, 1fr));
+                max-height: none; overflow: visible; padding: 0 4px 0 0; margin-bottom: 2.2rem; }
+            .l-sommaire-titre { grid-column: 1 / -1; }
+        }
+
+        @media (max-width: 700px) {
+            .r-mode { padding: 18px 16px 20px; margin-bottom: 2rem; }
+            .r-mode::before { font-size: 7rem; }
+            .r-kj { width: 38px; height: 38px; font-size: 20px; }
+            .r-joueurs { margin-left: 0; }
+            .r-resume { font-size: 17px; }
+            .r-reglages { padding: 12px 13px 14px; }
+            .r-reglages ul { grid-template-columns: minmax(0, 1fr); }
+        }
     </style>
 </head>
 
 <body>
+    <div class="l-fond" aria-hidden="true"></div>
     <main class="l-page">
 
         <a class="l-retour" href="/">
@@ -128,212 +154,282 @@
             Retour au jeu
         </a>
 
-        <h1 class="l-titre">Les règles</h1>
-        <p class="l-date">Six modes, et ce qu'il faut savoir pour chacun</p>
+        <header class="l-tete">
+            <span class="l-kanji" aria-hidden="true">則</span>
+            <h1 class="l-titre">Les règles</h1>
+            <p class="l-date">Sept modes, et ce qu'il faut savoir pour chacun</p>
+        </header>
 
-        <div class="l-resume">
-            <p><strong>Ce qui vaut partout :</strong> un joueur ouvre un salon et partage son code à quatre
-                lettres — ou le lien direct. Tout le monde entre, l'hôte règle la partie dans son tiroir, puis
-                la lance. Les réglages ci-dessous sont les siens : les autres joueurs les subissent, ils ne les
-                choisissent pas.</p>
+        <div class="l-corps">
+            <nav class="l-sommaire" aria-label="Aller à un mode">
+                <p class="l-sommaire-titre">Les modes</p>
+                <a href="#classique" style="--mc:#ffd24a"><span class="kj">戦</span>Classique</a>
+                <a href="#bombanime" style="--mc:#4ade80"><span class="kj">爆</span>BombAnime</a>
+                <a href="#rush" style="--mc:#ffffff"><span class="kj">疾</span>Rush</a>
+                <a href="#ascension" style="--mc:#7fb4ff"><span class="kj">登</span>Ascension</a>
+                <a href="#collect" style="--mc:#c3c9d4"><span class="kj">集</span>Collect</a>
+                <a href="#codanime" style="--mc:#bf8a5f"><span class="kj">密</span>Codanime</a>
+                <a href="#dive" style="--mc:#22d3ee"><span class="kj">深</span>Dive</a>
+                <a href="#clash" class="bientot" style="--mc:#ff6a3d"><span class="kj">比</span>Clash · bientôt</a>
+            </nav>
+
+            <article class="l-texte">
+
+                <!-- ════════════════════════════════════════════════ -->
+                <section class="r-mode" id="classique" data-kj="戦" style="--mc:#ffd24a">
+                    <div class="r-tete">
+                        <span class="r-kj" aria-hidden="true">戦</span>
+                        <h2>Classique</h2>
+                        <span class="r-joueurs"><b>5</b> joueurs minimum</span>
+                    </div>
+                    <p class="r-resume">Le quiz anime et manga. <strong>La même question s'affiche pour tout le
+                        monde en même temps</strong>, avec un temps limité pour répondre.</p>
+                    <p>Deux façons de jouer selon le réglage de l'hôte : en <strong>vies</strong>, une mauvaise
+                        réponse en coûte une, et le joueur sort quand elles sont épuisées ; en
+                        <strong>points</strong>, personne ne sort, la rapidité rapporte un bonus et c'est le
+                        meilleur score à la fin qui l'emporte. Une égalité au sommet se règle par un
+                        <strong>départage</strong>, qui ne regarde plus la vitesse : seulement qui sait.</p>
+                    <p>Le mode se joue aussi <strong>en équipes</strong> — c'est le réglage « Format ». L'hôte
+                        répartit les joueurs dans les camps ; chaque camp marque ensemble, et le classement de fin
+                        oppose les camps plutôt que les joueurs.</p>
+
+                    <div class="r-reglages">
+                        <h3>Ce que l'hôte règle</h3>
+                        <ul>
+                            <li><b>Format</b> — solo, ou en équipes.</li>
+                            <li><b>Mode</b> — en vies, ou en points.</li>
+                            <li><b>Vies</b> — combien d'erreurs avant de sortir.</li>
+                            <li><b>Questions</b> — la longueur de la partie en points.</li>
+                            <li><b>Temps</b> — les secondes par question.</li>
+                            <li><b>Réponses</b> — quatre ou six propositions.</li>
+                            <li><b>Difficulté</b> — au hasard, ou <b>croissante</b>.</li>
+                            <li><b>Série</b> — tout l'univers, ou une sélection.</li>
+                            <li><b>Anti-spoil</b> — écarte les questions qui dévoilent une intrigue.</li>
+                            <li><b>Bonus vitesse</b> — 500 points au premier qui trouve.</li>
+                            <li><b>Bonus &amp; défis</b> — la jauge de combo et les coups spéciaux.</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- ════════════════════════════════════════════════ -->
+                <section class="r-mode" id="bombanime" data-kj="爆" style="--mc:#4ade80">
+                    <div class="r-tete">
+                        <span class="r-kj" aria-hidden="true">爆</span>
+                        <h2>BombAnime</h2>
+                        <span class="r-joueurs"><b>1</b> à <b>15</b> joueurs</span>
+                    </div>
+                    <p class="r-dapres">Une variante de <b>BombParty</b>, transposée à l'anime.</p>
+                    <p class="r-resume">Une série est choisie, la bombe passe d'un joueur à l'autre, et
+                        <strong>chacun doit citer un personnage de cette série avant qu'elle n'explose sur
+                        lui</strong>. Un nom déjà donné ne compte pas. Le dernier survivant gagne.</p>
+                    <p><strong>Le nom doit être entier.</strong> Taper « naru » ne vaut pas Naruto ; un seul des
+                        noms d'un personnage suffit, mais en entier — et citer « Kakarot » condamne aussi
+                        « Goku ». Une faute de frappe d'une lettre passe quand le correcteur est allumé, à
+                        condition qu'elle ne puisse désigner qu'un seul personnage.</p>
+                    <p>Un joueur qui part en cours de partie <strong>reste à la table</strong>, éteint : la bombe
+                        le saute. Cela évite que le cercle se redistribue au milieu d'un tour.</p>
+
+                    <div class="r-reglages">
+                        <h3>Ce que l'hôte règle</h3>
+                        <ul>
+                            <li><b>Série</b> — l'œuvre dans laquelle il faut piocher.</li>
+                            <li><b>Vies</b> — une ou deux explosions avant de sortir.</li>
+                            <li><b>Temps</b> — de 5 à 10 secondes par tour.</li>
+                            <li><b>Mèche</b> — <b>par tour</b>, elle repart à chaque réponse ; <b>continue</b>,
+                                une seule mèche brûle toute la manche.</li>
+                            <li><b>Mouvement</b> — voir ou non la mèche se consumer.</li>
+                            <li><b>Ordre</b> — <b>horaire</b>, ou <b>aléatoire</b> : chacun passe une fois par
+                                tour, jamais deux fois de suite.</li>
+                            <li><b>Correcteur</b> — tolérer une lettre de travers.</li>
+                            <li><b>Bonus</b> — les défis et les bonus de la manche.</li>
+                            <li><b>Bot</b> — un partenaire qui joue vraiment, pour s'entraîner.</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- ════════════════════════════════════════════════ -->
+                <section class="r-mode" id="rush" data-kj="疾" style="--mc:#ffffff">
+                    <div class="r-tete">
+                        <span class="r-kj" aria-hidden="true">疾</span>
+                        <h2>Rush</h2>
+                        <span class="r-joueurs"><b>1</b> joueur et plus</span>
+                    </div>
+                    <p class="r-resume">Des portraits s'enchaînent, l'un après l'autre. Il faut <strong>taper le
+                        nom du personnage</strong> — il se valide tout seul, sans touche Entrée. Une erreur, et la
+                        série casse : c'est <strong>la plus longue série d'affilée</strong> qui gagne, pas le
+                        total.</p>
+                    <p>La manche est chronométrée pour tout le monde en même temps, chacun sur son écran. Deux
+                        <strong>jokers</strong> passent un personnage <strong>sans casser la série</strong> — un
+                        clic sur l'ampoule, ou la touche Entrée.</p>
+
+                    <div class="r-reglages">
+                        <h3>Ce que l'hôte règle</h3>
+                        <ul>
+                            <li><b>Durée</b> — 60, 90 ou 120 secondes.</li>
+                            <li><b>Timer perso</b> — de 5 à 12 secondes par portrait, ou aucune limite.</li>
+                            <li><b>Filtre</b> — tout, le mainstream, le Big 3…</li>
+                            <li><b>Séquence</b> — <b>commune</b>, les mêmes portraits pour tous ; <b>propre</b>,
+                                chacun la sienne.</li>
+                            <li><b>Multiplicateur</b> — chaque dizaine d'affilée fait monter la valeur d'une
+                                réponse.</li>
+                            <li><b>Jokers</b> — les deux passes, ou aucune.</li>
+                            <li><b>Bot</b> — un adversaire à battre, pour jouer seul.</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- ════════════════════════════════════════════════ -->
+                <section class="r-mode" id="ascension" data-kj="登" style="--mc:#7fb4ff">
+                    <div class="r-tete">
+                        <span class="r-kj" aria-hidden="true">登</span>
+                        <h2>Ascension</h2>
+                        <span class="r-joueurs"><b>1</b> joueur et plus</span>
+                    </div>
+                    <p class="r-resume">Une tour à gravir étage par étage, <strong>chacun à son rythme</strong> —
+                        on ne s'attend pas. Chaque étage est une épreuve, et il faut la réussir pour monter. Le
+                        premier arrivé au sommet gagne ; sinon, le plus haut.</p>
+                    <p>Rater une épreuve ne fait pas redescendre : <strong>le joueur reste à son étage, avec une
+                        nouvelle épreuve</strong>. C'est le temps perdu qui coûte, pas la place. À la fin,
+                        « Revoir les étages » montre chaque épreuve avec sa réponse.</p>
+
+                    <div class="r-reglages">
+                        <h3>Les huit épreuves</h3>
+                        <ul>
+                            <li><b>Devine le perso</b> — des portraits, il faut taper les noms.</li>
+                            <li><b>Cible</b> — une planche de visages : « clique sur X ».</li>
+                            <li><b>Intrus</b> — trois personnages ne sont pas du bon anime.</li>
+                            <li><b>Wordle</b> — un mot à trouver, lettre après lettre.</li>
+                            <li><b>Ordre chronologique</b> — remettre des arcs dans l'ordre.</li>
+                            <li><b>Liaison</b> — relier personnages, animes, techniques, voix…</li>
+                            <li><b>Anagramme</b> — les lettres d'un nom, mélangées.</li>
+                            <li><b>L'Œil</b> — des portraits se retournent : il faut avoir retenu
+                                <strong>où</strong> ils étaient.</li>
+                        </ul>
+                    </div>
+                    <div class="r-reglages">
+                        <h3>Ce que l'hôte règle</h3>
+                        <ul>
+                            <li><b>Étages</b> — la hauteur de la tour.</li>
+                            <li><b>Par étage</b> — les secondes accordées à chaque épreuve.</li>
+                            <li><b>Bot</b> — un adversaire qui grimpe aussi.</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- ════════════════════════════════════════════════ -->
+                <section class="r-mode" id="collect" data-kj="集" style="--mc:#c3c9d4">
+                    <div class="r-tete">
+                        <span class="r-kj" aria-hidden="true">集</span>
+                        <h2>Collect</h2>
+                        <span class="r-joueurs"><b>2</b> à <b>5</b> joueurs</span>
+                    </div>
+                    <p class="r-resume">Un jeu de cartes. Chacun a une main de personnages et doit
+                        <strong>réunir des sets de trois d'un même anime</strong> pour les poser au milieu de la
+                        table. Le premier à poser ce qu'il faut gagne.</p>
+                    <p>Un tour vaut une action. <strong>Piocher</strong> ; <strong>échanger</strong> une carte avec
+                        le marché ; <strong>scanner</strong> la main d'un adversaire ; <strong>voler</strong> —
+                        on désigne une carte de dos chez lui, et si l'on tient déjà sa classe on la garde, sinon
+                        le vol échoue et coûte deux cartes ; ou <strong>poser</strong> un set terminé.</p>
+                    <p>Le marché est une file : à chaque fin de tour, la carte de gauche s'en va et une neuve
+                        entre par la droite.</p>
+
+                    <div class="r-reglages">
+                        <h3>Ce que l'hôte règle</h3>
+                        <ul>
+                            <li><b>Main</b> — 3, 4 ou 5 cartes ; l'objectif suit tout seul.</li>
+                            <li><b>Animes</b> — 8, 10 ou 12 dans le paquet.</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- ════════════════════════════════════════════════ -->
+                <section class="r-mode" id="codanime" data-kj="密" style="--mc:#bf8a5f">
+                    <div class="r-tete">
+                        <span class="r-kj" aria-hidden="true">密</span>
+                        <h2>Codanime</h2>
+                        <span class="r-joueurs"><b>4</b> à <b>8</b> · deux équipes</span>
+                    </div>
+                    <p class="r-dapres">Une variante de <b>Codenames</b>, transposée à l'anime.</p>
+                    <p class="r-resume">Une grille de vingt-cinq portraits, deux équipes. Dans chaque camp,
+                        <strong>un espion voit lesquels sont les siens</strong> et les fait deviner à son
+                        équipe — <strong>avec un seul mot</strong>, et un nombre.</p>
+                    <p>Les agents <strong>marquent</strong> les cartes dont ils parlent, puis l'un d'eux en
+                        <strong>engage</strong> une en cliquant son propre visage dessus. Une carte du bon camp,
+                        l'équipe continue — jusqu'au nombre annoncé, plus un ; une carte neutre ou adverse, le tour
+                        passe. Et <strong>l'assassin fait perdre sur-le-champ</strong> l'équipe qui le retourne.</p>
+                    <p>Le premier camp à retrouver tous ses portraits gagne.</p>
+
+                    <div class="r-reglages">
+                        <h3>Ce que l'hôte règle</h3>
+                        <ul>
+                            <li><b>Série</b> — les univers dans lesquels la grille est tirée.</li>
+                            <li><b>Équipes</b> — qui joue où, et qui est espion.</li>
+                            <li><b>Chrono espion</b> — le temps pour trouver l'indice.</li>
+                            <li><b>Chrono agents</b> — le temps par carte.</li>
+                            <li><b>Assassin</b> — poser ou non la carte qui fait perdre.</li>
+                            <li><b>Noms</b> — afficher ou non le nom sous les portraits.</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- ════════════════════════════════════════════════ -->
+                <section class="r-mode" id="dive" data-kj="深" style="--mc:#22d3ee">
+                    <div class="r-tete">
+                        <span class="r-kj" aria-hidden="true">深</span>
+                        <h2>Dive</h2>
+                        <span class="r-joueurs"><b>1</b> à <b>30</b> joueurs</span>
+                    </div>
+                    <p class="r-resume">Une question ouverte — « un personnage de One Piece », « un studio
+                        d'animation »… Chacun propose sa réponse. <strong>Plus elle est rare, plus on descend
+                        profond.</strong> Le plus profond à la fin l'emporte.</p>
+                    <p>Chaque question a son <strong>souffle</strong> : sans réponse avant la fin, on ne descend
+                        pas. En tour par tour, tout le monde répond à la même question en même temps, et
+                        <strong>ceux qui donnent la même réponse se partagent les mètres</strong>.</p>
+                    <p>La <strong>plongée sans fond</strong> n'a pas de fin : on descend tant qu'on tient, le
+                        souffle se resserre, et deux questions manquées renvoient à la surface. Ce qui compte,
+                        c'est le record.</p>
+
+                    <div class="r-reglages">
+                        <h3>Ce que l'hôte règle</h3>
+                        <ul>
+                            <li><b>Rythme</b> — <b>mêlée</b>, chacun à son rythme ; <b>tour par tour</b>, tous
+                                ensemble.</li>
+                            <li><b>Questions</b> — de 10 à 30.</li>
+                            <li><b>Sans fond</b> — la plongée sans fin.</li>
+                            <li><b>Timer</b> — le souffle, de 10 à 30 secondes.</li>
+                            <li><b>Difficulté</b> — le niveau des questions.</li>
+                            <li><b>Familles</b> — personnages, œuvres, industrie.</li>
+                            <li><b>Doublons</b> — accepter une réponse déjà donnée dans la partie.</li>
+                            <li><b>Finale</b> — quand la moitié a fini, une minute pour les autres.</li>
+                            <li><b>Décor</b> — quatre fonds pour la descente.</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- ════════════════════════════════════════════════ -->
+                <!-- ⚠️ CLASH EST ANNONCE, PAS OUVERT (`soon: !EN_LOCAL` dans
+                     app.js). Rien n en est dit ici, pas meme
+                     l accroche : ses regles arriveront avec lui. -->
+                <section class="r-mode bientot" id="clash" data-kj="比">
+                    <div class="r-tete">
+                        <span class="r-kj" aria-hidden="true">比</span>
+                        <h2>Clash</h2>
+                        <span class="r-joueurs">bientôt</span>
+                    </div>
+                </section>
+
+            </article>
         </div>
 
-        <nav class="r-sommaire" aria-label="Aller à un mode">
-            <a href="#classique">Classique</a>
-            <a href="#bombanime">BombAnime</a>
-            <a href="#rush">Rush</a>
-            <a href="#ascension">Ascension</a>
-            <a href="#collect">Collect</a>
-            <a href="#codanime">Codanime</a>
-        </nav>
-
-        <!-- ════════════════════════════════════════════════ -->
-        <section class="r-mode" id="classique">
-            <div class="r-tete">
-                <h2>Classique</h2>
-                <span class="r-joueurs"><b>8</b> joueurs minimum</span>
-            </div>
-            <p class="r-resume">Le quiz anime et manga. <strong>La même question s'affiche pour tout le
-                monde en même temps</strong>, avec un temps limité pour répondre. Une bonne réponse
-                marque, et la rapidité compte lorsque le bonus correspondant est en jeu.</p>
-            <p>Deux façons de perdre selon le réglage de l'hôte : en <strong>vies</strong>, une mauvaise
-                réponse en coûte une, et le joueur sort quand elles sont épuisées ; en <strong>points</strong>,
-                personne ne sort et c'est le meilleur score à la fin qui l'emporte.</p>
-            <p>Le mode se joue aussi <strong>en deux équipes</strong> — c'est le réglage « Format ». Chaque
-                camp marque ensemble, et le classement de fin oppose les deux camps plutôt que les joueurs.</p>
-
-            <div class="r-reglages">
-                <h3>Ce que l'hôte règle</h3>
-                <ul>
-                    <li><b>Format</b> — solo, ou deux équipes.</li>
-                    <li><b>Vies</b> — combien de mauvaises réponses avant de sortir.</li>
-                    <li><b>Temps</b> — les secondes accordées par question.</li>
-                    <li><b>Réponses</b> — deux ou quatre propositions à l'écran.</li>
-                    <li><b>Difficulté</b> — fixe, ou <b>croissante</b> : les questions durcissent au fil
-                        de la partie.</li>
-                    <li><b>Série</b> — tout l'univers, ou une seule œuvre.</li>
-                    <li><b>Anti-spoil</b> — écarte les questions qui dévoilent une intrigue.</li>
-                    <li><b>Bonus &amp; défis</b> — la jauge de combo et les coups spéciaux.</li>
-                </ul>
-            </div>
-        </section>
-
-        <!-- ════════════════════════════════════════════════ -->
-        <section class="r-mode" id="bombanime">
-            <div class="r-tete">
-                <h2>BombAnime</h2>
-                <span class="r-joueurs"><b>1</b> à <b>15</b> joueurs</span>
-            </div>
-            <p class="r-dapres">Une variante de <b>BombParty</b>, transposée à l'anime.</p>
-            <p class="r-resume">Le jeu de la bombe, version anime. Une série est tirée, la bombe passe d'un
-                joueur à l'autre, et <strong>chacun doit citer un personnage de cette série avant qu'elle
-                n'explose sur lui</strong>. Un nom déjà donné ne compte pas. Le dernier survivant gagne.</p>
-            <p><strong>Le nom doit être entier.</strong> Taper « naru » ne vaut pas Naruto : le jeu attend
-                un nom complet, et il accepte les orthographes courantes d'un même personnage — un seul des
-                noms suffit, mais il faut qu'il soit écrit en entier.</p>
-            <p>Un joueur qui part en cours de partie <strong>reste à la table</strong>, éteint : la bombe
-                le saute. Cela évite que le cercle se redistribue au milieu d'un tour.</p>
-
-            <div class="r-reglages">
-                <h3>Ce que l'hôte règle</h3>
-                <ul>
-                    <li><b>Série</b> — l'œuvre dans laquelle il faut piocher.</li>
-                    <li><b>Vies</b> — combien d'explosions chacun encaisse avant de sortir.</li>
-                    <li><b>Ordre</b> — <b>horaire</b>, la bombe tourne dans l'ordre ; <b>aléatoire</b>, elle
-                        désigne au hasard, l'un après l'autre.</li>
-                    <li><b>Mèche</b> — <b>par tour</b>, elle se restaure à chaque bonne réponse ;
-                        <b>continue</b>, elle se consume sans jamais repartir.</li>
-                    <li><b>Mouvement</b> — montrer ou non la mèche se consumer à l'écran.</li>
-                    <li><b>Temps</b> — la durée de la mèche.</li>
-                    <li><b>Bot</b> — un partenaire qui joue vraiment, pour s'entraîner à deux.</li>
-                </ul>
-            </div>
-        </section>
-
-        <!-- ════════════════════════════════════════════════ -->
-        <section class="r-mode" id="rush">
-            <div class="r-tete">
-                <h2>Rush</h2>
-                <span class="r-joueurs"><b>2</b> joueurs minimum</span>
-            </div>
-            <p class="r-resume">Des portraits s'enchaînent à l'écran, l'un après l'autre. Il faut
-                <strong>nommer le personnage avant que le suivant n'arrive</strong>. Une erreur, ou le temps
-                écoulé, et la série casse : c'est la plus longue série d'affilée qui compte, pas le total.</p>
-            <p>La manche est chronométrée pour tout le monde en même temps, chacun sur son écran. Deux
-                <strong>jokers</strong> sont posés à côté du portrait quand l'hôte les autorise : ils passent
-                un personnage <strong>sans casser la série</strong>.</p>
-
-            <div class="r-reglages">
-                <h3>Ce que l'hôte règle</h3>
-                <ul>
-                    <li><b>Séquence</b> — <b>commune</b>, les mêmes portraits pour tous dans le même ordre ;
-                        <b>propre</b>, chacun la sienne au hasard.</li>
-                    <li><b>Temps</b> — les secondes par portrait. À l'infini, seul le chrono général arrête
-                        la manche.</li>
-                    <li><b>Jokers</b> — les deux passes, ou aucune.</li>
-                    <li><b>Multiplicateur</b> — la récompense des longues séries.</li>
-                </ul>
-            </div>
-        </section>
-
-        <!-- ════════════════════════════════════════════════ -->
-        <section class="r-mode" id="ascension">
-            <div class="r-tete">
-                <h2>Ascension</h2>
-                <span class="r-joueurs"><b>2</b> joueurs minimum</span>
-            </div>
-            <p class="r-resume">Une tour à gravir étage par étage, <strong>chacun à son rythme</strong> — on
-                ne s'attend pas. Chaque étage est une épreuve différente, et il faut la réussir pour monter.
-                Le premier arrivé au sommet gagne.</p>
-            <p>Rater une épreuve ne fait pas redescendre : <strong>le joueur reste à son étage, qui
-                recommence</strong> avec une nouvelle épreuve. C'est le temps perdu qui coûte, pas la place.</p>
-
-            <div class="r-reglages">
-                <h3>Les huit épreuves</h3>
-                <ul>
-                    <li><b>Devine le perso</b> — cinq portraits, il faut taper les noms.</li>
-                    <li><b>Cible</b> — une planche de personnages, et des consignes : « clique sur X ».</li>
-                    <li><b>Intrus</b> — trente personnages, trois ne sont pas du bon anime.</li>
-                    <li><b>Lettres communes</b> — retrouver un nom lettre après lettre.</li>
-                    <li><b>Classement</b> — remettre des arcs dans l'ordre.</li>
-                    <li><b>Relie</b> — personnage et anime, couples, techniques, armes, rivaux, voix,
-                        studios.</li>
-                    <li><b>Anagramme</b> — les lettres d'un nom, mélangées.</li>
-                    <li><b>L'Œil</b> — cinq portraits clignotent puis se retournent : il faut avoir retenu
-                        <strong>où ils étaient</strong>. Le seul étage qui ne demande aucune connaissance.</li>
-                </ul>
-            </div>
-            <div class="r-reglages">
-                <h3>Ce que l'hôte règle</h3>
-                <ul>
-                    <li><b>Temps</b> — les secondes accordées par étage.</li>
-                </ul>
-            </div>
-        </section>
-
-        <!-- ════════════════════════════════════════════════ -->
-        <section class="r-mode" id="collect">
-            <div class="r-tete">
-                <h2>Collect</h2>
-                <span class="r-joueurs"><b>2</b> à <b>5</b> joueurs</span>
-            </div>
-            <p class="r-resume">Un jeu de cartes. Chacun a une main de personnages et doit
-                <strong>réunir ceux d'un même anime</strong> pour les poser au milieu de la table. Le premier
-                à boucler ses séries gagne.</p>
-            <p>Le jeu se déroule tour par tour, et un tour vaut une action. <strong>Piocher</strong> une carte,
-                <strong>échanger</strong> avec la table, <strong>scanner</strong> pour apprendre ce qu'un autre
-                détient, <strong>voler</strong> une carte à un adversaire — un vol peut rater — ou
-                <strong>poser</strong> une série terminée, ce qui la met à l'abri.</p>
-
-            <div class="r-reglages">
-                <h3>Ce que l'hôte règle</h3>
-                <ul>
-                    <li><b>Temps</b> — les secondes accordées par tour.</li>
-                    <li><b>Séries</b> — combien il faut en poser pour gagner.</li>
-                </ul>
-            </div>
-        </section>
-
-        <!-- ════════════════════════════════════════════════ -->
-        <section class="r-mode" id="codanime">
-            <div class="r-tete">
-                <h2>Codanime</h2>
-                <span class="r-joueurs"><b>4</b> à <b>8</b> joueurs · deux équipes</span>
-            </div>
-            <p class="r-dapres">Une variante de <b>Codenames</b>, transposée à l'anime.</p>
-            <p class="r-resume">Une grille de portraits, deux équipes. Dans chaque camp, <strong>un espion
-                voit lesquels sont les siens</strong> et doit les faire deviner à son équipe —
-                <strong>avec un seul mot</strong>, et un nombre : combien de portraits ce mot désigne.</p>
-            <p>L'équipe retourne les cartes qu'elle croit bonnes. Une carte du bon camp, elle continue ; une
-                carte neutre ou adverse, le tour passe. Et <strong>l'assassin fait perdre sur-le-champ</strong>
-                l'équipe qui le retourne, quel que soit le score.</p>
-            <p>Le premier camp à retrouver tous ses portraits gagne.</p>
-
-            <div class="r-reglages">
-                <h3>Ce que l'hôte règle</h3>
-                <ul>
-                    <li><b>Assassin</b> — poser ou non la carte qui fait perdre instantanément.</li>
-                    <li><b>Séries</b> — l'univers dans lequel la grille est tirée.</li>
-                </ul>
-            </div>
-        </section>
-
-        <!-- ════════════════════════════════════════════════ -->
-        <section class="r-mode r-bientot">
-            <div class="r-tete">
-                <h2>Et un septième</h2>
-                <span class="r-joueurs">bientôt</span>
-            </div>
-            <p class="r-resume">Un mode est terminé et attend d'avoir assez de matière pour ouvrir. Ses
-                règles arriveront ici le jour où il paraîtra.</p>
-        </section>
-
         <footer class="l-pied">
-            <a href="/conditions">Conditions d'utilisation</a> ·
-            <a href="/confidentialite">Confidentialité</a> ·
+            <a href="/regles" aria-current="page">Règles</a>
+            <a href="/rangs">Rangs</a>
+            <a href="/conditions">Conditions d'utilisation</a>
+            <a href="/confidentialite">Confidentialité</a>
             <a href="/signaler">Signaler un bug</a>
         </footer>
     </main>
+    <script src="/legal.js"></script>
 </body>
 
 </html>

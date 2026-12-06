@@ -668,9 +668,17 @@ body.m-erza { --acc: #e0485a; --plinthe: #3d0a12; }
     .v2-home .v2-marque { gap: 7px; }
     .v2-home .v2-marque-sceau { width: 26px; height: 26px; font-size: 13px; border-width: 2px;
         box-shadow: 1px 1px 0 var(--pv-or-tranche), 2px 2px 0 var(--pv-or-tranche), 3px 3px 0 var(--pv-encre); }
-    .v2-home .v2-marque-mot { font-size: 12px;
+    /* 11 px et 2,5 px vers la gauche depuis le 7 déc. 2026 (Adem). Le
+       décalage est une marge NÉGATIVE sur le mot, pas un `gap` réduit : le
+       sceau ne bouge pas, et la règle des 360 px garde son propre écart. */
+    .v2-home .v2-marque-mot { font-size: 11px; margin-left: -2.5px;
         text-shadow: 1px 1px 0 var(--pv-encre), 2px 2px 0 var(--pv-encre); }
     .v2-home .v2-marque-mot b { text-shadow: 1px 1px 0 var(--pv-or-tranche), 2px 2px 0 var(--pv-encre); }
+    /* ⚠️ 8 PX ET NON 14 : décalage plus ombre (6 px) dépassaient la gouttière
+       de 16, et c'est ce qui laissait tirer la page de côté au doigt. La page
+       ne défile plus en largeur (`.v2-home`), il faut donc que la ligne tienne
+       dedans — sinon son bord droit et son ombre sont rognés. */
+    .v2-home .sm-ligne.verrou { transform: translateX(8px) perspective(600px) rotateY(-6deg); }
 }
 /* ⚠️ 360 PX ET MOINS (rendu à 320 le 5 déc. 2026) : le logo touchait
    l'avatar et « Rejoindre salon » passait sur deux lignes. */

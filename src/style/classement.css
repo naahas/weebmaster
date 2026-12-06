@@ -46,7 +46,7 @@ button { font: inherit; color: inherit; }
 
 /* ⚠️ LA PAGE PREND LA LARGEUR : 1680 px au plus et 3 vw de marge. Sur un
    écran de 1900, il reste 110 px de chaque côté au lieu de 450. */
-.c-page { position: relative; max-width: 1680px; margin: 0 auto; padding: 30px 3vw 80px; }
+.c-page { position: relative; max-width: 1680px; margin: 0 auto; padding: 24px 3vw 80px; }
 .c-retour {
     display: inline-flex; gap: 8px; align-items: center; color: #b9b2a5; text-decoration: none;
     font: 700 13px var(--ui); letter-spacing: .14em; text-transform: uppercase;
@@ -109,8 +109,9 @@ button { font: inherit; color: inherit; }
 @keyframes c-pop { from { opacity: 0; transform: translateY(26px) scale(.92); } }
 
 /* ════════ le titre ════════ */
-.c-tete { margin: 14px 0 18px; }
-.c-titre { font: 400 46px/1 var(--choc); color: var(--papier); text-shadow: 3px 3px 0 var(--encre), 5px 5px 0 var(--or-tr); }
+.c-tete { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; margin: 0 0 20px; }
+.c-tete .c-retour { margin-top: 6px; }
+.c-titre { font: 400 46px/1 var(--choc); color: var(--papier); text-shadow: 0 3px 0 #000, 0 12px 28px #000a; } /* plus de décalage doré, cf. legal.css */
 .c-sceau {
     display: inline-grid; place-items: center; width: 58px; height: 58px; margin-right: 14px; vertical-align: -6px;
     background: linear-gradient(160deg, #ffe08a, #f6bd36); color: var(--encre); font: 400 30px var(--choc);
@@ -180,8 +181,12 @@ button { font: inherit; color: inherit; }
 }
 .c-puce:hover { border-color: var(--or-tr); color: var(--papier); }
 .c-puce[aria-pressed="true"] { background: var(--papier); color: var(--encre); border-color: var(--papier); }
-.c-regle { margin: 0 0 8px; font: 600 14px var(--ui); color: #a39b8c; }
-.c-regle b { color: var(--papier); }
+.c-regle {
+    margin: -2px 0 0; padding: 9px 6px; text-align: center;
+    font: 700 11px var(--ui); letter-spacing: .07em; text-transform: uppercase; color: #8b8478;
+    background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .07);
+}
+.c-regle b { color: var(--or); }
 
 .c-mesure { display: flex; justify-content: space-between; gap: 12px; margin: 2px 0 12px; font: 700 13px var(--ui); letter-spacing: .2em; text-transform: uppercase; }
 .c-mesure b { color: var(--or); }
@@ -236,8 +241,21 @@ button { font: inherit; color: inherit; }
 .c-rang.c-tampon { padding: 3px 10px; background: #0b0a08; color: color-mix(in srgb, var(--rc) 70%, #fff); border: 1.5px solid color-mix(in srgb, var(--rc) 45%, transparent); white-space: nowrap; font-size: 11.5px; }
 .c-rang.c-tampon em { color: #cfc7b8; opacity: 1; }
 .c-ligne .c-val { font-size: 20px; min-width: 100px; text-align: right; }
-.c-ligne.moi { background: linear-gradient(90deg, #3a2c0e, #1b150a); border-color: var(--or-tr); --c: #8a6512; }
-.c-ligne.moi::after { content: "TOI"; position: absolute; left: -3px; top: -3px; padding: 1px 7px; background: var(--encre); color: var(--or); font: 400 10px var(--choc); }
+/* 👤 TA LIGNE (7 déc. 2026, Adem). Elle existait, mais un brun à peine plus
+   chaud que les autres et un « TOI » de dix pixels rogné dans le coin : il
+   fallait déjà savoir où se chercher pour se trouver. Bordure et nom en or,
+   un halo, et l'étiquette pleine qui DÉPASSE du bord haut — c'est elle que
+   l'œil attrape en faisant défiler. */
+/* ⚠️ LE HALO REPREND L'ÉPAISSEUR : `box-shadow` EST l'épaisseur des pavés
+   (`.ep-fine`), le réécrire sans elle aplatissait la ligne. Le podium, lui,
+   a une variable faite pour ça (`--lueur`, lue par `.ep`). */
+.c-ligne.moi { background: linear-gradient(90deg, #4a3810, #1e170a); border-color: var(--or); --c: #8a6512;
+    box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--encre),
+                0 0 26px rgba(255, 201, 74, .28); }
+.c-pod.moi { border-color: var(--or); --lueur: 0 0 2.8rem 0 rgba(255, 201, 74, .5); }
+.c-ligne.moi .c-nom, .c-pod.moi .c-nom { color: var(--or); }
+.c-toi { display: inline-block; margin-left: 8px; padding: 2px 7px 1px; vertical-align: 3px;
+    background: var(--or); color: var(--encre); font: 400 10px/1.2 var(--choc); letter-spacing: .08em; }
 
 /* ── le joueur cherché : un pavé de liste, au-dessus du podium ── */
 .c-trouve { margin-bottom: 22px; }
@@ -263,7 +281,7 @@ button { font: inherit; color: inherit; }
 .c-chiffre b { display: block; font: 400 20px/1.1 var(--choc); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-chiffre b.mot { font-size: 12px; line-height: 1.7; }
 .c-chiffre span { display: block; white-space: nowrap; font: 700 10px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: #8b8478; }
-.c-champion { display: flex; align-items: center; gap: 10px; padding: 8px 0 4px; border-top: 1.5px dashed #2f2b23; font: 600 13px var(--ui); color: #a39b8c; }
+.c-champion { display: flex; align-items: center; gap: 10px; padding: 14px 0 10px; margin-top: 4px; border-top: 1.5px dashed #2f2b23; font: 600 13px var(--ui); color: #a39b8c; }
 .c-champion b { font: 400 14px var(--choc); color: var(--papier); }
 .c-champion .c-ava { width: 30px; height: 30px; border-width: 2px; }
 /* une partie */

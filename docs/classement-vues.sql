@@ -19,6 +19,19 @@
 -- l'exclusion des parties avec bot, le nombre de lignes montrées : tout ça
 -- se décide à la LECTURE, dans le serveur. Une vue qui filtrerait à dix
 -- parties obligerait à la recréer le jour où le chiffre change.
+--
+-- ⚠️⚠️ UNE EXCEPTION, ET UNE SEULE : LES TROIS JOUEURS HUMAINS (Adem,
+-- 7 déc. 2026). Parties, victoires, taux et séries ne comptent QUE les parties à
+-- trois humains distincts ou plus (`joueurs >= 3` — la colonne compte déjà
+-- les humains distincts, bot exclu). Relevé en base : les 12 victoires
+-- d'Ascension de C La étaient TOUTES seul contre le bot, et 36 de ses 49
+-- au Rush. Deux joueurs ne suffisaient pas non plus : deux onglets font
+-- deux joueurs. Ce seuil-là ne peut pas vivre dans le serveur — un taux se
+-- calcule ici, et il faut filtrer AVANT de diviser.
+-- ℹ️ `parties` aussi, donc l'onglet Parties ET le plancher de cinq de tous
+-- les onglets se comptent sur ces parties-là. Ne sont PAS touchés : l'XP
+-- (rang, XP du mois — l'XP gagnée seul est de la vraie XP) et les records,
+-- qui ont leurs propres règles (un record de Rush se bat seul).
 
 -- ── 1. La plus longue série de victoires, tous modes ─────────────
 --
@@ -39,7 +52,7 @@ with ordonne as (
     -- série de victoires de quelqu'un qui n'a pourtant rien perdu — elle
     -- n'existe que pour garder son record. Et la filtrer plus bas, dans
     -- `suites`, ne servirait à rien : le mal est fait au `row_number()`.
-    where not abandon
+    where not abandon and coalesce(joueurs, 0) >= 3
 ),
 suites as (
     select compte_id, count(*) as longueur
@@ -59,7 +72,7 @@ with ordonne as (
          - row_number() over (partition by compte_id, mode, gagnant order by cree_le) as ile
     from public.parties_jouees
     -- ⚠️ Même raison qu'au-dessus : avant la numérotation, jamais après.
-    where not abandon
+    where not abandon and coalesce(joueurs, 0) >= 3
 ),
 suites as (
     select compte_id, mode, count(*) as longueur
@@ -92,11 +105,14 @@ select
     c.titre_prefixe,
     c.titre_suffixe,
     c.cree_le         as inscrit_le,
-    count(p.id)                                        as parties,
-    coalesce(sum(p.gagnant::int), 0)                   as victoires,
+    count(p.id) filter (where p.joueurs >= 3)          as parties,
+    -- 👥 Victoires et taux : les parties à trois humains ou plus SEULEMENT
+    -- (voir l'en-tête).
+    coalesce(sum(p.gagnant::int) filter (where p.joueurs >= 3), 0) as victoires,
     -- Le taux, calculé en base pour que le tri porte dessus. `nullif` évite
-    -- la division par zéro d'un compte sans partie.
-    round(100.0 * coalesce(sum(p.gagnant::int), 0) / nullif(count(p.id), 0)) as taux,
+    -- la division par zéro d'un compte sans partie classée.
+    round(100.0 * coalesce(sum(p.gagnant::int) filter (where p.joueurs >= 3), 0)
+          / nullif(count(p.id) filter (where p.joueurs >= 3), 0)) as taux,
     coalesce(sum(p.xp_gagne), 0)                       as xp_gagne,
     -- 📅 La progression du mois : le seul classement où un nouveau peut
     -- figurer. Trente jours glissants, et non le mois calendaire — un
@@ -133,9 +149,11 @@ select
     c.avatar,
     c.titre_prefixe,
     c.titre_suffixe,
-    count(*)                                   as parties,
-    sum(p.gagnant::int)                        as victoires,
-    round(100.0 * sum(p.gagnant::int) / count(*)) as taux,
+    count(*) filter (where p.joueurs >= 3)     as parties,
+    -- 👥 Trois humains ou plus, comme au-dessus.
+    coalesce(sum(p.gagnant::int) filter (where p.joueurs >= 3), 0) as victoires,
+    round(100.0 * coalesce(sum(p.gagnant::int) filter (where p.joueurs >= 3), 0)
+          / nullif(count(*) filter (where p.joueurs >= 3), 0)) as taux,
     sum(p.xp_gagne)                            as xp_gagne,
     coalesce(sm.meilleure_serie, 0)            as meilleure_serie,
     min(p.cree_le)                             as premiere_partie,

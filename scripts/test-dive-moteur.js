@@ -205,6 +205,23 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
     gs.dive.liste = liste;
     gs.dive.question = gs.dive.tirage[0];
     gs.dive.finA = Date.now() + 20000;
+    // 🔁 LE RÉGLAGE `redites` (7 déc. 2026) : allumé par défaut, une réponse
+    // déjà dite repasse. On le vérifie sur un AUTRE joueur, la même réponse
+    // donnée à la question d'avant — p1 est gardé pour le refus qui suit.
+    ok('🔁 un salon neuf accepte les redites', diveMoteur.etatNeuf().redites === true);
+    ok('🔁 la partie retient tout ce qui a été dit', gs.dive.dejaDites.size === 2,
+       `${gs.dive.dejaDites.size} dite(s)`);
+    gs.dive.redites = true;
+    const redite = mod.saisir(gs, 'p2', commune.nom);
+    ok('🔁 réglage allumé : la réponse déjà dite est acceptée', redite.ok === true,
+       JSON.stringify(redite));
+    gs.dive.joueurs.get('p2').aRepondu = false;
+    // ⚠️ Éteint, et c'est P3 qui la tente : il ne l'avait JAMAIS donnée.
+    // Le refus doit venir de la mémoire de la partie, pas de la sienne.
+    gs.dive.redites = false;
+    const parUnAutre = mod.saisir(gs, 'p3', commune.nom);
+    ok('🔁 réglage éteint : refusée même à qui ne l’avait jamais dite',
+       !parUnAutre.ok && parUnAutre.raison === 'brulee', JSON.stringify(parUnAutre));
     const refus = mod.saisir(gs, 'p1', commune.nom);
     ok('une réponse brûlée est refusée', !refus.ok && refus.raison === 'brulee',
        JSON.stringify(refus));
@@ -213,7 +230,9 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
     ok('une réponse inexistante est refusée autrement',
        mod.saisir(gs, 'p2', 'zzzqqqxyz').raison === 'inconnue');
     // ⚠️ Depuis le 6 déc. 2026 les brûlées sont À CHACUN : p3 n'a pas donné
-    // la commune, il peut la redire à une question suivante.
+    // la commune, il peut la redire à une question suivante — réglage
+    // `redites` rallumé, son défaut.
+    gs.dive.redites = true;
     ok('⚠️ mais un AUTRE peut redire ce que p1 a dit',
        mod.saisir(gs, 'p3', commune.nom).ok);
 
@@ -258,9 +277,9 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
     // ⚠️ LE DÉPART EST À 30, monté de 20 le 3 décembre 2026 — en deux fois,
     // Adem ayant rejoué entre les deux et trouvé 25 encore trop serré.
     const neuf = diveMoteur.etatNeuf();
-    ok('⚠️ un salon neuf part à 15 s', neuf.souffle === 15, `${neuf.souffle} s`);
+    ok('⚠️ un salon neuf part à 20 s', neuf.souffle === 20, `${neuf.souffle} s`);
     ok('et la première question l’a en entier',
-       mod.souffleDe(neuf, 0) === 15, `${mod.souffleDe(neuf, 0)} s`);
+       mod.souffleDe(neuf, 0) === 20, `${mod.souffleDe(neuf, 0)} s`);
 
     // ── Fin de partie ──
     console.log('\n— Fin —');
@@ -515,7 +534,7 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
     const r1 = R.mod.etatPour(R.gs, 'p1');
     ok('pendant la question : l’énoncé, la famille, le souffle annoncé et le reste',
        r1.phase === 'question' && !!r1.texte && !!r1.famille
-       && r1.souffle === 15 && r1.reste > 0,
+       && r1.souffle === 20 && r1.reste > 0,
        JSON.stringify({ phase: r1.phase, famille: r1.famille, souffle: r1.souffle, reste: r1.reste }));
     ok('et le rythme du salon', r1.tourParTour === true);
 
@@ -639,7 +658,7 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
     // ⚠️ Le départ est à 30 depuis le 3 décembre 2026 : la première question
     // l'a en entier (`numero` part de zéro), la 25ᵉ touche le plancher.
     ok('le souffle perd une seconde par question',
-       SF.mod.souffleDe(SF.gs.dive, 0) === 15 && SF.mod.souffleDe(SF.gs.dive, 5) === 10);
+       SF.mod.souffleDe(SF.gs.dive, 0) === 20 && SF.mod.souffleDe(SF.gs.dive, 5) === 15);
     ok('⚠️ et descend jusqu’à cinq, pas huit',
        SF.mod.souffleDe(SF.gs.dive, 25) === 5 && SF.mod.souffleDe(SF.gs.dive, 99) === 5);
 

@@ -650,16 +650,24 @@ async function crediter(lignes) {
                 // pas. Sans ce filet, la base garderait l ancien jusqu au
                 // prochain rechargement, qui peut ne jamais venir.
                 //
-                // ⚠️ On n ecrit QUE si ca a change : la colonne part sinon
-                // dans chaque upsert de fin de partie, pour rien.
-                if (l.pseudo && l.pseudo !== r.pseudo) ligne.pseudo = l.pseudo;
+                // ⚠️⚠️ LA COLONNE EST DANS TOUTES LES LIGNES, OU DANS AUCUNE.
+                // Elle n y figurait que si le pseudo avait change — et
+                // l upsert est GROUPE : supabase-js prend l union des clefs
+                // et remplit les absentes avec NULL (`defaultToNull`, vrai
+                // par defaut). Un seul joueur qui changeait de pseudo
+                // EFFACAIT celui de tous les autres inscrits de la partie.
+                // Trois comptes se sont retrouves sans nom au classement
+                // (6 dec. 2026). On renvoie donc l actuel quand rien ne
+                // change : meme requete, aucun cout de plus.
+                ligne.pseudo = l.pseudo || r.pseudo || null;
                 return ligne;
             });
         if (!aEcrire.length) return null;
 
-        // ⚠️ `pseudo` et `avatar` sont ABSENTS de l objet, donc l upsert n y
-        // touche pas : Postgres ne met a jour que les colonnes citees. Les y
-        // mettre a `undefined` les effacerait.
+        // ⚠️ `avatar` est ABSENT de TOUTES les lignes, donc l upsert n y
+        // touche pas : Postgres ne met a jour que les colonnes citees. Mais
+        // une colonne citee par UNE ligne l est pour toutes — voir `pseudo`
+        // plus haut : chaque clef doit etre presente partout, ou nulle part.
         let { data, error } = await supabase
             .from('comptes').upsert(aEcrire, { onConflict: 'id' })
             .select(champsProfil());

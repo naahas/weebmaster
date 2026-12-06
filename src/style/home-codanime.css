@@ -2947,6 +2947,14 @@
 .cod-sep.camp-regard { color: rgba(244, 241, 234, 0.55); }
 .cod-sep.camp-regard::after { background: linear-gradient(90deg, rgba(244, 241, 234, 0.22), transparent); }
 
+/* ✂️ LES FILETS SONT RETIRÉS (Adem, 7 déc. 2026) : sur le lobby refait,
+   une ligne bleue et une rouge en travers de la liste se lisaient comme
+   deux barres de plus. Le nom du camp en couleur et l'espace entre les
+   groupes suffisent à séparer. Le pseudo-élément RESTE (en transparent) :
+   le titre garde toute la largeur, et c'est elle qui en fait la plus
+   grande zone de dépôt de l'écran. */
+.cod-sep[class*="camp-"]::after { background: none; }
+
 /* Les camps suivants respirent : c'est l'espace qui sépare, le titre ne
    fait que nommer.
    ⚠️ Le titre du camp rouge descend PLUS BAS que celui du bleu — 2,6 rem

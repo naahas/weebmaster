@@ -666,15 +666,21 @@
               transform: translate(var(--ex), calc(var(--ey) - 0.8rem)) scale(0.3); }
 }
 
-/* ⚠️ IL SE RANGE SOUS LE RECORD, DANS LA TROISIÈME COLONNE. La tête est
-   une grille `1fr auto 1fr` : sans colonne assignée, le bouton partait à la
-   ligne suivante et s'étirait sur toute la largeur de l'écran — une barre
-   géante au-dessus du monde pour une action qu'on fait une fois. Il doit se
-   lire comme une sortie de secours, pas comme le sujet de l'écran. */
+/* ⚠️ EN HAUT À GAUCHE, PREMIÈRE COLONNE ET PREMIÈRE RANGÉE (Adem, 7 déc.
+   2026). Il était sous le record, à droite : il s'y lisait comme une ligne
+   de plus du record. Le coin gauche est libre côté HÔTE — le bouton
+   « quitter » qui s'y pose en Dive (`.v2-hoststop.en-haut`) n'existe que
+   pour les autres joueurs, et ce bouton-ci que pour l'hôte.
+   ⚠️ La rangée est ASSIGNÉE : sans elle, venant après le record dans le
+   gabarit, le placement automatique l'enverrait à la rangée suivante.
+   La tête est une grille `1fr auto 1fr` : sans colonne assignée, le bouton
+   s'étirait sur toute la largeur de l'écran. Il doit se lire comme une
+   sortie de secours, pas comme le sujet de l'écran. */
 .dive-stop {
-    grid-column: 3;
-    justify-self: end;
-    margin-top: 0.5rem;
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    align-self: start;
     background: transparent;
     border: 1px solid rgba(255, 255, 255, 0.18);
     color: rgba(255, 255, 255, 0.5);

@@ -6779,6 +6779,14 @@ body.game-active:has(.poll-game-container) #particles-js {
        ferait diverger au premier ajustement. */
     padding: var(--home-pad-y) var(--gouttiere);
     overflow-y: auto;
+    /* ⚠️ L'AXE HORIZONTAL EST FERMÉ EXPLICITEMENT (7 déc. 2026). Avec le
+       seul `overflow-y`, l'autre axe se calcule en `auto` : la ligne de mode
+       mise en avant (`.sm-ligne.verrou`, décalée de 14 px et doublée d'une
+       ombre de 6) dépassait de quelques pixels, et sur iPhone la page entière
+       se laissait tirer de côté au doigt — avec le rebond élastique, de bien
+       plus que ces quelques pixels. Même leçon que `.rush`. */
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
 }
 
 /* ── Fond animé : aurore + grille + vignette ── */
@@ -13904,8 +13912,8 @@ input, textarea,
 
 /* Éclat à quatre branches, plutôt qu'un « pts » écrit */
 .v2-hud-pts-mark {
-    width: 1.05rem;
-    height: 1.05rem;
+    width: 1.15rem;
+    height: 1.15rem;
     fill: var(--neon-primary);
     filter: drop-shadow(0 0 0.5rem rgba(255, 215, 0, 0.6));
     transition: transform 0.3s ease;
@@ -18404,8 +18412,8 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 }
 
 .v2-astuce-ic {
-    width: 1.05rem;
-    height: 1.05rem;
+    width: 1.15rem;
+    height: 1.15rem;
     flex: 0 0 auto;
     color: rgba(255, 210, 74, 0.55);
 }
@@ -21594,9 +21602,18 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
    ALLUMÉE. Les autres descendent à 45 % : distinguer un choix en
    montant l'élu oblige l'œil à comparer toutes les valeurs, en
    éteignant les autres il n'en reste qu'une à trouver. */
+/* ⚠️⚠️ PLUS D'`aspect-ratio` ICI (7 déc. 2026) : la tuile tire sa hauteur
+   d'une CALE (`::before`, `padding-top: 100%`). Revu sur un vrai iPhone
+   après les deux parades ci-dessus : les rangées s'écrasaient à la hauteur
+   d'une bordure et les tuiles, carrées quand même, débordaient les unes sur
+   les autres. Safari dimensionne les rangées d'une grille SANS tenir compte
+   d'un `aspect-ratio` dont le contenu est hors flux — or l'image l'est,
+   exprès (voir plus bas). Un `padding-top` en pourcentage se résout contre
+   la largeur de la colonne, connue avant les rangées : tous les moteurs le
+   comptent, et c'est la méthode d'avant `aspect-ratio`, pour cette raison. */
 .sm-pnl-vig {
     position: relative;
-    aspect-ratio: 1;
+    display: block;
     overflow: hidden;
     cursor: pointer;
     padding: 0;
@@ -21612,6 +21629,7 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
    c'est elle qui décide de la taille minimale automatique de la tuile dans
    certains moteurs — et la tuile cesse d'être carrée. En absolu, elle ne
    contribue plus à rien : la hauteur vient de l'`aspect-ratio`, point. */
+.sm-pnl-vig::before { content: ''; display: block; padding-top: 100%; }
 .sm-pnl-vig img {
     position: absolute;
     inset: 0;
@@ -21907,9 +21925,9 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
    Retenue sur /prototypes/salon-attente contre cinq autres pistes. Trois
    pièces la font tenir, et aucune n'est décorative :
 
-   • LA BARRE DE COULEUR, à gauche, sur toute la hauteur. C'est elle qui
-     dit le mode avant qu'on ait lu un mot — l'ancienne carte le disait
-     par un liseré de 2 px en haut, qu'on ne voyait pas.
+   • LA COULEUR DU MODE, qui dit le mode avant qu'on ait lu un mot. Elle
+     a d'abord été une barre à gauche ; depuis l'affiche de nuit, c'est
+     la TRANCHE du pavé, la trame qui pulse et le second mot du titre.
    • LE KANJI, en bas à droite, débordant des deux côtés. Il était posé
      à mi-hauteur contre le bord droit : coupé net en plein milieu d'un
      trait, il se lisait comme un défaut de rendu. Cadré par un coin, un
@@ -21925,227 +21943,213 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
    CHEVAUCHÉS et le compte en gros à côté : la hauteur est rigoureusement
    la même à 2 qu'à 60.
    ════════════════════════════════════════════════════════════════ */
-.sm-att {
+/* ⏳ 🌙 LA REFONTE DU 7 DÉC. 2026 — « L'AFFICHE DE NUIT », retenue par Adem
+   au banc /prototypes/salon-rejoint contre cinq autres variantes. La
+   composition de l'affiche ne bouge pas (titre en deux blocs, kanji par un
+   coin, code · visages · compte, sortie) ; elle passe à la DA de l'accueil :
+   Dela Gothic et Rajdhani, un pavé à TRANCHE à la couleur du mode, le code
+   sur papier. Trois ajouts :
+   • ELLE LÉVITE, au bureau seulement — voir `.sm-att-flotte` ;
+   • UNE TRAME DE POINTS QUI PULSE en haut de la carte — `.sm-att-points` ;
+   • LE COMPTE PREND UN « + » : « +26 », c'est du monde qui arrive, pas un
+     score. */
+.sm-att-flotte {
     --mc: #ffd24a;
-    --texte: #e9eef5;
-    --doux: #8b97a8;
-    --faible: #3a4553;
-    --vite: 0.18s cubic-bezier(0.22, 1, 0.36, 1);
-    --zoom: 0.16s cubic-bezier(0.2, 1.55, 0.35, 1);
-
     position: relative;
-    overflow: hidden;
-    /* ⚠️ PAS DE BISEAU ICI, et c'est le seul endroit du site où il saute :
-       le pan coupé mange le coin haut gauche, c'est-à-dire exactement le
-       départ de la barre de couleur. Entre la signature de la DA et la
-       pièce qui porte le mode, c'est la pièce qui gagne. */
-    display: grid;
-    grid-template-columns: 4px 1fr;
-    width: min(34rem, 92vw);
-    min-height: 19rem;
-    text-align: left;
-    color: var(--texte);
-    background: linear-gradient(135deg, #10141c 0%, #0a0d13 55%, color-mix(in srgb, var(--mc) 7%, #0a0d13) 100%);
-    border: 1px solid rgba(190, 215, 255, 0.08);
-    box-shadow: 0 34px 80px -26px rgba(0, 0, 0, 0.9);
+    width: min(38rem, 92vw);
+    perspective: 1400px;
     animation: sm-monte 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-.sm-att-barre { background: var(--mc); }
+.sm-att {
+    /* ⚠️ `--mc` n'est PAS déclaré ici : le gabarit le pose sur l'enveloppe,
+       et un défaut écrit sur la carte l'écraserait — tous les salons
+       sortiraient dorés. */
+    --tr: color-mix(in srgb, var(--mc) 50%, #000);
+    --texte: #f2ece0;
+    --doux: #a39b8c;
+    --vite: 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 
-.sm-att-corps { position: relative; padding: 2.1rem 2.2rem 1.8rem; min-width: 0; }
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    min-height: 19rem;
+    padding: 2.1rem 2.3rem 1.9rem;
+    text-align: left;
+    color: var(--texte);
+    background: linear-gradient(170deg, #1d1a15, #11100d);
+    border: 2.5px solid #000;
+    border-radius: 6px;
+    /* La tranche des pavés de l'accueil, à la couleur du mode, puis l'encre. */
+    box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr),
+        5px 5px 0 var(--tr), 6px 6px 0 var(--tr), 7px 7px 0 #000;
+    /* ⚠️ La perspective est portée par `.sm-att-flotte`, pas ici : la
+       lévitation écrit `transform` sur le parent, l'inclinaison sur la
+       carte. Deux `transform` sur un même nœud, et le second efface le
+       premier en silence (la leçon du cadenas de BombAnime). */
+    transform: rotateY(-6deg);
+}
 
-/* ⚠️ LE KANJI EST CADRÉ PAR UN COIN, PAS PAR UN BORD. Débordant en bas
-   ET à droite, il se lit comme une image qu'on a recadrée ; contre un
-   seul bord, il se lisait comme un signe tronqué.
-   ⚠️ Et il est PLEIN, plus en contour : à 2 px de trait sur 19 rem, les
-   déliés d'un kanji complexe (爆, 疾) se brouillaient en grillage. */
+/* ── ✨ LA TRAME QUI PULSE ──
+   Deux couches de la même trame de points, en haut de la carte. La
+   première est fixe et s'éteint vers le bas : c'est la matière de la DA.
+   La seconde est à la couleur du mode et ne se voit qu'à travers une
+   lueur ELLIPTIQUE qui balaie la largeur et respire — un radar lent, qui
+   dit « on attend, ça vit » sans un mot.
+   ⚠️ Le balayage anime une propriété déclarée (`@property --sm-px`) : un
+   `mask-position` animé recalcule tout le masque à chaque image, une
+   variable typée se contente d'interpoler. Sans `@property` (vieux
+   navigateurs), la lueur reste au centre et respire quand même. */
+.sm-att::before,
+.sm-att-points {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 11rem;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(var(--pt) 1.2px, transparent 1.7px) 0 0 / 9px 9px;
+}
+.sm-att::before {
+    --pt: #ffffff14;
+    -webkit-mask: linear-gradient(180deg, #000, transparent);
+            mask: linear-gradient(180deg, #000, transparent);
+}
+@property --sm-px { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
+.sm-att-points {
+    --pt: var(--mc);
+    -webkit-mask: radial-gradient(16rem 7.5rem at var(--sm-px) 0%, #000 10%, transparent 72%);
+            mask: radial-gradient(16rem 7.5rem at var(--sm-px) 0%, #000 10%, transparent 72%);
+    animation: sm-att-balaie 5.5s ease-in-out infinite alternate, sm-att-respire 2.2s ease-in-out infinite;
+}
+@keyframes sm-att-balaie  { from { --sm-px: 8%; } to { --sm-px: 92%; } }
+@keyframes sm-att-respire { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+/* ⚠️ LE KANJI EST CADRÉ PAR UN COIN, PAS PAR UN BORD : débordant en bas ET
+   à droite, il se lit comme une image recadrée ; contre un seul bord,
+   comme un signe tronqué. Reculé d'un cran depuis la refonte : il passait
+   derrière la pile de visages et le compte. */
 .sm-att-kj {
     position: absolute;
-    right: -2.5rem;
-    bottom: -4rem;
-    font-size: 19rem;
-    line-height: 0.7;
-    color: color-mix(in srgb, var(--mc) 11%, transparent);
+    right: -3rem;
+    bottom: -6.4rem;
+    z-index: -1;
+    font: 400 15rem/1 'Dela Gothic One', sans-serif;
+    color: color-mix(in srgb, var(--mc) 10%, transparent);
+    -webkit-text-stroke: 2px color-mix(in srgb, var(--mc) 32%, transparent);
     pointer-events: none;
     user-select: none;
 }
 
-.sm-att-corps > *:not(.sm-att-kj) { position: relative; z-index: 1; }
-
-/* Le nom du mode en italique maigre : c'est une SURTITRE, il annonce le
-   titre au lieu de lui disputer la place. L'étiquette pleine d'avant
-   pesait autant que le titre lui-même. */
 .sm-att-sur {
     display: block;
-    font-family: 'Cormorant Garamond', serif;
-    font-style: italic;
-    font-size: 0.95rem;
-    color: color-mix(in srgb, var(--mc) 80%, #8b97a8);
-}
-
-.sm-att-tag {
-    display: inline-block;
-    padding: 0.3rem 0.75rem;
-    background: var(--mc);
-    color: #14161c;
-    font-size: 0.6rem;
-    font-weight: 800;
-    letter-spacing: 0.18em;
+    font: 700 0.82rem 'Rajdhani', sans-serif;
+    letter-spacing: 0.2em;
     text-transform: uppercase;
-}
-
-/* ⚠️ DEUX BLOCS, ET LE SECOND À LA COULEUR DU MODE. Sur une seule ligne,
-   « SALON REJOINT » est une légende ; empilé, c'est un titre d'affiche —
-   et le mot coloré donne au mode sa deuxième occurrence sans un mot de
-   plus. `clamp` parce que ce titre est la pièce qui déborde le plus vite :
-   à 4,2 rem fixes, « REJOINT » sortait de la carte sur un téléphone de
-   360 px. */
-.sm-att-titre {
-    margin: 0.15rem 0 0;
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: clamp(2.7rem, 11vw, 4.2rem);
-    font-weight: 400;
-    line-height: 0.82;
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
-}
-
-.sm-att-titre span { display: block; color: var(--mc); }
-
-/* Un filet qui part de la couleur et s'éteint : il sépare le titre de ce
-   qu'on peut FAIRE, et c'est la seule règle de la composition. */
-.sm-att-regle {
-    display: block;
-    height: 1px;
-    margin: 1.1rem 0;
-    background: linear-gradient(90deg, color-mix(in srgb, var(--mc) 55%, transparent), transparent);
-}
-
-/* ⚠️ LA LIGNE DES TROIS PIÈCES : le code, les visages, le compte. Elle
-   s'enroule (`wrap`) parce que sur un téléphone étroit les trois ne
-   tiennent pas — et enroulées, elles restent lisibles dans le même
-   ordre. */
-.sm-att-rang {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem 1.1rem;
-    flex-wrap: wrap;
-}
-
-/* ⚠️ LE COMPTE EST ÉCRIT EN GRAND, et c'est lui qui remplace la grille de
-   portraits. Un nombre à cette taille se lit d'un coup d'œil là où il
-   fallait compter des têtes — et il ne coûte pas un pixel de hauteur
-   quand il passe de 2 à 60. */
-.sm-att-n {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 2rem;
-    line-height: 1;
     color: var(--mc);
-    font-variant-numeric: tabular-nums;
 }
+
+/* ⚠️ DEUX BLOCS, ET LE SECOND À LA COULEUR DU MODE — à plat. Ni contour
+   ni ombre portée : c'est ce qu'Adem a reproché au vestiaire du banc
+   (« le shadow derrière, c'est bizarre »). `clamp` parce que ce titre est
+   la pièce qui déborde le plus vite sur un téléphone de 360 px. */
+.sm-att-titre {
+    margin: 0.4rem 0 0;
+    font: 400 clamp(2.5rem, 10vw, 3.6rem)/0.98 'Dela Gothic One', sans-serif;
+    color: var(--texte);
+}
+.sm-att-titre span { display: block; color: var(--mc); }
 
 .sm-att-sous {
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    margin: 0.65rem 0 0;
-    font-size: 0.82rem;
+    margin: 0.9rem 0 0;
+    font: 700 0.9rem 'Rajdhani', sans-serif;
+    letter-spacing: 0.03em;
     color: var(--doux);
 }
 
-/* Le pouls dit « ça vit toujours » sans un mot de plus. Il bat à la
-   couleur du mode, comme le reste. */
+/* Le pouls dit « ça vit toujours ». Il bat à la couleur du mode. */
 .sm-att-pouls {
     flex: 0 0 auto;
-    width: 7px;
-    height: 7px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     background: var(--mc);
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--mc) 60%, transparent);
     animation: sm-pouls 1.9s ease-out infinite;
 }
-
 @keyframes sm-pouls {
     0%        { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mc) 55%, transparent); }
     70%, 100% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--mc) 0%, transparent); }
 }
 
-/* ⚠️ LE CODE EST UN BOUTON ENTIER, pas un texte avec une icône à côté.
-   La cible la plus facile à viser est celle qui occupe toute la ligne,
-   et il n'y a qu'une chose à faire avec un code de salon : le passer à
-   quelqu'un. Le clic copie le LIEN, pas les quatre caractères — l'ami
-   colle une adresse cliquable au lieu de les épeler. */
-/* ⚠️ LE CODE EST DEVENU UNE PASTILLE, et il a perdu ses quatre cases.
-   Elles étaient belles et elles prenaient toute la largeur : dans une
-   composition d'affiche, une barre pleine largeur coupe la page en deux
-   et vole la vedette au titre. La pastille dit la même chose — le code
-   se lit toujours à voix haute, il est juste écrit plus serré — et elle
-   tient sur la même ligne que les visages et le compte. */
+.sm-att-regle {
+    display: block;
+    height: 0;
+    margin: 1.25rem 0;
+    border-top: 2px dashed #ffffff1f;
+}
+
+/* ⚠️ LA LIGNE DES TROIS PIÈCES : le code, les visages, le compte. */
+.sm-att-rang {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem 1.2rem;
+    flex-wrap: wrap;
+}
+
+/* ⚠️ LE CODE EST UN BOUTON ENTIER, et la seule pièce papier de la carte :
+   c'est la chose à FAIRE (le passer à quelqu'un). Le clic copie le LIEN,
+   pas les quatre caractères — l'ami colle une adresse cliquable. */
 .sm-att-copie {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
-    padding: 0.44rem 0.8rem;
-    font-family: inherit;
+    gap: 0.8rem;
+    padding: 0.5rem 0.95rem 0.45rem;
     cursor: pointer;
-    color: var(--mc);
-    background: transparent;
-    border: 1px solid color-mix(in srgb, var(--mc) 45%, transparent);
-    transition: background var(--vite), border-color var(--vite);
+    color: #111;
+    background: #f2ece0;
+    border: 2px solid #000;
+    border-radius: 4px;
+    transition: transform var(--vite);
 }
-
-.sm-att-copie:hover { background: color-mix(in srgb, var(--mc) 10%, transparent); border-color: color-mix(in srgb, var(--mc) 70%, transparent); }
-
+.sm-att-copie:hover { transform: translate(-1px, -1px); }
 .sm-att-copie b {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.05rem;
-    font-weight: 400;
-    letter-spacing: 0.14em;
-    line-height: 1;
+    font: 400 1.35rem/1 'Dela Gothic One', sans-serif;
+    letter-spacing: 0.12em;
 }
-
 .sm-att-copie-mot {
-    font-size: 0.56rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
+    font: 700 0.7rem 'Rajdhani', sans-serif;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--doux);
-    transition: color var(--vite);
+    color: #5a5448;
 }
+.sm-att-copie.fait .sm-att-copie-mot { color: #15803d; }
 
-.sm-att-copie.fait .sm-att-copie-mot { color: var(--mc); }
+/* ⚠️ La pile et son compte ne se séparent JAMAIS : en `flex-wrap`, le
+   nombre tombait seul à la ligne (vu au banc à trente joueurs). */
+.sm-att-groupe { display: inline-flex; align-items: center; gap: 0.75rem; white-space: nowrap; }
 
-/* ⚠️⚠️ LA PILE : LA RÉPONSE À « ET À SOIXANTE ? ». Les portraits se
-   chevauchent de 40 %, on en montre six, le compte dit le reste. La
-   largeur est bornée par le nombre de vignettes, la hauteur ne bouge
-   JAMAIS — c'est tout ce qu'on demandait, et c'est ce que l'ancienne
-   grille ne savait pas faire.
-   ⚠️ PAS DE `row-reverse` ICI. Je l'avais mis pour que la première
-   vignette passe au-dessus de la suivante — mais `row-reverse` ne change
-   pas que la superposition, il RETOURNE LA FILE : rendu, le premier
-   joueur se retrouvait tout à droite et la liste se lisait de droite à
-   gauche. Le recouvrement se règle au `z-index`, qui ne touche à rien
-   d'autre. */
+/* ⚠️⚠️ LA PILE : LA RÉPONSE À « ET À SOIXANTE ? ». Six portraits qui se
+   chevauchent, le compte dit le reste : la hauteur ne bouge JAMAIS.
+   ⚠️ PAS DE `row-reverse` : il retournait la file, le premier joueur se
+   retrouvait à droite. Le recouvrement se règle au `z-index`. */
 .sm-att-pile { display: flex; }
-
-/* Les portraits répondent à la seule question qu'on se pose en
-   attendant : est-ce que mes amis sont arrivés ? Un compteur qui monte
-   tout seul ne le dit pas. */
 .sm-att-vig {
     position: relative;
-    width: 2.1rem;
-    height: 2.1rem;
+    width: 2.35rem;
+    height: 2.35rem;
     flex: 0 0 auto;
-    margin-left: -0.8rem;
+    margin-left: -0.7rem;
     border-radius: 50%;
-    background: #0d1118;
-    box-shadow: 0 0 0 2px #0d1118;
+    border: 2.5px solid #000;
+    background: #0d0c0a;
     animation: sm-monte 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
-
 .sm-att-pile .sm-att-vig:first-child { margin-left: 0; }
-
 .sm-att-vig img {
     width: 100%;
     height: 100%;
@@ -22154,31 +22158,68 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     border-radius: 50%;
     display: block;
 }
+/* Se reconnaître dans la pile ; et passer DEVANT ses voisins, sinon le
+   liseré se faisait rogner d'un tiers par la vignette suivante. */
+.sm-att-vig.moi { border-color: #ffc94a; z-index: 2; }
 
-/* Se reconnaître dans la pile vaut mieux que compter les têtes.
-   ⚠️ Et il passe DEVANT ses voisins : dans une pile qui se chevauche,
-   c'est la vignette suivante qui recouvre la précédente, donc le liseré
-   se faisait rogner d'un tiers sur sa droite. */
-.sm-att-vig.moi { box-shadow: 0 0 0 2px var(--mc); z-index: 2; }
+/* ⚠️ LE COMPTE, EN GRAND, ET PRÉCÉDÉ D'UN « + » (Adem, 7 déc. 2026). */
+.sm-att-n {
+    font: 400 1.9rem/1 'Dela Gothic One', sans-serif;
+    color: var(--texte);
+    font-variant-numeric: tabular-nums;
+}
 
 .sm-att-bouton {
     display: block;
     margin-top: 1.5rem;
-    padding: 0.7rem 1.6rem;
-    font-family: inherit;
-    font-size: 0.68rem;
-    font-weight: 800;
+    padding: 0.6rem 1.1rem;
+    font: 700 0.8rem 'Rajdhani', sans-serif;
     letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--doux);
     background: none;
-    border: 1px solid rgba(190, 215, 255, 0.16);
+    border: 1.5px solid #ffffff2e;
+    border-radius: 4px;
     cursor: pointer;
-    clip-path: polygon(0 7px, 7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
     transition: color var(--vite), border-color var(--vite), background var(--vite);
 }
-
 .sm-att-bouton:hover { color: #ff8080; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.07); }
+
+/* ── 🪶 LA LÉVITATION — au bureau seulement ──
+   Dix pixels en six secondes, et une ombre au sol qui fait l'inverse :
+   elle s'étale et pâlit quand la carte monte. C'est l'OMBRE qui fait
+   croire au vol ; sans elle, une carte qui bouge seule se lit comme un
+   défaut de mise en page.
+   ⚠️ `hover` ET `pointer: fine` : au doigt, la carte prend toute la
+   largeur, et la faire flotter ferait danser « Quitter » sous le pouce.
+   ⚠️ L'animation part APRÈS l'entrée (`0.42s` de délai) : `sm-monte` et
+   elle écrivent toutes deux `transform` sur `.sm-att-flotte`. */
+.sm-att-sol { display: none; }
+@media (hover: hover) and (pointer: fine) {
+    .sm-att-flotte {
+        animation: sm-monte 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards,
+                   sm-att-leve 6s ease-in-out 0.42s infinite alternate;
+    }
+    .sm-att-sol {
+        display: block;
+        position: absolute;
+        left: 8%;
+        right: 8%;
+        bottom: -3rem;
+        height: 1.6rem;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, #000c, transparent);
+        filter: blur(4px);
+        pointer-events: none;
+        animation: sm-att-sol 6s ease-in-out 0.42s infinite alternate;
+    }
+}
+@keyframes sm-att-leve { from { transform: translateY(6px); } to { transform: translateY(-10px); } }
+@keyframes sm-att-sol  { from { transform: scaleX(1); opacity: 0.95; } to { transform: scaleX(0.82) translateY(16px); opacity: 0.55; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .sm-att-flotte, .sm-att-sol, .sm-att-points { animation: none; }
+}
 
 /* ════════════════════════════════════════════════════════════════
    📱 LE TÉLÉPHONE — ACCUEIL, MODES, SALLE D'ATTENTE
@@ -23067,14 +23108,16 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     /* ⚠️ LA HAUTEUR MINIMALE SAUTE. Elle réserve 19 rem pour que le kanji
        ait de quoi déborder sur grand écran ; sur un téléphone, c'est du
        vide sous le bouton de sortie. */
-    .sm-att { min-height: 0; }
-    .sm-att-corps { padding: 1.7rem 1.3rem 1.5rem; }
+    /* Pas d'inclinaison au doigt : la carte prend toute la largeur, et un
+       bord qui fuit vers le fond se lit comme un écran mal posé. */
+    .sm-att { min-height: 0; padding: 1.7rem 1.3rem 1.5rem; transform: none; }
+    .sm-att::before, .sm-att-points { height: 8rem; }
 
     /* ⚠️ LE KANJI RECULE, en taille ET en position. À 19 rem sur une carte
        de 340 px de large, il ne débordait plus par un coin : il couvrait
        la moitié du bloc de titre, et le titre est la pièce qu'il doit
        accompagner. Le retrait vers le bas suit la même proportion. */
-    .sm-att-kj { font-size: 12rem; right: -1.6rem; bottom: -2.4rem; }
+    .sm-att-kj { font-size: 11rem; right: -2.6rem; bottom: -4.2rem; }
 
     /* Le surtitre perd un demi-point : à 0,95 rem en italique, « BombAnime »
        pesait presque autant que la première ligne du titre. */
@@ -23173,3 +23216,598 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
         border-top: 1px solid rgba(255, 255, 255, 0.07);
     }
 }
+
+/* ════════════════════════════════════════════════════════════════
+   🌙 LE LOBBY DE L'HÔTE — LA REFONTE DU 7 DÉC. 2026
+   ════════════════════════════════════════════════════════════════
+   Même langue que la carte « Salon rejoint » du joueur et que l'accueil :
+   Dela Gothic pour ce qui se lit de loin (le code, le compte), Rajdhani
+   pour le reste, des pavés à TRANCHE plutôt que des verres dépolis, et la
+   COULEUR DU MODE partout où il y avait de l'or.
+
+   ⚠️ C'EST UNE COUCHE POSÉE PAR-DESSUS, ET ELLE EST EN FIN DE FICHIER
+   EXPRÈS. Les règles d'origine (code, joueurs, réglages) gardent toute
+   leur mécanique — la mèche de l'exclusion, le tiroir qui recouvre la
+   ligne, la pastille de camp, le menu qui se recale. Ce bloc ne réécrit
+   que la PEAU. Le supprimer rend l'écran d'avant, au pixel près.
+
+   ⚠️ TOUT EST EN OR, DANS TOUS LES MODES (Adem, 7 déc. 2026). La couche
+   a d'abord suivi la couleur du mode partout — le Rush blanc sur blanc,
+   BombAnime vert de partout —, puis sur Démarrer et l'étiquette du code
+   seulement, puis plus du tout. Seul le KANJI du décor dit le mode.
+   `--mode-c` / `--mode-tr` restent les variables de Démarrer, à l'or par
+   défaut : pour lui rendre la couleur du mode, il suffit que le gabarit
+   repose `'--mode-c': modeDuSalon.coul` sur `.v2-room`. ⚠️ Surtout pas
+   `--mc` : tout l'écran suivrait.
+   ⚠️ Et RIEN ICI NE POSE DE `transform` SUR UN ANCÊTRE de la carte du
+   joueur (`.v2-carte-scene`, en `fixed`) : c'est l'erreur qui revient le
+   plus souvent sur ce projet.
+   ════════════════════════════════════════════════════════════════ */
+.v2-room.hote {
+    --mc: #ffd24a;
+    --neon-primary: var(--mc);
+    --accent-color: var(--mc);
+    --mc-tr: color-mix(in srgb, var(--mc) 48%, #000);
+    --mode-c: #ffd24a;
+    --mode-tr: color-mix(in srgb, var(--mode-c) 48%, #000);
+    --papier: #f2ece0;
+    --encre: #111;
+    --doux: #a39b8c;
+}
+
+/* ── Le décor : « Vitesse », retenu au banc /prototypes/salon-hote ──
+   Un fond OPAQUE : il couvre l'aurore et la grille animées de la page,
+   qui se battaient avec les pavés. Une lueur d'or à droite, derrière la
+   carte du joueur, et des lignes de vitesse obliques, à peine visibles. */
+.v2-room-decor {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    background: radial-gradient(60% 70% at 85% 50%, color-mix(in srgb, var(--mc) 14%, transparent), transparent 70%), #0a0909;
+}
+.v2-room-decor::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(105deg, transparent 0 26px, #ffffff07 26px 28px, transparent 28px 61px, #ffffff04 61px 62px);
+}
+/* ⚠️ CADRÉ PAR UN COIN, comme sur la carte du joueur : débordant en bas et
+   à droite il se lit comme une image, contre un seul bord comme un signe
+   tronqué. Très pâle — c'est un fond, la carte d'un joueur s'ouvre
+   par-dessus. */
+.v2-room-kj {
+    position: absolute;
+    right: -4vw;
+    bottom: -9vw;
+    font: 400 clamp(18rem, 38vw, 40rem)/1 'Dela Gothic One', sans-serif;
+    color: color-mix(in srgb, var(--mc) 5%, transparent);
+    -webkit-text-stroke: 2px color-mix(in srgb, var(--mc) 13%, transparent);
+    user-select: none;
+}
+
+/* ── Le code : quatre pavés de papier ── */
+/* L'étiquette du code en TAMPON plein, comme au « Papier », et la sortie
+   juste à côté. */
+.v2-room-code-tete { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.7rem; }
+.v2-room.hote .v2-room-code-label {
+    margin: 0;
+    padding: 0.2rem 0.6rem 0.1rem;
+    font: 700 0.74rem 'Rajdhani', sans-serif;
+    letter-spacing: 0.22em;
+    color: var(--encre);
+    background: var(--mc);
+    border: 2px solid #000;
+    border-radius: 3px;
+}
+/* ⚠️ « FERMER LE SALON » VIT À CÔTÉ DU CODE (Adem, 7 déc. 2026), et plus
+   dans la barre du haut en pastille muette. Petit, en texte, et rouge au
+   SURVOL seulement : il renvoie tout le monde, ce n'est pas un bouton à
+   essayer par curiosité. `askCloseRoom` demande toujours confirmation. */
+.v2-room-fermer {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.28rem 0.65rem 0.2rem 0.5rem;
+    font: 700 0.74rem 'Rajdhani', sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #e2dacb;
+    background: #ffffff0d;
+    border: 1.5px solid #ffffff4d;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.v2-room-fermer svg { width: 0.75rem; height: 0.75rem; color: #ff8a8a; }
+.v2-room-fermer:hover { color: #ff8a8a; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.07); }
+.v2-room.hote .v2-room-code { gap: 0.7rem; }
+/* ⚠️ LA TRANCHE EST EN OMBRES, PAS EN BORDURE : la hauteur de la case ne
+   bouge pas, donc la rangée « code + Démarrer » reste alignée comme avant.
+   Une case sur deux penche d'un degré — quatre tuiles posées à la main, pas
+   un champ de formulaire. */
+.v2-room.hote .v2-room-code-char {
+    font: 400 clamp(1.7rem, 3.4vw, 2.4rem)/1 'Dela Gothic One', sans-serif;
+    color: var(--encre);
+    background: var(--papier);
+    border: 2.5px solid #000;
+    border-radius: 6px;
+    box-shadow: 1px 1px 0 var(--mc-tr), 2px 2px 0 var(--mc-tr), 3px 3px 0 var(--mc-tr),
+        4px 4px 0 var(--mc-tr), 5px 5px 0 var(--mc-tr), 6px 6px 0 #000;
+    rotate: -1.5deg;
+}
+.v2-room.hote .v2-room-code-char:nth-child(even) { rotate: 1.5deg; }
+/* Au survol elles se redressent et montent en vague — le décalage par
+   case de la règle d'origine est conservé. */
+.v2-room.hote .v2-room-code:hover .v2-room-code-char {
+    rotate: 0deg;
+    transform: translate(-2px, -0.3rem);
+    border-color: #000;
+    box-shadow: 1px 1px 0 var(--mc-tr), 2px 2px 0 var(--mc-tr), 3px 3px 0 var(--mc-tr),
+        4px 4px 0 var(--mc-tr), 5px 5px 0 var(--mc-tr), 6px 6px 0 var(--mc-tr),
+        7px 7px 0 var(--mc-tr), 8px 8px 0 #000;
+}
+.v2-room.hote .v2-room-code-char { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), rotate 0.25s ease, box-shadow 0.25s ease; }
+.v2-room.hote .v2-room-copied {
+    margin-top: 0.5rem;
+    font: 700 0.74rem 'Rajdhani', sans-serif;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+/* ── Démarrer : le seul pavé plein de l'écran ──
+   ⚠️ LE LIBELLÉ EST TOUJOURS ÉCRIT. La pastille ▶ qui s'étirait au survol
+   cachait le seul verbe de l'écran derrière un geste ; posée à côté de
+   quatre pavés de papier, une pastille muette se lisait comme une icône
+   de plus. */
+.v2-room.hote .v2-start {
+    gap: 0.75rem;
+    height: 3.9rem;
+    padding: 0 1.8rem 0 1.5rem;
+    color: var(--encre);
+    background: var(--mode-c);
+    border: 2.5px solid #000;
+    border-radius: 6px;
+    box-shadow: 1px 1px 0 var(--mode-tr), 2px 2px 0 var(--mode-tr), 3px 3px 0 var(--mode-tr),
+        4px 4px 0 var(--mode-tr), 5px 5px 0 var(--mode-tr), 6px 6px 0 #000;
+    transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s ease;
+}
+.v2-room.hote .v2-start-txt {
+    max-width: none;
+    opacity: 1;
+    font: 400 1.15rem/1 'Dela Gothic One', sans-serif;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.v2-room.hote .v2-start:hover:not(:disabled),
+.v2-room.hote .v2-start.busy {
+    gap: 0.75rem;
+    padding: 0 1.8rem 0 1.5rem;
+    transform: translate(-2px, -2px);
+    box-shadow: 1px 1px 0 var(--mode-tr), 2px 2px 0 var(--mode-tr), 3px 3px 0 var(--mode-tr),
+        4px 4px 0 var(--mode-tr), 5px 5px 0 var(--mode-tr), 6px 6px 0 var(--mode-tr),
+        7px 7px 0 var(--mode-tr), 8px 8px 0 #000;
+}
+/* 🖋️ L'ENCRE — l'effet retenu au banc /prototypes/salon-hote, parmi sept.
+   Au survol, l'encre remplit la touche depuis la gauche, en biseau, et le
+   libellé passe à la couleur du mode. ⚠️ Le remplissage vit SOUS le
+   libellé et la flèche (`z-index`), sans quoi il les recouvrirait ; la
+   touche a déjà son `overflow: hidden` d'origine, qui le rogne au cadre.
+   ⚠️ Rien sur une touche éteinte : un salon qui ne peut pas partir n'a
+   rien à appeler. */
+.v2-room.hote .v2-start { position: relative; isolation: isolate; }
+.v2-room.hote .v2-start::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: #111;
+    clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.32s cubic-bezier(0.7, 0, 0.2, 1);
+}
+.v2-room.hote .v2-start:hover:not(:disabled)::before,
+.v2-room.hote .v2-start.busy::before { transform: scaleX(1.12); }
+.v2-room.hote .v2-start-ic,
+.v2-room.hote .v2-start-txt { transition: color 0.2s ease, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.v2-room.hote .v2-start:hover:not(:disabled),
+.v2-room.hote .v2-start.busy { color: var(--mode-c); }
+.v2-room.hote .v2-start:hover:not(:disabled) .v2-start-ic { transform: translateX(3px) scale(1.15); }
+
+/* Enfoncé : la touche descend dans sa tranche. */
+.v2-room.hote .v2-start:active:not(:disabled) {
+    transform: translate(4px, 4px);
+    box-shadow: 1px 1px 0 var(--mode-tr), 2px 2px 0 #000;
+}
+/* ⚠️ Éteint, il reste un PAVÉ, en creux : une touche qui disparaît quand il
+   manque du monde se lit comme un écran cassé. Le compte juste en dessous
+   dit pourquoi. */
+.v2-room.hote .v2-start:disabled {
+    color: #6d675d;
+    background: #191714;
+    border: 2px dashed #3a362f;
+    box-shadow: none;
+    transform: none;
+}
+
+/* ── Le compte des joueurs ── */
+.v2-room.hote .v2-room-players-head {
+    align-items: center;
+    gap: 0.8rem;
+    margin: 0.6rem 0 1.6rem;
+}
+.v2-room.hote .v2-room-players-count {
+    font: 400 2.6rem/1 'Dela Gothic One', sans-serif;
+    color: var(--papier);
+}
+.v2-room.hote .v2-room-players-label {
+    font: 700 0.86rem 'Rajdhani', sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--doux);
+}
+/* Le minimum, souligné à la couleur du mode — repris du « Papier ». */
+.v2-room.hote .v2-room-min {
+    color: var(--papier);
+    opacity: 1;
+    text-decoration: underline 3px var(--mc);
+    text-underline-offset: 4px;
+}
+
+/* ── Les joueurs : des PILULES, reprises de la piste « Le papier » ──
+   Arrondies et plus grosses que les vignettes d'avant : c'est la seule
+   chose vivante de l'écran, elle doit tenir la place. Une ombre FRANCHE à
+   la couleur du mode plutôt qu'une tranche d'un pixel : sur un fond sombre
+   une ombre noire disparaît, une ombre teintée se lit comme du relief. */
+.v2-room.hote .v2-room-players-grid { gap: 1.05rem 1rem; padding: 0.5rem 0.9rem 1.6rem 0.2rem; }
+.v2-room.hote .v2-room-player {
+    --tr: color-mix(in srgb, var(--mc) 42%, #000);
+    gap: 0.75rem;
+    padding: 0.42rem 1.45rem 0.42rem 0.42rem;
+    font: 700 1.24rem 'Rajdhani', sans-serif;
+    letter-spacing: 0.02em;
+    color: var(--papier);
+    background: #1c1a16;
+    border: 2.5px solid #000;
+    border-radius: 3rem;
+    box-shadow: 4px 4px 0 var(--tr);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease, color 0.15s ease;
+}
+.v2-room.hote .v2-room-player:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--tr); }
+.v2-room-player-av {
+    position: relative;
+    flex: 0 0 auto;
+    width: 2.85rem;
+    height: 2.85rem;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #0d0c0a;
+    border: 2px solid #000;
+}
+.v2-room-player-av img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+}
+/* Soi : la pilule se remplit de la couleur du mode, encre dessus — comme
+   au « Papier ». Elle reste lisible en Rush, où la couleur est le blanc. */
+.v2-room.hote .v2-room-player.me {
+    --tr: color-mix(in srgb, var(--mc) 35%, #000);
+    color: var(--encre);
+    background: var(--mc);
+    border-color: #000;
+}
+/* ⚠️ LES CAMPS GARDENT LEUR COULEUR, par la tranche et le portrait : c'est
+   toute l'information de la vignette en Équipe. Mêmes teintes que
+   `--camp-1` à `--camp-5`. */
+.v2-room.hote .v2-room-player.team-1 { --tr: #3b6db3; color: #dbeafe; }
+.v2-room.hote .v2-room-player.team-2 { --tr: #a8862a; color: #ffeeae; }
+.v2-room.hote .v2-room-player.team-3 { --tr: #b3306f; color: #ffd9ea; }
+.v2-room.hote .v2-room-player.team-4 { --tr: #1f8a4a; color: #d6f5e2; }
+.v2-room.hote .v2-room-player.team-5 { --tr: #7a3cbf; color: #ecdcff; }
+.v2-room.hote .v2-room-player[class*='team-']:not(.team-0) .v2-room-player-av { border-color: var(--tr); }
+/* ⚠️ LE ROUGE DE L'EXCLUSION EST REDIT ICI, et il le faut : ce bloc pèse
+   trois classes, autant que `.v2-room-player.kickable:hover`, et vient
+   après — sans ces deux règles, la vignette survolée restait de nuit et
+   l'armement n'avait plus que le nom barré pour se dire. Mêmes valeurs que
+   l'origine ; la mèche et la rayure, elles, ne sont pas touchées. */
+.v2-room.hote .v2-room-player.kickable:hover {
+    --tr: #7f1d1d;
+    color: #ffd9d9;
+    background: #3a1414;
+}
+.v2-room.hote .v2-room-player.kickable.arme {
+    --tr: #5a0f0f;
+    color: #fff;
+    background: #d93636;
+}
+/* La carte du joueur s'ouvre DANS le salon : sans ceci, le 1er de sa
+   dernière partie passerait à la couleur du mode, alors que la carte dit
+   que c'est l'or qui ne suit personne. */
+.v2-room.hote .v2-carte-scene { --neon-primary: #ffd700; }
+
+.v2-room.hote .v2-room-empty {
+    font: 700 0.9rem 'Rajdhani', sans-serif;
+    letter-spacing: 0.04em;
+    color: var(--doux);
+    background: none;
+    border: 2px dashed #ffffff1f;
+    border-radius: 6px;
+}
+
+/* ── Les réglages : un pavé de nuit, des lignes à tranche ── */
+.v2-room.hote .v2-settings {
+    background: linear-gradient(175deg, #1a1813, #0f0e0b);
+    border: 2.5px solid #000;
+    border-radius: 8px;
+    box-shadow: 1px 1px 0 var(--mc-tr), 2px 2px 0 var(--mc-tr), 3px 3px 0 var(--mc-tr),
+        4px 4px 0 var(--mc-tr), 5px 5px 0 var(--mc-tr), 6px 6px 0 #000;
+}
+/* L'en-tête en BANDEAU à la couleur du mode, filet noir dessous — repris
+   du « Papier ». Le panneau porte `overflow: hidden` d'origine : le
+   bandeau épouse ses coins arrondis sans rien recalculer. */
+.v2-room.hote .v2-settings-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 1rem 1.15rem 0.9rem;
+    font: 400 1.08rem/1 'Dela Gothic One', sans-serif;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    color: var(--encre);
+    background: var(--mc);
+    border-bottom: 2.5px solid #000;
+}
+/* Le kanji des réglages, celui des préférences de l'accueil. */
+.v2-room.hote .v2-settings-head::before {
+    content: '設';
+    font-size: 0.95rem;
+    opacity: 0.55;
+}
+/* ⚠️ LA BARRE DE DÉFILEMENT DU PANNEAU tombait juste contre la tranche :
+   un trait or puis un trait de la couleur du mode, collés, se lisaient
+   comme une double bordure. Elle passe en gris très pâle, la tranche
+   reste le seul trait coloré de ce bord. */
+.v2-room.hote .v2-settings-body { scrollbar-color: #ffffff1c transparent; gap: 0; padding: 0 0 0.4rem; }
+
+/* Des LIGNES séparées d'un filet, et plus des cases : c'est la feuille
+   du « Papier », passée au sombre. */
+.v2-room.hote .v2-set {
+    min-height: 3.6rem;
+    padding: 0 1.15rem;
+    background: none;
+    border: 0;
+    border-bottom: 1.5px solid #ffffff0d;
+    border-radius: 0;
+}
+.v2-room.hote .v2-set:hover { border-color: #ffffff0d; background: #ffffff07; }
+.v2-room.hote .v2-set-label {
+    font: 700 0.78rem 'Rajdhani', sans-serif;
+    letter-spacing: 0.16em;
+    color: #cfc7b8;
+}
+/* La valeur en ÉTIQUETTE, comme au « Papier » : on lit d'un coup d'œil
+   la colonne des choix faits. */
+.v2-room.hote .v2-set-value {
+    padding: 0.1rem 0.55rem 0.05rem;
+    font: 700 0.95rem 'Rajdhani', sans-serif;
+    letter-spacing: 0.02em;
+    background: color-mix(in srgb, var(--mc) 14%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--mc) 50%, transparent);
+    border-radius: 4px;
+}
+.v2-room.hote .v2-set-opts {
+    background: #12110e;
+    border: 2px solid #000;
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--mc) 45%, transparent), 0 0.8rem 1.8rem #000a;
+}
+.v2-room.hote .v2-set-opt {
+    font: 700 0.84rem 'Rajdhani', sans-serif;
+    letter-spacing: 0.03em;
+    border-radius: 4px;
+}
+/* Le choix fait : à plat dans la couleur du mode, encre dessus. */
+.v2-room.hote .v2-set-opt.on { color: var(--encre); background: var(--mc); }
+.v2-room.hote .v2-switch.on {
+    background: color-mix(in srgb, var(--mc) 25%, transparent);
+    border-color: color-mix(in srgb, var(--mc) 60%, transparent);
+}
+
+/* ── La barre du haut ── */
+.v2-room.hote .v2-mode-badge {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: var(--papier);
+    background: #151310;
+    border: 2px solid #000;
+    border-radius: 6px;
+    box-shadow: 2px 2px 0 color-mix(in srgb, var(--badge-c, var(--mc)) 48%, #000), 3px 3px 0 #000;
+}
+/* ⚠️ LE BADGE EST LE SEUL ÉLÉMENT À LA COULEUR DU MODE (Adem, 7 déc. 2026),
+   par `--badge-c` posé sur lui seul par le gabarit — tout le reste du
+   salon est en or. Une variable à part, et pas `--mc` : posée plus haut
+   elle teinterait l'écran entier. */
+.v2-room.hote .v2-mode-badge .v2-mode-badge-dot { background: var(--badge-c, var(--mc)); box-shadow: 0 0 0.6rem var(--badge-c, var(--mc)); }
+.v2-room.hote .v2-mode-badge { color: var(--badge-c, var(--papier)); border-color: color-mix(in srgb, var(--badge-c, #000) 55%, #000); }
+
+/* ── Téléphone ── */
+@media (max-width: 768px) {
+    .v2-room-kj { right: -12vw; bottom: -14vw; font-size: 22rem; }
+    /* La carte d'en-tête du téléphone (code + Démarrer + joueurs) devient
+       un pavé de nuit, comme le panneau de réglages juste en dessous. */
+    .v2-room.hote .v2-room-layout:not(.guest) .v2-room-main {
+        background: linear-gradient(175deg, #1a1813, #0f0e0b);
+        border: 2.5px solid #000;
+        border-radius: 8px;
+        box-shadow: 1px 1px 0 var(--mc-tr), 2px 2px 0 var(--mc-tr), 3px 3px 0 var(--mc-tr),
+            4px 4px 0 var(--mc-tr), 5px 5px 0 #000;
+    }
+    .v2-room.hote .v2-room-code { gap: 0.55rem; }
+    .v2-room.hote .v2-room-players-count { font-size: 2.1rem; }
+    .v2-room.hote .v2-room-player { font-size: 1.08rem; }
+    .v2-room.hote .v2-room-player-av { width: 2.4rem; height: 2.4rem; }
+    .v2-room-code-tete { justify-content: center; }
+    /* Les réglages prennent toute la largeur, centrés sous la carte du
+       salon : laissés à leur largeur de bureau, ils se calaient à gauche. */
+    .v2-room.hote .v2-settings { width: 100%; justify-self: stretch; align-self: stretch; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .v2-room.hote .v2-room-code-char { transition: none; }
+}
+
+/* 🃏 La carte du joueur au survol garde sa mécanique (plans en 3D,
+   lévitation, halo du rang) ; seul le pseudo passe à la police des titres
+   du site, pour parler la même langue que le lobby qu elle survole. */
+.v2-carte-pseudo { font-family: 'Dela Gothic One', sans-serif; font-weight: 400; letter-spacing: 0.01em; }
+
+/* ✨ LES PARTICULES FLOTTANTES SONT RETIRÉES DU SALON (Adem, 7 déc. 2026),
+   à l'essai : hôte comme joueur. Elles restent partout ailleurs. Par
+   `:has` plutôt qu'une classe posée par le script : la règle suit
+   l'écran tout seul, sans rien à défaire en le quittant. */
+body:has(.v2-room) #particles-js { display: none; }
+
+/* ══════════════════════════════════════════════════════════════════
+   📰 LE POINT INFO — à gauche du solde, sur l'accueil (7 déc. 2026)
+   Rouvre le journal de mise à jour. Un pavé rond d'or à tranche, comme
+   les autres touches de l'accueil, un MÉGAPHONE dessus (retenu au banc
+   /prototypes/journal-icone, parmi douze — le « i » disait « aide »
+   autant que « nouveautés ») et une onde qui s'en échappe.
+   ⚠️ IL PREND LE `margin-left: auto` qui poussait le solde (ou, pour un
+   invité, le groupe) à droite : la marge automatique va au PREMIER
+   élément du coin, sinon tout l'espace libre s'insérerait entre le point
+   et le solde. Les deux suivants retrouvent donc une marge fixe.
+   ⚠️ L'onde est un ENFANT, pas une ombre animée sur le bouton : son
+   échelle ne doit pas déplacer le pavé, qui garde sa tranche immobile.
+   ℹ️ `neuf` (version pas encore vue) : l'onde bat plus vite, le
+   mégaphone secoue la tête et un point rouge paraît. Vue, il ne reste
+   que l'onde lente — le point reste trouvable sans réclamer l'attention.
+   ══════════════════════════════════════════════════════════════════ */
+.v2-info-maj {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 2rem;
+    height: 2rem;
+    margin: 0 0 0 auto;
+    padding: 0;
+    color: #111;
+    background: radial-gradient(circle at 35% 30%, #ffe9a3, #ffc94a 55%, #d99a1c);
+    border: 2px solid #000;
+    border-radius: 50%;
+    box-shadow: 1px 1px 0 #7a5a12, 2px 2px 0 #7a5a12, 3px 3px 0 #000;
+    cursor: pointer;
+    transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s ease;
+}
+.v2-info-maj-i {
+    position: relative;
+    z-index: 1;
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: #111;
+}
+.v2-info-maj.neuf .v2-info-maj-i { animation: v2-info-crie 2s ease-in-out infinite; }
+@keyframes v2-info-crie {
+    0%, 60%, 100% { rotate: 0deg; }
+    66% { rotate: 14deg; }
+    74% { rotate: -12deg; }
+    82% { rotate: 8deg; }
+    90% { rotate: -4deg; }
+}
+.v2-info-maj-pt {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    z-index: 2;
+    width: 0.62rem;
+    height: 0.62rem;
+    border-radius: 50%;
+    background: #ff4d4d;
+    border: 2px solid #0a0909;
+    display: none;
+}
+.v2-info-maj.neuf .v2-info-maj-pt { display: block; }
+.v2-info-maj-onde {
+    position: absolute;
+    inset: -2px;
+    border: 2px solid #ffc94a;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: v2-info-onde 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+.v2-info-maj.neuf .v2-info-maj-onde { animation-duration: 1.5s; }
+.v2-info-maj.neuf { animation: v2-info-bat 1.5s ease-in-out infinite; }
+@keyframes v2-info-onde {
+    0%   { transform: scale(1);   opacity: 0.85; }
+    70%  { transform: scale(1.9); opacity: 0; }
+    100% { transform: scale(1.9); opacity: 0; }
+}
+@keyframes v2-info-bat {
+    0%, 100% { scale: 1; }
+    12%      { scale: 1.12; }
+    24%      { scale: 1; }
+}
+.v2-info-maj:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 1px 1px 0 #7a5a12, 2px 2px 0 #7a5a12, 3px 3px 0 #7a5a12, 4px 4px 0 #000;
+}
+.v2-info-maj:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+.v2-info-maj:focus-visible { outline: 2px solid #ffc94a; outline-offset: 3px; }
+.v2-home .v2-topbar.site .v2-info-maj ~ .v2-moi-rubis { margin-left: 1rem; }
+.v2-home .v2-topbar.site .v2-info-maj ~ .v2-moi-grp.invite { margin-left: 1rem; }
+/* ⚠️ PAS SUR TÉLÉPHONE, pour l'instant : le logo y est CENTRÉ dans la
+   barre, et le point tombait en plein sur « MASTER ». À reloger (menu
+   burger ?) le jour où on le veut là aussi. */
+@media (max-width: 768px) {
+    .v2-info-maj { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .v2-info-maj-onde, .v2-info-maj.neuf, .v2-info-maj.neuf .v2-info-maj-i { animation: none; }
+}
+
+/* ❓ LES RÈGLES DU MODE — un rond à côté du badge, à sa couleur. Pour tous :
+   l'hôte comme les joueurs. Fond du salon de l'hôte ou non, il porte ses
+   propres couleurs, d'où l'absence de `.v2-room.hote` ici. */
+.v2-mode-regles {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 1.75rem;
+    height: 1.75rem;
+    font: 400 0.95rem/1 'Dela Gothic One', sans-serif;
+    color: var(--badge-c, #ffd24a);
+    text-decoration: none;
+    background: #151310;
+    border: 2px solid #000;
+    border-radius: 50%;
+    box-shadow: 2px 2px 0 color-mix(in srgb, var(--badge-c, #ffd24a) 48%, #000), 3px 3px 0 #000;
+    transition: transform 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.v2-mode-regles:hover { color: #111; background: var(--badge-c, #ffd24a); transform: translate(-1px, -1px); }
+
+/* 📣 LE MÉGAPHONE DANS LE TIROIR (téléphone). Un bouton habillé comme les
+   liens voisins : on défait ce que le navigateur pose sur un bouton. Le
+   mégaphone remplace le losange de `::before`. */
+.v2-home .v2-nav.tiroir .v2-nav-lien.v2-nav-maj {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+    cursor: pointer;
+}
+/* ⚠️ Cinq classes : home-accueil.css, chargé APRÈS, pose le kanji de
+   chaque lien en `::before` à quatre — à égalité, il gagnait et laissait
+   devant le mégaphone une case vide de 26 px. */
+.v2-home .v2-nav.tiroir .v2-nav-lien.v2-nav-maj::before { display: none; }
+.v2-nav-maj svg { width: 26px; height: 22px; fill: #ffc94a; flex: 0 0 auto; }
+.v2-nav-maj-pt { display: none; width: 0.5rem; height: 0.5rem; margin-left: 0.15rem; border-radius: 50%; background: #ff4d4d; }
+.v2-nav-maj.neuf .v2-nav-maj-pt { display: block; animation: v2-info-bat 1.5s ease-in-out infinite; }
+.v2-nav-maj.neuf svg { animation: v2-info-crie 2s ease-in-out infinite; }
+.v2-nav.tiroir.ouvert .v2-nav-maj { animation-delay: 0.32s; }

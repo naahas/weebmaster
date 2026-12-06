@@ -1,225 +1,306 @@
 /* ════════════════════════════════════════════════════════════
-   legal.css — les pages /confidentialite et /conditions
+   legal.css — les pages du pied : /conditions, /confidentialite,
+   /regles et /signaler
    ════════════════════════════════════════════════════════════
-   ⚠️ VOLONTAIREMENT INDEPENDANT DE home.css. Celui-ci fait 11 500 lignes
-   de styles de JEU (hexagones, bombe, grilles de portraits) dont ces deux
-   pages n ont aucun usage, et qui poserait un `overflow: hidden` et une
-   hauteur bloquee a 100dvh sur des pages qui, elles, DOIVENT defiler.
+   🎴 REFONTE DU 7 DÉC. 2026 — ces quatre pages passent à la DA de
+   l'accueil, celle que /rangs et /classement portent déjà : papier, encre,
+   or, pavés à tranche, trame de points. Elles étaient les dernières en
+   Poppins et Orbitron doré, et l'on changeait de site en cliquant sur un
+   lien du pied de page.
 
-   La palette reprend celle du jeu — fond noir, or — pour qu on reste chez
-   soi en cliquant sur le lien du pied de page.
+   ⚠️ MÊME OSSATURE POUR LES TROIS PAGES À LIRE, et c'est celle du
+   classement : une colonne de gauche qui reste en place (le sommaire), le
+   texte à droite. Ce sont des pages LONGUES ; sans sommaire collant, on y
+   cherchait le paragraphe des mineurs en faisant défiler douze sections.
+
+   ⚠️ TOUJOURS INDÉPENDANT DE home.css. Celui-ci pose un `overflow: hidden`
+   et une hauteur bloquée à 100dvh, et ces pages DOIVENT défiler. Les jetons
+   ci-dessous sont RECOPIÉS de `.v2-home`, comme dans rangs.html : charger
+   home.css pour six variables coûterait 300 Ko.
+
+   ⚠️ LE TEXTE COURANT RESTE CLAIR SUR FOND NUIT, pas sur papier. Le papier
+   est réservé à ce qui se CLIQUE ou à ce qui RÉSUME (le sommaire, l'encadré
+   du haut) : douze sections d'encre sur crème auraient fait un écran blanc
+   en pleine nuit — exactement ce que la DA évite partout ailleurs.
    ════════════════════════════════════════════════════════════ */
 
 :root {
-    --l-fond: #0a0a0a;
-    --l-carte: #141414;
-    --l-trait: rgba(255, 255, 255, 0.09);
-    --l-texte: #e9e9ec;
-    --l-doux: #9a9aa2;
-    --l-or: #FFD700;
-    --l-ambre: #FFA500;
+    --encre: #111; --papier: #f2ece0; --or: #ffc94a; --or-t: #7a5a12;
+    --rouge: #c8102e; --nuit: #0c0b0a; --doux: #a39b8c; --gris: #8a8172;
+    --texte: #d8d0c0; --carte: #15130f;
+    --vert: #34d399;
+    --choc: 'Dela Gothic One', 'Arial Black', sans-serif;
+    --ui: 'Rajdhani', system-ui, sans-serif;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+html {
+    background: var(--nuit);
+    scroll-behavior: smooth;
+    scroll-padding-top: 24px;
+}
 
 body {
-    background: var(--l-fond);
-    color: var(--l-texte);
-    font-family: 'Poppins', system-ui, -apple-system, sans-serif;
-    font-size: 1rem;
-    line-height: 1.75;
-    /* ⚠️ Le fond est pose sur BODY et pas seulement sur HTML : sans ca, une
-       page plus courte que l ecran laisse paraitre le blanc du navigateur
-       sous le dernier bloc. */
-    min-height: 100%;
+    min-height: 100vh;
+    color: var(--papier);
+    font: 500 17px/1.65 var(--ui);
+    /* ⚠️ `clip` et pas `hidden` : `hidden` ferait de body un conteneur de
+       défilement, et le sommaire en `sticky` ne collerait plus à rien. */
+    overflow-x: clip;
     -webkit-text-size-adjust: 100%;
 }
 
-/* La lueur doree du jeu, en beaucoup plus discret : la page se lit, elle
-   ne se regarde pas. */
-body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
+/* ── Le fond : les deux lueurs de l'accueil, la trame qui monte à droite ── */
+.l-fond {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
     background:
-        radial-gradient(ellipse at 50% -10%, rgba(255, 215, 0, 0.07) 0%, transparent 60%);
+        radial-gradient(60% 55% at 85% 0%, #ffc94a12, transparent 70%),
+        radial-gradient(50% 60% at 0% 100%, #c8102e10, transparent 70%),
+        var(--nuit);
+}
+.l-fond::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(#ffffff1a 1.2px, transparent 1.6px) 0 0 / 14px 14px;
+    -webkit-mask: linear-gradient(90deg, transparent 50%, #000 100%);
+            mask: linear-gradient(90deg, transparent 50%, #000 100%);
 }
 
 .l-page {
     position: relative;
-    max-width: 44rem;      /* ~68 caracteres : au-dela, l oeil perd sa ligne */
+    max-width: 1240px;
     margin: 0 auto;
-    padding: 3.5rem 1.5rem 5rem;
+    padding: clamp(1.2rem, 3vh, 2rem) clamp(1rem, 3.5vw, 3rem) 1.6rem;
 }
 
-/* ───── Le retour au jeu ───── */
+/* ── Le retour au jeu : le bouton papier de /rangs ── */
 .l-retour {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    color: var(--l-doux);
-    text-decoration: none;
-    font-size: 0.875rem;
-    letter-spacing: 0.02em;
-    margin-bottom: 2.5rem;
-    transition: color 0.18s ease;
+    display: inline-flex; gap: 8px; align-items: center;
+    font: 700 14px var(--ui); color: var(--encre); text-decoration: none;
+    background: var(--papier); border: 2px solid var(--encre); border-radius: 4px;
+    padding: 6px 12px 6px 10px; box-shadow: 3px 3px 0 var(--gris);
+    transition: transform .12s, box-shadow .12s;
 }
-.l-retour:hover,
-.l-retour:focus-visible { color: var(--l-or); }
-.l-retour svg { width: 1em; height: 1em; }
+.l-retour:hover, .l-retour:focus-visible { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--gris); }
+.l-retour svg { width: 16px; height: 16px; }
 
-/* ───── Titre ───── */
+/* ── L'en-tête : le titre de /rangs, et un kanji en contour derrière ── */
+.l-tete {
+    position: relative;
+    margin: clamp(1.6rem, 4vh, 2.6rem) 0 clamp(1.8rem, 4.5vh, 2.8rem);
+}
+/* Le kanji de la page, au contour doré à 20 % : on le voit sans le lire,
+   comme la bande verticale de /rangs. Il occupe le vide à droite du titre. */
+.l-kanji {
+    position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+    font: 400 clamp(5rem, 11vw, 9.5rem)/1 var(--choc);
+    color: transparent; -webkit-text-stroke: 1.5px #ffc94a33;
+    pointer-events: none; user-select: none;
+}
 .l-titre {
-    font-family: 'Orbitron', 'Poppins', sans-serif;
-    font-size: clamp(1.6rem, 5.5vw, 2.3rem);
-    font-weight: 800;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
+    position: relative;
+    font: 400 clamp(2.1rem, 5vw, 4rem)/1.08 var(--choc);
+    color: var(--papier);
+    -webkit-text-stroke: 2px var(--encre); paint-order: stroke fill;
+    /* ⚠️ PLUS DE DOUBLE ÉCRITURE (Adem, 7 déc. 2026) : le décalage doré
+       sous le texte papier dédoublait chaque lettre et fatiguait l'œil.
+       Un titre net, détaché par une ombre noire douce. */
+    text-shadow: 0 3px 0 #000, 0 12px 28px #000a;
     text-wrap: balance;
-    background: linear-gradient(135deg, var(--l-or) 0%, var(--l-ambre) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    max-width: 85%;
 }
-
 .l-date {
-    margin-top: 0.6rem;
-    font-size: 0.8125rem;
-    color: var(--l-doux);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    position: relative;
+    margin-top: 14px;
+    font: 700 13px/1.4 var(--ui); letter-spacing: .18em; text-transform: uppercase;
+    color: var(--or);
 }
 
-/* ───── L encadre de resume ───── */
-.l-resume {
-    margin: 2.25rem 0 0;
-    padding: 1.35rem 1.5rem;
-    background: var(--l-carte);
-    border: 1px solid var(--l-trait);
-    border-left: 3px solid var(--l-or);
-    border-radius: 0.5rem;
+/* ══════════ L'OSSATURE : le sommaire à gauche, le texte à droite ══════════ */
+.l-corps {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 47rem);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
 }
-.l-resume p { margin: 0; }
-.l-resume ul { margin: 0.75rem 0 0; }
+.l-texte { min-width: 0; }
 
-/* ───── Sections ───── */
-h2 {
-    font-family: 'Orbitron', 'Poppins', sans-serif;
-    font-size: 1.1rem;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    color: #fff;
-    margin: 3rem 0 0.85rem;
-    padding-top: 1.75rem;
-    border-top: 1px solid var(--l-trait);
+/* ── Le sommaire : les onglets papier du classement ──
+   ⚠️ Il se défile lui-même s'il dépasse la fenêtre (douze entrées sur un
+   écran de portable de 720 px) : sans ça, le bas restait inaccessible tant
+   que la page ne descendait pas. Le rembourrage de droite laisse sa place à
+   la tranche des pavés, que le défilement rognerait sinon. */
+.l-sommaire {
+    position: sticky; top: 20px;
+    display: grid; gap: 7px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto; overflow-x: hidden;
+    padding: 2px 8px 10px 0;
+    scrollbar-width: none;
+}
+.l-sommaire::-webkit-scrollbar { display: none; }
+.l-sommaire-titre {
+    font: 700 12px var(--ui); letter-spacing: .2em; text-transform: uppercase;
+    color: var(--doux); margin: 0 0 4px 2px;
+}
+.l-sommaire a {
+    --tr: var(--gris);
+    display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 6px;
+    padding: 6px 12px 6px 9px;
+    background: var(--papier); color: var(--encre);
+    border: 2px solid var(--encre); border-radius: 4px;
+    font: 700 15px/1.2 var(--ui); text-decoration: none;
+    box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--encre);
+    transition: transform .12s, box-shadow .12s;
+}
+.l-sommaire a b { font: 400 13px/1 var(--choc); color: var(--or-t); text-align: center; }
+.l-sommaire a:hover, .l-sommaire a:focus-visible {
+    transform: translate(-2px, -2px);
+    box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr), 5px 5px 0 var(--encre);
+}
+/* La section qu'on lit prend l'or de « Créer salon » — c'est l'onglet actif
+   du classement. Posé par legal.js, qui suit le défilement. */
+.l-sommaire a.on { --tr: #8a6512; background: linear-gradient(160deg, #ffe08a, #f6bd36); }
+.l-sommaire a.on b { color: var(--encre); }
+
+/* ══════════ LE TEXTE ══════════ */
+.l-texte h2 {
+    display: flex; align-items: center; gap: 14px;
+    margin: 3rem 0 1rem;
+    font: 400 clamp(1.2rem, 2.1vw, 1.5rem)/1.2 var(--choc);
+    color: var(--papier);
     text-wrap: balance;
+    scroll-margin-top: 24px;
 }
-h2:first-of-type { border-top: 0; padding-top: 0; }
+.l-texte > h2:first-child, .l-resume + h2 { margin-top: 0; }
+/* Le numéro : un tampon d'or, penché, comme l'étiquette « tu es ici » de
+   /rangs. Le filet en pointillés prolonge le titre jusqu'au bord. */
+.l-num {
+    flex: none; display: grid; place-items: center;
+    width: 38px; height: 38px;
+    font: 400 16px/1 var(--choc);
+    background: var(--or); color: var(--encre);
+    border: 2px solid var(--encre); border-radius: 4px;
+    box-shadow: 3px 3px 0 var(--encre);
+    transform: rotate(-4deg);
+}
+.l-texte h2::after { content: ''; flex: 1 1 2rem; border-top: 1px dashed #ffffff26; }
 
-h3 {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--l-or);
-    margin: 1.75rem 0 0.5rem;
+.l-texte h3 {
+    margin: 1.6rem 0 .5rem;
+    font: 700 13px/1.4 var(--ui); letter-spacing: .16em; text-transform: uppercase;
+    color: var(--or);
 }
 
-p { margin: 0 0 1rem; }
+p { margin: 0 0 1rem; color: var(--texte); }
 p:last-child { margin-bottom: 0; }
+strong { color: #fff; font-weight: 700; }
 
-ul { margin: 0 0 1rem 1.15rem; }
-li { margin-bottom: 0.45rem; }
-li:last-child { margin-bottom: 0; }
-li::marker { color: var(--l-or); }
-
-strong { color: #fff; font-weight: 600; }
-
-a {
-    color: var(--l-or);
-    text-decoration-color: rgba(255, 215, 0, 0.35);
-    text-underline-offset: 0.2em;
+.l-texte ul { list-style: none; margin: 0 0 1rem; }
+.l-texte li { position: relative; padding-left: 22px; margin-bottom: .45rem; color: var(--texte); }
+.l-texte li:last-child { margin-bottom: 0; }
+/* Le losange d'or : une puce ronde par défaut se perdait dans la trame. */
+.l-texte li::before {
+    content: ''; position: absolute; left: 3px; top: .62em;
+    width: 7px; height: 7px; background: var(--or); transform: rotate(45deg);
 }
-a:hover { text-decoration-color: var(--l-or); }
+
+a { color: var(--or); text-decoration-color: #ffc94a59; text-underline-offset: .2em; }
+a:hover { text-decoration-color: var(--or); }
 
 code {
     font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-    font-size: 0.875em;
-    padding: 0.1em 0.4em;
-    background: rgba(255, 255, 255, 0.07);
-    border-radius: 0.25rem;
-    color: var(--l-ambre);
+    font-size: .85em; padding: .1em .4em;
+    background: #ffffff12; border-radius: 3px; color: var(--or);
 }
 
-/* ───── Le tableau des donnees ───── */
-.l-table-cadre { overflow-x: auto; margin: 0 0 1.25rem; }
-
-table {
-    width: 100%;
-    min-width: 30rem;
-    border-collapse: collapse;
-    font-size: 0.9rem;
-}
-th, td {
-    text-align: left;
-    padding: 0.7rem 0.9rem;
-    border-bottom: 1px solid var(--l-trait);
-    vertical-align: top;
-}
-th {
-    color: var(--l-or);
+/* ── L'encadré du haut : le seul bloc papier du texte ──
+   C'est le résumé, celui qu'on lit si on ne lit rien d'autre : il a la
+   matière des choses importantes de la DA. */
+.l-resume {
+    --tr: var(--or-t);
+    margin: 0 0 2.8rem;
+    padding: 18px 22px;
+    background: var(--papier); color: var(--encre);
+    border: 2.5px solid var(--encre); border-radius: 6px;
     font-weight: 600;
-    font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    white-space: nowrap;
+    box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr),
+        5px 5px 0 var(--tr), 6px 6px 0 var(--encre), 10px 14px 18px #0008;
 }
-tr:last-child td { border-bottom: 0; }
+.l-resume p { color: var(--encre); }
+.l-resume strong { color: var(--encre); background: linear-gradient(transparent 58%, #ffc94aaa 58%); }
+.l-resume ul { margin: .75rem 0 0; }
+.l-resume li { color: var(--encre); }
+.l-resume li::before { background: var(--encre); }
 
-/* ───── Le bloc « ce qu on ne fait pas » ───── */
+/* ── « Ce qu'on ne fait pas » : la seule note verte ── */
 .l-jamais {
     margin: 1.25rem 0;
-    padding: 1.25rem 1.5rem;
-    background: rgba(16, 185, 129, 0.06);
-    border: 1px solid rgba(16, 185, 129, 0.22);
-    border-radius: 0.5rem;
+    padding: 16px 20px;
+    background: #0f1913;
+    border: 2px solid #34d39947; border-left: 5px solid var(--vert); border-radius: 4px;
 }
-.l-jamais h3 { margin-top: 0; color: #34d399; }
-.l-jamais ul { margin-bottom: 0; }
-.l-jamais li::marker { color: #34d399; }
+.l-jamais h3 { margin-top: 0; color: var(--vert); }
+.l-jamais li::before { background: var(--vert); }
 
-/* ───── Pied ───── */
+/* ── Les tableaux : un en-tête papier, des lignes sur la nuit ── */
+.l-table-cadre {
+    overflow-x: auto;
+    margin: 0 0 1.25rem;
+    background: var(--carte);
+    border: 2px solid var(--encre); border-radius: 6px;
+    box-shadow: 4px 4px 0 #000;
+}
+table { width: 100%; min-width: 30rem; border-collapse: collapse; font-size: 16px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; }
+th {
+    background: var(--papier); color: var(--encre);
+    font: 700 12px var(--ui); letter-spacing: .14em; text-transform: uppercase;
+    white-space: nowrap;
+}
+td { color: var(--texte); border-top: 1px solid #ffffff12; }
+td:first-child { color: #fff; font-weight: 700; }
+
+/* ── Le pied : celui de /rangs, effacé ── */
 .l-pied {
-    margin-top: 3.5rem;
-    padding-top: 1.75rem;
-    border-top: 1px solid var(--l-trait);
-    font-size: 0.875rem;
-    color: var(--l-doux);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
+    display: flex; flex-wrap: wrap; gap: 6px 18px;
+    margin-top: 4rem; padding-top: 12px;
+    border-top: 1px dashed #ffffff1f;
+    font-size: 14px; opacity: .55; transition: opacity .2s;
+}
+.l-pied:hover { opacity: .9; }
+.l-pied a { color: var(--doux); text-decoration: none; }
+.l-pied a:hover, .l-pied a:focus-visible, .l-pied a[aria-current] { color: var(--or); }
+
+/* ══════════ 📱 SOUS 900 px : une colonne ══════════
+   ⚠️ LE SOMMAIRE DISPARAÎT, il ne se replie pas. Douze pavés empilés
+   repousseraient le texte d'un écran entier, et en rangée qui défile de
+   côté on retrouverait un balayage horizontal sur une page qu'on lit au
+   pouce. Les sections restent numérotées, c'est ce qui sert de repère. */
+@media (max-width: 900px) {
+    .l-corps { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .l-sommaire { display: none; }
+    .l-titre { max-width: none; }
 }
 
-/* ───── Telephone ───── */
 @media (max-width: 600px) {
-    body { font-size: 0.9375rem; line-height: 1.7; }
-    .l-page { padding: 2.25rem 1.25rem 3.5rem; }
-    h2 { font-size: 1rem; margin-top: 2.5rem; }
-    .l-resume { padding: 1.15rem 1.15rem; }
+    body { font-size: 16px; line-height: 1.6; }
+    .l-kanji { font-size: 4.6rem; top: 0; transform: none; opacity: .8; }
+    .l-titre { -webkit-text-stroke-width: 1.5px; text-shadow: 0 2px 0 #000, 0 8px 20px #000a; }
+    .l-date { font-size: 12px; letter-spacing: .14em; }
+    .l-texte h2 { gap: 11px; margin-top: 2.4rem; }
+    .l-num { width: 32px; height: 32px; font-size: 14px; }
+    .l-resume { padding: 15px 16px; }
 
     /* ⚠️ Le `min-width: 30rem` tombe ICI, et c est mesure, pas suppose : a
        390 px il laissait les deux tableaux a 500 px dans un cadre de 350,
        donc il fallait les BALAYER DE COTE pour lire la seconde colonne.
        La page, elle, ne debordait pas — l `overflow-x` du cadre faisait son
        travail —, ce qui rend le defaut invisible a qui ne mesure que le
-       defilement de la page.
-       Un tableau qu on doit faire glisser sur un texte qu on parcourt au
-       pouce ne sera pas lu. Les deux colonnes sont courtes : sans plancher,
-       elles se replient toutes seules. Le cadre scrollable reste en place
-       pour les ecrans intermediaires, ou le plancher s applique encore. */
-    table { min-width: 0; font-size: 0.85rem; }
-    th, td { padding: 0.6rem 0.5rem; }
+       defilement de la page. Les deux colonnes sont courtes : sans
+       plancher, elles se replient toutes seules. */
+    table { min-width: 0; font-size: 15px; }
+    th, td { padding: 9px 10px; }
     th:first-child, td:first-child { width: 42%; }
 }
 

@@ -69,6 +69,7 @@ en-tête `X-Host-Token`. Le jeton désigne aussi **le salon** : le middleware po
   Voir plus bas. Anciennement `test:mdp`, du temps ou le mode etait sous mot de passe),
   `npm run openings` liste les vignettes d openings a produire, serie par serie, avec
   le nom exact du fichier attendu — il ne verifie rien, il inventorie.
+  `npm run apercus` régénère les vignettes des liens de salon (voir « Accès », `/XXXX`).
   `npm run openings:convertir` passe en WebP 400 px tout ce qui traine dans
   `src/img/ascensionpic/ascensionops` et supprime l original. Une capture d opening
   en PNG pese 400 a 800 Ko : les 171 vignettes feraient plus de 100 Mo, contre 5 en WebP.
@@ -199,7 +200,7 @@ src/img/               avatars, questionpic
 |-------------|-----------|----------|
 | `classic`   | Classique | Quiz QCM en solo. Réglage **Mode** : `lives` (vies) ou `points` (score + bonus rapidité) |
 | `rivalry`   | Classique | Le même quiz en deux camps. Ce n'est **pas un mode à part** : c'est le réglage **Format** du quiz |
-| `rush`      | Rush      | Un portrait, un nom, sans touche Entrée. La plus longue série de la manche gagne. Réglages : **durée** (30/60/90 s), **limite par portrait** (5–12 s ou aucune), **filtre** (Tout, Mainstream, Big 3), **séquence** commune ou propre à chacun, **multiplicateur** (non par défaut — voir plus bas) et **jokers** (oui par défaut — deux ampoules qui passent un portrait sans casser la série, voir plus bas). Jouable seul. Données dans `rushdata.json`, portraits dans `src/img/rushpic/` |
+| `rush`      | Rush      | Un portrait, un nom, sans touche Entrée. La plus longue série de la manche gagne. Réglages : **durée** (60/90/120 s, 60 par défaut — `RUSH_CONFIG.DUREES` ; plus de manche à 30 s), **limite par portrait** (5–12 s ou aucune), **filtre** (Tout, Mainstream, Big 3), **séquence** commune ou propre à chacun, **multiplicateur** (non par défaut — voir plus bas) et **jokers** (oui par défaut — deux ampoules qui passent un portrait sans casser la série, voir plus bas). Jouable seul. Données dans `rushdata.json`, portraits dans `src/img/rushpic/` |
 | `collect`   | Collect   | Jeu de cartes, 2 a 5 joueurs. Reunir **deux sets de trois** personnages du meme anime. A son tour, une action : piocher, echanger au marche, scanner une main, **voler** (deux temps de 7 s : on annonce sa cible, puis on designe une carte DE DOS chez elle ; elle se retourne au milieu du feutre. Si l on a la MEME CLASSE en main, on la garde en lachant une carte de cette classe ; sinon LE VOL ECHOUE — la carte retourne a sa place — et l on paie deux cartes d avoir tente a l aveugle. C est ce qui donne son prix au scan) ou poser un set. Poser ne refait PAS la main : on repart avec ce qui reste, et la pioche ajoute une carte tant que la main n est pas pleine. Le marche est une FILE : a chaque fin de tour celle de gauche part SOUS le paquet (jamais melee au
   hasard, sinon elle reviendrait aussitot), tout glisse d un cran et une neuve entre par la droite —
   la position d une carte est donc son compte a rebours. Une fleche marquait celle qui s en va :
@@ -511,6 +512,42 @@ teinte 353°, saturation 0,64). « Créer » prend le cramoisi, « Rejoindre » 
 ⚠️ **Dans leur version sombre.** L'or montait à 0,88 de luminance : sur un téléphone tenu à
 trente centimètres, deux aplats clairs pleine largeur devenaient la seule chose lisible de la
 page, devant le pseudo qui en est le sujet.
+
+## 🌙 Le salon — à la couleur du mode (7 déc. 2026)
+
+**Côté joueur**, la carte « Salon rejoint » est l'**affiche de nuit** retenue au banc
+`/prototypes/salon-rejoint` : pavé sombre à tranche, trame de points qui pulse en haut
+(`.sm-att-points`, `@property --sm-px`), compte écrit « +26 » (le TOTAL, pas le reste après six
+visages). Elle **lévite au bureau seulement** (`hover: hover` et `pointer: fine`).
+⚠️ La lévitation est sur l'enveloppe `.sm-att-flotte`, l'inclinaison sur `.sm-att` : deux
+`transform` sur un même nœud, le second efface le premier. Et `--mc` est posé sur l'enveloppe —
+un défaut écrit sur la carte l'écraserait.
+
+**Côté hôte**, une **couche de peau en fin de `home.css`** (« LE LOBBY DE L'HÔTE »), sous
+`.v2-room.hote` : piste « La nuit » du banc `/prototypes/salon-hote`, avec des emprunts au
+« Papier » passés au sombre — code en pavés de papier, Démarrer **toujours libellé** avec l'effet
+**Encre** (remplissage en biseau au survol), joueurs en **pilules arrondies** avec portrait (la
+sienne remplie d'or), réglages en lignes sous un bandeau d'or, valeurs en étiquettes, et le fond
+**« Vitesse »** (opaque : lueur d'or à droite, lignes obliques) qui couvre l'aurore de la page.
+**« Fermer le salon » est à côté de l'étiquette du code**, plus dans la barre du haut.
+⚠️ **TOUT EST EN OR, DANS TOUS LES MODES** — seuls le kanji du décor et le **badge du mode** en haut à droite (`--badge-c`, posé sur lui seul) disent le mode. La couleur du mode
+a été essayée partout (Rush blanc sur blanc), puis sur Démarrer et l'étiquette seulement, puis
+retirée. Démarrer lit encore `--mode-c` (or par défaut) : la reposer sur `.v2-room` depuis le
+gabarit lui rendrait la couleur du mode, et à lui seul — jamais `--mc`, tout l'écran suivrait.
+La carte du joueur reste **à droite, centrée en hauteur** — un essai en bas à droite a été défait le jour même. ⏸️ **Elle est SUSPENDUE** depuis le même jour : `CARTE_AU_SURVOL_SUSPENDUE` en tête d'app.js, à repasser à `false` pour la rallumer. ⚠️ La couche pèse trois classes, autant que
+`.v2-room-player.kickable:hover` : le rouge de l'exclusion y est donc **redit**, sans quoi la
+vignette survolée resterait de nuit. La supprimer rend l'écran d'avant.
+ℹ️ La carte du joueur s'ouvre aussi au survol de la pile de visages côté joueur.
+
+**❓ Le « ? » à côté du badge du mode** (salon, hôte comme joueurs) ouvre la fiche du mode sur
+`/regles` dans un **nouvel onglet** — quitter la page ferait quitter le salon (`ancreRegles`).
+
+**📣 Le mégaphone de l'accueil** (`.v2-info-maj`, à gauche du solde) **rouvre le journal de mise
+à jour** (`ouvrirAnnonce`), qui ne s'ouvrait qu'une fois par version. Retenu parmi douze au banc
+`/prototypes/journal-icone`. Tant que la version n'est pas vue (`annonceAVoir`), il secoue la tête
+et porte un point rouge ; ensuite il ne garde qu'une onde lente. ⚠️ Il prend le `margin-left: auto`
+du coin — le solde (ou le groupe d'un invité) passe à une marge fixe. ⚠️ **Sur téléphone il vit dans le TIROIR** (« Nouveautés »,
+sous Boutique) : dans la barre, le logo centré tombait dessus. Sur le hub seulement, comme le journal.
 
 ## Le premier clic et la première coupe — ce qui se paie une seule fois
 
@@ -1183,6 +1220,67 @@ cette liste qu'on relit** — et les quatre séries vides avec.
 ⚠️ `principal` ne vaut **jamais `false`** : il est absent. Tester `=== true`, sinon l'absence et
 le faux finissent par vouloir dire deux choses.
 
+## 🏆 La page classement — qui y figure
+
+`/classement` (`src/html/classement.html`, `src/style/classement.css`), mise en page « tableau de
+bord » : à gauche « Ta place » et les six onglets, au centre le tableau, à droite les parties
+récentes. Les données viennent des vues de [docs/classement-vues.sql](docs/classement-vues.sql),
+lues par `/api/classement` et `/api/classement/joueur`.
+
+⚠️⚠️ **SEULES LES PARTIES À TROIS JOUEURS HUMAINS OU PLUS COMPTENT** (Adem, 7 déc. 2026) —
+`joueurs >= 3` dans les vues, pour `parties`, `victoires`, `taux` et les séries, dans tous les
+modes. Relevé en base avant la règle : les 12 victoires d'Ascension d'un joueur étaient TOUTES
+seul contre le bot, 36 de ses 49 au Rush. Et deux joueurs ne suffisent pas : deux onglets font
+deux joueurs. `joueurs` compte déjà des humains **distincts** (`crediterXpDeLaPartie`), le bot
+n'y entre pas.
+⚠️ **C'est le seul seuil qui vit DANS les vues** (les autres se décident à la lecture, dans le
+serveur) : un taux se calcule en base, il faut filtrer AVANT de diviser. Le changer, c'est
+repasser le SQL.
+ℹ️ **Ne sont PAS touchés** : l'XP (onglets Rang et Du mois — l'XP gagnée seul est de la vraie XP)
+et les **Records**, qui ont leurs propres règles (un record de Rush se bat seul, et les parties
+avec bot en sont déjà exclues). Une partie seule ne casse pas non plus une série : elle n'existe
+pas pour le décompte.
+
+**Cinq parties pour figurer, sur TOUS les onglets** (`CLASSEMENT_MIN_PARTIES`, surchargeable par
+variable d'environnement — absente sur Heroku, donc 5). Contre « 1 partie, 1 victoire » en tête du
+taux. Pour le taux et la série d'UN mode, ce sont cinq parties **de ce mode** (`colonnePlancher`) :
+sur le total, un joueur à 1/1 en Ascension trônait deuxième grâce à ses parties ailleurs.
+
+**Aucune ligne à zéro** (`CLASSEMENT_SANS_ZERO`) : « 0 % », « 0 d'affilée » ou « +0 XP ce mois-ci »
+ne sont pas des places. « Ta place » le dit au lieu d'annoncer un « 31e ».
+
+La règle s'affiche sous les onglets (« Dès 5 parties à 3 joueurs ») ; le chiffre vient du serveur
+(`minParties`), jamais écrit dans la page.
+
+**Les parties récentes** (`/api/classement/recentes`) : les parties à trois joueurs ou plus, cinq
+à l'écran — mais les chiffres du bloc du dessus (« Dernières 24 h », vainqueur le plus fréquent)
+se calculent sur les **cinquante** dernières, sinon « a gagné 5 des 50 dernières » ne voudrait
+plus rien dire. Le vainqueur le plus fréquent écarte les camps (« Équipe A »), par une expression
+**insensible aux accents** — sans elle, « Équipe A » arrivait en tête.
+
+## 🌊 Dive — trois réglages à connaître
+
+Moteur dans `server-dive.js`, décor dans `src/script/dive-monde.js`.
+
+- **Le souffle part à 20 s** (`etatNeuf`), réglable de 10 à 30 par pas de 5, et se resserre à
+  chaque palier. Il a valu 15 la journée du 6 déc. 2026.
+- **Doublons** (champ `redites`, oui par défaut). *Oui* : on peut redonner une réponse déjà dite
+  dans la partie, par soi comme par un autre. *Non* : tout ce qui a été dit une fois, **quelle que
+  soit la question**, est refusé à tous jusqu'à la fin (`etat.dejaDites`). ⚠️ En tour par tour, ce
+  registre se remplit **à la résolution**, pas à la saisie : sur la MÊME question plusieurs joueurs
+  doivent pouvoir donner la même réponse, c'est le partage des mètres. Le refus est impersonnel
+  (« cette réponse a déjà été donnée ») — « tu l'as déjà donnée » se lisait faux chez qui ne
+  l'avait jamais tapée.
+- **Plus de suggestions au dernier palier en sans fond** (`ABYSSE = 9500`, la dernière entrée de
+  `PROFONDEURS` dans `dive-monde.js`, commune aux quatre décors — les deux bougent ensemble). C'est
+  la profondeur **à l'envoi** de la question qui décide (`e.nues`), et elle décide aussi du prix :
+  une suggestion recopiée ne paie que le premier palier, mais trouvée seule quand elle n'était pas
+  affichée, elle paie ce qu'elle vaut.
+
+« **Terminer la plongée** », la seule sortie de la sans-fond, est **en haut à gauche** et pour
+l'hôte seul. Le coin est libre : le bouton « quitter » que Dive pose au même endroit
+(`.v2-hoststop.en-haut`) n'existe que pour les autres joueurs.
+
 ## Ascension — le visage de la cible, à l'Œil
 
 L'Œil retourne six portraits et demande « trouve Nagi ». Le **portrait de la cible paraît
@@ -1425,6 +1523,13 @@ de mise au point et `/admin/ascension/solution` resteraient ouverts.
   `/saisie` et tous les fichiers servis a la racine. Les minuscules passent, le client
   remet en majuscules. Un code inconnu sert la page quand meme — c est le client qui dit
   « code invalide » ; un 404 laisserait un ecran blanc a qui a clique trop tard.
+  🔗 **Son aperçu** (Discord, WhatsApp, X) : si le salon est ouvert, la route réécrit les balises
+  `og:` — titre « Salon K7QF · BombAnime — rejoins la partie » et la vignette du MODE,
+  `src/img/og-salon-<mode>.jpg`. ⚠️ Ces images sont **fabriquées d'avance** par `npm run apercus`
+  (serveur lancé à côté), depuis `/prototypes/apercu-salon` : aucune bibliothèque d'image côté
+  serveur, le code vit dans le TITRE. À relancer quand on touche à la page source. L'adresse porte
+  `?v=` + la date du fichier, sinon Discord garderait l'ancienne vignette en cache. Salon inconnu :
+  l'aperçu du site, inchangé. ℹ️ Twitch, lui, n'affiche aucun aperçu dans son chat.
 - `/admin/*` : plus aucune page, mais les routes HTTP que le client de l'hôte appelle (réglages,
   démarrer, question suivante, camps, exclure). **Toutes exigent le jeton d'hôte**, sauf l'ouverture
   d'un salon — c'est elle qui le crée. L'événement socket `kick-player` le porte aussi.
@@ -1435,6 +1540,16 @@ de mise au point et `/admin/ascension/solution` resteraient ouverts.
   jours**, ce qu'on irait chercher dans le code. Les retirer casserait donc la connexion Google.
   Style dans `src/style/legal.css`, **volontairement indépendant de `home.css`** : celui-ci pose un
   `overflow: hidden` et une hauteur bloquée à `100dvh` sur des pages qui doivent défiler.
+  🎴 **Refaite le 7 déc. 2026 dans la DA de l'accueil** (papier, encre, or, pavés à tranche),
+  et partagée par les QUATRE pages du pied : conditions, confidentialité, **`/regles`** et
+  **`/signaler`**. Même ossature que le classement — sommaire papier collant à gauche, texte à
+  droite —, et `src/script/legal.js` allume l'entrée de la section qu'on lit.
+  ⚠️ Le sommaire des pages légales est construit **à la main** depuis leurs `<h2 id="sN">` :
+  une section ajoutée doit l'être aux deux endroits. Il **disparaît sous 900 px**, sauf sur
+  `/regles`, où il passe en grille de deux (huit modes font 7 000 px de page).
+  ⚠️ **Le kanji et la couleur de chaque mode sur `/regles` sont RECOPIÉS de `modes[]`
+  (app.js)** — un mode qui change de kanji là-bas doit le changer ici, et un mode ajouté
+  doit y recevoir sa fiche. Clash y figure en « bientôt » tant qu'il est `soon` en ligne.
   ⚠️ Et leur tableau perd son `min-width` sous 600 px : mesuré, il tenait 500 px dans un cadre de
   350, donc il fallait le **balayer de côté** pour lire la seconde colonne. La page, elle, ne
   débordait pas — l'`overflow-x` du cadre jouait son rôle —, donc le défaut est **invisible à qui
@@ -2031,9 +2146,10 @@ Sous le plancher de son mode, une partie ne rapporte **rien du tout** — ni XP,
 même le « +1 partie ». Elle reste **enregistrée dans l'historique** : c'est le crédit qui saute,
 pas la trace. Ce qui n'entre pas en base est perdu pour toujours ; l'inverse se rattrape.
 
-⚠️ **PAR MODE, et une valeur unique ne marcherait pas** : une manche de Rush dure légitimement
-30 s (c'est un réglage du salon), donc un plancher global à 60 s aurait éteint l'XP d'un réglage
-normal — un bug déguisé en garde-fou. Chaque chiffre se lit contre la durée réelle de **son** mode.
+⚠️ **PAR MODE, et une valeur unique ne marcherait pas** : chaque chiffre se lit contre la durée
+réelle de **son** mode — un plancher global calé sur le plus long aurait éteint l'XP d'un réglage
+normal du plus court, un bug déguisé en garde-fou. (Le Rush, dont la manche descendait à 30 s quand
+ce plancher a été écrit, ne joue plus qu'à 60, 90 ou 120 s.)
 
 Ce que ça ferme, mesuré : **quatre modes terminent la partie sur-le-champ quand il ne reste qu'un
 joueur** — BombAnime (il reste dans le cercle à 0 vie, `restants <= 1`), Collect (`ordre < 2`),
@@ -2042,8 +2158,9 @@ pas de contrôle au départ). Deux onglets, l'un part, l'autre encaissait. Codan
 terminait en 25 s en désignant l'assassin exprès. Ces parties étaient bel et bien **finies** —
 elles n'avaient juste pas été **jouées**.
 
-⚠️ **Ça ne couvre PAS le Rush** : une manche farmée *est* une vraie manche de 30 s, la durée ne
-les distingue pas. Lui demande l'autre levier — un plafond quotidien —, qui n'est pas posé.
+⚠️ **Ça ne couvre PAS le Rush** : une manche farmée *est* une vraie manche, la durée ne les
+distingue pas. Le levier serait un plafond quotidien, **écarté le 7 déc. 2026** : la manche la plus
+courte dure désormais 60 s, et Adem juge le trou refermé par là.
 
 ⚠️ `partieAssezLongue` vit **à part de `xpDeLaPartie`** : l'une répond « combien », l'autre « est-ce
 que ça compte ». Les mélanger aurait donné une fonction rendant 0 XP, et `crediterXpDeLaPartie`
@@ -2146,6 +2263,15 @@ couches, et il faut les deux :
 nom du fournisseur reste une **amorce** : passé le premier login, il ne revient jamais — c'était le
 défaut d'origine et il reste fermé.
 
+⚠️⚠️ **DANS `crediter`, LA COLONNE `pseudo` EST DANS TOUTES LES LIGNES DE L'UPSERT, OU DANS
+AUCUNE.** Elle n'y figurait que pour les joueurs dont le pseudo avait changé — or l'upsert est
+**groupé**, et supabase-js prend l'union des clefs puis remplit les absentes avec **NULL**
+(`defaultToNull`, vrai par défaut). Un seul joueur qui changeait de pseudo **effaçait celui de
+tous les autres inscrits de la partie**. Trois comptes s'en sont retrouvés sans nom au classement
+(relevé le 7 déc. 2026, réparés à la main : un nom retrouvé en jeu, deux `Guest-XXXX` faute
+d'en retrouver). On renvoie donc le pseudo actuel quand rien ne change. **La règle vaut pour
+toute colonne ajoutée à cet upsert** : présente partout, ou nulle part.
+
 **Deux colonnes se posent à la main depuis `/admin`**, et elles ne se déduisent de rien :
 
 - **`titre`** — un titre spécial (« Bêta-testeur »). Rempli, il **écrase** celui du niveau, dans
@@ -2233,6 +2359,10 @@ Trois parades, toutes justifiables séparément :
   par `Date.now()`. Corriger le decalage a la source evite d ajouter un temps restant dans
   chacune des six emissions d Ascension, et tout minuteur ajoute plus tard en profite sans
   rien faire. Sans mesure, l ecart vaut zero : le comportement d avant, jamais pire.
+- ⚠️ **L'icône d'onglet est `/favicon-192.png`**, sur toutes les pages. Les pages hors accueil
+  pointaient sur `/logo.png`, **qui n'existe pas** (404) : l'onglet restait sans logo sur le
+  classement, les rangs, les règles… sans rien pour le signaler. Une page ajoutée reprend les deux
+  balises de l'accueil.
 - ⚠️ `transform` sur un ancêtre crée un bloc conteneur et casse le `position: fixed` de ses
   descendants. C'est l'erreur qui revient le plus souvent sur ce projet.
 - ⚠️ Une reconnexion socket passe par `register-authenticated` (qui rebranche l'entrée du joueur sur

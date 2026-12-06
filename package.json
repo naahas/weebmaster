@@ -54,6 +54,7 @@
     "test:preuve": "node scripts/test-preuve.js",
     "openings": "node scripts/openings.js",
     "openings:convertir": "node scripts/openings-convertir.js",
+    "apercus": "node scripts/apercus-salon.js",
     "avatars:convertir": "node scripts/avatars-convertir.js",
     "rush:page": "node scripts/rush-page.js . rush-personnages.html",
     "stop": "node scripts/stop.js",
