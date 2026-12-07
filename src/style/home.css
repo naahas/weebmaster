@@ -12723,12 +12723,19 @@ input, textarea,
     font-size: 0.74rem;
 }
 
-/* 🎯🔍 LES VIVIERS DE CLASH — l axe et son filtre reunis en une ligne, donc
-   trois choix : Fans, Protagonistes, Episodes. Ils tiennent en UNE rangee,
-   pas besoin de la grille a deux colonnes des filtres de Rush — mais chacun
-   porte son compte sous son nom, d ou la colonne a l interieur du bouton.
+/* 🎯🔍 LES DEUX LIGNES DE CLASH — « Theme » (Popularite, Episodes) et
+   « Sous-theme » (Tout/Protagonistes, ou Anime) partagent cette classe : ce
+   sont les memes objets, des boutons de vivier, et deux ecritures pour la
+   meme chose se verraient dans un tiroir de dix centimetres de large.
+   ℹ️ La classe s appelle encore `viviers-clash` du temps ou les deux reglages
+   ne faisaient QU UNE ligne de trois choix (Fans, Protagonistes, Episodes).
+   Elle a survecu a la separation parce qu elle decrit la FORME du bouton et
+   pas le reglage qu il porte — la renommer toucherait deux gabarits pour rien.
+   Ils tiennent en UNE rangee, pas besoin de la grille a deux colonnes des
+   filtres de Rush — mais chacun porte son compte sous son nom, d ou la
+   colonne a l interieur du bouton.
    ⚠️ `min-width: 0` sur les boutons : ils sont en `flex: 1 1 auto` et
-   « Protagonistes » est deux fois plus long que « Fans ». Sans lui, un bouton
+   « Protagonistes » est deux fois plus long que « Tout ». Sans lui, un bouton
    refuse de descendre sous la largeur de son texte et deborde sur son voisin
    — c est exactement ce qui est arrive aux filtres de Rush a cinq choix. */
 .v2-set-opts.viviers-clash .v2-set-opt {
