@@ -4054,3 +4054,15 @@
         row-gap: 0.42rem;
     }
 }
+
+/* ⚖️ LE CLASSIQUE EN ÉQUIPES prend les titres de Codanime (Adem, 7 déc. 2026).
+   Les joueurs sont toujours rangés par camp ; chaque camp sous son nom, à sa
+   couleur, et l'espace qui sépare deux camps vaut plus qu'une rangée — c'est
+   lui qui fait lire des blocs. Le glissement d'un camp à l'autre est en JS
+   (watcher `ordreDuSalon`, app.js). */
+.cod-sep.camp-r1 { color: var(--camp-1); }
+.cod-sep.camp-r2 { color: var(--camp-2); }
+.cod-sep.camp-r3 { color: var(--camp-3); }
+.cod-sep.camp-r4 { color: var(--camp-4); }
+.cod-sep.camp-r5 { color: var(--camp-5); }
+.v2-room-players-grid.rivalite .cod-sep ~ .cod-sep { margin-top: 2.2rem; }

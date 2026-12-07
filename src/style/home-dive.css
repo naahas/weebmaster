@@ -1542,3 +1542,28 @@
     .dive-inp.rate { animation: none; }
     .dive-moi { transition: none; }
 }
+
+/* ── ⚠️ LE GRAND ÉCRAN : LA CARTE ET LA PROFONDEUR GRANDISSENT ────────
+   Demandé par Adem le 7 déc. 2026, capture en 2K à l'appui : tout était
+   en rem et en pixels fixes, donc à 2560 px la carte, le champ et le
+   chiffre de la profondeur occupaient la moitié de la place qu'ils ont en
+   1080p. `zoom` et pas `transform: scale` : il recalcule la mise en page
+   (la carte reste posée en bas, le champ reste cliquable là où il se
+   dessine) au lieu de déborder de sa case.
+   ⚠️ LES MÊMES PALIERS QUE LE BATEAU (`echelleBato`, dive-monde.js), qui
+   est dessiné dans le canvas et ne lit pas cette feuille. Changer l'un
+   sans l'autre et le bateau ne grandit plus avec le reste. */
+/* ⚠️ LA CARTE MONTE MOINS QUE LA PROFONDEUR (Adem, même jour : « l'input est
+   légèrement trop grand en 2K et en Full HD »). Le chiffre se lit de loin,
+   la carte se lit de près : elle n'a pas besoin du même facteur. */
+@media (min-width: 1100px) {
+    .dive-tete { zoom: 1.15; }
+}
+@media (min-width: 1600px) and (min-height: 850px) {
+    .dive-tete { zoom: 1.4; }
+    .dive-bas > * { zoom: 1.05; }
+}
+@media (min-width: 2200px) and (min-height: 1200px) {
+    .dive-tete { zoom: 1.75; }
+    .dive-bas > * { zoom: 1.42; }
+}

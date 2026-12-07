@@ -12723,6 +12723,27 @@ input, textarea,
     font-size: 0.74rem;
 }
 
+/* 🎯🔍 LES VIVIERS DE CLASH — l axe et son filtre reunis en une ligne, donc
+   trois choix : Fans, Protagonistes, Episodes. Ils tiennent en UNE rangee,
+   pas besoin de la grille a deux colonnes des filtres de Rush — mais chacun
+   porte son compte sous son nom, d ou la colonne a l interieur du bouton.
+   ⚠️ `min-width: 0` sur les boutons : ils sont en `flex: 1 1 auto` et
+   « Protagonistes » est deux fois plus long que « Fans ». Sans lui, un bouton
+   refuse de descendre sous la largeur de son texte et deborde sur son voisin
+   — c est exactement ce qui est arrive aux filtres de Rush a cinq choix. */
+.v2-set-opts.viviers-clash .v2-set-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.08rem;
+    min-width: 0;
+    min-height: 2.4rem;
+    padding: 0.4rem 0.35rem;
+    font-size: 0.73rem;
+    line-height: 1.2;
+}
+
 /* Le décompte des séries, sous le libellé */
 .v2-set-opt em {
     font-style: normal;
@@ -18702,34 +18723,6 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 .v2-end-crew.team-5 .v2-end-crew-row:first-of-type { border-left-color: var(--camp-5); }
 
 
-/* ── Trier les vignettes par camp ──
-   Au-dessus de la liste, là où vivait le mélange. Il ne change rien à la
-   partie : seulement l'ordre où l'hôte voit les joueurs. */
-.v2-room-trier {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.32rem;
-    margin-left: auto;
-    padding: 0.3rem 0.62rem;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 2rem;
-    background: rgba(255, 255, 255, 0.03);
-    color: rgba(255, 255, 255, 0.55);
-    font-family: inherit;
-    font-size: 0.64rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-}
-.v2-room-trier svg { width: 0.8rem; height: 0.8rem; }
-.v2-room-trier:hover { color: var(--neon-primary); border-color: rgba(255, 215, 0, 0.45); background: rgba(255, 215, 0, 0.07); }
-.v2-room-trier.on { color: var(--neon-primary); border-color: rgba(255, 215, 0, 0.55); background: rgba(255, 215, 0, 0.1); }
-
-
-@media (max-width: 780px) {
-    .v2-room-trier { font-size: 0.58rem; padding: 0.26rem 0.5rem; }
-}
 
 
 /* ════════════════════════════════════════════════════════════

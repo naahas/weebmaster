@@ -6,10 +6,15 @@
 // arrive, le choix qui part — et surtout LA FUITE. Ni `clash-duel`, ni
 // `clash-reprise`, ni `/game/state` ne doivent porter le chiffre caché.
 //
-// ⚠️ CETTE SUITE NE TERMINE JAMAIS LA PARTIE, volontairement. `terminer`
-// appelle `recordFinishedGame`, qui écrit dans la base — et le serveur
-// local écrit dans celle de PRODUCTION. On joue quelques duels, puis on se
-// déconnecte : rien n'entre dans l'historique public.
+// ⚠️ ELLE REFERME SES SALONS, DONC ELLE TERMINE SES PARTIES (sections 6 et
+// 7) : `toggle-game` appelle `terminer`, qui appelle `recordFinishedGame`.
+// Ce qui l'empêche d'écrire dans la base de PRODUCTION — la même des deux
+// côtés — n'est donc pas cette suite, c'est `SANS_HISTORIQUE` (server.js,
+// 5 déc. 2026), qui coupe les insertions hors production. Cet en-tête
+// affirmait l'inverse (« ne termine jamais la partie »), et c'était faux
+// depuis que la section 6 existe : refermer le salon EST ce qu'elle éprouve.
+// ⚠️ Ne pas lancer avec `HISTORIQUE_LOCAL=1` : ces parties entreraient dans
+// l'historique public et dans le palmarès du site.
 //
 //   npm start   (dans un autre terminal)
 //   npm run test:clash-salon
@@ -88,6 +93,18 @@ function brancher(code, pseudo, id) {
     dire(r0.clash && ['sousMode', 'montee'].every((k) => k in r0.clash),
          'et elle porte les deux réglages',
          r0.clash ? Object.keys(r0.clash).join(', ') : '-');
+    // 🎯 L'AXE COMPARÉ. ⚠️ `fans` par défaut : c'est le mode d'origine, et le
+    // seul qui compte au palmarès. Si ce défaut bascule, toutes les parties
+    // sortent du classement sans que rien ne le dise.
+    dire(r0.clash && r0.clash.theme === 'fans', '🎯 l’axe comparé vaut « fans » par défaut',
+         String(r0.clash && r0.clash.theme));
+    // ⚠️ ET LA LISTE PART AVEC, comme celle des filtres : le tiroir ne la
+    // recopie pas. Sans elle, la ligne « Thème » s'afficherait sans un seul
+    // bouton — un réglage visible et inatteignable.
+    dire(Array.isArray(r0.clash && r0.clash.themes) && r0.clash.themes.length >= 2
+         && r0.clash.themes.every((t) => t.id && t.nom && t.unite),
+         '… et la LISTE des axes voyage avec, nom et unité compris',
+         JSON.stringify(r0.clash && r0.clash.themes));
 
     const admin = async (chemin, corps) => {
         const r = await fetch(BASE + chemin, {
@@ -108,6 +125,37 @@ function brancher(code, pseudo, id) {
     dire(a.statut === 200 && a.corps.montee === false, 'la montée se débranche');
     await admin('/admin/clash/set-montee', { montee: true });
     await admin('/admin/clash/set-sous-mode', { sousMode: 'nouveaux' });
+
+    // 🎯 ⚠️ LE THÈME, ET LE PIÈGE QUI VIENT AVEC : LES FILTRES SONT PAR AXE.
+    // « Protagonistes » n'a aucun sens sur des séries. Un salon posé dessus
+    // qui bascule sur les épisodes garderait un filtre que le tirage ignore
+    // (`vivierDe` retombe sur « tout ») pendant que le tiroir l'affiche
+    // encore actif — un mensonge à l'écran, pire qu'une panne.
+    a = await admin('/admin/clash/set-filtre', { filtre: 'protagonistes' });
+    dire(a.statut === 200, 'on pose « Protagonistes » sur l’axe des favoris');
+    a = await admin('/admin/clash/set-theme', { theme: 'episodes' });
+    dire(a.statut === 200 && a.corps.theme === 'episodes', '🎯 l’axe des épisodes se choisit',
+         JSON.stringify(a.corps));
+    let st = await (await fetch(BASE + '/game/state?code=' + code)).json();
+    dire(st.clash && st.clash.theme === 'episodes', '… et `/game/state` le dit',
+         String(st.clash && st.clash.theme));
+    dire(st.clash && st.clash.filtre === 'tout',
+         '⚠️ … et le filtre est REMIS À « TOUT » par la bascule',
+         String(st.clash && st.clash.filtre));
+    // ⚠️ Et la route refuse maintenant le filtre de l'autre axe : si elle
+    // l'acceptait, le garde-fou ci-dessus ne serait qu'un coup de balai.
+    a = await admin('/admin/clash/set-filtre', { filtre: 'protagonistes' });
+    dire(a.statut === 400, '⚠️ … et « Protagonistes » y est désormais REFUSÉ',
+         `HTTP ${a.statut}`);
+    a = await admin('/admin/clash/set-theme', { theme: 'tailles' });
+    dire(a.statut === 400, 'un axe inventé est refusé', `HTTP ${a.statut}`);
+    // ⚠️ ON REVIENT AUX FAVORIS : tout ce qui suit (« la carte qui casse est
+    // la moins aimée », l'absence du mot « favoris » dans `/game/state`) lit
+    // l'axe d'origine. L'axe des épisodes a sa section à lui, tout en bas,
+    // dans un salon à part — un test qui change un réglage sans le rendre
+    // laisse ses voisins échouer pour une raison qui n'est pas la leur.
+    a = await admin('/admin/clash/set-theme', { theme: 'fans' });
+    dire(a.statut === 200 && a.corps.theme === 'fans', '… et l’on revient aux favoris');
 
     titre('3. UN SEUL JOUEUR, PUIS LE DÉPART');
 
@@ -216,6 +264,99 @@ function brancher(code, pseudo, id) {
     dire(bob.recu.desactive === true,
          '… c’est `game-deactivated` qui les ramène au lobby, comme partout ailleurs');
     bob.s.close();
+
+    titre('7. 🎯 L’AXE DES ÉPISODES, DANS SON PROPRE SALON');
+
+    // 🎯 Ce que la suite du moteur ne peut PAS voir, et c'est tout l'intérêt
+    // de le refaire ici : que le serveur SERVE vraiment `/animepic/`. Le
+    // moteur vérifie que le fichier existe sur le disque ; il ne dit rien du
+    // montage express, et un dossier non servi aurait donné un duel parfait
+    // avec deux cadres vides.
+    const ouv2 = await (await fetch(BASE + '/admin/toggle-game', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ motDePasse: MDP, lobbyMode: 'clash', playerId: 'hote-eps' }),
+    })).json();
+    const jeton2 = ouv2.hostToken, code2 = ouv2.roomCode;
+    dire(!!jeton2, 'un second salon s’ouvre', code2);
+
+    const admin2 = async (chemin, corps) => {
+        const r = await fetch(BASE + chemin, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Host-Token': jeton2 },
+            body: JSON.stringify(corps || {}),
+        });
+        return { statut: r.status, corps: await r.json().catch(() => ({})) };
+    };
+    await admin2('/admin/clash/set-theme', { theme: 'episodes' });
+    const eve = await brancher(code2, 'Eve', 'j-eve');
+    const dep2 = await (await fetch(BASE + '/admin/start-game', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Host-Token': jeton2 },
+        body: JSON.stringify({}),
+    })).json();
+    dire(dep2.success === true, 'la partie démarre sur les épisodes', JSON.stringify(dep2));
+    await dodo(500);
+
+    dire(eve.recu.depart && eve.recu.depart.theme === 'episodes',
+         '⚠️ l’ouverture porte l’axe joué', eve.recu.depart ? eve.recu.depart.theme : '-');
+    // ⚠️ L'UNITÉ VOYAGE AVEC LE DÉPART. Elle était écrite en dur dans le
+    // gabarit (« favoris ») : sans ce champ, les épisodes sortaient sous le
+    // mot du premier axe — un nombre juste avec la mauvaise légende, et rien
+    // à l'écran pour le signaler.
+    dire(eve.recu.depart && eve.recu.depart.unite === 'ÉPISODES',
+         '⚠️ … et SON UNITÉ, qui ne se devine pas côté client',
+         eve.recu.depart ? String(eve.recu.depart.unite) : '-');
+    // ⚠️ ET SA QUESTION. Elle était écrite en dur dans le gabarit : l'axe
+    // des épisodes demandait « Qui est le plus populaire ? » au-dessus de
+    // deux séries comparées en longueur. Un rendu l'a trouvée, aucun test ne
+    // lisait ce texte — celui-ci le lit.
+    dire(eve.recu.depart && typeof eve.recu.depart.question === 'string'
+         && !/populaire/i.test(eve.recu.depart.question),
+         '⚠️ … et SA QUESTION, qui ne parle plus de popularité',
+         eve.recu.depart ? String(eve.recu.depart.question) : '-');
+
+    const de = eve.recu.duels[0] || {};
+    dire(!!(de.gauche && de.droite), 'un duel de séries arrive');
+    dire(!!(de.gauche && /^\/animepic\//.test(de.gauche.img || '')),
+         'la jaquette part sous `/animepic/`', de.gauche ? de.gauche.img : '-');
+    // ⚠️⚠️ AUCUN SOUS-TITRE SUR CET AXE, ET SURTOUT PAS UNE ANNÉE (Adem,
+    // 7 déc. 2026). Elle y a figuré une journée et elle MENTAIT : le nombre
+    // compare toute la franchise, l'année affichée est celle du premier
+    // épisode. Si une date revient sous le nom, c'est ce contrôle qui tombe.
+    dire(de.gauche && !de.gauche.soustitre,
+         '⚠️ … et AUCUN sous-titre — surtout pas une année, elle induisait en erreur',
+         de.gauche ? JSON.stringify(de.gauche.soustitre) : '-');
+    dire(de.gauche && de.gauche.valeur === undefined && de.droite.valeur === undefined,
+         '⚠️ et aucun nombre d’épisodes ne voyage avec le duel');
+
+    // 🖼️ LE CONTRÔLE QUI N'EXISTE QUE DE BOUT EN BOUT : les deux jaquettes
+    // se téléchargent vraiment, et ce sont des images.
+    for (const [cote, c] of [['gauche', de.gauche], ['droite', de.droite]]) {
+        if (!c || !c.img) { dire(false, `la jaquette ${cote} n’a pas d’adresse`); continue; }
+        const img = await fetch(BASE + c.img);
+        dire(img.status === 200 && /^image\//.test(img.headers.get('content-type') || ''),
+             `🖼️ la jaquette ${cote} se télécharge vraiment`,
+             `HTTP ${img.status} · ${img.headers.get('content-type')}`);
+    }
+
+    eve.s.emit('clash-choix', { cote: 'gauche' });
+    await dodo(350);
+    const ve = eve.recu.verdicts[0] || {};
+    dire(typeof ve.juste === 'boolean', 'le verdict tombe sur cet axe aussi',
+         `${ve.juste ? 'juste' : 'raté'}`);
+    dire(ve.gauche && ve.gauche.valeur > 0 && ve.droite.valeur > 0,
+         '… et les deux nombres d’épisodes sortent À LA RÉPONSE',
+         `${ve.gauche && ve.gauche.valeur} contre ${ve.droite && ve.droite.valeur}`);
+    eve.s.close();
+    // ⚠️ On referme par `toggle-game`, comme la section 6 : c'est ce qui
+    // libère le salon. Le laisser ouvert ferait traîner une partie de mise au
+    // point dans le direct du panneau pendant dix minutes.
+    await fetch(BASE + '/admin/toggle-game', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Host-Token': jeton2 },
+        body: JSON.stringify({ motDePasse: MDP, playerId: 'hote-eps' }),
+    });
 
     console.log(`\n${ok} verts, ${ko} rouge${ko > 1 ? 's' : ''}`);
     process.exit(ko ? 1 : 0);

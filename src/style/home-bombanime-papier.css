@@ -14,7 +14,8 @@
    --encre : traits et textes ; --ombre : la tranche des pavés (sur fond
    sombre elle passe à l'or, une tranche claire ferait néon) ; --sur-encre :
    ce qu'on écrit SUR un aplat d'encre. */
-.bp-racine.th-papier { --fond: #d9ccb1; --trame: #2a1c1014; --carte: #fcf9f2; --encre: #111; --ombre: #111; --sur-encre: #f2ece0; --accent: #c8102e; --or: #f2b42c; --doux: #8b8276; --bombe: #111; --reflet: #f2ece0; --corde: #c9a46a; --eue: #f2b42c; --actif: #111; --actif-txt: #f2b42c; --trait: #111; }
+/* ⚠️ Assombri d un cran le 7 déc. 2026 (#d9ccb1 / #fcf9f2) : sans un réglage de luminosité, le papier éblouissait. */
+.bp-racine.th-papier { --fond: #cbbd9f; --trame: #2a1c1016; --carte: #f1ebdd; --encre: #111; --ombre: #111; --sur-encre: #f2ece0; --accent: #c8102e; --or: #f2b42c; --doux: #8b8276; --bombe: #111; --reflet: #f2ece0; --corde: #c9a46a; --eue: #f2b42c; --actif: #111; --actif-txt: #f2b42c; --trait: #111; }
 .bp-racine.th-nuit   { --fond: #15130f; --trame: #ffffff0e; --carte: #221e18; --encre: #ece4d2; --ombre: #c9a24a; --sur-encre: #15130f; --accent: #e3393b; --or: #f2c14e; --doux: #857c6c; --bombe: #070605; --reflet: #ece4d2; --corde: #a88850; --eue: #15130f; --actif: #ece4d2; --actif-txt: #15130f; --trait: #070605; --ombre-pan: #000; }
 
 .bp-racine .bombanime-game-container { background: var(--fond); color: var(--encre); font-family: 'Rajdhani', sans-serif; transition: background .4s; }

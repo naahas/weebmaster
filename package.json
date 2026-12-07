@@ -81,8 +81,12 @@
     "test:codanime-marques": "node scripts/test-codanime-marques.js",
     "test:clash-salon": "node scripts/test-clash-salon.js",
     "clash:page": "node scripts/clash-page.js . clash-personnages.html",
+    "clash:episodes": "node scripts/clash-page-episodes.js . clash-episodes.html",
+    "clash:candidats": "node scripts/clash-candidats.js",
     "rush:candidats": "node scripts/rush-candidats-page.js",
-    "clash:ajouter": "node scripts/clash-ajouter.js"
+    "rush:romance-sport": "node scripts/rush-romance-sport.js",
+    "clash:ajouter": "node scripts/clash-ajouter.js",
+    "bomb:images": "node scripts/bomb-images-mal.js"
   },
   "keywords": [
     "quiz",

@@ -5007,7 +5007,7 @@
       "nom": "Zenkichi",
       "anime": "Medaka Box",
       "img": "zenkichi.webp",
-      "alias": []
+      "alias": ["Zenkishi"]
     },
     {
       "id": "dragon",
@@ -5280,7 +5280,529 @@
       "nom": "Frieda",
       "anime": "Attack on Titan",
       "img": "frieda.webp",
-      "alias": []
+      "alias": ["Frida"]
+    },
+    {
+      "id": "ichigo-franxx",
+      "nom": "Ichigo",
+      "anime": "Darling in the Franxx",
+      "img": "ichigo-franxx.webp",
+      "alias": ["Code 015"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "iino",
+      "nom": "Iino",
+      "anime": "Kaguya-sama",
+      "img": "iino.webp",
+      "alias": ["Miko", "Miko Iino"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "senjougahara",
+      "nom": "Senjougahara",
+      "anime": "Monogatari",
+      "img": "senjougahara.webp",
+      "alias": ["Hitagi", "Hitagi Senjougahara", "Senjogahara"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "howl",
+      "nom": "Howl",
+      "anime": "Howl's Moving Castle",
+      "img": "howl-a.webp",
+      "alias": ["Hauru"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "kurumi",
+      "nom": "Kurumi",
+      "anime": "Date A Live",
+      "img": "kurumi.webp",
+      "alias": ["Tokisaki", "Kurumi Tokisaki"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "hanekawa",
+      "nom": "Hanekawa",
+      "anime": "Monogatari",
+      "img": "hanekawa.webp",
+      "alias": ["Tsubasa", "Tsubasa Hanekawa"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "momo-dandadan",
+      "nom": "Momo",
+      "anime": "Dandadan",
+      "img": "momo-dandadan-a.webp",
+      "alias": ["Ayase", "Momo Ayase"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "holo",
+      "nom": "Holo",
+      "anime": "Spice and Wolf",
+      "img": "holo-a.webp",
+      "alias": ["Horo"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "tomoe-kamisama",
+      "nom": "Tomoe",
+      "anime": "Kamisama Kiss",
+      "img": "tomoe-kamisama.webp",
+      "alias": [],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "futaba-rio",
+      "nom": "Futaba",
+      "anime": "Bunny Girl Senpai",
+      "img": "futaba-rio.webp",
+      "alias": ["Rio", "Rio Futaba"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "nagatoro",
+      "nom": "Nagatoro",
+      "anime": "Nagatoro",
+      "img": "nagatoro.webp",
+      "alias": ["Hayase", "Hayase Nagatoro"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "mitsuha",
+      "nom": "Mitsuha",
+      "anime": "Your Name",
+      "img": "mitsuha-a.webp",
+      "alias": ["Miyamizu", "Mitsuha Miyamizu"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "ougi",
+      "nom": "Ougi",
+      "anime": "Monogatari",
+      "img": "ougi-a.webp",
+      "alias": ["Oshino", "Ougi Oshino"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "uenoyama",
+      "nom": "Uenoyama",
+      "anime": "Given",
+      "img": "uenoyama.webp",
+      "alias": ["Ritsuka", "Ritsuka Uenoyama"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "ueno",
+      "nom": "Ueno",
+      "anime": "A Silent Voice",
+      "img": "ueno.webp",
+      "alias": ["Naoka", "Naoka Ueno"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "yoko",
+      "nom": "Yoko",
+      "anime": "Gurren Lagann",
+      "img": "yoko-a.webp",
+      "alias": ["Youko", "Littner", "Yoko Littner"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "sakura-pancreas",
+      "nom": "Sakura",
+      "anime": "I Want to Eat Your Pancreas",
+      "img": "sakura-pancreas.webp",
+      "alias": ["Yamauchi", "Sakura Yamauchi"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "sakurazaka",
+      "nom": "Sakurazaka",
+      "anime": "More than a Married Couple",
+      "img": "sakurazaka.webp",
+      "alias": ["Shiori", "Shiori Sakurazaka"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "otosaka",
+      "nom": "Otosaka",
+      "anime": "Charlotte",
+      "img": "otosaka.webp",
+      "alias": ["Yuu", "Yu", "Yuu Otosaka"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "anna-yamada",
+      "nom": "Yamada",
+      "anime": "The Dangers in My Heart",
+      "img": "anna-yamada.webp",
+      "alias": ["Anna", "Anna Yamada"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "narumi",
+      "nom": "Narumi",
+      "anime": "Wotakoi",
+      "img": "narumi.webp",
+      "alias": ["Momose", "Narumi Momose"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "usagi",
+      "nom": "Usagi",
+      "anime": "Sailor Moon",
+      "img": "usagi.webp",
+      "alias": ["Tsukino", "Usagi Tsukino", "Sailor Moon", "Bunny"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "tohka",
+      "nom": "Tohka",
+      "anime": "Date A Live",
+      "img": "tohka.webp",
+      "alias": ["Tooka", "Toka", "Yatogami", "Tohka Yatogami"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "rei-hotd",
+      "nom": "Rei",
+      "anime": "High School of the Dead",
+      "img": "rei-hotd.webp",
+      "alias": ["Miyamoto", "Rei Miyamoto"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "sesshomaru",
+      "nom": "Sesshomaru",
+      "anime": "InuYasha",
+      "img": "sesshomaru.webp",
+      "alias": ["Sesshoumaru"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "yuki-suou",
+      "nom": "Yuki",
+      "anime": "Alya-san",
+      "img": "yuki-suou.webp",
+      "alias": ["Suou", "Yuki Suou"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "hishiro",
+      "nom": "Hishiro",
+      "anime": "ReLIFE",
+      "img": "hishiro.webp",
+      "alias": ["Chizuru", "Chizuru Hishiro"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "yanami",
+      "nom": "Yanami",
+      "anime": "Makeine",
+      "img": "yanami.webp",
+      "alias": ["Anna", "Anna Yanami"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "tatsuya-shiba",
+      "nom": "Tatsuya",
+      "anime": "Mahouka",
+      "img": "tatsuya-shiba.webp",
+      "alias": ["Shiba", "Tatsuya Shiba"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "koneko",
+      "nom": "Koneko",
+      "anime": "High School DxD",
+      "img": "koneko-a.webp",
+      "alias": ["Toujou", "Koneko Toujou", "Shirone"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "lucy-elfen",
+      "nom": "Lucy",
+      "anime": "Elfen Lied",
+      "img": "lucy-elfen.webp",
+      "alias": ["Nyu", "Kaede"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "adagaki",
+      "nom": "Adagaki",
+      "anime": "Masamune-kun's Revenge",
+      "img": "adagaki.webp",
+      "alias": ["Aki", "Aki Adagaki"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "inori",
+      "nom": "Inori",
+      "anime": "Guilty Crown",
+      "img": "inori.webp",
+      "alias": ["Yuzuriha", "Inori Yuzuriha"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "kaga",
+      "nom": "Kaga",
+      "anime": "Golden Time",
+      "img": "kaga.webp",
+      "alias": ["Kouko", "Koko", "Kouko Kaga"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "saeko",
+      "nom": "Saeko",
+      "anime": "High School of the Dead",
+      "img": "saeko.webp",
+      "alias": ["Busujima", "Saeko Busujima"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "yamada-tabako",
+      "nom": "Yamada",
+      "anime": "Smoking Behind the Supermarket",
+      "img": "yamada-tabako.webp",
+      "alias": [],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "sugawara",
+      "nom": "Sugawara",
+      "anime": "Haikyuu",
+      "img": "sugawara.webp",
+      "alias": ["Suga", "Koushi", "Koushi Sugawara"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "victor",
+      "nom": "Victor",
+      "anime": "Yuri on Ice",
+      "img": "victor-a.webp",
+      "alias": ["Viktor", "Nikiforov", "Victor Nikiforov", "Viktor Nikiforov"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "rin-matsuoka",
+      "nom": "Rin",
+      "anime": "Free!",
+      "img": "rin-matsuoka.webp",
+      "alias": ["Matsuoka", "Rin Matsuoka"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "atsumu",
+      "nom": "Atsumu",
+      "anime": "Haikyuu",
+      "img": "atsumu.webp",
+      "alias": ["Miya", "Atsumu Miya"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "tendou",
+      "nom": "Tendou",
+      "anime": "Haikyuu",
+      "img": "tendou.webp",
+      "alias": ["Satori", "Satori Tendou"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "eijun",
+      "nom": "Sawamura",
+      "anime": "Ace of the Diamond",
+      "img": "eijun.webp",
+      "alias": ["Eijun", "Eijun Sawamura"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "yujiro",
+      "nom": "Yujiro",
+      "anime": "Baki",
+      "img": "yujiro.webp",
+      "alias": ["Yuujirou", "Hanma", "Yujiro Hanma"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "shidou",
+      "nom": "Shidou",
+      "anime": "Blue Lock",
+      "img": "shidou.webp",
+      "alias": ["Ryuusei", "Ryusei", "Ryusei Shidou"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "tokita",
+      "nom": "Tokita",
+      "anime": "Kengan Ashura",
+      "img": "tokita.webp",
+      "alias": ["Ouma", "Ohma", "Ohma Tokita"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "rei-ryugazaki",
+      "nom": "Rei",
+      "anime": "Free!",
+      "img": "rei-ryugazaki.webp",
+      "alias": ["Ryuugazaki", "Rei Ryuugazaki"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "maki-katsuragi",
+      "nom": "Maki",
+      "anime": "Stars Align",
+      "img": "maki-katsuragi.webp",
+      "alias": ["Katsuragi", "Maki Katsuragi"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "aiku",
+      "nom": "Aiku",
+      "anime": "Blue Lock",
+      "img": "aiku.webp",
+      "alias": ["Oliver", "Oliver Aiku"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "kiyoshi",
+      "nom": "Kiyoshi",
+      "anime": "Kuroko no Basket",
+      "img": "kiyoshi.webp",
+      "alias": ["Teppei", "Teppei Kiyoshi"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "keisuke-takahashi",
+      "nom": "Keisuke",
+      "anime": "Initial D",
+      "img": "keisuke-takahashi.webp",
+      "alias": ["Takahashi", "Keisuke Takahashi"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "takao",
+      "nom": "Takao",
+      "anime": "Kuroko no Basket",
+      "img": "takao.webp",
+      "alias": ["Kazunari", "Kazunari Takao"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "kakeru-kurahara",
+      "nom": "Kakeru",
+      "anime": "Run with the Wind",
+      "img": "kakeru-kurahara.webp",
+      "alias": ["Kurahara", "Kakeru Kurahara"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "kamogawa",
+      "nom": "Kamogawa",
+      "anime": "Hajime no Ippo",
+      "img": "kamogawa.webp",
+      "alias": ["Genji", "Genji Kamogawa"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "hyuga",
+      "nom": "Hyuga",
+      "anime": "Kuroko no Basket",
+      "img": "hyuga.webp",
+      "alias": ["Hyuuga", "Junpei", "Junpei Hyuuga"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "takigawa",
+      "nom": "Takigawa",
+      "anime": "Tsurune",
+      "img": "takigawa.webp",
+      "alias": ["Masaki", "Masaki Takigawa"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "kimura",
+      "nom": "Kimura",
+      "anime": "Hajime no Ippo",
+      "img": "kimura.webp",
+      "alias": ["Tatsuya", "Tatsuya Kimura"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "oliva",
+      "nom": "Oliva",
+      "anime": "Baki",
+      "img": "oliva-a.webp",
+      "alias": ["Biscuit", "Biscuit Oliva", "Mr Unchained"],
+      "filtres": ["sport"],
+      "exclusif": true
+    },
+    {
+      "id": "takehaya",
+      "nom": "Takehaya",
+      "anime": "Tsurune",
+      "img": "takehaya.webp",
+      "alias": ["Seiya", "Seiya Takehaya"],
+      "filtres": ["sport"],
+      "exclusif": true
     }
   ],
   "filtres": {

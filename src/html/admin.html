@@ -2465,6 +2465,8 @@ const DECORS_DIVE = { ocean: 'Océan', gouffre: 'Gouffre', cosmos: 'Cosmos', abi
 // depuis. Un identifiant inconnu retombe sur lui-même (`|| v`), donc un
 // filtre ajouté côté serveur s'affiche brut ici au lieu de disparaître.
 const FILTRES_CLASH = { tout: 'Tout', protagonistes: 'Protagonistes' };
+// 🎯 Les axes comparés, seconde écriture pour la même raison exactement.
+const THEMES_CLASH = { fans: 'Popularité', episodes: 'Épisodes' };
 
 // ⚠️ TOUT ce que la partie a enregistré, et rien de plus. Les valeurs sont
 // brutes en base — le libellé se fabrique ICI : un texte figé à
@@ -2495,7 +2497,7 @@ function lignesReglages(p) {
         met('Bot', g.bot, oui);
     } else if (k === 'rush') {
         met('Filtre', g.filtre, v => FILTRES[v] || v);
-        met('Durée', g.duree, v => v + 's');
+        met('Durée globale', g.duree, v => v + 's');
         // 0 est une valeur LÉGITIME : « aucune limite par portrait ».
         met('Par portrait', g.limite, v => v ? v + 's' : 'aucune');
         met('Multiplicateur', g.multiplicateur, oui);
@@ -2547,12 +2549,15 @@ function lignesReglages(p) {
         // 🔁 Depuis le 7 déc. 2026 ; absent des parties d'avant, donc sauté.
         met('Doublons', g.redites, oui);
     } else if (k === 'clash') {
-        // ⚔️ Les trois réglages qui décident si la partie compte au
+        // ⚔️ Les QUATRE réglages qui décident si la partie compte au
         // classement. ⚠️ C'est la seule bulle du panneau où ça se joue : une
-        // partie de Clash dont l'une des trois lignes n'est pas au défaut
+        // partie de Clash dont l'une des quatre lignes n'est pas au défaut
         // n'entre PAS au palmarès (`CLASSEMENT_RECORDS.clash.filtres`). Les
         // lire ici est donc le seul moyen de comprendre pourquoi une belle
         // série n'y figure pas.
+        // 🎯 « Thème » EN PREMIER : c'est celui qui écarte le plus de parties,
+        // et le seul dont la valeur change ce que le nombre veut dire.
+        met('Thème', g.theme, v => THEMES_CLASH[v] || v);
         met('Filtre', g.filtre, v => FILTRES_CLASH[v] || v);
         met('Nouvelles cartes', g.sousMode, v => v === 'nouveaux' ? 'oui' : 'non');
         met('Montée', g.montee, oui);

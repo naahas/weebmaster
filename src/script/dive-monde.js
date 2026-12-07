@@ -203,6 +203,7 @@
         if (!L || !H) return;
         cv.width = Math.round(L * DPR); cv.height = Math.round(H * DPR);
         cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        echelleBato();
         semer();
     }
 
@@ -569,10 +570,23 @@
     // un peu la taille du bateau ». Même règle : 96 / 2,06 = 46,6, d'où 47.
     const BATO = new Image();
     BATO.src = '/sunny.webp';
-    const BATO_L = 96, BATO_H = 72;
+    // ⚠️ ILS SUIVENT LA TAILLE DE L'ÉCRAN DEPUIS LE 7 DÉC. 2026 (Adem, capture
+    // en 2K : le bateau y faisait la moitié de ce qu'il paraît en 1080p).
+    // Paliers et non continu : `batoRendu` garde un canvas PAR TAILLE. Les
+    // paliers sont ceux de `.dive-bas > *` et `.dive-prof` dans
+    // home-dive.css — le bateau, la profondeur et la carte grandissent
+    // ensemble. Le rapport 2,06 est gardé : les trois bougent d'un bloc.
+    const BATO_BASE_L = 96, BATO_BASE_H = 72, BULLE_BASE_R = 47;
+    let BATO_L = BATO_BASE_L, BATO_H = BATO_BASE_H;
     // Le rayon de la bulle, celle du joueur comme celles des voisins. Il
     // suit la largeur du bateau et n'a pas à être réglé séparément.
-    const BULLE_R = 47;
+    let BULLE_R = BULLE_BASE_R;
+    function echelleBato() {
+        const e = L >= 2200 && H >= 1200 ? 1.85 : L >= 1600 && H >= 850 ? 1.45 : L >= 1100 ? 1.2 : 1;
+        BATO_L = Math.round(BATO_BASE_L * e);
+        BATO_H = Math.round(BATO_BASE_H * e);
+        BULLE_R = Math.round(BULLE_BASE_R * e);
+    }
     // ⚠️ UN CACHE PAR TAILLE, ET IL EST BORNÉ. Il y en a deux en usage — le
     // bateau du joueur et celui, plus petit, des autres plongeurs — plus une
     // paire supplémentaire le jour où la densité change en cours de partie.

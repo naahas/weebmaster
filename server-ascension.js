@@ -1978,6 +1978,11 @@ function endAscensionGame(gameState, io) {
     
     const winner = podium[0] || null;
     io.to(gameState.roomCode).emit('ascension-game-end', { podium, winner });
+    // 🏆 L'écran de fin se garde, comme dans les autres modes : sans lui, un
+    // rafraîchissement sur le podium renvoyait au salon. `totalFloors` voyage
+    // avec, parce que le client lit le nombre d'étages dans l'état de montée
+    // — qu'un rechargement n'a plus.
+    gameState.winnerScreenData = { gameMode: 'ascension', podium, winner, totalFloors: ascension.floors };
 
     // 📖 LA RELECTURE PART À PART, ET À CHACUN LA SIENNE.
     //

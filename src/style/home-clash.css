@@ -558,6 +558,77 @@
     .clash-tete { padding: 20px 12px 0; gap: 10px; }
 }
 
+/* ── 🖥️ LE 2K, ET LUI SEUL ─────────────────────────────────────────
+   Demandé par Adem le 7 déc. 2026, capture à l'appui : sur un 2560 l'arène
+   est juste, mais tout y est petit — les deux cartes flottent dans du noir.
+
+   ⚠️⚠️ IL FAUT UNE MEDIA QUERY, ON NE PEUT PAS SE CONTENTER D'OUVRIR LES
+   `clamp`. Les quatre valeurs sont DÉJÀ à leur plafond en 1080p — le nom
+   voudrait 69 px et plafonne à 64, le nombre 96 pour 80, la question 36
+   pour 25. Monter le plafond grandirait donc le full HD exactement autant
+   que le 2K, c'est-à-dire l'inverse de la demande. Pour la même raison les
+   valeurs ci-dessous sont POSÉES À PLAT et non reclampées : au-delà de
+   2000 px le terme en `vw` dépasse de toute façon le plafond, un `clamp`
+   n'y dirait rien de plus.
+
+   ⚠️ 2000 px N'EST PAS UN SEUIL CHOISI ICI : c'est CELUI DU SITE. `home.css`
+   y pose déjà `html { font-size: clamp(16px, 0.83vw, 26px) }`, et toute la v2
+   est dessinée en rem. En ouvrir un second à 1900 ou 2200 ferait deux marches
+   dans la même montée. Un ultra-large 2560×1080 y entre aussi et grossit son
+   texte : c'est voulu, il a la largeur. Sa CARTE, elle, ne bouge pas — à 1080
+   de haut c'est `54vh` qui la borne, jamais le plafond en pixels.
+
+   ⚠️ CONSÉQUENCE : TOUT CE QUI EST EN rem A DÉJÀ GRANDI AVANT D'ARRIVER ICI.
+   Mesuré à 2560 — la racine passe de 16 à 21 px, soit +31 % sur chaque rem.
+   C'est pour ça que les lignes ci-dessus sont toutes en PIXELS : ce sont
+   justement les valeurs que ce +31 % n'atteint pas (des `px` fixes ou des
+   `clamp` déjà au plafond). Le bouton « quitter », lui, est en rem : il était
+   donc déjà passé de 42 à 55 px tout seul, et les 2,9 rem ne sont qu'un cran
+   de plus par-dessus — c'est ce qu'Adem a demandé, pas un rattrapage.
+
+   📏 Mesuré en rendant (2560×1440 contre 1920×1080) : carte 680/583, nom
+   70/64, nombre 88/80, question 28/25, compte 13/12, quitter 62/42, aucun
+   débordement d'aucun côté. Et SURTOUT le full HD est resté au pixel près sur
+   ce que la feuille de base seule produit — 64 px de nom, c'est le plafond du
+   `clamp` ; 42 px de bouton, c'est 2,6 rem × 16.
+
+   ⚠️ ET LA CARTE COÛTE DU PIQUÉ, c'est le seul arbitrage ici. Le portrait
+   source fait 350 px : le plafond de 620 px le tenait sous ×1,8 (voir la
+   borne en tête de fichier). 680 px le porte à ×1,94. C'est la raison pour
+   laquelle on monte de 60 px et pas de 150 — au-delà le flou se verrait,
+   et une carte nette est plus importante qu'une grande carte. */
+@media (min-width: 2000px) {
+    .clash {
+        --cl-h-carte: min(54vh, calc(100vh - 300px), 680px,
+                          calc((50vw - 56px) * 350 / 225));
+    }
+
+    .clash-nom { font-size: 70px; }
+    .clash-serie-nom { font-size: 12px; }
+    .clash-val { height: 88px; }
+    .clash-val b { font-size: 88px; }
+    .clash-val span { font-size: 15px; }
+
+    .clash-question { font-size: 28px; }
+    .clash-compte { font-size: 13px; }
+    .clash-compte b { font-size: 23px; }
+
+    /* ⚠️ LE REMBOURRAGE DU CAMP SUIT LE BANDEAU, sinon la demande se
+       retourne contre elle-même : le bandeau passe de 99 à 110 px de haut
+       une fois la question et le compte grossis, et il mordrait sur le
+       haut d'une carte elle aussi plus grande. Les 12 px rendus au camp
+       sont exactement ce que le bandeau vient de prendre. */
+    .clash-camp { padding-top: 108px; }
+
+    /* ⚠️ SCOPÉ À CLASH PAR `:has()`, ET PAS POSÉ SUR `.v2-hoststop`.
+       Le bouton est UN SEUL élément, en `position: fixed`, partagé par
+       tous les modes : agrandi à la racine il grandirait aussi dans le
+       quiz, le Rush et l'Ascension, qu'on n'a pas regardés. `.clash` vit
+       sous un `v-if`, donc sa présence dit exactement « on joue à Clash ». */
+    body:has(.clash) .v2-hoststop { width: 2.9rem; height: 2.9rem; }
+    body:has(.clash) .v2-hoststop svg { width: 1.25rem; height: 1.25rem; }
+}
+
 /* On respecte le réglage système : plus de respiration de fond ni de
    kanji qui glisse, mais les animations qui PORTENT l'information — la
    carte qui casse, le nombre qui monte — restent. */

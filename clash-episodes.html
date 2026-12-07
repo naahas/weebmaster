@@ -1,0 +1,3512 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'axe des épisodes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;600;700&family=Yuji+Syuku&display=swap" rel="stylesheet">
+<style>
+/* ⚠️ Aucun accent grave dans ce bloc : il est écrit DANS un gabarit de chaîne
+   du générateur, un seul en sortirait et casserait le script. C'est arrivé
+   deux fois sur la page du casting. */
+:root{--fond:#0e0d0c;--encre:#d8342a;--vif:#ff6a3d;--papier:#f4eee1;--sourd:#8d857a;
+      --cadre:rgba(244,238,225,.08);--or:#ffb43c}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--fond);color:var(--papier);font:14px/1.5 Poppins,system-ui,sans-serif;
+  background-image:radial-gradient(rgba(255,240,220,.035) 1px,transparent 1px);background-size:3px 3px;
+  padding:0 20px 80px}
+header{max-width:1400px;margin:0 auto;padding:40px 0 20px;display:flex;align-items:flex-end;
+  gap:18px;flex-wrap:wrap}
+.kj{font:54px/1 "Yuji Syuku",serif;color:var(--encre);opacity:.9}
+h1{font:clamp(30px,4vw,46px)/1 "Bebas Neue",sans-serif;letter-spacing:.07em;margin:0}
+.chif{color:var(--sourd);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.chif b{color:var(--papier)}
+.note{width:100%;margin-top:6px;color:var(--sourd);font-size:12px;max-width:760px;
+  letter-spacing:.01em;text-transform:none}
+.alerte{width:100%;margin-top:8px;color:#ff6b6b;font-size:12px}
+.barre{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,var(--fond) 72%,transparent);
+  padding:14px 0 16px;max-width:1400px;margin:0 auto;
+  display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+input{flex:1 1 260px;max-width:420px;background:rgba(255,255,255,.04);border:1px solid var(--cadre);
+  color:var(--papier);font:14px Poppins;padding:11px 15px;border-radius:3px;outline:none}
+input:focus{border-color:var(--encre)}
+.vues{display:flex;border:1px solid var(--cadre);border-radius:3px;overflow:hidden}
+.vues button{background:none;border:0;color:var(--sourd);cursor:pointer;
+  font:600 11px Poppins;letter-spacing:.14em;text-transform:uppercase;padding:11px 15px}
+.vues button+button{border-left:1px solid var(--cadre)}
+.vues button[aria-pressed="true"]{background:rgba(255,180,60,.14);color:#ffd089}
+main{max-width:1400px;margin:0 auto;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:26px 16px}
+.c{margin:0;min-width:0}
+.c.off{display:none}
+.lien{text-decoration:none;color:inherit;display:block}
+.ja{position:relative;aspect-ratio:400/600;background:#1a1613;overflow:hidden;border-radius:2px;
+  box-shadow:0 2px 14px rgba(0,0,0,.5)}
+.ja img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  filter:saturate(1.06) contrast(1.04)}
+.c.casse .ja{box-shadow:inset 0 0 0 2px #ff6b6b}
+/* 📺 LE NOMBRE EST POSÉ SUR LA JAQUETTE, et c'est tout l'objet de la page :
+   on reconnaît la série à son image, le chiffre doit tomber sous le même
+   regard. Le voile part du bas pour qu'il reste lisible sur un dessin clair ;
+   les jaquettes portent leur logo en bas, d'où le coin DROIT. */
+.ep{position:absolute;right:0;bottom:0;left:0;z-index:2;padding:26px 9px 7px;
+  display:flex;align-items:baseline;justify-content:flex-end;gap:4px;
+  background:linear-gradient(0deg,rgba(8,7,6,.94) 12%,rgba(8,7,6,.68) 55%,transparent)}
+.ep b{font:34px/.82 "Bebas Neue",sans-serif;letter-spacing:.01em;color:#fff;
+  font-variant-numeric:tabular-nums;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+.ep i{font:600 10px Poppins;font-style:normal;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--or)}
+.rg{position:absolute;left:6px;top:5px;z-index:2;font:600 9px Poppins;letter-spacing:.08em;
+  color:rgba(244,238,225,.72);background:rgba(8,7,6,.6);padding:2px 5px;border-radius:2px}
+h3{font:19px/1.1 "Bebas Neue",sans-serif;letter-spacing:.03em;margin:8px 0 0;
+  color:var(--papier);overflow-wrap:anywhere}
+.lien:hover h3{color:var(--or)}
+.lien:focus-visible{outline:2px solid var(--or);outline-offset:3px}
+/* 🔍 Le titre MAL, et SEULEMENT quand il differe du nom affiche : c'est le
+   signal qui dit qu'on a peut-etre releve la mauvaise oeuvre. */
+.ti{display:block;font:400 10px Poppins;text-decoration:none;color:var(--sourd);
+  margin-top:1px;overflow-wrap:anywhere}
+.me{font:600 9px Poppins;letter-spacing:.07em;text-transform:uppercase;color:#5d564e;
+  margin-top:3px}
+.pus{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.pu{font:600 8px Poppins;letter-spacing:.11em;text-transform:uppercase;padding:2px 5px;
+  border-radius:2px;cursor:help}
+.pu.main{background:rgba(255,180,60,.16);color:#ffd089}
+.pu.part{background:rgba(216,52,42,.2);color:#ff9a8f}
+.pu.cours{background:rgba(120,200,255,.14);color:#9fd4ff}
+.vide{color:var(--sourd);padding:30px 0;grid-column:1/-1}
+/* 📱 ⚠️ DEUX COLONNES SUR TELEPHONE, ET IL S EN FALLAIT DE DEUX PIXELS.
+   A 390 px, le rembourrage de 20 px laissait 350 px utiles ; deux colonnes de
+   168 plus 16 de jour en demandent 352. La grille retombait donc a UNE
+   colonne, c est-a-dire une jaquette plein ecran par serie — inutilisable
+   pour relire cent cinquante et un nombres. Le rembourrage descend a 12 px et
+   le pas a 150 : deux colonnes de 176, et le nombre reste lisible. */
+@media (max-width:620px){
+  body{padding:0 12px 60px}
+  main{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 12px}
+  header{padding:26px 0 14px;gap:12px}
+  .kj{font-size:40px}
+  .note{font-size:11.5px}
+  .ep b{font-size:30px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<header>
+  <div class="kj" aria-hidden="true">話</div>
+  <h1>L'axe des épisodes</h1>
+  <div class="chif"><b>223</b> séries · <b>14 057</b> épisodes en tout ·
+    de <b>6</b> à
+    <b>1 234</b> · généré le 2026-12-07</div>
+  <div class="note">Le nombre compte <b>toute la franchise</b> — saisons et suites TV, jamais les
+    films ni les OVA. C'est le chiffre qu'un joueur a en tête. Chaque carte ouvre sa fiche
+    MyAnimeList : <b>32</b> entrée(s) ont été tranchées à la main,
+    <b>4</b> série(s) sont encore en diffusion.</div>
+  
+</header>
+<div class="barre"><input id="q" type="search" placeholder="Filtrer par série…"
+  autocomplete="off" aria-label="Filtrer">
+  <div class="vues" role="group" aria-label="Tri">
+    <button id="t-ep" aria-pressed="true">Épisodes</button>
+    <button id="t-nom" aria-pressed="false">A → Z</button>
+    <button id="t-me" aria-pressed="false">Notoriété</button>
+  </div></div>
+<main id="m">
+      <article class="c" data-n="pokemon pokemon"
+               data-ep="1234" data-me="694558"
+               data-no="pokemon">
+        <a class="lien" href="https://myanimelist.net/anime/527" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/pokemon.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>1 234</b><i>ép.</i></span>
+            <small class="rg">#1</small></div>
+          <h3>Pokemon</h3></a>
+        
+        <div class="me">12 saisons
+          · 1997 · 695 k membres</div>
+        
+      </article>
+      <article class="c" data-n="one piece one piece"
+               data-ep="1180" data-me="2752327"
+               data-no="one piece">
+        <a class="lien" href="https://myanimelist.net/anime/21" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/one-piece.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>1 180</b><i>ép.</i></span>
+            <small class="rg">#2</small></div>
+          <h3>One Piece</h3></a>
+        
+        <div class="me">1 saison
+          · 1999 · 2,8 M membres</div>
+        <div class="pus"><b class="pu cours" title="Encore en diffusion">en cours</b></div>
+      </article>
+      <article class="c" data-n="naruto naruto"
+               data-ep="720" data-me="3185513"
+               data-no="naruto">
+        <a class="lien" href="https://myanimelist.net/anime/20" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/naruto.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>720</b><i>ép.</i></span>
+            <small class="rg">#3</small></div>
+          <h3>Naruto</h3></a>
+        
+        <div class="me">4 saisons
+          · 2002 · 3,2 M membres</div>
+        <div class="pus"><b class="pu main" title="sans Boruto (293), qui est une autre serie">main</b></div>
+      </article>
+      <article class="c" data-n="bleach bleach"
+               data-ep="416" data-me="2272537"
+               data-no="bleach">
+        <a class="lien" href="https://myanimelist.net/anime/269" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/bleach.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>416</b><i>ép.</i></span>
+            <small class="rg">#4</small></div>
+          <h3>Bleach</h3></a>
+        
+        <div class="me">5 saisons
+          · 2004 · 2,3 M membres</div>
+        
+      </article>
+      <article class="c" data-n="gintama gintama"
+               data-ep="367" data-me="1177126"
+               data-no="gintama">
+        <a class="lien" href="https://myanimelist.net/anime/918" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/gintama.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>367</b><i>ép.</i></span>
+            <small class="rg">#5</small></div>
+          <h3>Gintama</h3></a>
+        
+        <div class="me">8 saisons
+          · 2006 · 1,2 M membres</div>
+        
+      </article>
+      <article class="c" data-n="fairy tail fairy tail"
+               data-ep="353" data-me="1870222"
+               data-no="fairy tail">
+        <a class="lien" href="https://myanimelist.net/anime/6702" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/fairy-tail.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>353</b><i>ép.</i></span>
+            <small class="rg">#6</small></div>
+          <h3>Fairy Tail</h3></a>
+        
+        <div class="me">4 saisons
+          · 2009 · 1,9 M membres</div>
+        
+      </article>
+      <article class="c" data-n="dragon ball z dragon ball z"
+               data-ep="291" data-me="1350317"
+               data-no="dragon ball z">
+        <a class="lien" href="https://myanimelist.net/anime/813" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/dragon-ball-z.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>291</b><i>ép.</i></span>
+            <small class="rg">#7</small></div>
+          <h3>Dragon Ball Z</h3></a>
+        
+        <div class="me">1 saison
+          · 1989 · 1,4 M membres</div>
+        <div class="pus"><b class="pu part" title="Éclatée de Dragon Ball">à part</b></div>
+      </article>
+      <article class="c" data-n="yugioh yu☆gi☆oh! duel monsters"
+               data-ep="224" data-me="437009"
+               data-no="yugioh">
+        <a class="lien" href="https://myanimelist.net/anime/481" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/yugioh.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>224</b><i>ép.</i></span>
+            <small class="rg">#8</small></div>
+          <h3>Yugioh</h3></a>
+        <u class="ti">Yu☆Gi☆Oh! Duel Monsters</u>
+        <div class="me">1 saison
+          · 2000 · 437 k membres</div>
+        <div class="pus"><b class="pu main" title="Duel Monsters seul — ni GX, ni 5D s (autres generations), ni la serie Toei de 1998 (autre adaptation)">main</b></div>
+      </article>
+      <article class="c" data-n="reborn katekyou hitman reborn!"
+               data-ep="203" data-me="593566"
+               data-no="reborn">
+        <a class="lien" href="https://myanimelist.net/anime/1604" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/reborn.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>203</b><i>ép.</i></span>
+            <small class="rg">#9</small></div>
+          <h3>Reborn</h3></a>
+        <u class="ti">Katekyou Hitman Reborn!</u>
+        <div class="me">1 saison
+          · 2006 · 594 k membres</div>
+        
+      </article>
+      <article class="c" data-n="inuyasha inuyasha"
+               data-ep="193" data-me="875695"
+               data-no="inuyasha">
+        <a class="lien" href="https://myanimelist.net/anime/249" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/inuyasha.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>193</b><i>ép.</i></span>
+            <small class="rg">#10</small></div>
+          <h3>Inuyasha</h3></a>
+        <u class="ti">InuYasha</u>
+        <div class="me">4 saisons
+          · 2000 · 876 k membres</div>
+        <div class="pus"><b class="pu main" title="sans Yashahime (48), qui est une autre serie">main</b></div>
+      </article>
+      <article class="c" data-n="black clover black clover"
+               data-ep="170" data-me="1967749"
+               data-no="black clover">
+        <a class="lien" href="https://myanimelist.net/anime/34572" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/black-clover.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>170</b><i>ép.</i></span>
+            <small class="rg">#11</small></div>
+          <h3>Black Clover</h3></a>
+        
+        <div class="me">1 saison
+          · 2017 · 2,0 M membres</div>
+        <div class="pus"><b class="pu main" title="la serie TV s est arretee a 170 ; la suite n a pas diffuse">main</b><b class="pu cours" title="Encore en diffusion">en cours</b></div>
+      </article>
+      <article class="c" data-n="my hero academia boku no hero academia"
+               data-ep="170" data-me="3374427"
+               data-no="my hero academia">
+        <a class="lien" href="https://myanimelist.net/anime/31964" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/my-hero-academia.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>170</b><i>ép.</i></span>
+            <small class="rg">#12</small></div>
+          <h3>My Hero Academia</h3></a>
+        <u class="ti">Boku no Hero Academia</u>
+        <div class="me">8 saisons
+          · 2016 · 3,4 M membres</div>
+        
+      </article>
+      <article class="c" data-n="ranma 1/2 ranma ½"
+               data-ep="161" data-me="289509"
+               data-no="ranma 1/2">
+        <a class="lien" href="https://myanimelist.net/anime/210" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/ranma-1-2.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>161</b><i>ép.</i></span>
+            <small class="rg">#13</small></div>
+          <h3>Ranma 1/2</h3></a>
+        <u class="ti">Ranma ½</u>
+        <div class="me">1 saison
+          · 1989 · 290 k membres</div>
+        
+      </article>
+      <article class="c" data-n="kingdom kingdom"
+               data-ep="155" data-me="270387"
+               data-no="kingdom">
+        <a class="lien" href="https://myanimelist.net/anime/12031" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/kingdom.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>155</b><i>ép.</i></span>
+            <small class="rg">#14</small></div>
+          <h3>Kingdom</h3></a>
+        
+        <div class="me">6 saisons
+          · 2012 · 270 k membres</div>
+        
+      </article>
+      <article class="c" data-n="dragon ball dragon ball"
+               data-ep="153" data-me="1163112"
+               data-no="dragon ball">
+        <a class="lien" href="https://myanimelist.net/anime/223" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/dragon-ball.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>153</b><i>ép.</i></span>
+            <small class="rg">#15</small></div>
+          <h3>Dragon Ball</h3></a>
+        
+        <div class="me">1 saison
+          · 1986 · 1,2 M membres</div>
+        <div class="pus"><b class="pu main" title="Dragon Ball seul — Z, GT et Super sont des entrees a part">main</b></div>
+      </article>
+      <article class="c" data-n="jojo jojo no kimyou na bouken (tv)"
+               data-ep="152" data-me="1914193"
+               data-no="jojo">
+        <a class="lien" href="https://myanimelist.net/anime/14719" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/jojo.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>152</b><i>ép.</i></span>
+            <small class="rg">#16</small></div>
+          <h3>JoJo</h3></a>
+        <u class="ti">JoJo no Kimyou na Bouken (TV)</u>
+        <div class="me">5 saisons
+          · 2012 · 1,9 M membres</div>
+        
+      </article>
+      <article class="c" data-n="hunter x hunter (2011) hunter x hunter (2011)"
+               data-ep="148" data-me="3269346"
+               data-no="hunter x hunter (2011)">
+        <a class="lien" href="https://myanimelist.net/anime/11061" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/hunter-x-hunter-2011.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>148</b><i>ép.</i></span>
+            <small class="rg">#17</small></div>
+          <h3>Hunter x Hunter (2011)</h3></a>
+        
+        <div class="me">1 saison
+          · 2011 · 3,3 M membres</div>
+        <div class="pus"><b class="pu part" title="Éclatée de Hunter x Hunter">à part</b></div>
+      </article>
+      <article class="c" data-n="toriko toriko"
+               data-ep="147" data-me="142967"
+               data-no="toriko">
+        <a class="lien" href="https://myanimelist.net/anime/10033" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/toriko.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>147</b><i>ép.</i></span>
+            <small class="rg">#18</small></div>
+          <h3>Toriko</h3></a>
+        
+        <div class="me">1 saison
+          · 2011 · 143 k membres</div>
+        
+      </article>
+      <article class="c" data-n="eyeshield 21 eyeshield 21"
+               data-ep="145" data-me="198388"
+               data-no="eyeshield 21">
+        <a class="lien" href="https://myanimelist.net/anime/15" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/eyeshield-21.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>145</b><i>ép.</i></span>
+            <small class="rg">#19</small></div>
+          <h3>Eyeshield 21</h3></a>
+        
+        <div class="me">1 saison
+          · 2005 · 198 k membres</div>
+        
+      </article>
+      <article class="c" data-n="saiki k saiki kusuo no ψ-nan"
+               data-ep="144" data-me="1291541"
+               data-no="saiki k">
+        <a class="lien" href="https://myanimelist.net/anime/33255" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/saiki-k.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>144</b><i>ép.</i></span>
+            <small class="rg">#20</small></div>
+          <h3>Saiki K</h3></a>
+        <u class="ti">Saiki Kusuo no Ψ-nan</u>
+        <div class="me">2 saisons
+          · 2016 · 1,3 M membres</div>
+        
+      </article>
+      <article class="c" data-n="seven deadly sins nanatsu no taizai"
+               data-ep="136" data-me="2245537"
+               data-no="seven deadly sins">
+        <a class="lien" href="https://myanimelist.net/anime/23755" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/seven-deadly-sins.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>136</b><i>ép.</i></span>
+            <small class="rg">#21</small></div>
+          <h3>Seven Deadly Sins</h3></a>
+        <u class="ti">Nanatsu no Taizai</u>
+        <div class="me">7 saisons
+          · 2014 · 2,2 M membres</div>
+        
+      </article>
+      <article class="c" data-n="dragon ball super dragon ball super"
+               data-ep="131" data-me="935945"
+               data-no="dragon ball super">
+        <a class="lien" href="https://myanimelist.net/anime/30694" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/dragon-ball-super.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>131</b><i>ép.</i></span>
+            <small class="rg">#22</small></div>
+          <h3>Dragon Ball Super</h3></a>
+        
+        <div class="me">1 saison
+          · 2015 · 936 k membres</div>
+        <div class="pus"><b class="pu part" title="Éclatée de Dragon Ball">à part</b></div>
+      </article>
+      <article class="c" data-n="hajime no ippo hajime no ippo"
+               data-ep="126" data-me="717194"
+               data-no="hajime no ippo">
+        <a class="lien" href="https://myanimelist.net/anime/263" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/hajime-no-ippo.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>126</b><i>ép.</i></span>
+            <small class="rg">#23</small></div>
+          <h3>Hajime no Ippo</h3></a>
+        
+        <div class="me">3 saisons
+          · 2000 · 717 k membres</div>
+        <div class="pus"><b class="pu main" title="avec New Challenger et Rising">main</b></div>
+      </article>
+      <article class="c" data-n="d.gray-man d.gray-man"
+               data-ep="116" data-me="740459"
+               data-no="d.gray-man">
+        <a class="lien" href="https://myanimelist.net/anime/1482" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/d-gray-man.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>116</b><i>ép.</i></span>
+            <small class="rg">#24</small></div>
+          <h3>D.Gray-man</h3></a>
+        
+        <div class="me">2 saisons
+          · 2006 · 740 k membres</div>
+        
+      </article>
+      <article class="c" data-n="saint seiya saint seiya"
+               data-ep="114" data-me="208400"
+               data-no="saint seiya">
+        <a class="lien" href="https://myanimelist.net/anime/1254" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/saint-seiya.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>114</b><i>ép.</i></span>
+            <small class="rg">#25</small></div>
+          <h3>Saint Seiya</h3></a>
+        
+        <div class="me">1 saison
+          · 1986 · 208 k membres</div>
+        <div class="pus"><b class="pu main" title="sans Saint Seiya Omega (97), une autre generation">main</b></div>
+      </article>
+      <article class="c" data-n="yu yu hakusho yuu☆yuu☆hakusho"
+               data-ep="112" data-me="768255"
+               data-no="yu yu hakusho">
+        <a class="lien" href="https://myanimelist.net/anime/392" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/yu-yu-hakusho.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>112</b><i>ép.</i></span>
+            <small class="rg">#26</small></div>
+          <h3>Yu Yu Hakusho</h3></a>
+        <u class="ti">Yuu☆Yuu☆Hakusho</u>
+        <div class="me">1 saison
+          · 1992 · 768 k membres</div>
+        
+      </article>
+      <article class="c" data-n="slam dunk slam dunk"
+               data-ep="101" data-me="345783"
+               data-no="slam dunk">
+        <a class="lien" href="https://myanimelist.net/anime/170" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/slam-dunk.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>101</b><i>ép.</i></span>
+            <small class="rg">#27</small></div>
+          <h3>Slam Dunk</h3></a>
+        
+        <div class="me">1 saison
+          · 1993 · 346 k membres</div>
+        
+      </article>
+      <article class="c" data-n="sword art online sword art online"
+               data-ep="96" data-me="3352773"
+               data-no="sword art online">
+        <a class="lien" href="https://myanimelist.net/anime/11757" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/sword-art-online.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>96</b><i>ép.</i></span>
+            <small class="rg">#28</small></div>
+          <h3>Sword Art Online</h3></a>
+        
+        <div class="me">5 saisons
+          · 2012 · 3,4 M membres</div>
+        
+      </article>
+      <article class="c" data-n="tensura tensei shitara slime datta ken"
+               data-ep="96" data-me="1698962"
+               data-no="tensura">
+        <a class="lien" href="https://myanimelist.net/anime/37430" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/tensura.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>96</b><i>ép.</i></span>
+            <small class="rg">#29</small></div>
+          <h3>Tensura</h3></a>
+        <u class="ti">Tensei shitara Slime Datta Ken</u>
+        <div class="me">6 saisons
+          · 2018 · 1,7 M membres</div>
+        
+      </article>
+      <article class="c" data-n="dr. stone dr. stone"
+               data-ep="94" data-me="2006952"
+               data-no="dr. stone">
+        <a class="lien" href="https://myanimelist.net/anime/38691" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/dr-stone.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>94</b><i>ép.</i></span>
+            <small class="rg">#30</small></div>
+          <h3>Dr. Stone</h3></a>
+        
+        <div class="me">7 saisons
+          · 2019 · 2,0 M membres</div>
+        
+      </article>
+      <article class="c" data-n="cardcaptor sakura cardcaptor sakura"
+               data-ep="92" data-me="495170"
+               data-no="cardcaptor sakura">
+        <a class="lien" href="https://myanimelist.net/anime/232" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/cardcaptor-sakura.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>92</b><i>ép.</i></span>
+            <small class="rg">#31</small></div>
+          <h3>Cardcaptor Sakura</h3></a>
+        
+        <div class="me">2 saisons
+          · 1998 · 495 k membres</div>
+        
+      </article>
+      <article class="c" data-n="higurashi higurashi no naku koro ni"
+               data-ep="89" data-me="872099"
+               data-no="higurashi">
+        <a class="lien" href="https://myanimelist.net/anime/934" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/higurashi.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>89</b><i>ép.</i></span>
+            <small class="rg">#32</small></div>
+          <h3>Higurashi</h3></a>
+        <u class="ti">Higurashi no Naku Koro ni</u>
+        <div class="me">4 saisons
+          · 2006 · 872 k membres</div>
+        
+      </article>
+      <article class="c" data-n="attack on titan shingeki no kyojin"
+               data-ep="87" data-me="4462634"
+               data-no="attack on titan">
+        <a class="lien" href="https://myanimelist.net/anime/16498" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/attack-on-titan.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>87</b><i>ép.</i></span>
+            <small class="rg">#33</small></div>
+          <h3>Attack on Titan</h3></a>
+        <u class="ti">Shingeki no Kyojin</u>
+        <div class="me">6 saisons
+          · 2013 · 4,5 M membres</div>
+        
+      </article>
+      <article class="c" data-n="food wars shokugeki no souma"
+               data-ep="86" data-me="1770258"
+               data-no="food wars">
+        <a class="lien" href="https://myanimelist.net/anime/28171" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/food-wars.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>86</b><i>ép.</i></span>
+            <small class="rg">#34</small></div>
+          <h3>Food Wars</h3></a>
+        <u class="ti">Shokugeki no Souma</u>
+        <div class="me">6 saisons
+          · 2015 · 1,8 M membres</div>
+        
+      </article>
+      <article class="c" data-n="haikyuu haikyuu!!"
+               data-ep="85" data-me="2218207"
+               data-no="haikyuu">
+        <a class="lien" href="https://myanimelist.net/anime/20583" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/haikyuu.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>85</b><i>ép.</i></span>
+            <small class="rg">#35</small></div>
+          <h3>Haikyuu</h3></a>
+        <u class="ti">Haikyuu!!</u>
+        <div class="me">5 saisons
+          · 2014 · 2,2 M membres</div>
+        
+      </article>
+      <article class="c" data-n="re:zero re:zero kara hajimeru isekai seikatsu"
+               data-ep="85" data-me="2533715"
+               data-no="re:zero">
+        <a class="lien" href="https://myanimelist.net/anime/31240" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/re-zero.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>85</b><i>ép.</i></span>
+            <small class="rg">#36</small></div>
+          <h3>Re:Zero</h3></a>
+        <u class="ti">Re:Zero kara Hajimeru Isekai Seikatsu</u>
+        <div class="me">6 saisons
+          · 2016 · 2,5 M membres</div>
+        
+      </article>
+      <article class="c" data-n="bakuman bakuman."
+               data-ep="75" data-me="665656"
+               data-no="bakuman">
+        <a class="lien" href="https://myanimelist.net/anime/7674" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/bakuman.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>75</b><i>ép.</i></span>
+            <small class="rg">#37</small></div>
+          <h3>Bakuman</h3></a>
+        <u class="ti">Bakuman.</u>
+        <div class="me">3 saisons
+          · 2010 · 666 k membres</div>
+        
+      </article>
+      <article class="c" data-n="kuroko no basket kuroko no basket"
+               data-ep="75" data-me="1338060"
+               data-no="kuroko no basket">
+        <a class="lien" href="https://myanimelist.net/anime/11771" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/kuroko-no-basket.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>75</b><i>ép.</i></span>
+            <small class="rg">#38</small></div>
+          <h3>Kuroko no Basket</h3></a>
+        
+        <div class="me">3 saisons
+          · 2012 · 1,3 M membres</div>
+        
+      </article>
+      <article class="c" data-n="monster monster"
+               data-ep="74" data-me="1379347"
+               data-no="monster">
+        <a class="lien" href="https://myanimelist.net/anime/19" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/monster.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>74</b><i>ép.</i></span>
+            <small class="rg">#39</small></div>
+          <h3>Monster</h3></a>
+        
+        <div class="me">1 saison
+          · 2004 · 1,4 M membres</div>
+        
+      </article>
+      <article class="c" data-n="danmachi dungeon ni deai wo motomeru no wa machigatteiru darou ka"
+               data-ep="74" data-me="1679922"
+               data-no="danmachi">
+        <a class="lien" href="https://myanimelist.net/anime/28121" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/danmachi.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>74</b><i>ép.</i></span>
+            <small class="rg">#40</small></div>
+          <h3>DanMachi</h3></a>
+        <u class="ti">Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka</u>
+        <div class="me">6 saisons
+          · 2015 · 1,7 M membres</div>
+        <div class="pus"><b class="pu main" title="le releve pointait sur Sword Oratoria, le GAIDEN (12 ep) : un spin-off n est pas la serie. MAL ne le relie pas par `sequel`, donc la chaine partie de la ne trouvait que lui-meme. 12 -&gt; 74 en six saisons.">main</b></div>
+      </article>
+      <article class="c" data-n="a certain magical index toaru majutsu no index"
+               data-ep="74" data-me="879249"
+               data-no="a certain magical index">
+        <a class="lien" href="https://myanimelist.net/anime/4654" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/a-certain-magical-index.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>74</b><i>ép.</i></span>
+            <small class="rg">#41</small></div>
+          <h3>A Certain Magical Index</h3></a>
+        <u class="ti">Toaru Majutsu no Index</u>
+        <div class="me">3 saisons
+          · 2008 · 879 k membres</div>
+        
+      </article>
+      <article class="c" data-n="blue exorcist ao no exorcist"
+               data-ep="73" data-me="2079300"
+               data-no="blue exorcist">
+        <a class="lien" href="https://myanimelist.net/anime/9919" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/blue-exorcist.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>73</b><i>ép.</i></span>
+            <small class="rg">#42</small></div>
+          <h3>Blue Exorcist</h3></a>
+        <u class="ti">Ao no Exorcist</u>
+        <div class="me">5 saisons
+          · 2011 · 2,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="fire force enen no shouboutai"
+               data-ep="73" data-me="1584734"
+               data-no="fire force">
+        <a class="lien" href="https://myanimelist.net/anime/38671" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/fire-force.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>73</b><i>ép.</i></span>
+            <small class="rg">#43</small></div>
+          <h3>Fire Force</h3></a>
+        <u class="ti">Enen no Shouboutai</u>
+        <div class="me">4 saisons
+          · 2019 · 1,6 M membres</div>
+        
+      </article>
+      <article class="c" data-n="the apothecary diaries kusuriya no hitorigoto"
+               data-ep="72" data-me="936340"
+               data-no="the apothecary diaries">
+        <a class="lien" href="https://myanimelist.net/anime/54492" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/the-apothecary-diaries.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>72</b><i>ép.</i></span>
+            <small class="rg">#44</small></div>
+          <h3>The Apothecary Diaries</h3></a>
+        <u class="ti">Kusuriya no Hitorigoto</u>
+        <div class="me">4 saisons
+          · 2023 · 936 k membres</div>
+        <div class="pus"><b class="pu cours" title="Encore en diffusion">en cours</b></div>
+      </article>
+      <article class="c" data-n="monogatari bakemonogatari"
+               data-ep="70" data-me="1515351"
+               data-no="monogatari">
+        <a class="lien" href="https://myanimelist.net/anime/5081" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/monogatari.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>70</b><i>ép.</i></span>
+            <small class="rg">#45</small></div>
+          <h3>Monogatari</h3></a>
+        <u class="ti">Bakemonogatari</u>
+        <div class="me">5 saisons
+          · 2009 · 1,5 M membres</div>
+        <div class="pus"><b class="pu main" title="la chaine TV entiere, d un bloc">main</b></div>
+      </article>
+      <article class="c" data-n="black butler kuroshitsuji"
+               data-ep="70" data-me="1293041"
+               data-no="black butler">
+        <a class="lien" href="https://myanimelist.net/anime/4898" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/black-butler.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>70</b><i>ép.</i></span>
+            <small class="rg">#46</small></div>
+          <h3>Black Butler</h3></a>
+        <u class="ti">Kuroshitsuji</u>
+        <div class="me">5 saisons
+          · 2008 · 1,3 M membres</div>
+        <div class="pus"><b class="pu main" title="les cinq saisons de Kuroshitsuji">main</b></div>
+      </article>
+      <article class="c" data-n="fullmetal alchemist brotherhood fullmetal alchemist: brotherhood"
+               data-ep="64" data-me="3762746"
+               data-no="fullmetal alchemist brotherhood">
+        <a class="lien" href="https://myanimelist.net/anime/5114" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/fullmetal-alchemist-brotherhood.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>64</b><i>ép.</i></span>
+            <small class="rg">#47</small></div>
+          <h3>Fullmetal Alchemist Brotherhood</h3></a>
+        <u class="ti">Fullmetal Alchemist: Brotherhood</u>
+        <div class="me">1 saison
+          · 2009 · 3,8 M membres</div>
+        <div class="pus"><b class="pu part" title="Éclatée de Fullmetal Alchemist">à part</b></div>
+      </article>
+      <article class="c" data-n="dragon ball gt dragon ball gt"
+               data-ep="64" data-me="688802"
+               data-no="dragon ball gt">
+        <a class="lien" href="https://myanimelist.net/anime/225" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/dragon-ball-gt.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>64</b><i>ép.</i></span>
+            <small class="rg">#48</small></div>
+          <h3>Dragon Ball GT</h3></a>
+        
+        <div class="me">1 saison
+          · 1996 · 689 k membres</div>
+        <div class="pus"><b class="pu part" title="Éclatée de Dragon Ball">à part</b></div>
+      </article>
+      <article class="c" data-n="demon slayer kimetsu no yaiba"
+               data-ep="63" data-me="3539417"
+               data-no="demon slayer">
+        <a class="lien" href="https://myanimelist.net/anime/38000" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/demon-slayer.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>63</b><i>ép.</i></span>
+            <small class="rg">#49</small></div>
+          <h3>Demon Slayer</h3></a>
+        <u class="ti">Kimetsu no Yaiba</u>
+        <div class="me">5 saisons
+          · 2019 · 3,5 M membres</div>
+        
+      </article>
+      <article class="c" data-n="fruits basket fruits basket 1st season"
+               data-ep="63" data-me="972235"
+               data-no="fruits basket">
+        <a class="lien" href="https://myanimelist.net/anime/38680" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/fruits-basket.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>63</b><i>ép.</i></span>
+            <small class="rg">#50</small></div>
+          <h3>Fruits Basket</h3></a>
+        <u class="ti">Fruits Basket 1st Season</u>
+        <div class="me">3 saisons
+          · 2019 · 972 k membres</div>
+        
+      </article>
+      <article class="c" data-n="tokyo revengers tokyo revengers"
+               data-ep="63" data-me="1441494"
+               data-no="tokyo revengers">
+        <a class="lien" href="https://myanimelist.net/anime/42249" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/tokyo-revengers.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>63</b><i>ép.</i></span>
+            <small class="rg">#51</small></div>
+          <h3>Tokyo Revengers</h3></a>
+        
+        <div class="me">4 saisons
+          · 2021 · 1,4 M membres</div>
+        <div class="pus"><b class="pu cours" title="Encore en diffusion">en cours</b></div>
+      </article>
+      <article class="c" data-n="shield hero tate no yuusha no nariagari"
+               data-ep="62" data-me="1802334"
+               data-no="shield hero">
+        <a class="lien" href="https://myanimelist.net/anime/35790" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/shield-hero.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>62</b><i>ép.</i></span>
+            <small class="rg">#52</small></div>
+          <h3>Shield Hero</h3></a>
+        <u class="ti">Tate no Yuusha no Nariagari</u>
+        <div class="me">5 saisons
+          · 2019 · 1,8 M membres</div>
+        
+      </article>
+      <article class="c" data-n="to love ru to love-ru"
+               data-ep="62" data-me="693262"
+               data-no="to love ru">
+        <a class="lien" href="https://myanimelist.net/anime/3455" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/to-love-ru.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>62</b><i>ép.</i></span>
+            <small class="rg">#53</small></div>
+          <h3>To Love Ru</h3></a>
+        <u class="ti">To LOVE-Ru</u>
+        <div class="me">4 saisons
+          · 2008 · 693 k membres</div>
+        
+      </article>
+      <article class="c" data-n="hunter x hunter (1999) hunter x hunter"
+               data-ep="62" data-me="661635"
+               data-no="hunter x hunter (1999)">
+        <a class="lien" href="https://myanimelist.net/anime/136" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/hunter-x-hunter-1999.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>62</b><i>ép.</i></span>
+            <small class="rg">#54</small></div>
+          <h3>Hunter x Hunter (1999)</h3></a>
+        <u class="ti">Hunter x Hunter</u>
+        <div class="me">1 saison
+          · 1999 · 662 k membres</div>
+        <div class="pus"><b class="pu part" title="Éclatée de Hunter x Hunter">à part</b></div>
+      </article>
+      <article class="c" data-n="log horizon log horizon"
+               data-ep="62" data-me="1198168"
+               data-no="log horizon">
+        <a class="lien" href="https://myanimelist.net/anime/17265" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/log-horizon.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>62</b><i>ép.</i></span>
+            <small class="rg">#55</small></div>
+          <h3>Log Horizon</h3></a>
+        
+        <div class="me">3 saisons
+          · 2013 · 1,2 M membres</div>
+        
+      </article>
+      <article class="c" data-n="to your eternity fumetsu no anata e"
+               data-ep="62" data-me="1024820"
+               data-no="to your eternity">
+        <a class="lien" href="https://myanimelist.net/anime/41025" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/to-your-eternity.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>62</b><i>ép.</i></span>
+            <small class="rg">#56</small></div>
+          <h3>To Your Eternity</h3></a>
+        <u class="ti">Fumetsu no Anata e</u>
+        <div class="me">3 saisons
+          · 2021 · 1,0 M membres</div>
+        
+      </article>
+      <article class="c" data-n="mushoku tensei mushoku tensei: isekai ittara honki dasu"
+               data-ep="61" data-me="1647394"
+               data-no="mushoku tensei">
+        <a class="lien" href="https://myanimelist.net/anime/39535" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/mushoku-tensei.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>61</b><i>ép.</i></span>
+            <small class="rg">#57</small></div>
+          <h3>Mushoku Tensei</h3></a>
+        <u class="ti">Mushoku Tensei: Isekai Ittara Honki Dasu</u>
+        <div class="me">6 saisons
+          · 2021 · 1,6 M membres</div>
+        
+      </article>
+      <article class="c" data-n="bungou stray dogs bungou stray dogs"
+               data-ep="60" data-me="1584842"
+               data-no="bungou stray dogs">
+        <a class="lien" href="https://myanimelist.net/anime/31478" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/bungou-stray-dogs.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>60</b><i>ép.</i></span>
+            <small class="rg">#58</small></div>
+          <h3>Bungou Stray Dogs</h3></a>
+        
+        <div class="me">5 saisons
+          · 2016 · 1,6 M membres</div>
+        
+      </article>
+      <article class="c" data-n="durarara durarara!!"
+               data-ep="60" data-me="1510886"
+               data-no="durarara">
+        <a class="lien" href="https://myanimelist.net/anime/6746" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/durarara.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>60</b><i>ép.</i></span>
+            <small class="rg">#59</small></div>
+          <h3>Durarara</h3></a>
+        <u class="ti">Durarara!!</u>
+        <div class="me">4 saisons
+          · 2010 · 1,5 M membres</div>
+        
+      </article>
+      <article class="c" data-n="rent a girlfriend kanojo, okarishimasu"
+               data-ep="60" data-me="1110591"
+               data-no="rent a girlfriend">
+        <a class="lien" href="https://myanimelist.net/anime/40839" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/rent-a-girlfriend.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>60</b><i>ép.</i></span>
+            <small class="rg">#60</small></div>
+          <h3>Rent a Girlfriend</h3></a>
+        <u class="ti">Kanojo, Okarishimasu</u>
+        <div class="me">6 saisons
+          · 2020 · 1,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="jujutsu kaisen jujutsu kaisen"
+               data-ep="59" data-me="3147663"
+               data-no="jujutsu kaisen">
+        <a class="lien" href="https://myanimelist.net/anime/40748" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/jujutsu-kaisen.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>59</b><i>ép.</i></span>
+            <small class="rg">#61</small></div>
+          <h3>Jujutsu Kaisen</h3></a>
+        
+        <div class="me">4 saisons
+          · 2020 · 3,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="date a live date a live"
+               data-ep="58" data-me="1136295"
+               data-no="date a live">
+        <a class="lien" href="https://myanimelist.net/anime/15583" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/date-a-live.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>58</b><i>ép.</i></span>
+            <small class="rg">#62</small></div>
+          <h3>Date A Live</h3></a>
+        
+        <div class="me">5 saisons
+          · 2013 · 1,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="classroom of the elite youkoso jitsuryoku shijou shugi no kyoushitsu e"
+               data-ep="54" data-me="1512678"
+               data-no="classroom of the elite">
+        <a class="lien" href="https://myanimelist.net/anime/35507" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/classroom-of-the-elite.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>54</b><i>ép.</i></span>
+            <small class="rg">#63</small></div>
+          <h3>Classroom of the Elite</h3></a>
+        <u class="ti">Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e</u>
+        <div class="me">5 saisons
+          · 2017 · 1,5 M membres</div>
+        
+      </article>
+      <article class="c" data-n="overlord overlord"
+               data-ep="52" data-me="1792573"
+               data-no="overlord">
+        <a class="lien" href="https://myanimelist.net/anime/29803" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/overlord.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>52</b><i>ép.</i></span>
+            <small class="rg">#64</small></div>
+          <h3>Overlord</h3></a>
+        
+        <div class="me">4 saisons
+          · 2015 · 1,8 M membres</div>
+        
+      </article>
+      <article class="c" data-n="soul eater soul eater"
+               data-ep="51" data-me="1808190"
+               data-no="soul eater">
+        <a class="lien" href="https://myanimelist.net/anime/3588" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/soul-eater.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>51</b><i>ép.</i></span>
+            <small class="rg">#65</small></div>
+          <h3>Soul Eater</h3></a>
+        
+        <div class="me">1 saison
+          · 2008 · 1,8 M membres</div>
+        
+      </article>
+      <article class="c" data-n="fullmetal alchemist (2003) fullmetal alchemist"
+               data-ep="51" data-me="1579514"
+               data-no="fullmetal alchemist (2003)">
+        <a class="lien" href="https://myanimelist.net/anime/121" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/fullmetal-alchemist-2003.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>51</b><i>ép.</i></span>
+            <small class="rg">#66</small></div>
+          <h3>Fullmetal Alchemist (2003)</h3></a>
+        <u class="ti">Fullmetal Alchemist</u>
+        <div class="me">1 saison
+          · 2003 · 1,6 M membres</div>
+        <div class="pus"><b class="pu part" title="Éclatée de Fullmetal Alchemist">à part</b></div>
+      </article>
+      <article class="c" data-n="code geass code geass: hangyaku no lelouch"
+               data-ep="50" data-me="2530565"
+               data-no="code geass">
+        <a class="lien" href="https://myanimelist.net/anime/1575" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/code-geass.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>50</b><i>ép.</i></span>
+            <small class="rg">#67</small></div>
+          <h3>Code Geass</h3></a>
+        <u class="ti">Code Geass: Hangyaku no Lelouch</u>
+        <div class="me">2 saisons
+          · 2006 · 2,5 M membres</div>
+        
+      </article>
+      <article class="c" data-n="magi magi: sinbad no bouken (tv)"
+               data-ep="50" data-me="525913"
+               data-no="magi">
+        <a class="lien" href="https://myanimelist.net/anime/31741" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/magi.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>50</b><i>ép.</i></span>
+            <small class="rg">#68</small></div>
+          <h3>Magi</h3></a>
+        <u class="ti">Magi: Sinbad no Bouken (TV)</u>
+        <div class="me">3 saisons
+          · 2016 · 526 k membres</div>
+        <div class="pus"><b class="pu main" title="sans le spin-off Sinbad no Bouken">main</b></div>
+      </article>
+      <article class="c" data-n="spy family spy x family"
+               data-ep="50" data-me="1956623"
+               data-no="spy family">
+        <a class="lien" href="https://myanimelist.net/anime/50265" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/spy-family.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>50</b><i>ép.</i></span>
+            <small class="rg">#69</small></div>
+          <h3>Spy Family</h3></a>
+        <u class="ti">Spy x Family</u>
+        <div class="me">5 saisons
+          · 2022 · 2,0 M membres</div>
+        
+      </article>
+      <article class="c" data-n="zero no tsukaima zero no tsukaima"
+               data-ep="49" data-me="882976"
+               data-no="zero no tsukaima">
+        <a class="lien" href="https://myanimelist.net/anime/1195" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/zero-no-tsukaima.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>49</b><i>ép.</i></span>
+            <small class="rg">#70</small></div>
+          <h3>Zero no Tsukaima</h3></a>
+        
+        <div class="me">4 saisons
+          · 2006 · 883 k membres</div>
+        
+      </article>
+      <article class="c" data-n="baki grappler baki (tv)"
+               data-ep="48" data-me="171742"
+               data-no="baki">
+        <a class="lien" href="https://myanimelist.net/anime/287" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/baki.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>48</b><i>ép.</i></span>
+            <small class="rg">#71</small></div>
+          <h3>Baki</h3></a>
+        <u class="ti">Grappler Baki (TV)</u>
+        <div class="me">2 saisons
+          · 2001 · 172 k membres</div>
+        
+      </article>
+      <article class="c" data-n="tokyo ghoul tokyo ghoul"
+               data-ep="48" data-me="3112834"
+               data-no="tokyo ghoul">
+        <a class="lien" href="https://myanimelist.net/anime/22319" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/tokyo-ghoul.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>48</b><i>ép.</i></span>
+            <small class="rg">#72</small></div>
+          <h3>Tokyo Ghoul</h3></a>
+        
+        <div class="me">4 saisons
+          · 2014 · 3,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="vinland saga vinland saga"
+               data-ep="48" data-me="1892917"
+               data-no="vinland saga">
+        <a class="lien" href="https://myanimelist.net/anime/37521" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/vinland-saga.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>48</b><i>ép.</i></span>
+            <small class="rg">#73</small></div>
+          <h3>Vinland Saga</h3></a>
+        
+        <div class="me">2 saisons
+          · 2019 · 1,9 M membres</div>
+        
+      </article>
+      <article class="c" data-n="high school dxd high school dxd"
+               data-ep="48" data-me="1563861"
+               data-no="high school dxd">
+        <a class="lien" href="https://myanimelist.net/anime/11617" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/high-school-dxd.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>48</b><i>ép.</i></span>
+            <small class="rg">#74</small></div>
+          <h3>High School DxD</h3></a>
+        
+        <div class="me">4 saisons
+          · 2012 · 1,6 M membres</div>
+        <div class="pus"><b class="pu main" title="avec New, BorN et Hero (un tv_special coupait la chaine)">main</b></div>
+      </article>
+      <article class="c" data-n="the ancient magus bride mahoutsukai no yome"
+               data-ep="48" data-me="1036932"
+               data-no="the ancient magus bride">
+        <a class="lien" href="https://myanimelist.net/anime/35062" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/the-ancient-magus-bride.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>48</b><i>ép.</i></span>
+            <small class="rg">#75</small></div>
+          <h3>The Ancient Magus Bride</h3></a>
+        <u class="ti">Mahoutsukai no Yome</u>
+        <div class="me">3 saisons
+          · 2017 · 1,0 M membres</div>
+        
+      </article>
+      <article class="c" data-n="assassination classroom ansatsu kyoushitsu"
+               data-ep="47" data-me="2262539"
+               data-no="assassination classroom">
+        <a class="lien" href="https://myanimelist.net/anime/24833" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/assassination-classroom.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>47</b><i>ép.</i></span>
+            <small class="rg">#76</small></div>
+          <h3>Assassination Classroom</h3></a>
+        <u class="ti">Ansatsu Kyoushitsu</u>
+        <div class="me">2 saisons
+          · 2015 · 2,3 M membres</div>
+        
+      </article>
+      <article class="c" data-n="clannad clannad"
+               data-ep="47" data-me="1538283"
+               data-no="clannad">
+        <a class="lien" href="https://myanimelist.net/anime/2167" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/clannad.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>47</b><i>ép.</i></span>
+            <small class="rg">#77</small></div>
+          <h3>Clannad</h3></a>
+        
+        <div class="me">2 saisons
+          · 2007 · 1,5 M membres</div>
+        
+      </article>
+      <article class="c" data-n="nana nana"
+               data-ep="47" data-me="809805"
+               data-no="nana">
+        <a class="lien" href="https://myanimelist.net/anime/877" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/nana.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>47</b><i>ép.</i></span>
+            <small class="rg">#78</small></div>
+          <h3>Nana</h3></a>
+        
+        <div class="me">1 saison
+          · 2006 · 810 k membres</div>
+        
+      </article>
+      <article class="c" data-n="steins;gate steins;gate"
+               data-ep="47" data-me="2872332"
+               data-no="steins;gate">
+        <a class="lien" href="https://myanimelist.net/anime/9253" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/steins-gate.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>47</b><i>ép.</i></span>
+            <small class="rg">#79</small></div>
+          <h3>Steins;Gate</h3></a>
+        
+        <div class="me">2 saisons
+          · 2011 · 2,9 M membres</div>
+        <div class="pus"><b class="pu main" title="avec Steins;Gate 0, que MAL ne declare pas en suite">main</b></div>
+      </article>
+      <article class="c" data-n="mushishi mushishi"
+               data-ep="46" data-me="924279"
+               data-no="mushishi">
+        <a class="lien" href="https://myanimelist.net/anime/457" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/mushishi.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>46</b><i>ép.</i></span>
+            <small class="rg">#80</small></div>
+          <h3>Mushishi</h3></a>
+        
+        <div class="me">3 saisons
+          · 2005 · 924 k membres</div>
+        
+      </article>
+      <article class="c" data-n="3-gatsu no lion 3-gatsu no lion"
+               data-ep="44" data-me="751004"
+               data-no="3-gatsu no lion">
+        <a class="lien" href="https://myanimelist.net/anime/31646" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/3-gatsu-no-lion.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>44</b><i>ép.</i></span>
+            <small class="rg">#81</small></div>
+          <h3>3-gatsu no Lion</h3></a>
+        
+        <div class="me">2 saisons
+          · 2016 · 751 k membres</div>
+        
+      </article>
+      <article class="c" data-n="gto great teacher onizuka"
+               data-ep="43" data-me="941996"
+               data-no="gto">
+        <a class="lien" href="https://myanimelist.net/anime/245" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/gto.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>43</b><i>ép.</i></span>
+            <small class="rg">#82</small></div>
+          <h3>GTO</h3></a>
+        <u class="ti">Great Teacher Onizuka</u>
+        <div class="me">1 saison
+          · 1999 · 942 k membres</div>
+        
+      </article>
+      <article class="c" data-n="psycho-pass psycho-pass"
+               data-ep="41" data-me="1775452"
+               data-no="psycho-pass">
+        <a class="lien" href="https://myanimelist.net/anime/13601" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/psycho-pass.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>41</b><i>ép.</i></span>
+            <small class="rg">#83</small></div>
+          <h3>Psycho-Pass</h3></a>
+        
+        <div class="me">3 saisons
+          · 2012 · 1,8 M membres</div>
+        <div class="pus"><b class="pu main" title="avec les saisons 2 et 3">main</b></div>
+      </article>
+      <article class="c" data-n="k-on k-on!"
+               data-ep="39" data-me="1152336"
+               data-no="k-on">
+        <a class="lien" href="https://myanimelist.net/anime/5680" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/k-on.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>39</b><i>ép.</i></span>
+            <small class="rg">#84</small></div>
+          <h3>K-On</h3></a>
+        <u class="ti">K-On!</u>
+        <div class="me">2 saisons
+          · 2009 · 1,2 M membres</div>
+        
+      </article>
+      <article class="c" data-n="tower of god kami no tou"
+               data-ep="39" data-me="1090576"
+               data-no="tower of god">
+        <a class="lien" href="https://myanimelist.net/anime/40221" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/tower-of-god.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>39</b><i>ép.</i></span>
+            <small class="rg">#85</small></div>
+          <h3>Tower of God</h3></a>
+        <u class="ti">Kami no Tou</u>
+        <div class="me">3 saisons
+          · 2020 · 1,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="blue lock blue lock"
+               data-ep="38" data-me="943949"
+               data-no="blue lock">
+        <a class="lien" href="https://myanimelist.net/anime/49596" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/blue-lock.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>38</b><i>ép.</i></span>
+            <small class="rg">#86</small></div>
+          <h3>Blue Lock</h3></a>
+        
+        <div class="me">3 saisons
+          · 2022 · 944 k membres</div>
+        
+      </article>
+      <article class="c" data-n="frieren sousou no frieren"
+               data-ep="38" data-me="1553579"
+               data-no="frieren">
+        <a class="lien" href="https://myanimelist.net/anime/52991" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/frieren.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>38</b><i>ép.</i></span>
+            <small class="rg">#87</small></div>
+          <h3>Frieren</h3></a>
+        <u class="ti">Sousou no Frieren</u>
+        <div class="me">3 saisons
+          · 2023 · 1,6 M membres</div>
+        
+      </article>
+      <article class="c" data-n="oregairu yahari ore no seishun love comedy wa machigatteiru."
+               data-ep="38" data-me="1601616"
+               data-no="oregairu">
+        <a class="lien" href="https://myanimelist.net/anime/14813" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/oregairu.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>38</b><i>ép.</i></span>
+            <small class="rg">#88</small></div>
+          <h3>Oregairu</h3></a>
+        <u class="ti">Yahari Ore no Seishun Love Comedy wa Machigatteiru.</u>
+        <div class="me">3 saisons
+          · 2013 · 1,6 M membres</div>
+        
+      </article>
+      <article class="c" data-n="death note death note"
+               data-ep="37" data-me="4399366"
+               data-no="death note">
+        <a class="lien" href="https://myanimelist.net/anime/1535" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/death-note.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>37</b><i>ép.</i></span>
+            <small class="rg">#89</small></div>
+          <h3>Death Note</h3></a>
+        
+        <div class="me">1 saison
+          · 2006 · 4,4 M membres</div>
+        
+      </article>
+      <article class="c" data-n="kaguya-sama kaguya-sama wa kokurasetai: tensai-tachi no renai zunousen"
+               data-ep="37" data-me="1989345"
+               data-no="kaguya-sama">
+        <a class="lien" href="https://myanimelist.net/anime/37999" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/kaguya-sama.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>37</b><i>ép.</i></span>
+            <small class="rg">#90</small></div>
+          <h3>Kaguya-sama</h3></a>
+        <u class="ti">Kaguya-sama wa Kokurasetai: Tensai-tachi no Renai Zunousen</u>
+        <div class="me">3 saisons
+          · 2019 · 2,0 M membres</div>
+        
+      </article>
+      <article class="c" data-n="kimi ni todoke kimi ni todoke"
+               data-ep="37" data-me="1099601"
+               data-no="kimi ni todoke">
+        <a class="lien" href="https://myanimelist.net/anime/6045" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/kimi-ni-todoke.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>37</b><i>ép.</i></span>
+            <small class="rg">#91</small></div>
+          <h3>Kimi ni Todoke</h3></a>
+        
+        <div class="me">2 saisons
+          · 2009 · 1,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="mob psycho 100 mob psycho 100"
+               data-ep="37" data-me="2378917"
+               data-no="mob psycho 100">
+        <a class="lien" href="https://myanimelist.net/anime/32182" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/mob-psycho-100.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>37</b><i>ép.</i></span>
+            <small class="rg">#92</small></div>
+          <h3>Mob Psycho 100</h3></a>
+        
+        <div class="me">3 saisons
+          · 2016 · 2,4 M membres</div>
+        
+      </article>
+      <article class="c" data-n="free! free!"
+               data-ep="37" data-me="855307"
+               data-no="free!">
+        <a class="lien" href="https://myanimelist.net/anime/18507" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/free.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>37</b><i>ép.</i></span>
+            <small class="rg">#93</small></div>
+          <h3>Free!</h3></a>
+        
+        <div class="me">3 saisons
+          · 2013 · 855 k membres</div>
+        
+      </article>
+      <article class="c" data-n="grand blue grand blue"
+               data-ep="36" data-me="938020"
+               data-no="grand blue">
+        <a class="lien" href="https://myanimelist.net/anime/37105" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/grand-blue.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>36</b><i>ép.</i></span>
+            <small class="rg">#94</small></div>
+          <h3>Grand Blue</h3></a>
+        
+        <div class="me">4 saisons
+          · 2018 · 938 k membres</div>
+        
+      </article>
+      <article class="c" data-n="one punch man one punch man"
+               data-ep="36" data-me="3580131"
+               data-no="one punch man">
+        <a class="lien" href="https://myanimelist.net/anime/30276" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/one-punch-man.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>36</b><i>ép.</i></span>
+            <small class="rg">#95</small></div>
+          <h3>One Punch Man</h3></a>
+        
+        <div class="me">4 saisons
+          · 2015 · 3,6 M membres</div>
+        
+      </article>
+      <article class="c" data-n="hanako-kun jibaku shounen hanako-kun"
+               data-ep="36" data-me="704907"
+               data-no="hanako-kun">
+        <a class="lien" href="https://myanimelist.net/anime/39534" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/hanako-kun.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>36</b><i>ép.</i></span>
+            <small class="rg">#96</small></div>
+          <h3>Hanako-kun</h3></a>
+        <u class="ti">Jibaku Shounen Hanako-kun</u>
+        <div class="me">3 saisons
+          · 2020 · 705 k membres</div>
+        
+      </article>
+      <article class="c" data-n="oshi no ko [oshi no ko]"
+               data-ep="35" data-me="1095747"
+               data-no="oshi no ko">
+        <a class="lien" href="https://myanimelist.net/anime/52034" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/oshi-no-ko.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>35</b><i>ép.</i></span>
+            <small class="rg">#97</small></div>
+          <h3>Oshi no Ko</h3></a>
+        <u class="ti">[Oshi no Ko]</u>
+        <div class="me">4 saisons
+          · 2023 · 1,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="nisekoi nisekoi"
+               data-ep="32" data-me="1264445"
+               data-no="nisekoi">
+        <a class="lien" href="https://myanimelist.net/anime/18897" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/nisekoi.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>32</b><i>ép.</i></span>
+            <small class="rg">#98</small></div>
+          <h3>Nisekoi</h3></a>
+        
+        <div class="me">2 saisons
+          · 2014 · 1,3 M membres</div>
+        
+      </article>
+      <article class="c" data-n="the eminence in shadow kage no jitsuryokusha ni naritakute!"
+               data-ep="32" data-me="911499"
+               data-no="the eminence in shadow">
+        <a class="lien" href="https://myanimelist.net/anime/48316" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/the-eminence-in-shadow.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>32</b><i>ép.</i></span>
+            <small class="rg">#99</small></div>
+          <h3>The Eminence in Shadow</h3></a>
+        <u class="ti">Kage no Jitsuryokusha ni Naritakute!</u>
+        <div class="me">2 saisons
+          · 2022 · 911 k membres</div>
+        
+      </article>
+      <article class="c" data-n="konosuba kono subarashii sekai ni shukufuku wo!"
+               data-ep="31" data-me="2196683"
+               data-no="konosuba">
+        <a class="lien" href="https://myanimelist.net/anime/30831" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/konosuba.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>31</b><i>ép.</i></span>
+            <small class="rg">#100</small></div>
+          <h3>Konosuba</h3></a>
+        <u class="ti">Kono Subarashii Sekai ni Shukufuku wo!</u>
+        <div class="me">4 saisons
+          · 2016 · 2,2 M membres</div>
+        
+      </article>
+      <article class="c" data-n="haruhi suzumiya suzumiya haruhi no yuuutsu"
+               data-ep="28" data-me="998032"
+               data-no="haruhi suzumiya">
+        <a class="lien" href="https://myanimelist.net/anime/849" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/haruhi-suzumiya.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>28</b><i>ép.</i></span>
+            <small class="rg">#101</small></div>
+          <h3>Haruhi Suzumiya</h3></a>
+        <u class="ti">Suzumiya Haruhi no Yuuutsu</u>
+        <div class="me">2 saisons
+          · 2006 · 998 k membres</div>
+        
+      </article>
+      <article class="c" data-n="gurren lagann tengen toppa gurren lagann"
+               data-ep="27" data-me="1808235"
+               data-no="gurren lagann">
+        <a class="lien" href="https://myanimelist.net/anime/2001" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/gurren-lagann.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>27</b><i>ép.</i></span>
+            <small class="rg">#102</small></div>
+          <h3>Gurren Lagann</h3></a>
+        <u class="ti">Tengen Toppa Gurren Lagann</u>
+        <div class="me">1 saison
+          · 2007 · 1,8 M membres</div>
+        
+      </article>
+      <article class="c" data-n="cowboy bebop cowboy bebop"
+               data-ep="26" data-me="2101459"
+               data-no="cowboy bebop">
+        <a class="lien" href="https://myanimelist.net/anime/1" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/cowboy-bebop.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>26</b><i>ép.</i></span>
+            <small class="rg">#103</small></div>
+          <h3>Cowboy Bebop</h3></a>
+        
+        <div class="me">1 saison
+          · 1998 · 2,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="evangelion shinseiki evangelion"
+               data-ep="26" data-me="2083089"
+               data-no="evangelion">
+        <a class="lien" href="https://myanimelist.net/anime/30" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/evangelion.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>26</b><i>ép.</i></span>
+            <small class="rg">#104</small></div>
+          <h3>Evangelion</h3></a>
+        <u class="ti">Shinseiki Evangelion</u>
+        <div class="me">1 saison
+          · 1995 · 2,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="maid sama kaichou wa maid-sama!"
+               data-ep="26" data-me="1361517"
+               data-no="maid sama">
+        <a class="lien" href="https://myanimelist.net/anime/7054" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/maid-sama.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>26</b><i>ép.</i></span>
+            <small class="rg">#105</small></div>
+          <h3>Maid Sama</h3></a>
+        <u class="ti">Kaichou wa Maid-sama!</u>
+        <div class="me">1 saison
+          · 2010 · 1,4 M membres</div>
+        
+      </article>
+      <article class="c" data-n="mirai nikki mirai nikki (tv)"
+               data-ep="26" data-me="2168555"
+               data-no="mirai nikki">
+        <a class="lien" href="https://myanimelist.net/anime/10620" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/mirai-nikki.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>26</b><i>ép.</i></span>
+            <small class="rg">#106</small></div>
+          <h3>Mirai Nikki</h3></a>
+        <u class="ti">Mirai Nikki (TV)</u>
+        <div class="me">1 saison
+          · 2011 · 2,2 M membres</div>
+        
+      </article>
+      <article class="c" data-n="nichijou nichijou"
+               data-ep="26" data-me="1002422"
+               data-no="nichijou">
+        <a class="lien" href="https://myanimelist.net/anime/10165" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/nichijou.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>26</b><i>ép.</i></span>
+            <small class="rg">#107</small></div>
+          <h3>Nichijou</h3></a>
+        
+        <div class="me">1 saison
+          · 2011 · 1,0 M membres</div>
+        
+      </article>
+      <article class="c" data-n="ouran high school host club ouran koukou host club"
+               data-ep="26" data-me="1255546"
+               data-no="ouran high school host club">
+        <a class="lien" href="https://myanimelist.net/anime/853" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/ouran-high-school-host-club.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>26</b><i>ép.</i></span>
+            <small class="rg">#108</small></div>
+          <h3>Ouran High School Host Club</h3></a>
+        <u class="ti">Ouran Koukou Host Club</u>
+        <div class="me">1 saison
+          · 2006 · 1,3 M membres</div>
+        
+      </article>
+      <article class="c" data-n="samurai champloo samurai champloo"
+               data-ep="26" data-me="1377534"
+               data-no="samurai champloo">
+        <a class="lien" href="https://myanimelist.net/anime/205" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/samurai-champloo.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>26</b><i>ép.</i></span>
+            <small class="rg">#109</small></div>
+          <h3>Samurai Champloo</h3></a>
+        
+        <div class="me">1 saison
+          · 2004 · 1,4 M membres</div>
+        
+      </article>
+      <article class="c" data-n="bunny girl senpai seishun buta yarou wa bunny girl senpai no yume wo minai"
+               data-ep="26" data-me="2011160"
+               data-no="bunny girl senpai">
+        <a class="lien" href="https://myanimelist.net/anime/37450" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/bunny-girl-senpai.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>26</b><i>ép.</i></span>
+            <small class="rg">#110</small></div>
+          <h3>Bunny Girl Senpai</h3></a>
+        <u class="ti">Seishun Buta Yarou wa Bunny Girl Senpai no Yume wo Minai</u>
+        <div class="me">2 saisons
+          · 2018 · 2,0 M membres</div>
+        <div class="pus"><b class="pu main" title="avec la saison 2 (Santa Claus)">main</b></div>
+      </article>
+      <article class="c" data-n="horimiya horimiya"
+               data-ep="26" data-me="1706815"
+               data-no="horimiya">
+        <a class="lien" href="https://myanimelist.net/anime/42897" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/horimiya.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>26</b><i>ép.</i></span>
+            <small class="rg">#111</small></div>
+          <h3>Horimiya</h3></a>
+        
+        <div class="me">2 saisons
+          · 2021 · 1,7 M membres</div>
+        <div class="pus"><b class="pu main" title="avec Horimiya: Piece, que MAL ne declare pas en suite">main</b></div>
+      </article>
+      <article class="c" data-n="trigun trigun"
+               data-ep="26" data-me="850939"
+               data-no="trigun">
+        <a class="lien" href="https://myanimelist.net/anime/6" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/trigun.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>26</b><i>ép.</i></span>
+            <small class="rg">#112</small></div>
+          <h3>Trigun</h3></a>
+        
+        <div class="me">1 saison
+          · 1998 · 851 k membres</div>
+        
+      </article>
+      <article class="c" data-n="claymore claymore"
+               data-ep="26" data-me="736056"
+               data-no="claymore">
+        <a class="lien" href="https://myanimelist.net/anime/1818" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/claymore.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>26</b><i>ép.</i></span>
+            <small class="rg">#113</small></div>
+          <h3>Claymore</h3></a>
+        
+        <div class="me">1 saison
+          · 2007 · 736 k membres</div>
+        
+      </article>
+      <article class="c" data-n="call of the night yofukashi no uta"
+               data-ep="25" data-me="814305"
+               data-no="call of the night">
+        <a class="lien" href="https://myanimelist.net/anime/50346" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/call-of-the-night.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>25</b><i>ép.</i></span>
+            <small class="rg">#114</small></div>
+          <h3>Call of the Night</h3></a>
+        <u class="ti">Yofukashi no Uta</u>
+        <div class="me">2 saisons
+          · 2022 · 814 k membres</div>
+        
+      </article>
+      <article class="c" data-n="made in abyss made in abyss"
+               data-ep="25" data-me="1589457"
+               data-no="made in abyss">
+        <a class="lien" href="https://myanimelist.net/anime/34599" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/made-in-abyss.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>25</b><i>ép.</i></span>
+            <small class="rg">#115</small></div>
+          <h3>Made in Abyss</h3></a>
+        
+        <div class="me">2 saisons
+          · 2017 · 1,6 M membres</div>
+        
+      </article>
+      <article class="c" data-n="noragami noragami"
+               data-ep="25" data-me="2350726"
+               data-no="noragami">
+        <a class="lien" href="https://myanimelist.net/anime/20507" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/noragami.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>25</b><i>ép.</i></span>
+            <small class="rg">#116</small></div>
+          <h3>Noragami</h3></a>
+        
+        <div class="me">2 saisons
+          · 2014 · 2,4 M membres</div>
+        
+      </article>
+      <article class="c" data-n="solo leveling ore dake level up na ken"
+               data-ep="25" data-me="1214393"
+               data-no="solo leveling">
+        <a class="lien" href="https://myanimelist.net/anime/52299" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/solo-leveling.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>25</b><i>ép.</i></span>
+            <small class="rg">#117</small></div>
+          <h3>Solo Leveling</h3></a>
+        <u class="ti">Ore dake Level Up na Ken</u>
+        <div class="me">2 saisons
+          · 2024 · 1,2 M membres</div>
+        
+      </article>
+      <article class="c" data-n="spice and wolf (2008) ookami to koushinryou"
+               data-ep="25" data-me="883349"
+               data-no="spice and wolf (2008)">
+        <a class="lien" href="https://myanimelist.net/anime/2966" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/spice-and-wolf-2008.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>25</b><i>ép.</i></span>
+            <small class="rg">#118</small></div>
+          <h3>Spice and Wolf (2008)</h3></a>
+        <u class="ti">Ookami to Koushinryou</u>
+        <div class="me">2 saisons
+          · 2008 · 883 k membres</div>
+        <div class="pus"><b class="pu part" title="Éclatée de Spice and Wolf">à part</b></div>
+      </article>
+      <article class="c" data-n="toradora toradora!"
+               data-ep="25" data-me="2406071"
+               data-no="toradora">
+        <a class="lien" href="https://myanimelist.net/anime/4224" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/toradora.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>25</b><i>ép.</i></span>
+            <small class="rg">#119</small></div>
+          <h3>Toradora</h3></a>
+        <u class="ti">Toradora!</u>
+        <div class="me">1 saison
+          · 2008 · 2,4 M membres</div>
+        
+      </article>
+      <article class="c" data-n="fate/zero fate/zero"
+               data-ep="25" data-me="1626460"
+               data-no="fate/zero">
+        <a class="lien" href="https://myanimelist.net/anime/10087" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/fate-zero.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>25</b><i>ép.</i></span>
+            <small class="rg">#120</small></div>
+          <h3>Fate/Zero</h3></a>
+        
+        <div class="me">saisons ?
+          · 2011 · 1,6 M membres</div>
+        <div class="pus"><b class="pu part" title="Éclatée de Fate">à part</b></div>
+      </article>
+      <article class="c" data-n="fate/stay night ubw fate/stay night: unlimited blade works"
+               data-ep="25" data-me="1197538"
+               data-no="fate/stay night ubw">
+        <a class="lien" href="https://myanimelist.net/anime/22297" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/fate-stay-night-ubw.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>25</b><i>ép.</i></span>
+            <small class="rg">#121</small></div>
+          <h3>Fate/stay night UBW</h3></a>
+        <u class="ti">Fate/stay night: Unlimited Blade Works</u>
+        <div class="me">saisons ?
+          · 2014 · 1,2 M membres</div>
+        <div class="pus"><b class="pu part" title="Éclatée de Fate">à part</b></div>
+      </article>
+      <article class="c" data-n="berserk (1997) kenpuu denki berserk"
+               data-ep="25" data-me="791716"
+               data-no="berserk (1997)">
+        <a class="lien" href="https://myanimelist.net/anime/33" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/berserk-1997.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>25</b><i>ép.</i></span>
+            <small class="rg">#122</small></div>
+          <h3>Berserk (1997)</h3></a>
+        <u class="ti">Kenpuu Denki Berserk</u>
+        <div class="me">saisons ?
+          · 1997 · 792 k membres</div>
+        <div class="pus"><b class="pu part" title="Éclatée de Berserk">à part</b></div>
+      </article>
+      <article class="c" data-n="spice and wolf (2024) ookami to koushinryou: merchant meets the wise wolf"
+               data-ep="25" data-me="274696"
+               data-no="spice and wolf (2024)">
+        <a class="lien" href="https://myanimelist.net/anime/51122" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/spice-and-wolf-2024.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>25</b><i>ép.</i></span>
+            <small class="rg">#123</small></div>
+          <h3>Spice and Wolf (2024)</h3></a>
+        <u class="ti">Ookami to Koushinryou: Merchant Meets the Wise Wolf</u>
+        <div class="me">1 saison
+          · 2024 · 275 k membres</div>
+        <div class="pus"><b class="pu part" title="Éclatée de Spice and Wolf">à part</b></div>
+      </article>
+      <article class="c" data-n="miss kobayashi's dragon maid kobayashi-san chi no maid dragon"
+               data-ep="25" data-me="1351365"
+               data-no="miss kobayashi's dragon maid">
+        <a class="lien" href="https://myanimelist.net/anime/33206" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/miss-kobayashi-s-dragon-maid.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>25</b><i>ép.</i></span>
+            <small class="rg">#124</small></div>
+          <h3>Miss Kobayashi's Dragon Maid</h3></a>
+        <u class="ti">Kobayashi-san Chi no Maid Dragon</u>
+        <div class="me">2 saisons
+          · 2017 · 1,4 M membres</div>
+        
+      </article>
+      <article class="c" data-n="hell's paradise jigokuraku"
+               data-ep="25" data-me="1008687"
+               data-no="hell's paradise">
+        <a class="lien" href="https://myanimelist.net/anime/46569" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/hell-s-paradise.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>25</b><i>ép.</i></span>
+            <small class="rg">#125</small></div>
+          <h3>Hell's Paradise</h3></a>
+        <u class="ti">Jigokuraku</u>
+        <div class="me">2 saisons
+          · 2023 · 1,0 M membres</div>
+        
+      </article>
+      <article class="c" data-n="oreimo ore no imouto ga konnani kawaii wake ga nai"
+               data-ep="25" data-me="727643"
+               data-no="oreimo">
+        <a class="lien" href="https://myanimelist.net/anime/8769" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/oreimo.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>25</b><i>ép.</i></span>
+            <small class="rg">#126</small></div>
+          <h3>Oreimo</h3></a>
+        <u class="ti">Ore no Imouto ga Konnani Kawaii Wake ga Nai</u>
+        <div class="me">2 saisons
+          · 2010 · 728 k membres</div>
+        
+      </article>
+      <article class="c" data-n="summertime render summertime render"
+               data-ep="25" data-me="707892"
+               data-no="summertime render">
+        <a class="lien" href="https://myanimelist.net/anime/47194" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/summertime-render.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>25</b><i>ép.</i></span>
+            <small class="rg">#127</small></div>
+          <h3>Summertime Render</h3></a>
+        
+        <div class="me">1 saison
+          · 2022 · 708 k membres</div>
+        
+      </article>
+      <article class="c" data-n="akame ga kill akame ga kill!"
+               data-ep="24" data-me="2312322"
+               data-no="akame ga kill">
+        <a class="lien" href="https://myanimelist.net/anime/22199" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/akame-ga-kill.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#128</small></div>
+          <h3>Akame ga Kill</h3></a>
+        <u class="ti">Akame ga Kill!</u>
+        <div class="me">1 saison
+          · 2014 · 2,3 M membres</div>
+        
+      </article>
+      <article class="c" data-n="akatsuki no yona akatsuki no yona"
+               data-ep="24" data-me="956953"
+               data-no="akatsuki no yona">
+        <a class="lien" href="https://myanimelist.net/anime/25013" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/akatsuki-no-yona.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#129</small></div>
+          <h3>Akatsuki no Yona</h3></a>
+        
+        <div class="me">1 saison
+          · 2014 · 957 k membres</div>
+        
+      </article>
+      <article class="c" data-n="banana fish banana fish"
+               data-ep="24" data-me="985932"
+               data-no="banana fish">
+        <a class="lien" href="https://myanimelist.net/anime/36649" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/banana-fish.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#130</small></div>
+          <h3>Banana Fish</h3></a>
+        
+        <div class="me">1 saison
+          · 2018 · 986 k membres</div>
+        
+      </article>
+      <article class="c" data-n="black lagoon black lagoon"
+               data-ep="24" data-me="1135296"
+               data-no="black lagoon">
+        <a class="lien" href="https://myanimelist.net/anime/889" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/black-lagoon.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#131</small></div>
+          <h3>Black Lagoon</h3></a>
+        
+        <div class="me">2 saisons
+          · 2006 · 1,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="chuunibyou chuunibyou demo koi ga shitai!"
+               data-ep="24" data-me="1492218"
+               data-no="chuunibyou">
+        <a class="lien" href="https://myanimelist.net/anime/14741" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/chuunibyou.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#132</small></div>
+          <h3>Chuunibyou</h3></a>
+        <u class="ti">Chuunibyou demo Koi ga Shitai!</u>
+        <div class="me">2 saisons
+          · 2012 · 1,5 M membres</div>
+        
+      </article>
+      <article class="c" data-n="dandadan dandadan"
+               data-ep="24" data-me="1054376"
+               data-no="dandadan">
+        <a class="lien" href="https://myanimelist.net/anime/57334" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/dandadan.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#133</small></div>
+          <h3>Dandadan</h3></a>
+        
+        <div class="me">3 saisons
+          · 2024 · 1,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="darling in the franxx darling in the franxx"
+               data-ep="24" data-me="1856764"
+               data-no="darling in the franxx">
+        <a class="lien" href="https://myanimelist.net/anime/35849" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/darling-in-the-franxx.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#134</small></div>
+          <h3>Darling in the Franxx</h3></a>
+        <u class="ti">Darling in the FranXX</u>
+        <div class="me">1 saison
+          · 2018 · 1,9 M membres</div>
+        
+      </article>
+      <article class="c" data-n="dororo dororo"
+               data-ep="24" data-me="1410042"
+               data-no="dororo">
+        <a class="lien" href="https://myanimelist.net/anime/37520" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/dororo.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#135</small></div>
+          <h3>Dororo</h3></a>
+        
+        <div class="me">1 saison
+          · 2019 · 1,4 M membres</div>
+        
+      </article>
+      <article class="c" data-n="gambling school kakegurui"
+               data-ep="24" data-me="1656764"
+               data-no="gambling school">
+        <a class="lien" href="https://myanimelist.net/anime/34933" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/gambling-school.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#136</small></div>
+          <h3>Gambling School</h3></a>
+        <u class="ti">Kakegurui</u>
+        <div class="me">2 saisons
+          · 2017 · 1,7 M membres</div>
+        
+      </article>
+      <article class="c" data-n="gotoubun no hanayome 5-toubun no hanayome"
+               data-ep="24" data-me="1108458"
+               data-no="gotoubun no hanayome">
+        <a class="lien" href="https://myanimelist.net/anime/38101" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/gotoubun-no-hanayome.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#137</small></div>
+          <h3>Gotoubun no Hanayome</h3></a>
+        <u class="ti">5-toubun no Hanayome</u>
+        <div class="me">2 saisons
+          · 2019 · 1,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="kill la kill kill la kill"
+               data-ep="24" data-me="1877850"
+               data-no="kill la kill">
+        <a class="lien" href="https://myanimelist.net/anime/18679" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/kill-la-kill.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#138</small></div>
+          <h3>Kill la Kill</h3></a>
+        
+        <div class="me">1 saison
+          · 2013 · 1,9 M membres</div>
+        
+      </article>
+      <article class="c" data-n="komi-san komi-san wa, comyushou desu."
+               data-ep="24" data-me="1041552"
+               data-no="komi-san">
+        <a class="lien" href="https://myanimelist.net/anime/48926" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/komi-san.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#139</small></div>
+          <h3>Komi-san</h3></a>
+        <u class="ti">Komi-san wa, Comyushou desu.</u>
+        <div class="me">2 saisons
+          · 2021 · 1,0 M membres</div>
+        
+      </article>
+      <article class="c" data-n="mashle mashle"
+               data-ep="24" data-me="839798"
+               data-no="mashle">
+        <a class="lien" href="https://myanimelist.net/anime/52211" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/mashle.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#140</small></div>
+          <h3>Mashle</h3></a>
+        
+        <div class="me">3 saisons
+          · 2023 · 840 k membres</div>
+        
+      </article>
+      <article class="c" data-n="medaka box medaka box"
+               data-ep="24" data-me="282829"
+               data-no="medaka box">
+        <a class="lien" href="https://myanimelist.net/anime/11761" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/medaka-box.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#141</small></div>
+          <h3>Medaka Box</h3></a>
+        
+        <div class="me">2 saisons
+          · 2012 · 283 k membres</div>
+        
+      </article>
+      <article class="c" data-n="my dress-up darling sono bisque doll wa koi wo suru"
+               data-ep="24" data-me="1391559"
+               data-no="my dress-up darling">
+        <a class="lien" href="https://myanimelist.net/anime/48736" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/my-dress-up-darling.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#142</small></div>
+          <h3>My Dress-Up Darling</h3></a>
+        <u class="ti">Sono Bisque Doll wa Koi wo Suru</u>
+        <div class="me">2 saisons
+          · 2022 · 1,4 M membres</div>
+        
+      </article>
+      <article class="c" data-n="parasyte kiseijuu: sei no kakuritsu"
+               data-ep="24" data-me="2078294"
+               data-no="parasyte">
+        <a class="lien" href="https://myanimelist.net/anime/22535" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/parasyte.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#143</small></div>
+          <h3>Parasyte</h3></a>
+        <u class="ti">Kiseijuu: Sei no Kakuritsu</u>
+        <div class="me">1 saison
+          · 2014 · 2,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="sakurasou sakura-sou no pet na kanojo"
+               data-ep="24" data-me="1342309"
+               data-no="sakurasou">
+        <a class="lien" href="https://myanimelist.net/anime/13759" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/sakurasou.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#144</small></div>
+          <h3>Sakurasou</h3></a>
+        <u class="ti">Sakura-sou no Pet na Kanojo</u>
+        <div class="me">1 saison
+          · 2012 · 1,3 M membres</div>
+        
+      </article>
+      <article class="c" data-n="vanitas no carte vanitas no karte"
+               data-ep="24" data-me="650868"
+               data-no="vanitas no carte">
+        <a class="lien" href="https://myanimelist.net/anime/48580" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/vanitas-no-carte.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#145</small></div>
+          <h3>Vanitas no Carte</h3></a>
+        <u class="ti">Vanitas no Karte</u>
+        <div class="me">2 saisons
+          · 2021 · 651 k membres</div>
+        
+      </article>
+      <article class="c" data-n="welcome to the nhk nhk ni youkoso!"
+               data-ep="24" data-me="862726"
+               data-no="welcome to the nhk">
+        <a class="lien" href="https://myanimelist.net/anime/1210" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/welcome-to-the-nhk.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#146</small></div>
+          <h3>Welcome to the NHK</h3></a>
+        <u class="ti">NHK ni Youkoso!</u>
+        <div class="me">1 saison
+          · 2006 · 863 k membres</div>
+        
+      </article>
+      <article class="c" data-n="fate/stay night fate/stay night"
+               data-ep="24" data-me="1018872"
+               data-no="fate/stay night">
+        <a class="lien" href="https://myanimelist.net/anime/356" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/fate-stay-night.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#147</small></div>
+          <h3>Fate/stay night</h3></a>
+        
+        <div class="me">saisons ?
+          · 2006 · 1,0 M membres</div>
+        <div class="pus"><b class="pu part" title="Éclatée de Fate">à part</b></div>
+      </article>
+      <article class="c" data-n="berserk (2016) berserk"
+               data-ep="24" data-me="404311"
+               data-no="berserk (2016)">
+        <a class="lien" href="https://myanimelist.net/anime/32379" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/berserk-2016.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#148</small></div>
+          <h3>Berserk (2016)</h3></a>
+        <u class="ti">Berserk</u>
+        <div class="me">saisons ?
+          · 2016 · 404 k membres</div>
+        <div class="pus"><b class="pu part" title="Éclatée de Berserk">à part</b></div>
+      </article>
+      <article class="c" data-n="haganai boku wa tomodachi ga sukunai"
+               data-ep="24" data-me="864318"
+               data-no="haganai">
+        <a class="lien" href="https://myanimelist.net/anime/10719" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/haganai.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#149</small></div>
+          <h3>Haganai</h3></a>
+        <u class="ti">Boku wa Tomodachi ga Sukunai</u>
+        <div class="me">2 saisons
+          · 2011 · 864 k membres</div>
+        
+      </article>
+      <article class="c" data-n="golden time golden time"
+               data-ep="24" data-me="1161099"
+               data-no="golden time">
+        <a class="lien" href="https://myanimelist.net/anime/17895" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/golden-time.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#150</small></div>
+          <h3>Golden Time</h3></a>
+        
+        <div class="me">1 saison
+          · 2013 · 1,2 M membres</div>
+        
+      </article>
+      <article class="c" data-n="kekkai sensen kekkai sensen"
+               data-ep="24" data-me="961686"
+               data-no="kekkai sensen">
+        <a class="lien" href="https://myanimelist.net/anime/24439" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/kekkai-sensen.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#151</small></div>
+          <h3>Kekkai Sensen</h3></a>
+        
+        <div class="me">2 saisons
+          · 2015 · 962 k membres</div>
+        
+      </article>
+      <article class="c" data-n="owari no seraph owari no seraph"
+               data-ep="24" data-me="1480754"
+               data-no="owari no seraph">
+        <a class="lien" href="https://myanimelist.net/anime/26243" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/owari-no-seraph.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#152</small></div>
+          <h3>Owari no Seraph</h3></a>
+        
+        <div class="me">2 saisons
+          · 2015 · 1,5 M membres</div>
+        
+      </article>
+      <article class="c" data-n="youjo senki youjo senki"
+               data-ep="24" data-me="1086153"
+               data-no="youjo senki">
+        <a class="lien" href="https://myanimelist.net/anime/32615" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/youjo-senki.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#153</small></div>
+          <h3>Youjo Senki</h3></a>
+        
+        <div class="me">2 saisons
+          · 2017 · 1,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="masamune-kun no revenge masamune-kun no revenge"
+               data-ep="24" data-me="996219"
+               data-no="masamune-kun no revenge">
+        <a class="lien" href="https://myanimelist.net/anime/33487" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/masamune-kun-no-revenge.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#154</small></div>
+          <h3>Masamune-kun no Revenge</h3></a>
+        
+        <div class="me">2 saisons
+          · 2017 · 996 k membres</div>
+        
+      </article>
+      <article class="c" data-n="goblin slayer goblin slayer"
+               data-ep="24" data-me="1257536"
+               data-no="goblin slayer">
+        <a class="lien" href="https://myanimelist.net/anime/37349" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/goblin-slayer.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#155</small></div>
+          <h3>Goblin Slayer</h3></a>
+        
+        <div class="me">2 saisons
+          · 2018 · 1,3 M membres</div>
+        
+      </article>
+      <article class="c" data-n="beastars beastars"
+               data-ep="24" data-me="975557"
+               data-no="beastars">
+        <a class="lien" href="https://myanimelist.net/anime/39195" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/beastars.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#156</small></div>
+          <h3>Beastars</h3></a>
+        
+        <div class="me">2 saisons
+          · 2019 · 976 k membres</div>
+        
+      </article>
+      <article class="c" data-n="tonikaku kawaii tonikaku kawaii"
+               data-ep="24" data-me="862467"
+               data-no="tonikaku kawaii">
+        <a class="lien" href="https://myanimelist.net/anime/41389" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/tonikaku-kawaii.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#157</small></div>
+          <h3>Tonikaku Kawaii</h3></a>
+        
+        <div class="me">2 saisons
+          · 2020 · 862 k membres</div>
+        
+      </article>
+      <article class="c" data-n="nagatoro ijiranaide, nagatoro-san"
+               data-ep="24" data-me="907367"
+               data-no="nagatoro">
+        <a class="lien" href="https://myanimelist.net/anime/42361" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/nagatoro.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#158</small></div>
+          <h3>Nagatoro</h3></a>
+        <u class="ti">Ijiranaide, Nagatoro-san</u>
+        <div class="me">2 saisons
+          · 2021 · 907 k membres</div>
+        
+      </article>
+      <article class="c" data-n="lucky star lucky☆star"
+               data-ep="24" data-me="710255"
+               data-no="lucky star">
+        <a class="lien" href="https://myanimelist.net/anime/1887" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/lucky-star.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#159</small></div>
+          <h3>Lucky Star</h3></a>
+        <u class="ti">Lucky☆Star</u>
+        <div class="me">1 saison
+          · 2007 · 710 k membres</div>
+        
+      </article>
+      <article class="c" data-n="accel world accel world"
+               data-ep="24" data-me="752855"
+               data-no="accel world">
+        <a class="lien" href="https://myanimelist.net/anime/11759" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/accel-world.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#160</small></div>
+          <h3>Accel World</h3></a>
+        
+        <div class="me">1 saison
+          · 2012 · 753 k membres</div>
+        
+      </article>
+      <article class="c" data-n="ore monogatari!! ore monogatari!!"
+               data-ep="24" data-me="748385"
+               data-no="ore monogatari!!">
+        <a class="lien" href="https://myanimelist.net/anime/28297" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/ore-monogatari.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#161</small></div>
+          <h3>Ore Monogatari!!</h3></a>
+        
+        <div class="me">1 saison
+          · 2015 · 748 k membres</div>
+        
+      </article>
+      <article class="c" data-n="himouto! umaru-chan himouto! umaru-chan"
+               data-ep="24" data-me="752650"
+               data-no="himouto! umaru-chan">
+        <a class="lien" href="https://myanimelist.net/anime/28825" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/himouto-umaru-chan.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>24</b><i>ép.</i></span>
+            <small class="rg">#162</small></div>
+          <h3>Himouto! Umaru-chan</h3></a>
+        
+        <div class="me">2 saisons
+          · 2015 · 753 k membres</div>
+        
+      </article>
+      <article class="c" data-n="86 86"
+               data-ep="23" data-me="1022959"
+               data-no="86">
+        <a class="lien" href="https://myanimelist.net/anime/41457" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/86.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>23</b><i>ép.</i></span>
+            <small class="rg">#163</small></div>
+          <h3>86</h3></a>
+        
+        <div class="me">2 saisons
+          · 2021 · 1,0 M membres</div>
+        
+      </article>
+      <article class="c" data-n="the promised neverland yakusoku no neverland"
+               data-ep="23" data-me="2196637"
+               data-no="the promised neverland">
+        <a class="lien" href="https://myanimelist.net/anime/37779" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/the-promised-neverland.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>23</b><i>ép.</i></span>
+            <small class="rg">#164</small></div>
+          <h3>The Promised Neverland</h3></a>
+        <u class="ti">Yakusoku no Neverland</u>
+        <div class="me">2 saisons
+          · 2019 · 2,2 M membres</div>
+        
+      </article>
+      <article class="c" data-n="great pretender great pretender"
+               data-ep="23" data-me="765427"
+               data-no="great pretender">
+        <a class="lien" href="https://myanimelist.net/anime/40052" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/great-pretender.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>23</b><i>ép.</i></span>
+            <small class="rg">#165</small></div>
+          <h3>Great Pretender</h3></a>
+        
+        <div class="me">1 saison
+          · 2020 · 765 k membres</div>
+        
+      </article>
+      <article class="c" data-n="ousama ranking ousama ranking"
+               data-ep="23" data-me="779463"
+               data-no="ousama ranking">
+        <a class="lien" href="https://myanimelist.net/anime/40834" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/ousama-ranking.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>23</b><i>ép.</i></span>
+            <small class="rg">#166</small></div>
+          <h3>Ousama Ranking</h3></a>
+        
+        <div class="me">1 saison
+          · 2021 · 779 k membres</div>
+        
+      </article>
+      <article class="c" data-n="kaiju no. 8 kaijuu 8-gou"
+               data-ep="23" data-me="775054"
+               data-no="kaiju no. 8">
+        <a class="lien" href="https://myanimelist.net/anime/52588" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/kaiju-no-8.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>23</b><i>ép.</i></span>
+            <small class="rg">#167</small></div>
+          <h3>Kaiju No. 8</h3></a>
+        <u class="ti">Kaijuu 8-gou</u>
+        <div class="me">2 saisons
+          · 2024 · 775 k membres</div>
+        
+      </article>
+      <article class="c" data-n="hyouka hyouka"
+               data-ep="22" data-me="1503185"
+               data-no="hyouka">
+        <a class="lien" href="https://myanimelist.net/anime/12189" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/hyouka.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>22</b><i>ép.</i></span>
+            <small class="rg">#168</small></div>
+          <h3>Hyouka</h3></a>
+        
+        <div class="me">1 saison
+          · 2012 · 1,5 M membres</div>
+        
+      </article>
+      <article class="c" data-n="your lie in april shigatsu wa kimi no uso"
+               data-ep="22" data-me="2476515"
+               data-no="your lie in april">
+        <a class="lien" href="https://myanimelist.net/anime/23273" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/your-lie-in-april.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>22</b><i>ép.</i></span>
+            <small class="rg">#169</small></div>
+          <h3>Your Lie in April</h3></a>
+        <u class="ti">Shigatsu wa Kimi no Uso</u>
+        <div class="me">1 saison
+          · 2014 · 2,5 M membres</div>
+        
+      </article>
+      <article class="c" data-n="guilty crown guilty crown"
+               data-ep="22" data-me="1292835"
+               data-no="guilty crown">
+        <a class="lien" href="https://myanimelist.net/anime/10793" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/guilty-crown.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>22</b><i>ép.</i></span>
+            <small class="rg">#170</small></div>
+          <h3>Guilty Crown</h3></a>
+        
+        <div class="me">1 saison
+          · 2011 · 1,3 M membres</div>
+        
+      </article>
+      <article class="c" data-n="angel beats angel beats!"
+               data-ep="13" data-me="2232985"
+               data-no="angel beats">
+        <a class="lien" href="https://myanimelist.net/anime/6547" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/angel-beats.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>13</b><i>ép.</i></span>
+            <small class="rg">#171</small></div>
+          <h3>Angel Beats</h3></a>
+        <u class="ti">Angel Beats!</u>
+        <div class="me">1 saison
+          · 2010 · 2,2 M membres</div>
+        
+      </article>
+      <article class="c" data-n="baccano baccano!"
+               data-ep="13" data-me="970442"
+               data-no="baccano">
+        <a class="lien" href="https://myanimelist.net/anime/2251" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/baccano.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>13</b><i>ép.</i></span>
+            <small class="rg">#172</small></div>
+          <h3>Baccano</h3></a>
+        <u class="ti">Baccano!</u>
+        <div class="me">1 saison
+          · 2007 · 970 k membres</div>
+        
+      </article>
+      <article class="c" data-n="charlotte charlotte"
+               data-ep="13" data-me="1800870"
+               data-no="charlotte">
+        <a class="lien" href="https://myanimelist.net/anime/28999" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/charlotte.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>13</b><i>ép.</i></span>
+            <small class="rg">#173</small></div>
+          <h3>Charlotte</h3></a>
+        
+        <div class="me">1 saison
+          · 2015 · 1,8 M membres</div>
+        
+      </article>
+      <article class="c" data-n="elfen lied elfen lied"
+               data-ep="13" data-me="1641843"
+               data-no="elfen lied">
+        <a class="lien" href="https://myanimelist.net/anime/226" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/elfen-lied.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>13</b><i>ép.</i></span>
+            <small class="rg">#174</small></div>
+          <h3>Elfen Lied</h3></a>
+        
+        <div class="me">1 saison
+          · 2004 · 1,6 M membres</div>
+        
+      </article>
+      <article class="c" data-n="hellsing hellsing"
+               data-ep="13" data-me="808476"
+               data-no="hellsing">
+        <a class="lien" href="https://myanimelist.net/anime/270" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/hellsing.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>13</b><i>ép.</i></span>
+            <small class="rg">#175</small></div>
+          <h3>Hellsing</h3></a>
+        
+        <div class="me">1 saison
+          · 2001 · 808 k membres</div>
+        
+      </article>
+      <article class="c" data-n="orange orange"
+               data-ep="13" data-me="917190"
+               data-no="orange">
+        <a class="lien" href="https://myanimelist.net/anime/32729" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/orange.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>13</b><i>ép.</i></span>
+            <small class="rg">#176</small></div>
+          <h3>Orange</h3></a>
+        
+        <div class="me">1 saison
+          · 2016 · 917 k membres</div>
+        
+      </article>
+      <article class="c" data-n="serial experiments lain serial experiments lain"
+               data-ep="13" data-me="933865"
+               data-no="serial experiments lain">
+        <a class="lien" href="https://myanimelist.net/anime/339" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/serial-experiments-lain.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>13</b><i>ép.</i></span>
+            <small class="rg">#177</small></div>
+          <h3>Serial Experiments Lain</h3></a>
+        
+        <div class="me">1 saison
+          · 1998 · 934 k membres</div>
+        
+      </article>
+      <article class="c" data-n="violet evergarden violet evergarden"
+               data-ep="13" data-me="2047397"
+               data-no="violet evergarden">
+        <a class="lien" href="https://myanimelist.net/anime/33352" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/violet-evergarden.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>13</b><i>ép.</i></span>
+            <small class="rg">#178</small></div>
+          <h3>Violet Evergarden</h3></a>
+        
+        <div class="me">1 saison
+          · 2018 · 2,0 M membres</div>
+        
+      </article>
+      <article class="c" data-n="kokoro connect kokoro connect"
+               data-ep="13" data-me="901354"
+               data-no="kokoro connect">
+        <a class="lien" href="https://myanimelist.net/anime/11887" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/kokoro-connect.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>13</b><i>ép.</i></span>
+            <small class="rg">#179</small></div>
+          <h3>Kokoro Connect</h3></a>
+        
+        <div class="me">1 saison
+          · 2012 · 901 k membres</div>
+        
+      </article>
+      <article class="c" data-n="tonari no kaibutsu-kun tonari no kaibutsu-kun"
+               data-ep="13" data-me="1192049"
+               data-no="tonari no kaibutsu-kun">
+        <a class="lien" href="https://myanimelist.net/anime/14227" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/tonari-no-kaibutsu-kun.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>13</b><i>ép.</i></span>
+            <small class="rg">#180</small></div>
+          <h3>Tonari no Kaibutsu-kun</h3></a>
+        
+        <div class="me">1 saison
+          · 2012 · 1,2 M membres</div>
+        
+      </article>
+      <article class="c" data-n="black bullet black bullet"
+               data-ep="13" data-me="978792"
+               data-no="black bullet">
+        <a class="lien" href="https://myanimelist.net/anime/20787" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/black-bullet.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>13</b><i>ép.</i></span>
+            <small class="rg">#181</small></div>
+          <h3>Black Bullet</h3></a>
+        
+        <div class="me">1 saison
+          · 2014 · 979 k membres</div>
+        
+      </article>
+      <article class="c" data-n="plastic memories plastic memories"
+               data-ep="13" data-me="1051461"
+               data-no="plastic memories">
+        <a class="lien" href="https://myanimelist.net/anime/27775" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/plastic-memories.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>13</b><i>ép.</i></span>
+            <small class="rg">#182</small></div>
+          <h3>Plastic Memories</h3></a>
+        
+        <div class="me">1 saison
+          · 2015 · 1,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="relife relife"
+               data-ep="13" data-me="1164299"
+               data-no="relife">
+        <a class="lien" href="https://myanimelist.net/anime/30015" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/relife.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>13</b><i>ép.</i></span>
+            <small class="rg">#183</small></div>
+          <h3>ReLIFE</h3></a>
+        
+        <div class="me">1 saison
+          · 2016 · 1,2 M membres</div>
+        
+      </article>
+      <article class="c" data-n="the god of high school the god of high school"
+               data-ep="13" data-me="1020477"
+               data-no="the god of high school">
+        <a class="lien" href="https://myanimelist.net/anime/41353" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/the-god-of-high-school.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>13</b><i>ép.</i></span>
+            <small class="rg">#184</small></div>
+          <h3>The God of High School</h3></a>
+        
+        <div class="me">1 saison
+          · 2020 · 1,0 M membres</div>
+        
+      </article>
+      <article class="c" data-n="alya-san tokidoki bosotto russia-go de dereru tonari no alya-san"
+               data-ep="12" data-me="547716"
+               data-no="alya-san">
+        <a class="lien" href="https://myanimelist.net/anime/54744" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/alya-san.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#185</small></div>
+          <h3>Alya-san</h3></a>
+        <u class="ti">Tokidoki Bosotto Russia-go de Dereru Tonari no Alya-san</u>
+        <div class="me">2 saisons
+          · 2024 · 548 k membres</div>
+        
+      </article>
+      <article class="c" data-n="another another"
+               data-ep="12" data-me="1815377"
+               data-no="another">
+        <a class="lien" href="https://myanimelist.net/anime/11111" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/another.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#186</small></div>
+          <h3>Another</h3></a>
+        
+        <div class="me">1 saison
+          · 2012 · 1,8 M membres</div>
+        
+      </article>
+      <article class="c" data-n="ao haru ride ao haru ride"
+               data-ep="12" data-me="1032678"
+               data-no="ao haru ride">
+        <a class="lien" href="https://myanimelist.net/anime/21995" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/ao-haru-ride.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#187</small></div>
+          <h3>Ao Haru Ride</h3></a>
+        
+        <div class="me">1 saison
+          · 2014 · 1,0 M membres</div>
+        
+      </article>
+      <article class="c" data-n="bocchi the rock bocchi the rock!"
+               data-ep="12" data-me="840375"
+               data-no="bocchi the rock">
+        <a class="lien" href="https://myanimelist.net/anime/47917" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/bocchi-the-rock.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#188</small></div>
+          <h3>Bocchi the Rock</h3></a>
+        <u class="ti">Bocchi the Rock!</u>
+        <div class="me">2 saisons
+          · 2022 · 840 k membres</div>
+        
+      </article>
+      <article class="c" data-n="chainsaw man chainsaw man"
+               data-ep="12" data-me="2061325"
+               data-no="chainsaw man">
+        <a class="lien" href="https://myanimelist.net/anime/44511" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/chainsaw-man.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#189</small></div>
+          <h3>Chainsaw Man</h3></a>
+        
+        <div class="me">1 saison
+          · 2022 · 2,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="death parade death parade"
+               data-ep="12" data-me="1949764"
+               data-no="death parade">
+        <a class="lien" href="https://myanimelist.net/anime/28223" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/death-parade.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#190</small></div>
+          <h3>Death Parade</h3></a>
+        
+        <div class="me">1 saison
+          · 2015 · 1,9 M membres</div>
+        
+      </article>
+      <article class="c" data-n="erased boku dake ga inai machi"
+               data-ep="12" data-me="2339995"
+               data-no="erased">
+        <a class="lien" href="https://myanimelist.net/anime/31043" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/erased.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#191</small></div>
+          <h3>Erased</h3></a>
+        <u class="ti">Boku dake ga Inai Machi</u>
+        <div class="me">1 saison
+          · 2016 · 2,3 M membres</div>
+        
+      </article>
+      <article class="c" data-n="madoka magica mahou shoujo madoka☆magica"
+               data-ep="12" data-me="1447221"
+               data-no="madoka magica">
+        <a class="lien" href="https://myanimelist.net/anime/9756" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/madoka-magica.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#192</small></div>
+          <h3>Madoka Magica</h3></a>
+        <u class="ti">Mahou Shoujo Madoka☆Magica</u>
+        <div class="me">1 saison
+          · 2011 · 1,4 M membres</div>
+        
+      </article>
+      <article class="c" data-n="no game no life no game no life"
+               data-ep="12" data-me="2593167"
+               data-no="no game no life">
+        <a class="lien" href="https://myanimelist.net/anime/19815" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/no-game-no-life.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#193</small></div>
+          <h3>No Game No Life</h3></a>
+        
+        <div class="me">1 saison
+          · 2014 · 2,6 M membres</div>
+        
+      </article>
+      <article class="c" data-n="yuri on ice yuri!!! on ice"
+               data-ep="12" data-me="968740"
+               data-no="yuri on ice">
+        <a class="lien" href="https://myanimelist.net/anime/32995" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/yuri-on-ice.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#194</small></div>
+          <h3>Yuri on Ice</h3></a>
+        <u class="ti">Yuri!!! on Ice</u>
+        <div class="me">1 saison
+          · 2016 · 969 k membres</div>
+        
+      </article>
+      <article class="c" data-n="deadman wonderland deadman wonderland"
+               data-ep="12" data-me="1334097"
+               data-no="deadman wonderland">
+        <a class="lien" href="https://myanimelist.net/anime/6880" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/deadman-wonderland.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#195</small></div>
+          <h3>Deadman Wonderland</h3></a>
+        
+        <div class="me">1 saison
+          · 2011 · 1,3 M membres</div>
+        
+      </article>
+      <article class="c" data-n="highschool of the dead highschool of the dead"
+               data-ep="12" data-me="1632792"
+               data-no="highschool of the dead">
+        <a class="lien" href="https://myanimelist.net/anime/8074" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/highschool-of-the-dead.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#196</small></div>
+          <h3>Highschool of the Dead</h3></a>
+        
+        <div class="me">1 saison
+          · 2010 · 1,6 M membres</div>
+        
+      </article>
+      <article class="c" data-n="btooom! btooom!"
+               data-ep="12" data-me="918691"
+               data-no="btooom!">
+        <a class="lien" href="https://myanimelist.net/anime/14345" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/btooom.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#197</small></div>
+          <h3>Btooom!</h3></a>
+        
+        <div class="me">1 saison
+          · 2012 · 919 k membres</div>
+        
+      </article>
+      <article class="c" data-n="kyoukai no kanata kyoukai no kanata"
+               data-ep="12" data-me="1259520"
+               data-no="kyoukai no kanata">
+        <a class="lien" href="https://myanimelist.net/anime/18153" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/kyoukai-no-kanata.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#198</small></div>
+          <h3>Kyoukai no Kanata</h3></a>
+        
+        <div class="me">1 saison
+          · 2013 · 1,3 M membres</div>
+        
+      </article>
+      <article class="c" data-n="trinity seven trinity seven"
+               data-ep="12" data-me="916076"
+               data-no="trinity seven">
+        <a class="lien" href="https://myanimelist.net/anime/25157" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/trinity-seven.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#199</small></div>
+          <h3>Trinity Seven</h3></a>
+        
+        <div class="me">1 saison
+          · 2014 · 916 k membres</div>
+        
+      </article>
+      <article class="c" data-n="yamada-kun and the seven witches yamada-kun to 7-nin no majo"
+               data-ep="12" data-me="869566"
+               data-no="yamada-kun and the seven witches">
+        <a class="lien" href="https://myanimelist.net/anime/28677" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/yamada-kun-and-the-seven-witches.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#200</small></div>
+          <h3>Yamada-kun and the Seven Witches</h3></a>
+        <u class="ti">Yamada-kun to 7-nin no Majo</u>
+        <div class="me">1 saison
+          · 2015 · 870 k membres</div>
+        
+      </article>
+      <article class="c" data-n="prison school prison school"
+               data-ep="12" data-me="1121409"
+               data-no="prison school">
+        <a class="lien" href="https://myanimelist.net/anime/30240" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/prison-school.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#201</small></div>
+          <h3>Prison School</h3></a>
+        
+        <div class="me">1 saison
+          · 2015 · 1,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="rakudai kishi no cavalry rakudai kishi no cavalry"
+               data-ep="12" data-me="1055864"
+               data-no="rakudai kishi no cavalry">
+        <a class="lien" href="https://myanimelist.net/anime/30296" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/rakudai-kishi-no-cavalry.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#202</small></div>
+          <h3>Rakudai Kishi no Cavalry</h3></a>
+        
+        <div class="me">1 saison
+          · 2015 · 1,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="wonder egg priority wonder egg priority"
+               data-ep="12" data-me="850868"
+               data-no="wonder egg priority">
+        <a class="lien" href="https://myanimelist.net/anime/43299" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/wonder-egg-priority.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#203</small></div>
+          <h3>Wonder Egg Priority</h3></a>
+        
+        <div class="me">1 saison
+          · 2021 · 851 k membres</div>
+        
+      </article>
+      <article class="c" data-n="school days school days"
+               data-ep="12" data-me="724652"
+               data-no="school days">
+        <a class="lien" href="https://myanimelist.net/anime/2476" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/school-days.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#204</small></div>
+          <h3>School Days</h3></a>
+        
+        <div class="me">1 saison
+          · 2007 · 725 k membres</div>
+        
+      </article>
+      <article class="c" data-n="watamote watashi ga motenai no wa dou kangaetemo omaera ga warui!"
+               data-ep="12" data-me="715017"
+               data-no="watamote">
+        <a class="lien" href="https://myanimelist.net/anime/16742" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/watamote.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#205</small></div>
+          <h3>WataMote</h3></a>
+        <u class="ti">Watashi ga Motenai no wa Dou Kangaetemo Omaera ga Warui!</u>
+        <div class="me">1 saison
+          · 2013 · 715 k membres</div>
+        
+      </article>
+      <article class="c" data-n="barakamon barakamon"
+               data-ep="12" data-me="725177"
+               data-no="barakamon">
+        <a class="lien" href="https://myanimelist.net/anime/22789" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/barakamon.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#206</small></div>
+          <h3>Barakamon</h3></a>
+        
+        <div class="me">1 saison
+          · 2014 · 725 k membres</div>
+        <div class="pus"><b class="pu main" title="la chaine remontait a Handa-kun, un SPIN-OFF que MAL relie par `prequel` : meme personnage mais autre serie, autre histoire. Le cas DanMachi, dans l autre sens. 24 -&gt; 12.">main</b></div>
+      </article>
+      <article class="c" data-n="rokka no yuusha rokka no yuusha"
+               data-ep="12" data-me="682422"
+               data-no="rokka no yuusha">
+        <a class="lien" href="https://myanimelist.net/anime/28497" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/rokka-no-yuusha.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#207</small></div>
+          <h3>Rokka no Yuusha</h3></a>
+        
+        <div class="me">1 saison
+          · 2015 · 682 k membres</div>
+        
+      </article>
+      <article class="c" data-n="kiznaiver kiznaiver"
+               data-ep="12" data-me="812863"
+               data-no="kiznaiver">
+        <a class="lien" href="https://myanimelist.net/anime/31798" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/kiznaiver.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#208</small></div>
+          <h3>Kiznaiver</h3></a>
+        
+        <div class="me">1 saison
+          · 2016 · 813 k membres</div>
+        
+      </article>
+      <article class="c" data-n="sakamoto desu ga? sakamoto desu ga?"
+               data-ep="12" data-me="843524"
+               data-no="sakamoto desu ga?">
+        <a class="lien" href="https://myanimelist.net/anime/32542" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/sakamoto-desu-ga.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#209</small></div>
+          <h3>Sakamoto desu ga?</h3></a>
+        
+        <div class="me">1 saison
+          · 2016 · 844 k membres</div>
+        
+      </article>
+      <article class="c" data-n="eromanga-sensei eromanga-sensei"
+               data-ep="12" data-me="777442"
+               data-no="eromanga-sensei">
+        <a class="lien" href="https://myanimelist.net/anime/32901" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/eromanga-sensei.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#210</small></div>
+          <h3>Eromanga-sensei</h3></a>
+        
+        <div class="me">1 saison
+          · 2017 · 777 k membres</div>
+        
+      </article>
+      <article class="c" data-n="91 days 91 days"
+               data-ep="12" data-me="808667"
+               data-no="91 days">
+        <a class="lien" href="https://myanimelist.net/anime/32998" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/91-days.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#211</small></div>
+          <h3>91 Days</h3></a>
+        
+        <div class="me">1 saison
+          · 2016 · 809 k membres</div>
+        
+      </article>
+      <article class="c" data-n="gamers! gamers!"
+               data-ep="12" data-me="712558"
+               data-no="gamers!">
+        <a class="lien" href="https://myanimelist.net/anime/34280" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/gamers.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#212</small></div>
+          <h3>Gamers!</h3></a>
+        
+        <div class="me">1 saison
+          · 2017 · 713 k membres</div>
+        
+      </article>
+      <article class="c" data-n="blend s blend s"
+               data-ep="12" data-me="713439"
+               data-no="blend s">
+        <a class="lien" href="https://myanimelist.net/anime/34618" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/blend-s.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#213</small></div>
+          <h3>Blend S</h3></a>
+        
+        <div class="me">1 saison
+          · 2017 · 713 k membres</div>
+        
+      </article>
+      <article class="c" data-n="domestic na kanojo domestic na kanojo"
+               data-ep="12" data-me="845677"
+               data-no="domestic na kanojo">
+        <a class="lien" href="https://myanimelist.net/anime/37982" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/domestic-na-kanojo.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#214</small></div>
+          <h3>Domestic na Kanojo</h3></a>
+        
+        <div class="me">1 saison
+          · 2019 · 846 k membres</div>
+        
+      </article>
+      <article class="c" data-n="zom 100 zom 100: zombie ni naru made ni shitai 100 no koto"
+               data-ep="12" data-me="711670"
+               data-no="zom 100">
+        <a class="lien" href="https://myanimelist.net/anime/54112" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/zom-100.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>12</b><i>ép.</i></span>
+            <small class="rg">#215</small></div>
+          <h3>Zom 100</h3></a>
+        <u class="ti">Zom 100: Zombie ni Naru made ni Shitai 100 no Koto</u>
+        <div class="me">1 saison
+          · 2023 · 712 k membres</div>
+        
+      </article>
+      <article class="c" data-n="anohana ano hi mita hana no namae wo bokutachi wa mada shiranai."
+               data-ep="11" data-me="1733906"
+               data-no="anohana">
+        <a class="lien" href="https://myanimelist.net/anime/9989" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/anohana.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>11</b><i>ép.</i></span>
+            <small class="rg">#216</small></div>
+          <h3>Anohana</h3></a>
+        <u class="ti">Ano Hi Mita Hana no Namae wo Bokutachi wa Mada Shiranai.</u>
+        <div class="me">1 saison
+          · 2011 · 1,7 M membres</div>
+        
+      </article>
+      <article class="c" data-n="terror in resonance zankyou no terror"
+               data-ep="11" data-me="1309378"
+               data-no="terror in resonance">
+        <a class="lien" href="https://myanimelist.net/anime/23283" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/terror-in-resonance.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>11</b><i>ép.</i></span>
+            <small class="rg">#217</small></div>
+          <h3>Terror in Resonance</h3></a>
+        <u class="ti">Zankyou no Terror</u>
+        <div class="me">1 saison
+          · 2014 · 1,3 M membres</div>
+        
+      </article>
+      <article class="c" data-n="wotakoi wotaku ni koi wa muzukashii"
+               data-ep="11" data-me="1127801"
+               data-no="wotakoi">
+        <a class="lien" href="https://myanimelist.net/anime/35968" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/wotakoi.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>11</b><i>ép.</i></span>
+            <small class="rg">#218</small></div>
+          <h3>Wotakoi</h3></a>
+        <u class="ti">Wotaku ni Koi wa Muzukashii</u>
+        <div class="me">1 saison
+          · 2018 · 1,1 M membres</div>
+        
+      </article>
+      <article class="c" data-n="inuyashiki inuyashiki"
+               data-ep="11" data-me="717424"
+               data-no="inuyashiki">
+        <a class="lien" href="https://myanimelist.net/anime/34542" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/inuyashiki.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>11</b><i>ép.</i></span>
+            <small class="rg">#219</small></div>
+          <h3>Inuyashiki</h3></a>
+        
+        <div class="me">1 saison
+          · 2017 · 717 k membres</div>
+        
+      </article>
+      <article class="c" data-n="cyberpunk edgerunners cyberpunk: edgerunners"
+               data-ep="10" data-me="1156768"
+               data-no="cyberpunk edgerunners">
+        <a class="lien" href="https://myanimelist.net/anime/42310" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/cyberpunk-edgerunners.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>10</b><i>ép.</i></span>
+            <small class="rg">#220</small></div>
+          <h3>Cyberpunk Edgerunners</h3></a>
+        <u class="ti">Cyberpunk: Edgerunners</u>
+        <div class="me">1 saison
+          · 2022 · 1,2 M membres</div>
+        
+      </article>
+      <article class="c" data-n="devilman crybaby devilman: crybaby"
+               data-ep="10" data-me="1305525"
+               data-no="devilman crybaby">
+        <a class="lien" href="https://myanimelist.net/anime/35120" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/devilman-crybaby.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>10</b><i>ép.</i></span>
+            <small class="rg">#221</small></div>
+          <h3>Devilman Crybaby</h3></a>
+        <u class="ti">Devilman: Crybaby</u>
+        <div class="me">1 saison
+          · 2018 · 1,3 M membres</div>
+        
+      </article>
+      <article class="c" data-n="blood lad blood lad"
+               data-ep="10" data-me="733860"
+               data-no="blood lad">
+        <a class="lien" href="https://myanimelist.net/anime/11633" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/blood-lad.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>10</b><i>ép.</i></span>
+            <small class="rg">#222</small></div>
+          <h3>Blood Lad</h3></a>
+        
+        <div class="me">1 saison
+          · 2013 · 734 k membres</div>
+        
+      </article>
+      <article class="c" data-n="flcl flcl"
+               data-ep="6" data-me="915310"
+               data-no="flcl">
+        <a class="lien" href="https://myanimelist.net/anime/227" target="_blank"
+           rel="noopener" title="Ouvrir la fiche MyAnimeList">
+          <div class="ja"><img src="/animepic/flcl.webp" alt="" loading="lazy"
+               onerror="this.closest('.c').classList.add('casse')">
+            <span class="ep"><b>6</b><i>ép.</i></span>
+            <small class="rg">#223</small></div>
+          <h3>FLCL</h3></a>
+        
+        <div class="me">saisons ?
+          · 2000 · 915 k membres</div>
+        <div class="pus"><b class="pu part" title="Éclatée de FLCL">à part</b></div>
+      </article>
+  <p class="vide" id="vide" hidden>Rien ne correspond.</p>
+</main>
+<script>
+// ⚠️ Pas d accent grave dans ce bloc : il est ecrit DANS un gabarit de chaine
+// du generateur, un seul en sortirait et casserait le script.
+//
+// Le tri REORDONNE les noeuds, il ne les recree pas : les jaquettes sont deja
+// dans la page, les refabriquer les retelechargerait a chaque clic.
+var q = document.getElementById('q'), vide = document.getElementById('vide');
+var main = document.getElementById('m');
+var cartes = [].slice.call(document.querySelectorAll('.c'));
+var boutons = { ep: document.getElementById('t-ep'), nom: document.getElementById('t-nom'),
+                me: document.getElementById('t-me') };
+
+function filtrer() {
+  var t = q.value.trim().toLowerCase(), rien = true;
+  cartes.forEach(function (c) {
+    var va = !t || c.dataset.n.indexOf(t) !== -1;
+    c.classList.toggle('off', !va);
+    if (va) rien = false;
+  });
+  vide.hidden = !rien;
+}
+
+function trier(clef) {
+  var ordre = cartes.slice().sort(function (a, b) {
+    if (clef === 'nom') return a.dataset.no < b.dataset.no ? -1 : 1;
+    if (clef === 'me') return (+b.dataset.me) - (+a.dataset.me);
+    return (+b.dataset.ep) - (+a.dataset.ep);
+  });
+  // Un seul fragment : cent-cinquante appendChild de suite font autant de
+  // recalculs de mise en page.
+  var f = document.createDocumentFragment();
+  ordre.forEach(function (c) { f.appendChild(c); });
+  main.insertBefore(f, vide);
+  Object.keys(boutons).forEach(function (k) {
+    boutons[k].setAttribute('aria-pressed', String(k === clef));
+  });
+  // ⚠️ L adresse suit le tri : c est ce qui le rend partageable, et ce qui
+  // fait qu un rechargement ne ramene pas l ordre par defaut.
+  if (history.replaceState) {
+    history.replaceState(null, '', clef === 'ep' ? location.pathname : '#' + clef);
+  }
+}
+
+q.addEventListener('input', filtrer);
+Object.keys(boutons).forEach(function (k) {
+  boutons[k].addEventListener('click', function () { trier(k); });
+});
+if (location.hash === '#nom' || location.hash === '#me') trier(location.hash.slice(1));
+</script>
+</body></html>

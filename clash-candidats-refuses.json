@@ -1,0 +1,15 @@
+{
+ "_pourquoi": "Les series que l axe Episodes NE prendra PAS. Une recolte sans cette liste les repropose a chaque passe, et l on relit dix fois les memes noms pour redire non. Un refus est une DECISION, au meme titre qu un `corrige` dans clash-episodes.json : il se note. Pour en remettre une en jeu, on retire sa ligne.",
+ "refuses": [
+  { "malId": 15809, "nom": "Hataraku Maou-sama!", "le": "2026-12-07" },
+  { "malId": 20785, "nom": "Mahouka Koukou no Rettousei", "le": "2026-12-07" },
+  { "malId": 16592, "nom": "Danganronpa", "le": "2026-12-07" },
+  { "malId": 2025, "nom": "Darker than Black", "le": "2026-12-07" },
+  { "malId": 23289, "nom": "Gekkan Shoujo Nozaki-kun", "le": "2026-12-07" },
+  { "malId": 40496, "nom": "Maou Gakuin no Futekigousha", "le": "2026-12-07" },
+  { "malId": 28907, "nom": "Gate: Jieitai Kanochi nite, Kaku Tatakaeri", "le": "2026-12-07" },
+  { "malId": 28623, "nom": "Koutetsujou no Kabaneri", "le": "2026-12-07" },
+  { "malId": 11843, "nom": "Danshi Koukousei no Nichijou", "le": "2026-12-07" },
+  { "malId": 29786, "nom": "Shimoneta", "le": "2026-12-07" }
+ ]
+}

@@ -937,12 +937,19 @@ function reglagesDuSalon(gameState) {
         clash: {
             sousMode: gameState.clash.sousMode,
             montee: gameState.clash.montee !== false,
+            // 🎯 L'axe comparé, et LA LISTE des axes. Même raison que les
+            // filtres juste en dessous.
+            theme: clashMoteur.themeDe(gameState.clash),
+            themes: clashMoteur.themesDisponibles(),
             // 🔍 Le filtre joué, et LA LISTE de ce qui existe. Le client ne
             // recopie pas les filtres : il les reçoit, avec le nombre de
             // personnages de chacun. Une liste écrite des deux côtés, c'est
             // exactement la maladie des défauts écrits deux fois.
+            // ⚠️ ET LA LISTE DÉPEND DU THÈME : « Protagonistes » n'a aucun
+            // sens sur des séries. La proposer quand même aurait donné un
+            // réglage qui vide le vivier et fait refuser le démarrage.
             filtre: gameState.clash.filtre || 'tout',
-            filtres: clashMoteur.filtresDisponibles(),
+            filtres: clashMoteur.filtresDisponibles(clashMoteur.themeDe(gameState.clash)),
         },
         collect: {
             main: gameState.collect.main,
@@ -1114,6 +1121,12 @@ function reglagesDeLaPartie(gameState) {
                 // jouees sur le casting entier. Les laisser sans valeur les
                 // aurait sorties du palmares retroactivement.
                 filtre: c.filtre || 'tout',
+                // 🎯 ⚠️ L AXE COMPARE, et il est ECRIT LE JOUR MEME ou il
+                // existe : ce qui n entre pas en base a la fin d une partie
+                // est perdu pour toujours. Les parties d avant ne le portent
+                // pas — elles se sont toutes jouees sur les favoris, d ou le
+                // repli `|| 'fans'`, exactement la meme raison que `filtre`.
+                theme: c.theme || 'fans',
             });
         }
         default:
@@ -1436,6 +1449,12 @@ async function crediterXpDeLaPartie(gameState, mode, gagnants, duree) {
     // Voir le bloc juste en dessous : ils n ont ni xp, ni rubis, ni partie
     // comptee — seulement leur chiffre, qui est deja gagne.
     const abandons = [];
+    // 👤 L INVITE APPREND CE QU IL AURAIT GAGNE (podium de fin, 7 dec. 2026).
+    // Sa note « Partie non enregistree » montre l xp et les rubis qu un compte
+    // aurait touches : c est ce qui donne une raison de se connecter. Meme
+    // bareme que les inscrits (`xpDeLaPartie`), et rien n est credite nulle part.
+    // ⚠️ Pas pour qui est parti, ni pour un mode qui ne paie personne.
+    const invites = [];
     for (const p of humains) {
         if (!p.playerId || vus.has(p.playerId)) continue;
         vus.add(p.playerId);
@@ -1450,7 +1469,13 @@ async function crediterXpDeLaPartie(gameState, mode, gagnants, duree) {
         // ⚠️ CE TEST PASSE EN PREMIER depuis qu il y a des abandons : un
         // invite qui part n a rien a garder non plus, et le ranger dans
         // `abandons` aurait fabrique une ligne sans compte ou l ecrire.
-        if (!p.compte) continue;
+        if (!p.compte) {
+            if (!comptes.SANS_CREDIT.has(mode) && !p.parti && !p.disconnectedAt) {
+                const g = comptes.xpDeLaPartie(mode, { gagnant: gagne.has(p.playerId), joueurs: nbJoueurs });
+                invites.push({ id: p.playerId, xp: g.xp, rubis: g.rubis });
+            }
+            continue;
+        }
         // 🚪 PARTI EN COURS DE ROUTE, OU DECONNECTE A LA FIN : pas d xp, pas
         // de rubis, pas de victoire, pas de partie comptee. Mais SON RECORD
         // EST GARDE, et c est un changement du 21 nov. 2026.
@@ -1494,6 +1519,14 @@ async function crediterXpDeLaPartie(gameState, mode, gagnants, duree) {
         // enregistree, `register-authenticated` ne repassera pas.
         // `crediter` ne l ecrit que s il a change.
         lignes.push({ id: p.playerId, xp: r.xp, rubis: r.rubis, victoire: r.victoire, pseudo: p.username });
+    }
+    // Par socket, comme `compte-profil` : ce que gagnerait l un ne regarde pas les autres.
+    if (invites.length) {
+        const parInvite = new Map(invites.map((g) => [g.id, g]));
+        for (const [socketId, p] of gameState.players) {
+            const g = p.playerId && parInvite.get(p.playerId);
+            if (g) io.to(socketId).emit('gain-invite', { xp: g.xp, rubis: g.rubis, mode });
+        }
     }
     // ⚠️ `abandons` suffit a continuer : une manche ou tout le monde a ferme
     // son onglet n a personne a crediter, mais elle a des records a garder.
@@ -1626,13 +1659,16 @@ async function crediterXpDeLaPartie(gameState, mode, gagnants, duree) {
     // il se corrige depuis /admin, et `XP_SANS_LIMITES` existe justement pour
     // eprouver le bareme en local. Couper les trois rendrait l xp
     // inessayable.
+    //
+    // ⚠️⚠️ PAS DE `return` ICI — il y en avait un jusqu au 7 dec. 2026, et il
+    // sautait AUSSI l envoi de `compte-profil` plus bas. En local l xp etait
+    // donc bien ecrite sur le compte, mais l ecran ne recevait jamais le gain :
+    // podium sans « +XP », jauge figee, et l impression que rien n etait
+    // credite. Seule l ecriture des lignes de classement est coupee.
     if (SANS_HISTORIQUE) {
         console.log(`🧪 ${mode} — ${lignes.length + abandons.length} ligne(s) de classement `
             + 'NON ecrites (mise au point).');
-        return;
-    }
-
-    comptes.enregistrerParties(lignes.map((l) => ({
+    } else comptes.enregistrerParties(lignes.map((l) => ({
         compte_id: l.id,
         partie_id: partieId,
         mode,
@@ -2168,6 +2204,9 @@ app.get('/game/state', (req, res) => {
             sousMode: gameState.clash.sousMode,
             montee: gameState.clash.montee !== false,
             filtre: gameState.clash.filtre || 'tout',
+            // 🎯 Le thème non plus n'est pas un secret : il dit ce qu'on
+            // compare, pas quelle carte vaut le plus.
+            theme: clashMoteur.themeDe(gameState.clash),
         } : null,
         rush: gameState.lobbyMode === 'rush' ? {
             duree: gameState.rush.duree,
@@ -4104,6 +4143,14 @@ app.get('/prototypes/podium', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-podium.html');
 });
 
+// 🏆 Le podium premium, quatre pistes (7 déc. 2026) : le dévoilement, le gain
+// d'XP et de rubis joué PENDANT le podium, et ce que voit un invité — le gain
+// qu'il aurait eu, sous verrou. Mode, place, invité et passage de rang se
+// croisent depuis la barre du bas, et l'adresse retient le choix.
+app.get('/prototypes/podium-premium', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-podium-premium.html');
+});
+
 app.get('/prototypes/stats', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-stats.html');
 });
@@ -4194,6 +4241,23 @@ app.get('/prototypes/rush-personnages', (req, res) => {
 // affiche la date de génération pour qu'on s'en aperçoive.
 app.get('/prototypes/clash-personnages', (req, res) => {
     res.sendFile(__dirname + '/clash-personnages.html');
+});
+
+// 📺 L autre axe : les 151 series et le nombre d episodes que le duel compare.
+// `npm run clash:episodes`, meme instantane et meme mise en garde.
+// ⚠️ Elle existe pour RELIRE les nombres : chaque carte ouvre sa fiche MAL, et
+// le titre MAL s affiche sous le nom quand ils different — c est ce qui revele
+// qu on a releve la mauvaise oeuvre. Quatre erreurs ont ete trouvees comme ca.
+app.get('/prototypes/clash-episodes', (req, res) => {
+    res.sendFile(__dirname + '/clash-episodes.html');
+});
+
+// 🆕 Les series CANDIDATES a l axe : les plus connues de MAL qui n y sont pas
+// encore, a cocher. `npm run clash:candidats` — lent, il interroge MAL et
+// descend la chaine de chaque candidate pour en donner le compte de TOUTE la
+// franchise. Le bouton du pied recopie la selection.
+app.get('/prototypes/clash-candidats', (req, res) => {
+    res.sendFile(__dirname + '/clash-candidats.html');
 });
 
 // ⚔️ Clash sur téléphone : six façons de placer le VS entre les deux
@@ -4781,7 +4845,27 @@ const CLASSEMENT_RECORDS = {
                  // « Protagonistes » se joue sur un casting plus petit et
                  // plus connu, donc une serie y est plus facile a tenir. La
                  // melanger au palmares general l aurait fausse.
-                 filtres: { sousMode: 'nouveaux', montee: 'true', filtre: 'tout' },
+                 // 🎯 ⚠️ `theme: 'fans'` est la QUATRIEME, et c est la plus
+                 // importante : une serie de duels d episodes et une serie de
+                 // duels de favoris ne sont pas le meme exploit. Melangees,
+                 // la colonne aurait additionne deux jeux differents sous un
+                 // seul libelle. Le jour ou l axe des episodes vaudra son
+                 // palmares, ce n est PAS cette ligne qu on elargit — c est un
+                 // SEAU qu on ouvre, et la raison invoquee plus haut pour ne
+                 // pas en avoir tombe justement avec ce reglage : il y a
+                 // desormais quelque chose a comparer.
+                 //
+                 // ⚠️⚠️ CE QUE CETTE CONDITION COUTE, ET IL FAUT LE SAVOIR :
+                 // `reglages->>theme` est NULL sur les parties jouees AVANT
+                 // aujourd hui, et `.eq` exclut NULL. Elles sortent donc du
+                 // palmares, definitivement — on ne peut pas reecrire ce qui
+                 // n a pas ete ecrit. Le prix est nul ici parce que Clash a
+                 // UN JOUR et n est pas encore ouvert en ligne (`soon`) ;
+                 // ⚠️ MAIS LA MEME LIGNE AJOUTEE DANS SIX MOIS VIDERAIT LE
+                 // TABLEAU. Toute condition ajoutee a `filtres` se paie comme
+                 // ca — c est deja ce qui s est passe le 6 dec. avec `filtre`.
+                 filtres: { sousMode: 'nouveaux', montee: 'true', filtre: 'tout',
+                            theme: 'fans' },
                  precision: 'règles par défaut' },
 };
 // ⚠️ Les filtres fixes d un mode (`filtres`), appliques aux records ET a la
@@ -6055,19 +6139,23 @@ app.post('/admin/dive/terminer', (req, res) => {
 });
 
 // ⚔️ CLASH — les réglages du salon.
-// ⚠️ DEUX, ET PAS UN DE PLUS. Le reste du mode (l'écart exigé entre deux
+// ⚠️ QUATRE, ET PAS UN DE PLUS. Le reste du mode (l'écart exigé entre deux
 // personnages, sa décroissance) est un équilibrage, pas un choix de partie :
 // l'exposer donnerait un tiroir que personne ne saurait régler.
 function diffuserReglagesClash(gameState) {
+    const theme = clashMoteur.themeDe(gameState.clash);
     diffuser(gameState, 'clash-config', {
         sousMode: gameState.clash.sousMode,
         montee: gameState.clash.montee !== false,
+        theme,
+        themes: clashMoteur.themesDisponibles(),
         filtre: gameState.clash.filtre || 'tout',
-        // ⚠️ La liste part À CHAQUE FOIS, et c'est volontaire : elle pèse
-        // quelques dizaines d'octets, et un client qui l'aurait reçue une
-        // seule fois à l'ouverture afficherait des comptes périmés après
-        // un ajout au casting.
-        filtres: clashMoteur.filtresDisponibles(),
+        // ⚠️ Les listes partent À CHAQUE FOIS, et c'est volontaire : elles
+        // pèsent quelques dizaines d'octets, et un client qui les aurait
+        // reçues une seule fois à l'ouverture afficherait des comptes
+        // périmés après un ajout au casting.
+        // ⚠️ ET CELLE DES FILTRES DÉPEND DU THÈME : voir `filtresDuTheme`.
+        filtres: clashMoteur.filtresDisponibles(theme),
     });
 }
 
@@ -6089,10 +6177,32 @@ app.post('/admin/clash/set-filtre', (req, res) => {
     const gameState = req.room;
     if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
     const v = String((req.body && req.body.filtre) || '');
-    if (!clashMoteur.FILTRES[v]) return res.status(400).json({ error: 'Filtre inconnu' });
+    // ⚠️ VERIFIE CONTRE LES FILTRES DU THEME EN COURS, pas contre tous. Poser
+    // « Protagonistes » sur les series aurait rendu un reglage affiche par le
+    // tiroir et ignore par le tirage : `vivierDe` retombe sur « tout ».
+    const theme = clashMoteur.themeDe(gameState.clash);
+    if (!clashMoteur.filtresDuTheme(theme)[v]) return res.status(400).json({ error: 'Filtre inconnu' });
     gameState.clash.filtre = v;
     diffuserReglagesClash(gameState);
     res.json({ success: true, filtre: v });
+});
+
+// 🎯 LE THEME : l axe qu on compare. Favoris MAL, ou nombre d episodes.
+//
+// ⚠️ IL REMET LE FILTRE A « TOUT », et ce n est pas une politesse. Les
+// filtres sont par theme : un salon pose sur « Protagonistes » puis bascule
+// sur les series garderait un filtre qui n existe pas de ce cote. Le tirage
+// s en sort (`vivierDe` retombe sur « tout »), mais le tiroir afficherait un
+// reglage actif que rien n applique — un mensonge a l ecran, pas une panne.
+app.post('/admin/clash/set-theme', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const v = String((req.body && req.body.theme) || '');
+    if (!clashMoteur.THEMES[v]) return res.status(400).json({ error: 'Thème inconnu' });
+    gameState.clash.theme = v;
+    gameState.clash.filtre = 'tout';
+    diffuserReglagesClash(gameState);
+    res.json({ success: true, theme: v });
 });
 
 app.post('/admin/clash/set-sous-mode', (req, res) => {
@@ -12876,7 +12986,15 @@ function rushNormaliser(texte) {
     return String(texte || '')
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')   // accents
         .toLowerCase()
-        .replace(/[^a-z0-9]/g, '');                          // ponctuation, espaces
+        .replace(/[^a-z0-9]/g, '')                           // ponctuation, espaces
+        // ⚠️ LES VOYELLES LONGUES SE REPLIENT, des DEUX côtés : Toujou, Toujo,
+        // Tojou et Tojo valent tous « tojo » ; Ryuusei et Ryusei aussi. Les
+        // romanisations s écrivent des trois façons et personne ne sait
+        // laquelle le fichier a retenue (Adem, 7 déc. 2026). Avant, chaque
+        // graphie demandait son alias à la main, et l oubli était la règle.
+        // Ça n accepte que PLUS, jamais moins, et sans risque : chaque portrait
+        // n est comparé qu à SES formes, jamais à celles d un autre.
+        .replace(/ou/g, 'o').replace(/oo/g, 'o').replace(/uu/g, 'u');
 }
 
 // Toutes les ecritures acceptees pour un personnage.
@@ -13118,6 +13236,39 @@ function rushNoter(gameState, playerId, etat, issue) {
 // fichier ni l anime) ; ici la manche est finie et c est tout l interet de
 // l ecran. Mais l image garde son jeton : `/pic/<jeton>` est la seule adresse
 // que le serveur sert pour `rushpic`.
+// 🔍 Renvoie à UNE socket ce que son joueur peut relire sur le podium : la
+// galerie du Rush, les étages d'Ascension ou les réponses de Dive. Appelée au
+// retour d'un joueur pendant l'écran de fin (`register-authenticated`).
+// ⚠️ À lui SEUL, jamais par `diffuser` : ces trois relectures sont
+// personnelles, chacun a vu ses visages, grimpé sa tour, donné ses réponses.
+// ⚠️ Les mêmes formes que les envois de fin de manche, champ pour champ : le
+// client n'a qu'un récepteur par message, il ne doit pas voir la différence.
+function renvoyerRelecture(gameState, socket, pid) {
+    const mode = gameState.winnerScreenData && gameState.winnerScreenData.gameMode;
+    try {
+        const r = mode === 'rush' && gameState.rush;
+        const er = r && r.joueurs && r.joueurs.get(pid);
+        if (er && !er.master && (er.vus || []).length) socket.emit('rush-galerie', { galerie: rushGalerie(er) });
+
+        const a = mode === 'ascension' && gameState.ascension;
+        const pp = a && a.playerProgress && a.playerProgress[pid];
+        if (pp && (a.floors || []).length) {
+            socket.emit('ascension-relecture', {
+                etages: ascension.relireLaTour(a, pp), resultats: pp.resultats || {}, arrete: pp.floor,
+            });
+        }
+
+        const d = mode === 'dive' && gameState.dive;
+        const ed = d && d.joueurs && d.joueurs.get(pid);
+        if (ed && !ed.master && ed.resultats) {
+            socket.emit('dive-relecture', { donnees: ed.donnees, resultats: ed.resultats, record: ed.record });
+        }
+    } catch (e) {
+        // Une relecture qui ne revient pas coûte un bouton, pas la reconnexion.
+        console.warn('⚠️ renvoyerRelecture :', e.message);
+    }
+}
+
 function rushGalerie(etat) {
     return (etat.vus || []).map((v) => {
         const p = rushPersoParId(v.id);
@@ -13736,6 +13887,36 @@ io.on('connection', (socket) => {
                         socket.emit('codanime-etat',
                             codanime.etatPourLeClient(gameState, data.playerId));
                     }
+                    // ⚔️ CLASH — même défaut, trouvé au rendu le 7 déc. 2026,
+                    // et il est ANTÉRIEUR au repli des deux réglages en un.
+                    // Les listes du tiroir (les axes et leurs filtres) ne
+                    // partent que par `clash-config`, lui-même émis par les
+                    // seules routes `set-*`, et par `reglagesDuSalon`, que
+                    // seule la RÉPONSE à `toggle-game` porte. Un hôte qui
+                    // rafraîchit sa page en salon n'a donc reçu ni l'une ni
+                    // l'autre : la ligne « Thème » affichait sa valeur et
+                    // n'offrait AUCUN bouton. On ne pouvait même pas s'en
+                    // sortir en cliquant, puisqu'il n'y avait rien à cliquer
+                    // — il fallait toucher un autre réglage pour que les
+                    // listes reviennent par la bande.
+                    // ⚠️ `diffuserReglagesClash` et non un `emit` à cette
+                    // socket : c'est la même fonction que les quatre routes,
+                    // donc une seule forme de message à tenir à jour. Les
+                    // autres du salon la reçoivent deux fois, ce qui ne coûte
+                    // qu'un rendu identique.
+                    if (gameState.lobbyMode === 'clash' && !gameState.inProgress) {
+                        diffuserReglagesClash(gameState);
+                    }
+                    // 🔍 LES RELECTURES DE FIN — même défaut, trouvé le
+                    // 7 déc. 2026 avec le nouveau podium. La galerie du Rush,
+                    // les étages d'Ascension et les réponses de Dive partent
+                    // UNE FOIS, joueur par joueur, à la fin de la manche. Le
+                    // classement survit au rafraîchissement (`winnerScreenData`)
+                    // mais pas elles : le podium revenait sans son bouton
+                    // « Voir les personnages », qui n'apparaît que s'il y a de
+                    // quoi relire. Les données restent dans l'état du salon
+                    // jusqu'au départ de la manche suivante : on les renvoie.
+                    if (gameState.winnerScreenData) renvoyerRelecture(gameState, socket, data.playerId);
                     break;
                 }
             }
@@ -13971,6 +14152,26 @@ io.on('connection', (socket) => {
         if (gameState.lobbyMode === 'codanime') {
             codanime.placerAuto(gameState, data.playerId);
             diffuserReglagesCodanime(gameState);
+        }
+
+        // ⚔️ CLASH — LES LISTES DU TIROIR PARTENT AUSSI À LA JOINTURE.
+        //
+        // ⚠️ LE RATTRAPAGE DE `register-authenticated` NE SUFFISAIT PAS, et
+        // c'est un trou qu'on ne voyait qu'en ENTRANT PAR LE LIEN DE SALON.
+        // Il vit à l'intérieur de la boucle de remap, donc il ne part que
+        // pour quelqu'un qui avait DÉJÀ une entrée sous une autre socket —
+        // le cas du rafraîchissement, et lui seul. L'hôte qui ouvre son
+        // salon puis y entre par `/XXXX` n'a aucune entrée à remapper : il
+        // n'avait donc reçu ni `reglagesDuSalon` (qui voyage dans la réponse
+        // HTTP à `toggle-game`, qu'il n'a pas lue) ni `clash-config`. Sa
+        // ligne « Thème » s'affichait AVEC SA VALEUR ET SANS UN SEUL BOUTON.
+        // Relevé au rendu le 7 déc. 2026, pas à la lecture.
+        //
+        // ⚠️ Ici, en revanche, on couvre TOUTES les arrivées d'un coup —
+        // hôte ou joueur, par le lien ou par le code. C'est le point de
+        // passage unique qui manquait.
+        if (gameState.lobbyMode === 'clash' && !gameState.inProgress) {
+            diffuserReglagesClash(gameState);
         }
 
         // 🆕 Utiliser la fonction helper

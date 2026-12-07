@@ -73,6 +73,7 @@
     <link rel="stylesheet" href="home-ascension.css">
     <link rel="stylesheet" href="home-collect.css">
     <link rel="stylesheet" href="home-codanime.css">
+    <link rel="stylesheet" href="home-podium.css">
     <link rel="stylesheet" href="home-dive.css">
     <link rel="stylesheet" href="home-annonce.css">
     <link rel="stylesheet" href="home-clash.css">
@@ -2398,19 +2399,12 @@
                                      ⚠️ Le tri, lui, reste ICI : il ne change rien à la partie,
                                      seulement l ordre où l hôte voit les vignettes. Un réglage
                                      laisserait croire qu il compte pour le jeu. -->
-                                <button class="v2-room-trier" v-if="isHost && lobbyMode === 'rivalry' && playerCount > 1"
-                                        :class="{ on: triParCamp }"
-                                        @click="triParCamp = !triParCamp"
-                                        :title="triParCamp ? 'Revenir à l\'ordre d\'arrivée' : 'Grouper par camp'">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M4 7h11M4 12h7M4 17h4"/><path d="M17 10l3-3 3 3"/><path d="M20 7v11"/>
-                                    </svg>
-                                    Trier
-                                </button>
+                                <!-- ✂️ Le bouton « Trier » est parti (Adem, 7 déc. 2026) : en équipes, les
+                                     joueurs sont TOUJOURS rangés par camp, chacun sous son titre. -->
 
                             </div>
                             <div class="v2-room-players-grid" v-if="lobbyPlayers.length"
-                                 :class="{ 'par-camps': lobbyMode === 'codanime' }">
+                                 :class="{ 'par-camps': lobbyMode === 'codanime' || lobbyMode === 'rivalry', rivalite: lobbyMode === 'rivalry' }">
                                 <template v-for="(p, iJ) in joueursAffiches" :key="p.playerId">
                                 <!-- 🕵️ Les deux camps de Codanime sont SÉPARÉS à l'écran.
                                      Le séparateur force un retour à la ligne (la grille est
@@ -2421,7 +2415,7 @@
                                      il court sur toute la largeur grâce à son filet :
                                      c'est la plus grande cible de l'écran, bien plus
                                      facile à viser qu'une vignette. -->
-                                <span class="cod-sep" v-if="codTitreAvant(iJ)"
+                                <span class="cod-sep" v-if="codTitreAvant(iJ)" :data-sep="codTitreAvant(iJ)"
                                       :class="['camp-' + codTitreAvant(iJ),
                                                { vise: codSurvol === codTitreAvant(iJ),
                                                  'en-cours': codDrag && codTitreAvant(iJ) !== 'sans' }]"
@@ -2436,7 +2430,7 @@
                                      distance que les autres il se lisait comme
                                      « le premier de la rangée » et non comme un
                                      rôle à part. Un écart le détache. -->
-                                <span class="v2-room-player-wrap"
+                                <span class="v2-room-player-wrap" :data-pid="p.playerId"
                                       :class="{ 'cod-traine': codDrag === p.playerId,
                                                 'cod-wrap-espion': lobbyMode === 'codanime' && codEstEspion(p.playerId) }"
                                       :draggable="isHost && lobbyMode === 'codanime'"
@@ -2974,7 +2968,7 @@
                             <template v-else-if="lobbyMode === 'rush'">
                                 <div class="v2-set">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                                    <span class="v2-set-label">Durée</span>
+                                    <span class="v2-set-label">Durée globale</span>
                                     <span class="v2-set-value">{{ rush.duree }}s</span>
                                     <span class="v2-set-opts">
                                         <!-- ⚠️ 30 s a disparu : le plancher d xp de
@@ -3550,6 +3544,53 @@
                                  de partie : les offrir donnerait un tiroir que
                                  personne ne saurait régler. ══════════════════ -->
                             <template v-else-if="lobbyMode === 'clash'">
+                                <!-- 🎯 LE THÈME — l'axe comparé —, PUIS SON SOUS-THÈME
+                                     sur la ligne d'en dessous. Demandé par Adem le
+                                     7 déc. 2026, et c'est un REVIREMENT du même jour :
+                                     les deux avaient été fondus en une seule ligne de
+                                     combinaisons (« Popularité · Protagonistes · Épisodes »)
+                                     pour qu'un état impossible ne puisse pas s'afficher.
+                                     ⚠️ L'ÉTAT IMPOSSIBLE NE REVIENT PAS POUR AUTANT, et
+                                     c'est ce qui rend le revirement tenable : la seconde
+                                     ligne ne propose QUE les filtres de l'axe en cours
+                                     (`clashSousThemes`), et changer d'axe repose le
+                                     sous-thème sur son défaut — côté serveur comme à
+                                     l'écran, puisque `set-theme` remet le filtre à
+                                     « tout ». On ne peut donc pas composer « Épisodes »
+                                     avec « Protagonistes ».
+                                     ⚠️ LA LISTE VIENT DU SERVEUR (`clash.themes`, chaque axe
+                                     portant ses propres filtres) : un axe ou un filtre
+                                     ajouté apparaît tout seul.
+                                     ℹ️ Plus de compte sous les options (Adem, 7 déc. 2026) :
+                                     le nombre de têtes ne se décide pas depuis le tiroir. -->
+                                <div class="v2-set" data-info="clash-theme">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+                                    <span class="v2-set-label">Thème</span>
+                                    <span class="v2-set-value">{{ clashNomDuTheme }}</span>
+                                    <span class="v2-set-opts viviers-clash">
+                                        <button v-for="t in (clash.themes || [])" :key="t.id"
+                                                class="v2-set-opt"
+                                                :class="{ on: clash.theme === t.id }"
+                                                @click="clashPoserTheme(t.id)">{{ t.nom }}</button>
+                                    </span>
+                                </div>
+                                <!-- ⚠️ LA LIGNE RESTE AFFICHÉE MÊME À UN SEUL CHOIX
+                                     (l'axe des épisodes n'a que « Anime »). La cacher
+                                     selon l'axe la ferait apparaître et disparaître
+                                     sous le doigt pendant qu'on règle le salon, et
+                                     l'hôte y lirait une panne. Elle dit alors ce que
+                                     l'axe compare, ce qui n'est pas rien. -->
+                                <div class="v2-set" data-info="clash-sous-theme">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>
+                                    <span class="v2-set-label">Sous-thème</span>
+                                    <span class="v2-set-value">{{ clashNomDuSousTheme }}</span>
+                                    <span class="v2-set-opts viviers-clash">
+                                        <button v-for="f in clashSousThemes" :key="f.id"
+                                                class="v2-set-opt"
+                                                :class="{ on: (clash.filtre || 'tout') === f.id }"
+                                                @click="clashPoserSousTheme(f.id)">{{ f.nom }}</button>
+                                    </span>
+                                </div>
                                 <!-- ⚠️ UNE PROPOSITION, PAS DEUX NOMS. La ligne disait
                                      « Enchaînement : Gagnant reste », et il fallait avoir
                                      joué pour savoir ce que ça opposait. Formulée en
@@ -3579,27 +3620,15 @@
                                                 @click="applySetting('/admin/clash/set-montee', { montee: false }, () => clash.montee = false)">Non</button>
                                     </span>
                                 </div>
-                                <!-- 🔍 LES FILTRES. Ils remplacent un réglage
+                                <!-- 🔍 LA LIGNE « FILTRE » A ÉTÉ SUPPRIMÉE le 7 déc. 2026,
+                                     repliée dans celle du thème ci-dessus. Les filtres
+                                     eux-mêmes n'ont pas bougé : ils remplacent un réglage
                                      « Personnages » (120 · 200 · 300 · Tous) retiré le
-                                     5 décembre 2026 : « par défaut ce sera toujours
-                                     tout ». La différence tient en un mot — un cap
-                                     numérique coupait par le RANG, un filtre coupe par
-                                     le SENS. Ne pas remettre le premier.
-                                     ⚠️ LA LISTE VIENT DU SERVEUR (`clash.filtres`), elle
-                                     n'est PAS écrite ici : un filtre ajouté côté serveur
-                                     apparaît tout seul, et son compte de personnages est
-                                     toujours juste. L'écrire des deux côtés, c'est la
-                                     maladie des défauts écrits deux fois. -->
-                                <div class="v2-set" data-info="clash-filtre">
-                                    <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
-                                    <span class="v2-set-label">Filtre</span>
-                                    <span class="v2-set-value">{{ clashNomDuFiltre }}</span>
-                                    <span class="v2-set-opts">
-                                        <button v-for="f in clash.filtres" :key="f.id"
-                                                class="v2-set-opt" :class="{ on: clash.filtre === f.id }"
-                                                @click="applySetting('/admin/clash/set-filtre', { filtre: f.id }, () => clash.filtre = f.id)">{{ f.nom }}</button>
-                                    </span>
-                                </div>
+                                     5 décembre 2026 — un cap numérique coupait par le
+                                     RANG, un filtre coupe par le SENS. Ne pas remettre le
+                                     premier, et ne pas ressortir cette ligne-ci : à deux
+                                     lignes, on pouvait composer un filtre que le tirage
+                                     ignore. -->
 
                             </template>
 
@@ -3911,6 +3940,19 @@
                      en dessous. Avec `estConnecte`, les deux « ! » disparaissaient
                      pour un hôte en invité alors que leurs lignes, elles, s'affichaient. -->
                 <template v-if="isHost && lobbyMode === 'clash'">
+                    <!-- 🎯 ⚠️ ELLE DIT CE QU'ON COMPARE, pas la liste des choix : les
+                         boutons la portent déjà, et leur compte avec. Et elle dit la
+                         conséquence sur le record, qui est la seule chose qu'on ne
+                         peut pas deviner en jouant : une partie d'épisodes ou de
+                         protagonistes se joue normalement, elle n'entre simplement pas
+                         au palmarès.
+                         ⚠️ ET LA SECONDE LIGNE N'A PAS LA SIENNE : « seul Tout
+                         compte » y répéterait mot pour mot ce que celle-ci dit
+                         déjà, à trois centimètres au-dessus. -->
+                    <span class="v2-set-info" data-pour="clash-theme" tabindex="0">!
+                        <span class="v2-set-bulle">Ce qu'on compare, et sur qui. Seul
+                            <b>Popularité · Tout</b> compte pour le classement.</span>
+                    </span>
                     <span class="v2-set-info" data-pour="clash-cartes" tabindex="0">!
                         <span class="v2-set-bulle"><b>Oui</b> : deux inconnus à chaque
                             duel.<br><b>Non</b> : le gagnant reste en lice face à un
@@ -3920,15 +3962,6 @@
                         <span class="v2-set-bulle"><b>Oui</b> : plus la série monte, plus
                             les deux scores se rapprochent.<br><b>Non</b> : l écart est
                             tiré au hasard à chaque duel.</span>
-                    </span>
-                    <!-- ⚠️ ELLE DIT LA CONSÉQUENCE SUR LE RECORD, et c'est la seule
-                         chose qu'on ne peut pas deviner en jouant : une partie filtrée
-                         se joue normalement, elle n'entre simplement pas au palmarès.
-                         Sans ça, un joueur battrait son record en « Protagonistes » et
-                         ne le verrait jamais apparaître. -->
-                    <span class="v2-set-info" data-pour="clash-filtre" tabindex="0">!
-                        <span class="v2-set-bulle">Le casting joué. Seul <b>Tout</b>
-                            compte pour le classement.</span>
                     </span>
                 </template>
 
@@ -4540,7 +4573,7 @@
                          disaient rien : on venait de les voir se briser, et personne
                          ne veut relire une main qu'il a perdue. Ce qu'on cherche à
                          la fin d'une partie, c'est où l'on s'est classé. -->
-                    <div class="col-fin" v-if="col.etat && col.etat.vainqueur">
+                    <div class="col-fin" v-if="col.etat && col.etat.vainqueur && !podium">
                         <!-- Les places sont posées dès le départ, seule leur visibilité
                              change : la boîte ne bouge donc jamais pendant qu'on dévoile,
                              et le classement se dit du dernier au premier. -->
@@ -6604,15 +6637,30 @@
                                     </div>
                                     <div class="clash-txt">
                                         <div class="clash-nom">{{ clashCarte(c).nom }}</div>
-                                        <div class="clash-serie-nom">{{ clashCarte(c).anime }}</div>
-                                        <!-- ⚠️ « FAVORIS » N'APPARAÎT QU'AVEC LE
-                                             NOMBRE. Avant la révélation il n'y a rien
-                                             à qualifier : « ? favoris » posait une
+                                        <!-- ⚠️ `soustitre` ET PAS `anime` : sur l'axe
+                                             des séries, cette ligne porte l'ANNÉE —
+                                             « la série » d'une série n'aurait rien dit
+                                             de plus que son titre. Le champ est nommé
+                                             par sa PLACE, pas par ce qu'il contenait
+                                             du temps où il n'y avait qu'un axe. -->
+                                        <!-- ⚠️ `v-if` ET PAS UNE CHAÎNE VIDE : l'axe
+                                             des séries n'a pas de sous-titre, et un
+                                             div vide garderait sa hauteur de ligne —
+                                             un blanc entre le nom et le nombre, qui
+                                             se lit comme un texte qui n'a pas chargé. -->
+                                        <div class="clash-serie-nom" v-if="clashCarte(c).soustitre">{{ clashCarte(c).soustitre }}</div>
+                                        <!-- ⚠️ L'UNITÉ N'APPARAÎT QU'AVEC LE NOMBRE.
+                                             Avant la révélation il n'y a rien à
+                                             qualifier : « ? favoris » posait une
                                              unité sur une absence, et le mot tirait
-                                             l'œil loin du seul signe qui compte. -->
+                                             l'œil loin du seul signe qui compte.
+                                             ⚠️ ET ELLE VIENT DU SERVEUR (`clash.unite`,
+                                             posée par `clash-game-started`) : écrite
+                                             en dur, l'axe des épisodes sortait ses
+                                             nombres sous le mot « favoris ». -->
                                         <div class="clash-val" :class="{ cache: clashCarte(c).valeur === null }">
                                             <b>{{ clashCarte(c).valeur === null ? '?' : clashAffiche(c) }}</b>
-                                            <span v-if="clashCarte(c).valeur !== null">favoris</span>
+                                            <span v-if="clashCarte(c).valeur !== null">{{ clash.unite }}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -6632,7 +6680,13 @@
                              écrit le classement — simplement plus rien ne la clique
                              depuis l'écran de jeu. -->
                         <div class="clash-tete">
-                            <div class="clash-question">Qui est le plus populaire ?</div>
+                            <!-- ⚠️ ELLE VIENT DU SERVEUR, par `clash-game-started`
+                                 et `clash-reprise`. Écrite en dur, elle demandait
+                                 « Qui est le plus populaire ? » au-dessus de deux
+                                 SÉRIES qu'on compare en longueur : une question
+                                 fausse, et qu'aucun test ne lit — c'est le rendu
+                                 qui l'a trouvée. -->
+                            <div class="clash-question">{{ clash.question }}</div>
                             <!-- ⚠️ LA SÉRIE SE COUPE ICI, ET NULLE PART AILLEURS.
                                  Il y avait un écran de fin avec un bouton « Rejouer » :
                                  il arrêtait le jeu toutes les cinq manches pour faire
@@ -7805,7 +7859,7 @@
             <!-- ============================================
             ÉCRAN DE FIN — Classement final dévoilé à rebours
             ============================================ -->
-            <div class="v2-end" v-if="gameEnded && podiumPlayers.length > 0">
+            <div class="v2-end" v-if="gameEnded && podiumPlayers.length > 0 && !podium">
                 <button class="v2-logo v2-end-logo" @click="reloadHome" title="Accueil">
                     <img class="v2-logo-img" src="logo-sm.png" alt="ShonenMaster" draggable="false">
                     <span class="v2-logo-ring"></span>
@@ -7920,59 +7974,6 @@
                 </div>
             </div>
 
-            <!-- ============================================
-                 🗺️ LE PLATEAU, DÉVOILÉ
-                 ============================================
-                 Les vingt-cinq cartes avec leur camp. C'est le moment « ahhh
-                 c'était ÇA », et la capture d'écran que les gens postent.
-
-                 ⚠️ LES VRAIES CARTES DU JEU, pas un dessin qui leur
-                 ressemble : `.cod-grille` et `.cod-carte` sont repris tels
-                 quels, forcés à l'état « révélée », et seul le CÔTÉ change
-                 (`--cod-cote`). Une seconde écriture du plateau aurait
-                 divergé de la première au premier réglage de cadre.
-                 ⚠️ `codPlateauFin` sort de `gameEndData` et non de
-                 `cod.grille` : le serveur range la fin dans
-                 `winnerScreenData`, donc elle survit à un rafraîchissement. -->
-            <div class="cod-rel" v-if="cod.revoirPlateau" @click.self="fermerPlateauFin()">
-                <!-- ⚠️ LA FERMETURE EST HORS DE LA BOÎTE, au coin de l'écran.
-                     Posée dedans, elle se retrouvait SUR la carte du coin — et
-                     la boîte n'a plus d'en-tête où la loger puisqu'on a tout
-                     retiré autour du plateau. C'est le montage d'une visionneuse
-                     d'image, et c'est exactement ce qu'est devenu ce panneau. -->
-                <button class="cod-rel-fermer" @click="fermerPlateauFin()" aria-label="Fermer">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-                </button>
-
-                <div class="cod-rel-boite" role="dialog" aria-label="Le plateau dévoilé">
-                    <!-- ⚠️ RIEN AUTOUR DU PLATEAU, et c'est la demande. Il y a
-                         eu ici un titre, une légende des quatre camps, les
-                         noms sous chaque carte et une pastille sur celles qui
-                         avaient été retournées. Tout est parti : ce qu'on
-                         vient revoir, c'est L'IMAGE que l'espion avait sous
-                         les yeux au départ, et chacun de ces ajouts en
-                         éloignait. Une légende qui nomme les couleurs n'aide
-                         que la première fois ; les noms, eux, tiraient l'œil
-                         vers du texte alors qu'on cherche une répartition. -->
-                    <div class="cod-rel-defile">
-                        <div class="cod-grille cod-rel-plateau">
-                            <!-- ⚠️ `vue-espion` ET NON `revelee`. Les deux
-                                 colorent la carte, mais `revelee` est l'état
-                                 d'une carte qu'on vient de RETOURNER : son
-                                 aplat est plus franc, et les quatorze cartes
-                                 prises écrasaient les onze autres. Ici on ne
-                                 rejoue pas la partie, on remontre le plateau
-                                 tel qu'il était AU DÉBUT — donc la vue de
-                                 l'espion, d'un bout à l'autre, au même
-                                 dosage pour les vingt-cinq. -->
-                            <div class="cod-carte" v-for="c in codPlateauFin" :key="c.i"
-                                 :class="['vue-espion', 'camp-' + c.camp]">
-                                <img class="cod-portrait" :src="c.img" alt="" draggable="false">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
 
         <!-- 🆕 Badge EN LIVE discret en bas (pour utilisateurs NON connectés) -->
@@ -8015,7 +8016,411 @@
              ⚠️ Le texte dit une PERTE, pas un état. « Tu es en mode invité »
              décrit ; « cette partie n'a été comptée nulle part » fait bouger,
              surtout dans la seconde qui suit une victoire. -->
-        <div class="v2-fin-invite" v-if="ecranDeFin && !estConnecte">
+        <!-- ════════════════════════════════════════════════════════════
+             🏆 LE PODIUM DE FIN — un seul écran pour tous les modes
+             Retenu au banc /prototypes/podium-premium (7 déc. 2026). Les
+             écrans de fin de chaque mode portent `&& !podium` : ils ne
+             s'affichent plus, mais leurs fenêtres de relecture restent et
+             s'ouvrent par-dessus (z-index 80, le podium est à 70).
+             Les données : la propriété calculée `podium` ; la chronologie :
+             `lancerPodium` et les drapeaux de `pod`.
+             ════════════════════════════════════════════════════════════ -->
+        <div class="pod" v-if="podium" ref="podium"
+             :class="{ go: pod.go, camps: !!podium.equipes }">
+            <div class="pod-kj" aria-hidden="true">{{ podium.kj }}</div>
+            <!-- Le logo, celui de l accueil. ⚠️ PAS un bouton : ramener à
+                 l accueil depuis le podium ferait quitter la partie, et c est
+                 le rôle de « Retour », qui sait le faire proprement par mode. -->
+            <div class="pod-logo" aria-label="ShonenMaster">
+                <i aria-hidden="true">結</i><span>SHONEN<b>MASTER</b></span>
+            </div>
+
+            <!-- À GAUCHE : le gagnant, ou l'équipe gagnante -->
+            <div class="pod-g" ref="podG" :class="{ vu: pod.gagnant }"
+                 :style="podium.equipes ? { '--cc': podium.equipes[0].c } : null">
+                <div class="pod-scint" :class="{ on: pod.gagnant }"></div>
+                <template v-if="podium.vainqueur">
+                    <div class="pod-med"><img :src="podium.vainqueur.av" alt="" draggable="false" @error="$event.target.src='novice.png'"></div>
+                    <div class="pod-ent">{{ podium.mode }} · {{ podium.ent }}</div>
+                    <h1 :style="{ '--n': Math.max(5, podium.vainqueur.nom.length) }">{{ podium.vainqueur.nom }}</h1>
+                    <div class="pod-sc">{{ podium.vainqueur.avant ? podium.vainqueur.u + ' ' + podium.vainqueur.s : podium.vainqueur.s + ' ' + podium.vainqueur.u }}<template v-if="podium.vainqueur.sub"> — {{ podium.vainqueur.sub }}</template></div>
+                </template>
+                <template v-else>
+                    <div class="pod-med blason"><span>{{ podium.equipes[0].l }}</span></div>
+                    <div class="pod-ent">{{ podium.mode }} · ÉQUIPE GAGNANTE</div>
+                    <h1 :style="{ '--n': Math.max(5, podium.equipes[0].nom.length) }">{{ podium.equipes[0].nom }}</h1>
+                    <div class="pod-sc">{{ podium.equipes[0].score }} {{ podium.equipes[0].u }}</div>
+                    <div class="pod-trio">
+                        <div class="pod-tj" v-for="(p, j) in podium.equipes[0].joueurs.slice(0, 3)" :key="p.id"
+                             :class="{ mvp: j === 0, moi: p.id === playerId }">
+                            <i v-if="j === 0">MVP</i>
+                            <img :src="p.av" alt="" draggable="false" @error="$event.target.src='novice.png'">
+                            <span>{{ p.nom }}</span>
+                            <b>{{ p.s }} <small>{{ p.u }}</small></b>
+                        </div>
+                        <button class="pod-plus" v-if="podium.equipes[0].joueurs.length > 3"
+                                @click="pod.equipe = 0" title="Voir toute l'équipe">+{{ podium.equipes[0].joueurs.length - 3 }}</button>
+                    </div>
+                </template>
+            </div>
+
+            <!-- À DROITE : le classement, puis les boutons -->
+            <div class="pod-d">
+                <div class="pod-tete" :class="{ vu: pod.tete }">
+                    <h2>{{ podium.equipes ? 'CLASSEMENT DES ÉQUIPES' : podium.titre.toUpperCase() }}</h2>
+                    <span class="pod-nb" v-if="podium.equipes"><b>{{ podium.equipes.length }}</b>équipes<span class="pod-nbj"> · {{ podium.nb }} joueurs</span></span>
+                    <span class="pod-nb" v-else><b>{{ podium.nb }}</b>joueur<template v-if="podium.nb > 1">s</template><template v-if="podium.cites"><span class="pod-nb-sep">·</span><b>{{ podium.cites.n }}</b>{{ podium.cites.mot }}</template></span>
+                </div>
+                <template v-if="podium.top">
+                    <div class="pod-ln" v-for="(p, i) in podium.top" :key="p.id"
+                         :class="['p' + p.rg, { moi: p.moi, vu: i >= pod.seuil }]">
+                        <i>{{ p.rg }}</i>
+                        <img class="pod-av" :src="p.av" alt="" draggable="false" @error="$event.target.src='novice.png'">
+                        <span>{{ p.nom }}</span>
+                        <b><small>{{ p.u }}</small>{{ p.s }}</b>
+                    </div>
+                    <div class="pod-place" v-if="podium.moi" :class="{ vu: pod.moi }">
+                        <i>{{ podium.moi.rg }}<sup>e</sup></i>
+                        <img class="pod-av" :src="podium.moi.av" alt="" draggable="false" @error="$event.target.src='novice.png'">
+                        <span>Tu es {{ podium.moi.rg }}<sup>e</sup><small>sur {{ podium.nb }} joueurs</small></span>
+                        <b><small>{{ podium.moi.u }}</small>{{ podium.moi.s }}</b>
+                    </div>
+                </template>
+                <div class="pod-eqs" v-else :class="'n' + podium.equipes.length">
+                    <div class="pod-ln eq" v-for="(e, k) in podium.equipes" :key="e.cle"
+                         :class="['p' + e.rg, { moi: e.moi, vu: k >= pod.seuil }]" :style="{ '--cc': e.c }"
+                         @click="pod.equipe = k" :title="'Voir les ' + e.joueurs.length + ' joueurs'">
+                        <i>{{ e.rg }}</i>
+                        <div class="pod-eq-c">
+                            <span class="pod-eq-n"><em>{{ e.l }}</em>{{ e.nom }}<small v-if="e.moi">ton équipe</small></span>
+                            <div class="pod-eq-tr">
+                                <span class="pod-eq-j" v-for="p in e.joueurs.slice(0, 3)" :key="p.id" :class="{ moi: p.id === playerId }">
+                                    <img :src="p.av" alt="" draggable="false" @error="$event.target.src='novice.png'"><em>{{ p.nom }}</em>
+                                </span>
+                                <span class="pod-plus" v-if="e.joueurs.length > 3">+{{ e.joueurs.length - 3 }}</span>
+                            </div>
+                        </div>
+                        <b><small>{{ e.u }}</small>{{ e.score }}</b>
+                    </div>
+                </div>
+                <div class="pod-actions" :class="{ vu: pod.actions, seul: !isHost }">
+                    <button class="pod-voir" v-if="podium.voir" @click="podVoir" :title="podium.voir.t">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                        <span>{{ podium.voir.t }}</span>
+                    </button>
+                    <button class="pod-rejouer" v-if="isHost" :disabled="rejouerBusy" @click="podRejouer">Rejouer</button>
+                    <button class="pod-retour" @click="podRetour">Retour</button>
+                </div>
+            </div>
+
+            <!-- EN BAS : inscrit, les gains et la jauge ; invité, la note -->
+            <div class="pod-bas">
+            <template v-if="estConnecte">
+                <div class="pod-gains" v-if="cerGain && pod.bas">
+                    <div class="pod-gain x"><em>XP</em><b>+{{ cerGain.xp }}</b></div>
+                    <div class="pod-gain r"><img src="smoney.webp" alt="" draggable="false"><b>+{{ cerGain.rubis }}</b></div>
+                </div>
+                <div class="pod-jauge" :class="{ vu: pod.bas }">
+                    <div class="pod-rg"><small>RANG</small><span>{{ cerRang.nom }}</span></div>
+                    <div class="pod-bc" ref="cerPiste">
+                        <i class="pod-rempli" ref="cerJauge" :class="{ sec: cerSansTransition }" :style="{ width: cerPart + '%' }"></i>
+                    </div>
+                    <div class="pod-rg suiv"><small>PROCHAIN</small><span>{{ cerSuivant }}</span></div>
+                    <div class="pod-xpt"><b>{{ cerDansRang }}</b> / {{ cerParRang }} XP</div>
+                </div>
+            </template>
+            <div class="pod-note" v-else :class="{ vu: pod.bas }">
+                <i class="pod-scotch"></i>
+                <div class="pod-note-g" v-if="gainInvite">
+                    <div class="pod-gain x"><em>XP</em><b>+{{ gainInvite.xp }}</b></div>
+                    <div class="pod-gain r"><img src="smoney.webp" alt="" draggable="false"><b>+{{ gainInvite.rubis }}</b></div>
+                </div>
+                <div>
+                    <h4>PARTIE NON ENREGISTRÉE</h4>
+                    <p>En invité, rien ne compte : <button type="button" class="pod-lien" @click="connexionDepuisFin">connecte-toi</button> pour garder tes résultats.</p>
+                </div>
+            </div>
+            </div>
+
+            <!-- Le passage de rang -->
+            <div class="pod-voile" :class="{ on: pod.ru }"></div>
+            <div class="pod-ru" ref="podRu" v-if="pod.ru">
+                <div class="pod-ru-pre">Nouveau rang</div>
+                <div class="pod-ru-nm">{{ cerRang.nom }}</div>
+            </div>
+
+            <!-- La fiche d'une équipe : tous ses joueurs -->
+            <div class="pod-modal" v-if="podium.equipes && pod.equipe !== null" @click.self="pod.equipe = null">
+                <div class="pod-fiche" :style="{ '--cc': podium.equipes[pod.equipe].c }">
+                    <div class="pod-fh">
+                        <span class="pod-bl">{{ podium.equipes[pod.equipe].l }}</span>
+                        <div>
+                            <h3>{{ podium.equipes[pod.equipe].nom }}</h3>
+                            <small>{{ podium.equipes[pod.equipe].rg === 1 ? 'Victoire' : podium.equipes[pod.equipe].rg + 'e' }} · {{ podium.equipes[pod.equipe].score }} {{ podium.equipes[pod.equipe].u }}</small>
+                        </div>
+                        <button class="pod-x" @click="pod.equipe = null" aria-label="Fermer">×</button>
+                    </div>
+                    <ol>
+                        <li v-for="(p, j) in podium.equipes[pod.equipe].joueurs" :key="p.id" :class="{ moi: p.id === playerId }">
+                            <i>{{ j + 1 }}</i>
+                            <img :src="p.av" alt="" draggable="false" @error="$event.target.src='novice.png'">
+                            <span>{{ p.nom }}<small v-if="p.espion">espion</small></span>
+                            <b>{{ p.s }} <small>{{ p.u }}</small></b>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <!-- 🔍 LES RELECTURES DE FIN — sorties des anciens écrans de fin le 7 déc. 2026.
+             ⚠️ Elles vivaient DANS .rush-fin, .asc-fin, .dive-fin : ces écrans sont en
+             `v-if="… && !podium"`, donc le bouton du podium ouvrait un panneau absent
+             de la page. Ici, au niveau racine et APRÈS le podium, elles passent dessus. -->
+        <!-- ════════════════════════════════════════════════
+             🖼️ LA GALERIE — tous les portraits de CE joueur
+             ════════════════════════════════════════════════
+             ⚠️ LE NOM EST ENFIN ÉCRIT. Pendant la manche le serveur ne
+             l'envoie jamais — ni le nom du fichier, ni l'anime : le
+             premier disait la réponse en toutes lettres sous le portrait
+             à nommer. Ici la manche est finie, et c'est tout l'intérêt
+             de l'écran : on vient y chercher les visages qu'on n'a pas
+             su nommer.
+             ⚠️ L'ADRESSE GARDE SON JETON malgré tout : `/pic/<jeton>`
+             est la seule que le serveur sert pour `rushpic`.
+             ⚠️ L'ISSUE EST UN LISERÉ, PAS UNE PASTILLE. Trois états à
+             lire sur trente vignettes : une étiquette par carte aurait
+             doublé la hauteur de la grille pour une information qu'on
+             balaie. La couleur du cadre suffit, et la légende de
+             l'en-tête la décode une fois pour toutes. -->
+        <div class="rush-gal" v-if="rush.galOuverte" @click.self="fermerGalerieRush()">
+            <div class="rush-gal-boite" role="dialog" aria-label="Les personnages de la manche">
+                <header class="rush-gal-tete">
+                    <span class="rush-gal-titre">Les personnages</span>
+                    <!-- ⚠️ LE MOT ET SON PLURIEL DANS LE MÊME NŒUD. Un
+                         `<span v-if>` portant le « s » devenait un élément
+                         de flex à part, et l'espacement de la rangée se
+                         glissait dedans : on lisait « 18 trouvé s ». -->
+                    <span class="rush-gal-bilan">
+                        <i class="ok">{{ rushBilan.trouves }}</i>
+                        <span>trouvé{{ rushBilan.trouves > 1 ? 's' : '' }}</span>
+                        <em>·</em>
+                        <i class="ko">{{ rushBilan.rates }}</i>
+                        <span>raté{{ rushBilan.rates > 1 ? 's' : '' }}</span>
+                        <template v-if="rushBilan.jokers">
+                            <em>·</em>
+                            <i class="jk">{{ rushBilan.jokers }}</i>
+                            <span>passé{{ rushBilan.jokers > 1 ? 's' : '' }}</span>
+                        </template>
+                    </span>
+                    <button class="rush-gal-fermer" @click="fermerGalerieRush()" aria-label="Fermer">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M6 6l12 12M18 6L6 18"/>
+                        </svg>
+                    </button>
+                </header>
+
+                <div class="rush-gal-defile">
+                    <ol class="rush-gal-grille">
+                        <li v-for="(p, i) in rush.galerie" :key="i"
+                            class="rush-gal-carte" :class="p.issue">
+                            <span class="rush-gal-vue">
+                                <img :src="p.img" alt="" draggable="false"
+                                     loading="lazy" decoding="async">
+                            </span>
+                            <b>{{ p.nom }}</b>
+                            <u v-if="p.anime">{{ p.anime }}</u>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+        <!-- ============================================
+             📖 LA TOUR, RELUE
+             ============================================
+             On reprend la colonne du mode plutôt qu'une liste : le sommet
+             en haut, le sol en bas, un palier par étage. C'est la même
+             image que pendant la partie, et elle dit gratuitement une
+             chose qu'une liste aurait dû écrire — jusqu'où on est monté.
+
+             ⚠️ LES RÉPONSES N'ONT JAMAIS TRANSITÉ PENDANT LA PARTIE. Le
+             serveur les retire étage par étage (`getFloorDataForClient`)
+             et ne les envoie qu'ici, à la fin, par « ascension-relecture ».
+             Ne jamais aller les chercher ailleurs : il n'y a pas d'ailleurs. -->
+        <div class="asc-rel" v-if="asc.relOuverte" @click.self="fermerRelecture()">
+            <div class="asc-rel-boite" role="dialog" aria-label="La tour, relue">
+                <header class="asc-rel-tete">
+                    <span class="asc-rel-titre">La tour, relue</span>
+                    <span class="asc-rel-bilan">
+                        <i class="ok">{{ relNbTrouves }}</i> trouvé{{ relNbTrouves > 1 ? 's' : '' }}
+                        <em>·</em>
+                        <i class="ko">{{ relNbRates }}</i> raté{{ relNbRates > 1 ? 's' : '' }}
+                    </span>
+                    <button class="asc-rel-fermer" @click="fermerRelecture()" aria-label="Fermer">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </header>
+
+                <!-- Le filtre ne paraît que s'il y a quelque chose à
+                     filtrer : sur un sans-faute, deux onglets dont un vide. -->
+                <div class="asc-rel-filtres" v-if="relNbRates">
+                    <button :class="{ on: !asc.relRatesSeuls }"
+                            @click="asc.relRatesSeuls = false">Toute la tour</button>
+                    <button :class="{ on: asc.relRatesSeuls }"
+                            @click="basculerRelRates()">Ce que j'ai raté · {{ relNbRates }}</button>
+                </div>
+
+                <div class="asc-rel-defile">
+                    <span class="asc-rel-cap haut" v-if="!asc.relRatesSeuls">Sommet</span>
+
+                    <ol class="asc-rel-tour">
+                        <li v-for="p in relPaliers" :key="p.n"
+                            class="asc-rel-palier"
+                            :class="[p.issue, { ouvert: asc.relOuvert === p.n, arret: p.arret }]">
+
+                            <!-- ⚠️ LE REPÈRE SE POSE AU-DESSUS DU PALIER, pas
+                                 en dessous. La liste descend du sommet vers le
+                                 sol : la frontière entre « jamais vu » et
+                                 « grimpé » passe donc JUSTE AVANT le dernier
+                                 étage touché. Rendu en dessous, le trait
+                                 laissait cet étage-là du mauvais côté — on
+                                 lisait un palier joué parmi les inatteints. -->
+                            <span class="asc-rel-arret" v-if="p.arret && !asc.relRatesSeuls">
+                                tu t'es arrêté ici
+                            </span>
+
+                            <button class="asc-rel-ligne" @click="basculerPalier(p.n)"
+                                    :aria-expanded="asc.relOuvert === p.n ? 'true' : 'false'">
+                                <span class="asc-rel-n">{{ p.n }}</span>
+                                <!-- La pastille dit l'issue SANS la couleur seule :
+                                     un signe plein, une croix, un tiret. -->
+                                <span class="asc-rel-issue" :aria-label="p.issue === 'trouve' ? 'trouvé' : p.issue === 'rate' ? 'raté' : 'jamais atteint'">
+                                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                                        <path v-if="p.issue === 'trouve'" d="M3.5 8.4l3 3 6-6.4"/>
+                                        <path v-else-if="p.issue === 'rate'" d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>
+                                        <path v-else d="M4 8h8"/>
+                                    </svg>
+                                </span>
+                                <span class="asc-rel-texte">
+                                    <b>{{ p.label }}</b>
+                                    <i>{{ apercuPalier(p) }}</i>
+                                </span>
+                                <svg class="asc-rel-chev" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M6 9l6 6 6-6"/>
+                                </svg>
+                            </button>
+
+                            <div class="asc-rel-corps" v-if="asc.relOuvert === p.n">
+                                <p class="asc-rel-consigne" v-if="p.consigne">{{ p.consigne }}</p>
+                                <ul class="asc-rel-rep" :class="'t-' + p.type">
+                                    <li v-for="(r, k) in p.reponses" :key="k" :class="{ paire: r.t2 }">
+                                        <span class="bout">
+                                            <img v-if="r.img" :src="r.img" alt="" loading="lazy">
+                                            <span class="dit">
+                                                <b>{{ r.t }}</b>
+                                                <i v-if="r.s">{{ r.s }}</i>
+                                            </span>
+                                        </span>
+                                        <!-- Le fil de la Liaison : les deux bouts
+                                             sur la même ligne, reliés comme à l'écran. -->
+                                        <template v-if="r.t2">
+                                            <svg class="fil" viewBox="0 0 24 10" aria-hidden="true">
+                                                <path d="M1 5h22M18 1l5 4-5 4"/>
+                                            </svg>
+                                            <span class="bout">
+                                                <img v-if="r.img2" :src="r.img2" alt="" loading="lazy">
+                                                <span class="dit"><b>{{ r.t2 }}</b></span>
+                                            </span>
+                                        </template>
+                                    </li>
+                                </ul>
+                            </div>
+                        </li>
+                    </ol>
+
+                    <span class="asc-rel-cap bas" v-if="!asc.relRatesSeuls">Sol</span>
+                </div>
+            </div>
+        </div>
+        <!-- ============================================
+             🗺️ LE PLATEAU, DÉVOILÉ
+             ============================================
+             Les vingt-cinq cartes avec leur camp. C'est le moment « ahhh
+             c'était ÇA », et la capture d'écran que les gens postent.
+
+             ⚠️ LES VRAIES CARTES DU JEU, pas un dessin qui leur
+             ressemble : `.cod-grille` et `.cod-carte` sont repris tels
+             quels, forcés à l'état « révélée », et seul le CÔTÉ change
+             (`--cod-cote`). Une seconde écriture du plateau aurait
+             divergé de la première au premier réglage de cadre.
+             ⚠️ `codPlateauFin` sort de `gameEndData` et non de
+             `cod.grille` : le serveur range la fin dans
+             `winnerScreenData`, donc elle survit à un rafraîchissement. -->
+        <div class="cod-rel" v-if="cod.revoirPlateau" @click.self="fermerPlateauFin()">
+            <!-- ⚠️ LA FERMETURE EST HORS DE LA BOÎTE, au coin de l'écran.
+                 Posée dedans, elle se retrouvait SUR la carte du coin — et
+                 la boîte n'a plus d'en-tête où la loger puisqu'on a tout
+                 retiré autour du plateau. C'est le montage d'une visionneuse
+                 d'image, et c'est exactement ce qu'est devenu ce panneau. -->
+            <button class="cod-rel-fermer" @click="fermerPlateauFin()" aria-label="Fermer">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+
+            <div class="cod-rel-boite" role="dialog" aria-label="Le plateau dévoilé">
+                <!-- ⚠️ RIEN AUTOUR DU PLATEAU, et c'est la demande. Il y a
+                     eu ici un titre, une légende des quatre camps, les
+                     noms sous chaque carte et une pastille sur celles qui
+                     avaient été retournées. Tout est parti : ce qu'on
+                     vient revoir, c'est L'IMAGE que l'espion avait sous
+                     les yeux au départ, et chacun de ces ajouts en
+                     éloignait. Une légende qui nomme les couleurs n'aide
+                     que la première fois ; les noms, eux, tiraient l'œil
+                     vers du texte alors qu'on cherche une répartition. -->
+                <div class="cod-rel-defile">
+                    <div class="cod-grille cod-rel-plateau">
+                        <!-- ⚠️ `vue-espion` ET NON `revelee`. Les deux
+                             colorent la carte, mais `revelee` est l'état
+                             d'une carte qu'on vient de RETOURNER : son
+                             aplat est plus franc, et les quatorze cartes
+                             prises écrasaient les onze autres. Ici on ne
+                             rejoue pas la partie, on remontre le plateau
+                             tel qu'il était AU DÉBUT — donc la vue de
+                             l'espion, d'un bout à l'autre, au même
+                             dosage pour les vingt-cinq. -->
+                        <div class="cod-carte" v-for="c in codPlateauFin" :key="c.i"
+                             :class="['vue-espion', 'camp-' + c.camp]">
+                            <img class="cod-portrait" :src="c.img" alt="" draggable="false">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- La relecture : les sept questions, ce qu'on a répondu, et
+             où ça nous a menés. -->
+        <div class="dive-gal" v-if="dive.galOuverte" @click.self="dive.galOuverte = false">
+            <div class="dive-gal-boite">
+                <div class="dive-gal-tete">
+                    <span class="dive-gal-titre">Ta plongée</span>
+                    <span class="dive-gal-bilan">{{ diveBilan }}</span>
+                    <button class="dive-gal-fermer" @click="dive.galOuverte = false" aria-label="Fermer">✕</button>
+                </div>
+                <div class="dive-gal-defile">
+                    <div v-for="r in dive.relecture" :key="r.numero" class="dive-gal-ligne"
+                         :class="{ rate: !r.nom }"
+                         :style="{ '--pc': divePalierCouleur(r.palier) }">
+                        <span class="dive-gal-n">{{ r.numero }}</span>
+                        <span class="dive-gal-txt">
+                            <span class="dive-gal-q" v-html="r.question"></span>
+                            <span class="dive-gal-rep">{{ r.nom || 'Rien trouvé' }}<span
+                                class="dive-gal-pal" v-if="r.nom"> · {{ diveNomPalier(r.palier) }}</span><span
+                                class="dive-gal-pal" v-if="r.partage > 1"> · partagée à {{ r.partage }}</span></span>
+                        </span>
+                        <span class="dive-gal-m">{{ r.delta >= 0 ? '+' : '−' }}{{ diveFmt(r.delta) }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="v2-fin-invite" v-if="ecranDeFin && !estConnecte && !podium">
             <p class="v2-fin-invite-txt">
                 <!-- 🔒 ⚠️ `aria-hidden` : le cadenas REPETE ce que la phrase
                      dit deja. Annonce par un lecteur d ecran, il ajouterait
@@ -8041,7 +8446,7 @@
              FINIT qui compte, sinon une mauvaise fin ne coûterait rien.
              Le record reste affiché à côté, parce que c'est lui dont on se
              souvient. -->
-        <div class="dive-fin" v-if="gameEnded && gameEndData && gameEndData.gameMode === 'dive'">
+        <div class="dive-fin" v-if="gameEnded && gameEndData && gameEndData.gameMode === 'dive' && !podium">
             <!-- ⚠️ AU GABARIT DE RUSH ET D'ASCENSION, et volontairement : pas
                  de cadre, pas de clip-path, un titre discret en capitales, des
                  lignes séparées par un filet. La première version avait sa
@@ -8088,34 +8493,9 @@
                 </div>
             </div>
 
-            <!-- La relecture : les sept questions, ce qu'on a répondu, et
-                 où ça nous a menés. -->
-            <div class="dive-gal" v-if="dive.galOuverte" @click.self="dive.galOuverte = false">
-                <div class="dive-gal-boite">
-                    <div class="dive-gal-tete">
-                        <span class="dive-gal-titre">Ta plongée</span>
-                        <span class="dive-gal-bilan">{{ diveBilan }}</span>
-                        <button class="dive-gal-fermer" @click="dive.galOuverte = false" aria-label="Fermer">✕</button>
-                    </div>
-                    <div class="dive-gal-defile">
-                        <div v-for="r in dive.relecture" :key="r.numero" class="dive-gal-ligne"
-                             :class="{ rate: !r.nom }"
-                             :style="{ '--pc': divePalierCouleur(r.palier) }">
-                            <span class="dive-gal-n">{{ r.numero }}</span>
-                            <span class="dive-gal-txt">
-                                <span class="dive-gal-q" v-html="r.question"></span>
-                                <span class="dive-gal-rep">{{ r.nom || 'Rien trouvé' }}<span
-                                    class="dive-gal-pal" v-if="r.nom"> · {{ diveNomPalier(r.palier) }}</span><span
-                                    class="dive-gal-pal" v-if="r.partage > 1"> · partagée à {{ r.partage }}</span></span>
-                            </span>
-                            <span class="dive-gal-m">{{ r.delta >= 0 ? '+' : '−' }}{{ diveFmt(r.delta) }}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
 
-        <div class="rush-fin" v-if="gameEnded && gameEndData && gameEndData.gameMode === 'rush'">
+        <div class="rush-fin" v-if="gameEnded && gameEndData && gameEndData.gameMode === 'rush' && !podium">
             <div class="rush-fin-boite">
                 <span class="rush-fin-titre">Meilleures séries</span>
 
@@ -8166,64 +8546,6 @@
                 </div>
             </div>
 
-            <!-- ════════════════════════════════════════════════
-                 🖼️ LA GALERIE — tous les portraits de CE joueur
-                 ════════════════════════════════════════════════
-                 ⚠️ LE NOM EST ENFIN ÉCRIT. Pendant la manche le serveur ne
-                 l'envoie jamais — ni le nom du fichier, ni l'anime : le
-                 premier disait la réponse en toutes lettres sous le portrait
-                 à nommer. Ici la manche est finie, et c'est tout l'intérêt
-                 de l'écran : on vient y chercher les visages qu'on n'a pas
-                 su nommer.
-                 ⚠️ L'ADRESSE GARDE SON JETON malgré tout : `/pic/<jeton>`
-                 est la seule que le serveur sert pour `rushpic`.
-                 ⚠️ L'ISSUE EST UN LISERÉ, PAS UNE PASTILLE. Trois états à
-                 lire sur trente vignettes : une étiquette par carte aurait
-                 doublé la hauteur de la grille pour une information qu'on
-                 balaie. La couleur du cadre suffit, et la légende de
-                 l'en-tête la décode une fois pour toutes. -->
-            <div class="rush-gal" v-if="rush.galOuverte" @click.self="fermerGalerieRush()">
-                <div class="rush-gal-boite" role="dialog" aria-label="Les personnages de la manche">
-                    <header class="rush-gal-tete">
-                        <span class="rush-gal-titre">Les personnages</span>
-                        <!-- ⚠️ LE MOT ET SON PLURIEL DANS LE MÊME NŒUD. Un
-                             `<span v-if>` portant le « s » devenait un élément
-                             de flex à part, et l'espacement de la rangée se
-                             glissait dedans : on lisait « 18 trouvé s ». -->
-                        <span class="rush-gal-bilan">
-                            <i class="ok">{{ rushBilan.trouves }}</i>
-                            <span>trouvé{{ rushBilan.trouves > 1 ? 's' : '' }}</span>
-                            <em>·</em>
-                            <i class="ko">{{ rushBilan.rates }}</i>
-                            <span>raté{{ rushBilan.rates > 1 ? 's' : '' }}</span>
-                            <template v-if="rushBilan.jokers">
-                                <em>·</em>
-                                <i class="jk">{{ rushBilan.jokers }}</i>
-                                <span>passé{{ rushBilan.jokers > 1 ? 's' : '' }}</span>
-                            </template>
-                        </span>
-                        <button class="rush-gal-fermer" @click="fermerGalerieRush()" aria-label="Fermer">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M6 6l12 12M18 6L6 18"/>
-                            </svg>
-                        </button>
-                    </header>
-
-                    <div class="rush-gal-defile">
-                        <ol class="rush-gal-grille">
-                            <li v-for="(p, i) in rush.galerie" :key="i"
-                                class="rush-gal-carte" :class="p.issue">
-                                <span class="rush-gal-vue">
-                                    <img :src="p.img" alt="" draggable="false"
-                                         loading="lazy" decoding="async">
-                                </span>
-                                <b>{{ p.nom }}</b>
-                                <u v-if="p.anime">{{ p.anime }}</u>
-                            </li>
-                        </ol>
-                    </div>
-                </div>
-            </div>
         </div>
         <!-- ============================================
              ✅❌ ÉCRAN DE FIN CHOICE — le podium
@@ -8236,7 +8558,7 @@
              toujours par diverger. En partageant la feuille, une retouche
              faite ici se voit partout. Seule la DONNÉE change — Rush compte
              des portraits trouvés, Choice des manches tenues. -->
-        <div class="rush-fin chx-fin" v-if="gameEnded && lobbyMode === 'choice' && ch.classement">
+        <div class="rush-fin chx-fin" v-if="gameEnded && lobbyMode === 'choice' && ch.classement && !podium">
             <div class="rush-fin-boite">
                 <span class="rush-fin-titre">
                     {{ ch.classement[0] && ch.classement[0].vivant ? 'Vainqueur' : 'Personne ne reste' }}
@@ -8291,7 +8613,7 @@
         <!-- Ce n'est pas un score qu'on lit ici mais une altitude : chacun a
              grimpé seul, et ce qui les sépare c'est l'étage où ils se sont
              arrêtés. Le classement se dévoile du dernier au premier. -->
-        <div class="asc-fin" v-if="gameEnded && gameEndData && gameEndData.gameMode === 'ascension'">
+        <div class="asc-fin" v-if="gameEnded && gameEndData && gameEndData.gameMode === 'ascension' && !podium">
             <div class="asc-fin-boite">
                 <span class="asc-fin-titre">Résultats de l'ascension</span>
 
@@ -8348,119 +8670,12 @@
                 </div>
             </div>
 
-            <!-- ============================================
-                 📖 LA TOUR, RELUE
-                 ============================================
-                 On reprend la colonne du mode plutôt qu'une liste : le sommet
-                 en haut, le sol en bas, un palier par étage. C'est la même
-                 image que pendant la partie, et elle dit gratuitement une
-                 chose qu'une liste aurait dû écrire — jusqu'où on est monté.
-
-                 ⚠️ LES RÉPONSES N'ONT JAMAIS TRANSITÉ PENDANT LA PARTIE. Le
-                 serveur les retire étage par étage (`getFloorDataForClient`)
-                 et ne les envoie qu'ici, à la fin, par « ascension-relecture ».
-                 Ne jamais aller les chercher ailleurs : il n'y a pas d'ailleurs. -->
-            <div class="asc-rel" v-if="asc.relOuverte" @click.self="fermerRelecture()">
-                <div class="asc-rel-boite" role="dialog" aria-label="La tour, relue">
-                    <header class="asc-rel-tete">
-                        <span class="asc-rel-titre">La tour, relue</span>
-                        <span class="asc-rel-bilan">
-                            <i class="ok">{{ relNbTrouves }}</i> trouvé{{ relNbTrouves > 1 ? 's' : '' }}
-                            <em>·</em>
-                            <i class="ko">{{ relNbRates }}</i> raté{{ relNbRates > 1 ? 's' : '' }}
-                        </span>
-                        <button class="asc-rel-fermer" @click="fermerRelecture()" aria-label="Fermer">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-                        </button>
-                    </header>
-
-                    <!-- Le filtre ne paraît que s'il y a quelque chose à
-                         filtrer : sur un sans-faute, deux onglets dont un vide. -->
-                    <div class="asc-rel-filtres" v-if="relNbRates">
-                        <button :class="{ on: !asc.relRatesSeuls }"
-                                @click="asc.relRatesSeuls = false">Toute la tour</button>
-                        <button :class="{ on: asc.relRatesSeuls }"
-                                @click="basculerRelRates()">Ce que j'ai raté · {{ relNbRates }}</button>
-                    </div>
-
-                    <div class="asc-rel-defile">
-                        <span class="asc-rel-cap haut" v-if="!asc.relRatesSeuls">Sommet</span>
-
-                        <ol class="asc-rel-tour">
-                            <li v-for="p in relPaliers" :key="p.n"
-                                class="asc-rel-palier"
-                                :class="[p.issue, { ouvert: asc.relOuvert === p.n, arret: p.arret }]">
-
-                                <!-- ⚠️ LE REPÈRE SE POSE AU-DESSUS DU PALIER, pas
-                                     en dessous. La liste descend du sommet vers le
-                                     sol : la frontière entre « jamais vu » et
-                                     « grimpé » passe donc JUSTE AVANT le dernier
-                                     étage touché. Rendu en dessous, le trait
-                                     laissait cet étage-là du mauvais côté — on
-                                     lisait un palier joué parmi les inatteints. -->
-                                <span class="asc-rel-arret" v-if="p.arret && !asc.relRatesSeuls">
-                                    tu t'es arrêté ici
-                                </span>
-
-                                <button class="asc-rel-ligne" @click="basculerPalier(p.n)"
-                                        :aria-expanded="asc.relOuvert === p.n ? 'true' : 'false'">
-                                    <span class="asc-rel-n">{{ p.n }}</span>
-                                    <!-- La pastille dit l'issue SANS la couleur seule :
-                                         un signe plein, une croix, un tiret. -->
-                                    <span class="asc-rel-issue" :aria-label="p.issue === 'trouve' ? 'trouvé' : p.issue === 'rate' ? 'raté' : 'jamais atteint'">
-                                        <svg viewBox="0 0 16 16" aria-hidden="true">
-                                            <path v-if="p.issue === 'trouve'" d="M3.5 8.4l3 3 6-6.4"/>
-                                            <path v-else-if="p.issue === 'rate'" d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>
-                                            <path v-else d="M4 8h8"/>
-                                        </svg>
-                                    </span>
-                                    <span class="asc-rel-texte">
-                                        <b>{{ p.label }}</b>
-                                        <i>{{ apercuPalier(p) }}</i>
-                                    </span>
-                                    <svg class="asc-rel-chev" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M6 9l6 6 6-6"/>
-                                    </svg>
-                                </button>
-
-                                <div class="asc-rel-corps" v-if="asc.relOuvert === p.n">
-                                    <p class="asc-rel-consigne" v-if="p.consigne">{{ p.consigne }}</p>
-                                    <ul class="asc-rel-rep" :class="'t-' + p.type">
-                                        <li v-for="(r, k) in p.reponses" :key="k" :class="{ paire: r.t2 }">
-                                            <span class="bout">
-                                                <img v-if="r.img" :src="r.img" alt="" loading="lazy">
-                                                <span class="dit">
-                                                    <b>{{ r.t }}</b>
-                                                    <i v-if="r.s">{{ r.s }}</i>
-                                                </span>
-                                            </span>
-                                            <!-- Le fil de la Liaison : les deux bouts
-                                                 sur la même ligne, reliés comme à l'écran. -->
-                                            <template v-if="r.t2">
-                                                <svg class="fil" viewBox="0 0 24 10" aria-hidden="true">
-                                                    <path d="M1 5h22M18 1l5 4-5 4"/>
-                                                </svg>
-                                                <span class="bout">
-                                                    <img v-if="r.img2" :src="r.img2" alt="" loading="lazy">
-                                                    <span class="dit"><b>{{ r.t2 }}</b></span>
-                                                </span>
-                                            </template>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </li>
-                        </ol>
-
-                        <span class="asc-rel-cap bas" v-if="!asc.relRatesSeuls">Sol</span>
-                    </div>
-                </div>
-            </div>
         </div>
 
         <!-- ============================================
              ÉCRAN DE FIN BOMBANIME
              ============================================ -->
-        <div class="bombanime-winner-screen" v-if="gameEnded && gameEndData && gameEndData.gameMode === 'bombanime'">
+        <div class="bombanime-winner-screen" v-if="gameEnded && gameEndData && gameEndData.gameMode === 'bombanime' && !podium">
             <div class="winner-content">
                 <!-- Couronne animée -->
                 <div class="winner-crown">
@@ -9075,7 +9290,7 @@
              fin (`.v2-end`, `.rush-fin`, `.chx-fin`) ont des mises en page
              differentes ; celle-ci se pose PAR-DESSUS et ne leur demande
              rien, donc elle ne s ecrit qu une fois. -->
-        <div class="v2-cer" v-if="cerVisible" :class="{ on: cerEntree, sort: cerSortie }">
+        <div class="v2-cer" v-if="cerVisible && !podium" :class="{ on: cerEntree, sort: cerSortie }">
             <!-- ⚠️ Le voile ET le calque central portent la fermeture. Le
                  central est en `inset: 0` PAR-DESSUS le voile : sans lui, un
                  clic tombe a cote du bloc n atteindrait jamais le voile, et

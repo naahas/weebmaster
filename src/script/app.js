@@ -1320,6 +1320,22 @@ createApp({
                 // ⚠️ « Montee » et pas « Difficulte » : le reglage ne dit pas
                 // si c est dur, il dit si ca DEVIENT dur au fil de la serie.
                 montee: true,
+                // 🎯 L AXE COMPARE, et la liste des axes. Meme raison que
+                // `filtres` juste en dessous : la liste part VIDE et ne se
+                // remplit que par le serveur.
+                theme: 'fans',
+                themes: [],
+                // ⚠️ LE MOT SOUS LE NOMBRE VIENT DU SERVEUR. Il etait ecrit
+                // en dur dans le gabarit (« favoris ») : un second axe
+                // sortait donc ses episodes sous le mot du premier. Le defaut
+                // n est la que pour le temps d avant `clash-game-started`.
+                unite: 'FAVORIS',
+                // ⚠️ ET LA QUESTION DU HAUT, pour la meme raison exactement.
+                // Ecrite en dur dans le gabarit, l axe des episodes demandait
+                // « Qui est le plus populaire ? » au-dessus de deux series
+                // qu on compare en LONGUEUR — une question fausse a l ecran,
+                // qu aucun test ne lit.
+                question: 'Qui est le plus populaire ?',
                 // 🔍 Le filtre joue, et LA LISTE de ce qui existe.
                 // ⚠️ `filtres` part VIDE et ne se remplit que par le serveur :
                 // recopier les filtres ici en ferait deux listes a tenir
@@ -2090,6 +2106,13 @@ createApp({
             conseilHistorique: '<b>Connecte-toi</b> pour avoir ton propre historique '
                 + 'de questions et éviter de retomber sur les mêmes.',
             cerGain: null,             // { xp, rubis, victoire, mode }
+            // 👤 Ce qu un INVITE aurait gagne (evenement `gain-invite`) : sa note
+            // du podium le montre, rien n est credite.
+            gainInvite: null,
+            // 🏆 LE PODIUM DE FIN (7 dec. 2026) — un seul ecran pour tous les
+            // modes, retenu au banc /prototypes/podium-premium. Ces drapeaux
+            // sont sa chronologie : voir `lancerPodium`.
+            pod: { go: false, seuil: 99, tete: false, moi: false, gagnant: false, bas: false, actions: false, equipe: null, ru: false },
             cerRang: { nom: '', couleur: '#fff' },   // le rang AFFICHE, qui bascule
             cerSuivant: '',            // le nom du rang d apres
             cerSuivantCouleur: '#6e6e7b',
@@ -2150,7 +2173,6 @@ createApp({
             campMenuDecal: 0,           // recalage du menu de camp quand il sort de la grille
             kickArme: null,             // la vignette qui attend son second clic pour exclure
             // Grouper les vignettes par camp. Affichage seul : rien ne part au serveur.
-            triParCamp: false,
             tabConflict: false,   // un autre onglet du même navigateur tient déjà la partie
             booting: true,        // tant que l'état serveur n'est pas connu, on n'affiche aucun écran
             questionShown: false, // passe à vrai quand le premier panel de question est visible
@@ -2651,16 +2673,42 @@ createApp({
         // ⚠️ LE DÉSORDRE EST REPRODUCTIBLE — un sinus, pas `Math.random`.
         // Deux parties doivent casser pareil : sinon on ne peut pas comparer
         // deux captures, et un défaut d'animation devient introuvable.
-        // 🔍 Le nom du filtre choisi, pour la valeur de droite du tiroir.
-        // ⚠️ IL SE LIT DANS LA LISTE DU SERVEUR, il ne se recopie pas. Une
-        // table de correspondance ici aurait affiche l identifiant brut
-        // (« protagonistes ») le jour ou un filtre serait ajoute cote
-        // serveur sans qu on pense a revenir ici — le defaut exact qui a
-        // fait sortir « clash » en minuscules dans le panneau.
-        // ⚠️ Et le repli est « Tout » et non vide : la liste arrive par
-        // socket, donc elle est vide pendant les premieres millisecondes.
-        clashNomDuFiltre() {
-            const f = (this.clash.filtres || []).find((x) => x.id === this.clash.filtre);
+        // 🎯 Le nom de l axe choisi. Il se LIT dans la liste du serveur, il ne
+        // se recopie pas : un axe ajoute la-bas s affiche ici sans qu on y
+        // touche. Le repli « Popularité » est le nom du defaut du serveur, et
+        // il ne sert que les quelques millisecondes ou la liste n est pas
+        // encore arrivee. ⚠️ C est un NOM D AFFICHAGE : l identifiant de l axe
+        // reste `fans`, en base comme dans le palmares.
+        clashNomDuTheme() {
+            const t = (this.clash.themes || []).find((x) => x.id === this.clash.theme);
+            return t ? t.nom : 'Popularité';
+        },
+        // 🔍 LES SOUS-THEMES — les filtres DE L AXE EN COURS, et eux seuls.
+        //
+        // ⚠️ C EST CETTE RESTRICTION QUI REND LES DEUX LIGNES TENABLES. Elles
+        // avaient ete fondues en une le 7 dec. 2026, parce qu en deux reglages
+        // libres on pouvait LIRE a l ecran « Thème : Épisodes » au-dessus de
+        // « Filtre : Protagonistes » — un etat que le tirage ignore
+        // (`vivierDe` retombe sur « tout »), donc un mensonge a l ecran. Adem
+        // a redemande deux lignes le meme jour ; l etat impossible ne revient
+        // pas, parce que la seconde ligne ne PROPOSE que ce que l axe en cours
+        // offre, et que changer d axe repose le sous-theme sur son defaut.
+        //
+        // ⚠️ ON LIT DANS `clash.themes`, PAS DANS `clash.filtres`. Les deux
+        // arrivent du serveur, mais `filtres` est « ceux de l axe en cours » :
+        // entre le clic sur un axe et la diffusion qui suit, il porte encore
+        // ceux de l axe d avant, et la ligne aurait clignote. `themes` porte
+        // les filtres DE CHAQUE axe, donc la bonne liste est connue sur-le-champ.
+        //
+        // Le repli est une liste a un seul element : les boutons ne
+        // disparaissent jamais, meme le temps d un aller-retour.
+        clashSousThemes() {
+            const t = (this.clash.themes || []).find((x) => x.id === this.clash.theme);
+            const fs = t && t.filtres && t.filtres.length ? t.filtres : null;
+            return fs || [{ id: 'tout', nom: 'Tout' }];
+        },
+        clashNomDuSousTheme() {
+            const f = this.clashSousThemes.find((x) => x.id === (this.clash.filtre || 'tout'));
             return f ? f.nom : 'Tout';
         },
         clashMorceaux() {
@@ -2830,6 +2878,138 @@ createApp({
             if (this.lobbyMode === 'choice' && this.ch && this.ch.classement) return true;
             return false;
         },
+        // ════════════════════════════════════════════════
+        // 🏆 LE PODIUM DE FIN — un seul écran pour tous les modes
+        // ════════════════════════════════════════════════
+        // Retenu au banc /prototypes/podium-premium (Adem, 7 déc. 2026) : le
+        // gagnant à gauche, le classement à droite, l XP et les rubis en bas.
+        // Il REMPLACE les écrans de fin propres à chaque mode — leurs `v-if`
+        // portent désormais `&& !podium`. Leurs fenêtres de relecture (galerie
+        // du Rush, étages d Ascension, plateau de Codanime, réponses de Dive)
+        // restent, et s ouvrent par-dessus.
+        //
+        // ⚠️ CE CALCUL NE FAIT QUE TRADUIRE. Chaque mode envoie sa fin sous
+        // une forme à lui ; on la ramène à des lignes { rg, id, nom, av, s, u,
+        // sub } ou à des équipes. Le classement reste celui du serveur, jamais
+        // retrié ici sauf là où il n en envoie pas (quiz solo).
+        podium() {
+            const d = this.gameEndData || {};
+            const lm = this.lobbyMode;
+            const joueurs = this.lobbyPlayers || [];
+            // Dive, Choice, Collect et le quiz aux points n envoient pas d avatar :
+            // on le retrouve dans le salon par l identifiant.
+            const av = (id, f) => {
+                if (!f) { const p = joueurs.find(x => x.playerId === id); f = p && p.avatarUrl; }
+                return this.srcAvatar(f);
+            };
+            const fmt = (n) => Number(n || 0).toLocaleString('fr-FR');
+            let cle = null, titre = 'Classement', lignes = null, equipes = null, ent = 'VAINQUEUR', cites = null;
+
+            if (this.col && this.col.etat && this.col.etat.vainqueur && this.col.fin >= 2) {
+                // Collect : le seul mode qui ne passe pas par `gameEnded`.
+                const n = this.col.etat.setsPourGagner;
+                cle = 'collect'; titre = 'Premier à poser ses sets';
+                lignes = this.colClassement.map(j => ({ rg: j.rang, id: j.playerId, nom: j.nom, av: av(j.playerId), s: j.sets + '/' + n, u: 'sets' }));
+            } else if (!this.gameEnded) {
+                return null;
+            } else if (d.gameMode === 'rush') {
+                cle = 'rush'; titre = 'Meilleures séries';
+                lignes = (d.classement || []).map((j, i) => ({ rg: i + 1, id: j.playerId, nom: j.username, av: av(j.playerId, j.avatarUrl),
+                    s: String(j.record || 0), u: 'série', avant: true, sub: (j.trouves || 0) + ' trouvé' + (j.trouves > 1 ? 's' : '') }));
+            } else if (d.gameMode === 'ascension') {
+                const total = this.asc.total || this.asc.etages || 15;
+                cle = 'ascension'; titre = 'Le sommet';
+                lignes = (d.podium || []).map((j, i) => ({ rg: j.rank || i + 1, id: j.playerId, nom: j.username, av: av(j.playerId, j.avatarUrl),
+                    s: Math.min(total, (j.floor || 0) + 1) + '/' + total, u: 'étage', sub: j.sommet ? 'au sommet' : '' }));
+            } else if (d.gameMode === 'dive') {
+                cle = 'dive'; titre = 'Profondeur atteinte';
+                lignes = (d.classement || []).map((j, i) => ({ rg: i + 1, id: j.playerId, nom: j.username, av: av(j.playerId),
+                    s: '−' + this.diveFmt(j.profondeur), u: 'm', sub: j.record > j.profondeur ? 'record ' + this.diveFmt(j.record) + ' m' : '' }));
+            } else if (d.gameMode === 'bombanime') {
+                cle = 'bombanime'; titre = 'Dernier survivant';
+                const w = d.winner;
+                lignes = (d.ranking || []).map((j, i) => {
+                    const gagne = !!w && j.playerId === w.playerId;
+                    return { rg: j.rank || i + 1, id: j.playerId, nom: j.username, av: av(j.playerId, gagne ? w.avatarUrl : null),
+                        s: gagne ? 'Survivant' : 'Éliminé', u: '', sub: '' };
+                });
+                if (!w) ent = 'AUCUN SURVIVANT';
+                // ⚠️ `namesUsed` compte TOUTE la partie (`persosTrouves`, un compteur de
+                // salon), pas le vainqueur. Posé sous son nom, même suivi de « dans la
+                // partie », il se lisait comme SON score (Adem, 7 déc. 2026) : il vit
+                // donc dans l en-tête du classement, à côté du nombre de joueurs.
+                // Le mot suit le filtre — on n y cite pas des personnages partout.
+                const nc = Number(d.namesUsed) || 0;
+                if (nc) {
+                    const [un, pl] = d.serie === 'Manganime' ? ['œuvre citée', 'œuvres citées']
+                        : d.serie === 'Studio' ? ['studio cité', 'studios cités'] : ['perso cité', 'persos cités'];
+                    cites = { n: nc, mot: nc > 1 ? pl : un };
+                }
+            } else if (lm === 'choice' && this.ch && this.ch.classement) {
+                cle = 'choice';
+                lignes = this.ch.classement.map((j, i) => ({ rg: i + 1, id: j.playerId, nom: j.username, av: av(j.playerId), s: String(j.manche || 0), u: 'manche' }));
+            } else if (d.gameMode === 'codanime') {
+                cle = 'codanime';
+                const moi = this.playerId;
+                equipes = this.codCampsFin.map((c, i) => ({
+                    cle: c.team, l: c.team === 'A' ? '青' : '赤', nom: c.nom.replace(/^Équipe (\w)/, (m, x) => 'Équipe ' + x.toUpperCase()),
+                    c: c.team === 'A' ? '#2f9bff' : '#ff3b5c', rg: i + 1, score: c.score + '/' + c.total, u: 'cartes',
+                    moi: c.joueurs.some(j => j.playerId === moi),
+                    joueurs: c.joueurs.map(j => ({ id: j.playerId, nom: j.username, av: av(j.playerId, j.avatar), s: j.espion ? 'Espion' : 'Agent', u: '', espion: !!j.espion })),
+                }));
+            } else if (d.gameMode === 'rivalry-points' || d.gameMode === 'rivalry-lives') {
+                cle = 'classic';
+                const vies = d.gameMode === 'rivalry-lives';
+                const noms = d.teamNames || this.teamNames || {};
+                const tous = d.playersData || [];
+                const moi = tous.find(p => p.playerId === this.playerId);
+                equipes = this.podiumPlayers.map(t => {
+                    const membres = tous.filter(p => p.team === t.team)
+                        .sort((a, b) => vies ? ((b.lives || 0) - (a.lives || 0) || (b.correctAnswers || 0) - (a.correctAnswers || 0))
+                                             : (b.points || 0) - (a.points || 0));
+                    return {
+                        cle: t.team, l: this.lettreCamp(t.team), nom: noms[t.team] || ('Équipe ' + this.lettreCamp(t.team)),
+                        c: 'var(--camp-' + t.team + ')', rg: t.rank, moi: !!moi && moi.team === t.team,
+                        score: vies ? String(t.lives || 0) : fmt(t.points), u: vies ? 'vies' : 'pts',
+                        joueurs: membres.map(p => ({ id: p.playerId, nom: p.username, av: av(p.playerId, p.avatarUrl),
+                            s: vies ? String(p.lives || 0) : fmt(p.points), u: vies ? 'vies' : 'pts' })),
+                    };
+                });
+            } else if (d.gameMode === 'points' || d.gameMode === 'lives') {
+                cle = 'classic';
+                const vies = d.gameMode === 'lives';
+                const tri = [...(d.playersData || [])].sort((a, b) => vies
+                    ? ((b.lives || 0) - (a.lives || 0) || (b.correctAnswers || 0) - (a.correctAnswers || 0))
+                    : (b.points || 0) - (a.points || 0));
+                // ⚠️ Aux vies sans survivant, l ancien écran restait VIDE (son podium
+                // filtrait sur les vies). On classe quand même : le meilleur a tenu
+                // le plus longtemps, et le dire vaut mieux qu un écran noir.
+                if (vies && !tri.some(p => p.lives > 0)) ent = 'AUCUN SURVIVANT';
+                lignes = tri.map((p, i) => ({ rg: i + 1, id: p.playerId, nom: p.username, av: av(p.playerId, p.avatarUrl),
+                    s: vies ? (p.lives > 0 ? p.lives + (p.lives > 1 ? ' vies' : ' vie') : 'Éliminé') : fmt(p.points),
+                    u: vies ? '' : 'pts', sub: vies ? (p.correctAnswers || 0) + ' bonnes' : '' }));
+            } else {
+                return null;
+            }
+            if (lignes && !lignes.length) return null;
+            if (equipes && !equipes.length) return null;
+
+            const m = this.modes.find(x => x.id === cle) || (cle === 'choice' ? { kj: '択', name: 'Choice' } : this.modes[0]);
+            if (lignes) lignes.forEach(l => { l.moi = l.id === this.playerId; });
+            const moi = lignes ? lignes.find(l => l.moi) : null;
+            const voir = cle === 'rush' && this.rush.galerie.length ? { t: 'Voir les personnages', f: 'rush' }
+                : cle === 'ascension' && this.asc.relEtages.length ? { t: 'Revoir les étages', f: 'asc' }
+                : cle === 'codanime' && this.codPlateauFin.length ? { t: 'Revoir le plateau', f: 'cod' }
+                : cle === 'dive' && this.dive.relecture.length ? { t: 'Revoir mes réponses', f: 'dive' } : null;
+            return {
+                cle, kj: m.kj, mode: (m.name || '').toUpperCase(), titre, ent,
+                lignes, top: lignes ? lignes.slice(0, 5) : null, moi: moi && moi.rg > 5 ? moi : null,
+                vainqueur: lignes ? lignes[0] : null, equipes, voir, cites,
+                nb: lignes ? lignes.length : equipes.reduce((x, e) => x + e.joueurs.length, 0),
+            };
+        },
+        podiumActif() { return !!this.podium; },
+
 
         // ════════════════════════════════════════════════
         // ✨ LES AURAS DU SALON D ATTENTE
@@ -3480,8 +3660,18 @@ createApp({
                 };
                 return l.slice().sort((a, b) => rang(a) - rang(b));
             }
-            if (!this.triParCamp || this.lobbyMode !== 'rivalry') return l;
+            // ⚖️ En équipes, TOUJOURS par camp (Adem, 7 déc. 2026) : c était un
+            // bouton « Trier », et l on ne voyait qui jouait avec qui qu après
+            // avoir pensé à cliquer. Le tri est stable : dans un camp, l ordre
+            // d arrivée tient.
+            if (this.lobbyMode !== 'rivalry') return l;
             return l.slice().sort((a, b) => (a.team || 99) - (b.team || 99));
+        },
+
+        // La signature de l ordre affiché : ce que surveille le glissement.
+        ordreDuSalon() {
+            if (this.lobbyMode !== 'rivalry' && this.lobbyMode !== 'codanime') return '';
+            return (this.joueursAffiches || []).map(p => p.playerId + ':' + (p.team || '') + ':' + (this.lobbyMode === 'codanime' ? this.codCampDe(p.playerId) : '')).join('|');
         },
 
         // Les camps du salon, pour que l'hôte voie l'équilibre avant de lancer
@@ -3971,7 +4161,7 @@ createApp({
             }
             return this.gameInProgress
                 ? "La partie s'arrête tout de suite et tout le monde est renvoyé à l'accueil."
-                : 'Le salon est fermé et les joueurs présents en sont sortis.';
+                : 'Le salon est fermé et les joueurs présents seront expulsés.';
         },
 
         confirmLabel() {
@@ -4710,6 +4900,34 @@ createApp({
     },
 
     watch: {
+
+        // 🏆 Le podium paraît : on lance sa chronologie. Il disparaît : on la coupe.
+        podiumActif(v) { if (v) this.lancerPodium(); else this.couperPodium(); },
+
+        // ⚖️ UN JOUEUR QUI CHANGE DE CAMP GLISSE jusqu à sa nouvelle place
+        // (Adem : « de manière smooth »). Sans ça il disparaissait d un groupe
+        // et réapparaissait dans l autre, et l hôte cherchait où il était passé.
+        // FLIP à la main : on relève les positions AVANT le rendu (le watcher
+        // passe avant le DOM), puis on rejoue l écart à l envers.
+        // ⚠️ Pas de <TransitionGroup> : la grille mêle les titres de camp et
+        // les vignettes dans un même v-for de fragments.
+        ordreDuSalon() {
+            const g = document.querySelector('.v2-room-players-grid');
+            if (!g) return;
+            const cle = (el) => el.dataset.pid ? 'p' + el.dataset.pid : 's' + el.dataset.sep;
+            const avant = new Map();
+            g.querySelectorAll('[data-pid], [data-sep]').forEach(el => avant.set(cle(el), el.getBoundingClientRect()));
+            this.$nextTick(() => {
+                g.querySelectorAll('[data-pid], [data-sep]').forEach(el => {
+                    const b = el.getBoundingClientRect(), a = avant.get(cle(el));
+                    if (!a) { el.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' }); return; }
+                    const dx = a.left - b.left, dy = a.top - b.top;
+                    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+                    el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }],
+                        { duration: 420, easing: 'cubic-bezier(.2,.8,.25,1)' });
+                });
+            });
+        },
 
         // 🎴 BombAnime Papier : refaire la disposition quand le nombre de
         // joueurs change (et donc au premier affichage), pointer la mèche
@@ -7153,6 +7371,11 @@ createApp({
         // pas — un bandeau qui invite a se connecter et mene a un bouton mort
         // serait pire que pas de bandeau.
         connexionDepuisFin() {
+            if (this.podium) {
+                this.podRetour();
+                this.$nextTick(() => { if (!this.profilOuvert) this.basculerProfil(); });
+                return;
+            }
             if (this.col && this.col.etat && this.col.etat.vainqueur) this.quitterCollect();
             else {
                 const m = (this.gameEndData || {}).gameMode;
@@ -7709,6 +7932,14 @@ createApp({
                 // reviendrait qu au premier changement, qu on ne peut
                 // justement pas faire.
                 poser(this.clash, 'filtres', r.clash.filtres);
+                // 🎯 ⚠️ L AXE ET SA LISTE, et l oubli de ces deux lignes est
+                // EXACTEMENT la maladie que cette fonction existe pour
+                // fermer : le serveur portait deja le reglage, et le tiroir
+                // affichait « Fans » avec AUCUN bouton. Vu AU RENDU et pas
+                // au calcul — `test:reglages` eprouve la charge utile du
+                // serveur, jamais ce que le client en fait.
+                poser(this.clash, 'theme', r.clash.theme);
+                poser(this.clash, 'themes', r.clash.themes);
             }
             if (r.collect) {
                 poser(this.col, 'regleMain', r.collect.main);
@@ -7870,6 +8101,182 @@ createApp({
         // « Rejouer » immediat laissait le calque en place par-dessus la
         // partie qui recommence — et la minuterie de la bascule rallumait
         // des eclats au milieu d une question.
+        // ════════════════════════════════════════════════
+        // 🏆 LE PODIUM DE FIN — sa chronologie
+        // ════════════════════════════════════════════════
+        // Les temps du banc, à la milliseconde : l entête paraît avec la
+        // première ligne, les lignes tombent du 5e au 1er à 200 ms d écart,
+        // le gagnant entre dès le 3e et s est posé quand sa ligne arrive, puis
+        // le bas (XP, rubis, jauge) et les boutons, ensemble.
+        // ⚠️ DES DRAPEAUX ET NON DES CLASSES posées à la main : Vue repeint ce
+        // bloc (la jauge bouge, les gains arrivent), une classe ajoutée hors de
+        // lui serait effacée au rendu suivant.
+        lancerPodium() {
+            this.couperPodium();
+            // ⚠️ 255 ms entre deux lignes (200 au banc, relevé de 55 le 7 déc. 2026) : le
+            // 1er tombe donc à 1 220 ms et le bas suit à 150 ms de lui, comme avant.
+            const P = this.pod, T = { nom: 1220, pas: 255, bas: 1370 };
+            const n = this.podium ? (this.podium.top || this.podium.equipes).length : 0;
+            const pas = (ms, f) => this._podT.push(setTimeout(f, ms));
+            this.$nextTick(() => { this.podCentrer(); try { document.fonts.ready.then(() => this.podCentrer()); } catch (e) {} requestAnimationFrame(() => { P.go = true; }); });
+            if (!this._podRecentre) { this._podRecentre = () => this.podCentrer(); window.addEventListener('resize', this._podRecentre); }
+            pas(T.nom - 4 * T.pas, () => { P.tete = true; P.moi = true; });
+            for (let k = 0; k < n; k++) pas(T.nom - k * T.pas, () => { P.seuil = Math.min(P.seuil, k); });
+            pas(T.nom - 2 * T.pas, () => this.podEntreeGagnant());
+            pas(T.bas, () => {
+                P.bas = true; P.actions = true;
+                if (!this.estConnecte) return;
+                // Inscrit : la jauge montre son rang tout de suite ; si la partie
+                // a rapporté quelque chose, elle se remplit.
+                if (this.cerGain) this.podCeremonie();
+                else this.posterRang(niveauPourXp(Number(this.compteXp) || 0), Number(this.compteXp) || 0);
+            });
+        },
+        // ⚠️ Les deux colonnes sont posées DE PART ET D AUTRE du milieu, à des
+        // écarts différents (6,5vw à gauche, 1vw à droite) et avec des largeurs
+        // qui ne se ressemblent pas — celle de gauche suit la longueur du pseudo.
+        // L ensemble penchait donc à gauche (405 px de marge contre 529 sur un
+        // 1920, relevé par Adem). On MESURE les deux blocs et l on décale tout
+        // de la moitié de l écart : aucune constante ne tiendrait pour tous les
+        // pseudos. Les boîtes sont lues avec leur échelle, qui ne bouge pas
+        // pendant l entrée. Rien sur téléphone : la colonne y est en flux.
+        podCentrer() {
+            const r = this.$refs.podium; if (!r) return;
+            r.style.setProperty('--pod-dx', '0px');
+            if (window.innerWidth <= 760) return;
+            const g = r.querySelector('.pod-g'), d = r.querySelector('.pod-d');
+            if (!g || !d) return;
+            const a = g.getBoundingClientRect(), b = d.getBoundingClientRect();
+            const dx = Math.round(window.innerWidth / 2 - (a.left + b.right) / 2);
+            r.style.setProperty('--pod-dx', dx + 'px');
+        },
+        couperPodium() {
+            (this._podT || []).forEach(clearTimeout);
+            this._podT = [];
+            this._podCer = false;
+            Object.assign(this.pod, { go: false, seuil: 99, tete: false, moi: false, gagnant: false, bas: false, actions: false, equipe: null });
+        },
+        // Le gain arrive souvent APRÈS l écran (l écriture en base prend son
+        // temps) : on remplit la jauge dès qu il est là, une seule fois.
+        podCeremonie() {
+            if (this._podCer || !this.cerGain) return;
+            this._podCer = true;
+            this.cerSansTransition = true;
+            this._podT.push(setTimeout(() => this.ouvrirCeremonie(), 350));
+        },
+
+        // ── L ENTRÉE DU GAGNANT : « Cascade » ──
+        // La photo tombe en tournant, puis le tampon, le nom, le score, le trio.
+        // ⚠️ `scale`, `translate` et `rotate` sont des propriétés À PART : elles
+        // se composent avec le `transform` qui incline la photo et le nom au
+        // lieu de l écraser.
+        podEntreeGagnant() {
+            this.pod.gagnant = true;
+            const v = this.$refs.podG;
+            if (!v) return;
+            try { Son.frappe(); } catch (e) { /* son coupé */ }
+            // ⚠️ SEUL LE RÉGLAGE DU SYSTÈME coupe la cascade, pas `_reduitLeMouvement`.
+            // Celui-ci répond oui aussi en « rendu logiciel », qui se détecte entre
+            // autres en comptant les images au démarrage — il s allume donc à tort
+            // sur une machine ordinaire qui a ramé une seconde. Le gagnant tombait
+            // alors d un bloc, sans la cascade du banc. Or elle n anime qu opacité
+            // et position : rien qui coûte, même au processeur.
+            let calme = false;
+            try { calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* vieux navigateur */ }
+            if (!calme) {
+                const de = [{ opacity: 0, translate: '0 -40px', rotate: '-14deg', scale: '1.15' }, { opacity: 0, scale: '1.8' },
+                            { opacity: 0, translate: '-40px 0' }, { opacity: 0, translate: '0 16px' }, { opacity: 0, translate: '0 26px' }];
+                [...v.querySelectorAll('.pod-med, .pod-ent, h1, .pod-sc, .pod-trio')].forEach((p, k) => p.animate(
+                    [de[k] || de[3], { opacity: 1, translate: '0 0', rotate: '0deg', scale: '1' }],
+                    { duration: k === 1 ? 380 : 640, delay: k * 140, easing: k === 1 ? 'cubic-bezier(.6,0,.4,1.4)' : 'cubic-bezier(.2,1.3,.4,1)', fill: 'both' }));
+                // ⚠️ 640 / 380 ms et non 520 / 260 comme au banc : ralentie de 120 ms le
+                // 7 déc. 2026, la cascade se lisait trop vite en jeu.
+            }
+            // Le scintillement : 26 étoiles autour, chacune sa cadence.
+            const sci = v.querySelector('.pod-scint');
+            if (!sci || sci.childElementCount) return;
+            for (let k = 0; k < 26; k++) {
+                const i = document.createElement('i'), t = 5 + Math.random() * 10;
+                i.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;--t:${t}px;--c:${Math.random() < .7 ? '#ffd45e' : '#f2ece0'};--d:${1.6 + Math.random() * 1.8}s;--r:${Math.random() * 2}s`;
+                sci.appendChild(i);
+            }
+        },
+
+        // ── LE PASSAGE DE RANG : « Fracture » ──
+        // La barre éclate en vingt éclats, l écran encaisse, le nouveau rang
+        // entre en aberration chromatique. Appelée par `basculerRang`.
+        podFracture() {
+            // ⚠️ `podRu` n est PAS lu ici : le calque est en `v-if="pod.ru"`, il
+            // n existe qu APRES qu on a posé le drapeau. Le tester d entrée
+            // faisait sortir la fonction à chaque fois, sans un bruit.
+            const bc = this.$refs.cerPiste, sc = this.$refs.podium;
+            if (!bc || !sc) return;
+            const r = bc.getBoundingClientRect(), cy = r.top + r.height / 2;
+            try { Son.frappe(); } catch (e) { /* son coupé */ }
+            this.pod.ru = true;
+            this._podT.push(setTimeout(() => { this.pod.ru = false; }, 1520));
+            const calme = this._reduitLeMouvement();
+            this.$nextTick(() => {
+                const ru = this.$refs.podRu;
+                if (!ru) return;
+                const nm = ru.querySelector('.pod-ru-nm'), pe = ru.querySelector('.pod-ru-pre');
+                // ⚠️ En mouvement réduit, le nom apparaît en fondu simple : il part à
+                // opacité 0 en CSS, et sans animation le voile tombait sur un écran vide.
+                if (calme) { [pe, nm].forEach(x => x && x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, fill: 'both' })); return; }
+                if (pe) pe.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, delay: 180, fill: 'both' });
+                if (nm) nm.animate([
+                    { opacity: 0, transform: 'scale(1.45)', textShadow: '-18px 0 rgba(255,40,80,.9), 18px 0 rgba(40,220,255,.9)' },
+                    { opacity: 1, transform: 'scale(.97)', textShadow: '-6px 0 rgba(255,40,80,.8), 6px 0 rgba(40,220,255,.8)', offset: .45 },
+                    { opacity: 1, transform: 'scale(1)', textShadow: '0 0 0 transparent, 0 0 0 transparent, 0 0 40px ' + (this.cerRang.couleur || '#ffd45e') }],
+                    { duration: 520, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+            });
+            if (calme) return;
+            for (let k = 0; k < 20; k++) {
+                const e = document.createElement('i');
+                e.className = 'pod-eclat';
+                const a = Math.random() * 6.283, d = 160 + Math.random() * 360, x0 = r.left + Math.random() * r.width;
+                e.style.clipPath = `polygon(${Math.random() * 50}% 0, 100% ${Math.random() * 60}%, ${Math.random() * 80}% 100%)`;
+                document.body.appendChild(e);
+                e.animate([{ transform: `translate(${x0}px, ${cy}px) rotate(0)`, opacity: 1 },
+                           { transform: `translate(${x0 + Math.cos(a) * d}px, ${cy - Math.abs(Math.sin(a)) * d}px) rotate(${(Math.random() - .5) * 720}deg)`, opacity: 0 }],
+                          { duration: 750 + Math.random() * 400, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'forwards' }).onfinish = () => e.remove();
+            }
+            sc.animate([{ translate: '0 0' }, { translate: '-12px 6px' }, { translate: '10px -8px' }, { translate: '-5px 3px' }, { translate: '0 0' }], { duration: 340, easing: 'ease-out' });
+        },
+
+        // ── LES BOUTONS — chacun aiguille vers la sortie de SON mode ──
+        // ⚠️ Rejouer n est offert qu à l hôte, comme partout : les joueurs
+        // reviennent au salon tout seuls quand il relance (`retour-au-salon`).
+        podRejouer() {
+            const c = this.podium && this.podium.cle;
+            this.reinitCeremonie(); this.couperPodium();
+            if (c === 'collect') return this.hostRejouerCollect();
+            if (c === 'rush') return this.hostRejouerRush();
+            if (c === 'dive') return this.hostRejouerDive();
+            if (c === 'choice') return this.hostRejouerChoice();
+            if (c === 'ascension') return this.hostRejouerAsc();
+            if (c === 'bombanime') return this.hostRejouerBomb();
+            return this.hostRejouerPodium();
+        },
+        podRetour() {
+            const c = this.podium && this.podium.cle;
+            this.reinitCeremonie(); this.couperPodium();
+            if (c === 'collect') return this.quitterCollect();
+            if (c === 'rush') return this.quitterRush();
+            if (c === 'dive') return this.quitterDive();
+            if (c === 'choice') return this.quitterChoice();
+            if (c === 'ascension') return this.quitterAsc();
+            if (c === 'bombanime') return this.returnToLobby();
+            return this.retourPodium();
+        },
+        podVoir() {
+            const f = this.podium && this.podium.voir && this.podium.voir.f;
+            if (f === 'rush') this.ouvrirGalerieRush();
+            else if (f === 'asc') this.ouvrirRelecture();
+            else if (f === 'cod') this.ouvrirPlateauFin();
+            else if (f === 'dive') this.dive.galOuverte = true;
+        },
+
         hostRejouerPodium() {
             this.reinitCeremonie();
             if (this.estFinCodanime) return this.hostRejouerCodanime();
@@ -7933,6 +8340,8 @@ createApp({
             const avant = Math.max(0, apres - (Number(gain.xp) || 0));
             this._cerAvant = avant;
             this._cerApres = apres;
+            // 🏆 Le podium de fin affiche la jauge lui-même, sans le calque.
+            if (this.podium) { if (this.pod.bas) this.podCeremonie(); return; }
             // Si le devoilement est deja fini — une fin sans classement, un
             // rafraichissement — on ne reste pas bloque a l attendre.
             if (this.endStep >= 1 && !this._cerT) this.programmerCeremonie();
@@ -7948,6 +8357,7 @@ createApp({
         // pendant le seul moment que les autres joueurs regardent. Le
         // classement a le temps de se poser avant qu on parle de soi.
         programmerCeremonie() {
+            if (this.podium) return;
             if (!this.cerGain || this.cerVisible || this._cerT) return;
             this._cerT = setTimeout(() => this.ouvrirCeremonie(), 2000);
         },
@@ -8079,6 +8489,16 @@ createApp({
             if (!vol) return;
             const ctx = this._contexteAudio();
             if (!ctx) return;
+            // ⚠️ Un contexte encore suspendu a l appel a son horloge ARRETEE :
+            // tout ce qui suit serait programme sur un temps qui ne court pas,
+            // et la montee partirait en retard ou pas du tout. On attend donc
+            // la reprise, une seule fois, avant de poser quoi que ce soit.
+            if (ctx.state !== 'running' && !this._jaugeAttend) {
+                this._jaugeAttend = true;
+                ctx.resume().then(() => { this._jaugeAttend = false; this.jouerSonJauge(duree); })
+                    .catch(() => { this._jaugeAttend = false; });
+                return;
+            }
 
             const t = ctx.currentTime + 0.02;
             const d = Math.max(0.2, duree / 1000);
@@ -8086,7 +8506,9 @@ createApp({
             // La sortie commune : un seul endroit ou regler le niveau, et un
             // seul a couper si la ceremonie se ferme en cours de route.
             const sortie = ctx.createGain();
-            sortie.gain.value = 0.17 * vol;
+            // 0,17 au depart : a mi-volume la tenue culminait vers 0,02,
+            // c est-a-dire sous le bruit de fond d une piece. Signale par Adem.
+            sortie.gain.value = 0.45 * vol;
             sortie.connect(ctx.destination);
             this._sonJauge = sortie;
 
@@ -8163,6 +8585,13 @@ createApp({
         // ⚠️ Et on le REVEILLE : ouvert avant le premier geste du joueur, il
         // naît « suspended » et tout ce qu on y joue part dans le vide.
         _contexteAudio() {
+            // ⚠️ D abord le contexte de son.js : il est ouvert au premier signe
+            // de vie et deja chaud. Le notre naissait A LA FIN de la partie,
+            // donc froid et suspendu au moment precis ou la jauge monte.
+            try {
+                const c = (typeof Son !== 'undefined' && Son.contexte) ? Son.contexte() : null;
+                if (c) { if (c.state === 'suspended') c.resume().catch(() => {}); return c; }
+            } catch (e) {}
             const AC = window.AudioContext || window.webkitAudioContext;
             if (!AC) return null;
             if (!this._actx) {
@@ -8285,6 +8714,7 @@ createApp({
                     this.jouerSonJauge(1300);
                 });
                 this.$nextTick(() => this.jouerEclats());
+                if (this.podium) this.podFracture();
             });
         },
 
@@ -8430,6 +8860,7 @@ createApp({
             this.cerGain = null;
             this.cerPromu = false;
             this.cerPart = 0;
+            this.gainInvite = null;
         },
 
         // L'écran de fin diffère d'un mode à l'autre : la fête, elle, est la même
@@ -10323,12 +10754,18 @@ createApp({
         // ════════════════════════════════════════════════════════════
         // ⚔️ CLASH — l'Arène
         // ════════════════════════════════════════════════════════════
+        // ⚠️ `soustitre` ET PAS `anime`, ET `img` EST UN CHEMIN COMPLET.
+        // Les deux viennent du theme (voir `THEMES` dans server-clash.js) :
+        // sur les series la ligne sous le nom porte l ANNEE, et la jaquette
+        // vit dans `/animepic/` et non `/rushpic/`. Les deux dossiers etaient
+        // ecrits en dur ICI et dans `clashFond` — avec un second axe il
+        // aurait fallu y recopier la regle du serveur, donc deux verites.
         clashCarte(c) {
             const p = c === 'g' ? this.clash.gauche : this.clash.droite;
-            if (!p) return { nom: '', anime: '', src: '', valeur: null };
+            if (!p) return { nom: '', soustitre: '', src: '', valeur: null };
             return {
-                nom: p.nom, anime: p.anime,
-                src: '/rushpic/' + p.img,
+                nom: p.nom, soustitre: p.soustitre,
+                src: p.img,
                 // ⚠️ `undefined` VEUT DIRE « le serveur ne l'a pas envoyé »,
                 // et on le traduit en `null` pour que le gabarit n'ait qu'un
                 // seul cas à tester. Zéro serait un chiffre, pas une absence.
@@ -10337,7 +10774,7 @@ createApp({
         },
         clashFond(c) {
             const p = c === 'g' ? this.clash.gauche : this.clash.droite;
-            return p ? `url('/rushpic/${p.img}')` : 'none';
+            return p ? `url('${p.img}')` : 'none';
         },
         clashAffiche(c) {
             return (this.clash.montre[c] || 0).toLocaleString('fr-FR');
@@ -10360,6 +10797,30 @@ createApp({
                 else this.clash.montre[cote] = vers;
             };
             requestAnimationFrame(pas);
+        },
+
+        // 🎯 Poser l axe compare.
+        //
+        // ⚠️ IL REPOSE AUSSI LE SOUS-THEME, et ce n est pas une politesse :
+        // `/admin/clash/set-theme` REMET le filtre a « tout » cote serveur
+        // (sans quoi un salon garderait un filtre que le tirage ignore).
+        // L ecrire ici aussi, c est tenir les deux cotes d accord sur-le-champ
+        // au lieu d attendre la diffusion — la seconde ligne du tiroir doit
+        // montrer « Anime » a la meme image que la premiere montre « Épisodes ».
+        async clashPoserTheme(id) {
+            if (this.clash.theme === id) return;
+            await this.applySetting('/admin/clash/set-theme', { theme: id }, () => {
+                this.clash.theme = id;
+                this.clash.filtre = 'tout';
+            });
+        },
+        // 🔍 Poser le sous-theme, c est-a-dire le filtre DANS l axe en cours.
+        // Jamais l inverse de l ordre ci-dessus : poser le filtre puis l axe
+        // effacerait le filtre, puisque `set-theme` le remet a son defaut.
+        async clashPoserSousTheme(id) {
+            if ((this.clash.filtre || 'tout') === id) return;
+            await this.applySetting('/admin/clash/set-filtre', { filtre: id },
+                () => { this.clash.filtre = id; });
         },
 
         clashChoisir(c) {
@@ -11552,6 +12013,7 @@ createApp({
         },
 
         codNomEquipe(e) {
+            if (/^r[1-5]$/.test(e)) return 'Équipe ' + this.lettreCamp(+e[1]);
             if (e === 'A') return 'Bleue';
             if (e === 'B') return 'Rouge';
             // 👁️ « Spectateur », au SINGULIER comme « Sans équipe » juste en
@@ -11633,10 +12095,14 @@ createApp({
         // qui appelle l'hôte à corriger quelque chose. Or il n'y a rien à
         // corriger, c'est lui qui les a mis là.
         codTitreAvant(i) {
-            if (this.lobbyMode !== 'codanime') return null;
+            const riv = this.lobbyMode === 'rivalry';
+            if (this.lobbyMode !== 'codanime' && !riv) return null;
             const l = this.joueursAffiches || [];
             if (!l[i]) return null;
-            const groupe = (p) => this.codEstSpectateur(p.playerId)
+            // ⚖️ Le Classique en équipes prend les mêmes titres : « r1 » à « r5 »,
+            // « sans » pour qui n a pas encore de camp.
+            const groupe = riv ? (p) => (p.team ? 'r' + p.team : 'sans')
+                : (p) => this.codEstSpectateur(p.playerId)
                 ? 'regard' : (this.codCampDe(p.playerId) || 'sans');
             const camp = groupe(l[i]);
             if (i === 0) return camp;
@@ -12587,7 +13053,9 @@ createApp({
                     // BombAnime « ranking », Rush « classement ». Sans les trois,
                     // l'écran de victoire s'évaporait au rechargement.
                     const fin = state.winnerScreenData;
-                    const finalistes = fin.playersData || fin.ranking || fin.classement || [];
+                    // Ascension range la sienne sous `podium` (et le nombre d étages à côté).
+                    const finalistes = [...(fin.playersData || fin.ranking || fin.classement || fin.podium || [])];
+                    if (fin.gameMode === 'ascension' && fin.totalFloors) this.asc.total = fin.totalFloors;
                     // 🕵️ Codanime ne produit AUCUN classement individuel : deux
                     // camps, un vainqueur. Sa liste de finalistes est donc
                     // vide, et sans cette ligne seul l'hôte retrouvait l'écran
@@ -13377,6 +13845,8 @@ createApp({
             // C est ce qui fait monter la barre sans rechargement — et c est
             // pour ca qu il remplace les trois chiffres au lieu d y ajouter :
             // le serveur envoie des TOTAUX, jamais un gain.
+            this.socket.on('gain-invite', (g) => { if (g) this.gainInvite = g; });
+
             this.socket.on('compte-profil', (p) => {
                 if (!p) return;
                 this.compteParties = p.parties || 0;
@@ -14139,10 +14609,10 @@ createApp({
                 
                 // 🖼️ Afficher l'image du personnage
                 if (data.characterImage && this.bombanime.showCharacterImages !== false) {
-                    // ⏸️ Image du perso cité SUSPENDUE le 7 déc. (Adem) : seule la série
-                    // Naruto en a. Retirer « false && » pour la rallumer — le serveur
-                    // l envoie toujours, bpApparaitre est intact.
-                    if (false && this.bombPapier) this.bpApparaitre(data.characterImage, data.playerId);
+                    // Image du perso cité : RALLUMÉE le 7 déc. avec les portraits MAL
+                    // (`npm run bomb:images -- <Série>`). Naruto seul pour l essai ; une
+                    // série sans images n envoie rien, et rien ne s affiche.
+                    if (this.bombPapier) this.bpApparaitre(data.characterImage, data.playerId);
                     else this.showBombanimeCharacterFlash(data.characterImage, data.name);
                 }
 
@@ -15168,7 +15638,12 @@ createApp({
             // fallait rafraîchir pour voir le jeu. Chaque mode a la sienne.
             this.socket.on('clash-game-started', (d) => {
                 Object.assign(this.clash, {
+                    // ⚠️ `unite` AUSSI : c'est le mot sous le nombre, et il
+                    // appartient au thème. Le déduire de `clash.themes` aurait
+                    // marché chez l'hôte et pas chez un joueur arrivé après la
+                    // dernière diffusion des réglages.
                     sousMode: d.sousMode, theme: d.theme,
+                    unite: d.unite, question: d.question,
                     // ⚠️ REMIS À NEUF, sinon une seconde partie s'ouvrirait
                     // sur le duel résolu de la précédente : les deux chiffres
                     // affichés, une carte déjà brisée.
@@ -15185,6 +15660,13 @@ createApp({
             this.socket.on('clash-verdict', (v) => this.clashVerdict(v));
             this.socket.on('clash-reprise', (e) => {
                 if (!e || !e.active) return;
+                // 🎯 ⚠️ LE THÈME ET SON UNITÉ D'ABORD, avant le duel : celui
+                // qui rafraîchit n'a pas reçu `clash-game-started`, et son
+                // nombre serait reparu sous le mot du thème par défaut — des
+                // épisodes affichés « FAVORIS », sans rien pour le signaler.
+                if (e.theme) this.clash.theme = e.theme;
+                if (e.unite) this.clash.unite = e.unite;
+                if (e.question) this.clash.question = e.question;
                 this.clashDuel(e.duel);
                 // ⚠️ UN JOUEUR QUI RECHARGE PENDANT L'ANIMATION ne doit pas
                 // retrouver deux cartes muettes dont le clic est refusé sans
@@ -17417,8 +17899,8 @@ createApp({
             // rapetisse à mesure que le cercle se remplit (7 déc. — un premier
             // essai la grossissait à peu de joueurs : énorme à deux).
             const grosse = n <= 4 ? 1 : n <= 6 ? .94 : n <= 9 ? .88 : .82;
-            // B est le diamètre du corps, en pixels ; 3 de moins partout (7 déc.).
-            const B = borne(46, 96 * ech, Math.min(reg.w, reg.h) * .17) * grosse * (etroit ? .85 : 1) - 3;
+            // B est le diamètre du corps, en pixels ; 5 de moins partout (7 déc.).
+            const B = borne(46, 96 * ech, Math.min(reg.w, reg.h) * .17) * grosse * (etroit ? .85 : 1) - 5;
             const rBombe = B * 1.25;
             const avMax = etroit ? 74 : Math.min(124 * ech, reg.h * .2);
             const dims = av => {

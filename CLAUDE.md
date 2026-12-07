@@ -212,7 +212,7 @@ src/img/               avatars, questionpic
   un echange ne renouvelle pas le marche. Reglages : **main** (3, 4 ou 5 — l objectif suit tout seul : 3 paires, 2 sets de 3, ou 3 sets de 3) et **animes** (8/10/12) |
 | `bombanime` | BombAnime | Bombe tournante : citer un perso d'une série, alphabet à compléter, défis + bonus. Réglages du salon : **série** (21 au choix), **temps du tour** (5–10 s, 8 par défaut), **vies** (1 ou 2, 2 par défaut), **bot** (non par défaut — un seul partenaire, qui joue vraiment), **mèche** (*Par tour* par défaut, ou *Continue*), **mouvement** (oui par défaut — la mèche se consume-t-elle à l écran), **ordre** (*Horaire* par défaut, ou *Aléatoire* — voir plus bas) et **correcteur** (oui par défaut — une lettre de tolérance, voir plus bas) ; quinze joueurs au plus |
 | `codanime`  | Codanime  | Codenames aux portraits, 4 à 8 joueurs. Deux camps, chacun un **espion** et ses **agents**, une grille de 5×5 portraits. L'espion voit les camps et annonce **un mot et un nombre** ; ses agents désignent les cartes. Réglages : **séries** (une liste ; vide = tout le vivier), **chrono** (oui par défaut), **temps par tour** (90 s par défaut, par pas de 15), **temps d'indice**, **noms** (affichés par défaut) et **piège** (oui par défaut — voir plus bas). Données dans `codanimedata.json`, portraits dans `src/img/rushpic/` sous jeton |
-| `clash`     | Clash     | Deux personnages face à face, lequel a le plus de **favoris MyAnimeList** ? Le perdant est remplacé, on enchaîne **sans fin**. Réglages : **nouvelles cartes** (oui par défaut — deux visages neufs à chaque duel, voir plus bas), **montée** (oui par défaut — l'écart se resserre avec la série) et **filtre** (Tout ou Protagonistes — voir plus bas). Données dans `clash-favoris.json`, portraits dans `src/img/rushpic/`. Voir plus bas : pas de podium, pas d'XP |
+| `clash`     | Clash     | Deux cartes face à face, laquelle a le plus gros chiffre ? Le perdant est remplacé, on enchaîne **sans fin**. Réglages : **thème** (Popularité ou Épisodes — l'axe comparé, voir plus bas), **sous-thème** (le filtre DANS l'axe : Tout ou Protagonistes sur Popularité, Anime sur Épisodes — voir plus bas), **nouvelles cartes** (oui par défaut — deux visages neufs à chaque duel, voir plus bas) et **montée** (oui par défaut — l'écart se resserre avec la série). Données dans `clash-favoris.json` et `clash-episodes.json`, images dans `src/img/rushpic/` et `src/img/animepic/`. Voir plus bas : pas de podium, pas d'XP |
 
 ⚠️ **L'ORDRE de passage.** *Horaire* (le défaut) est l'ordre de toujours : la bombe tourne dans
 le cercle, chacun voit son tour venir et prépare. *Aléatoire* la fait désigner au hasard **parmi
@@ -1031,10 +1031,128 @@ Ascension est documenté dans docs/ASCENSION.md et conservé sur la branche `arc
 
 ## ⚔️ Clash — un mode sans fin, sans podium et sans XP
 
-Deux portraits, un seul chiffre les sépare : le nombre de **favoris MyAnimeList**. Moteur dans
-`server-clash.js` (pur, éprouvable sans serveur), puis son raccord au salon. Casting dans
-`clash-favoris.json` — **1 364 personnages sur 154 séries**, relevés par l'API MAL et triés par
-favoris décroissants. Portraits dans `src/img/rushpic/`.
+Deux cartes, un seul chiffre les sépare. Moteur dans `server-clash.js` (pur, éprouvable sans
+serveur), puis son raccord au salon.
+
+### 🎯 Les thèmes — un fichier, un nombre, un dossier d'images
+
+`THEMES` en tête de `server-clash.js`. **Tout le reste du mode ne connaît que `valeur`** : le
+tirage, la bande d'écart, la montée, les sous-modes, la mémoire des vus. Ajouter un axe ne
+demande donc qu'une entrée dans cette table — et une ligne dans six endroits de raccord, listés
+plus bas.
+
+| thème | nom UI | ce qu'on compare | données | images |
+|---|---|---|---|---|
+| `fans` | Popularité | favoris MyAnimeList | `clash-favoris.json` — **1 362 personnages sur 154 séries** | `src/img/rushpic/` |
+| `episodes` | Épisodes | épisodes de **toute la franchise** | `clash-episodes.json` — **223 séries**, de 6 à 1 234 épisodes | `src/img/animepic/` |
+
+⚠️⚠️ **`valeur` ET `poids` SONT DEUX CHOSES, et les confondre casse le tirage en silence.**
+`valeur` est ce qu'on COMPARE ; `poids` est ce qui ORDONNE le vivier, c'est-à-dire la notoriété
+— `PART_PREMIER` borne le premier tiré au haut de ce classement pour éviter deux inconnus face
+à face. Sur `fans` les deux sont le **même champ**, ce qui a longtemps rendu la distinction
+invisible. Sur `episodes` elles divergent : trier par nombre d'épisodes ferait partir **tous**
+les duels sur des séries-fleuves, alors que « connu » se mesure en **membres MAL**.
+`npm run test:clash` l'exige explicitement (« `poids` et `valeur` DIVERGENT vraiment »).
+
+⚠️ **`img` porte le CHEMIN COMPLET**, pas le seul nom de fichier. Le client préfixait
+`/rushpic/` en dur dans `clashCarte` **et** `clashFond` ; avec deux dossiers il aurait fallu y
+recopier la règle du serveur, donc deux vérités à tenir d'accord.
+
+⚠️ **Le champ de la carte s'appelle `soustitre`, plus `anime`.** Sur l'axe des séries, la ligne
+sous le nom porte **l'ANNÉE** — « la série » d'une série n'aurait rien dit de plus que son
+titre. Le champ est nommé par sa PLACE à l'écran, pas par ce qu'il contenait du temps où il n'y
+avait qu'un axe.
+
+⚠️ **L'`id` des séries se FABRIQUE depuis leur nom** (`identifiant()`), exactement comme le nom
+de la jaquette : `clash-episodes.json` n'en porte pas. Il sert à `vus`, donc il doit être stable
+d'un duel à l'autre — surtout pas un indice de tableau. C'est le seul endroit du mode où une
+carte peut sortir **sans image** sans qu'aucune assertion ne s'en plaigne : le duel se joue, on
+ne voit rien. `npm run test:clash` vérifie donc que chaque jaquette **existe sur le disque**, et
+`test:clash-salon` qu'elle **se télécharge vraiment** (le premier ne dit rien du montage
+express, qui est ce qui sert `/animepic/`).
+
+⚠️ **`unite` (le mot sous le nombre) VIENT DU SERVEUR**, par `clash-game-started` **et** par
+`clash-reprise`. Il était écrit en dur dans le gabarit (« favoris ») : les épisodes sortaient
+donc sous le mot du premier axe, un nombre juste avec la mauvaise légende. Et il faut les deux
+messages — celui qui rafraîchit en pleine partie n'a pas reçu le premier.
+
+⚠️ **LES FILTRES SONT PAR THÈME** (`FILTRES.fans.protagonistes`, plus `FILTRES.protagonistes`).
+« Protagonistes » n'a aucun sens sur des séries. Deux conséquences qui se tiennent :
+`/admin/clash/set-filtre` vérifie contre les filtres **du thème en cours**, et
+**`/admin/clash/set-theme` REMET le filtre à « tout »**. Sans ce second point, un salon posé sur
+« Protagonistes » qui bascule sur les épisodes garderait un filtre que le tirage ignore
+(`vivierDe` retombe sur « tout ») pendant que le tiroir l'affiche encore actif — un mensonge à
+l'écran, pire qu'une panne.
+
+### 🎯🔍 « Thème » puis « Sous-thème » — deux lignes, et l'aller-retour qui y a mené
+
+⚠️⚠️ **LES DEUX RÉGLAGES ONT ÉTÉ FONDUS EN UNE LIGNE PUIS RESÉPARÉS LE MÊME JOUR**
+(7 déc. 2026), et il faut connaître les deux moitiés sous peine de refaire le tour.
+D'abord fondus : « jaime pas avoir 2 parametres pour ca » (Adem), parce qu'en deux
+réglages **libres** on pouvait LIRE à l'écran « Thème : Épisodes » au-dessus de
+« Filtre : Protagonistes » — un état que le tirage ignore (`vivierDe` retombe sur
+« tout »), donc un mensonge à l'écran. La ligne unique proposait les combinaisons
+réelles. Puis reséparés, à la demande d'Adem : « faisons un sous parametres "sous
+theme" qui saffichera selon le theme ».
+
+⚠️ **CE QUI REND LE RETOUR TENABLE, C'EST QUE LA SECONDE LIGNE EST DÉPENDANTE.** Elle ne
+propose **que** les filtres de l'axe en cours (`clashSousThemes`, lu dans `clash.themes`),
+et changer d'axe repose le sous-thème sur son défaut — à l'écran comme côté serveur,
+puisque `set-theme` remet le filtre à « tout ». L'état impossible ne revient donc pas.
+Mesuré en rendant : poser « Protagonistes » puis basculer sur « Épisodes » rend
+« Anime », et le salon dit bien `filtre=tout`.
+⚠️ **On lit dans `clash.themes`, pas dans `clash.filtres`.** Les deux arrivent du serveur,
+mais `filtres` est « ceux de l'axe en cours » : entre le clic sur un axe et la diffusion
+qui suit, il porte encore ceux de l'axe d'avant et la ligne clignoterait.
+⚠️ Et l'ordre des deux routes compte toujours : `set-theme` d'abord, `set-filtre` ensuite,
+**jamais l'inverse** — le premier remet le filtre à « tout », donc il effacerait le second.
+ℹ️ **Pas de compte sous les options** (Adem, même jour) : le nombre de têtes ne se décide
+pas depuis le tiroir.
+ℹ️ **La ligne reste affichée même à un seul choix** (Épisodes n'a que « Anime »). La cacher
+selon l'axe la ferait apparaître et disparaître sous le doigt pendant qu'on règle le salon.
+ℹ️ Et **une seule bulle d'info**, sur « Thème » : la seconde aurait répété mot pour mot
+« seul Tout compte », à trois centimètres au-dessus.
+
+🏷️ **« Popularité » À L'ÉCRAN, `fans` DANS LE CODE** (Adem, 7 déc. 2026 — « change fans par
+favoris aussi en parametre », puis « ah nn par popularité plutot »). ⚠️ **L'identifiant ne
+bouge pas**, et ce n'est pas de la paresse : il est écrit en base dans les `reglages` de
+chaque partie jouée, et `CLASSEMENT_RECORDS.clash.filtres` compare `reglages->>theme` à
+`'fans'`. Le renommer sortirait du palmarès toutes les parties d'avant, définitivement —
+c'est exactement le prix décrit deux sections plus bas. Même raison pour `FILTRES.episodes`,
+dont le `tout` s'affiche « Anime » en gardant son id. **Trois endroits portent le nom
+d'affichage** : `THEMES.fans.nom` (server-clash.js), le repli de `clashNomDuTheme` (app.js)
+et `THEMES_CLASH` (admin.html).
+
+⚠️⚠️ **ET LE TIROIR SE REMPLISSAIT MAL — DEUX FOIS, ET LE SECOND TROU ÉTAIT PLUS LARGE.**
+Les listes ne partent que par `clash-config`, émis par les seules routes `set-*`, et par
+`reglagesDuSalon`, que seule la **réponse HTTP** à `toggle-game` porte. Deux arrivées n'ont
+donc ni l'une ni l'autre, et la ligne « Thème » s'affiche **avec sa valeur et sans un seul
+bouton** — on ne peut même pas s'en sortir en cliquant, puisqu'il n'y a rien à cliquer.
+1. **Le rafraîchissement.** Réparé par `register-authenticated`, qui rediffuse comme il
+   repousse `codanime-etat` : le joueur vient d'être rebranché sur sa socket neuve, donc
+   pas de course.
+2. ⚠️ **L'ARRIVÉE PAR LE LIEN DE SALON `/XXXX`**, trouvée au rendu le 7 déc. 2026 et
+   **non couverte par le point 1** : ce rattrapage vit DANS la boucle de remap, donc il ne
+   part que pour qui avait déjà une entrée sous une autre socket. L'hôte qui ouvre son
+   salon puis y entre par son propre lien n'a rien à remapper. Réparé dans **`join-lobby`**,
+   qui est le point de passage unique de toutes les arrivées — hôte ou joueur, par le lien
+   ou par le code.
+
+Les deux ont été trouvés **en RENDANT la page**, jamais à la lecture : aucun test ne regarde
+ce que le tiroir a dans ses boutons.
+
+ℹ️ **Les six points de raccord** d'un axe ajouté, qu'aucun test ne rappelle tout seul :
+`reglagesDuSalon` (l'ouverture du salon), `reglagesDeLaPartie` (**le jour même**, voir plus bas),
+`/game/state`, `diffuserReglagesClash`, les deux lignes du tiroir dans `home.html`, et
+`THEMES_CLASH` dans `src/html/admin.html`. `npm run test:reglages` tient le premier et le
+quatrième.
+
+⚠️ **Les tailles de personnages et les vues d'openings ont été ÉCARTÉES faute de source**, ce
+n'est pas un chantier en attente : `Character.height` d'AniList est vide pour les 50 persos les
+plus aimés, et aucune règle automatique ne choisit la bonne vidéo YouTube d'un opening. Voir la
+mémoire du projet (`duel-de-musiques-les-sources`).
+
+### Les trois décisions du mode sans fin
 
 ⚠️ **LE MODE N'A PAS DE FIN, ET LES TROIS DÉCISIONS QUI SUIVENT EN DÉCOULENT** (Adem,
 6 déc. 2026). On enchaîne les duels tant qu'on veut ; une série ratée en relance une.
@@ -1069,16 +1187,31 @@ l'autre. Sa liste `MODES_DU_JEU` en citait **huit** alors que le jeu en a dix �
 
 ### Le palmarès : les règles par défaut seulement
 
-`CLASSEMENT_RECORDS.clash` mesure **la plus longue série de duels**, et `filtres` ne retient
-que `sousMode: 'nouveaux'` et `montee: 'true'`.
+`CLASSEMENT_RECORDS.clash` mesure **la plus longue série de duels**, et `filtres` retient
+**quatre** conditions : `theme: 'fans'`, `sousMode: 'nouveaux'`, `montee: 'true'` et
+`filtre: 'tout'`.
 
-⚠️ **Clash est le seul mode SANS SEAU, et il ne peut pas en avoir un** : ses deux réglages sont
-justement les deux qui doivent valoir leur défaut, il ne reste rien sur quoi comparer.
-`seau: null` — la route n'offre aucun filtre et la page n'en dessine pas (`if (!def.seau)`).
-⚠️ **Et c'est une règle de LECTURE** : une partie jouée avec « le gagnant reste » s'enregistre
-normalement, avec son score. Le jour où l'on en voudrait le palmarès, c'est cette ligne qui
-change — rien n'aura été perdu.
-⚠️ **`reglagesDeLaPartie` DOIT porter les deux champs**, sinon le filtre n'a rien à lire et le
+🎯 ⚠️ **`theme: 'fans'` est la plus importante des quatre** : une série de duels d'épisodes et
+une série de duels de favoris ne sont **pas le même exploit**. Mélangées, la colonne aurait
+additionné deux jeux différents sous un seul libellé.
+
+⚠️⚠️ **CE QUE COÛTE TOUTE CONDITION AJOUTÉE À `filtres`, et il faut le savoir** :
+`reglages->>theme` vaut **NULL** sur les parties jouées avant le réglage, et `.eq` exclut NULL.
+Elles sortent donc du palmarès **définitivement** — on ne peut pas réécrire ce qui n'a pas été
+écrit. Le prix a été nul le 7 déc. 2026 parce que Clash avait **un jour** et n'était pas encore
+ouvert en ligne ; **la même ligne ajoutée dans six mois viderait le tableau.** C'est déjà ce qui
+s'est passé le 6 déc. avec `filtre`.
+
+⚠️ **Clash était le seul mode SANS SEAU, et la raison invoquée TOMBE avec l'axe des épisodes.**
+Elle était : « ses deux réglages sont justement les deux qui doivent valoir leur défaut, il ne
+reste rien sur quoi comparer ». Il y a désormais quelque chose à comparer. `seau: null` tient
+encore — la route n'offre aucun filtre et la page n'en dessine pas (`if (!def.seau)`) — mais le
+jour où l'axe des épisodes vaudra son palmarès, **ce n'est PAS la ligne `filtres` qu'on élargit,
+c'est un seau qu'on ouvre.**
+⚠️ **Et c'est une règle de LECTURE** : une partie jouée avec « le gagnant reste », sans montée
+ou sur les épisodes s'enregistre normalement, avec son score. Le jour où l'on en voudrait le
+palmarès, c'est cette ligne qui change — rien n'aura été perdu.
+⚠️ **`reglagesDeLaPartie` DOIT porter les quatre champs**, sinon le filtre n'a rien à lire et le
 palmarès reste vide sans rien dire. Les valeurs sont comparées **en texte** (`reglages->>`),
 d'où `'true'` et non `true`.
 ⚠️ Le score est le **record**, pas le nombre de duels joués : celui-ci monte tout seul en se
@@ -1096,6 +1229,45 @@ atteignable comme challenger — « tous les persos peuvent apparaître » tient
 ⚠️ **Aucun duel à égalité parfaite** : `tirerSecond` exige `p.favoris !== ref.favoris`. Ce
 n'est pas théorique — **144 valeurs de favoris sont partagées par 329 personnages** (six en ont
 101). Second filet dans `juste = choisi.favoris >= autre.favoris`.
+
+### 🖥️ Le 2K, et lui seul (7 déc. 2026)
+
+Demandé par Adem, capture à l'appui : sur un 2560 l'arène est juste, mais tout y est petit.
+Bloc `@media (min-width: 2000px)` en fin de `home-clash.css`.
+
+⚠️⚠️ **IL FAUT UNE MEDIA QUERY, ON NE PEUT PAS SE CONTENTER D'OUVRIR LES `clamp`.** Les
+valeurs sont **déjà à leur plafond en 1080p** — le nom voudrait 69 px et plafonne à 64, le
+nombre 96 pour 80, la question 36 pour 25. Monter le plafond grandirait donc le full HD
+exactement autant que le 2K, c'est-à-dire l'inverse de la demande. Pour la même raison les
+valeurs du bloc sont **posées à plat** et non reclampées.
+
+⚠️ **2000 px N'EST PAS UN SEUIL CHOISI LÀ : c'est CELUI DU SITE.** `home.css` y pose déjà
+`html { font-size: clamp(16px, 0.83vw, 26px) }`, et toute la v2 est dessinée en rem. En
+ouvrir un second à 1900 ou 2200 ferait deux marches dans la même montée.
+
+⚠️ **CONSÉQUENCE, ET ELLE SE MESURE : TOUT CE QUI EST EN rem A DÉJÀ GRANDI AVANT D'ARRIVER
+LÀ.** À 2560 la racine passe de 16 à 21 px, soit **+31 % sur chaque rem**. D'où le fait que
+le bloc ne contienne que des **pixels** : ce sont justement les valeurs que ce +31 %
+n'atteint pas. Le bouton « quitter », lui, est en rem — il était donc déjà passé de 42 à
+55 px tout seul, et les 2,9 rem ne sont qu'un cran de plus par-dessus (62 px), ce qu'Adem a
+demandé en propre.
+⚠️ Il est **scopé par `body:has(.clash)`** : `.v2-hoststop` est UN SEUL élément en
+`position: fixed`, partagé par tous les modes. Agrandi à la racine il grandirait aussi dans
+le quiz, le Rush et l'Ascension, qu'on n'a pas regardés.
+
+⚠️ **LA CARTE COÛTE DU PIQUÉ, c'est le seul arbitrage du bloc.** Le portrait de `rushpic`
+fait 350 px de haut : le plafond de 620 px le tenait sous ×1,8, les 680 px le portent à
+×1,94 (relevé au rendu sur l'axe Popularité, c'est tenable). C'est la raison pour laquelle
+on monte de 60 px et pas de 150. Les jaquettes de `animepic`, elles, font 600 px et ne
+souffrent pas.
+ℹ️ Le rembourrage haut du camp suit le bandeau (96 → 108 px) : la question et le compte
+grossis portent celui-ci de 99 à 110 px, et il mordrait sinon sur une carte elle aussi plus
+grande.
+
+📏 Mesuré en rendant, 2560×1440 contre 1920×1080 : carte 680/583, nom 70/64, nombre 88/80,
+question 28/25, compte 13/12, quitter 62/42, **aucun débordement d'aucun côté**. Et surtout
+le full HD est resté au pixel près sur ce que la feuille de base seule produit — 64 px de
+nom, c'est le plafond du `clamp` ; 42 px de bouton, c'est 2,6 rem × 16.
 
 ### Sur écran étroit — le texte monte DANS la carte
 
@@ -1183,9 +1355,68 @@ en travers de l'écran. Elle ne sépare plus, elle marque.
   sort le personnage.
   ⚠️ **Aucun accent grave dans le CSS ni le JS de la page** : ils sont écrits dans un gabarit
   de chaîne du générateur, et un seul en sort et casse le script. C'est arrivé deux fois.
-- Suites : `npm run test:clash` (le moteur seul, 64 contrôles) et `npm run test:clash-salon`
-  (de bout en bout, 40 — dont **l'absence de podium**, qui ne se prouve qu'en comptant ce qui
-  n'arrive pas).
+- `npm run clash:episodes` régénère `clash-episodes.html` (servi sous
+  `/prototypes/clash-episodes`) : les 223 séries de l'autre axe et le nombre que le duel
+  compare. ⚠️ Même instantané, même mise en garde. Elle existe pour **relire les nombres** —
+  voir `clash-episodes.json` plus bas pour ce qui, dans sa mise en page, sert cette relecture.
+- `npm run clash:candidats` propose **cinquante séries TV neuves** pour l'axe Épisodes, prises
+  au classement de popularité de MAL, et régénère `clash-candidats.html` (servi sous
+  `/prototypes/clash-candidats`) : on clique les jaquettes qu'on veut, on copie la sélection,
+  on la colle ici. Le choix tient dans `localStorage`, donc on peut relire en deux fois.
+  ⚠️ Elle écarte une série **par le titre, pas par le lien de chaîne** (`dejaCouvert`) : son
+  premier jet proposait « Steins;Gate 0 » comme série neuve alors que ses 23 épisodes sont déjà
+  comptés dans Steins;Gate — **justement parce que MAL ne la déclare pas comme une suite**, qui
+  est le défaut qu'on venait de corriger à la main. Un lien de parenté, lui, n'est **pas un
+  motif de rejet** mais un renseignement : il s'affiche sur la carte.
+  ⚠️ Et la tête d'une franchise est sa **plus ancienne série TV** (`start_date`), pas la racine
+  du graphe : celle-ci peut être un OVA ou un film, et le premier jet sortait
+  « Guilty Crown: Lost Christmas - An Episode of Port Town » ou « Kyoukai no Kanata: Shinonome ».
+  ℹ️ Le titre anglais paraît sous le romaji quand ils diffèrent — c'est souvent sous celui-là
+  qu'on reconnaît la série.
+  ⚠️ **`-- --page` refait la PAGE seule, sans toucher à MAL** (deux secondes contre dix
+  minutes). Sans ce drapeau, régler une ligne de CSS coûtait la récolte entière — donc on ne la
+  réglait pas. Et ce chemin **repasse le filtre de l'axe** : une série entrée dans
+  `clash-episodes.json` depuis la récolte sort de la page, et le retrait s'annonce. C'est
+  exactement ce qui est arrivé à DanMachi, corrigé à la main entre les deux.
+  ⚠️⚠️ **UN REFUS EST UNE DONNÉE, PAS UN SOUVENIR** — `clash-candidats-refuses.json`, à la
+  racine. Sans lui, chaque récolte repropose les séries écartées à la passe d'avant et l'on
+  relit les mêmes noms pour redire non. Même raison d'être que le `corrige` d'une entrée de
+  l'axe : la décision se note là où la prochaine passe la relira. Pour remettre une série en
+  jeu, on retire sa ligne. ⚠️ Le filtre porte **sur toute la chaîne**, pas sur l'identifiant
+  refusé seul : on écarte une franchise, et c'est sa saison 2 qui peut remonter au classement.
+  ℹ️ Et la récolte lit **six pages** du classement (1 200 séries) et non trois : l'axe en couvre
+  déjà 223 et chaque passe en retire d'autant, donc à trois pages la seconde récolte rendait
+  moins de cinquante candidates — en s'arrêtant sur un vivier épuisé sans rien dire d'autre
+  qu'un compte trop court.
+  🕰️ ⚠️ **`-- --avant 2005` ne garde que les franchises nées avant cette année-là** (Adem,
+  7 déc. 2026 : « des animes un peu anciens… donc yaura des longs possiblements c cool »).
+  **C'est la date de la TÊTE DE CHAÎNE qui décide**, pas celle de l'entrée qui l'a fait
+  remonter au classement — une franchise se qualifie par son origine, ce qui fait entrer
+  Hajime no Ippo par sa saison de 2013. Conséquence : **on ne peut pas filtrer avant de
+  descendre la chaîne**, donc la passe ne s'arrête plus au cinquantième examiné et dure
+  nettement plus longtemps. Elle lit aussi **douze pages** au lieu de six — le classement est
+  trié par popularité, donc dominé par le moderne, et à six pages elle rendait une poignée de
+  titres. ⚠️ Une tête **sans date** est écartée, pas gardée (on ne peut pas honorer « avant
+  2005 » avec une année qu'on n'a pas), et le compte final le dit.
+- Suites : `npm run test:clash` (le moteur seul, 85 contrôles) et `npm run test:clash-salon`
+  (de bout en bout, 62 — dont **l'absence de podium**, qui ne se prouve qu'en comptant ce qui
+  n'arrive pas, et la jaquette qui **se télécharge vraiment** sous `/animepic/`).
+  ⚠️ `test:clash-salon` **referme ses salons, donc elle termine ses parties** : ce qui l'empêche
+  d'écrire dans la base de production, c'est `SANS_HISTORIQUE`, pas la suite. Son en-tête
+  affirmait l'inverse (« ne termine jamais la partie »), et c'était faux depuis que la section 6
+  existe. **Ne jamais la lancer avec `HISTORIQUE_LOCAL=1`.**
+  ⚠️⚠️ **`test:clash` TIRE DANS UN SEUL HASARD GRAINÉ, PARTAGÉ PAR TOUT LE FICHIER.** C'est ce
+  qui le rend reproductible, et c'est aussi son piège : un bloc qui consomme quelques tirages de
+  plus décale **tout ce qui suit**. Mesuré le 7 déc. 2026 — l'assertion « les premiers restent
+  lisibles » est passée de ×4,41 à ×2,35 **sans qu'une donnée de l'axe des favoris ait bougé**,
+  simplement parce que `clash-episodes.json` passait de 157 à 196 séries et que le bloc de
+  l'autre axe tire dans le même flux. Elle n'y a résisté que parce qu'elle moyennait **trois
+  duels** : le joueur du test répond toujours juste, donc `serie < 3` ne retenait que les trois
+  premiers d'une seule partie, et la moyenne de trois nombres est un tirage, pas une mesure.
+  Elle part maintenant de **cent ouvertures indépendantes** (300 duels) et ne bouge plus d'un
+  centième. **Toute assertion chiffrée ajoutée ici doit se demander sur combien d'échantillons
+  elle porte** — sans quoi elle tombera un jour sur un changement qui ne la concerne pas.
+  ✅ Vérifié dans la foulée : le passage de 196 à 223 séries, le même jour, n'a plus rien bougé.
 
 ### Le filtre « Protagonistes » — 174 héros, écrits à la main
 
@@ -1381,7 +1612,12 @@ finir une vraie partie d'Ascension appelle `onGameEnd`, qui écrit en production
 
 ## Fichiers de données
 
-- `bombdata.json` / `bombimages.json` — persos BombAnime par série + images
+- `bombdata.json` / `bombimages.json` — persos BombAnime par série + images. Les images sont des
+  **liens directs vers les portraits MyAnimeList** (225×350, rien de téléchargé), fabriqués par
+  `npm run bomb:images -- <Série>` (essai à blanc ; `--ecrire` pour écrire). Le rapprochement se
+  fait sur le NOM : relire le rapport (ambigus, sans portrait), corriger dans `MANUEL` du script.
+  Seul Naruto est fait (7 déc. 2026, 417 images sur 474 noms) ; Manganime, Studio et Prota
+  sont écartés exprès.
 - `bombcounts.json` — **produit**, ne pas éditer à la main : combien de PERSONNAGES par série,
   et non combien de noms. ⚠️ Les deux diffèrent de **28 %** : une série liste ses alias comme
   autant d'entrées (« GOKU », « SON GOKU », « KAKAROT »), et citer l'un condamne les autres —
@@ -1442,6 +1678,110 @@ finir une vraie partie d'Ascension appelle `onGameEnd`, qui écrit en production
   fait sur trois clefs (fichier, `id`, nom+série) et **ne voit pas un personnage déjà présent
   sous un AUTRE nom** : MAL rend « Dot » pour Dot Pixis, que le Rush appelle `pixis` — il
   ressortait donc comme candidat. Relire les noms reste nécessaire.
+- `clash-episodes.json` — l'axe **Épisodes** de Clash : **223 séries**, de 6 à 1 234 épisodes.
+  **Produit** par un relevé de l'API MAL, mais **retouché à la main** et donc versionné tel quel,
+  pas régénérable d'une commande. Chaque entrée : `nom`, `malId`, `titre`, `episodes`, `saisons`,
+  `enCours`, `debut`, `img`, `membres`, `note`, plus `corrige` ou `eclateDe` là où il a fallu
+  trancher.
+  👁️ **ON LE RELIT À L'ŒIL, et il y a une page pour ça** : `npm run clash:episodes` régénère
+  `clash-episodes.html` (servi sous `/prototypes/clash-episodes`). Trois choses y servent la
+  relecture et rien d'autre — le nombre est posé **sur** la jaquette (on reconnaît la série à
+  son image, le chiffre doit tomber sous le même regard), chaque carte **ouvre sa fiche MAL**,
+  et le **titre MAL s'affiche sous le nom quand ils diffèrent**, ce qui révèle qu'on a relevé la
+  mauvaise œuvre. Même instantané et même mise en garde que `clash:page` : à relancer après
+  chaque retouche, sinon elle montre les nombres d'avant sans rien dire.
+  ⚠️ **`episodes` compte TOUTE LA FRANCHISE**, pas la première saison : c'est le chiffre qu'un
+  joueur a en tête (Naruto 720, pas 220). Le relevé remonte à la racine (`prequel`) puis
+  redescend la chaîne des `sequel`, en **traversant les ponts non-TV** — films et OVA — sans les
+  compter. Six modes d'échec silencieux ont été trouvés et fermés en chemin, tous donnant un
+  nombre *plausible* : un `media_type` absent des relations (1 saison partout), une chaîne
+  démarrée au milieu (Frieren à la S2), un film pris pour une suite (Demon Slayer à 26 au lieu
+  de 63), un OVA d'un épisode qui coupait la chaîne (Spice and Wolf à 13 au lieu de 25), et des
+  chaînes qui dérivaient vers une **autre série** (Naruto absorbait Boruto, Inuyasha absorbait
+  Yashahime). D'où les corrections à la main.
+  ⚠️⚠️ **UN SEPTIÈME, TROUVÉ PAR ADEM LE 7 DÉC. 2026 : un `tv_special` au milieu de la chaîne
+  la coupait.** High School DxD annonçait 36 au lieu de 48 — le pont entre BorN et Hero n'est
+  ni un film ni un OVA, et la descente s'arrêtait là. Une relecture des 151 chaînes avec les
+  ponts `tv_special` traversés a sorti **21 écarts**, dont **six vraies erreurs** du même ordre :
+  Black Butler 36 → 70, Hajime no Ippo 75 → 126, Monogatari 52 → 70, Psycho-Pass 33 → 41,
+  Bunny Girl Senpai 13 → 26, et Black Clover 180 → 170 (sa suite n'a pas encore diffusé).
+  ⚠️⚠️ **ET UN HUITIÈME QUE LE PARCOURS NE PEUT PAS VOIR : une suite que MAL ne déclare PAS
+  comme telle.** Steins;Gate 0 et Horimiya: Piece existent, sont des séries TV, et ne figurent
+  dans aucune relation `sequel` de leur aînée — donc aucune descente de chaîne ne les trouvera
+  jamais. Les deux ont été signalées par Adem, pas par un script (24 → 47 et 13 → 26). **Le
+  relevé automatique ne suffit pas, et c'est pour ça que la page de relecture existe.**
+  ⚠️⚠️ **UN NEUVIÈME, LE PLUS DISCRET : un SPIN-OFF pris pour la série.** `DanMachi` pointait
+  sur **Sword Oratoria**, le *gaiden*, et annonçait **12 épisodes au lieu de 74**. Même mécanique
+  que Yugioh — un `malId` qui désigne la mauvaise œuvre — mais sans le signe qui l'avait trahi :
+  un gaiden n'est relié par aucun `sequel`, donc la chaîne partie de là ne trouvait **que
+  lui-même**, et « 12 épisodes en 1 saison » est un relevé parfaitement cohérent. Ce n'est pas
+  l'œil qui l'a vu cette fois mais **`npm run clash:candidats`**, qui reproposait la vraie série
+  comme candidate : deux relevés indépendants qui se contredisent valent mieux qu'un relevé sûr
+  de lui. ℹ️ Le reste de l'axe a été passé au crible après coup (titres portant `gaiden`,
+  `spin`, `movie`, `ova`…) : DanMachi était le seul.
+  ⚠️⚠️ **LE MÊME, DANS L'AUTRE SENS : un spin-off que MAL relie BIEN par `prequel`.**
+  `Barakamon` annonçait **24 épisodes en 2 saisons**, parce que la remontée des `prequel`
+  tombait sur **Handa-kun** — même personnage, écolier, mais une autre série, une autre
+  histoire, un autre public. Contrairement à DanMachi, le lien de parenté existe vraiment chez
+  MAL : rien dans le relevé ne cloche, et « 24 en 2 saisons » est cohérent. **Seule la question
+  « qu'est-ce qu'on répond quand on demande combien d'épisodes fait Barakamon » le tranche** —
+  douze. Corrigé à l'insertion des 27 (7 déc. 2026). C'est le pendant de la règle des
+  générations plus bas : un lien `prequel`/`sequel` dit que deux œuvres se suivent, jamais
+  qu'elles sont la même série.
+  ⚠️ **Les films sont EXCLUS de l'axe** : à « 1 épisode », ils ne posent pas une question.
+  ℹ️ Les séparations sont des **décisions d'Adem** (7 déc. 2026) : Fate éclaté en 2006 / Zero /
+  UBW, Berserk en ses deux adaptations, Magi sans ses spin-off, Monogatari d'un bloc, et
+  **Dragon Ball éclaté en quatre** — Dragon Ball (153), Z (291), GT (64) et Super (131), chacun
+  son entrée. « Comme on parle d'épisodes faut pas compter Z ou GT, juste Dragon Ball. »
+  ℹ️ Puis **FMA**, **Hunter x Hunter** et **Spice and Wolf**, deux adaptations chacun :
+  Fullmetal Alchemist Brotherhood (64) et Fullmetal Alchemist (2003) (51) ; Hunter x Hunter
+  (2011) (148) et Hunter x Hunter (1999) (62) ; Spice and Wolf (2008) (25) et Spice and Wolf
+  (2024) (25). ⚠️ Ce dernier est un **remake**, pas une suite — « spice and wolf remake a part
+  entier » (Adem, 7 déc. 2026) : la chaîne MAL ne les relie pas, et l'entrée unique de 50
+  additionnait deux fois la même histoire.
+  ⚠️ **Renommer une entrée renomme son fichier de jaquette** —
+  le nom de l'image est `identifiant(nom)`, recalculé des deux côtés : l'oublier rend une carte
+  sans image, et le duel se joue quand même sans qu'aucune assertion ne s'en plaigne.
+  ℹ️ HxH 1999 vaut **62 et non 92** : la série s'est poursuivie en OVA (Greed Island, 30
+  épisodes), et les OVA sont exclues de l'axe partout ailleurs. Et
+  **pas de mention « toutes saisons » sous le nombre** : « si on voit pas de saison, logiquement
+  on pense à toutes saisons ».
+  ⚠️⚠️ **UNE GÉNÉRATION DE HÉROS N'EST PAS UNE SAISON, et c'est le piège le plus fréquent de
+  l'axe** — la chaîne MAL, elle, ne fait pas la différence. Quatre entrées le disent déjà :
+  Naruto sans Boruto, Inuyasha sans Yashahime, **Saint Seiya sans Omega** (la relecture propose
+  211, c'est non), et **Yugioh réduit à Duel Monsters**, soit **224** et non 585 — les 585
+  empilaient GX (180) et 5D's (154), deux autres générations, plus la série Toei de 1998 (27),
+  qui est une autre *adaptation* (le cas des deux Berserk). ⚠️ Le `malId` de Yugioh a changé
+  avec le nombre : il pointait sur la série Toei, racine de la chaîne. **Un nombre et
+  l'identifiant qui le porte ne peuvent pas désigner deux œuvres** — sinon le lien de la page de
+  relecture ouvre la mauvaise fiche et la relecture suivante repart du même faux départ.
+  ℹ️ Pokémon garde ses 1 234 : ses douze saisons sont le même Sacha, pas douze générations.
+  Chaque décision est écrite dans le `corrige` de l'entrée, pour que la prochaine relecture ne
+  la repropose pas.
+  ℹ️ **39 séries ajoutées d'un coup le 7 déc. 2026** (157 → 196, 13 455 épisodes), choisies par
+  Adem sur `/prototypes/clash-candidats`. Le **nom affiché** est le seul champ qu'aucun relevé
+  ne tranche : on garde le romaji là où c'est le nom qu'on emploie (Owari no Seraph, Kyoukai no
+  Kanata, Zero no Tsukaima, Youjo Senki, Kekkai Sensen), l'anglais là où c'est lui (Tower of
+  God, To Your Eternity, A Certain Magical Index, Hell's Paradise), et l'abrégé quand il EST le
+  nom (Wotakoi, Haganai, Nagatoro, Haruhi Suzumiya) — exactement comme Tensura, Saiki K et
+  Konosuba avant eux.
+  ⚠️ **`enCours` se lit sur la DERNIÈRE saison, jamais sur la tête de chaîne** : « A Certain
+  Magical Index » est finie depuis 2008, c'est sa suite la plus récente qui décide. Les 39 ont
+  été mesurées en redescendant leur chaîne (94 requêtes), pas devinées — le champ ne sert qu'à
+  une pastille de la page de relecture, et une pastille fausse se croit sur parole.
+  ℹ️ Deux cas laissés ouverts exprès : **Trigun** vaut 26 (la série de 1998) — *Stampede* (2023,
+  12 ép.) est une autre **adaptation**, donc sa propre entrée le jour où on la veut, comme les
+  deux Berserk. Et **A Certain Magical Index** vaut 74 sans *Railgun*, qui est un spin-off : la
+  leçon DanMachi, dans l'autre sens.
+  ℹ️ **Puis 27 de plus le même jour** (196 → 223, 14 057 épisodes), même page, même règle de
+  nommage : romaji gardé (Sakamoto desu ga?, Ousama Ranking, 3-gatsu no Lion, Ore Monogatari!!,
+  Rokka no Yuusha, Domestic na Kanojo), anglais quand c'est lui (Kaiju No. 8, qui est le titre
+  officiel du manga), et **trois abrégés qui SONT le nom** — Oreimo, WataMote, Hanako-kun.
+  Une seule correction dans le lot, Barakamon, décrite plus haut.
+  ⚠️ **223 jaquettes dans `src/img/animepic/`** (WebP ~400×600, 7,6 Mo). Le nom du fichier est
+  l'`identifiant()` du nom de la série, calculé **des deux côtés** : un écart rend une carte sans
+  image, et seulement sur les séries dont le nom porte une ponctuation. `npm run test:clash`
+  vérifie que chacune existe, `test:clash-salon` qu'elle se télécharge.
 - `codanimedata.json` — le vivier de Codanime : 183 portraits, tirés à 25 par partie. Ils
   viennent de `src/img/rushpic/` et sont servis **sous jeton** : le nom du fichier dirait qui
   c'est, et sur cette grille le portrait EST la carte

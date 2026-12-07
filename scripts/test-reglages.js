@@ -54,7 +54,9 @@ const ATTENDUS = {
     // 🔍 `filtre: 'tout'` est le réglage du 6 déc. 2026. C'est aussi le SEUL
     // qui compte au classement : un salon neuf qui ouvrirait sur autre chose
     // priverait son hôte du palmarès sans le lui dire.
-    clash: { sousMode: 'nouveaux', montee: true, filtre: 'tout' },
+    // 🎯 `theme: 'fans'` est le réglage du 7 déc. 2026, et il tombe sous la
+    // même règle : c'est le seul axe qui compte au classement.
+    clash: { sousMode: 'nouveaux', montee: true, filtre: 'tout', theme: 'fans' },
 };
 
 // Les blocs par mode, écrits UNE fois : la boucle les vérifie tous sur
@@ -219,6 +221,47 @@ const fermer = (jeton) => fetch(BASE + '/admin/toggle-game', {
     cl = await ouvrir('clash');
     check('un salon neuf revient à « tout »', cl.reglages.clash.filtre === 'tout',
         String(cl.reglages.clash.filtre) + ' (était protagonistes)');
+    await fermer(cl.hostToken);
+
+    // 🎯 L'AXE COMPARÉ — même maladie, même filet. Et un piège de plus que le
+    // filtre : LES DEUX RÉGLAGES SE TIENNENT. La liste des filtres dépend de
+    // l'axe, donc basculer d'axe doit remettre le filtre à « tout » — sinon
+    // le tiroir affiche « Protagonistes » actif sur des séries, que le tirage
+    // ignore en silence (`vivierDe` retombe sur « tout »).
+    console.log('\n── Clash : l axe comparé ──');
+    cl = await ouvrir('clash');
+    check('🎯 l’axe part sur « fans »', cl.reglages.clash.theme === 'fans',
+        String(cl.reglages.clash.theme));
+    const axes = cl.reglages.clash.themes || [];
+    check('la liste des axes voyage avec', axes.length >= 2,
+        axes.map(t => t.id + '(' + t.unite + ')').join(' '));
+    check('… chacun porte un nom et une unité',
+        axes.every(t => t.id && t.nom && t.unite), JSON.stringify(axes));
+
+    await admin('/admin/clash/set-filtre', cl.hostToken, { filtre: 'protagonistes' });
+    await admin('/admin/clash/set-theme', cl.hostToken, { theme: 'episodes' });
+    const regleAx = (await etatSalon(cl.roomCode || cl.code)).clash || {};
+    check('l’axe a bien changé DANS le salon', regleAx.theme === 'episodes',
+        JSON.stringify(regleAx));
+    check('⚠️ … et la bascule a REMIS le filtre à « tout »', regleAx.filtre === 'tout',
+        String(regleAx.filtre) + ' (était protagonistes)');
+    const refusAx = await fetch(BASE + '/admin/clash/set-theme', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Host-Token': cl.hostToken },
+        body: JSON.stringify({ theme: 'tailles' }),
+    });
+    check('⚠️ un axe inventé est refusé', refusAx.status === 400, 'HTTP ' + refusAx.status);
+    await fermer(cl.hostToken);
+
+    cl = await ouvrir('clash');
+    check('un salon neuf revient à « fans »', cl.reglages.clash.theme === 'fans',
+        String(cl.reglages.clash.theme) + ' (était episodes)');
+    // ⚠️ ET SA LISTE DE FILTRES REPART CELLE DES FAVORIS. Un salon neuf qui
+    // garderait la liste du dernier axe joué n'offrirait plus
+    // « Protagonistes » sans que rien ne dise pourquoi.
+    check('… et « Protagonistes » est de retour dans sa liste',
+        (cl.reglages.clash.filtres || []).some(f => f.id === 'protagonistes'),
+        JSON.stringify(cl.reglages.clash.filtres));
     await fermer(cl.hostToken);
 
     // ── 3. Le piège des booléens ──

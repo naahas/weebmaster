@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — le podium premium</title>
+<link rel="icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Bebas+Neue&family=Dela+Gothic+One&family=Yuji+Syuku&display=swap" rel="stylesheet">
+<!--
+  🏆 LE PODIUM, QUATRE PISTES — banc du 7 déc. 2026.
+
+  Ce qui se juge ici, dans l'ordre :
+  1. le DÉVOILEMENT du classement (c'est le moment que tout le salon regarde) ;
+  2. le GAIN d'XP et de rubis, joué PENDANT le podium et non par-dessus ;
+  3. le message de l'INVITÉ, qui voit ce qu'il AURAIT gagné.
+
+  Les nombres sont ceux de XP_MODES (server-comptes.js) : un Rush gagné vaut
+  80 + 150 XP et 300 + 800 rubis. Les rangs sont ceux de niveaux.js.
+  Rien ici n'est branché au jeu : tout est simulé dans la page.
+-->
+<style>
+:root {
+    --or: #f5c542; --or-2: #ffe08a; --or-3: #b8861b;
+    --encre: #0b0b0f; --papier: #efe6d2; --verm: #d8392e;
+    --rubis: #ff3d6e; --rubis-2: #ff8fb0;
+    --xp: #5fc9e8;
+    --mc: #ffffff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+    background: #07070a; color: #fff; font-family: Poppins, system-ui, sans-serif;
+    overflow: hidden;
+}
+button { font: inherit; cursor: pointer; }
+
+/* ── LA BARRE DU BANC ─────────────────────────────────────────── */
+.banc {
+    position: fixed; z-index: 100; left: 50%; bottom: 14px; transform: translateX(-50%);
+    display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: center;
+    max-width: calc(100vw - 24px);
+    padding: 8px 12px; border-radius: 14px;
+    background: rgba(20, 20, 26, .92); border: 1px solid rgba(255,255,255,.08);
+    backdrop-filter: blur(8px); font-size: 12px;
+    transition: opacity .3s, transform .3s;
+}
+.banc.cache { opacity: 0; transform: translate(-50%, 140%); }
+.banc .grp { display: flex; gap: 3px; align-items: center; }
+.banc .grp > span { color: rgba(255,255,255,.4); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; margin-right: 4px; }
+.banc button {
+    background: rgba(255,255,255,.05); color: rgba(255,255,255,.7); border: 1px solid transparent;
+    padding: 4px 9px; border-radius: 8px; font-size: 12px; font-weight: 600;
+}
+.banc button.on { background: var(--or); color: #1a1205; }
+.banc .rejouer { background: #fff; color: #000; }
+.banc kbd { font: 600 10px Poppins; opacity: .5; }
+
+.scene { position: fixed; inset: 0; overflow: hidden; }
+
+/* ── LES PIÈCES COMMUNES ──────────────────────────────────────── */
+.av { border-radius: 50%; object-fit: cover; background: #222; display: block; }
+.num { font-variant-numeric: tabular-nums; }
+.rubis-ico { width: 1em; height: 1em; display: inline-block; vertical-align: -.12em; }
+
+/* Le message de l'invité : commun aux quatre pistes dans son FOND, chaque
+   piste lui donne sa peau. */
+.invite-cta {
+    display: inline-flex; align-items: center; gap: .5em;
+    padding: .55em 1.1em; border: 0; border-radius: 999px;
+    background: #5865F2; color: #fff; font-weight: 700; font-size: .85rem;
+}
+.invite-cta svg { width: 1.1em; height: 1.1em; }
+
+/* ════════════════════════════════════════════════════════════════
+   A · SACRE — la scène, le faisceau, trois marches
+   ════════════════════════════════════════════════════════════════ */
+.A { background: radial-gradient(ellipse 60% 70% at 50% 18%, #1c1608 0%, #0a0907 45%, #050505 100%); }
+.A .faisceau {
+    position: absolute; left: 50%; top: -10%; width: 46vmin; height: 80vh; transform: translateX(-50%);
+    background: linear-gradient(180deg, rgba(255,224,138,.0) 0%, rgba(255,224,138,.16) 40%, rgba(255,224,138,.05) 100%);
+    clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+    filter: blur(6px); opacity: 0; transition: opacity 1.4s ease .9s;
+}
+.A.go .faisceau { opacity: 1; }
+.A canvas.poussiere { position: absolute; inset: 0; pointer-events: none; }
+.A .kj {
+    position: absolute; left: 50%; top: 4vh; transform: translateX(-50%);
+    font-family: 'Yuji Syuku', serif; font-size: 34vmin; line-height: 1;
+    color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.06);
+}
+.A .titre {
+    position: absolute; top: 6vh; left: 0; right: 0; text-align: center;
+    font: 600 11px Poppins; letter-spacing: .5em; color: rgba(255,255,255,.45); text-transform: uppercase;
+    opacity: 0; transform: translateY(-8px); transition: all .6s ease .1s;
+}
+.A .titre b { display: block; margin-top: 8px; font: 400 clamp(2.4rem, 5vw, 4rem) 'Bebas Neue'; letter-spacing: .06em; color: #fff; }
+.A.go .titre { opacity: 1; transform: none; }
+.A .podium {
+    position: absolute; left: 50%; bottom: 33vh; transform: translateX(-50%);
+    display: flex; align-items: flex-end; gap: clamp(8px, 1.4vw, 22px);
+}
+.A .marche { display: flex; flex-direction: column; align-items: center; width: clamp(110px, 13vw, 200px); }
+.A .marche .qui { display: flex; flex-direction: column; align-items: center; opacity: 0; transform: translateY(-40px) scale(.9); }
+.A .marche.vu .qui { animation: A-tombe .7s cubic-bezier(.2,1.5,.4,1) forwards; }
+@keyframes A-tombe { to { opacity: 1; transform: none; } }
+.A .marche .av { width: clamp(64px, 7vw, 104px); height: clamp(64px, 7vw, 104px); border: 3px solid rgba(255,255,255,.12); }
+.A .m1 .av { width: clamp(88px, 9.5vw, 140px); height: clamp(88px, 9.5vw, 140px); border-color: var(--or); box-shadow: 0 0 0 6px rgba(245,197,66,.12), 0 0 60px rgba(245,197,66,.45); }
+.A .couronne { width: 44px; height: 30px; margin-bottom: -6px; color: var(--or); filter: drop-shadow(0 0 10px rgba(245,197,66,.8)); opacity: 0; transform: translateY(-14px) rotate(-12deg); }
+.A .m1.vu .couronne { animation: A-couronne .6s cubic-bezier(.2,1.6,.4,1) .45s forwards; }
+@keyframes A-couronne { to { opacity: 1; transform: none; } }
+.A .nom { margin-top: 10px; font-weight: 700; font-size: clamp(.85rem, 1.1vw, 1.05rem); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.A .m1 .nom { color: var(--or-2); font-size: clamp(1rem, 1.4vw, 1.3rem); }
+.A .score { font: 400 clamp(1.6rem, 2.4vw, 2.4rem) 'Bebas Neue'; line-height: 1; margin-top: 2px; }
+.A .score small { font: 500 .7rem Poppins; color: rgba(255,255,255,.45); margin-left: .3em; letter-spacing: 0; }
+.A .m1 .score { color: var(--or); }
+.A .bloc {
+    margin-top: 12px; width: 100%; height: 0; position: relative;
+    background: linear-gradient(180deg, #24201a, #121110);
+    border-top: 2px solid rgba(255,255,255,.12);
+    clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%);
+    transition: height .8s cubic-bezier(.2,.9,.3,1);
+    display: flex; justify-content: center; padding-top: 10px;
+    font: 400 clamp(2.6rem, 4vw, 4rem) 'Bebas Neue'; color: rgba(255,255,255,.12);
+}
+.A .m1 .bloc { background: linear-gradient(180deg, #4a3a10, #17130a); border-top-color: var(--or); color: rgba(245,197,66,.35); }
+.A .m1.monte .bloc { height: clamp(130px, 19vh, 200px); }
+.A .m2.monte .bloc { height: clamp(90px, 13vh, 140px); }
+.A .m3.monte .bloc { height: clamp(60px, 9vh, 100px); }
+.A .moi .nom::after { content: 'TOI'; margin-left: .5em; font: 700 .6rem Poppins; letter-spacing: .15em; padding: .15em .45em; border-radius: 4px; background: var(--or); color: #1a1205; vertical-align: .15em; }
+.A .reste {
+    position: absolute; left: 50%; bottom: calc(33vh - 8px); transform: translate(-50%, 100%);
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 90vw;
+}
+.A .reste .l {
+    display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06); font-size: .8rem;
+    opacity: 0; transform: translateY(10px); transition: all .5s ease;
+}
+.A .reste .l.vu { opacity: 1; transform: none; }
+.A .reste .l.moi { border-color: var(--or); background: rgba(245,197,66,.08); }
+.A .reste .l i { font: 400 1.05rem 'Bebas Neue'; color: rgba(255,255,255,.35); font-style: normal; width: 1.2em; text-align: center; }
+.A .reste .l .av { width: 26px; height: 26px; }
+.A .reste .l b { font: 400 1.1rem 'Bebas Neue'; color: rgba(255,255,255,.7); margin-left: 4px; }
+
+/* Le reçu : il monte du bas, il ne recouvre pas le podium. */
+.A .recu {
+    position: absolute; left: 50%; bottom: 82px; transform: translate(-50%, 30px);
+    width: min(620px, calc(100vw - 32px));
+    display: grid; grid-template-columns: 1fr auto; gap: 14px 22px; align-items: center;
+    padding: 16px 20px; border-radius: 16px;
+    background: linear-gradient(180deg, rgba(30,26,18,.9), rgba(14,13,11,.92));
+    border: 1px solid rgba(245,197,66,.18);
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    opacity: 0; transition: all .7s cubic-bezier(.2,.9,.3,1);
+}
+.A .recu.vu { opacity: 1; transform: translate(-50%, 0); }
+.A .rang { display: flex; align-items: baseline; gap: 10px; font: 400 1.5rem 'Bebas Neue'; letter-spacing: .04em; }
+.A .rang small { font: 500 .72rem Poppins; color: rgba(255,255,255,.4); letter-spacing: 0; }
+.A .barre { grid-column: 1; height: 8px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; position: relative; margin-top: 8px; }
+.A .barre i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0)); background: linear-gradient(90deg, var(--rc), #fff); border-radius: inherit; }
+.A .barre i.gain { background: rgba(255,255,255,.85); box-shadow: 0 0 12px #fff; }
+.A .gains { grid-row: 1 / 3; grid-column: 2; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.A .g { font: 400 2rem 'Bebas Neue'; line-height: 1; display: flex; align-items: center; gap: 8px; }
+.A .g.xp { color: var(--xp); }
+.A .g.ru { color: var(--rubis); }
+.A .g small { font: 600 .65rem Poppins; letter-spacing: .14em; color: rgba(255,255,255,.4); }
+.A .recu .invite { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,.1); font-size: .82rem; color: rgba(255,255,255,.75); }
+.A .recu .invite b { color: #fff; }
+.A .recu.invite-mode .g { opacity: .9; }
+
+/* ════════════════════════════════════════════════════════════════
+   B · AFFICHE — papier, encre, tampon
+   ════════════════════════════════════════════════════════════════ */
+.B {
+    background: var(--papier); color: var(--encre);
+    background-image:
+        radial-gradient(rgba(0,0,0,.05) 1px, transparent 1.2px),
+        radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.6), transparent 60%),
+        linear-gradient(180deg, #f3ebd9, #e6dbc2);
+    background-size: 5px 5px, 100% 100%, 100% 100%;
+}
+.B .grille { position: absolute; inset: 4vh 4vw 96px; display: grid; grid-template-columns: 1.05fr 1fr; gap: 4vw; }
+.B .gauche { position: relative; display: flex; flex-direction: column; justify-content: center; }
+.B .kj {
+    position: absolute; left: -2vw; top: 50%; transform: translateY(-50%) scale(.92);
+    font-family: 'Yuji Syuku', serif; font-size: 52vmin; line-height: .9; color: var(--verm); opacity: 0;
+    transition: opacity 1.1s ease, transform 1.4s cubic-bezier(.2,.8,.2,1);
+}
+.B.go .kj { opacity: .14; transform: translateY(-50%) scale(1); }
+.B .ent { position: relative; font: 700 .72rem Poppins; letter-spacing: .4em; text-transform: uppercase; opacity: .55; }
+.B .vainq { position: relative; margin-top: 2vh; display: flex; align-items: center; gap: 2vw; }
+.B .vainq .av {
+    width: clamp(110px, 14vw, 210px); height: clamp(110px, 14vw, 210px); border-radius: 0;
+    clip-path: polygon(10% 0, 100% 0, 100% 90%, 90% 100%, 0 100%, 0 10%);
+    filter: grayscale(1) contrast(1.15); transition: filter 1.2s ease .6s;
+}
+.B.go .vainq .av { filter: none; }
+.B .vainq h1 {
+    font: 400 clamp(2.4rem, 5.4vw, 5.2rem) 'Dela Gothic One'; line-height: .95; letter-spacing: -.01em;
+    clip-path: inset(0 100% 0 0); transition: clip-path .9s cubic-bezier(.7,0,.2,1) .35s;
+    word-break: break-word;
+}
+.B.go .vainq h1 { clip-path: inset(0 0 0 0); }
+.B .vainq .sc { font: 400 clamp(1.4rem, 2.2vw, 2rem) 'Bebas Neue'; letter-spacing: .04em; color: var(--verm); margin-top: .4em; }
+.B .hanko {
+    position: absolute; right: 1vw; top: 18vh; width: clamp(80px, 9vw, 130px); aspect-ratio: 1;
+    border: 4px solid var(--verm); border-radius: 12px; color: var(--verm);
+    display: grid; place-items: center; font: 400 clamp(1.6rem, 2.6vw, 2.6rem) 'Yuji Syuku'; line-height: 1;
+    writing-mode: vertical-rl; letter-spacing: .1em;
+    transform: rotate(-10deg) scale(2.4); opacity: 0;
+    mix-blend-mode: multiply;
+}
+.B .hanko.vu { animation: B-tampon .45s cubic-bezier(.5,0,.6,1.6) forwards; }
+@keyframes B-tampon { 60% { transform: rotate(-10deg) scale(.92); opacity: .95; } to { transform: rotate(-10deg) scale(1); opacity: .9; } }
+.B .droite { display: flex; flex-direction: column; justify-content: center; }
+.B ol { list-style: none; }
+.B li {
+    position: relative; display: grid; grid-template-columns: 2.2rem 34px 1fr auto; gap: 12px; align-items: center;
+    padding: 10px 0; font-weight: 600;
+    opacity: 0; transform: translateX(16px); transition: all .5s ease;
+}
+.B li.vu { opacity: 1; transform: none; }
+.B li::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: var(--encre); opacity: .18; transform: scaleX(0); transform-origin: left; transition: transform .6s ease .15s; }
+.B li.vu::after { transform: scaleX(1); }
+.B li i { font: 400 1.6rem 'Bebas Neue'; font-style: normal; opacity: .4; }
+.B li:first-child i { opacity: 1; color: var(--verm); }
+.B li .av { width: 34px; height: 34px; border-radius: 4px; }
+.B li b { font: 400 1.5rem 'Bebas Neue'; letter-spacing: .03em; }
+.B li small { font-weight: 500; font-size: .7rem; opacity: .5; margin-right: .6em; }
+.B li.moi { background: linear-gradient(90deg, rgba(216,57,46,.1), transparent); }
+.B li.moi span::after { content: '· toi'; margin-left: .4em; color: var(--verm); font-size: .75rem; }
+.B .gains { margin-top: 3vh; display: flex; gap: 14px; align-items: stretch; flex-wrap: wrap; }
+.B .tp {
+    position: relative; padding: 12px 16px 10px; border: 2.5px solid currentColor; border-radius: 6px;
+    min-width: 150px; opacity: 0; transform: scale(1.8) rotate(-4deg);
+}
+.B .tp.vu { animation: B-tp .4s cubic-bezier(.5,0,.6,1.5) forwards; }
+@keyframes B-tp { to { opacity: 1; transform: rotate(-2deg); } }
+.B .tp.ru { color: var(--verm); transform: scale(1.8) rotate(3deg); }
+.B .tp.ru.vu { animation-name: B-tp2; }
+@keyframes B-tp2 { to { opacity: 1; transform: rotate(2deg); } }
+.B .tp em { font: 700 .62rem Poppins; letter-spacing: .25em; font-style: normal; opacity: .7; display: block; }
+.B .tp b { font: 400 2.4rem 'Bebas Neue'; line-height: 1; }
+.B .rangb { margin-top: 16px; }
+.B .rangb .ligne { display: flex; justify-content: space-between; font: 400 1.2rem 'Bebas Neue'; letter-spacing: .05em; }
+.B .rangb .ligne small { font: 500 .72rem Poppins; opacity: .5; letter-spacing: 0; }
+.B .pinceau { position: relative; height: 14px; margin-top: 6px; }
+.B .pinceau svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.B .invite {
+    margin-top: 18px; padding: 14px 16px; border: 1.5px dashed rgba(11,11,15,.35); border-radius: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: .86rem;
+    opacity: 0; transition: opacity .6s ease;
+}
+.B .invite.vu { opacity: 1; }
+.B .tp.barre-invite::before {
+    content: ''; position: absolute; left: -6%; right: -6%; top: 50%; height: 3px; background: var(--encre);
+    transform: rotate(-8deg) scaleX(0); transform-origin: left; transition: transform .35s ease;
+}
+.B .tp.barre-invite.barre::before { transform: rotate(-8deg) scaleX(1); }
+
+/* ════════════════════════════════════════════════════════════════
+   C · LAME — la coupe, le vainqueur en grand, le HUD de combat
+   Deux réglages s'y croisent : le PASSAGE de rang (cinq animations) et
+   l'endroit où paraissent les GAINS (quatre places). La jauge, elle, ne
+   bouge jamais : centrée sur la page, de largeur fixe.
+   ════════════════════════════════════════════════════════════════ */
+.C { background: #050507; --jauge: #f5c542; }
+.C .portrait {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 69vw;
+    clip-path: polygon(0 0, 100% 0, 72% 100%, 0 100%);
+    overflow: hidden; transform: translateX(-12%); opacity: 0;
+    transition: transform .8s cubic-bezier(.2,.9,.2,1) .15s, opacity .35s ease .15s;
+}
+.C.go .portrait { transform: none; opacity: 1; }
+/* ⚠️ L'AVATAR FAIT 191×200 : étiré sur toute la hauteur il devient une bouillie.
+   Il sert donc de FOND flouté (sa couleur suffit), le vrai portrait reste net. */
+.C .portrait img { position: absolute; inset: -5%; width: 110%; height: 110%; object-fit: cover; object-position: 50% 25%; filter: blur(26px) saturate(1.5) brightness(.75); transform: scale(1.15); }
+.C .portrait::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,5,7,0) 40%, rgba(5,5,7,.9) 90%), linear-gradient(0deg, rgba(5,5,7,.95), transparent 45%); }
+/* La lame suit le bord du portrait : 64vw × 86 % ≈ 47vw au milieu de l'écran. */
+.C .eclair {
+    position: absolute; left: 51vw; top: -10vh; width: 4px; height: 130vh; background: #fff;
+    transform: rotate(14.6deg) scaleY(0); transform-origin: top;
+    box-shadow: 0 0 30px 6px var(--or), 0 0 4px #fff; z-index: 3;
+}
+.C.go .eclair { animation: C-eclair .7s cubic-bezier(.7,0,.2,1) forwards; }
+@keyframes C-eclair { 0% { transform: rotate(var(--rot, 14.6deg)) scaleY(0); opacity: 1; } 55% { transform: rotate(var(--rot, 14.6deg)) scaleY(1); opacity: 1; } 100% { transform: rotate(var(--rot, 14.6deg)) scaleY(1); opacity: .25; } }
+.C .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 4; }
+.C.go .flash { animation: C-flash .5s ease .38s; }
+@keyframes C-flash { 0% { opacity: .55; } 100% { opacity: 0; } }
+
+/* Le vainqueur : remonté, puis recentré (Adem, 7 déc. — « trop à gauche »). */
+.C .vtxt { position: absolute; left: 11vw; bottom: 36vh; z-index: 2; }
+.C .medaillon { width: clamp(150px, 13vw, 210px); aspect-ratio: 1; margin-bottom: 22px; clip-path: polygon(14% 0, 100% 0, 100% 86%, 86% 100%, 0 100%, 0 14%); position: relative; opacity: 0; transform: translateY(20px) scale(.9); transition: all .55s cubic-bezier(.2,1.4,.4,1) .4s; }
+.C.go .medaillon { opacity: 1; transform: none; }
+.C .medaillon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.C .medaillon::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--or); }
+
+/* ── LES SÉPARATIONS ── */
+/* ⚠️ L état de départ vit sur la règle de BASE : posé sur la règle `:has()`,
+   plus spécifique que `.C.go`, il gardait le liseré à opacité 0 pour toujours. */
+.C .bord-pap { display: none; position: absolute; left: 16px; top: 0; bottom: 0; width: 69vw; background: #f2ece0;
+    filter: drop-shadow(4px 0 0 #111); opacity: 0; transform: translateX(-12%); transition: transform .8s cubic-bezier(.2,.9,.2,1) .15s, opacity .35s ease .15s; }
+/* Déchirure : la lame disparaît, le portrait est arraché, un liseré crème déborde. */
+.C .eclair.dechire { display: none; }
+.C:has(.eclair.dechire) .bord-pap { display: block; }
+.C.go .bord-pap { opacity: 1; transform: none; }
+/* Pinceau : un trait d or épais, bords irréguliers (clip-path posé en JS). */
+.C .eclair.encre { width: 30px; margin-left: -15px; background: linear-gradient(90deg, #8a6512, #ffc94a 40%, #ffe08a 60%, #b9891c); box-shadow: none; }
+.C.go .eclair.encre, .C.go .eclair.bande { animation-name: C-trait; }
+@keyframes C-trait { 0% { transform: rotate(14.6deg) scaleY(0); } 100% { transform: rotate(14.6deg) scaleY(1); } }
+/* Bande : une bande de papier, cernée d encre, imprimée à la verticale. */
+.C .eclair.bande { width: 40px; margin-left: -20px; background: #f2ece0; border-inline: 3px solid #111; box-shadow: 6px 0 0 #000a; overflow: hidden; }
+.C .eclair.bande span { position: absolute; left: 50%; top: 0; transform: translateX(-50%); writing-mode: vertical-rl; white-space: nowrap;
+    font: 400 .8rem 'Dela Gothic One'; letter-spacing: .14em; color: #111; }
+/* EN PAPIER (Adem) : l entête est un tampon d or, le nom une affiche crème
+   cernée d encre à tranche dorée, le score une étiquette. */
+.C .vtxt .ent { display: table; font: 400 .82rem 'Dela Gothic One'; letter-spacing: .08em; color: #111;
+    background: #ffc94a; border: 2px solid #111; border-radius: 4px; padding: 4px 11px; box-shadow: 3px 3px 0 #111; margin-bottom: 14px;
+    opacity: 0; transform: translateX(-20px); transition: all .45s ease .95s; }
+.C.go .vtxt .ent { opacity: 1; transform: rotate(-3deg); }
+.C .vtxt h1 {
+    font: 400 clamp(3.6rem, 9vw, 9rem) 'Bebas Neue'; line-height: .9; letter-spacing: .02em; color: #f2ece0;
+    -webkit-text-stroke: 3px #111; paint-order: stroke fill; text-shadow: 5px 5px 0 #1a1610;
+    opacity: 0; transform: translateY(30px) skewX(-6deg); transition: all .55s cubic-bezier(.2,.9,.2,1) 1s;
+}
+.C.go .vtxt h1 { opacity: 1; transform: skewX(-6deg); }
+.C .vtxt .sc { display: table; margin-top: 16px; padding: 3px 14px; color: #111; background: #f2ece0; border: 2px solid #111; border-radius: 4px;
+    box-shadow: 1px 1px 0 #8a8172, 2px 2px 0 #8a8172, 3px 3px 0 #111;
+    font: 400 clamp(1.3rem, 2vw, 1.9rem) 'Bebas Neue'; letter-spacing: .05em; opacity: 0; transition: opacity .5s ease 1.2s; }
+.C.go .vtxt .sc { opacity: 1; }
+/* ⚠️ APRÈS les règles d origine du nom : placé avant, il perdait à spécificité égale. */
+/* ── LA GAUCHE EN PAPIER (Adem : « il faut aussi la ressentir ») ──
+   Le portrait devient une photo collée (marge crème, trait d encre, tranche),
+   l entête un tampon d or, le nom une affiche crème cernée d encre à tranche
+   dorée, le score une étiquette. */
+.C .medaillon { clip-path: none; padding: 7px; background: #f2ece0; border: 2.5px solid #111;
+    box-shadow: 1px 1px 0 #8a8172, 2px 2px 0 #8a8172, 3px 3px 0 #8a8172, 4px 4px 0 #8a8172, 5px 5px 0 #111, 14px 18px 30px #000b; }
+.C.go .medaillon { transform: rotate(-2.5deg); }
+.C .medaillon::after { display: none; }
+
+/* ── LA COLONNE DE DROITE : top 5, ta place, les boutons ──────────── */
+.C .col-d { position: absolute; right: 5vw; top: 10vh; width: min(560px, 33vw); z-index: 2; }
+.C .col-d .tete-l { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
+.C .col-d h2 { font: 700 .82rem Poppins; letter-spacing: .45em; color: rgba(255,255,255,.45); }
+.C .col-d .nb { font: 600 .78rem Poppins; color: rgba(255,255,255,.4); letter-spacing: .05em; }
+.C .col-d .nb b { font: 400 1.3rem 'Bebas Neue'; color: #fff; margin-right: .3em; letter-spacing: .03em; }
+.C .ln {
+    position: relative; display: grid; grid-template-columns: 3rem 46px 1fr auto; gap: 16px; align-items: center;
+    padding: 9px 20px; margin-bottom: 6px;
+    background: linear-gradient(90deg, rgba(255,255,255,.055), rgba(255,255,255,.012));
+    clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+    opacity: 0; transform: translateX(60px);
+}
+.C .ln.vu { animation: C-ln .5s cubic-bezier(.2,.9,.2,1) forwards; }
+@keyframes C-ln { to { opacity: 1; transform: none; } }
+.C .ln i { font: 400 2rem 'Bebas Neue'; font-style: normal; color: rgba(255,255,255,.3); }
+.C .ln.p1 { background: linear-gradient(90deg, rgba(245,197,66,.24), rgba(245,197,66,.02)); }
+.C .ln.p1 i { color: var(--or); }
+.C .ln.moi { box-shadow: inset 4px 0 0 var(--or); }
+.C .ln .av { width: 46px; height: 46px; }
+.C .ln span { font-weight: 600; font-size: 1.12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.C .ln b { font: 400 1.95rem 'Bebas Neue'; }
+.C .ln b small { font: 500 .74rem Poppins; color: rgba(255,255,255,.4); margin-right: .5em; }
+/* Ta place, quand tu n'es pas dans les cinq : une ligne à part, en pointillé,
+   séparée du top par un vrai blanc — elle ne doit pas se lire comme un 6e rang. */
+.C .ta-place {
+    display: grid; grid-template-columns: 3rem 46px 1fr auto; gap: 16px; align-items: center;
+    margin-top: 14px; padding: 12px 20px; border: 1px dashed rgba(245,197,66,.4);
+    opacity: 0; transform: translateY(8px); transition: all .5s ease;
+}
+.C .ta-place.vu { opacity: 1; transform: none; }
+.C .ta-place i { font: 400 2rem 'Bebas Neue'; font-style: normal; color: var(--or); }
+.C .ta-place .av { width: 46px; height: 46px; }
+.C .ta-place span { font-weight: 600; font-size: 1rem; }
+.C .ta-place span small { display: block; font-size: .72rem; font-weight: 500; color: rgba(255,255,255,.45); }
+.C .ta-place b { font: 400 1.95rem 'Bebas Neue'; }
+.C .ta-place b small { font: 500 .74rem Poppins; color: rgba(255,255,255,.4); margin-right: .5em; }
+/* Les boutons : comme l'écran actuel — la galerie au-dessus, sur sa ligne,
+   puis Rejouer / Retour. */
+.C .actions { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; opacity: 0; transform: translateY(10px); transition: all .5s ease; }
+.C .actions.vu { opacity: 1; transform: none; }
+.C .actions button { height: 48px; border: 0; font: 700 .9rem Poppins; letter-spacing: .14em; text-transform: uppercase; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+.C .actions .voir { grid-column: 1 / -1; background: transparent; color: var(--or-2); box-shadow: inset 0 0 0 1px rgba(245,197,66,.45); clip-path: none; display: flex; align-items: center; justify-content: center; gap: 10px; letter-spacing: .08em; text-transform: none; font-weight: 600; }
+.C .actions .voir svg { width: 16px; height: 16px; }
+.C .actions .rejouer-b { background: linear-gradient(180deg, var(--or-2), var(--or)); color: #1a1205; }
+.C .actions kbd { font: 600 .7rem Poppins; opacity: .55; margin-left: 6px; }
+.C .actions .retour-b { background: rgba(255,255,255,.06); color: rgba(255,255,255,.8); }
+
+/* ── LA JAUGE : centrée sur la PAGE, largeur fixe, ne bouge jamais ── */
+.C .jauge {
+    position: absolute; left: 50%; bottom: 88px; width: min(720px, 42vw); z-index: 5;
+    transform: translate(-50%, 24px); opacity: 0; transition: all .6s ease;
+    display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center;
+}
+.C .jauge.vu { opacity: 1; transform: translate(-50%, 0); }
+.C .jauge::before { content: ''; position: absolute; left: -30vw; right: -30vw; top: -70px; bottom: -110px; z-index: -1; background: radial-gradient(ellipse 50% 60% at 50% 60%, rgba(0,0,0,.85), transparent); pointer-events: none; }
+.C .jauge .rg { font: 400 1.7rem 'Bebas Neue'; letter-spacing: .08em; white-space: nowrap; }
+.C .jauge .rg.suiv { opacity: .45; }
+.C .jauge .rg small { display: block; font: 600 .58rem Poppins; letter-spacing: .3em; color: rgba(255,255,255,.4); margin-bottom: 2px; }
+.C .jauge .rg.suiv small { text-align: right; }
+.C .jauge .xpt { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 10px; font: 500 .8rem Poppins; color: rgba(255,255,255,.5); white-space: nowrap; }
+.C .jauge .xpt b { color: #fff; font-weight: 700; }
+/* La coulée : continue, dorée, avec une tête de comète. */
+.C .bc { position: relative; height: 16px; background: rgba(255,255,255,.07); transform: skewX(-20deg); }
+.C .bc .rempli { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0)); background: linear-gradient(90deg, #8a6514, var(--jauge) 70%, #fff3c4); box-shadow: 0 0 18px rgba(245,197,66,.6); }
+.C .bc .tete { position: absolute; top: 50%; left: calc(var(--p, 0) * 100%); width: 28px; height: 28px; margin: -14px; border-radius: 50%; background: radial-gradient(#fff 20%, var(--jauge) 45%, transparent 70%); opacity: var(--ta, 0); transition: opacity .3s; }
+.C .etincelle { position: fixed; width: 3px; height: 3px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px var(--jauge, #f5c542); pointer-events: none; z-index: 20; }
+
+/* ── LES GAINS, et leurs quatre places ─────────────────────────────
+   Plus petits qu'avant (Adem). La place ne décale jamais la jauge : tout est
+   posé en absolu, autour d'elle ou ailleurs. */
+.C .gain { display: inline-flex; align-items: center; gap: 8px; font: 400 2.3rem 'Bebas Neue'; line-height: 1; white-space: nowrap; }
+.C .gain.x { color: var(--or-2); text-shadow: 0 0 18px rgba(245,197,66,.35); }
+.C .gain.r { color: #fff; }
+.C .gain em { font: 700 .62rem Poppins; letter-spacing: .25em; font-style: normal; color: rgba(255,255,255,.45); }
+.C .gain img { width: 1em; height: 1em; object-fit: contain; filter: drop-shadow(0 0 8px rgba(255,61,110,.5)); }
+.C .gain b { font-weight: 400; display: inline-block; }
+.C .gain b.tic { animation: C-tic .12s ease; }
+@keyframes C-tic { 50% { transform: translateY(-3px); filter: blur(.6px); } }
+.C .gain b.fini { animation: C-fini .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes C-fini { 40% { transform: scale(1.22); filter: brightness(1.8); } }
+.C .gains { position: absolute; z-index: 5; display: flex; gap: 28px; opacity: 0; transition: opacity .4s, transform .5s cubic-bezier(.2,.9,.2,1); }
+.C .gains.vu { opacity: 1; }
+/* G1 — au-dessus de la jauge, centrés. */
+.C .gains.g1 { left: 50%; bottom: 160px; transform: translate(-50%, 10px); }
+.C .gains.g1.vu { transform: translate(-50%, 0); }
+/* G2 — l'XP chevauche la tête de la jauge ; la monnaie se pose au-dessus du prochain palier. */
+.C .gains.g2 { left: 50%; bottom: 132px; width: min(720px, 42vw); transform: translateX(-50%); display: block; height: 1px; }
+.C .gains.g2 .gain { position: absolute; bottom: 0; }
+.C .gains.g2 .gain.x { left: var(--px, 10%); transform: translateX(-50%); transition: left .05s linear; }
+.C .gains.g2 .gain.r { right: 0; }
+/* G3 — dans la colonne, entre le classement et les boutons (posé par le JS). */
+.C .gains.g3 { position: static; margin-top: 14px; justify-content: space-between; padding: 8px 20px; background: rgba(255,255,255,.035); border-top: 1px solid rgba(245,197,66,.3); }
+/* G4 — au coin bas droit, empilés. */
+.C .gains.g4 { right: 5vw; bottom: 88px; flex-direction: column; align-items: flex-end; gap: 8px; transform: translateX(20px); }
+.C .gains.g4.vu { transform: none; }
+
+/* ── LES PASSAGES DE RANG — plus courts d'un tiers (Adem) ────────── */
+/* Le voile du passage : plus sombre (Adem), et il se retire VITE — on revient au podium sans traîner. */
+.C .voile-ru { position: absolute; inset: 0; z-index: 6; background: radial-gradient(ellipse at 50% 42%, rgba(0,0,0,.62), rgba(0,0,0,.92)); opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+.C .voile-ru.on { opacity: 1; }
+.C .ru { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 7; pointer-events: none; text-align: center; white-space: nowrap; --rc: #5fc9e8; }
+.C .ru .pre { font: 700 .8rem Poppins; letter-spacing: .6em; color: rgba(255,255,255,.6); opacity: 0; }
+.C .ru .nm { font: 400 clamp(4rem, 10vw, 9rem) 'Bebas Neue'; letter-spacing: .08em; line-height: 1; color: #fff; opacity: 0; }
+.C .onde { position: fixed; width: 40px; height: 40px; margin: -20px; border-radius: 50%; border: 3px solid var(--rc); box-shadow: 0 0 30px var(--rc), inset 0 0 20px var(--rc); pointer-events: none; z-index: 6; }
+.C .ru .nm span { display: inline-block; }
+.C .ru .trait { position: absolute; left: 50%; top: 50%; height: 2px; width: 120vw; margin-left: -60vw; background: linear-gradient(90deg, transparent, var(--rc), #fff, var(--rc), transparent); transform: scaleX(0); opacity: 0; }
+.C .eclat { position: fixed; width: 22px; height: 22px; pointer-events: none; z-index: 8; background: linear-gradient(135deg, #fff, var(--rc)); }
+.C .ru .gloire { position: absolute; left: 50%; top: 38%; width: 520px; height: 520px; margin: -260px; border-radius: 50%; opacity: 0;
+    background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--rc) 40%, transparent) 0deg 4deg, transparent 4deg 18deg);
+    -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%); mask: radial-gradient(circle, #000 20%, transparent 68%); }
+.C .ru svg.hex { width: 170px; height: 170px; display: block; margin: 0 auto; overflow: visible; position: relative; }
+.C .ru svg.hex polygon { fill: transparent; stroke: var(--rc); stroke-width: 3; stroke-dasharray: 100; stroke-dashoffset: 100; filter: drop-shadow(0 0 10px var(--rc)); }
+.C .ru svg.hex text { font: 400 84px 'Yuji Syuku'; fill: #fff; opacity: 0; }
+.C .ru.sceau .nm { font-size: clamp(3rem, 6vw, 5rem); margin-top: 6px; }
+/* Coupe : le nom en deux moitiés qui se rejoignent sur la ligne de la lame. */
+.C .ru .moities { position: relative; }
+.C .ru .moities .nm { position: absolute; left: 0; right: 0; top: 0; }
+.C .ru .moities .nm.h { clip-path: inset(-40px -60vw 50% -60vw); }
+.C .ru .moities .nm.b { clip-path: inset(50% -60vw -40px -60vw); }
+/* ⚠️ Le fantôme porte aussi `.nm` : sans `relative`, il sortait du flux avec les
+   deux moitiés, le bloc tombait à zéro de large et le nom partait du centre. */
+.C .ru .moities .nm.fantome { position: relative; visibility: hidden; opacity: 1; }
+.C .ru .coupe { position: absolute; left: -10%; right: -10%; top: 50%; height: 3px; margin-top: -1px; background: #fff; box-shadow: 0 0 20px var(--rc), 0 0 4px #fff; transform: scaleX(0); transform-origin: left; }
+/* Envol : un orbe part de la jauge et éclate en rayons au centre. */
+.C .orbe-v { position: fixed; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: #fff; box-shadow: 0 0 20px 6px var(--rc), 0 0 60px 10px var(--rc); pointer-events: none; z-index: 8; }
+.C .ru .rayons { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.C .ru .rayons i { position: absolute; left: 0; top: -1.5px; width: 46vmin; height: 3px; transform-origin: left center; background: linear-gradient(90deg, #fff, var(--rc), transparent); opacity: 0; }
+
+/* ════ LA PEAU PAPIER (Adem, 7 déc. — « les parallélogrammes font générique ») ════
+   La DA de l accueil et des pages légales : papier crème, encre, or, pavés à
+   TRANCHE (ombres empilées d un pixel), tampons penchés. Comme ailleurs, le
+   papier va à ce qui se CLIQUE ou qui RÉSUME ; les lignes du classement restent
+   des pavés de nuit, sinon cinq bandes crème feraient un écran blanc. */
+.C { --pap: #f2ece0; --enc: #111; --gr: #8a8172; --nuit-c: #15130f; --or-t: #7a5a12; }
+.C .col-d .tete-l { align-items: center; }
+.C .col-d h2 {
+    font: 400 .82rem 'Dela Gothic One'; letter-spacing: .06em; color: var(--enc);
+    background: var(--or); border: 2px solid var(--enc); border-radius: 4px; padding: 5px 10px;
+    box-shadow: 3px 3px 0 var(--enc); transform: rotate(-3deg);
+}
+.C .col-d .nb { font: 600 .8rem Poppins; color: rgba(242,236,224,.55); }
+.C .ln {
+    clip-path: none; background: var(--nuit-c); border: 2px solid #2c2822; border-radius: 6px;
+    box-shadow: 3px 3px 0 #000; padding: 8px 16px; margin-bottom: 8px;
+}
+.C .ln i { font: 400 1.35rem 'Dela Gothic One'; color: rgba(242,236,224,.3); }
+/* Le premier : la seule ligne en papier doré, l onglet actif du classement. */
+.C .ln.p1 { background: linear-gradient(160deg, #ffe08a, #f6bd36); border-color: var(--enc); box-shadow: 1px 1px 0 #3d3220, 2px 2px 0 #3d3220, 3px 3px 0 #3d3220, 4px 4px 0 var(--enc); }
+.C .ln.p1 i, .C .ln.p1 span, .C .ln.p1 b { color: var(--enc); }
+.C .ln.p1 b small { color: rgba(17,17,17,.55); }
+.C .ln .av { border-radius: 50%; border: 2px solid var(--enc); }
+.C .ln.moi:not(.p1) { border-color: var(--or); }
+/* Ta place : une fiche de papier, pas une sixième ligne. */
+.C .ta-place {
+    background: var(--pap); color: var(--enc); border: 2px solid var(--enc); border-radius: 6px;
+    box-shadow: 1px 1px 0 var(--gr), 2px 2px 0 var(--gr), 3px 3px 0 var(--gr), 4px 4px 0 var(--enc);
+    padding: 8px 16px; margin-top: 16px;
+}
+.C .ta-place i { font: 400 1.35rem 'Dela Gothic One'; color: var(--or-t); }
+.C .ta-place span small, .C .ta-place b small { color: rgba(17,17,17,.55); }
+.C .ta-place .av { border-radius: 50%; border: 2px solid var(--enc); }
+/* Les boutons : des pavés. Ils montent d un cran au survol, s enfoncent au clic. */
+.C .actions { gap: 14px 12px; margin-top: 20px; }
+.C .actions button {
+    --tr: var(--gr); clip-path: none; height: 50px; border-radius: 6px; cursor: pointer;
+    border: 2.5px solid var(--enc); background: var(--pap); color: var(--enc);
+    font: 400 1rem 'Dela Gothic One'; letter-spacing: .04em; text-transform: none;
+    box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--enc);
+    transition: transform .12s, box-shadow .12s;
+}
+.C .actions button:hover { transform: translate(-2px, -2px); box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr), 5px 5px 0 var(--tr), 6px 6px 0 var(--enc); }
+.C .actions button:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--enc); }
+.C .actions .rejouer-b { --tr: #3d3220; background: linear-gradient(160deg, #ffe08a, #f6bd36); color: var(--enc); }
+.C .actions kbd { font: 700 .72rem Poppins; opacity: .5; margin-left: 8px; }
+.C .actions .retour-b { background: var(--pap); color: var(--enc); }
+/* La galerie : un pavé de NUIT bordé de papier — elle ouvre, elle ne quitte pas. */
+.C .actions .voir { --tr: #4a453c; background: var(--nuit-c); color: var(--pap); border-color: var(--pap); font: 400 .9rem 'Dela Gothic One'; letter-spacing: .03em; box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 #000; }
+.C .actions .voir:hover { box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr), 5px 5px 0 var(--tr), 6px 6px 0 #000; }
+
+/* ════ L INVITÉ — trois pistes, toutes en papier ════
+   ⚠️ Pas de bouton Discord : un lien sobre, comme l écran actuel, qui ramène à
+   l ACCUEIL avec le panneau de profil ouvert (`/?profil`). Choisir son
+   fournisseur se fait là-bas, où il y a la place de l expliquer. */
+.C .invite { position: absolute; left: 50%; bottom: 88px; z-index: 5; opacity: 0; transform: translate(-50%, 16px); transition: opacity .45s ease, transform .5s cubic-bezier(.2,1.3,.4,1); }
+.C .invite.vu { opacity: 1; transform: translate(-50%, 0); }
+.C .invite .lien { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; text-decoration-color: var(--or); cursor: pointer; }
+.C .invite .lien:hover { text-decoration-color: currentColor; }
+.C .invite .gain { font-size: 2.1rem; }
+.C .invite .gain.r { color: inherit; }
+/* Le tampon, commun aux trois : rouge, penché, qui tombe sur les gains. */
+.C .tampon {
+    position: absolute; font: 400 .95rem 'Dela Gothic One'; letter-spacing: .08em; color: #c8102e;
+    border: 3px solid #c8102e; border-radius: 6px; padding: 3px 10px; white-space: nowrap;
+    transform: rotate(-9deg) scale(2.4); opacity: 0; pointer-events: none; mix-blend-mode: multiply;
+}
+.C .tampon.pose { animation: C-tampon .32s cubic-bezier(.6,0,.4,1.4) forwards; }
+@keyframes C-tampon { to { transform: rotate(-9deg) scale(1); opacity: .92; } }
+
+/* I1 · FICHE — une fiche de papier : les gains, le tampon, la phrase. */
+.C .invite.i1 {
+    display: grid; grid-template-columns: auto 1fr; gap: 6px 28px; align-items: center; width: min(680px, 46vw);
+    padding: 16px 24px; background: var(--pap); color: var(--enc); border: 2.5px solid var(--enc); border-radius: 8px;
+    box-shadow: 1px 1px 0 var(--gr), 2px 2px 0 var(--gr), 3px 3px 0 var(--gr), 4px 4px 0 var(--gr), 5px 5px 0 var(--enc), 10px 14px 24px #000a;
+}
+.C .invite.i1 .ig { position: relative; display: flex; gap: 22px; grid-row: 1 / 3; }
+.C .invite.i1 .gain.x { color: var(--or-t); text-shadow: none; }
+.C .invite.i1 .gain em { color: rgba(17,17,17,.5); }
+.C .invite.i1 .tampon { right: -22px; top: -20px; background: var(--pap); mix-blend-mode: normal; }
+.C .invite.i1 h4 { font: 400 1.05rem 'Dela Gothic One'; }
+.C .invite.i1 p { font: 500 .88rem Poppins; color: rgba(17,17,17,.7); }
+
+/* I2 · TAMPON — les gains restent à la place de ceux d un inscrit, et c est le
+   tampon « INVITÉ » qui dit tout. Une ligne dessous, rien d autre. */
+.C .invite.i2 { text-align: center; color: var(--pap); }
+.C .invite.i2 .ig { position: relative; display: inline-flex; align-items: center; gap: 28px; padding: 6px 0; }
+.C .invite.i2 .ig .tampon { position: relative; left: auto; top: auto; margin: 0 0 0 -6px; }
+.C .invite.i2 .tampon { font-size: 1.15rem; color: #ff3b4f; border-color: #ff3b4f; mix-blend-mode: normal; background: rgba(12,11,10,.55); }
+.C .invite.i2 p { display: table; margin: 12px auto 0; padding: 9px 18px; background: rgba(21,19,15,.88); border: 1px solid rgba(242,236,224,.14); border-radius: 5px;
+    font: 600 .74rem Poppins; letter-spacing: .14em; text-transform: uppercase; color: rgba(242,236,224,.62); }
+.C .invite.i2 p .lien { color: var(--pap); }
+
+/* I3 · ÉTIQUETTE — une étiquette penchée, épinglée sous les gains, au kanji 仮
+   (« provisoire »). La plus discrète : on la lit après les chiffres. */
+.C .invite.i3 { text-align: center; }
+.C .invite.i3 .ig { display: inline-flex; gap: 28px; color: var(--pap); }
+.C .invite.i3 .ig .gain { opacity: .6; }
+.C .invite.i3 .etiq {
+    display: flex; align-items: center; gap: 14px; margin: 14px auto 0; width: max-content; padding: 9px 18px 9px 10px;
+    background: var(--pap); color: var(--enc); border: 2px solid var(--enc); border-radius: 5px;
+    box-shadow: 3px 3px 0 var(--enc); transform: rotate(-1.5deg); font: 500 .9rem Poppins;
+}
+/* ════ LE BAS EN PAPIER (Adem, 7 déc.) ════
+   La jauge devient une plaque crème cernée d encre, les gains des jetons.
+   ⚠️ Les deux rangs ont des colonnes de MÊME largeur (8,5 rem) : la barre reste
+   donc au milieu de la plaque, donc de la page, quel que soit le nom du rang. */
+.C .jauge {
+    display: grid; grid-template-columns: 8.5rem 1fr 8.5rem; grid-template-rows: auto auto; gap: 2px 18px; align-items: center;
+    width: min(780px, 48vw); bottom: 64px; padding: 12px 20px 9px;
+    background: var(--pap); color: var(--enc); border: 2.5px solid var(--enc); border-radius: 8px;
+    box-shadow: 1px 1px 0 var(--gr), 2px 2px 0 var(--gr), 3px 3px 0 var(--gr), 4px 4px 0 var(--enc);
+}
+.C .jauge::before { display: none; }
+.C .jauge .rg { font-size: 1.45rem; color: var(--enc); }
+.C .jauge .rg small { color: rgba(17,17,17,.5); }
+/* Le rang garde sa couleur en SOULIGNÉ : lue sur du crème, la teinte claire du
+   rang (le bleu de Prodigy) ne se lisait plus comme texte. */
+.C .jauge #C-rang { color: var(--enc) !important; box-shadow: inset 0 -.32em 0 color-mix(in srgb, var(--rc) 55%, transparent); padding: 0 2px; }
+.C .jauge .rg.suiv { opacity: .5; text-align: right; }
+.C .jauge .xpt { position: static; transform: none; grid-column: 2; grid-row: 2; margin: 0; text-align: center; color: rgba(17,17,17,.55); font-size: .74rem; }
+.C .jauge .xpt b { color: var(--enc); }
+.C .bc { transform: none; height: 18px; background: #ddd3bf; border: 2px solid var(--enc); border-radius: 3px; overflow: hidden; }
+.C .bc .rempli { background: repeating-linear-gradient(-45deg, rgba(17,17,17,.13) 0 5px, transparent 5px 10px), linear-gradient(180deg, #ffe08a, #f2b62c); box-shadow: none; }
+.C .bc .tete { display: none; }
+.C .etincelle { background: var(--enc); box-shadow: none; }
+/* Les gains : des jetons de papier. Plus d ombre dorée — une tranche d encre. */
+.C .gains .gain, .C .invite .ig .gain {
+    font-size: 1.85rem; color: var(--enc); text-shadow: none; padding: 5px 13px 3px; gap: 7px;
+    background: var(--pap); border: 2px solid var(--enc); border-radius: 5px; box-shadow: 3px 3px 0 var(--enc);
+}
+.C .gains .gain em, .C .invite .ig .gain em { color: rgba(17,17,17,.5); }
+.C .gains .gain img, .C .invite .ig .gain img { filter: none; }
+.C .gains.g1 { bottom: 172px; gap: 14px; }
+.C .gains.g2 { bottom: 168px; width: min(780px, 48vw); }
+.C .gains.g3 { background: none; border: 0; padding: 0; justify-content: flex-start; gap: 12px; }
+.C .gains.g4 { bottom: 64px; }
+
+/* ════ L INVITÉ — quatre pistes papier ════ */
+.C .invite { bottom: 56px; }
+.C .invite .ig { display: flex; gap: 12px; }
+/* NOTE — une fiche scotchée, penchée d un degré et demi. */
+.C .invite.note {
+    display: grid; grid-template-columns: auto 1fr; gap: 0 22px; align-items: center; width: min(700px, 48vw); padding: 18px 22px 16px;
+    background: var(--pap); color: var(--enc); border: 2.5px solid var(--enc); border-radius: 6px;
+    box-shadow: 1px 1px 0 var(--gr), 2px 2px 0 var(--gr), 3px 3px 0 var(--gr), 4px 4px 0 var(--enc);
+}
+.C .invite.note.vu { transform: translate(-50%, 0) rotate(-1.2deg); }
+.C .invite.note .scotch { position: absolute; left: 50%; top: -13px; width: 120px; height: 26px; margin-left: -60px; transform: rotate(2.5deg);
+    background: rgba(255,250,235,.62); border-inline: 1px dashed rgba(17,17,17,.18); box-shadow: 0 1px 3px #0004; }
+.C .invite.note .ig .gain { box-shadow: 2px 2px 0 var(--enc); font-size: 1.6rem; }
+.C .invite.note h4 { font: 400 .95rem 'Dela Gothic One'; letter-spacing: .04em; }
+.C .invite.note p { font: 500 .85rem Poppins; color: rgba(17,17,17,.68); margin-top: 3px; }
+/* REÇU — un ticket de caisse, bas dentelé. Le « crédité : 0 » est la chute. */
+.C .invite.recu {
+    width: 340px; padding: 16px 22px 26px; background: var(--pap); color: var(--enc); font: 500 .85rem Poppins;
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 100%;
+            mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 100%;
+    filter: drop-shadow(0 10px 18px #000a);
+}
+.C .invite.recu h4 { font: 400 .8rem 'Dela Gothic One'; letter-spacing: .18em; text-align: center; padding-bottom: 10px; border-bottom: 2px dashed rgba(17,17,17,.35); margin-bottom: 8px; }
+.C .invite.recu .lg { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; }
+.C .invite.recu .lg span { display: inline-flex; align-items: center; gap: 6px; }
+.C .invite.recu .lg img { width: 16px; height: 16px; }
+.C .invite.recu .lg i { flex: 1; border-bottom: 2px dotted rgba(17,17,17,.35); transform: translateY(-4px); }
+.C .invite.recu .lg b { font: 400 1.5rem 'Bebas Neue'; }
+.C .invite.recu .tot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 8px; border-top: 2px dashed rgba(17,17,17,.35); font: 400 .82rem 'Dela Gothic One'; letter-spacing: .1em; }
+.C .invite.recu .tot b { font: 400 1.7rem 'Bebas Neue'; color: #c8102e; }
+.C .invite.recu p { margin-top: 10px; text-align: center; font-size: .8rem; color: rgba(17,17,17,.65); }
+/* RUBAN — les gains en jetons, et dessous un ruban de papier aux bouts échancrés. */
+.C .invite.ruban { text-align: center; }
+.C .invite.ruban .ig { justify-content: center; }
+.C .invite.ruban .bande { display: inline-block; margin-top: 14px; filter: drop-shadow(3px 3px 0 var(--enc)); }
+.C .invite.ruban .bande span {
+    display: block; padding: 9px 34px; background: var(--pap); color: var(--enc); border-block: 2.5px solid var(--enc);
+    font: 400 .78rem 'Dela Gothic One'; letter-spacing: .08em; text-transform: uppercase;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%);
+}
+.C .invite.ruban .lien { text-decoration-color: #c8102e; }
+
+/* ════ SANS LAME — ni portrait ni lame : le gagnant et le classement, côte à
+   côte au milieu, plus petits (Adem). ════ */
+.C.nu { background: radial-gradient(ellipse 70% 60% at 50% 42%, #17140f, #050507 75%); }
+.C.nu .portrait, .C.nu .eclair, .C.nu .flash, .C.nu .bord-pap { display: none; }
+.C.nu .vtxt { left: auto; right: calc(50% + 3.5vw); bottom: auto; top: 42%; transform: translateY(-50%) scale(.8); transform-origin: right center; }
+.C.nu .col-d { right: auto; left: calc(50% + 1vw); top: 42%; width: min(470px, 31vw); transform: translateY(-50%) scale(.86); transform-origin: left center; }
+
+/* ════ SANS LAME, RETENU (Adem, 7 déc.) ════
+   Le gagnant entre d UN COUP, en même temps que sa ligne à droite : zoom bref
+   puis secousse (joués en JS sur \`scale\`/\`translate\`, qui se composent avec le
+   \`transform\` de placement sans l écraser). Ses morceaux n ont donc plus leurs
+   entrées échelonnées : ils sont déjà en place quand le bloc paraît. */
+.C.nu .vtxt { right: calc(50% + 6.5vw); opacity: 0; }
+.C.nu .vtxt .medaillon, .C.nu .vtxt .ent, .C.nu .vtxt h1, .C.nu .vtxt .sc { transition-delay: 0s !important; transition-duration: .01s !important; }
+/* Le kanji du mode, en fond, à peine plus clair que la nuit. */
+.C .kj-fond { display: none; }
+.C.nu .kj-fond { display: block; position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 0; pointer-events: none;
+    font: 400 min(78vh, 52vw) / 1 'Yuji Syuku'; color: #fff; opacity: 0; transition: opacity 1.2s ease .2s; }
+.C.nu.go .kj-fond { opacity: .035; }
+/* L entête du classement arrive avec les lignes, plus d un coup au départ. */
+.C .col-d .tete-l { opacity: 0; transform: translateY(6px); transition: opacity .4s ease, transform .4s ease; }
+.C .col-d .tete-l.vu { opacity: 1; transform: none; }
+/* Le scintillement : des étoiles à quatre branches, en boucle, autour du gagnant. */
+.C .scint { position: absolute; inset: -14% -18%; pointer-events: none; opacity: 0; transition: opacity .6s ease; z-index: -1; }
+.C .scint.on { opacity: 1; }
+.C .scint i { position: absolute; width: var(--t); height: var(--t); background: var(--c);
+    clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+    filter: drop-shadow(0 0 4px var(--c)); opacity: 0; animation: C-scint var(--d) ease-in-out var(--r) infinite; }
+@keyframes C-scint {
+    0% { opacity: 0; transform: translateY(0) scale(0) rotate(0); }
+    45% { opacity: 1; transform: translateY(-6px) scale(1) rotate(45deg); }
+    100% { opacity: 0; transform: translateY(-16px) scale(0) rotate(90deg); }
+}
+
+/* ════ LA JAUGE CONNECTÉE — quatre peaux (réglage « Jauge ») ════
+   Chacune habille AUSSI les deux jetons de gains : la plaque et les jetons se
+   lisent ensemble. « Papier » est la peau d avant ; les trois autres sont sombres. */
+/* NUE (retenue) — ni fond ni cadre, ni autour de la jauge ni autour des gains :
+   la barre et les chiffres posés sur la nuit (Adem : « ça fait brouillon »). */
+.C.j-nue .jauge { background: none; border: 0; box-shadow: none; padding: 0; width: min(620px, 36vw); grid-template-columns: 6.2rem 1fr 6.2rem; column-gap: 12px; }
+/* ⚠️ UNE SEULE ENTRÉE, EN FONDU, POUR LA JAUGE ET LES GAINS : chacun montait de
+   son côté (24 px et 10 px, à 150 ms d écart) et ça se lisait comme une double
+   petite secousse. */
+.C.j-nue .jauge, .C.j-nue .jauge.vu { transform: translate(-50%, 0); transition: opacity .5s ease; }
+.C.j-nue .gains.g1, .C.j-nue .gains.g1.vu { transform: translate(-50%, 0); transition: opacity .5s ease; }
+.C.j-nue .jauge .rg { font-size: 1.12rem; }
+.C.j-nue .jauge .rg small { font-size: .5rem; margin-bottom: 1px; }
+.C.j-nue .jauge #C-rang { box-shadow: none; padding: 0; }
+.C.j-nue .jauge .rg, .C.j-nue .jauge #C-rang { color: var(--pap) !important; }
+.C.j-nue .jauge .rg small, .C.j-nue .jauge .xpt { color: rgba(242,236,224,.42); }
+.C.j-nue .jauge .xpt b { color: var(--pap); }
+.C.j-nue .jauge .xpt { margin-top: 4px; }
+.C.j-nue .bc { height: 12px; background: rgba(242,236,224,.08); border: 0; border-radius: 2px; }
+.C.j-nue .gains .gain { background: none; border: 0; box-shadow: none; padding: 0; font-size: 1.4rem; color: var(--pap); }
+.C.j-nue .gains .gain.x b { color: #ffd45e; }
+.C.j-nue .gains .gain em { color: rgba(242,236,224,.42); }
+.C.j-nue .gains.g1 { gap: 22px; bottom: 140px; }
+/* NUIT — un pavé de nuit au filet crème, la barre d or dans un creux noir. */
+.C.j-nuit .jauge { background: #15130f; color: var(--pap); border: 2px solid #3a342b; box-shadow: 4px 4px 0 #000; }
+.C.j-nuit .jauge .rg, .C.j-nuit .jauge #C-rang { color: var(--pap) !important; }
+.C.j-nuit .jauge .rg small, .C.j-nuit .jauge .xpt { color: rgba(242,236,224,.45); }
+.C.j-nuit .jauge .xpt b { color: var(--pap); }
+.C.j-nuit .bc { background: #0a0908; border-color: #000; box-shadow: inset 0 1px 3px #000; }
+.C.j-nuit .gains .gain { background: #15130f; color: var(--pap); border-color: #3a342b; box-shadow: 3px 3px 0 #000; }
+.C.j-nuit .gains .gain.x b { color: #ffd45e; }
+.C.j-nuit .gains .gain em { color: rgba(242,236,224,.45); }
+/* ENCRE — noir d encre, filet crème en pointillé, barre en dix CRANS. */
+.C.j-encre .jauge { background: #0b0a09; color: var(--pap); border: 2px dashed rgba(242,236,224,.35); box-shadow: none; }
+.C.j-encre .jauge .rg, .C.j-encre .jauge #C-rang { color: var(--pap) !important; }
+.C.j-encre .jauge .rg small, .C.j-encre .jauge .xpt { color: rgba(242,236,224,.45); }
+.C.j-encre .jauge .xpt b { color: var(--pap); }
+.C.j-encre .bc { background: #1d1a15; border: 0; border-radius: 0; height: 16px; }
+.C.j-encre .bc .rempli { background: linear-gradient(180deg, #ffe08a, #e9a91f); }
+.C.j-encre .bc::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 4px), #0b0a09 calc(10% - 4px) 10%); }
+.C.j-encre .gains .gain { background: #0b0a09; color: var(--pap); border: 2px solid #ffc94a; box-shadow: none; }
+.C.j-encre .gains .gain em { color: #ffc94a; }
+/* OR — un lingot brun sombre cerclé d or, la barre en crème. */
+.C.j-or .jauge { background: linear-gradient(180deg, #2a2014, #1a140c); color: #ffe08a; border: 2px solid #c99a2e; box-shadow: 0 0 0 4px #0b0906, 0 0 0 5px #6b5220; }
+.C.j-or .jauge .rg, .C.j-or .jauge #C-rang { color: #ffe08a !important; }
+.C.j-or .jauge .rg small, .C.j-or .jauge .xpt { color: rgba(255,224,138,.5); }
+.C.j-or .jauge .xpt b { color: #ffe08a; }
+.C.j-or .bc { background: #0f0b06; border-color: #c99a2e; }
+.C.j-or .bc .rempli { background: repeating-linear-gradient(-45deg, rgba(17,17,17,.1) 0 5px, transparent 5px 10px), linear-gradient(180deg, #fff6dc, #f2ece0); }
+.C.j-or .gains .gain { background: linear-gradient(160deg, #ffe08a, #f6bd36); color: var(--enc); border-color: var(--enc); box-shadow: 3px 3px 0 #3d3220, 4px 4px 0 var(--enc); }
+
+/* ════ TÉLÉPHONE ════
+   La lame reste, couchée : elle tranche le haut de l écran en biais (8°), le
+   portrait au-dessus, le gagnant posé dessus en une ligne (photo + nom). Le
+   classement dessous, la plaque et les boutons collés en bas. */
+@media (max-width: 760px) {
+    .C .portrait { width: 100vw; height: calc(24vh + 14vw); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 14vw)) !important; }
+    .C .eclair { display: block; left: 0; top: 24vh; height: 112vw; --rot: -82deg; }
+    .C .vtxt { left: 5vw; right: 5vw; top: 3.5vh; bottom: auto; display: grid; grid-template-columns: 84px 1fr; column-gap: 16px; align-items: center; justify-items: start; }
+    .C .vtxt > :not(.medaillon) { grid-column: 2; }
+    .C .medaillon { width: 84px; margin: 0; padding: 4px; grid-row: 1 / 4; }
+    .C .vtxt .ent { font-size: .6rem; margin-bottom: 6px; padding: 3px 8px; }
+    .C .vtxt h1 { font-size: min(2.9rem, calc(56vw / (var(--n) * .44))) !important; -webkit-text-stroke-width: 2px; text-shadow: 3px 3px 0 #1a1610; }
+    .C .vtxt .sc { margin-top: 8px; font-size: 1rem; padding: 2px 9px; }
+    .C .col-d { left: 4vw; right: 4vw; width: auto; top: calc(24vh + 14vw + 12px); }
+    .C .col-d .tete-l { margin-bottom: 10px; }
+    .C .col-d h2 { font-size: .64rem; }
+    .C .ln, .C .ta-place { grid-template-columns: 1.4rem 30px 1fr auto; gap: 10px; padding: 4px 10px; margin-bottom: 6px; }
+    .C .ln .av, .C .ta-place .av { width: 30px; height: 30px; }
+    .C .ln i, .C .ta-place i { font-size: .95rem; }
+    .C .ln span, .C .ta-place span { font-size: .88rem; }
+    .C .ln b, .C .ta-place b { font-size: 1.3rem; }
+    .C .ta-place { margin-top: 10px; }
+    .C .actions { position: fixed; left: 4vw; right: 4vw; bottom: 22px; margin: 0; display: flex; gap: 10px; z-index: 6; }
+    .C .actions button { flex: 1; }
+    .C .actions .voir { flex: 0 0 50px; font-size: 0; gap: 0; }
+    .C .actions .voir svg { width: 20px; height: 20px; }
+    .C .actions button { height: 46px; font-size: .9rem; }
+    .C .actions kbd { display: none; }
+    .C .jauge { width: 92vw; bottom: 98px; grid-template-columns: 5.4rem 1fr 5.4rem; gap: 2px 10px; padding: 8px 12px 6px; }
+    .C.j-nue .jauge { width: 90vw; grid-template-columns: 4.8rem 1fr 4.8rem; column-gap: 10px; }
+    .C.j-nue .gains.g1 { bottom: 172px; }
+    .C .jauge .rg { font-size: 1.05rem; }
+    .C .jauge .rg small { font-size: .48rem; }
+    .C .gains.g1, .C .gains.g2, .C .gains.g4 { left: 50%; right: auto; bottom: 180px; width: auto; height: auto; display: flex; flex-direction: row; gap: 10px; transform: translateX(-50%); }
+    .C .gains.g2 .gain { position: static; transform: none; }
+    .C .gains .gain, .C .invite .ig .gain { font-size: 1.35rem; padding: 3px 9px 2px; }
+    .C .invite { bottom: 98px; width: 92vw !important; }
+    .C .invite.note { grid-template-columns: 1fr; gap: 10px; }
+    /* Le reçu, serré : à sa taille de bureau il couvrait le 5e et « Tu es 6e ». */
+    .C .invite.recu { width: 80vw !important; bottom: 70px; padding: 10px 16px 20px; }
+    .C .invite.recu h4 { display: none; }
+    .C .invite.recu .lg { padding: 1px 0; }
+    .C .invite.recu .lg b { font-size: 1.2rem; }
+    .C .invite.recu .tot { margin-top: 4px; padding-top: 4px; }
+    .C .invite.recu .tot b { font-size: 1.35rem; }
+    .C .invite.recu p { margin-top: 4px; font-size: .7rem; }
+    .C .invite.ruban .bande span { padding: 8px 22px; font-size: .62rem; }
+    /* ⚠️ Le haut DESCEND avec la hauteur de l écran (Adem : « trop gros espace »
+       entre le classement et les gains) : --bas vaut la moitié de l air libre,
+       nul sous 720 px de haut, plafonné à 90. */
+    .C.nu { --bas: clamp(0px, calc((100vh - 720px) / 2), 90px); }
+    .C.nu .vtxt { left: 5vw; right: 5vw; top: calc(3.5vh + var(--bas) - 14px); transform: none; }
+    .C.nu .col-d { left: 4vw; right: 4vw; top: calc(174px + var(--bas)); width: auto; transform: none; }
+}
+.C .invite.i3 .etiq b { display: grid; place-items: center; width: 34px; height: 34px; background: var(--or); border: 2px solid var(--enc); border-radius: 4px; font: 400 1.1rem 'Yuji Syuku'; transform: rotate(-6deg); }
+
+/* ════════════════════════════════════════════════════════════════
+   D · CARTES — trois cartes à collectionner, la première en foil
+   ════════════════════════════════════════════════════════════════ */
+.D { background: radial-gradient(ellipse 80% 60% at 50% 40%, #16121f, #07060a 70%); perspective: 1400px; }
+.D .titre { position: absolute; top: 5vh; left: 0; right: 0; text-align: center; font: 700 .72rem Poppins; letter-spacing: .5em; color: rgba(255,255,255,.4); }
+.D .table { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: clamp(10px, 2vw, 34px); }
+.D .carte {
+    --w: clamp(150px, 15vw, 230px);
+    position: relative; width: var(--w); aspect-ratio: 5 / 7; border-radius: 14px;
+    transform-style: preserve-3d; transform: rotateY(180deg) translateY(40px); opacity: 0;
+}
+.D .carte.p1 { --w: clamp(190px, 19vw, 290px); z-index: 2; }
+.D .carte.vu { animation: D-retourne .9s cubic-bezier(.2,.9,.2,1) forwards; }
+@keyframes D-retourne { 0% { opacity: 1; transform: rotateY(180deg) translateY(40px); } 100% { opacity: 1; transform: rotateY(0) translateY(var(--dy, 0)); } }
+.D .carte.p2 { --dy: 22px; }
+.D .carte.p3 { --dy: 38px; }
+.D .face, .D .dos { position: absolute; inset: 0; border-radius: inherit; backface-visibility: hidden; overflow: hidden; }
+.D .dos { transform: rotateY(180deg); background: repeating-linear-gradient(45deg, #1d1830 0 10px, #241e3a 10px 20px); border: 2px solid rgba(255,255,255,.1); display: grid; place-items: center; font: 400 4rem 'Yuji Syuku'; color: rgba(255,255,255,.15); }
+.D .face { background: #111; border: 2px solid rgba(255,255,255,.14); }
+.D .p1 .face { border-color: var(--or); box-shadow: 0 0 50px rgba(245,197,66,.35); }
+.D .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; border-radius: 0; }
+.D .face::before { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,.95) 6%, rgba(0,0,0,.1) 55%); z-index: 1; }
+.D .foil {
+    position: absolute; inset: 0; z-index: 2; mix-blend-mode: color-dodge; opacity: .28; pointer-events: none;
+    background: linear-gradient(115deg, transparent 20%, rgba(255,0,180,.5) 36%, rgba(0,255,230,.5) 46%, rgba(255,230,0,.5) 56%, transparent 72%);
+    background-size: 260% 260%; background-position: var(--fx, 50%) var(--fy, 50%);
+}
+.D .face .info { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; padding: 12px 14px; }
+.D .face .rg { position: absolute; top: 10px; left: 12px; z-index: 3; font: 400 2.6rem 'Bebas Neue'; line-height: 1; text-shadow: 0 2px 10px #000; }
+.D .p1 .face .rg { color: var(--or); }
+.D .face .info span { display: block; font-weight: 700; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.D .face .info b { font: 400 1.8rem 'Bebas Neue'; line-height: 1; }
+.D .p1 .face .info b { color: var(--or); }
+.D .face .info small { font-size: .7rem; color: rgba(255,255,255,.5); margin-left: .4em; }
+.D .carte.moi .face::after { content: 'TOI'; position: absolute; top: 12px; right: 12px; z-index: 3; font: 800 .62rem Poppins; letter-spacing: .15em; padding: 3px 7px; border-radius: 5px; background: #fff; color: #000; }
+.D .reste { position: absolute; left: 50%; top: calc(47% + 19vw * .7 + 40px); transform: translateX(-50%); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 90vw; }
+.D .reste .l { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 10px; background: rgba(255,255,255,.04); font-size: .8rem; opacity: 0; transition: opacity .4s; }
+.D .reste .l.vu { opacity: 1; }
+.D .reste .l.moi { outline: 1px solid #fff; }
+.D .reste .l .av { width: 24px; height: 24px; border-radius: 6px; }
+.D .reste .l i { font: 400 1.05rem 'Bebas Neue'; font-style: normal; color: rgba(255,255,255,.35); }
+.D .jetons { position: absolute; right: 9vw; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 14px; }
+.D .jeton {
+    width: 150px; padding: 14px; border-radius: 16px; text-align: center; position: relative; overflow: hidden;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+    opacity: 0; transform: translateX(30px); transition: all .6s cubic-bezier(.2,.9,.2,1);
+}
+.D .jeton.vu { opacity: 1; transform: none; }
+.D .jeton .orbe { width: 54px; height: 54px; margin: 0 auto 8px; border-radius: 50%; position: relative; display: grid; place-items: center; }
+.D .jeton .orbe svg.anneau { position: absolute; inset: 0; transform: rotate(-90deg); }
+.D .jeton .orbe svg.anneau circle { fill: none; stroke-width: 4; }
+.D .jeton em { display: block; font: 700 .6rem Poppins; letter-spacing: .25em; font-style: normal; color: rgba(255,255,255,.4); }
+.D .jeton b { font: 400 2rem 'Bebas Neue'; line-height: 1.1; }
+.D .jeton.xp b { color: var(--xp); }
+.D .jeton.ru b { color: var(--rubis); }
+.D .jeton small { display: block; font-size: .68rem; color: rgba(255,255,255,.45); }
+.D .jeton.eclate::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 35%, rgba(255,255,255,.6), transparent 60%); animation: D-ecl .6s ease forwards; }
+@keyframes D-ecl { from { opacity: 1; } to { opacity: 0; } }
+.D .invite {
+    position: absolute; left: 50%; bottom: 76px; transform: translate(-50%, 10px);
+    display: flex; align-items: center; gap: 16px; padding: 10px 10px 10px 18px; border-radius: 999px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); font-size: .84rem; color: rgba(255,255,255,.8);
+    opacity: 0; transition: all .5s ease; white-space: nowrap;
+}
+.D .invite.vu { opacity: 1; transform: translate(-50%, 0); }
+.D .invite b { color: #fff; }
+
+/* Le grisé d'un gain d'invité : il se compte, puis se fige SOUS VERRE.
+   ⚠️ Pas barré ni effacé : on veut qu'il le VOIE, c'est l'argument. */
+.gele { position: relative; }
+.gele .verrou {
+    position: relative; display: inline-grid !important; vertical-align: middle; margin-left: 8px; width: 22px; height: 22px; border-radius: 50%; flex: none;
+    background: #fff; color: #000; display: grid; place-items: center; transform: scale(0);
+    transition: transform .35s cubic-bezier(.2,1.6,.4,1);
+}
+.gele.ferme .verrou { transform: scale(1); }
+.gele .verrou { display: none !important; }
+.gele.ferme .verrou { display: inline-grid !important; animation: verrou .4s cubic-bezier(.2,1.6,.4,1) forwards; }
+@keyframes verrou { from { transform: scale(0); } to { transform: scale(1); } }
+.gele.ferme .num { opacity: .55; transition: opacity .4s; }
+/* L invite n a pas de rang : pas de barre du tout, une barre vide dirait « tu es a zero ». */
+.A .recu.invite-mode .barre { display: none; }
+.verrou svg { width: 12px; height: 12px; }
+/* ⚠️ Hors d un gain d invité, le cadenas n existe pas : sans cette règle il sortait
+   géant à côté des gains d un inscrit (un svg sans taille prend 300×150). */
+.verrou { display: none; }
+
+/* Les rubis qui volent du podium vers leur compteur. */
+.volant { position: fixed; z-index: 50; width: 14px; height: 14px; pointer-events: none; color: var(--rubis); filter: drop-shadow(0 0 6px rgba(255,61,110,.8)); }
+.volant.xpv { color: var(--xp); width: 8px; height: 8px; border-radius: 50%; background: var(--xp); filter: drop-shadow(0 0 6px var(--xp)); }
+
+@media (max-width: 760px) {
+    .A .podium { bottom: 43vh; }
+    .A .titre { top: 3vh; }
+    .A .titre b { font-size: 2rem; }
+    /* ⚠️ UNE SEULE RANGÉE QUI DÉFILE : sur deux lignes ou plus, la suite du
+       classement descendait sous le reçu. */
+    .A .reste, .D .reste { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: 100vw; width: 100vw; padding: 0 16px 4px; scrollbar-width: none; }
+    .A .reste .l, .D .reste .l { flex: none; }
+    .A .reste { bottom: calc(43vh - 8px); }
+    .A .recu { bottom: 16px; grid-template-columns: 1fr; }
+    .A .gains { grid-row: auto; grid-column: 1; flex-direction: row; justify-content: space-between; }
+    .B .grille { grid-template-columns: 1fr; inset: 3vh 5vw 110px; overflow: auto; gap: 3vh; }
+    .D .table { top: 32%; }
+    .D .carte { --w: 27vw; } .D .carte.p1 { --w: 34vw; }
+    .D .reste { top: 52%; }
+    .D .jeton { width: 140px; padding: 10px; }
+    .D .jetons { position: absolute; top: auto; bottom: 150px; right: 50%; transform: translateX(50%); flex-direction: row; }
+    .D .invite { white-space: normal; width: calc(100vw - 32px); border-radius: 16px; bottom: 16px; }
+}
+/* ════ LE PODIUM EN ÉQUIPES (Classique en camps, Codanime) ════════════
+   --cc est la couleur du camp : elle est posée sur le blason, la tranche de
+   chaque carte et l en-tête de la fiche — nulle part ailleurs, l or reste l or. */
+.C .medaillon.blason { display: grid; place-items: center; padding: 7px; }
+.C .medaillon.blason span { display: grid; place-items: center; width: 100%; height: 100%; background: var(--cc); color: var(--enc);
+    font: 400 clamp(4.5rem, 7vw, 7rem) 'Dela Gothic One'; line-height: 1; box-shadow: inset 0 0 0 2px var(--enc), inset 0 -10px 0 rgba(0,0,0,.18); }
+.C .eqv h1 { white-space: nowrap; }
+/* Le trio : trois petites photos de papier, inclinées l une contre l autre. */
+.C .trio { display: flex; align-items: flex-end; gap: 12px; margin-top: 26px; }
+.C .tj { position: relative; width: 104px; padding: 6px 6px 7px; background: var(--pap); color: var(--enc); border: 2px solid var(--enc); border-radius: 4px;
+    box-shadow: 1px 1px 0 var(--gr), 2px 2px 0 var(--gr), 3px 3px 0 var(--enc); text-align: center; }
+.C .tj:nth-child(1) { rotate: -3deg; } .C .tj:nth-child(2) { rotate: 2deg; } .C .tj:nth-child(3) { rotate: -1deg; }
+.C .tj img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border: 2px solid var(--enc); }
+.C .tj span { display: block; margin-top: 5px; font: 700 .74rem Poppins; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.C .tj b { display: block; font: 400 1.05rem 'Bebas Neue'; letter-spacing: .03em; }
+.C .tj b small { font: 600 .55rem Poppins; color: var(--gr); }
+.C .tj.mvp { width: 120px; background: linear-gradient(160deg, #ffe08a, #f6bd36); box-shadow: 1px 1px 0 #3d3220, 2px 2px 0 #3d3220, 3px 3px 0 #3d3220, 4px 4px 0 var(--enc); }
+.C .tj.mvp b small { color: rgba(17,17,17,.55); }
+.C .tj > i { position: absolute; top: -12px; left: 50%; translate: -50% 0; rotate: 4deg; font: 400 .66rem 'Dela Gothic One'; font-style: normal; letter-spacing: .08em;
+    background: var(--enc); color: #ffd45e; padding: 2px 8px; border-radius: 3px; }
+.C .tj.moi { outline: 3px solid var(--or); outline-offset: 2px; }
+.C .eq-plus { align-self: center; font: 400 1.3rem 'Bebas Neue'; letter-spacing: .04em; color: var(--pap); background: none; cursor: pointer;
+    border: 2px dashed rgba(242,236,224,.4); border-radius: 50%; width: 52px; height: 52px; transition: border-color .2s, color .2s, scale .2s; }
+.C .eq-plus:hover { border-color: var(--or); color: var(--or); scale: 1.08; }
+
+/* Les cartes d équipe : la tranche de gauche à la couleur du camp. */
+.C .ln.eq { grid-template-columns: 2rem 1fr auto; gap: 14px; padding: 10px 16px 10px 24px; cursor: pointer; overflow: hidden;
+    transition: translate .2s ease, box-shadow .2s ease; }
+.C .ln.eq::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--cc); }
+.C .ln.eq:hover { translate: -5px -2px; }
+.C .ln.eq:not(.p1):hover { border-color: #4a4338; }
+.C .eq-c { min-width: 0; }
+/* En équipes la colonne s élargit : trois pseudos tiennent sur une carte. */
+.C.nu .col-d:has(.eqs) { width: min(580px, 36vw); }
+.C .eq-tr .eq-plus { flex: none; }
+.C .eq-n { display: flex; align-items: center; gap: 8px; font: 400 1rem 'Dela Gothic One'; letter-spacing: .02em; color: var(--pap); white-space: nowrap; }
+.C .eq-n em { display: grid; place-items: center; width: 22px; height: 22px; font: 400 .78rem 'Dela Gothic One'; font-style: normal;
+    background: var(--cc); color: var(--enc); border: 2px solid var(--enc); border-radius: 4px; }
+.C .eq-n small { font: 700 .58rem Poppins; letter-spacing: .12em; text-transform: uppercase; color: var(--or); }
+.C .ln.eq.p1 .eq-n { color: var(--enc); } .C .ln.eq.p1 .eq-n small { color: var(--or-t); }
+.C .eq-tr { display: flex; gap: 6px; margin-top: 7px; flex-wrap: nowrap; overflow: hidden; }
+.C .eq-j { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 2px; border-radius: 20px; background: rgba(242,236,224,.07); min-width: 0; }
+.C .eq-j img { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--enc); flex: none; }
+.C .eq-j em { font: 600 .7rem Poppins; font-style: normal; color: rgba(242,236,224,.75); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 6.4rem; }
+.C .eq-j.moi { background: rgba(245,197,66,.2); } .C .eq-j.moi em { color: var(--or); }
+.C .ln.eq.p1 .eq-j { background: rgba(17,17,17,.1); } .C .ln.eq.p1 .eq-j em { color: rgba(17,17,17,.75); }
+.C .ln.eq .eq-plus { width: auto; height: auto; border-radius: 20px; padding: 1px 8px; font-size: .95rem; border-width: 1.5px; }
+.C .ln.eq.p1 .eq-plus { color: var(--enc); border-color: rgba(17,17,17,.35); }
+.C .ln.eq:hover .eq-plus { border-color: var(--or); color: var(--or); }
+.C .ln.eq.p1:hover .eq-plus { border-color: var(--enc); color: var(--enc); }
+/* À cinq équipes la colonne tient encore sans défiler : les cartes se serrent. */
+.C .eqs.n5 .ln.eq, .C .eqs.n4 .ln.eq { padding-top: 7px; padding-bottom: 7px; margin-bottom: 7px; }
+.C .eqs.n5 .eq-tr { margin-top: 5px; }
+
+/* La fiche d une équipe. */
+.eq-modal { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0,0,0,0); transition: background .25s ease; }
+.eq-modal.ouvert { background: rgba(0,0,0,.62); }
+.eq-fiche { width: min(420px, 90vw); max-height: 80vh; overflow: auto; background: #f2ece0; color: #111; border: 2.5px solid #111; border-radius: 8px;
+    box-shadow: 1px 1px 0 #8a8172, 2px 2px 0 #8a8172, 3px 3px 0 #8a8172, 4px 4px 0 #8a8172, 6px 6px 0 #111, 0 30px 60px #000;
+    opacity: 0; translate: 0 24px; rotate: -1.5deg; transition: opacity .25s ease, translate .35s cubic-bezier(.2,1.3,.4,1), rotate .35s ease; }
+.eq-modal.ouvert .eq-fiche { opacity: 1; translate: 0 0; rotate: 0deg; }
+.eq-fh { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 2.5px solid #111; background: var(--cc); }
+.eq-bl { display: grid; place-items: center; width: 46px; height: 46px; background: #f2ece0; border: 2.5px solid #111; border-radius: 6px;
+    font: 400 1.5rem 'Dela Gothic One'; box-shadow: 3px 3px 0 #111; }
+.eq-fh h3 { font: 400 1.25rem 'Dela Gothic One'; line-height: 1.1; }
+.eq-fh small { font: 700 .72rem Poppins; letter-spacing: .04em; }
+.eq-x { margin-left: auto; width: 34px; height: 34px; font: 700 1.4rem/1 Poppins; background: #f2ece0; border: 2px solid #111; border-radius: 6px; cursor: pointer; box-shadow: 2px 2px 0 #111; }
+.eq-x:hover { background: #fff; }
+.eq-fiche ol { list-style: none; margin: 0; padding: 8px 12px 12px; }
+.eq-fiche li { display: grid; grid-template-columns: 1.6rem 34px 1fr auto; gap: 10px; align-items: center; padding: 7px 8px; border-bottom: 1.5px dashed rgba(17,17,17,.18); }
+.eq-fiche li:last-child { border-bottom: 0; }
+.eq-fiche li i { font: 400 .95rem 'Dela Gothic One'; font-style: normal; color: #8a8172; }
+.eq-fiche li:first-child i { color: #111; }
+.eq-fiche li img { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #111; }
+.eq-fiche li span { font: 600 .9rem Poppins; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eq-fiche li span small { margin-left: 8px; font: 700 .58rem Poppins; letter-spacing: .1em; text-transform: uppercase; background: #111; color: #f2ece0; padding: 2px 6px; border-radius: 3px; }
+.eq-fiche li b { font: 400 1.3rem 'Bebas Neue'; letter-spacing: .03em; }
+.eq-fiche li b small { font: 600 .6rem Poppins; color: #8a8172; }
+.eq-fiche li.moi { background: linear-gradient(160deg, #ffe08a, #f6bd36); border-radius: 6px; border-bottom-color: transparent; }
+
+@media (max-width: 760px) {
+    .C .medaillon.blason span { font-size: 2.8rem; }
+    .C .eqv h1 { white-space: normal; }
+    /* ⚠️ Le trio TOMBE sur téléphone : il redoublait la carte du vainqueur juste
+       en dessous, qui porte déjà ses trois visages, et poussait le classement
+       hors de l écran. */
+    .C .trio { display: none; }
+    .C.nu .col-d:has(.eqs) { width: auto; }
+    .C .col-d:has(.eqs) h2 { white-space: nowrap; }
+    .C .nbj { display: none; }
+    .C .ln.eq { grid-template-columns: 1.2rem 1fr auto; gap: 10px; padding: 6px 10px 6px 16px; margin-bottom: 6px; }
+    .C .ln.eq::before { width: 6px; }
+    .C .eq-n { font-size: .82rem; } .C .eq-n em { width: 18px; height: 18px; font-size: .62rem; }
+    .C .eq-n small { display: none; }
+    /* Les noms tombent : trois visages se chevauchent, le +N à côté. */
+    .C .eq-tr { gap: 0; margin-top: 4px; }
+    .C .eq-j { padding: 0; background: none !important; margin-right: -6px; }
+    .C .eq-j img { width: 22px; height: 22px; }
+    .C .eq-j em { display: none; }
+    .C .ln.eq .eq-plus { margin-left: 12px; font-size: .8rem; padding: 0 6px; }
+    .C .ln.eq b { font-size: 1.25rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="scene" id="scene"></div>
+
+<div class="banc" id="banc">
+    <div class="grp" id="g-piste"><span>Piste</span></div>
+    <div class="grp" id="g-mode"><span>Mode</span></div>
+    <div class="grp" id="g-qui"><span>Toi</span></div>
+    <div class="grp" id="g-place"><span>Place</span></div>
+    <div class="grp" id="g-camps"><span>Équipes</span></div>
+    <div class="grp" id="g-rang"><span>Rang</span></div>
+    <div class="grp" id="g-passage"><span>Passage</span></div>
+    <div class="grp" id="g-gains"><span>Gains</span></div>
+    <div class="grp" id="g-invite"><span>Invité</span></div>
+    <div class="grp" id="g-sep"><span>Séparation</span></div>
+    <div class="grp" id="g-jauge"><span>Jauge</span></div>
+    <div class="grp" id="g-entree"><span>Entrée</span></div>
+    <button id="muet">Son : oui</button>
+    <button class="rejouer" id="rejouer">↻ Rejouer <kbd>R</kbd></button>
+    <span style="opacity:.35">H cache la barre</span>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+    <symbol id="rubis" viewBox="0 0 24 24"><path fill="currentColor" d="M7 3h10l4 6-9 12L3 9z"/><path fill="rgba(255,255,255,.45)" d="M7 3l2 6h6l2-6zM3 9h6l3 12z"/></symbol>
+    <symbol id="cadenas" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2.6"/></symbol>
+    <symbol id="discord" viewBox="0 0 24 24"><path fill="currentColor" d="M20 5.3A17 17 0 0 0 15.8 4l-.5 1a15.7 15.7 0 0 0-6.6 0l-.5-1A17 17 0 0 0 4 5.3 18 18 0 0 0 1 17.6 17 17 0 0 0 6.2 20l1.1-1.7a11 11 0 0 1-1.7-.8l.4-.3a12.2 12.2 0 0 0 12 0l.4.3a11 11 0 0 1-1.7.8l1.1 1.7A17 17 0 0 0 23 17.6 18 18 0 0 0 20 5.3zM8.5 15c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1zm7 0c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1z"/></symbol>
+    <symbol id="couronne" viewBox="0 0 44 30"><path fill="currentColor" d="M2 8l9 8 11-14 11 14 9-8-4 20H6z"/></symbol>
+</svg>
+
+<script>
+// ═══ LES DONNÉES ═══════════════════════════════════════════════════
+// Le barème est recopié de XP_MODES (server-comptes.js) le 7 déc. 2026.
+const BAREME = {
+    rush:      { partie:  80, victoire: 150, rubis: 300, rubisVictoire:  800 },
+    classic:   { partie: 100, victoire: 300, rubis: 500, rubisVictoire: 1500 },
+    rivalry:   { partie: 100, victoire: 300, rubis: 500, rubisVictoire: 1500 },
+    bombanime: { partie:  25, victoire:  75, rubis: 200, rubisVictoire:  500 },
+    dive:      { partie:  90, victoire: 175, rubis: 350, rubisVictoire:  850 },
+    ascension: { partie: 100, victoire: 225, rubis: 400, rubisVictoire: 1000 },
+    codanime:  { partie:  50, victoire: 125, rubis: 700, rubisVictoire: 1000 },
+    collect:   { partie: 100, victoire: 200, rubis: 300, rubisVictoire:  700 },
+};
+const NOMS = ['naahas', 'Kitsune471', 'Shinobi241', 'Senpai737', 'Hokage551', 'MugiwaraX', 'Ronin419', 'Kuro'];
+const AVS  = ['gojo', 'makima', 'eren', 'erza', 'luffy', 'killua', 'levi', 'rem'];
+const MODES = {
+    rush:      { nom: 'Rush',      kj: '疾', titre: 'Meilleures séries',
+                 sc: [29, 21, 17, 12, 9, 6, 4, 2], f: (s) => [s, 'série', s + ' trouvés'] },
+    classic:   { nom: 'Classique', kj: '戦', titre: 'Classement',
+                 sc: [14200, 12850, 11900, 9400, 8100, 6300, 4200, 2900], f: (s) => [s.toLocaleString('fr-FR'), 'pts', ''] },
+    rivalry:   { nom: 'Classique · Équipes', kj: '戦', titre: 'Équipe A l’emporte', camps: true,
+                 sc: [9800, 8700, 8200, 7600, 6900, 5100, 4400, 3000], f: (s) => [s.toLocaleString('fr-FR'), 'pts', ''] },
+    bombanime: { nom: 'BombAnime', kj: '爆', titre: 'Dernier survivant',
+                 sc: [8, 7, 6, 5, 4, 3, 2, 1], f: (s, i) => [i === 0 ? 'Survivant' : 'Éliminé', '', i === 0 ? '41 persos cités' : (40 - i * 5) + ' cités'] },
+    dive:      { nom: 'Dive',      kj: '深', titre: 'Profondeur atteinte',
+                 sc: [3240, 2810, 2100, 1650, 1200, 800, 420, 150], f: (s) => ['−' + s.toLocaleString('fr-FR'), 'm', ''] },
+    ascension: { nom: 'Ascension', kj: '登', titre: 'Le sommet',
+                 sc: [15, 13, 12, 10, 9, 7, 5, 3], f: (s) => ['Étage ' + s, '', s === 15 ? 'au sommet' : ''] },
+    codanime:  { nom: 'Codanime',  kj: '密', titre: 'Les Rouges l’emportent', camps: true,
+                 sc: [9, 9, 9, 9, 6, 6, 6, 6], f: (s, i) => [i < 4 ? 'Victoire' : 'Défaite', '', i === 0 ? 'espion' : 'agent'] },
+    collect:   { nom: 'Collect',   kj: '集', titre: 'Premier à poser ses sets',
+                 sc: [2, 1, 1, 0, 0], f: (s) => [s + '/2', 'sets', ''], max: 5 },
+};
+// Les rangs : niveaux.js, recopié. On simule un joueur en Prodigy II.
+const RANG = { nom: 'Prodigy II', suiv: 'Prodigy III', suiv2: 'Prodigy IV', c: '#5fc9e8', pas: 1200, dedans: 860, dedansMonte: 1080 };
+
+// ═══ L'ÉTAT DU BANC ═══════════════════════════════════════════════
+const etat = Object.assign({ piste: 'C', passage: 'fracture', gains: 'g1', invite: 'note', sep: 'nu', jauge: 'nue', entree: 'cascade', mode: 'rush', qui: 'inscrit', place: 1, rang: 'non', camps: 3 },
+    JSON.parse(decodeURIComponent(location.hash.slice(1) || '%7B%7D') || '{}'));
+const CHOIX = {
+    piste: [['A', 'A · Sacre'], ['B', 'B · Affiche'], ['C', 'C · Lame'], ['D', 'D · Cartes']],
+    mode: Object.keys(MODES).map(k => [k, MODES[k].nom.replace(' · Équipes', ' éq.')]),
+    qui: [['inscrit', 'Inscrit'], ['invite', 'Invité']],
+    place: [[1, '1er'], [3, '3e'], [6, '6e']],
+    camps: [[2, '2'], [3, '3'], [4, '4'], [5, '5']],
+    rang: [['non', 'Normal'], ['oui', 'Passe un rang']],
+    passage: [['onde', 'Onde'], ['fracture', 'Fracture'], ['sceau', 'Sceau'], ['coupe', 'Coupe'], ['envol', 'Envol']],
+    gains: [['g1', 'Dessus'], ['g2', 'Tête'], ['g3', 'Colonne'], ['g4', 'Coin']],
+    invite: [['note', 'Note'], ['recu', 'Reçu'], ['ruban', 'Ruban'], ['i3', 'Étiquette']],
+    sep: [['lame', 'Lame'], ['dechire', 'Déchirure'], ['encre', 'Pinceau'], ['bande', 'Bande'], ['nu', 'Sans lame']],
+    entree: [['doux', 'Fondu'], ['monte', 'Montée'], ['cascade', 'Cascade'], ['encre', 'Tache'], ['flash', 'Éclat'], ['impact', 'Impact']],
+    jauge: [['nue', 'Nue'], ['papier', 'Papier'], ['nuit', 'Nuit'], ['encre', 'Encre'], ['or', 'Or']],
+};
+for (const [cle, opts] of Object.entries(CHOIX)) {
+    const g = document.getElementById('g-' + cle);
+    opts.forEach(([v, t]) => {
+        const b = document.createElement('button');
+        b.textContent = t; b.dataset.v = v;
+        b.onclick = () => { etat[cle] = v; jouer(); };
+        g.appendChild(b);
+    });
+}
+function majBanc() {
+    for (const cle of Object.keys(CHOIX)) {
+        document.querySelectorAll('#g-' + cle + ' button').forEach(b => b.classList.toggle('on', String(etat[cle]) === b.dataset.v));
+    }
+    location.hash = encodeURIComponent(JSON.stringify(etat));
+}
+document.getElementById('rejouer').onclick = () => jouer();
+document.getElementById('muet').onclick = (e) => { e.target.textContent = 'Son : ' + (Sfx.basculer() ? 'non' : 'oui'); };
+addEventListener('keydown', e => {
+    // Entrée = Rejouer, comme en jeu : on enchaîne sans viser un bouton.
+    if (e.key === 'Escape') { fermerEquipe(); return; }
+    if (document.querySelector('.eq-modal')) return;
+    if (e.key === 'r' || e.key === 'R' || e.key === 'Enter') jouer();
+    if (e.key === 'h' || e.key === 'H') document.getElementById('banc').classList.toggle('cache');
+});
+
+// ═══ LES OUTILS ═══════════════════════════════════════════════════
+let minuteurs = [], boucles = [];
+const plus_tard = (ms, f) => minuteurs.push(setTimeout(f, ms));
+function nettoyer() {
+    minuteurs.forEach(clearTimeout); minuteurs = [];
+    boucles.forEach(cancelAnimationFrame); boucles = [];
+    document.querySelectorAll('.volant').forEach(n => n.remove());
+}
+const fmt = n => Math.round(n).toLocaleString('fr-FR');
+const ru = '<svg class="rubis-ico"><use href="#rubis"/></svg>';
+const discord = '<svg><use href="#discord"/></svg>';
+// Un compte qui ralentit vers la fin : c'est la fin qu'on lit.
+function compter(el, de, a, ms, pas) {
+    const t0 = performance.now(); let dernier = -1;
+    const f = (t) => {
+        const p = Math.min(1, (t - t0) / ms), v = de + (a - de) * (1 - Math.pow(1 - p, 3));
+        const r = Math.round(v);
+        if (r !== dernier) { el.textContent = '+' + fmt(r); dernier = r; if (pas) pas(r); }
+        if (p < 1) boucles.push(requestAnimationFrame(f));
+    };
+    boucles.push(requestAnimationFrame(f));
+}
+// Les particules : du point `de` (un élément) vers `a`, en arc.
+function voler(de, a, n, cls, chaque) {
+    const r1 = de.getBoundingClientRect(), r2 = a.getBoundingClientRect();
+    for (let i = 0; i < n; i++) {
+        plus_tard(i * 55, () => {
+            const v = document.createElement(cls === 'xpv' ? 'i' : 'svg');
+            if (cls === 'xpv') v.className = 'volant xpv';
+            else { v.setAttribute('class', 'volant'); v.innerHTML = '<use href="#rubis"/>'; }
+            document.body.appendChild(v);
+            const x0 = r1.left + r1.width / 2 + (Math.random() - .5) * r1.width * .6;
+            const y0 = r1.top + r1.height / 2 + (Math.random() - .5) * r1.height * .4;
+            const x1 = r2.left + r2.width / 2, y1 = r2.top + r2.height / 2;
+            const cx = (x0 + x1) / 2 + (Math.random() - .5) * 260, cy = Math.min(y0, y1) - 80 - Math.random() * 120;
+            const pts = [];
+            for (let k = 0; k <= 12; k++) {
+                const t = k / 12, u = 1 - t;
+                pts.push({ transform: `translate(${u*u*x0 + 2*u*t*cx + t*t*x1}px, ${u*u*y0 + 2*u*t*cy + t*t*y1}px) scale(${1 - t * .4}) rotate(${t * 360}deg)`, opacity: t > .92 ? 0 : 1 });
+            }
+            const an = v.animate(pts, { duration: 720 + Math.random() * 260, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+            an.onfinish = () => { v.remove(); if (chaque) chaque(); };
+        });
+    }
+}
+
+// Ce que la partie rapporte : la victoire est un BONUS QUI S'AJOUTE.
+function gains() {
+    const b = BAREME[etat.mode], gagne = etat.place === 1;
+    return { xp: b.partie + (gagne ? b.victoire : 0), rubis: b.rubis + (gagne ? b.rubisVictoire : 0) };
+}
+function classement() {
+    const m = MODES[etat.mode], n = m.max || 8, moi = etat.place - 1;
+    const ordre = []; for (let i = 0; i < n; i++) ordre.push(i);
+    // naahas (indice 0) va à la place choisie.
+    const noms = NOMS.slice(1, n); noms.splice(moi, 0, NOMS[0]);
+    const avs = AVS.slice(1, n); avs.splice(moi, 0, AVS[0]);
+    return ordre.map(i => {
+        const [s, u, sub] = m.f(m.sc[i], i);
+        return { rg: i + 1, nom: noms[i], av: '/' + avs[i] + '.webp', s, u, sub, moi: i === moi };
+    });
+}
+// ── LES ÉQUIPES ──
+// Classique : jusqu à cinq camps, aux couleurs du salon (--camp-1 à 5). Codanime :
+// deux, Rouge et Bleue, un espion et ses agents. « Place » dit où finit TON équipe :
+// 1er = elle gagne, 3e = deuxième, 6e = dernière.
+const CAMPS = [
+    { l: 'A', c: '#3b82f6' }, { l: 'B', c: '#f0c040' }, { l: 'C', c: '#ff2d95' }, { l: 'D', c: '#22c55e' }, { l: 'E', c: '#a855f7' }];
+const POOL_N = ['Kitsune471', 'Shinobi241', 'Senpai737', 'Hokage551', 'MugiwaraX', 'Ronin419', 'Kuro', 'Yuzuha', 'Saitama06', 'Akatsuki9',
+    'Zenitsu_', 'Nezuko77', 'Gintoki', 'Mikasa_A', 'Hisoka44', 'Lain', 'Speedwagon', 'Byakuya'];
+const POOL_A = ['makima', 'eren', 'erza', 'luffy', 'killua', 'levi', 'rem', 'goku', 'zoro', 'nami', 'rin', 'sukuna', 'power', 'tanjiro', 'light', 'rukia', 'aizen', 'yugi'];
+function equipes() {
+    const cod = etat.mode === 'codanime';
+    const n = cod ? 2 : etat.camps;
+    const tailles = cod ? [4, 4] : ({ 2: [5, 5], 3: [5, 4, 4], 4: [4, 4, 3, 3], 5: [4, 3, 3, 3, 3] })[n];
+    // L ordre d arrivée n est pas l ordre des lettres : c est B qui gagne ici.
+    const lettres = cod ? null : [1, 0, 2, 3, 4].filter(i => i < n);
+    const miens = etat.place === 1 ? 0 : etat.place === 3 ? 1 : n - 1;
+    let k = 0;
+    return tailles.map((t, rk) => {
+        const joueurs = [];
+        for (let j = 0; j < t; j++) {
+            const moi = rk === miens && j === (rk === 0 ? 0 : 1);
+            const nom = moi ? 'naahas' : POOL_N[k % POOL_N.length], av = '/' + (moi ? 'gojo' : POOL_A[k % POOL_A.length]) + '.webp';
+            if (!moi) k++;
+            const pts = Math.max(300, 5200 - rk * 520 - j * 830 + ((k * 37) % 5) * 90);
+            joueurs.push(cod ? { nom, av, moi, s: j === 0 ? 'Espion' : (3 - Math.min(j, 3) + (rk ? 0 : 1)) + ' cartes', u: '', role: j === 0 ? 'espion' : 'agent', pts: 10 - j }
+                             : { nom, av, moi, s: pts.toLocaleString('fr-FR'), u: 'pts', pts });
+        }
+        joueurs.sort((a, b) => b.pts - a.pts);
+        const tot = joueurs.reduce((x, p) => x + p.pts, 0);
+        const e = cod ? (rk === 0 ? { l: '赤', nom: 'Équipe Rouge', c: '#ff3b5c' } : { l: '青', nom: 'Équipe Bleue', c: '#2f9bff' })
+                      : { l: CAMPS[lettres[rk]].l, nom: 'Équipe ' + CAMPS[lettres[rk]].l, c: CAMPS[lettres[rk]].c };
+        return Object.assign(e, { rg: rk + 1, joueurs, moi: rk === miens,
+            score: cod ? (rk === 0 ? '8/8' : '5/7') : tot.toLocaleString('fr-FR'), u: cod ? 'cartes' : 'pts' });
+    });
+}
+function texteInvite(g, court) {
+    return court
+        ? `<span><b>+${fmt(g.xp)} XP</b> et <b>${fmt(g.rubis)} rubis</b> t’attendent.</span>`
+        : `<span>Tu viens de gagner <b>+${fmt(g.xp)} XP</b> et <b>${fmt(g.rubis)} rubis</b>.<br>Connecte-toi pour les garder.</span>`;
+}
+
+// ═══ LES QUATRE PISTES ════════════════════════════════════════════
+const PISTES = {};
+
+// ── A · SACRE ──────────────────────────────────────────────────────
+PISTES.A = function (sc, L, m, g) {
+    const top = [L[1], L[0], L[2]];
+    sc.innerHTML = `
+        <div class="kj">${m.kj}</div>
+        <div class="faisceau"></div>
+        <canvas class="poussiere"></canvas>
+        <div class="titre">${m.nom}<b>${m.titre}</b></div>
+        <div class="podium">${top.map((p, k) => p ? `
+            <div class="marche m${p.rg} ${p.moi ? 'moi' : ''}">
+                <div class="qui">
+                    ${p.rg === 1 ? '<svg class="couronne"><use href="#couronne"/></svg>' : ''}
+                    <img class="av" src="${p.av}">
+                    <div class="nom">${p.nom}</div>
+                    <div class="score num">${p.s}<small>${p.u || p.sub}</small></div>
+                </div>
+                <div class="bloc">${p.rg}</div>
+            </div>` : '').join('')}</div>
+        <div class="reste">${L.slice(3).map(p => `<div class="l ${p.moi ? 'moi' : ''}"><i>${p.rg}</i><img class="av" src="${p.av}">${p.nom}<b class="num">${p.s}</b></div>`).join('')}</div>
+        <div class="recu ${etat.qui === 'invite' ? 'invite-mode' : ''}" style="--rc:${RANG.c}">
+            <div>
+                <div class="rang" id="A-rang" style="color:${RANG.c}">${etat.qui === 'invite' ? 'Invité' : RANG.nom}<small id="A-rxp">${etat.qui === 'invite' ? 'aucun rang sans compte' : fmt(RANG.dedans) + ' / ' + fmt(RANG.pas) + ' XP'}</small></div>
+                <div class="barre"><i class="gain" id="A-bg" style="--p:${RANG.dedans / RANG.pas}"></i><i id="A-b" style="--p:${etat.qui === 'invite' ? 0 : RANG.dedans / RANG.pas}"></i></div>
+            </div>
+            <div class="gains">
+                <div class="g xp gele"><small>XP</small><span class="num" id="A-xp">+0</span><span class="verrou"><svg><use href="#cadenas"/></svg></span></div>
+                <div class="g ru gele"><small>RUBIS</small>${ru}<span class="num" id="A-ru">+0</span><span class="verrou"><svg><use href="#cadenas"/></svg></span></div>
+            </div>
+            ${etat.qui === 'invite' ? `<div class="invite">${texteInvite(g)}<button class="invite-cta">${discord}Se connecter</button></div>` : ''}
+        </div>`;
+    // ⚠️ Le dévoilement va du 3e au 1er : c'est le 1er qu'on attend.
+    const ordre = ['.m3', '.m2', '.m1'];
+    ordre.forEach((s, k) => {
+        plus_tard(250 + k * 650, () => { const e = sc.querySelector(s); if (e) e.classList.add('monte'); });
+        plus_tard(650 + k * 650, () => { const e = sc.querySelector(s); if (e) e.classList.add('vu'); });
+    });
+    sc.querySelectorAll('.reste .l').forEach((e, k) => plus_tard(2300 + k * 90, () => e.classList.add('vu')));
+    poussiere(sc.querySelector('canvas'));
+    plus_tard(2900, () => {
+        const recu = sc.querySelector('.recu'); recu.classList.add('vu');
+        const source = sc.querySelector('.m1 .av') || sc.querySelector('.podium');
+        plus_tard(500, () => {
+            const xpEl = sc.querySelector('#A-xp'), ruEl = sc.querySelector('#A-ru');
+            voler(source, xpEl, 10, 'xpv');
+            voler(source, ruEl, 12, 'ru');
+            plus_tard(600, () => {
+                compter(xpEl, 0, g.xp, 1500);
+                compter(ruEl, 0, g.rubis, 1700);
+                if (etat.qui === 'invite') {
+                    plus_tard(1900, () => sc.querySelectorAll('.gele').forEach(e => e.classList.add('ferme')));
+                    return;
+                }
+                barreA(sc, g);
+            });
+        });
+    });
+};
+function barreA(sc, g) {
+    const b = sc.querySelector('#A-b'), bg = sc.querySelector('#A-bg'), rx = sc.querySelector('#A-rxp'), rg = sc.querySelector('#A-rang');
+    const monte = etat.rang === 'oui';
+    const de = monte ? RANG.dedansMonte : RANG.dedans;
+    const fin = de + g.xp;
+    bg.style.setProperty('--p', Math.min(1, fin / RANG.pas));
+    bg.style.transition = 'transform .5s ease';
+    const t0 = performance.now(), ms = 1500;
+    const f = (t) => {
+        const p = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - p, 3);
+        let v = de + g.xp * e;
+        if (monte && v >= RANG.pas) {
+            v -= RANG.pas;
+            if (!rg.dataset.monte) {
+                rg.dataset.monte = 1;
+                rg.firstChild.textContent = RANG.suiv;
+                rg.animate([{ transform: 'scale(1.35)', filter: 'brightness(2)' }, { transform: 'none', filter: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,1.5,.4,1)' });
+                bg.style.transition = 'none'; bg.style.setProperty('--p', (fin - RANG.pas) / RANG.pas);
+            }
+        }
+        b.style.setProperty('--p', v / RANG.pas);
+        rx.textContent = fmt(v) + ' / ' + fmt(RANG.pas) + ' XP';
+        if (p < 1) boucles.push(requestAnimationFrame(f));
+    };
+    boucles.push(requestAnimationFrame(f));
+}
+// La poussière d'or dans le faisceau : quarante grains, pas plus.
+function poussiere(cv) {
+    const cx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+    const W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr;
+    const g = Array.from({ length: 46 }, () => ({ x: W / 2 + (Math.random() - .5) * W * .22, y: Math.random() * H * .8, r: (Math.random() * 1.6 + .4) * dpr, v: (Math.random() * .25 + .08) * dpr, p: Math.random() * 6 }));
+    const f = (t) => {
+        cx.clearRect(0, 0, W, H);
+        for (const k of g) {
+            k.y -= k.v; if (k.y < 0) k.y = H * .8;
+            const a = .25 + .35 * Math.sin(t / 700 + k.p);
+            cx.fillStyle = `rgba(255,224,138,${a})`;
+            cx.beginPath(); cx.arc(k.x + Math.sin(t / 1200 + k.p) * 8 * dpr, k.y, k.r, 0, 6.283); cx.fill();
+        }
+        boucles.push(requestAnimationFrame(f));
+    };
+    boucles.push(requestAnimationFrame(f));
+}
+
+// ── B · AFFICHE ────────────────────────────────────────────────────
+PISTES.B = function (sc, L, m, g) {
+    const v = L[0], inv = etat.qui === 'invite';
+    sc.innerHTML = `
+        <div class="grille">
+            <div class="gauche">
+                <div class="kj">${m.kj}</div>
+                <div class="ent">${m.nom} — ${m.titre}</div>
+                <div class="vainq">
+                    <img class="av" src="${v.av}">
+                    <div><h1>${v.nom}</h1><div class="sc num">${v.s} ${v.u}${v.sub ? ' · ' + v.sub : ''}</div></div>
+                </div>
+                <div class="hanko">優勝</div>
+            </div>
+            <div class="droite">
+                <ol>${L.map(p => `<li class="${p.moi ? 'moi' : ''}"><i>${p.rg}</i><img class="av" src="${p.av}"><span>${p.nom}</span><b class="num"><small>${p.u}</small>${p.s}</b></li>`).join('')}</ol>
+                <div class="gains">
+                    <div class="tp xp ${inv ? 'barre-invite' : ''}"><em>EXPÉRIENCE</em><b class="num" id="B-xp">+0</b></div>
+                    <div class="tp ru ${inv ? 'barre-invite' : ''}"><em>RUBIS</em><b class="num"><span id="B-ru">+0</span></b></div>
+                </div>
+                ${inv ? `<div class="invite">${texteInvite(g)}<button class="invite-cta">${discord}Se connecter</button></div>` : `
+                <div class="rangb">
+                    <div class="ligne"><span id="B-rang">${RANG.nom}</span><small id="B-rxp"></small></div>
+                    <div class="pinceau"><svg viewBox="0 0 600 14" preserveAspectRatio="none">
+                        <path d="M2 8 C 120 3, 300 12, 598 6" stroke="rgba(11,11,15,.12)" stroke-width="9" fill="none" stroke-linecap="round"/>
+                        <path id="B-trait" d="M2 8 C 120 3, 300 12, 598 6" stroke="#0b0b0f" stroke-width="9" fill="none" stroke-linecap="round" pathLength="1000" stroke-dasharray="1000" stroke-dashoffset="1000"/>
+                    </svg></div>
+                </div>`}
+            </div>
+        </div>`;
+    plus_tard(1300, () => sc.querySelector('.hanko').classList.add('vu'));
+    sc.querySelectorAll('li').forEach((e, k) => plus_tard(900 + k * 110, () => e.classList.add('vu')));
+    const t = 900 + L.length * 110 + 300;
+    plus_tard(t, () => { sc.querySelector('.tp.xp').classList.add('vu'); compter(sc.querySelector('#B-xp'), 0, g.xp, 900); });
+    plus_tard(t + 380, () => { sc.querySelector('.tp.ru').classList.add('vu'); compter(sc.querySelector('#B-ru'), 0, g.rubis, 1000); });
+    if (inv) {
+        plus_tard(t + 1600, () => sc.querySelectorAll('.barre-invite').forEach(e => e.classList.add('barre')));
+        plus_tard(t + 1900, () => sc.querySelector('.invite').classList.add('vu'));
+        return;
+    }
+    plus_tard(t + 900, () => {
+        const tr = sc.querySelector('#B-trait'), rx = sc.querySelector('#B-rxp'), rg = sc.querySelector('#B-rang');
+        const monte = etat.rang === 'oui', de = monte ? RANG.dedansMonte : RANG.dedans;
+        tr.style.strokeDashoffset = 1000 - 1000 * de / RANG.pas;
+        rx.textContent = fmt(de) + ' / ' + fmt(RANG.pas) + ' XP';
+        plus_tard(300, () => {
+            const t0 = performance.now();
+            const f = (tt) => {
+                const p = Math.min(1, (tt - t0) / 1400), e = 1 - Math.pow(1 - p, 3);
+                let v = de + g.xp * e;
+                if (monte && v >= RANG.pas) { v -= RANG.pas; if (!rg.dataset.m) { rg.dataset.m = 1; rg.textContent = RANG.suiv; rg.style.color = 'var(--verm)'; } }
+                tr.style.strokeDashoffset = 1000 - 1000 * v / RANG.pas;
+                rx.textContent = fmt(v) + ' / ' + fmt(RANG.pas) + ' XP';
+                if (p < 1) boucles.push(requestAnimationFrame(f));
+            };
+            boucles.push(requestAnimationFrame(f));
+        });
+    });
+};
+
+// ── LES SONS — synthétisés, comme son.js : aucun fichier ─────────────
+// ⚠️ Un navigateur n'ouvre l'audio qu'après un geste : le premier passage
+// est muet tant qu'on n'a rien cliqué. Les boutons du banc et R comptent.
+const Sfx = (() => {
+    let ctx = null, maitre = null, muet = false, dernierTic = 0;
+    function ouvrir() {
+        if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        maitre = ctx.createGain(); maitre.gain.value = .55; maitre.connect(ctx.destination);
+    }
+    ['pointerdown', 'keydown'].forEach(e => addEventListener(e, ouvrir, { capture: true }));
+    const pret = () => ctx && ctx.state === 'running' && !muet;
+    function bruit(duree) {
+        const b = ctx.createBuffer(1, ctx.sampleRate * duree, ctx.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const s = ctx.createBufferSource(); s.buffer = b; return s;
+    }
+    function env(g, t, a, pic, dec) {
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(pic, t + a);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
+    }
+    function ton(f, type, t, a, pic, dec, vers) {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type; o.frequency.setValueAtTime(f, t);
+        if (vers) o.frequency.exponentialRampToValueAtTime(vers, t + a + dec);
+        env(g, t, a, pic, dec); o.connect(g).connect(maitre); o.start(t); o.stop(t + a + dec + .05);
+    }
+    // Le slash : un souffle bref dont le filtre MONTE (c'est ce qui fait « fendre
+    // l'air » et pas « tomber »), puis le chant de l'acier, deux sinus voisins
+    // légèrement désaccordés pour qu'il batte comme une lame.
+    function slash(t, fort) {
+        const s = bruit(.25), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        f.type = 'bandpass'; f.Q.value = 1.6;
+        f.frequency.setValueAtTime(1200, t); f.frequency.exponentialRampToValueAtTime(8500, t + .12);
+        env(g, t, .008, fort ? .4 : .25, .16); s.connect(f).connect(g).connect(maitre); s.start(t);
+        ton(2950, 'sine', t + .06, .002, fort ? .06 : .04, .55);
+        ton(2968, 'sine', t + .06, .002, fort ? .05 : .03, .5);
+        ton(5900, 'sine', t + .06, .002, .015, .25);
+    }
+    return {
+        basculer() { muet = !muet; return muet; },
+        lame() { if (pret()) slash(ctx.currentTime, true); },
+        coupe() { if (pret()) slash(ctx.currentTime, false); },
+        // La révélation : un coup grave et un voile clair qui s'ouvre.
+        revele() {
+            if (!pret()) return; const t = ctx.currentTime;
+            ton(90, 'sine', t, .01, .45, .5, 45);
+            const s = bruit(.8), f = ctx.createBiquadFilter(), g = ctx.createGain();
+            f.type = 'highpass'; f.frequency.value = 5000;
+            env(g, t, .2, .04, .5); s.connect(f).connect(g).connect(maitre); s.start(t);
+        },
+        // Le compte qui monte : un clic sec, jamais plus d'un toutes les 45 ms.
+        tic(aigu) {
+            if (!pret()) return; const n = performance.now(); if (n - dernierTic < 45) return; dernierTic = n;
+            ton(aigu ? 2300 : 1700, 'square', ctx.currentTime, .002, .022, .03);
+        },
+        gain(aigu) {
+            if (!pret()) return; const t = ctx.currentTime, b = aigu ? 1174.7 : 880;
+            ton(b, 'triangle', t, .005, .13, .3);
+            ton(b * 1.5, 'triangle', t + .06, .005, .1, .45);
+        },
+        monte() {
+            if (!pret()) return; const t = ctx.currentTime;
+            [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => ton(f, 'triangle', t + i * .055, .005, .14, .5));
+            ton(65, 'sine', t, .01, .4, .7, 40);
+            const s = bruit(1), f = ctx.createBiquadFilter(), g = ctx.createGain();
+            f.type = 'highpass'; f.frequency.value = 7000;
+            env(g, t + .2, .25, .05, .7); s.connect(f).connect(g).connect(maitre); s.start(t + .2);
+        },
+        brise() {
+            if (!pret()) return; const t = ctx.currentTime;
+            for (let i = 0; i < 6; i++) {
+                const s = bruit(.12), f = ctx.createBiquadFilter(), g = ctx.createGain(), d = t + i * .025 + Math.random() * .02;
+                f.type = 'bandpass'; f.frequency.value = 3000 + Math.random() * 5000; f.Q.value = 6;
+                env(g, d, .002, .2, .08); s.connect(f).connect(g).connect(maitre); s.start(d);
+            }
+        },
+        // Le tampon : un coup sourd de caoutchouc sur du papier, sans aigu.
+        tampon() {
+            if (!pret()) return; const t = ctx.currentTime;
+            ton(110, 'sine', t, .002, .5, .18, 55);
+            const s = bruit(.09), f = ctx.createBiquadFilter(), g = ctx.createGain();
+            f.type = 'lowpass'; f.frequency.value = 900;
+            env(g, t, .002, .35, .07); s.connect(f).connect(g).connect(maitre); s.start(t);
+        },
+    };
+})();
+
+// ── C · LAME ─────────────────────────────────────────────────────────
+// ⚠️ TOUT S'ENCHAÎNE EN ~2,5 s, ET LES BOUTONS SONT LÀ DÈS 0,8 s (Adem :
+// « que tout s'enchaîne vite et qu'on puisse rejouer juste après »). Aucun
+// effet ne capte le clic : on peut cliquer Rejouer en plein passage de rang.
+const VOIR = { rush: 'Voir les personnages', ascension: 'Revoir les étages', codanime: 'Revoir le plateau' };
+const ICO_GRILLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>';
+const T = { nom: 1000, pas: 200, jauge: 1150, gains: 1300, compte: 900, actions: 1150 };
+
+PISTES.C = function (sc, L, m, g) {
+    const w = L[0], inv = etat.qui === 'invite', monte = !inv && etat.rang === 'oui';
+    const top = L.slice(0, 5), moi = L.find(p => p.moi);
+    const EQ = m.camps ? equipes() : null;
+    const gainsHtml = `<div class="gain x"><em>XP</em><b class="num" id="C-xp">+0</b><span class="verrou"><svg><use href="#cadenas"/></svg></span></div>
+        <div class="gain r"><img src="/smoney.webp" alt=""><b class="num" id="C-ru">+0</b><span class="verrou"><svg><use href="#cadenas"/></svg></span></div>`;
+    sc.innerHTML = `
+        <div class="bord-pap"></div><div class="portrait"><img src="${w.av}"></div>
+        <div class="eclair ${etat.sep}">${etat.sep === 'bande' ? `<span>${'勝 · VICTOIRE · '.repeat(14)}</span>` : ''}</div><div class="flash"></div>
+        <div class="kj-fond">${m.kj}</div>
+        ${EQ ? vtxtEquipe(EQ[0], m) : `<div class="vtxt"><div class="scint"></div><div class="medaillon"><img src="${w.av}"></div><div class="ent">${m.nom.toUpperCase()} · VAINQUEUR</div><h1 style="--n:${Math.max(5, w.nom.length)};font-size:min(clamp(3.6rem, 9vw, 9rem), calc(31vw / (var(--n) * .44)))">${w.nom}</h1><div class="sc num">${w.s} ${w.u}${w.sub ? ' — ' + w.sub : ''}</div></div>`}
+        <div class="col-d">
+            ${EQ ? lignesEquipes(EQ) : `<div class="tete-l"><h2>${m.titre.toUpperCase()}</h2><span class="nb"><b>${L.length}</b>joueurs</span></div>
+            ${top.map(p => `<div class="ln p${p.rg} ${p.moi ? 'moi' : ''}"><i>${p.rg}</i><img class="av" src="${p.av}"><span>${p.nom}</span><b class="num"><small>${p.u}</small>${p.s}</b></div>`).join('')}
+            ${moi && moi.rg > 5 ? `<div class="ta-place"><i>${moi.rg}<sup style="font-size:.5em">e</sup></i><img class="av" src="${moi.av}"><span>Tu es ${moi.rg}<sup>e</sup><small>sur ${L.length} joueurs</small></span><b class="num"><small>${moi.u}</small>${moi.s}</b></div>` : ''}`}
+            ${!inv && etat.gains === 'g3' ? `<div class="gains g3">${gainsHtml}</div>` : ''}
+            <div class="actions">
+                ${VOIR[etat.mode] ? `<button class="voir">${ICO_GRILLE}${VOIR[etat.mode]}</button>` : ''}
+                <button class="rejouer-b">Rejouer <kbd>↵</kbd></button><button class="retour-b">Retour</button>
+            </div>
+        </div>
+        ${inv ? inviteC(gainsHtml) : `
+        <div class="jauge" style="--rc:${RANG.c}">
+            <div class="rg"><small>RANG</small><span id="C-rang" style="color:${RANG.c}">${RANG.nom}</span></div>
+            <div class="bc"><i class="rempli"></i><i class="tete"></i></div>
+            <div class="rg suiv"><small>PROCHAIN</small><span id="C-suiv">${RANG.suiv}</span></div>
+            <div class="xpt" id="C-rxp"></div>
+        </div>
+        ${etat.gains !== 'g3' ? `<div class="gains ${etat.gains}">${gainsHtml}</div>` : ''}`}
+        <div class="voile-ru"></div>
+        <div class="ru-hote"></div>`;
+    sc.querySelector('.rejouer-b').onclick = () => jouer();
+    if (EQ) sc.querySelectorAll('[data-eq]').forEach(el => el.addEventListener('click', (e) => { e.stopPropagation(); ouvrirEquipe(sc, EQ[+el.dataset.eq]); }));
+    const nu = etat.sep === 'nu';
+    if (nu) sc.classList.add('nu');
+    sc.classList.add('j-' + etat.jauge);
+    separation(sc);
+    if (!nu) { plus_tard(20, () => Sfx.lame()); plus_tard(600, () => Sfx.revele()); }
+    // L entête du classement paraît avec la PREMIÈRE ligne qui arrive (le 5e).
+    plus_tard(T.nom - 4 * T.pas, () => sc.querySelector('.tete-l').classList.add('vu'));
+    // ⚠️ Il entre DÈS LE 3e et prend son temps (Adem : « trop brusque ») : il a fini
+    // de se poser quand sa propre ligne tombe à droite.
+    if (nu) plus_tard(T.nom - 2 * T.pas, () => entreeGagnant(sc));
+    // ⚠️ DU 5e AU 1er : le premier se pose en même temps que son nom à gauche (T.nom).
+    // Ta place (hors du top) arrive juste avant le 5e.
+    sc.querySelectorAll('.ln').forEach((e, k) => plus_tard(T.nom - k * T.pas, () => e.classList.add('vu')));
+    const tp = sc.querySelector('.ta-place'); if (tp) plus_tard(T.nom - 5 * T.pas, () => tp.classList.add('vu'));
+    // ⚠️ Avec les lignes à 200 ms d écart, le 1er tombe à 1 s : les boutons, la
+    // jauge et les gains viennent juste après lui, plus avant.
+    plus_tard(T.actions, () => sc.querySelector('.actions').classList.add('vu'));
+    plus_tard(T.jauge, () => { sc.querySelectorAll('.gains .gain, .invite .ig .gain').forEach(x => x.style.opacity = '0'); sc.querySelectorAll('.jauge, .invite, .gains').forEach(j => j.classList.add('vu')); });
+    plus_tard(T.gains, () => {
+        const gs = sc.querySelector('.gains'); if (gs) gs.classList.add('vu');
+        const xe = sc.querySelector('#C-xp'), re = sc.querySelector('#C-ru');
+        compteC(xe, g.xp, T.compte, false, () => { finCompte(xe); Sfx.gain(false); });
+        plus_tard(120, () => compteC(re, g.rubis, T.compte, true, () => { finCompte(re); Sfx.gain(true); }));
+        // Le tampon tombe quand les chiffres ont fini de monter : on les a vus grimper, PUIS on apprend qu ils ne comptent pas.
+        if (inv) { plus_tard(700, () => { const t = sc.querySelector('.tampon'); if (t) { t.classList.add('pose'); Sfx.tampon(); } }); return; }
+        barreC(sc, g, monte);
+    });
+};
+
+// ── L ENTRÉE DU GAGNANT (sans lame) : zoom bref, secousse, puis il scintille ──
+// ⚠️ `scale` et `translate` sont des propriétés À PART : elles se composent avec
+// le `transform` qui place le bloc au lieu de l écraser.
+function entreeGagnant(sc) {
+    const v = sc.querySelector('.vtxt');
+    Sfx.revele();
+    const E = etat.entree, doux = 'cubic-bezier(.16,.84,.3,1)';
+    const parts = [...v.querySelectorAll('.medaillon, .ent, h1, .sc, .trio')];
+    if (E === 'monte') {
+        // MONTÉE — le bloc se découvre de bas en haut, comme un rideau qu on lève.
+        v.animate([{ opacity: 1, clipPath: 'inset(100% -20% -20% -20%)', translate: '0 40px' }, { opacity: 1, clipPath: 'inset(-20% -20% -20% -20%)', translate: '0 0' }],
+                  { duration: 750, easing: doux, fill: 'forwards' });
+    } else if (E === 'cascade') {
+        // CASCADE — la photo tombe en tournant, puis le tampon, le nom, le score.
+        v.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 1, fill: 'forwards' });
+        const de = [{ opacity: 0, translate: '0 -40px', rotate: '-14deg', scale: '1.15' }, { opacity: 0, scale: '1.8' }, { opacity: 0, translate: '-40px 0' }, { opacity: 0, translate: '0 16px' }, { opacity: 0, translate: '0 26px' }];
+        parts.forEach((p, k) => p.animate([de[k], { opacity: 1, translate: '0 0', rotate: '0deg', scale: '1' }],
+            { duration: k === 1 ? 260 : 520, delay: k * 140, easing: k === 1 ? 'cubic-bezier(.6,0,.4,1.4)' : 'cubic-bezier(.2,1.3,.4,1)', fill: 'both' }));
+    } else if (E === 'encre') {
+        // TACHE — une tache d encre s ouvre depuis la photo et découvre le reste.
+        v.animate([{ opacity: 1, clipPath: 'circle(0% at 22% 22%)' }, { opacity: 1, clipPath: 'circle(150% at 22% 22%)' }],
+                  { duration: 800, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+    } else if (E === 'flash') {
+        // ÉCLAT — un trait de lumière sur le bloc, qui part du blanc.
+        v.animate([{ opacity: 0, filter: 'brightness(4) blur(4px)', scale: '.94' }, { opacity: 1, filter: 'brightness(2) blur(0)', scale: '1.02', offset: .35 }, { opacity: 1, filter: 'none', scale: '1' }],
+                  { duration: 650, easing: 'ease-out', fill: 'forwards' });
+    } else if (E === 'impact') {
+        // IMPACT — l ancien, adouci : zoom plus court, une seule secousse.
+        v.animate([{ opacity: 0, scale: '1.25' }, { opacity: 1, scale: '.98', offset: .6 }, { opacity: 1, scale: '1' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+        plus_tard(250, () => v.animate([{ translate: '0 0' }, { translate: '-5px 2px' }, { translate: '4px -2px' }, { translate: '0 0' }], { duration: 220, easing: 'ease-out' }));
+    } else {
+        // FONDU — un léger recul net depuis le flou (le défaut).
+        v.animate([{ opacity: 0, scale: '1.12', translate: '0 14px', filter: 'blur(8px)' }, { opacity: 1, scale: '1', translate: '0 0', filter: 'blur(0)' }],
+                  { duration: 700, easing: doux, fill: 'forwards' });
+    }
+    // Le scintillement : 26 étoiles posées au hasard autour, chacune sa cadence.
+    const sci = v.querySelector('.scint');
+    for (let k = 0; k < 26; k++) {
+        const i = document.createElement('i'), t = 5 + Math.random() * 10;
+        i.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;--t:${t}px;--c:${Math.random() < .7 ? '#ffd45e' : '#f2ece0'};--d:${1.6 + Math.random() * 1.8}s;--r:${Math.random() * 2}s`;
+        sci.appendChild(i);
+    }
+    plus_tard(450, () => sci.classList.add('on'));
+}
+
+// ── LA SÉPARATION, quatre pistes ──
+// Lame (la ligne de lumière d origine), Déchirure (le portrait arraché, un bord
+// de papier crème derrière), Pinceau (un trait d or à bords irréguliers), Bande
+// (une bande de papier imprimée). Tout le reste de l écran ne bouge pas.
+// ── LE PODIUM EN ÉQUIPES ──
+// À gauche l ÉQUIPE gagne, pas un joueur : un blason à sa couleur (la lettre du
+// camp, ou 赤 / 青 en Codanime), son nom en affiche, puis ses trois meilleurs en
+// petites photos — le premier marqué MVP. À droite, une carte par équipe, du
+// dernier au premier comme les lignes : son nom, son score, son top 3. Toute la
+// carte s ouvre sur la liste complète (+N dit combien il en reste).
+function vtxtEquipe(e, m) {
+    const top = e.joueurs.slice(0, 3), reste = e.joueurs.length - 3;
+    return `<div class="vtxt eqv" style="--cc:${e.c}"><div class="scint"></div>
+        <div class="medaillon blason"><span>${e.l}</span></div>
+        <div class="ent">${m.nom.replace(' · Équipes', '').toUpperCase()} · ÉQUIPE GAGNANTE</div>
+        <h1 style="--n:${Math.max(5, e.nom.length)};font-size:min(clamp(3.6rem, 9vw, 9rem), calc(31vw / (var(--n) * .44)))">${e.nom}</h1>
+        <div class="sc num">${e.score} ${e.u}</div>
+        <div class="trio">${top.map((p, j) => `<div class="tj ${j === 0 ? 'mvp' : ''} ${p.moi ? 'moi' : ''}">${j === 0 ? '<i>MVP</i>' : ''}<img src="${p.av}"><span>${p.nom}</span><b class="num">${p.s} <small>${p.u}</small></b></div>`).join('')}
+            ${reste > 0 ? `<button class="eq-plus" data-eq="0" title="Voir toute l équipe">+${reste}</button>` : ''}</div>
+    </div>`;
+}
+function lignesEquipes(EQ) {
+    const nb = EQ.reduce((x, e) => x + e.joueurs.length, 0);
+    return `<div class="tete-l"><h2>CLASSEMENT DES ÉQUIPES</h2><span class="nb"><b>${EQ.length}</b>équipes<span class="nbj"> · ${nb} joueurs</span></span></div>
+        <div class="eqs n${EQ.length}">${EQ.map((e, k) => {
+            const top = e.joueurs.slice(0, 3), reste = e.joueurs.length - 3;
+            return `<div class="ln eq p${e.rg} ${e.moi ? 'moi' : ''}" style="--cc:${e.c}" data-eq="${k}" title="Voir les ${e.joueurs.length} joueurs">
+                <i>${e.rg}</i>
+                <div class="eq-c"><span class="eq-n"><em>${e.l}</em>${e.nom}${e.moi ? '<small>ton équipe</small>' : ''}</span>
+                    <div class="eq-tr">${top.map(p => `<span class="eq-j ${p.moi ? 'moi' : ''}"><img src="${p.av}"><em>${p.nom}</em></span>`).join('')}${reste > 0 ? `<span class="eq-plus">+${reste}</span>` : ''}</div></div>
+                <b class="num"><small>${e.u}</small>${e.score}</b></div>`;
+        }).join('')}</div>`;
+}
+// La fiche d une équipe : tous ses joueurs, classés. Se ferme au clic dehors, à
+// la croix ou à Échap.
+function ouvrirEquipe(sc, e) {
+    fermerEquipe();
+    const d = document.createElement('div');
+    d.className = 'eq-modal';
+    d.innerHTML = `<div class="eq-fiche" style="--cc:${e.c}">
+        <div class="eq-fh"><span class="eq-bl">${e.l}</span><div><h3>${e.nom}</h3><small>${e.rg === 1 ? 'Victoire' : e.rg + '<sup>e</sup>'} · ${e.score} ${e.u}</small></div>
+            <button class="eq-x" aria-label="Fermer">×</button></div>
+        <ol>${e.joueurs.map((p, j) => `<li class="${p.moi ? 'moi' : ''}"><i>${j + 1}</i><img src="${p.av}"><span>${p.nom}${p.role === 'espion' ? '<small>espion</small>' : ''}</span><b class="num">${p.s} <small>${p.u}</small></b></li>`).join('')}</ol>
+    </div>`;
+    d.addEventListener('click', (ev) => { if (ev.target === d || ev.target.closest('.eq-x')) fermerEquipe(); });
+    sc.appendChild(d);
+    requestAnimationFrame(() => d.classList.add('ouvert'));
+}
+function fermerEquipe() { document.querySelectorAll('.eq-modal').forEach(x => x.remove()); }
+
+function dentele(n, amp) {
+    // Un bord vertical irrégulier, de haut en bas : des points en % de hauteur.
+    const pts = []; for (let k = 0; k <= n; k++) pts.push([(Math.random() - .5) * amp, k * 100 / n]); return pts;
+}
+function separation(sc) {
+    const P = etat.sep, por = sc.querySelector('.portrait'), bord = sc.querySelector('.bord-pap'), ecl = sc.querySelector('.eclair');
+    if (P === 'dechire') {
+        // Le bord droit du portrait, déchiré, et rentré de 10 % : à 100 % le liseré crème passait sur le classement.
+        const d = dentele(46, 2.2).map(([dx, y]) => `calc(${90 - 28 * y / 100 + dx}% ) ${y}%`);
+        const poly = 'polygon(0 0, ' + d.join(', ') + ', 0 100%)';
+        por.style.clipPath = poly; bord.style.clipPath = poly;
+    }
+    if (P === 'encre') {
+        const g = dentele(40, 26).map(([dx, y]) => `${50 - 22 + dx}% ${y}%`), dr = dentele(40, 26).map(([dx, y]) => `${50 + 22 + dx}% ${y}%`).reverse();
+        ecl.style.clipPath = 'polygon(' + g.concat(dr).join(', ') + ')';
+    }
+}
+
+// ⚠️ LE LIEN RAMÈNE À L ACCUEIL, PANNEAU DE PROFIL OUVERT (`/?profil`) — pas de
+// bouton Discord ici : le choix du fournisseur se fait là-bas.
+function inviteC(gainsHtml) {
+    const lien = '<a class="lien" href="/?profil">connecte-toi</a>';
+    if (etat.invite === 'recu') return `<div class="invite recu"><h4>REÇU DE PARTIE</h4>
+        <div class="lg"><span>XP</span><i></i><b class="num" id="C-xp">+0</b></div>
+        <div class="lg"><span><img src="/smoney.webp" alt="">Monnaie</span><i></i><b class="num" id="C-ru">+0</b></div>
+        <div class="tot"><span>CRÉDITÉ</span><b>0</b></div>
+        <p>Partie jouée en invité — ${lien} pour que ça compte.</p></div>`;
+    if (etat.invite === 'ruban') return `<div class="invite ruban"><div class="ig">${gainsHtml}</div>
+        <div class="bande"><span>Mode invité, rien n'est enregistré — ${lien}</span></div></div>`;
+    if (etat.invite === 'i3') return `<div class="invite i3"><div class="ig">${gainsHtml}</div>
+        <div class="etiq"><b>仮</b><span>Gains d'invité, non enregistrés — ${lien} pour les prochains.</span></div></div>`;
+    return `<div class="invite note"><i class="scotch"></i><div class="ig">${gainsHtml}</div>
+        <div><h4>PARTIE NON ENREGISTRÉE</h4><p>En invité, rien ne compte : ${lien} pour garder tes résultats.</p></div></div>`;
+}
+
+function finCompte(el) { el.classList.remove('tic'); el.classList.add('fini'); }
+function compteC(el, a, ms, aigu, fin) {
+    // ⚠️ PAS D INCRÉMENTATION (Adem) : le total est écrit d un coup et la pastille
+    // entière arrive — elle grossit depuis rien, dépasse un peu, se pose. Le nombre
+    // ne bouge plus pendant l entrée, donc rien à côté ne se décale.
+    const g = el.closest('.gain') || el;
+    el.style.minWidth = ''; el.textContent = '+' + fmt(a);
+    g.style.opacity = '';
+    g.animate([
+        { opacity: 0, transform: 'translateY(10px) scale(.55)', filter: 'blur(4px)', easing: 'cubic-bezier(.2,1.5,.4,1)' },
+        { opacity: 1, transform: 'translateY(-2px) scale(1.12)', filter: 'blur(0)', offset: .6, easing: 'ease-out' },
+        { opacity: 1, transform: 'none', filter: 'none' }
+    ], { duration: 520 });
+    Sfx.tic(aigu);
+    plus_tard(420, fin);
+}
+
+function barreC(sc, g, monte) {
+    const rx = sc.querySelector('#C-rxp'), rg = sc.querySelector('#C-rang'), sv = sc.querySelector('#C-suiv');
+    const bc = sc.querySelector('.bc'), g2 = sc.querySelector('.gains.g2');
+    const de = monte ? RANG.dedansMonte : RANG.dedans;
+    const poser = (val) => {
+        bc.style.setProperty('--p', val / RANG.pas);
+        if (g2) g2.style.setProperty('--px', (val / RANG.pas * 100) + '%');
+        rx.innerHTML = '<b>' + fmt(val) + '</b> / ' + fmt(RANG.pas) + ' XP';
+    };
+    poser(de); bc.style.setProperty('--ta', 1);
+    const t0 = performance.now(), ms = T.compte; let passe = false, derniere = 0;
+    const f = (tt) => {
+        const p = Math.min(1, (tt - t0) / ms), e = 1 - Math.pow(1 - p, 3);
+        let val = de + g.xp * e;
+        if (monte && val >= RANG.pas) {
+            val -= RANG.pas;
+            if (!passe) {
+                passe = true;
+                rg.textContent = RANG.suiv; rg.animate([{ transform: 'scale(1.3)', filter: 'brightness(2)' }, { transform: 'none' }], { duration: 450 });
+                sv.textContent = RANG.suiv2 || 'Prodigy IV';
+                passage(sc, bc);
+            }
+        }
+        poser(val);
+        if (tt - derniere > 40 && p < 1) { derniere = tt; etincelle(bc, val / RANG.pas); }
+        if (p < 1) boucles.push(requestAnimationFrame(f));
+        else plus_tard(300, () => bc.style.setProperty('--ta', 0));
+    };
+    boucles.push(requestAnimationFrame(f));
+}
+function etincelle(bc, p) {
+    const r = bc.getBoundingClientRect(), e = document.createElement('i');
+    e.className = 'etincelle volant';
+    document.body.appendChild(e);
+    const x = r.left + r.width * p, y = r.top + r.height / 2;
+    e.animate([{ transform: `translate(${x}px, ${y}px)`, opacity: 1 },
+               { transform: `translate(${x - 20 - Math.random() * 40}px, ${y - 10 - Math.random() * 30}px)`, opacity: 0 }],
+              { duration: 450 + Math.random() * 250, easing: 'ease-out', fill: 'forwards' }).onfinish = () => e.remove();
+}
+
+// ── LES CINQ PASSAGES DE RANG — tous sous les 2 s ───────────────────
+function passage(sc, bar) {
+    Sfx.monte();
+    const P = etat.passage, hote = sc.querySelector('.ru-hote'), voile = sc.querySelector('.voile-ru');
+    const r = bar.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const nom = RANG.suiv, lettres = [...nom].map(c => `<span>${c === ' ' ? '&nbsp;' : c}</span>`).join('');
+    const pre = '<div class="pre">Nouveau rang</div>';
+    hote.innerHTML = {
+        onde: `<div class="ru"><div class="trait"></div>${pre}<div class="nm">${lettres}</div></div>`,
+        fracture: `<div class="ru">${pre}<div class="nm">${nom}</div></div>`,
+        sceau: `<div class="ru sceau"><div class="gloire"></div><svg class="hex" viewBox="-100 -100 200 200"><polygon pathLength="100" points="0,-92 80,-46 80,46 0,92 -80,46 -80,-46"/><text text-anchor="middle" y="30">昇</text></svg>${pre}<div class="nm">${nom}</div></div>`,
+        coupe: `<div class="ru">${pre}<div class="moities"><div class="nm fantome">${nom}</div><div class="nm h">${nom}</div><div class="nm b">${nom}</div><div class="coupe"></div></div></div>`,
+        envol: `<div class="ru"><div class="rayons">${'<i></i>'.repeat(14)}</div>${pre}<div class="nm">${nom}</div></div>`,
+    }[P];
+    const ru = hote.querySelector('.ru'), pe = ru.querySelector('.pre'), nm = ru.querySelector('.nm:not(.fantome)');
+    const DUREE = 1900;
+    voile.classList.add('on'); plus_tard(DUREE - 380, () => voile.classList.remove('on'));
+    const sortie = () => ru.animate([{ opacity: 1 }, { opacity: 1, offset: .82 }, { opacity: 0 }], { duration: DUREE, fill: 'forwards' });
+    const apparait = (el, d, delai) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: d, delay: delai || 0, fill: 'forwards' });
+    if (P === 'onde') {
+        for (let k = 0; k < 3; k++) plus_tard(k * 100, () => {
+            const o = document.createElement('i'); o.className = 'onde volant'; o.style.setProperty('--rc', RANG.c);
+            o.style.left = cx + 'px'; o.style.top = cy + 'px'; document.body.appendChild(o);
+            o.animate([{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(' + (Math.max(innerWidth, innerHeight) / 18) + ')', opacity: 0 }],
+                      { duration: 850, easing: 'cubic-bezier(.1,.6,.3,1)', fill: 'forwards' }).onfinish = () => o.remove();
+        });
+        ru.querySelector('.trait').animate([{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1)', opacity: .9, offset: .3 }, { transform: 'scaleX(1)', opacity: 0 }], { duration: 1500, easing: 'ease-out', fill: 'forwards' });
+        apparait(pe, 300, 80);
+        nm.style.opacity = 1;
+        [...nm.children].forEach((s, k) => s.animate(
+            [{ opacity: 0, transform: 'translateY(-60px) scale(1.4)', filter: 'blur(8px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+            { duration: 380, delay: 100 + k * 28, easing: 'cubic-bezier(.2,1.4,.4,1)', fill: 'both' }));
+        nm.style.textShadow = `0 0 40px ${RANG.c}, 0 0 2px #fff`;
+    } else if (P === 'fracture') {
+        Sfx.brise();
+        bar.animate([{ filter: 'brightness(3)' }, { filter: 'none' }], { duration: 350 });
+        for (let k = 0; k < 20; k++) {
+            const e = document.createElement('i'); e.className = 'eclat volant'; e.style.setProperty('--rc', '#f5c542');
+            const a = Math.random() * 6.283, d = 160 + Math.random() * 360, x0 = r.left + Math.random() * r.width;
+            e.style.clipPath = `polygon(${Math.random() * 50}% 0, 100% ${Math.random() * 60}%, ${Math.random() * 80}% 100%)`;
+            document.body.appendChild(e);
+            e.animate([{ transform: `translate(${x0}px, ${cy}px) rotate(0)`, opacity: 1 },
+                       { transform: `translate(${x0 + Math.cos(a) * d}px, ${cy - Math.abs(Math.sin(a)) * d}px) rotate(${(Math.random() - .5) * 720}deg)`, opacity: 0 }],
+                      { duration: 750 + Math.random() * 400, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'forwards' }).onfinish = () => e.remove();
+        }
+        sc.animate([{ transform: 'none' }, { transform: 'translate(-12px,6px)' }, { transform: 'translate(10px,-8px)' }, { transform: 'translate(-5px,3px)' }, { transform: 'none' }], { duration: 340, easing: 'ease-out' });
+        apparait(pe, 250, 180);
+        nm.animate([
+            { opacity: 0, transform: 'scale(1.45)', textShadow: '-18px 0 rgba(255,40,80,.9), 18px 0 rgba(40,220,255,.9)' },
+            { opacity: 1, transform: 'scale(.97)', textShadow: '-6px 0 rgba(255,40,80,.8), 6px 0 rgba(40,220,255,.8)', offset: .45 },
+            { opacity: 1, transform: 'scale(1)', textShadow: `0 0 0 transparent, 0 0 0 transparent, 0 0 40px ${RANG.c}` }],
+            { duration: 520, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+    } else if (P === 'sceau') {
+        const poly = ru.querySelector('polygon'), kj = ru.querySelector('text'), gl = ru.querySelector('.gloire');
+        gl.animate([{ opacity: 0, transform: 'rotate(0) scale(.6)' }, { opacity: 1, transform: 'rotate(30deg) scale(1)', offset: .3 }, { opacity: .8, transform: 'rotate(80deg) scale(1.05)' }], { duration: DUREE, easing: 'ease-out', fill: 'forwards' });
+        poly.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: 420, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' });
+        poly.animate([{ fill: 'transparent' }, { fill: RANG.c + '33' }], { duration: 300, delay: 380, fill: 'forwards' });
+        kj.animate([{ opacity: 0, transform: 'scale(1.6)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 320, delay: 360, easing: 'cubic-bezier(.2,1.5,.4,1)', fill: 'forwards' });
+        apparait(pe, 250, 480);
+        nm.animate([{ opacity: 0, transform: 'translateY(14px)', letterSpacing: '.3em' }, { opacity: 1, transform: 'none', letterSpacing: '.08em' }], { duration: 420, delay: 500, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
+        nm.style.textShadow = `0 0 30px ${RANG.c}`;
+    } else if (P === 'coupe') {
+        // Une seconde lame, plus petite, qui tranche le nom : écho de l'ouverture.
+        const h = ru.querySelector('.nm.h'), b = ru.querySelector('.nm.b'), c = ru.querySelector('.coupe');
+        Sfx.coupe();
+        c.animate([{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: .5 }, { transform: 'scaleX(1)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' });
+        [h, b].forEach((el, k) => {
+            el.style.textShadow = `0 0 36px ${RANG.c}`;
+            el.animate([{ opacity: 0, transform: `translateX(${k ? 70 : -70}px)` }, { opacity: 1, transform: `translateX(${k ? -6 : 6}px)`, offset: .7 }, { opacity: 1, transform: 'none' }],
+                       { duration: 460, delay: 120, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'both' });
+        });
+        sc.animate([{ transform: 'none' }, { transform: 'translate(-6px,3px)' }, { transform: 'translate(5px,-3px)' }, { transform: 'translate(-4px,2px)' }, { transform: 'translate(3px,-1px)' }, { transform: 'none' }], { duration: 480, easing: 'ease-out' });
+        apparait(pe, 250, 380);
+    } else {
+        // Envol : un orbe quitte la tête de la jauge et éclate au centre.
+        const o = document.createElement('i'); o.className = 'orbe-v volant'; o.style.setProperty('--rc', RANG.c);
+        document.body.appendChild(o);
+        const rr = ru.getBoundingClientRect(), x1 = rr.left + rr.width / 2, y1 = rr.top + rr.height / 2, x0 = r.left + r.width * .1;
+        o.animate([{ transform: `translate(${x0}px, ${cy}px) scale(.6)` }, { transform: `translate(${(x0 + x1) / 2}px, ${cy - 120}px) scale(1)`, offset: .5 }, { transform: `translate(${x1}px, ${y1}px) scale(1.6)` }],
+                  { duration: 420, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'forwards' }).onfinish = () => o.remove();
+        [...ru.querySelectorAll('.rayons i')].forEach((i, k) => {
+            i.style.transform = `rotate(${k * (360 / 14)}deg)`;
+            i.animate([{ opacity: 0, transform: `rotate(${k * (360 / 14)}deg) scaleX(.1)` }, { opacity: 1, transform: `rotate(${k * (360 / 14)}deg) scaleX(1)`, offset: .4 }, { opacity: 0, transform: `rotate(${k * (360 / 14)}deg) scaleX(1.15)` }],
+                      { duration: 700, delay: 400, easing: 'ease-out', fill: 'both' });
+        });
+        nm.animate([{ opacity: 0, transform: 'scale(.3)', filter: 'blur(10px) brightness(3)' }, { opacity: 1, transform: 'scale(1.06)', filter: 'blur(0) brightness(1.5)', offset: .6 }, { opacity: 1, transform: 'none', filter: 'none' }],
+                   { duration: 480, delay: 400, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'both' });
+        nm.style.textShadow = `0 0 40px ${RANG.c}`;
+        apparait(pe, 250, 600);
+    }
+    sortie();
+}
+
+// ── D · CARTES ─────────────────────────────────────────────────────
+PISTES.D = function (sc, L, m, g) {
+    const top = [L[1], L[0], L[2]], inv = etat.qui === 'invite';
+    sc.innerHTML = `
+        <div class="titre">${m.nom.toUpperCase()} · ${m.titre.toUpperCase()}</div>
+        <div class="table">${top.map(p => p ? `
+            <div class="carte p${p.rg} ${p.moi ? 'moi' : ''}">
+                <div class="dos">${m.kj}</div>
+                <div class="face"><img class="av" src="${p.av}">${p.rg === 1 ? '<div class="foil"></div>' : ''}
+                    <div class="rg">${p.rg}</div>
+                    <div class="info"><span>${p.nom}</span><b class="num">${p.s}</b><small>${p.u || p.sub}</small></div>
+                </div>
+            </div>` : '').join('')}</div>
+        <div class="reste">${L.slice(3).map(p => `<div class="l ${p.moi ? 'moi' : ''}"><i>${p.rg}</i><img class="av" src="${p.av}">${p.nom}</div>`).join('')}</div>
+        <div class="jetons" style="--rc:${RANG.c}">
+            <div class="jeton xp gele"><div class="orbe"><svg class="anneau" viewBox="0 0 54 54"><circle cx="27" cy="27" r="24" stroke="rgba(255,255,255,.08)"/><circle id="D-arc" cx="27" cy="27" r="24" stroke="${inv ? 'rgba(255,255,255,.25)' : RANG.c}" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" stroke-linecap="round"/></svg><b style="font-size:1rem;color:#fff" id="D-niv">${inv ? '?' : 'II'}</b></div><em>XP</em><b class="num" id="D-xp">+0</b><small id="D-rang">${inv ? 'sans compte' : RANG.nom}</small><span class="verrou"><svg><use href="#cadenas"/></svg></span></div>
+            <div class="jeton ru gele"><div class="orbe" style="color:var(--rubis)"><svg style="width:34px;height:34px"><use href="#rubis"/></svg></div><em>RUBIS</em><b class="num" id="D-ru">+0</b><small>${inv ? 'sans compte' : 'solde 12 450'}</small><span class="verrou"><svg><use href="#cadenas"/></svg></span></div>
+        </div>
+        ${inv ? `<div class="invite">${texteInvite(g)}<button class="invite-cta">${discord}Se connecter</button></div>` : ''}`;
+    const ordre = ['.p3', '.p2', '.p1'];
+    ordre.forEach((s, k) => plus_tard(300 + k * 450, () => { const e = sc.querySelector('.carte' + s); if (e) e.classList.add('vu'); }));
+    sc.querySelectorAll('.reste .l').forEach((e, k) => plus_tard(1800 + k * 70, () => e.classList.add('vu')));
+    // Le foil suit la souris : c'est ce qui en fait une carte et pas une image.
+    const foil = sc.querySelector('.foil'), c1 = sc.querySelector('.carte.p1');
+    if (foil) sc.onmousemove = (e) => {
+        const x = e.clientX / innerWidth, y = e.clientY / innerHeight;
+        foil.style.setProperty('--fx', (x * 100) + '%'); foil.style.setProperty('--fy', (y * 100) + '%');
+        if (c1 && c1.getAnimations().every(a => a.playState === 'finished')) c1.style.transform = `rotateY(${(x - .5) * 16}deg) rotateX(${(.5 - y) * 12}deg)`;
+    };
+    plus_tard(2300, () => {
+        sc.querySelectorAll('.jeton').forEach((e, k) => plus_tard(k * 180, () => e.classList.add('vu')));
+        plus_tard(500, () => {
+            const src = sc.querySelector('.carte.p1') || sc.querySelector('.table');
+            voler(src, sc.querySelector('.jeton.xp .orbe'), 9, 'xpv');
+            voler(src, sc.querySelector('.jeton.ru .orbe'), 11, 'ru');
+            plus_tard(700, () => {
+                compter(sc.querySelector('#D-xp'), 0, g.xp, 1300);
+                compter(sc.querySelector('#D-ru'), 0, g.rubis, 1500);
+                if (inv) {
+                    plus_tard(1600, () => { sc.querySelectorAll('.gele').forEach(e => e.classList.add('ferme')); sc.querySelector('.invite').classList.add('vu'); });
+                    return;
+                }
+                const arc = sc.querySelector('#D-arc'), monte = etat.rang === 'oui', de = monte ? RANG.dedansMonte : RANG.dedans;
+                arc.style.strokeDashoffset = 100 - 100 * de / RANG.pas;
+                const t0 = performance.now();
+                const f = (tt) => {
+                    const p = Math.min(1, (tt - t0) / 1300), e = 1 - Math.pow(1 - p, 3);
+                    let v = de + g.xp * e;
+                    if (monte && v >= RANG.pas) {
+                        v -= RANG.pas;
+                        const j = sc.querySelector('.jeton.xp');
+                        if (!j.dataset.m) { j.dataset.m = 1; j.classList.add('eclate'); sc.querySelector('#D-niv').textContent = 'III'; sc.querySelector('#D-rang').textContent = RANG.suiv; }
+                    }
+                    arc.style.strokeDashoffset = 100 - 100 * v / RANG.pas;
+                    if (p < 1) boucles.push(requestAnimationFrame(f));
+                };
+                boucles.push(requestAnimationFrame(f));
+            });
+        });
+    });
+};
+
+// ═══ LE LANCEMENT ═════════════════════════════════════════════════
+function jouer() {
+    if (!PISTES[etat.piste]) etat.piste = 'C';
+    nettoyer(); majBanc();
+    const m = MODES[etat.mode];
+    if (m.max && etat.place > m.max) etat.place = 3;
+    const sc = document.getElementById('scene');
+    sc.className = 'scene ' + etat.piste;
+    sc.onmousemove = null;
+    PISTES[etat.piste](sc, classement(), m, gains());
+    requestAnimationFrame(() => requestAnimationFrame(() => sc.classList.add('go')));
+}
+jouer();
+</script>
+</body>
+</html>

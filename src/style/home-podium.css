@@ -1,0 +1,449 @@
+/* ════════════════════════════════════════════════════════════════════
+   🏆 LE PODIUM DE FIN — un seul écran pour tous les modes (7 déc. 2026)
+   ════════════════════════════════════════════════════════════════════
+   Retenu au banc /prototypes/podium-premium, piste C, réglages :
+   « Sans lame » (le gagnant à gauche, le classement à droite, le kanji du
+   mode en fond), entrée « Cascade », jauge « Nue », invité « Note ».
+   La DA papier de l accueil : papier crème, encre, or, pavés à TRANCHE (des
+   ombres d un pixel empilées), tampons penchés. Le papier va à ce qui se
+   CLIQUE ou qui RÉSUME ; les lignes du classement restent des pavés de nuit,
+   sinon cinq bandes crème feraient un écran blanc.
+
+   ⚠️ Au bureau tout est posé en ABSOLU, comme au banc. Sur téléphone, c est
+   un FLUX (`display: contents` sur la colonne de droite) : en absolu, sur un
+   écran de 667 px, le classement passait sous les gains.
+   ════════════════════════════════════════════════════════════════════ */
+
+.pod {
+    --pap: #f2ece0; --enc: #111; --gr: #8a8172; --nuit-c: #15130f; --or: #f5c542; --or-t: #7a5a12;
+    position: fixed; inset: 0; z-index: 70; overflow: hidden;
+    background: radial-gradient(ellipse 70% 60% at 50% 42%, #17140f, #050507 75%);
+    color: var(--pap); font-family: Poppins, sans-serif;
+}
+.pod button { font-family: inherit; }
+
+/* Le kanji du mode, à peine plus clair que la nuit. */
+.pod-kj {
+    position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 0; pointer-events: none;
+    font: 400 min(78vh, 52vw) / 1 'Yuji Syuku', serif; color: #fff; opacity: 0; transition: opacity 1.2s ease .2s;
+}
+.pod.go .pod-kj { opacity: .035; }
+
+/* Le logo en haut à gauche — le sceau et le mot de l accueil, aux mêmes
+   mesures (home-accueil.css, `.v2-home .v2-marque`). Recopié et non partagé :
+   ceux-là vivent sous `.v2-home` et leurs variables `--pv-*` aussi. */
+.pod-logo {
+    position: absolute; top: 26px; left: 32px; z-index: 4; display: flex; align-items: center; gap: 12px;
+    pointer-events: none; user-select: none; opacity: 0; transition: opacity .6s ease .1s;
+}
+.pod.go .pod-logo { opacity: 1; }
+.pod-logo i {
+    display: grid; place-items: center; width: 36px; height: 36px; font: 400 19px/1 'Dela Gothic One', sans-serif; font-style: normal;
+    color: #111; background: #ffc94a; border: 3px solid #111; transform: perspective(300px) rotateY(-12deg);
+    box-shadow: 1px 1px 0 #7a5a12, 2px 2px 0 #7a5a12, 3px 3px 0 #7a5a12, 4px 4px 0 #7a5a12, 5px 5px 0 #111;
+}
+.pod-logo span {
+    font: 400 19px/1 'Dela Gothic One', sans-serif; letter-spacing: .02em; color: #f2ece0;
+    text-shadow: 1px 1px 0 #111, 2px 2px 0 #111, 3px 3px 0 #111;
+}
+.pod-logo b { font-weight: 400; color: #ffc94a; text-shadow: 1px 1px 0 #7a5a12, 2px 2px 0 #7a5a12, 3px 3px 0 #111; }
+
+/* ── À GAUCHE : le gagnant ─────────────────────────────────────────── */
+.pod-g {
+    position: absolute; right: calc(50% + 6.5vw - var(--pod-dx, 0px)); top: 42%; z-index: 2; opacity: 0;
+    transform: translateY(-50%) scale(.8); transform-origin: right center;
+}
+.pod-g.vu { opacity: 1; }
+.pod-med {
+    position: relative; width: clamp(150px, 13vw, 210px); aspect-ratio: 1; margin-bottom: 22px; padding: 7px;
+    background: var(--pap); border: 2.5px solid var(--enc); transform: rotate(-2.5deg);
+    box-shadow: 1px 1px 0 var(--gr), 2px 2px 0 var(--gr), 3px 3px 0 var(--gr), 4px 4px 0 var(--gr), 5px 5px 0 var(--enc), 14px 18px 30px #000b;
+}
+.pod-med img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pod-ent {
+    display: table; margin-bottom: 14px; padding: 4px 11px; transform: rotate(-3deg);
+    font: 400 .82rem 'Dela Gothic One', sans-serif; letter-spacing: .08em; color: var(--enc);
+    background: #ffc94a; border: 2px solid var(--enc); border-radius: 4px; box-shadow: 3px 3px 0 var(--enc);
+}
+/* Le nom : une affiche crème cernée d encre. Sa taille suit sa longueur
+   (`--n`), sinon un pseudo de seize lettres débordait sur le classement. */
+.pod-g h1 {
+    margin: 0; white-space: nowrap; transform: skewX(-6deg);
+    font: 400 min(clamp(3.6rem, 9vw, 9rem), calc(31vw / (var(--n) * .44))) 'Bebas Neue', sans-serif;
+    line-height: .9; letter-spacing: .02em; color: var(--pap);
+    -webkit-text-stroke: 3px var(--enc); paint-order: stroke fill; text-shadow: 5px 5px 0 #1a1610;
+}
+.pod-sc {
+    display: table; margin-top: 16px; padding: 3px 14px; color: var(--enc); background: var(--pap);
+    border: 2px solid var(--enc); border-radius: 4px; box-shadow: 1px 1px 0 var(--gr), 2px 2px 0 var(--gr), 3px 3px 0 var(--enc);
+    font: 400 clamp(1.3rem, 2vw, 1.9rem) 'Bebas Neue', sans-serif; letter-spacing: .05em;
+}
+/* Le scintillement : des étoiles à quatre branches, en boucle, autour du gagnant. */
+.pod-scint { position: absolute; inset: -14% -18%; pointer-events: none; opacity: 0; transition: opacity .6s ease .45s; z-index: -1; }
+.pod-scint.on { opacity: 1; }
+.pod-scint i {
+    position: absolute; width: var(--t); height: var(--t); background: var(--c);
+    clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+    filter: drop-shadow(0 0 4px var(--c)); opacity: 0; animation: pod-scint var(--d) ease-in-out var(--r) infinite;
+}
+@keyframes pod-scint {
+    0% { opacity: 0; transform: translateY(0) scale(0) rotate(0); }
+    45% { opacity: 1; transform: translateY(-6px) scale(1) rotate(45deg); }
+    100% { opacity: 0; transform: translateY(-16px) scale(0) rotate(90deg); }
+}
+
+/* En équipes : un blason à la couleur du camp, puis le trio de tête. */
+.pod-med.blason { display: grid; place-items: center; }
+.pod-med.blason span {
+    display: grid; place-items: center; width: 100%; height: 100%; background: var(--cc); color: var(--enc);
+    font: 400 clamp(4.5rem, 7vw, 7rem) 'Dela Gothic One', sans-serif; line-height: 1;
+    box-shadow: inset 0 0 0 2px var(--enc), inset 0 -10px 0 rgba(0,0,0,.18);
+}
+.pod-trio { display: flex; align-items: flex-end; gap: 12px; margin-top: 26px; }
+.pod-tj {
+    position: relative; width: 104px; padding: 6px 6px 7px; text-align: center;
+    background: var(--pap); color: var(--enc); border: 2px solid var(--enc); border-radius: 4px;
+    box-shadow: 1px 1px 0 var(--gr), 2px 2px 0 var(--gr), 3px 3px 0 var(--enc);
+}
+.pod-tj:nth-child(1) { rotate: -3deg; } .pod-tj:nth-child(2) { rotate: 2deg; } .pod-tj:nth-child(3) { rotate: -1deg; }
+.pod-tj img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border: 2px solid var(--enc); }
+.pod-tj span { display: block; margin-top: 5px; font: 700 .74rem Poppins, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod-tj b { display: block; font: 400 1.05rem 'Bebas Neue', sans-serif; letter-spacing: .03em; }
+.pod-tj b small { font: 600 .55rem Poppins, sans-serif; color: var(--gr); }
+.pod-tj.mvp { width: 120px; background: linear-gradient(160deg, #ffe08a, #f6bd36); box-shadow: 1px 1px 0 #3d3220, 2px 2px 0 #3d3220, 3px 3px 0 #3d3220, 4px 4px 0 var(--enc); }
+.pod-tj.mvp b small { color: rgba(17,17,17,.55); }
+.pod-tj > i {
+    position: absolute; top: -12px; left: 50%; translate: -50% 0; rotate: 4deg; padding: 2px 8px; border-radius: 3px;
+    font: 400 .66rem 'Dela Gothic One', sans-serif; font-style: normal; letter-spacing: .08em; background: var(--enc); color: #ffd45e;
+}
+.pod-tj.moi { outline: 3px solid var(--or); outline-offset: 2px; }
+.pod-plus {
+    align-self: center; width: 52px; height: 52px; cursor: pointer; border-radius: 50%; background: none;
+    font: 400 1.3rem 'Bebas Neue', sans-serif; letter-spacing: .04em; color: var(--pap);
+    border: 2px dashed rgba(242,236,224,.4); transition: border-color .2s, color .2s, scale .2s;
+}
+.pod-plus:hover { border-color: var(--or); color: var(--or); scale: 1.08; }
+
+/* ── À DROITE : le classement et les boutons ───────────────────────── */
+.pod-d {
+    position: absolute; left: calc(50% + 1vw + var(--pod-dx, 0px)); top: 42%; width: min(470px, 31vw); z-index: 2;
+    transform: translateY(-50%) scale(.86); transform-origin: left center;
+}
+/* En équipes la colonne s élargit : trois pseudos tiennent sur une carte. */
+.pod.camps .pod-d { width: min(580px, 36vw); }
+.pod-tete { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; opacity: 0; transform: translateY(6px); transition: opacity .4s ease, transform .4s ease; }
+.pod-tete.vu { opacity: 1; transform: none; }
+.pod-tete h2 {
+    margin: 0; padding: 5px 10px; transform: rotate(-3deg);
+    font: 400 .82rem 'Dela Gothic One', sans-serif; letter-spacing: .06em; color: var(--enc);
+    background: var(--or); border: 2px solid var(--enc); border-radius: 4px; box-shadow: 3px 3px 0 var(--enc);
+}
+.pod-nb { font: 600 .8rem Poppins, sans-serif; color: rgba(242,236,224,.55); white-space: nowrap; }
+.pod-nb-sep { margin: 0 .55em; opacity: .5; }
+.pod-nb b { font: 400 1.3rem 'Bebas Neue', sans-serif; color: #fff; margin-right: .3em; letter-spacing: .03em; }
+
+.pod-ln {
+    position: relative; display: grid; grid-template-columns: 3rem 46px 1fr auto; gap: 16px; align-items: center;
+    padding: 8px 16px; margin-bottom: 8px; background: var(--nuit-c); border: 2px solid #2c2822; border-radius: 6px;
+    box-shadow: 3px 3px 0 #000; opacity: 0; transform: translateX(60px);
+}
+.pod-ln.vu { animation: pod-ln .5s cubic-bezier(.2,.9,.2,1) forwards; }
+@keyframes pod-ln { to { opacity: 1; transform: none; } }
+.pod-ln i, .pod-place i { font: 400 1.35rem 'Dela Gothic One', sans-serif; font-style: normal; color: rgba(242,236,224,.3); }
+.pod-av { width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--enc); object-fit: cover; }
+.pod-ln span, .pod-place span { font-weight: 600; font-size: 1.12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod-ln b, .pod-place b { font: 400 1.95rem 'Bebas Neue', sans-serif; white-space: nowrap; }
+.pod-ln b small, .pod-place b small { font: 500 .74rem Poppins, sans-serif; color: rgba(242,236,224,.4); margin-right: .5em; }
+/* Le premier : la seule ligne en papier doré. */
+.pod-ln.p1 { background: linear-gradient(160deg, #ffe08a, #f6bd36); border-color: var(--enc); box-shadow: 1px 1px 0 #3d3220, 2px 2px 0 #3d3220, 3px 3px 0 #3d3220, 4px 4px 0 var(--enc); }
+.pod-ln.p1 i, .pod-ln.p1 span, .pod-ln.p1 b { color: var(--enc); }
+.pod-ln.p1 b small { color: rgba(17,17,17,.55); }
+.pod-ln.moi:not(.p1) { border-color: var(--or); }
+/* Ta place, hors des cinq : une fiche de papier, pas une sixième ligne. */
+.pod-place {
+    display: grid; grid-template-columns: 3rem 46px 1fr auto; gap: 16px; align-items: center; margin-top: 16px; padding: 8px 16px;
+    background: var(--pap); color: var(--enc); border: 2px solid var(--enc); border-radius: 6px;
+    box-shadow: 1px 1px 0 var(--gr), 2px 2px 0 var(--gr), 3px 3px 0 var(--gr), 4px 4px 0 var(--enc);
+    opacity: 0; transform: translateY(8px); transition: opacity .5s ease, transform .5s ease;
+}
+.pod-place.vu { opacity: 1; transform: none; }
+.pod-place i { color: var(--or-t); }
+.pod-place span { color: var(--enc); font-size: 1rem; }
+.pod-place span small { display: block; font-size: .72rem; font-weight: 500; color: rgba(17,17,17,.55); }
+.pod-place b { color: var(--enc); }
+.pod-place b small { color: rgba(17,17,17,.55); }
+
+/* Les cartes d équipe : la tranche de gauche à la couleur du camp. */
+.pod-ln.eq { grid-template-columns: 2rem 1fr auto; gap: 14px; padding: 10px 16px 10px 24px; cursor: pointer; overflow: hidden; transition: translate .2s ease; }
+.pod-ln.eq::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--cc); }
+.pod-ln.eq:hover { translate: -5px -2px; }
+.pod-ln.eq:not(.p1):hover { border-color: #4a4338; }
+.pod-eq-c { min-width: 0; }
+.pod-eq-n { display: flex; align-items: center; gap: 8px; font: 400 1rem 'Dela Gothic One', sans-serif; letter-spacing: .02em; color: var(--pap) !important; white-space: nowrap; }
+.pod-eq-n em {
+    display: grid; place-items: center; width: 22px; height: 22px; font: 400 .78rem 'Dela Gothic One', sans-serif; font-style: normal;
+    background: var(--cc); color: var(--enc); border: 2px solid var(--enc); border-radius: 4px;
+}
+.pod-eq-n small { font: 700 .58rem Poppins, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--or); }
+.pod-ln.eq.p1 .pod-eq-n { color: var(--enc) !important; }
+.pod-ln.eq.p1 .pod-eq-n small { color: var(--or-t); }
+.pod-eq-tr { display: flex; gap: 6px; margin-top: 7px; overflow: hidden; }
+.pod-eq-j { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 2px 9px 2px 2px; border-radius: 20px; background: rgba(242,236,224,.07); }
+.pod-eq-j img { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--enc); object-fit: cover; }
+.pod-eq-j em { max-width: 6.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 .7rem Poppins, sans-serif; font-style: normal; color: rgba(242,236,224,.75); }
+.pod-eq-j.moi { background: rgba(245,197,66,.2); }
+.pod-eq-j.moi em { color: var(--or); }
+.pod-ln.eq.p1 .pod-eq-j { background: rgba(17,17,17,.1); }
+.pod-ln.eq.p1 .pod-eq-j em { color: rgba(17,17,17,.75); }
+.pod-eq-tr .pod-plus { flex: none; width: auto; height: auto; padding: 1px 8px; border-radius: 20px; border-width: 1.5px; font-size: .95rem; cursor: inherit; }
+.pod-ln.eq.p1 .pod-plus { color: var(--enc); border-color: rgba(17,17,17,.35); }
+.pod-ln.eq:hover .pod-plus { border-color: var(--or); color: var(--or); }
+.pod-ln.eq.p1:hover .pod-plus { border-color: var(--enc); color: var(--enc); }
+/* À quatre ou cinq équipes, les cartes se serrent : la colonne tient sans défiler. */
+.pod-eqs.n4 .pod-ln.eq, .pod-eqs.n5 .pod-ln.eq { padding-top: 7px; padding-bottom: 7px; margin-bottom: 7px; }
+.pod-eqs.n5 .pod-eq-tr { margin-top: 5px; }
+
+/* Les boutons : des pavés. Ils montent d un cran au survol, s enfoncent au clic. */
+.pod-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; margin-top: 20px; opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+.pod-actions.vu { opacity: 1; transform: none; }
+.pod-actions.seul { grid-template-columns: 1fr; }
+.pod-actions button {
+    --tr: var(--gr); height: 50px; border-radius: 6px; cursor: pointer;
+    border: 2.5px solid var(--enc); background: var(--pap); color: var(--enc);
+    font: 400 1rem 'Dela Gothic One', sans-serif; letter-spacing: .04em;
+    box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--enc);
+    transition: transform .12s, box-shadow .12s;
+}
+.pod-actions button:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr), 5px 5px 0 var(--tr), 6px 6px 0 var(--enc); }
+.pod-actions button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--enc); }
+.pod-actions button:disabled { opacity: .55; cursor: default; }
+.pod-rejouer { --tr: #3d3220 !important; background: linear-gradient(160deg, #ffe08a, #f6bd36) !important; }
+/* La relecture : un pavé de NUIT bordé de papier — elle ouvre, elle ne quitte pas. */
+.pod-voir {
+    --tr: #4a453c !important; grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: var(--nuit-c) !important; color: var(--pap) !important; border-color: var(--pap) !important;
+    font-size: .9rem !important; box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 #000 !important;
+}
+.pod-voir svg { width: 16px; height: 16px; flex: none; }
+
+/* ── EN BAS : les gains et la jauge, ou la note de l invité ────────── */
+/* ⚠️ UNE SEULE ENTRÉE, EN FONDU, sur place : la jauge et les gains montaient
+   chacun de leur côté, et ça se lisait comme une double petite secousse. */
+.pod-bas { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.pod-gains { display: flex; gap: 22px; }
+.pod-gain { display: inline-flex; align-items: center; gap: 7px; font: 400 1.4rem 'Bebas Neue', sans-serif; line-height: 1; white-space: nowrap; color: var(--pap); }
+.pod-gain em { font: 700 .62rem Poppins, sans-serif; letter-spacing: .25em; font-style: normal; color: rgba(242,236,224,.42); }
+.pod-gain img { width: 1em; height: 1em; object-fit: contain; }
+.pod-gain.x b { color: #ffd45e; }
+.pod-gain b { font-weight: 400; }
+/* ⚠️ PAS D INCRÉMENTATION (Adem) : le total est écrit d un coup et le jeton
+   entre — il grossit depuis rien, dépasse un peu, se pose. */
+.pod-gains .pod-gain, .pod-note-g .pod-gain { animation: pod-pop .52s cubic-bezier(.2,1.5,.4,1) both; }
+.pod-gains .pod-gain.r, .pod-note-g .pod-gain.r { animation-delay: .12s; }
+@keyframes pod-pop {
+    0% { opacity: 0; transform: translateY(10px) scale(.55); filter: blur(4px); }
+    60% { opacity: 1; transform: translateY(-2px) scale(1.12); filter: blur(0); }
+    100% { opacity: 1; transform: none; filter: none; }
+}
+.pod-jauge {
+    display: grid; grid-template-columns: 6.2rem 1fr 6.2rem; grid-template-rows: auto auto; gap: 2px 12px; align-items: center;
+    width: min(620px, 36vw); opacity: 0; transition: opacity .5s ease;
+}
+.pod-jauge.vu { opacity: 1; }
+.pod-rg { font: 400 1.12rem 'Bebas Neue', sans-serif; letter-spacing: .08em; white-space: nowrap; color: var(--pap); overflow: hidden; text-overflow: ellipsis; }
+.pod-rg small { display: block; margin-bottom: 1px; font: 600 .5rem Poppins, sans-serif; letter-spacing: .3em; color: rgba(242,236,224,.42); }
+.pod-rg.suiv { opacity: .5; text-align: right; }
+.pod-bc { position: relative; height: 12px; background: rgba(242,236,224,.08); border-radius: 2px; }
+.pod-rempli {
+    position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px;
+    background: repeating-linear-gradient(-45deg, rgba(17,17,17,.13) 0 5px, transparent 5px 10px), linear-gradient(180deg, #ffe08a, #f2b62c);
+    transition: width 1.3s cubic-bezier(.22,.8,.28,1);
+}
+.pod-rempli.sec { transition: none; }
+.pod-bc .v2-cer-sp { top: 50%; }
+.pod-xpt { grid-column: 2; grid-row: 2; margin-top: 4px; text-align: center; font: 500 .74rem Poppins, sans-serif; color: rgba(242,236,224,.42); white-space: nowrap; }
+.pod-xpt b { color: var(--pap); font-weight: 700; }
+
+/* La note de l invité : une fiche scotchée, penchée d un degré et demi. */
+.pod-note {
+    position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0 22px; align-items: center;
+    width: min(700px, 48vw); padding: 18px 22px 16px; margin-bottom: -8px;
+    background: var(--pap); color: var(--enc); border: 2.5px solid var(--enc); border-radius: 6px;
+    box-shadow: 1px 1px 0 var(--gr), 2px 2px 0 var(--gr), 3px 3px 0 var(--gr), 4px 4px 0 var(--enc);
+    opacity: 0; transform: translateY(16px); transition: opacity .45s ease, transform .5s cubic-bezier(.2,1.3,.4,1);
+}
+.pod-note.vu { opacity: 1; transform: rotate(-1.2deg); }
+.pod-note:not(:has(.pod-note-g)) { grid-template-columns: 1fr; }
+.pod-scotch {
+    position: absolute; left: 50%; top: -13px; width: 120px; height: 26px; margin-left: -60px; transform: rotate(2.5deg);
+    background: rgba(255,250,235,.62); border-inline: 1px dashed rgba(17,17,17,.18); box-shadow: 0 1px 3px #0004;
+}
+.pod-note-g { display: flex; gap: 12px; }
+.pod-note .pod-gain {
+    font-size: 1.6rem; color: var(--enc); padding: 5px 13px 3px;
+    background: var(--pap); border: 2px solid var(--enc); border-radius: 5px; box-shadow: 2px 2px 0 var(--enc);
+}
+.pod-note .pod-gain em { color: rgba(17,17,17,.5); }
+.pod-note .pod-gain.x b { color: var(--enc); }
+.pod-note h4 { margin: 0; font: 400 .95rem 'Dela Gothic One', sans-serif; letter-spacing: .04em; }
+.pod-note p { margin: 3px 0 0; font: 500 .85rem Poppins, sans-serif; color: rgba(17,17,17,.68); }
+.pod-lien {
+    padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-weight: 700; color: var(--enc);
+    text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; text-decoration-color: var(--or);
+}
+.pod-lien:hover { text-decoration-color: currentColor; }
+
+/* ── LE PASSAGE DE RANG : « Fracture » ─────────────────────────────── */
+.pod-voile { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .22s ease;
+    background: radial-gradient(ellipse at 50% 42%, rgba(0,0,0,.62), rgba(0,0,0,.92)); }
+.pod-voile.on { opacity: 1; }
+.pod-ru { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 7; pointer-events: none; text-align: center; white-space: nowrap;
+    animation: pod-ru-sortie 1.52s linear forwards; }
+@keyframes pod-ru-sortie { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
+.pod-ru-pre { font: 700 .8rem Poppins, sans-serif; letter-spacing: .6em; color: rgba(255,255,255,.6); opacity: 0; }
+.pod-ru-nm { font: 400 clamp(4rem, 10vw, 9rem) 'Bebas Neue', sans-serif; letter-spacing: .08em; line-height: 1; color: #fff; opacity: 0; }
+/* Les éclats vivent sur <body> : un calque découpé les couperait. */
+.pod-eclat { position: fixed; left: 0; top: 0; width: 22px; height: 22px; pointer-events: none; z-index: 75; background: linear-gradient(135deg, #fff, #f5c542); }
+
+/* ── LA FICHE D UNE ÉQUIPE ─────────────────────────────────────────── */
+.pod-modal { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0,0,0,.62); animation: pod-fondu .25s ease; }
+@keyframes pod-fondu { from { background: rgba(0,0,0,0); } }
+.pod-fiche {
+    width: min(420px, 90vw); max-height: 80vh; overflow: auto; color: var(--enc); background: var(--pap);
+    border: 2.5px solid var(--enc); border-radius: 8px;
+    box-shadow: 1px 1px 0 var(--gr), 2px 2px 0 var(--gr), 3px 3px 0 var(--gr), 4px 4px 0 var(--gr), 6px 6px 0 var(--enc), 0 30px 60px #000;
+    animation: pod-fiche .35s cubic-bezier(.2,1.3,.4,1) both;
+}
+@keyframes pod-fiche { from { opacity: 0; translate: 0 24px; rotate: -1.5deg; } }
+.pod-fh { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 2.5px solid var(--enc); background: var(--cc); }
+.pod-bl { display: grid; place-items: center; width: 46px; height: 46px; flex: none; background: var(--pap); border: 2.5px solid var(--enc); border-radius: 6px;
+    font: 400 1.5rem 'Dela Gothic One', sans-serif; box-shadow: 3px 3px 0 var(--enc); }
+.pod-fh h3 { margin: 0; font: 400 1.25rem 'Dela Gothic One', sans-serif; line-height: 1.1; }
+.pod-fh small { font: 700 .72rem Poppins, sans-serif; letter-spacing: .04em; }
+.pod-x { margin-left: auto; width: 34px; height: 34px; flex: none; cursor: pointer; font: 700 1.4rem/1 Poppins, sans-serif; color: var(--enc);
+    background: var(--pap); border: 2px solid var(--enc); border-radius: 6px; box-shadow: 2px 2px 0 var(--enc); }
+.pod-x:hover { background: #fff; }
+.pod-fiche ol { list-style: none; margin: 0; padding: 8px 12px 12px; }
+.pod-fiche li { display: grid; grid-template-columns: 1.6rem 34px 1fr auto; gap: 10px; align-items: center; padding: 7px 8px; border-bottom: 1.5px dashed rgba(17,17,17,.18); }
+.pod-fiche li:last-child { border-bottom: 0; }
+.pod-fiche li i { font: 400 .95rem 'Dela Gothic One', sans-serif; font-style: normal; color: var(--gr); }
+.pod-fiche li:first-child i { color: var(--enc); }
+.pod-fiche li img { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--enc); object-fit: cover; }
+.pod-fiche li span { font: 600 .9rem Poppins, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod-fiche li span small { margin-left: 8px; padding: 2px 6px; border-radius: 3px; font: 700 .58rem Poppins, sans-serif; letter-spacing: .1em; text-transform: uppercase; background: var(--enc); color: var(--pap); }
+.pod-fiche li b { font: 400 1.3rem 'Bebas Neue', sans-serif; letter-spacing: .03em; white-space: nowrap; }
+.pod-fiche li b small { font: 600 .6rem Poppins, sans-serif; color: var(--gr); }
+.pod-fiche li.moi { background: linear-gradient(160deg, #ffe08a, #f6bd36); border-radius: 6px; border-bottom-color: transparent; }
+
+/* Un écran de bureau peu haut : la colonne recule d un cran pour ne pas
+   toucher la jauge. */
+@media (min-width: 761px) and (max-height: 760px) {
+    .pod-d { top: 40%; transform: translateY(-50%) scale(.76); }
+    .pod-g { top: 40%; transform: translateY(-50%) scale(.72); }
+    .pod-bas { bottom: 40px; }
+}
+
+/* Un écran 2K et plus : tout monte d un tiers, le rapport 2560 / 1920.
+   ⚠️ SEULES LES MESURES EN PIXELS sont relevées ici. Au-delà de 2000 px,
+   home.css fait déjà grandir le `rem` avec la fenêtre (0,83vw, soit ×1,33 en
+   2560) : le texte a déjà grossi tout seul. Un `scale` par-dessus l aurait
+   grossi deux fois, et des colonnes restées en pixels coupaient les pseudos
+   que le Full HD affichait en entier. On aligne donc les pixels sur le rem.
+   Le Full HD ne passe pas ici et ne bouge pas d un pixel. */
+@media (min-width: 2200px) and (min-height: 1200px) {
+    /* Et 8 % de plus que la simple proportion : sur un grand écran on joue
+       plus loin de l écran, la proportion seule y paraissait encore petite. */
+    .pod-g { transform: translateY(-50%) scale(.86); }
+    .pod-d { transform: translateY(-50%) scale(.93); }
+    .pod-med { width: clamp(200px, 13vw, 280px); margin-bottom: 30px; padding: 9px; }
+    .pod-d { width: min(627px, 31vw); }
+    .pod.camps .pod-d { width: min(773px, 36vw); }
+    .pod-ln, .pod-place { grid-template-columns: 3rem 61px 1fr auto; padding: 11px 21px; margin-bottom: 11px; }
+    .pod-av { width: 61px; height: 61px; }
+    .pod-ln.eq { grid-template-columns: 2rem 1fr auto; padding: 13px 21px 13px 32px; }
+    .pod-ln.eq::before { width: 11px; }
+    .pod-eq-j img { width: 29px; height: 29px; }
+    .pod-eq-n em { width: 29px; height: 29px; }
+    .pod-tj { width: 139px; } .pod-tj.mvp { width: 160px; }
+    .pod-plus { width: 69px; height: 69px; }
+    .pod-actions button { height: 66px; }
+    .pod-bas { bottom: 86px; gap: 21px; }
+    .pod-jauge { width: min(827px, 36vw); }
+    .pod-bc { height: 16px; }
+    .pod-note { width: min(933px, 48vw); }
+    .pod-logo { top: 34px; left: 42px; gap: 16px; }
+    .pod-logo i { width: 48px; height: 48px; font-size: 25px; border-width: 4px; }
+    .pod-logo span { font-size: 25px; }
+}
+
+/* ════ TÉLÉPHONE ════
+   Le gagnant en une ligne (photo + nom), le classement dessous, puis le bas
+   et les boutons. ⚠️ EN FLUX : `.pod-d` passe en `display: contents`, ses
+   enfants deviennent ceux de `.pod`, et `order` range les boutons APRÈS la
+   jauge. Le haut descend avec la hauteur de l écran (`--bas` : la moitié de
+   l air libre, nul sous 720 px, plafonné à 90). */
+@media (max-width: 760px) {
+    .pod {
+        --bas: clamp(0px, calc((100vh - 720px) / 2), 90px);
+        display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto;
+        padding: max(14px, calc(3.5vh + var(--bas) - 14px)) 4vw 22px;
+    }
+    /* Le logo rentre dans le flux, au-dessus du gagnant : en absolu il
+       tombait sur la photo. Aux mesures du téléphone de l accueil. */
+    .pod-logo { position: static; flex: none; align-self: flex-start; gap: 7px; margin: 0 1vw 18px; }
+    .pod-logo i { width: 26px; height: 26px; font-size: 13px; border-width: 2px; }
+    .pod-logo span { font-size: 11px; }
+    .pod-g {
+        position: relative; right: auto; top: auto; transform: none; margin: 0 1vw; flex: none;
+        display: grid; grid-template-columns: 84px 1fr; column-gap: 16px; align-items: center; justify-items: start;
+    }
+    .pod-g > :not(.pod-med):not(.pod-scint) { grid-column: 2; }
+    .pod-med { width: 84px; margin: 0; padding: 4px; grid-row: 1 / 4; }
+    .pod-ent { font-size: .6rem; margin-bottom: 6px; padding: 3px 8px; }
+    .pod-g h1 { font-size: min(2.9rem, calc(56vw / (var(--n) * .44))); -webkit-text-stroke-width: 2px; text-shadow: 3px 3px 0 #1a1610; }
+    .pod-sc { margin-top: 8px; font-size: 1rem; padding: 2px 9px; }
+    .pod-med.blason span { font-size: 2.8rem; }
+    /* Le trio tombe : la carte du vainqueur, juste dessous, porte déjà ses visages. */
+    .pod-trio { display: none; }
+
+    .pod-d { display: contents; }
+    .pod-tete { margin: 44px 0 10px; }
+    .pod-tete h2 { font-size: .64rem; white-space: nowrap; }
+    .pod-nbj { display: none; }
+    /* Avec le compte des cités, l en-tête porte deux nombres : à 390 px il
+       passait à la ligne sous l étiquette. On le resserre plutôt. */
+    .pod-tete { gap: 10px; }
+    .pod-nb { font-size: .64rem; }
+    .pod-nb b { font-size: 1.05rem; margin-right: .22em; }
+    .pod-nb-sep { margin: 0 .35em; }
+    .pod-ln, .pod-place { grid-template-columns: 1.4rem 30px 1fr auto; gap: 10px; padding: 4px 10px; margin-bottom: 6px; }
+    .pod-av { width: 30px; height: 30px; }
+    .pod-ln i, .pod-place i { font-size: .95rem; }
+    .pod-ln span, .pod-place span { font-size: .88rem; }
+    .pod-ln b, .pod-place b { font-size: 1.3rem; }
+    .pod-place { margin-top: 10px; }
+    .pod-ln.eq { grid-template-columns: 1.2rem 1fr auto; gap: 10px; padding: 6px 10px 6px 16px; }
+    .pod-ln.eq::before { width: 6px; }
+    .pod-eq-n { font-size: .82rem; }
+    .pod-eq-n em { width: 18px; height: 18px; font-size: .62rem; }
+    .pod-eq-n small { display: none; }
+    /* Les noms tombent : trois visages se chevauchent, le +N à côté. */
+    .pod-eq-tr { gap: 0; margin-top: 4px; }
+    .pod-eq-j { padding: 0; background: none !important; margin-right: -6px; }
+    .pod-eq-j em { display: none; }
+    .pod-eq-tr .pod-plus { margin-left: 12px; font-size: .8rem; padding: 0 6px; }
+
+    .pod-bas { position: static; transform: none; margin-top: auto; padding-top: 24px; order: 1; }
+    .pod-jauge { width: 90vw; grid-template-columns: 4.8rem 1fr 4.8rem; column-gap: 10px; }
+    .pod-rg { font-size: 1.05rem; }
+    .pod-rg small { font-size: .48rem; }
+    .pod-gain { font-size: 1.35rem; }
+    .pod-note { width: 92vw; grid-template-columns: 1fr; gap: 10px; margin-bottom: 0; }
+    .pod-note .pod-gain { font-size: 1.35rem; padding: 3px 9px 2px; }
+
+    .pod-actions { order: 2; display: flex; gap: 10px; margin-top: 30px; }
+    .pod-actions button { flex: 1; height: 46px; font-size: .9rem; }
+    .pod-voir { flex: 0 0 50px !important; }
+    .pod-voir span { display: none; }
+    .pod-voir svg { width: 20px; height: 20px; }
+}

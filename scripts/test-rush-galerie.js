@@ -52,7 +52,9 @@ const nomDuPortrait = async (playerId) => {
 const brancher = async (playerId, username) => {
     const s = io(BASE, { transports: ['websocket'] });
     await new Promise(r => s.on('connect', r));
-    const vu = { portraits: [], fins: [], galeries: [] };
+    const vu = { portraits: [], fins: [], galeries: [], sieges: {} };
+    // Le jeton de siège : le navigateur le garde et le renvoie en revenant.
+    s.on('siege', (d) => { if (d && d.roomCode && d.jeton) vu.sieges[d.roomCode] = d.jeton; });
     s.on('rush-portrait', (x) => vu.portraits.push(x));
     s.on('rush-game-ended', (x) => vu.fins.push({ x, t: Date.now() }));
     s.on('rush-galerie', (x) => vu.galeries.push({ x, t: Date.now() }));
@@ -148,6 +150,23 @@ const brancher = async (playerId, username) => {
     check('aucun nom de fichier ne fuit par l adresse',
         gal.every(g => !/\.webp|\.png|rushpic/i.test(g.img)),
         gal.map(g => g.img).join(' ').slice(0, 80));
+
+    // ── Le rafraîchissement sur le podium (7 déc. 2026) ──
+    // La galerie partait une seule fois, à la fin : un F5 sur l'écran de fin
+    // rendait le classement (`winnerScreenData`) mais pas elle, et le bouton
+    // « Voir les personnages » disparaissait. Une socket neuve pour le même
+    // joueur doit la recevoir à nouveau, identique.
+    const neuve = io(BASE, { transports: ['websocket'] });
+    await new Promise(r => neuve.on('connect', r));
+    const regal = [];
+    neuve.on('rush-galerie', (x) => regal.push(x));
+    neuve.emit('register-authenticated', { playerId: a.playerId, username: 'Un', roomCode: code, sieges: a.vu.sieges });
+    await wait(600);
+    const g2 = (regal[0] && regal[0].galerie) || [];
+    check('un rafraîchissement sur le podium RENVOIE la galerie',
+        regal.length === 1 && g2.length === gal.length && g2.every((g, i) => g.nom === gal[i].nom),
+        regal.length ? g2.length + ' ligne(s)' : 'rien reçu');
+    neuve.close();
 
     // ── Nettoyage ──
     await post('/admin/toggle-game', {});
