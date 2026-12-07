@@ -82,6 +82,8 @@ en-tête `X-Host-Token`. Le jeton désigne aussi **le salon** : le middleware po
   reponses SURVIVENT),
   suppression avec son second mot de passe. Il nettoie derriere lui. Trois codes dans
   l environnement : `PANEL_ADMIN_CODE`, `QUESTION_ADMIN_CODE`, `QUESTION_DELETE_CODE`),
+  `npm run test:bomb-anilist` (le second étage du Manganime, sans serveur — voir
+  `bomb-anilist.json` plus bas),
   `npm run test:ordre` (l ordre de passage, sur une VRAIE manche a six : chacun recoit la
   bombe une fois par tour, et jamais deux fois d affilee — charniere entre deux tours
   comprise. Il se sert des bots de mise au point, qui repondent comme des joueurs),
@@ -209,7 +211,7 @@ src/img/               avatars, questionpic
   (faire glisser la rangee pour un troc la rendait illisible). Les deux ne se croisent jamais :
   un echange ne renouvelle pas le marche. Reglages : **main** (3, 4 ou 5 — l objectif suit tout seul : 3 paires, 2 sets de 3, ou 3 sets de 3) et **animes** (8/10/12) |
 | `bombanime` | BombAnime | Bombe tournante : citer un perso d'une série, alphabet à compléter, défis + bonus. Réglages du salon : **série** (21 au choix), **temps du tour** (5–10 s, 8 par défaut), **vies** (1 ou 2, 2 par défaut), **bot** (non par défaut — un seul partenaire, qui joue vraiment), **mèche** (*Par tour* par défaut, ou *Continue*), **mouvement** (oui par défaut — la mèche se consume-t-elle à l écran), **ordre** (*Horaire* par défaut, ou *Aléatoire* — voir plus bas) et **correcteur** (oui par défaut — une lettre de tolérance, voir plus bas) ; quinze joueurs au plus |
-| `codanime`  | Codanime  | Codenames aux portraits, 4 à 8 joueurs. Deux camps, chacun un **espion** et ses **agents**, une grille de 5×5 portraits. L'espion voit les camps et annonce **un mot et un nombre** ; ses agents désignent les cartes. Réglages : **chrono** (oui par défaut), **temps par carte** (45 s par défaut, par pas de 15) et **piège** (oui par défaut — voir plus bas). Données dans `codanimedata.json`, portraits dans `src/img/rushpic/` sous jeton |
+| `codanime`  | Codanime  | Codenames aux portraits, 4 à 8 joueurs. Deux camps, chacun un **espion** et ses **agents**, une grille de 5×5 portraits. L'espion voit les camps et annonce **un mot et un nombre** ; ses agents désignent les cartes. Réglages : **séries** (une liste ; vide = tout le vivier), **chrono** (oui par défaut), **temps par tour** (90 s par défaut, par pas de 15), **temps d'indice**, **noms** (affichés par défaut) et **piège** (oui par défaut — voir plus bas). Données dans `codanimedata.json`, portraits dans `src/img/rushpic/` sous jeton |
 | `clash`     | Clash     | Deux personnages face à face, lequel a le plus de **favoris MyAnimeList** ? Le perdant est remplacé, on enchaîne **sans fin**. Réglages : **nouvelles cartes** (oui par défaut — deux visages neufs à chaque duel, voir plus bas), **montée** (oui par défaut — l'écart se resserre avec la série) et **filtre** (Tout ou Protagonistes — voir plus bas). Données dans `clash-favoris.json`, portraits dans `src/img/rushpic/`. Voir plus bas : pas de podium, pas d'XP |
 
 ⚠️ **L'ORDRE de passage.** *Horaire* (le défaut) est l'ordre de toujours : la bombe tourne dans
@@ -950,9 +952,11 @@ Codenames : il paye les indices d'avant. `0` et `∞` donnent des coups **illimi
 `Infinity` ne traverse pas JSON, les deux voyagent donc en **`-1`**, comme le nombre de
 l'indice.
 
-⚠️ **Le chrono est PAR CARTE**, pas par tour. Le champ s'appelle encore `dureeTour` ; le
-renommer demanderait de toucher la base, les réglages enregistrés et le client pour un gain
-nul. À l'échéance, le tour passe à l'adversaire.
+⚠️ **Le chrono couvre LE TOUR ENTIER**, et plus une carte, depuis le 29 nov. 2026 —
+`DUREE_TOUR_DEFAUT` vaut **90 s** (`server-codanime.js`). Le champ `dureeTour` dit donc
+enfin ce qu'il fait ; cette page a longtemps affirmé l'inverse (« par carte, 45 s »), et c'est
+ce qui a fait passer `npm run test:reglages` au rouge sans que personne sache lequel des deux
+avait tort. À l'échéance, le tour passe à l'adversaire.
 
 ⚠️ **Le piège (`piege`, oui par défaut)** est ce qui fait qu'un indice à 4 est un pari et non
 un calcul. Éteint, le mode devient une course au score — plus doux pour un premier salon, et
@@ -1392,6 +1396,32 @@ finir une vraie partie d'Ascension appelle `onGameEnd`, qui écrit en production
   salons. Le fichier vieillit, donc le serveur ne lui fait pas confiance les yeux fermés : il
   compare le nombre de noms vu à celui qu'il a, et **toute série qui a bougé retombe sur son
   compte brut**, nommée au démarrage. Jamais de chiffre faux, au pire un chiffre trop généreux.
+- `bomb-anilist.json` — **produit**, le second étage du filtre **Manganime** de BombAnime
+  (7 déc. 2026) : 100 000 œuvres AniList et leurs 310 000 titres, fabriqués par
+  `npm run bomb:anilist` depuis `~/Documents/ShonenMaster/data/media-full.jsonl` (hors dépôt).
+  Lecture et règles dans `bomb-anilist.js`, rapport sous `/prototypes/bomb-anilist`.
+  ⚠️ **La liste manuelle passe d'abord et n'est jamais contredite** : exact, forme souple, PUIS
+  AniList, PUIS la tolérance — un titre exact n'est pas une faute à corriger. Une clé qui est le
+  nom d'une de tes entrées lui appartient, quoi qu'AniList dise.
+  ⚠️ **Une œuvre = l'œuvre d'origine** : saisons, suites, films, l'anime et son manga. Citer
+  l'une bloque tous ses noms ET tes entrées qui la désignent (`bombNomsABloquer`, un jeton
+  `§AL<n>` par œuvre dans `usedNames`). Tes groupes de `character-variants.js` gagnent toujours
+  sur une chaîne de suites (DB ≠ DB Super, Yu-Gi-Oh ≠ GX).
+  ⚠️ **Rien de flou** (Adem) : la clé ne réécrit que le même titre (casse, ponctuation,
+  ou→o), et garde `+ % & !` — « Blood » et « Blood+ » restent deux œuvres. Seule libéralité :
+  une mention de saison en fin de saisie est retirée.
+  ⚠️ **On affiche ce que le joueur a TAPÉ**, et c'est ce qui nourrit son alphabet — afficher
+  le titre anglais d'AniList donnerait les lettres de « The Devil is a Part-Timer! » pour
+  « Maou ».
+  ⚠️ **À relancer après chaque ajout au Manganime.** Une entrée inconnue du fichier marche
+  (la liste passe d'abord) mais n'est rattachée à aucune œuvre : on pourrait la citer puis son
+  titre AniList. Le serveur les compte et les nomme au démarrage.
+  ℹ️ Coût : ~40 Mo de mémoire, 1 à 1,4 s de lecture **au démarrage** (jamais en partie).
+  ⚠️ Versionné comme `anilistdata.json`, pour la même raison : la source vit hors du dépôt.
+  `NE_PAS_RATTACHER` dans le script écarte PHANTOM BLOOD et BATTLE TENDENCY, que la série TV
+  de 2012 aurait fondues dans JOJO. `npm run test:bomb-anilist` (sans serveur, sur les VRAIES
+  fonctions découpées dans server.js) : chaque entrée acceptée sous le même nom qu'avant, rien
+  qu'elle bloquait de perdu, les cas du chantier en manche simulée, et la vitesse.
 - `rushdata.json` — les portraits du Rush : **676 personnages sur 126 séries** (589 dans
   « Tout », les 87 autres portant `exclusif: true`, réservés à Romance et Sport). Un ajout
   demande quatre champs — `id`, `nom`, `anime`, `img` — et un `alias` facultatif.

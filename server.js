@@ -130,6 +130,31 @@ let BOMBANIME_VOLUMES = {};
     }
 }
 
+// 🎬 MANGANIME × ANILIST — le second étage du filtre Manganime (bomb-anilist.js).
+// ⚠️ LU ICI, AU DÉMARRAGE, et jamais à la première partie : 1,4 s de lecture
+// qui bloquent la boucle, c'est indolore avant l'ouverture du port et
+// insupportable au milieu de quinze salons. Le prix en mémoire : ~40 Mo.
+// ⚠️ ABSENT OU ILLISIBLE, LE JEU NE CHANGE PAS : la liste manuelle reste
+// seule, comme avant le 7 déc. 2026.
+const bombAnilist = require('./bomb-anilist.js');
+{
+    const r = bombAnilist.charger();
+    if (!r.ok) {
+        console.warn('⚠️  bomb-anilist.json illisible — Manganime sur sa seule liste. `npm run bomb:anilist` (' + r.erreur + ')');
+    } else {
+        console.log(`✅ Manganime × AniList : ${r.oeuvres} œuvres, ${r.cles} titres (${r.ms} ms)`);
+        // Le fichier vieillit dès qu'on touche à la liste. Une entrée qu'il ne
+        // connaît pas MARCHE quand même — la liste passe d'abord —, mais elle
+        // n'est rattachée à aucune œuvre : on pourrait la citer, puis son titre
+        // AniList, et compter deux fois. On le dit au démarrage.
+        const inconnues = (BOMBANIME_CHARACTERS.Manganime || []).filter(e => bombAnilist.oeuvreDuManuel(e) === null);
+        if (inconnues.length) {
+            console.warn(`⚠️  bomb-anilist.json ne connaît pas ${inconnues.length} entrée(s) Manganime : `
+                + inconnues.slice(0, 8).join(', ') + (inconnues.length > 8 ? '…' : '') + ' — `npm run bomb:anilist`');
+        }
+    }
+}
+
 // 🖼️ Charger les images des personnages BombAnime
 let BOMBANIME_IMAGES = {};
 try {
@@ -4220,6 +4245,13 @@ app.get('/prototypes/salon-rejoint', (req, res) => {
 });
 // 📰 L icone qui rouvre le journal de mise a jour : douze pistes, chacune
 // posee a gauche du solde dans une vraie barre du haut, neuve ou deja vue.
+// 💣 La refonte de l'écran de BombAnime : six pistes sur une même partie simulée.
+app.get('/prototypes/bomb-refonte', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-bomb-refonte.html');
+});
+app.get('/prototypes/bomb-papier', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-bomb-papier.html');
+});
 app.get('/prototypes/journal-icone', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-journal-icone.html');
 });
@@ -4227,6 +4259,11 @@ app.get('/prototypes/journal-icone', (req, res) => {
 // capturees par npm run apercus. ?mode=x rend une carte seule a 1200 x 630.
 app.get('/prototypes/apercu-salon', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-apercu-salon.html');
+});
+// 🎬 Manganime x AniList : le rapport de la mesure a blanc (npm run bomb:anilist).
+// Un INSTANTANE : sans regeneration il montre l etat d avant sans le dire.
+app.get('/prototypes/bomb-anilist', (req, res) => {
+    res.sendFile(__dirname + '/src/html/bomb-anilist-rapport.html');
 });
 
 // 🧪 Les avatars a l essai, dans le vrai cercle de BombAnime.
@@ -11237,6 +11274,49 @@ function bombCorrigerUneLettre(saisiSouple, characters, serie) {
     return persos[0];
 }
 
+function estManganime(serie) {
+    return (BOMB_THEME_MAPPING[serie] || serie) === 'Manganime';
+}
+
+// 🔒 CE QUE CONDAMNE UN NOM VALIDÉ — ses alias, et dans le Manganime, son ŒUVRE.
+//
+// ⚠️ CITER UNE ŒUVRE BLOQUE TOUS SES NOMS, ceux de ta liste compris : taper
+// « Hataraku Maou-sama » puis « The Devil is a Part-Timer », c'est la même
+// œuvre deux fois. D'où, dans `usedNames`, un JETON par œuvre (`§AL…`) en
+// plus des noms de la liste — les titres AniList sont trop nombreux pour être
+// écrits un à un, c'est le jeton que `validateBombanimeCharacter` regarde.
+//
+// ⚠️ Et la fermeture se fait dans LES DEUX SENS : une entrée de ta liste
+// bloque son groupe, chaque membre du groupe bloque son œuvre, et l'œuvre
+// bloque les autres entrées qui la désignent (« ASSASSINATION CLASSROOM »
+// emporte « ANSATSU KYOSHITSU » même si aucun groupe ne les liait).
+// Hors Manganime : `getAllNamesToBlock`, exactement comme avant.
+function bombNomsABloquer(nom, characters, serie, oeuvre) {
+    const noms = new Set(getAllNamesToBlock(nom, characters, serie).map(x => x.toUpperCase()));
+    if (!estManganime(serie) || !bombAnilist.estPret()) return [...noms];
+    noms.add(String(nom).toUpperCase());
+    const oeuvres = new Set();
+    if (oeuvre !== undefined && oeuvre !== null) oeuvres.add(oeuvre);
+    const aVoir = [...noms];
+    while (aVoir.length) {
+        const n = aVoir.pop();
+        const w = bombAnilist.oeuvreDuManuel(n);
+        if (w !== null) oeuvres.add(w);
+        for (const w2 of [...oeuvres]) {
+            for (const e of bombAnilist.manuelsDe(w2)) {
+                if (noms.has(e)) continue;
+                for (const x of getAllNamesToBlock(e, characters, serie)) {
+                    const u = x.toUpperCase();
+                    if (!noms.has(u)) { noms.add(u); aVoir.push(u); }
+                }
+                if (!noms.has(e)) { noms.add(e); aVoir.push(e); }
+            }
+        }
+    }
+    for (const w of oeuvres) noms.add(bombAnilist.jeton(w));
+    return [...noms];
+}
+
 // Valider un nom de personnage
 function validateBombanimeCharacter(gameState, name, serie) {
     if (!name || !serie) return { valid: false, reason: 'invalid_input' };
@@ -11266,8 +11346,35 @@ function validateBombanimeCharacter(gameState, name, serie) {
     // reviendrait à faire deviner une graphie, pas un personnage.
     const souple = formeSouple(saisi);
     const correcteurOn = gameState.bombanime.correcteur !== false;
-    const canonique = characters.find(c => c.toUpperCase() === saisi)
-        || characters.find(c => formeSouple(c) === souple)
+    const manuel = characters.find(c => c.toUpperCase() === saisi)
+        || characters.find(c => formeSouple(c) === souple);
+
+    // 🎬 LE SECOND ÉTAGE DU MANGANIME — les titres AniList (bomb-anilist.js).
+    // ⚠️ APRÈS la liste manuelle, et AVANT la tolérance : une saisie qui est
+    // le titre exact d'une œuvre n'est pas une faute de frappe, et la
+    // « corriger » vers un voisin de la liste lui volerait son œuvre — c'est
+    // le garde « ailleurs » de `bombCorrigerUneLettre`, appliqué à AniList.
+    // ⚠️ RIEN DE FLOU ICI, par décision d'Adem : la clé ne fait que réécrire
+    // le même titre (casse, ponctuation, ou→o). Pas de faute rattrapée.
+    if (!manuel && estManganime(serie)) {
+        const w = bombAnilist.chercher(saisi);
+        if (w !== null) {
+            // Ce qu'on affiche est ce qu'il a TAPÉ, et c'est aussi ce qui
+            // nourrit son alphabet : afficher le titre anglais d'AniList lui
+            // donnerait les lettres de « The Devil is a Part-Timer! » pour avoir
+            // tapé « Maou ». ⚠️ Mais le blocage, lui, se fait par l'ŒUVRE —
+            // `bombNomsABloquer`, avec son jeton et tes entrées.
+            const affiche = saisi.replace(/\s+/g, ' ').slice(0, 60);
+            const pris = gameState.bombanime.usedNames;
+            if (pris.has(bombAnilist.jeton(w)) || pris.has(affiche)
+                || bombAnilist.manuelsDe(w).some(e => pris.has(e))) {
+                return { valid: false, reason: 'already_used' };
+            }
+            return { valid: true, normalizedName: affiche, oeuvre: w };
+        }
+    }
+
+    const canonique = manuel
         || (correcteurOn ? bombCorrigerUneLettre(souple, characters, serie) : null);
 
     if (!canonique) return { valid: false, reason: 'character_not_found' };
@@ -12305,8 +12412,8 @@ function submitBombanimeName(gameState, socketId, name) {
     
     // 🎯 Bloquer le nom ET toutes ses variantes
     const characters = BOMBANIME_CHARACTERS[gameState.bombanime.serie] || [];
-    const allVariants = getAllNamesToBlock(normalizedName, characters, gameState.bombanime.serie);
-    
+    const allVariants = bombNomsABloquer(normalizedName, characters, gameState.bombanime.serie, validation.oeuvre);
+
     for (const variant of allVariants) {
         gameState.bombanime.usedNames.add(variant.toUpperCase());
     }
@@ -12419,15 +12526,20 @@ function submitBombanimeName(gameState, socketId, name) {
     
     console.log(`⏱️ Réponse validée avec ${timeRemainingMs}ms restants (turnId=${gameState.bombanime.turnId})`);
     
-    // 🖼️ Chercher l'image du personnage (DÉSACTIVÉ temporairement)
-    // const characterImage = getCharacterImage(normalizedName, gameState.bombanime.serie);
+    // 🖼️ L'image du personnage cité — réactivée avec la peau Papier, qui la
+    // fait surgir sur la bombe. Seule une adresse http passe : le fichier
+    // contient des valeurs de remplissage (« azeaze… ») qu'on n'enverra pas.
+    // imgur.com/X.png est une PAGE, i.imgur.com/X.png l'image : on corrige ici.
+    let characterImage = getCharacterImage(normalizedName, gameState.bombanime.serie);
+    characterImage = (typeof characterImage === 'string' && /^https?:\/\//.test(characterImage))
+        ? characterImage.replace('//imgur.com/', '//i.imgur.com/') : null;
     
     // Envoyer la confirmation avec le prochain joueur
     diffuser(gameState, 'bombanime-name-accepted', {
         playerId: player.playerId,
         playerUsername: player.username,
         name: normalizedName,
-        // characterImage: characterImage, // 🖼️ DÉSACTIVÉ temporairement
+        characterImage: characterImage,
         newLetters: getAllLetters(normalizedName),
         alphabet: Array.from(gameState.bombanime.playerAlphabets.get(player.playerId) || []),
         playersData: getBombanimePlayersData(gameState),

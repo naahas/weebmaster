@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BombAnime — six refontes de l'écran de jeu</title>
+<link rel="icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Bebas+Neue&family=Dela+Gothic+One&family=Yuji+Syuku&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════════════════════
+   LE BANC — la page autour des scènes
+   ══════════════════════════════════════════════════════════════
+   Une seule partie simulée (bombAnime.js plus bas) alimente six
+   peaux. Ce qui change d'une piste à l'autre : la DISPOSITION des
+   joueurs (cercle, rangée, table), le comportement de la bombe
+   (elle pivote ou elle roule) et tout le CSS. Le jeu, lui, est le
+   même — tour, frappe en direct, refus « déjà cité », explosion. */
+:root { --or: #ffc94a; --papier: #f2ece0; --encre: #111; --rouge: #c8102e; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: #070707; color: #e8e2d6; font-family: 'Rajdhani', sans-serif; overflow: hidden; }
+.banc { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+.barre { display: flex; align-items: center; gap: 18px; padding: 12px 20px; border-bottom: 1px solid #ffffff12; background: #0c0b0a; }
+.barre h1 { font-family: 'Dela Gothic One'; font-size: 17px; color: var(--or); letter-spacing: .02em; white-space: nowrap; }
+.pistes { display: flex; gap: 6px; flex-wrap: wrap; }
+.pistes button, .devices button { background: #17150f; color: #cfc6b4; border: 1px solid #ffffff14; padding: 7px 12px; font: 600 14px 'Rajdhani'; letter-spacing: .06em; cursor: pointer; border-radius: 3px; }
+.pistes button b { color: var(--or); margin-right: 6px; }
+.pistes button.on, .devices button.on { background: var(--or); color: #111; border-color: var(--or); }
+.pistes button.on b { color: #111; }
+.devices { margin-left: auto; display: flex; gap: 6px; }
+.note { padding: 0 20px 8px; background: #0c0b0a; color: #a39b8c; font-size: 15px; border-bottom: 1px solid #ffffff12; min-height: 30px; }
+.note b { color: #f2ece0; }
+.vue { position: relative; display: grid; place-items: center; overflow: hidden; background: repeating-linear-gradient(45deg, #0a0a0a 0 12px, #0c0c0c 12px 24px); }
+.cadre { position: absolute; left: 50%; top: 50%; transform-origin: 0 0; overflow: hidden; box-shadow: 0 30px 80px #000, 0 0 0 1px #ffffff14; border-radius: 6px; }
+.cadre.tel { border-radius: 34px; box-shadow: 0 30px 80px #000, 0 0 0 10px #1a1a1a, 0 0 0 11px #333; }
+
+/* ══════════════════════════════════════════════════════════════
+   LE SOCLE COMMUN — positions, états, et rien de décoratif
+   ══════════════════════════════════════════════════════════════ */
+.scene { position: absolute; inset: 0; container-type: size; container-name: scene; overflow: hidden; --meche: 1; }
+.scene .decor { position: absolute; inset: 0; pointer-events: none; }
+.arene { position: absolute; inset: 0; }
+.pl { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; transition: transform .35s var(--ressort, cubic-bezier(.34,1.56,.64,1)), opacity .4s, filter .4s; }
+.pl .av { position: relative; }
+.pl .av img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pl.mort { filter: grayscale(1) brightness(.45); }
+.pl .rep { white-space: nowrap; }
+.pl .rep.neuf { animation: repArrive .45s cubic-bezier(.2,.9,.25,1); }
+@keyframes repArrive { from { transform: translateY(8px) scale(.85); opacity: 0; } }
+.pl .frappe { white-space: nowrap; min-height: 1em; }
+.pl .verrou { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; pointer-events: none; }
+.pl.refus .verrou { animation: verrou .9s ease-out; }
+@keyframes verrou { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; transform: scale(1.05); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.3); } }
+.vies { display: flex; }
+.vies i { display: block; transition: opacity .3s, transform .3s; }
+.vies i.perdu { opacity: .15; transform: scale(.7); }
+.bombe { position: absolute; left: calc(var(--bx) * 1%); top: calc(var(--by) * 1%); transform: translate(-50%, -50%); transition: left .55s cubic-bezier(.3,1.2,.5,1), top .55s cubic-bezier(.3,1.2,.5,1); z-index: 5; }
+.bombe .pivot { transform: rotate(var(--angle)); transition: transform .45s cubic-bezier(.3,1.4,.5,1); position: relative; }
+.scene.boum .bombe .corps { animation: boum .6s ease-out; }
+@keyframes boum { 0% { transform: scale(1); } 30% { transform: scale(1.6); filter: brightness(3); } 100% { transform: scale(1); } }
+.flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 20; }
+.scene.boum .flash { animation: flash .7s ease-out; }
+@keyframes flash { 0% { opacity: .9; } 100% { opacity: 0; } }
+.scene.boum { animation: secousse .45s; }
+@keyframes secousse { 0%,100% { translate: 0 0; } 20% { translate: -6px 3px; } 40% { translate: 5px -4px; } 60% { translate: -3px 2px; } 80% { translate: 2px -1px; } }
+.saisie { position: absolute; z-index: 6; display: flex; align-items: center; justify-content: center; }
+.saisie .txt { white-space: nowrap; }
+.saisie .cur { display: inline-block; animation: cur 1s steps(1) infinite; }
+@keyframes cur { 50% { opacity: 0; } }
+.defis, .alpha, .fil { position: absolute; z-index: 4; }
+.defi .barre-d { position: relative; overflow: hidden; }
+.defi .barre-d span { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p) * 100%); transition: width .5s; }
+.lettres { display: grid; }
+.lettre { display: grid; place-items: center; transition: all .3s; }
+.lettre.eue { }
+.lettre.neuve { animation: lettreNeuve .6s cubic-bezier(.34,1.56,.64,1); }
+@keyframes lettreNeuve { 0% { transform: scale(.4); } 60% { transform: scale(1.25); } }
+.fil { display: none; }
+.coin { position: absolute; z-index: 8; display: grid; place-items: center; }
+
+/* ══════════════════════════════════════════════════════════════
+   A · L'ARÈNE D'OR — le noir et l'or du lobby, poussés au bout
+   ══════════════════════════════════════════════════════════════
+   Le plus proche de l'écran d'aujourd'hui, et c'est voulu : c'est la
+   piste « même jeu, en mieux ». Hexagones remplacés par des médaillons
+   ronds cerclés d'or, un anneau fin qui relie les joueurs et s'allume
+   vers celui qui tient la bombe, des panneaux en verre fumé. */
+.v-a { background: radial-gradient(ellipse 70% 60% at 50% 48%, #1d160b 0%, #0b0908 55%, #060505 100%); font-family: 'Rajdhani'; color: #e9e1cf; }
+.v-a .decor { background:
+    repeating-radial-gradient(circle at 50% 48%, transparent 0 46px, #ffc94a08 46px 47px),
+    radial-gradient(circle at 50% 48%, #ffc94a14 0, transparent 30%); }
+.v-a .decor::after { content: ''; position: absolute; left: 50%; top: 48%; width: 62cqmin; height: 62cqmin; transform: translate(-50%,-50%); border-radius: 50%; border: 1px solid #ffc94a33;
+    background: conic-gradient(from calc(var(--angle) - 20deg), #ffc94a55, transparent 40deg, transparent 320deg, #ffc94a55); -webkit-mask: radial-gradient(circle, transparent calc(50% - 2px), #000 calc(50% - 1px)); mask: radial-gradient(circle, transparent calc(50% - 2px), #000 calc(50% - 1px)); transition: background .4s; }
+.v-a .pl { gap: 6px; }
+.v-a .pl .nom { order: -1; font-weight: 700; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: #bdb3a0; }
+.v-a .pl.moi .nom::before { content: '◆ '; color: var(--or); }
+.v-a .pl .av { width: 92px; height: 92px; border-radius: 50%; padding: 3px; background: linear-gradient(160deg, #ffc94a88, #3a2a0e 60%, #ffc94a55); box-shadow: 0 10px 30px #000c; transition: transform .35s, box-shadow .35s; }
+.v-a .pl .av img { border-radius: 50%; }
+.v-a .pl.actif .av { transform: scale(1.16); background: linear-gradient(160deg, #ffe39a, #ffc94a 40%, #8a5a10); box-shadow: 0 0 0 4px #ffc94a22, 0 0 40px #ffc94a66, 0 10px 30px #000; }
+.v-a .pl.actif .nom { color: var(--or); }
+.v-a .vies { gap: 5px; position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); background: #0b0908; padding: 3px 7px; border-radius: 10px; border: 1px solid #ffc94a44; }
+.v-a .vies i { width: 7px; height: 7px; background: var(--or); transform: rotate(45deg); }
+.v-a .vies i.perdu { background: #555; transform: rotate(45deg) scale(.7); }
+.v-a .pl .rep { font-family: 'Bebas Neue'; font-size: 24px; letter-spacing: .06em; color: #f2ece0; margin-top: 8px; }
+.v-a .pl .frappe { font-family: 'Bebas Neue'; font-size: 24px; letter-spacing: .06em; color: var(--or); margin-top: 8px; }
+.v-a .pl .frappe:not(:empty) + .rep { display: none; }
+.v-a .pl .verrou { border-radius: 50%; background: #000a; color: #fff; font-size: 30px; }
+.v-a .bombe .corps { width: 74px; height: 74px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #6a6a6a, #1b1b1b 45%, #050505 75%); box-shadow: inset -6px -8px 16px #000, 0 14px 30px #000c, 0 0 0 2px #ffc94a55; position: relative; }
+.v-a .bombe .corps::after { content: ''; position: absolute; left: 50%; top: -9px; width: 20px; height: 12px; transform: translateX(-50%); background: linear-gradient(#ffc94a, #8a5a10); border-radius: 3px; }
+.v-a .meche { position: absolute; left: 50%; top: -9px; width: calc(4px + var(--meche) * 46px); height: 3px; transform-origin: 0 50%; transform: translate(0, -12px) rotate(-90deg); background: repeating-linear-gradient(90deg, #d8c59a 0 4px, #8b7a52 4px 7px); border-radius: 2px; }
+.v-a .flamme { position: absolute; right: -7px; top: 50%; width: 12px; height: 12px; transform: translateY(-50%); border-radius: 50%; background: radial-gradient(#fff, #ffd36a 35%, #ff7a1a 60%, transparent 70%); box-shadow: 0 0 14px #ff9a2a, 0 0 30px #ffc94a88; animation: flamme .12s infinite alternate; }
+@keyframes flamme { to { transform: translateY(-50%) scale(1.35); } }
+.v-a .flash { background: radial-gradient(circle, #fff5d6, #ffc94a 30%, #c8102e 60%, transparent 80%); }
+.v-a .saisie { left: 50%; bottom: 7%; transform: translateX(-50%); width: min(520px, 60cqw); height: 60px; border-radius: 30px; background: #0f0d0a; border: 1px solid #ffc94a55; box-shadow: 0 0 0 6px #ffc94a0d, 0 20px 40px #000; font-family: 'Bebas Neue'; font-size: 30px; letter-spacing: .08em; color: #f2ece0; }
+.v-a .saisie .ph { color: #6d6457; font-family: 'Rajdhani'; font-size: 16px; letter-spacing: .2em; text-transform: uppercase; }
+.v-a .saisie .cur { width: 2px; height: 26px; background: var(--or); margin-left: 3px; }
+.v-a .serie { position: absolute; left: 50%; bottom: 2%; transform: translateX(-50%); font-size: 13px; letter-spacing: .5em; color: #ffc94a99; font-weight: 700; z-index: 6; }
+.v-a .defis { left: 3%; top: 50%; transform: translateY(-50%); width: 270px; display: grid; gap: 8px; }
+.v-a .defi { padding: 13px 16px 12px; background: linear-gradient(90deg, #ffffff08, #ffffff03); border: 1px solid #ffffff10; border-left: 2px solid #ffc94a55; border-radius: 4px; backdrop-filter: blur(8px); }
+.v-a .defi .t { font-size: 16px; font-weight: 600; color: #d9d0bd; display: flex; justify-content: space-between; }
+.v-a .defi .t em { font-style: normal; color: var(--or); }
+.v-a .defi .t small { color: #6d6457; font-size: 13px; }
+.v-a .defi .barre-d { height: 3px; background: #ffffff10; margin-top: 9px; border-radius: 2px; }
+.v-a .defi .barre-d span { background: linear-gradient(90deg, #8a5a10, var(--or)); }
+.v-a .defi.fait { border-left-color: var(--or); background: linear-gradient(90deg, #ffc94a22, #ffc94a05); }
+.v-a .alpha { right: 3%; top: 50%; transform: translateY(-50%); width: 230px; padding: 20px 18px; background: #ffffff05; border: 1px solid #ffffff10; border-radius: 6px; backdrop-filter: blur(8px); }
+.v-a .alpha h4 { font-size: 12px; letter-spacing: .35em; color: #8d8473; text-align: center; font-weight: 700; }
+.v-a .secret { display: flex; justify-content: center; gap: 3px; margin: 10px 0 18px; }
+.v-a .secret span { width: 20px; height: 26px; display: grid; place-items: center; font-family: 'Bebas Neue'; font-size: 20px; color: #3a352d; border-bottom: 2px solid #ffc94a44; }
+.v-a .secret span.vu { color: var(--or); border-color: var(--or); }
+.v-a .lettres { grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.v-a .lettre { aspect-ratio: 1; border-radius: 50%; border: 1px solid #ffffff14; font-family: 'Bebas Neue'; font-size: 20px; color: #5c5548; }
+.v-a .lettre.eue { color: #111; background: radial-gradient(circle at 35% 30%, #ffe39a, #ffc94a 55%, #a06c14); border-color: transparent; box-shadow: 0 0 14px #ffc94a55; }
+.v-a .coin.son { left: 22px; top: 20px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #ffffff18; color: #8d8473; }
+.v-a .coin.quit { left: 22px; bottom: 20px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #ffffff18; color: #8d8473; }
+
+/* ══════════════════════════════════════════════════════════════
+   B · PAPIER — la DA de l'accueil, en pleine partie
+   ══════════════════════════════════════════════════════════════
+   Papier, encre, or et rouge : les pavés à tranche, la trame, la
+   police de choc. Les joueurs sont des cases de manga, la réponse
+   sort en bulle, et la bombe est dessinée à l'encre. C'est la piste
+   qui ressemble le plus au reste du site. */
+.v-b { background: var(--papier); color: var(--encre); font-family: 'Rajdhani'; }
+.v-b .decor { background: radial-gradient(#11111118 1px, transparent 1.4px) 0 0 / 9px 9px; -webkit-mask: radial-gradient(ellipse at 50% 50%, transparent 30%, #000 85%); mask: radial-gradient(ellipse at 50% 50%, transparent 30%, #000 85%); }
+.v-b .decor::before { content: '爆'; position: absolute; left: 50%; top: 47%; transform: translate(-50%,-50%); font-family: 'Dela Gothic One'; font-size: 52cqmin; color: #11111108; line-height: 1; }
+.v-b .pl { gap: 0; }
+.v-b .pl .av { width: 96px; height: 96px; border: 3px solid var(--encre); background: #fff; box-shadow: 6px 6px 0 var(--encre); transform: rotate(var(--tilt, -2deg)); transition: transform .3s, box-shadow .3s; }
+.v-b .pl:nth-child(even) .av { --tilt: 2deg; }
+.v-b .pl.actif .av { transform: rotate(0) scale(1.12) translate(-3px,-3px); box-shadow: 9px 9px 0 var(--rouge); }
+.v-b .pl .nom { margin-top: 12px; background: var(--encre); color: var(--papier); padding: 2px 10px; font-weight: 700; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; }
+.v-b .pl.actif .nom { background: var(--rouge); }
+.v-b .pl.moi .nom::after { content: ' · toi'; color: var(--or); }
+.v-b .vies { gap: 4px; position: absolute; top: -10px; right: -12px; }
+.v-b .vies i { width: 18px; height: 18px; background: var(--rouge); clip-path: path('M9 16 L2 9 A4 4 0 0 1 9 3 A4 4 0 0 1 16 9 Z'); filter: drop-shadow(1px 1px 0 #111); }
+.v-b .vies i.perdu { background: #bbb; opacity: .6; }
+.v-b .pl .rep, .v-b .pl .frappe { position: absolute; top: 100%; margin-top: 16px; font-family: 'Dela Gothic One'; font-size: 17px; background: #fff; border: 3px solid var(--encre); padding: 5px 12px; border-radius: 16px; box-shadow: 3px 3px 0 var(--encre); }
+.v-b .pl .rep::before, .v-b .pl .frappe::before { content: ''; position: absolute; left: 50%; top: -11px; width: 14px; height: 14px; background: #fff; border-left: 3px solid var(--encre); border-top: 3px solid var(--encre); transform: translateX(-50%) rotate(45deg); }
+.v-b .pl.bas .rep, .v-b .pl.bas .frappe { top: auto; bottom: 100%; margin: 0 0 18px; }
+.v-b .pl.bas .rep::before, .v-b .pl.bas .frappe::before { top: auto; bottom: -11px; transform: translateX(-50%) rotate(225deg); }
+.v-b .pl .rep:empty, .v-b .pl .frappe:empty { display: none; }
+.v-b .pl .frappe { background: var(--or); }
+.v-b .pl .frappe::before { background: var(--or); }
+.v-b .pl .frappe:not(:empty) + .rep { display: none; }
+.v-b .pl .verrou { background: #111c; color: #fff; font-size: 34px; }
+.v-b .pl .av .verrou::after { content: 'DÉJÀ CITÉ'; position: absolute; bottom: 8px; font: 700 11px 'Rajdhani'; letter-spacing: .1em; }
+.v-b .bombe .corps { width: 78px; height: 78px; border-radius: 50%; background: var(--encre); border: 3px solid var(--encre); box-shadow: 5px 5px 0 #11111144; position: relative; }
+.v-b .bombe .corps::before { content: ''; position: absolute; left: 16%; top: 14%; width: 30%; height: 20%; border-radius: 50%; border-top: 4px solid var(--papier); transform: rotate(-30deg); }
+.v-b .bombe .corps::after { content: ''; position: absolute; left: 50%; top: -12px; width: 22px; height: 14px; transform: translateX(-50%); background: var(--encre); }
+.v-b .meche { position: absolute; left: 50%; top: -12px; width: calc(4px + var(--meche) * 50px); height: 0; border-top: 3px dashed var(--encre); transform-origin: 0 50%; transform: translate(0,-12px) rotate(-90deg); }
+.v-b .flamme { position: absolute; right: -14px; top: -14px; width: 26px; height: 26px; background: var(--or); clip-path: polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); animation: etoile .18s infinite alternate; }
+.v-b .flamme::after { content: ''; position: absolute; inset: 7px; background: var(--rouge); clip-path: inherit; }
+@keyframes etoile { to { transform: rotate(18deg) scale(1.2); } }
+.v-b .flash { background: var(--or); mix-blend-mode: multiply; }
+.v-b .saisie { left: 50%; bottom: 6%; transform: translateX(-50%); width: min(560px, 62cqw); height: 64px; background: #fff; border: 3px solid var(--encre); box-shadow: 7px 7px 0 var(--encre); font-family: 'Dela Gothic One'; font-size: 26px; }
+.v-b .saisie .ph { font: 700 16px 'Rajdhani'; letter-spacing: .2em; color: #9a9184; text-transform: uppercase; }
+.v-b .saisie .cur { width: 3px; height: 26px; background: var(--rouge); margin-left: 3px; }
+.v-b .serie { position: absolute; left: 84px; top: 28px; transform: rotate(-2deg); z-index: 6; background: var(--rouge); color: #fff; font: 400 15px 'Dela Gothic One'; padding: 4px 14px; letter-spacing: .1em; }
+.v-b .defis { left: 3%; top: 50%; transform: translateY(-50%); width: 260px; display: grid; gap: 12px; }
+.v-b .defi { background: #fff; border: 3px solid var(--encre); padding: 10px 14px; box-shadow: 5px 5px 0 var(--encre); }
+.v-b .defi .t { font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; }
+.v-b .defi .t em { font-style: normal; color: var(--rouge); }
+.v-b .defi .t small { color: #8b8276; }
+.v-b .defi .barre-d { height: 8px; border: 2px solid var(--encre); margin-top: 8px; background: repeating-linear-gradient(45deg, transparent 0 4px, #1111110f 4px 6px); }
+.v-b .defi .barre-d span { background: var(--or); }
+.v-b .defi.fait { background: var(--or); }
+.v-b .defi.fait .t::after { content: '✓'; }
+.v-b .alpha { right: 3%; top: 50%; transform: translateY(-50%); width: 236px; background: #fff; border: 3px solid var(--encre); box-shadow: 7px 7px 0 var(--encre); padding: 16px; }
+.v-b .alpha h4 { font: 400 13px 'Dela Gothic One'; text-align: center; letter-spacing: .1em; }
+.v-b .secret { display: flex; justify-content: center; gap: 3px; margin: 10px 0 14px; }
+.v-b .secret span { width: 22px; height: 26px; display: grid; place-items: center; border: 2px solid var(--encre); font: 400 14px 'Dela Gothic One'; color: transparent; }
+.v-b .secret span.vu { background: var(--encre); color: var(--papier); }
+.v-b .lettres { grid-template-columns: repeat(4,1fr); gap: 6px; }
+.v-b .lettre { aspect-ratio: 1; border: 2px solid var(--encre); font: 400 16px 'Dela Gothic One'; color: #bbb3a6; }
+.v-b .lettre.eue { background: var(--encre); color: var(--or); }
+.v-b .coin { width: 42px; height: 42px; border: 3px solid var(--encre); background: #fff; box-shadow: 3px 3px 0 var(--encre); }
+.v-b .coin.son { left: 20px; top: 20px; }
+.v-b .coin.quit { left: 20px; bottom: 20px; }
+
+/* ══════════════════════════════════════════════════════════════
+   C · PLATEAU TV — pensé pour le live d'un streamer
+   ══════════════════════════════════════════════════════════════
+   Les joueurs passent en RANGÉE de pupitres en bas, comme un jeu
+   télévisé : ça se lit de gauche à droite à l'écran d'un stream, et
+   les noms ne sont jamais coupés par un cercle. La bombe trône en
+   haut et descend vers le pupitre actif. À droite, un FIL des
+   réponses — ce qu'un spectateur arrivé en retard a raté. */
+.v-c { background: linear-gradient(#0a0c18, #05060c 60%, #0b0712); font-family: 'Space Grotesk'; color: #e6e8f2; }
+.v-c .decor { background:
+    linear-gradient(90deg, transparent 49.9%, #ffffff06 50%, transparent 50.1%),
+    repeating-linear-gradient(0deg, #ffffff04 0 1px, transparent 1px 48px),
+    radial-gradient(ellipse 60% 40% at 50% 100%, #ffc94a12, transparent); }
+.v-c .decor::after { content: ''; position: absolute; left: calc(var(--bx) * 1%); top: 0; width: 360px; height: 100%; transform: translateX(-50%); background: linear-gradient(#ffc94a18, transparent 85%); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); transition: left .55s cubic-bezier(.3,1.2,.5,1); }
+.v-c .pl { gap: 0; width: 150px; }
+.v-c .pl .av { width: 104px; height: 104px; border-radius: 14px; overflow: hidden; border: 2px solid #ffffff22; transition: transform .35s, border-color .3s; }
+.v-c .pl.actif .av { transform: translateY(-14px) scale(1.08); border-color: var(--or); box-shadow: 0 0 40px #ffc94a55; }
+.v-c .pl .nom { width: 100%; margin-top: 10px; padding: 6px 0 4px; text-align: center; font-weight: 700; font-size: 15px; background: linear-gradient(#1a1d30, #10121e); border-top: 3px solid #2c3150; border-radius: 6px 6px 0 0; }
+.v-c .pl.actif .nom { border-top-color: var(--or); color: var(--or); }
+.v-c .pl.moi .nom { color: #8fd3ff; }
+.v-c .pl .rep, .v-c .pl .frappe { width: 100%; text-align: center; font-family: 'Bebas Neue'; font-size: 22px; letter-spacing: .05em; padding: 6px 0; background: #0b0d16; border: 1px solid #ffffff10; border-top: none; min-height: 40px; }
+.v-c .pl .frappe { color: var(--or); }
+.v-c .pl .frappe:empty { display: none; }
+.v-c .pl .frappe:not(:empty) + .rep { display: none; }
+.v-c .vies { gap: 4px; position: absolute; top: -14px; left: 50%; transform: translateX(-50%); }
+.v-c .vies i { width: 22px; height: 6px; border-radius: 3px; background: #ff4d6d; box-shadow: 0 0 8px #ff4d6d88; }
+.v-c .vies i.perdu { background: #333; box-shadow: none; }
+.v-c .pl .verrou { border-radius: 14px; background: #000b; color: #fff; font-size: 30px; }
+.v-c .bombe .corps { width: 84px; height: 84px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #5b5f75, #181a26 50%, #05060a 80%); box-shadow: inset -10px -12px 24px #000, 0 20px 50px #000, 0 0 0 1px #ffffff18; position: relative; }
+.v-c .bombe .corps::after { content: ''; position: absolute; inset: 0; display: grid; place-items: center; font: 700 13px 'Space Grotesk'; letter-spacing: .4em; color: #ffffff30; }
+.v-c .meche { position: absolute; left: 50%; top: -6px; width: calc(4px + var(--meche) * 60px); height: 4px; transform-origin: 0 50%; transform: translate(0,-4px) rotate(-90deg); background: linear-gradient(90deg, #6b5a3a, #e4cf9a); border-radius: 2px; }
+.v-c .flamme { position: absolute; right: -10px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); border-radius: 50%; background: radial-gradient(#fff, #ffcf6a 40%, #ff5a1a 65%, transparent 72%); box-shadow: 0 0 24px #ff8a2a; animation: flamme .1s infinite alternate; }
+.v-c .flash { background: #fff; }
+.v-c .titre-tv { position: absolute; left: 50%; top: 5%; transform: translateX(-50%); text-align: center; z-index: 6; }
+.v-c .titre-tv b { display: block; font: 400 15px 'Space Grotesk'; letter-spacing: .5em; color: #8a90b0; }
+.v-c .titre-tv span { font-family: 'Bebas Neue'; font-size: 44px; letter-spacing: .12em; background: linear-gradient(#fff, #ffc94a); -webkit-background-clip: text; color: transparent; }
+.v-c .saisie { left: 50%; top: 36%; transform: translateX(-50%); width: min(440px, 50cqw); height: 54px; border-radius: 10px; background: #0f1220; border: 1px solid #ffffff1c; font-family: 'Bebas Neue'; font-size: 28px; letter-spacing: .06em; }
+.v-c .saisie .ph { font: 500 14px 'Space Grotesk'; color: #59607e; letter-spacing: .1em; }
+.v-c .saisie .cur { width: 2px; height: 24px; background: #8fd3ff; margin-left: 3px; }
+.v-c .serie { display: none; }
+.v-c .defis { left: 2.5%; top: 6%; width: 250px; display: grid; gap: 6px; }
+.v-c .defi { padding: 9px 12px; border-radius: 8px; background: #ffffff06; border: 1px solid #ffffff0d; }
+.v-c .defi .t { font-size: 14px; display: flex; justify-content: space-between; color: #c6cadc; }
+.v-c .defi .t em { font-style: normal; color: var(--or); font-weight: 700; }
+.v-c .defi .t small { color: #59607e; }
+.v-c .defi .barre-d { height: 4px; background: #ffffff0d; margin-top: 7px; border-radius: 2px; }
+.v-c .defi .barre-d span { background: linear-gradient(90deg, #8fd3ff, #ffc94a); border-radius: 2px; }
+.v-c .defi.fait { border-color: #ffc94a55; }
+.v-c .alpha { right: 2.5%; top: 47%; width: 250px; }
+.v-c .alpha h4 { font-size: 11px; letter-spacing: .3em; color: #59607e; }
+.v-c .secret { display: flex; gap: 3px; margin: 6px 0 10px; }
+.v-c .secret span { width: 18px; height: 22px; display: grid; place-items: center; background: #ffffff08; border-radius: 3px; font-family: 'Bebas Neue'; font-size: 16px; color: transparent; }
+.v-c .secret span.vu { color: var(--or); }
+.v-c .lettres { grid-template-columns: repeat(7,1fr); gap: 4px; }
+.v-c .lettre { aspect-ratio: 1; border-radius: 5px; background: #ffffff06; font-family: 'Bebas Neue'; font-size: 16px; color: #454b66; }
+.v-c .lettre.eue { background: #ffc94a; color: #111; }
+.v-c .fil { display: block; right: 2.5%; top: 6%; width: 250px; height: 38%; overflow: hidden; -webkit-mask: linear-gradient(#000 70%, transparent); mask: linear-gradient(#000 70%, transparent); }
+.v-c .fil h4 { font-size: 11px; letter-spacing: .3em; color: #59607e; margin-bottom: 8px; }
+.v-c .fil .ligne { display: flex; gap: 10px; align-items: center; padding: 7px 10px; border-radius: 8px; background: #ffffff05; margin-bottom: 5px; font-size: 13px; animation: repArrive .4s; }
+.v-c .fil .ligne img { width: 26px; height: 26px; border-radius: 6px; object-fit: cover; }
+.v-c .fil .ligne b { font-family: 'Bebas Neue'; font-size: 19px; font-weight: 400; letter-spacing: .04em; margin-left: auto; color: #fff; }
+.v-c .fil .ligne.ko b { color: #ff4d6d; }
+.v-c .fil .ligne span { color: #7d84a6; }
+.v-c .coin { width: 40px; height: 40px; border-radius: 10px; background: #ffffff08; color: #7d84a6; }
+.v-c .coin.son { right: 20px; bottom: 20px; }
+.v-c .coin.quit { right: 70px; bottom: 20px; }
+
+/* ══════════════════════════════════════════════════════════════
+   D · LA TABLE — la bombe ROULE d'un joueur à l'autre
+   ══════════════════════════════════════════════════════════════
+   Vue du dessus : une table ovale, chacun à sa place. La bombe ne
+   pivote plus au centre, elle se DÉPLACE devant celui qui doit
+   répondre — impossible de ne pas voir à qui c'est. Chaque réponse
+   tombe en carte devant son auteur. */
+.v-d { background: radial-gradient(ellipse at 50% 45%, #1c1210, #0a0706 75%); font-family: 'Rajdhani'; color: #efe6d6; }
+.v-d .decor::before { content: ''; position: absolute; left: 50%; top: 47%; width: 70cqw; height: 56cqh; transform: translate(-50%,-50%); border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 40%, #3a1414, #1d0909 70%), repeating-radial-gradient(ellipse at 50% 50%, #ffffff03 0 2px, transparent 2px 5px);
+    box-shadow: 0 0 0 14px #2a1a10, 0 0 0 16px #ffc94a44, 0 0 0 30px #140c07, 0 40px 90px #000, inset 0 0 120px #000; }
+.v-d .decor::after { content: 'ボンバー'; position: absolute; left: 50%; top: 47%; transform: translate(-50%,-50%); font-family: 'Dela Gothic One'; font-size: 7cqw; color: #ffffff05; letter-spacing: .2em; }
+.v-d .pl .av { width: 86px; height: 86px; border-radius: 50%; border: 3px solid #2a1a10; box-shadow: 0 0 0 2px #ffc94a55, 0 12px 24px #000; transition: box-shadow .3s, transform .3s; }
+.v-d .pl .av img { border-radius: 50%; }
+.v-d .pl.actif .av { box-shadow: 0 0 0 3px var(--or), 0 0 34px #ffc94a88; transform: scale(1.08); }
+.v-d .pl .nom { margin-top: 8px; font-weight: 700; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: #cdbfa8; }
+.v-d .pl.actif .nom { color: var(--or); }
+.v-d .pl.moi .nom::before { content: '▸ '; color: var(--or); }
+.v-d .vies { gap: 3px; position: absolute; top: -6px; left: 50%; transform: translateX(-50%); }
+.v-d .vies i { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8a8a, #c8102e 60%, #6a0717); box-shadow: 0 2px 4px #000; }
+.v-d .vies i.perdu { background: #333; }
+.v-d .pl .rep, .v-d .pl .frappe { position: absolute; left: 50%; top: 40%; translate: calc(var(--dx) * 1px) calc(var(--dy) * 1px); transform: translate(-50%,-50%) rotate(var(--rot, -4deg)); font-family: 'Bebas Neue'; font-size: 20px; letter-spacing: .05em; color: #1a1210; background: var(--papier); padding: 6px 12px 4px; border-radius: 3px; box-shadow: 0 6px 14px #000a; }
+.v-d .pl .rep:empty, .v-d .pl .frappe:empty { display: none; }
+.v-d .pl .frappe { background: var(--or); }
+.v-d .pl .frappe:not(:empty) + .rep { display: none; }
+.v-d .pl .verrou { border-radius: 50%; background: #000b; color: #fff; font-size: 28px; }
+.v-d .bombe .corps { width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #777, #222 45%, #050505 75%); box-shadow: inset -5px -7px 12px #000, 0 16px 20px #000c; position: relative; animation: roule 1.2s linear infinite; }
+@keyframes roule { to { rotate: 360deg; } }
+.v-d .bombe .corps::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; border: 2px dashed #ffffff14; }
+.v-d .meche { position: absolute; left: 50%; top: -6px; width: calc(4px + var(--meche) * 40px); height: 3px; transform-origin: 0 50%; transform: translate(0,-6px) rotate(-90deg); background: #cdb88a; border-radius: 2px; }
+.v-d .flamme { position: absolute; right: -6px; top: 50%; width: 12px; height: 12px; transform: translateY(-50%); border-radius: 50%; background: radial-gradient(#fff, #ffcf6a 40%, #ff5a1a 65%, transparent 72%); box-shadow: 0 0 18px #ff8a2a; animation: flamme .1s infinite alternate; }
+.v-d .flash { background: radial-gradient(circle at calc(var(--bx) * 1%) calc(var(--by) * 1%), #fff 0, #ffc94a 10%, #c8102eaa 30%, transparent 60%); }
+.v-d .saisie { left: 50%; top: 47%; transform: translate(-50%,-50%); width: 30cqw; height: 52px; border-bottom: 2px solid #ffc94a66; font-family: 'Bebas Neue'; font-size: 32px; letter-spacing: .08em; color: var(--papier); }
+.v-d .saisie .ph { font: 600 15px 'Rajdhani'; letter-spacing: .25em; color: #ffffff40; text-transform: uppercase; }
+.v-d .saisie .cur { width: 2px; height: 26px; background: var(--or); margin-left: 3px; }
+.v-d .serie { position: absolute; left: 50%; top: calc(47% + 40px); transform: translateX(-50%); z-index: 6; font-size: 13px; letter-spacing: .5em; color: #ffc94a88; font-weight: 700; }
+.v-d .defis { left: 2%; bottom: 4%; display: flex; gap: 8px; }
+.v-d .defi { width: 150px; padding: 9px 11px; background: #1a120e; border: 1px solid #ffc94a22; border-radius: 4px; }
+.v-d .defi .t { font-size: 13px; font-weight: 600; display: flex; flex-direction: column; color: #cdbfa8; }
+.v-d .defi .t em { font-style: normal; color: var(--or); }
+.v-d .defi .t small { color: #6f6352; }
+.v-d .defi .barre-d { height: 3px; background: #ffffff10; margin-top: 6px; }
+.v-d .defi .barre-d span { background: var(--or); }
+.v-d .defi.fait { background: #3a2a10; }
+.v-d .alpha { right: 2%; top: 4%; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.v-d .alpha h4 { font-size: 11px; letter-spacing: .3em; color: #6f6352; }
+.v-d .secret { display: flex; gap: 2px; }
+.v-d .secret span { width: 16px; height: 20px; display: grid; place-items: center; font-family: 'Bebas Neue'; font-size: 16px; color: transparent; border-bottom: 2px solid #ffc94a44; }
+.v-d .secret span.vu { color: var(--or); }
+.v-d .lettres { grid-template-columns: repeat(11, 1fr); gap: 3px; }
+.v-d .lettre { width: 24px; height: 28px; border-radius: 3px; background: #1a120e; font-family: 'Bebas Neue'; font-size: 17px; color: #4a3f33; }
+.v-d .lettre.eue { background: var(--papier); color: #1a1210; }
+.v-d .coin { width: 40px; height: 40px; border-radius: 50%; background: #1a120e; color: #8a7c66; }
+.v-d .coin.son { left: 20px; top: 20px; }
+.v-d .coin.quit { left: 70px; top: 20px; }
+
+/* ══════════════════════════════════════════════════════════════
+   E · TYPO — le nom tapé EST l'écran, la mèche est son soulignement
+   ══════════════════════════════════════════════════════════════
+   Tout s'efface devant ce qui se tape : le nom en lettres de choc au
+   centre, et la mèche qui brûle SOUS lui, de droite à gauche. Les
+   joueurs deviennent de petites pastilles sur le pourtour. La piste
+   la plus radicale, et la plus lisible de loin. */
+.v-e { background: #0b0b0b; font-family: 'Rajdhani'; color: #f2ece0; }
+.v-e .decor { background: radial-gradient(circle at 50% 46%, #ffffff07, transparent 40%); }
+.v-e .pl { flex-direction: row; gap: 10px; padding: 5px 14px 5px 5px; border-radius: 40px; background: #161616; border: 1px solid #ffffff10; transition: all .35s; }
+.v-e .pl .av { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; }
+.v-e .pl .nom { font-weight: 700; font-size: 15px; letter-spacing: .06em; }
+.v-e .pl .infos { display: flex; flex-direction: column; align-items: flex-start; }
+.v-e .pl .rep { font-family: 'Bebas Neue'; font-size: 15px; color: #8a8478; letter-spacing: .05em; }
+.v-e .pl .frappe { display: none; }
+.v-e .pl.actif { background: var(--papier); color: #111; border-color: var(--papier); transform: translate(-50%,-50%) scale(1.12); }
+.v-e .pl.actif .rep { color: #555; }
+.v-e .pl.moi .nom::after { content: ' (toi)'; color: var(--or); font-weight: 500; }
+.v-e .pl.actif.moi .nom::after { color: var(--rouge); }
+.v-e .vies { gap: 3px; margin-left: 6px; }
+.v-e .vies i { width: 6px; height: 6px; border-radius: 50%; background: var(--rouge); }
+.v-e .vies i.perdu { background: #444; }
+.v-e .pl .verrou { border-radius: 50%; background: #000b; font-size: 18px; }
+.v-e .bombe { left: 50% !important; top: 27% !important; }
+.v-e .bombe .pivot { transform: none; }
+.v-e .bombe .corps { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #666, #1a1a1a 50%, #000); box-shadow: 0 10px 20px #000; position: relative; }
+.v-e .meche, .v-e .flamme { display: none; }
+.v-e .centre { position: absolute; left: 50%; top: 46%; transform: translate(-50%,-50%); text-align: center; z-index: 6; width: 80cqw; }
+.v-e .centre .qui { font-weight: 700; font-size: 16px; letter-spacing: .4em; text-transform: uppercase; color: #8a8478; }
+.v-e .centre .qui b { color: var(--or); }
+.v-e .centre .mot { font-family: 'Dela Gothic One'; font-size: clamp(40px, 9cqw, 120px); line-height: 1.05; min-height: 1.1em; margin: 12px 0 0; letter-spacing: .01em; word-break: break-word; }
+.v-e .centre .mot.vide { color: #2a2a2a; }
+.v-e .centre .souligne { height: 6px; margin: 10px auto 0; width: calc(var(--meche) * 60cqw); max-width: 60cqw; background: linear-gradient(90deg, #8a5a10, var(--or)); border-radius: 3px; position: relative; transition: width .1s linear; }
+.v-e .centre .souligne::after { content: ''; position: absolute; right: -8px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); border-radius: 50%; background: radial-gradient(#fff, #ffcf6a 40%, #ff5a1a 65%, transparent 72%); box-shadow: 0 0 20px #ff8a2a, 0 0 40px #ffc94a; animation: flamme .1s infinite alternate; }
+.v-e .centre .serie-e { margin-top: 18px; font-size: 13px; letter-spacing: .5em; color: #555; font-weight: 700; }
+.v-e .centre .mot.ok { color: var(--or); animation: motOk .5s; }
+@keyframes motOk { 30% { transform: scale(1.08); } }
+.v-e .flash { background: var(--rouge); }
+.v-e .saisie, .v-e .serie { display: none; }
+.v-e .defis { left: 50%; bottom: 4%; transform: translateX(-50%); display: flex; gap: 22px; }
+.v-e .defi { width: 120px; }
+.v-e .defi .t { font-size: 13px; font-weight: 600; color: #8a8478; display: flex; flex-direction: column; }
+.v-e .defi .t em { font-style: normal; color: #f2ece0; }
+.v-e .defi .t small { display: none; }
+.v-e .defi .barre-d { height: 2px; background: #222; margin-top: 6px; }
+.v-e .defi .barre-d span { background: var(--or); }
+.v-e .defi.fait .t { color: var(--or); }
+.v-e .alpha { right: 2.5%; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.v-e .alpha h4, .v-e .secret { display: none; }
+.v-e .lettres { grid-template-columns: 1fr; gap: 0; }
+.v-e .lettre { font-family: 'Dela Gothic One'; font-size: 15px; height: 25px; width: 25px; color: #2e2e2e; }
+.v-e .lettre.eue { color: var(--or); }
+.v-e .coin { width: 36px; height: 36px; color: #555; }
+.v-e .coin.son { left: 16px; top: 16px; }
+.v-e .coin.quit { left: 16px; bottom: 16px; }
+
+/* ══════════════════════════════════════════════════════════════
+   F · SUMI — l'encre et le sceau
+   ══════════════════════════════════════════════════════════════
+   Un ensō tracé au pinceau porte les joueurs ; la bombe est un sceau
+   vermillon, les réponses s'écrivent à la main (Yuji Syuku). Le
+   charbon et le rouge de cinabre, l'or réservé à qui tient la
+   bombe. La piste la plus « japon », sans tomber dans le folklore. */
+.v-f { background: radial-gradient(ellipse at 50% 45%, #1d1b18, #0d0c0b 75%); color: #ece4d4; font-family: 'Rajdhani'; }
+.v-f .decor svg { position: absolute; left: 50%; top: 44%; width: 39cqw; height: 57cqh; transform: translate(-50%,-50%); opacity: .45; }
+.v-f .decor::after { content: ''; position: absolute; inset: 0; background: radial-gradient(#ffffff06 1px, transparent 1px) 0 0 / 4px 4px; mix-blend-mode: overlay; }
+.v-f .pl .av { width: 84px; height: 84px; border-radius: 50%; filter: sepia(.25); box-shadow: 0 0 0 2px #0d0c0b, 0 0 0 3px #ece4d433; transition: all .35s; }
+.v-f .pl .av img { border-radius: 50%; }
+.v-f .pl.actif .av { filter: none; box-shadow: 0 0 0 3px #0d0c0b, 0 0 0 5px var(--or), 0 0 30px #ffc94a44; transform: scale(1.1); }
+.v-f .pl .nom { margin-top: 12px; font-size: 14px; letter-spacing: .2em; font-weight: 600; color: #c9c0ae; background: #0d0c0b; padding: 1px 8px; border-radius: 3px; }
+.v-f .pl.actif .nom { color: var(--or); }
+.v-f .pl.moi .nom::before { content: '我 '; font-family: 'Yuji Syuku'; color: #d8442c; letter-spacing: 0; }
+.v-f .vies { gap: 4px; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); background: #0d0c0b; padding: 2px 5px; border-radius: 6px; }
+.v-f .vies i { width: 9px; height: 9px; border-radius: 2px; background: #d8442c; transform: rotate(45deg); }
+.v-f .vies i.perdu { background: #333; }
+.v-f .pl .rep, .v-f .pl .frappe { font-family: 'Yuji Syuku'; font-size: 22px; margin-top: 4px; color: #ece4d4; background: #0d0c0bcc; padding: 0 8px; }
+.v-f .pl .frappe { color: var(--or); }
+.v-f .pl .rep:empty, .v-f .pl .frappe:empty { display: none; }
+.v-f .pl .frappe:not(:empty) + .rep { display: none; }
+.v-f .pl .verrou { border-radius: 50%; background: #0d0c0bcc; font-family: 'Yuji Syuku'; color: #d8442c; font-size: 32px; }
+.v-f .bombe .corps { width: 80px; height: 80px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #e05a3e, #b3271a 55%, #6e130b); box-shadow: inset 0 0 0 4px #00000033, 0 14px 30px #000; display: grid; place-items: center; position: relative; }
+.v-f .bombe .corps::before { content: '爆'; font-family: 'Yuji Syuku'; font-size: 40px; color: #f6e7d0; transform: rotate(calc(-1 * var(--angle))); transition: transform .45s; }
+.v-f .meche { position: absolute; left: 50%; top: -2px; width: calc(4px + var(--meche) * 46px); height: 3px; transform-origin: 0 50%; transform: translate(0,-2px) rotate(-90deg); background: #ece4d4; border-radius: 2px; opacity: .8; }
+.v-f .flamme { position: absolute; right: -6px; top: 50%; width: 12px; height: 12px; transform: translateY(-50%); border-radius: 50%; background: radial-gradient(#fff, #ffcf6a 40%, #ff5a1a 65%, transparent 72%); box-shadow: 0 0 16px #ff8a2a; animation: flamme .1s infinite alternate; }
+.v-f .flash { background: radial-gradient(circle, #d8442c, transparent 70%); }
+.v-f .saisie { left: 50%; bottom: 6%; transform: translateX(-50%); width: min(500px, 56cqw); height: 58px; font-family: 'Yuji Syuku'; font-size: 28px; color: #ece4d4; background: linear-gradient(90deg, transparent, #ece4d40c 20%, #ece4d40c 80%, transparent); border-top: 1px solid #ece4d422; border-bottom: 1px solid #ece4d422; }
+.v-f .saisie .ph { font: 600 15px 'Rajdhani'; letter-spacing: .3em; color: #ffffff30; }
+.v-f .saisie .cur { width: 2px; height: 26px; background: #d8442c; margin-left: 3px; }
+.v-f .serie { position: absolute; right: 3%; bottom: 6%; z-index: 6; writing-mode: vertical-rl; font-family: 'Yuji Syuku'; font-size: 20px; color: #ece4d455; letter-spacing: .3em; }
+.v-f .defis { left: 3%; top: 50%; transform: translateY(-50%); display: grid; gap: 14px; width: 220px; }
+.v-f .defi .t { font-size: 15px; color: #9b9282; display: flex; justify-content: space-between; }
+.v-f .defi .t em { font-style: normal; color: #ece4d4; }
+.v-f .defi .t small { color: #5a544a; }
+.v-f .defi .barre-d { height: 2px; background: #ece4d415; margin-top: 6px; }
+.v-f .defi .barre-d span { background: #d8442c; }
+.v-f .defi.fait .t { color: var(--or); }
+.v-f .alpha { right: 3%; top: 50%; transform: translateY(-50%); width: 200px; }
+.v-f .alpha h4 { font: 400 13px 'Yuji Syuku'; color: #9b9282; text-align: center; }
+.v-f .secret { display: flex; justify-content: center; gap: 4px; margin: 8px 0 16px; }
+.v-f .secret span { width: 18px; height: 24px; display: grid; place-items: center; font-family: 'Yuji Syuku'; font-size: 17px; color: transparent; border-bottom: 1px solid #ece4d433; }
+.v-f .secret span.vu { color: #d8442c; }
+.v-f .lettres { grid-template-columns: repeat(5,1fr); gap: 4px; }
+.v-f .lettre { aspect-ratio: 1; font-family: 'Yuji Syuku'; font-size: 19px; color: #3a3631; }
+.v-f .lettre.eue { color: #ece4d4; background: radial-gradient(circle, #d8442c55, transparent 70%); }
+.v-f .coin { width: 38px; height: 38px; color: #5a544a; }
+.v-f .coin.son { left: 18px; top: 18px; }
+.v-f .coin.quit { left: 18px; bottom: 18px; }
+
+/* ══════════════════════════════════════════════════════════════
+   TÉLÉPHONE — chaque piste se replie d'elle-même (requête de conteneur)
+   ══════════════════════════════════════════════════════════════
+   Règle commune : les défis montent en bandeau de pastilles, l'alphabet
+   descend en une ligne au-dessus du champ, le cercle se resserre. Le
+   champ reste en bas, à portée du pouce. */
+@container scene (max-width: 600px) {
+    .scene .defis { left: 12px !important; right: 12px !important; top: 64px !important; bottom: auto !important; width: auto !important; transform: none !important; display: flex !important; gap: 6px !important; overflow: hidden; }
+    .scene .defi { flex: 1; min-width: 0; padding: 6px 7px !important; width: auto !important; }
+    .scene .defi .t { font-size: 11px !important; flex-direction: column !important; line-height: 1.15; }
+    .scene .defi .t small { display: none !important; }
+    .scene .alpha { left: 12px !important; right: 12px !important; top: auto !important; bottom: 96px !important; width: auto !important; transform: none !important; padding: 0 !important; background: none !important; border: none !important; box-shadow: none !important; display: block !important; }
+    .scene .alpha h4, .scene .secret { display: none !important; }
+    .scene .lettres { grid-template-columns: repeat(11, 1fr) !important; gap: 3px !important; }
+    .scene .lettre { width: auto !important; height: 26px !important; aspect-ratio: auto !important; font-size: 14px !important; }
+    .scene .saisie { bottom: 26px !important; top: auto !important; width: calc(100% - 24px) !important; height: 56px !important; font-size: 24px !important; transform: translateX(-50%) !important; }
+    .scene .serie { bottom: 156px !important; top: auto !important; }
+    .scene .pl .av { width: 58px !important; height: 58px !important; }
+    .scene .pl .nom { font-size: 11px !important; letter-spacing: .06em !important; }
+    .scene .pl .rep, .scene .pl .frappe { font-size: 15px !important; }
+    .scene .bombe .corps { transform: scale(.75); }
+    .scene .coin.quit { display: none; }
+    .scene .fil { display: none !important; }
+    .v-b .pl .rep, .v-b .pl .frappe { margin-top: 34px !important; padding: 3px 8px !important; }
+    .v-c .pl { width: 60px !important; }
+    .v-c .pl .av { width: 50px !important; height: 50px !important; border-radius: 10px !important; }
+    .v-c .pl .rep, .v-c .pl .frappe { font-size: 13px !important; min-height: 28px; }
+    .v-c .titre-tv { top: 140px !important; } .v-c .coin.son { display: none; } .v-c .titre-tv span { font-size: 28px !important; }
+    .v-c .saisie { left: 50% !important; }
+    .v-c .vies { right: 6px !important; } .v-c .vies i { width: 10px !important; }
+    .v-d .saisie { top: auto !important; transform: translateX(-50%) !important; border: 1px solid #ffc94a55; border-radius: 8px; background: #0a0706; }
+    .v-d .decor::before { width: 82cqw; height: 52cqh; top: 45%; }
+    .v-e .pl { padding: 3px 9px 3px 3px; } .v-e .pl .av { width: 30px !important; height: 30px !important; }
+    .v-e .pl .infos .rep { display: none; }
+    .v-e .centre { top: 50%; } .v-e .bombe { top: 34% !important; }
+    .v-e .alpha { display: block !important; }
+    .v-e .lettres { display: flex !important; justify-content: space-between; }
+    .v-f .serie { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="banc">
+    <div>
+        <div class="barre">
+            <h1>💣 BombAnime — refonte</h1>
+            <div class="pistes" id="pistes"></div>
+            <div class="devices"><button data-d="bureau" class="on">Bureau</button><button data-d="tel">Téléphone</button></div>
+        </div>
+        <div class="note" id="note"></div>
+    </div>
+    <div class="vue" id="vue"><div class="cadre" id="cadre"></div></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// Les six pistes. `dispo` place les joueurs, `bombe` dit si elle
+// pivote au centre ou roule jusqu'au joueur.
+// ══════════════════════════════════════════════════════════════
+const PISTES = [
+    { id: 'a', nom: "L'arène d'or", dispo: 'cercle', bombe: 'pivote',
+      note: "<b>Même jeu, en mieux.</b> Le noir et l'or du salon de l'hôte. Médaillons ronds cerclés d'or, un anneau fin qui s'allume vers celui qui tient la bombe, panneaux en verre fumé. La piste la moins risquée." },
+    { id: 'b', nom: 'Papier', dispo: 'cercle', bombe: 'pivote',
+      note: "<b>La DA de l'accueil en pleine partie.</b> Papier, encre, pavés à tranche, police de choc. Les joueurs sont des cases de manga, la réponse sort en bulle, la bombe est dessinée à l'encre. La seule piste claire." },
+    { id: 'c', nom: 'Plateau TV', dispo: 'rangee', bombe: 'roule-haut',
+      note: "<b>Pensée pour le live.</b> Les joueurs en rangée de pupitres, comme un jeu télévisé : ça se lit de gauche à droite et aucun nom n'est coupé. Un projecteur suit la bombe. À droite, le fil des réponses pour le spectateur arrivé en retard." },
+    { id: 'd', nom: 'La table', dispo: 'table', bombe: 'roule',
+      note: "<b>La bombe ROULE jusqu'au joueur.</b> Vue du dessus, une table ovale. On ne lit plus un angle au centre : la bombe est physiquement devant celui qui doit répondre. Chaque réponse tombe en carte devant son auteur." },
+    { id: 'e', nom: 'Typo', dispo: 'bord', bombe: 'fixe',
+      note: "<b>Le nom tapé EST l'écran.</b> Il s'écrit en lettres de choc au centre, et la mèche brûle sous lui comme un soulignement. Les joueurs deviennent des pastilles sur le pourtour. La plus radicale, et la plus lisible de loin (stream)." },
+    { id: 'f', nom: 'Sumi', dispo: 'cercle', bombe: 'pivote',
+      note: "<b>L'encre et le sceau.</b> Un ensō au pinceau porte les joueurs, la bombe est un sceau vermillon marqué 爆, les réponses s'écrivent à la main. Charbon et cinabre, l'or réservé à qui tient la bombe." },
+];
+
+// ══════════════════════════════════════════════════════════════
+// LA PARTIE SIMULÉE — la même pour les six pistes
+// ══════════════════════════════════════════════════════════════
+const JOUEURS = [
+    { nom: 'naahas', img: 'edward', moi: true },
+    { nom: 'Hokage573', img: 'naruto' },
+    { nom: 'Senpai425', img: 'makima' },
+    { nom: 'Kuro', img: 'levi' },
+    { nom: 'Shinobi172', img: 'rem' },
+    { nom: 'Ronin419', img: 'gojo' },
+];
+const POOL = ['RANMARU','KAKASHI','ITACHI','JIRAIYA','TSUNADE','MINATO','KUSHINA','NAGATO','KONAN','SHIKAMARU','CHOJI','NEJI','TENTEN','ROCK LEE','GAARA','KANKURO','TEMARI','HAKU','ZABUZA','KISAME','DEIDARA','SASORI','HIDAN','KAKUZU','OROCHIMARU','KABUTO','YAMATO','SAI','HINATA','KIBA','SHINO','OBITO','MADARA','HASHIRAMA','TOBIRAMA','HIRUZEN','KILLER BEE','MIGHT GUY','FU','UTAKATA','YAGURA','ROSHI','HAN','KURAMA'];
+const LETTRES = 'ABCDEFGHIJKMNORSTUYZ'.split('').concat(['L']).sort();
+const SECRET = 'RANMARU';
+const DEFIS = [
+    { t: 'persos en', l: 'E', n: 3 },
+    { t: 'perso en', l: 'U', n: 1 },
+    { t: "persos d'affilée", l: '', n: 10 },
+    { t: 'perso avec', l: '+7 lettres', n: 1 },
+];
+
+const etat = {
+    actif: 0, vies: JOUEURS.map(() => 2), reps: JOUEURS.map(() => ''), frappe: '',
+    cites: new Set(), alpha: new Set(['A','K','I','H','S','T']), defis: [1, 0, 4, 0], fil: [], tour: 0,
+};
+
+let piste = PISTES[0], device = 'bureau';
+let scene, positions = [];
+
+function placer(n, dispo, tel) {
+    const p = [];
+    for (let i = 0; i < n; i++) {
+        const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
+        if (dispo === 'rangee') p.push({ x: tel ? 10 + i * (80 / (n - 1)) : 25 + i * (50 / (n - 1)), y: tel ? 62 : 77 });
+        else if (dispo === 'table') p.push({ x: 50 + Math.cos(a) * (tel ? 36 : 39), y: 46 + Math.sin(a) * (tel ? 26 : 33) });
+        else if (dispo === 'bord') p.push({ x: 50 + Math.cos(a) * (tel ? 34 : 38), y: 46 + Math.sin(a) * (tel ? 30 : 36) });
+        else p.push({ x: 50 + Math.cos(a) * (tel ? 31 : 19), y: (tel ? 45 : 44) + Math.sin(a) * (tel ? 23 : 28) });
+    }
+    return p;
+}
+
+const CADENAS = '<svg viewBox="0 0 24 24" width="38%" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor" stroke="none"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
+const ICO_SON = '<svg viewBox="0 0 24 24" width="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+const ICO_SORTIE = '<svg viewBox="0 0 24 24" width="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg>';
+const ENSO = '<svg viewBox="0 0 200 200" preserveAspectRatio="none"><defs><filter id="pinceau"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter></defs><path d="M100 12 A88 88 0 1 1 30 46" fill="none" stroke="#ece4d4" stroke-width="7" stroke-linecap="round" filter="url(#pinceau)"/></svg>';
+
+function monter() {
+    const cadre = document.getElementById('cadre');
+    const tel = device === 'tel';
+    positions = placer(JOUEURS.length, piste.dispo, tel);
+    cadre.className = 'cadre' + (tel ? ' tel' : '');
+    cadre.innerHTML = `
+    <div class="scene v-${piste.id}" id="scene">
+        <div class="decor">${piste.id === 'f' ? ENSO : ''}</div>
+        <div class="arene">
+            ${JOUEURS.map((j, i) => `
+            <div class="pl${j.moi ? ' moi' : ''}${positions[i].y > 50 ? ' bas' : ''}" data-i="${i}" style="--x:${positions[i].x};--y:${positions[i].y};--dx:${(50 - positions[i].x) * (tel ? 3.9 : 14.4) * 0.62};--dy:${(46 - positions[i].y) * (tel ? 8.44 : 8.1) * 0.66};--rot:${(i % 2 ? 4 : -4)}deg">
+                <div class="av"><img src="/${j.img}.webp" alt=""><div class="vies">${'<i></i>'.repeat(2)}</div><div class="verrou">${CADENAS}</div></div>
+                ${piste.id === 'e' ? `<div class="infos"><div class="nom">${j.nom}</div><div class="frappe"></div><div class="rep"></div></div>` : `<div class="nom">${j.nom}</div><div class="frappe"></div><div class="rep"></div>`}
+            </div>`).join('')}
+            <div class="bombe"><div class="pivot"><div class="corps"></div><div class="meche"><span class="flamme"></span></div></div></div>
+        </div>
+        ${piste.id === 'c' ? '<div class="titre-tv"><b>BOMBANIME · MANCHE 2</b><span>NARUTO</span></div>' : ''}
+        ${piste.id === 'e' ? '<div class="centre"><div class="qui"></div><div class="mot vide"></div><div class="souligne"></div><div class="serie-e">NARUTO · MANCHE 2</div></div>' : ''}
+        <div class="serie">NARUTO</div>
+        <div class="saisie"><span class="txt"></span><span class="cur"></span></div>
+        <aside class="defis">
+            ${DEFIS.map((d, i) => `<div class="defi" data-i="${i}"><div class="t"><span>${d.n} ${d.t} <em>${d.l}</em></span><small></small></div><div class="barre-d"><span></span></div></div>`).join('')}
+            <div class="defi" data-i="4"><div class="t"><span>Secret guess</span><small></small></div><div class="barre-d"><span style="--p:.4"></span></div></div>
+        </aside>
+        <aside class="alpha"><h4>SECRET GUESS</h4><div class="secret">${SECRET.split('').map(c => `<span>${c}</span>`).join('')}</div>
+            <div class="lettres">${LETTRES.map(l => `<div class="lettre" data-l="${l}">${l}</div>`).join('')}</div></aside>
+        <div class="fil"><h4>EN DIRECT</h4><div class="lignes"></div></div>
+        <div class="coin son">${ICO_SON}</div><div class="coin quit">${ICO_SORTIE}</div>
+        <div class="flash"></div>
+    </div>`;
+    scene = document.getElementById('scene');
+    ajuster();
+    peindre(true);
+}
+
+function ajuster() {
+    const vue = document.getElementById('vue'), cadre = document.getElementById('cadre');
+    const tel = device === 'tel';
+    const W = tel ? 390 : 1440, H = tel ? 844 : 810;
+    const k = Math.min((vue.clientWidth - 40) / W, (vue.clientHeight - 40) / H);
+    cadre.style.width = W + 'px'; cadre.style.height = H + 'px';
+    cadre.style.transform = `scale(${k}) translate(-50%, -50%)`;
+}
+
+function bombePos() {
+    const p = positions[etat.actif];
+    if (piste.bombe === 'roule') return { x: p.x + (50 - p.x) * 0.3, y: p.y + (46 - p.y) * 0.34 };
+    if (piste.bombe === 'roule-haut') return { x: p.x, y: device === 'tel' ? 47 : 57 };
+    if (piste.bombe === 'fixe') return { x: 50, y: 27 };
+    return { x: 50, y: 44 };
+}
+let angleCumul = 0;
+function peindre(initial) {
+    if (!scene) return;
+    const b = bombePos(), p = positions[etat.actif];
+    // L'angle de la mèche vers le joueur actif, en tournant toujours dans le même sens.
+    let cible = Math.atan2(p.y - b.y, (p.x - b.x) * 1.6) * 180 / Math.PI + 90;
+    if (piste.bombe === 'roule-haut') cible = 180;
+    let d = ((cible - angleCumul) % 360 + 540) % 360 - 180;
+    angleCumul += d;
+    scene.style.setProperty('--bx', b.x); scene.style.setProperty('--by', b.y);
+    scene.style.setProperty('--angle', angleCumul + 'deg');
+    scene.querySelectorAll('.pl').forEach((el, i) => {
+        el.classList.toggle('actif', i === etat.actif);
+        el.classList.toggle('mort', etat.vies[i] <= 0);
+        el.querySelectorAll('.vies i').forEach((v, k) => v.classList.toggle('perdu', k >= etat.vies[i]));
+        el.querySelector('.frappe').textContent = i === etat.actif ? etat.frappe : '';
+        const rep = el.querySelector('.rep');
+        if (rep.textContent !== etat.reps[i]) { rep.textContent = etat.reps[i]; rep.classList.remove('neuf'); void rep.offsetWidth; rep.classList.add('neuf'); }
+    });
+    const moi = JOUEURS[etat.actif].moi;
+    scene.querySelector('.saisie .txt').innerHTML = moi ? (etat.frappe || '') : '<span class="ph">' + JOUEURS[etat.actif].nom + ' cherche…</span>';
+    scene.querySelector('.saisie .cur').style.display = moi ? '' : 'none';
+    scene.querySelectorAll('.lettre').forEach(l => l.classList.toggle('eue', etat.alpha.has(l.dataset.l)));
+    scene.querySelectorAll('.secret span').forEach(s => s.classList.toggle('vu', etat.alpha.has(s.textContent)));
+    scene.querySelectorAll('.defi').forEach((el, i) => {
+        if (i > 3) return;
+        const pr = Math.min(1, etat.defis[i] / DEFIS[i].n);
+        el.querySelector('.barre-d span').style.setProperty('--p', pr);
+        el.querySelector('small').textContent = Math.min(etat.defis[i], DEFIS[i].n) + '/' + DEFIS[i].n;
+        el.classList.toggle('fait', pr >= 1);
+    });
+    if (piste.id === 'e') {
+        const c = scene.querySelector('.centre');
+        c.querySelector('.qui').innerHTML = (moi ? '<b>À toi</b>' : '<b>' + JOUEURS[etat.actif].nom + '</b> cherche');
+        const mot = c.querySelector('.mot');
+        mot.textContent = etat.frappe || '…'; mot.classList.toggle('vide', !etat.frappe); if (!etat.frappe) mot.classList.remove('ok');
+    }
+    const lignes = scene.querySelector('.fil .lignes');
+    if (lignes) lignes.innerHTML = etat.fil.slice(0, 9).map(f => `<div class="ligne${f.ko ? ' ko' : ''}"><img src="/${JOUEURS[f.i].img}.webp"><span>${JOUEURS[f.i].nom}</span><b>${f.n}</b></div>`).join('');
+}
+
+// ── La boucle de jeu ──
+const attendre = ms => new Promise(r => setTimeout(r, ms));
+let meche = 1, mecheDuree = 3000, mecheDebut = 0;
+function tickMeche() {
+    if (scene) {
+        meche = Math.max(0, 1 - (performance.now() - mecheDebut) / mecheDuree);
+        scene.style.setProperty('--meche', meche.toFixed(3));
+    }
+    requestAnimationFrame(tickMeche);
+}
+requestAnimationFrame(tickMeche);
+
+function suivant() {
+    let n = etat.actif;
+    do { n = (n + 1) % JOUEURS.length; } while (etat.vies[n] <= 0);
+    etat.actif = n;
+}
+async function taper(mot) {
+    etat.frappe = '';
+    for (const c of mot) { etat.frappe += c; peindre(); await attendre(70 + Math.random() * 60); }
+}
+async function boucle() {
+    while (true) {
+        etat.tour++;
+        mecheDebut = performance.now(); mecheDuree = 3200 + Math.random() * 900;
+        etat.frappe = ''; peindre();
+        const explose = etat.tour % 7 === 0;
+        const refuse = etat.tour % 5 === 2;
+        await attendre(450 + Math.random() * 300);
+        if (refuse && etat.cites.size) {
+            const deja = [...etat.cites][0];
+            await taper(deja);
+            const el = scene && scene.querySelector(`.pl[data-i="${etat.actif}"]`);
+            if (el) { el.classList.remove('refus'); void el.offsetWidth; el.classList.add('refus'); }
+            etat.fil.unshift({ i: etat.actif, n: deja, ko: true });
+            await attendre(700);
+            etat.frappe = ''; peindre();
+            await attendre(250);
+        }
+        if (explose) {
+            await taper(POOL[Math.floor(Math.random() * POOL.length)].slice(0, 3));
+            const reste = mecheDebut + mecheDuree - performance.now();
+            await attendre(Math.max(0, reste));
+            scene && scene.classList.remove('boum'); void (scene && scene.offsetWidth); scene && scene.classList.add('boum');
+            etat.vies[etat.actif]--;
+            etat.frappe = ''; peindre();
+            await attendre(1100);
+            scene && scene.classList.remove('boum');
+            if (etat.vies.filter(v => v > 0).length <= 2) { etat.vies = JOUEURS.map(() => 2); }
+            suivant(); peindre();
+            continue;
+        }
+        const libres = POOL.filter(n => !etat.cites.has(n));
+        if (!libres.length) etat.cites.clear();
+        const nom = (libres.length ? libres : POOL)[Math.floor(Math.random() * (libres.length || POOL.length))];
+        await taper(nom);
+        await attendre(180);
+        etat.cites.add(nom);
+        etat.reps[etat.actif] = nom;
+        etat.fil.unshift({ i: etat.actif, n: nom });
+        if (JOUEURS[etat.actif].moi) {
+            for (const c of nom) if (/[A-Z]/.test(c)) etat.alpha.add(c);
+            if (nom.startsWith('E')) etat.defis[0]++;
+            if (nom.startsWith('U')) etat.defis[1]++;
+            etat.defis[2]++;
+            if (nom.replace(/ /g, '').length >= 7) etat.defis[3]++;
+            if (etat.alpha.size >= LETTRES.length) { etat.alpha = new Set(['A']); etat.defis = [0, 0, 0, 0]; }
+        }
+        if (piste.id === 'e') { const m = scene.querySelector('.mot'); m.classList.remove('ok'); void m.offsetWidth; m.classList.add('ok'); }
+        peindre();
+        await attendre(piste.id === 'e' ? 650 : 350);
+        suivant(); peindre();
+    }
+}
+
+// ── Le banc ──
+const pistesEl = document.getElementById('pistes');
+pistesEl.innerHTML = PISTES.map(p => `<button data-p="${p.id}"><b>${p.id.toUpperCase()}</b>${p.nom}</button>`).join('');
+function choisir(id) {
+    piste = PISTES.find(p => p.id === id) || PISTES[0];
+    pistesEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === piste.id));
+    document.getElementById('note').innerHTML = piste.note;
+    location.hash = piste.id + (device === 'tel' ? '-tel' : '');
+    monter();
+}
+pistesEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) choisir(b.dataset.p); });
+document.querySelector('.devices').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    device = b.dataset.d;
+    document.querySelectorAll('.devices button').forEach(x => x.classList.toggle('on', x === b));
+    choisir(piste.id);
+});
+addEventListener('resize', ajuster);
+addEventListener('keydown', e => {
+    const i = PISTES.indexOf(piste);
+    if (e.key === 'ArrowRight') choisir(PISTES[(i + 1) % PISTES.length].id);
+    if (e.key === 'ArrowLeft') choisir(PISTES[(i + PISTES.length - 1) % PISTES.length].id);
+});
+const h = location.hash.slice(1).split('-');
+if (h[1] === 'tel') { device = 'tel'; document.querySelectorAll('.devices button').forEach(x => x.classList.toggle('on', x.dataset.d === 'tel')); }
+choisir(h[0] || 'a');
+boucle();
+</script>
+</body>
+</html>

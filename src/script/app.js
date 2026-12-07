@@ -1943,6 +1943,17 @@ createApp({
             soundMuted: localStorage.getItem('soundMuted') === 'true',
             soundVolume: parseInt(localStorage.getItem('soundVolume')) || 50,
 
+            // 🎴 BombAnime, la peau PAPIER (7 déc. 2026). `false` rend l ancienne
+            // peau telle quelle : tout le neuf vit à côté, rien n a été retiré.
+            bombPapier: true,
+            // Clair ou sombre : une préférence d écran, propre à chaque joueur.
+            bombTheme: localStorage.getItem('sm-bomb-theme') === 'nuit' ? 'nuit' : 'papier',
+            bpPose: null,        // la disposition calculée (bpDisposer)
+            bpAngle: 0,          // angle CUMULÉ de la mèche : elle tourne par le plus court
+            bpAnim: {},          // playerId → classes d effet (blesse, pulse…) — réactives,
+                                 // sinon Vue les effacerait en repeignant la classe
+            bpBombeAnim: '',     // 'saute' | 'revient'
+
             // 📱 Responsive
             isMobile: window.innerWidth <= 768,
             // La largeur suivie de près : la liaison change de sens au même
@@ -2499,6 +2510,32 @@ createApp({
     },
 
     computed: {
+
+        // 🎴 BombAnime Papier — la mèche-corde, presque droite (un serpent à
+        // peine marqué : deux inflexions de 4 unités, la pointe dans l axe),
+        // allongée de `k` selon la distance aux joueurs.
+        bpMecheD() {
+            const p = this.bpPose, b = this.bombanime;
+            if (!p) return "M0 0";
+            // La longueur du PORTEUR (ks), sinon la moyenne — bombe pointée en haut.
+            const i = b.bombPointingUp ? -1 : b.playersData.findIndex(q => q.playerId === b.currentPlayerId);
+            const k = p.ks && i >= 0 && p.ks[i] ? p.ks[i] : p.k;
+            const y = v => (v * k).toFixed(1);
+            return `M0 0 C 4.5 ${y(-12)}, -4.5 ${y(-25)}, 0 ${y(-33)} S 3 ${y(-44)}, 0 ${y(-46)}`;
+        },
+        // Le bouton « quitter » vit HORS de l enveloppe Papier (il est commun à
+        // tous les modes) : il reçoit donc lui-même le thème, pour ses variables.
+        bpQuitClasse() {
+            return this.lobbyMode === 'bombanime' && this.bombPapier
+                ? ['bp-racine', 'bp-quitter', 'th-' + this.bombTheme] : '';
+        },
+        // Orange à 5 s, rouge à 2 s : les seuils du jeu d avant, et ceux du tic-tac.
+        bpEtatBombe() {
+            if (this.bpBombeAnim === 'saute') return '';
+            const t = this.bombanime.timeRemaining;
+            if (this.bombanime.bombPointingUp || t === undefined || t === null) return '';
+            return t <= 2 ? 'critique' : t <= 5 ? 'chaud' : '';
+        },
 
         // 🖼️ Le bilan de la galerie du Rush, pour l'en-tête du panneau.
         // ⚠️ Il se compte sur la galerie et non sur le classement : celui-ci
@@ -4673,6 +4710,22 @@ createApp({
     },
 
     watch: {
+
+        // 🎴 BombAnime Papier : refaire la disposition quand le nombre de
+        // joueurs change (et donc au premier affichage), pointer la mèche
+        // sur le porteur, repartir la mèche à chaque tour, fêter la vie.
+        'bombanime.playersData.length'() {
+            if (this.lobbyMode === 'bombanime' && this.bombPapier) this.$nextTick(() => this.bpDisposer());
+        },
+        'bombanime.currentPlayerId'() {
+            if (this.bombPapier) this.bpOrienter();
+        },
+        'bombanime.mecheCle'() {
+            this._bpMeche = { t0: performance.now(), part: this.mechePart(), dur: Math.max(.05, this.bombanime.mecheDepart || 0) * 1000 };
+        },
+        'bombanime.lifeGainedPlayerId'(id) {
+            if (id && this.bombPapier) this.$nextTick(() => this.bpGagnerVie(id));
+        },
 
         // ⚠️ LE PASSAGE DE TOUR SE JOUE EN CLASSES, PAS EN RENDU. Le halo
         // du camp qui prend la main et le retrait de celui qui la rend
@@ -13983,6 +14036,8 @@ createApp({
                 
                 this.bombanime.currentPlayerId = data.currentPlayerId;
                 this.bombanime.bombPointingUp = false; // La bombe tourne vers le joueur
+                // 🎴 Papier : le froissement du passage de main
+                if (this.bombPapier && !isFirstTurn) this.bpSon('passe');
 
                 // ⚠️ On prend ce que le SERVEUR annonce, pas « timer ». En mèche
                 // continue le temps ne repart pas avec le tour : recopier timer
@@ -14045,7 +14100,9 @@ createApp({
                     // Le minuteur est nomme et annule a chaque tour : une suite
                     // rapide ne doit pas empiler deux sons l un sur l autre.
                     clearTimeout(this._bombTourSon);
-                    if (this.bombanime.isMyTurn) {
+                    const dejaJoue = this._bombTourSonDeja;
+                    this._bombTourSonDeja = false;
+                    if (this.bombanime.isMyTurn && !dejaJoue) {
                         this._bombTourSon = setTimeout(() => {
                             if (this.bombanime.isMyTurn) this.playSound(this.sounds.bombanimePlayerTurn);
                         }, 110);
@@ -14082,12 +14139,18 @@ createApp({
                 
                 // 🖼️ Afficher l'image du personnage
                 if (data.characterImage && this.bombanime.showCharacterImages !== false) {
-                    this.showBombanimeCharacterFlash(data.characterImage, data.name);
+                    // ⏸️ Image du perso cité SUSPENDUE le 7 déc. (Adem) : seule la série
+                    // Naruto en a. Retirer « false && » pour la rallumer — le serveur
+                    // l envoie toujours, bpApparaitre est intact.
+                    if (false && this.bombPapier) this.bpApparaitre(data.characterImage, data.playerId);
+                    else this.showBombanimeCharacterFlash(data.characterImage, data.name);
                 }
-                
-                // 🔊 Stopper le tictac + son de passage de tour
+
+                // 🔊 Stopper le tictac + son de passage de tour (Papier : le tampon
+                // ici, le froissement au tour suivant)
                 this.stopBombTicking();
-                this.playSound(this.sounds.bombanimePass);
+                if (this.bombPapier) this.bpSon('bon');
+                else this.playSound(this.sounds.bombanimePass);
                 
                 // DEBUG: Afficher le temps restant
                 if (data.playerId === this.playerId && data.debugTimeRemainingMs !== undefined) {
@@ -14124,8 +14187,16 @@ createApp({
                 // Tourner la bombe IMMÉDIATEMENT vers le prochain joueur
                 if (data.nextPlayerId) {
                     this.bombanime.currentPlayerId = data.nextPlayerId;
+                    // 🔊 « C est ton tour » part ICI, avec la bombe qui pivote vers
+                    // moi (7 déc.) — et non plus au turn-start, qui arrive 150 ms
+                    // plus tard, plus 110 ms d attente : il tombait un quart de
+                    // seconde après qu on ait vu la bombe arriver. Le turn-start
+                    // sait qu il a déjà été joué (`_bombTourSonDeja`).
+                    clearTimeout(this._bombTourSon);
+                    this._bombTourSonDeja = data.nextPlayerId === this.playerId;
+                    if (this._bombTourSonDeja) this.playSound(this.sounds.bombanimePlayerTurn);
                 }
-                
+
                 // Mettre à jour mon alphabet et animer les nouvelles lettres si c'était ma réponse
                 if (data.playerId === this.playerId) {
                     // Trouver les nouvelles lettres (pas encore dans myAlphabet)
@@ -14208,7 +14279,7 @@ createApp({
                     this.bombanime.dejaCitePlayerId = null;
                     this.$nextTick(() => {
                         const slot = document.querySelector(
-                            '.bombanime-player-slot[data-player-id="' + data.playerId + '"]');
+                            '.bombanime-player-slot[data-player-id="' + data.playerId + '"], .bp-pl[data-player-id="' + data.playerId + '"]');
                         if (slot) void slot.offsetWidth;
                         this.bombanime.dejaCitePlayerId = data.playerId;
                     });
@@ -14228,7 +14299,10 @@ createApp({
                     this.playSound(this.sounds.bombanimeWrong);
                     
                     // Personnage non reconnu: shake le joueur (visible par tous)
-                    if (playerSlot) {
+                    // 🎴 Papier : par `bpAnim`, une classe posée à la main serait
+                    // effacée au premier repeint de Vue.
+                    if (this.bombPapier) this.bpJouer(data.playerId, 'shake-error', 400);
+                    else if (playerSlot) {
                         playerSlot.classList.add('shake-error');
                         setTimeout(() => playerSlot.classList.remove('shake-error'), 400);
                     }
@@ -14244,7 +14318,8 @@ createApp({
                     }
                 } else {
                     // Autres erreurs: shake le joueur et afficher le message
-                    if (playerSlot) {
+                    if (this.bombPapier) this.bpJouer(data.playerId, 'shake-error', 400);
+                    else if (playerSlot) {
                         playerSlot.classList.add('shake-error');
                         setTimeout(() => playerSlot.classList.remove('shake-error'), 400);
                     }
@@ -14305,10 +14380,17 @@ createApp({
                 
                 // 🔊 Son d'explosion
                 this.stopBombTicking();
-                this.playSound(this.sounds.bombanimeExplosion);
-
-                // 💥 Et l éclat au centre, en même temps que le son.
-                this.eclatBombe();
+                if (this.bombPapier) {
+                    // 🎴 Papier : la bombe se pulvérise, le cœur se brise, le
+                    // portrait se fissure. Lancé AVANT la mise à jour des vies
+                    // (50 ms plus bas) : le cœur à briser est encore plein.
+                    this.bpSon('boum');
+                    this.bpExploser(data);
+                } else {
+                    this.playSound(this.sounds.bombanimeExplosion);
+                    // 💥 Et l éclat au centre, en même temps que le son.
+                    this.eclatBombe();
+                }
                 
                 // 🆕 Garder la tentative de réponse du joueur qui explose
                 const explodingPlayer = this.bombanime.playersData.find(p => p.playerId === data.playerId);
@@ -14404,13 +14486,16 @@ createApp({
                 });
                 
                 // 🎯 Animation gain de vie via Vue (réactive)
+                // ⚠️ DIRECTE, comme le bonus d un défi (7 déc.) : elle attendait
+                // 200 ms, le temps que le nouveau cœur arrive avec playersData.
+                // On pose plutôt les vies tout de suite depuis `newLives`, et le
+                // cœur neuf est là pour l animation dès le rendu suivant.
+                const gagnant = this.bombanime.playersData.find(p => p.playerId === data.playerId);
+                if (gagnant && typeof data.newLives === 'number') gagnant.lives = data.newLives;
+                this.bombanime.lifeGainedPlayerId = data.playerId;
                 setTimeout(() => {
-                    this.bombanime.lifeGainedPlayerId = data.playerId;
-                    
-                    setTimeout(() => {
-                        this.bombanime.lifeGainedPlayerId = null;
-                    }, 800);
-                }, 200);
+                    if (this.bombanime.lifeGainedPlayerId === data.playerId) this.bombanime.lifeGainedPlayerId = null;
+                }, 800);
                 
                 // Mettre à jour les vies dans playersData pour tous
                 const player = this.bombanime.playersData.find(p => p.playerId === data.playerId);
@@ -16578,6 +16663,8 @@ createApp({
         // 🔄 Mise à jour effets crack/shatter - vérifie le DOM, pas les classes
         updateBombanimeEffects() {
             if (!this.bombanime.active) return;
+            // 🎴 Papier : ses fissures à elle, tracées sur le portrait carré.
+            if (this.bombPapier) { this.$nextTick(() => this.bpFentes()); return; }
             this.$nextTick(() => {
                 this.bombanime.playersData.forEach(p => {
                     const slot = document.querySelector(`.bombanime-player-slot[data-player-id="${p.playerId}"]`);
@@ -17286,6 +17373,517 @@ createApp({
             return true;
         },
 
+        // ═══════════════════════════════════════════════════════════════
+        // 🎴 BOMBANIME — LA PEAU PAPIER (portée du banc /prototypes/bomb-papier)
+        // ═══════════════════════════════════════════════════════════════
+        basculerThemeBomb() {
+            this.bombTheme = this.bombTheme === 'nuit' ? 'papier' : 'nuit';
+            try { localStorage.setItem('sm-bomb-theme', this.bombTheme); } catch (e) { /* navigation privée */ }
+        },
+
+        // La disposition : la région libre entre les panneaux, puis le contour
+        // le plus grand où AUCUNE unité ne touche sa voisine ni la bombe. Tout
+        // se calcule ici, sans mesurer le DOM : les panneaux ont des tailles
+        // connues (la feuille Papier les fixe sur --bp-pan).
+        bpDisposer() {
+            if (!this.bombPapier) return;
+            const W = window.innerWidth, H = window.innerHeight;
+            const etroit = W < 760;
+            const borne = (a, b, v) => Math.max(a, Math.min(b, v));
+            let reg, pan = 0, pz = 1;
+            // L ÉCHELLE DE L ÉCRAN (7 déc.) : les plafonds en pixels (portraits à
+            // 124, bombe à 96, panneaux à 270) étaient réglés sur un Full HD. En
+            // 2560 × 1440 tout plafonnait et la scène paraissait vide ; ils
+            // suivent maintenant la taille de la fenêtre, jamais en dessous d un.
+            const ech = Math.max(1, Math.min(1.6, W / 1920, H / 960));
+            const n = Math.max(1, this.bombanime.playersData.length);
+            if (etroit) {
+                // 70 en haut : la barre des deux boutons ; en bas, la saisie.
+                reg = { x: 6, y: 70, w: W - 12, h: H - 70 - (22 + 50 + 18) };
+            } else {
+                pan = Math.round(borne(200, 270, W * .16));
+                // Les deux panneaux rapetissent quand le cercle se remplit : à
+                // douze joueurs, ils touchaient presque les portraits. Un zoom
+                // (pas un transform, déjà pris par l entrée en scène), et la
+                // place qu ils libèrent revient au cercle.
+                pz = (n >= 13 ? .78 : n >= 10 ? .85 : n >= 8 ? .92 : 1) * ech;
+                const occupe = (24 + pan) * pz;
+                // 36 en haut : les cœurs dépassent au-dessus du portrait.
+                // La saisie suit l échelle de l écran (58 px en Full HD) : sa réserve aussi.
+                reg = { x: occupe + 26, y: 36, w: W - 2 * (occupe + 26), h: H - 36 - (26 + 58 * ech + 22) };
+            }
+            const cx = reg.x + reg.w / 2, cy = reg.y + reg.h / 2;
+            // La bombe garde sa taille d origine jusqu à quatre joueurs, puis
+            // rapetisse à mesure que le cercle se remplit (7 déc. — un premier
+            // essai la grossissait à peu de joueurs : énorme à deux).
+            const grosse = n <= 4 ? 1 : n <= 6 ? .94 : n <= 9 ? .88 : .82;
+            // B est le diamètre du corps, en pixels ; 3 de moins partout (7 déc.).
+            const B = borne(46, 96 * ech, Math.min(reg.w, reg.h) * .17) * grosse * (etroit ? .85 : 1) - 3;
+            const rBombe = B * 1.25;
+            const avMax = etroit ? 74 : Math.min(124 * ech, reg.h * .2);
+            const dims = av => {
+                // Dès huit joueurs, le pseudo prend 3 px (7 déc.) : les portraits ont
+                // rapetissé, et à leur échelle le nom devenait illisible.
+                // ⚠️ Sauf sur téléphone dès dix : là c est la largeur du pseudo qui
+                // borne tout, et il garde sa taille ; l unité s y rétrécit à av + 28.
+                const fn = borne(9, 15 * ech, av * .145) + (n >= 8 && !(etroit && n >= 10) ? 3 : 0), fb = borne(10, 19 * ech, av * .18) + (n >= 11 && !etroit ? 2.5 : 0);
+                return { w: etroit && n >= 10 ? Math.max(av * 1.3, av + 28) : Math.max(av * 1.6, av + (etroit && n === 9 ? 30 : 44)), h: av + 8 + (fn * 1.3 + 10) + (fb * 1.3 + 16 + 20) + 4, fn, fb };
+            };
+            let pose = null;
+            essais: for (let s = 1; s >= .28; s -= .02) {
+                // L ellipse d abord, puis des formes plus carrées (super-ellipse)
+                // qui vont chercher les coins de la région.
+                // Sur téléphone, deux formes plus carrées encore : l écran est un
+                // couloir, et dès neuf joueurs seuls ses coins laissent de la place.
+                for (const p of etroit ? [2, 2.6, 3.4, 4.5, 6] : [2, 2.6, 3.4]) {
+                    // Neuf pixels de moins que la place ne le permet, et le cercle resserré
+                    // de 4 % : les joueurs se rapprochent de la bombe (7 déc.).
+                    // Et 2,5 px de moins par joueur au-delà de quatre (7 déc.) : à huit ou
+                    // douze, les portraits frôlaient la saisie, l alphabet et les défis.
+                    // Le cercle, lui, se cale sur la taille d AVANT la réduction : sinon il
+                    // s élargirait d autant et la place gagnée ne deviendrait pas de l air.
+                    // ⚠️ Sur téléphone la réduction s arrête à huit : au-delà c est la
+                    // place qui décide (la boucle), et l ajouter par-dessus faisait
+                    // chuter les portraits d un coup à neuf (7 déc.).
+                    const red = 2.5 * Math.max(0, (etroit ? Math.min(n, 8) : n) - 4), av = Math.max(26, avMax * s - 9 - (n >= 5 ? 4 : 0) - red), d = dims(av), dPl = dims(av + red);
+                    let rx = reg.w / 2 - dPl.w / 2, ry = reg.h / 2 - dPl.h / 2;
+                    if (rx < 20 || ry < 20) continue;
+                    rx = Math.min(rx, 150 + n * 52 + d.w * .3);
+                    ry = Math.min(ry, 120 + n * 34 + d.h * .2);
+                    // Dès cinq joueurs le cercle se resserre davantage (-12 % au lieu de
+                    // -4 %, 7 déc.) : il y a assez de monde pour remplir sans écarter.
+                    // De 6 à 8 joueurs, un peu moins serré (.93) : il restait de la place.
+                    // ⚠️ Sur téléphone, dès neuf, on ne resserre plus : la largeur manque,
+                    // et à .88 aucune pose ne tenait — les portraits tombaient d un coup
+                    // au plancher de 26 px (7 déc.).
+                    const serre = etroit && n >= 9 ? 1 : n >= 6 && n <= 8 ? .93 : n >= 5 ? .88 : .96;
+                    rx *= serre; ry *= serre;
+                    // Et l ellipse ne s étire plus en largeur au-delà de (1,2 + 0,03 n) fois
+                    // sa hauteur (7 déc.) : à six, les joueurs des flancs partaient à
+                    // l autre bout de l écran pendant que haut et bas restaient serrés.
+                    if (n >= 5) rx = Math.min(rx, ry * (1.2 + .03 * n));
+                    // Sur téléphone, l inverse : l écran est haut et étroit, et à trois
+                    // joueurs celui du haut partait à l autre bout (7 déc.). Jusqu à quatre,
+                    // l ellipse ne s étire pas en hauteur au-delà de 1,15 fois sa largeur.
+                    if (etroit && n <= 4) ry = Math.min(ry, rx * 1.15);
+                    // ⚠️ Sur téléphone dès dix, les joueurs peuvent se serrer en hauteur :
+                    // la moitié de la place de la bulle est prise sur le voisin du dessous
+                    // (7 déc., Adem : « pas grave si les joueurs sont assez proches »). C est
+                    // ce qui rend des portraits plus grands, et qui rapproche les flancs —
+                    // mesurés en unités plus courtes, ils reçoivent plus de joueurs.
+                    const uh = etroit && n >= 10 ? d.h - (d.fb * 1.3 + 36) * .5 : d.h;
+                    const pts = this.bpContour(n, cx, cy, rx, ry, p, d.w + 6, uh + 4);
+                    let ok = true;
+                    for (let i = 0; i < n && ok; i++) {
+                        for (let j = i + 1; j < n && ok; j++)
+                            if (Math.abs(pts[i].x - pts[j].x) < d.w + 6 && Math.abs(pts[i].y - pts[j].y) < uh + 4) ok = false;
+                        const qx = Math.max(pts[i].x - d.w / 2, Math.min(cx, pts[i].x + d.w / 2));
+                        const qy = Math.max(pts[i].y - d.h / 2, Math.min(cy, pts[i].y + d.h / 2));
+                        if (Math.hypot(qx - cx, qy - cy) < rBombe) ok = false;
+                    }
+                    pose = { av, d, pts };
+                    if (ok) break essais;
+                }
+            }
+            if (!pose) return;
+            const { av, d, pts } = pose;
+            // La mèche s allonge avec la distance aux joueurs : elle couvre
+            // environ 40 % du vide entre le col de la bombe et les portraits.
+            // ⚠️ SA LONGUEUR DÉPEND DU JOUEUR VISÉ (7 déc.). Une seule longueur
+            // pour tous, c était choisir : calée sur la moyenne, la flamme se
+            // plantait dans le pseudo du joueur du bas (le pseudo surmonte le
+            // portrait, c est lui qu il présente à la bombe) ; calée sur le plus
+            // proche, elle était ridicule vers le haut. `ks[i]` borne donc la
+            // mèche à la boîte (pseudo + portrait) du joueur i, flamme et 14 px
+            // d air compris, et `bpMecheD` prend celle du porteur.
+            const unite = B / 76;
+            const haut = q => q.y - d.h / 2, piedAv = q => haut(q) + (d.fn * 1.3 + 10) + av;
+            const dm = pts.reduce((t, q) => t + Math.hypot(q.x - cx, haut(q) + (d.fn * 1.3 + 10) + av / 2 - cy), 0) / n;
+            const vide = dm - av * .55 - 46 * unite;
+            // 2 px de moins que le calcul, puis 3,5 de plus (7 déc.) — partout.
+            const kMoy = vide * .4 / (46 * unite) - 5.5 / (46 * unite);
+            const ks = pts.map(q => {
+                const ex = Math.max(q.x - av * .6, Math.min(cx, q.x + av * .6));
+                const ey = Math.max(haut(q), Math.min(cy, piedAv(q)));
+                return borne(.6, 2.2, Math.min(kMoy, (Math.hypot(ex - cx, ey - cy) - 19.5 - 59 * unite) / (46 * unite)));
+            });
+            const k = borne(.6, 2.2, kMoy);
+            this.bpPose = { vw: W, ech, etroit, pan, pz, av, fn: d.fn, fb: d.fb, w: d.w, h: d.h, pts, cx, cy, B, tB: B * 200 / 76, k, ks,
+                            kanji: Math.min(reg.w, reg.h) * .62 };
+            this.$nextTick(() => { this.bpOrienter(); this.bpFentes(); this.bpLancerBoucle(); });
+        },
+        // Les joueurs à intervalles ÉGAUX le long du contour, mesurés en
+        // « unités » : à angles égaux, les flancs de l ellipse les empilaient
+        // en colonne pendant que le haut et le bas restaient vides.
+        bpContour(n, cx, cy, rx, ry, p, uw, uh) {
+            const N = 720, ex = 2 / p, pts = [], cum = [0];
+            const debut = n === 2 ? Math.PI : -Math.PI / 2;
+            for (let k = 0; k <= N; k++) {
+                const t = debut + k / N * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+                pts.push({ x: cx + Math.sign(c) * Math.pow(Math.abs(c), ex) * rx, y: cy + Math.sign(s) * Math.pow(Math.abs(s), ex) * ry });
+                if (k) cum.push(cum[k - 1] + Math.hypot((pts[k].x - pts[k - 1].x) / uw, (pts[k].y - pts[k - 1].y) / uh));
+            }
+            const L = cum[N], out = [];
+            let k = 0;
+            for (let i = 0; i < n; i++) {
+                // À nombre PAIR (4 et plus), un demi-cran de décalage (7 déc.) :
+                // sinon un joueur tombe pile en bas, au plus près de la bombe, et
+                // son pseudo arrive sous la mèche. Décalés, ils sont deux de part
+                // et d autre, plus loin. À nombre impair le bas est déjà libre.
+                const cible = (i + (n % 2 === 0 && n >= 4 ? .5 : 0)) * L / n;
+                while (k < N && cum[k + 1] < cible) k++;
+                out.push(pts[k]);
+            }
+            return out;
+        },
+        bpPlace(i) {
+            const p = this.bpPose;
+            if (!p || !p.pts[i]) return { visibility: 'hidden' };
+            return { left: (p.pts[i].x - p.w / 2) + 'px', top: (p.pts[i].y - p.h / 2) + 'px', width: p.w + 'px', height: p.h + 'px' };
+        },
+        bpTape(p) {
+            return !!p && p.playerId === this.bombanime.currentPlayerId
+                && p.currentTyping !== null && p.currentTyping !== undefined;
+        },
+        // La taille d une réponse selon sa longueur (7 déc., Adem) : pleine
+        // taille jusqu à 33 caractères — « MOI QUAND JE ME RÉINCARNE EN SLIME »
+        // doit tenir en entier sans rétrécir —, puis un cran de moins tous les
+        // trois caractères. L ancienne règle collait la bulle à la largeur de
+        // l unité et rapetissait dès la douzième lettre.
+        // ⚠️ « Pleine taille » à 33 caractères aurait fait une bulle de 400 px
+        // passant sous les voisins : jusqu à 33 elle s ajuste à 2,2 fois
+        // la largeur de l unité (les noms courants ne bougent pas), et
+        // au-delà, un cran de -8 % tous les trois caractères.
+        // ⚠️ La bulle ne sort jamais de l écran : bornée à sa largeur, puis
+        // POUSSÉE vers l intérieur (`--bx`) quand son joueur est près du bord —
+        // la pointe, elle, reste sur le joueur. Centrée de force, une bulle de
+        // flanc n avait que deux fois la distance au bord (88 px sur un téléphone
+        // à treize joueurs) et cassait les noms en morceaux.
+        bpStyleBulle(txt, i) {
+            const p = this.bpPose, n = Math.min(String(txt).length, 51);
+            if (!p) return {};
+            const x = p.pts[i] ? p.pts[i].x : p.vw / 2;
+            let place = Math.min(p.w * 2.2, p.vw - 16);
+            // Et pas plus large que l écart au voisin de la même rangée : deux
+            // bulles bornées ainsi ne peuvent plus se chevaucher. « Même rangée » =
+            // moins de deux lignes de bulle d écart : au-delà elles passent l une
+            // sous l autre, et les brider pour rien cassait les noms.
+            // Et elle bute aussi contre la TÊTE (pseudo + portrait) d un voisin
+            // plus bas qui tombe dans sa hauteur : sinon elle se pose dessus.
+            if (p.pts[i]) {
+                const tete = p.fn * 1.3 + 10 + p.av + 8;
+                const haut = p.pts[i].y - p.h / 2 + tete + 20, bas = haut + p.fb * 2.6 + 12;
+                const demi = Math.max(p.av * .72, 38);
+                p.pts.forEach((q, j) => {
+                    if (j === i) return;
+                    const dx = Math.abs(q.x - x), qh = q.y - p.h / 2;
+                    if (Math.abs(q.y - p.pts[i].y) < p.fb * 2.6 + 12) place = Math.min(place, dx - 8);
+                    if (qh < bas && qh + tete > haut) place = Math.min(place, 2 * (dx - demi - 6));
+                });
+            }
+            place = Math.max(80, place);
+            // Le texte est MESURÉ (canevas, la vraie police) : une estimation
+            // au nombre de lettres coupait « TOBIRAMA » en « TOBIRA / MA ».
+            // Une ligne si elle tient sans trop rapetisser ; sinon deux, coupées
+            // ENTRE les mots — jamais au milieu d un mot, qui rapetisse plutôt.
+            const t = this.bpTexteBulle(txt).toUpperCase(), dispo = place - 28;
+            const cv = window.__bpMesure || (window.__bpMesure = document.createElement('canvas').getContext('2d'));
+            cv.font = `${p.fb}px 'Dela Gothic One', sans-serif`;
+            const total = cv.measureText(t).width || 1;
+            const mot = Math.max(1, ...t.split(/\s+/).map(m => cv.measureText(m).width));
+            const f0 = p.fb * (n > 33 ? Math.pow(.92, Math.ceil((n - 33) / 3)) : 1);
+            const f1 = Math.min(f0, p.fb * dispo / total);
+            const f2 = Math.min(f0, p.fb * dispo / mot, p.fb * 2 * dispo / total * .88);
+            // Plancher 9 px, sauf pour qu un mot tienne entier : jusqu à 7.
+            const plancher = Math.min(9, Math.max(7, p.fb * dispo / mot));
+            const f = Math.max(plancher, f1 >= f0 * .8 || !/\s/.test(t) ? f1 : Math.max(f1, f2));
+            const s = { maxWidth: place + 'px' };
+            if (f < p.fb) s.fontSize = f.toFixed(1) + 'px';
+            // La largeur qu elle prendra, puis le décalage qui la garde à 8 px
+            // des bords — sans que la pointe quitte son arrondi (16 px).
+            const bw = Math.min(place, total * f / p.fb + 28);
+            let bx = Math.max(0, 8 - (x - bw / 2)) - Math.max(0, x + bw / 2 - (p.vw - 8));
+            bx = Math.max(-(bw / 2 - 16), Math.min(bw / 2 - 16, bx));
+            if (bx) s['--bx'] = bx.toFixed(1) + 'px';
+            return s;
+        },
+        // Au-delà de 50 caractères la bulle s arrête, et des points le disent :
+        // une saisie de cent lettres traversait tout le cercle.
+        bpTexteBulle(txt) {
+            const t = String(txt || '');
+            return t.length > 50 ? t.slice(0, 50) + '…' : t;
+        },
+        // La mèche pointe le porteur, par le plus court chemin (angle cumulé).
+        bpOrienter() {
+            const p = this.bpPose, b = this.bombanime;
+            if (!p || b.bombPointingUp) return;
+            const i = b.playersData.findIndex(q => q.playerId === b.currentPlayerId);
+            if (i < 0 || !p.pts[i]) return;
+            // Le centre du PORTRAIT, sous le pseudo qui le surmonte (fn × 1,3 + 10).
+            const px = p.pts[i].x, py = p.pts[i].y - p.h / 2 + (p.fn * 1.3 + 10) + p.av / 2;
+            const cible = Math.atan2(px - p.cx, -(py - p.cy)) * 180 / Math.PI;
+            this.bpAngle += ((cible - this.bpAngle) % 360 + 540) % 360 - 180;
+        },
+        bpEl(pid) {
+            return document.querySelector('.bp-pl[data-player-id="' + String(pid).replace(/"/g, '') + '"]');
+        },
+        // Rejouer une classe d effet sur un joueur. Elle vit dans `bpAnim`
+        // (réactif) : posée à la main, Vue l effacerait au premier repeint.
+        bpJouer(pid, cls, ms) {
+            const sans = () => (this.bpAnim[pid] || '').split(' ').filter(c => c && c !== cls);
+            this.bpAnim = { ...this.bpAnim, [pid]: sans().join(' ') };
+            this.$nextTick(() => {
+                const el = this.bpEl(pid);
+                if (el) void el.offsetWidth;   // sans ce calcul forcé, l animation ne repart pas
+                this.bpAnim = { ...this.bpAnim, [pid]: [...sans(), cls].join(' ') };
+                if (ms) setTimeout(() => { this.bpAnim = { ...this.bpAnim, [pid]: sans().join(' ') }; }, ms);
+            });
+        },
+
+        // ── La mèche : raccourcie à chaque image, la flamme suit le bout ──
+        // La boucle s arrête d elle-même quand la scène disparaît.
+        bpLancerBoucle() {
+            if (this._bpRaf) return;
+            const image = (now) => {
+                const scene = document.querySelector('.bp-scene');
+                if (!scene) { this._bpRaf = null; return; }
+                const mm = scene.querySelector('.bp-mm'), fl = scene.querySelector('.bp-flamme');
+                if (mm && fl) {
+                    const d = mm.getAttribute('d');
+                    if (d !== this._bpD) { this._bpD = d; this._bpLen = mm.getTotalLength(); }
+                    const b = this.bombanime, m0 = this._bpMeche;
+                    let m = 1;
+                    if (b.mecheVisuelle !== false && !b.bombPointingUp && m0) {
+                        m = m0.part * Math.max(0, 1 - (now - m0.t0) / m0.dur);
+                    }
+                    const L = this._bpLen * (.06 + .94 * m);
+                    mm.style.strokeDasharray = L + ' ' + (this._bpLen + 20);
+                    const q = mm.getPointAtLength(L);
+                    fl.setAttribute('transform', 'translate(' + q.x.toFixed(2) + ' ' + q.y.toFixed(2) + ')');
+                }
+                this._bpRaf = requestAnimationFrame(image);
+            };
+            this._bpRaf = requestAnimationFrame(image);
+        },
+
+        // ── Les effets ──
+        bpRel(el, scene) {
+            const s = scene.getBoundingClientRect(), r = el.getBoundingClientRect();
+            return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height, cx: r.left - s.left + r.width / 2, cy: r.top - s.top + r.height / 2 };
+        },
+        bpPoser(html, style) {
+            const fx = document.querySelector('.bp-fx');
+            if (!fx) return null;
+            const e = document.createElement('div');
+            e.innerHTML = html;
+            Object.assign(e.style, style);
+            fx.appendChild(e);
+            return e;
+        },
+        bpAnneau(x, y, taille, d) {
+            const a = this.bpPoser('', { left: x + 'px', top: y + 'px', width: taille + 'px', height: taille + 'px', borderRadius: '50%', border: '3px solid var(--or)', boxShadow: '0 0 0 2px var(--encre)' });
+            if (a) a.animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }],
+                             { duration: d, easing: 'cubic-bezier(.1,.7,.3,1)' }).onfinish = () => a.remove();
+        },
+        // Les fissures, en double trait (sombre dessous, blanc dessus) : elles
+        // se lisent sur n importe quel portrait.
+        bpFissures() {
+            const alea = (a, b) => a + Math.random() * (b - a);
+            const zigzag = (a, b, seg, amp) => {
+                const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, out = [];
+                for (let s = 0; s <= seg; s++) {
+                    const t = s / seg, j = s === 0 || s === seg ? 0 : alea(-amp, amp);
+                    out.push((a[0] + dx * t + nx * j).toFixed(1) + ',' + (a[1] + dy * t + ny * j).toFixed(1));
+                }
+                return out.join(' ');
+            };
+            const lignes = [];
+            for (let k = 0; k < 3; k++) {
+                const c = Math.floor(Math.random() * 4), t = alea(8, 92);
+                const a = [[t, 0], [100, t], [t, 100], [0, t]][c], m = [alea(35, 65), alea(35, 65)];
+                const b = [100 - a[0] + alea(-15, 15), 100 - a[1] + alea(-15, 15)].map(x => Math.max(0, Math.min(100, x)));
+                lignes.push(zigzag(a, m, 4, 5) + ' ' + zigzag(m, b, 4, 5).split(' ').slice(1).join(' '));
+                if (k < 2) lignes.push(zigzag(m, [alea(20, 80), alea(20, 80)], 3, 4));
+            }
+            return lignes.map(p => '<polyline class="f-o" pathLength="100" points="' + p + '"/>').join('')
+                 + lignes.map(p => '<polyline class="f-i" pathLength="100" points="' + p + '"/>').join('');
+        },
+        // Une vie restante : les fissures restent sur le portrait. Une vie
+        // regagnée les efface, la prochaine perte en tracera de neuves.
+        bpFentes() {
+            document.querySelectorAll('.bp-pl').forEach(el => {
+                const f = el.querySelector('.bp-fente');
+                if (!f) return;
+                if (el.classList.contains('fele')) { if (!f.firstChild) f.innerHTML = this.bpFissures(); }
+                else if (!el.classList.contains('blesse') && f.firstChild) f.innerHTML = '';
+            });
+        },
+        // Le cœur vole en éclats (piste « Éclats » du banc) : il gonfle, un
+        // éclair blanc, puis cinq morceaux rouges et quatre d encre partent
+        // en tournant et retombent. Tout se joue sur des copies dans .bp-fx.
+        bpBriserCoeur(r, svg) {
+            const w = r.w, cx = r.cx, cy = r.cy;
+            const T = (dx, dy, s = 1, rot = 0) => `translate(${dx}px, ${dy}px) scale(${s}) rotate(${rot}deg)`;
+            const al = (a, b) => a + Math.random() * (b - a);
+            const f = this.bpPoser('', { left: cx - w + 'px', top: cy - w + 'px', width: w * 2 + 'px', height: w * 2 + 'px', borderRadius: '50%', background: '#fff', zIndex: 34 });
+            if (f) f.animate([{ transform: 'scale(.3)', opacity: .95 }, { transform: 'scale(1)', opacity: 0 }], { duration: 220, easing: 'ease-out' }).onfinish = () => f.remove();
+            const e = this.bpPoser(svg, { left: r.x + 'px', top: r.y + 'px', width: w + 'px', height: r.h + 'px', zIndex: 32 });
+            if (e) {
+                e.className = 'bp-cb';
+                e.animate([{ transform: T(0, 0) }, { transform: T(0, 0, 1.35, -6), offset: .7 }, { transform: T(0, 0, 1.5), opacity: 0 }], { duration: 120, fill: 'forwards' }).onfinish = () => e.remove();
+            }
+            const morceaux = (n, taille, couleur, dist, duree, forme) => {
+                for (let k = 0; k < n; k++) {
+                    const a = k / n * Math.PI * 2 + al(-.3, .3), d = dist * al(.6, 1.2), t = taille * al(.7, 1.3);
+                    const g = this.bpPoser('', { left: cx - t / 2 + 'px', top: cy - t / 2 + 'px', width: t + 'px', height: t + 'px', background: couleur, clipPath: forme, zIndex: 33 });
+                    if (g) g.animate([{ transform: T(0, 0), opacity: 1 },
+                        { transform: T(Math.cos(a) * d * .7, Math.sin(a) * d * .7 - 4, 1, al(-200, 200)), opacity: 1, offset: .45 },
+                        { transform: T(Math.cos(a) * d, Math.sin(a) * d + w * .9, .5, al(-400, 400)), opacity: 0 }],
+                        { duration: duree * al(.85, 1.15), easing: 'cubic-bezier(.15,.7,.4,1)' }).onfinish = () => g.remove();
+                }
+            };
+            setTimeout(() => {
+                morceaux(5, w * .42, 'var(--accent)', w * 1.3, 650, 'polygon(50% 0, 100% 80%, 10% 100%)');
+                morceaux(4, w * .3, 'var(--encre)', w * 1.1, 600, 'polygon(0 0, 100% 30%, 40% 100%)');
+            }, 110);
+        },
+        bpExploser(data) {
+            const scene = document.querySelector('.bp-scene'), p = this.bpPose;
+            if (!scene || !p) return;
+            const pid = data.playerId, el = this.bpEl(pid);
+            // Le cœur qui se brise : une COPIE dans le calque des effets, le
+            // vrai étant redessiné vide par Vue au même moment.
+            if (el) {
+                const c = el.querySelectorAll('.bp-vies i')[Math.max(0, data.livesRemaining || 0)];
+                if (c && !c.classList.contains('perdu')) {
+                    this.bpBriserCoeur(this.bpRel(c, scene), c.innerHTML);
+                }
+            }
+            this.bpBombeAnim = 'saute';
+            setTimeout(() => {
+                scene.classList.remove('boum'); void scene.offsetWidth; scene.classList.add('boum');
+                setTimeout(() => scene.classList.remove('boum'), 500);
+                // Poussière : la bombe se pulvérise en grains d encre, d or et de rouge.
+                const t = p.B, f = this.bpPoser('', { left: p.cx + 'px', top: p.cy + 'px', width: t * 2.2 + 'px', height: t * 2.2 + 'px', borderRadius: '50%', background: 'var(--or)' });
+                if (f) f.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: .8 }, { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 0 }], { duration: 260, easing: 'ease-out' }).onfinish = () => f.remove();
+                const C = ['var(--encre)', 'var(--accent)', 'var(--or)', 'var(--encre)'];
+                for (let k = 0; k < 34; k++) {
+                    const a = k / 34 * Math.PI * 2 + (Math.random() - .5) * .44, r = (.6 + Math.random() * 1.1) * t;
+                    const g = this.bpPoser('', { left: p.cx + 'px', top: p.cy + 'px', width: t * (.05 + Math.random() * .07) + 'px', height: t * (.03 + Math.random() * .03) + 'px', background: C[k % 4] });
+                    if (g) g.animate([{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 },
+                                      { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) rotate(${(Math.random() - .5) * 840}deg)`, opacity: 0 }],
+                                     { duration: 300 + Math.random() * 100, easing: 'cubic-bezier(.1,.8,.3,1)' }).onfinish = () => g.remove();
+                }
+                // La marque sur le joueur
+                const e2 = this.bpEl(pid);
+                if (e2) { const fe = e2.querySelector('.bp-fente'); if (fe) fe.innerHTML = this.bpFissures(); }
+                this.bpJouer(pid, 'blesse', 650);
+            }, 70);
+            setTimeout(() => {
+                this.bpBombeAnim = 'revient';
+                setTimeout(() => { if (this.bpBombeAnim === 'revient') this.bpBombeAnim = ''; }, 500);
+            }, 820);
+        },
+        // Gagner une vie : l éclosion (le cœur éclot avec sa gerbe) fusionnée
+        // au gros pulse du jeu d avant (le joueur grossit, deux ondes d or).
+        bpGagnerVie(pid) {
+            const scene = document.querySelector('.bp-scene'), el = this.bpEl(pid);
+            if (!scene || !el) return;
+            const vivants = [...el.querySelectorAll('.bp-vies i:not(.perdu)')];
+            const cible = vivants[vivants.length - 1], av = el.querySelector('.bp-av');
+            this.bpSon('vie');
+            this.bpJouer(pid, 'pulse', 450);
+            setTimeout(() => this.bpJouer(pid, 'soigne', 560), 10);
+            const a = this.bpRel(av, scene);
+            this.bpAnneau(a.cx, a.cy, a.w * 2.1, 470);
+            setTimeout(() => this.bpAnneau(a.cx, a.cy, a.w * 2.7, 520), 70);
+            if (!cible) return;
+            cible.classList.remove('pop'); void cible.offsetWidth; cible.classList.add('pop');
+            setTimeout(() => cible.classList.remove('pop'), 420);
+            const c = this.bpRel(cible, scene);
+            this.bpAnneau(c.cx, c.cy, 110, 400);
+            const coeur = '<svg viewBox="0 0 24 24" style="width:100%;height:100%;overflow:visible"><path d="M12 21.5 3.2 12.9A5.3 5.3 0 0 1 12 5.6a5.3 5.3 0 0 1 8.8 7.3Z"/></svg>';
+            for (let k = 0; k < 8; k++) {
+                const ang = k / 8 * Math.PI * 2, r = 34 + Math.random() * 18;
+                const h = this.bpPoser(coeur, { left: c.cx + 'px', top: c.cy + 'px', width: '12px', height: '12px', fill: 'var(--accent)', stroke: 'var(--encre)', strokeWidth: '2.2', strokeLinejoin: 'round' });
+                if (h) h.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 1 },
+                                  { transform: `translate(calc(-50% + ${Math.cos(ang) * r}px), calc(-50% + ${Math.sin(ang) * r}px)) scale(1)`, opacity: 1, offset: .6 },
+                                  { transform: `translate(calc(-50% + ${Math.cos(ang) * r * 1.2}px), calc(-50% + ${Math.sin(ang) * r * 1.2 - 10}px)) scale(.6)`, opacity: 0 }],
+                                 { duration: 460, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => h.remove();
+            }
+        },
+        // L image du perso cité surgit AU-DESSUS DU JOUEUR qui l a cité (piste
+        // « Joueur » du banc, retenue le 7 déc.), en même temps que sa bulle :
+        // entrée en 140 ms, une tenue où elle continue de monter (jamais
+        // figée), une sortie courte. 700 ms en tout, cadre un peu transparent.
+        // ⚠️ Une image qui n est pas là en 600 ms est abandonnée : arrivée
+        // après coup, elle ne se rattacherait plus à aucune réponse.
+        bpApparaitre(url, pid) {
+            const p = this.bpPose;
+            if (!p || !url) return;
+            const demande = performance.now(), img = new Image();
+            img.onload = () => {
+                if (performance.now() - demande > 600) return;
+                const scene = document.querySelector('.bp-scene'), el = this.bpEl(pid);
+                const av = el && scene && el.querySelector('.bp-av');
+                if (!av) return;
+                const a = this.bpRel(av, scene);
+                const t = a.w * .9, h = a.w * .8;
+                // Un joueur du HAUT de l écran l enverrait hors champ : on la
+                // redescend juste assez pour qu elle reste entière.
+                const bas = Math.max(0, 8 - (a.cy - h * 1.35 - t * .6));
+                const e = this.bpPoser('', { left: a.cx + 'px', top: (a.cy + bas) + 'px', width: t + 'px', height: t + 'px' });
+                if (!e) return;
+                e.className = 'bp-app';
+                img.alt = '';
+                e.appendChild(img);
+                const k = (dx, dy, sc, r) => `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${sc}) rotate(${r}deg)`;
+                e.animate([
+                    { transform: k(0, -h * .3, .4, -8), opacity: 0, easing: 'cubic-bezier(.2,1,.35,1.15)' },
+                    { transform: k(0, -h, 1, -4), opacity: .82, offset: .2, easing: 'linear' },
+                    { transform: k(0, -h * 1.22, 1.06, 3), opacity: .82, offset: .7, easing: 'cubic-bezier(.4,0,1,1)' },
+                    { transform: k(0, -h * 1.35, 1.2, 5), opacity: 0 }], { duration: 700 }).onfinish = () => e.remove();
+            };
+            img.src = url;
+        },
+
+        // ── Les sons Papier : synthétisés (froissement, tampon). Le cadenas
+        // (lock1.mp3) et le tic-tac restent ceux du jeu. ──
+        bpSon(nom) {
+            if (this.soundMuted) return;
+            try {
+                if (!this._bpCtx) {
+                    const c = new (window.AudioContext || window.webkitAudioContext)();
+                    const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+                    const sortie = c.createGain(); sortie.connect(comp); comp.connect(c.destination);
+                    const buf = c.createBuffer(1, c.sampleRate * 1.5, c.sampleRate), dd = buf.getChannelData(0);
+                    for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1;
+                    this._bpCtx = { c, sortie, buf };
+                }
+                const { c, sortie, buf } = this._bpCtx;
+                if (c.state === 'suspended') c.resume();
+                sortie.gain.value = 1.2 * (this.soundVolume / 100);
+                const env = (g, t, a, v, d) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
+                const ton = ({ f, f2, type = 'sine', a = .003, d = .15, v = .3, t = 0 }) => {
+                    const t0 = c.currentTime + t, o = c.createOscillator(), g = c.createGain();
+                    o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d);
+                    env(g, t0, a, v, d); o.connect(g); g.connect(sortie); o.start(t0); o.stop(t0 + a + d + .05);
+                };
+                const bruit = ({ filtre = 'bandpass', f = 1000, f2, q = 1, a = .002, d = .1, v = .2, t = 0 }) => {
+                    const t0 = c.currentTime + t, s = c.createBufferSource(), fi = c.createBiquadFilter(), g = c.createGain();
+                    s.buffer = buf; fi.type = filtre; fi.Q.value = q; fi.frequency.setValueAtTime(f, t0);
+                    if (f2) fi.frequency.exponentialRampToValueAtTime(f2, t0 + a + d);
+                    env(g, t0, a, v, d); s.connect(fi); fi.connect(g); g.connect(sortie); s.start(t0, Math.random() * .5); s.stop(t0 + a + d + .05);
+                };
+                ({
+                    passe: () => { bruit({ f: 1100, f2: 3600, q: 1.4, a: .02, d: .1, v: .5 }); ton({ f: 620, f2: 880, type: 'triangle', d: .07, v: .12, t: .01 }); },
+                    bon: () => { bruit({ filtre: 'lowpass', f: 700, d: .07, v: .45 }); ton({ f: 160, f2: 85, d: .1, v: .35 }); },
+                    boum: () => { ton({ f: 95, f2: 30, d: .8, v: .8 }); bruit({ filtre: 'lowpass', f: 2200, f2: 180, d: 1, v: .55 }); for (let i = 0; i < 18; i++) bruit({ f: 1500 + Math.random() * 2500, q: 3, d: .018, v: .06, t: .15 + Math.random() * .55 }); },
+                    vie: () => { bruit({ f: 1400, f2: 4200, q: 1.2, a: .02, d: .12, v: .1 }); ton({ f: 660, type: 'triangle', d: .2, v: .12, t: .03 }); ton({ f: 990, type: 'triangle', d: .3, v: .1, t: .11 }); ton({ f: 1320, type: 'triangle', d: .4, v: .07, t: .19 }); },
+                })[nom]();
+            } catch (e) { /* pas de son : sans importance */ }
+        },
+
         handleResize() {
             this.isMobile = window.innerWidth <= 768;
             this.ecran = window.innerWidth;
@@ -17294,6 +17892,8 @@ createApp({
             // refaire quand la scène change de taille, sinon le tas reste
             // calé sur l'ancienne largeur et déborde.
             if (this.lobbyMode === 'choice' && this.ch.enCours) this.replacerChoice();
+            // 🎴 La scène Papier se recalcule : elle n est pas posée en pourcentages.
+            if (this.lobbyMode === 'bombanime' && this.bombPapier) this.bpDisposer();
             // Fermer l'alphabet mobile si on passe en desktop
             if (!this.isMobile) {
                 this.isMobileAlphabetOpen = false;
@@ -17434,7 +18034,7 @@ createApp({
         startBombTicking() {
             if (!this.tictacSound || this.soundMuted || !this.bombanime.active) return;
             
-            const maxVol = 0.18;
+            const maxVol = this.bombPapier ? 0.1 : 0.18;   // 🎴 Papier : plus discret, il couvrait le passage
             this.tictacSound.volume = (this.soundVolume / 100) * maxVol;
             this.tictacSound.playbackRate = 1.0;
             this.tictacSound.currentTime = 0;
@@ -17463,7 +18063,7 @@ createApp({
             
             // Mettre à jour le volume (respecter le slider)
             if (!this.soundMuted) {
-                const maxVol = 0.18;
+                const maxVol = this.bombPapier ? 0.1 : 0.18;   // 🎴 Papier : plus discret, il couvrait le passage
                 this.tictacSound.volume = (this.soundVolume / 100) * maxVol;
             }
         },
@@ -17609,7 +18209,21 @@ createApp({
                 name: this.bombanime.inputValue.trim().toUpperCase()
             });
         },
-        
+
+        // Le bonus d un défi se prend aussi en cliquant la BANDELETTE entière,
+        // pas seulement le petit bouton (7 déc.) : en pleine manche, viser une
+        // case de vingt pixels faisait rater le geste. Mêmes conditions que
+        // le bouton — c est lui qui les porte, on ne les réécrit pas ailleurs.
+        bonusDefiDispo(ch) {
+            return !!ch && ch.completed && !ch.used && !this.estElimine
+                && !(ch.reward === 'freeCharacter' && !this.bombanime.isMyTurn);
+        },
+        prendreBonusDefi(ch) {
+            if (!this.bonusDefiDispo(ch)) return;
+            if (ch.reward === 'freeCharacter') this.useBombanimeFreeCharacter(ch.id);
+            else this.useBombanimeExtraLife(ch.id);
+        },
+
         // 🎯 Utiliser le bonus "Perso Gratuit"
         // ⚠️ L IDENTIFIANT DU DÉFI voyage avec. Sans lui le serveur ne savait
         // que « un bonus de ce type a été dépensé » : il ne pouvait griser

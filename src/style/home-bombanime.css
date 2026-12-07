@@ -3770,3 +3770,5 @@
     58% { transform: translate(-2px, -1px); }
     78% { transform: translate(2px, 1px); }
 }
+.challenge-item.prenable { cursor: pointer; }
+.challenge-item.prenable:hover { filter: brightness(1.12); }

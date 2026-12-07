@@ -2,16 +2,16 @@
   "_": "Produit par npm run bomb:compter — ne pas éditer à la main",
   "series": {
     "Naruto": {
-      "noms": 473,
-      "persos": 339
+      "noms": 474,
+      "persos": 340
     },
     "Dbz": {
-      "noms": 429,
-      "persos": 318
+      "noms": 431,
+      "persos": 320
     },
     "OnePiece": {
-      "noms": 931,
-      "persos": 690
+      "noms": 932,
+      "persos": 691
     },
     "Hxh": {
       "noms": 349,
@@ -62,8 +62,8 @@
       "persos": 126
     },
     "Manganime": {
-      "noms": 1329,
-      "persos": 952
+      "noms": 1346,
+      "persos": 969
     },
     "Studio": {
       "noms": 232,

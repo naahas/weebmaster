@@ -1,0 +1,303 @@
+/* ══════════════════════════════════════════════════════════════
+   BOMBANIME — LA PEAU « PAPIER » (7 déc. 2026)
+   ══════════════════════════════════════════════════════════════
+   Portée du banc /prototypes/bomb-papier. Tout est rangé sous
+   `.bp-racine`, l'enveloppe posée par le gabarit autour de tout le mode :
+   l'ancienne peau (home-bombanime.css) reste intacte et revient en
+   repassant `bombPapier` à false dans app.js.
+
+   ⚠️ Les panneaux du jeu (saisie, alphabet, défis) sont en `position:
+   fixed` et FRÈRES du plateau. L'enveloppe ne porte donc aucun
+   `transform` — elle casserait leur `fixed`.
+
+   ⚠️ Sept variables de thème, et rien d'autre ne connaît une couleur.
+   --encre : traits et textes ; --ombre : la tranche des pavés (sur fond
+   sombre elle passe à l'or, une tranche claire ferait néon) ; --sur-encre :
+   ce qu'on écrit SUR un aplat d'encre. */
+.bp-racine.th-papier { --fond: #d9ccb1; --trame: #2a1c1014; --carte: #fcf9f2; --encre: #111; --ombre: #111; --sur-encre: #f2ece0; --accent: #c8102e; --or: #f2b42c; --doux: #8b8276; --bombe: #111; --reflet: #f2ece0; --corde: #c9a46a; --eue: #f2b42c; --actif: #111; --actif-txt: #f2b42c; --trait: #111; }
+.bp-racine.th-nuit   { --fond: #15130f; --trame: #ffffff0e; --carte: #221e18; --encre: #ece4d2; --ombre: #c9a24a; --sur-encre: #15130f; --accent: #e3393b; --or: #f2c14e; --doux: #857c6c; --bombe: #070605; --reflet: #ece4d2; --corde: #a88850; --eue: #15130f; --actif: #ece4d2; --actif-txt: #15130f; --trait: #070605; --ombre-pan: #000; }
+
+.bp-racine .bombanime-game-container { background: var(--fond); color: var(--encre); font-family: 'Rajdhani', sans-serif; transition: background .4s; }
+
+/* ── La scène ── */
+.bp-scene { position: absolute; inset: 0; overflow: hidden; --av: 96px; --fn: 14px; --fb: 17px; }
+.bp-scene.boum { animation: bp-secousse .45s; }
+@keyframes bp-secousse { 0%,100% { translate: 0 0; } 15% { translate: -9px 4px; } 30% { translate: 7px -6px; } 45% { translate: -5px 3px; } 60% { translate: 4px -2px; } 80% { translate: -2px 1px; } }
+.bp-decor { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(var(--trame) 1px, transparent 1.4px) 0 0 / 9px 9px; -webkit-mask: radial-gradient(ellipse at 50% 50%, transparent 25%, #000 85%); mask: radial-gradient(ellipse at 50% 50%, transparent 25%, #000 85%); }
+.bp-kanji { position: absolute; transform: translate(-50%, -50%); font-family: 'Dela Gothic One', sans-serif; color: var(--encre); opacity: .022; line-height: 1; pointer-events: none; }
+
+/* ── Les joueurs : une unité = tête (portrait + nom) + bulle dessous ── */
+.bp-pl { position: absolute; display: flex; flex-direction: column; align-items: center; transition: opacity .4s, filter .4s; }
+.bp-tete { position: relative; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 100%; transition: transform .3s cubic-bezier(.34,1.56,.64,1); }
+.bp-av { position: relative; width: var(--av); height: var(--av); flex: none; background: var(--carte); border: 3px solid var(--encre); box-shadow: 5px 5px 0 var(--ombre); transform: rotate(-2deg); transition: transform .3s, box-shadow .3s; }
+.bp-pl.incline .bp-av { transform: rotate(2deg); }
+.bp-av img { display: block; width: 100%; height: 100%; object-fit: cover; transition: filter .35s; }
+/* Le pseudo est AU-DESSUS du portrait (7 déc.) : la réponse vient alors
+   se coller dessous, pointe sur le visage — on lit qui a dit quoi d un
+   seul bloc. ⚠️ `order: -1` et non un déplacement dans le gabarit : les
+   effets (cadenas, fentes) restent rangés dans le portrait, intacts. Et
+   la visée de la bombe en tient compte (`ht` dans bpDisposer). */
+.bp-nom { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; order: -1; margin-bottom: 8px; background: var(--encre); color: var(--sur-encre); font-weight: 700; font-size: var(--fn); letter-spacing: .08em; text-transform: uppercase; padding: 1px 8px; line-height: 1.3; }
+.bp-pl.moi .bp-nom::after { content: ' · toi'; color: var(--or); }
+.bp-pl.actif .bp-nom { background: var(--actif); color: var(--actif-txt); }
+.bp-pl.actif.moi .bp-nom::after { color: var(--actif-txt); }
+/* Le joueur actif grossit VERS LE HAUT (origine au pied de la tête) : centré,
+   le portrait descendait de 5 % sur sa bulle — c est là qu il touchait. */
+.bp-pl.actif .bp-tete { transform: scale(1.1); }
+.bp-pl.actif .bp-av { transform: rotate(0); box-shadow: 8px 8px 0 var(--actif); }
+.bp-pl.eliminated { filter: grayscale(1); opacity: .42; }
+
+/* Hors de son tour, un joueur s'efface un peu : portrait ET bulle entière
+   assombris. L'actif ressort sans rien ajouter. */
+.bp-pl:not(.actif) .bp-av img { filter: brightness(.8) saturate(.85); }
+.bp-pl:not(.actif) .bp-bulle { filter: brightness(.78) saturate(.8); }
+
+/* L'intro : les joueurs arrivent un par un (introPlayersRevealed) */
+.bp-pl.intro-hidden { opacity: 0; transform: scale(.6); }
+.bp-pl.intro-reveal { opacity: 1; transform: none; transition: opacity .35s, transform .45s cubic-bezier(.3,1.6,.5,1); }
+
+/* ── La bulle de réponse ── */
+.bp-slot { position: relative; width: 100%; height: calc(var(--fb) * 1.3 + 16px); margin-top: 20px; }
+.bp-bulle { position: absolute; left: calc(50% + var(--bx, 0px)); top: 0; z-index: 7; transform: translateX(-50%); white-space: normal; width: max-content; text-align: center; overflow-wrap: break-word; font-family: 'Dela Gothic One', sans-serif; font-size: var(--fb); line-height: 1.3; background: var(--carte); color: var(--encre); border: 3px solid var(--encre); padding: 2px 10px; border-radius: 14px; box-shadow: 3px 3px 0 var(--ombre); transition: filter .35s; animation: bp-bulle .42s cubic-bezier(.2,1.4,.4,1); }
+.bp-bulle::before { content: ''; position: absolute; left: calc(50% - var(--bx, 0px)); top: -9px; width: 11px; height: 11px; background: inherit; border-left: 3px solid var(--encre); border-top: 3px solid var(--encre); transform: translateX(-50%) rotate(45deg); }
+.bp-bulle.frappe { background: var(--or); color: #111; }
+@keyframes bp-bulle { from { transform: translateX(-50%) translateY(-6px) scale(.7); opacity: 0; } }
+
+/* PILE (retenue le 7 déc. au banc) : l un sous l autre, droits, le long du
+   bord droit du portrait. Ils ne débordent plus au-dessus de la tête — là
+   où ils frôlaient la bulle du voisin du dessus. */
+/* Calés sur le PORTRAIT, pas sur la tête : celle-ci prend la largeur du pseudo
+   quand il déborde (8 joueurs et plus), et les cœurs partaient avec lui. */
+.bp-vies { position: absolute; top: calc(var(--fn) * 1.3 + 10px + var(--av) * -.08); right: calc(50% - var(--av) * .72); display: flex; flex-direction: column; z-index: 5; align-items: center; }
+.bp-vies i { display: block; position: relative; width: calc(var(--av) * .36 - 3px); height: calc(var(--av) * .36 - 3px); min-width: 16px; min-height: 16px; }
+.bp-vies i + i { margin-top: calc(var(--av) * -.12); }
+.bp-vies svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(2px 2px 0 var(--ombre)); }
+.bp-racine.th-nuit .bp-vies svg { filter: none; }
+.bp-racine.th-nuit .bp-vies i.perdu svg { filter: none; }
+.bp-vies path { fill: var(--accent); stroke: var(--trait); stroke-width: 2.6; stroke-linejoin: round; transition: fill .3s, opacity .3s; }
+.bp-vies i.perdu path { fill: var(--carte); }
+.bp-vies i.perdu svg { filter: none; opacity: .55; }
+.bp-vies i.pop { animation: bp-coeur-pop .38s cubic-bezier(.3,1.8,.5,1); }
+@keyframes bp-coeur-pop { 0% { transform: scale(.2); } 55% { transform: scale(1.55); } 100% { transform: scale(1); } }
+/* Le cœur qui se brise est une COPIE posée dans le calque des effets : le
+   vrai est redessiné par Vue au même moment, vide. Piste « Éclats » du banc
+   (7 déc.) : il gonfle 120 ms, un éclair blanc, puis huit morceaux volent. */
+.bp-cb svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.bp-cb path { fill: var(--accent); stroke: var(--trait); stroke-width: 2.6; stroke-linejoin: round; }
+
+/* ── Perdre une vie : secousse, éclair, fissures qui se tracent ── */
+.bp-fente { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; opacity: 0; overflow: hidden; transition: opacity .7s; }
+.bp-fente polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.bp-fente .f-o { stroke: #000a; stroke-width: 3.6; }
+.bp-fente .f-i { stroke: #fff; stroke-width: 1.4; }
+.bp-pl.fele .bp-fente { opacity: .9; transition: opacity .2s; }
+.bp-pl.blesse .bp-fente { opacity: 1; transition: none; }
+.bp-pl.blesse .bp-fente .f-o, .bp-pl.blesse .bp-fente .f-i { stroke-dasharray: 100; animation: bp-tracer .26s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes bp-tracer { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.bp-flash { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: #fff; }
+.bp-pl.blesse .bp-flash { animation: bp-flash .4s ease-out; }
+@keyframes bp-flash { 0% { opacity: .95; background: #fff; } 35% { opacity: .5; background: var(--accent); } 100% { opacity: 0; background: var(--accent); } }
+.bp-pl.blesse .bp-tete { animation: bp-blesse .55s cubic-bezier(.3,.7,.4,1); }
+@keyframes bp-blesse { 0% { transform: scale(1.14); } 10% { transform: translate(-7%, 2%) rotate(-6deg) scale(1.05); } 22% { transform: translate(6%, -2%) rotate(5deg); } 34% { transform: translate(-4%, 1%) rotate(-3deg); } 48% { transform: translate(2.5%, 0) rotate(1.5deg); } 64% { transform: translate(-1%, 0); } 100% { transform: none; } }
+
+/* Nom inconnu : la secousse simple, sur la tête seule */
+.bp-pl.shake-error .bp-tete { animation: bp-non .4s; }
+@keyframes bp-non { 0%,100% { translate: 0; } 20% { translate: -7px; } 40% { translate: 6px; } 60% { translate: -4px; } 80% { translate: 2px; } }
+
+/* ── Gagner une vie : le gros pulse du jeu actuel, fusionné à l'éclosion ── */
+.bp-pl.pulse .bp-tete { animation: bp-pulse .38s cubic-bezier(.4,0,.2,1); }
+@keyframes bp-pulse { 0% { transform: scale(1); } 35% { transform: scale(1.22) rotate(-3deg); } 65% { transform: scale(.97) rotate(1deg); } 100% { transform: none; } }
+.bp-pl.soigne .bp-av { animation: bp-soigne .52s ease-out; }
+@keyframes bp-soigne { 0% { filter: brightness(1); } 25% { filter: brightness(1.45) drop-shadow(0 0 14px var(--or)); } 100% { filter: none; } }
+
+/* ── Le cadenas « déjà cité » — CELUI DU JEU : mêmes images-clefs
+   (cadenas-* dans home-bombanime.css), seul le voile passe au carré ── */
+.bp-av .player-lock-voile { clip-path: none; }
+.bp-pl.deja-cite .player-lock-centre { animation: cadenas-opacite 480ms linear forwards; }
+.bp-pl.deja-cite .player-lock-centre svg { animation: cadenas-echelle 480ms cubic-bezier(0.314, 0.455, 0.3, 1) forwards; }
+.bp-pl.deja-cite .player-lock-tremble { animation: cadenas-tremble 480ms ease-in-out forwards; }
+.bp-pl.deja-cite .player-lock-onde { opacity: 1; }
+.bp-pl.deja-cite .player-lock-onde svg { animation: cadenas-onde 320ms cubic-bezier(0.1, 0.7, 0.3, 1) 50ms both; }
+.bp-pl.deja-cite .player-lock-voile { animation: cadenas-voile 480ms linear forwards; }
+
+/* ── La bombe ── */
+.bp-bombe { position: absolute; transform: translate(-50%, -50%); z-index: 5; pointer-events: none; }
+.bp-bombe svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* ⚠️ Deux classes : `.bp-bombe svg *` (transition de couleur) pèse plus lourd
+   qu une classe seule et effaçait la transition du transform — la bombe
+   sautait d un joueur à l autre au lieu de tourner. */
+.bp-bombe .bp-rot { transition: transform .5s cubic-bezier(.3,1.3,.5,1), fill .35s; }
+.bp-bombe svg * { transition: fill .35s; }
+.bp-b-ombre { fill: var(--ombre); }
+/* En Nuit, le décalage de la bombe est BLANC et non or (7 déc.) : la seule
+   tranche dorée de l écran se lisait comme une seconde bombe derrière. */
+.bp-racine.th-nuit .bp-b-ombre { fill: #fff; }
+.bp-b-corps { fill: var(--bombe); stroke: var(--encre); stroke-width: 3.2; }
+.bp-b-col { fill: var(--bombe); stroke: var(--encre); stroke-width: 3; }
+.bp-b-reflet { fill: none; stroke: var(--reflet); stroke-width: 5; stroke-linecap: round; }
+.bp-b-point { fill: var(--reflet); }
+.bp-m1 { fill: none; stroke: var(--encre); stroke-width: 10; stroke-linecap: round; }
+.bp-m2 { fill: none; stroke: var(--corde); stroke-width: 5.6; stroke-linecap: round; }
+.bp-m3 { fill: none; stroke: var(--encre); stroke-width: 5.6; stroke-dasharray: 2 3.4; opacity: .5; }
+.bp-fl1 { fill: var(--or); stroke: var(--encre); stroke-width: 2.2; stroke-linejoin: round; }
+.bp-fl2 { fill: var(--accent); }
+.bp-fl-in { animation: bp-flamme .14s infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes bp-flamme { to { transform: scale(1.3) rotate(18deg); } }
+/* La bombe chauffe : orange puis rouge, et elle tremble — à peine. Le
+   tremblement passe par `translate` pour ne pas écraser le centrage. */
+.bp-halo { position: absolute; inset: 22%; border-radius: 50%; opacity: 0; background: radial-gradient(circle, var(--h, #f28c28) 0, transparent 70%); transition: opacity .3s; }
+.bp-bombe.chaud { --bombe: #a4561a; --carte: #f7cf9b; --h: #f28c28; animation: bp-tremA .34s ease-in-out infinite; }
+.bp-bombe.critique { --bombe: #ad1f19; --carte: #f6a090; --h: #e0301e; animation: bp-tremB .12s linear infinite; }
+.bp-bombe.chaud .bp-halo { opacity: .35; animation: bp-halo 1.2s ease-in-out infinite; }
+.bp-bombe.critique .bp-halo { opacity: .6; animation: bp-halo .45s ease-in-out infinite; }
+@keyframes bp-halo { 50% { transform: scale(1.25); opacity: .25; } }
+@keyframes bp-tremA { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: -.4px .3px; rotate: -.5deg; } 75% { translate: .4px -.3px; rotate: .5deg; } }
+@keyframes bp-tremB { 0%, 100% { translate: 0 0; } 25% { translate: -.9px .5px; } 50% { translate: .7px -.7px; } 75% { translate: -.5px -.4px; } }
+.bp-bombe.saute { animation: none; }
+.bp-bombe.saute svg { animation: bp-saute .14s ease-in forwards; }
+@keyframes bp-saute { 0% { transform: scale(1); } 70% { transform: scale(1.35); filter: brightness(1.6); } 100% { transform: scale(1.5); opacity: 0; } }
+.bp-bombe.revient svg { animation: bp-revient .45s cubic-bezier(.3,1.6,.5,1); }
+@keyframes bp-revient { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
+
+/* ── Le calque des effets : tout ce qui vole ── */
+.bp-fx { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+.bp-fx > * { position: absolute; }
+.bp-app { pointer-events: none; transform: translate(-50%, -50%); z-index: 31; border: 4px solid var(--encre); background: var(--carte); box-shadow: 7px 7px 0 var(--ombre); }
+.bp-app img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+
+/* ── Les coins : son, thème ── */
+.bp-racine .sound-control { top: 20px; left: 20px; background: var(--carte); border: 3px solid var(--encre); border-radius: 0; box-shadow: 3px 3px 0 var(--ombre); backdrop-filter: none; color: var(--encre); }
+.bp-racine .sound-control:hover { background: var(--carte); border-color: var(--encre); }
+.bp-racine .sound-btn { color: var(--encre); }
+.bp-racine .sound-btn svg { stroke: var(--encre); }
+.bp-racine .sound-slider { accent-color: var(--accent); }
+.bp-theme { position: fixed; right: 20px; top: 20px; z-index: 110; width: 42px; height: 42px; border: 3px solid var(--encre); background: var(--carte); color: var(--encre); box-shadow: 3px 3px 0 var(--ombre); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.bp-theme:hover { background: var(--or); color: #111; }
+.bp-theme svg { width: 18px; height: 18px; }
+
+/* ── La saisie ── */
+.bp-racine .input-zone { bottom: 26px; }
+/* En 2K la saisie grandit avec la scène (`--bp-ech`, l échelle de l écran,
+   posée par bpDisposer — 1 en Full HD et sur téléphone, jusqu à 1,6). */
+.bp-racine .game-input-container { width: min(560px * var(--bp-ech, 1), 44vw); height: calc(58px * var(--bp-ech, 1)); flex-direction: row; justify-content: center; background: var(--carte); border: 3px solid var(--encre); box-shadow: 7px 7px 0 var(--ombre-pan, var(--ombre)); }
+.bp-racine .game-input { width: 100%; height: 100%; padding: 0 1rem; font: 400 calc(24px * var(--bp-ech, 1)) 'Dela Gothic One', sans-serif; color: var(--encre); letter-spacing: .02em; }
+.bp-racine .game-input::placeholder { font: 700 calc(15px * var(--bp-ech, 1)) 'Rajdhani', sans-serif; letter-spacing: .2em; color: var(--doux); }
+.bp-racine .game-input.disabled { color: var(--doux); }
+.bp-racine .game-input.disabled::placeholder { color: var(--doux); opacity: .6; }
+.bp-racine .input-underline { display: none; }
+.bp-racine .feedback-message { color: var(--accent); }
+
+/* ── L'alphabet (à droite) ── */
+.bp-racine .alphabet-panel { right: 24px; width: var(--bp-pan, 240px); background: var(--carte); border: 3px solid var(--encre); border-radius: 0; box-shadow: 7px 7px 0 var(--ombre-pan, var(--ombre)); padding: 16px; gap: 12px; zoom: var(--bp-pz, 1); }
+.bp-racine .alphabet-panel.intro-offscreen { transform: translateY(-50%) translateX(calc(100% + 3rem)); }
+.bp-racine .bomb-cache-titre { font: 400 13px 'Dela Gothic One', sans-serif; color: var(--encre); letter-spacing: .1em; }
+.bp-racine .bomb-cache-case { border: 2px solid var(--encre); border-radius: 0; background: var(--encre); color: var(--sur-encre); font-family: 'Dela Gothic One', sans-serif; }
+.bp-racine .bomb-cache-case.vide { background: transparent; color: transparent; }
+.bp-racine .alphabet-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: none; width: 100%; }
+.bp-racine .alphabet-letter { width: auto; height: auto; aspect-ratio: 1; clip-path: none; border: 2px solid var(--encre); background: transparent; color: var(--doux); text-shadow: none; font: 400 16px 'Dela Gothic One', sans-serif; opacity: .55; }
+.bp-racine .alphabet-letter.used { background: var(--encre); color: var(--eue); opacity: 1; }
+.bp-racine .alphabet-letter.just-added { animation: bp-lettre .6s cubic-bezier(.34,1.56,.64,1); }
+@keyframes bp-lettre { 0% { transform: scale(.3); } 60% { transform: scale(1.3); } }
+
+/* ── Les défis (à gauche) ── */
+.bp-racine .bombanime-challenges-panel { left: 24px; width: var(--bp-pan, 240px); background: none; border: none; border-radius: 0; overflow: visible; zoom: var(--bp-pz, 1); }
+.bp-racine .challenges-list { gap: 12px; }
+.bp-racine .challenge-item { background: var(--carte); border: 3px solid var(--encre); box-shadow: 5px 5px 0 var(--ombre-pan, var(--ombre)); padding: 9px 13px; gap: 10px; opacity: 1; }
+.bp-racine .challenge-item:last-child { border-bottom: 3px solid var(--encre); }
+.bp-racine .challenge-item::before { display: none; }
+.bp-racine .challenge-title { color: var(--encre); font-weight: 700; font-size: 15px; margin-bottom: 7px; }
+/* La lettre ou le chiffre du défi, en or (7 déc.) — un or un peu plus
+   profond en Papier, l or vif ne se lit pas sur une carte blanche. */
+.bp-racine .challenge-letter { color: var(--or); }
+.bp-racine.th-papier .challenge-letter { color: #c98f0e; }
+.bp-racine .challenge-progress-bar { height: 8px; border: 2px solid var(--encre); border-radius: 0; background: transparent; }
+.bp-racine .challenge-progress-bar .progress-fill { background: var(--or); border-radius: 0; }
+.bp-racine .challenge-item.completed:not(.used) { background: var(--or); }
+.bp-racine .challenge-item.completed:not(.used) .challenge-title,
+.bp-racine .challenge-item.completed:not(.used) .challenge-letter { color: #111; }
+.bp-racine .challenge-item.completed .challenge-progress-bar .progress-fill { background: var(--encre); }
+.bp-racine .challenge-item.completed.used { opacity: .45; }
+/* En Nuit, un défi rempli d or était la tache la plus claire de l écran :
+   il passe au sombre, et seuls le filet et le titre disent qu il est fait. */
+.bp-racine.th-nuit .challenge-item.completed:not(.used) { background: #2c2518; border-color: var(--or); }
+.bp-racine.th-nuit .challenge-item.completed:not(.used) .challenge-title,
+.bp-racine.th-nuit .challenge-item.completed:not(.used) .challenge-letter { color: var(--or); }
+.bp-racine.th-nuit .challenge-item.completed .challenge-progress-bar { border-color: var(--or); }
+.bp-racine.th-nuit .challenge-item.completed .challenge-progress-bar .progress-fill { background: var(--or); }
+.bp-racine .challenge-item.just-completed { animation: bp-lettre .6s cubic-bezier(.34,1.56,.64,1); }
+.bp-racine .challenge-bonus-btn { border-radius: 0; border: 2px solid var(--encre); background: var(--carte); }
+.bp-racine .challenge-bonus-btn svg { fill: var(--doux); }
+.bp-racine .challenge-bonus-btn.available { background: var(--accent); box-shadow: 3px 3px 0 var(--encre); }
+.bp-racine .challenge-bonus-btn.available svg { fill: #fff; }
+
+/* ── Téléphone ── */
+.bp-racine .mobile-toolbar-btn { border-radius: 0; background: var(--carte); border: 3px solid var(--encre); box-shadow: 3px 3px 0 var(--ombre); }
+.bp-racine .mobile-toolbar-btn svg { fill: var(--encre); }
+.bp-racine .toolbar-count { background: var(--accent); color: #fff; }
+@media (max-width: 768px) {
+    /* La barre du haut rapetisse (7 déc.) : 34 px au lieu de 42. Le thème se
+       range à gauche des deux boutons (2 × 34 + un écart) plus un écart. */
+    .bp-theme { right: calc(1rem + 68px + .5rem + .5rem); top: 1rem; width: 34px; height: 34px; }
+    .bp-theme svg { width: 15px; height: 15px; }
+    .bp-racine .mobile-toolbar-btn { width: 34px; height: 34px; }
+    .bp-racine .mobile-toolbar-btn svg { width: 16px; height: 16px; }
+    /* Le son en zoom : top et left se lisent DANS le zoom, d où 16 / .88. */
+    .bp-racine .sound-control { top: 18.2px; left: 18.2px; zoom: .88; }
+    /* « Envoyer » sort du champ et se pose à sa droite (7 déc.) : 50 px
+       de pavé et 8 d écart, que la saisie rend sur sa longueur. */
+    .bp-racine .input-zone { bottom: 22px; left: 12px; right: 70px; transform: none; }
+    .bp-racine .input-zone.intro-hidden { transform: translateY(20px); }
+    .bp-racine .game-input-container { width: auto; height: 50px; box-shadow: 5px 5px 0 var(--ombre-pan, var(--ombre)); }
+    .bp-racine .game-input { font-size: 20px; }
+    .bp-racine .bomb-envoi { right: -61px; top: -3px; width: 50px; height: 50px; border-radius: 0; border: 3px solid var(--encre); background: var(--encre); color: var(--sur-encre); box-shadow: 5px 5px 0 var(--ombre-pan, var(--ombre)); }
+    .bp-racine .bomb-envoi:disabled { border-color: var(--encre); background: var(--carte); color: var(--encre); opacity: .45; }
+}
+
+/* ── Le badge du filtre, à côté du son (comme au banc) ── */
+/* Pas de badge sur téléphone (7 déc.) : c est la saisie qui dit la série, dans
+   son texte d attente. ⚠️ 759 px et non 768 : la même borne que `etroit`
+   (W < 760), qui choisit le texte dans le gabarit — sinon, entre les deux,
+   ni badge ni série. */
+@media (max-width: 759px) { .bp-serie { display: none; } }
+.bp-serie { position: absolute; left: 168px; top: 26px; z-index: 8; transform: rotate(-2deg); background: #111; color: #fff; font: 400 15px 'Dela Gothic One', sans-serif; padding: 4px 14px; letter-spacing: .1em; text-transform: uppercase; box-shadow: 3px 3px 0 var(--ombre); white-space: nowrap; pointer-events: none; }
+
+/* ── Quitter : un pavé de papier, l icône et le mot. Il vit HORS de
+   l enveloppe (commun à tous les modes) et reçoit lui-même le thème. ── */
+.v2-hoststop.bp-quitter { left: 20px; bottom: 20px; width: auto; height: 42px; padding: 0 14px 0 11px; display: flex; align-items: center; gap: 8px; border-radius: 0; background: var(--carte); color: var(--encre); border: 3px solid var(--encre); box-shadow: 3px 3px 0 var(--ombre); transition: background .2s, color .2s, transform .2s, box-shadow .2s; }
+.v2-hoststop.bp-quitter::after { content: 'Quitter'; font: 700 14px 'Rajdhani', sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+.v2-hoststop.bp-quitter svg { width: 18px; height: 18px; }
+.v2-hoststop.bp-quitter:hover { background: var(--accent); color: #fff; border-color: var(--encre); transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ombre); }
+.v2-hoststop.bp-quitter:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ombre); }
+
+@media (max-width: 768px) {
+    /* En bas, il serait à un centimètre de « envoyer » : il monte à droite du son
+       en carré, sans le mot. */
+    .v2-hoststop.bp-quitter, .v2-hoststop.bp-quitter.rangee { top: 16px; left: 114px; bottom: auto; width: 34px; height: 34px; padding: 0; justify-content: center; opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
+    .v2-hoststop.bp-quitter::after { content: none; }
+}
+
+/* Quand la bombe est ROUGE (les deux dernières secondes), de petites
+   étincelles giclent tout autour. Neuf étoiles à quatre branches, chacune
+   sur son angle et son retard : elles partent du bord du corps et
+   s éteignent un peu plus loin. Rien ne se monte en JS — tout est là dès
+   le départ, éteint, et ne s allume qu en `critique`. */
+.bp-etinc { position: absolute; inset: 0; pointer-events: none; }
+.bp-etinc i { position: absolute; left: 50%; top: 50%; width: 13%; height: 13%; margin: -6.5% 0 0 -6.5%; opacity: 0;
+    background: var(--or); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+.bp-etinc i:nth-child(3n) { background: var(--encre); }
+.bp-etinc i:nth-child(3n+1) { background: var(--accent); }
+.bp-bombe.critique .bp-etinc i { animation: bp-etinc .62s cubic-bezier(.2,.7,.4,1) infinite; animation-delay: var(--d); }
+@keyframes bp-etinc {
+    0% { transform: rotate(var(--a)) translateY(var(--r)) scale(.2) rotate(0); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: rotate(var(--a)) translateY(calc(var(--r) - 120%)) scale(.9) rotate(90deg); opacity: 0; }
+}
+
+/* Un défi rempli se prend en cliquant la bandelette entière : au survol
+   elle se soulève d un cran, son ombre s allonge et le bouton du bonus
+   grossit — c est lui qu on va « appuyer ». */
+.bp-racine .challenge-item.prenable { transition: transform .15s, box-shadow .15s, filter .15s; }
+.bp-racine .challenge-item.prenable:hover { transform: translate(-3px, -3px); box-shadow: 8px 8px 0 var(--ombre-pan, var(--ombre)); filter: brightness(1.06); }
+.bp-racine .challenge-item.prenable:active { transform: translate(1px, 1px); box-shadow: 3px 3px 0 var(--ombre-pan, var(--ombre)); }
+.bp-racine .challenge-item.prenable .challenge-bonus-btn { transition: transform .15s; }
+.bp-racine .challenge-item.prenable:hover .challenge-bonus-btn { transform: scale(1.15) rotate(-6deg); }

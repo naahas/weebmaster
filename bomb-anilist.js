@@ -1,0 +1,116 @@
+// ════════════════════════════════════════════════════════════════════
+// 🎬 MANGANIME × ANILIST — LE SECOND ÉTAGE (7 déc. 2026)
+// ════════════════════════════════════════════════════════════════════
+// Le filtre Manganime de BombAnime accepte les titres de `bombdata.json`,
+// écrits à la main. Les connaisseurs tapaient des œuvres réelles qui n'y
+// étaient pas, et se faisaient refuser. Ce module ajoute derrière la liste
+// un second étage : tous les titres AniList, rattachés à une ŒUVRE.
+//
+// Décisions d'Adem, et chacune tient une partie du code :
+//   · LA LISTE MANUELLE PASSE D'ABORD, et elle n'est jamais contredite.
+//     `validateBombanimeCharacter` ne vient ici qu'après ses deux premiers
+//     étages (exact, forme souple) ; et dans le fichier, une clé qui est
+//     déjà le nom d'une de tes entrées lui appartient, quoi qu'AniList dise.
+//   · UNE ŒUVRE = L'ŒUVRE D'ORIGINE. Toutes les saisons, les suites, le
+//     manga et son anime ne font qu'une ; citer l'une bloque toutes les
+//     autres, ET les entrées manuelles qui la désignent.
+//   · RIEN DE FLOU : pas de faute de frappe ici, seulement les écritures
+//     d'un même titre (`cle` plus bas).
+//   · INSTANTANÉ : aucune requête pendant la partie. Le fichier est
+//     préparé d'avance par `npm run bomb:anilist` et lu au démarrage.
+//
+// Le fichier `bomb-anilist.json` :
+//   o : [ [titre, popularité], … ]          — les œuvres, par indice
+//   s : { cléStricte: indice }               — les clés qui gardent + % & !
+//   l : { cléSouple: indice }                — celles sans, quand elles
+//                                              diffèrent ou manquent dans `s`
+//   m : { ENTRÉE MANUELLE: indice }          — tes entrées et leur œuvre
+//   n : nombre d'entrées Manganime vues à la fabrication
+// ════════════════════════════════════════════════════════════════════
+const fs = require('fs');
+const path = require('path');
+
+// ⚠️ CES DEUX FONCTIONS SONT LUES PAR LE GÉNÉRATEUR ET PAR LE JEU. Les
+// dupliquer, c'est fabriquer des clés que le jeu ne retrouve plus.
+//
+// La clé reprend `norm` du socle AniList (ou→o, uu→u, oo→o — c'est elle qui
+// fait de « kyoushiroou » et « kyoshiro » le même titre), mais en GARDANT
+// les quatre signes qui portent un titre : « BLOOD+ » n'est pas « BLOOD »,
+// « YOTSUBA& » n'est pas « YOTSUBA ». Voir `formeSouple` dans server.js,
+// qui a mesuré le même piège sur la liste manuelle.
+function cle(s) {
+    return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+        .replace(/[^a-z0-9+%&!]/g, '').replace(/ou/g, 'o').replace(/uu/g, 'u').replace(/oo/g, 'o');
+}
+// La même sans les quatre signes : « Hataraku Maou-sama! » se tape sans
+// son point d'exclamation. Elle ne sert qu'en second, voir `chercher`.
+function cleSouple(s) {
+    return cle(s).replace(/[+%&!]/g, '');
+}
+
+let D = null;
+let essaye = false;
+
+function charger(fichier) {
+    essaye = true;
+    const f = fichier || path.join(__dirname, 'bomb-anilist.json');
+    try {
+        const t0 = Date.now();
+        D = JSON.parse(fs.readFileSync(f, 'utf8'));
+        D.sm = new Map(Object.entries(D.s));
+        D.lm = new Map(Object.entries(D.l));
+        D.mm = new Map(Object.entries(D.m));
+        // L'inverse de `m` : les entrées manuelles d'une œuvre.
+        D.manuels = new Map();
+        for (const [e, w] of D.mm) {
+            if (!D.manuels.has(w)) D.manuels.set(w, []);
+            D.manuels.get(w).push(e);
+        }
+        delete D.s; delete D.l; delete D.m;
+        return { ok: true, oeuvres: D.o.length, cles: D.sm.size + D.lm.size, ms: Date.now() - t0 };
+    } catch (e) {
+        D = null;
+        return { ok: false, erreur: e.message };
+    }
+}
+function estPret() { return !!D; }
+
+// Rend l'indice de l'œuvre que désigne une saisie, ou `null`.
+// ⚠️ L'ORDRE : la clé stricte d'abord, puis la souple chez les stricts (une
+// œuvre dont le titre n'a aucun signe), puis seulement la souple d'une œuvre
+// qui en a. Sans ça, « blood » tomberait sur « Blood+ ».
+// ⚠️ PUIS, SANS SA MENTION DE SAISON : « Attack on Titan: The Final Season »
+// n'est écrit ainsi nulle part, mais personne ne doute de l'œuvre. Ce n'est
+// pas une tolérance — on retire « saison 3 » ou « (2016) », jamais une
+// lettre d'un titre.
+const SAISON_SAISIE = /(?:\s*[:\-–]\s*|\s+)(?:(?:the\s+)?(?:final|last)\s+(?:season|saison|part|chapters?)|(?:season|saison|part|partie|cour|s)\s*\d+|\d+(?:st|nd|rd|th|e|eme|ème)?\s+(?:season|saison)|(?:the\s+)?movie|le film)\s*$|\s*\([^)]*\)\s*$/i;
+function chercherBrut(saisi) {
+    const k = cle(saisi);
+    if (k.length < 2) return null;
+    if (D.sm.has(k)) return D.sm.get(k);
+    const ks = cleSouple(saisi);
+    if (D.sm.has(ks)) return D.sm.get(ks);
+    if (D.lm.has(ks)) return D.lm.get(ks);
+    return null;
+}
+function chercher(saisi) {
+    if (!D) return null;
+    const w = chercherBrut(saisi);
+    if (w !== null) return w;
+    const court = String(saisi).replace(SAISON_SAISIE, '').trim();
+    return court && court !== String(saisi).trim() ? chercherBrut(court) : null;
+}
+function oeuvreDuManuel(nom) {
+    if (!D) return null;
+    const w = D.mm.get(String(nom).toUpperCase());
+    return w === undefined ? null : w;
+}
+function manuelsDe(w) { return (D && D.manuels.get(w)) || []; }
+function titreDe(w) { return D && D.o[w] ? D.o[w][0] : null; }
+// Le jeton qui marque une œuvre dans `usedNames`. Le « § » ne peut sortir
+// d'aucune saisie : `formeSouple` et `cle` ne le gardent pas, et un nom de
+// la liste ne le porte pas.
+function jeton(w) { return '§AL' + w; }
+function entreesVues() { return D ? D.n : 0; }
+
+module.exports = { cle, cleSouple, charger, estPret, chercher, oeuvreDuManuel, manuelsDe, titreDe, jeton, entreesVues, essaye: () => essaye };

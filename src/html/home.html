@@ -68,6 +68,7 @@
          trame). Chargée APRÈS home.css : elle en surcharge la barre. -->
     <link rel="stylesheet" href="home-accueil.css">
     <link rel="stylesheet" href="home-bombanime.css">
+    <link rel="stylesheet" href="home-bombanime-papier.css">
     <link rel="stylesheet" href="home-rush.css">
     <link rel="stylesheet" href="home-ascension.css">
     <link rel="stylesheet" href="home-collect.css">
@@ -4168,7 +4169,7 @@
                  est centrée. Le jour où un autre mode libère son angle, il
                  suffit de l'ajouter ici. -->
             <button class="v2-hoststop"
-                    :class="{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive' }"
+                    :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive' }, bpQuitClasse]"
                     v-if="!isHost && gameInProgress && !gameEnded"
                     @click="askLeaveRoom" title="Quitter la partie" aria-label="Quitter la partie">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -4178,7 +4179,7 @@
             </button>
 
             <button class="v2-hoststop"
-                    :class="{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive' }"
+                    :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive' }, bpQuitClasse]"
                     v-if="isHost && gameInProgress && !gameEnded"
                     @click="askCloseRoom" title="Arrêter la partie" aria-label="Arrêter la partie">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -6891,6 +6892,11 @@
                      MODE BOMBANIME - Interface de jeu
                      ============================================ -->
                 <template v-if="lobbyMode === 'bombanime' && !gameEnded">
+                    <!-- 🎴 LA PEAU PAPIER (7 déc. 2026) : une enveloppe autour de TOUT le
+                         mode, qui porte le thème. ⚠️ Aucun transform dessus : les
+                         panneaux en dessous sont en `position: fixed`. -->
+                    <div :class="bombPapier ? ['bp-racine', 'th-' + bombTheme] : null"
+                         :style="bombPapier && bpPose ? { '--bp-pan': bpPose.pan + 'px', '--bp-pz': bpPose.pz, '--bp-ech': bpPose.ech } : null">
                     <div class="bombanime-game-container" v-if="bombanime.playersData.length > 0">
                         
                         <!-- 🔊 Contrôle du son -->
@@ -6918,8 +6924,114 @@
                             >
                         </div>
                         
-                        <!-- Zone du cercle de joueurs -->
-                        <div class="bombanime-circle" :class="{ 'mon-tour': bombanime.isMyTurn }"
+                        <!-- 🎴 Bascule clair / sombre : une préférence d écran, à chacun la sienne -->
+                        <button class="bp-theme" v-if="bombPapier" @click="basculerThemeBomb"
+                                :title="bombTheme === 'nuit' ? 'Thème clair' : 'Thème sombre'">
+                            <svg v-if="bombTheme === 'nuit'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>
+                            <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+                        </button>
+
+                        <!-- 🎴 LA SCÈNE PAPIER. La disposition se CALCULE (bpDisposer) :
+                             chaque joueur est une unité — portrait, nom, bulle dessous — et
+                             le contour rétrécit les unités jusqu à ce qu aucune ne touche sa
+                             voisine ni la bombe. Une réponse ne tombe donc jamais sur le
+                             pseudo d un autre, de 2 à 15 joueurs. -->
+                        <div class="bp-scene" v-if="bombPapier"
+                             :style="bpPose ? { '--av': bpPose.av + 'px', '--fn': bpPose.fn + 'px', '--fb': bpPose.fb + 'px' } : null">
+                            <div class="bp-decor"></div>
+                            <!-- Le filtre de la manche, à côté du son, comme au banc -->
+                            <div class="bp-serie">{{ getFormattedSerieName() }}</div>
+                            <div class="bp-kanji" v-if="bpPose"
+                                 :style="{ left: bpPose.cx + 'px', top: bpPose.cy + 'px', fontSize: bpPose.kanji + 'px' }">爆</div>
+                            <div v-for="(player, index) in bombanime.playersData"
+                                 :key="player.playerId"
+                                 class="bp-pl"
+                                 :data-player-id="player.playerId"
+                                 :class="[{
+                                     'actif': player.playerId === bombanime.currentPlayerId,
+                                     'eliminated': !player.isAlive,
+                                     'moi': player.playerId === playerId,
+                                     'incline': index % 2 === 1,
+                                     'fele': player.isAlive && player.lives === 1,
+                                     'intro-hidden': bombanime.introPhase === 'players' && index >= bombanime.introPlayersRevealed,
+                                     'intro-reveal': bombanime.introPhase === 'players' && index < bombanime.introPlayersRevealed,
+                                     'deja-cite': bombanime.dejaCitePlayerId === player.playerId
+                                 }, bpAnim[player.playerId] || '']"
+                                 :style="bpPlace(index)">
+                                <div class="bp-tete">
+                                    <div class="bp-av">
+                                        <img :src="srcAvatar(player.avatarUrl)" alt="" @error="$event.target.src='novice.png'"/>
+                                        <!-- Les fissures : remplies par bpFentes(), jamais par le
+                                             gabarit — Vue ne touche pas à un élément sans enfants. -->
+                                        <svg class="bp-fente" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+                                        <div class="bp-flash"></div>
+                                        <div class="player-lock-voile"></div>
+                                        <div class="player-lock-onde">
+                                            <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/></svg>
+                                        </div>
+                                        <div class="player-lock-centre">
+                                            <span class="player-lock-tremble">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <rect class="cad-corps" x="3" y="11" width="18" height="11" rx="2"/>
+                                                    <path class="cad-anse" d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                                                </svg>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="bp-nom">{{ player.username }}</div>
+                                    <div class="bp-vies">
+                                        <i v-for="n in Math.min(4, Math.max(2, player.lives))" :key="n" :class="{ perdu: n > player.lives }">
+                                            <svg viewBox="0 0 24 24"><path d="M12 21.5 3.2 12.9A5.3 5.3 0 0 1 12 5.6a5.3 5.3 0 0 1 8.8 7.3Z"/></svg>
+                                        </i>
+                                    </div>
+                                </div>
+                                <div class="bp-slot">
+                                    <!-- La clef change avec la réponse : un nœud neuf rejoue l arrivée -->
+                                    <div class="bp-bulle" v-if="reponseJoueur(player)"
+                                         :key="bpTape(player) ? 'tape' : 'r-' + reponseJoueur(player)"
+                                         :class="{ frappe: bpTape(player) }"
+                                         :style="bpStyleBulle(reponseJoueur(player), index)">{{ bpTexteBulle(reponseJoueur(player)) }}</div>
+                                </div>
+                            </div>
+
+                            <!-- La bombe : corps, col, mèche-corde masquée, flamme. Le col et la
+                                 mèche tournent vers le joueur ; le corps non (le reflet reste en
+                                 haut à gauche). -->
+                            <div class="bp-bombe" v-if="bpPose" :class="[bpEtatBombe, bpBombeAnim]"
+                                 :style="{ left: bpPose.cx + 'px', top: bpPose.cy + 'px', width: bpPose.tB + 'px', height: bpPose.tB + 'px' }">
+                                <div class="bp-halo"></div>
+                                <div class="bp-etinc"><i v-for="k in 9" :key="k" :style="{ '--a': (k * 40 + (k % 3) * 13) + 'deg', '--d': ((k * 0.37) % 0.6).toFixed(2) + 's', '--r': (k % 2 ? -205 : -240) + '%' }"></i></div>
+                                <svg viewBox="-100 -100 200 200">
+                                    <defs>
+                                        <mask id="bpMasque" maskUnits="userSpaceOnUse" x="-300" y="-300" width="600" height="600">
+                                            <path class="bp-mm" :d="bpMecheD" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="butt"/>
+                                        </mask>
+                                    </defs>
+                                    <g class="bp-rot" :style="{ transform: 'rotate(' + bpAngle + 'deg)' }">
+                                        <rect class="bp-b-col" x="-10" y="-48" width="20" height="13" rx="2"/>
+                                        <g transform="translate(0 -46)">
+                                            <g mask="url(#bpMasque)">
+                                                <path class="bp-m1" :d="bpMecheD"/>
+                                                <path class="bp-m2" :d="bpMecheD"/>
+                                                <path class="bp-m3" :d="bpMecheD"/>
+                                            </g>
+                                            <g class="bp-flamme"><g class="bp-fl-in">
+                                                <polygon class="bp-fl1" points="0.0,-13.0 2.3,-5.5 9.2,-9.2 5.5,-2.3 13.0,0.0 5.5,2.3 9.2,9.2 2.3,5.5 0.0,13.0 -2.3,5.5 -9.2,9.2 -5.5,2.3 -13.0,0.0 -5.5,-2.3 -9.2,-9.2 -2.3,-5.5"/>
+                                                <polygon class="bp-fl2" points="0.0,-6.0 1.1,-2.6 4.2,-4.2 2.6,-1.1 6.0,0.0 2.6,1.1 4.2,4.2 1.1,2.6 0.0,6.0 -1.1,2.6 -4.2,4.2 -2.6,1.1 -6.0,0.0 -2.6,-1.1 -4.2,-4.2 -1.1,-2.6"/>
+                                            </g></g>
+                                        </g>
+                                    </g>
+                                    <circle class="bp-b-ombre" cx="5" cy="6" r="38"/>
+                                    <circle class="bp-b-corps" r="38"/>
+                                    <path class="bp-b-reflet" d="M-26 -9 A 27 27 0 0 1 -9 -26"/>
+                                    <circle class="bp-b-point" cx="-27.5" cy="1" r="2.6"/>
+                                </svg>
+                            </div>
+                            <div class="bp-fx"></div>
+                        </div>
+
+                        <!-- Zone du cercle de joueurs (l ancienne peau) -->
+                        <div class="bombanime-circle" v-else :class="{ 'mon-tour': bombanime.isMyTurn }"
                              :style="{ '--circle-size': getBombanimeCircleSize() + 'px' }">
                             <!-- Joueurs en cercle -->
                             <div 
@@ -7110,7 +7222,7 @@
                                 @focus="focusHorsTour"
                                 @paste.prevent
                                 @drop.prevent
-                                :placeholder="getFormattedSerieName()"
+                                :placeholder="bombPapier && !(bpPose && bpPose.etroit) ? 'Ta réponse…' : getFormattedSerieName()"
                                 autocomplete="off"
                                 autocorrect="off"
                                 spellcheck="false"
@@ -7200,8 +7312,10 @@
                                     'completed': challenge.completed,
                                     'in-progress': !challenge.completed && challenge.progress > 0,
                                     'just-completed': bombanime.challengeJustCompleted === challenge.id,
-                                    'used': challenge.used
+                                    'used': challenge.used,
+                                    'prenable': bonusDefiDispo(challenge)
                                 }"
+                                @click="prendreBonusDefi(challenge)"
                             >
                                 <div class="challenge-content">
                                     <!-- ⚠️ Le titre se fabriquait ici, en supposant que TOUT défi
@@ -7226,7 +7340,7 @@
                                         'not-my-turn': challenge.reward === 'freeCharacter' && !bombanime.isMyTurn
                                     }"
                                     :disabled="!challenge.completed || challenge.used || estElimine || (challenge.reward === 'freeCharacter' && !bombanime.isMyTurn)"
-                                    @click.stop="challenge.reward === 'freeCharacter' ? useBombanimeFreeCharacter(challenge.id) : useBombanimeExtraLife(challenge.id)"
+                                    @click.stop="prendreBonusDefi(challenge)"
                                 >
                                     <svg v-if="challenge.reward === 'extraLife'" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
                                     <svg v-else viewBox="0 0 24 24"><path d="M20 6h-2.18c.11-.31.18-.65.18-1a2.996 2.996 0 0 0-5.5-1.65l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2z"/></svg>
@@ -7351,6 +7465,7 @@
                     
                     <!-- (Modal Suggestion Joueur déplacé hors template pour rester accessible sur l'écran winner) -->
 
+                    </div>
                 </template>
 
                 <!-- ============================================
