@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Séries à ajouter à Clash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;600;700&family=Yuji+Syuku&display=swap" rel="stylesheet">
+<style>
+/* ⚠️ Aucun accent grave dans ce bloc : il est ecrit DANS un gabarit de chaine
+   du generateur, un seul en sortirait et casserait le script. */
+:root{--fond:#0e0d0c;--encre:#d8342a;--vif:#ff6a3d;--papier:#f4eee1;--sourd:#8d857a;
+      --cadre:rgba(244,238,225,.08);--or:#ffb43c;--vert:#4ade80}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--fond);color:var(--papier);font:14px/1.5 Poppins,system-ui,sans-serif;
+  background-image:radial-gradient(rgba(255,240,220,.035) 1px,transparent 1px);background-size:3px 3px;
+  padding:0 20px 120px}
+header{max-width:1400px;margin:0 auto;padding:40px 0 18px;display:flex;align-items:flex-end;
+  gap:18px;flex-wrap:wrap}
+.kj{font:54px/1 "Yuji Syuku",serif;color:var(--encre);opacity:.9}
+h1{font:clamp(30px,4vw,46px)/1 "Bebas Neue",sans-serif;letter-spacing:.07em;margin:0}
+.chif{color:var(--sourd);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.chif b{color:var(--papier)}
+.note{width:100%;margin-top:6px;color:var(--sourd);font-size:12px;max-width:820px;
+  letter-spacing:.01em;text-transform:none}
+.barre{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,var(--fond) 72%,transparent);
+  padding:14px 0 16px;max-width:1400px;margin:0 auto;
+  display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+input[type=search]{flex:1 1 240px;max-width:380px;background:rgba(255,255,255,.04);
+  border:1px solid var(--cadre);color:var(--papier);font:14px Poppins;padding:11px 15px;
+  border-radius:3px;outline:none}
+input[type=search]:focus{border-color:var(--encre)}
+.vues{display:flex;border:1px solid var(--cadre);border-radius:3px;overflow:hidden}
+.vues button{background:none;border:0;color:var(--sourd);cursor:pointer;
+  font:600 11px Poppins;letter-spacing:.14em;text-transform:uppercase;padding:11px 15px}
+.vues button+button{border-left:1px solid var(--cadre)}
+.vues button[aria-pressed="true"]{background:rgba(255,180,60,.14);color:#ffd089}
+main{max-width:1400px;margin:0 auto;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:26px 16px}
+.c{margin:0;min-width:0;cursor:pointer}
+.c.off{display:none}
+.ja{position:relative;aspect-ratio:400/600;background:#1a1613;overflow:hidden;border-radius:2px;
+  box-shadow:0 2px 14px rgba(0,0,0,.5);transition:box-shadow .16s ease}
+.ja img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  filter:saturate(1.06) contrast(1.04);transition:filter .16s ease,opacity .16s ease}
+.ep{position:absolute;right:0;bottom:0;left:0;z-index:2;padding:26px 9px 7px;
+  display:flex;align-items:baseline;justify-content:flex-end;gap:4px;
+  background:linear-gradient(0deg,rgba(8,7,6,.94) 12%,rgba(8,7,6,.68) 55%,transparent)}
+.ep b{font:34px/.82 "Bebas Neue",sans-serif;color:#fff;font-variant-numeric:tabular-nums;
+  text-shadow:0 2px 8px rgba(0,0,0,.8)}
+.ep i{font:600 10px Poppins;font-style:normal;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--or)}
+.rg{position:absolute;left:6px;top:5px;z-index:2;font:600 9px Poppins;letter-spacing:.08em;
+  color:rgba(244,238,225,.72);background:rgba(8,7,6,.6);padding:2px 5px;border-radius:2px}
+/* ✓ LA COCHE — elle vit SUR la jaquette, a l oppose du rang. Posee sous la
+   carte, elle aurait demande de viser une case de douze pixels ; ici toute
+   l image est la cible. */
+.coche{position:absolute;right:6px;top:5px;z-index:3;width:1.45rem;height:1.45rem;
+  display:flex;align-items:center;justify-content:center;border-radius:50%;
+  font:700 .78rem Poppins;color:#14100a;background:var(--vert);
+  opacity:0;transform:scale(.5);transition:opacity .16s ease,transform .16s ease}
+.c.on .coche{opacity:1;transform:scale(1)}
+.c.on .ja{box-shadow:0 0 0 3px var(--vert),0 2px 18px rgba(74,222,128,.3)}
+.c:not(.on):hover .ja{box-shadow:0 0 0 2px rgba(255,180,60,.55),0 2px 16px rgba(0,0,0,.6)}
+.c:not(.on) img{opacity:.78}
+.c.on img{opacity:1}
+h3{font:19px/1.1 "Bebas Neue",sans-serif;letter-spacing:.03em;margin:8px 0 0;
+  overflow-wrap:anywhere}
+.c.on h3{color:var(--vert)}
+/* Le titre anglais, quand il differe : c est souvent sous celui-la qu on
+   reconnait la serie. */
+.en{display:block;font:400 10px Poppins;text-decoration:none;color:var(--sourd);
+  margin-top:1px;overflow-wrap:anywhere}
+.me{font:600 9px Poppins;letter-spacing:.07em;text-transform:uppercase;color:#5d564e;
+  margin-top:3px}
+.mal{display:inline-block;margin-top:3px;font:600 9px Poppins;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--sourd);text-decoration:none}
+.mal:hover{color:var(--or)}
+.vide{color:var(--sourd);padding:30px 0;grid-column:1/-1}
+/* Le pied colle en bas : la selection se fait en defilant, le bouton ne doit
+   pas obliger a remonter. */
+.pied{position:fixed;left:0;right:0;bottom:0;z-index:9;
+  background:linear-gradient(0deg,#0e0d0c 70%,rgba(14,13,12,.92));
+  border-top:1px solid var(--cadre);padding:14px 20px;
+  display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+.pied b{font:700 15px Poppins;color:var(--vert);font-variant-numeric:tabular-nums}
+.pied button{font:600 11px Poppins;letter-spacing:.14em;text-transform:uppercase;
+  padding:11px 20px;border-radius:3px;border:1px solid var(--cadre);cursor:pointer;
+  background:rgba(255,255,255,.05);color:var(--papier)}
+.pied button:disabled{opacity:.35;cursor:default}
+.pied button.or:not(:disabled){background:linear-gradient(135deg,#ffe066,var(--or));
+  color:#14100a;border-color:transparent}
+#ok{color:var(--vert);font-size:12px}
+@media (max-width:620px){
+  /* ⚠️ 150 et pas 120 : au telephone le pied passe sur DEUX lignes et mesure
+     125 px — mesure, pas calcul. A 120 la derniere rangee finissait 5 px SOUS
+     lui, c est-a-dire que sa ligne « fiche MAL » etait recouverte. */
+  body{padding:0 12px 150px}
+  main{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 12px}
+  header{padding:26px 0 14px;gap:12px}
+  .kj{font-size:40px}
+  .ep b{font-size:30px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<header>
+  <div class="kj" aria-hidden="true">新</div>
+  <h1>Séries à ajouter</h1>
+  <div class="chif"><b>33</b> candidates · l'axe en compte déjà
+    <b>240</b> · généré le 2026-12-08</div>
+  <div class="note">Les plus connues de MyAnimeList qui ne sont pas encore dans l'axe, les
+    plus populaires d'abord. Le nombre est celui de <b>toute la franchise</b> — saisons et
+    suites TV, jamais les films ni les OVA. <b>Clique une jaquette pour la retenir</b>, puis
+    copie la sélection en bas. Survole « fiche MAL » pour voir le détail des saisons comptées.</div>
+</header>
+<div class="barre"><input id="q" type="search" placeholder="Filtrer par nom ou par genre…"
+  autocomplete="off" aria-label="Filtrer">
+  <div class="vues" role="group" aria-label="Tri">
+    <button id="t-me" aria-pressed="true">Notoriété</button>
+    <button id="t-ep" aria-pressed="false">Épisodes</button>
+    <button id="t-sel" aria-pressed="false">Retenues</button>
+  </div></div>
+<main id="m">
+      <article class="c" data-id="71"
+               data-n="full metal panic!  comedy mecha military"
+               data-ep="49" data-me="542040">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/2/75259l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>49</b><i>ép.</i></span>
+          <small class="rg">#1</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Full Metal Panic!</h3>
+        
+        <div class="me">3 saisons ·
+          2002 · 542 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/71" target="_blank"
+           rel="noopener" title="Full Metal Panic! (24) + Full Metal Panic! The Second Raid (13) + Full Metal Panic! Invisible Victory (12)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="59"
+               data-n="chobits  comedy drama ecchi"
+               data-ep="26" data-me="522530">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/4/24648l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>26</b><i>ép.</i></span>
+          <small class="rg">#2</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Chobits</h3>
+        
+        <div class="me">1 saison ·
+          2002 · 523 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/59" target="_blank"
+           rel="noopener" title="Chobits (26)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="323"
+               data-n="mousou dairinin paranoia agent adult cast avant garde award winning"
+               data-ep="13" data-me="489512">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/7/10240l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>13</b><i>ép.</i></span>
+          <small class="rg">#3</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Mousou Dairinin</h3>
+        <u class="en">Paranoia Agent</u>
+        <div class="me">1 saison ·
+          2004 · 490 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/323" target="_blank"
+           rel="noopener" title="Mousou Dairinin (13)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="185"
+               data-n="initial d first stage  action drama racing"
+               data-ep="81" data-me="452683">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1384/127972l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>81</b><i>ép.</i></span>
+          <small class="rg">#4</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Initial D First Stage</h3>
+        
+        <div class="me">5 saisons ·
+          1998 · 453 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/185" target="_blank"
+           rel="noopener" title="Initial D First Stage (26) + Initial D Second Stage (13) + Initial D Fourth Stage (24) + Initial D Fifth Stage (14) + Initial D Final Stage (4)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="66"
+               data-n="azumanga daiou the animation azumanga daioh: the animation cgdct comedy gag humor"
+               data-ep="26" data-me="442911">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1066/117358l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>26</b><i>ép.</i></span>
+          <small class="rg">#5</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Azumanga Daiou The Animation</h3>
+        <u class="en">Azumanga Daioh: The Animation</u>
+        <div class="me">1 saison ·
+          2002 · 443 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/66" target="_blank"
+           rel="noopener" title="Azumanga Daiou The Animation (26)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="467"
+               data-n="koukaku kidoutai: stand alone complex ghost in the shell: stand alone complex adult cast award winning detective"
+               data-ep="52" data-me="432605">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/11/50857l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>52</b><i>ép.</i></span>
+          <small class="rg">#6</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Koukaku Kidoutai: Stand Alone Complex</h3>
+        <u class="en">Ghost in the Shell: Stand Alone Complex</u>
+        <div class="me">2 saisons ·
+          2002 · 433 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/467" target="_blank"
+           rel="noopener" title="Koukaku Kidoutai: Stand Alone Complex (26) + Koukaku Kidoutai: Stand Alone Complex 2nd GIG (26)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="530"
+               data-n="bishoujo senshi sailor moon sailor moon mahou shoujo romance shoujo"
+               data-ep="200" data-me="422950">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1440/92258l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>200</b><i>ép.</i></span>
+          <small class="rg">#7</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Bishoujo Senshi Sailor Moon</h3>
+        <u class="en">Sailor Moon</u>
+        <div class="me">5 saisons ·
+          1992 · 423 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/530" target="_blank"
+           rel="noopener" title="Bishoujo Senshi Sailor Moon (46) + Bishoujo Senshi Sailor Moon R (43) + Bishoujo Senshi Sailor Moon S (38) + Bishoujo Senshi Sailor Moon SuperS (39) + Bishoujo Senshi Sailor Moon: Sailor Stars (34)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="486"
+               data-n="kino no tabi: the beautiful world kino's journey adventure drama fantasy"
+               data-ep="13" data-me="365249">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1763/95397l.webp" alt="" loading="lazy">
+          <span class="ep"><b>13</b><i>ép.</i></span>
+          <small class="rg">#8</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Kino no Tabi: The Beautiful World</h3>
+        <u class="en">Kino's Journey</u>
+        <div class="me">1 saison ·
+          2003 · 365 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/486" target="_blank"
+           rel="noopener" title="Kino no Tabi: The Beautiful World (13)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="72"
+               data-n="full metal panic? fumoffu  action comedy gag humor"
+               data-ep="12" data-me="315850">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/4/75260l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>12</b><i>ép.</i></span>
+          <small class="rg">#9</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Full Metal Panic? Fumoffu</h3>
+        
+        <div class="me">1 saison ·
+          2003 · 316 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/72" target="_blank"
+           rel="noopener" title="Full Metal Panic? Fumoffu (12)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="189"
+               data-n="love hina  comedy ecchi harem"
+               data-ep="24" data-me="284704">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1153/99366l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>24</b><i>ép.</i></span>
+          <small class="rg">#10</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Love Hina</h3>
+        
+        <div class="me">1 saison ·
+          2000 · 285 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/189" target="_blank"
+           rel="noopener" title="Love Hina (24)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="239"
+               data-n="gankutsuou gankutsuou: the count of monte cristo award winning drama mystery"
+               data-ep="24" data-me="276029">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1910/138560l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>24</b><i>ép.</i></span>
+          <small class="rg">#11</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Gankutsuou</h3>
+        <u class="en">Gankutsuou: The Count of Monte Cristo</u>
+        <div class="me">1 saison ·
+          2004 · 276 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/239" target="_blank"
+           rel="noopener" title="Gankutsuou (24)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="852"
+               data-n="gokinjo monogatari neighborhood stories comedy drama romance"
+               data-ep="62" data-me="33231">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/11/18195l.webp" alt="" loading="lazy">
+          <span class="ep"><b>62</b><i>ép.</i></span>
+          <small class="rg">#12</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Gokinjo Monogatari</h3>
+        <u class="en">Neighborhood Stories</u>
+        <div class="me">2 saisons ·
+          1995 · 33 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/852" target="_blank"
+           rel="noopener" title="Gokinjo Monogatari (50) + Paradise Kiss (12)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="1281"
+               data-n="gakkou no kaidan ghost stories horror mystery supernatural"
+               data-ep="19" data-me="260708">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1414/112029l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>19</b><i>ép.</i></span>
+          <small class="rg">#13</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Gakkou no Kaidan</h3>
+        <u class="en">Ghost Stories</u>
+        <div class="me">1 saison ·
+          2000 · 261 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/1281" target="_blank"
+           rel="noopener" title="Gakkou no Kaidan (19)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="145"
+               data-n="kareshi kanojo no jijou his and her circumstances comedy drama romance"
+               data-ep="26" data-me="260226">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1222/108880l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>26</b><i>ép.</i></span>
+          <small class="rg">#14</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Kareshi Kanojo no Jijou</h3>
+        <u class="en">His and Her Circumstances</u>
+        <div class="me">1 saison ·
+          1998 · 260 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/145" target="_blank"
+           rel="noopener" title="Kareshi Kanojo no Jijou (26)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="440"
+               data-n="shoujo kakumei utena revolutionary girl utena award winning drama mahou shoujo"
+               data-ep="39" data-me="256542">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1078/95285l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>39</b><i>ép.</i></span>
+          <small class="rg">#15</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Shoujo Kakumei Utena</h3>
+        <u class="en">Revolutionary Girl Utena</u>
+        <div class="me">1 saison ·
+          1997 · 257 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/440" target="_blank"
+           rel="noopener" title="Shoujo Kakumei Utena (39)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="60"
+               data-n="chrno crusade chrono crusade action historical mythology"
+               data-ep="24" data-me="240706">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/13/14141l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>24</b><i>ép.</i></span>
+          <small class="rg">#16</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Chrno Crusade</h3>
+        <u class="en">Chrono Crusade</u>
+        <div class="me">1 saison ·
+          2003 · 241 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/60" target="_blank"
+           rel="noopener" title="Chrno Crusade (24)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="64"
+               data-n="rozen maiden  action drama seinen"
+               data-ep="24" data-me="223518">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1424/108431l.webp" alt="" loading="lazy">
+          <span class="ep"><b>24</b><i>ép.</i></span>
+          <small class="rg">#17</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Rozen Maiden</h3>
+        
+        <div class="me">2 saisons ·
+          2004 · 224 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/64" target="_blank"
+           rel="noopener" title="Rozen Maiden (12) + Rozen Maiden: Träumend (12)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="267"
+               data-n="gungrave  action adult cast drama"
+               data-ep="26" data-me="223041">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/11/75724l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>26</b><i>ép.</i></span>
+          <small class="rg">#18</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Gungrave</h3>
+        
+        <div class="me">1 saison ·
+          2003 · 223 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/267" target="_blank"
+           rel="noopener" title="Gungrave (26)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="874"
+               data-n="digimon tamers  adventure comedy fantasy"
+               data-ep="51" data-me="214654">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/7/73696l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>51</b><i>ép.</i></span>
+          <small class="rg">#19</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Digimon Tamers</h3>
+        
+        <div class="me">1 saison ·
+          2001 · 215 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/874" target="_blank"
+           rel="noopener" title="Digimon Tamers (51)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="134"
+               data-n="gunslinger girl  action drama military"
+               data-ep="26" data-me="207278">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/5/3088l.webp" alt="" loading="lazy">
+          <span class="ep"><b>26</b><i>ép.</i></span>
+          <small class="rg">#20</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Gunslinger Girl</h3>
+        
+        <div class="me">2 saisons ·
+          2003 · 207 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/134" target="_blank"
+           rel="noopener" title="Gunslinger Girl (13) + Gunslinger Girl: Il Teatrino (13)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="174"
+               data-n="tenjou tenge tenjho tenge action delinquents drama"
+               data-ep="24" data-me="202840">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1507/101835l.webp" alt="" loading="lazy">
+          <span class="ep"><b>24</b><i>ép.</i></span>
+          <small class="rg">#21</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Tenjou Tenge</h3>
+        <u class="en">Tenjho Tenge</u>
+        <div class="me">1 saison ·
+          2004 · 203 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/174" target="_blank"
+           rel="noopener" title="Tenjou Tenge (24)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="48"
+               data-n=".hack//sign  adventure fantasy mystery"
+               data-ep="64" data-me="197654">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1443/94665l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>64</b><i>ép.</i></span>
+          <small class="rg">#22</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>.hack//Sign</h3>
+        
+        <div class="me">3 saisons ·
+          2002 · 198 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/48" target="_blank"
+           rel="noopener" title=".hack//Sign (26) + .hack//Tasogare no Udewa Densetsu (12) + .hack//Roots (26)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="61"
+               data-n="d.n.angel  action comedy fantasy"
+               data-ep="26" data-me="193248">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1126/98904l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>26</b><i>ép.</i></span>
+          <small class="rg">#23</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>D.N.Angel</h3>
+        
+        <div class="me">1 saison ·
+          2003 · 193 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/61" target="_blank"
+           rel="noopener" title="D.N.Angel (26)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="195"
+               data-n="onegai☆teacher please teacher! drama romance school"
+               data-ep="12" data-me="191345">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1371/138517l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>12</b><i>ép.</i></span>
+          <small class="rg">#24</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Onegai☆Teacher</h3>
+        <u class="en">Please Teacher!</u>
+        <div class="me">1 saison ·
+          2002 · 191 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/195" target="_blank"
+           rel="noopener" title="Onegai☆Teacher (12)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="93"
+               data-n="kidou senshi gundam seed mobile suit gundam seed award winning drama mecha"
+               data-ep="100" data-me="188587">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1792/91081l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>100</b><i>ép.</i></span>
+          <small class="rg">#25</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Kidou Senshi Gundam SEED</h3>
+        <u class="en">Mobile Suit Gundam SEED</u>
+        <div class="me">2 saisons ·
+          2002 · 189 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/93" target="_blank"
+           rel="noopener" title="Kidou Senshi Gundam SEED (50) + Kidou Senshi Gundam SEED Destiny (50)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="330"
+               data-n="midori no hibi midori days comedy delinquents ecchi"
+               data-ep="13" data-me="188237">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/13/56961l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>13</b><i>ép.</i></span>
+          <small class="rg">#26</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Midori no Hibi</h3>
+        <u class="en">Midori Days</u>
+        <div class="me">1 saison ·
+          2004 · 188 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/330" target="_blank"
+           rel="noopener" title="Midori no Hibi (13)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="169"
+               data-n="shingetsutan tsukihime lunar legend tsukihime action horror mystery"
+               data-ep="12" data-me="183100">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/12/20669l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>12</b><i>ép.</i></span>
+          <small class="rg">#27</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Shingetsutan Tsukihime</h3>
+        <u class="en">Lunar Legend Tsukihime</u>
+        <div class="me">1 saison ·
+          2003 · 183 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/169" target="_blank"
+           rel="noopener" title="Shingetsutan Tsukihime (12)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="9883"
+               data-n="osomatsu-kun (1988)  comedy gag humor shounen"
+               data-ep="173" data-me="7430">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1991/134376l.webp" alt="" loading="lazy">
+          <span class="ep"><b>173</b><i>ép.</i></span>
+          <small class="rg">#28</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Osomatsu-kun (1988)</h3>
+        
+        <div class="me">5 saisons ·
+          1988 · 7 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/9883" target="_blank"
+           rel="noopener" title="Osomatsu-kun (1988) (86) + Osomatsu-san (25) + Osomatsu-san 2nd Season (25) + Osomatsu-san 3rd Season (25) + Osomatsu-san 4th Season (12)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="182"
+               data-n="tenkuu no escaflowne the vision of escaflowne adventure fantasy isekai"
+               data-ep="26" data-me="182136">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/5/30689l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>26</b><i>ép.</i></span>
+          <small class="rg">#29</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Tenkuu no Escaflowne</h3>
+        <u class="en">The Vision of Escaflowne</u>
+        <div class="me">1 saison ·
+          1996 · 182 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/182" target="_blank"
+           rel="noopener" title="Tenkuu no Escaflowne (26)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="400"
+               data-n="seihou bukyou outlaw star outlaw star action adventure comedy"
+               data-ep="24" data-me="174410">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1868/145122l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>24</b><i>ép.</i></span>
+          <small class="rg">#30</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Seihou Bukyou Outlaw Star</h3>
+        <u class="en">Outlaw Star</u>
+        <div class="me">1 saison ·
+          1998 · 174 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/400" target="_blank"
+           rel="noopener" title="Seihou Bukyou Outlaw Star (24)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="90"
+               data-n="shin kidou senki gundam wing mobile suit gundam wing drama mecha military"
+               data-ep="49" data-me="174185">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1732/154282l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>49</b><i>ép.</i></span>
+          <small class="rg">#31</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Shin Kidou Senki Gundam Wing</h3>
+        <u class="en">Mobile Suit Gundam Wing</u>
+        <div class="me">1 saison ·
+          1995 · 174 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/90" target="_blank"
+           rel="noopener" title="Shin Kidou Senki Gundam Wing (49)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="1132"
+               data-n="digimon frontier  action adventure comedy"
+               data-ep="50" data-me="168788">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1048/117727l.jpg" alt="" loading="lazy">
+          <span class="ep"><b>50</b><i>ép.</i></span>
+          <small class="rg">#32</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Digimon Frontier</h3>
+        
+        <div class="me">1 saison ·
+          2002 · 169 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/1132" target="_blank"
+           rel="noopener" title="Digimon Frontier (50)">fiche MAL ›</a>
+      </article>
+      <article class="c" data-id="160"
+               data-n="ima, soko ni iru boku now and then, here and there adventure drama fantasy"
+               data-ep="13" data-me="164207">
+        <div class="ja"><img src="https://cdn.myanimelist.net/images/anime/1094/109008l.webp" alt="" loading="lazy">
+          <span class="ep"><b>13</b><i>ép.</i></span>
+          <small class="rg">#33</small>
+          <b class="coche" aria-hidden="true">✓</b></div>
+        <h3>Ima, Soko ni Iru Boku</h3>
+        <u class="en">Now and Then, Here and There</u>
+        <div class="me">1 saison ·
+          1999 · 164 k membres</div>
+        <a class="mal" href="https://myanimelist.net/anime/160" target="_blank"
+           rel="noopener" title="Ima, Soko ni Iru Boku (13)">fiche MAL ›</a>
+      </article>
+  <p class="vide" id="vide" hidden>Rien ne correspond.</p>
+</main>
+<div class="pied">
+  <span><b id="combien">0</b> série(s) retenue(s)</span>
+  <button class="or" id="copier" disabled>Copier la sélection</button>
+  <button id="vider" disabled>Tout décocher</button>
+  <span id="ok"></span>
+</div>
+<script>
+// ⚠️ Pas d accent grave dans ce bloc : il est ecrit DANS un gabarit de chaine
+// du generateur, un seul en sortirait et casserait le script.
+var C = [{"malId":71,"nom":"Full Metal Panic!","episodes":49,"saisons":3},{"malId":59,"nom":"Chobits","episodes":26,"saisons":1},{"malId":323,"nom":"Mousou Dairinin","episodes":13,"saisons":1},{"malId":185,"nom":"Initial D First Stage","episodes":81,"saisons":5},{"malId":66,"nom":"Azumanga Daiou The Animation","episodes":26,"saisons":1},{"malId":467,"nom":"Koukaku Kidoutai: Stand Alone Complex","episodes":52,"saisons":2},{"malId":530,"nom":"Bishoujo Senshi Sailor Moon","episodes":200,"saisons":5},{"malId":486,"nom":"Kino no Tabi: The Beautiful World","episodes":13,"saisons":1},{"malId":72,"nom":"Full Metal Panic? Fumoffu","episodes":12,"saisons":1},{"malId":189,"nom":"Love Hina","episodes":24,"saisons":1},{"malId":239,"nom":"Gankutsuou","episodes":24,"saisons":1},{"malId":852,"nom":"Gokinjo Monogatari","episodes":62,"saisons":2},{"malId":1281,"nom":"Gakkou no Kaidan","episodes":19,"saisons":1},{"malId":145,"nom":"Kareshi Kanojo no Jijou","episodes":26,"saisons":1},{"malId":440,"nom":"Shoujo Kakumei Utena","episodes":39,"saisons":1},{"malId":60,"nom":"Chrno Crusade","episodes":24,"saisons":1},{"malId":64,"nom":"Rozen Maiden","episodes":24,"saisons":2},{"malId":267,"nom":"Gungrave","episodes":26,"saisons":1},{"malId":874,"nom":"Digimon Tamers","episodes":51,"saisons":1},{"malId":134,"nom":"Gunslinger Girl","episodes":26,"saisons":2},{"malId":174,"nom":"Tenjou Tenge","episodes":24,"saisons":1},{"malId":48,"nom":".hack//Sign","episodes":64,"saisons":3},{"malId":61,"nom":"D.N.Angel","episodes":26,"saisons":1},{"malId":195,"nom":"Onegai☆Teacher","episodes":12,"saisons":1},{"malId":93,"nom":"Kidou Senshi Gundam SEED","episodes":100,"saisons":2},{"malId":330,"nom":"Midori no Hibi","episodes":13,"saisons":1},{"malId":169,"nom":"Shingetsutan Tsukihime","episodes":12,"saisons":1},{"malId":9883,"nom":"Osomatsu-kun (1988)","episodes":173,"saisons":5},{"malId":182,"nom":"Tenkuu no Escaflowne","episodes":26,"saisons":1},{"malId":400,"nom":"Seihou Bukyou Outlaw Star","episodes":24,"saisons":1},{"malId":90,"nom":"Shin Kidou Senki Gundam Wing","episodes":49,"saisons":1},{"malId":1132,"nom":"Digimon Frontier","episodes":50,"saisons":1},{"malId":160,"nom":"Ima, Soko ni Iru Boku","episodes":13,"saisons":1}];
+var CLEF = 'clash-candidats-choisis';
+var choisis = new Set();
+try { (JSON.parse(localStorage.getItem(CLEF)) || []).forEach(function (x) { choisis.add(x); }); }
+catch (e) {}
+
+var q = document.getElementById('q'), vide = document.getElementById('vide');
+var main = document.getElementById('m');
+var cartes = [].slice.call(document.querySelectorAll('.c'));
+var boutons = { me: document.getElementById('t-me'), ep: document.getElementById('t-ep'),
+                sel: document.getElementById('t-sel') };
+var triCourant = 'me', seulesRetenues = false;
+
+function majPied() {
+  document.getElementById('combien').textContent = choisis.size;
+  document.getElementById('copier').disabled = !choisis.size;
+  document.getElementById('vider').disabled = !choisis.size;
+  // ⚠️ Array.from et PAS [].slice.call : un Set n est pas « array-like », il
+  // n a pas de .length, donc slice y lisait undefined et rangeait un tableau
+  // VIDE. Le pied comptait juste, les jaquettes s allumaient, et un
+  // rafraichissement perdait tout — releve au rendu, pas a la lecture.
+  try { localStorage.setItem(CLEF, JSON.stringify(Array.from(choisis))); } catch (e) {}
+}
+
+function filtrer() {
+  var t = q.value.trim().toLowerCase(), rien = true;
+  cartes.forEach(function (c) {
+    var va = (!t || c.dataset.n.indexOf(t) !== -1)
+          && (!seulesRetenues || choisis.has(+c.dataset.id));
+    c.classList.toggle('off', !va);
+    if (va) rien = false;
+  });
+  vide.hidden = !rien;
+}
+
+function trier(clef) {
+  // « Retenues » n est pas un tri mais un FILTRE : il garde l ordre courant
+  // et ne montre que ce qui est coche. Le melanger aux deux autres aurait
+  // demande un second groupe de boutons pour trois etats.
+  if (clef === 'sel') { seulesRetenues = !seulesRetenues; }
+  else { triCourant = clef; seulesRetenues = false; }
+  var ordre = cartes.slice().sort(function (a, b) {
+    if (triCourant === 'ep') return (+b.dataset.ep) - (+a.dataset.ep);
+    return (+b.dataset.me) - (+a.dataset.me);
+  });
+  var f = document.createDocumentFragment();
+  ordre.forEach(function (c) { f.appendChild(c); });
+  main.insertBefore(f, vide);
+  boutons.me.setAttribute('aria-pressed', String(triCourant === 'me' && !seulesRetenues));
+  boutons.ep.setAttribute('aria-pressed', String(triCourant === 'ep' && !seulesRetenues));
+  boutons.sel.setAttribute('aria-pressed', String(seulesRetenues));
+  filtrer();
+}
+
+main.addEventListener('click', function (e) {
+  // ⚠️ Le lien MAL ne doit PAS cocher : on ouvre un onglet ET l on retient la
+  // serie, en se demandant ensuite pourquoi elle est verte.
+  if (e.target.closest('.mal')) return;
+  var el = e.target.closest('.c');
+  if (!el) return;
+  var id = +el.dataset.id;
+  if (choisis.has(id)) choisis.delete(id); else choisis.add(id);
+  el.classList.toggle('on', choisis.has(id));
+  majPied();
+  if (seulesRetenues) filtrer();
+});
+
+q.addEventListener('input', filtrer);
+Object.keys(boutons).forEach(function (k) {
+  boutons[k].addEventListener('click', function () { trier(k); });
+});
+
+document.getElementById('copier').addEventListener('click', function () {
+  var L = C.filter(function (c) { return choisis.has(c.malId); });
+  var txt = 'Series a ajouter a l axe Episodes (' + L.length + ') :\n'
+    + L.map(function (c) {
+        return '- ' + c.malId + ' | ' + c.nom + ' | ' + c.episodes + ' ep | '
+             + c.saisons + ' saison(s)';
+      }).join('\n');
+  var fini = function () {
+    document.getElementById('ok').textContent = 'Copie — colle-le dans la conversation.';
+    setTimeout(function () { document.getElementById('ok').textContent = ''; }, 4000);
+  };
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(fini, function () {
+    window.prompt('Copie ce texte :', txt);
+  });
+  else window.prompt('Copie ce texte :', txt);
+});
+
+document.getElementById('vider').addEventListener('click', function () {
+  if (!window.confirm('Decocher les ' + choisis.size + ' series ?')) return;
+  choisis.clear();
+  cartes.forEach(function (c) { c.classList.remove('on'); });
+  majPied(); filtrer();
+});
+
+// Les choix survivent a une regeneration de la page : on les repose au
+// chargement. Une serie disparue de la liste est simplement oubliee.
+cartes.forEach(function (c) { if (choisis.has(+c.dataset.id)) c.classList.add('on'); });
+majPied();
+</script>
+</body></html>

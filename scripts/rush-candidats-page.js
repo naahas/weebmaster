@@ -12,10 +12,23 @@
 //
 // ⚠️ LE RAPPROCHEMENT se fait sur trois clefs, et une seule suffit à écarter
 // un candidat : le fichier image (Clash a repris les portraits du Rush tels
-// quels), l'identifiant, et le couple nom + série normalisés. Le NOM SEUL ne
+// quels), l'identifiant, et le couple forme + série normalisés. Le NOM SEUL ne
 // suffit pas : « Stark » de Frieren n'est pas « Stark » de Bleach. Ces
 // homonymes restent candidats, et portent un badge — dans le Rush, le nom
 // tapé est la réponse, il faut donc savoir qu'il existe déjà ailleurs.
+//
+// ⚠️⚠️ « FORME », ET PAS « NOM » : le couple se construit sur le nom ET SES
+// ALIAS. Il ne regardait que les noms, et c'est 17 FAUX CANDIDATS qu'il
+// proposait sur 686 — des personnages DÉJÀ dans le Rush, sous leur autre nom,
+// alors que l'alias qui les désigne y est déjà accepté. « Hitagi » est
+// Senjougahara, « Tsubasa » est Hanekawa, « Tobi » est Obito, « Koushi » est
+// Sugawara. MAL rend un `first_name`, le Rush retient le nom sous lequel on
+// connaît le personnage, et l'alias fait déjà le pont entre les deux : ce sont
+// donc les alias qui savent qu'il est là. Les accepter aurait mis DEUX
+// portraits du même personnage dans le vivier, chacun validant le même mot —
+// on verrait le même visage deux fois dans une manche, et rien ne le dirait.
+// C'est le pendant exact de `clash-candidats-refuses.json` : une décision déjà
+// prise (l'alias écrit) doit être relue par la passe suivante.
 //
 // Les portraits sont demandés en chemin ABSOLU (`/rushpic/…`) : c'est là
 // qu'`express.static('src/img')` les sert.
@@ -31,12 +44,18 @@ const rush = JSON.parse(fs.readFileSync(path.join(racine, 'rushdata.json'), 'utf
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 const imgs = new Set(rush.map((p) => p.img));
 const ids = new Set(rush.map((p) => p.id));
-const couples = new Set(rush.map((p) => norm(p.nom) + '|' + norm(p.anime)));
+// Toutes les formes acceptées aujourd'hui — nom + alias —, comme `rushFormes`
+// côté serveur. Une forme seule sert aux homonymes (badge), la forme AVEC sa
+// série sert à écarter : voir l'en-tête.
+const couples = new Set();
 const nomsRush = new Map();
 for (const p of rush) {
-    const k = norm(p.nom);
-    if (!nomsRush.has(k)) nomsRush.set(k, []);
-    nomsRush.get(k).push(p.anime);
+    for (const forme of [p.nom, ...(p.alias || [])]) {
+        const k = norm(forme);
+        couples.add(k + '|' + norm(p.anime));
+        if (!nomsRush.has(k)) nomsRush.set(k, []);
+        if (!nomsRush.get(k).includes(p.anime)) nomsRush.get(k).push(p.anime);
+    }
 }
 const seriesRush = new Set(rush.map((p) => p.anime));
 const surDisque = new Set(fs.readdirSync(path.join(racine, 'src', 'img', 'rushpic')));
