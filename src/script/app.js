@@ -520,6 +520,24 @@ const Meteo = (() => {
 // l'on sent le mode sans avoir à réunir une soirée.
 const MIN_CLASSIQUE = 5;
 
+// ⚔️ LES PALIERS DU RUSH (refonte « La Lame », 8 déc. 2026). Neuf noms et
+// un palier zéro muet. Chaque palier se remplit en CINQ crans : 1 réponse =
+// 1 cran jusqu'à En feu (5, 10, 15), puis 2 réponses = 1 cran (+10 à chaque
+// fois). ⚠️ Divin à 75 est VOULU : c'est un palier de légende, presque hors
+// d'atteinte en soixante secondes. Couleurs relevées au banc.
+const RUSH_PALIERS = Object.freeze([
+    { min: 0,  nom: '',            kj: '速', c: '#ffc94a' },
+    { min: 5,  nom: 'Échauffé',    kj: '熱', c: '#ffb23e' },
+    { min: 10, nom: 'Survolté',    kj: '雷', c: '#ff9a35' },
+    { min: 15, nom: 'En feu',      kj: '炎', c: '#ff7a2f' },
+    { min: 25, nom: 'Déchaîné',    kj: '狂', c: '#ff5a30' },
+    { min: 35, nom: 'Inarrêtable', kj: '進', c: '#ff3d55' },
+    { min: 45, nom: 'Implacable',  kj: '覇', c: '#f0378c' },
+    { min: 55, nom: 'Légendaire',  kj: '伝', c: '#b45cff' },
+    { min: 65, nom: 'Mythique',    kj: '龍', c: '#7487ff' },
+    { min: 75, nom: 'Divin',       kj: '神', c: '#e9fbff' },
+]);
+
 // 📰 L'ANNONCE DE MISE À JOUR (la fenêtre « journal de patch », home.html).
 // Elle s'affiche une fois par version et par visiteur : la version vue est
 // retenue sous `sm-annonce`. Pour la prochaine, changer CE chiffre ET le
@@ -1448,6 +1466,14 @@ createApp({
                 eclats: 0,          // l'éclatement de la carte, sur un raté
                 plus: 0,            // le « +1 » qui s'envole
                 eclair: 0,          // le flash blanc
+                // ⚔️ L'annonce d'un palier franchi : la bannière et l'onde
+                // autour de la carte. Compteur, comme les autres effets.
+                banniere: 0,
+                banNom: '', banKj: '',
+                // Divin ne s'annonce qu'UNE fois par manche : après une casse,
+                // y remonter ne rejoue pas la bannière (Adem, 8 déc. 2026).
+                _divinVu: false,
+                _dernierTic: 0,
 
                 secousse: false,    // la secousse de l'écran
                 // 📉 LE COMPTE AFFICHÉ, qui n'est pas `serie`. Sur une casse,
@@ -4744,16 +4770,34 @@ createApp({
         // ⚠️ L'ORDRE EST DÉCROISSANT et le premier qui passe gagne : écrit
         // dans l'autre sens il aurait fallu un `filter().pop()`, qui parcourt
         // tout pour trouver le dernier.
+        // ⚔️ NEUF PALIERS DEPUIS LA REFONTE « LA LAME » (8 déc. 2026) : quatre
+        // glissés ENTRE les anciens — Survolté, Déchaîné, Implacable, Mythique.
+        // Chacun se remplit en CINQ crans (`rushJauge`) : 1 réponse = 1 cran
+        // jusqu'à En feu, puis 2 réponses = 1 cran. D'où les seuils.
+        // Le kanji est celui du fond de l'écran ; `k` est le rang du palier.
         rushPalier() {
             const n = this.rush.afficheSerie || 0;
-            const P = [
-                { min: 25, nom: 'Divin',       c: '#a46bff' },
-                { min: 15, nom: 'Légendaire',  c: '#4d8dff' },
-                { min: 10, nom: 'Inarrêtable', c: '#ff3b6b' },
-                { min: 6,  nom: 'En feu',      c: '#ff7a1a' },
-                { min: 3,  nom: 'Échauffé',    c: '#f2b705' },
-            ];
-            return P.find(p => n >= p.min) || { min: 0, nom: '', c: '#f2b705' };
+            const P = RUSH_PALIERS;
+            for (let k = P.length - 1; k >= 0; k--) if (n >= P[k].min) return { ...P[k], k };
+            return { ...P[0], k: 0 };
+        },
+
+        // La jauge sous le combo : combien des CINQ crans sont allumés vers le
+        // palier suivant. Au dernier palier il n'y a plus rien à remplir.
+        rushJauge() {
+            const p = this.rushPalier, suiv = RUSH_PALIERS[p.k + 1];
+            if (!suiv) return 5;
+            const pas = (suiv.min - p.min) / 5;
+            // Au demi-cran près : quand il faut deux réponses par case, la
+            // première la remplit à moitié (classe `demi` dans le gabarit).
+            const brut = ((this.rush.afficheSerie || 0) - p.min) / pas;
+            return Math.max(0, Math.min(5, Math.floor(brut * 2) / 2));
+        },
+
+        // La part de manche qui reste, pour les ailes du chrono (0 → 1).
+        rushPartChrono() {
+            const d = this.rush.duree || 60;
+            return Math.max(0, Math.min(1, (this.rush.reste || 0) / d));
         },
 
         // ⚠️ LE CLASSEMENT SE TRIE SUR LA SÉRIE EN COURS, et il est envoyé
@@ -8342,6 +8386,12 @@ createApp({
             this._cerApres = apres;
             // 🏆 Le podium de fin affiche la jauge lui-même, sans le calque.
             if (this.podium) { if (this.pod.bas) this.podCeremonie(); return; }
+            // ⚠️ HORS D'UN ÉCRAN DE FIN, ON NE MONTRE RIEN. Le gain peut arriver
+            // en retard (écriture en base, reconnexion après un redémarrage du
+            // serveur) alors qu'on est déjà revenu à l'accueil : l'ancien calque
+            // s'ouvrait alors par-dessus l'accueil, sans partie derrière. Le
+            // total, lui, est déjà à jour dans le profil.
+            if (!this.gameEnded) { this.cerGain = null; return; }
             // Si le devoilement est deja fini — une fin sans classement, un
             // rafraichissement — on ne reste pas bloque a l attendre.
             if (this.endStep >= 1 && !this._cerT) this.programmerCeremonie();
@@ -11356,6 +11406,12 @@ createApp({
             const tic = () => {
                 const r = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
                 this.rush.reste = r;
+                // ⏱️ Les cinq dernières secondes battent, plus fort sur les trois
+                // dernières. Une fois par seconde, jamais deux.
+                if (r > 0 && r <= 5 && r !== this.rush._dernierTic) {
+                    this.rush._dernierTic = r;
+                    if (this.rush.portrait) Son.rushTic(r <= 3);
+                }
                 if (r <= 0) clearInterval(this.rush._tic);
             };
             tic();
@@ -12494,14 +12550,37 @@ createApp({
         // L'entrée de manche tient en deux temps : le chrono paraît seul, puis
         // le jeu entier apparaît une seconde plus tard. Une seconde d'avance
         // suffit à annoncer le départ sans faire attendre.
+        // ⚔️ LA LAME (8 déc. 2026) : chaque élément « poppe » à son tour —
+        // les lignes du classement l'une après l'autre, le chrono, les jokers,
+        // le combo, la saisie, puis la carte qui tombe en dernier avec un coup
+        // de taiko. Tout est en CSS (`.rush.en-pop`, délais posés là-bas) : ici
+        // on ne fait que poser la classe le temps de la chorégraphie.
+        // ⚠️ Le chrono du serveur tourne déjà : la chorégraphie tient en une
+        // seconde, et le joueur peut taper dès que la carte est posée.
         jouerEntreeRush() {
             clearTimeout(this._rushIntroA);
-            this.rush.intro = 'chrono';
+            clearTimeout(this._rushIntroB);
+            this.rush.intro = 'pop';
+            this._rushIntroB = setTimeout(() => { Son.rushPalier(0); this.focusRush(); }, 820);
+            this._rushIntroA = setTimeout(() => { this.rush.intro = null; }, 1300);
+        },
 
-            this._rushIntroA = setTimeout(() => {
-                this.rush.intro = null;
-                this.focusRush();
-            }, 1000);
+        // ⚔️ UN PALIER FRANCHI : la bannière au nom du palier, une onde autour
+        // de la carte, et le taiko. ⚠️ DIVIN UNE SEULE FOIS PAR MANCHE : y
+        // remonter après une casse ne dit plus rien de neuf — le nom et la
+        // couleur restent sur le combo, seule l'annonce se tait.
+        annoncerPalierRush(k) {
+            const p = RUSH_PALIERS[k];
+            if (!p || !p.nom) return;
+            if (k === RUSH_PALIERS.length - 1) {
+                if (this.rush._divinVu) return;
+                this.rush._divinVu = true;
+            }
+            Son.rushPalier(k);
+            if (this.reduitLeMouvement()) return;
+            this.rush.banNom = p.nom;
+            this.rush.banKj = p.kj;
+            this.rush.banniere++;
         },
 
         // Le compteur bat a chaque bonne reponse. On retire la classe avant de
@@ -12686,7 +12765,7 @@ createApp({
                 }
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 ctx.clearRect(0, 0, w, h);
-                const cible = Math.min(1, (this.rush.afficheSerie || 0) / 18);
+                const cible = Math.min(1, (this.rush.afficheSerie || 0) / 40);
                 this.rush._intensite += (cible - this.rush._intensite) * 0.05;
                 const i = this.rush._intensite;
                 const col = (racine && getComputedStyle(racine).getPropertyValue('--palier').trim()) || '#f2b705';
@@ -14998,6 +15077,7 @@ createApp({
             
             // ⚡ RUSH
             this.socket.on('rush-game-started', (data) => {
+                if (this.rush._chute) { clearInterval(this.rush._chute); this.rush._chute = null; }
                 Object.assign(this.rush, {
                     duree: data.duree, limite: data.limite, filtre: data.filtre,
                     portrait: null, texte: '', serie: 0, record: 0,
@@ -15010,6 +15090,14 @@ createApp({
                     // la relit sur le podium, donc elle doit survivre à la fin.
                     // C'est le DÉPART de la suivante qui l'efface.
                     galerie: [], galOuverte: false,
+                    _divinVu: false, banniere: 0, _dernierTic: 0,
+                    // ⚠️ Les effets de la manche d'avant repartent à ZÉRO : leurs
+                    // compteurs restaient posés, donc la coupe (ou l'éclatement)
+                    // de la DERNIÈRE carte se remontait au départ de la suivante,
+                    // sur `_dernierImg` — une carte de l'ancienne partie déchirée
+                    // à l'écran le temps que le premier portrait arrive.
+                    tranche: 0, eclats: 0, plus: 0, eclair: 0, secousse: false,
+                    afficheSerie: 0, _dernierImg: null,
                 });
                 this.gameInProgress = true;
                 this.gameEnded = false;
@@ -15522,13 +15610,20 @@ createApp({
                 this.$nextTick(() => this.lancerLignesRush());
                 if (data.reussi === true) {
                     this.flashRush('juste');
-                    this.playSound(this.sounds.rushJuste);
+                    // ⚔️ Le son de la Lame, synthétisé (son.js). Il remplace
+                    // « pickup.mp3 » et ne monte PAS avec le combo.
+                    Son.rushFrappe();
                     this.battreSerieRush();
                     this.trancherRush();
+                    // Le palier se lit AVANT de rattraper l'affichage, pour
+                    // savoir si cette réponse vient d'en franchir un.
+                    const palAvant = this.rushPalier.k;
                     // Une trouvaille rattrape l'affichage d'un coup : il n'y a
                     // rien à regarder monter, le chiffre DOIT suivre la frappe.
                     clearInterval(this.rush._chute);
+                    this.rush._chute = null;
                     this.rush.afficheSerie = this.rush.serie;
+                    if (this.rushPalier.k > palAvant) this.annoncerPalierRush(this.rushPalier.k);
                 } else if (data.reussi === false) {
                     this.flashRush('passe');
                     // Casser une série de plusieurs, ce n'est pas passer un

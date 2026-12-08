@@ -229,10 +229,16 @@ function decouperManuelle(brut) {
     return brut.split(';').map((bloc) => bloc.trim()).filter(Boolean).map((bloc) => {
         const coupe = bloc.lastIndexOf(':');
         const noms = bloc.slice(0, coupe).split('|').map((x) => x.trim());
+        // ⚠️ LES DEUX ORDRES DU NOM (Adem, 8 déc. 2026) : « Oda Eiichiro »
+        // vaut « Eiichiro Oda ». L'ordre japonais (nom puis prénom) et
+        // l'ordre occidental circulent tous les deux, et la normalisation
+        // colle les mots — sans cette clef inversée, l'un des deux échouait.
+        const inverses = noms.map((x) => x.split(/\s+/)).filter((m) => m.length >= 2)
+            .map((m) => m.slice().reverse().join(' '));
         return {
             nom: noms[0],
             palier: +bloc.slice(coupe + 1),
-            clefs: [...new Set(noms.map(A.norm))].filter(Boolean),
+            clefs: [...new Set([...noms, ...inverses].map(A.norm))].filter(Boolean),
         };
     });
 }
@@ -765,6 +771,8 @@ function listeReponses(question) {
     // autres — voir `cotable` dans le socle, qui raconte la mesure.
     const total = membres.reduce((n, i) => n + (A.cotable(oeuvres[i][2]) ? 1 : 0), 0);
     let rang = -1;
+    // La tête de la liste : l'œuvre cotable la plus suivie. Voir palierParEcart (socle).
+    const tete = membres.reduce((m, i) => Math.max(m, A.cotable(oeuvres[i][2]) ? (oeuvres[i][2] || 0) : 0), 0);
     return membres.map((i) => {
         const o = oeuvres[i];
         const clefs = new Set();
@@ -809,7 +817,7 @@ function listeReponses(question) {
         // au plancher : elle n'a pas de rareté mesurable, et l'apprendre
         // par cœur ne doit pas valoir une plongée.
         const palier = A.cotable(o[2])
-            ? Math.min(A.palierParRang(++rang, total), A.plafondOeuvre(i))
+            ? (++rang, Math.min(A.palierParEcart(o[2], tete), A.plafondOeuvre(i)))
             : A.PLANCHER;
         // ⚠️ ON AFFICHE LA SÉRIE, PAS LA SAISON, ET EN FRANÇAIS SI ON PEUT —
         // voir `titreAffiche` dans le socle. Le nom affiché devient aussi une

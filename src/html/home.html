@@ -6709,8 +6709,13 @@
                          combo monte, au lieu de huit règles à tenir d'accord.
                          Le canevas la relit à chaque image — voir `lancerLignesRush`. -->
                     <div class="rush" v-if="rush.portrait || rush.fini"
-                         :class="{ 'en-entree': rush.intro !== null, secousse: rush.secousse }"
-                         :style="{ '--palier': rushPalier.c }">
+                         :class="{ 'en-pop': rush.intro === 'pop', secousse: rush.secousse }"
+                         :style="{ '--palier': rushPalier.c, '--serre': Math.min(30, (rush.afficheSerie || 0) * 0.45) }">
+
+                        <!-- ⚔️ LE KANJI DU PALIER, immense et presque éteint, derrière
+                             tout. Il change avec le palier (速 熱 雷 炎…) : c'est
+                             le décor qui monte avec la série, sans un mot. -->
+                        <span class="rush-kj" aria-hidden="true">{{ rushPalier.kj }}</span>
 
                         <!-- 💨 LES LIGNES DE VITESSE. Elles filent du centre vers les
                              bords, d'autant plus vite que la série monte : c'est ce
@@ -6718,6 +6723,10 @@
                              ⚠️ Au fond de la pile et `pointer-events: none` : le champ
                              de saisie est par-dessus, et il doit rester cliquable. -->
                         <canvas class="rush-lignes" aria-hidden="true"></canvas>
+                        <!-- Le vignettage qui se resserre avec la série (`--serre`).
+                             ⚠️ Juste après le canevas : il assombrit les lignes, pas
+                             le jeu, qui est peint après lui. -->
+                        <span class="rush-voile" aria-hidden="true"></span>
 
                         <!-- ⚡ L'éclair blanc du coup porté. Très bref — 0,18 s à
                              16 % d'opacité — et par-dessus TOUT : c'est lui qui
@@ -6728,9 +6737,23 @@
 
                         <!-- Le chrono de la manche : rien qu'un nombre. Il paraît une
                              seconde avant le reste, pour qu'on sache que ça démarre. -->
+                        <!-- ⚔️ LA LAME : en haut au centre, entre deux ailes en crans
+                             (« Segments », retenu au banc) qui se vident vers lui.
+                             `--part` est la part de manche qui reste. Sur téléphone
+                             les ailes disparaissent et le chiffre regagne son coin. -->
                         <div class="rush-chrono"
-                             :class="{ urgence: rush.reste <= 10, parait: rush.intro === 'chrono' }">
+                             :class="{ urgence: rush.reste <= 10 }"
+                             :style="{ '--part': rushPartChrono }">
+                            <span class="rush-chrono-aile g" aria-hidden="true"><i></i></span>
                             <span class="rush-chrono-n">{{ rush.reste }}</span>
+                            <span class="rush-chrono-aile d" aria-hidden="true"><i></i></span>
+                        </div>
+
+                        <!-- ⚔️ L'ANNONCE D'UN PALIER : une bande au nom du palier qui
+                             traverse l'écran, et une onde autour de la carte. Clé sur
+                             un compteur, comme tous les effets du HUD. -->
+                        <div class="rush-ban" v-if="rush.banniere" :key="'b' + rush.banniere" aria-hidden="true">
+                            <i>{{ rush.banKj }}</i><b>{{ rush.banNom }}</b><i>{{ rush.banKj }}</i>
                         </div>
 
                         <!-- Le classement, discret et masquable -->
@@ -6740,6 +6763,15 @@
                              :class="{ replie: rush.topMasque }"
                              @click="rush.topMasque = !rush.topMasque"
                              :title="rush.topMasque ? 'Afficher le classement' : 'Masquer le classement'">
+                            <!-- 👁️ L'œil dit qu'un clic masque la liste ; barré, il dit
+                                 qu'elle l'est et où recliquer. Il reste lisible quand
+                                 tout le reste s'éteint. -->
+                            <span class="rush-oeil" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
+                                    <path class="rush-oeil-barre" d="M4 4l16 16"/>
+                                </svg>
+                            </span>
                             <!-- ⚠️ LA SÉRIE EN COURS, PAS LE RECORD, et la liste se
                                  trie dessus. Montrer le meilleur de chacun pendant la
                                  manche, c'était afficher la barre à battre avant la
@@ -6748,7 +6780,8 @@
                                  le serveur envoie la liste triée sur le record, et
                                  c'est encore ce qu'il faut au classement final, qui
                                  lit la même. -->
-                            <ol>
+                            <!-- Les lignes GLISSENT quand l'ordre change (`rush-rg-move`). -->
+                            <transition-group tag="ol" name="rush-rg">
                                 <li v-for="(j, i) in rushClassementVif.slice(0, 5)" :key="j.playerId"
                                     :class="{ moi: j.playerId === playerId, tete: i === 0, vif: j.serie > 0 }">
                                     <span class="r">{{ i + 1 }}</span>
@@ -6757,7 +6790,7 @@
                                     <span class="n">{{ j.username }}</span>
                                     <span class="s">{{ j.serie }}</span>
                                 </li>
-                            </ol>
+                            </transition-group>
                         </div>
 
                         <!-- ============================================
@@ -6807,15 +6840,8 @@
                                         :disabled="i > rush.jokersRestants || !rush.portrait"
                                         aria-label="Passer sans casser la série"
                                         @click="utiliserJokerRush">
-                                    <svg viewBox="0 0 64 96" aria-hidden="true">
-                                        <path class="rush-joker-jus" d="M22 8 Q22 0 32 0 Q42 0 42 8 Q56 14 56 30 Q56 44 46 54 L46 70 Q46 74 42 74 L22 74 Q18 74 18 70 L18 54 Q8 44 8 30 Q8 14 22 8 Z" />
-                                        <path class="rush-joker-verre" d="M22 8 Q22 0 32 0 Q42 0 42 8 Q56 14 56 30 Q56 44 46 54 L46 70 Q46 74 42 74 L22 74 Q18 74 18 70 L18 54 Q8 44 8 30 Q8 14 22 8 Z" />
-                                        <path class="rush-joker-fil"
-                                              d="M26 36 Q32 28 38 36 Q32 44 26 36 Z M30 44 L30 50 M34 44 L34 50" />
-                                        <line class="rush-joker-culot" x1="22" y1="80" x2="42" y2="80" />
-                                        <line class="rush-joker-culot" x1="24" y1="86" x2="40" y2="86" />
-                                        <line class="rush-joker-culot" x1="26" y1="92" x2="38" y2="92" />
-                                    </svg>
+                                    <!-- ⚔️ Un talisman 符 (la Lame), plus une ampoule. -->
+                                    <span class="rush-joker-fu" aria-hidden="true">符</span>
                                 </button>
                             </div>
                             <!-- Pas de « out-in » : les deux cartes doivent se croiser, la sortante
@@ -6891,6 +6917,11 @@
                                 </b>
                                 <span class="rush-combo-bas">
                                     <span class="rush-combo-l">Combo</span>
+                                    <!-- Cinq crans vers le palier suivant ; le palier
+                                         tombe quand le cinquième s'allume. -->
+                                    <span class="rush-jauge" aria-hidden="true">
+                                        <i v-for="c in 5" :key="c" :class="{ on: c <= rushJauge, demi: c > rushJauge && c - 0.5 <= rushJauge }"></i>
+                                    </span>
                                     <span class="rush-combo-rec">Record<b>{{ rush.record }}</b></span>
                                 </span>
 

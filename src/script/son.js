@@ -344,8 +344,63 @@ const Son = (() => {
         o.start(t); o.stop(t + 0.03);
     }
 
+    // ⚔️ LES SONS DU RUSH « LA LAME » (8 déc. 2026), réglés au banc
+    // /prototypes-rush-refonte.html et retenus par Adem.
+    // Une note brève : une enveloppe d'attaque puis une chute exponentielle.
+    function note(c, t, de, vers, duree, type, gain, attaque = 0.004) {
+        const o = c.createOscillator(); o.type = type;
+        o.frequency.setValueAtTime(de, t);
+        if (vers !== de) o.frequency.exponentialRampToValueAtTime(vers, t + duree);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(gain, t + attaque);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + attaque + duree);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + attaque + duree + 0.05);
+    }
+
+    // La bonne réponse : un sifflement de lame, un anneau métallique, un
+    // choc sourd. ⚠️ ELLE NE MONTE PAS AVEC LE COMBO (Adem) : le banc la
+    // faisait grimper d'un demi-ton par réponse, et à vingt ça sifflait.
+    function rushFrappe() {
+        if (!actif) return;
+        const c = pret(rushFrappe);
+        if (!c) return;
+        souffle({ de: 5000, vers: 1500, duree: 0.08, gain: 0.12, q: 2 });
+        const t = c.currentTime;
+        note(c, t + 0.03, 880, 880, 0.32, 'sine', 0.075, 0.002);
+        note(c, t + 0.03, 1175, 1165, 0.26, 'sine', 0.05, 0.002);
+        note(c, t + 0.02, 160, 90, 0.06, 'sine', 0.22);
+    }
+
+    // Un palier franchi : un coup de taiko, puis un arpège qui monte. Le
+    // palier, lui, a le droit de monter — il arrive une fois toutes les
+    // cinq à dix réponses, pas à chaque frappe.
+    function rushPalier(k = 1) {
+        if (!actif) return;
+        const c = pret(() => rushPalier(k));
+        if (!c) return;
+        const t = c.currentTime;
+        note(c, t, 130, 48, 0.42, 'sine', 0.4);
+        const base = 392 * Math.pow(2, Math.min(k, 9) / 9);
+        [0, 4, 7, 12, 16].forEach((s, i) => {
+            const f = base * Math.pow(2, s / 12);
+            note(c, t + 0.1 + i * 0.055, f, f, 0.28, 'triangle', 0.07);
+        });
+    }
+
+    // Les cinq dernières secondes : un tic, plus appuyé sur les trois dernières.
+    function rushTic(fort) {
+        if (!actif) return;
+        const c = ctx;
+        if (!c || c.state !== 'running') return;   // un tic en retard ne sert à rien
+        const f = fort ? 1250 : 950;
+        note(c, c.currentTime, f, f, 0.035, 'sine', fort ? 0.14 : 0.09, 0.001);
+    }
+
     return {
         clic, frappe, souffle, tour, indice, casse, pop, bois,
+        rushFrappe, rushPalier, rushTic,
         estActif: () => actif,
         // 🌊 ⚠️ OUVERT POUR DIVE, ET C'EST UN PARTAGE VOLONTAIRE. Le mode
         // synthétise ses propres sons (plongée, atterrissage, remontée) dans

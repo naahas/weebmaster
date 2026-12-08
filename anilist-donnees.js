@@ -609,6 +609,31 @@ function palierParFavoris(favoris, max) {
     return depuisHuit(r >= 0.86 ? 1 : r >= 0.74 ? 2 : r >= 0.62 ? 3
         : r >= 0.5 ? 4 : r >= 0.36 ? 5 : 6);
 }
+// ── ⚠️ LES ŒUVRES SE COTENT PAR ÉCART AU PLUS CONNU, PLUS PAR CENTILE ──
+// Signalé par Adem le 8 déc. 2026 : « Hanebado » sur « anime de sport »
+// rapportait 86 m. Le centile ne mesurait pas la rareté mais la LONGUEUR de
+// la liste : sur 3 381 œuvres de sport, Hanebado est 68e en popularité,
+// donc dans les 4 premiers pour cent — « connu », selon le centile. Or il
+// compte 49 561 suiveurs AniList contre 596 290 pour Haikyu : douze fois
+// moins. C'est cet écart que le joueur sent, pas le rang.
+//
+// On mesure donc l'écart en ordres de grandeur avec la tête de la liste :
+// x = log10(tête / œuvre). Chaque ordre vaut ECART_PENTE bandes de
+// l'ancienne échelle (25 m, 80, 200, 450, 900, 1 700), interpolées sur les
+// cent crans. La bande 6 (1 700 m) reste le maximum, comme avant ; le
+// plafond de notoriété GLOBALE (`plafondOeuvre`) s'applique toujours
+// par-dessus — une œuvre obscure dans l'absolu reste payée bas.
+// Repères sur « sport » : Haikyu 25 m, Ping Pong (×4,7) ~210 m,
+// Ahiru no Sora (×9,8) ~470 m, Hanebado (×12) ~600 m.
+const ECART_PENTE = 3.15;
+function palierParEcart(popularite, tete) {
+    const p = Math.max(1, popularite || 0), t = Math.max(p, tete || 0);
+    const s = Math.min(6, 1 + Math.log10(t / p) * ECART_PENTE);
+    const k = Math.floor(s), f = s - k;
+    if (k >= 6) return ANCIENS[6];
+    return Math.max(1, Math.round(ANCIENS[k] + f * (ANCIENS[k + 1] - ANCIENS[k])));
+}
+
 function palierParRang(rang, total) {
     const p = total ? rang / total : 1;
     return depuisHuit(p < 0.04 ? 1 : p < 0.12 ? 2 : p < 0.25 ? 3
@@ -933,7 +958,7 @@ function dejaUnNomDuCatalogue(t, candidat) {
 module.exports = {
     charger, estPret, norm, lev,
     trouverPerso, trouverOeuvre,
-    palierParFavoris, palierParRang,
+    palierParFavoris, palierParRang, palierParEcart,
     plafondSerie, plafondOeuvre, plafondFavoris,
     // ⚠️ `PLANCHER` SORT EN NOUVELLE ÉCHELLE. `dive-questions` s'en sert
     // comme d'un palier, pas comme d'un repère : le laisser à 2 paierait

@@ -667,8 +667,34 @@ Lecture de gauche à droite : **classement · ampoules · carte · combo**.
 
 ⚠️ **TOUT LE HUD SE BRANCHE SUR `--palier`**, posé en style en ligne sur `.rush` par le
 gabarit depuis le computed `rushPalier`. Une seule couleur à faire monter, et le chiffre, le
-trait de coupe, le tampon et les lignes de vitesse suivent ensemble. Les paliers : rien à 0-2,
-Échauffé (3), En feu (6), Inarrêtable (10), Légendaire (15), Divin (25).
+trait de coupe, le tampon et les lignes de vitesse suivent ensemble. Les paliers vivent dans
+`RUSH_PALIERS` (tête d'app.js, nom + kanji + couleur) : rien à 0-4, Échauffé (5), Survolté (10),
+En feu (15), Déchaîné (25), Inarrêtable (35), Implacable (45), Légendaire (55), Mythique (65),
+Divin (75).
+
+### ⚔️ La peau « La Lame » (8 déc. 2026)
+
+Retenue au banc `/prototypes/rush-refonte` (piste C, `#C-5-2`), couche en **fin de
+`home-rush.css`** — le placement est dans `@media (min-width: 601px)` seulement, pour ne pas
+écraser la répartition téléphone écrite plus haut ; la peau téléphone dans `max-width: 600px`.
+· **Chrono « Segments » en haut au centre** (bureau) : nombre de 50 px entre deux ailes
+  segmentées de 10 px qui se vident (`--part` = `rushPartChrono`). Sur téléphone, le caisson
+  d'avant reste en haut à droite.
+· **Classement en rail à gauche**, plus large. Le clic l'assombrit fortement (`.replie`) ; un
+  **œil dans une pilule**, centré au-dessus de la liste, dit qu'on peut le faire.
+· **Jauge de 5 cases sous le combo** (`rushJauge`) : 1 réponse = 1 case pour les trois premiers
+  paliers (écart de 5), puis 2 réponses = 1 case (écart de 10). Pleine au dernier palier.
+· **Bannière de palier** (`annoncerPalierRush`, compteur `rush.banniere`) avec le son
+  `Son.rushPalier(k)`. ⚠️ **Divin ne s'annonce qu'UNE fois par manche** (`_divinVu`) : on y
+  retombe après chaque casse, et la bannière à chaque retour devenait du bruit.
+· **Plus aucune inclinaison de carte** : la suivante arrivait droite puis se penchait pour
+  rejoindre la précédente, ce qui se lisait comme un sursaut. Les transitions ne font plus que
+  glisser.
+· **Entrée « pop »** au départ (`rush.intro = 'pop'`, classe `.en-pop`), élément par élément :
+  classement, chrono, jokers, combo, saisie, carte. Le son d'ouverture tombe à 820 ms.
+· **Sons synthétisés** (`son.js`) : `rushFrappe` à chaque trouvaille (sifflement de lame +
+  tintement + coup sourd) — ⚠️ **il ne monte PAS avec le combo**, demandé explicitement ;
+  `rushTic` sur les cinq dernières secondes, plus fort sur les trois dernières.
 ℹ️ **Le palier zéro n'a PAS de nom.** Le prototype y écrivait « Prêt » — retiré : une
 étiquette qui annonce qu'il ne se passe rien tenait la place les trois quarts de la manche.
 Et c'est **« COMBO »**, pas « HITS ».
@@ -820,6 +846,10 @@ cinquante-cinq restantes : douze lignes au lieu de cinq. Ce n'était pas un déf
 mais un test dont le résultat dépendait de l'horloge.
 
 ## Les jokers du Rush
+
+ℹ️ Depuis la peau « La Lame » (8 déc. 2026), les ampoules sont dessinées en **talismans** (符,
+`.rush-joker-fu`, découpe hexagonale, brûlure à l'usage). Le mot « ampoule » ci-dessous désigne
+le même objet : place, nombre, règles et son n'ont pas bougé.
 
 **Deux ampoules à gauche du portrait** sur grand écran — centrées sur l'image et non sur la
 scène, qui porte en plus le cartouche —, **sous lui et en rangée sur téléphone**. Elles passent

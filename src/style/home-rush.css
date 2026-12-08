@@ -43,20 +43,6 @@
                        calc(100% - 0.85rem) 100%, 0.85rem 100%, 0 50%);
 }
 
-/* Il paraît une seconde avant le reste : une frappe brève, puis il se pose.
-   L'éclat vient d'un halo qui se rétracte, pas d'un clignotement — on veut
-   annoncer le départ, pas éblouir. */
-.rush-chrono.parait .rush-chrono-n {
-    animation: rushChronoParait 0.75s cubic-bezier(0.16, 1.1, 0.3, 1) both;
-}
-
-@keyframes rushChronoParait {
-    0%   { opacity: 0; transform: scale(2.1); text-shadow: 0 0 4rem rgba(255, 215, 0, 0.9); }
-    45%  { opacity: 1; transform: scale(0.94); text-shadow: 0 0 2.6rem rgba(255, 215, 0, 0.7); }
-    70%  { transform: scale(1.04); }
-    100% { opacity: 1; transform: scale(1); text-shadow: 0 0 1.8rem rgba(255, 215, 0, 0.35); }
-}
-
 .rush-chrono-n {
     position: relative;
     font-family: 'Bebas Neue', sans-serif;
@@ -96,36 +82,9 @@
 /* ℹ️ `.rush-compteurs` A DISPARU AVEC LES DEUX NOMBRES QU'IL RANGEAIT.
    La série et le record vivent maintenant dans `.rush-combo`, à droite. */
 
-/* Le chrono paraît seul une seconde ; le jeu entre ensuite d'un bloc, sans
-   décalage entre ses éléments — c'est un mode nerveux, il démarre net. */
-/* ⚠️ LE COMBO ENTRE AVEC LA CARTE, et il manquait à cette liste : il
-   paraissait pendant la seconde où le chrono est seul à l'écran, donc un
-   « 0 COMBO » posé sur du vide avant même qu'il y ait un portrait. Il
-   arrive maintenant au même instant que tout le reste. */
-.rush.en-entree .rush-rang,
-.rush.en-entree .rush-saisie,
-.rush.en-entree .rush-top,
-.rush.en-entree .rush-combo {
-    opacity: 0;
-    pointer-events: none;
-}
-
-.rush.en-entree .rush-rang,
-.rush.en-entree .rush-saisie,
-.rush.en-entree .rush-top { transform: scale(0.97); }
-
-/* ⚠️ SA TRANSFORMATION LUI EST PROPRE : les autres se contentent d'un
-   `scale`, mais le combo est posé en `translateY(-50%)` pour être centré.
-   Lui écrire un `scale` seul effacerait ce centrage et il arriverait d'un
-   demi-écran plus bas. On compose les deux. */
-.rush.en-entree .rush-combo { transform: translateY(-50%) scale(0.88); }
-
-.rush .rush-rang,
-.rush .rush-saisie,
-.rush .rush-top,
-.rush .rush-combo {
-    transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.2, 1.5, 0.35, 1);
-}
+/* ℹ️ L'ANCIENNE ENTRÉE (`.en-entree` : le chrono seul une seconde, puis
+   tout le reste d'un bloc) a été remplacée le 8 déc. 2026 par la
+   chorégraphie « pop » de la Lame — voir `.rush.en-pop` en fin de fichier. */
 
 /* Les 308 portraits font tous 225 x 350. La vitre prend ce format, le cadre
    l'entoure d'un filet fin, et le bandeau du bas porte le minuteur du tour.
@@ -274,8 +233,10 @@
 
 .rush-carte-enter-active { transition: opacity 0.14s ease, transform 0.2s cubic-bezier(0.2, 0.95, 0.25, 1); }
 .rush-carte-leave-active { transition: opacity 0.12s ease, transform 0.15s cubic-bezier(0.5, 0, 0.9, 0.3); }
-.rush-carte-enter-from   { opacity: 0; transform: translateX(115%) rotate(4deg); }
-.rush-carte-leave-to     { opacity: 0; transform: translateX(-115%) rotate(-6deg); }
+/* ⚠️ PLUS D'INCLINAISON (8 déc. 2026) : la carte entrait penchée puis se
+   redressait, et l'œil lisait un portrait qui bouge au moment de le nommer. */
+.rush-carte-enter-from   { opacity: 0; transform: translateX(115%); }
+.rush-carte-leave-to     { opacity: 0; transform: translateX(-115%); }
 
 /* ══════════ 💡 Les jokers ══════════
    Deux ampoules a gauche du cadre : elles passent un portrait SANS casser la
@@ -679,12 +640,12 @@
 
 .rush-moitie.haut {
     clip-path: polygon(0 0, 100% 0, 100% 30%, 0 70%);
-    animation: rushMoitieH 0.36s cubic-bezier(0.2, 0.7, 0.3, 1) 0.09s forwards;
+    animation: rushMoitieH 0.66s cubic-bezier(0.2, 0.7, 0.3, 1) 0.09s forwards;
 }
 
 .rush-moitie.bas {
     clip-path: polygon(0 70%, 100% 30%, 100% 100%, 0 100%);
-    animation: rushMoitieB 0.36s cubic-bezier(0.2, 0.7, 0.3, 1) 0.09s forwards;
+    animation: rushMoitieB 0.66s cubic-bezier(0.2, 0.7, 0.3, 1) 0.09s forwards;
 }
 
 @keyframes rushMoitieH { to { transform: translate(2.4rem, -2.9rem) rotate(7deg); opacity: 0; } }
@@ -1007,7 +968,6 @@
     .rush-palier { max-width: 100%; }
 
     /* Et l'entrée recompose les deux transformations, comme sur grand écran. */
-    .rush.en-entree .rush-combo { transform: translateY(-50%) scale(0.88); }
 
     /* 3,95 rem : la bande fait 135 px une fois le portrait décalé, un
        nombre à deux chiffres en occupe 70. Il reste de quoi tenir trois
@@ -1508,4 +1468,353 @@
 @media (min-width: 2000px) {
     .rush { --carte-h: min(30rem, 50vh); --cartouche: 2.3rem; }
     .rush-saisie { font-size: 1.3rem; }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ⚔️ LA LAME — la refonte du 8 déc. 2026
+   ════════════════════════════════════════════════════════════════════
+   Retenue par Adem au banc /prototypes-rush-refonte.html (piste C,
+   chrono « Segments », classement « Rail »). C'est une COUCHE : elle
+   repeint ce qui précède sans le réécrire, et tout ce qui touche au
+   PLACEMENT ne vaut qu'au-dessus de 600 px — le téléphone garde sa
+   répartition, réglée à la main plus haut, et ne prend que les couleurs.
+   ⚠️ Elle est en FIN de fichier exprès : ses règles l'emportent à poids
+   égal. Les déplacer avant la requête téléphone inverserait l'ordre. */
+
+/* ── Le décor : le kanji du palier, et le vignettage qui se resserre ── */
+.rush-kj {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    transform: translate(-50%, -50%);
+    z-index: 0;
+    font: 400 min(80vh, 56vw) / 1 'Yuji Syuku', serif;
+    color: var(--palier);
+    opacity: 0.045;
+    pointer-events: none;
+    user-select: none;
+    transition: color 0.4s ease;
+}
+
+.rush-voile {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 46%, transparent calc(62% - var(--serre, 0) * 1%), #000 100%);
+}
+
+.rush {
+    background: radial-gradient(ellipse 60% 55% at 50% 45%, #14110c, #040405 80%);
+}
+
+/* ── La carte : un cadre de nuit à filet d'or, d'équerre ──
+   Les animations « juste » et « passe » repartent de --porte et --filet :
+   les redéfinir suffit à les accorder. */
+.rush-carte {
+    --porte: 0.25rem 0.25rem 0 #000, 0 0 3rem color-mix(in srgb, var(--palier) 22%, transparent);
+    --filet: inset 0 0 0 0.125rem color-mix(in srgb, var(--palier) 55%, #2a251c);
+    border-radius: 0;
+    background: linear-gradient(160deg, #2a251c, #0e0d0a);
+    transition: box-shadow 0.3s ease;
+}
+/* ⚠️ La ligne du dessus ÉCRASAIT le glissement de Vue (`.rush-carte-*-active`,
+   même poids, déclaré plus haut) : la carte changeait d'un coup. Ça ne se
+   voyait pas sur une trouvaille — la coupe recouvre le changement — mais au
+   joker, qui n'a pas d'autre effet, le portrait sautait. On le redit ici. */
+.rush-carte.rush-carte-enter-active { transition: opacity 0.14s ease, transform 0.2s cubic-bezier(0.2, 0.95, 0.25, 1), box-shadow 0.3s ease; }
+.rush-carte.rush-carte-leave-active { transition: opacity 0.12s ease, transform 0.15s cubic-bezier(0.5, 0, 0.9, 0.3); }
+.rush-vitre { border-radius: 0; }
+.rush-limite { background: var(--palier); box-shadow: 0 0 0.5rem color-mix(in srgb, var(--palier) 60%, transparent); }
+.rush-limite-rail { background: #1d1a15; border-radius: 0; }
+
+/* ── Les jokers : deux talismans 符 ── */
+.rush-joker {
+    width: 2.1rem;
+    height: 3.2rem;
+    display: grid;
+    place-items: center;
+    background: #14120e;
+    border: 0;
+    clip-path: polygon(50% 0, 100% 18%, 100% 82%, 50% 100%, 0 82%, 0 18%);
+    box-shadow: inset 0 0 0 0.125rem color-mix(in srgb, var(--palier) 60%, #000);
+}
+.rush-joker-fu {
+    font: 400 1.1rem / 1 'Yuji Syuku', serif;
+    color: var(--palier);
+}
+.rush-joker.vif .rush-joker-fu { text-shadow: 0 0 0.5rem color-mix(in srgb, var(--palier) 70%, transparent); }
+.rush-joker:not(.vif) { filter: grayscale(1); }
+/* Brûlé : il s'embrase, monte et s'éteint en douille vide. */
+@keyframes rushJokerCasse {
+    0%   { opacity: 1; transform: none; filter: none; }
+    35%  { opacity: 1; transform: translateY(-0.9rem) scale(1.25); filter: brightness(2.5) sepia(1) hue-rotate(-20deg); }
+    100% { opacity: 0.28; transform: none; filter: grayscale(1); }
+}
+
+/* ── Le combo ── */
+.rush-combo-n {
+    font-style: italic;
+    background: linear-gradient(180deg, #fff 0%, var(--palier) 55%, color-mix(in srgb, var(--palier) 50%, #000) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0.19rem 0.19rem 0 #000) drop-shadow(0 0 1.4rem color-mix(in srgb, var(--palier) 45%, transparent));
+    /* ⚠️ Le dégradé n'est peint QUE dans la boîte (`background-clip: text`).
+       Italique + skew + line-height 0,82 : le haut et les bords penchés des
+       chiffres en sortaient, et ils étaient coupés net. On agrandit la boîte
+       et on rend la place par une marge négative — le chiffre ne bouge pas. */
+    padding: 0.14em 0.22em 0.1em;
+    margin: calc(0.35rem - 0.14em) -0.22em -0.1em;
+}
+.rush-palier { color: #111; }
+.rush-combo-bas { display: block; }
+.rush-jauge {
+    display: flex;
+    gap: 0.25rem;
+    width: 9.4rem;
+    margin: 0.75rem 0 0.5rem;
+}
+.rush-jauge i {
+    flex: 1;
+    height: 0.5rem;
+    background: #2a251c;
+    transform: skewX(-20deg);
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.rush-jauge i.on { background: var(--palier); box-shadow: 0 0 0.6rem var(--palier); }
+/* À moitié remplie (deux réponses par case) : la teinte du palier, éteinte, sans lueur. */
+.rush-jauge i.demi { background: color-mix(in srgb, var(--palier) 38%, #2a251c); }
+.rush-combo-rec { margin-top: 0; }
+.rush-combo-rec b { color: #f2ece0; }
+
+/* ── Le chrono : le chiffre souligné, et ses ailes en crans ── */
+.rush-chrono-aile { display: none; }
+.rush-chrono-n {
+    font-style: italic;
+    color: #f2ece0;
+    text-shadow: 0 0 1.1rem color-mix(in srgb, var(--palier) 55%, transparent);
+}
+.rush-chrono.urgence .rush-chrono-n { color: #ff3d55; text-shadow: 0 0 1.4rem rgba(255, 61, 85, 0.55); }
+
+/* ── Le classement ── */
+.rush-top { opacity: 1; }
+.rush-top:hover { opacity: 1; }
+.rush-top ol { transition: opacity 0.3s ease, filter 0.3s ease; }
+/* ⚠️ Masqué, c'est la LISTE qui s'éteint, pas le bloc : l'œil, lui, doit
+   rester lisible pour qu'on sache où recliquer. */
+.rush-top.replie { opacity: 1; }
+.rush-top.replie ol { opacity: 0.07; filter: grayscale(1) blur(1px); }
+.rush-top .s { color: var(--palier); }
+.rush-top li.moi .s { color: var(--palier); }
+.rush-rg-move { transition: transform 0.38s cubic-bezier(0.3, 1.3, 0.5, 1); }
+
+.rush-oeil {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 0.6rem);
+    translate: -50% 0;
+    width: 2.5rem;
+    height: 1.62rem;
+    padding: 0.25rem 0.56rem;
+    color: #f2ece0;
+    background: #15130f;
+    border: 0.09rem solid #3a342a;
+    border-radius: 1rem;
+    opacity: 0.8;
+    transition: opacity 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.rush-oeil svg { display: block; width: 100%; height: 100%; }
+.rush-oeil-barre { opacity: 0; transition: opacity 0.2s ease; }
+.rush-top:hover .rush-oeil { opacity: 1; color: var(--palier); border-color: var(--palier); }
+.rush-top.replie .rush-oeil { opacity: 0.9; color: var(--palier); }
+.rush-top.replie .rush-oeil-barre { opacity: 1; }
+
+/* ── L'annonce d'un palier ── */
+.rush-ban {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 40%;
+    height: 7.5rem;
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.9rem;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--palier) 30%, #000) 20%,
+                                color-mix(in srgb, var(--palier) 30%, #000) 80%, transparent);
+    animation: rushBan 1.1s ease-out forwards;
+}
+.rush-ban b {
+    font: italic 400 4.75rem / 1 'Bebas Neue', sans-serif;
+    letter-spacing: 0.08em;
+    color: #fff;
+    text-transform: uppercase;
+    text-shadow: 0 0 1.5rem var(--palier);
+}
+.rush-ban i {
+    font: 400 5.6rem / 1 'Yuji Syuku', serif;
+    font-style: normal;
+    color: var(--palier);
+    text-shadow: 0 0 1.9rem var(--palier);
+}
+@keyframes rushBan {
+    0%   { opacity: 0; transform: scale(1.3); letter-spacing: 0.6em; }
+    20%  { opacity: 1; transform: scale(1); }
+    75%  { opacity: 1; }
+    100% { opacity: 0; transform: scale(0.96); }
+}
+
+/* ── L'entrée en scène : chacun « poppe » à son tour ──
+   ⚠️ Par les propriétés `scale` et `translate`, JAMAIS `transform` : le
+   combo et les jokers sont centrés par un translateY(-50%) qu'une
+   animation de `transform` écraserait. `backwards` les tient invisibles
+   pendant leur délai. */
+@keyframes rushPop {
+    from { opacity: 0; scale: 0.4; }
+    65%  { opacity: 1; scale: 1.12; }
+    to   { opacity: 1; scale: 1; }
+}
+@keyframes rushPopG {
+    from { opacity: 0; translate: -2.5rem 0; scale: 0.8; }
+    65%  { opacity: 1; translate: 0 0; scale: 1.08; }
+    to   { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes rushPopD {
+    from { opacity: 0; translate: 2rem 0; scale: 0.7; }
+    65%  { opacity: 1; translate: 0 0; scale: 1.1; }
+    to   { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes rushPopB {
+    from { opacity: 0; translate: 0 1.5rem; scale: 0.9; }
+    65%  { opacity: 1; translate: 0 0; scale: 1.05; }
+    to   { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes rushChute {
+    from { opacity: 0; translate: 0 -7.5rem; scale: 1.35; filter: brightness(3); }
+    70%  { opacity: 1; translate: 0 0.4rem; scale: 0.96; filter: brightness(2); }
+    to   { opacity: 1; translate: 0 0; scale: 1; filter: none; }
+}
+.rush.en-pop .rush-top li { animation: rushPopG 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; }
+.rush.en-pop .rush-top li:nth-child(1) { animation-delay: 60ms; }
+.rush.en-pop .rush-top li:nth-child(2) { animation-delay: 115ms; }
+.rush.en-pop .rush-top li:nth-child(3) { animation-delay: 170ms; }
+.rush.en-pop .rush-top li:nth-child(4) { animation-delay: 225ms; }
+.rush.en-pop .rush-top li:nth-child(5) { animation-delay: 280ms; }
+.rush.en-pop .rush-oeil { animation: rushPop 0.3s 300ms ease-out backwards; }
+.rush.en-pop .rush-chrono { animation: rushPop 0.42s 200ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; }
+.rush.en-pop .rush-joker { animation: rushPop 0.42s 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; }
+.rush.en-pop .rush-joker + .rush-joker { animation-delay: 450ms; }
+.rush.en-pop .rush-combo { animation: rushPopD 0.42s 460ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; }
+.rush.en-pop .rush-saisie { animation: rushPopB 0.42s 560ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; }
+.rush.en-pop .rush-carte { animation: rushChute 0.38s 640ms cubic-bezier(0.5, 0, 0.6, 1) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+    .rush.en-pop *, .rush-ban { animation: none !important; }
+    .rush-ban { display: none; }
+}
+
+/* ── Le placement, au-dessus de 600 px seulement ── */
+@media (min-width: 601px) {
+    /* Le chrono quitte son coin : en haut au centre, entre ses deux ailes. */
+    .rush-chrono {
+        top: 1.45rem;
+        left: 0;
+        right: 0;
+        margin: auto;
+        width: max-content;
+        height: auto;
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        background: none;
+        border: 0;
+        clip-path: none;
+    }
+    .rush-chrono-n {
+        font-size: 2.875rem;
+        padding: 0 0.6rem 0.12rem;
+        border-bottom: 0.19rem solid var(--palier);
+    }
+    .rush-chrono.urgence .rush-chrono-n { border-bottom-color: #ff3d55; }
+    .rush-chrono-aile {
+        display: block;
+        position: relative;
+        width: clamp(5rem, calc(50vw - 27rem), 23.75rem);
+        height: 0.4375rem;
+        background: #1d1a15;
+        overflow: hidden;
+        -webkit-mask: repeating-linear-gradient(90deg, #000 0 1rem, transparent 1rem 1.31rem);
+        mask: repeating-linear-gradient(90deg, #000 0 1rem, transparent 1rem 1.31rem);
+    }
+    .rush-chrono-aile.g { transform: skewX(30deg); }
+    .rush-chrono-aile.d { transform: skewX(-30deg); }
+    .rush-chrono-aile i {
+        position: absolute;
+        inset: 0;
+        background: var(--palier);
+        box-shadow: 0 0 0.75rem var(--palier);
+        transform: scaleX(var(--part, 1));
+        transition: transform 0.3s linear, background 0.3s ease;
+    }
+    .rush-chrono-aile.g i { transform-origin: right; }
+    .rush-chrono-aile.d i { transform-origin: left; }
+    .rush-chrono.urgence .rush-chrono-aile i { background: #ff3d55; box-shadow: 0 0 0.9rem #ff3d55; }
+
+    /* Le classement en rail, à gauche, à hauteur de la carte. */
+    .rush-top {
+        top: 50%;
+        translate: 0 -50%;
+        width: 15.6rem;
+        padding: 0;
+    }
+    .rush-top li {
+        grid-template-columns: 1.75rem 2.4rem 1fr auto;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.3rem 0.65rem;
+        font-size: 1rem;
+        border-left: 0.125rem solid #2b261d;
+        color: rgba(242, 236, 224, 0.6);
+        transition: color 0.3s ease, margin 0.3s ease;
+    }
+    .rush-top li + li { margin-top: 0.5rem; padding-top: 0.3rem; border-top: 0; border-image: none; }
+    .rush-top li .a { width: 2.4rem; height: 2.4rem; }
+    .rush-top .r { font: italic 400 1.6rem / 1 'Bebas Neue', sans-serif; letter-spacing: 0; color: #8a8172; }
+    .rush-top .s { font-size: 1.75rem; }
+    .rush-top li.moi {
+        margin-left: 1.1rem;
+        padding: 0.5rem 0.75rem;
+        border-left: 0.25rem solid var(--palier);
+        background: linear-gradient(90deg, color-mix(in srgb, var(--palier) 25%, #0d0c0a), transparent);
+        color: #fff;
+    }
+    .rush-top li.moi .r { color: var(--palier); }
+    .rush-top li.moi .s { font-size: 2.1rem; }
+
+    /* Un peu plus d'air entre la carte et le combo (Adem). */
+    .rush-combo { left: calc(100% + 10rem - var(--cadre)); }
+}
+
+/* ── Le téléphone ne prend que la peau ──
+   Le chrono reste dans son coin, sans ailes ; le classement en haut à
+   gauche, petit. L'œil se pose à droite de la liste. */
+@media (max-width: 600px) {
+    .rush-oeil {
+        left: 100%;
+        bottom: auto;
+        top: 0;
+        translate: 0.4rem 0;
+        width: 1.7rem;
+        height: 1.15rem;
+        padding: 0.12rem 0.35rem;
+    }
+    .rush-jauge { width: 5.4rem; margin: 0.4rem 0 0.3rem; }
+    .rush-jauge i { height: 0.32rem; }
+    .rush-joker { width: 1.35rem; height: 2.05rem; }
+    .rush-joker-fu { font-size: 0.75rem; }
+    .rush-ban { height: 4.6rem; gap: 1rem; }
+    .rush-ban b { font-size: 2.4rem; }
+    .rush-ban i { font-size: 2.8rem; }
 }
