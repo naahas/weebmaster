@@ -1832,6 +1832,27 @@
                                         <div class="sm-fait"><small>Joueurs</small><b>{{ currentMode.min }} – {{ currentMode.max }}</b></div>
                                         <div class="sm-fait"><small>Format</small><b>{{ currentMode.kind }}</b></div>
                                     </div>
+                                    <!-- ⚔️🔒 ACCÈS ANTICIPÉ — le champ n'existe que pour un
+                                         mode qui porte `code` (Clash en ligne, 8 déc. 2026).
+                                         ⚠️ `v-if` et pas `v-show` : un champ de saisie
+                                         caché reste dans le formulaire, prend le focus au
+                                         Tab et se fait garnir par le navigateur.
+                                         ⚠️ PAS de `maxlength` ni d'`autocapitalize` ici,
+                                         contrairement au code de salon à quatre lettres :
+                                         celui-là est un mot de passe choisi à la main, il
+                                         peut porter des minuscules et des symboles — les
+                                         mettre en majuscules d'office le casserait.
+                                         ⚠️ Et `type="text"`, pas `password` : ce code se
+                                         lit à voix haute en stream, le masquer ne protège
+                                         de rien et empêche de vérifier sa frappe. -->
+                                    <label class="sm-mcode" v-if="currentMode.code">
+                                        <small>Code d'accès</small>
+                                        <input v-model="clashCode"
+                                               @keyup.enter="creerDepuisModes()"
+                                               type="text" autocomplete="off" spellcheck="false"
+                                               autocorrect="off" placeholder="demande-le à l'hôte"
+                                               aria-label="Code d'accès anticipé">
+                                    </label>
                                     <!-- ⚠️ LE LIBELLÉ NE CHANGE JAMAIS entre « choisi » et
                                          « survolé » : c'est ce qui fait comprendre qu'il
                                          s'agit de la même action, pas encore disponible.

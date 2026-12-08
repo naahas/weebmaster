@@ -5888,6 +5888,43 @@ app.post('/admin/toggle-game', async (req, res) => {
         return res.status(400).json({ error: 'Mode de jeu inconnu.' });
     }
 
+    // ⚔️🔒 LE CODE DE CLASH — ACCÈS ANTICIPÉ (8 déc. 2026, demandé par Adem :
+    // « mets Clash en production dispo mais pour ouvrir un salon faudra
+    // rentrer le code »). Le mode est VISIBLE et sa carte se clique ; seule
+    // l'ouverture d'un salon demande le code.
+    //
+    // ⚠️⚠️ LE CODE VIT DANS L'ENVIRONNEMENT, JAMAIS DANS LE DÉPÔT — celui-ci
+    // est PUBLIC sur GitHub. Écrit en dur ici ou dans `app.js`, il se lirait
+    // depuis la page du projet et n'ouvrirait plus rien à personne. C'est la
+    // seule raison pour laquelle il faut une variable : ce n'est pas un
+    // secret de sécurité, c'est un code qu'on partage en chat de stream.
+    //
+    // ⚠️ ET LE CONTRÔLE EST ICI, PAS DANS LA PAGE. Le drapeau `soon`
+    // d'app.js est un garde-fou de PRODUIT : il grise une carte, il ne ferme
+    // aucune route. C'est la leçon de la boutique — « cacher la page en
+    // laissant l'API ouverte, ce n'est pas désactiver la boutique, c'est la
+    // rendre invisible à ceux qui la cherchent ».
+    //
+    // ⚠️ SANS LA VARIABLE, ON REFUSE. Oubliée au déploiement, un repli
+    // silencieux ouvrirait le mode à tout le monde, c'est-à-dire l'inverse
+    // exact de ce qui est demandé. Même sens que `PANEL_ADMIN_CODE`.
+    //
+    // ⚠️ Et l'échec est RALENTI de 600 ms, comme le portail du panneau :
+    // sans ça on essaie des milliers de codes à la seconde sur une route qui
+    // n'a aucune autre barrière.
+    //
+    // ℹ️ Hors production le code n'est pas demandé : `test:clash-salon`
+    // ouvre ses salons sans lui, et une suite n'a pas à dépendre d'un secret
+    // pour faire son métier. Même montage que `soon: !EN_LOCAL`.
+    if (modeDemande === 'clash' && process.env.NODE_ENV === 'production') {
+        const attendu = process.env.CLASH_CODE;
+        const donne = String((req.body && req.body.code) || '');
+        if (!attendu || donne !== attendu) {
+            await new Promise((r) => setTimeout(r, 600));
+            return res.status(403).json({ error: 'Code invalide.' });
+        }
+    }
+
     const gameState = creerRoom();
     if (!gameState) {
         return res.status(503).json({

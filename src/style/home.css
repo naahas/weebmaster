@@ -21222,6 +21222,57 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 
 .sm-fait b { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
+/* ⚔️🔒 LE CODE D'ACCÈS ANTICIPÉ (Clash, 8 déc. 2026)
+   Il reprend l'étiquette des `.sm-fait` — même petite capitale espacée,
+   même teinte tirée de `--mc` : c'est un renseignement de plus dans la
+   fiche du mode, pas un formulaire posé par-dessus. D'où le `label` qui
+   empile l'étiquette et le champ, comme un fait empile son `small` et
+   son `b`.
+   ⚠️ `margin-top` NÉGATIF : `.sm-faits` ferme sur 1,8 rem de marge, prévus
+   pour toucher le bouton. Le champ s'insère entre les deux, donc il
+   reprend une partie de cet écart au lieu de l'additionner — sans ça la
+   carte gagnait 5 rem de haut et le bouton sortait du cadre sur un écran
+   de portable.
+   ⚠️ La largeur est bornée en `ch` et pas en rem : ce qu'on dimensionne
+   ici, c'est un nombre de CARACTÈRES tapés, pas une place dans la mise en
+   page. */
+.sm-mcode {
+    display: block;
+    margin: -1rem 0 1.4rem;
+    animation: sm-monte 0.5s 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sm-mcode small {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-size: 0.56rem;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--mc) 72%, transparent);
+}
+
+.sm-mcode input {
+    width: min(22ch, 100%);
+    padding: 0.55rem 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--mc) 38%, transparent);
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--mc) 7%, transparent);
+    color: inherit;
+    font: inherit;
+    font-size: 0.92rem;
+    letter-spacing: 0.04em;
+    transition: border-color 0.18s, background 0.18s;
+}
+
+.sm-mcode input::placeholder { color: color-mix(in srgb, currentColor 38%, transparent); letter-spacing: 0; }
+
+.sm-mcode input:focus {
+    outline: none;
+    border-color: color-mix(in srgb, var(--mc) 85%, transparent);
+    background: color-mix(in srgb, var(--mc) 13%, transparent);
+}
+
 /* ⚠️ PLUS AUCUN MOT NE DIT L'ÉTAT. Le libellé du bouton ne change
    JAMAIS — « Créer un salon » dans les deux états. C'est ce qui fait
    qu'on comprend : la même action, pas encore disponible. Un libellé
@@ -21247,6 +21298,18 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     transition: transform var(--zoom), box-shadow var(--zoom);
     animation: sm-monte 0.5s 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* ⚠️ LE MESSAGE D'ERREUR PASSAIT SOUS LE BOUTON, et il a fallu le RENDRE
+   pour le voir. `.sm-lancer` est en `position: relative` : un élément
+   positionné se peint AU-DESSUS d'un frère statique qui le suit, donc la
+   lueur du bouton (`box-shadow` décalée de 14 px vers le bas) recouvrait
+   la moitié haute des lettres. Collé juste dessous sans marge, le texte
+   était illisible — on lisait « ...ande un code pour ouvrir un salon ».
+   Il faut LES DEUX : la marge pour sortir de la lueur, et `relative`
+   pour repasser devant. Jusqu'ici l'erreur ne s'affichait qu'au refus du
+   serveur, c'est-à-dire presque jamais ; le code d'accès de Clash en
+   fait un chemin ordinaire (champ vide, code faux). */
+.sm-lancer + .v2-action-error { position: relative; margin-top: 0.85rem; }
 
 .sm-lancer svg { flex: 0 0 auto; }
 .sm-lancer:hover { transform: scale(1.05); box-shadow: 0 20px 42px -14px color-mix(in srgb, var(--mc) 95%, transparent); }
@@ -23097,6 +23160,12 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     .sm-mnom { font-size: 2.7rem; }
     .sm-mdesc { font-size: 0.82rem; }
     .sm-faits { gap: 1.2rem; margin: 1.1rem 0 1.4rem; }
+    /* ⚠️ Le `-1rem` du bureau reprend 1,8 rem de marge ; ici `.sm-faits` n'en
+       ferme que 1,4 et il ne restait que 6 px entre les faits et l'étiquette
+       « Code d'accès » — assez peu pour qu'elle se lise comme un TROISIÈME
+       fait plutôt que comme le titre du champ en dessous. Mesuré des deux
+       côtés : 14 px au bureau, 13 ici. */
+    .sm-mcode { margin: -0.55rem 0 1.1rem; }
     .sm-lancer { padding: 0.85rem 1.8rem; }
     .sm-lancer.attente { padding: calc(0.85rem - 1px) calc(1.8rem - 1px); }
     .sm-art-kj { right: -0.8rem; font-size: 11rem; }

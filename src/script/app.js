@@ -1752,32 +1752,36 @@ createApp({
                 // qu'un style soit retenu : cette couleur peint la bandelette,
                 // le filet, la lueur, le kanji géant et le bouton, et c'est
                 // l'avant-goût du mode. Si le décor change, cette ligne change.
-                // ⚠️ `soon: !EN_LOCAL` — JOUABLE À LA MAISON, « BIENTÔT » EN
-                // LIGNE, posé le 5 décembre 2026 pour qu'Adem puisse éprouver
-                // l'Arène sans la sortir. Même montage que Dive et Codanime
-                // avant leur ouverture. Le jour de la sortie, cette ligne
-                // repasse à `soon: false` tout court, et `annonce` tombe :
-                // une bannière « prochain mode » qui montre un mode ouvert
-                // ne promet plus rien.
-                // ⚠️ PAS DE `desc` EN LIGNE TANT QU'IL EST « soon » — demandé
-                // le 6 déc. 2026, et c'est la règle que Choice portait déjà
-                // plus haut. La carte cache son portrait derrière une
-                // silhouette noire et la bannière tait le nom du mode :
-                // dérouler la règle en toutes lettres juste en dessous
-                // défaisait les deux d'un coup. L'`accroche`, elle, RESTE —
-                // c'est une promesse d'une ligne, pas un mode d'emploi, et
-                // c'est elle que la bannière affiche.
-                // ⚠️ MÊME CONDITION QUE `soon`, pas une seconde écrite à
-                // côté : le jour de l'ouverture, `EN_LOCAL` tombe des deux
-                // lignes ensemble. Deux tests différents, et l'on ouvrirait
-                // le mode en gardant sa carte muette.
+                // ⚔️🔒 ACCÈS ANTICIPÉ — `code: !EN_LOCAL`, posé le 8 déc. 2026
+                // à la demande d'Adem : « mets Clash en production dispo mais
+                // pour ouvrir un salon faudra rentrer le code ».
+                //
+                // ⚠️ `soon` EST TOMBÉ, `annonce` EST RESTÉ, et ce n'est pas un
+                // oubli. Les deux partaient ensemble le jour d'une ouverture
+                // franche — mais Clash n'est pas ouvert, il est ENTROUVERT :
+                // la carte se clique et demande un code. La bandelette
+                // « prochain mode » reste donc vraie pour qui n'a pas le code,
+                // c'est-à-dire pour presque tout le monde. La retirer
+                // annoncerait un mode disponible qui ne l'est pas.
+                // ⚠️ Le jour de la vraie sortie, c'est `code` ET `annonce` qui
+                // tombent ensemble — et la garde de `/admin/toggle-game` avec.
+                //
+                // ⚠️ `desc` REDEVIENT INCONDITIONNEL. Il était tu en ligne
+                // tant que le mode était `soon`, parce qu'une carte muette et
+                // une silhouette noire disaient « pas encore » d'une seule
+                // voix. Maintenant qu'on peut y entrer, il faut l'inverse :
+                // personne ne tape un code pour un mode dont il ignore la
+                // règle.
+                //
+                // ⚠️ ET `code` NE PROTÈGE RIEN — il ne fait qu'afficher le
+                // champ. La porte est dans `/admin/toggle-game`, côté serveur,
+                // et elle seule compte : celle-ci se contourne depuis la
+                // console en deux lignes.
                 { id: 'clash',     name: 'Clash',     kind: 'Solo',   min: '1', max: '∞',
-                  soon: !EN_LOCAL, annonce: true,
+                  code: !EN_LOCAL, annonce: true,
                   kj: '比', coul: '#ff6a3d',
                   accroche: 'Deux personnages, un seul chiffre les sépare.',
-                  desc: EN_LOCAL
-                      ? "Deux personnages face à face : lequel a le plus de fans ? Le gagnant reste, le perdant est remplacé. On enchaîne tant qu'on ne s'est pas trompé."
-                      : null },
+                  desc: "Deux personnages face à face : lequel a le plus de fans ? Le gagnant reste, le perdant est remplacé. On enchaîne tant qu'on ne s'est pas trompé." },
                 // Les modes a venir se rajoutent ici avec « soon: true » : le badge
                 // « bientot » et le bouton verrouille sont deja cables pour eux.
             ],
@@ -1963,6 +1967,12 @@ createApp({
             homeStatsTimer: null,
             creatingRoom: false,
             createError: '',
+            // ⚔️🔒 Le code d'accès anticipé de Clash. ⚠️ Il n'est JAMAIS
+            // retenu (ni localStorage, ni cookie) : c'est un code qu'on
+            // partage en chat de stream, donc il change, et un code périmé
+            // repris tout seul d'une session à l'autre donnerait un refus
+            // que personne ne saurait expliquer. On le retape.
+            clashCode: '',
             joinCode: '',
             joinShake: false,
             // ⚠️ Sur telephone, « Rejoindre » est un bouton qui DEVIENT le
@@ -3308,7 +3318,13 @@ createApp({
         //
         // Avec `annonce`, on peut jouer un mode chez soi ET voir comment il
         // sera présenté en ligne. Dive est ouvert depuis le 4 décembre 2026 et
-        // n'a plus que `nouveau` ; c'est Clash qui porte maintenant les deux.
+        // n'a plus que `nouveau`.
+        // ⚠️ ET DEPUIS LE 8 DÉCEMBRE 2026, CLASH N'A PLUS `soon` NON PLUS :
+        // il est en accès anticipé, sa carte se clique, mais ouvrir un salon
+        // demande un code (`code: !EN_LOCAL`). Il ne garde donc que
+        // `annonce` — ce qui est juste, puisque sans le code il reste à venir
+        // pour tout le monde. Le jour de sa vraie sortie, c'est `annonce`
+        // qu'on retire, et la bannière disparaît d'elle-même.
         // ⚠️ UNE NOUVEAUTÉ PASSE AVANT UNE PROMESSE, posé le 4 décembre 2026.
         // Un mode qui vient de SORTIR se clique ; un mode à venir se regarde.
         // Tant que les deux cohabitent — Dive qui sort, Clash qui se prépare
@@ -7164,6 +7180,16 @@ createApp({
                 return;
             }
 
+            // ⚔️🔒 Un mode en accès anticipé ne part pas sans son code. On
+            // s'arrête AVANT la requête : partir avec un champ vide ferait
+            // payer 600 ms de ralentissement au joueur qui n'a simplement
+            // rien tapé encore, et lui rendrait « Code invalide » là où il
+            // n'y a pas de code du tout.
+            if (this.currentMode.code && !this.clashCode.trim()) {
+                this.createError = 'Ce mode demande un code pour ouvrir un salon.';
+                return;
+            }
+
             if (this.creatingRoom) return;
             this.creatingRoom = true;
             this.createError = '';
@@ -7184,12 +7210,20 @@ createApp({
                         // Pour que le panneau puisse NOMMER l'hôte d'un salon :
                         // le jeton dit qu'on est l'hôte, il ne dit pas qui.
                         playerId: this.playerId || undefined,
+                        // ⚔️🔒 Le code d'accès anticipé. Envoyé seulement si le
+                        // mode en demande un — ailleurs le serveur l'ignore.
+                        code: this.currentMode.code ? this.clashCode.trim() : undefined,
                     }),
                 });
                 const data = await res.json();
 
                 if (!data.isActive) {
-                    this.createError = "Le salon n'a pas pu être ouvert.";
+                    // ⚠️ ON REND LE MESSAGE DU SERVEUR QUAND IL Y EN A UN.
+                    // « Le salon n'a pas pu être ouvert » couvrait aussi bien
+                    // un code faux qu'un serveur plein : le joueur retapait le
+                    // même code cinq fois sans jamais savoir que c'était lui
+                    // le problème.
+                    this.createError = data.error || "Le salon n'a pas pu être ouvert.";
                     return;
                 }
 

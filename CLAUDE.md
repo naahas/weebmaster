@@ -1064,6 +1064,61 @@ Ascension est documenté dans docs/ASCENSION.md et conservé sur la branche `arc
 Deux cartes, un seul chiffre les sépare. Moteur dans `server-clash.js` (pur, éprouvable sans
 serveur), puis son raccord au salon.
 
+### 🔒 L'accès anticipé — le mode est ouvert, le salon demande un code (8 déc. 2026)
+
+Demandé par Adem : « mets Clash en production dispo mais pour jouer faut ouvrir un salon faudra
+rentrer le code ». La carte se clique, la fiche se lit, la partie se joue — **seule l'ouverture
+d'un salon demande un code**, qu'on donne en chat de stream.
+
+⚠️⚠️ **LE CODE VIT DANS L'ENVIRONNEMENT (`CLASH_CODE`), ET C'EST LA SEULE RAISON POUR LAQUELLE
+IL LUI FAUT UNE VARIABLE : le dépôt est PUBLIC sur GitHub.** Écrit en dur dans `server.js` ou
+`app.js`, il se lirait sur la page du projet et n'ouvrirait plus rien à personne. Ce n'est pas un
+secret de sécurité — c'est un code qu'on lit à voix haute.
+⚠️ **Sans la variable, on REFUSE.** Oubliée au déploiement, un repli silencieux ouvrirait le mode
+à tout le monde, c'est-à-dire l'inverse exact de ce qui est demandé. Même sens que
+`PANEL_ADMIN_CODE`. **À poser sur Heroku, sinon Clash reste fermé en ligne.**
+
+⚠️ **LA GARDE EST DANS `/admin/toggle-game`, PAS DANS LA PAGE**, et elle vient **avant
+`creerRoom()`** — un refus ne doit pas laisser de salon fantôme. C'est la leçon de la boutique :
+« cacher la page en laissant l'API ouverte, ce n'est pas désactiver la boutique ». Le champ
+d'app.js ne fait qu'éviter un aller-retour pour un champ vide ; `MODES_CONNUS` accepte `clash`
+depuis toujours, donc **la route était déjà ouverte en production** quand le mode n'était que
+`soon`. L'échec est **ralenti de 600 ms**, comme le portail du panneau.
+
+ℹ️ **Hors production le code n'est pas demandé** (`NODE_ENV === 'production'` dans la garde,
+`code: !EN_LOCAL` côté carte) : `test:clash-salon` ouvre ses salons sans lui, et une suite n'a pas
+à dépendre d'un secret pour faire son métier. Même montage que `soon: !EN_LOCAL`.
+
+**Ce que ça change dans `modes[]` (app.js) :**
+- `soon` tombe — la carte n'est plus grisée, le badge affiche `kind` (« Solo ») et « Créer un
+  salon » se clique. ⚠️ `nbModes` passe donc de 7 à 8, et `/regles` de « Sept modes » à « Huit ».
+- **`annonce: true` RESTE** : sans le code, le mode est toujours à venir pour le public. Dive
+  porte `nouveau`, donc la bannière de l'accueil reste sur Dive ; `annonce` est ce qui prendra la
+  relève. **Le jour de la vraie sortie, on retire `annonce`, `code` et la garde du serveur.**
+- **`desc` devient inconditionnelle** : personne ne tape un code pour un mode dont il ne peut pas
+  lire la règle.
+- Nouveau champ de données **`clashCode`**, ⚠️ **jamais retenu** (ni `localStorage`, ni cookie) :
+  un code de stream change, et un code périmé repris tout seul donnerait un refus inexplicable.
+
+**Le champ (`.sm-mcode`, home.html + home.css).** `v-if` et pas `v-show` — un champ caché reste
+dans le formulaire, prend le focus au Tab et se fait garnir par le navigateur. Ni `maxlength` ni
+`autocapitalize`, contrairement au code de salon à quatre lettres : celui-ci porte des minuscules
+et des symboles. Et `type="text"`, pas `password` : il se lit à voix haute, le masquer n'empêche
+que d'en vérifier la frappe. ⚠️ Son `margin-top` est **négatif** — `.sm-faits` ferme sur une marge
+prévue pour toucher le bouton, le champ la reprend au lieu de l'additionner ; les deux valeurs
+(bureau et téléphone) sont mesurées pour donner le même jour de 14 px.
+
+⚠️ **TROUVÉ EN RENDANT : le message d'erreur passait SOUS le bouton.** `.sm-lancer` est en
+`position: relative`, donc il se peint au-dessus d'un frère statique qui le suit : la lueur de son
+`box-shadow` (décalée de 14 px vers le bas) recouvrait la moitié haute des lettres. Il faut **les
+deux** — `margin-top` pour sortir de la lueur et `position: relative` pour repasser devant
+(`.sm-lancer + .v2-action-error`). Le défaut existait depuis toujours ; l'erreur ne s'affichait
+qu'au refus du serveur, c'est-à-dire presque jamais. Le code d'accès en fait un chemin ordinaire.
+
+ℹ️ Sur `/regles`, Clash a enfin **sa fiche** et l'en-tête dit « accès anticipé » au lieu de
+« bientôt ». La classe `.bientot` n'a plus aucun porteur et **reste quand même** : c'est la mise en
+forme d'un mode annoncé mais pas ouvert, le prochain la reprendra.
+
 ### 🎯 Les thèmes — un fichier, un nombre, un dossier d'images
 
 `THEMES` en tête de `server-clash.js`. **Tout le reste du mode ne connaît que `valeur`** : le
@@ -1910,6 +1965,8 @@ réécrit jamais rien. Dans ce cas seulement, il faut fusionner à la main.
 
 Sur Heroku, vérifier que `NODE_ENV=production` est posée : sans elle, les bots
 de mise au point et `/admin/ascension/solution` resteraient ouverts.
+Et que **`CLASH_CODE`** l'est aussi (depuis le 8 déc. 2026) : sans elle, ouvrir un
+salon Clash est refusé en ligne — c'est le sens voulu, mais il faut le savoir.
 
 ## Accès
 
@@ -2194,7 +2251,11 @@ de mise au point et `/admin/ascension/solution` resteraient ouverts.
 ## Variables d'environnement (`.env`, non versionné)
 
 `NODE_ENV`, `PORT` (7000), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `QUESTION_ADMIN_CODE`,
-`PANEL_ADMIN_CODE`.
+`PANEL_ADMIN_CODE`, `CLASH_CODE`.
+
+⚠️ `CLASH_CODE` ouvre un salon **Clash** en production, et nulle part ailleurs — voir
+« L'accès anticipé » dans la section Clash. **À poser sur Heroku** : sans elle la route refuse,
+donc le mode reste fermé en ligne. Elle ne sert à rien en local.
 
 ⚠️ `PANEL_ADMIN_CODE` garde `/admin` et n est **PAS** `QUESTION_ADMIN_CODE` : le panneau
 ouvre l historique du site entier et sa suppression, le back-office des questions n ouvre que
