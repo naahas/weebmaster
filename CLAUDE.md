@@ -1722,8 +1722,27 @@ finir une vraie partie d'Ascension appelle `onGameEnd`, qui écrit en production
   **liens directs vers les portraits MyAnimeList** (225×350, rien de téléchargé), fabriqués par
   `npm run bomb:images -- <Série>` (essai à blanc ; `--ecrire` pour écrire). Le rapprochement se
   fait sur le NOM : relire le rapport (ambigus, sans portrait), corriger dans `MANUEL` du script.
-  Seul Naruto est fait (7 déc. 2026, 417 images sur 474 noms) ; Manganime, Studio et Prota
-  sont écartés exprès.
+  **Dix-huit séries sont faites** (8 déc. 2026, 4 868 images) : Naruto, puis One Piece (724),
+  MHA, Bleach, Fairy Tail, DBZ, JoJo, Black Clover, Gintama, HxH, Demon Slayer, SNK, JJK, Reborn,
+  FMA, Death Note, Chainsaw Man. Une série = une entrée de `SERIES` dans
+  `scripts/bomb-images-mal.js`, avec **les identifiants MAL de toutes ses saisons** : un
+  personnage n'est au casting que des saisons où il paraît, une seule saison en perd la moitié.
+  Manganime, Studio et Prota sont écartés exprès.
+  ⚠️ **MAL rend des 504 en rafale** : le script réessaie trois fois par page. Avant ça, une
+  écriture One Piece s'était arrêtée à 253 images **sans rien dire** — une page perdue est un
+  personnage absent, pas une erreur.
+  ⚠️ Les correspondances ambiguës se relisent : le rapprochement par nom a donné KATSUO →
+  Katsura et GEORGE JOESTAR II → George I. Chainsaw Man reste bas (30) : ses noms sont en
+  français et viennent de la partie 2 du manga, que l'anime n'a pas.
+  🎮 **Pokémon passe par PokéAPI**, pas par MAL (`npm run bomb:images:pokemon`, même essai à
+  blanc / `--ecrire`) : les noms FRANÇAIS viennent du CSV `pokemon_species_names` (langue 5),
+  l'image est l'**official-artwork**, 475×475 et CARRÉE. D'où une règle à part dans
+  `home-bombanime-papier.css` (`img[src*="official-artwork"]` : `contain` + 6 % de marge) —
+  en `cover` comme les portraits, une illustration carrée dans un cadre haut coupait les ailes
+  et les queues. Le rapprochement a fait remonter quatre fautes de `bombdata.json`, corrigées
+  (TRIOPIKEUR, RHINOFEROS, GRAINIPIOT, COURROUSINGE) ; GOGOGO reste, faute d'avoir trouvé lequel.
+  ⚠️ **Le serveur lit `bombimages.json` au démarrage** : une série ajoutée ne s'affiche
+  qu'après un redémarrage.
 - `bombcounts.json` — **produit**, ne pas éditer à la main : combien de PERSONNAGES par série,
   et non combien de noms. ⚠️ Les deux diffèrent de **28 %** : une série liste ses alias comme
   autant d'entrées (« GOKU », « SON GOKU », « KAKAROT »), et citer l'un condamne les autres —

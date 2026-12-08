@@ -2008,6 +2008,10 @@ createApp({
             bombPapier: true,
             // Clair ou sombre : une préférence d écran, propre à chaque joueur.
             bombTheme: localStorage.getItem('sm-bomb-theme') === 'nuit' ? 'nuit' : 'papier',
+            // 🖼️ Les images des persos cités, coupables par chacun pour soi
+            // (8 déc.). Comme le thème : une préférence d écran, rangée dans le
+            // navigateur, qui ne regarde ni le salon ni les autres joueurs.
+            bombImages: localStorage.getItem('sm-bomb-images') !== 'non',
             bpPose: null,        // la disposition calculée (bpDisposer)
             bpAngle: 0,          // angle CUMULÉ de la mèche : elle tourne par le plus court
             bpAnim: {},          // playerId → classes d effet (blesse, pulse…) — réactives,
@@ -14621,6 +14625,7 @@ createApp({
             
             this.socket.on('bombanime-turn-start', (data) => {
                 console.log('💣 Tour de:', data.currentPlayerUsername);
+                if (this.bombPapier) this.bpPrechaufferImages();
                 
                 // 🔥 Détecter si c'est le premier tour (bombe qui passe de haut → joueur)
                 const isFirstTurn = this.bombanime.bombPointingUp;
@@ -14729,7 +14734,7 @@ createApp({
                 console.log('✅ Nom accepté:', data.name);
                 
                 // 🖼️ Afficher l'image du personnage
-                if (data.characterImage && this.bombanime.showCharacterImages !== false) {
+                if (data.characterImage && this.bombanime.showCharacterImages !== false && this.bombImages) {
                     // Image du perso cité : RALLUMÉE le 7 déc. avec les portraits MAL
                     // (`npm run bomb:images -- <Série>`). Naruto seul pour l essai ; une
                     // série sans images n envoie rien, et rien ne s affiche.
@@ -17995,6 +18000,10 @@ createApp({
         // ═══════════════════════════════════════════════════════════════
         // 🎴 BOMBANIME — LA PEAU PAPIER (portée du banc /prototypes/bomb-papier)
         // ═══════════════════════════════════════════════════════════════
+        basculerImagesBomb() {
+            this.bombImages = !this.bombImages;
+            try { localStorage.setItem('sm-bomb-images', this.bombImages ? 'oui' : 'non'); } catch (e) { /* navigation privée */ }
+        },
         basculerThemeBomb() {
             this.bombTheme = this.bombTheme === 'nuit' ? 'papier' : 'nuit';
             try { localStorage.setItem('sm-bomb-theme', this.bombTheme); } catch (e) { /* navigation privée */ }
@@ -18381,7 +18390,7 @@ createApp({
             this.bpBombeAnim = 'saute';
             setTimeout(() => {
                 scene.classList.remove('boum'); void scene.offsetWidth; scene.classList.add('boum');
-                setTimeout(() => scene.classList.remove('boum'), 500);
+                setTimeout(() => scene.classList.remove('boum'), 600);
                 // Poussière : la bombe se pulvérise en grains d encre, d or et de rouge.
                 const t = p.B, f = this.bpPoser('', { left: p.cx + 'px', top: p.cy + 'px', width: t * 2.2 + 'px', height: t * 2.2 + 'px', borderRadius: '50%', background: 'var(--or)' });
                 if (f) f.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: .8 }, { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 0 }], { duration: 260, easing: 'ease-out' }).onfinish = () => f.remove();
@@ -18396,7 +18405,29 @@ createApp({
                 // La marque sur le joueur
                 const e2 = this.bpEl(pid);
                 if (e2) { const fe = e2.querySelector('.bp-fente'); if (fe) fe.innerHTML = this.bpFissures(); }
-                this.bpJouer(pid, 'blesse', 650);
+                // ── L impact (8 déc., « pas assez impactant ») : le joueur est
+                // repoussé PAR la bombe, des traits de choc manga jaillissent de
+                // son portrait, et un voile rouge borde l écran.
+                const av2 = e2 && e2.querySelector('.bp-av');
+                if (av2) {
+                    const a = this.bpRel(av2, scene), dx = a.cx - p.cx, dy = a.cy - p.cy, d = Math.hypot(dx, dy) || 1;
+                    e2.style.setProperty('--rx', (dx / d).toFixed(3));
+                    e2.style.setProperty('--ry', (dy / d).toFixed(3));
+                    const n = 14;
+                    for (let k = 0; k < n; k++) {
+                        const ang = k / n * 360 + (Math.random() - .5) * 14, long = a.w * (.55 + Math.random() * .4), ep = 4 + Math.random() * 5;
+                        const r0 = a.w * .62, tr = (x, s) => `translateY(-50%) rotate(${ang}deg) translateX(${x}px) scaleX(${s})`;
+                        const tr0 = this.bpPoser('', { left: a.cx + 'px', top: a.cy + 'px', width: long + 'px', height: ep + 'px', background: 'var(--encre)', transformOrigin: '0 50%', clipPath: 'polygon(0 50%, 100% 0, 100% 100%)' });
+                        if (tr0) tr0.animate([{ transform: tr(r0, .15), opacity: 1 }, { transform: tr(r0 + a.w * .25, 1), opacity: 1, offset: .35 }, { transform: tr(r0 + a.w * .7, .2), opacity: 0 }],
+                                             { duration: 380, easing: 'cubic-bezier(.15,.8,.3,1)' }).onfinish = () => tr0.remove();
+                    }
+                }
+                const voile = this.bpPoser('', {});
+                if (voile) {
+                    voile.className = 'bp-voile-rouge';
+                    voile.animate([{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 0 }], { duration: 520, easing: 'ease-out' }).onfinish = () => voile.remove();
+                }
+                this.bpJouer(pid, 'blesse', 680);
             }, 70);
             setTimeout(() => {
                 this.bpBombeAnim = 'revient';
@@ -18432,38 +18463,79 @@ createApp({
             }
         },
         // L image du perso cité surgit AU-DESSUS DU JOUEUR qui l a cité (piste
-        // « Joueur » du banc, retenue le 7 déc.), en même temps que sa bulle :
-        // entrée en 140 ms, une tenue où elle continue de monter (jamais
-        // figée), une sortie courte. 700 ms en tout, cadre un peu transparent.
-        // ⚠️ Une image qui n est pas là en 600 ms est abandonnée : arrivée
-        // après coup, elle ne se rattacherait plus à aucune réponse.
+        // « Joueur » du banc, retenue le 7 déc.), en même temps que sa bulle.
+        // Mouvement « Souffle » (8 déc., retenu parmi cinq au banc) : UNE seule
+        // montée qui ralentit sans jamais s arrêter, et le fondu commence
+        // pendant qu elle monte encore. 760 ms, cadre un peu transparent.
+        // ⚠️ L ancienne version tenait l image presque immobile entre 20 et
+        // 70 % de l animation : Adem y voyait « un petit temps d arrêt ». D où
+        // des images ÉCHANTILLONNÉES sur une fonction continue plutôt que
+        // quatre étapes : entre deux étapes WAAPI la vitesse retombe à zéro
+        // dès qu un assouplissement freine, et c est ça qui se lit comme un arrêt.
+        // ⚠️ L ANIMATION PART À LA RÉCEPTION, PAS AU CHARGEMENT DE L IMAGE
+        // (8 déc., Adem : « qu elle arrive vraiment au moment où on clique sur
+        // Entrée »). Elle attendait le `onload` : un portrait jamais vu coûtait
+        // un aller-retour réseau de plus, et c était presque toujours le cas —
+        // on ne cite pas deux fois le même perso. Désormais le calque est posé
+        // et animé tout de suite, INVISIBLE (`visibility`, que l animation ne
+        // touche pas) tant que l image n est pas là ; arrivée en route, elle se
+        // montre là où la montée en est. Comme le mouvement est continu, la
+        // prendre en cours de route ne se voit pas.
+        // ⚠️ Arrivée après 40 % de la montée, on l abandonne : elle ne serait
+        // plus qu un fantôme en train de s effacer, et ne se rattacherait plus
+        // à la réponse.
+        // ℹ️ `bpPrechaufferImages` ouvre la connexion aux deux CDN à chaque
+        // tour : c est la moitié du délai d une première image (DNS + TLS).
+        bpPrechaufferImages() {
+            const t = performance.now();
+            if (this._bpPrechauffe && t - this._bpPrechauffe < 8000) return;
+            this._bpPrechauffe = t;
+            document.querySelectorAll('link[data-bp-pre]').forEach(l => l.remove());
+            for (const h of ['https://cdn.myanimelist.net', 'https://raw.githubusercontent.com']) {
+                const l = document.createElement('link');
+                l.rel = 'preconnect'; l.href = h; l.dataset.bpPre = '';
+                document.head.appendChild(l);
+            }
+        },
         bpApparaitre(url, pid) {
             const p = this.bpPose;
             if (!p || !url) return;
-            const demande = performance.now(), img = new Image();
-            img.onload = () => {
-                if (performance.now() - demande > 600) return;
+            const img = new Image();
+            img.alt = '';
+            img.src = url;
+            {
                 const scene = document.querySelector('.bp-scene'), el = this.bpEl(pid);
                 const av = el && scene && el.querySelector('.bp-av');
                 if (!av) return;
                 const a = this.bpRel(av, scene);
-                const t = a.w * .9, h = a.w * .8;
+                const t = a.w * .78, h = a.w * .8;   // .9 jusqu au 8 déc. : « abaisse légèrement la taille »
                 // Un joueur du HAUT de l écran l enverrait hors champ : on la
                 // redescend juste assez pour qu elle reste entière.
-                const bas = Math.max(0, 8 - (a.cy - h * 1.35 - t * .6));
+                const bas = Math.max(0, 8 - (a.cy - h * 1.4 - t * .6));
                 const e = this.bpPoser('', { left: a.cx + 'px', top: (a.cy + bas) + 'px', width: t + 'px', height: t + 'px' });
                 if (!e) return;
                 e.className = 'bp-app';
-                img.alt = '';
                 e.appendChild(img);
+                const DUREE = 760, depart = performance.now();
+                if (!img.complete || !img.naturalWidth) {
+                    e.style.visibility = 'hidden';
+                    img.onload = () => { if (e.isConnected && performance.now() - depart < DUREE * .4) e.style.visibility = ''; else e.remove(); };
+                    img.onerror = () => e.remove();
+                }
                 const k = (dx, dy, sc, r) => `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${sc}) rotate(${r}deg)`;
-                e.animate([
-                    { transform: k(0, -h * .3, .4, -8), opacity: 0, easing: 'cubic-bezier(.2,1,.35,1.15)' },
-                    { transform: k(0, -h, 1, -4), opacity: .82, offset: .2, easing: 'linear' },
-                    { transform: k(0, -h * 1.22, 1.06, 3), opacity: .82, offset: .7, easing: 'cubic-bezier(.4,0,1,1)' },
-                    { transform: k(0, -h * 1.35, 1.2, 5), opacity: 0 }], { duration: 700 }).onfinish = () => e.remove();
-            };
-            img.src = url;
+                const lisse = (a0, b0, u) => { const x = Math.max(0, Math.min(1, (u - a0) / (b0 - a0))); return x * x * (3 - 2 * x); };
+                const sortC = u => 1 - Math.pow(1 - u, 3);
+                const images = [];
+                for (let i = 0; i <= 30; i++) {
+                    const u = i / 30;
+                    images.push({
+                        offset: u,
+                        transform: k(0, -h * (.25 + 1.15 * sortC(u)), .62 + .43 * sortC(Math.min(1, u * 1.7)) + .1 * u, -6 + 10 * u),
+                        opacity: .82 * lisse(0, .14, u) * (1 - lisse(.6, 1, u))
+                    });
+                }
+                e.animate(images, { duration: DUREE, easing: 'linear' }).onfinish = () => e.remove();
+            }
         },
 
         // ── Les sons Papier : synthétisés (froissement, tampon). Le cadenas

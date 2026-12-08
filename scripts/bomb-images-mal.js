@@ -33,6 +33,31 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 // crossovers, et chaque crossover amène ses homonymes.
 const SERIES = {
     Naruto: [20, 1735, 34566, 16870, 13667], // Naruto, Shippuden, Boruto, The Last, Road to Ninja
+    // Relevés et vérifiés titre par titre le 8 déc. 2026 (l API rend le titre).
+    OnePiece: [21, 4155, 31490, 38234, 50410],             // série, Strong World, Gold, Stampede, Red
+    Dbz: [223, 813, 225, 30694, 36946, 894, 896, 897, 898, 899, 900, 901, 902, 903, 904, 905, 906, 14837, 25389, 48903, 56894, 986],                    // DB, Z, GT, Super, Super Broly
+    // + les films et spéciaux (8 déc. 2026) : Cooler, Bojack, Janemba, Slug, Turles,
+    // C-13, Tapion, Gamma… n existent QUE là. Films 1 et 3 à 13, Kami to Kami,
+    // Fukkatsu no F, Super Hero, Daima, et le spécial Bardock.
+    //   894 896 897 898 899 900 901 902 903 904 905 906 14837 25389 48903 56894 986
+    Hxh: [11061, 136],                                     // 2011, 1999
+    Snk: [16498, 25777, 35760, 38524, 40028, 48583, 51535],
+    BlackClover: [34572],
+    Bleach: [269, 41467],                                  // série, Sennen Kessen-hen
+    DemonSlayer: [38000, 40456, 47778, 51019, 55701],
+    Reborn: [1604],
+    DeathNote: [1535],
+    FairyTail: [6702, 22043, 35972],
+    JujutsuKaisen: [40748, 48561, 51009],
+    ChainsawMan: [44511],
+    Gintama: [918, 9969, 15417, 28977, 34096],
+    Fma: [5114, 121],                                      // Brotherhood, 2003
+    Mha: [31964, 33486, 36456, 38408, 41587, 49918, 54789],
+    Jojo: [14719, 20899, 31933, 37991, 48661],
+    // ⚠️ Pokemon n est PAS ici : ses noms sont les noms FRANÇAIS des Pokémon,
+    // que MAL ne connaît pas. Voir scripts/bomb-images-pokemon.js.
+    // Manganime, Studio et Prota restent écartés exprès (pas des personnages
+    // d une seule œuvre).
 };
 
 // Nom de bombdata → nom MAL, quand les graphies divergent. Le côté droit est
@@ -53,6 +78,56 @@ const MANUEL = {
         'ZETSU BLANC': 'White Zetsu',
         'KURAMA': 'Kurama',
     },
+    // ⚠️ Dragon Ball est écrit en VF dans bombdata (Freezer, Boo, Tortue
+    // Géniale, C-18…) et MAL en japonais romanisé (Freeza, Majin Buu,
+    // Muten-Roushi, Jinzouningen 18-gou). Sans cette table, 224 noms sur 431
+    // restaient sans image — dont Freezer, Boo et Ginyu, que MAL range sous
+    // « Captain Ginyuu » : son prénom MAL est le titre ENTIER, donc
+    // « GINYU » seul n était la clé de personne (8 déc. 2026, relevé par Adem).
+    Dbz: {
+        'SONGOKU': 'Gokuu Son', 'SONGOHAN': 'Gohan Son', 'SONGOTEN': 'Goten Son',
+        'TORTUE GENIAL': 'Muten-Roushi', 'MUTEN ROSHI': 'Muten-Roushi', 'ROSHI': 'Muten-Roushi',
+        'CHI CHI': 'Chi-Chi', 'BABA': 'Uranai Baba', 'BACTERIE': 'Bacterian',
+        'C18': 'Android 18', 'C 18': 'Android 18', 'C-18': 'Android 18',
+        'C17': 'Android 17', 'C-17': 'Android 17', 'C 17': 'Android 17',
+        'SUPER C17': 'Super 17-gou', 'SUPER C-17': 'Super 17-gou', 'SUPER C 17': 'Super 17-gou',
+        'C16': 'Android 16', 'C 16': 'Android 16', 'C-16': 'Android 16',
+        'C19': 'Android 19', 'C 19': 'Android 19', 'C-19': 'Android 19',
+        'C 20': 'Dr. Gero', 'C-20': 'Dr. Gero', 'C20': 'Dr. Gero', 'GERO': 'Dr. Gero',
+        'C8': 'Android 8', 'C-8': 'Android 8', 'C 8': 'Android 8',
+        'FREEZER': 'Frieza', 'MISTER SATAN': 'Mr. Satan', 'SATAN': 'Mr. Satan',
+        'BOO': 'Majin Buu', 'BUU': 'Majin Buu', 'MAJIN BOO': 'Majin Buu',
+        'GARLIC': 'Garlic Junior', 'GARLIC JR': 'Garlic Junior',
+        'PUIPUI': 'Pui Pui', 'TAOPAIPAI': 'Tao Pai Pai', 'KAMI SAMA': 'Kami',
+        'PRESENTATEUR': 'Announcer',
+        'GINYU': 'Captain Ginyuu', 'GINUE': 'Captain Ginyuu', 'GINYUU': 'Captain Ginyuu',
+        'RECOOM': 'Recoome', 'REECOM': 'Recoome', 'REACUM': 'Recoome',
+        'BARTA': 'Burter', 'JEESE': 'Jeice', 'JEECE': 'Jeice',
+        'MISTER POPO': 'Mr. Popo', 'POPO': 'Mr. Popo',
+        'SPOPOVICH': 'Spopovitch', 'CHEELY': 'Cheelai', 'ENMA': 'Great King Enma',
+        // Les dragons maléfiques de GT : MAL les nomme par leur étoile en chinois.
+        'LI SHENRON': 'Yi Xing Long', 'SU SHENRON': 'Si Xing Long', 'SAN SHENRON': 'San Xing Long',
+        'RYU SHENRON': 'Liu Xing Long', 'U SHENRON': 'Wu Xing Long', 'CHI SHENRON': 'Qi Xing Long',
+        'RYAN SHENRON': 'Er Xing Long',
+        'ROI VEGETA': 'King Vegeta', 'BADDACK': 'Bardock', 'KAIO': 'King Kai',
+        'ROI COLD': 'King Cold', 'COLD': 'King Cold', 'KAIOSHIN': 'Supreme Kai',
+        'GRAND PRETRE': 'Great Priest', 'LE GRAND PRETRE': 'Great Priest', 'BRIEF': 'Dr. Brief',
+        // L armée du Ruban Rouge
+        'GENERAL RED': 'Commander Red', 'RED': 'Commander Red', 'BLUE': 'General Blue',
+        'COLONEL BLACK': 'Staff Officer Black', 'BLACK': 'Staff Officer Black',
+        'HUSKY': 'Hasky', 'VIOLET': 'Colonel Violet',
+        'CAPITAINE YELLOW': 'Colonel Yellow', 'YELLOW': 'Colonel Yellow', 'SILVER': 'Colonel Silver',
+        'MURASAKI': 'Sergeant Murasaki', 'SERGENT METALLIC': 'Sergeant Metallic', 'METALLIC': 'Sergeant Metallic',
+        'WHITE': 'General White',
+        'ROI PICCOLO': 'King Piccolo', 'BLACK GOKU': 'Gokuu Black',
+        'CAULIFA': 'Caulifla', 'KAFLA': 'Kefla',
+        // Les films
+        'C13': 'Android 13', 'C 13': 'Android 13', 'C-13': 'Android 13',
+        'C15': 'Android 15', 'C 15': 'Android 15', 'C-15': 'Android 15',
+        'JANENBA': 'Janemba', 'HEDO': 'Dr. Hedo', 'DR HEDO': 'Dr. Hedo',
+        'DEVILMAN': 'Devil Man', 'AMONDO': 'Almond',
+        'GINGER': 'Ginger',   // homonyme de « Cynthia, alias Ginger » : on vise le sbire de Garlic Jr.
+    },
 };
 
 const serie = process.argv[2];
@@ -65,16 +140,27 @@ const cle = process.env.MAL_CLIENT_ID;
 if (!cle) { console.error('MAL_CLIENT_ID manque dans .env'); process.exit(1); }
 
 const pause = ms => new Promise(r => setTimeout(r, ms));
+// ⚠️ TROIS ESSAIS. MAL rend des 504 au milieu des longues listes (One Piece,
+// page 3) : sans nouvel essai, la liste s arrêtait là et l écriture
+// retombait de 724 portraits à 253 — sans autre signe qu un compte plus bas.
 async function get(u) {
-    const r = await fetch('https://api.myanimelist.net' + u, { headers: { 'X-MAL-CLIENT-ID': cle } });
-    if (!r.ok) { console.error('MAL', r.status, u); return null; }
-    return r.json();
+    for (let essai = 1; essai <= 3; essai++) {
+        const r = await fetch('https://api.myanimelist.net' + u, { headers: { 'X-MAL-CLIENT-ID': cle } });
+        if (r.ok) return r.json();
+        console.error('MAL', r.status, u, essai < 3 ? '— nouvel essai' : '— abandon');
+        if (r.status === 404) return null;
+        await pause(2000 * essai);
+    }
+    return null;
 }
 
 const norm = s => String(s || '').toUpperCase().normalize('NFD')
     .replace(/[^A-Z0-9 ]/g, '')
     .replace(/OU/g, 'O').replace(/UU/g, 'U').replace(/OO/g, 'O')
     .replace(/AA/g, 'A').replace(/II/g, 'I').replace(/EE/g, 'E')
+    // Toute lettre doublée aussi : « Freecss » = « FREECS », « Zoldyck » ≠
+    // « ZOLDIK » reste, mais « Iida » = « IDA » (vu sur HxH et MHA).
+    .replace(/([A-Z])\1+/g, '$1')
     .replace(/\s+/g, ' ').trim();
 
 (async () => {

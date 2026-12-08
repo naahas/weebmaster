@@ -582,7 +582,9 @@
     // suit la largeur du bateau et n'a pas à être réglé séparément.
     let BULLE_R = BULLE_BASE_R;
     function echelleBato() {
-        const e = L >= 2200 && H >= 1200 ? 1.85 : L >= 1600 && H >= 850 ? 1.45 : L >= 1100 ? 1.2 : 1;
+        // ⚠️ DESCENDU LE 8 DÉC. 2026 (Adem : « un peu trop grands depuis le 2K ») :
+        // 1.85 / 1.45 / 1.2 → 1.55 / 1.3 / 1.1. Les paliers restent ceux de la CSS.
+        const e = L >= 2200 && H >= 1200 ? 1.55 : L >= 1600 && H >= 850 ? 1.3 : L >= 1100 ? 1.1 : 1;
         BATO_L = Math.round(BATO_BASE_L * e);
         BATO_H = Math.round(BATO_BASE_H * e);
         BULLE_R = Math.round(BULLE_BASE_R * e);

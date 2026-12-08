@@ -86,7 +86,8 @@
     "rush:candidats": "node scripts/rush-candidats-page.js",
     "rush:romance-sport": "node scripts/rush-romance-sport.js",
     "clash:ajouter": "node scripts/clash-ajouter.js",
-    "bomb:images": "node scripts/bomb-images-mal.js"
+    "bomb:images": "node scripts/bomb-images-mal.js",
+    "bomb:images:pokemon": "node scripts/bomb-images-pokemon.js"
   },
   "keywords": [
     "quiz",

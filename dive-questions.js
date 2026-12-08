@@ -808,6 +808,26 @@ function listeReponses(question) {
         // Les abréviations d'un mot, nommées une par une dans le socle.
         const courts = A.raccourcisDe(o[0]);
         if (courts) courts.forEach((m) => clefs.add(m));
+        // ⚠️ UNE SAISON RÉPOND AUSSI AU NOM DE SA SÉRIE, ET À SES SIGLES SANS
+        // LE NUMÉRO (8 déc. 2026). Vu par Adem sur « un anime de 2018 » : la
+        // suggestion affichait L'Attaque des Titans (Season 3), il tape
+        // « aot »… et c'est le FILM « The Roar of Awakening » qui paie, 1 000 m
+        // plus bas. AniList ne donne à la saison 3 que « AoT 3 » / « SnK 3 »,
+        // et au film « AoT » / « SnK » tout courts : la seule clé exacte
+        // était au film. On pose donc sur une saison la forme sans saison de
+        // chaque titre (« Attack on Titan », « Shingeki no Kyojin ») et ses
+        // sigles amputés du numéro final (« aot3 » → « aot ») ; à clé
+        // partagée le plus suivi gagne (`correspondre`), donc la saison
+        // passe devant le film. Les sigles seulement (six lettres au plus) :
+        // amputer le chiffre d'un vrai titre en ferait un autre titre.
+        if (A.sansSaison(o[0]) !== o[0]) {
+            [o[0], ...(o[1] || [])].forEach((n) => {
+                const k = A.norm(A.sansSaison(n));
+                if (k && k.length >= 2 && !A.estVolee(k)) clefs.add(k);
+                const brut = A.norm(n), sigle = brut.replace(/\d+$/, '');
+                if (brut.length <= 6 && sigle !== brut && sigle.length >= 2 && /[a-z]/.test(sigle) && !A.estVolee(sigle)) clefs.add(sigle);
+            });
+        }
         // ⚠️ MÊME PLAFOND QUE POUR LES PERSONNAGES, et il est encore plus
         // nécessaire ici : `palierParRang` est RELATIF à la liste, donc le
         // bas d'une question large vaut 1 700 m quelle que soit la question.

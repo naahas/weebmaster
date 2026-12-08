@@ -22,8 +22,14 @@
 
 /* ── La scène ── */
 .bp-scene { position: absolute; inset: 0; overflow: hidden; --av: 96px; --fn: 14px; --fb: 17px; }
-.bp-scene.boum { animation: bp-secousse .45s; }
-@keyframes bp-secousse { 0%,100% { translate: 0 0; } 15% { translate: -9px 4px; } 30% { translate: 7px -6px; } 45% { translate: -5px 3px; } 60% { translate: 4px -2px; } 80% { translate: -2px 1px; } }
+/* La secousse de l explosion, plus franche depuis le 8 déc. (Adem : « pas
+   assez impactant ») : un coup de zoom à l impact, puis une secousse qui
+   s amortit. `translate` et `scale`, jamais `transform` — la scène n en a pas
+   d autre, mais c est la même règle que plus bas pour la tête du joueur. */
+.bp-scene.boum { animation: bp-secousse .55s cubic-bezier(.25,.6,.4,1); }
+@keyframes bp-secousse { 0% { translate: 0 0; scale: 1; } 8% { translate: -14px 6px; scale: 1.025; } 20% { translate: 11px -9px; scale: 1.012; } 34% { translate: -8px 5px; } 48% { translate: 5px -3px; } 64% { translate: -3px 2px; } 82% { translate: 1px -1px; } 100% { translate: 0 0; scale: 1; } }
+/* Le voile rouge qui borde l écran au moment de l impact (posé par bpExploser) */
+.bp-voile-rouge { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; background: radial-gradient(ellipse at center, transparent 42%, color-mix(in srgb, var(--accent) 60%, transparent) 100%); }
 .bp-decor { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(var(--trame) 1px, transparent 1.4px) 0 0 / 9px 9px; -webkit-mask: radial-gradient(ellipse at 50% 50%, transparent 25%, #000 85%); mask: radial-gradient(ellipse at 50% 50%, transparent 25%, #000 85%); }
 .bp-kanji { position: absolute; transform: translate(-50%, -50%); font-family: 'Dela Gothic One', sans-serif; color: var(--encre); opacity: .022; line-height: 1; pointer-events: none; }
 
@@ -50,7 +56,9 @@
 
 /* Hors de son tour, un joueur s'efface un peu : portrait ET bulle entière
    assombris. L'actif ressort sans rien ajouter. */
-.bp-pl:not(.actif) .bp-av img { filter: brightness(.8) saturate(.85); }
+/* Le PORTRAIT descendu le 8 déc. (Adem : « assombris un peu plus… leur image ») :
+   .8 → .62. La bulle, elle, reste où elle était. */
+.bp-pl:not(.actif) .bp-av img { filter: brightness(.62) saturate(.75); }
 .bp-pl:not(.actif) .bp-bulle { filter: brightness(.78) saturate(.8); }
 
 /* L'intro : les joueurs arrivent un par un (introPlayersRevealed) */
@@ -98,8 +106,18 @@
 .bp-flash { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: #fff; }
 .bp-pl.blesse .bp-flash { animation: bp-flash .4s ease-out; }
 @keyframes bp-flash { 0% { opacity: .95; background: #fff; } 35% { opacity: .5; background: var(--accent); } 100% { opacity: 0; background: var(--accent); } }
-.bp-pl.blesse .bp-tete { animation: bp-blesse .55s cubic-bezier(.3,.7,.4,1); }
-@keyframes bp-blesse { 0% { transform: scale(1.14); } 10% { transform: translate(-7%, 2%) rotate(-6deg) scale(1.05); } 22% { transform: translate(6%, -2%) rotate(5deg); } 34% { transform: translate(-4%, 1%) rotate(-3deg); } 48% { transform: translate(2.5%, 0) rotate(1.5deg); } 64% { transform: translate(-1%, 0); } 100% { transform: none; } }
+/* ⚠️ LE RECUL S ÉCRIT EN `translate` / `rotate` / `scale`, JAMAIS EN `transform`
+   (8 déc.). Celui qui explose est presque toujours le joueur ACTIF, dont la tête
+   porte `transform: scale(1.1)`. L ancienne animation écrivait `transform` et
+   finissait sur `none` : la tête retombait à l échelle 1 pendant le recul, puis
+   REBONDISSAIT d un coup à 1,1 quand l animation lâchait la propriété — le
+   « dézoom puis retour instantané » qu Adem voyait. Les propriétés séparées se
+   COMPOSENT avec le `transform` de base au lieu de l écraser, et l absence
+   d image à 100 % fait finir l animation sur la valeur de base : aucun saut.
+   `--rx` / `--ry` : la direction bombe → joueur (bpExploser), le joueur est
+   repoussé PAR la bombe. */
+.bp-pl.blesse .bp-tete { animation: bp-blesse .62s cubic-bezier(.3,.7,.4,1); }
+@keyframes bp-blesse { 8% { translate: calc(var(--rx, 0) * 16%) calc(var(--ry, 0) * 16%); rotate: -7deg; scale: .9; } 22% { translate: calc(var(--rx, 0) * -5%) calc(var(--ry, 0) * -5%); rotate: 5deg; scale: 1.04; } 36% { translate: calc(var(--rx, 0) * 3%) calc(var(--ry, 0) * 3%); rotate: -3deg; scale: .99; } 52% { translate: calc(var(--rx, 0) * -1.5%) calc(var(--ry, 0) * -1.5%); rotate: 1.5deg; scale: 1; } 72% { rotate: -.5deg; } }
 
 /* Nom inconnu : la secousse simple, sur la tête seule */
 .bp-pl.shake-error .bp-tete { animation: bp-non .4s; }
@@ -165,6 +183,18 @@
 .bp-fx > * { position: absolute; }
 .bp-app { pointer-events: none; transform: translate(-50%, -50%); z-index: 31; border: 4px solid var(--encre); background: var(--carte); box-shadow: 7px 7px 0 var(--ombre); }
 .bp-app img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+/* Les illustrations Pokémon (PokéAPI) sont CARRÉES, les portraits MAL en 225×350 :
+   rognées en « cover », elles perdaient les côtés du Pokémon. On les montre entières. */
+.bp-app img[src*="official-artwork"] { box-sizing: border-box; object-fit: contain; object-position: center; padding: 6%; }
+/* Et SANS case : le Pokémon est déjà détouré (PNG transparent). Posé sur l aplat
+   crème de la case, il flottait dans un carré blanc. On le montre en AUTOCOLLANT —
+   un liseré clair qui suit sa silhouette, puis l ombre d encre décalée du jeu. */
+.bp-app:has(img[src*="official-artwork"]) { border: 0; background: none; box-shadow: none; }
+.bp-app img[src*="official-artwork"] {
+    padding: 0;
+    filter: drop-shadow(2px 0 0 var(--carte)) drop-shadow(-2px 0 0 var(--carte)) drop-shadow(0 2px 0 var(--carte)) drop-shadow(0 -2px 0 var(--carte))
+            drop-shadow(5px 5px 0 var(--ombre));
+}
 
 /* ── Les coins : son, thème ── */
 .bp-racine .sound-control { top: 20px; left: 20px; background: var(--carte); border: 3px solid var(--encre); border-radius: 0; box-shadow: 3px 3px 0 var(--ombre); backdrop-filter: none; color: var(--encre); }
@@ -175,6 +205,11 @@
 .bp-theme { position: fixed; right: 20px; top: 20px; z-index: 110; width: 42px; height: 42px; border: 3px solid var(--encre); background: var(--carte); color: var(--encre); box-shadow: 3px 3px 0 var(--ombre); display: grid; place-items: center; cursor: pointer; padding: 0; }
 .bp-theme:hover { background: var(--or); color: #111; }
 .bp-theme svg { width: 18px; height: 18px; }
+/* Le bouton des images se range à GAUCHE du thème (42 px + 8 px d écart).
+   Coupé, il passe en pâle : on voit d un coup d œil qu il est éteint. */
+.bp-theme.bp-images { right: calc(20px + 42px + 8px); }
+.bp-theme.bp-images.coupe { color: var(--doux); }
+.bp-theme.bp-images.coupe:hover { color: #111; }
 
 /* ── La saisie ── */
 .bp-racine .input-zone { bottom: 26px; }
@@ -240,6 +275,7 @@
        range à gauche des deux boutons (2 × 34 + un écart) plus un écart. */
     .bp-theme { right: calc(1rem + 68px + .5rem + .5rem); top: 1rem; width: 34px; height: 34px; }
     .bp-theme svg { width: 15px; height: 15px; }
+    .bp-theme.bp-images { right: calc(1rem + 68px + .5rem + .5rem + 34px + .5rem); }
     .bp-racine .mobile-toolbar-btn { width: 34px; height: 34px; }
     .bp-racine .mobile-toolbar-btn svg { width: 16px; height: 16px; }
     /* Le son en zoom : top et left se lisent DANS le zoom, d où 16 / .88. */

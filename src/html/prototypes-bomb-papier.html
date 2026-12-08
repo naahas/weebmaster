@@ -400,6 +400,9 @@ input[type=range] { width: 100%; accent-color: #ffc94a; }
 // ══════════════════════════════════════════════════════════════
 // LES RÉGLAGES DU BANC
 // ══════════════════════════════════════════════════════════════
+// Le panneau ne montre plus que les réglages de l IMAGE du perso cité : les autres
+// sont tranchés, ils gardent leur valeur dans R (ou dans l adresse) sans s afficher.
+const AFFICHES = ['i', 'j', 'f'];
 const GROUPES = [
     { k: 'd', titre: 'Affichage', choix: [
         ['plein', 'Plein écran', "<b>Toute la fenêtre.</b> Redimensionne-la : la disposition se recalcule, elle n'est pas posée en pourcentages."],
@@ -486,6 +489,13 @@ const GROUPES = [
         ['joueur', 'Joueur', "<b>Le perso pousse au-dessus de celui qui l'a cité</b>, en rond, comme une bulle de pensée qui éclate."],
         ['carte', 'Carte', "<b>Une carte part du joueur vers la bombe</b>, tourne et s'efface — on voit QUI a joué QUOI."],
         ['fond', 'Fond', "<b>Le perso passe en grand derrière la scène</b>, fondu dans le papier, très bref. Le plus discret."]] },
+    { k: 'j', titre: 'Mouvement (Joueur)', choix: [
+        ['actuel', 'Actuel', "<b>Le mouvement du jeu aujourd'hui</b> : pop rapide, tenue presque immobile, sortie. C'est la tenue qui se lit comme un arrêt."],
+        ['souffle', 'Souffle', "<b>Une seule montée, sans palier</b> : l'image ne s'arrête jamais, elle ralentit seulement. Le fondu se fait pendant qu'elle monte encore."],
+        ['ressort', 'Ressort', "<b>Elle rebondit en taille en montant</b> : deux petites oscillations qui s'amortissent, la dérive vers le haut ne s'interrompt pas."],
+        ['bulle', 'Bulle', "<b>Elle monte en ondulant</b>, comme une bulle, et éclate en grossissant au moment de disparaître."],
+        ['elan', 'Élan', "<b>Elle part DU portrait</b>, lancée vers le haut, et freine longuement jusqu'à s'effacer — on voit d'où elle sort."],
+        ['flotte', 'Flotte', "<b>La plus douce</b> : 950 ms, elle sort d'un flou, flotte, et rentre dans le flou. Aucune bosse."]] },
     { k: 'f', titre: "Forme de l'image", choix: [
         ['cadre', 'Cadre', "<b>La case de manga</b>, comme les joueurs, légèrement transparente : elle passe sur la bombe sans la cacher."],
         ['rond', 'Rond', "<b>Un médaillon</b> cerclé deux fois, visage centré."],
@@ -499,7 +509,7 @@ const GROUPES = [
         ['papier', 'Papier', "<b>Papier et tampon.</b> Le passage est un froissement, la bonne réponse un coup de tampon, l'explosion se froisse en retombant."],
         ['verre', 'Verre', "<b>Verre et cloche.</b> Le plus aérien : un tintement au passage, deux cloches pour une bonne réponse."]] },
 ];
-const R = { d: 'plein', t: 'papier', n: 5, c: 'cases', b: 'encre', m: 'corde', x: 'poussiere', p: 'fissure', v: 'pile', o: 'droits', h: 'eclats', a: 'rouge', e: 'pave', g: 'eclosion', i: 'joueur', f: 'cadre', s: 'papier' };
+const R = { d: 'plein', t: 'papier', n: 5, c: 'cases', b: 'encre', m: 'corde', x: 'poussiere', p: 'fissure', v: 'pile', o: 'droits', h: 'eclats', a: 'rouge', e: 'pave', g: 'eclosion', i: 'joueur', j: 'souffle', f: 'cadre', s: 'papier' };
 for (const part of location.hash.slice(1).split('&')) {
     const [k, v] = part.split('=');
     if (k in R && v) R[k] = k === 'n' ? Math.max(2, Math.min(15, +v || 6)) : v;
@@ -1383,6 +1393,36 @@ function apparaitre(nom, i) {
             { transform: k(...p[2]), opacity: op, offset: .7, easing: 'cubic-bezier(.4,0,1,1)' },
             { transform: k(...p[3]), opacity: 0 }], { duration: 700 }).onfinish = () => e.remove();
     };
+    const lisse = (a, b, u) => { const x = Math.max(0, Math.min(1, (u - a) / (b - a))); return x * x * (3 - 2 * x); };
+    const sortC = u => 1 - Math.pow(1 - u, 3), sortS = u => Math.sin(u * Math.PI / 2);
+    const sortE = u => u >= 1 ? 1 : 1 - Math.pow(2, -10 * u);
+    const sortB = u => { const c = 1.9; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+    const derouler = (x, y, l, h, fn, duree) => {
+        const e = poser(`<img src="${src}" alt="">`, { left: x + 'px', top: y + 'px', width: l + 'px', height: h + 'px' });
+        e.className = 'apparition app-' + R.f;
+        e.style.setProperty('--l', l + 'px');
+        if (R.f === 'dechire') e.style.clipPath = `polygon(${bordDechire()})`;
+        const k = (dx, dy, sc, r) => `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${sc}) rotate(${r}deg)`;
+        const N = 30, im = [];
+        for (let i = 0; i <= N; i++) {
+            const u = i / N, [dx, dy, sc, r, o, flou] = fn(u);
+            const kf = { offset: u, transform: k(dx, dy, sc, r), opacity: o * op };
+            if (flou !== undefined) kf.filter = `blur(${flou.toFixed(2)}px)`;
+            im.push(kf);
+        }
+        e.animate(im, { duration: duree, easing: 'linear' }).onfinish = () => e.remove();
+    };
+    if (R.i === 'joueur' && R.j && R.j !== 'actuel') {
+        const t = av.w * .9, h = av.w * .8, fondu = (a, b, u) => lisse(0, a, u) * (1 - lisse(b, 1, u));
+        const V = {
+            souffle: [760, u => { const m = sortC(u); return [0, -h * (.25 + 1.15 * m), .62 + .43 * sortC(Math.min(1, u * 1.7)) + .1 * u, -6 + 10 * u, fondu(.14, .6, u)]; }],
+            ressort: [820, u => [0, -h * (.3 + .9 * sortC(u) + .25 * u), 1 - .65 * Math.exp(-6 * u) * Math.cos(16 * u), -8 * Math.exp(-5 * u) * Math.cos(12 * u), fondu(.1, .62, u)]],
+            bulle: [820, u => [Math.sin(u * Math.PI * 1.5) * t * .08, -h * (.2 + 1.25 * sortS(u)), .5 + .55 * sortB(Math.min(1, u * 2.2)) + .28 * lisse(.68, 1, u), Math.sin(u * Math.PI * 2) * 4, fondu(.12, .7, u)]],
+            elan: [780, u => [0, -h * 1.45 * sortE(u), .3 + .75 * sortE(Math.min(1, u * 1.3)), -10 * (1 - sortE(u)), fondu(.08, .55, u)]],
+            flotte: [950, u => [0, -h * (.35 + 1.1 * sortS(u)), .85 + .25 * u, 3 * u - 1, fondu(.22, .62, u), 6 * (1 - lisse(0, .28, u)) + 4 * lisse(.7, 1, u)]]
+        }[R.j];
+        if (V) return derouler(av.x, av.y, t, t, V[1], V[0]);
+    }
     if (R.i === 'centre') {
         const t = B * 1.6, s = Math.random() < .5 ? -1 : 1;
         jouer(centre.x, centre.y, t, t * 1.15, [[0, 10, .45, -10 * s], [0, 0, 1, -4 * s], [6 * s, -10, 1.08, -1 * s], [9 * s, -16, 1.22, 0]]);
@@ -1490,7 +1530,7 @@ const panneau = document.getElementById('panneau');
 function construirePanneau() {
     panneau.innerHTML = `<h1>Papier · 2e tour <small>#adresse</small></h1>
         <div class="grp"><b>Joueurs <output id="nv">${R.n}</output></b><input type="range" id="n" min="2" max="15" value="${R.n}"></div>
-        ${GROUPES.map(g => `<div class="grp"><b>${g.titre}</b><div class="seg${g.themes ? ' themes' : ''}" data-k="${g.k}">
+        ${GROUPES.filter(g => AFFICHES.includes(g.k)).map(g => `<div class="grp"><b>${g.titre}</b><div class="seg${g.themes ? ' themes' : ''}" data-k="${g.k}">
             ${g.choix.map(c => `<button data-v="${c[0]}">${g.themes ? `<i style="--f:${c[3]};--o:${c[4]}"></i>` : ''}${c[1]}</button>`).join('')}</div>
             ${g.k === 's' ? `<div class="sons">${['passe', 'bon', 'refus', 'boum', 'lettre', 'vie'].map(s => `<button data-son="${s}">${{ passe: 'Passage', bon: 'Bonne rép.', refus: 'Cadenas', boum: 'Explosion', lettre: 'Lettre', vie: 'Vie +' }[s]}</button>`).join('')}</div>` : ''}
             </div>`).join('')}
@@ -1524,12 +1564,12 @@ function construirePanneau() {
         }
         else if (k === 'g') { if (etat.vies[etat.actif] >= 3) etat.vies[etat.actif] = 2; if (etat.vies[etat.actif] < 1) etat.vies[etat.actif] = 1; gagnerVie(etat.actif); }
         else if (k === 'x' || k === 'h') { if (etat.vies[etat.actif] < 2) etat.vies[etat.actif] = 2; forcer = 'boum'; mecheDebut = performance.now() - mecheDuree + 500; }
-        else if (k === 'i' || k === 'f') apparaitre(POOL[Math.floor(Math.random() * POOL.length)], etat.actif);
+        else if (k === 'i' || k === 'j' || k === 'f') apparaitre(POOL[Math.floor(Math.random() * POOL.length)], etat.actif);
         else if (k !== 's') monter();
         peindrePanneau(); ecrireAdresse();
     });
 }
-let dernier = 't';
+let dernier = 'j';
 function peindrePanneau() {
     panneau.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', R[seg.dataset.k] === b.dataset.v)));
     const g = GROUPES.find(x => x.k === dernier), c = g.choix.find(x => x[0] === R[dernier]);

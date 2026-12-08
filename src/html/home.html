@@ -7037,6 +7037,13 @@
                             >
                         </div>
                         
+                        <!-- 🖼️ Images des persos cités, oui / non : préférence d écran, comme le thème -->
+                        <button class="bp-theme bp-images" v-if="bombPapier" @click="basculerImagesBomb"
+                                :class="{ coupe: !bombImages }"
+                                :title="bombImages ? 'Masquer les images des persos' : 'Afficher les images des persos'">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="1"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8.5"/><path v-if="!bombImages" d="M3 3l18 18"/></svg>
+                        </button>
+
                         <!-- 🎴 Bascule clair / sombre : une préférence d écran, à chacun la sienne -->
                         <button class="bp-theme" v-if="bombPapier" @click="basculerThemeBomb"
                                 :title="bombTheme === 'nuit' ? 'Thème clair' : 'Thème sombre'">
