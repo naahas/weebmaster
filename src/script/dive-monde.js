@@ -682,12 +682,49 @@
     //     quand on est nombreux — à trente, les 0,14 d'avant gaspillaient
     //     un quart de la largeur en vide central ;
     //   • le pas vaut 0,12 tant qu'on tient, puis il se resserre pour que
-    //     le dernier reste à 0,47 du centre, c'est-à-dire dans le cadre.
+    //     le dernier reste à `BORD` du centre.
+    //
+    // ⚠️⚠️ `BORD` PLACE UN CENTRE, PAS UNE BULLE, ET C'ÉTAIT LE BUG (8 déc.
+    // 2026, Adem : « il ne faut pas, quel que soit le nombre de joueurs, que
+    // les bulles les plus à gauche et à droite touchent les bords »). À 0,47
+    // le centre de la bulle extrême tombe à 3 % de la largeur du bord,
+    // pendant que son RAYON est décidé ailleurs, par l'écart entre colonnes :
+    // les deux nombres ne se parlaient pas. Mesuré sur douze largeurs — ça
+    // débordait **dès huit joueurs partout**, de 3 px en 1920 à 19 px en
+    // 1100, et ça ne frôlait qu'en 2K.
+    //
+    // Deux choses le ferment, et il faut LES DEUX. La bride de
+    // `tailleAutres` est la vraie garantie (voir plus bas) ; elle suffirait
+    // si le rayon pouvait toujours rétrécir, mais il a un PLANCHER de 11 px
+    // — en dessous un bateau n'est plus un bateau. Sur un écran étroit c'est
+    // le plancher qui gagne et la bulle redéborde (mesuré : −0,2 px d'air à
+    // 360 px et 13 joueurs). D'où le second garde-fou, ici : **le bord
+    // RENTRE quand la bulle au plancher n'y tiendrait pas.**
+    //
+    // ⚠️ ET SEULEMENT DANS CE CAS-LÀ. Baisser `BORD` pour tout le monde
+    // marchait aussi, mais ça resserre le pas sur TOUS les écrans, donc ça
+    // avance de deux joueurs le moment où deux bulles se touchent sur
+    // téléphone (mesuré : 600 px passait de 23 à 21 joueurs). Rentré
+    // seulement quand il le faut, le premier chevauchement ne bouge d'aucune
+    // largeur — c'est le seul réglage des trois essayés qui ne paie rien.
+    //
+    // Pire cas après : 6 px d'air, à 320 px et sept joueurs.
+    //
+    // ⚠️ `JOUR_BORD` est déclaré ICI et pas à côté de `tailleAutres`, qui est
+    // pourtant son autre usage : `colonnes` s'en sert, et une `const` lue
+    // avant sa déclaration lèverait une ReferenceError. Ça ne pète pas
+    // aujourd'hui — les deux ne tournent qu'une fois le module monté — mais
+    // c'est le genre de piège qu'un appel déplacé réveille en silence.
+    const JOUR_BORD = 6;   // le jour gardé entre la bulle extrême et le bord
     const BORD = 0.47;
     function colonnes(n) {
+        // ⚠️ `L` vaut 0 avant le premier `redimensionner` — `voisins()` peut
+        // arriver d'abord. Sans la garde, `0.5 - 17/0` rend -Infinity et
+        // toutes les colonnes sortent fausses.
+        const bord = L > 0 ? Math.min(BORD, 0.5 - (11 + JOUR_BORD) / L) : BORD;
         const debut = n > 8 ? 0.085 : 0.14;
         const paires = Math.ceil(n / 2);
-        const pas = paires > 1 ? Math.min(0.12, (BORD - debut) / (paires - 1)) : 0;
+        const pas = paires > 1 ? Math.min(0.12, (bord - debut) / (paires - 1)) : 0;
         const out = [];
         for (let i = 0; i < n; i++) {
             out.push((i % 2 === 0 ? -1 : 1) * (debut + Math.floor(i / 2) * pas));
@@ -703,11 +740,24 @@
     // ⚠️ ARRONDI, ET C'EST OBLIGATOIRE : `batoRendu` garde un canvas par
     // taille et n'en tolère que six. Une taille qui varierait en continu
     // fabriquerait un canvas par image, soit l'inverse du cache.
+    // ⚠️ ET LA BULLE NE DOIT JAMAIS ATTEINDRE LE BORD DU CADRE, quel que
+    // soit le nombre de joueurs : c'est la demande du 8 déc. 2026, et c'est
+    // ICI qu'elle se tient, pas dans `BORD` — lui ne place qu'un centre.
+    // On prend la place qui reste entre le centre de la colonne la plus
+    // écartée et le bord, moins un jour. C'est une BORNE, donc `floor` et
+    // pas `round` : arrondir au-dessus rendrait le demi-pixel qu'on vient
+    // de retirer. (`JOUR_BORD` est déclaré plus haut, avec `BORD`.)
     function tailleAutres(n) {
         if (n <= 1) return BULLE_R;
-        const pas = colonnes(n)[2] !== undefined
-            ? Math.abs(colonnes(n)[2]) - Math.abs(colonnes(n)[0]) : 0.12;
-        return Math.max(11, Math.min(BULLE_R, Math.round(pas * L * 0.45)));
+        // ⚠️ `colonnes` était appelée DEUX FOIS ici, donc deux tableaux
+        // alloués à chaque image. Une seule suffit.
+        const cols = colonnes(n);
+        const pas = cols[2] !== undefined
+            ? Math.abs(cols[2]) - Math.abs(cols[0]) : 0.12;
+        // Les colonnes vont du centre vers l'extérieur : la dernière est la
+        // plus écartée, sans avoir à parcourir le tableau.
+        const place = Math.floor((0.5 - Math.abs(cols[cols.length - 1])) * L) - JOUR_BORD;
+        return Math.max(11, Math.min(BULLE_R, place, Math.round(pas * L * 0.45)));
     }
 
     function lesAutres(now, my, zc) {
