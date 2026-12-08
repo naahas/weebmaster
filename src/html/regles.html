@@ -116,11 +116,8 @@
         .r-reglages li::before { background: var(--mc); top: .55em; }
         .r-reglages b { color: var(--papier); }
 
-        /* ⚠️ `bientot` N A PLUS AUCUN PORTEUR depuis que Clash a sa fiche
-           (8 dec. 2026), et ce n est pas du code mort : c est la mise en
-           forme d un mode ANNONCE mais pas ouvert — gris au lieu de sa
-           couleur, et un en-tete sans rien dessous. Le prochain mode
-           annonce la reprendra telle quelle. */
+        /* La mise en forme d un mode ANNONCE mais pas ouvert : gris au lieu
+           de sa couleur, et un en-tete sans rien dessous. Clash la porte. */
         .r-mode.bientot { --mc: #6b645a; }
         .r-mode.bientot .r-tete { margin: 0; }
 
@@ -162,7 +159,7 @@
         <header class="l-tete">
             <span class="l-kanji" aria-hidden="true">則</span>
             <h1 class="l-titre">Les règles</h1>
-            <p class="l-date">Huit modes, et ce qu'il faut savoir pour chacun</p>
+            <p class="l-date">Sept modes, et ce qu'il faut savoir pour chacun</p>
         </header>
 
         <div class="l-corps">
@@ -175,7 +172,7 @@
                 <a href="#collect" style="--mc:#c3c9d4"><span class="kj">集</span>Collect</a>
                 <a href="#codanime" style="--mc:#bf8a5f"><span class="kj">密</span>Codanime</a>
                 <a href="#dive" style="--mc:#22d3ee"><span class="kj">深</span>Dive</a>
-                <a href="#clash" style="--mc:#ff6a3d"><span class="kj">比</span>Clash</a>
+                <a href="#clash" class="bientot" style="--mc:#ff6a3d"><span class="kj">比</span>Clash · bientôt</a>
             </nav>
 
             <article class="l-texte">
@@ -412,45 +409,20 @@
                 </section>
 
                 <!-- ════════════════════════════════════════════════ -->
-                <!-- ⚔️🔒 CLASH EST EN ACCES ANTICIPE depuis le 8 dec. 2026 :
-                     la carte du mode se clique, mais ouvrir un salon demande
-                     un code (`code: !EN_LOCAL` dans app.js, et la vraie garde
-                     dans /admin/toggle-game).
-                     ⚠️ SA FICHE EST ECRITE, et c est le changement : tant
-                     qu il etait « bientot » on ne disait rien, pas meme
-                     l accroche. Maintenant qu on peut y entrer il faut
-                     l inverse — personne ne tape un code pour un mode dont il
-                     ignore la regle. La classe `bientot` tombe donc, mais le
-                     mot reste dans l en-tete, parce que c est vrai pour qui
-                     n a pas le code.
-                     ⚠️ Le jour de la vraie sortie : retirer « acces anticipe »
-                     ici ET le `code` d app.js ET la garde du serveur. -->
-                <section class="r-mode" id="clash" data-kj="比" style="--mc:#ff6a3d">
+                <!-- ⚠️ CLASH EST ANNONCE, PAS OUVERT (`soon: !EN_LOCAL` dans
+                     app.js). Rien n en est dit ici, pas meme l accroche :
+                     ses regles arriveront avec lui.
+                     ⚠️ ALLER-RETOUR DU 8 DEC. 2026, et c est pour ca que la
+                     fiche est ecrite dans l historique git : Adem a ouvert le
+                     mode en acces anticipe le matin (fiche complete, en-tete
+                     « acces anticipe »), puis l a retire l apres-midi — « c
+                     est pas pret ». La fiche est a reprendre telle quelle a la
+                     vraie sortie, elle est dans le commit 9834a84. -->
+                <section class="r-mode bientot" id="clash" data-kj="比">
                     <div class="r-tete">
                         <span class="r-kj" aria-hidden="true">比</span>
                         <h2>Clash</h2>
-                        <span class="r-joueurs">accès anticipé</span>
-                    </div>
-                    <p class="r-resume">Deux personnages face à face, un seul chiffre les sépare.
-                        <strong>Lequel a le plus de fans ?</strong> On enchaîne tant qu'on ne s'est pas
-                        trompé — c'est la plus longue série qui compte.</p>
-                    <p>Le mode <strong>n'a pas de fin</strong> : pas de podium, pas de vainqueur de salon.
-                        Une erreur relance une série, et l'on se compare à tout le site sur la
-                        <a href="/classement">page classement</a>, pas aux trois joueurs d'à côté.</p>
-                    <p>Plus la série s'allonge, plus <strong>l'écart entre les deux cartes se resserre</strong> :
-                        au début tout se voit, après vingt duels il faut vraiment savoir.</p>
-
-                    <div class="r-reglages">
-                        <h3>Ce que l'hôte règle</h3>
-                        <ul>
-                            <li><b>Thème</b> — <b>Popularité</b>, le nombre de fans d'un personnage ;
-                                <b>Épisodes</b>, la longueur d'une série, toutes saisons comprises.</li>
-                            <li><b>Sous-thème</b> — sur la popularité, tout le casting ou les
-                                <b>protagonistes</b> seuls.</li>
-                            <li><b>Nouvelles cartes</b> — deux visages neufs à chaque duel, ou le gagnant
-                                qui reste en lice.</li>
-                            <li><b>Montée</b> — l'écart qui se resserre avec la série.</li>
-                        </ul>
+                        <span class="r-joueurs">bientôt</span>
                     </div>
                 </section>
 

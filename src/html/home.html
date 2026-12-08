@@ -1833,7 +1833,14 @@
                                         <div class="sm-fait"><small>Format</small><b>{{ currentMode.kind }}</b></div>
                                     </div>
                                     <!-- ⚔️🔒 ACCÈS ANTICIPÉ — le champ n'existe que pour un
-                                         mode qui porte `code` (Clash en ligne, 8 déc. 2026).
+                                         mode qui porte `code`.
+                                         ⚠️ PLUS AUCUN MODE NE LE PORTE depuis que Clash est
+                                         retiré de la production (8 déc. 2026, l'après-midi du
+                                         jour où il y était entré). Ce n'est pas du code mort :
+                                         le test est `currentMode.code`, pas « si le mode vaut
+                                         clash » — c'est la forme d'un mode entrouvert, et
+                                         rouvrir Clash ne demande que de reposer son drapeau
+                                         dans app.js. Voir le commentaire de `modes[]`.
                                          ⚠️ `v-if` et pas `v-show` : un champ de saisie
                                          caché reste dans le formulaire, prend le focus au
                                          Tab et se fait garnir par le navigateur.

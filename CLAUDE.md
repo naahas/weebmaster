@@ -1064,11 +1064,32 @@ Ascension est documenté dans docs/ASCENSION.md et conservé sur la branche `arc
 Deux cartes, un seul chiffre les sépare. Moteur dans `server-clash.js` (pur, éprouvable sans
 serveur), puis son raccord au salon.
 
-### 🔒 L'accès anticipé — le mode est ouvert, le salon demande un code (8 déc. 2026)
+### 🔒 L'accès anticipé — ouvert puis REFERMÉ le même jour (8 déc. 2026)
 
-Demandé par Adem : « mets Clash en production dispo mais pour jouer faut ouvrir un salon faudra
-rentrer le code ». La carte se clique, la fiche se lit, la partie se joue — **seule l'ouverture
-d'un salon demande un code**, qu'on donne en chat de stream.
+⚠️⚠️ **CLASH N'EST PAS EN PRODUCTION, ET IL FAUT CONNAÎTRE LES DEUX MOITIÉS DE LA JOURNÉE SOUS
+PEINE DE REFAIRE LE TOUR.** Le matin, Adem : « mets Clash en production dispo mais pour jouer faut
+ouvrir un salon faudra rentrer le code ». Fait, déployé. L'après-midi : « enlève Clash de
+production, c'est pas prêt ». La carte est de nouveau grisée en ligne (`soon: !EN_LOCAL`), sa fiche
+de `/regles` est redevenue un « bientôt », et `CLASH_CODE` n'a plus de raison d'être posée.
+
+⚠️ **TOUT LE MÉCANISME RESTE EN PLACE, ET IL NE FAUT PAS LE DÉFAIRE** — c'est ce que la section
+décrit. Rien n'y est écrit « si le mode vaut clash » : le drapeau est `currentMode.code`, le champ
+est `.sm-mcode`, la donnée est `clashCode`, la porte est dans `/admin/toggle-game`. Ils n'ont plus
+de porteur, exactement comme la classe `.bientot` de `/regles` : c'est la **forme d'un mode
+entrouvert**, elle resservira telle quelle. **Rouvrir Clash, c'est remettre `code: !EN_LOCAL` dans
+`modes[]` et poser `CLASH_CODE` sur Heroku, rien d'autre** ; la fiche de `/regles`, elle, se reprend
+telle quelle dans le commit `9834a84`.
+
+⚠️ **ET LA GARDE SERVEUR RESTE ARMÉE, MÊME SANS PORTEUR.** `MODES_CONNUS` accepte `clash` depuis
+toujours : sans la garde, la route serait ouverte en production pendant que la carte est grisée —
+c'est le défaut de la boutique, « invisible à ceux qui la cherchent, ouverte à ceux qui savent où
+taper ». Sans la variable elle refuse, donc le mode est fermé par défaut : c'est le bon sens de
+l'erreur.
+
+Ce qui suit décrit le mécanisme tel qu'il existe, prêt à resservir.
+
+La carte se clique, la fiche se lit, la partie se joue — **seule l'ouverture d'un salon demande un
+code**, qu'on donne en chat de stream.
 
 ⚠️⚠️ **LE CODE VIT DANS L'ENVIRONNEMENT (`CLASH_CODE`), ET C'EST LA SEULE RAISON POUR LAQUELLE
 IL LUI FAUT UNE VARIABLE : le dépôt est PUBLIC sur GitHub.** Écrit en dur dans `server.js` ou
@@ -1965,8 +1986,9 @@ réécrit jamais rien. Dans ce cas seulement, il faut fusionner à la main.
 
 Sur Heroku, vérifier que `NODE_ENV=production` est posée : sans elle, les bots
 de mise au point et `/admin/ascension/solution` resteraient ouverts.
-Et que **`CLASH_CODE`** l'est aussi (depuis le 8 déc. 2026) : sans elle, ouvrir un
-salon Clash est refusé en ligne — c'est le sens voulu, mais il faut le savoir.
+⚠️ Et **ne PAS poser `CLASH_CODE`** : le mode a été retiré de la production le
+8 déc. 2026 et la route doit continuer de refuser. C'est la variable à poser le
+jour où on le rouvre, pas avant.
 
 ## Accès
 
@@ -2253,9 +2275,10 @@ salon Clash est refusé en ligne — c'est le sens voulu, mais il faut le savoir
 `NODE_ENV`, `PORT` (7000), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `QUESTION_ADMIN_CODE`,
 `PANEL_ADMIN_CODE`, `CLASH_CODE`.
 
-⚠️ `CLASH_CODE` ouvre un salon **Clash** en production, et nulle part ailleurs — voir
-« L'accès anticipé » dans la section Clash. **À poser sur Heroku** : sans elle la route refuse,
-donc le mode reste fermé en ligne. Elle ne sert à rien en local.
+⚠️ `CLASH_CODE` ouvrirait un salon **Clash** en production — mais le mode a été RETIRÉ de la
+production le 8 déc. 2026, donc **elle n'est posée nulle part, volontairement**, et la route
+refuse. C'est le bon sens de l'erreur : voir « L'accès anticipé » dans la section Clash. C'est
+elle qu'on reposera le jour de la vraie sortie, et elle ne sert à rien en local.
 
 ⚠️ `PANEL_ADMIN_CODE` garde `/admin` et n est **PAS** `QUESTION_ADMIN_CODE` : le panneau
 ouvre l historique du site entier et sa suppression, le back-office des questions n ouvre que

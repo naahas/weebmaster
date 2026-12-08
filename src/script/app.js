@@ -1752,36 +1752,44 @@ createApp({
                 // qu'un style soit retenu : cette couleur peint la bandelette,
                 // le filet, la lueur, le kanji géant et le bouton, et c'est
                 // l'avant-goût du mode. Si le décor change, cette ligne change.
-                // ⚔️🔒 ACCÈS ANTICIPÉ — `code: !EN_LOCAL`, posé le 8 déc. 2026
-                // à la demande d'Adem : « mets Clash en production dispo mais
-                // pour ouvrir un salon faudra rentrer le code ».
+                // ⚔️🔒 ALLER-RETOUR DANS LA JOURNÉE DU 8 DÉC. 2026, et il faut
+                // connaître les deux moitiés sous peine de refaire le tour.
+                // Le matin, Adem : « mets Clash en production dispo mais pour
+                // ouvrir un salon faudra rentrer le code » — `soon` tombait,
+                // `code: !EN_LOCAL` arrivait, et un champ « Code d'accès »
+                // s'ouvrait sous la fiche du mode. Déployé. L'après-midi :
+                // « enlève Clash de production, c'est pas prêt ». On revient
+                // donc à `soon: !EN_LOCAL`, et la carte est de nouveau grisée
+                // en ligne.
                 //
-                // ⚠️ `soon` EST TOMBÉ, `annonce` EST RESTÉ, et ce n'est pas un
-                // oubli. Les deux partaient ensemble le jour d'une ouverture
-                // franche — mais Clash n'est pas ouvert, il est ENTROUVERT :
-                // la carte se clique et demande un code. La bandelette
-                // « prochain mode » reste donc vraie pour qui n'a pas le code,
-                // c'est-à-dire pour presque tout le monde. La retirer
-                // annoncerait un mode disponible qui ne l'est pas.
-                // ⚠️ Le jour de la vraie sortie, c'est `code` ET `annonce` qui
-                // tombent ensemble — et la garde de `/admin/toggle-game` avec.
+                // ⚠️ CE QUI RESTE EN PLACE, ET IL NE FAUT PAS LE DÉFAIRE :
+                // tout le MÉCANISME de l'accès anticipé. Le drapeau se lit
+                // `currentMode.code`, pas « si le mode vaut clash » — le champ
+                // `.sm-mcode`, la donnée `clashCode`, le garde-fou de
+                // `createRoom` et la porte de `/admin/toggle-game` sont tous
+                // écrits pour un mode quelconque. Ils n'ont plus de porteur,
+                // comme la classe `.bientot` de `/regles` : c'est la forme
+                // d'un mode entrouvert, elle resservira telle quelle. Rouvrir
+                // Clash demande de remettre `code: !EN_LOCAL` ici et de poser
+                // `CLASH_CODE` sur Heroku, rien d'autre.
                 //
-                // ⚠️ `desc` REDEVIENT INCONDITIONNEL. Il était tu en ligne
-                // tant que le mode était `soon`, parce qu'une carte muette et
-                // une silhouette noire disaient « pas encore » d'une seule
-                // voix. Maintenant qu'on peut y entrer, il faut l'inverse :
-                // personne ne tape un code pour un mode dont il ignore la
-                // règle.
+                // ⚠️ ET LA GARDE SERVEUR RESTE ARMÉE. `MODES_CONNUS` accepte
+                // `clash` depuis toujours : sans elle, la route resterait
+                // ouverte en production alors que la carte est grisée — c'est
+                // exactement le défaut de la boutique, « invisible à ceux qui
+                // la cherchent, ouverte à ceux qui savent où taper ».
                 //
-                // ⚠️ ET `code` NE PROTÈGE RIEN — il ne fait qu'afficher le
-                // champ. La porte est dans `/admin/toggle-game`, côté serveur,
-                // et elle seule compte : celle-ci se contourne depuis la
-                // console en deux lignes.
+                // ⚠️ `desc` REDEVIENT NUL EN LIGNE. Une carte grisée qui
+                // raconte quand même ses règles donne envie de cliquer sur un
+                // bouton qui ne répond pas ; la silhouette muette dit « pas
+                // encore » d'une seule voix.
                 { id: 'clash',     name: 'Clash',     kind: 'Solo',   min: '1', max: '∞',
-                  code: !EN_LOCAL, annonce: true,
+                  soon: !EN_LOCAL, annonce: true,
                   kj: '比', coul: '#ff6a3d',
                   accroche: 'Deux personnages, un seul chiffre les sépare.',
-                  desc: "Deux personnages face à face : lequel a le plus de fans ? Le gagnant reste, le perdant est remplacé. On enchaîne tant qu'on ne s'est pas trompé." },
+                  desc: EN_LOCAL
+                      ? "Deux personnages face à face : lequel a le plus de fans ? Le gagnant reste, le perdant est remplacé. On enchaîne tant qu'on ne s'est pas trompé."
+                      : null },
                 // Les modes a venir se rajoutent ici avec « soon: true » : le badge
                 // « bientot » et le bouton verrouille sont deja cables pour eux.
             ],
