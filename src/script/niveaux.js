@@ -70,15 +70,23 @@ const PALIERS = [
     { nom: 'Oracle',  pas:  700, couleur: '#7fd4a0' },
     { nom: 'Prodigy', pas: 1200, couleur: '#5fc9e8' },
     { nom: 'Elite',   pas: 2000, couleur: '#6fa0f5' },
-    { nom: 'Expert',  pas: 3000, couleur: '#a97bf5' },
+    // ⚠️ LE SOMMET EST DUR, ET C EST VOULU (Adem, 9 dec. 2026 : « faut que ce
+    // soit hyper dur »). Releve en base ce jour-la : ~85 xp par partie en
+    // moyenne, et le premier joueur, en 248 parties, etait a ONZE parties de
+    // Legend. Depuis, un `pas` peut etre une LISTE — le prix de chacune des
+    // trois divisions —, et c est la derniere d Expert qui porte la porte de
+    // Legend : 18 600 -> 30 000. Rien ne bouge jusqu a Expert III inclus,
+    // donc PERSONNE NE REDESCEND. Cumules : Legend I 30 000 (~350 parties),
+    // Eternal I 80 000 (~940), Master 175 000 (~2 060).
+    { nom: 'Expert',  pas: [3000, 3000, 11400], couleur: '#a97bf5' },
     // ⚠️ ROUGE, ET PAS CELUI DES ERREURS. `--error-color` vaut #ef4444 :
     // a deux pas de lui, un rang se serait lu comme une alerte sur la carte
     // d un joueur, dans la barre du profil et sur la page des rangs — partout
     // ou cette couleur sert. Celui-ci est plus sombre et plus chaud, il tient
     // sa place entre le violet d Expert et l or d Eternal sans emprunter le
     // registre du danger.
-    { nom: 'Legend',  pas: 6500, couleur: '#e0564e' },
-    { nom: 'Eternal', pas: 9000, couleur: '#FFD700' },
+    { nom: 'Legend',  pas: [14000, 16000, 20000], couleur: '#e0564e' },
+    { nom: 'Eternal', pas: [25000, 30000, 40000], couleur: '#FFD700' },
     // ⚠️ MASTER EST LE SOMMET, et il a pris la place de « Divin » — le site
     // s appelle ShonenMaster, le dernier rang porte donc son nom. Master
     // etait avant le sixieme palier, a 4500 par division : ce palier-la
@@ -129,7 +137,7 @@ const RANGS = (function construire() {
                 couleur: p.couleur,
                 cumul: cumul,
             });
-            cumul += p.pas;
+            cumul += Array.isArray(p.pas) ? p.pas[d - 1] : p.pas;
         }
     }
     return out;
