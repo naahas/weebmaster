@@ -1521,9 +1521,14 @@ createApp({
                 { id: 'ascension', name: 'Ascension', kind: 'Solo',   min: '1', max: '∞',  img: 'esdeath.webp',
                   kj: '登', coul: '#7fb4ff', dx: '4%', sh: '93%',
                   desc: "Une tour à gravir étage par étage. Chaque étage est une épreuve différente. Le premier arrivé au sommet l'emporte." },
-                { id: 'collect',   name: 'Collect',   kind: 'Solo',   min: '2', max: '5',  img: 'sora.webp',
-                  kj: '集', coul: '#c3c9d4', sh: '92%',
-                  desc: "Jeu de cartes à plusieurs. Chacun doit réunir des personnages d'un même anime avant les autres et les poser au milieu de la table." },
+                // 🎴 COLLECT EST RETIRÉ DES MODES (Adem, 9 déc. 2026) — trop peu
+                // joué pour ce qu'il coûte à entretenir. Tout son code reste en
+                // place (server-collect.js, l'écran, les suites) : le rouvrir,
+                // c'est remettre cette entrée et lever la garde de
+                // `/admin/toggle-game`. L'entrée telle qu'elle était :
+                // { id: 'collect', name: 'Collect', kind: 'Solo', min: '2', max: '5', img: 'sora.webp',
+                //   kj: '集', coul: '#c3c9d4', sh: '92%',
+                //   desc: "Jeu de cartes à plusieurs. Chacun doit réunir des personnages d'un même anime avant les autres et les poser au milieu de la table." },
                 // 🕵️ Le PREMIER mode purement par équipe du site — d'où le
                 // « Équipe » tout court, là où le Classique annonce
                 // « Solo / Équipe » parce qu'il bascule entre les deux.

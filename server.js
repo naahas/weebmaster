@@ -5924,6 +5924,14 @@ app.post('/admin/toggle-game', async (req, res) => {
     // ℹ️ Hors production le code n'est pas demandé : `test:clash-salon`
     // ouvre ses salons sans lui, et une suite n'a pas à dépendre d'un secret
     // pour faire son métier. Même montage que `soon: !EN_LOCAL`.
+    // 🎴 COLLECT EST RETIRÉ DES MODES (9 déc. 2026). Sa carte a disparu de
+    // l'accueil, mais `MODES_CONNUS` l'accepte toujours : sans cette garde la
+    // route resterait ouverte à qui sait l'appeler — la leçon de la boutique.
+    // Hors production il s'ouvre encore, pour que `test:collect-salon` tourne.
+    if (modeDemande === 'collect' && process.env.NODE_ENV === 'production') {
+        return res.status(403).json({ error: 'Ce mode n\'est plus disponible.' });
+    }
+
     if (modeDemande === 'clash' && process.env.NODE_ENV === 'production') {
         const attendu = process.env.CLASH_CODE;
         const donne = String((req.body && req.body.code) || '');

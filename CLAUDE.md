@@ -1064,6 +1064,16 @@ vote qui se déplace) et `npm run test:codanime-salon` (de bout en bout : rôles
 serveur, chaîne `n+1`, 0 et ∞, Skip, assassin et sa pause, rafraîchissement, et ce que la
 partie laisse en base). Prototypes sous `/prototypes/codanime-*`.
 
+🎴 **COLLECT EST RETIRÉ DES MODES depuis le 9 déc. 2026** (Adem : « je veux que des jeux
+excellents dans mon site à partir de maintenant »). Sa carte n'est plus dans `modes[]` (l'entrée
+est gardée en commentaire), sa fiche a quitté `/regles` (« Six modes »), son onglet a quitté le
+classement — ses parties restent comptées dans « Tous ». ⚠️ **La route est refusée en
+production** dans `/admin/toggle-game` : `MODES_CONNUS` l'accepte toujours, et une carte cachée
+devant une route ouverte, c'est le défaut de la boutique. Hors production il s'ouvre encore, pour
+`test:collect-salon`. **Tout le code reste** (server-collect.js, l'écran, les données) : le
+rouvrir, c'est remettre l'entrée et lever la garde. Ce qui suit sur Collect décrit le mode tel
+qu'il était.
+
 Modes retirés en v2 (code en git sur le tag `v1-final`) : Trace (survie) et Poll.
 ⚠️ Collect et Ascension y figuraient aussi — ils sont **revenus** depuis et se jouent.
 Ascension est documenté dans docs/ASCENSION.md et conservé sur la branche `archive/ascension`.
