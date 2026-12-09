@@ -39,6 +39,13 @@
          sourdine, qui vit dans `localStorage` — on l'aurait coupé d'un côté
          sans le couper de l'autre. -->
     <script src="/son.js"></script>
+    <!-- 🌓 Le thème (9 déc. 2026) : SOMBRE par défaut, clair au choix.
+         ⚠️ Posé AVANT le premier rendu, dans <head> et sans attendre le
+         DOM : appliqué plus tard, la page s afficherait sombre puis
+         basculerait sous les yeux de qui l a choisie claire. -->
+    <script>
+        try { if (localStorage.getItem('sm-classement-theme') === 'clair') document.documentElement.classList.add('clair'); } catch (e) {}
+    </script>
 </head>
 
 <body>
@@ -59,6 +66,10 @@
                 </svg>
                 Retour au jeu
             </a>
+            <button class="c-theme" id="c-theme" type="button" aria-label="Changer de thème" title="Thème clair / sombre">
+                <svg class="lune" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+                <svg class="soleil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2 6 6M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>
+            </button>
         </header>
 
         <!-- 🏆 LE TABLEAU DE BORD — retenu le 6 déc. 2026 (piste E de
@@ -141,7 +152,11 @@
 // 🔊 CE QUI SONNE SUR CETTE PAGE — les endroits où l'on CHOISIT, et rien
 // d'autre. ⚠️ En capture, et sous `typeof` : sans moteur, la page doit
 // continuer de fonctionner sans bruit.
-var SONNENT = '.c-onglet, .c-puce, .c-retour';
+var SONNENT = '.c-onglet, .c-puce, .c-retour, .c-theme';
+document.getElementById('c-theme').addEventListener('click', function () {
+    var clair = document.documentElement.classList.toggle('clair');
+    try { localStorage.setItem('sm-classement-theme', clair ? 'clair' : 'sombre'); } catch (e) {}
+});
 document.addEventListener('pointerdown', function (e) {
     if (typeof Son !== 'undefined' && e.target.closest(SONNENT)) Son.clic();
 }, true);

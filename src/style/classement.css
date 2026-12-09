@@ -348,3 +348,74 @@ button { font: inherit; color: inherit; }
     .c-chem { display: none; }
     .reflet::before, .surgit, .pop, .c-squelette span { animation: none; }
 }
+
+/* ════════ 🌓 l'interrupteur de thème ════════ */
+.c-theme { margin: 6px 0 0 auto; width: 42px; height: 42px; display: grid; place-items: center; cursor: pointer;
+    background: #151412; color: var(--papier); border: 2.5px solid #2a2722; transition: border-color .15s, color .15s; }
+.c-theme:hover, .c-theme:focus-visible { border-color: var(--or-tr); color: var(--or); }
+.c-theme svg { width: 19px; height: 19px; }
+.c-theme .lune { display: none; }
+html.clair .c-theme .soleil { display: none; }
+html.clair .c-theme .lune { display: block; }
+
+/* ════════════════════════════════════════════════════════════
+   ☀️ LE THÈME CLAIR (9 déc. 2026) — le papier de l'accueil
+   ════════════════════════════════════════════════════════════
+   Le SOMBRE reste le défaut : c'est la page telle qu'elle était, et tout
+   ce qui précède l'écrit. Le clair n'est qu'une couche, posée par la
+   classe `clair` sur <html> (script dans <head>, choix dans localStorage
+   `sm-classement-theme`). La retirer rend la page d'avant au pixel près.
+   ⚠️ LA COULEUR DU RANG EST FONCÉE ICI, à 55 % : l'or et le vert clair des
+   premiers paliers disparaissaient sur le crème — c'est ce qu'avait appris
+   l'éphémère version papier de décembre. Elle reste lue dans `--rc`. */
+html.clair { background: #e6dcc6; }
+html.clair body { color: var(--encre); }
+html.clair .c-fond-lueur { background: radial-gradient(ellipse at 15% -10%, rgba(255, 201, 74, .30), transparent 55%),
+    radial-gradient(ellipse at 100% 100%, rgba(200, 16, 46, .08), transparent 50%), #e6dcc6; }
+html.clair .c-fond-trame { background: radial-gradient(rgba(17, 17, 17, .13) 1.3px, transparent 1.6px) 0 0 / 9px 9px; }
+html.clair .c-retour { color: #5f574a; }
+html.clair .c-retour:hover { color: #8a6512; }
+html.clair .c-titre { color: var(--encre); text-shadow: none; }
+html.clair .c-theme { background: var(--papier); color: var(--encre); border-color: var(--encre); box-shadow: 3px 3px 0 var(--encre); }
+html.clair .c-theme:hover { color: #8a6512; }
+
+/* les pavés : crème, encre, la tranche reste noire (ou teintée du rang) */
+html.clair .c-fiche, html.clair .c-bloc, html.clair .c-ligne, html.clair .c-pod { background: #f6f1e6; color: var(--encre); }
+html.clair .c-pod.p1 { background: radial-gradient(ellipse at 50% 0%, rgba(255, 201, 74, .45), transparent 70%), #fbf3dc; border-color: var(--encre); }
+html.clair .c-pod.p1 .c-val { color: #8a6512; text-shadow: none; }
+html.clair .teinte { --c: color-mix(in srgb, var(--rc) 70%, #000); }
+html.clair .trame::after { background: radial-gradient(rgba(0, 0, 0, .05) 1.2px, transparent 1.4px) 0 0 / 7px 7px; }
+html.clair .ep { box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--c),
+    6px 6px 0 var(--c), 7px 7px 0 var(--c), 8px 8px 0 var(--c), 9px 9px 0 var(--c), 10px 10px 0 var(--encre),
+    14px 16px 18px rgba(60, 40, 10, .22), var(--lueur, 0 0 0 transparent); }
+html.clair .ep-fine { box-shadow: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--encre),
+    8px 9px 12px rgba(60, 40, 10, .18); }
+html.clair .c-rang, html.clair .sombre .c-rang { color: color-mix(in srgb, var(--rc) 55%, #000); }
+html.clair .c-place { -webkit-text-stroke-color: var(--encre); opacity: .14; }
+html.clair .c-stats b, html.clair .c-fiche-sous b, html.clair .c-champion b, html.clair .c-etat strong { color: var(--encre); }
+html.clair .c-fiche-place, html.clair .c-lab, html.clair .c-regle b, html.clair .c-mesure b, html.clair .c-phrase b { color: #8a6512; }
+html.clair .c-barre { background: #e2d8c3; }
+html.clair .c-sous, html.clair .c-stats, html.clair .c-fiche-sous, html.clair .c-quand, html.clair .c-gagnant small,
+html.clair .c-gagnant.sans b, html.clair .c-rien, html.clair .c-chiffre span, html.clair .c-champion, html.clair .c-etat,
+html.clair .c-mesure em, html.clair .c-mesure #compte, html.clair .c-filtres-nom { color: #6f675a; }
+html.clair .c-rang.c-tampon { background: #fffaf0; color: color-mix(in srgb, var(--rc) 55%, #000); border-color: color-mix(in srgb, var(--rc) 55%, #000); }
+html.clair .c-rang.c-tampon em { color: #5f574a; }
+html.clair .c-chiffre { background: #fffaf0; border-color: #d8ccb2; }
+html.clair .c-champion, html.clair .c-partie { border-top-color: #d3c6ab; }
+html.clair .c-couronne { background: #f4e2b0; color: #8a6512; }
+html.clair .c-kj { background: var(--encre); color: var(--or); }
+
+/* la recherche, les filtres, les phrases */
+html.clair .c-chercher, html.clair .c-groupe { background: #fffaf0; border-color: var(--encre); color: #6f675a; }
+html.clair .c-chercher input { color: var(--encre); }
+html.clair .c-chercher input::placeholder { color: #8b8478; }
+html.clair .c-puce { border-color: #b9ad94; color: #3d372e; }
+html.clair .c-puce:hover { border-color: var(--encre); color: var(--encre); }
+html.clair .c-puce[aria-pressed="true"] { background: var(--encre); color: var(--papier); border-color: var(--encre); }
+html.clair .c-regle { color: #6f675a; background: rgba(0, 0, 0, .03); border-color: rgba(0, 0, 0, .12); }
+html.clair .c-phrase, html.clair .c-etat { background: #fffaf0; border-color: #b9ad94; color: #3d372e; }
+html.clair .c-squelette span { background: linear-gradient(90deg, #eee6d4, #f8f2e4, #eee6d4) 0 0 / 200% 100%; }
+
+/* « toi » : l'or reste le signe */
+html.clair .c-ligne.moi { background: linear-gradient(90deg, #ffe08a, #f8e6b0); border-color: var(--encre); }
+html.clair .c-ligne.moi .c-nom, html.clair .c-pod.moi .c-nom { color: #6b4b08; }
