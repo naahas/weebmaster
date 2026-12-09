@@ -25,7 +25,7 @@ const check = (l, ok, extra) => { console.log(`${ok ? '✅' : '❌'} ${l}${extra
 
     // ── Les valeurs par défaut ──
     let e = await etat();
-    check('série par défaut', e.bombanime.serie === 'Naruto', e.bombanime.serie);
+    check('série par défaut', e.bombanime.serie === 'Manganime', e.bombanime.serie);
     check('timer par défaut à 8 s', e.bombanime.timer === 8, e.bombanime.timer + 's');
     check('deux vies par défaut', e.bombanime.lives === 2, e.bombanime.lives);
 

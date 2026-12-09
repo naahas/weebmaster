@@ -2723,7 +2723,7 @@ function etatNeuf() {
     },
     bombanime: {
         active: false,              // Mode BombAnime actif
-        serie: 'Naruto',            // Série sélectionnée
+        serie: 'Manganime',         // Série sélectionnée — Manganime par défaut depuis le 9 déc. 2026
         timer: 8,                   // Timer par défaut (secondes)
         // La mèche : 'tour' remet le minuteur à zéro à chaque réponse (ce qui
         // se fait depuis toujours), 'continue' laisse UNE mèche brûler pour
@@ -5965,7 +5965,9 @@ app.post('/admin/toggle-game', async (req, res) => {
 
     // 💣 Configuration BombAnime
     if (lobbyMode === 'bombanime') {
-        gameState.bombanime.serie = bombanimeSerie || 'Naruto';
+        // ⚠️ Le repli est le défaut d'etatNeuf(), jamais un nom écrit ici : il valait
+        // « 'Naruto' » en dur, une seconde vérité qui écrasait la première.
+        gameState.bombanime.serie = bombanimeSerie || gameState.bombanime.serie;
         gameState.bombanime.timer = bombanimeTimer || BOMBANIME_CONFIG.DEFAULT_TIMER;
         gameState.bombanime.lives = bombanimeLives || BOMBANIME_CONFIG.DEFAULT_LIVES;
     }
@@ -14902,6 +14904,17 @@ io.on('connection', (socket) => {
 
         if (success) {
             console.log(`✅ Bonus "${bonusType}" utilisé par ${player.username}`);
+
+            // 📣 Tout le salon le voit passer dans les notifs (« X utilise le
+            // Bouclier »). Le TYPE seulement : jamais la bonne réponse, qui ne
+            // part qu'à lui par `bonus-validated` juste en dessous.
+            diffuser(gameState, 'player-bonus', {
+                username: player.username,
+                playerId: player.playerId,
+                avatarUrl: player.avatarUrl || null,
+                team: player.team || null,
+                bonusType
+            });
 
             // 🔥 NOUVEAU: Stocker le Shield dans les données du joueur
             if (bonusType === 'shield') {

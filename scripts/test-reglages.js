@@ -29,7 +29,7 @@ const ATTENDUS = {
     racine: ['mode', 'lives', 'questionTime', 'answersCount', 'questionsCount',
         'difficultyMode', 'serieFilter', 'noSpoil', 'speedBonus', 'bonusEnabled',
         'lobbyMode', 'teamNames'],
-    bombanime: { serie: 'Naruto', timer: 8, lives: 2, meche: 'tour', ordre: 'horaire',
+    bombanime: { serie: 'Manganime', timer: 8, lives: 2, meche: 'tour', ordre: 'horaire',
         correcteur: true },
     rush: { duree: 60, filtre: 'overall', multiplicateur: false, sequencePartagee: true },
     collect: { main: 4, animes: 10 },
@@ -99,7 +99,7 @@ const fermer = (jeton) => fetch(BASE + '/admin/toggle-game', {
         s.reglages ? 'oui' : 'AUCUN — le client ne peut rien afficher');
     if (!s.reglages) { console.log('\n1 échec(s)'); process.exit(1); }
 
-    check('la série de départ est le défaut', s.reglages.bombanime.serie === 'Naruto',
+    check('la série de départ est le défaut', s.reglages.bombanime.serie === 'Manganime',
         s.reglages.bombanime.serie);
 
     await admin('/admin/bombanime/update-serie', s.hostToken, { serie: 'Bleach' });
@@ -108,7 +108,7 @@ const fermer = (jeton) => fetch(BASE + '/admin/toggle-game', {
     await fermer(s.hostToken);
 
     s = await ouvrir('bombanime');
-    check('après fermeture, la série repart au défaut', s.reglages.bombanime.serie === 'Naruto',
+    check('après fermeture, la série repart au défaut', s.reglages.bombanime.serie === 'Manganime',
         s.reglages.bombanime.serie + ' (était Bleach)');
     check('les vies aussi', s.reglages.bombanime.lives === 2, String(s.reglages.bombanime.lives));
     check('la mèche aussi', s.reglages.bombanime.meche === 'tour', s.reglages.bombanime.meche);

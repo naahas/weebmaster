@@ -1902,7 +1902,7 @@ createApp({
             //
             // ⚠️ Contrairement aux filtres du quiz, il n'y a RIEN à faire côté
             // serveur, et c'est un défaut à connaître : « /admin/toggle-game »
-            // écrit « gameState.bombanime.serie = bombanimeSerie || 'Naruto' »
+            // écrit « gameState.bombanime.serie = bombanimeSerie || <défaut> »
             // sans vérifier que la série existe. Retirer une entrée d'ici la
             // masque donc dans le tiroir, mais ne la REFUSE pas à qui forgerait
             // la requête à la main.
@@ -2293,7 +2293,7 @@ createApp({
             // ============================================
             bombanime: {
                 active: false,
-                serie: 'Naruto',
+                serie: 'Manganime',
                 timer: 8,
                 lives: 2,
                 timeRemaining: 8,
@@ -2773,6 +2773,11 @@ createApp({
                 })),
                 placement,
                 rapide: rv && res.fastestPlayer ? { n: res.fastestPlayer.username, t: this.fastestTime } : null,
+                // 🛡️ Le bouclier m'a VRAIMENT sauvé. ⚠️ `shieldUsed` seul ne suffit
+                // pas : le serveur le met à vrai dès que le bouclier était actif,
+                // bonne réponse comprise — l'ancienne onde jouait donc aussi sur
+                // une bonne réponse, où il n'a rien protégé.
+                sauve: rv && !points && (res.players || []).some(p => p.username === this.username && p.shieldUsed && !p.isCorrect),
                 joueurs,
                 preuve: rv && res.proofUrl ? res.proofUrl : '',
                 auto: !!this.autoMode, autoCompte: this.qzAutoSec,
@@ -7544,7 +7549,10 @@ createApp({
             calque.classList.toggle('th-papier', qz.classList.contains('th-papier'));
             const moi = d.playerId && d.playerId === this.playerId;
             const n = document.createElement('div');
-            n.className = 'qzn' + (d.team ? ' camp' : '') + (moi ? ' moi' : '');
+            // `bonusType` présent : c'est un joker, pas une réponse
+            const JK = { '5050': 'le 50/50', reveal: 'le Joker', shield: 'le Bouclier', doublex2: 'le ×2' };
+            const jk = d.bonusType ? (JK[d.bonusType] || 'un joker') : null;
+            n.className = 'qzn' + (d.team ? ' camp' : '') + (moi ? ' moi' : '') + (jk ? ' jk' : '');
             if (d.team) n.style.setProperty('--cc', 'var(--camp-' + d.team + ')');
             const img = document.createElement('img');
             img.src = '/' + this.srcAvatar(d.avatarUrl);
@@ -7553,7 +7561,11 @@ createApp({
             const t = document.createElement('span');
             const b = document.createElement('b');
             b.textContent = moi ? 'Tu' : (d.username || 'Quelqu’un');   // textContent : un pseudo n'est jamais du HTML
-            t.append(b, moi ? ' as répondu' : ' a répondu');
+            if (jk) {
+                const e = document.createElement('em');
+                e.textContent = jk;
+                t.append(b, moi ? ' utilises ' : ' utilise ', e);
+            } else t.append(b, moi ? ' as répondu' : ' a répondu');
             n.append(img, t);
             calque.prepend(n);
             [...calque.querySelectorAll('.qzn:not(.sort)')].slice(5).forEach((x) => { x.classList.add('sort'); setTimeout(() => x.remove(), 400); });
@@ -13308,22 +13320,6 @@ createApp({
         },
 
 
-        showShieldProtectionEffect() {
-            // Créer uniquement la vague (pas d'overlay)
-            const wave = document.createElement('div');
-            wave.className = 'shield-protection-wave';
-            document.body.appendChild(wave);
-
-            setTimeout(() => {
-                wave.classList.add('expand');
-            }, 10);
-
-            setTimeout(() => {
-                document.body.removeChild(wave);
-            }, 1000);
-
-        },
-
         // ========== Restauration d'état ==========
         async _resyncServerState() {
             try {
@@ -14348,9 +14344,9 @@ createApp({
 
                 const myResult = results.players?.find(p => p.username === this.username);
 
-                if (myResult && myResult.shieldUsed) {
-                    this.showShieldProtectionEffect();
-                }
+                // 🛡️ Le bouclier qui sauve se joue dans quiz-ecran.js (`sauve`
+                // dans etatQuiz) : l'onde bleue plein écran de l'ancien écran est
+                // partie le 9 déc. 2026.
 
                 // Mode Points - Incrémenter le score si correct
                 if (this.gameMode === 'points') {
@@ -14568,6 +14564,10 @@ createApp({
 
             // 🆕 Écouter quand un joueur répond
             this.socket.on('player-answered', (data) => {
+                this.notifReponse(data);
+            });
+            // 📣 Un joueur vient de griller un joker : même file de notifs
+            this.socket.on('player-bonus', (data) => {
                 this.notifReponse(data);
             });
 

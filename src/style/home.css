@@ -16315,6 +16315,13 @@ body.v2-sheet-open .v2-hoststop {
 
 .v2-start-info:hover .v2-start-bulle,
 .v2-start-info:focus-visible .v2-start-bulle { opacity: 1; visibility: visible; }
+/* ⚠️ LA BULLE PASSAIT SOUS LES TUILES DU CODE (signalé le 9 déc. 2026). Le
+   `transform` de la pastille crée un contexte d empilement : le `z-index: 30`
+   de la bulle ne vaut qu A L INTERIEUR de la pastille, qui, elle, restait au
+   niveau 0 — et les tuiles, inclinées (donc empilées elles aussi) et écrites
+   APRES elle dans le gabarit, se peignaient par-dessus. C est la PASTILLE
+   qu il faut monter, pas la bulle. */
+.v2-start-info { z-index: 40; }
 
 /* 📜 LA MEME PHRASE EN CLAIR, et UNIQUEMENT sur telephone — masquee ici.
    Elle est servie par un SECOND element, sous le bouton, et non par la

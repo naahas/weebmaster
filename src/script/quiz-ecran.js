@@ -109,6 +109,11 @@ const QuizEcran = (() => {
                     [523, 784, 1047].forEach((f) => note(c, t + .38, f, f, .45, 'triangle', .07));
                 } else { note(c, t, 1800, 1800, .45, 'sine', .1, .002); note(c, t, 2650, 2650, .32, 'sine', .06, .002); note(c, t, 100, 60, .16, 'sine', .22, .002); }
             }),
+            // Le bouclier encaisse : un coup de métal, puis la fente.
+            sauve: () => jouer((c, t) => {
+                note(c, t, 2100, 2100, .5, 'sine', .09, .002); note(c, t, 3150, 3150, .35, 'sine', .05, .002); note(c, t, 120, 70, .2, 'sine', .26, .002);
+                bruit(c, t + .62, .12, 3800, 900, 2.5, .2, .002); note(c, t + .66, 660, 990, .22, 'triangle', .08);
+            }),
             suivante: () => jouer((c, t) => { bruit(c, t, .32, 350, 3800, 1.2, .16, .05); note(c, t + .3, 620, 900, .08, 'triangle', .1); }),
             apparait: () => jouer((c, t) => [0, 1, 2].forEach((k) => note(c, t + .16 + k * .08, 700 + k * 160, 1000 + k * 160, .06, 'triangle', .07))),
             tampon: () => jouer((c, t) => { note(c, t, 120, 55, .22, 'sine', .38, .002); bruit(c, t, .09, 1800, 400, 1, .3, .001); note(c, t + .01, 420, 300, .08, 'square', .04, .001); }),
@@ -122,7 +127,10 @@ const QuizEcran = (() => {
     // ══════════════════════════════════════════════════════════════
     let racine = null, E = null, R = {};
     const L = { cle: null, phase: null, derniereSec: -1, viesAvant: null, pointsAvant: null, perdue: -1, joCamp: null, structure: '', boucle: 0 };
-    let theme = localStorage.getItem(CLE_THEME) === 'papier' ? 'papier' : 'nuit';
+    // ☀️ PAPIER PAR DÉFAUT depuis le 9 déc. 2026 (Adem) : la nuit ne se prend
+    // plus que si on l'a choisie. Un choix déjà fait, dans un sens ou dans
+    // l'autre, est respecté.
+    let theme = localStorage.getItem(CLE_THEME) === 'nuit' ? 'nuit' : 'papier';
     // Le thème est aussi posé sur <html> : #qz reste VIDE entre le salon et la
     // première question, et son fond de repli doit déjà être le bon (home-quiz.css).
     document.documentElement.dataset.qzTheme = theme;
@@ -253,8 +261,8 @@ const QuizEcran = (() => {
                     <div class="filigrane">${esc(q.serie)}</div>
                     <div class="chrono c-tranche" id="qz-chrono"><b id="qz-ch-n">${Math.ceil(E.duree)}</b></div>
                     ${htmlBadges()}
-                    ${t ? `<div class="pied pied-tel" id="qz-pied"><div class="pied-g"><div class="jk-bas" id="qz-jk-bas">${htmlJokers()}</div>${ongletsHote}</div><div class="vies-tab" id="qz-vies">${htmlVies()}</div><span id="qz-effet">${htmlEffet()}</span></div>`
-                        : `<div class="pied" id="qz-pied">${E.equipe && E.camp ? `<div class="camp-bas" style="--cc:${E.camp.c}"><span class="kj">陣</span><b>${esc(E.camp.nom)}</b></div>` : ''}<div class="vies-tab" id="qz-vies">${htmlVies()}</div><span id="qz-effet">${htmlEffet()}</span></div>`}
+                    ${t ? `<div class="pied pied-tel" id="qz-pied"><div class="pied-g"><div class="jk-bas" id="qz-jk-bas">${htmlJokers()}</div>${ongletsHote}</div><div class="vies-tab" id="qz-vies">${htmlVies()}</div><span id="qz-effet">${htmlEffet()}</span><span id="qz-sauve" class="qz-sauve"></span></div>`
+                        : `<div class="pied" id="qz-pied">${E.equipe && E.camp ? `<div class="camp-bas" style="--cc:${E.camp.c}"><span class="kj">陣</span><b>${esc(E.camp.nom)}</b></div>` : ''}<div class="vies-tab" id="qz-vies">${htmlVies()}</div><span id="qz-effet">${htmlEffet()}</span><span id="qz-sauve" class="qz-sauve"></span></div>`}
                     <p class="question ${q.texte.length > 95 ? 'q-l2' : q.texte.length > 60 ? 'q-l1' : ''}">${esc(q.texte)}</p>
                     <div class="trait"><i></i></div>
                     ${htmlReponses()}
@@ -367,6 +375,24 @@ const QuizEcran = (() => {
         SFX.revele(bon, perteCoeur, monte);
         compterPct();
         if (delta > 0) animerGain(delta);
+        if (E.sauve && !perteCoeur) bouclierSauve();
+    }
+    // 🛡️ Le bouclier vient de garder une vie. Le sceau 盾 — parti avec l'effet
+    // à la révélation — revient se plaquer à côté des cœurs, encaisse, se fend
+    // en deux et tombe ; le dernier cœur plein rebondit dans l'or. Tout se joue
+    // là où l'on compte ses vies, rien ne passe sur la carte.
+    // ⚠️ Dans `#qz-sauve` et pas `#qz-effet` : celui-ci est réécrit dès que
+    // htmlEffet() change, et il vient justement de se vider.
+    function bouclierSauve() {
+        const hote = $('qz-sauve');
+        if (!hote) return;
+        const sceau = '<span class="rayons"></span><span class="etoile"></span><b>盾</b>';
+        hote.innerHTML = `<div class="bc-sauve"><div class="x2-actif bouclier-actif bc-m g">${sceau}</div><div class="x2-actif bouclier-actif bc-m d">${sceau}</div><i class="bc-fente"></i></div>`;
+        setTimeout(() => SFX.sauve(), 120);
+        const coeurs = [...document.querySelectorAll('#qz-vies .vies > i:not(.off)')];
+        const c = coeurs[coeurs.length - 1];
+        if (c) { setTimeout(() => c.classList.add('garde'), 760); setTimeout(() => c.classList.remove('garde'), 1500); }
+        setTimeout(() => { if (hote.firstChild) hote.innerHTML = ''; }, 1900);
     }
     // Les pourcentages défilent de zéro jusqu'à leur valeur, en même temps que
     // les barres se remplissent : le chiffre et la barre arrivent ensemble.

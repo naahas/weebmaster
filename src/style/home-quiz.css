@@ -1305,9 +1305,46 @@
 #qz-notifs .qzn.camp { border-left: 6px solid var(--cc); }
 #qz-notifs .qzn.moi { background: var(--n-or); color: #111; border-color: #111; }
 #qz-notifs .qzn.moi img { border-color: #111; }
+/* Un joker grillé : le nom du joker en étiquette d'or, c'est lui qu'on lit */
+#qz-notifs .qzn.jk em { font-style: normal; font-weight: 700; padding: 0 5px; background: var(--n-or); color: #111; }
+#qz-notifs .qzn.jk.moi em { background: #111; color: var(--n-or); }
 #qz-notifs .qzn.sort { animation: qzn-sort .4s ease forwards; }
 @keyframes qzn-entre { from { translate: 40px 0; opacity: 0; } }
 @keyframes qzn-sort { to { translate: 30px 0; opacity: 0; } }
 /* Le repli suit le thème choisi (posé sur <html> par quiz-ecran.js) : sans ça,
    un joueur en papier voyait un éclair sombre avant la première question. */
 html[data-qz-theme="papier"] .qz:empty { background: #cbbd9f; }
+
+/* ── Un défi COMPLÉTÉ s'assombrit (Adem, 9 déc. 2026) ──
+   Son sceau rouge plein était la chose la plus vive de la colonne : l'œil
+   allait au défi FINI, alors qu'il n'y a plus rien à y faire. Assombri, il
+   laisse la place à ceux qui restent. Au survol on le relit en entier.
+   ⚠️ `filter` et pas `opacity` : à demi transparent, le fond de page passait
+   à travers le pavé et sa tranche, et il se lisait comme cassé. */
+.qz .tabs-g .tab.ok,
+.qz .df-cachets .df.ok { filter: brightness(.62) saturate(.45); transition: filter .2s, transform .18s, width .28s cubic-bezier(.2,.9,.3,1); }
+.qz .tabs-g .tab.ok:hover { filter: none; }
+
+/* ── 🛡️ Le bouclier qui sauve (9 déc. 2026) ──
+   Remplace l'onde bleue plein écran de l'ancien écran (néon, par-dessus la
+   carte, et muette sur ce qui s'était passé). Le sceau 盾 revient se plaquer
+   à côté des cœurs, encaisse, se fend et tombe en deux ; le cœur gardé
+   rebondit dans l'or. Deux moitiés du MÊME sceau, découpées au clip-path :
+   une seule copie ne se coupe pas en deux. */
+.qz .bc-sauve { position: relative; width: 56px; height: 56px; margin: 2px 0 0 4px; }
+.qz .bc-sauve .bc-m { position: absolute; inset: 0; margin: 0; width: auto; height: auto; animation: qz-x2Slam .45s cubic-bezier(.2,1.7,.4,1) backwards, qz-bcEncaisse .22s ease-in-out .45s; }
+.qz .bc-sauve .bc-m.g { clip-path: polygon(-40% -40%, 54% -40%, 46% 140%, -40% 140%); animation: qz-x2Slam .45s cubic-bezier(.2,1.7,.4,1) backwards, qz-bcEncaisse .22s ease-in-out .45s, qz-bcTombeG .75s cubic-bezier(.4,0,.8,.7) .72s forwards; }
+.qz .bc-sauve .bc-m.d { clip-path: polygon(54% -40%, 140% -40%, 140% 140%, 46% 140%); animation: qz-x2Slam .45s cubic-bezier(.2,1.7,.4,1) backwards, qz-bcEncaisse .22s ease-in-out .45s, qz-bcTombeD .75s cubic-bezier(.4,0,.8,.7) .72s forwards; }
+.qz .bc-sauve .bc-m .rayons { animation: none; }
+.qz .bc-sauve .bc-fente { position: absolute; left: 50%; top: -6px; bottom: -6px; width: 3px; translate: -50% 0; background: #fff; box-shadow: 0 0 10px #fff, 0 0 18px var(--or); clip-path: inset(0 0 100% 0); animation: qz-bcFente .28s ease-out .62s forwards; z-index: 2; }
+@keyframes qz-bcEncaisse { 30% { scale: .86; } 70% { scale: 1.08; } }
+@keyframes qz-bcFente { 70% { clip-path: inset(0 0 0 0); opacity: 1; } to { clip-path: inset(0 0 0 0); opacity: 0; } }
+@keyframes qz-bcTombeG { to { translate: -24px 40px; rotate: -32deg; opacity: 0; } }
+@keyframes qz-bcTombeD { to { translate: 24px 40px; rotate: 32deg; opacity: 0; } }
+.qz .vies > i.garde svg { animation: qz-bcGarde .7s cubic-bezier(.3,1.6,.5,1) !important; }
+@keyframes qz-bcGarde { 0% { scale: 1; } 35% { scale: 1.45; translate: 0 -6px; filter: drop-shadow(0 0 9px var(--or)) drop-shadow(0 0 2px var(--or)); } 100% { scale: 1; filter: none; } }
+.qz .pied-tel .qz-sauve:has(.bc-sauve) { order: 1; margin-left: auto; }
+.qz .pied-tel:has(.bc-sauve) .vies-tab { margin-left: 8px; }
+.qz .pied-tel .bc-sauve { width: 40px; height: 40px; margin: 0 0 0 6px; }
+.qz .pied-tel .bc-sauve b { font-size: 15px; }
+.qz .pied-tel .bc-sauve .rayons { inset: -10px; }

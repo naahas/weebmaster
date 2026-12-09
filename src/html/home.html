@@ -3694,32 +3694,6 @@
                                     </span>
                                 </div>
 
-                                <!-- ⌨️ LE CORRECTEUR. Allumé (le défaut, le comportement de
-                                     toujours), « zorro » vaut ZORO : une lettre fausse, en trop
-                                     ou manquante, à condition qu un SEUL personnage soit à
-                                     cette distance. Éteint, il faut écrire juste.
-                                     ⚠️ C est un réglage de DIFFICULTÉ, et il est ici, juste
-                                     sous les vies, parce qu il décide de la même chose
-                                     qu elles : ce que coûte une erreur. Sur les noms courts il
-                                     ne s applique de toute façon pas — plancher de cinq
-                                     lettres sur la saisie, donc GOKU, DEKU et EREN s écrivent
-                                     juste dans les deux cas.
-                                     ⚠️ Il ne touche QUE la tolérance d une lettre. La
-                                     ponctuation et les espaces ne comptent jamais :
-                                     « monkeydluffy » reste bon correcteur éteint, parce que
-                                     c est le même nom et non une faute. -->
-                                <div class="v2-set" data-info="bomb-correcteur">
-                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M5 9l3.5 3.5L16 5"/><path d="M4 18c1.3-2.4 2.7-2.4 4 0s2.7 2.4 4 0 2.7-2.4 4 0"/></svg>
-                                    <span class="v2-set-label">Correcteur</span>
-                                    <span class="v2-set-value">{{ bombanime.correcteur ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button class="v2-set-opt" :class="{ on: bombanime.correcteur }"
-                                                @click="applySetting('/admin/bombanime/set-correcteur', { correcteur: true }, () => bombanime.correcteur = true)">Oui</button>
-                                        <button class="v2-set-opt" :class="{ on: !bombanime.correcteur }"
-                                                @click="applySetting('/admin/bombanime/set-correcteur', { correcteur: false }, () => bombanime.correcteur = false)">Non</button>
-                                    </span>
-                                </div>
-
                                 <!-- 🎯 L ordre de passage. « Horaire » est l ordre de toujours :
                                      la bombe tourne dans le cercle, chacun voit son tour venir
                                      et prépare. « Aléatoire » la fait désigner au hasard parmi
@@ -3808,6 +3782,31 @@
                                     <span class="v2-set-label">Bonus</span>
                                     <button class="v2-switch" :class="{ on: bonusEnabled }"
                                             @click="applySetting('/admin/set-bonus-enabled', { enabled: !bonusEnabled }, () => bonusEnabled = !bonusEnabled)"><span></span></button>
+                                </div>
+
+                                <!-- ⌨️ LE CORRECTEUR. Allumé (le défaut, le comportement de
+                                     toujours), « zorro » vaut ZORO : une lettre fausse, en trop
+                                     ou manquante, à condition qu un SEUL personnage soit à
+                                     cette distance. Éteint, il faut écrire juste.
+                                     ℹ️ Il vivait sous les vies (réglage de difficulté, comme elles) ;
+                                     descendu sous Bonus à la demande d Adem le 9 déc. 2026. Sur les noms courts il
+                                     ne s applique de toute façon pas — plancher de cinq
+                                     lettres sur la saisie, donc GOKU, DEKU et EREN s écrivent
+                                     juste dans les deux cas.
+                                     ⚠️ Il ne touche QUE la tolérance d une lettre. La
+                                     ponctuation et les espaces ne comptent jamais :
+                                     « monkeydluffy » reste bon correcteur éteint, parce que
+                                     c est le même nom et non une faute. -->
+                                <div class="v2-set" data-info="bomb-correcteur">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M5 9l3.5 3.5L16 5"/><path d="M4 18c1.3-2.4 2.7-2.4 4 0s2.7 2.4 4 0 2.7-2.4 4 0"/></svg>
+                                    <span class="v2-set-label">Correcteur</span>
+                                    <span class="v2-set-value">{{ bombanime.correcteur ? 'Oui' : 'Non' }}</span>
+                                    <span class="v2-set-opts">
+                                        <button class="v2-set-opt" :class="{ on: bombanime.correcteur }"
+                                                @click="applySetting('/admin/bombanime/set-correcteur', { correcteur: true }, () => bombanime.correcteur = true)">Oui</button>
+                                        <button class="v2-set-opt" :class="{ on: !bombanime.correcteur }"
+                                                @click="applySetting('/admin/bombanime/set-correcteur', { correcteur: false }, () => bombanime.correcteur = false)">Non</button>
+                                    </span>
                                 </div>
 
                             </template>

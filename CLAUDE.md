@@ -2516,7 +2516,7 @@ animations préfixées `qz-`. Porté depuis le banc `/prototypes/quiz-refonte`.
   module rend en entier à chaque question, puis ne fait que poser des classes.
 - Les boutons repassent par `qzRappels()` (réponse, jokers, suivante, auto, quitter, signaler) :
   le module ne parle jamais au serveur.
-- Thème nuit par défaut, papier au choix (`localStorage` `sm-quiz-theme`).
+- Thème **papier par défaut** depuis le 9 déc. 2026, nuit au choix (`localStorage` `sm-quiz-theme` ; seul `nuit` y est lu, tout le reste donne le papier).
 - **Ordinateur** : « Auto » (une icône) et « Question suivante » (style *Encre*) vivent **sous le
   panneau de droite**, à sa largeur et sous la même inclinaison — elle est posée sur la PILE
   (`.cote-pile`), pas sur chacun, sinon les bords se décalent de 2-3 px. La case du panneau garde
@@ -2561,6 +2561,13 @@ animations préfixées `qz-`. Porté depuis le banc `/prototypes/quiz-refonte`.
   emporterait les notifs en cours ; ses couleurs de thème sont donc redites dans
   `home-quiz.css`. Le pseudo passe par `textContent`, jamais en HTML. Retenu au banc
   `/prototypes/quiz-direct` (piste 3, parmi sept façons de dire qui répond).
+  La même file dit aussi **« X utilise le Bouclier »** (et 50/50, Joker, ×2) : événement
+  `player-bonus`, diffusé par `use-bonus` — le TYPE seulement, jamais la bonne réponse.
+- 🛡️ **Le bouclier qui sauve** (`bouclierSauve`, quiz-ecran.js) : le sceau 盾 revient à côté
+  des cœurs, se fend et tombe en deux, le cœur gardé rebondit dans l'or. Il remplace l'onde
+  bleue plein écran de l'ancien écran. ⚠️ Le champ `sauve` d'`etatQuiz` exige `shieldUsed`
+  **ET** une mauvaise réponse : le serveur pose `shieldUsed` dès que le bouclier était actif,
+  bonne réponse comprise — l'onde jouait donc aussi quand il n'avait rien protégé.
 - L'ancien CSS (`v2q-*`, `v2-hud`, `v2-hostbar`) a été purgé de `home.css` le 9 déc. 2026 :
   seules les règles dont TOUTES les classes avaient disparu du dépôt. Celles qui restent servent
   encore (podium, feuilles de statistiques). La section qui suit décrit l'ANCIEN clic : le
