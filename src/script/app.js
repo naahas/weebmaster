@@ -2028,6 +2028,13 @@ createApp({
 
             tempCorrectAnswer: null,
 
+            // 📝 L'échéance de la question, pour l'écran du quiz
+            // (quiz-ecran.js). Il tient SON chrono à partir d'elle : lui
+            // passer `timeRemaining`, qui change à chaque image, recalculerait
+            // tout l'état de l'écran soixante fois par seconde.
+            qzFin: 0,
+            qzDuree: 0,
+
             showBonusMenu: false,
 
 
@@ -2101,6 +2108,14 @@ createApp({
                     livesDistribution: { 3: 0, 2: 0, 1: 0, 0: 0 }
                 },
                 eliminatedCount: 0,
+                remainingPlayers: 0
+            },
+
+            // ⚠️ Ces deux champs ont longtemps vécu PAR ERREUR à l'intérieur de
+            // `questionResults` (une insertion tombée dans la mauvaise accolade) :
+            // ils n'existaient donc pas au niveau de l'instance, et Vue ne les
+            // suivait pas. Le 50/50 se comptait mais ne grisait rien à l'écran.
+            //
             // Les réponses déjà masquées sur la question en cours, par un 50/50
             // ou par un joker.
             //
@@ -2111,8 +2126,7 @@ createApp({
             reponsesMasquees: [],
             // Le jeton qui vient d être refusé — il tremble le temps que ce
             // champ porte son nom. Pas de message : ça n arrive presque jamais.
-            jetonRefuse: null,                remainingPlayers: 0
-            },
+            jetonRefuse: null,
 
             // Joueur
             playerLives: 3,
@@ -2663,6 +2677,106 @@ createApp({
             return this.lobbyMode === 'classic' || this.lobbyMode === 'rivalry';
         },
 
+        // ⏱️ Le compte du mode auto, en SECONDES entières. `autoCompte` bouge à
+        // chaque image ; lu directement par `etatQuiz`, il le recalculerait
+        // soixante fois par seconde. Une propriété calculée qui rend la même
+        // valeur ne réveille pas celles qui la lisent.
+        qzAutoSec() {
+            return this.autoCompte > 0 ? Math.ceil(this.autoCompte * (this.autoDelai || 5000) / 1000) : 0;
+        },
+
+        // 📝 TOUT CE QUE L'ÉCRAN DU QUIZ DESSINE, en un seul objet.
+        // L'écran est impératif (quiz-ecran.js) : il reçoit cet état par le
+        // watcher du même nom et ne décide de rien. Indices en BASE ZÉRO ici,
+        // alors qu'ils sont en base un partout ailleurs dans le quiz.
+        //
+        // ⚠️ Ne JAMAIS y lire `timeRemaining`, `timerProgress`, `autoCompte`
+        // ni `campsProg` : ils changent à chaque image, et l'écran serait
+        // repeint soixante fois par seconde. Le chrono part de `qzFin`.
+        etatQuiz() {
+            if (!this.modeQuiz || !this.gameInProgress || this.gameEnded || !this.currentQuestion) return null;
+            const q = this.currentQuestion;
+            const rv = !!this.showResults;
+            const res = this.questionResults || {};
+            const points = this.gameMode === 'points';
+            const equipe = this.lobbyMode === 'rivalry';
+            const reponses = q.answers || [];
+
+            // Les camps : le score FINAL, jamais celui qui se remplit
+            const s = res.teamScores || this.teamScores || {};
+            const enJeu = [1, 2, 3, 4, 5].filter(k => (s[k] !== undefined && s[k] !== null) || (this.campsRemplis || {})[k] > 0);
+            const camp = (k) => {
+                const nom = this.teamNames[k] || ('Camp ' + k);
+                return { id: k, nom, lettre: nom.trim().slice(-1).toUpperCase(), c: 'var(--camp-' + k + ')', score: s[k] || 0, vies: s[k] || 0 };
+            };
+            const camps = equipe ? (enJeu.length ? enJeu : [1, 2]).map(camp).sort((a, b) => b.score - a.score) : [];
+
+            // Les joueurs : les résultats font foi, la liste du salon dépanne
+            const source = (res.players && res.players.length) ? res.players : (this.lobbyPlayers || []);
+            const joueurs = source.map(p => {
+                const choix = rv && p.selectedAnswer != null ? reponses.indexOf(p.selectedAnswer) : -1;
+                return {
+                    n: p.username, a: '/' + this.srcAvatar(p.avatarUrl || p.avatar),
+                    pts: p.points || 0, vies: p.lives != null ? p.lives : this.gameLives,
+                    camp: p.team || null, choix, ok: rv && !!p.isCorrect,
+                    ms: rv ? (p.responseTime || 0) : 0, gain: (p.pointsEarned || 0) + (p.speedBonus || 0),
+                    perdu: rv && !points && !p.isCorrect && !p.shieldUsed,
+                };
+            });
+
+            // Le placement, en solo et à la révélation seulement
+            let placement = null;
+            if (!equipe && rv) {
+                const val = (p) => points ? this.formatScore(p.points) : '♥'.repeat(Math.max(0, p.lives || 0));
+                const rang = this.myLiveRank;
+                const moi = this.rankedPlayers[rang - 1];
+                placement = {
+                    rang, avant: rang ? rang + (this.rangDelta || 0) : 0,
+                    top: this.rankedPlayers.slice(0, 3).map((p, i) => ({ rg: i + 1, n: p.username, val: val(p), moi: p.playerId === this.playerId })),
+                    val: moi ? val(moi) : '',
+                };
+            }
+
+            const mon = this.monCamp;
+            return {
+                cle: [this.currentQuestionNumber, q.isTiebreaker ? 'd' : 'q', q.question].join('|'),
+                hote: !!this.isHost, mode: this.gameMode, equipe,
+                camp: equipe && mon ? camp(mon) : null, camps,
+                moi: {
+                    pseudo: this.username, avatar: '/' + this.srcAvatar(this.avatar),
+                    ligne: this.estConnecte ? this.rangJoueur.nom + ' · niv. ' + this.niveauJoueur : 'Invité',
+                },
+                q: {
+                    num: this.currentQuestionNumber, total: q.isTiebreaker ? 0 : (q.totalQuestions || 0),
+                    serie: q.serie || '', diff: q.difficulty || 'medium', texte: q.question || '',
+                    reponses, departage: !!q.isTiebreaker,
+                },
+                duree: this.qzDuree || this.gameTime, finA: this.qzFin,
+                phase: rv ? 'revele' : 'question',
+                choix: this.selectedAnswer ? this.selectedAnswer - 1 : -1,
+                bon: rv && res.correctAnswer ? res.correctAnswer - 1 : -1,
+                masquees: (this.reponsesMasquees || []).map(i => i - 1),
+                pcts: rv ? reponses.map((_, i) => this.answerPercent(i + 1)) : [],
+                vies: this.playerLives, viesMax: this.gameLives || 3, points: this.playerPoints || 0,
+                spect: this.estSpectateur,
+                x2: this.activeBonusEffect === 'doublex2', bouclier: this.activeBonusEffect === 'shield',
+                bonus: !!this.bonusEnabled,
+                jokers: { ...this.bonusInventory }, jokerRefuse: this.jetonRefuse,
+                defis: (this.challenges || []).map(c => ({
+                    id: c.id, nom: c.name, desc: c.description, gain: c.reward,
+                    but: Math.max(1, c.target || 1), fait: c.completed ? Math.max(1, c.target || 1) : (c.progress || 0),
+                })),
+                placement,
+                rapide: rv && res.fastestPlayer ? { n: res.fastestPlayer.username, t: this.fastestTime } : null,
+                joueurs,
+                preuve: rv && res.proofUrl ? res.proofUrl : '',
+                auto: !!this.autoMode, autoCompte: this.qzAutoSec,
+                peutSuivre: rv && !this.nextQuestionBusy && !this.autoMode,
+                motifs: this.reportReasons.filter(m => !m.siPreuve || (rv && res.proofUrl)),
+                erreur: this.hostError || '',
+            };
+        },
+
         // 🌊 Les places affichées au podium. Cinq comme chez Rush : au-delà,
         // on se contente de dire son rang.
         divePlaces() {
@@ -3015,10 +3129,16 @@ createApp({
                     const membres = tous.filter(p => p.team === t.team)
                         .sort((a, b) => vies ? ((b.lives || 0) - (a.lives || 0) || (b.correctAnswers || 0) - (a.correctAnswers || 0))
                                              : (b.points || 0) - (a.points || 0));
+                    // ⚠️ Aux vies, le score d'un camp côté serveur est le nombre de
+                    // joueurs ENCORE EN VIE (c'est ce qui décide de l'élimination et
+                    // du classement, on n'y touche pas). À l'écran on montre la SOMME
+                    // des vies restantes : « 1 vie » pour un camp dont le survivant en
+                    // a deux se lisait faux. Le classement, lui, reste celui du serveur.
+                    const totalVies = membres.reduce((s, p) => s + Math.max(0, p.lives || 0), 0);
                     return {
                         cle: t.team, l: this.lettreCamp(t.team), nom: noms[t.team] || ('Équipe ' + this.lettreCamp(t.team)),
                         c: 'var(--camp-' + t.team + ')', rg: t.rank, moi: !!moi && moi.team === t.team,
-                        score: vies ? String(t.lives || 0) : fmt(t.points), u: vies ? 'vies' : 'pts',
+                        score: vies ? String(totalVies) : fmt(t.points), u: vies ? (totalVies > 1 ? 'vies' : 'vie') : 'pts',
                         joueurs: membres.map(p => ({ id: p.playerId, nom: p.username, av: av(p.playerId, p.avatarUrl),
                             s: vies ? String(p.lives || 0) : fmt(p.points), u: vies ? 'vies' : 'pts' })),
                     };
@@ -3869,6 +3989,17 @@ createApp({
                 if (!q) return true;
                 return sansAccent(m.name + ' ' + m.kind + ' ' + (m.desc || '')).includes(q);
             });
+        },
+
+        // 🎌 « Signaler un oubli » : ce qui manque dépend de la SÉRIE.
+        // Manganime est une liste d'œuvres, Studio une liste de studios ;
+        // partout ailleurs (Prota compris) on cite des personnages.
+        oubliGenre() {
+            const s = this.bombanime && this.bombanime.serie;
+            if (s === 'Manganime') return { titre: 'Une œuvre manquait ?', ph: 'Ex. Vinland Saga, Dandadan', mot: 'titre' };
+            if (s === 'Studio') return { titre: 'Un studio manquait ?', ph: 'Ex. Studio Trigger, Shaft', mot: 'studio' };
+            const ex = { Naruto: 'Konohamaru, Kurenai', OnePiece: 'Kinemon, Bartolomeo', Dbz: 'Cabba, Zeno' }[s] || 'Kakashi, Itachi';
+            return { titre: 'Un personnage manquait ?', ph: 'Ex. ' + ex, mot: 'nom' };
         },
 
         // 🎌 Au moins une ligne de suggestion non vide
@@ -4972,6 +5103,18 @@ createApp({
     },
 
     watch: {
+
+        // 📝 L'écran du quiz suit son état. `post` : le conteneur #qz doit
+        // exister quand on l'appelle, et il naît dans le même rendu que l'état.
+        // Un état nul (l'hôte vient de cliquer « suivante ») ne vide rien :
+        // l'écran garde la question sortante jusqu'à la suivante.
+        etatQuiz: {
+            flush: 'post',
+            handler(v) {
+                if (typeof QuizEcran === 'undefined') return;
+                QuizEcran.maj(v, this.$refs.qz || document.getElementById('qz'), this.qzRappels());
+            },
+        },
 
         // 🏆 Le podium paraît : on lance sa chronologie. Il disparaît : on la coupe.
         podiumActif(v) { if (v) this.lancerPodium(); else this.couperPodium(); },
@@ -7378,6 +7521,40 @@ createApp({
             return { plus: true, valeur: Math.floor(n / pas) * pas };
         },
 
+        // 📣 « X a répondu » — le quiz, sur ORDINATEUR seulement. Retenu au banc
+        // /prototypes/quiz-direct (piste 3), cinq au plus à l'écran.
+        // ⚠️ Un calque à part sur <body>, pas dans #qz : le module refait tout
+        // son contenu à chaque question et emporterait les notifs en cours.
+        // Le thème est relu sur #qz à chaque notif (nuit ou papier).
+        notifReponse(d) {
+            if (!d || !this.modeQuiz || !this.gameInProgress || this.gameEnded) return;
+            const qz = document.getElementById('qz');
+            if (!qz || qz.classList.contains('tel')) return;
+            let calque = document.getElementById('qz-notifs');
+            if (!calque) {
+                calque = document.createElement('div');
+                calque.id = 'qz-notifs';
+                document.body.appendChild(calque);
+            }
+            calque.classList.toggle('th-papier', qz.classList.contains('th-papier'));
+            const moi = d.playerId && d.playerId === this.playerId;
+            const n = document.createElement('div');
+            n.className = 'qzn' + (d.team ? ' camp' : '') + (moi ? ' moi' : '');
+            if (d.team) n.style.setProperty('--cc', 'var(--camp-' + d.team + ')');
+            const img = document.createElement('img');
+            img.src = '/' + this.srcAvatar(d.avatarUrl);
+            img.alt = '';
+            img.onerror = () => { img.src = '/novice.png'; };
+            const t = document.createElement('span');
+            const b = document.createElement('b');
+            b.textContent = moi ? 'Tu' : (d.username || 'Quelqu’un');   // textContent : un pseudo n'est jamais du HTML
+            t.append(b, moi ? ' as répondu' : ' a répondu');
+            n.append(img, t);
+            calque.prepend(n);
+            [...calque.querySelectorAll('.qzn:not(.sort)')].slice(5).forEach((x) => { x.classList.add('sort'); setTimeout(() => x.remove(), 400); });
+            setTimeout(() => { n.classList.add('sort'); setTimeout(() => n.remove(), 400); }, 3200);
+        },
+
         srcAvatar(f) {
             const nom = f || 'novice.png';
             const e = this.avatarsListe.find(a => a.f === nom)
@@ -9413,6 +9590,38 @@ createApp({
             const total = Object.values(this.answerCounts).reduce((s, v) => s + v, 0);
             if (!total) return 0;
             return Math.round(((this.answerCounts[n] || 0) / total) * 100);
+        },
+
+        // 📝 Les gestes de l'écran du quiz repartent par ici. Un seul objet,
+        // fabriqué une fois : l'écran le garde.
+        qzRappels() {
+            if (!this._qzRappels) this._qzRappels = {
+                repondre: (i) => this.selectAnswer(i + 1),
+                joker: (type) => this.useBonus(type),
+                suivante: () => this.hostNextQuestion(),
+                auto: () => this.hostToggleAuto(),
+                quitter: () => (this.isHost ? this.askCloseRoom() : this.askLeaveRoom()),
+                signaler: (motifs, note) => this.qzSignaler(motifs, note),
+            };
+            return this._qzRappels;
+        },
+
+        // Le signalement depuis l'écran du quiz : même route que l'ancienne
+        // modale. La précision libre rejoint les motifs, la colonne est un texte.
+        // ⚠️ Rejette en cas d'échec : c'est l'écran qui affiche l'erreur.
+        async qzSignaler(motifs, note) {
+            const q = this.currentQuestion;
+            if (!q || !motifs.length) throw new Error('rien a signaler');
+            const res = await this.hostFetch('/admin/report-question', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    questionId: q.questionId, questionText: q.question, difficulty: q.difficulty,
+                    reason: motifs.join(' | ') + (note ? ' | Précision : ' + note.slice(0, 300) : ''),
+                }),
+            });
+            const data = await res.json();
+            if (data.error) throw new Error(data.error);
         },
 
         async hostNextQuestion() {
@@ -14354,10 +14563,7 @@ createApp({
 
             // 🆕 Écouter quand un joueur répond
             this.socket.on('player-answered', (data) => {
-                // 🔥 TEMPORAIRE: Notifs "joueur a répondu" masquées
-                // if (data.username !== this.username) {
-                //     this.showAnswerNotification(data.username);
-                // }
+                this.notifReponse(data);
             });
 
 
@@ -16808,8 +17014,8 @@ createApp({
             this.selectedAnswer = answerIndex;
             this._lastClickTime = Date.now();
 
-            // 💥 Son "Shockwave 3D"
-            this.playShockwaveSound();
+            // ⚠️ Plus de « shockwave » ici : l'écran du quiz joue son propre
+            // coup de tampon (quiz-ecran.js), et les deux se superposaient.
 
             if (event) this.jouerClicReponse(event.currentTarget);
 
@@ -17103,6 +17309,8 @@ createApp({
             const totalTime = this.gameTime; // Temps total de la question (pour calculer le %)
             
             this.timeRemaining = remainingTime;
+            this.qzFin = Date.now() + remainingTime * 1000;
+            this.qzDuree = totalTime;
             // Calculer la progression initiale basée sur le temps restant vs temps total
             this.timerProgress = (remainingTime / totalTime) * 100;
             this.timerWarning = remainingTime <= 3;
@@ -17518,14 +17726,12 @@ createApp({
         applyBonusEffect(bonusType) {
             this.activeBonusEffect = bonusType;
 
-            if (bonusType === '5050') {
-                this.apply5050();
-            } else if (bonusType === 'reveal') {
-                this.applyReveal();
-            } else if (bonusType === 'shield') {
+            // 50/50 et Joker ne s'appliquent PAS ici : il leur faut la bonne réponse,
+            // que seul le serveur connaît. Ils attendent `bonus-validated`, qui la
+            // porte. Les appeler d'ici ne faisait qu'écrire une erreur à chaque usage.
+            if (bonusType === 'shield') {
                 this.applyShield();
             } else if (bonusType === 'doublex2') {
-                // 🔥 MODIFIER ICI : Ajouter le pulse doré
                 console.log('💰 Points x2 activé pour cette question');
                 this.marquerJeton('doublex2');
             }
@@ -17573,17 +17779,8 @@ createApp({
             this.reponsesMasquees = this.reponsesMasquees.concat(toHide);
 
             console.log(`🎯 50/50 — ${visibles.length} visible(s) → ${toHide.length} masquée(s), reste ${visibles.length - toHide.length}`);
-
-            // Appliquer
-            setTimeout(() => {
-                toHide.forEach(index => {
-                    const btn = document.querySelector(`.v2q-answer:nth-child(${index})`);
-                    if (btn) {
-                        btn.classList.add('bonus-5050-hidden');
-                        console.log(`   ✅ Réponse ${index} masquée`);
-                    }
-                });
-            }, 100);
+            // L'écran du quiz (quiz-ecran.js) éteint les réponses tout seul : il lit
+            // `reponsesMasquees` par la calculée `etatQuiz`.
         },
 
 
@@ -17610,18 +17807,6 @@ createApp({
                 }
             }
 
-            // Masquer TOUTES les mauvaises réponses
-            setTimeout(() => {
-                for (let i = 1; i <= totalAnswers; i++) {
-                    const btn = document.querySelector(`.v2q-answer:nth-child(${i})`);
-                    if (btn) {
-                        if (i !== correctIndex) {
-                            btn.classList.add('bonus-5050-hidden');
-                        }
-                    }
-                }
-            }, 100);
-
             console.log(`✅ Seule la réponse ${correctIndex} est visible`);
         },
 
@@ -17636,12 +17821,7 @@ createApp({
 
 
         resetBonusEffects() {
-            // Retirer tous les effets visuels
-            document.querySelectorAll('.v2q-answer').forEach(btn => {
-                btn.classList.remove('bonus-5050-hidden', 'bonus-revealed');
-            });
-
-            // Et la mémoire de ce qui était masqué, sans quoi le 50/50 de la
+            // La mémoire de ce qui était masqué, sans quoi le 50/50 de la
             // question suivante se croirait déjà à moitié joué.
             this.reponsesMasquees = [];
 
@@ -18965,7 +19145,7 @@ createApp({
             this.bombanime.showSuggestionModal = true;
             // Focus sur le premier input après rendu
             this.$nextTick(() => {
-                const firstInput = document.querySelector('.player-suggestion-line-input');
+                const firstInput = document.querySelector('.oubli-champ input');
                 if (firstInput) firstInput.focus();
             });
         },
@@ -18984,7 +19164,7 @@ createApp({
             if (this.bombanime.suggestionLines.length >= 5) return;
             this.bombanime.suggestionLines.push('');
             this.$nextTick(() => {
-                const inputs = document.querySelectorAll('.player-suggestion-line-input');
+                const inputs = document.querySelectorAll('.oubli-champ input');
                 const lastInput = inputs[inputs.length - 1];
                 if (lastInput) lastInput.focus();
             });
@@ -19010,12 +19190,16 @@ createApp({
             if (this.bombanime.suggestionUsed || this.bombanime.suggestionSubmitting) return;
 
             // Récupérer toutes les lignes non vides
-            const names = this.bombanime.suggestionLines
-                .map(n => (n || '').trim())
-                .filter(n => n.length > 0);
+            // Une seule ligne, des noms séparés par des virgules (ou des
+            // points-virgules). Dix au plus : au-delà, c'est une liste à
+            // recopier, pas un oubli.
+            const names = [...new Set(this.bombanime.suggestionLines.join(',')
+                .split(/[,;]/)
+                .map(n => n.trim())
+                .filter(n => n.length > 0))].slice(0, 10);
 
             if (names.length === 0) {
-                this.bombanime.suggestionResult = 'Ajoute au moins un nom de personnage.';
+                this.bombanime.suggestionResult = 'Écris au moins un ' + this.oubliGenre.mot + '.';
                 this.bombanime.suggestionResultType = 'error';
                 return;
             }

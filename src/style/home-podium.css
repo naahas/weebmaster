@@ -447,3 +447,105 @@
     .pod-voir span { display: none; }
     .pod-voir svg { width: 20px; height: 20px; }
 }
+
+/* ── Téléphone : le gagnant centré et remonté (Adem, 9 déc. 2026) ──────────
+   Le bloc (photo + texte) était calé à gauche sous le logo, qui lui reste en
+   haut à gauche. On centre l'ENSEMBLE — la grille prend la largeur de son
+   contenu — et on le remonte de 8 px en reprenant la marge sous le logo. */
+@media (max-width: 760px) {
+    .pod-logo { margin-bottom: 10px; }
+    .pod-g { align-self: center; grid-template-columns: 84px auto; margin: 0; max-width: 92vw; }
+}
+
+/* ── Téléphone : le logo VRAIMENT dans le coin (Adem, 9 déc. 2026) ──────────
+   Il était dans le flux, donc poussé par le rembourrage haut du podium — qui
+   grandit avec la hauteur de l'écran (`--bas`) : sur un grand téléphone il
+   flottait à 80 px du bord. Il repasse en absolu, à 16 px du coin comme au
+   bureau (en plus petit), et le rembourrage reprend les 36 px qu'il occupait
+   dans le flux : le gagnant ne bouge pas d'un pixel. */
+@media (max-width: 760px) {
+    .pod { padding-top: calc(max(14px, calc(3.5vh + var(--bas) - 14px)) + 36px); }
+    .pod-logo { position: absolute; top: 16px; left: 16px; margin: 0; }
+}
+
+/* ── 🎌 BombAnime : « Signaler un oubli » (9 déc. 2026) ────────────────────
+   Le bouton vit AU-DESSUS des deux pavés et pèse moins qu eux : contour de
+   papier en pointillé sur la nuit, pas de tranche. Il ouvre un panneau, il ne
+   quitte pas l écran — même raison que « Voir les personnages », mais c est un
+   service rendu, pas une suite de la partie, d où le ton plus bas.
+   Le panneau, lui, vit HORS de .pod : ses jetons de couleur sont redits. */
+.pod-oubli {
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    width: 100%; height: 42px; margin-top: 20px; cursor: pointer;
+    background: transparent; color: var(--pap); border: 1.5px dashed rgba(242,236,224,.45); border-radius: 6px;
+    font: 600 .82rem Rajdhani, sans-serif; letter-spacing: .14em; text-transform: uppercase;
+    opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease, border-color .15s, background .15s;
+}
+.pod-oubli.vu { opacity: .82; transform: none; }
+.pod-oubli.vu:hover:not(:disabled) { opacity: 1; border-color: var(--pap); background: rgba(242,236,224,.06); }
+.pod-oubli:disabled { cursor: default; border-style: solid; border-color: rgba(242,236,224,.18); }
+.pod-oubli.vu:disabled { opacity: .5; }
+.pod-oubli svg { width: 15px; height: 15px; flex: none; }
+.pod-oubli + .pod-actions { margin-top: 14px; }
+
+.oubli-voile {
+    --pap: #f2ece0; --enc: #111; --gr: #8a8172; --or: #f5c542;
+    position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px;
+    background: rgba(8,7,5,.72); backdrop-filter: blur(3px); animation: oubli-voile .2s ease;
+}
+.oubli {
+    width: min(440px, 100%); background: var(--pap); color: var(--enc);
+    border: 2.5px solid var(--enc); border-radius: 8px; overflow: hidden;
+    box-shadow: 1px 1px 0 var(--gr), 2px 2px 0 var(--gr), 3px 3px 0 var(--gr), 4px 4px 0 var(--gr), 5px 5px 0 var(--enc), 0 30px 60px rgba(0,0,0,.5);
+    font-family: Poppins, sans-serif; animation: oubli-entre .28s cubic-bezier(.2,1.3,.4,1);
+}
+.oubli-tete { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 14px 14px 14px 18px; background: var(--enc); color: var(--pap); }
+.oubli-kj { font: 400 1.6rem 'Dela Gothic One', sans-serif; color: #e0442f; line-height: 1; }
+.oubli-tete b { display: block; font: 400 1.05rem 'Dela Gothic One', sans-serif; letter-spacing: .02em; }
+.oubli-tete small { display: block; margin-top: 2px; font: 600 .72rem Rajdhani, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--or); }
+.oubli-x { width: 32px; height: 32px; display: grid; place-items: center; cursor: pointer; background: transparent; color: var(--pap); border: 1.5px solid rgba(242,236,224,.35); border-radius: 5px; }
+.oubli-x:hover { border-color: var(--pap); }
+.oubli-x svg { width: 15px; height: 15px; }
+.oubli-info { margin: 0; padding: 14px 18px 4px; font-size: .8rem; line-height: 1.45; color: #4a453c; }
+.oubli-liste { display: grid; gap: 8px; padding: 10px 18px 0; }
+.oubli-champ { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; }
+.oubli-champ i { font: 400 1rem 'Bebas Neue', sans-serif; font-style: normal; color: var(--gr); text-align: right; }
+.oubli-champ input {
+    width: 100%; height: 40px; padding: 0 12px; box-sizing: border-box;
+    background: #fffaf0; color: var(--enc); border: 2px solid var(--enc); border-radius: 5px;
+    font: 600 1rem Rajdhani, sans-serif; letter-spacing: .04em; outline: none;
+}
+.oubli-champ input::placeholder { color: #a39a88; font-weight: 500; }
+.oubli-champ input:focus { box-shadow: 3px 3px 0 var(--or); }
+.oubli-champ button { width: 30px; height: 30px; display: grid; place-items: center; cursor: pointer; background: transparent; color: var(--gr); border: 0; }
+.oubli-champ button:hover { color: var(--enc); }
+.oubli-champ button svg { width: 14px; height: 14px; }
+.oubli-ajout { margin: 8px 18px 0 48px; padding: 4px 0; cursor: pointer; background: none; border: 0; color: #6b6253; font: 600 .78rem Rajdhani, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.oubli-ajout:hover { color: var(--enc); text-decoration: underline; }
+.oubli-res { margin: 10px 18px 0; padding: 7px 10px; border-radius: 4px; font: 600 .85rem Rajdhani, sans-serif; letter-spacing: .04em; }
+.oubli-res.success { background: #dcebd3; color: #24501a; }
+.oubli-res.error { background: #f3d6cf; color: #8a2414; }
+.oubli-pied { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; padding: 16px 18px 18px; margin-top: 8px; border-top: 1.5px dashed rgba(17,17,17,.2); }
+.oubli-pied button {
+    --tr: var(--gr); height: 42px; cursor: pointer; border-radius: 6px;
+    border: 2px solid var(--enc); background: var(--pap); color: var(--enc);
+    font: 400 .88rem 'Dela Gothic One', sans-serif; letter-spacing: .04em;
+    box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--enc);
+    transition: transform .12s, box-shadow .12s;
+}
+.oubli-pied button:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--enc); }
+.oubli-pied button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--enc); }
+.oubli-envoyer { --tr: #3d3220 !important; background: linear-gradient(160deg, #ffe08a, #f6bd36) !important; }
+.oubli-pied button:disabled { opacity: .5; cursor: default; }
+@keyframes oubli-voile { from { opacity: 0; } }
+@keyframes oubli-entre { from { opacity: 0; transform: translateY(14px) rotate(-1deg); } }
+
+@media (max-width: 760px) {
+    .pod-oubli { order: 2; height: 38px; margin-top: 24px; font-size: .74rem; }
+    .pod-oubli + .pod-actions { margin-top: 10px; }
+}
+/* Une seule ligne (Adem, 9 déc. 2026) : plusieurs noms, séparés par une virgule. */
+.oubli > .oubli-champ { grid-template-columns: 1fr; padding: 12px 18px 0; }
+.oubli > .oubli-champ input { height: 44px; }
+.oubli-info b { font-weight: 600; color: var(--enc); }
+.oubli-relu { margin: 8px 18px 0; font-size: .72rem; color: #7a7262; }

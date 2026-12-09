@@ -368,6 +368,15 @@ Trois choses à connaître :
 
 Réglé au banc `/prototypes/bomb-cadenas3`, qui recrache le CSS exact.
 
+🚩 **« Signaler un oubli »** (podium de BombAnime, 9 déc. 2026). Au-dessus de Rejouer/Retour,
+pour **tous** les joueurs, une fois par partie (`bombanime.suggestionUsed`). Il remplace le
+petit bouton de suggestion de la v2, réservé à l'hôte, que personne ne cliquait. Modal papier
+d'**une seule ligne** : plusieurs noms se séparent par une virgule (dix au plus, doublons
+retirés). Ce qu'on signale suit la série (`oubliGenre`) : une œuvre en Manganime, un studio
+en Studio, un personnage partout ailleurs. Envoi par `/bombanime/player-suggestion`, donc dans
+l'onglet Suggestions du panneau. ⚠️ La route est ouverte à tous : elle borne ce qui entre en
+base (80 / 60 / 40 caractères).
+
 ⚠️ **Le multiplicateur du Rush compte les RÉPONSES, jamais les points.** Un cran toutes les dix
 bonnes réponses d'affilée : dix réponses valent dix points et ouvrent le ×2, dix de plus en valent
 vingt — on est donc à **trente points quand le ×3 s'ouvre**, soixante pour le ×4. Compter le palier
@@ -2482,6 +2491,70 @@ occasions de casser le filet. À nettoyer un jour, hors d'un chantier.
 - Les joueurs sont identifiés par `playerId` (pseudo invité) **et** `socket.id` (volatile).
 - Le serveur est **autoritaire** : toute validation de réponse se fait côté serveur, le client
   n'affiche que le résultat.
+
+## 📝 L'écran du quiz — un module à part (8-9 déc. 2026)
+
+Le Classique (solo et camps) n'est plus dessiné par le gabarit Vue : `home.html` ne pose qu'un
+conteneur vide `<div class="qz" id="qz" ref="qz">`, et **`src/script/quiz-ecran.js`** le remplit
+(`QuizEcran.maj(etat, el, rappels)`). Feuille : **`src/style/home-quiz.css`**, tout sous `.qz`,
+animations préfixées `qz-`. Porté depuis le banc `/prototypes/quiz-refonte`.
+
+- ⚠️ **Tout part de la calculée `etatQuiz` (app.js)**, et un observateur `flush: 'post'` appelle
+  `maj`. Elle ne doit **JAMAIS lire `timeRemaining`, `timerProgress` ni un compte à rebours** :
+  elle se recalculerait à chaque image. Le chrono tourne DANS le module, sur `finA` (`qzFin`).
+- Vue ne touche jamais à l'intérieur du conteneur (il n'a pas d'enfant dans le gabarit) : le
+  module rend en entier à chaque question, puis ne fait que poser des classes.
+- Les boutons repassent par `qzRappels()` (réponse, jokers, suivante, auto, quitter, signaler) :
+  le module ne parle jamais au serveur.
+- Thème nuit par défaut, papier au choix (`localStorage` `sm-quiz-theme`).
+- **Ordinateur** : « Auto » (une icône) et « Question suivante » (style *Encre*) vivent **sous le
+  panneau de droite**, à sa largeur et sous la même inclinaison — elle est posée sur la PILE
+  (`.cote-pile`), pas sur chacun, sinon les bords se décalent de 2-3 px. La case du panneau garde
+  une hauteur minimale et le pose en bas : sans elle les boutons sauteraient à la révélation.
+  **Téléphone** : « Suivante » reste dans la barre du bas, et pas d'Auto.
+  Les deux boutons ne paraissent **qu'à la révélation**, avec le panneau, et repartent avec lui
+  (`visibility` : leur place reste réservée).
+- La sortie (« Quitter », pour l'hôte comme pour les joueurs) est **fixée tout en bas à
+  gauche** de la page.
+- ⏱️ **Révélation anticipée** (`server.js`, `armerRevelation` / `revelerSiToutLeMondeARepondu`) :
+  dès que tous ceux qui PEUVENT répondre l'ont fait, la question se révèle 600 ms plus tard sans
+  attendre le chrono. ⚠️ Le minuteur de révélation vit dans le salon (`minuteurRevelation`) et
+  s'annule : laissé filer, il tombait pendant la question SUIVANTE et la révélait avec la bonne
+  réponse de la précédente. « Peut répondre » reprend exactement la porte de `submit-answer`
+  (branché, pas parti, pas éliminé en vies) — en cas de doute on inclut, le pire est d'attendre
+  le chrono. Pas d'anticipation pendant le départage en camps, qui a son propre circuit.
+- Survol des réponses « Lame » (sur `::after` — `::before` porte la barre des % à la révélation).
+  Choisi sur un banc `/prototypes/quiz-boutons`, supprimé une fois le choix porté.
+- ⚠️ **Les jokers passent UNIQUEMENT par l'état** : le 50/50 et le Joker remplissent
+  `reponsesMasquees`, que `etatQuiz` transmet au module (`masquees`). Ce champ et `jetonRefuse`
+  ont longtemps vécu **par erreur DANS l'objet `questionResults`** de `data()` — une insertion
+  tombée dans la mauvaise accolade. Vue ne les suivait donc pas : le joker se décomptait, le
+  serveur le validait, et rien ne s'éteignait à l'écran. L'ancien écran le masquait parce qu'il
+  posait ses classes à la main dans le DOM. Un champ ajouté à `data()` se vérifie avec
+  `Object.hasOwn(vm.$data, 'champ')`, pas en lisant le code.
+- ⚠️ Et 50/50 / Joker ne s'appliquent **qu'à `bonus-validated`** : il leur faut la bonne
+  réponse, que seul le serveur envoie. `applyBonusEffect` ne traite plus que bouclier et ×2.
+- La colonne de droite est invisible pendant la question mais garde sa hauteur : elle est en
+  `pointer-events: none` (sauf ses contenus), sinon elle recouvre les jokers qui en dépassent.
+- Le conteneur `#qz` a un fond de repli (`var(--fond, #0e0c09)`) : il est monté au lancement
+  mais ne reçoit son thème qu'à la première question, et l'on voyait passer les particules.
+  ⚠️ **Il ne doit JAMAIS être caché vide** : un `.qz:empty { display: none }` a longtemps
+  été LA cause du flash de particules entre le salon et la partie — le salon disparaît au
+  lancement, le conteneur reste vide jusqu'au premier état, et caché il laissait voir
+  `#particles-js`. Le repli suit le thème choisi : `quiz-ecran.js` pose
+  `data-qz-theme` sur `<html>`, sinon un joueur en papier voyait un éclair sombre.
+  Le `fadeInUp` de `.content-section` est aussi coupé, dans tous les modes.
+- 📣 **« X a répondu »** (ordinateur seulement, cinq au plus, ~3 s chacune) :
+  `notifReponse` dans app.js, sur l'événement `player-answered`, qui porte désormais
+  `playerId`, `avatarUrl` et `team` — jamais le choix. ⚠️ Le calque `#qz-notifs` vit sur
+  `<body>`, HORS de `#qz` : le module refait tout son contenu à chaque question et
+  emporterait les notifs en cours ; ses couleurs de thème sont donc redites dans
+  `home-quiz.css`. Le pseudo passe par `textContent`, jamais en HTML. Retenu au banc
+  `/prototypes/quiz-direct` (piste 3, parmi sept façons de dire qui répond).
+- L'ancien CSS (`v2q-*`, `v2-hud`, `v2-hostbar`) a été purgé de `home.css` le 9 déc. 2026 :
+  seules les règles dont TOUTES les classes avaient disparu du dépôt. Celles qui restent servent
+  encore (podium, feuilles de statistiques). La section qui suit décrit l'ANCIEN clic : le
+  nouvel écran a ses propres sons (`SFX` dans le module, synthétisés dans le contexte de son.js).
 
 ## Le clic sur une réponse du quiz
 

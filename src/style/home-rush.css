@@ -1822,3 +1822,151 @@
     .rush-ban b { font-size: 2.4rem; }
     .rush-ban i { font-size: 2.8rem; }
 }
+
+/* ════════════════════════════════════════════════════════════════════
+   🖼️ LA GALERIE DE FIN, EN PAPIER (9 déc. 2026)
+   ════════════════════════════════════════════════════════════════════
+   Adem : « refonte DA papier, un peu plus gros, et leur nom aussi ». Même
+   grammaire que le podium sous lequel elle s'ouvre (home-podium.css) :
+   papier crème, encre, pavé à TRANCHE (ombres d'un pixel empilées), bandeau
+   d'encre en tête. Couche posée PAR-DESSUS les règles d'origine : la retirer
+   rend la galerie de nuit d'avant, intacte.
+   ⚠️ Les liserés restent des calques `::after` par-dessus l'image — voir plus
+   haut pourquoi une ombre intérieure sur la boîte ne se voit pas. */
+.rush-gal {
+    --pap: #f2ece0; --pap2: #e9e1cf; --enc: #111; --gr: #8a8172; --or: #f5c542;
+    --ok: #1f8a55; --ko: #c8102e; --jk: #c98a0c;
+    background: rgba(5, 5, 7, 0.84);
+}
+.rush-gal-boite {
+    width: min(62rem, 94vw);
+    max-height: min(88vh, 54rem);
+    background: var(--pap);
+    border: 3px solid var(--enc);
+    border-radius: 0;
+    transform: rotate(-0.4deg);
+    box-shadow: 1px 1px 0 var(--gr), 2px 2px 0 var(--gr), 3px 3px 0 var(--gr), 4px 4px 0 var(--gr),
+                5px 5px 0 var(--gr), 6px 6px 0 var(--enc), 18px 24px 44px #000c;
+    animation-name: rushGalPapier;
+}
+@keyframes rushGalPapier {
+    from { opacity: 0; transform: rotate(-0.4deg) translateY(1.2rem) scale(0.97); }
+    to   { opacity: 1; transform: rotate(-0.4deg); }
+}
+
+/* Le bandeau d'encre */
+.rush-gal-tete {
+    background: var(--enc);
+    border-bottom: 0;
+    padding: 0.95rem 1.3rem 0.9rem;
+    gap: 0.9rem;
+}
+.rush-gal-kj { font: 400 1.7rem/1 'Yuji Syuku', serif; color: #e3393b; }
+.rush-gal-titre {
+    font: 400 1.3rem/1 'Dela Gothic One', sans-serif;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--pap);
+}
+
+/* Le bilan : trois étiquettes de papier, la couleur de chaque issue sur son chiffre */
+.rush-gal-bilan {
+    gap: 0.35rem;
+    margin-left: 0.4rem;
+    font: 700 0.78rem 'Rajdhani', sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(242, 236, 224, 0.6);
+}
+.rush-gal-bilan i { font: 400 1.35rem/1 'Bebas Neue', sans-serif; letter-spacing: 0.02em; }
+.rush-gal-bilan i.ok { color: #4fd08e; }
+.rush-gal-bilan i.ko { color: #ff6b7d; }
+.rush-gal-bilan i.jk { color: var(--or); }
+.rush-gal-bilan em { opacity: 0.35; margin: 0 0.25rem; }
+
+.rush-gal-fermer {
+    width: 2.3rem; height: 2.3rem;
+    background: var(--pap);
+    border: 2.5px solid var(--pap);
+    border-radius: 0;
+    box-shadow: 3px 3px 0 #000;
+    transition: transform 0.12s, box-shadow 0.12s, background 0.12s;
+}
+.rush-gal-fermer:hover { background: var(--or); border-color: var(--or); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #000; }
+.rush-gal-fermer svg { width: 1rem; height: 1rem; stroke: var(--enc); stroke-width: 2.6; }
+
+/* La grille : des vignettes nettement plus grandes */
+.rush-gal-defile {
+    padding: 1.4rem 1.5rem 1.7rem;
+    background:
+        radial-gradient(circle at 1px 1px, rgba(17, 17, 17, 0.07) 1px, transparent 1.4px) 0 0 / 14px 14px,
+        var(--pap);
+    scrollbar-color: var(--enc) transparent;
+}
+.rush-gal-grille {
+    grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr));
+    gap: 1.4rem 1.1rem;
+}
+
+/* La vignette : un portrait sous cadre d'encre, posé sur sa tranche */
+.rush-gal-vue {
+    border-radius: 0;
+    background: var(--pap2);
+    border: 2.5px solid var(--enc);
+    box-shadow: 1px 1px 0 var(--gr), 2px 2px 0 var(--gr), 3px 3px 0 var(--enc);
+}
+.rush-gal-carte:nth-child(3n) .rush-gal-vue { transform: rotate(0.8deg); }
+.rush-gal-carte:nth-child(3n+1) .rush-gal-vue { transform: rotate(-0.6deg); }
+
+/* L'issue : un liseré franc à l'intérieur du cadre, et une pastille-tampon au coin */
+.rush-gal-vue::after { border-radius: 0; box-shadow: none; }
+.rush-gal-carte.trouve .rush-gal-vue::after { box-shadow: inset 0 0 0 4px var(--ok); }
+.rush-gal-carte.joker  .rush-gal-vue::after { box-shadow: inset 0 0 0 4px var(--jk); }
+.rush-gal-carte.rate   .rush-gal-vue::after { box-shadow: inset 0 0 0 4px var(--ko), inset 0 0 2.6rem rgba(200, 16, 46, 0.35); }
+.rush-gal-vue::before {
+    position: absolute; z-index: 1; top: 6px; right: 6px;
+    width: 1.45rem; height: 1.45rem; display: grid; place-items: center;
+    font: 700 0.85rem/1 'Rajdhani', sans-serif; color: #fff;
+    border: 2px solid var(--enc); box-shadow: 2px 2px 0 var(--enc);
+    transform: rotate(6deg);
+}
+.rush-gal-carte.trouve .rush-gal-vue::before { content: '✓'; background: var(--ok); }
+.rush-gal-carte.rate   .rush-gal-vue::before { content: '✗'; background: var(--ko); }
+.rush-gal-carte.joker  .rush-gal-vue::before { content: '↷'; background: var(--jk); }
+
+/* Le nom, plus grand, à l'encre — la série dessous, en gris de papier */
+.rush-gal-carte b {
+    margin-top: 0.6rem;
+    font: 700 1rem/1.15 'Rajdhani', sans-serif;
+    letter-spacing: 0.01em;
+    color: var(--enc);
+}
+.rush-gal-carte.rate b { color: var(--ko); }
+.rush-gal-carte u {
+    margin-top: 0.12rem;
+    font: 700 0.7rem/1.2 'Rajdhani', sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gr);
+}
+
+@media (max-width: 600px) {
+    .rush-gal-boite { transform: none; animation-name: rushGalBoite; }
+    .rush-gal-tete { padding: 0.8rem 0.9rem; gap: 0.55rem; flex-wrap: wrap; }
+    .rush-gal-kj { font-size: 1.35rem; }
+    .rush-gal-titre { font-size: 1rem; }
+    .rush-gal-bilan { order: 3; flex-basis: 100%; margin-left: 0; font-size: 0.68rem; }
+    .rush-gal-bilan i { font-size: 1.15rem; }
+    .rush-gal-defile { padding: 1rem 0.9rem 1.2rem; }
+    .rush-gal-grille { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 1rem 0.75rem; }
+    .rush-gal-carte b { font-size: 0.86rem; }
+    .rush-gal-carte u { font-size: 0.6rem; }
+    .rush-gal-vue::before { width: 1.2rem; height: 1.2rem; font-size: 0.72rem; top: 4px; right: 4px; }
+}
+
+/* ── Le chrono un cran plus petit et un cran plus bas (Adem, 9 déc. 2026) ──
+   −4 px sur le nombre (46 → 42 px à 16 px de racine), +3 px vers le bas. */
+@media (min-width: 601px) {
+    .rush-chrono { top: calc(1.45rem + 3px); }
+    .rush-chrono-n { font-size: calc(2.875rem - 4px); }
+}

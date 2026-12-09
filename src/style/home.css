@@ -2393,50 +2393,6 @@ body {
    RESPONSIVE MOBILE
    ============================================ */
 
-/* ========== EFFETS DES BONUS SUR LES RÉPONSES ========== */
-.answer-btn.bonus-5050-hidden {
-    opacity: 0.3;
-    pointer-events: none;
-    filter: grayscale(1);
-}
-
-
-.answer-btn.bonus-5050-hidden::before,
-.answer-btn.bonus-5050-hidden::after {
-    opacity: 0.2;
-    filter: grayscale(1);
-}
-
-.answer-btn.bonus-revealed {
-    border-color: var(--success-color) !important;
-    background: rgba(16, 185, 129, 0.15) !important;
-    box-shadow: 0 0 1.25rem rgba(16, 185, 129, 0.3);
-    animation: revealPulse 1s ease-in-out infinite;
-}
-
-@keyframes revealPulse {
-
-    0%,
-    100% {
-        box-shadow: 0 0 1.25rem rgba(16, 185, 129, 0.3);
-    }
-
-    50% {
-        box-shadow: 0 0 1.875rem rgba(16, 185, 129, 0.5);
-    }
-}
-
-/* ========== RESPONSIVE MOBILE ========== */
-@media (max-width: 38.375rem) {
-
-    /* Jauge cachée sur mobile */
-
-    /* Box bonus repositionnée */
-
-
-}
-
-
 /* 🆕 Indicateur Bouclier */
 
 @keyframes shieldPulse {
@@ -3036,40 +2992,6 @@ body {
         transform: translateY(100vh) rotate(720deg);
         opacity: 0;
     }
-}
-
-/* ========== RESPONSIVE MOBILE ========== */
-@media (max-width: 38.375rem) {
-
-
-    /* 🔥 PODIUM EN LIGNE (côte à côte) sur mobile */
-
-    /* Réinitialiser l'ordre pour mobile : 3-1-2 (gauche-centre-droite) */
-
-
-    /* 🔥 CARTES PLUS PETITES */
-
-
-    /* Badge plus petit */
-
-
-    /* Nom plus petit */
-
-
-    /* Score plus petit */
-
-
-    /* Stats en dessous */
-
-
-    /* Bouton */
-
-    /* Égalité sur mobile */
-
-
-    /* Aucun gagnant sur mobile */
-
-
 }
 
 /* 🔥 TRÈS PETITS ÉCRANS (<380px) */
@@ -13199,34 +13121,6 @@ input, textarea,
     .v2-start .v2-start-txt { max-width: 14rem; opacity: 1; }
 }
 
-/* ── Barre de contrôle de l'hôte pendant la partie ── */
-.v2-hostbar {
-    position: fixed;
-    right: clamp(0.8rem, 2vw, 1.6rem);
-    bottom: clamp(0.8rem, 2vw, 1.6rem);
-    z-index: 60;
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.45rem;
-    background: rgba(12, 12, 14, 0.88);
-    border: 0.06rem solid rgba(255, 255, 255, 0.1);
-    border-radius: 2.5rem;
-    box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.5);
-}
-
-
-.v2-hostbar-err {
-    padding: 0 0.6rem;
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--error-color);
-}
-
-@media (max-width: 768px) {
-    .v2-hostbar { left: 50%; right: auto; transform: translateX(-50%); }
-}
-
 /* ============================================
    🆕 v2 — PANEL DE QUESTION
    Reprend le visuel de l'ancien panel hôte, resserré et centré,
@@ -13258,137 +13152,7 @@ input, textarea,
 /* Onglet « Question X » */
 
 /* Timer circulaire */
-.v2q-timer {
-    position: absolute;
-    top: 0.9rem;
-    right: 0.9rem;
-    width: 3rem;
-    height: 3rem;
-}
-
-.v2q-timer-ring {
-    position: absolute;
-    inset: 0;
-    border: 0.09rem solid rgba(240, 192, 64, 0.3);
-    border-radius: 50%;
-}
-
-.v2q-timer-svg {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 2.4rem;
-    height: 2.4rem;
-    transform: translate(-50%, -50%) rotate(-90deg);
-}
-
-.v2q-timer-bg { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 4; }
-
-.v2q-timer-progress {
-    fill: none;
-    stroke: #f0c040;
-    stroke-width: 4;
-    stroke-linecap: round;
-    stroke-dasharray: 226;
-    filter: drop-shadow(0 0 0.3rem rgba(240, 192, 64, 0.5));
-    transition: stroke-dashoffset 0.3s linear, stroke 0.3s ease;
-}
-
-.v2q-timer.warning .v2q-timer-progress { stroke: #ff6b6b; filter: drop-shadow(0 0 0.4rem rgba(255, 107, 107, 0.6)); }
-.v2q-timer.done .v2q-timer-progress { stroke: var(--success-color); }
-
-.v2q-timer-num {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1rem;
-    font-weight: 700;
-    color: #f0c040;
-    text-shadow: 0 0 0.6rem rgba(240, 192, 64, 0.5);
-}
-
-.v2q-timer.warning .v2q-timer-num { color: #ff6b6b; }
-.v2q-timer.done .v2q-timer-num { color: var(--success-color); }
-
-.v2q-timer-symbols {
-    position: absolute;
-    inset: 0;
-    animation: v2qRotate 20s linear infinite;
-}
-
-.v2q-timer-symbols span {
-    position: absolute;
-    font-size: 0.45rem;
-    color: rgba(240, 192, 64, 0.5);
-}
-
-.v2q-timer-symbols span:nth-child(1) { top: -0.15rem; left: 50%; transform: translateX(-50%); }
-.v2q-timer-symbols span:nth-child(2) { right: -0.15rem; top: 50%; transform: translateY(-50%); }
-.v2q-timer-symbols span:nth-child(3) { bottom: -0.15rem; left: 50%; transform: translateX(-50%); }
-.v2q-timer-symbols span:nth-child(4) { left: -0.15rem; top: 50%; transform: translateY(-50%); }
-
-@keyframes v2qRotate { to { transform: rotate(360deg); } }
-
-/* Badges série / difficulté */
-.v2q-badges {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    margin: 0.75rem 0 1.95rem;
-}
-
-.v2q-serie {
-    padding: 0.42rem 0.95rem;
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.08);
-    border: 0.06rem solid rgba(255, 255, 255, 0.15);
-    border-radius: 0.32rem;
-}
-
-.v2q-diff {
-    padding: 0.42rem 0.95rem;
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    border-radius: 0.32rem;
-    color: var(--success-color);
-    background: rgba(16, 185, 129, 0.1);
-    border: 0.06rem solid rgba(16, 185, 129, 0.25);
-}
-
-.v2q-diff.diff-medium   { color: #fbbf24; background: rgba(251, 191, 36, 0.1);  border-color: rgba(251, 191, 36, 0.25); }
-.v2q-diff.diff-hard     { color: #fb923c; background: rgba(251, 146, 60, 0.1);  border-color: rgba(251, 146, 60, 0.25); }
-.v2q-diff.diff-veryhard { color: #f87171; background: rgba(248, 113, 113, 0.1); border-color: rgba(248, 113, 113, 0.25); }
-.v2q-diff.diff-extreme  { color: #e879f9; background: rgba(232, 121, 249, 0.1); border-color: rgba(232, 121, 249, 0.25); }
-
-/* Question */
-.v2q-question {
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: 1.16rem;
-    font-weight: 600;
-    line-height: 1.55;
-    text-align: center;
-    color: var(--text-primary);
-    margin-bottom: 1.8rem;
-}
-
 /* Réponses */
-.v2q-answers { display: flex; flex-direction: column; gap: 0.75rem; }
-
-.v2q-answers.six {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.65rem;
-}
-
 .v2q-answer {
     position: relative;
     overflow: hidden;
@@ -13423,16 +13187,6 @@ input, textarea,
 }
 
 .v2q-answer:disabled { cursor: default; }
-
-.v2q-answer-text {
-    position: relative;
-    z-index: 1;
-    flex: 1;
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: var(--text-primary);
-    text-align: left;
-}
 
 /* Repère de réponse : une forme colorée, sans lettre */
 .v2q-mark {
@@ -13474,19 +13228,6 @@ input, textarea,
     .v2q-answer:hover:not(:disabled)::before { width: 100%; }
 }
 
-.v2q-answer-pct { z-index: 1; }
-
-.v2q-answer-pct {
-    position: absolute;
-    right: 0.85rem;
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 0.95rem;
-    color: rgba(255, 255, 255, 0.6);
-    animation: v2qPct 0.5s ease both;
-}
-
-@keyframes v2qPct { from { opacity: 0; transform: translateX(0.4rem); } to { opacity: 1; transform: none; } }
-
 /* États */
 .v2q-answer.selected { border-color: rgba(255, 215, 0, 0.75); background: rgba(255, 215, 0, 0.1); }
 
@@ -13496,15 +13237,12 @@ input, textarea,
     box-shadow: 0 0 1.2rem rgba(16, 185, 129, 0.16);
 }
 
-.v2q-answer.correct .v2q-answer-pct { color: var(--success-color); }
 .v2q-answer.wrong { opacity: 0.4; }
 .v2q-answer.wrong.selected { opacity: 0.75; border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.1); }
 
 @media (max-width: 768px) {
     .v2q-panel { padding: 2.2rem 1rem 1.2rem; }
-    .v2q-question { font-size: 0.92rem; }
-    .v2q-answers.six { grid-template-columns: 1fr; }
-}
+    }
 
 
 @keyframes v2Shake {
@@ -13908,78 +13646,8 @@ input, textarea,
 
 .game-section:not(.no-animation) .question-container-wrapper { min-height: 0; margin-top: -3.7rem; }
 
-/* ============================================
-   🆕 v2 — HUD DE PARTIE (variante « arête vivante »)
-   Le panel ne porte plus que la question : le numéro et l'état du joueur
-   passent aux angles de l'écran, la jauge de combo devient le bord du panel.
-   ============================================ */
-.v2-hud {
-    position: fixed;
-    top: clamp(1.5rem, 3.4vh, 2.6rem);
-    right: clamp(1.8rem, 3.4vw, 3.2rem);
-    z-index: 30;
-    display: flex;
-    align-items: center;
-    pointer-events: none;
-}
-
-.v2-hud-etat { display: flex; align-items: center; }
-
-.v2-hud-points {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-family: 'Bebas Neue', 'Russo One', sans-serif;
-    font-size: 2.1rem;
-    line-height: 1;
-    color: var(--neon-primary);
-    text-shadow: 0 0 0.8rem rgba(255, 215, 0, 0.45);
-    font-variant-numeric: tabular-nums;
-}
-
 /* Éclat à quatre branches, plutôt qu'un « pts » écrit */
-.v2-hud-pts-mark {
-    width: 1.15rem;
-    height: 1.15rem;
-    fill: var(--neon-primary);
-    filter: drop-shadow(0 0 0.5rem rgba(255, 215, 0, 0.6));
-    transition: transform 0.3s ease;
-}
-
-.v2-hud-points.pulse .v2-hud-pts-n { animation: v2qPtsPop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
-.v2-hud-points.pulse .v2-hud-pts-mark { animation: v2qPtsSpin 0.6s cubic-bezier(0.2, 0.9, 0.3, 1); }
-
-@keyframes v2qPtsPop {
-    0%   { transform: scale(1); }
-    35%  { transform: scale(1.22); text-shadow: 0 0 1.4rem rgba(255, 215, 0, 0.9); }
-    100% { transform: scale(1); }
-}
-
-@keyframes v2qPtsSpin {
-    0%   { transform: rotate(0) scale(1); }
-    45%  { transform: rotate(110deg) scale(1.5); }
-    100% { transform: rotate(180deg) scale(1); }
-}
-
 /* Le gain s'envole au-dessus du compteur */
-.v2-hud-pts-delta {
-    position: absolute;
-    top: -0.2rem;
-    right: 0;
-    font-size: 1.15rem;
-    color: #7ef7c0;
-    text-shadow: 0 0 0.7rem rgba(110, 231, 183, 0.7);
-    pointer-events: none;
-    animation: v2qPtsRise 0.95s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
-}
-
-@keyframes v2qPtsRise {
-    0%   { opacity: 0; transform: translateY(0.5rem) scale(0.8); }
-    25%  { opacity: 1; transform: translateY(-0.6rem) scale(1.1); }
-    100% { opacity: 0; transform: translateY(-2.2rem) scale(0.95); }
-}
-
 /* Les cœurs quittent le panel pour l'angle haut droit */
 .v2q-lives {
     position: static;
@@ -13987,121 +13655,12 @@ input, textarea,
     gap: 0.34rem;
 }
 
-/* ── Arête vivante : la jauge de combo occupe le bord haut du panel ── */
-.v2q-edge {
-    position: absolute;
-    top: -0.06rem;
-    left: -0.06rem;
-    right: -0.06rem;
-    height: 0.24rem;
-    border-radius: 1rem 1rem 0 0;
-    background: rgba(255, 255, 255, 0.06);
-    /* Le remplissage est droit : sans rognage, ses coins débordaient
-       des angles arrondis du panel. */
-    overflow: hidden;
-}
-
-.v2q-edge-fill {
-    height: 100%;
-    border-radius: 1rem 0 0 0;
-    background: linear-gradient(90deg, var(--accent-color), var(--neon-primary));
-    box-shadow: 0 0 0.8rem rgba(255, 190, 40, 0.6);
-    transition: width 0.55s cubic-bezier(0.2, 0.9, 0.25, 1);
-}
-
-@media (max-width: 768px) {
-    .v2-hud { top: 0.8rem; left: 0.8rem; right: 0.8rem; }
-    .v2-hud-points { font-size: 1.55rem; }
-}
-
 /* ============================================
    🆕 v2 — PALIERS DE COMBO, NUMÉRO ET COMMANDES
    ============================================ */
 
 /* Le palier se lit à la couleur : or, puis orange, puis rouge */
-.v2q-edge-fill.lvl0 { background: linear-gradient(90deg, #ffd54a, #ffb300); box-shadow: 0 0 0.8rem rgba(255, 190, 40, 0.6); }
-.v2q-edge-fill.lvl1 { background: linear-gradient(90deg, #ffb74d, #ff7a18); box-shadow: 0 0 0.8rem rgba(255, 140, 20, 0.65); }
-.v2q-edge-fill.lvl2 { background: linear-gradient(90deg, #ff8a5c, #ff4438); box-shadow: 0 0 0.9rem rgba(255, 70, 50, 0.7); }
-
-.v2q-edge-fill.lvl3 {
-    background: linear-gradient(90deg, #ff5a5a, #e01b1b);
-    box-shadow: 0 0 1.1rem rgba(255, 45, 45, 0.8);
-    animation: v2qEdgeMax 1.6s ease-in-out infinite;
-}
-
-@keyframes v2qEdgeMax {
-    0%, 100% { box-shadow: 0 0 1rem rgba(255, 45, 45, 0.6); }
-    50%      { box-shadow: 0 0 1.8rem rgba(255, 45, 45, 0.95); }
-}
-
-/* Étapes du passage de palier : la jauge s'efface pleine, puis repart de zéro */
-.v2q-edge-fill.flush { opacity: 0; transition: opacity 0.45s ease-out; }
-.v2q-edge-fill.reset { opacity: 0; transition: none; }
-
-/* Numéro de question, posé juste au-dessus du panel */
-.v2q-qnum {
-    align-self: center;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1.95rem;
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--neon-primary);
-}
-
-/* Deux filets dégradés tiennent le numéro, sans cadre */
-.v2q-qnum::before,
-.v2q-qnum::after {
-    content: '';
-    width: 2.4rem;
-    height: 0.06rem;
-    background: linear-gradient(90deg, transparent, rgba(240, 192, 64, 0.6));
-}
-
-.v2q-qnum::after { background: linear-gradient(90deg, rgba(240, 192, 64, 0.6), transparent); }
-
-.v2q-qnum em { font-style: normal; letter-spacing: 0.06em; color: var(--text-secondary); }
-
-.v2q-cmd-btn {
-    display: grid;
-    place-items: center;
-    width: 3.2rem;
-    height: 3.2rem;
-    padding: 0;
-    color: #14100a;
-    background: linear-gradient(135deg, #ffe066, var(--accent-color));
-    border: none;
-    border-radius: 50%;
-    cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.25s ease, background 0.25s ease, color 0.25s ease;
-}
-
-.v2q-cmd-btn svg { width: 1.35rem; height: 1.35rem; }
-.v2q-cmd-btn:hover:not(:disabled) { transform: translateY(-0.15rem); box-shadow: 0 0.5rem 1.4rem rgba(255, 175, 0, 0.4); }
-
-.v2q-cmd-btn:disabled {
-    color: rgba(255, 255, 255, 0.3);
-    background: rgba(255, 255, 255, 0.05);
-    cursor: default;
-}
-
-.v2q-cmd-btn.toggle { color: var(--text-secondary); background: rgba(255, 255, 255, 0.06); }
-.v2q-cmd-btn.toggle:hover { color: var(--text-primary); }
-.v2q-cmd-btn.toggle.on { color: #14100a; background: linear-gradient(135deg, #6ee7b7, #10b981); }
-
 /* Arrêt de la partie : en bas à gauche, comme la sortie du salon */
-.v2-hostbar {
-    background: none;
-    border: none;
-    box-shadow: none;
-    padding: 0;
-    gap: 0.7rem;
-}
-
 .v2-hoststop {
     position: fixed;
     left: clamp(0.8rem, 2vw, 1.6rem);
@@ -14127,10 +13686,6 @@ input, textarea,
     background: rgba(239, 68, 68, 0.14);
     border-color: rgba(239, 68, 68, 0.45);
     transform: translateX(-0.2rem);
-}
-
-@media (max-width: 768px) {
-    .v2q-cmd-btn { width: 2.9rem; height: 2.9rem; }
 }
 
 /* ── Éclat de la vie perdue : onde et éclats, posés sur <body> ── */
@@ -14169,13 +13724,6 @@ input, textarea,
     100% { opacity: 0; transform: rotate(var(--rot)) translate(var(--dx), var(--dy)) scale(0.3); }
 }
 
-/* Numéro et panel ne font qu'un : ils entrent et sortent ensemble */
-.v2q-block {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
 /* Une fois le choix fait, les autres réponses passent en retrait */
 .v2q-answer.dim { opacity: 0.45; }
 
@@ -14184,142 +13732,6 @@ input, textarea,
    Le classement se cale sur le panel et non sur le bloc : le numéro de
    question, posé au-dessus, fausserait sinon le centrage vertical.
    ============================================ */
-.v2q-top {
-    position: absolute;
-    left: calc(100% + 3.4rem);
-    top: 50%;
-    transform: translateY(-50%);
-    width: 16.5rem;
-    animation: v2qTopIn 0.85s cubic-bezier(0.16, 0.9, 0.25, 1) 0.12s both;
-}
-
-@keyframes v2qTopIn {
-    from { opacity: 0; transform: translateY(-50%) translateX(1.6rem); }
-    to   { opacity: 1; transform: translateY(-50%); }
-}
-
-.v2q-top-t {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin-bottom: 0.9rem;
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: 0.56rem;
-    font-weight: 700;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-}
-
-.v2q-top-t::after { content: ''; flex: 1; height: 0.06rem; background: rgba(255, 255, 255, 0.1); }
-
-/* Lignes nues : ni fond ni filet, l'air suffit à séparer */
-.v2q-top-row { display: flex; align-items: baseline; gap: 0.8rem; padding: 0.66rem 0; }
-
-.v2q-top-row .rk {
-    width: 1.6rem;
-    font-family: 'Bebas Neue', 'Russo One', sans-serif;
-    font-size: 2rem;
-    line-height: 0.8;
-    color: rgba(255, 255, 255, 0.13);
-}
-
-.v2q-top-row:first-of-type .rk { color: rgba(255, 215, 0, 0.5); }
-
-/* ⚠️ « v2q-col » et non « col ». Cette colonne s appelait « col » tout court, et
-   « home-collect.css » — charge sur la meme page, apres celle-ci — donne a « .col »
-   la racine du mode Collect : « position: fixed; inset: 0; display: flex ». Chaque
-   colonne du Top 3 devenait donc une boite fixe plein cadre. Elle ne partait meme
-   pas au coin de l ecran : « .v2q-top » porte un « transform », qui fait d elle le
-   bloc conteneur de ses descendants fixes — c est le piege le plus frequent de ce
-   projet. Les deux colonnes se superposaient ainsi en haut du panneau, un pseudo
-   paraissant gras et l autre disparu, les coeurs par-dessus le repere de reponse.
-   Les cinq feuilles sont chargees ENSEMBLE sur cette page : un nom sans prefixe
-   de module y rencontre tot ou tard son homonyme. */
-.v2q-top-row .v2q-col { flex: 1; min-width: 0; }
-
-/* 🖼️ Le pseudo et son avatar forment une seule ligne. Le nom garde son
-   ellipse — « min-width: 0 » sur le conteneur, sans quoi un pseudo long
-   pousserait la vignette hors du panneau au lieu de se couper. */
-.v2q-top-row .v2q-top-id {
-    display: flex;
-    align-items: center;
-    gap: 0.38rem;
-    min-width: 0;
-}
-
-.v2q-top-row .v2q-top-av {
-    width: 1.35rem;
-    height: 1.35rem;
-    border-radius: 50%;
-    object-fit: cover;
-    flex: 0 0 auto;
-    opacity: 0.85;
-}
-
-/* Le premier du classement porte un liseré doré, comme son rang. */
-.v2q-top-row:first-of-type .v2q-top-av {
-    box-shadow: 0 0 0 1.5px rgba(255, 215, 0, 0.45);
-    opacity: 1;
-}
-
-.v2q-top-row .nm {
-    display: block;
-    font-size: 0.88rem;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.v2q-top-row.me .nm { color: var(--neon-primary); }
-
-.v2q-top-row .sub { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.18rem; }
-
-.v2q-top-row .sc {
-    font-family: 'Bebas Neue', 'Russo One', sans-serif;
-    font-size: 1.15rem;
-    font-variant-numeric: tabular-nums;
-}
-
-.v2q-top-hp { display: inline-flex; gap: 0.2rem; }
-.v2q-top-hp i { display: block; width: 0.82rem; height: 0.82rem; color: #ff5a6e; }
-.v2q-top-hp i svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: currentColor; stroke-width: 1.6; }
-.v2q-top-hp i.off { color: rgba(255, 255, 255, 0.24); }
-.v2q-top-hp i.off svg { fill: transparent; }
-
-/* Repère de la réponse choisie : la couleur porte l'information, pas un fond rouge */
-.v2q-tag {
-    flex: 0 0 auto;
-    display: grid;
-    place-items: center;
-    width: 0.95rem;
-    height: 0.95rem;
-    font-size: 0.44rem;
-    border-radius: 0.22rem;
-}
-
-.v2q-tag.m0 { color: #ffd24a; box-shadow: inset 0 0 0 0.06rem rgba(255, 210, 74, 0.5); }
-.v2q-tag.m1 { color: #7fb4ff; box-shadow: inset 0 0 0 0.06rem rgba(127, 180, 255, 0.5); }
-.v2q-tag.m2 { color: #6ee7b7; box-shadow: inset 0 0 0 0.06rem rgba(110, 231, 183, 0.5); }
-.v2q-tag.m3 { color: #d8b4fe; box-shadow: inset 0 0 0 0.06rem rgba(216, 180, 254, 0.5); }
-.v2q-tag.m4 { color: #fca5a5; box-shadow: inset 0 0 0 0.06rem rgba(252, 165, 165, 0.5); }
-.v2q-tag.m5 { color: #fdba74; box-shadow: inset 0 0 0 0.06rem rgba(253, 186, 116, 0.5); }
-.v2q-tag.afk { color: rgba(255, 255, 255, 0.22); box-shadow: inset 0 0 0 0.06rem rgba(255, 255, 255, 0.14); }
-.v2q-tag.juste { box-shadow: inset 0 0 0 0.06rem currentColor, 0 0 0.5rem -0.05rem currentColor; }
-
-.v2q-top-me .v2q-moi-d { margin-left: 0.4rem; }
-
-.v2q-top-me {
-    margin-top: 1rem;
-    padding-top: 0.8rem;
-    border-top: 0.06rem solid rgba(255, 255, 255, 0.08);
-    font-size: 0.74rem;
-    color: var(--text-secondary);
-}
-
-.v2q-top-me b { font-family: 'Bebas Neue', 'Russo One', sans-serif; font-size: 1.2rem; color: var(--neon-primary); }
-
 /* Bouton de détail, en pendant du classement */
 /* ── La colonne de pastilles, à gauche du panneau ──
    Détail, classement, signalement, preuve. Elles étaient posées une par une, à
@@ -14332,67 +13744,6 @@ input, textarea,
    centre. Le bouton de classement en fait partie : il est « display: none » sur
    grand écran, donc il ne compte pas dans la colonne, et rejoint la rangée tout
    seul dès qu'elle se couche. */
-.v2q-cote {
-    position: absolute;
-    right: calc(100% + 3.4rem);
-    top: 50%;
-    transform: translateY(-50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    /* Le même écart entre les trois : la pastille de signalement portait une
-       marge en plus pour se détacher, elle ne la porte plus. Tout se règle ici.
-       La colonne est centrée par « translateY(-50%) » : elle grandit de cet
-       écart et se recentre toute seule. */
-    gap: 1.9rem;
-    /* 0,38 s et non 0,85 : à presque une seconde, ce n'était plus un glissement
-       mais une entrée, et l'œil avait le temps de la suivre. Le retard cale les
-       deux icônes sur le drapeau, qui se plante à 0,3 s. */
-    animation: v2qStatsIn 0.38s cubic-bezier(0.16, 0.9, 0.25, 1) 0.26s both;
-}
-
-@keyframes v2qStatsIn {
-    from { opacity: 0; transform: translateY(-50%) translateX(-0.75rem); }
-    to   { opacity: 1; transform: translateY(-50%); }
-}
-
-/* ⚠️ Le disque vit sur un PSEUDO-ÉLÉMENT, et c'est lui seul qui grandit au
-   survol. Le « transform: scale » portait auparavant sur le bouton : un bouton
-   en « display: grid » recale son contenu pendant la mise à l'échelle, et le SVG
-   centré glissait d'une fraction de pixel vers la gauche avant de revenir d'un
-   coup au relâchement. Même effet visuel, sans le tressaillement. */
-.v2q-stats-btn {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 3rem;
-    height: 3rem;
-    padding: 0;
-    color: var(--text-secondary);
-    background: none;
-    border: 0;
-    cursor: pointer;
-    transition: color 0.25s ease;
-}
-.v2q-stats-btn::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.035);
-    border: 0.06rem solid rgba(255, 255, 255, 0.1);
-    transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
-}
-
-.v2q-stats-btn svg { position: relative; width: 1.3rem; height: 1.3rem; }
-
-.v2q-stats-btn:hover { color: var(--neon-primary); }
-.v2q-stats-btn:hover::before {
-    transform: scale(1.06);
-    background: rgba(255, 215, 0, 0.07);
-    border-color: rgba(255, 215, 0, 0.45);
-}
-
 /* ============================================
    🆕 v2 — FEUILLE DE DÉTAIL DE LA QUESTION
    ============================================ */
@@ -14496,46 +13847,7 @@ input, textarea,
 .v2q-ring-leg .li.juste .lbl { color: var(--neon-primary); font-weight: 600; }
 .v2q-ring-leg .n { font-family: 'Bebas Neue', 'Russo One', sans-serif; font-size: 1.05rem; color: var(--text-secondary); }
 
-/* Sous 1200 px le classement passe sous le panel, et le bouton rejoint le bord */
-@media (max-width: 1200px) {
-    .v2q-top {
-        position: static;
-        transform: none;
-        width: 100%;
-        margin-top: 1.6rem;
-        animation: none;
-    }
-}
-
-/* En mode vies, le repère de réponse remplace le score : il devient lisible */
-.v2q-tag.big {
-    width: 1.7rem;
-    height: 1.7rem;
-    font-size: 0.82rem;
-    border-radius: 0.4rem;
-}
-
-/* Le plus rapide, sous le classement — vu de tous */
-.v2q-top-fast {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    margin-top: 0.9rem;
-    padding: 0.5rem 0.6rem;
-    font-size: 0.74rem;
-    background: rgba(255, 215, 0, 0.06);
-    border-left: 0.12rem solid rgba(255, 215, 0, 0.6);
-    border-radius: 0 0.4rem 0.4rem 0;
-}
-
-.v2q-top-fast svg { flex: 0 0 auto; width: 0.85rem; height: 0.85rem; color: var(--neon-primary); }
-.v2q-top-fast .nm { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.v2q-top-fast em { font-style: normal; font-family: 'Bebas Neue', 'Russo One', sans-serif; font-size: 1rem; color: var(--neon-primary); }
-
-.v2q-top-me { margin-top: 1.45rem; }
-
 /* Bebas Neue ne dessine que des capitales : les unités reprennent la police du texte */
-.v2q-top-fast em small,
 .v2q-fastest em small,
 .v2q-key b small {
     font-family: 'Poppins', sans-serif;
@@ -14547,9 +13859,6 @@ input, textarea,
 
 .v2q-key b small { font-size: 0.9rem; }
 
-/* Le rang du joueur se centre sous le classement */
-.v2q-top-me { text-align: center; }
-
 /* ============================================
    🆕 v2 — PASSE MOBILE
    Une seule section, en fin de feuille, pour que les surcharges
@@ -14558,13 +13867,6 @@ input, textarea,
 
 /* La scène épouse le panel : c'est elle qui sert de repère au classement
    et au bouton de détail, pour que le numéro de question ne décale rien. */
-.v2q-stage { position: relative; }
-
-@media (max-width: 1200px) {
-    /* Repassés en flux, ils atterrissent maintenant sous le panel et non dedans */
-    .v2q-top { max-width: 26rem; margin-left: auto; margin-right: auto; }
-}
-
 @media (max-width: 768px) {
 
     /* ── Accueil ───────────────────────────── */
@@ -14637,9 +13939,6 @@ input, textarea,
     .v2-back:hover, .v2-back.left:hover { transform: none; }
 
 
-    /* ── En jeu : l'état du joueur reste calé à droite ── */
-    .v2-hud { left: auto; right: 0.9rem; top: 0.9rem; }
-
     /* ── Bas d'écran : deux rangées, plus aucun empilement ──
        Rang bas    : sortie (gauche) · jetons (centre)
        Rang au-dessus : défis et détail (gauche) · commandes de l'hôte (droite) */
@@ -14655,20 +13954,7 @@ input, textarea,
     .v2-hoststop { left: 0.9rem; bottom: 0.9rem; width: 2.2rem; height: 2.2rem; }
     .v2-hoststop svg { width: 1rem; height: 1rem; }
 
-    .v2-hostbar {
-        left: auto;
-        right: 0.9rem;
-        bottom: 4.6rem;
-        transform: none;
-        gap: 0.5rem;
-    }
-    .v2q-cmd-btn { width: 2.7rem; height: 2.7rem; }
-    .v2q-cmd-btn svg { width: 1.15rem; height: 1.15rem; }
-
     .challenges-mobile-icon { bottom: 4.6rem !important; left: 0.9rem !important; }
-
-    .v2q-stats-btn { width: 2.7rem; height: 2.7rem; }
-    .v2q-stats-btn svg { width: 1.15rem; height: 1.15rem; }
 
     /* Le panel doit s'arrêter au-dessus des commandes */
     .game-section:not(.no-animation) .question-container-wrapper {
@@ -14747,57 +14033,16 @@ input, textarea,
 
     /* Des réponses plus compactes : c'est là qu'on gagne le plus de hauteur */
     .v2q-answer { padding: 1.05rem 2.4rem 1.05rem 0.85rem; }
-    .v2q-answers { gap: 0.55rem; }
-
-    /* À six, la dernière passait sous la barre de bonus : elles seules se
-       resserrent, les questions à quatre gardent leur confort. La hauteur
-       d'une ligne compte six fois ici, donc l'interligne autant que la taille
-       du texte — et la pastille de repère fixait un plancher qu'aucun rognage
-       de marge ne pouvait franchir. */
-    .v2q-answers.six { gap: 0.32rem; }
-
-    .v2q-answers.six .v2q-answer {
-        padding: 0.55rem 1.5rem 0.55rem 0.6rem;
-        gap: 0.55rem;
-        border-radius: 0.5rem;
-    }
-
-    .v2q-answers.six .v2q-mark {
-        width: 1.4rem;
-        height: 1.4rem;
-        font-size: 0.62rem;
-        border-radius: 0.34rem;
-    }
-
-    .v2q-answers.six .v2q-answer-text { font-size: 0.82rem; line-height: 1.25; }
-    .v2q-answers.six .v2q-answer-pct { right: 0.55rem; font-size: 0.8rem; }
-
     /* Le panneau garde ses marges de question à quatre réponses alors qu'il
        n'y a plus rien à en faire. :has() ne vise que les questions à six :
        si le navigateur ne le connaît pas, elles gardent simplement l'ancienne
        mise en page. */
-    .v2q-panel:has(.v2q-answers.six) { padding: 1.9rem 1rem 1rem; }
-    .v2q-panel:has(.v2q-answers.six) .v2q-badges { margin: 0.45rem 0 0.95rem; }
-    .v2q-panel:has(.v2q-answers.six) .v2q-question {
-        font-size: 0.97rem;
-        margin-bottom: 1rem;
-    }
-    .v2q-question { font-size: 1.02rem; margin-bottom: 1.4rem; }
     .v2q-panel { padding: 2.3rem 1.1rem 1.3rem; }
-    .v2q-badges { margin: 0.6rem 0 1.4rem; }
-
-    /* Le classement garde de l'air sous lui, au-dessus des commandes */
-    .v2q-top { margin-top: 1.9rem; }
-}
+    }
 
 /* ============================================
    🆕 v2 — CLASSEMENT EN CALQUE + CONFIRMATION
    ============================================ */
-
-/* Sur grand écran le voile est transparent au sens propre : il ne crée aucune
-   boîte, le classement se positionne donc contre la scène comme avant. */
-.v2q-top-veil { display: contents; }
-.v2q-top-btn { display: none; }
 
 /* ── Confirmation avant de fermer ou de quitter ── */
 .v2-confirm-veil {
@@ -14863,67 +14108,6 @@ input, textarea,
 /* ============================================
    🆕 v2 — MOBILE, 3e tour
    ============================================ */
-@media (max-width: 1200px) {
-
-    /* Le classement ne s'insère plus dans la page : il s'ouvre par-dessus */
-    .v2q-top-veil {
-        display: none;
-        position: fixed;
-        inset: 0;
-        z-index: 900;
-        padding: 1.5rem;
-        background: rgba(5, 5, 7, 0.9);
-        backdrop-filter: blur(0.15rem);
-    }
-
-    .v2q-top-veil.open { display: grid; place-items: center; }
-
-    .v2q-top {
-        position: static;
-        transform: none;
-        width: min(22rem, 100%);
-        max-width: none;
-        margin: 0;
-        padding: 1.3rem 1.2rem;
-        background: linear-gradient(170deg, rgba(20, 19, 15, 0.99), rgba(11, 11, 13, 0.99));
-        border: 0.06rem solid rgba(255, 255, 255, 0.1);
-        border-radius: 1rem;
-        animation: v2qSheetIn 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both;
-    }
-
-    .v2q-top-btn {
-        display: grid;
-        place-items: center;
-        width: 3rem;
-        height: 3rem;
-        padding: 0;
-        color: var(--text-secondary);
-        background: rgba(255, 255, 255, 0.035);
-        border: 0.06rem solid rgba(255, 255, 255, 0.1);
-        border-radius: 50%;
-        cursor: pointer;
-        transition: color 0.25s ease, background 0.25s ease, border-color 0.25s ease;
-    }
-
-    .v2q-top-btn svg { width: 1.3rem; height: 1.3rem; }
-    .v2q-top-btn:hover { color: var(--neon-primary); border-color: rgba(255, 215, 0, 0.45); background: rgba(255, 215, 0, 0.07); }
-
-    /* Consultation en haut à gauche. La colonne se couche en rangée : plus
-       aucun décalage en dur, l'ordre du gabarit suffit, et rien ne laisse de
-       trou quand un bouton manque. */
-    .v2q-cote {
-        position: fixed;
-        z-index: 60;
-        top: 0.9rem;
-        left: 0.9rem;
-        right: auto;
-        transform: none;
-        flex-direction: row;
-        gap: 0.5rem;
-        animation: none;
-    }
-}
-
 @media (max-width: 768px) {
 
     /* Plus rien sous le panel : il retrouve le centre de l'écran */
@@ -14940,25 +14124,11 @@ input, textarea,
     /* Jetons de bonus : remontés, au plus près du panel */
     .v2-bonus { bottom: 4.2rem; }
 
-    /* Commandes de l'hôte en colonne, comme les icônes de gauche */
-    .v2-hostbar {
-        flex-direction: column-reverse;
-        right: 0.9rem;
-        bottom: 0.9rem;
-        gap: 0.55rem;
-    }
-
     /* Colonne de gauche : sortie en bas, défis au-dessus */
     .v2-hoststop { left: 0.9rem; bottom: 0.9rem; }
     .challenges-mobile-icon { bottom: 4.6rem !important; left: 0.9rem !important; }
 
-    .v2q-stats-btn,
-    .v2q-top-btn { width: 2.7rem; height: 2.7rem; }
-    .v2q-stats-btn svg,
-    .v2q-top-btn svg { width: 1.15rem; height: 1.15rem; }
-
-    .v2q-top { padding: 1.3rem 1.1rem 1.1rem; }
-}
+    }
 
 
 /* ============================================
@@ -14967,78 +14137,21 @@ input, textarea,
 
 /* Les symboles n'ont pas tous la même hauteur d'œil : sans line-height fixe
    ni recentrage explicite, ils flottent dans leur carré. */
-.v2q-tag,
 .v2q-mark { line-height: 1; }
-.v2q-tag.big { align-self: center; }
-.v2q-top-row .sub { align-items: center; }
-
 /* Le chrono mobile n'existe pas sur grand écran */
-.v2q-timer-m { display: none; }
-
 @media (max-width: 768px) {
-
-    /* Le chrono du panel recouvrait la question : il sort dans l'angle */
-    .v2q-panel .v2q-timer { display: none; }
-
-    .v2q-timer-m {
-        position: fixed;
-        top: 0.9rem;
-        left: 0.9rem;
-        z-index: 60;
-        display: block;
-        width: 2.7rem;
-        height: 2.7rem;
-    }
-
-    .v2q-timer-m svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-    .v2q-timer-m .bg { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 5; }
-
-    .v2q-timer-m .fg {
-        fill: none;
-        stroke: #f0c040;
-        stroke-width: 5;
-        stroke-linecap: round;
-        stroke-dasharray: 213.6;
-        transition: stroke-dashoffset 0.3s linear, stroke 0.3s ease;
-    }
-
-    .v2q-timer-m .n {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        font-family: 'Bebas Neue', 'Russo One', sans-serif;
-        font-size: 1.05rem;
-        color: #f0c040;
-    }
-
-    .v2q-timer-m.warning .fg { stroke: #ff6b6b; }
-    .v2q-timer-m.warning .n { color: #ff6b6b; }
 
     /* Le panel récupère la place laissée par le chrono */
     .v2q-panel { padding-top: 1.5rem; }
-    .v2q-badges { margin-top: 0; }
-
     /* Les jetons rejoignent la rangée du bas */
     .v2-bonus { bottom: 0.9rem; }
 
-    /* Ils s'arrêtent donc à 3,6 rem du bas (0,9 + 2,7), alors que la zone de
-       jeu en réserve 7,5 en dessous du contenu — un reste de l'époque où un
-       autre bloc les posait à 4,2 rem. À six réponses cette hauteur perdue est
-       exactement ce qui obligeait à faire défiler. On ne la reprend que là :
-       à quatre, la respiration ne gêne personne. */
-    .game-section:not(.no-animation) .question-container-wrapper:has(.v2q-answers.six) {
-        padding-bottom: 4.6rem;
     }
-}
 
 /* Un calque ouvert : tout le décor fixé à la racine s'efface derrière lui */
 body.v2-sheet-open .challenges-mobile-icon,
 body.v2-sheet-open .v2-bonus,
-body.v2-sheet-open .v2-hostbar,
-body.v2-sheet-open .v2-hoststop,
-body.v2-sheet-open .v2q-timer-m,
-body.v2-sheet-open .v2-hud {
+body.v2-sheet-open .v2-hoststop {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s ease;
@@ -15061,93 +14174,14 @@ body.v2-sheet-open .v2-hud {
 
    Comme les deux autres, le disque vit sur un pseudo-élément : lui seul grandit
    au survol, et l'icône ne glisse pas. */
-/* Il est PLANTÉ SUR L'ARÊTE, et non posé dans le rembourrage : la hampe
-   traverse la bordure, la banderole flotte au-dessus du panneau. Le calage
-   n'est pas au jugé — dans un dessin de 24 unités, la hampe court de y=4 à
-   y=21 et la banderole de y=4 à y=11. À 1,55 rem de haut posé à -1,05 rem, la
-   hampe croise le bord pile à sa moitié et la banderole passe entièrement
-   dessus. Changer l'une des deux valeurs sans l'autre décroche le drapeau.
-
-   ⚠️ Rien ne serait visible si « .v2q-panel » avait un « overflow: hidden » :
-   il n'en a pas, et il ne doit pas en gagner un. Le z-index passe au-dessus de
-   la jauge de combo, qui occupe ce même bord. */
-.v2q-report-btn {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 3rem;
-    height: 3rem;
-    padding: 0;
-    color: #e06a6a;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    transition: color 0.25s ease;
-}
-.v2q-report-btn::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: rgba(239, 68, 68, 0.08);
-    border: 0.06rem solid rgba(239, 68, 68, 0.32);
-    transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
-}
-
 /* La lueur bat sur le SVG, jamais sur le bouton : celui-ci porte déjà le
    « transform » du disque au survol, et deux animations sur la même propriété
    s'écrasent. Un battement discret suffit à distinguer l'outil qui INTERVIENT
    des deux qui se contentent de montrer. */
-.v2q-report-btn svg {
-    position: relative;
-    width: 1.25rem;
-    height: 1.25rem;
-    animation: v2qFlagBat 2.6s ease-in-out infinite;
-}
-
-.v2q-report-btn:hover { color: #ff8a8a; }
-.v2q-report-btn:hover::before {
-    transform: scale(1.06);
-    background: rgba(239, 68, 68, 0.18);
-    border-color: rgba(239, 68, 68, 0.6);
-}
-
-@keyframes v2qFlagBat {
-    0%, 100% { filter: drop-shadow(0 0 0.12rem rgba(255, 66, 66, 0.3)); opacity: 0.92; }
-    50%      { filter: drop-shadow(0 0 0.6rem rgba(255, 66, 66, 0.9)); opacity: 1; }
-}
-
-
 /* ── Le lien de preuve ──
    Sous le drapeau, dans la même colonne, et du même gabarit : trois pastilles
    rondes de trois rem alignées à gauche du panneau. En bleu froid — le rouge
    est pris par le signalement, et l'or par tout le reste de l'écran. */
-/* Même traitement que l icône Détail : le disque est porté par un
-   pseudo-élément, lui seul grandit, l icône ne bouge pas d un pixel. */
-.v2q-proof-btn {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 3rem;
-    height: 3rem;
-    padding: 0;
-    color: #7fb4ff;
-    background: rgba(110, 168, 255, 0.08);
-    border: 0.06rem solid rgba(110, 168, 255, 0.32);
-    border-radius: 50%;
-    cursor: pointer;
-    transition: color 0.25s ease, background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
-}
-
-.v2q-proof-btn svg { width: 1.3rem; height: 1.3rem; }
-
-.v2q-proof-btn:hover {
-    color: #a8ccff;
-    background: rgba(110, 168, 255, 0.18);
-    border-color: rgba(110, 168, 255, 0.6);
-    transform: scale(1.06);
-}
-
 /* ── La modale ── */
 .v2-report-veil {
     position: fixed;
@@ -15253,16 +14287,6 @@ body.v2-sheet-open .v2-hud {
 
 .v2-report-send:hover:not(:disabled) { background: rgba(239, 68, 68, 0.26); border-color: rgba(239, 68, 68, 0.75); }
 .v2-report-send:disabled { opacity: 0.4; cursor: default; }
-
-/* Le drapeau et la preuve suivent la colonne : c'est elle qui se couche. */
-@media (max-width: 768px) {
-    .v2q-report-btn, .v2q-proof-btn { width: 2.7rem; height: 2.7rem; }
-    .v2q-report-btn svg, .v2q-proof-btn svg { width: 1.1rem; height: 1.1rem; }
-
-}
-
-/* La colonne entière disparaît derrière un calque */
-body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
 
 /* Retour visuel du signalement : les notifications de la v1 ne font plus rien */
 .v2-report-send.fait { color: #b9f5d8; background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.6); opacity: 1; }
@@ -16285,22 +15309,6 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
    qui affiche `joinError` à la place du mot « Code »). Rien ne s'ajoute
    sous le champ, donc rien n'a de place à réserver. */
 
-/* ============================================
-   🆕 v2 — EFFETS DES BONUS SUR LES RÉPONSES
-   Les règles d'origine visaient .answer-btn, disparue avec la v1.
-   ============================================ */
-.v2q-answer.bonus-5050-hidden {
-    opacity: 0.2;
-    pointer-events: none;
-    filter: grayscale(1);
-    transition: opacity 0.4s ease, filter 0.4s ease;
-}
-
-.v2q-answer.bonus-revealed {
-    border-color: rgba(255, 215, 0, 0.7);
-    box-shadow: 0 0 1.4rem rgba(255, 190, 40, 0.28);
-}
-
 /* Le jeton d'un bonus en cours reste allumé */
 .v2-token.actif {
     border-color: var(--neon-primary);
@@ -16427,37 +15435,7 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 }
 
 /* Points x2 en cours : un marqueur qui bat à côté du score */
-.v2-hud-x2 {
-    margin-left: 0.15rem;
-    font-family: 'Bebas Neue', 'Russo One', sans-serif;
-    font-size: 1.15rem;
-    line-height: 1;
-    color: #7ef7c0;
-    text-shadow: 0 0 0.7rem rgba(110, 231, 183, 0.8);
-    animation: v2X2Bat 1.1s ease-in-out infinite;
-}
-
-@keyframes v2X2Bat {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50%      { opacity: 0.45; transform: scale(0.9); }
-}
-
 /* Question de départage : la mention bat à côté du numéro, côté hôte */
-.v2q-qnum-tb {
-    padding-left: 0.75rem;
-    margin-left: 0.15rem;
-    border-left: 0.06rem solid rgba(255, 255, 255, 0.2);
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    color: #fff;
-    animation: v2TbBat 1.2s ease-in-out infinite;
-}
-
-@keyframes v2TbBat {
-    0%, 100% { opacity: 1; }
-    50%      { opacity: 0.35; }
-}
-
 /* ============================================
    🆕 v2 — RÉPARTITION DES CAMPS PAR L'HÔTE
    Le joueur ne choisit plus : deux pastilles par ligne, plus un mélange.
@@ -16492,61 +15470,17 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 }
 
 
-
 /* ============================================
    🆕 v2 — LES CAMPS, DU HUD AU PODIUM
    ============================================ */
 
-/* Appartenance, dans le HUD, devant les vies ou le score */
-.v2-hud-team {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin-right: 1.35rem;
-    padding: 0.32rem 0.7rem;
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    border-radius: 2rem;
-    white-space: nowrap;
-}
-
-.v2-hud-team i { width: 0.4rem; height: 0.4rem; border-radius: 50%; background: currentColor; }
-
-.v2-hud-team.team-1 {
-    color: #7fb4ff;
-    background: rgba(127, 180, 255, 0.1);
-    box-shadow: inset 0 0 0 0.06rem rgba(127, 180, 255, 0.32);
-}
-
-.v2-hud-team.team-2 {
-    color: var(--neon-primary);
-    background: rgba(255, 215, 0, 0.1);
-    box-shadow: inset 0 0 0 0.06rem rgba(255, 215, 0, 0.32);
-}
-
 /* Le score des deux camps, à la place du classement individuel */
-.v2q-camp { padding: 0.8rem 0 0.9rem; }
-.v2q-camp + .v2q-camp { border-top: 0.06rem solid rgba(255, 255, 255, 0.055); }
-
-.v2q-camp .nm {
-    display: block;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.72);
-}
-
-.v2q-camp .sc,
 .v2q-camp-bar .sc {
     font-family: 'Bebas Neue', 'Russo One', sans-serif;
     line-height: 1;
     font-variant-numeric: tabular-nums;
 }
 
-.v2q-camp .sc { display: block; margin: 0.55rem 0 0.6rem; font-size: 1.85rem; }
-
-.v2q-camp .sc em,
 .v2q-camp-bar .sc em,
 .v2-end-row .sc em {
     margin-left: 0.35rem;
@@ -16559,7 +15493,6 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     color: var(--text-secondary);
 }
 
-.v2q-camp .jauge,
 .v2q-camp-bar .rail {
     display: block;
     height: 0.22rem;
@@ -16568,7 +15501,6 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     overflow: hidden;
 }
 
-.v2q-camp .jauge i,
 .v2q-camp-bar .rail i {
     display: block;
     height: 100%;
@@ -16577,19 +15509,13 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
        par-dessus amortirait le mouvement au lieu de l'aider. */
 }
 
-.v2q-camp.team-1 .sc,
 .v2q-camp-bar.team-1 .sc,
 .v2q-camp-bar.team-1 .nm { color: #7fb4ff; }
-.v2q-camp.team-1 .jauge i,
 .v2q-camp-bar.team-1 .rail i { background: linear-gradient(90deg, rgba(127, 180, 255, 0.45), #7fb4ff); }
 
-.v2q-camp.team-2 .sc,
 .v2q-camp-bar.team-2 .sc,
 .v2q-camp-bar.team-2 .nm { color: var(--neon-primary); }
-.v2q-camp.team-2 .jauge i,
 .v2q-camp-bar.team-2 .rail i { background: linear-gradient(90deg, rgba(255, 190, 40, 0.45), var(--neon-primary)); }
-
-.v2q-camp:not(.tete) .sc { opacity: 0.72; }
 
 /* Feuille de l'hôte : les deux camps en vis-à-vis */
 .v2q-camps-bars {
@@ -16622,43 +15548,6 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 
 .v2q-camp-bar .sc { font-size: 1.5rem; }
 .v2q-camp-bar:not(.tete) .sc { opacity: 0.72; }
-
-/* ════════════════════════════════════════════════════════════════════
-   🆕 L'EFFECTIF D'UN CAMP, CHEZ L'HÔTE
-   Une icône à droite du score du camp, dans le panneau latéral ; au
-   survol, un cadre s'ouvre à gauche avec les joueurs, leurs vies ou
-   leurs points, et ce qu'ils ont répondu.
-   ⚠️ Ça a d'abord été posé À PLAT sous les barres de la feuille
-   « Détail de la question » : la feuille devenait longue, il fallait la
-   faire défiler pour atteindre le reste, et la lecture d'un coup d'oeil
-   était perdue. L'information ne se montre que quand on la demande.
-   ════════════════════════════════════════════════════════════════════ */
-.v2q-camp { position: relative; }
-
-.v2q-crew-pick { position: absolute; top: 0.6rem; right: 0; }
-
-.v2q-crew-btn {
-    display: grid;
-    place-items: center;
-    width: 1.55rem;
-    height: 1.55rem;
-    padding: 0;
-    color: rgba(255, 255, 255, 0.34);
-    background: rgba(255, 255, 255, 0.045);
-    border: 0.06rem solid rgba(255, 255, 255, 0.09);
-    border-radius: 50%;
-    cursor: pointer;
-    transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
-}
-
-.v2q-crew-btn svg { width: 0.8rem; height: 0.8rem; }
-
-.v2q-crew-pick:hover .v2q-crew-btn,
-.v2q-crew-btn.ouvert {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.24);
-}
 
 /* Le cadre. Il s'ouvre À GAUCHE : le panneau est déjà collé au bord droit
    de l'écran, il n'y a de la place que de ce côté. */
@@ -16698,144 +15587,6 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 .v2q-crew.droite::after { right: 100%; }
 .v2q-crew.gauche::after { left: 100%; }
 
-.v2q-crew-pick:hover .v2q-crew,
-.v2q-crew-btn.ouvert + .v2q-crew {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-}
-
-.v2q-crew-t {
-    display: flex;
-    align-items: baseline;
-    gap: 0.45rem;
-    flex: none;
-    margin-bottom: 0.45rem;
-    padding-right: 0.5rem;
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: 0.58rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-}
-
-/* Le nombre de joueurs du camp : la liste défile, on ne voit plus d'un
-   coup d'oeil combien elle en porte. */
-.v2q-crew-t em {
-    font-family: 'Bebas Neue', 'Russo One', sans-serif;
-    font-size: 0.8rem;
-    font-style: normal;
-    letter-spacing: 0.02em;
-    color: rgba(255, 255, 255, 0.34);
-}
-
-/* ⚠️ La liste, et elle seule, défile. Le cadre entier avec `overflow`
-   aurait emporté le titre hors de vue au premier coup de molette.
-   La hauteur est bornée à l'écran (`dvh`), pas à un nombre de lignes : à
-   vingt joueurs la liste sortait par le bas et se faisait rogner sans
-   qu'on puisse l'atteindre. */
-.v2q-crew-list {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    max-height: min(22rem, 52dvh);
-    padding-right: 0.5rem;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
-}
-
-.v2q-crew.team-1 .v2q-crew-t { color: var(--camp-1); }
-.v2q-crew.team-2 .v2q-crew-t { color: var(--camp-2); }
-.v2q-crew.team-3 .v2q-crew-t { color: var(--camp-3); }
-.v2q-crew.team-4 .v2q-crew-t { color: var(--camp-4); }
-.v2q-crew.team-5 .v2q-crew-t { color: var(--camp-5); }
-
-.v2q-crew-row {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    column-gap: 0.5rem;
-    flex: none;
-    padding: 0.36rem 0;
-}
-
-.v2q-crew-row + .v2q-crew-row { border-top: 0.06rem solid rgba(255, 255, 255, 0.045); }
-
-/* ⚠️ Écrase `.v2q-camp .nm`, qui met le nom du CAMP en 0,8 rem : même
-   spécificité, donc c'est l'ordre qui tranche — cette règle doit rester
-   APRÈS celle du camp. */
-.v2q-crew-row .nm {
-    display: block;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: rgba(255, 255, 255, 0.85);
-}
-
-/* La réponse, sous le pseudo : c'est la ligne qu'on vient lire, elle n'a
-   pas à se mériter un second survol. */
-.v2q-crew-row .rep {
-    grid-column: 1;
-    display: flex;
-    align-items: baseline;
-    gap: 0.3rem;
-    min-width: 0;
-    margin-top: 0.08rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.68rem;
-    color: rgba(255, 255, 255, 0.5);
-}
-
-.v2q-crew-row .rep i { flex: none; font-style: normal; font-size: 0.6rem; }
-.v2q-crew-row .rep.m0 i { color: #ffd24a; }
-.v2q-crew-row .rep.m1 i { color: #7fb4ff; }
-.v2q-crew-row .rep.m2 i { color: #6ee7b7; }
-.v2q-crew-row .rep.m3 i { color: #d8b4fe; }
-.v2q-crew-row .rep.m4 i { color: #fca5a5; }
-.v2q-crew-row .rep.m5 i { color: #fdba74; }
-.v2q-crew-row .rep.juste { color: #6ee7b7; }
-.v2q-crew-row .rep.afk { font-style: italic; color: rgba(255, 255, 255, 0.28); }
-.v2q-crew-row .rep.afk i { color: rgba(255, 255, 255, 0.22); }
-
-/* ⚠️ `.v2q-camp .sc` passe le score du camp en 1,85 rem et
-   `.v2q-camp:not(.tete) .sc` l'estompe à 0,72 — cette dernière pèse une
-   classe de plus, d'où le rappel explicite : sans lui, le score de chaque
-   joueur d'un camp qui ne mène pas héritait de l'estompe du gros chiffre. */
-.v2q-crew-row .sc,
-.v2q-camp:not(.tete) .v2q-crew-row .sc {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    display: block;
-    margin: 0;
-    font-size: 0.86rem;
-    opacity: 1;
-}
-
-.v2q-crew-hp {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    display: inline-flex;
-    gap: 0.16rem;
-}
-.v2q-crew-hp i { display: block; width: 0.7rem; height: 0.7rem; color: #ff5a6e; }
-.v2q-crew-hp i svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: currentColor; stroke-width: 1.6; }
-.v2q-crew-hp i.off { color: rgba(255, 255, 255, 0.2); }
-.v2q-crew-hp i.off svg { fill: transparent; }
-
-/* Éliminé : on le GRISE, on ne le retire pas. Savoir qui a sauté fait
-   partie de ce que l'hôte vient lire. */
-.v2q-crew-row.mort { opacity: 0.44; }
-.v2q-crew-row.mort .nm { text-decoration: line-through; text-decoration-thickness: 0.05rem; }
-
-.v2q-crew-vide { padding: 0.3rem 0; font-size: 0.74rem; color: rgba(255, 255, 255, 0.3); }
-
 /* Sous 1200 px le panneau devient une carte centrée : il n'y a de place ni
    à droite ni à gauche. Le cadre s'ouvre alors SOUS la ligne, sur toute la
    largeur — et les deux côtés sont écrasés, sinon celui choisi par
@@ -16852,15 +15603,10 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     }
     .v2q-crew.droite::after,
     .v2q-crew.gauche::after { left: 0; right: auto; top: -0.7rem; width: 100%; height: 0.8rem; }
-    /* La carte est déjà centrée verticalement : la liste a moins de place. */
-    .v2q-crew-list { max-height: min(16rem, 40dvh); }
-}
+    }
 
 
 @media (max-width: 768px) {
-    .v2-hud-team { margin-right: 0.85rem; padding: 0.26rem 0.55rem; font-size: 0.58rem; }
-    .v2q-camp .sc { font-size: 1.55rem; }
-
     /* Les deux camps l'un sous l'autre : à deux colonnes, les noms se coupent */
     .v2q-camps-bars { grid-template-columns: 1fr; gap: 0.9rem; padding: 0.85rem 0.9rem; }
     .v2q-camp-bar .sc { font-size: 1.3rem; }
@@ -16869,7 +15615,6 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     .v2-end-crew-row { font-size: 0.68rem; }
     .v2-end-crew-row .sc { font-size: 0.8rem; }
 }
-
 
 
 /* Le trio d'un camp, glissé sous la ligne de son équipe */
@@ -16955,51 +15700,6 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 
 /* La ligne d'un camp porte son trio : plus de filet entre les deux */
 .v2-end-crew + .v2-end-row { border-top: 0.06rem solid rgba(255, 255, 255, 0.055); }
-
-/* ============================================
-   🆕 v2 — LA COURSE DU JOUEUR
-   Le classement reste à l'hôte : le joueur suit la sienne.
-   ============================================ */
-
-.v2q-moi-rang {
-    display: flex;
-    align-items: baseline;
-    gap: 0.6rem;
-    padding: 1rem 0 1.1rem;
-}
-
-.v2q-moi-rang .pos {
-    font-size: 0.9rem;
-    color: rgba(255, 255, 255, 0.55);
-}
-
-.v2q-moi-rang b {
-    font-family: 'Bebas Neue', 'Russo One', sans-serif;
-    font-size: 2.5rem;
-    line-height: 0.85;
-    font-weight: 400;
-    color: var(--neon-primary);
-    text-shadow: 0 0 1.4rem rgba(255, 190, 40, 0.3);
-    vertical-align: -0.12em;
-    margin-left: 0.2rem;
-}
-
-.v2q-moi-rang b sup { font-size: 0.4em; margin-left: 0.05em; vertical-align: super; }
-
-/* Le déplacement depuis la question précédente, discret par principe */
-.v2q-moi-d {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.1rem;
-    font-family: 'Bebas Neue', 'Russo One', sans-serif;
-    font-size: 0.78rem;
-    color: #7ef7c0;
-}
-
-.v2q-moi-d.bas { color: #ff6b81; }
-.v2q-moi-d svg { width: 0.55rem; height: 0.55rem; }
-
-
 
 /* ============================================
    🆕 v2 — PASTILLE DE CAMP
@@ -17231,75 +15931,13 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 @media (max-width: 768px) {
     .v2-camps-compte { margin-left: 0.5rem; gap: 0.55rem; }
     .v2-camps-compte b { font-size: 0.85rem; }
-    .v2q-moi-rang { padding: 0.8rem 0 0.9rem; }
-    .v2q-moi-rang b { font-size: 2.05rem; }
-}
+    }
 
 /* ============================================
    🆕 v2 — SPECTATEUR ET SURVIVANTS
    ============================================ */
 
-/* Éliminé : les réponses restent lisibles mais hors de portée */
-.v2q-answers.spectateur { opacity: 0.42; filter: grayscale(0.5); }
-
 /* Mention posee sous le panel, sous le seul etat de spectateur */
-.v2q-alive {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-    margin-top: 3.1rem;
-    font-size: 0.72rem;
-    color: rgba(255, 255, 255, 0.4);
-    animation: v2AliveIn 0.4s ease both;
-}
-
-@keyframes v2AliveIn {
-    from { opacity: 0; transform: translateY(0.3rem); }
-    to   { opacity: 1; transform: none; }
-}
-
-@media (max-width: 768px) {
-    .v2q-alive { margin-top: 2.3rem; font-size: 0.66rem; }
-}
-
-/* Éliminé : la mention prend la place du décompte des survivants */
-.v2q-alive.spectateur {
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    font-size: 0.68rem;
-    color: rgba(255, 255, 255, 0.3);
-}
-
-.v2q-alive.spectateur svg { width: 0.85rem; height: 0.85rem; }
-
-@media (max-width: 768px) {
-    .v2q-alive.spectateur { font-size: 0.6rem; }
-}
-
-
-/* Décompte du mode auto : un anneau sobre autour du bouton */
-.v2q-cmd-btn.toggle { position: relative; overflow: visible; }
-
-.v2q-cmd-btn .v2q-auto-ring {
-    position: absolute;
-    inset: -0.3rem;
-    width: calc(100% + 0.6rem);
-    height: calc(100% + 0.6rem);
-    pointer-events: none;
-    transform: rotate(-90deg);
-}
-
-.v2q-cmd-btn .v2q-auto-ring .fg {
-    fill: none;
-    stroke: #6ee7b7;
-    stroke-width: 2.2;
-    stroke-linecap: round;
-    stroke-dasharray: 125.66;
-    filter: drop-shadow(0 0 0.25rem rgba(110, 231, 183, 0.6));
-}
-
 /* Fin de partie : relancer prime, quitter reste possible en dessous */
 .v2-end-actions { flex-direction: column; align-items: center; gap: 0.7rem; }
 
@@ -17568,53 +16206,10 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
     .v2-set-info { display: none; }
 }
 
-/* ── Le personnage de la série, pendant la question ──
-   Il prend l'ancrage du classement, au pixel près : les deux occupent la même
-   place et ne s'y croisent jamais, l'un entrant quand l'autre sort. */
-.v2q-perso {
-    position: absolute;
-    left: calc(100% + 3.4rem);
-    top: 50%;
-    width: 16.5rem;
-    max-height: 22rem;
-    object-fit: contain;
-    object-position: center bottom;
-    transform: translateY(-50%);
-    pointer-events: none;
-    user-select: none;
-    filter: drop-shadow(0 1rem 2rem rgba(0, 0, 0, 0.55));
-    animation: v2qPersoFlotte 7s ease-in-out infinite;
-}
-
 /* Une respiration très lente : elle ne doit pas tirer l'œil hors de la question */
-@keyframes v2qPersoFlotte {
-    0%, 100% { transform: translateY(-50%); }
-    50%      { transform: translateY(calc(-50% - 0.45rem)); }
-}
-
 /* L'entrée et la sortie. « transform » servant déjà au centrage et à la
    respiration, l'animation ne joue que sur l'échelle et l'opacité — les
    mélanger reviendrait à effacer le centrage en plein vol. */
-.v2q-perso-enter-active { animation: v2qPersoEntre 0.45s cubic-bezier(0.2, 1.3, 0.35, 1) both; }
-.v2q-perso-leave-active { animation: v2qPersoSort 0.25s ease both; }
-
-@keyframes v2qPersoEntre {
-    0%   { opacity: 0; transform: translateY(-50%) scale(0.82); }
-    60%  { opacity: 1; transform: translateY(-50%) scale(1.04); }
-    100% { opacity: 1; transform: translateY(-50%) scale(1); }
-}
-
-@keyframes v2qPersoSort {
-    from { opacity: 1; transform: translateY(-50%) scale(1); }
-    to   { opacity: 0; transform: translateY(-50%) scale(0.94); }
-}
-
-/* Sous 1200 px le classement repasse en flux, sous le panneau : il n'y a plus
-   de marge à droite, le personnage n'a plus de place où paraître. */
-@media (max-width: 1200px) {
-    .v2q-perso { display: none; }
-}
-
 /* ============================================
    LE RESEAU, DANS LE COIN
    Une signature, pas un appel : eteint tant qu on ne le regarde pas, il ne
@@ -18693,28 +17288,17 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 .my-team-score.team-5 .team-separator { background: var(--camp-5); }
 
 /* ── Les barres de camp du quiz ── */
-.v2q-camp.team-3 .sc,
 .v2q-camp-bar.team-3 .sc,
 .v2q-camp-bar.team-3 .nm { color: var(--camp-3); }
-.v2q-camp.team-3 .jauge i,
 .v2q-camp-bar.team-3 .rail i { background: linear-gradient(90deg, rgba(255, 45, 149, 0.45), var(--camp-3)); }
 
-.v2q-camp.team-4 .sc,
 .v2q-camp-bar.team-4 .sc,
 .v2q-camp-bar.team-4 .nm { color: var(--camp-4); }
-.v2q-camp.team-4 .jauge i,
 .v2q-camp-bar.team-4 .rail i { background: linear-gradient(90deg, rgba(34, 197, 94, 0.45), var(--camp-4)); }
 
-.v2q-camp.team-5 .sc,
 .v2q-camp-bar.team-5 .sc,
 .v2q-camp-bar.team-5 .nm { color: var(--camp-5); }
-.v2q-camp.team-5 .jauge i,
 .v2q-camp-bar.team-5 .rail i { background: linear-gradient(90deg, rgba(168, 85, 247, 0.45), var(--camp-5)); }
-
-/* ── Le camp dans le HUD compact ── */
-.v2-hud-team.team-3 { color: var(--camp-3); background: rgba(255, 45, 149, 0.1); box-shadow: inset 0 0 0 0.06rem rgba(255, 45, 149, 0.32); }
-.v2-hud-team.team-4 { color: var(--camp-4); background: rgba(34, 197, 94, 0.1);  box-shadow: inset 0 0 0 0.06rem rgba(34, 197, 94, 0.32); }
-.v2-hud-team.team-5 { color: var(--camp-5); background: rgba(168, 85, 247, 0.1);  box-shadow: inset 0 0 0 0.06rem rgba(168, 85, 247, 0.32); }
 
 /* ── La vignette d'un joueur dans le salon ── */
 .v2-room-player.team-3 { border-color: rgba(255, 45, 149, 0.45); background: rgba(255, 45, 149, 0.15); color: #ffd9ea; }
@@ -18728,8 +17312,6 @@ body.v2-sheet-open .v2q-cote { opacity: 0; pointer-events: none; transition: opa
 .v2-end-crew.team-3 .v2-end-crew-row:first-of-type { border-left-color: var(--camp-3); }
 .v2-end-crew.team-4 .v2-end-crew-row:first-of-type { border-left-color: var(--camp-4); }
 .v2-end-crew.team-5 .v2-end-crew-row:first-of-type { border-left-color: var(--camp-5); }
-
-
 
 
 /* ════════════════════════════════════════════════════════════

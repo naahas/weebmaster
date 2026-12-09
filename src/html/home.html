@@ -77,6 +77,7 @@
     <link rel="stylesheet" href="home-dive.css">
     <link rel="stylesheet" href="home-annonce.css">
     <link rel="stylesheet" href="home-clash.css">
+    <link rel="stylesheet" href="home-quiz.css">
     <!-- ══════════════════════════════════════════════════════════════
          🖥️ LE RENDU LOGICIEL SE DETECTE, IL NE SE DEMANDE PAS
          ══════════════════════════════════════════════════════════════
@@ -169,7 +170,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Archivo:wght@300;400;500;600&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=Bebas+Neue&family=Russo+One&family=Space+Grotesk:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Yuji+Syuku&family=Dela+Gothic+One&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Archivo:wght@300;400;500;600&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=Bebas+Neue&family=Russo+One&family=Space+Grotesk:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Yuji+Syuku&family=Dela+Gothic+One&family=Bangers&display=swap"
         rel="stylesheet">
 
     <!-- ── L icone du site ──
@@ -4167,46 +4168,8 @@
 
             <!-- État: Partie en cours -->
             <!-- 🆕 v2 — Contrôles de l'hôte pendant la partie (remplacent /admin) -->
-            <!-- Commandes de l'hôte : enchaînement en bas à droite, arrêt en bas à gauche -->
-            <!-- ⚠️ `choice` s'ajoute à la liste des modes qui n'en veulent pas :
-                 l'enchaînement y est automatique — la manche suivante tombe
-                 toute seule après la sanction — et « question suivante » n'a
-                 donc rien à piloter. Les deux ronds flottaient sur l'arène
-                 sans jamais rien faire. -->
-            <!-- ⚠️ `codanime` aussi : la partie s'y enchaîne d'elle-même, tour
-                 après tour, et il n'y a pas de « question » à passer. Les deux
-                 ronds du quiz flottaient sur le coin bas droit du plateau, par-
-                 dessus les cartes de la dernière colonne. -->
-            <!-- ⚠️ `modeQuiz` A REMPLACÉ SIX EXCLUSIONS. La condition
-                 énumérait les modes qui ne voulaient PAS de cette barre, si
-                 bien qu'un mode neuf en héritait tant qu'il n'avait pas pensé
-                 à s'y inscrire — c'est arrivé à Dive, et à tous ses aînés
-                 avant lui. Voir le commentaire de `modeQuiz` dans app.js. -->
-            <div class="v2-hostbar" v-if="isHost && gameInProgress && !gameEnded && modeQuiz">
-                <button class="v2q-cmd-btn"
-                        @click="hostNextQuestion" :disabled="nextQuestionBusy || !showResults || autoMode"
-                        :title="autoMode ? 'Le mode auto enchaîne tout seul' : (showResults ? 'Question suivante' : 'Disponible à la fin de la question')">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/>
-                    </svg>
-                </button>
-
-                <!-- Pas d'enchaînement automatique sur petit écran : l'hôte y suit
-                     déjà mal la partie, et le bouton mange la place des commandes -->
-                <button class="v2q-cmd-btn toggle" v-if="!isMobile" :class="{ on: autoMode }" @click="hostToggleAuto"
-                        :title="autoMode ? 'Enchaînement automatique actif' : 'Enchaîner les questions automatiquement'">
-                    <!-- L'anneau se vide pendant l'attente de la question suivante -->
-                    <svg class="v2q-auto-ring" v-if="autoCompte > 0" viewBox="0 0 44 44" aria-hidden="true">
-                        <circle class="fg" cx="22" cy="22" r="20"
-                                :style="{ strokeDashoffset: 125.66 * (1 - autoCompte) }"></circle>
-                    </svg>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>
-                    </svg>
-                </button>
-
-                <span class="v2-hostbar-err" v-if="hostError">{{ hostError }}</span>
-            </div>
+            <!-- ⚠️ Le quiz n a plus de barre d hôte ici : « Question suivante »,
+                 « Auto » et « Arrêter » vivent dans son propre écran (quiz-ecran.js). -->
 
             <!-- L'invité sort de la partie comme l'hôte l'arrête -->
             <!-- ⚠️ « rangee » : sur TELEPHONE ce bouton occupe exactement la place
@@ -4231,7 +4194,7 @@
                  suffit de l'ajouter ici. -->
             <button class="v2-hoststop"
                     :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive' }, bpQuitClasse]"
-                    v-if="!isHost && gameInProgress && !gameEnded"
+                    v-if="!isHost && gameInProgress && !gameEnded && !modeQuiz"
                     @click="askLeaveRoom" title="Quitter la partie" aria-label="Quitter la partie">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M10 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h4"/>
@@ -4241,7 +4204,7 @@
 
             <button class="v2-hoststop"
                     :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive' }, bpQuitClasse]"
-                    v-if="isHost && gameInProgress && !gameEnded"
+                    v-if="isHost && gameInProgress && !gameEnded && !modeQuiz"
                     @click="askCloseRoom" title="Arrêter la partie" aria-label="Arrêter la partie">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M10 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h4"/>
@@ -7589,337 +7552,16 @@
                 </template>
 
                 <!-- ============================================
-                     MODE CLASSIQUE/RIVALRY - Interface de jeu
-                     ============================================ -->
-                <template v-else>
-                <!-- HUD du joueur -->
-
-                <!-- 🆕 Conteneur fixe pour éviter décalages -->
-                <div class="question-container-wrapper">
-                    <!-- 🆕 v2 — Panel de question (reprend le visuel de l'ancien panel hôte) -->
-                    <!-- La clé sur le numéro force le remplacement du panel à chaque question :
-                         l'ancien s'efface, le nouveau remonte. -->
-                    <!-- HUD de partie : le panel ne porte plus que la question -->
-                    <div class="v2-hud" v-if="questionShown">
-                        <!-- En camps, l'appartenance prime sur tout le reste -->
-                        <span class="v2-hud-team" v-if="monCamp" :class="'team-' + monCamp">
-                            <i></i>{{ teamNames[monCamp] }}
-                        </span>
-                        <span class="v2-hud-etat">
-                            <span class="v2q-lives" v-if="gameMode === 'lives'">
-                                <i v-for="n in gameLives" :key="n"
-                                   :class="{ off: n > playerLives, dying: n === lifeLost }">
-                                    <svg viewBox="0 0 24 24" stroke-linejoin="round"><path d="M12 20.6s-7-4.3-9-8.4A5 5 0 0 1 12 6.6a5 5 0 0 1 9 5.6c-2 4.1-9 8.4-9 8.4z"/></svg>
-                                </i>
-                            </span>
-                            <span class="v2-hud-points" :class="{ pulse: pointsPulse }" v-else>
-                                <span class="v2-hud-pts-n">{{ formattedPoints }}</span>
-                                <svg class="v2-hud-pts-mark" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M12 1.6l2.7 7.7 7.7 2.7-7.7 2.7-2.7 7.7-2.7-7.7L1.6 12l7.7-2.7z"/>
-                                </svg>
-                                <span class="v2-hud-pts-delta" v-if="pointsDelta">+{{ pointsDelta }}</span>
-                                <!-- Points x2 : le seul bonus qui n'avait aucun signe visible -->
-                                <span class="v2-hud-x2" v-if="activeBonusEffect === 'doublex2'">×2</span>
-                            </span>
-                        </span>
-                    </div>
-
-                    <!-- Chrono du petit écran : il occupe l'angle haut gauche pendant la
-                         question, puis cède la place au bouton de détail à la révélation. -->
-                    <div class="v2q-timer-m" v-if="currentQuestion && !showResults"
-                         :class="{ warning: timerWarning }">
-                        <svg viewBox="0 0 80 80">
-                            <circle class="bg" cx="40" cy="40" r="34"></circle>
-                            <circle class="fg" cx="40" cy="40" r="34"
-                                    :style="{ strokeDashoffset: 213.6 - (213.6 * timerProgress / 100) }"></circle>
-                        </svg>
-                        <span class="n">{{ timeRemaining }}</span>
-                    </div>
-
-                    <transition name="v2q" mode="out-in">
-                    <div class="v2q-block" v-if="currentQuestion" :key="currentQuestionNumber">
-
-                    <div class="v2q-qnum">
-                        Question {{ currentQuestionNumber }}<em v-if="isHost && currentQuestion.totalQuestions && !currentQuestion.isTiebreaker"> / {{ currentQuestion.totalQuestions }}</em>
-                        <b class="v2q-qnum-tb" v-if="currentQuestion.isTiebreaker">Tiebreaker</b>
-                    </div>
-
-                    <!-- La scène épouse le panel : le classement et le bouton s'y accrochent,
-                         et repassent en flux sous lui sur les petits écrans. -->
-                    <div class="v2q-stage">
-                    <div class="v2q-panel" :class="{ revealed: showResults }">
-
-                        <!-- Arête vivante : la jauge de combo occupe le bord haut du panel -->
-                        <template v-if="bonusEnabled && lobbyMode !== 'bombanime'">
-                            <div class="v2q-edge">
-                                <div class="v2q-edge-fill" :class="['lvl' + comboLevel, comboPhase]"
-                                     :style="{ width: comboEdgeWidth + '%' }"></div>
-                            </div>
-                            <!-- Hors de l'arête, qui rogne, sinon les particules seraient coupées -->
-                            <div class="combo-particles-external"></div>
-                        </template>
-
-                        <div class="v2q-timer" :class="{ warning: timerWarning && !showResults, done: showResults }">
-                            <span class="v2q-timer-ring"></span>
-                            <span class="v2q-timer-symbols">
-                                <span>忍</span><span>術</span><span>気</span><span>力</span>
-                            </span>
-                            <svg class="v2q-timer-svg" viewBox="0 0 80 80">
-                                <circle class="v2q-timer-bg" cx="40" cy="40" r="36"></circle>
-                                <circle class="v2q-timer-progress" cx="40" cy="40" r="36"
-                                        :style="{ strokeDashoffset: 226 - (226 * (showResults ? 0 : timerProgress) / 100) }"></circle>
-                            </svg>
-                            <span class="v2q-timer-num">{{ showResults ? '✓' : timeRemaining }}</span>
-                        </div>
-
-                        <div class="v2q-badges">
-                            <span class="v2q-serie">{{ currentQuestion.serie }}</span>
-                            <span class="v2q-diff" :class="'diff-' + currentQuestion.difficulty">
-                                {{ currentQuestion.difficulty.toUpperCase() }}
-                            </span>
-                        </div>
-
-                        <p class="v2q-question">{{ currentQuestion.question }}</p>
-
-                        <!-- ⚠️ Le compte de vies ne verrouille QUE le mode Vies. Sans le
-                             garde de mode sur « disabled » plus bas, un zéro hérité d une
-                             partie précédente désactivait toutes les réponses d une partie
-                             en Points, sans rien à l écran pour le dire. -->
-                        <div class="v2q-answers" :class="{ six: currentQuestion.answers.length > 4, spectateur: estSpectateur && !showResults }">
-                            <button v-for="(answer, index) in currentQuestion.answers" :key="index"
-                                    class="v2q-answer"
-                                    :class="{
-                                        selected: selectedAnswer === index + 1,
-                                        dim: selectedAnswer && selectedAnswer !== index + 1 && !showResults,
-                                        correct: showResults && questionResults.correctAnswer === index + 1,
-                                        wrong: showResults && questionResults.correctAnswer !== index + 1
-                                    }"
-                                    :disabled="hasAnswered || showResults || (gameMode === 'lives' && playerLives <= 0)"
-                                    @click="selectAnswer(index + 1, $event)">
-                                <span class="v2q-mark" :class="'m' + index" aria-hidden="true">{{ answerMarks[index] }}</span>
-                                <span class="v2q-answer-text">{{ answer }}</span>
-                                <span class="v2q-answer-pct" v-if="showResults">{{ answerPercent(index + 1) }}%</span>
-                            </button>
-                        </div>
-
-                    </div>
-
-                        <!-- Le personnage de la série, à la place même que prendra
-                             le classement : ils ne se croisent jamais, l'un entre
-                             quand l'autre sort. Rien ne s'affiche tant que le
-                             fichier n'existe pas. -->
-                        <transition name="v2q-perso">
-                            <img class="v2q-perso" v-if="visuelSerie"
-                                 :key="visuelSerie"
-                                 :src="'/serie/' + visuelSerie + '.png'"
-                                 @error="visuelIntrouvable(visuelSerie)"
-                                 alt="" draggable="false">
-                        </transition>
-
-                        <!-- Classement, à l'arrivée des résultats — vu de tous.
-                             Le voile ne fait rien sur grand écran ; en dessous de 1200 px
-                             il devient un calque ouvert par le bouton « Top ». -->
-                        <div class="v2q-top-veil" :class="{ open: showTopSheet }" @click.self="showTopSheet = false">
-                        <!-- En camps, seul le score des deux équipes compte -->
-                        <aside class="v2q-top" v-if="panneauLateral === 'camps'">
-                            <div class="v2q-top-t">{{ isHost ? 'Score des camps' : 'Ton camp' }}</div>
-                            <div class="v2q-camp" v-for="c in campsAffiches" :key="c.team"
-                                 :class="['team-' + c.team, { mien: c.team === monCamp, tete: c.tete }]">
-                                <span class="nm">{{ c.nom }}</span>
-                                <span class="sc" v-if="gameMode === 'points'">{{ formatScore(c.score) }}</span>
-                                <span class="sc" v-else>{{ c.score }}<em>en vie</em></span>
-                                <span class="jauge"><i :style="{ width: c.part + '%' }"></i></span>
-
-                                <!-- 🆕 L'effectif du camp, pour l'hôte seul : il arbitre, il
-                                     peut tout voir. Au survol de l'icône, un cadre s'ouvre à
-                                     gauche du panneau. Un clic le fixe, pour le doigt. -->
-                                <span class="v2q-crew-pick" v-if="isHost" @mouseenter="placerCrew($event)">
-                                    <button class="v2q-crew-btn" :class="{ ouvert: crewVu === c.team }"
-                                            @click.stop="basculerCrew(c.team)"
-                                            :title="'Joueurs de ' + c.nom" :aria-label="'Joueurs de ' + c.nom">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M16 21v-1.8a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V21"/><circle cx="9" cy="7" r="3.4"/><path d="M22 21v-1.8a4 4 0 0 0-3-3.9M16 3.3a4 4 0 0 1 0 7.6"/>
-                                        </svg>
-                                    </button>
-
-                                    <!-- ⚠️ `v-for` sur l'effectif COMPLET, éliminés compris :
-                                         la classe « mort » les grise, elle ne les retire pas. -->
-                                    <span class="v2q-crew" :class="['team-' + c.team, crewCote]">
-                                        <span class="v2q-crew-t">{{ c.nom }}<em>{{ crewDuCamp(c.team).length }}</em></span>
-                                        <!-- ⚠️ La liste défile dans son propre cadre : à vingt
-                                             joueurs elle sortait du bas de l'écran et se faisait
-                                             rogner, sans qu'on puisse l'atteindre. -->
-                                        <span class="v2q-crew-list">
-                                            <span class="v2q-crew-row" v-for="m in crewDuCamp(c.team)" :key="m.playerId || m.username"
-                                                  :class="{ mort: gameMode === 'lives' && m.lives <= 0 }">
-                                                <span class="nm">{{ m.username }}</span>
-                                                <span class="rep" :class="tagClass(m)"><i>{{ tagSymbol(m) }}</i>{{ repTexte(m) }}</span>
-                                                <span class="sc" v-if="gameMode === 'points'">{{ formatScore(m.points) }}</span>
-                                                <span class="v2q-crew-hp" v-else>
-                                                    <i v-for="n in gameLives" :key="n" :class="{ off: n > m.lives }">
-                                                        <svg viewBox="0 0 24 24" stroke-linejoin="round"><path d="M12 20.6s-7-4.3-9-8.4A5 5 0 0 1 12 6.6a5 5 0 0 1 9 5.6c-2 4.1-9 8.4-9 8.4z"/></svg>
-                                                    </i>
-                                                </span>
-                                            </span>
-                                            <span class="v2q-crew-vide" v-if="!crewDuCamp(c.team).length">Personne</span>
-                                        </span>
-                                    </span>
-                                </span>
-                            </div>
-
-                            <div class="v2q-top-fast" v-if="questionResults.fastestPlayer">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M13 2L4.1 12.9a1 1 0 0 0 .8 1.6H11l-1 7.5 8.9-10.9a1 1 0 0 0-.8-1.6H12z"/>
-                                </svg>
-                                <span class="nm">{{ questionResults.fastestPlayer.username }}</span>
-                                <em>{{ fastestTime }}<small>s</small></em>
-                            </div>
-                        </aside>
-
-                        <aside class="v2q-top" v-else-if="panneauLateral === 'top'">
-                            <div class="v2q-top-t">Top 3</div>
-                            <div class="v2q-top-row" v-for="(p, i) in topPlayers" :key="p.playerId || p.username"
-                                 :class="{ me: p.playerId === playerId }">
-                                <span class="rk">{{ i + 1 }}</span>
-                                <span class="v2q-col">
-                                    <!-- 🖼️ L avatar se colle au pseudo, pas au bord de la
-                                         rangee : « v2q-col » porte flex:1, une vignette posee
-                                         a cote d elle serait partie se plaquer contre le score.
-                                         Ce panneau n existe que chez l hote — le joueur voit
-                                         « Placement », qui ne nomme personne d autre. -->
-                                    <span class="v2q-top-id">
-                                        <span class="nm">{{ p.username }}</span>
-                                        <img class="v2q-top-av" :src="srcAvatar(p.avatarUrl)" alt=""
-                                             draggable="false" @error="$event.target.remove()">
-                                    </span>
-                                    <span class="sub" v-if="gameMode === 'lives'">
-                                        <span class="v2q-top-hp">
-                                            <i v-for="n in gameLives" :key="n" :class="{ off: n > p.lives }">
-                                                <svg viewBox="0 0 24 24" stroke-linejoin="round"><path d="M12 20.6s-7-4.3-9-8.4A5 5 0 0 1 12 6.6a5 5 0 0 1 9 5.6c-2 4.1-9 8.4-9 8.4z"/></svg>
-                                            </i>
-                                        </span>
-                                    </span>
-                                </span>
-                                <span class="sc" v-if="gameMode === 'points'">{{ formatScore(p.points) }}</span>
-                                <span class="v2q-tag big" v-else :class="tagClass(p)">{{ tagSymbol(p) }}</span>
-                            </div>
-
-                            <!-- Le plus rapide intéresse tout le monde, pas seulement l'hôte -->
-                            <div class="v2q-top-fast" v-if="questionResults.fastestPlayer">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M13 2L4.1 12.9a1 1 0 0 0 .8 1.6H11l-1 7.5 8.9-10.9a1 1 0 0 0-.8-1.6H12z"/>
-                                </svg>
-                                <span class="nm">{{ questionResults.fastestPlayer.username }}</span>
-                                <em>{{ fastestTime }}<small>s</small></em>
-                            </div>
-
-                            <div class="v2q-top-me" v-if="myLiveRank > 3">
-                                Tu es <b>{{ myLiveRank }}<sup>e</sup></b>
-                                <span class="v2q-moi-d" v-if="rangDelta > 0">
-                                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5l7 9h-14z"/></svg>{{ rangDelta }}
-                                </span>
-                                <span class="v2q-moi-d bas" v-else-if="rangDelta < 0">
-                                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 19l-7-9h14z"/></svg>{{ -rangDelta }}
-                                </span>
-                            </div>
-                        </aside>
-
-                        <aside class="v2q-top" v-else-if="panneauLateral === 'moi'">
-                            <div class="v2q-top-t">Placement</div>
-
-                            <div class="v2q-moi-rang">
-                                <span class="pos">Tu es <b>{{ mesStats.rang }}<sup>{{ mesStats.rang === 1 ? 'er' : 'e' }}</sup></b></span>
-                                <span class="v2q-moi-d" v-if="mesStats.delta > 0">
-                                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5l7 9h-14z"/></svg>{{ mesStats.delta }}
-                                </span>
-                                <span class="v2q-moi-d bas" v-else-if="mesStats.delta < 0">
-                                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 19l-7-9h14z"/></svg>{{ -mesStats.delta }}
-                                </span>
-                            </div>
-
-                            <div class="v2q-top-fast" v-if="questionResults.fastestPlayer">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M13 2L4.1 12.9a1 1 0 0 0 .8 1.6H11l-1 7.5 8.9-10.9a1 1 0 0 0-.8-1.6H12z"/>
-                                </svg>
-                                <span class="nm">{{ questionResults.fastestPlayer.username }}</span>
-                                <em>{{ fastestTime }}<small>s</small></em>
-                            </div>
-                        </aside>
-                        </div>
-
-                        <!-- Sous le panel : le sort du joueur, et rien d'autre -->
-                        <div class="v2q-alive spectateur" v-if="estSpectateur">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M1.5 12S5 5.5 12 5.5 22.5 12 22.5 12 19 18.5 12 18.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>
-                            </svg>
-                            Tu es spectateur
-                        </div>
-
-
-                        <!-- ── Les pastilles de gauche ──
-                             Détail, classement, signalement, preuve. Le conteneur les tasse et les
-                             centre sur le panneau : posées une par une, le groupe descendait, et
-                             chaque bouton qui manque selon le rôle laissait un trou.
-                             ⚠️ L'ordre du gabarit EST l'ordre affiché, en colonne sur grand écran
-                             comme en rangée sur téléphone. Le classement ne paraît que sur
-                             téléphone (« display: none » ailleurs) : il ne compte donc pas dans la
-                             colonne, et n'a plus besoin d'un décalage pour laisser passer le
-                             détail. -->
-                        <div class="v2q-cote">
-                            <!-- Détail de la question : l'hôte seul y a accès -->
-                            <button class="v2q-stats-btn" v-if="isHost && showResults && lobbyMode !== 'bombanime'"
-                                    @click="openQuestionStats" title="Détail de la question" aria-label="Détail de la question">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>
-                                </svg>
-                            </button>
-                            <!-- Ouverture du classement quand il ne tient pas à côté du panel -->
-                            <button class="v2q-top-btn" v-if="panneauLateral"
-                                    @click="showTopSheet = !showTopSheet"
-                                    :title="panneauLateral === 'moi' ? 'Placement' : 'Classement'"
-                                    :aria-label="panneauLateral === 'moi' ? 'Placement' : 'Classement'">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M8 21h8M12 17v4M6 4h12v5a6 6 0 0 1-12 0z"/><path d="M18 5h3v2a4 4 0 0 1-3.2 3.9M6 5H3v2a4 4 0 0 0 3.2 3.9"/>
-                                </svg>
-                            </button>
-
-
-                            <!-- La preuve de la réponse, saisie au back-office. Réservée à
-                                 l'hôte, comme le drapeau : c'est lui qui arbitre, et une
-                                 pastille de plus chez chaque joueur encombrait un écran déjà
-                                 charge. Elle ne paraît qu'aux résultats — l'URL nomme souvent
-                                 la réponse, et le serveur ne l'envoie pas avant. -->
-                            <a class="v2q-proof-btn" v-if="isHost && showResults && lobbyMode !== 'bombanime' && questionResults && questionResults.proofUrl"
-                               :href="questionResults.proofUrl" target="_blank" rel="noopener noreferrer"
-                               title="Voir la source de la réponse" aria-label="Voir la source de la réponse">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/>
-                                </svg>
-                            </a>
-
-                            <!-- Signalement, en DERNIER et légèrement détaché des deux autres :
-                                 les deux premiers servent à consulter, celui-ci à intervenir, et
-                                 l'écart le dit sans qu'il faille un séparateur.
-                                 Réservé à l'hôte : ouvrir aux joueurs remplirait la table de motifs
-                                 de dépit après une mauvaise réponse. Pour l'ouvrir à tous, retirer
-                                 « isHost && » ci-dessous. -->
-                            <button class="v2q-report-btn" v-if="isHost && showResults && lobbyMode !== 'bombanime'"
-                                    @click="openReport" title="Signaler cette question"
-                                    aria-label="Signaler cette question">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M4 21V4M4 4h11l-1.6 3.4L15 11H4"/>
-                                </svg>
-                            </button>
-
-                        </div>
-
-                    </div>
-
-                    </div>
-                    </transition>
-
-                </div><!-- Fin question-container-wrapper -->
-                </template><!-- Fin template classique/rivalry -->
+                     📝 LE QUIZ CLASSIQUE — refonte de déc. 2026
+                     ============================================
+                     ⚠️ Un conteneur VIDE, et c est voulu : l écran est dessiné
+                     par src/script/quiz-ecran.js, pas par Vue. Un élément sans
+                     enfant dans le gabarit n est jamais repatché, donc Vue ne
+                     touche pas à ce que le module y pose. Voir l en-tête du
+                     module et le watcher `etatQuiz` dans app.js. -->
+                <template v-else-if="modeQuiz">
+                    <div class="qz" id="qz" ref="qz"></div>
+                </template>
             </div>
 
             <!-- ============================================
@@ -8115,7 +7757,9 @@
                     <div class="pod-med blason"><span>{{ podium.equipes[0].l }}</span></div>
                     <div class="pod-ent">{{ podium.mode }} · ÉQUIPE GAGNANTE</div>
                     <h1 :style="{ '--n': Math.max(5, podium.equipes[0].nom.length) }">{{ podium.equipes[0].nom }}</h1>
-                    <div class="pod-sc">{{ podium.equipes[0].score }} {{ podium.equipes[0].u }}</div>
+                    <!-- Pas de badge de score sous le nom : il est déjà écrit à droite,
+                         sur la ligne du premier camp. Deux fois le même chiffre à
+                         trente centimètres d'écart, c'est une fois de trop. -->
                     <div class="pod-trio">
                         <div class="pod-tj" v-for="(p, j) in podium.equipes[0].joueurs.slice(0, 3)" :key="p.id"
                              :class="{ mvp: j === 0, moi: p.id === playerId }">
@@ -8169,6 +7813,14 @@
                         <b><small>{{ e.u }}</small>{{ e.score }}</b>
                     </div>
                 </div>
+                <!-- 🎌 BombAnime : « Signaler un oubli ». Au-dessus des deux pavés,
+                     plus discret qu'eux : il ouvre un panneau, il ne quitte pas.
+                     Pour TOUS les joueurs, une fois par partie. -->
+                <button class="pod-oubli" v-if="podium.cle === 'bombanime'" :class="{ vu: pod.actions }"
+                        :disabled="bombanime.suggestionUsed" @click="openPlayerSuggestion">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg>
+                    <span>{{ bombanime.suggestionUsed ? 'Merci, c’est noté' : 'Signaler un oubli' }}</span>
+                </button>
                 <div class="pod-actions" :class="{ vu: pod.actions, seul: !isHost }">
                     <button class="pod-voir" v-if="podium.voir" @click="podVoir" :title="podium.voir.t">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
@@ -8261,6 +7913,7 @@
         <div class="rush-gal" v-if="rush.galOuverte" @click.self="fermerGalerieRush()">
             <div class="rush-gal-boite" role="dialog" aria-label="Les personnages de la manche">
                 <header class="rush-gal-tete">
+                    <span class="rush-gal-kj" aria-hidden="true">顔</span>
                     <span class="rush-gal-titre">Les personnages</span>
                     <!-- ⚠️ LE MOT ET SON PLURIEL DANS LE MÊME NŒUD. Un
                          `<span v-if>` portant le « s » devenait un élément
@@ -8808,59 +8461,36 @@
         </div>
 
         <!-- 🎌 Modal Suggestion Joueur (accessible pendant la partie ET sur l'écran winner) -->
-        <div class="player-suggestion-overlay" v-if="bombanime.showSuggestionModal" @click.self="closePlayerSuggestion">
-            <div class="player-suggestion-modal player-suggestion-modal-multi">
-                <div class="player-suggestion-header">
-                    <span class="player-suggestion-title">Proposer un personnage</span>
-                    <span class="player-suggestion-serie">{{ getFormattedSerieName() }}</span>
-                    <button class="player-suggestion-close" @click="closePlayerSuggestion" aria-label="Fermer">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                        </svg>
+        <!-- 🎌 « Signaler un oubli » (BombAnime). Sobre, en papier comme le podium.
+             Ce qu'on signale suit la série : personnage, œuvre (Manganime) ou studio.
+             Part vers /bombanime/player-suggestion, donc dans l'onglet Suggestions du panneau. -->
+        <div class="oubli-voile" v-if="bombanime.showSuggestionModal" @click.self="closePlayerSuggestion">
+            <div class="oubli" role="dialog" aria-modal="true" @keydown.esc="closePlayerSuggestion">
+                <div class="oubli-tete">
+                    <span class="oubli-kj" aria-hidden="true">漏</span>
+                    <div>
+                        <b>{{ oubliGenre.titre }}</b>
+                        <small>{{ getFormattedSerieName() }}</small>
+                    </div>
+                    <button class="oubli-x" @click="closePlayerSuggestion" aria-label="Fermer">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                     </button>
                 </div>
-                <div class="player-suggestion-body">
-                    <p class="player-suggestion-info">
-                        Un nom qui manquait à la liste ? Écris-le, il sera examiné avant d'être ajouté.
-                    </p>
-                    <div class="player-suggestion-list">
-                        <div class="player-suggestion-line" v-for="(line, idx) in bombanime.suggestionLines" :key="idx">
-                            <input
-                                type="text"
-                                class="player-suggestion-line-input"
-                                v-model="bombanime.suggestionLines[idx]"
-                                placeholder="Nom du personnage..."
-                                maxlength="30"
-                                @keydown.enter.prevent="onPlayerSuggestEnter(idx)"
-                            >
-                            <button
-                                class="player-suggestion-line-remove"
-                                @click="removePlayerSuggestionLine(idx)"
-                                :disabled="bombanime.suggestionLines.length <= 1"
-                                title="Supprimer cette ligne">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                    <button class="player-suggestion-add-btn" @click="addPlayerSuggestionLine" v-if="bombanime.suggestionLines.length < 5">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                        </svg>
-                        <span>Ajouter une ligne</span>
+                <!-- UNE seule ligne : plusieurs noms se séparent par une virgule.
+                     Ajouter des lignes une à une faisait un formulaire, pas un signalement. -->
+                <p class="oubli-info">Écris-le tel qu'on le tape en jeu. Plusieurs ? <b>Sépare-les par une virgule.</b></p>
+                <div class="oubli-champ">
+                    <input type="text" v-model="bombanime.suggestionLines[0]" :placeholder="oubliGenre.ph"
+                           maxlength="240" autocomplete="off" spellcheck="false"
+                           @keydown.enter.prevent="submitPlayerSuggestion">
+                </div>
+                <p class="oubli-relu">Chaque proposition est relue avant d'entrer dans la liste.</p>
+                <div class="oubli-res" :class="bombanime.suggestionResultType" v-if="bombanime.suggestionResult">{{ bombanime.suggestionResult }}</div>
+                <div class="oubli-pied">
+                    <button class="oubli-annuler" @click="closePlayerSuggestion">Annuler</button>
+                    <button class="oubli-envoyer" @click="submitPlayerSuggestion" :disabled="!hasValidPlayerSuggestions || bombanime.suggestionSubmitting">
+                        {{ bombanime.suggestionSubmitting ? 'Envoi…' : 'Envoyer' }}
                     </button>
-                    <div class="player-suggestion-actions">
-                        <button class="player-suggestion-cancel" @click="closePlayerSuggestion">
-                            Annuler
-                        </button>
-                        <button class="player-suggestion-submit" @click="submitPlayerSuggestion" :disabled="!hasValidPlayerSuggestions || bombanime.suggestionSubmitting">
-                            {{ bombanime.suggestionSubmitting ? 'Envoi...' : 'Envoyer' }}
-                        </button>
-                    </div>
-                    <div class="player-suggestion-result" :class="bombanime.suggestionResultType" v-if="bombanime.suggestionResult">
-                        {{ bombanime.suggestionResult }}
-                    </div>
                 </div>
             </div>
         </div>
@@ -9128,7 +8758,7 @@
              retombe entre deux. Sans transition les jetons disparaissaient et
              resurgissaient d un coup au passage a la question suivante. -->
         <transition name="v2-bonus-f">
-        <div class="v2-bonus" v-if="barreBonusVisible">
+        <div class="v2-bonus" v-if="barreBonusVisible && !modeQuiz">
             <button class="v2-token"
                     :class="[getBonusState('5050'), { vide: !bonusInventory['5050'], off: !canUseBonus(), refus: jetonRefuse === '5050' }]"
                     :disabled="!bonusInventory['5050'] || !canUseBonus()"
@@ -9158,7 +8788,7 @@
 
 
         <!-- 🆕 SYSTÈME DE DÉFIS - Bandelettes à gauche -->
-        <div class="challenges-container" v-if="gameInProgress && !gameEnded && challenges.length > 0 && lobbyMode !== 'bombanime' && bonusEnabled">
+        <div class="challenges-container" v-if="gameInProgress && !gameEnded && challenges.length > 0 && lobbyMode !== 'bombanime' && bonusEnabled && !modeQuiz">
             <div class="challenge-strip" 
                  v-for="challenge in challenges" 
                  :key="challenge.id"
@@ -9281,7 +8911,7 @@
 
 
         <!-- 🆕 DÉFIS MOBILE - Icône en bas gauche (pas en FizzBuzz) -->
-        <div class="challenges-mobile-icon" :class="{ droite: !isHost }" v-if="gameInProgress && !gameEnded && challenges.length > 0 && lobbyMode !== 'bombanime' && bonusEnabled" 
+        <div class="challenges-mobile-icon" :class="{ droite: !isHost }" v-if="gameInProgress && !gameEnded && challenges.length > 0 && lobbyMode !== 'bombanime' && bonusEnabled && !modeQuiz" 
              @click="showChallengesMobile = !showChallengesMobile">
             <svg viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
@@ -9483,6 +9113,7 @@
     <!-- 🔊 Les sons de Dive. APRÈS son.js, dont il emprunte l'AudioContext —
          un seul moteur, donc un seul interrupteur de sourdine. -->
     <script src="dive-son.js"></script>
+    <script src="quiz-ecran.js"></script>
     <script src="app.js"></script>
 </body>
 

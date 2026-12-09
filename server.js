@@ -4313,6 +4313,14 @@ app.get('/prototypes/salon-rejoint', (req, res) => {
 app.get('/prototypes/bomb-refonte', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-bomb-refonte.html');
 });
+// 📝 La refonte du Classique : une question jouée en boucle, une piste par élément.
+app.get('/prototypes/quiz-refonte', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-quiz-refonte.html');
+});
+// 📝 « Qui répond en direct » : quatre pistes posées sur le vrai écran du quiz.
+app.get('/prototypes/quiz-direct', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-quiz-direct.html');
+});
 app.get('/prototypes/bomb-papier', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-bomb-papier.html');
 });
@@ -6869,13 +6877,18 @@ app.post('/bombanime/player-suggestion', async (req, res) => {
             return res.status(400).json({ error: 'Champs requis manquants' });
         }
         
+        // ⚠️ Route ouverte à tous (le bouton du podium l'est aussi) : on borne
+        // ce qui entre en base, comme /api/update-suggestion (80 / 60).
+        const nom = String(characterName).toUpperCase().trim().slice(0, 80);
+        if (!nom) return res.status(400).json({ error: 'Champs requis manquants' });
+
         const suggestion = await db.createSuggestion({
             type: 'add',
-            anime,
-            characterName: characterName.toUpperCase().trim(),
+            anime: String(anime).slice(0, 60),
+            characterName: nom,
             variantOf: null,
             details: null,
-            submittedBy: `[Player] ${submittedBy}`
+            submittedBy: `[Player] ${String(submittedBy).slice(0, 40)}`
         });
         
         res.json({ success: true, suggestion });
@@ -7392,11 +7405,7 @@ app.post('/admin/start-game', async (req, res) => {
                 diffuser(gameState, 'new-question', questionData);
 
                 // Timer pour révéler les réponses
-                setTimeout(() => {
-                    if (gameState.inProgress) {
-                        revealAnswers(gameState, newCorrectIndex);
-                    }
-                }, gameState.questionTime * 1000);
+                armerRevelation(gameState, () => { if (gameState.inProgress) revealAnswers(gameState, newCorrectIndex); });
 
             } catch (error) {
                 console.error('❌ Erreur envoi première question:', error);
@@ -8014,11 +8023,7 @@ app.post('/admin/trigger-auto-next', (req, res) => {
 
             diffuser(gameState, 'new-question', questionData);
 
-            setTimeout(() => {
-                if (gameState.inProgress) {
-                    revealAnswers(gameState, newCorrectIndex);
-                }
-            }, gameState.questionTime * 1000);
+            armerRevelation(gameState, () => { if (gameState.inProgress) revealAnswers(gameState, newCorrectIndex); });
 
         } catch (error) {
             console.error('❌ Erreur trigger auto:', error);
@@ -8127,8 +8132,11 @@ app.post('/admin/next-question', async (req, res) => {
         return res.status(400).json({ error: 'Partie en cours de finalisation', ending: true });
     }
 
-    // Bloquer si une question est déjà en cours
-    if (gameState.questionStartTime && gameState.currentQuestion) {
+    // Bloquer si une question est déjà en cours.
+    // ⚠️ « En cours » veut dire NON RÉVÉLÉE, pas « chrono pas écoulé » : depuis la
+    // révélation anticipée (tout le monde a répondu), une question peut être finie
+    // bien avant la fin de son chrono, et l'hôte se faisait refuser « suivante ».
+    if (gameState.questionStartTime && gameState.currentQuestion && !gameState.showResults) {
         const elapsed = Math.floor((Date.now() - gameState.questionStartTime) / 1000);
         if (elapsed < gameState.questionTime) {
             const timeRemaining = gameState.questionTime - elapsed;
@@ -8243,11 +8251,7 @@ app.post('/admin/next-question', async (req, res) => {
 
         diffuser(gameState, 'new-question', questionData);
 
-        setTimeout(() => {
-            if (gameState.inProgress) {
-                revealAnswers(gameState, newCorrectIndex);
-            }
-        }, gameState.questionTime * 1000);
+        armerRevelation(gameState, () => { if (gameState.inProgress) revealAnswers(gameState, newCorrectIndex); });
 
         res.json({ success: true, question: questionData });
     } catch (error) {
@@ -8275,6 +8279,49 @@ function getQuestionDistribution(totalQuestions) {
 // Gaara ? », mais pas sous « Qui est le pere de Boruto ? ». Elle partait avec
 // « new-question », donc lisible dans l'onglet reseau avant d'avoir repondu.
 // Elle repart avec « question-results », quand la reponse est deja dite.
+// ⏱️ LA RÉVÉLATION D'UNE QUESTION DU QUIZ — à la fin du chrono, ou PLUS TÔT si
+// tous ceux qui peuvent répondre l'ont fait (9 déc. 2026). Le minuteur vit dans
+// le salon pour pouvoir être annulé : laissé filer après une révélation anticipée,
+// il serait tombé PENDANT la question suivante et l'aurait révélée avec la bonne
+// réponse de la précédente.
+function armerRevelation(gameState, reveler) {
+    clearTimeout(gameState.minuteurRevelation);
+    gameState.revelerQuestion = reveler;
+    gameState.minuteurRevelation = setTimeout(() => {
+        gameState.minuteurRevelation = null;
+        gameState.revelerQuestion = null;
+        reveler();
+    }, gameState.questionTime * 1000);
+}
+
+// Ceux dont on attend une réponse : exactement ceux que submit-answer accepte
+// (branchés, pas partis, et en vies pas encore éliminés). ⚠️ En cas de doute on
+// INCLUT : quelqu'un compté à tort fait seulement attendre la fin du chrono, alors
+// que quelqu'un oublié se ferait couper la parole. Un joueur rebranché en pleine
+// question a une socket neuve, sa réponse est rangée sous l'ancienne : il ne
+// compte pas comme ayant répondu, et l'on retombe sur le chrono — c'est voulu.
+function tousOntRepondu(gameState) {
+    const attendus = [...gameState.players.entries()].filter(([, p]) =>
+        !p.disconnectedAt && !p.parti && !p.estBot
+        && !(gameState.mode === 'lives' && p.lives === 0));
+    return attendus.length > 0 && attendus.every(([sid]) => gameState.answers.has(sid));
+}
+
+function revelerSiToutLeMondeARepondu(gameState) {
+    if (gameState.showResults || gameState.isRivalryTiebreaker) return;
+    if (!gameState.minuteurRevelation || !gameState.revelerQuestion) return;
+    if (!tousOntRepondu(gameState)) return;
+    const reveler = gameState.revelerQuestion;
+    clearTimeout(gameState.minuteurRevelation);
+    // Un temps de 600 ms : le dernier à répondre voit son clic avant que tout bascule
+    gameState.minuteurRevelation = setTimeout(() => {
+        gameState.minuteurRevelation = null;
+        gameState.revelerQuestion = null;
+        reveler();
+    }, 600);
+    gameState.revelerQuestion = null;
+}
+
 function revealAnswers(gameState, correctAnswer) {
     // 🆕 Si tiebreaker rivalry en cours, ne pas interférer
     if (gameState.isRivalryTiebreaker) {
@@ -8786,11 +8833,7 @@ function revealAnswers(gameState, correctAnswer) {
 
                 diffuser(gameState, 'new-question', questionData);
 
-                setTimeout(() => {
-                    if (gameState.inProgress) {
-                        revealAnswers(gameState, newCorrectIndex);
-                    }
-                }, gameState.questionTime * 1000);
+                armerRevelation(gameState, () => { if (gameState.inProgress) revealAnswers(gameState, newCorrectIndex); });
 
             } catch (error) {
                 console.error('❌ Erreur mode auto:', error);
@@ -9092,11 +9135,7 @@ async function sendTiebreakerQuestion(gameState) {
         diffuser(gameState, 'new-question', questionData);
 
         // 🔥 FIX: Attendre la fin du timer PUIS révéler
-        setTimeout(() => {
-            if (gameState.inProgress && gameState.isTiebreaker) {
-                revealTiebreakerAnswers(gameState, newCorrectIndex);
-            }
-        }, gameState.questionTime * 1000);
+        armerRevelation(gameState, () => { if (gameState.inProgress && gameState.isTiebreaker) revealTiebreakerAnswers(gameState, newCorrectIndex); });
 
     } catch (error) {
         console.error('❌ Erreur question tiebreaker:', error);
@@ -14823,11 +14862,18 @@ io.on('connection', (socket) => {
         throttledUpdateLiveAnswerStats(gameState);
 
 
+        // 📣 Les notifs « X a répondu » du quiz : visage et camp, jamais le choix.
         diffuser(gameState, 'player-answered', {
             username: player.username,
+            playerId: player.playerId,
+            avatarUrl: player.avatarUrl || null,
+            team: player.team || null,
             answeredCount: gameState.answers.size,
             totalPlayers: gameState.players.size
         });
+
+        // ⏱️ Tout le monde a répondu : inutile d'attendre la fin du chrono
+        revelerSiToutLeMondeARepondu(gameState);
     });
 
 
