@@ -225,8 +225,8 @@ let parStudio = null;
 let parAnnee = null;
 let parInitiale = null;     // Map<lettre, indices de personnages>
 
-function decouperManuelle(brut) {
-    return brut.split(';').map((bloc) => bloc.trim()).filter(Boolean).map((bloc) => {
+function decouperManuelle(brut, famille) {
+    const liste = brut.split(';').map((bloc) => bloc.trim()).filter(Boolean).map((bloc) => {
         const coupe = bloc.lastIndexOf(':');
         const noms = bloc.slice(0, coupe).split('|').map((x) => x.trim());
         // ⚠️ LES DEUX ORDRES DU NOM (Adem, 8 déc. 2026) : « Oda Eiichiro »
@@ -236,11 +236,30 @@ function decouperManuelle(brut) {
         const inverses = noms.map((x) => x.split(/\s+/)).filter((m) => m.length >= 2)
             .map((m) => m.slice().reverse().join(' '));
         return {
-            nom: noms[0],
+            nom: noms[0], noms,
             palier: +bloc.slice(coupe + 1),
             clefs: [...new Set([...noms, ...inverses].map(A.norm))].filter(Boolean),
         };
     });
+    // ⚠️ UN MOT DU NOM SUFFIT, S'IL N'EST À PERSONNE D'AUTRE (Adem, 8 déc.
+    // 2026). Vu en stream : « Shun » refusé sur « un membre de Seirin »,
+    // parce que la liste écrit « Izuki|Shun Izuki » — le nom de famille
+    // seul passait, le prénom seul non. Le socle AniList donne déjà ses
+    // mots en clefs ; les listes écrites à la main, elles, ne le faisaient
+    // pas. Personnages seulement : sur des titres d'œuvres, « saga » ou
+    // « academia » deviendraient des réponses. Et un mot porté par DEUX
+    // entrées de la liste (« Tetsuya » : Kuroko et son chien) n'est la clef
+    // d'aucune — on ne crédite pas au hasard.
+    if (famille !== 'persos') return liste;
+    const porteurs = new Map();
+    const motsDe = (e) => new Set(e.noms.flatMap((x) => x.split(/[\s.\-]+/)).map(A.norm).filter((m) => m.length >= 3));
+    liste.forEach((e) => e.clefs.forEach((k) => porteurs.set(k, (porteurs.get(k) || new Set()).add(e))));
+    liste.forEach((e) => motsDe(e).forEach((m) => porteurs.set(m, (porteurs.get(m) || new Set()).add(e))));
+    liste.forEach((e) => motsDe(e).forEach((m) => {
+        if (porteurs.get(m).size === 1 && !e.clefs.includes(m)) e.clefs.push(m);
+    }));
+    liste.forEach((e) => delete e.noms);
+    return liste;
 }
 
 // ⚠️ UN SEUL PARCOURS DES 88 627 PERSONNAGES, et il sert à tout : le
@@ -470,7 +489,7 @@ function construire() {
 
     // ── Les écrites à la main ──
     MANUELLES.forEach((m, i) => {
-        const liste = decouperManuelle(m.reponses);
+        const liste = decouperManuelle(m.reponses, m.famille);
         q.push({
             id: `main:${i}`, famille: m.famille, genre: 'main',
             // ⚠️ ICI LE SEUIL EST À 3, PAS À 2 COMME AILLEURS, et ce n'est
@@ -609,7 +628,7 @@ function listeReponses(question) {
     const src = question.src;
 
     if (src.type === 'main') {
-        return decouperManuelle(MANUELLES[src.i].reponses);
+        return decouperManuelle(MANUELLES[src.i].reponses, MANUELLES[src.i].famille);
     }
 
     if (question.genre === 'c') {
