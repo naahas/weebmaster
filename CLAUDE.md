@@ -212,7 +212,7 @@ src/img/               avatars, questionpic
   un echange ne renouvelle pas le marche. Reglages : **main** (3, 4 ou 5 — l objectif suit tout seul : 3 paires, 2 sets de 3, ou 3 sets de 3) et **animes** (8/10/12) |
 | `bombanime` | BombAnime | Bombe tournante : citer un perso d'une série, alphabet à compléter, défis + bonus. Réglages du salon : **série** (21 au choix), **temps du tour** (5–10 s, 8 par défaut), **vies** (1 ou 2, 2 par défaut), **bot** (non par défaut — un seul partenaire, qui joue vraiment), **mèche** (*Par tour* par défaut, ou *Continue*), **mouvement** (oui par défaut — la mèche se consume-t-elle à l écran), **ordre** (*Horaire* par défaut, ou *Aléatoire* — voir plus bas) et **correcteur** (oui par défaut — une lettre de tolérance, voir plus bas) ; quinze joueurs au plus |
 | `codanime`  | Codanime  | Codenames aux portraits, 4 à 8 joueurs. Deux camps, chacun un **espion** et ses **agents**, une grille de 5×5 portraits. L'espion voit les camps et annonce **un mot et un nombre** ; ses agents désignent les cartes. Réglages : **séries** (une liste ; vide = tout le vivier), **chrono** (oui par défaut), **temps par tour** (90 s par défaut, par pas de 15), **temps d'indice**, **noms** (affichés par défaut) et **piège** (oui par défaut — voir plus bas). Données dans `codanimedata.json`, portraits dans `src/img/rushpic/` sous jeton |
-| `clash`     | Clash     | Deux cartes face à face, laquelle a le plus gros chiffre ? Le perdant est remplacé, on enchaîne **sans fin**. Réglages : **thème** (Popularité ou Épisodes — l'axe comparé, voir plus bas), **sous-thème** (le filtre DANS l'axe : Tout ou Protagonistes sur Popularité, Anime sur Épisodes — voir plus bas), **nouvelles cartes** (oui par défaut — deux visages neufs à chaque duel, voir plus bas) et **montée** (oui par défaut — l'écart se resserre avec la série). Données dans `clash-favoris.json` et `clash-episodes.json`, images dans `src/img/rushpic/` et `src/img/animepic/`. Voir plus bas : pas de podium, pas d'XP |
+| `clash`     | Clash     | Deux cartes face à face, laquelle a le plus gros chiffre ? Le perdant est remplacé. Deux modes, **Marathon** (série, ∞ ou 20–50 duels) et **Survie** (vies, dernier en lice) — voir plus bas. Réglages : **thème** (Popularité ou Épisodes — l'axe comparé, voir plus bas), **sous-thème** (le filtre DANS l'axe : Tout ou Protagonistes sur Popularité, Anime sur Épisodes — voir plus bas), **nouvelles cartes** (oui par défaut — deux visages neufs à chaque duel, voir plus bas) et **montée** (oui par défaut — l'écart se resserre avec la série). Données dans `clash-favoris.json` et `clash-episodes.json`, images dans `src/img/rushpic/` et `src/img/animepic/`. Podium et XP depuis le 10 déc. 2026, sauf Marathon ∞ |
 
 ⚠️ **L'ORDRE de passage.** *Horaire* (le défaut) est l'ordre de toujours : la bombe tourne dans
 le cercle, chacun voit son tour venir et prépare. *Aléatoire* la fait désigner au hasard **parmi
@@ -552,6 +552,14 @@ vignette survolée resterait de nuit. La supprimer rend l'écran d'avant.
 
 **❓ Le « ? » à côté du badge du mode** (salon, hôte comme joueurs) ouvre la fiche du mode sur
 `/regles` dans un **nouvel onglet** — quitter la page ferait quitter le salon (`ancreRegles`).
+
+**📜 Le journal de mise à jour, 1.4** (10 déc. 2026, `ANNONCE_VERSION`) — refait dans la DA de
+l'accueil : papier tramé à tranche, encre, or (`.jq-*`, `home-annonce.css` réécrite ; la 1.3, Dive en
+nuit et cuivre, est dans git). Une quête principale **Clash** qui se CLIQUE (`annonceJouerClash` :
+ferme le journal, donc le marque vu, et ouvre les modes sur Clash), trois tampons de refonte
+(Classique, Rush, BombAnime), un butin de trois chiffres (+55 Rush, +10 Dive, +4 800 portraits
+BombAnime). ⚠️ Sur téléphone Levi passe en **bandeau au-dessus du texte** : à côté, il en
+recouvrait la moitié. Pour le revoir : `?annonce` ou Alt + Maj + N.
 
 **📣 Le mégaphone de l'accueil** (`.v2-info-maj`, à gauche du solde) **rouvre le journal de mise
 à jour** (`ouvrirAnnonce`), qui ne s'ouvrait qu'une fois par version. Retenu parmi douze au banc
@@ -1086,15 +1094,27 @@ Modes retirés en v2 (code en git sur le tag `v1-final`) : Trace (survie) et Pol
 ⚠️ Collect et Ascension y figuraient aussi — ils sont **revenus** depuis et se jouent.
 Ascension est documenté dans docs/ASCENSION.md et conservé sur la branche `archive/ascension`.
 
-## ⚔️ Clash — un mode sans fin, sans podium et sans XP
+## ⚔️ Clash — Marathon et Survie
 
 Deux cartes, un seul chiffre les sépare. Moteur dans `server-clash.js` (pur, éprouvable sans
 serveur), puis son raccord au salon.
 
+### ⚔️ OUVERT À TOUS AVEC LA 1.4 (10 déc. 2026)
+
+**Clash est en production, sans code.** Dans `modes[]` il ne porte plus ni `soon`, ni `annonce`,
+ni `code` — seulement **`nouveau`**, repris à Dive : c'est lui qui occupe la vedette de l'accueil
+(papier fendu en deux tons, deux lames qui se croisent, `.pv-vedette.v-clash` dans
+`home-accueil.css`). La garde `CLASH_CODE` de `/admin/toggle-game` est **retirée** ; `/regles`
+a sa fiche (Marathon et Survie, « Six modes ») et le classement son onglet. ⚠️ `CLASH_CODE`
+n'a donc plus aucun rôle : ne pas la poser.
+La partie qui suit raconte l'accès anticipé et décrit le mécanisme du code d'accès, qui reste
+côté client sans porteur — **la garde serveur, elle, est à réécrire** si un mode resservait de
+ce montage (six lignes, dans le commit `9834a84`).
+
 ### 🔒 L'accès anticipé — ouvert puis REFERMÉ le même jour (8 déc. 2026)
 
-⚠️⚠️ **CLASH N'EST PAS EN PRODUCTION, ET IL FAUT CONNAÎTRE LES DEUX MOITIÉS DE LA JOURNÉE SOUS
-PEINE DE REFAIRE LE TOUR.** Le matin, Adem : « mets Clash en production dispo mais pour jouer faut
+⚠️⚠️ **(HISTORIQUE — voir la 1.4 juste au-dessus.) CLASH N'ÉTAIT PAS EN PRODUCTION, ET IL FAUT
+CONNAÎTRE LES DEUX MOITIÉS DE LA JOURNÉE SOUS PEINE DE REFAIRE LE TOUR.** Le matin, Adem : « mets Clash en production dispo mais pour jouer faut
 ouvrir un salon faudra rentrer le code ». Fait, déployé. L'après-midi : « enlève Clash de
 production, c'est pas prêt ». La carte est de nouveau grisée en ligne (`soon: !EN_LOCAL`), sa fiche
 de `/regles` est redevenue un « bientôt », et `CLASH_CODE` n'a plus de raison d'être posée.
@@ -1243,8 +1263,8 @@ qui suit, il porte encore ceux de l'axe d'avant et la ligne clignoterait.
 pas depuis le tiroir.
 ℹ️ **La ligne reste affichée même à un seul choix** (Épisodes n'a que « Anime »). La cacher
 selon l'axe la ferait apparaître et disparaître sous le doigt pendant qu'on règle le salon.
-ℹ️ Et **une seule bulle d'info**, sur « Thème » : la seconde aurait répété mot pour mot
-« seul Tout compte », à trois centimètres au-dessus.
+ℹ️ **Aucune bulle d'info sur « Thème » ni sur « Chrono »** depuis le 10 déc. 2026 (Adem). Celle
+de « Thème » rappelait que seul Marathon ∞ en Popularité · Tout compte au classement.
 
 🏷️ **« Popularité » À L'ÉCRAN, `fans` DANS LE CODE** (Adem, 7 déc. 2026 — « change fans par
 favoris aussi en parametre », puis « ah nn par popularité plutot »). ⚠️ **L'identifiant ne
@@ -1285,44 +1305,109 @@ n'est pas un chantier en attente : `Character.height` d'AniList est vide pour le
 plus aimés, et aucune règle automatique ne choisit la bonne vidéo YouTube d'un opening. Voir la
 mémoire du projet (`duel-de-musiques-les-sources`).
 
-### Les trois décisions du mode sans fin
+### 🏁 Marathon et Survie (10 déc. 2026)
 
-⚠️ **LE MODE N'A PAS DE FIN, ET LES TROIS DÉCISIONS QUI SUIVENT EN DÉCOULENT** (Adem,
-6 déc. 2026). On enchaîne les duels tant qu'on veut ; une série ratée en relance une.
+⚠️⚠️ **CE QUI SUIT REMPLACE « LES TROIS DÉCISIONS DU MODE SANS FIN »** (6 déc. 2026 : pas de
+podium, quitter c'est finir, aucun crédit). Adem a tranché le 10 déc. : **deux modes**, réglage
+**Mode** du tiroir. Il n'y a PAS de troisième mode « sans fin » : c'est Marathon à `nbDuels = 0`.
 
-- **Pas de podium.** `clash-fin` a existé — émis par `terminer`, écouté par personne. Plutôt
-  que de lui écrire un écran, l'événement a été retiré : la comparaison se fait sur la **page
-  classement**, entre tous les joueurs du site, pas entre les trois d'un salon. Un podium de
-  salon aurait désigné un vainqueur là où le mode n'en a pas. C'est `game-deactivated` qui
-  ramène tout le monde au lobby, comme partout ailleurs.
-- **Quitter, c'est finir**, et c'est la seule fin. L'hôte, lui, ne passe pas par `leave-lobby` :
-  son « Quitter » **referme le salon** (`backToHome` — « l'hôte referme son salon, il n'a rien
-  à annoncer »), ce qui appelle `terminer`. Rien à inventer, c'est déjà le comportement de tous
-  les modes.
-- ⚠️ **`quitter` NE SUPPRIME PLUS l'entrée du joueur**, et c'était un bug silencieux : elle
-  porte son **record**, que `recoltePourLeClassement` lit à la fermeture du salon. Effacée, le
-  palmarès du partant valait zéro — le mode marchait, il ne classait simplement personne.
-  ℹ️ Un **non-hôte** qui part est retiré de `gameState.players` par `leave-lobby` : la récolte
-  ne le verra plus. C'est le sort de l'abandon dans tous les modes sauf BombAnime.
+- **Marathon** — **Duels** ∞ / 20 / 30 / 40 / 50 (∞ par défaut). ⚠️ **L'Arène n'est plus un réglage**
+  (Adem, 10 déc. 2026) : c'est le NOMBRE DE DUELS qui décide (`enCommun`). **À N duels, en commun**
+  — tout le salon répond au même duel, avec « Votes 3/8 » en haut ; chacun à son rythme, qui
+  finissait d'abord attendait les autres. **À l'infini, chacun à son rythme** — pas de fin, donc
+  personne à attendre. `/admin/clash/reglage` n'accepte la clef `communs` que HORS production.
+  ⚠️ **Au 2ᵉ joueur, le salon passe tout seul en SURVIE** (`clashAjusterDuels`, dans `join-lobby` ;
+  il passait le Marathon à 30) — sauf si l'hôte a déjà touché au mode ou aux duels (`modeTouche`), et
+  jamais de retour en arrière. Classement : plus longue série, puis total
+  de bonnes réponses, puis temps cumulé. En ∞, **« Terminer »** (hôte seul) ouvre le podium.
+- **Survie** — toujours en commun, sans fin. **Un seul choix**, pas de changement de camp.
+  **Vies** 1 / 2 / 3 (2 par défaut depuis le 10 déc. 2026). **Avatars** : éteint, les votes en direct sont des jetons
+  anonymes avec un compte. ⚠️ **Les votes en direct se cachent après le 50ᵉ duel**
+  (`VOTES_EN_DIRECT_JUSQUA`). ⚠️ **Si tous les survivants se trompent, personne ne perd** (la
+  « grâce ») — sinon une manche pouvait finir sans vainqueur sur un duel trop dur. Quitter,
+  c'est être éliminé. Le dernier en lice gagne.
+  ⚠️ **En Survie, Chrono, Nouvelles cartes et Montée valent toujours OUI** et le tiroir ne les montre
+  pas (Adem, 10 déc. 2026) : `avecChrono`, `sousModeDe`, `avecMontee` dans server-clash.js. Le champ
+  garde sa valeur pour le retour au Marathon.
+- **Communs aux deux** : chrono de **8 s** coupable (`DUREE_CHRONO`), pas de réponse = faux ;
+  **révélation anticipée** 600 ms après le dernier vote ; en commun la difficulté monte avec le
+  numéro du duel ; **pas d'arrivée en cours de partie**.
 
-⚠️ **CLASH NE CRÉDITE RIEN — ni XP, ni rubis, ni « +1 partie ».** `SANS_CREDIT` dans
-`server-comptes.js`. La raison tient en une phrase : quitter est la façon normale de finir, et
-quitter est précisément ce qui exclut du crédit partout ailleurs. Plutôt qu'une exception à
-« qui part ne touche rien », le mode ne paie pas — c'est un mode de **record**.
-⚠️ **Explicite, et surtout pas par omission** : sans ligne dans `XP_MODES`, il serait tombé sur
-`XP_DEFAUT` et aurait payé en silence. ⚠️ **Et pas non plus une ligne à zéro** :
-`crediterXpDeLaPartie` aurait quand même écrit le « +1 partie », donnant un profil dont le
-compteur monte sans que l'XP bouge. Le chemin emprunté est celui des **abandons**, qui garde le
-record sans rien créditer — il existait déjà, inutile d'en écrire un second.
-ℹ️ `npm run test:comptes` exige désormais que **chaque mode du jeu** soit d'un côté ou de
-l'autre. Sa liste `MODES_DU_JEU` en citait **huit** alors que le jeu en a dix — `dive` et
-`clash` manquaient, donc le filet censé attraper exactement ça ne les regardait pas.
+⚠️ **Le podium est revenu** : `clash-fin` est émis par `terminer` et le client le lit dans
+`podium()` / `ecranDeFin`, comme les autres modes. ⚠️ La fermeture du salon appelle
+`terminer(gs, { annoncer: false })` : on enregistre, on n'annonce rien à un salon qui disparaît.
+⚠️ **`resoudre` / `reveler` émettent eux-mêmes le verdict** — le gestionnaire `clash-choix` du
+serveur ne le fait plus. Et `m.suite` (après le verdict) **revérifie la fin** : un joueur qui part
+pendant le verdict en Survie laissait sinon la partie tourner pour toujours.
+ℹ️ Les réglages partent de **`reglagesModeClash`** (server.js), étalé dans `reglagesDuSalon`,
+`/game/state` et `diffuserReglagesClash`. Une seule route pour les six : `POST
+/admin/clash/reglage` `{cle, valeur}`, validée contre `REGLAGES` (server-clash.js).
+
+⚠️ `quitter` ne supprime toujours pas l'entrée du joueur : elle porte son record.
+
+### 👥 La foule de Survie (10 déc. 2026)
+
+Retenue au banc `/prototypes/clash-camps` : **horde** (tout le monde attend en bas, serré), **ruée**
+(on s'élance en ligne droite vers son camp, souffle au départ, coup sourd à l'arrivée), **amas en
+spirale** à cheval sur le bord extérieur de la carte (tient à cinquante), **poussière** (un éliminé
+éclate EN MÊME TEMPS que la carte, même animation `clash-poussiere`) et **fissure** qui s'aggrave à
+chaque vie perdue, avec un léger tremblement. Son « choc » synthétisé (`clashSonChoc` /
+`clashSonBrise`, app.js).
+· Module à part, **`src/script/clash-foule.js`** (`ClashFoule.duel / vote / poser / verdict /
+  fermer`), calque sur `<body>` hors de `.clash` : les camps sont refaits à chaque duel. Les places
+  se **lisent** sur les cartes du jeu. Il se referme seul quand `.clash` disparaît.
+· Le serveur envoie **`foule`** dans chaque duel (`foulePour` : `{ gens: [{playerId, vies}] }`, ou
+  `{ anonymes: n }` avatars éteints) et **`chute`** dans le verdict (`{playerId?, cote, vies, elimine,
+  perdu}`) — les deux à `null`/absents passé le 50e duel, comme les votes en direct.
+· Sur téléphone (≤ 540 px) tout vit dans la marge de GAUCHE (la droite porte le tampon VS) : les
+  deux camps à mi-hauteur de leur carte, et la horde **à hauteur de la lame**, entre eux, en
+  spirale plus serrée qu'au bureau (écrasée en largeur, étirée en hauteur). Elle attendait sous
+  l'écran : on ne voyait personne avant le vote (Adem, 10 déc. 2026).
+· **Pas de nombre au-dessus des camps** (Adem, même jour) : l'amas dit la taille, « EN LICE » le total.
+· Le bandeau **« Éliminé »** est en haut à gauche — en bas au centre il tombait sur la horde.
+
+🧱 **La peau « Pavés »** (10 déc. 2026), retenue au banc `/prototypes/clash-papier` (piste A sur six) :
+couche en **fin de `home-clash.css`**, la supprimer rend l'Arène Encre. Cartes en pavés de papier à tranche,
+VS en sceau d'or, question en étiquette, nombre en bande d'encre (or au gagnant). Les animations ne bougent
+pas, et le trait en biais du milieu reste. ⚠️ Le cadre du pavé est une **ombre, pas un `border`** :
+`clashBoite` mesure la carte contre son parent pour caler les éclats de la casse, une bordure les
+décalerait. ⚠️ Sur téléphone le cadre ajoute ~18 px : `--cl-h-carte` y vaut `calc(50vh − 114px)`.
+
+**Le clic sur une carte (tous modes de Clash)** : `clashImpact` (app.js) rejoue l'impact d'Ascension —
+flash, deux anneaux, gerbe d'éclats, traits de vitesse — sur un calque de `<body>`, **sans le rebond
+d'échelle** (« le clic se marque, il ne bouge pas »). Le liseré de la carte choisie est doublé
+(papier 4 px + vermillon), et l'autre carte tombe à `brightness(.35)`.
+
+🗳️ **Les votants du Marathon à N duels** (10 déc. 2026) : chaque joueur qui choisit arrive en bas de
+l'écran dans un souffle, avatar et pseudo (`.clash-votants`, `clashVotants()`). Le compte `clash-compte`
+porte désormais `qui` (les playerId dans l'ordre du vote) — **jamais le camp**, `test:clash` le tient.
+
+🔕 **La notif de palier ci-dessous est DÉBRANCHÉE côté client** (Adem, même jour) : le serveur émet
+toujours `clash-palier`, l'écouteur est en commentaire dans app.js.
+🔥 **« X a atteint une série de 10 »** (Marathon, tous les cinq) : événement `clash-palier`
+(`annoncerPalier`, server-clash.js), notif en haut à droite (`clashPalier`, app.js). Jamais pour soi,
+jamais en Survie. ⚠️ En arène commune l'annonce part AVEC le verdict, donc avant que la carte casse :
+le client attend 1,5 s, sinon elle dirait la réponse.
+
+### 💰 L'XP — Marathon limité et Survie paient, Marathon ∞ non
+
+`XP_MODES.clash` reprend le barème du **Rush** (80 / 150, seuil 4, durée 45 s, rubis 300 / 800)
+et **`SANS_CREDIT` est vide**. ⚠️ **Marathon ∞ ne paie toujours rien**, et pour la raison d'avant :
+quitter y reste la façon normale de finir. Ce n'est donc pas une ligne de barème mais un test
+dans `crediterXpDeLaPartie` : `gratuit = SANS_CREDIT.has(mode) || (mode === 'clash' &&
+clashMoteur.sansFin(gameState.clash))`, utilisé aux deux endroits où l'ancien test vivait.
+`npm run test:comptes` exige que Clash ait sa ligne et ne soit plus dans `SANS_CREDIT`.
 
 ### Le palmarès : les règles par défaut seulement
 
 `CLASSEMENT_RECORDS.clash` mesure **la plus longue série de duels**, et `filtres` retient
 **quatre** conditions : `theme: 'fans'`, `sousMode: 'nouveaux'`, `montee: 'true'` et
-`filtre: 'tout'`.
+`filtre: 'tout'`. Depuis Marathon/Survie, **`ouNul: { mode: 'marathon', nbDuels: '0' }`** ne
+garde que le Marathon ∞ — et `ouNul` veut dire **« vaut ça OU est absent »** (`.or(is.null, eq)`
+dans `avecFiltresDuRecord`) : les parties d'avant le réglage étaient des Marathon ∞ sans le
+savoir, et un `.eq` les aurait sorties du palmarès pour toujours (le prix décrit juste après).
+Vérifié sur les 530 Rush de la base : la forme rend le total sur une clef absente, et deux
+`.or` enchaînés se cumulent bien en ET.
 
 🎯 ⚠️ **`theme: 'fans'` est la plus importante des quatre** : une série de duels d'épisodes et
 une série de duels de favoris ne sont **pas le même exploit**. Mélangées, la colonne aurait
@@ -1362,6 +1447,16 @@ atteignable comme challenger — « tous les persos peuvent apparaître » tient
 ⚠️ **Aucun duel à égalité parfaite** : `tirerSecond` exige `p.favoris !== ref.favoris`. Ce
 n'est pas théorique — **144 valeurs de favoris sont partagées par 329 personnages** (six en ont
 101). Second filet dans `juste = choisi.favoris >= autre.favoris`.
+
+♾️ **Un vivier épuisé ne bloque jamais, et les déjà-vus reviennent AVANT que l'écart
+s'élargisse** (Adem, 10 déc. 2026). La mémoire `vus` n'exclut que les deux derniers tiers du
+vivier filtré. Et dans `tirerSecond`, à chaque cran de bande, on essaie d'abord les cartes
+neuves puis les déjà-vues : une longue série a une bande serrée qui finit par ne contenir que
+des cartes vues, et les exclure rendait le duel facile au moment où la montée le veut dur.
+Seule la paire du duel d'avant (`evite`) est écartée : jamais le même duel deux fois de
+suite. Le dernier repli ignore toute exclusion, donc la partie ne s'arrête faute de cartes
+que si le vivier n'a plus deux valeurs différentes. `test:clash` joue 600 duels d'affilée sur
+Protagonistes et sur Épisodes.
 
 ### 🖥️ Le 2K, et lui seul (7 déc. 2026)
 
@@ -1587,6 +1682,14 @@ cette liste qu'on relit** — et les quatre séries vides avec.
 
 ⚠️ `principal` ne vaut **jamais `false`** : il est absent. Tester `=== true`, sinon l'absence et
 le faux finissent par vouloir dire deux choses.
+
+## 📱 Le podium sur téléphone — la ligne « Tu es Xe » (10 déc. 2026)
+
+Hors du top 5, une ligne de plus sous le classement faisait dépasser l'écran d'une cinquantaine de
+pixels. `.pod.avec-moi` (posée par le gabarit quand `podium.moi` existe) reprend la place sur les
+jours et d'un cran la photo et le nom. ⚠️ Et sous **720 px de haut** (iPhone SE, 667) le podium
+ORDINAIRE dépassait déjà de 7 à 40 px : un bloc `max-height: 720px` resserre tout le monde.
+Mesuré en rendant (`scrollHeight === clientHeight`) à 375 × 667 / 700 / 720 et 390 × 844.
 
 ## 🏆 La page classement — qui y figure
 
@@ -2037,9 +2140,8 @@ réécrit jamais rien. Dans ce cas seulement, il faut fusionner à la main.
 
 Sur Heroku, vérifier que `NODE_ENV=production` est posée : sans elle, les bots
 de mise au point et `/admin/ascension/solution` resteraient ouverts.
-⚠️ Et **ne PAS poser `CLASH_CODE`** : le mode a été retiré de la production le
-8 déc. 2026 et la route doit continuer de refuser. C'est la variable à poser le
-jour où on le rouvre, pas avant.
+ℹ️ `CLASH_CODE` ne sert plus à rien depuis la 1.4 (10 déc. 2026) : Clash est ouvert à tous et
+la garde qui la lisait est retirée.
 
 ## Accès
 
@@ -2079,7 +2181,7 @@ jour où on le rouvre, pas avant.
   `/regles`, où il passe en grille de deux (huit modes font 7 000 px de page).
   ⚠️ **Le kanji et la couleur de chaque mode sur `/regles` sont RECOPIÉS de `modes[]`
   (app.js)** — un mode qui change de kanji là-bas doit le changer ici, et un mode ajouté
-  doit y recevoir sa fiche. Clash y figure en « bientôt » tant qu'il est `soon` en ligne.
+  doit y recevoir sa fiche. Clash y a sa fiche depuis la 1.4 (« Six modes »).
   ⚠️ Et leur tableau perd son `min-width` sous 600 px : mesuré, il tenait 500 px dans un cadre de
   350, donc il fallait le **balayer de côté** pour lire la seconde colonne. La page, elle, ne
   débordait pas — l'`overflow-x` du cadre jouait son rôle —, donc le défaut est **invisible à qui
@@ -2326,10 +2428,8 @@ jour où on le rouvre, pas avant.
 `NODE_ENV`, `PORT` (7000), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `QUESTION_ADMIN_CODE`,
 `PANEL_ADMIN_CODE`, `CLASH_CODE`.
 
-⚠️ `CLASH_CODE` ouvrirait un salon **Clash** en production — mais le mode a été RETIRÉ de la
-production le 8 déc. 2026, donc **elle n'est posée nulle part, volontairement**, et la route
-refuse. C'est le bon sens de l'erreur : voir « L'accès anticipé » dans la section Clash. C'est
-elle qu'on reposera le jour de la vraie sortie, et elle ne sert à rien en local.
+ℹ️ `CLASH_CODE` est **morte** depuis la 1.4 (10 déc. 2026) : Clash est ouvert à tous et la
+garde de `/admin/toggle-game` qui la lisait est retirée. Ne pas la poser.
 
 ⚠️ `PANEL_ADMIN_CODE` garde `/admin` et n est **PAS** `QUESTION_ADMIN_CODE` : le panneau
 ouvre l historique du site entier et sa suppression, le back-office des questions n ouvre que

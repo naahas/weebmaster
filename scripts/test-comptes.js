@@ -152,7 +152,11 @@ verif('⚠️ chaque mode du jeu a sa ligne OU est declare sans credit', [],
     MODES_DU_JEU.filter((m) => !c.XP_MODES[m] && !c.SANS_CREDIT.has(m)));
 verif('⚠️ … et aucun n est dans les deux a la fois', [],
     MODES_DU_JEU.filter((m) => c.XP_MODES[m] && c.SANS_CREDIT.has(m)));
-verif('⚔️ Clash ne credite rien, et c est ecrit', true, c.SANS_CREDIT.has('clash'));
+// ⚔️ Depuis le 10 dec. 2026, Clash PAIE en Marathon a N duels et en Survie.
+// Le Marathon a l infini, lui, ne paie toujours rien — mais c est decide par
+// `crediterXpDeLaPartie` sur le reglage du salon, pas par cette liste.
+verif('⚔️ Clash a sa ligne de bareme (Marathon limite et Survie)', true, !!c.XP_MODES.clash);
+verif('⚔️ … et n est plus dans SANS_CREDIT', false, c.SANS_CREDIT.has('clash'));
 
 const MODES_PAYANTS = MODES_DU_JEU.filter((m) => !c.SANS_CREDIT.has(m));
 verif('⚠️ … et chacune porte sa durée minimale', [], MODES_PAYANTS.filter((m) => !c.XP_MODES[m].duree));

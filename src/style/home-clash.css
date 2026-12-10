@@ -153,21 +153,33 @@
    lire. Retiré sur la remarque d'Adem le 5 déc. 2026.
    À la place : un liseré qui se REFERME sur la carte choisie, en un seul
    geste de 160 ms, et qui reste. La carte ne se déplace pas d'un pixel. */
+/* ⚠️ RENFORCÉ le 10 déc. 2026 (Adem : « border plus explicite ») : un
+   liseré papier de 4 px doublé de vermillon, et une lueur deux fois plus
+   large. L'impact du clic (flash, onde, éclats, traits — repris d'Ascension)
+   est joué par `clashImpact` dans app.js, sur un calque de <body>. */
 .clash-camp.choisi .clash-carte {
-    filter: drop-shadow(0 0 0 #000) drop-shadow(0 0 18px rgba(216, 52, 42, .6));
+    filter: drop-shadow(0 0 0 #000) drop-shadow(0 0 26px rgba(255, 106, 61, .75));
 }
 .clash-camp.choisi .clash-carte::after {
     content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
     /* ⚠️ `inset` ET PAS UNE BORDURE : la carte porte un clip-path aux bords
        déchirés, et une bordure serait découpée avec. Une ombre intérieure,
        elle, épouse la forme. */
-    box-shadow: inset 0 0 0 3px var(--cl-encre-vif), inset 0 0 30px rgba(216, 52, 42, .4);
+    box-shadow: inset 0 0 0 4px var(--cl-papier), inset 0 0 0 8px var(--cl-encre-vif),
+                inset 0 0 40px rgba(216, 52, 42, .55);
     animation: clash-verrou .16s cubic-bezier(.3, .8, .4, 1) both;
 }
 @keyframes clash-verrou {
-    from { box-shadow: inset 0 0 0 16px rgba(255, 106, 61, 0),
+    from { box-shadow: inset 0 0 0 20px rgba(244, 238, 225, 0), inset 0 0 0 28px rgba(255, 106, 61, 0),
                        inset 0 0 0 rgba(216, 52, 42, 0); }
 }
+/* 💥 L'impact du clic — calque fixe sur <body> (les camps ont un
+   overflow et un clip-path qui couperaient les éclats). */
+.clfx { position: fixed; z-index: 61; pointer-events: none; }
+.clfx-flash { background: #fff; mix-blend-mode: screen; }
+.clfx-anneau { border: 9px solid var(--c); border-radius: 50%; translate: -50% -50%; box-sizing: border-box; }
+.clfx-eclat { width: 7px; height: 18px; background: var(--c); translate: -50% -50%; box-shadow: 1px 1px 0 rgba(0, 0, 0, .6); }
+.clfx-trait { height: 4px; background: var(--c); transform-origin: 0 50%; translate: 0 -50%; border-radius: 2px; }
 /* L'autre camp recule. C'est ce qui dit « tu as choisi celui-là » sans
    rien déplacer — le contraste fait le travail que le mouvement faisait.
    ⚠️ MAIS SEULEMENT TANT QU'ON NE SAIT PAS. Sans le `:not(:has(.gagne))`,
@@ -176,7 +188,8 @@
    qu'il faut lire. L'estompage dit « tu as choisi », pas « tu as perdu ». */
 .clash-scene:has(.clash-camp.choisi):not(:has(.clash-camp.gagne))
     .clash-camp:not(.choisi) .clash-porte {
-    filter: brightness(.6) saturate(.72);
+    /* .6 → .35 le 10 déc. 2026 : à .6 on ne voyait pas assez lequel on avait pris. */
+    filter: brightness(.35) saturate(.45);
 }
 
 /* ── le nom et le nombre ────────────────────────────────────────── */
@@ -635,4 +648,449 @@
 @media (prefers-reduced-motion: reduce) {
     .clash-amb { animation: none; }
     .clash-porte { transition: none; }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ⚔️ MARATHON ET SURVIE (10 déc. 2026)
+   ════════════════════════════════════════════════════════════════════
+   Quatre ajouts à l'Arène, et aucun ne prend de hauteur au bandeau — sur
+   téléphone il n'a plus un pixel à céder (voir le bloc 540 px) :
+   · le chrono, une ligne fine collée au haut de l'écran ;
+   · les vies et le numéro du duel, DANS la ligne du compte ;
+   · les camps des autres (Survie), dans la marge au-dessus des cartes ;
+   · les bandeaux et le bouton Terminer, dans les coins. */
+
+/* ── le chrono ── */
+.clash-chrono {
+    position: absolute; top: 0; left: 0; right: 0; height: 3px; z-index: 9;
+    background: rgba(244, 238, 225, .08); pointer-events: none;
+}
+.clash-chrono i {
+    position: absolute; inset: 0; transform-origin: left center;
+    background: linear-gradient(90deg, var(--cl-encre), var(--cl-encre-vif));
+    box-shadow: 0 0 12px rgba(255, 106, 61, .7);
+    animation: clash-chrono var(--duree, 8000ms) linear forwards;
+}
+.clash-chrono.fige i { animation-play-state: paused; }
+@keyframes clash-chrono {
+    from { transform: scaleX(var(--depart, 1)); }
+    to   { transform: scaleX(0); }
+}
+
+/* ── les vies ── */
+.clash-vies { display: inline-flex; gap: 4px; align-self: center; }
+.clash-vies svg {
+    width: 17px; height: 17px; fill: var(--cl-encre-vif);
+    filter: drop-shadow(0 0 6px rgba(255, 106, 61, .6));
+    transition: fill .3s, filter .3s, transform .3s;
+}
+.clash-vies svg.perdue {
+    fill: rgba(244, 238, 225, .12); filter: none;
+    animation: clash-vie-perdue .5s cubic-bezier(.36, .07, .19, .97);
+}
+@keyframes clash-vie-perdue {
+    0% { transform: scale(1.5); fill: var(--cl-rouge); }
+    100% { transform: scale(1); }
+}
+.clash-compte small { font: 400 15px/1 "Bebas Neue", sans-serif; color: var(--cl-sourd); letter-spacing: .03em; }
+/* Le total d'un Marathon limité : « DUELS 5/30 ». Il était gris et à 15 px,
+   on ne le voyait pas (Adem, 10 déc. 2026). Même encre que le nombre. */
+.clash-compte small.clash-sur { font-size: 17px; color: var(--cl-papier); opacity: .85; margin-left: 1px; }
+
+/* ── 👥 LA FOULE (Survie) — src/script/clash-foule.js ──
+   Un calque sur <body>, HORS de .clash : les camps sont refaits à chaque
+   duel. Tout y est en pixels mesurés par le module, et `--t` est la taille
+   d'un visage qu'il calcule selon l'écran. Retenu au banc
+   /prototypes/clash-camps : horde, ruée, poussière, fissures. */
+.clf { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.clf-toile { position: absolute; inset: 0; width: 100%; height: 100%; }
+.clf-av {
+    position: absolute; left: 0; top: 0; width: var(--t); height: var(--t);
+    margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2);
+    will-change: transform;
+}
+.clf-av img, .clf-av i {
+    display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+    border: 2px solid #f4eee1; background: #2a2622; box-sizing: border-box;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .6);
+}
+.clf-av.anonyme i {
+    background: radial-gradient(circle at 35% 30%, #ff6a3d, #d8342a 70%);
+    border-color: rgba(244, 238, 225, .5);
+}
+/* Soi : l'or, comme partout ailleurs sur le site. */
+.clf-av.moi img { border-color: #f0c548; box-shadow: 0 0 0 3px rgba(240, 197, 72, .35), 0 3px 10px rgba(0, 0, 0, .6); }
+/* 🩹 La fissure : un trait blanc cerné de noir, plus épais à chaque vie
+   perdue, et le visage s'éteint avec. */
+.clf-av svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.clf-av svg path {
+    fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round;
+    filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1px #000);
+}
+.clf-av.f2 svg path { stroke-width: 2.8; }
+.clf-av.f3 svg path { stroke-width: 3.4; }
+.clf-av.f2 img { filter: brightness(.86) saturate(.8); }
+.clf-av.f3 img { filter: brightness(.72) saturate(.6); }
+/* 💥 La poussière : LA MÊME animation que la carte (.clash-eclat). */
+.clf-pous { position: absolute; }
+.clf-pous i {
+    position: absolute; inset: 0; background-size: cover; background-position: center;
+    -webkit-mask: radial-gradient(circle at 50% 50%, #000 70%, transparent 71%);
+    mask: radial-gradient(circle at 50% 50%, #000 70%, transparent 71%);
+    animation: clash-poussiere 1s cubic-bezier(.15, .7, .4, 1) forwards;
+    animation-delay: calc(var(--i) * 7ms);
+}
+
+/* ── les bandeaux ── */
+.clash-bandeau {
+    position: absolute; z-index: 10; left: 50%; bottom: 26px; transform: translateX(-50%);
+    padding: 9px 20px; white-space: nowrap; pointer-events: none;
+    font: 600 12px Poppins, sans-serif; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--cl-papier); background: rgba(14, 13, 12, .86);
+    border: 1px solid rgba(244, 238, 225, .18);
+    animation: clash-bandeau .4s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.clash-bandeau.mort { color: var(--cl-rouge); border-color: rgba(255, 59, 82, .45); }
+/* « Éliminé » en haut à gauche (Adem, 10 déc. 2026) : en bas au centre il
+   tombait sur la horde. Le coin est libre en Survie — « Terminer » n'existe
+   qu'en Marathon. */
+.clash-bandeau.mort {
+    left: 18px; top: 18px; bottom: auto; transform: none;
+    animation-name: clash-bandeau-coin;
+}
+@keyframes clash-bandeau-coin { from { transform: translateX(-14px); opacity: 0; } }
+@keyframes clash-bandeau { from { transform: translate(-50%, 14px); opacity: 0; } }
+
+/* ── 🏁 Terminer (l'hôte, Marathon à l'infini) ── */
+.clash-terminer {
+    position: absolute; z-index: 11; top: 18px; left: 18px;
+    padding: 9px 18px; cursor: pointer;
+    font: 600 12px Poppins, sans-serif; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--cl-papier); background: rgba(14, 13, 12, .7);
+    border: 1px solid var(--cl-encre); transition: background .2s, color .2s;
+}
+.clash-terminer:hover { background: var(--cl-encre); }
+.clash-terminer:disabled { opacity: .5; cursor: default; }
+
+@media (max-width: 540px) {
+    /* Le compte gagne deux colonnes : on le resserre pour qu'il tienne
+       sur une ligne à 360 px. */
+    .clash-compte { gap: 12px; letter-spacing: .16em; font-size: 10px; }
+    .clash-vies svg { width: 14px; height: 14px; }
+    .clash-bandeau { bottom: 14px; font-size: 10px; letter-spacing: .14em; padding: 7px 12px; }
+    .clash-terminer { top: 10px; left: 10px; padding: 6px 10px; font-size: 10px; letter-spacing: .12em; }
+    .clash-bandeau.mort { top: 10px; left: 10px; bottom: auto; }
+}
+
+/* ── 🔥 « X a atteint une série de 10 » (Marathon, tous les cinq) ──
+   `clashPalier` dans app.js. Calque sur <body> en haut à droite, comme les
+   notifs du quiz ; papier sur fond d'encre, le nombre en vermillon. */
+#clash-notifs {
+    position: fixed; top: 18px; right: 18px; z-index: 62; pointer-events: none;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+.cln {
+    display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px;
+    background: rgba(14, 13, 12, .9); border: 1px solid rgba(244, 238, 225, .16);
+    border-left: 3px solid #d8342a; color: #f4eee1;
+    font: 500 13px Poppins, sans-serif; white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .5);
+    animation: cln-entre .38s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.cln img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1.5px solid #f4eee1; }
+.cln b { font-weight: 700; }
+.cln em { font: 400 22px/1 "Bebas Neue", sans-serif; font-style: normal; color: #ff6a3d; margin-left: 2px; vertical-align: -2px; }
+.cln.chaud { border-left-color: #f0c548; }
+.cln.chaud em { color: #f0c548; text-shadow: 0 0 10px rgba(240, 197, 72, .5); }
+.cln.sort { animation: cln-sort .4s ease-in forwards; }
+@keyframes cln-entre { from { transform: translateX(40px); opacity: 0; } }
+@keyframes cln-sort { to { transform: translateX(40px); opacity: 0; } }
+@media (max-width: 540px) {
+    #clash-notifs { top: 10px; right: 10px; gap: 6px; }
+    .cln { font-size: 11px; padding: 4px 10px 4px 4px; gap: 7px; }
+    .cln img { width: 22px; height: 22px; }
+    .cln em { font-size: 18px; }
+}
+
+/* ── 💔 « −1 » au-dessus d'un avatar qui perd une vie (clash-foule.js,
+   `moinsUn`). Vermillon cerné d'encre, comme le sceau du VS ; la taille
+   suit celle des visages (posée en ligne par le module). */
+.clf-moins {
+    position: absolute; z-index: 2; pointer-events: none; white-space: nowrap;
+    font-family: "Bebas Neue", sans-serif; font-weight: 400; line-height: 1;
+    color: #ff3b52; letter-spacing: .02em;
+    -webkit-text-stroke: 1.5px #0e0d0c; paint-order: stroke fill;
+    text-shadow: 0 2px 0 #0e0d0c, 0 0 14px rgba(255, 59, 82, .7);
+}
+
+/* ── 🗳️ « VOTES 3/8 » (Marathon) — dans la ligne du compte, avec une jauge
+   fine sous le nombre qui se remplit à chaque choix, et qui passe à l'or
+   quand tout le monde a choisi. Le chiffre rebondit (`clash-pop`). */
+.clash-urne { position: relative; padding-bottom: 6px; }
+.clash-urne b.pop { animation: clash-pop .52s cubic-bezier(.2, 1.7, .4, 1); }
+.clash-urne-barre {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+    background: rgba(244, 238, 225, .14); border-radius: 2px; overflow: hidden;
+}
+.clash-urne-barre i {
+    position: absolute; inset: 0; transform-origin: 0 50%;
+    background: linear-gradient(90deg, #d8342a, #ff6a3d);
+    box-shadow: 0 0 8px rgba(255, 106, 61, .7);
+    transition: transform .35s cubic-bezier(.2, 1.3, .4, 1);
+}
+.clash-urne.plein b, .clash-urne.plein .clash-sur { color: #f0c548; }
+.clash-urne.plein .clash-urne-barre i {
+    background: #f0c548; box-shadow: 0 0 10px rgba(240, 197, 72, .8);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   🧱 LA PEAU « PAVÉS » (10 déc. 2026)
+   ════════════════════════════════════════════════════════════════════
+   Retenue par Adem au banc `/prototypes/clash-papier` (piste A sur six) :
+   la DA papier de l'accueil — cartes en pavés de papier épais à tranche,
+   le VS en sceau d'or, les compteurs à l'encre. Demandée « avec les
+   animations actuelles » : l'arrivée en zoom, l'impact du clic, la
+   poussière de la casse, les rebonds du compte et la foule ne bougent pas.
+   Le trait en biais du milieu reste (Adem : « une ligne diagonale comme
+   l'actuel »), passé au papier.
+
+   C'est une COUCHE : tout ce qui suit écrase les règles du dessus. La
+   supprimer rend l'Arène Encre d'avant, sans rien d'autre à défaire.
+
+   ⚠️ LA BORDURE DU PAVÉ EST UNE OMBRE, PAS UN `border`. `clashBoite`
+   (app.js) cale le calque de la casse sur la carte en mesurant
+   `carte − parent` au `getBoundingClientRect`, puis le pose en absolu :
+   une bordure de 3 px sur `.clash-porte` décalerait les morceaux de 3 px,
+   l'origine d'un enfant absolu étant DANS la bordure. L'ombre ne prend
+   aucune place.
+   ⚠️ ET LA CARTE PERD SES BORDS DÉCHIRÉS : le papier est maintenant le
+   pavé qui l'entoure, deux découpes l'une dans l'autre se lisaient comme
+   une image mal détourée. Le liseré du choix redevient un vrai cadre.
+   ════════════════════════════════════════════════════════════════════ */
+.clash {
+    --pv-papier: #f2ece0;
+    --pv-encre: #111;
+    --pv-or: #ffc94a;
+    --pv-or-t: #7a5a12;
+    --pv-tr: #3c3528;
+    --cl-papier: #f2ece0;
+    --cl-sourd: #b9ae96;
+    background: radial-gradient(ellipse at 50% 40%, #232019, #0c0b09 75%);
+}
+/* Le portrait flouté reste — c'est lui qui dit « deux personnages » avant
+   même de regarder les cartes — mais plus bas : le pavé clair doit
+   rester la seule chose lumineuse. */
+.clash-amb { opacity: .45; }
+.clash-camp::after {
+    background-image: radial-gradient(rgba(242, 236, 224, .07) 1.2px, transparent 1.5px);
+    background-size: 9px 9px;
+}
+.clash-kanji { color: rgba(242, 236, 224, .05); }
+
+/* ── le pavé ── */
+.clash-porte {
+    padding: 12px 12px 14px;
+    background: var(--pv-papier);
+    box-shadow: 0 0 0 3px var(--pv-encre),
+        1px 1px 0 3px var(--pv-tr), 2px 2px 0 3px var(--pv-tr), 3px 3px 0 3px var(--pv-tr),
+        4px 4px 0 3px var(--pv-tr), 5px 5px 0 3px var(--pv-tr), 6px 6px 0 3px var(--pv-tr),
+        7px 7px 0 3px var(--pv-tr), 8px 8px 0 3px var(--pv-tr), 9px 9px 0 3px var(--pv-encre),
+        16px 20px 30px 3px rgba(0, 0, 0, .5);
+    transition: transform .26s cubic-bezier(.4, 0, .2, 1),
+                filter .24s cubic-bezier(.4, 0, .2, 1),
+                box-shadow .16s ease;
+}
+/* La trame du papier, sous le contenu. */
+.clash-porte::before {
+    content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .5;
+    background: radial-gradient(rgba(0, 0, 0, .14) 1.1px, transparent 1.4px) 0 0 / 7px 7px;
+}
+.clash-camp.g .clash-porte { transform: rotate(-1.3deg); }
+.clash-camp.d .clash-porte { transform: rotate(2deg); }
+.clash-camp:hover .clash-porte { transform: translate(-4px, -6px) rotate(0); }
+
+.clash-carte {
+    clip-path: none; z-index: 1;
+    box-shadow: 0 0 0 3px var(--pv-encre);
+}
+.clash-camp.choisi .clash-carte { filter: none; }
+.clash-camp.choisi .clash-carte::after {
+    box-shadow: inset 0 0 0 4px var(--pv-or), inset 0 0 30px rgba(255, 201, 74, .35);
+}
+@keyframes clash-verrou {
+    from { box-shadow: inset 0 0 0 24px rgba(255, 201, 74, 0), inset 0 0 0 rgba(255, 201, 74, 0); }
+}
+/* Le pavé choisi se redresse et prend un liseré d'or — sans bouger : la
+   règle « le clic se marque, il ne bouge pas » vaut toujours. */
+.clash-camp.choisi .clash-porte {
+    transform: rotate(0);
+    box-shadow: 0 0 0 3px var(--pv-encre), 0 0 0 8px var(--pv-or), 0 0 0 11px var(--pv-encre),
+        9px 11px 0 11px var(--pv-encre), 0 0 46px 14px rgba(255, 201, 74, .32);
+}
+
+/* ── le texte, dans le pavé ── */
+.clash-txt { margin-top: 0; padding-top: 10px; z-index: 2; }
+.clash-nom {
+    font: 400 clamp(24px, 2.2vw, 38px)/1 "Dela Gothic One", sans-serif;
+    color: var(--pv-encre); text-shadow: none; letter-spacing: 0;
+}
+.clash-serie-nom {
+    font: 700 12px/1 Rajdhani, sans-serif; letter-spacing: .22em; color: #6b5a3a; margin-top: 5px;
+}
+.clash-val {
+    margin-top: 9px; height: auto; padding: 5px 16px 3px; gap: 9px;
+    background: var(--pv-encre);
+}
+.clash-val b { font-size: clamp(36px, 3.2vw, 52px); color: var(--pv-or); }
+.clash-val span { font: 700 12px Rajdhani, sans-serif; letter-spacing: .2em; color: var(--pv-papier); }
+.clash-val.cache b { background-image: linear-gradient(90deg, #4a4232, #b9a57a, #4a4232); }
+.clash-camp.gagne .clash-val { background: var(--pv-or); }
+.clash-camp.gagne .clash-val b { color: var(--pv-encre); text-shadow: none; }
+.clash-camp.gagne .clash-val span { color: var(--pv-encre); }
+.clash-camp.casse .clash-val { background: #5c1414; }
+.clash-camp.casse .clash-val b { color: #ff8a8a; }
+.clash-camp.casse .clash-carte { background: #2a2620; }
+.clash-halo {
+    background: radial-gradient(circle,
+        rgba(255, 201, 74, .26) 0%, rgba(255, 201, 74, .1) 34%, transparent 66%);
+}
+
+/* ── le trait et le sceau ── */
+.clash-trait { opacity: .55; }
+.clash-sceau { width: 92px; height: 92px; }
+.clash-sceau i { display: none; }
+.clash-sceau b {
+    display: grid; place-items: center; width: 86px; height: 86px;
+    background: var(--pv-or); color: var(--pv-encre);
+    font: 400 34px/1 "Dela Gothic One", sans-serif; letter-spacing: 0;
+    text-shadow: none; transform: rotate(-8deg);
+    box-shadow: 0 0 0 4px var(--pv-encre),
+        1px 1px 0 4px var(--pv-or-t), 2px 2px 0 4px var(--pv-or-t), 3px 3px 0 4px var(--pv-or-t),
+        4px 4px 0 4px var(--pv-or-t), 5px 5px 0 4px var(--pv-or-t), 6px 6px 0 4px var(--pv-encre);
+}
+
+/* ── le bandeau ── */
+.clash-question {
+    display: inline-block; padding: 6px 16px 7px;
+    background: var(--pv-papier); color: var(--pv-encre);
+    font: 400 clamp(15px, 1.3vw, 20px)/1.2 "Dela Gothic One", sans-serif; letter-spacing: 0;
+    text-shadow: none; transform: rotate(-1.5deg);
+    box-shadow: 0 0 0 3px var(--pv-encre), 5px 5px 0 3px var(--pv-or);
+}
+.clash-tete { gap: 12px; }
+.clash-compte { font-family: Rajdhani, sans-serif; font-weight: 700; color: var(--cl-sourd); }
+
+/* ── téléphone : le pavé garde sa tranche, le texte reste sur la carte ── */
+@media (max-width: 540px) {
+    /* ⚠️ LE PAVÉ AJOUTE SON CADRE À LA CARTE (7 px de papier et 2 de trait
+       de chaque côté) : la carte du haut, calée par le bas, montait donc de
+       dix-huit pixels et mordait sur les compteurs. On les reprend sur la
+       hauteur, c'est le 96 du bloc téléphone plus haut qui passe à 114. */
+    .clash { --cl-h-carte: min(37vh, calc(50vh - 126px)); }
+    .clash-porte {
+        padding: 7px;
+        box-shadow: 0 0 0 2px var(--pv-encre),
+            1px 1px 0 2px var(--pv-tr), 2px 2px 0 2px var(--pv-tr), 3px 3px 0 2px var(--pv-tr),
+            4px 4px 0 2px var(--pv-tr), 5px 5px 0 2px var(--pv-encre), 8px 10px 18px 2px rgba(0, 0, 0, .5);
+    }
+    .clash-camp.g .clash-porte { transform: rotate(-1deg); }
+    .clash-camp.d .clash-porte { transform: rotate(1deg); }
+    .clash-camp.choisi .clash-porte {
+        transform: rotate(0);
+        box-shadow: 0 0 0 2px var(--pv-encre), 0 0 0 6px var(--pv-or), 0 0 0 8px var(--pv-encre),
+            5px 6px 0 8px var(--pv-encre), 0 0 30px 8px rgba(255, 201, 74, .3);
+    }
+    .clash-txt { bottom: 14px; padding: 0 12px; }
+    .clash-nom { font-size: clamp(18px, 4.6vw, 26px); color: var(--pv-papier);
+        text-shadow: 2px 2px 0 var(--pv-encre), -2px -2px 0 var(--pv-encre), 2px -2px 0 var(--pv-encre), -2px 2px 0 var(--pv-encre); }
+    .clash-serie-nom { color: #d8cdb4; font-size: 10px; }
+    .clash-val { display: inline-flex; margin-top: 6px; padding: 3px 10px 1px; }
+    .clash-val b { font-size: clamp(24px, 6vw, 34px); }
+    .clash-val span { font-size: 10px; }
+    .clash-sceau { width: 52px; height: 52px; clip-path: none; background: none; }
+    .clash-sceau b { width: 44px; height: 44px; font-size: 18px; transform: rotate(-8deg);
+        box-shadow: 0 0 0 3px var(--pv-encre), 2px 2px 0 3px var(--pv-or-t), 4px 4px 0 3px var(--pv-encre); }
+    .clash-question { font-size: 14px; padding: 5px 12px 6px; }
+}
+@media (min-width: 2000px) {
+    .clash-nom { font-size: 44px; }
+    .clash-val b { font-size: 60px; }
+}
+/* La carte réduite d'environ 10 % (Adem, 10 déc. 2026) : le pavé ajoute son
+   papier et son texte autour d'elle, et l'ensemble paraissait trop grand. Le
+   téléphone a sa propre hauteur, plus haut dans la couche. */
+@media (min-width: 541px) {
+    .clash { --cl-h-carte: min(48vh, calc(100vh - 330px), 560px, calc((50vw - 56px) * 350 / 225)); }
+}
+@media (min-width: 2000px) {
+    .clash { --cl-h-carte: min(48vh, calc(100vh - 330px), 610px, calc((50vw - 56px) * 350 / 225)); }
+}
+
+/* ── 🗳️ LES VOTANTS DU MARATHON (10 déc. 2026) ─────────────────────────
+   Marathon à N duels, duel commun : chaque joueur qui choisit arrive en bas
+   de l'écran dans un SOUFFLE — l'avatar sort flou et petit d'une bouffée qui
+   s'ouvre, rebondit, puis se pose avec son pseudo dessous. Jamais le camp.
+   ⚠️ Hors du flux et sans clic (`pointer-events: none`) : la rangée passe
+   au-dessus du bas des cartes sur un petit écran, elle ne doit rien bloquer. */
+.clash-votants {
+    position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 9;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px;
+    width: max-content; max-width: min(86vw, 900px); pointer-events: none;
+}
+.clash-votant {
+    position: relative; display: flex; flex-direction: column; align-items: center; width: 58px;
+    animation: clash-votant-entre .55s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+.clash-votant img {
+    position: relative; z-index: 1; width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
+    border: 2px solid var(--pv-papier, #f2ece0); background: #1a1814;
+    box-shadow: 0 0 0 2px var(--pv-encre, #111), 3px 3px 0 2px var(--pv-encre, #111);
+}
+.clash-votant.moi img { border-color: var(--pv-or, #ffc94a); }
+.clash-votant span {
+    max-width: 100%; margin-top: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font: 700 11px/1.1 Rajdhani, sans-serif; letter-spacing: .04em; color: var(--pv-papier, #f2ece0);
+    text-shadow: 0 1px 4px #000;
+    animation: clash-votant-nom .3s ease .25s both;
+}
+/* La bouffée : un anneau de fumée qui s'ouvre et se dissipe derrière l'avatar. */
+.clash-souffle {
+    position: absolute; left: 50%; top: 20px; width: 40px; height: 40px; margin: -20px 0 0 -20px;
+    border-radius: 50%; z-index: 0; pointer-events: none;
+    background: radial-gradient(circle, rgba(242, 236, 224, .55) 0%, rgba(242, 236, 224, .18) 45%, transparent 70%);
+    animation: clash-souffle .7s ease-out both;
+}
+@keyframes clash-votant-entre {
+    0%   { transform: translateY(18px) scale(.3); opacity: 0; filter: blur(8px); }
+    60%  { opacity: 1; filter: blur(0); }
+    100% { transform: none; opacity: 1; filter: none; }
+}
+@keyframes clash-votant-nom { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes clash-souffle {
+    0%   { transform: scale(.4); opacity: 0; }
+    25%  { opacity: 1; }
+    100% { transform: scale(2.6); opacity: 0; }
+}
+@media (max-width: 540px) {
+    .clash-votants { bottom: 6px; gap: 3px 3px; max-width: 76vw; }
+    .clash-votant { width: 38px; }
+    .clash-votant img { width: 28px; height: 28px; }
+    .clash-souffle { top: 14px; width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+    .clash-votant span { font-size: 9px; margin-top: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .clash-votant, .clash-votant span { animation: none; }
+    .clash-souffle { display: none; }
+}
+
+/* ── 📱 Téléphone : de l'air (Adem, 10 déc. 2026) ───────────────────────
+   Le bandeau descend sous le bouton « Terminer » (qui le chevauchait), et
+   les cartes rapetissent d'autant. ⚠️ Les trois nombres se tiennent : la
+   tête finit vers 108 px, le camp du haut commence donc à 120 ; et la carte
+   vaut la demi-page moins ces 120, les 12 du bas et les ~18 du pavé. */
+@media (max-width: 540px) {
+    .clash { --cl-h-carte: min(33vh, calc(50vh - 152px)); }
+    .clash-tete { padding-top: 50px; }
+    .clash-camp.g { padding-top: 120px; }
+    .clash-camp.d { padding-top: 40px; }
 }

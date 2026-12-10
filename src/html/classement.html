@@ -174,6 +174,8 @@ var MODES = [
     // 🌊 Records : mètres descendus, filtrés par nombre de questions, en
     // mêlée seulement — voir CLASSEMENT_RECORDS.dive dans server.js.
     { id: 'dive',      nom: 'Dive' },
+    // ⚔️ Clash, ouvert avec la 1.4 (10 déc. 2026). Record : la plus longue série, Marathon ∞ en Popularité · Tout seulement.
+    { id: 'clash',     nom: 'Clash' },
 ];
 
 // Ce que chaque onglet mesure, et comment l'écrire.
@@ -671,7 +673,7 @@ function gagnantHtml(p) {
     // ⚠️ CLASH N'A PAS DE VAINQUEUR, par construction : le mode est sans
     // fin, on le quitte. Le dire plutôt qu'afficher un vide.
     if (!p.vainqueur) {
-        return '<div class="c-gagnant sans"><b>' + (p.mode === 'clash' ? 'Mode sans vainqueur' : 'Pas de vainqueur') + '</b>'
+        return '<div class="c-gagnant sans"><b>' + (p.mode === 'clash' ? 'Marathon sans fin' : 'Pas de vainqueur') + '</b>'
             + '<small>' + p.joueurs + ' joueurs</small></div>';
     }
     var c = connus[p.vainqueur.toLowerCase()];

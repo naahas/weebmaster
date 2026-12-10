@@ -1456,7 +1456,7 @@
                              grille de huit. -->
                         <component :is="modeAVenir && modeAVenir.nouveau ? 'button' : 'div'"
                                    class="pv-carte pv-vedette" v-if="modeAVenir"
-                                   :class="{ neuf: modeAVenir.nouveau }"
+                                   :class="['v-' + modeAVenir.id, { neuf: modeAVenir.nouveau }]"
                                    :type="modeAVenir.nouveau ? 'button' : null"
                                    :style="{ '--tc': modeAVenir.coul || '#FFD700' }"
                                    @click="modeAVenir.nouveau && ouvrirModeVedette()"
@@ -1470,7 +1470,14 @@
                                  La teinte du papier vient de `--tc`, la couleur
                                  du mode : le pavé suivra le prochain mode. -->
                             <span class="pv-face">
-                                <span class="pv-bulles" aria-hidden="true">
+                                <!-- ⚔️ Clash (1.4) : deux lames qui se croisent et leurs
+                                     braises, à la place des bulles — les bulles
+                                     étaient celles de Dive, qui plonge. -->
+                                <span class="pv-lames" v-if="modeAVenir.id === 'clash'" aria-hidden="true">
+                                    <i></i><i></i>
+                                    <span class="pv-braises"><i v-for="n in 8" :key="n"></i></span>
+                                </span>
+                                <span class="pv-bulles" v-else aria-hidden="true">
                                     <i v-for="(b, i) in bullesVedette" :key="i" :style="b"></i>
                                 </span>
                                 <img v-if="modeAVenir.img" class="pv-vedette-art"
@@ -3576,6 +3583,22 @@
                                  de partie : les offrir donnerait un tiroir que
                                  personne ne saurait régler. ══════════════════ -->
                             <template v-else-if="lobbyMode === 'clash'">
+                                <!-- ⚔️ MARATHON OU SURVIE (Adem, 10 déc. 2026). ⚠️ DEUX
+                                     modes, pas trois : le « sans fin » est le Marathon
+                                     avec ∞ duels. Les lignes qui suivent ne s'affichent
+                                     QUE pour le mode qui s'en sert, comme le sous-thème
+                                     suit le thème. -->
+                                <div class="v2-set" data-info="clash-mode">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>
+                                    <span class="v2-set-label">Mode</span>
+                                    <span class="v2-set-value">{{ clash.mode === 'survie' ? 'Survie' : 'Marathon' }}</span>
+                                    <span class="v2-set-opts">
+                                        <button class="v2-set-opt" :class="{ on: clash.mode !== 'survie' }"
+                                                @click="clashPoser('mode', 'marathon')">Marathon</button>
+                                        <button class="v2-set-opt" :class="{ on: clash.mode === 'survie' }"
+                                                @click="clashPoser('mode', 'survie')">Survie</button>
+                                    </span>
+                                </div>
                                 <!-- 🎯 LE THÈME — l'axe comparé —, PUIS SON SOUS-THÈME
                                      sur la ligne d'en dessous. Demandé par Adem le
                                      7 déc. 2026, et c'est un REVIREMENT du même jour :
@@ -3623,11 +3646,58 @@
                                                 @click="clashPoserSousTheme(f.id)">{{ f.nom }}</button>
                                     </span>
                                 </div>
+                                <template v-if="clash.mode !== 'survie'">
+                                    <div class="v2-set" data-info="clash-duels">
+                                        <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                                        <span class="v2-set-label">Duels</span>
+                                        <span class="v2-set-value">{{ clash.nbDuels ? clash.nbDuels : '∞' }}</span>
+                                        <span class="v2-set-opts">
+                                            <button v-for="n in [0, 20, 30, 40, 50]" :key="'cd' + n" class="v2-set-opt"
+                                                    :class="{ on: (clash.nbDuels || 0) === n }"
+                                                    @click="clashPoser('nbDuels', n)">{{ n ? n : '∞' }}</button>
+                                        </span>
+                                    </div>
+                                </template>
+                                <template v-else>
+                                    <div class="v2-set" data-info="clash-vies">
+                                        <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+                                        <span class="v2-set-label">Vies</span>
+                                        <span class="v2-set-value">{{ clash.vies || 1 }}</span>
+                                        <span class="v2-set-opts">
+                                            <button v-for="n in [1, 2, 3]" :key="'cv' + n" class="v2-set-opt"
+                                                    :class="{ on: (clash.vies || 1) === n }"
+                                                    @click="clashPoser('vies', n)">{{ n }}</button>
+                                        </span>
+                                    </div>
+                                    <div class="v2-set" data-info="clash-avatars">
+                                        <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+                                        <span class="v2-set-label">Avatars</span>
+                                        <span class="v2-set-value">{{ clash.avatars ? 'Oui' : 'Non' }}</span>
+                                        <span class="v2-set-opts">
+                                            <button class="v2-set-opt" :class="{ on: clash.avatars }"
+                                                    @click="clashPoser('avatars', true)">Oui</button>
+                                            <button class="v2-set-opt" :class="{ on: !clash.avatars }"
+                                                    @click="clashPoser('avatars', false)">Non</button>
+                                        </span>
+                                    </div>
+                                </template>
+                                <!-- ⏱️ Pas de ligne Chrono en Survie : il y est toujours (avecChrono, server-clash.js). -->
+                                <div class="v2-set" data-info="clash-chrono" v-if="clash.mode !== 'survie'">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>
+                                    <span class="v2-set-label">Chrono</span>
+                                    <span class="v2-set-value">{{ clash.chrono ? 'Oui' : 'Non' }}</span>
+                                    <span class="v2-set-opts">
+                                        <button class="v2-set-opt" :class="{ on: clash.chrono }"
+                                                @click="clashPoser('chrono', true)">Oui</button>
+                                        <button class="v2-set-opt" :class="{ on: !clash.chrono }"
+                                                @click="clashPoser('chrono', false)">Non</button>
+                                    </span>
+                                </div>
                                 <!-- ⚠️ UNE PROPOSITION, PAS DEUX NOMS. La ligne disait
                                      « Enchaînement : Gagnant reste », et il fallait avoir
                                      joué pour savoir ce que ça opposait. Formulée en
                                      oui/non, elle se lit sans rien connaître du mode. -->
-                                <div class="v2-set" data-info="clash-cartes">
+                                <div class="v2-set" data-info="clash-cartes" v-if="clash.mode !== 'survie'">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h7v10H4zM13 7h7v10h-7z"/></svg>
                                     <span class="v2-set-label">Nouvelles cartes</span>
                                     <span class="v2-set-value">{{ clash.sousMode === 'nouveaux' ? 'Oui' : 'Non' }}</span>
@@ -3641,7 +3711,7 @@
                                 <!-- ⚠️ « MONTÉE », ET PAS « DIFFICULTÉ ». Le réglage ne
                                      dit pas si c'est dur, il dit si ça DEVIENT dur :
                                      « Difficulté : Oui » n'aurait voulu dire rien. -->
-                                <div class="v2-set" data-info="clash-montee">
+                                <div class="v2-set" data-info="clash-montee" v-if="clash.mode !== 'survie'">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19l5-6 4 4 4-7 5 5"/></svg>
                                     <span class="v2-set-label">Montée</span>
                                     <span class="v2-set-value">{{ clash.montee ? 'Oui' : 'Non' }}</span>
@@ -3980,9 +4050,15 @@
                          ⚠️ ET LA SECONDE LIGNE N'A PAS LA SIENNE : « seul Tout
                          compte » y répéterait mot pour mot ce que celle-ci dit
                          déjà, à trois centimètres au-dessus. -->
-                    <span class="v2-set-info" data-pour="clash-theme" tabindex="0">!
-                        <span class="v2-set-bulle">Ce qu'on compare, et sur qui. Seul
-                            <b>Popularité · Tout</b> compte pour le classement.</span>
+                    <!-- ⚔️ Marathon et Survie : une phrase chacune. -->
+                    <span class="v2-set-info" data-pour="clash-mode" tabindex="0">!
+                        <span class="v2-set-bulle"><b>Marathon</b> : pas de limite de
+                            duels.<br><b>Survie</b> : on joue jusqu'à ne plus avoir de
+                            vie.</span>
+                    </span>
+                    <span class="v2-set-info" data-pour="clash-avatars" tabindex="0">!
+                        <span class="v2-set-bulle">Voir qui choisit quel camp, ou seulement
+                            combien.</span>
                     </span>
                     <span class="v2-set-info" data-pour="clash-cartes" tabindex="0">!
                         <span class="v2-set-bulle"><b>Oui</b> : deux inconnus à chaque
@@ -6261,13 +6337,11 @@
                             <div class="clash-sceau" aria-hidden="true"><i></i><b>VS</b></div>
                         </div>
 
-                        <!-- ⚠️ PLUS DE BOUTON « TERMINER LA PARTIE », retiré sur la
-                             demande d'Adem : le bouton « quitter » en bas à gauche
-                             fait le travail, et deux sorties côte à côte posaient la
-                             question de ce qui les différencie. La route
-                             `/admin/clash/terminer` reste en place — c'est elle qui
-                             écrit le classement — simplement plus rien ne la clique
-                             depuis l'écran de jeu. -->
+                        <!-- ⚠️ LE BOUTON « TERMINER » EST REVENU le 10 déc. 2026, et
+                             seulement en Marathon à l'infini (voir plus bas) : il
+                             ouvre désormais un PODIUM, ce que le « quitter » d'en bas
+                             ne fait pas — lui referme le salon. Les deux ne font
+                             donc plus la même chose, ce qui justifiait le retrait. -->
                         <div class="clash-tete">
                             <!-- ⚠️ ELLE VIENT DU SERVEUR, par `clash-game-started`
                                  et `clash-reprise`. Écrite en dur, elle demandait
@@ -6284,9 +6358,67 @@
                                  d'une seconde sur le compteur. -->
                             <div class="clash-compte" :class="{ rompu: clash.rupture }">
                                 <span class="clash-serie">Série <b :class="{ pop: clash.pulseSerie }">{{ clash.serie }}</b></span>
-                                <span>Record <b :class="{ 'pop-record': clash.pulseRecord }">{{ clash.record }}</b></span>
+                                <!-- ⚔️ En Survie, le record ne dit rien : ce sont les vies
+                                     qui comptent, et elles prennent sa place. -->
+                                <span v-if="clash.mode !== 'survie'">Record <b :class="{ 'pop-record': clash.pulseRecord }">{{ clash.record }}</b></span>
+                                <span class="clash-vies" v-else :class="{ mort: clash.elimine }">
+                                    <svg v-for="k in clash.viesDepart" :key="'cv' + k" viewBox="0 0 24 24"
+                                         :class="{ perdue: k > clash.mesVies }" aria-hidden="true">
+                                        <path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/>
+                                    </svg>
+                                </span>
+                                <span v-if="clash.duelN">{{ clash.duelsTotal ? 'Duels' : 'Duel' }} <b>{{ clash.duelN }}</b><small class="clash-sur" v-if="clash.duelsTotal">/{{ clash.duelsTotal }}</small></span>
+                                <span v-if="clash.mode === 'survie' && clash.enLice > 1">En lice <b>{{ clash.enLice }}</b></span>
+                                <!-- 🗳️ Marathon : combien ont déjà choisi, jamais OÙ. -->
+                                <span class="clash-urne" v-if="clash.mode !== 'survie' && clash.urne && clash.urne.sur > 1"
+                                      :class="{ plein: clash.urne.n >= clash.urne.sur }">Votes
+                                    <b :key="'u' + clash.tour + '-' + clash.urne.n" :class="{ pop: clash.urne.n > 0 }">{{ clash.urne.n }}</b><small class="clash-sur">/{{ clash.urne.sur }}</small>
+                                    <i class="clash-urne-barre"><i :style="{ transform: 'scaleX(' + (clash.urne.n / clash.urne.sur) + ')' }"></i></i>
+                                </span>
                             </div>
                         </div>
+
+                        <!-- ⏱️ LE CHRONO : une ligne fine tout en haut, qui ne prend
+                             aucune hauteur au bandeau (il n'a plus un pixel à céder sur
+                             téléphone). Rejouée à chaque duel par sa clé, figée au
+                             verdict. -->
+                        <div class="clash-chrono" v-if="clash.chrono && clash.reste > 0"
+                             :key="'chr' + clash.tour" :class="{ fige: clash.chronoFige }"
+                             :style="{ '--duree': clash.reste + 'ms', '--depart': Math.min(1, clash.reste / 8000) }">
+                            <i></i>
+                        </div>
+
+                        <!-- 👥 SURVIE — qui est où : la FOULE (horde, ruée, poussière,
+                             fissures) vit dans src/script/clash-foule.js, sur un calque
+                             posé sur <body> et non ici — les camps sont refaits à
+                             chaque duel et l'emporteraient. -->
+
+                        <!-- 🗳️ MARATHON À N DUELS : les votants, en bas, qui
+                             arrivent dans un souffle (Adem, 10 déc. 2026).
+                             Rangée refaite à chaque duel par sa clé ; jamais le
+                             camp, seulement « il a choisi ». -->
+                        <div class="clash-votants" v-if="clash.urne && clash.urne.sur > 1 && clashVotants().length"
+                             :key="'vt' + clash.tour">
+                            <div v-for="v in clashVotants()" :key="v.id" class="clash-votant" :class="{ moi: v.moi }">
+                                <i class="clash-souffle" aria-hidden="true"></i>
+                                <img :src="v.src" alt="" draggable="false">
+                                <span>{{ v.pseudo }}</span>
+                            </div>
+                        </div>
+
+                        <!-- Les trois choses qu'on doit lire sans les chercher. -->
+                        <div class="clash-bandeau mort" v-if="clash.elimine">Éliminé · Spectateur</div>
+                        <div class="clash-bandeau" v-else-if="clash.grace">Tout le monde s'est trompé · personne ne perd</div>
+                        <div class="clash-bandeau" v-else-if="clash.attenteFin">Terminé · on attend les autres</div>
+
+                        <!-- 🏁 TERMINER — l'hôte seul, en Marathon à l'infini (et en
+                             Marathon chacun-son-rythme quand il a fini et attend :
+                             un onglet resté ouvert ailleurs ne doit pas bloquer tout
+                             le salon). Ouvre le podium pour tout le monde ; le bouton
+                             « quitter » en bas, lui, referme le salon. -->
+                        <button class="clash-terminer"
+                                v-if="isHost && clash.mode !== 'survie' && (!clash.duelsTotal || clash.attenteFin)"
+                                :disabled="clash.finBusy" @click="clashTerminer">Terminer</button>
 
                     </div>
                 </template>
@@ -7332,7 +7464,7 @@
              `lancerPodium` et les drapeaux de `pod`.
              ════════════════════════════════════════════════════════════ -->
         <div class="pod" v-if="podium" ref="podium"
-             :class="{ go: pod.go, camps: !!podium.equipes }">
+             :class="{ go: pod.go, camps: !!podium.equipes, 'avec-moi': !!(podium.top && podium.moi) }">
             <div class="pod-kj" aria-hidden="true">{{ podium.kj }}</div>
             <!-- Le logo, celui de l accueil. ⚠️ PAS un bouton : ramener à
                  l accueil depuis le podium ferait quitter la partie, et c est
@@ -8157,38 +8289,69 @@
              Pour la revoir : Alt + Maj + N, ou `?annonce` dans l'adresse. -->
         <transition name="ann">
         <div class="ann-voile" v-if="annonceAffichee" @click.self="fermerAnnonce()">
-            <div class="ann" role="dialog" aria-labelledby="ann-titre">
-                <button class="ann-croix" @click="fermerAnnonce()" aria-label="Fermer">✕</button>
-                <div class="ann-tete">
-                    <img class="ann-logo" src="/smlogo-carre.webp" alt="ShonenMaster">
-                    <div><small>Journal de quêtes</small>
-                        <h2 id="ann-titre">Mise à jour <span>1.3</span></h2></div>
-                </div>
-                <p class="ann-salut">Salut à tous ! J'espère que vous prenez autant de plaisir à jouer sur ShonenMaster.</p>
-                <div class="ann-q ann-q-dive">
-                    <img class="ann-q-fond" src="/aqua-bande.webp" alt="" aria-hidden="true">
-                    <span class="ann-bulles" aria-hidden="true"><i v-for="n in 10" :key="n"></i></span>
-                    <span class="ann-ico">!</span>
-                    <div><small>Nouveau mode</small><h3>Dive</h3>
-                        <p>Plonge le plus profond possible en proposant des réponses de niche !</p>
-                        <div class="ann-rec">Récompense : la gloire des abysses</div></div>
-                </div>
-                <div class="ann-butin">
-                    <small>Aussi dans cette mise à jour</small>
-                    <div class="ann-butin-l">
-                        <div class="ann-lot"><b>+100</b><span><i>Rush</i>personnages</span></div>
-                        <div class="ann-lot"><b>+340</b><span><i>Dive</i>questions</span></div>
+            <!-- 📜 LA 1.4 (10 déc. 2026) — le journal passe à la DA de l'accueil :
+                 papier tramé, encre, or, pavés à tranche. La quête principale
+                 est Clash (le nouveau mode, et le seul bouton qui JOUE) ; les
+                 trois refontes sont des tampons, le butin une rangée de chiffres.
+                 Celle d'avant (1.3, Dive, en nuit et cuivre) est dans git. -->
+            <div class="jq" role="dialog" aria-labelledby="jq-titre">
+                <button class="jq-croix" @click="fermerAnnonce()" aria-label="Fermer">✕</button>
+
+                <header class="jq-tete">
+                    <span class="jq-sceau" aria-hidden="true">結</span>
+                    <div>
+                        <small>Journal de quêtes</small>
+                        <h2 id="jq-titre">Mise à jour <b>1.4</b></h2>
+                    </div>
+                    <span class="jq-date">10 · 12 · 2026</span>
+                </header>
+
+                <p class="jq-salut">Salut à tous ! Un nouveau mode, trois refontes et de quoi remplir les
+                    banques — bonne lecture, et bon jeu.</p>
+
+                <!-- ⚔️ LA QUÊTE PRINCIPALE -->
+                <button type="button" class="jq-quete" @click="annonceJouerClash()">
+                    <span class="jq-q-face">
+                        <span class="jq-lames" aria-hidden="true"><i></i><i></i></span>
+                        <span class="jq-braises" aria-hidden="true"><i v-for="n in 9" :key="n"></i></span>
+                        <img class="jq-q-art" src="/levi.webp" alt="" aria-hidden="true" draggable="false">
+                        <span class="jq-q-kj" aria-hidden="true">比</span>
+                        <span class="jq-q-txt">
+                            <small>Quête principale · Nouveau mode</small>
+                            <b>Clash</b>
+                            <span>Duel de personnages d'anime : chacun fait son choix, le dernier
+                                <em>survivant</em> l'emporte.</span>
+                        </span>
+                        <span class="jq-vs" aria-hidden="true">VS</span>
+                        <span class="jq-jouer">Jouer <i aria-hidden="true">→</i></span>
+                    </span>
+                </button>
+
+                <!-- 🔨 LES REFONTES : trois tampons -->
+                <div class="jq-bloc">
+                    <h3 class="jq-etiq">Refonte complète</h3>
+                    <div class="jq-refontes">
+                        <div class="jq-tampon" style="--mc:#ffd24a"><i aria-hidden="true">戦</i><b>Classique</b><span>Nouvel écran de quiz</span></div>
+                        <div class="jq-tampon" style="--mc:#e9e4d8"><i aria-hidden="true">疾</i><b>Rush</b><span>La Lame : combos, paliers, sons</span></div>
+                        <div class="jq-tampon" style="--mc:#4ade80"><i aria-hidden="true">爆</i><b>BombAnime</b><span>Nouveau plateau</span></div>
                     </div>
                 </div>
-                <!-- ⚠️ L'AVIS N'EST PLUS UNE QUÊTE, c'est le pied (6 déc. 2026).
-                     Quatre cartes de même poids se lisaient comme quatre
-                     annonces ; il n'y en a qu'une, Dive. Le reste est une
-                     ligne de texte et deux gestes, rangés là où l'on finit. -->
-                <div class="ann-pied">
-                    <p class="ann-avis"><b>Une idée, une suggestion, un bug ?</b> Dis-le-moi, je lis absolument tout.</p>
-                    <a class="ann-btn or" href="/signaler" @click="annonceSignaler($event)">Signaler</a>
-                    <button class="ann-plus" @click="fermerAnnonce()">Plus tard</button>
+
+                <!-- 🎁 LE BUTIN -->
+                <div class="jq-bloc">
+                    <h3 class="jq-etiq">Butin</h3>
+                    <div class="jq-butin">
+                        <div class="jq-lot"><b>+55</b><span><i>Rush</i>personnages</span></div>
+                        <div class="jq-lot"><b>+10</b><span><i>Dive</i>questions</span></div>
+                        <div class="jq-lot"><b>+4 800</b><span><i>BombAnime</i>portraits</span></div>
+                    </div>
                 </div>
+
+                <footer class="jq-pied">
+                    <p><b>Une idée, une suggestion, un bug ?</b> Dis-le-moi, je lis absolument tout.</p>
+                    <a class="jq-btn" href="/signaler" @click="annonceSignaler($event)">Signaler</a>
+                    <button class="jq-plus" @click="fermerAnnonce()">Plus tard</button>
+                </footer>
             </div>
         </div>
         </transition>
@@ -8713,6 +8876,8 @@
     <script src="dive-son.js"></script>
     <script src="quiz-ecran.js"></script>
     <script src="ascension-ecran.js"></script>
+    <!-- 👥 La foule de Clash Survie : un calque sur <body>, hors de Vue. -->
+    <script src="clash-foule.js"></script>
     <script src="app.js"></script>
 </body>
 

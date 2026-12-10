@@ -355,21 +355,37 @@ function tirerPremier(etat, exclus, hasard) {
 // RENDRE NULL. Aux deux bouts du classement la bande se vide — Lelouch à
 // 182 116 n'a personne à 6 % près au-dessus de lui. Un duel un peu plus
 // facile vaut mieux qu'une manche qui ne part pas.
-function tirerSecond(etat, ref, exclus, serie, hasard) {
+// ⚠️ LES DÉJÀ-VUS REVIENNENT AVANT QUE L'ÉCART S'ÉLARGISSE (Adem, 10 déc.
+// 2026 : « faut les remettre tant que ça fasse des duels différents »). Sur
+// une longue série, la bande serrée autour du premier finit par ne contenir
+// que des cartes déjà montrées : les exclure élargissait l'écart, c'est-à-dire
+// rendait le duel FACILE pile au moment où la montée le veut dur. À chaque
+// cran on essaie donc d'abord les neufs, puis les déjà-vus — sauf `evite`, la
+// paire du duel d'avant, pour ne jamais rejouer le même duel deux fois de
+// suite. Et le dernier repli ignore toute exclusion : tant que deux valeurs
+// différentes existent dans le vivier, une partie ne s'arrête jamais faute
+// de cartes.
+function tirerSecond(etat, ref, exclus, serie, hasard, evite) {
     const pool = vivierDe(etat);
-    const montee = etat.montee !== false;
+    const montee = avecMontee(etat);
     const vise = ecartExige(serie, montee, hasard);
     const haut = bandeHaute(avancement(serie, montee));
+    const libre = (p) => p.id !== ref.id && !(evite && evite.has(p.id));
     for (const seuil of [vise, vise * 0.7, 1.02, 1.0]) {
-        const bons = pool.filter((p) => !exclus.has(p.id)
-            && p.valeur !== ref.valeur
+        const dansLaBande = (p) => p.valeur !== ref.valeur
             && ecart(p.valeur, ref.valeur) >= seuil
             // ⚠️ UNE BORNE HAUTE, sinon la bande « au moins 1,06 » contient
             // aussi les écarts de 1 à 500, et on retombe sur le duel évident.
-            && ecart(p.valeur, ref.valeur) <= seuil * haut);
-        if (bons.length) return bons[rangPondere(bons.length, hasard)];
+            && ecart(p.valeur, ref.valeur) <= seuil * haut;
+        const neufs = pool.filter((p) => !exclus.has(p.id) && dansLaBande(p));
+        if (neufs.length) return neufs[rangPondere(neufs.length, hasard)];
+        const revus = pool.filter((p) => libre(p) && dansLaBande(p));
+        if (revus.length) return revus[rangPondere(revus.length, hasard)];
     }
-    return pool.find((p) => !exclus.has(p.id) && p.valeur !== ref.valeur) || null;
+    return pool.find((p) => !exclus.has(p.id) && p.valeur !== ref.valeur)
+        || pool.find((p) => libre(p) && p.valeur !== ref.valeur)
+        || pool.find((p) => p.id !== ref.id && p.valeur !== ref.valeur)
+        || null;
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -412,13 +428,95 @@ function etatNeuf() {
         // classement : un salon qui ouvrirait sur un filtre priverait son
         // hôte du palmarès sans le lui dire.
         filtre: 'tout',
+        // ═══ MARATHON ET SURVIE (Adem, 10 déc. 2026) ═══════════════════
+        // ⚠️ DEUX MODES, PAS TROIS. Le « sans fin » d'avant n'est pas un mode
+        // à part : c'est le Marathon avec `nbDuels` à 0. Le bouton
+        // « Terminer » de l'hôte n'existe que là.
+        mode: 'marathon',            // marathon | survie
+        // 0 = infini. ⚠️ Seul dans le salon on joue le Marathon à l'infini ;
+        // au DEUXIÈME joueur le salon passe tout seul en SURVIE — sauf si
+        // l'hôte a déjà touché au mode ou aux duels (`modeTouche`), et jamais
+        // dans l'autre sens. Un réglage qui change sous les doigts de l'hôte
+        // se lit comme un bug.
+        nbDuels: 0,
+        modeTouche: false,
+        // Tout le monde reçoit le même duel au même moment. ⚠️ PLUS UN RÉGLAGE
+        // depuis le 10 déc. 2026 (Adem : « enlève le paramètre Arène, ce sera
+        // tout le temps commun »). « Chacun à son rythme » a vécu une heure en
+        // défaut : en Marathon à N duels, qui finissait d'abord attendait les
+        // autres devant « on attend ». Le moteur garde ce chemin (`poser`,
+        // `resoudre`) et la route l'ouvre HORS PRODUCTION seulement : les
+        // sections 3 à 6 de `test:clash-salon` le jouent au rythme du test.
+        communs: true,
+        // ⏱️ 8 s par duel. ⚠️ Pas de réponse = réponse FAUSSE, jamais un camp
+        // tiré au hasard : sinon un absent aurait une chance sur deux à
+        // chaque duel, et survivrait dix duels sans être là.
+        chrono: true,
+        vies: 2,                     // Survie : 1, 2 ou 3 — 2 par défaut (Adem, 10 déc. 2026)
+        // Survie : montrer QUI va où. Éteint, on montre des jetons anonymes
+        // et le compte de chaque camp — la pression du groupe reste, sans
+        // pouvoir suivre une personne.
+        avatars: true,
         joueurs: {},
+        commun: null,
     };
+}
+
+// Les valeurs permises, pour la route qui les pose. Une valeur inventée est
+// refusée plutôt que rangée : le tirage et le tiroir n'en sauraient rien.
+const REGLAGES = {
+    mode: ['marathon', 'survie'],
+    nbDuels: [0, 20, 30, 40, 50],
+    communs: [true, false],
+    chrono: [true, false],
+    vies: [1, 2, 3],
+    avatars: [true, false],
+};
+const DUREE_CHRONO = 8000;
+// ⏱️ EN SURVIE LE CHRONO EST TOUJOURS LÀ (Adem, 10 déc. 2026) : sans lui, un
+// joueur qui ne répond pas bloquerait tout le salon, puisque le duel est
+// commun. Le réglage ne vaut donc que pour le Marathon — le tiroir le cache
+// en Survie, et `etat.chrono` garde sa valeur pour quand on y revient.
+function avecChrono(etat) { return etat.mode === 'survie' || !!etat.chrono; }
+// Même règle pour « Nouvelles cartes » et « Montée » (Adem, même jour) : en
+// Survie elles valent toujours oui, le tiroir ne les montre pas.
+function sousModeDe(etat) { return etat.mode === 'survie' ? 'nouveaux' : etat.sousMode; }
+function avecMontee(etat) { return etat.mode === 'survie' || etat.montee !== false; }
+// Le temps de regarder le verdict : les nombres montent (1 100 ms), la carte
+// casse à 1 430, puis on enchaîne. C'est la valeur du client depuis toujours.
+const TEMPS_VERDICT = 2750;
+// Survie : passé ce duel, les camps ne se voient plus EN DIRECT, seulement à
+// la révélation — sinon tout le monde finit par suivre le meilleur et la
+// partie ne s'arrête jamais.
+const VOTES_EN_DIRECT_JUSQUA = 50;
+// Tout le monde a répondu : on révèle sans attendre le chrono, avec le même
+// court délai que le quiz.
+const DELAI_ANTICIPE = 600;
+
+// Le Marathon à l'infini, et lui seul, ne paie rien (voir `SANS_CREDIT` dans
+// server-comptes.js) : la seule façon de le finir est d'arrêter.
+function sansFin(etat) {
+    return !etat || (etat.mode !== 'survie' && !etat.nbDuels);
+}
+// Les duels sont-ils servis à tout le monde à la fois ?
+// ⚠️ ÇA DÉPEND DU NOMBRE DE DUELS, plus d'un réglage (Adem, 10 déc. 2026) :
+//   · Survie — toujours en commun ;
+//   · Marathon à N duels — en commun : sinon qui finit d'abord attend les
+//     autres devant « on attend », et c'est ce qui a fait retirer l'Arène ;
+//   · Marathon ∞ — CHACUN À SON RYTHME : il n'y a pas de fin, donc personne
+//     à attendre, et attendre le plus lent à chaque duel serait pure perte.
+// `communs` à faux reste une porte de test (hors production, voir la route).
+function enCommun(etat) {
+    return !!etat && (etat.mode === 'survie' || (!!etat.nbDuels && etat.communs !== false));
 }
 
 function joueurNeuf() {
     return { serie: 0, record: 0, duels: 0, gauche: null, droite: null,
-             gaucheVue: false, attend: false, fini: false, vus: [] };
+             gaucheVue: false, attend: false, fini: false, vus: [],
+             // Ce qui survit aux séries rompues : le départage du Marathon
+             // (bonnes réponses, puis temps), et la Survie.
+             bonnes: 0, temps: 0, vies: 0, elimine: false, elimineAu: 0,
+             termine: false, choix: null, choixA: 0, ouvertA: 0, parti: false };
 }
 
 // ⚠️ CE QUE LE CLIENT A LE DROIT DE SAVOIR, et rien de plus. Le chiffre de
@@ -437,26 +535,30 @@ function carteVisible(p, montrer) {
     return c;
 }
 
-function duelPublic(j) {
-    return {
-        gauche: carteVisible(j.gauche, j.gaucheVue),
-        droite: carteVisible(j.droite, false),
-        serie: j.serie,
-        record: j.record,
-        // ⚠️ `gardee` DIT AU CLIENT DE NE PAS REJOUER L'ARRIVÉE À GAUCHE.
-        // En « le gagnant reste », la carte de gauche est celle du duel
-        // précédent : elle n'a pas à réapparaître en zoom, elle n'a jamais
-        // disparu. Seule la nouvelle entre. C'est la même condition que
-        // l'affichage de son chiffre, et ce n'est pas un hasard : une carte
-        // dont on connaît déjà le nombre est une carte qui était déjà là.
-        gardee: j.gaucheVue,
-    };
-}
-
 // ════════════════════════════════════════════════════════════════════
 function creerModule(deps) {
     const { diffuser, versJoueur, recordFinishedGame } = deps;
     const hasard = deps.hasard || Math.random;
+
+    // ⏱️ LES MINUTEURS VIVENT HORS DE L'ÉTAT. `gameState.clash` est relu
+    // champ par champ par plusieurs réponses du serveur ; un `Timeout` posé
+    // dedans finirait un jour dans un `JSON.stringify` (structure circulaire).
+    const minuteurs = new WeakMap();
+    function mins(gs) {
+        let m = minuteurs.get(gs);
+        if (!m) { m = { duel: null, suite: null, fin: null, joueurs: new Map(), bots: [] }; minuteurs.set(gs, m); }
+        return m;
+    }
+    function couper(gs) {
+        const m = minuteurs.get(gs);
+        if (!m) return;
+        clearTimeout(m.duel); clearTimeout(m.suite); clearTimeout(m.fin);
+        for (const t of m.joueurs.values()) clearTimeout(t);
+        m.joueurs.clear();
+        m.bots.forEach(clearTimeout);
+        m.bots = [];
+        m.duel = m.suite = m.fin = null;
+    }
 
     function etatDe(gameState, playerId) {
         const etat = gameState.clash;
@@ -464,65 +566,465 @@ function creerModule(deps) {
         return etat.joueurs[playerId];
     }
 
-    // Prépare le duel suivant pour UN joueur.
+    // ════════════════════════════════════════════════════════════════
+    // LE TIRAGE D'UNE PAIRE — sur un PORTEUR, qui est soit un joueur (duels
+    // propres à chacun), soit le duel commun du salon. Les deux ont la même
+    // forme : `gauche`, `droite`, `gaucheVue`, `vus`.
+    // ════════════════════════════════════════════════════════════════
+    // `niveau` règle la montée. ⚠️ En duels communs c'est le NUMÉRO DU DUEL,
+    // pas la série d'un joueur : il n'y a plus UNE série mais une par joueur,
+    // et le 25e duel doit être plus dur que le 5e pour tout le monde.
+    //
+    // ⚠️ PERSONNE NE REVIENT DANS UNE MÊME SÉRIE. Mesuré sur une série
+    // parfaite de 120 duels à 700 personnages : 206 têtes différentes et 34
+    // retours, le premier au 34e duel. ⚠️ LE PLAFOND DES DEUX TIERS N'EST PAS
+    // DÉCORATIF : exclure tout le monde ferait retomber le tirage sur son
+    // filet, c'est-à-dire sur des duels PLUS FACILES, juste quand ils
+    // devraient être impossibles. Il se compte sur le vivier FILTRÉ.
+    function tirerPaire(etat, porteur, niveau, garder) {
+        const vivier = vivierDe(etat).length;
+        const plafond = Math.floor(vivier * 0.66);
+        const exclus = new Set(porteur.vus.length > plafond ? porteur.vus.slice(-plafond) : porteur.vus);
+        // La paire d'avant : un déjà-vu peut revenir, jamais le même duel.
+        const evite = new Set([porteur.gauche, porteur.droite].filter(Boolean).map((c) => c.id));
+        if (sousModeDe(etat) === 'reste' && porteur.gauche && garder) {
+            // Le gagnant reste : c'est celui des deux qui VAUT le plus, pas
+            // celui qu'on a cliqué — on ne garde pas un perdant à l'écran.
+            const tenant = porteur.droite && porteur.droite.valeur > porteur.gauche.valeur
+                ? porteur.droite : porteur.gauche;
+            porteur.gauche = tenant;
+            porteur.gaucheVue = true;
+            exclus.add(tenant.id);
+            porteur.droite = tirerSecond(etat, tenant, exclus, niveau, hasard, evite);
+        } else {
+            porteur.gauche = tirerPremier(etat, exclus, hasard);
+            porteur.gaucheVue = false;
+            exclus.add(porteur.gauche.id);
+            porteur.droite = tirerSecond(etat, porteur.gauche, exclus, niveau, hasard, evite);
+        }
+        if (!porteur.droite) return false;
+        porteur.vus.push(porteur.gauche.id, porteur.droite.id);
+        return true;
+    }
+
+    function paireVisible(porteur) {
+        return {
+            gauche: carteVisible(porteur.gauche, porteur.gaucheVue),
+            droite: carteVisible(porteur.droite, false),
+            // ⚠️ `gardee` DIT AU CLIENT DE NE PAS REJOUER L'ARRIVÉE À GAUCHE.
+            // En « le gagnant reste », la carte de gauche n'a jamais disparu.
+            gardee: porteur.gaucheVue,
+        };
+    }
+
+    // ⚠️ L'ÉGALITÉ COMPTE POUR BONNE (`>=`). Le tirage l'interdit déjà, mais
+    // si deux cartes partageaient un jour un chiffre, le joueur ne doit pas
+    // perdre sur un détail qu'il ne pouvait pas voir. Et pas de camp = faux :
+    // c'est le chrono qui a tranché.
+    function juger(porteur, cote) {
+        if (cote !== 'gauche' && cote !== 'droite') return false;
+        const choisi = cote === 'gauche' ? porteur.gauche : porteur.droite;
+        const autre = cote === 'gauche' ? porteur.droite : porteur.gauche;
+        return choisi.valeur >= autre.valeur;
+    }
+    // Le camp qui vaut le MOINS est celui qui casse, qu'on ait vu juste ou
+    // non : c'est la règle tranchée par Adem sur le prototype.
+    function perdantDe(porteur) {
+        return porteur.gauche.valeur < porteur.droite.valeur ? 'gauche' : 'droite';
+    }
+    function chiffres(porteur) {
+        return {
+            gauche: { id: porteur.gauche.id, valeur: porteur.gauche.valeur },
+            droite: { id: porteur.droite.id, valeur: porteur.droite.valeur },
+        };
+    }
+    // Une bonne réponse : la série monte, et l'on garde de quoi départager.
+    // ⚠️ `temps` ne compte QUE les bonnes réponses : un joueur qui clique
+    // n'importe quoi très vite ne doit pas passer devant au départage.
+    function crediter(j, ms) {
+        j.serie++;
+        j.bonnes++;
+        j.temps += Math.max(0, ms || 0);
+        if (j.serie > j.record) j.record = j.serie;
+    }
+
+    // 🔥 LES PALIERS DE SÉRIE (Adem, 10 déc. 2026) : « X a atteint une série
+    // de 10 », à tout le salon, tous les CINQ. Marathon seulement — en
+    // Survie la série n'est pas ce qui compte, c'est d'être encore en lice.
+    // Seul l'identifiant voyage : le client a déjà le pseudo et l'avatar.
+    const PALIER_SERIE = 5;
+    function annoncerPalier(gameState, playerId, serie) {
+        if (gameState.clash.mode !== 'marathon' || !serie || serie % PALIER_SERIE) return;
+        diffuser(gameState, 'clash-palier', { playerId, serie });
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // LES DUELS PROPRES À CHACUN (Marathon, « Duels communs : Non »)
+    // ════════════════════════════════════════════════════════════════
     function poser(gameState, playerId) {
         const etat = gameState.clash;
         const j = etatDe(gameState, playerId);
-        // ⚠️ PERSONNE NE REVIENT DANS UNE MÊME SÉRIE. `vus` repart à vide à
-        // chaque nouvelle série (`joueurNeuf`), donc l'exclure en entier
-        // suffit — et la série est le seul horizon qui compte, c'est elle
-        // qu'on essaie de tenir.
-        //
-        // La mémoire ne portait d'abord que sur les 40 derniers, de peur de
-        // vider la bande. Mesuré ensuite sur une série parfaite de 120 duels
-        // à 700 personnages : 206 têtes différentes et 34 retours, le premier
-        // au 34e duel. Et la bande, au plus serré (série 20, ×1,06 à ×1,43),
-        // laisse encore 74 candidats sur 700 — de quoi écarter deux cents
-        // déjà-vus sans l'assécher.
-        //
-        // ⚠️ LE PLAFOND DES DEUX TIERS N'EST PAS DÉCORATIF. Sur une série
-        // interminable, exclure tout le monde finirait par ne rien laisser :
-        // le tirage retomberait sur son filet et rendrait des duels PLUS
-        // LARGES, c'est-à-dire plus faciles, juste au moment où ils devraient
-        // être impossibles. Au-delà, on ne garde que les plus récents.
-        // ⚠️ Le plafond se compte sur le vivier FILTRÉ, pas sur les 1 364.
-        // Avec « Protagonistes », les deux tiers de 1 364 n'auraient jamais
-        // été atteints : on aurait exclu tout le monde et le tirage serait
-        // tombé sur son filet à chaque duel.
-        const vivier = vivierDe(etat).length;
-        const plafond = Math.floor(vivier * 0.66);
-        const exclus = new Set(j.vus.length > plafond ? j.vus.slice(-plafond) : j.vus);
-
-        if (etat.sousMode === 'reste' && j.gauche && j.serie > 0) {
-            // Le gagnant reste : c'est celui des deux qui VAUT le plus, pas
-            // celui qu'on a cliqué — on ne garde pas un perdant à l'écran.
-            const tenant = j.droite && j.droite.valeur > j.gauche.valeur ? j.droite : j.gauche;
-            j.gauche = tenant;
-            j.gaucheVue = true;
-            exclus.add(tenant.id);
-            j.droite = tirerSecond(etat, tenant, exclus, j.serie, hasard);
-        } else {
-            j.gauche = tirerPremier(etat, exclus, hasard);
-            j.gaucheVue = false;
-            exclus.add(j.gauche.id);
-            j.droite = tirerSecond(etat, j.gauche, exclus, j.serie, hasard);
-        }
-
-        if (!j.droite) { j.fini = true; return null; }
-        j.vus.push(j.gauche.id, j.droite.id);
+        if (!tirerPaire(etat, j, j.serie, j.serie > 0)) { j.fini = true; return null; }
         j.attend = false;
-        return duelPublic(j);
+        j.choix = null;
+        j.ouvertA = Date.now();
+        armerChronoJoueur(gameState, playerId);
+        return duelIndividuel(etat, j);
     }
 
+    function duelIndividuel(etat, j) {
+        return {
+            ...paireVisible(j), serie: j.serie, record: j.record, commun: false,
+            n: j.duels + 1, total: etat.nbDuels || 0,
+            reste: avecChrono(etat) && !j.attend ? Math.max(0, j.ouvertA + DUREE_CHRONO - Date.now()) : 0,
+        };
+    }
+
+    function armerChronoJoueur(gameState, playerId) {
+        const etat = gameState.clash;
+        const m = mins(gameState);
+        clearTimeout(m.joueurs.get(playerId));
+        m.joueurs.delete(playerId);
+        if (!avecChrono(etat)) return;
+        // ⚠️ 300 ms de grâce : la latence. Un clic parti à 7,9 s ne doit pas
+        // arriver après l'échéance et se faire compter faux.
+        m.joueurs.set(playerId, setTimeout(() => {
+            m.joueurs.delete(playerId);
+            resoudre(gameState, playerId, null);
+        }, DUREE_CHRONO + 300));
+    }
+
+    function resoudre(gameState, playerId, cote) {
+        const etat = gameState.clash;
+        if (!etat.active) return { ok: false, raison: 'inactive' };
+        const j = etatDe(gameState, playerId);
+        if (j.fini || j.attend || j.termine || j.parti || !j.gauche || !j.droite) {
+            return { ok: false, raison: 'pasmaintenant' };
+        }
+        const m = mins(gameState);
+        clearTimeout(m.joueurs.get(playerId));
+        m.joueurs.delete(playerId);
+
+        const juste = juger(j, cote);
+        j.attend = true;
+        j.duels++;
+        if (juste) crediter(j, Date.now() - j.ouvertA);
+        else j.fini = true;
+        if (etat.nbDuels && j.duels >= etat.nbDuels) j.termine = true;
+
+        const v = {
+            ok: true, juste, cote: cote || null, perdant: perdantDe(j), ...chiffres(j),
+            // ⚠️ À la défaite, `serie` est la série ATTEINTE, pas zéro :
+            // c'est ce nombre que le client raye. Elle repart à zéro au
+            // duel suivant (`suivant`).
+            serie: j.serie, record: j.record, fini: j.fini,
+            commun: false, n: j.duels, total: etat.nbDuels || 0, dernier: j.termine,
+        };
+        versJoueur(gameState, playerId, 'clash-verdict', v);
+        if (juste) annoncerPalier(gameState, playerId, j.serie);
+        if (j.termine) verifierFinIndividuelle(gameState);
+        return v;
+    }
+
+    // Tout le monde a joué ses N duels : on referme. ⚠️ On ne compte pas un
+    // joueur DÉCONNECTÉ comme quelqu'un qu'on attend — sinon un onglet fermé
+    // en plein marathon laisserait les autres devant « on attend » pour
+    // toujours.
+    function verifierFinIndividuelle(gameState) {
+        const etat = gameState.clash;
+        if (!etat.active || !etat.nbDuels || enCommun(etat)) return;
+        const restants = [...gameState.players.values()].filter((p) => {
+            const j = etat.joueurs[p.playerId];
+            return j && !j.parti && !j.termine && !p.parti && !p.disconnectedAt;
+        });
+        if (restants.length) return;
+        const m = mins(gameState);
+        if (m.fin) return;
+        // Le temps de voir son dernier verdict.
+        m.fin = setTimeout(() => { m.fin = null; terminer(gameState); }, TEMPS_VERDICT + 250);
+    }
+
+    // Le joueur a fini de regarder le duel résolu et en demande un autre.
+    function suivant(gameState, playerId) {
+        const etat = gameState.clash;
+        if (!etat.active || enCommun(etat)) return null;
+        const j = etatDe(gameState, playerId);
+        if (!j.attend || j.termine || j.parti) return null;
+        if (j.fini) {
+            // Fin de série : on repart de zéro, et de rien — la mémoire des
+            // vus est celle de la SÉRIE. Le record, le compte des duels et
+            // le départage, eux, appartiennent à la partie.
+            j.serie = 0;
+            j.fini = false;
+            j.vus = [];
+            j.gauche = null;
+            j.droite = null;
+        }
+        const duel = poser(gameState, playerId);
+        if (duel) versJoueur(gameState, playerId, 'clash-duel', duel);
+        return duel;
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // LES DUELS COMMUNS (Marathon par défaut, Survie toujours)
+    // ════════════════════════════════════════════════════════════════
+    // Un seul duel pour tout le salon. On choisit UNE fois, sans revenir.
+    // Le duel se révèle à l'échéance du chrono, ou 600 ms après que tous
+    // ceux qui jouent ont choisi.
+    function enLice(etat) {
+        return Object.entries(etat.joueurs).filter(([, j]) => !j.elimine && !j.parti);
+    }
+
+    // Ceux qu'on ATTEND pour révéler en avance : en lice, et branchés.
+    function quiOnAttend(gameState) {
+        const etat = gameState.clash;
+        const ids = new Set();
+        for (const p of gameState.players.values()) {
+            const j = etat.joueurs[p.playerId];
+            if (!j || j.elimine || j.parti || p.parti || p.disconnectedAt) continue;
+            ids.add(p.playerId);
+        }
+        return [...ids];
+    }
+
+    // Les camps déjà pris, tels qu'on a le droit de les montrer.
+    function votesVisibles(etat, toutes) {
+        const c = etat.commun;
+        if (etat.mode !== 'survie' || !c) return [];
+        if (!toutes && c.n > VOTES_EN_DIRECT_JUSQUA) return [];
+        return enLice(etat).filter(([, j]) => j.choix)
+            .map(([pid, j]) => (etat.avatars ? { playerId: pid, cote: j.choix } : { cote: j.choix }));
+    }
+
+    // 👥 LA FOULE (Survie) : qui est encore en lice, pour que chaque écran
+    // dessine la horde au pied des cartes. Avatars allumés, chacun avec ses
+    // vies (la fissure de son avatar en dépend) ; éteints, un simple
+    // NOMBRE — sinon l'onglet réseau dirait qui est qui, ce que le réglage
+    // existe précisément pour taire. Rien passé le 50e duel : c'est là que
+    // les votes en direct s'arrêtent, la horde s'en va avec eux.
+    function foulePour(etat) {
+        const c = etat.commun;
+        if (etat.mode !== 'survie' || !c || c.n > VOTES_EN_DIRECT_JUSQUA) return null;
+        const lice = enLice(etat);
+        return etat.avatars
+            ? { gens: lice.map(([pid, j]) => ({ playerId: pid, vies: j.vies })) }
+            : { anonymes: lice.length };
+    }
+
+    // 🗳️ « 3/8 ONT CHOISI » (Marathon, Adem 10 déc. 2026). Le NOMBRE
+    // seulement, jamais le camp : en Marathon chacun joue pour sa série, et
+    // voir où vont les autres serait copier. (La Survie montre tout, elle,
+    // c'est la foule.)
+    function compteVotes(etat) {
+        if (etat.mode === 'survie' || !etat.commun) return null;
+        const lice = enLice(etat);
+        // 🗳️ `qui` : les votants, dans l'ordre où ils ont choisi, pour la
+        // rangée d'avatars du bas (Adem, 10 déc. 2026). ⚠️ JAMAIS LE CAMP :
+        // le Marathon ne montre pas où l'on vote, seulement qu'on a voté.
+        const votants = lice.filter(([, j]) => j.choix).sort((a, b) => (a[1].choixA || 0) - (b[1].choixA || 0));
+        return { n: votants.length, sur: lice.length, qui: votants.map(([pid]) => pid) };
+    }
+
+    function duelCommunPour(etat, j) {
+        const c = etat.commun;
+        return {
+            foule: foulePour(etat),
+            compte: compteVotes(etat),
+            ...paireVisible(c), serie: j.serie, record: j.record, commun: true,
+            n: c.n, total: etat.mode === 'survie' ? 0 : (etat.nbDuels || 0),
+            vies: j.vies, elimine: j.elimine, enLice: enLice(etat).length,
+            reste: avecChrono(etat) && !c.revele ? Math.max(0, c.ouvertA + DUREE_CHRONO - Date.now()) : 0,
+            choix: j.choix,
+        };
+    }
+
+    function ouvrirDuel(gameState) {
+        const etat = gameState.clash;
+        const c = etat.commun;
+        if (!etat.active || !c) return;
+        const garder = c.n > 0;
+        c.n++;
+        if (!tirerPaire(etat, c, c.n - 1, garder)) { terminer(gameState); return; }
+        c.revele = false;
+        c.ouvertA = Date.now();
+        for (const j of Object.values(etat.joueurs)) { j.choix = null; j.choixA = 0; }
+        const m = mins(gameState);
+        clearTimeout(m.duel);
+        m.duel = avecChrono(etat) ? setTimeout(() => reveler(gameState), DUREE_CHRONO + 300) : null;
+        for (const [pid, j] of Object.entries(etat.joueurs)) {
+            if (!j.parti) versJoueur(gameState, pid, 'clash-duel', duelCommunPour(etat, j));
+        }
+        fairVoterLesBots(gameState);
+    }
+
+    // 🤖 LES BOTS DE MISE AU POINT CHOISISSENT UN CAMP (Adem, 10 déc. 2026).
+    // Passifs ailleurs, ils comptaient ici parmi ceux qu'on ATTEND : chaque
+    // duel commun traînait jusqu'au bout du chrono, et sans chrono il ne se
+    // révélait jamais. Un délai au hasard pour qu'on VOIE les votes arriver
+    // un par un (c'est ce qu'on règle avec eux), et le bon camp six fois sur
+    // dix — au hasard pur, une Survie à dix bots se viderait en trois duels.
+    // ⚠️ `estBot` sans `estMaster` : le Master n'existe pas en Clash, mais le
+    // jour où il y viendra, il aura sa propre façon de jouer.
+    function fairVoterLesBots(gameState) {
+        const etat = gameState.clash;
+        const c = etat.commun;
+        const m = mins(gameState);
+        m.bots.forEach(clearTimeout);
+        m.bots = [];
+        const bon = c.gauche.valeur >= c.droite.valeur ? 'gauche' : 'droite';
+        const autre = bon === 'gauche' ? 'droite' : 'gauche';
+        const plafond = avecChrono(etat) ? DUREE_CHRONO - 1500 : 4000;
+        for (const p of gameState.players.values()) {
+            if (!p.estBot || p.estMaster) continue;
+            const j = etat.joueurs[p.playerId];
+            if (!j || j.elimine || j.parti) continue;
+            const cote = hasard() < 0.6 ? bon : autre;
+            const delai = 700 + Math.floor(hasard() * Math.max(500, plafond - 700));
+            m.bots.push(setTimeout(() => voter(gameState, p.playerId, cote), delai));
+        }
+    }
+
+    function voter(gameState, playerId, cote) {
+        const etat = gameState.clash;
+        const c = etat.commun;
+        const j = etat.joueurs[playerId];
+        // ⚠️ UN SEUL CHOIX, SANS RETOUR (Adem, 10 déc. 2026). Le second clic
+        // est refusé, il ne déplace rien.
+        if (!c || c.revele || !c.gauche || !j || j.elimine || j.parti || j.choix) {
+            return { ok: false, raison: 'pasmaintenant' };
+        }
+        j.choix = cote;
+        j.choixA = Date.now();
+        // 👥 En Survie, on voit les autres choisir — c'est tout le mode.
+        // ⚠️ Avatars éteints : le camp part SANS `playerId`, sinon il
+        // suffirait d'ouvrir l'onglet réseau pour suivre quelqu'un.
+        if (etat.mode === 'survie' && c.n <= VOTES_EN_DIRECT_JUSQUA) {
+            diffuser(gameState, 'clash-vote', etat.avatars ? { playerId, cote } : { cote });
+        }
+        const compte = compteVotes(etat);
+        if (compte) diffuser(gameState, 'clash-compte', compte);
+        verifierTousRepondu(gameState);
+        return { ok: true, attente: true, cote };
+    }
+
+    function verifierTousRepondu(gameState) {
+        const etat = gameState.clash;
+        const c = etat.commun;
+        if (!etat.active || !c || c.revele || !c.gauche) return;
+        const attendus = quiOnAttend(gameState);
+        if (!attendus.length || !attendus.every((id) => etat.joueurs[id].choix)) return;
+        const m = mins(gameState);
+        clearTimeout(m.duel);
+        m.duel = setTimeout(() => reveler(gameState), DELAI_ANTICIPE);
+    }
+
+    function finCommune(etat) {
+        if (etat.mode === 'survie') {
+            const vivants = enLice(etat).length;
+            // Seul, on joue jusqu'à tomber ; à plusieurs, jusqu'au dernier.
+            return (etat.depart || 0) >= 2 ? vivants <= 1 : vivants === 0;
+        }
+        return !!etat.nbDuels && etat.commun.n >= etat.nbDuels;
+    }
+
+    function reveler(gameState) {
+        const etat = gameState.clash;
+        const c = etat.commun;
+        if (!etat.active || !c || c.revele || !c.gauche) return;
+        c.revele = true;
+        const m = mins(gameState);
+        clearTimeout(m.duel);
+        m.duel = null;
+        const survie = etat.mode === 'survie';
+
+        // Ceux qui jouaient CE duel : ni éliminés avant, ni partis.
+        const jouaient = enLice(etat);
+        const res = new Map();
+        for (const [pid, j] of jouaient) {
+            const juste = juger(c, j.choix);
+            const atteinte = j.serie;
+            j.duels++;
+            if (juste) crediter(j, j.choixA - c.ouvertA);
+            res.set(pid, { juste, atteinte: juste ? j.serie : atteinte });
+        }
+
+        // ⚠️ TOUS LES SURVIVANTS SE TROMPENT : PERSONNE NE PERD, quel que
+        // soit le nombre de vies (comme le Classique). Sans cette règle, à
+        // trois vies tout le monde en perdrait une en même temps et il ne se
+        // passerait rien ; à une vie, la partie finirait sans vainqueur.
+        let grace = false;
+        if (survie) {
+            const fautifs = [...res.entries()].filter(([, r]) => !r.juste).map(([pid]) => pid);
+            grace = fautifs.length > 0 && fautifs.length === jouaient.length && jouaient.length > 1;
+            if (!grace) {
+                for (const pid of fautifs) {
+                    const j = etat.joueurs[pid];
+                    j.vies = Math.max(0, j.vies - 1);
+                    if (j.vies === 0) { j.elimine = true; j.elimineAu = c.n; }
+                }
+            }
+        }
+
+        const fin = finCommune(etat);
+        const commun = {
+            ok: true, commun: true, perdant: perdantDe(c), ...chiffres(c),
+            n: c.n, total: survie ? 0 : (etat.nbDuels || 0), grace,
+            votes: votesVisibles(etat, true), enLice: enLice(etat).length, dernier: fin,
+        };
+        // ⚠️ `votes` est calculé APRÈS les éliminations, sur `enLice` : un
+        // éliminé de ce duel n'y figurerait pas. On le recompose donc depuis
+        // `jouaient`, qui est la photo d'avant.
+        if (survie) {
+            commun.votes = jouaient.filter(([, j]) => j.choix)
+                .map(([pid, j]) => (etat.avatars ? { playerId: pid, cote: j.choix } : { cote: j.choix }));
+            // 💥 LA CHUTE : ce que chacun a encaissé à ce duel — y compris
+            // ceux qui n'ont PAS choisi (`cote: null`), qui perdent comme
+            // les autres. La foule s'en sert pour fissurer ou briser les
+            // avatars au moment où la carte casse. Même règle que la foule :
+            // sans avatars, pas d'identifiant.
+            if (c.n <= VOTES_EN_DIRECT_JUSQUA) {
+                commun.chute = jouaient.map(([pid, j]) => ({
+                    ...(etat.avatars ? { playerId: pid } : {}),
+                    cote: j.choix || null, vies: j.vies, elimine: !!j.elimine,
+                    // A-t-il perdu une vie À CE DUEL ? Ni la grâce, ni une bonne
+                    // réponse : sans ce drapeau, un écran anonyme ne saurait pas
+                    // distinguer « 2 vies » de « 2 vies, dont une vient de partir ».
+                    perdu: !grace && !res.get(pid).juste,
+                }));
+            }
+        }
+        for (const [pid, j] of Object.entries(etat.joueurs)) {
+            if (j.parti) continue;
+            const r = res.get(pid);
+            versJoueur(gameState, pid, 'clash-verdict', {
+                ...commun,
+                joue: !!r, juste: r ? r.juste : null, cote: j.choix,
+                serie: r ? r.atteinte : j.serie, record: j.record,
+                fini: r ? !r.juste : false, vies: j.vies, elimine: j.elimine,
+            });
+        }
+        // La série d'un fautif repart de zéro au duel suivant ; on l'a
+        // envoyée telle qu'atteinte pour que le client la raye.
+        for (const [pid, r] of res) if (!r.juste) etat.joueurs[pid].serie = 0;
+        for (const [pid, r] of res) if (r.juste) annoncerPalier(gameState, pid, r.atteinte);
+
+        m.suite = setTimeout(() => {
+            m.suite = null;
+            // ⚠️ ON REPOSE LA QUESTION ICI : quelqu'un a pu partir PENDANT
+            // le verdict. En Survie à deux, le restant jouerait sinon seul
+            // contre personne, et pour toujours.
+            if (fin || finCommune(etat)) terminer(gameState);
+            else ouvrirDuel(gameState);
+        }, TEMPS_VERDICT + 250);
+    }
+
+    // ════════════════════════════════════════════════════════════════
     function demarrer(gameState, joueurs) {
         const etat = gameState.clash;
         try { charger(); } catch (e) {
             return { success: false, error: 'Le vivier de Clash est introuvable.' };
         }
-        // ⚠️ ON REFUSE PLUTÔT QUE DE JOUER BANCAL. Voir `MIN_VIVIER` : sous
-        // ce plancher le tirage se relâche tout seul et rend un mode à la
-        // fois répétitif et plus facile, sans rien à l'écran pour le dire.
-        // Un refus nommé coûte un clic ; un mode qui ment coûte une soirée.
+        // ⚠️ ON REFUSE PLUTÔT QUE DE JOUER BANCAL. Voir `MIN_VIVIER`.
         const dispo = vivierDe(etat);
         if (dispo.length < MIN_VIVIER) {
             const f = filtresDuTheme(themeDe(etat))[etat.filtre];
@@ -532,124 +1034,129 @@ function creerModule(deps) {
                 : 'Vivier trop maigre.' };
         }
 
+        couper(gameState);
         etat.active = true;
         etat.demarreA = Date.now();
         etat.joueurs = {};
+        etat.commun = null;
         gameState.inProgress = true;
+        const survie = etat.mode === 'survie';
 
-        // ⚠️ L'OUVERTURE PART AVANT LES DUELS, et l'ordre compte : c'est elle
-        // qui fait basculer le client de l'écran du salon à celui du jeu. Un
-        // duel reçu avant n'a nulle part où s'afficher.
-        // ⚠️ ET ELLE S'APPELLE `clash-game-started`, comme chez tous les
-        // autres modes. Nommée `clash-depart`, personne ne l'écoutait : la
-        // partie démarrait côté serveur et l'hôte restait sur le salon.
-        // ⚠️ `unite` PART AVEC LE DÉPART, elle ne se déduit pas côté client.
-        // Le mot sous le nombre (« favoris », « épisodes ») appartient au
-        // thème, donc au serveur : le recopier dans app.js en aurait fait
-        // deux vérités, et un troisième axe sortirait sous le mot du second.
+        // Un joueur peut figurer deux fois dans `players` (une socket morte,
+        // une neuve) : on ne garde qu'une entrée par `playerId`.
+        const uniques = [];
+        const vus = new Set();
+        for (const p of joueurs) {
+            if (!p || !p.playerId || vus.has(p.playerId)) continue;
+            vus.add(p.playerId);
+            uniques.push(p);
+        }
+        etat.depart = uniques.length;
+
+        // ⚠️ L'OUVERTURE PART AVANT LES DUELS : c'est elle qui fait basculer
+        // le client de l'écran du salon à celui du jeu. Et `unite` /
+        // `question` appartiennent au thème, donc au serveur.
         diffuser(gameState, 'clash-game-started', {
-            sousMode: etat.sousMode,
+            sousMode: sousModeDe(etat),
             theme: themeDe(etat),
             unite: THEMES[themeDe(etat)].unite,
             question: THEMES[themeDe(etat)].question,
+            ...reglagesDeJeu(etat),
         });
 
-        for (const p of joueurs) {
-            etat.joueurs[p.playerId] = joueurNeuf();
-            const duel = poser(gameState, p.playerId);
-            versJoueur(gameState, p.playerId, 'clash-duel', duel);
+        for (const p of uniques) {
+            etat.joueurs[p.playerId] = Object.assign(joueurNeuf(), {
+                vies: survie ? etat.vies : 0, nom: p.username, avatar: p.avatarUrl || null,
+            });
+        }
+        if (enCommun(etat)) {
+            etat.commun = { n: 0, gauche: null, droite: null, gaucheVue: false, vus: [],
+                            revele: false, ouvertA: 0 };
+            ouvrirDuel(gameState);
+        } else {
+            for (const p of uniques) {
+                const duel = poser(gameState, p.playerId);
+                versJoueur(gameState, p.playerId, 'clash-duel', duel);
+            }
         }
         return { success: true };
     }
 
-    // Le joueur a désigné un camp. C'est ici que les chiffres sortent.
-    function choisir(gameState, playerId, cote) {
-        const etat = gameState.clash;
-        if (!etat.active) return { ok: false, raison: 'inactive' };
-        const j = etatDe(gameState, playerId);
-        if (j.fini || j.attend || !j.gauche || !j.droite) return { ok: false, raison: 'pasmaintenant' };
-        if (cote !== 'gauche' && cote !== 'droite') return { ok: false, raison: 'cote' };
-
-        const choisi = cote === 'gauche' ? j.gauche : j.droite;
-        const autre = cote === 'gauche' ? j.droite : j.gauche;
-        // ⚠️ L'ÉGALITÉ COMPTE POUR BONNE, comme dans le prototype (`>=`).
-        // Le tirage l'interdit déjà, mais la règle reste écrite ici : si un
-        // jour deux personnages partagent un chiffre, le joueur ne doit pas
-        // perdre sur un détail qu'il ne pouvait pas voir.
-        const juste = choisi.valeur >= autre.valeur;
-
-        j.attend = true;
-        j.duels++;
-
-        if (juste) {
-            j.serie++;
-            if (j.serie > j.record) j.record = j.serie;
-        } else {
-            j.fini = true;
-        }
-
-        // Le camp qui vaut le MOINS est celui qui casse, qu'on ait vu juste
-        // ou non : c'est la règle tranchée par Adem sur le prototype.
-        const perdant = j.gauche.valeur < j.droite.valeur ? 'gauche' : 'droite';
-
+    // Ce que le client doit savoir de la partie pour dessiner son écran.
+    function reglagesDeJeu(etat) {
+        const survie = etat.mode === 'survie';
         return {
-            ok: true, juste, perdant,
-            gauche: { id: j.gauche.id, valeur: j.gauche.valeur },
-            droite: { id: j.droite.id, valeur: j.droite.valeur },
-            serie: j.serie, record: j.record,
-            fini: j.fini,
+            mode: survie ? 'survie' : 'marathon',
+            nbDuels: survie ? 0 : (etat.nbDuels || 0),
+            communs: enCommun(etat),
+            chrono: avecChrono(etat),
+            dureeChrono: DUREE_CHRONO,
+            vies: survie ? etat.vies : 0,
+            avatars: survie ? etat.avatars !== false : true,
         };
     }
 
-    // Le joueur a fini de regarder le duel résolu et en demande un autre.
-    function suivant(gameState, playerId) {
+    // Le joueur a désigné un camp.
+    function choisir(gameState, playerId, cote) {
         const etat = gameState.clash;
-        if (!etat.active) return null;
-        const j = etatDe(gameState, playerId);
-        if (!j.attend) return null;
-        if (j.fini) {
-            // Fin de série : on repart de zéro, le record est gardé.
-            const record = j.record;
-            etat.joueurs[playerId] = joueurNeuf();
-            etat.joueurs[playerId].record = record;
-        }
-        const duel = poser(gameState, playerId);
-        if (duel) versJoueur(gameState, playerId, 'clash-duel', duel);
-        return duel;
+        if (!etat.active) return { ok: false, raison: 'inactive' };
+        if (cote !== 'gauche' && cote !== 'droite') return { ok: false, raison: 'cote' };
+        if (enCommun(etat)) return voter(gameState, playerId, cote);
+        return resoudre(gameState, playerId, cote);
     }
 
+    // Le classement de fin.
+    // ⚠️ MARATHON : la plus longue série, PUIS le nombre de bonnes réponses,
+    // PUIS le temps cumulé de ces bonnes réponses. Sur vingt duels communs,
+    // beaucoup finissent à égalité sur la série seule.
+    // ⚠️ SURVIE : le dernier en vie, puis celui qui est tombé le plus tard.
     function classement(gameState) {
         const etat = gameState.clash;
-        return [...gameState.players.values()]
-            .map((p) => {
-                const j = etat.joueurs[p.playerId];
-                return { playerId: p.playerId, username: p.username,
-                         record: j ? j.record : 0, duels: j ? j.duels : 0 };
-            })
-            .sort((a, b) => b.record - a.record || b.duels - a.duels);
+        const nomDe = (pid) => {
+            for (const p of gameState.players.values()) if (p.playerId === pid) return p.username;
+            return null;
+        };
+        const lignes = Object.entries(etat.joueurs).map(([pid, j]) => ({
+            playerId: pid, username: j.nom || nomDe(pid) || 'Joueur', avatarUrl: j.avatar || null,
+            record: j.record, bonnes: j.bonnes, duels: j.duels, temps: j.temps,
+            vies: j.vies, elimine: j.elimine, elimineAu: j.elimineAu, parti: j.parti,
+        }));
+        if (etat.mode === 'survie') {
+            lignes.sort((a, b) => (a.elimine - b.elimine) || (b.elimineAu - a.elimineAu)
+                || (b.vies - a.vies) || (b.bonnes - a.bonnes) || (a.temps - b.temps));
+        } else {
+            lignes.sort((a, b) => (b.record - a.record) || (b.bonnes - a.bonnes) || (a.temps - b.temps));
+        }
+        return lignes;
     }
 
-    // ⚠️ PAS DE PODIUM, et ce n est pas un oubli (Adem, 6 dec. 2026).
-    //
-    // `clash-fin` partait d ici avec le classement du salon — et PERSONNE ne
-    // l ecoutait cote client. Le defaut ne se voyait pas, puisqu on ne peut
-    // terminer qu en refermant le salon : `game-deactivated` suit d une ligne
-    // et ramene tout le monde au lobby.
-    //
-    // Plutot que de lui ecrire un ecran, on retire l evenement. Clash est un
-    // mode de RECORD : la comparaison se fait sur la page classement, entre
-    // tous les joueurs du site, pas entre les trois d un salon. Un podium de
-    // salon aurait designe un vainqueur la ou le mode n en a pas.
-    //
-    // ℹ️ `classement()` reste : `recordFinishedGame` a besoin d un nom de
-    // vainqueur pour la ligne d historique du panneau.
-    function terminer(gameState) {
+    // 🏁 LA FIN. Le Marathon à N duels et la Survie finissent seuls ; le
+    // Marathon à l'infini finit quand l'hôte clique « Terminer ».
+    // ⚠️ `annoncer: false` quand l'hôte REFERME son salon : `game-deactivated`
+    // suit d'une ligne et ramène tout le monde à l'accueil — un podium
+    // ouvert une fraction de seconde avant ne serait qu'un éclair.
+    function terminer(gameState, { annoncer = true } = {}) {
         const etat = gameState.clash;
         if (!etat.active) return;
+        couper(gameState);
         etat.active = false;
         gameState.inProgress = false;
         const table = classement(gameState);
-        const gagnant = table.length && table[0].record > 0 ? table[0] : null;
+        let gagnant = null;
+        if (etat.mode === 'survie') {
+            const vivants = table.filter((l) => !l.elimine);
+            if (vivants.length === 1 && table.length > 1) gagnant = vivants[0];
+        } else if (table.length && table[0].record > 0) {
+            gagnant = table[0];
+        }
+        if (annoncer) {
+            diffuser(gameState, 'clash-fin', {
+                ...reglagesDeJeu(etat),
+                duels: etat.commun ? etat.commun.n : 0,
+                gagnant: gagnant ? gagnant.playerId : null,
+                classement: table.map(({ temps, ...l }) => l),
+            });
+        }
         if (recordFinishedGame) {
             recordFinishedGame({
                 mode: 'clash',
@@ -668,65 +1175,88 @@ function creerModule(deps) {
         if (!etat || !etat.active) return { active: false };
         const j = etat.joueurs[playerId];
         if (!j) return { active: false };
-        return {
+        const base = {
             active: true,
-            sousMode: etat.sousMode,
+            sousMode: sousModeDe(etat),
             // ⚠️ L'unité aussi : un joueur qui rafraîchit en pleine partie
-            // n'a pas reçu `clash-game-started`, et sans elle son nombre
-            // repartirait sous le mot du thème par défaut.
+            // n'a pas reçu `clash-game-started`.
             theme: themeDe(etat),
             unite: THEMES[themeDe(etat)].unite,
             question: THEMES[themeDe(etat)].question,
-            duel: duelPublic(j),
-            // ⚠️ `attend` dit au client s'il doit rouvrir le duel RÉSOLU ou
-            // un duel en attente de clic. Sans lui, un joueur qui recharge
-            // pendant l'animation revenait sur deux cartes muettes dont le
-            // clic était refusé par le serveur, sans que rien ne l'explique.
-            attend: j.attend,
-            fini: j.fini,
+            ...reglagesDeJeu(etat),
+        };
+        if (enCommun(etat)) {
+            const c = etat.commun;
+            return {
+                ...base,
+                duel: c && c.gauche ? duelCommunPour(etat, j) : null,
+                // Duel déjà révélé : le suivant arrive tout seul, il n'y a
+                // rien à redemander.
+                attend: false, revele: !!(c && c.revele), fini: false,
+                votes: votesVisibles(etat, false),
+            };
+        }
+        return {
+            ...base,
+            duel: duelIndividuel(etat, j),
+            // ⚠️ `attend` dit au client s'il doit redemander la suite : sans
+            // lui, un joueur qui recharge pendant l'animation revenait sur
+            // deux cartes muettes dont le clic était refusé.
+            attend: j.attend, fini: j.fini, termine: j.termine,
         };
     }
 
-    // 🚪 QUITTER, C EST FINIR — et c est la seule fin du mode (Adem,
-    // 6 dec. 2026). Il n y a pas de podium : on enchaine les duels tant
-    // qu on veut, et le seul moment ou la partie s arrete est celui ou l on
-    // s en va.
-    //
-    // ⚠️ ON NE SUPPRIME PLUS SON ENTREE, et c etait un bug silencieux : elle
-    // porte son RECORD, que `recoltePourLeClassement` lit a la fermeture du
-    // salon. Effacee ici, le classement du partant valait zero — c est-a-dire
-    // que le mode aurait eu un palmares vide sans que rien ne le dise.
-    //
-    // ℹ️ L HOTE NE PASSE PAS PAR ICI. Son « Quitter » REFERME le salon
-    // (`backToHome` dans app.js : « l hote referme son salon, il n a rien a
-    // annoncer »), ce qui appelle `terminer` et ecrit tout. C est deja le
-    // comportement de tous les modes, il n y avait rien a inventer.
-    //
-    // ⚠️ Un NON-HOTE qui part est retire de `gameState.players` par
-    // `leave-lobby`, donc la recolte ne le verra plus et son record ne sera
-    // pas ecrit. C est le sort de l abandon dans tous les modes sauf
-    // BombAnime, et ca n est pas un oubli : le mode se joue en solo.
+    // 🚪 QUITTER EN PLEINE PARTIE.
+    // ⚠️ ON NE SUPPRIME PAS SON ENTRÉE : elle porte son RECORD, que
+    // `recoltePourLeClassement` lit à la fermeture du salon, et sa ligne au
+    // podium. En Survie, partir c'est tomber.
     function quitter(gameState, playerId) {
         const etat = gameState.clash;
         const j = etat && etat.joueurs && etat.joueurs[playerId];
         if (!j) return;
+        j.parti = true;
         j.fini = true;
-        j.gauche = null;
-        j.droite = null;
+        const m = mins(gameState);
+        clearTimeout(m.joueurs.get(playerId));
+        m.joueurs.delete(playerId);
+        if (etat.mode === 'survie' && !j.elimine) {
+            j.elimine = true;
+            j.elimineAu = etat.commun ? etat.commun.n : 0;
+        }
+        if (!etat.active) return;
+        if (enCommun(etat)) {
+            if (etat.mode === 'survie' && etat.commun && !etat.commun.revele && finCommune(etat)) {
+                terminer(gameState);
+                return;
+            }
+            verifierTousRepondu(gameState);
+        } else {
+            j.gauche = null;
+            j.droite = null;
+            verifierFinIndividuelle(gameState);
+        }
     }
 
-    return { demarrer, choisir, suivant, classement, terminer, etatPour, quitter,
+    // 🔌 Un joueur s'est déconnecté : on ne l'attend plus pour révéler.
+    function deconnecte(gameState) {
+        const etat = gameState.clash;
+        if (!etat || !etat.active) return;
+        if (enCommun(etat)) verifierTousRepondu(gameState);
+        else verifierFinIndividuelle(gameState);
+    }
+
+    return { demarrer, choisir, suivant, classement, terminer, etatPour, quitter, deconnecte,
              // exposés pour les tests : le tirage est la partie qui mérite
              // d'être éprouvée sans serveur.
              _interne: { charger, tirerPremier, tirerSecond, ecartExige, ecart,
-                         bandeHaute, avancement } };
+                         bandeHaute, avancement, reveler, couper, ouvrirDuel } };
 }
 
 // ⚠️ `FICHIER` N EST PLUS EXPORTÉ, et il n'existe plus : chaque thème a le
 // sien (voir `THEMES`). Personne ne l'importait — `clash-ajouter.js` déclare
 // le sien de son côté — mais laisser le nom dans cette liste aurait suffi à
 // casser le chargement du module par une ReferenceError.
-module.exports = { etatNeuf, creerModule, charger,
+module.exports = { etatNeuf, avecChrono, creerModule, charger,
                    // 🎯 Les thèmes : `themesDisponibles` part au client par
                    // `clash-config`, `THEMES` sert au serveur à refuser une
                    // valeur inventée.
@@ -737,4 +1267,8 @@ module.exports = { etatNeuf, creerModule, charger,
                    // ⚠️ `FILTRES` est indexé PAR THÈME depuis l'axe des
                    // épisodes : `FILTRES.fans.protagonistes`, pas
                    // `FILTRES.protagonistes`.
-                   FILTRES, filtresDuTheme, MIN_VIVIER, filtresDisponibles };
+                   FILTRES, filtresDuTheme, MIN_VIVIER, filtresDisponibles,
+                   // ⚔️ Marathon et Survie : les valeurs permises, et les deux
+                   // questions que le serveur pose ailleurs (le crédit d'XP,
+                   // la diffusion des réglages).
+                   REGLAGES, sansFin, enCommun, DUREE_CHRONO };

@@ -950,6 +950,8 @@ function reglagesDuSalon(gameState) {
             // réglage qui vide le vivier et fait refuser le démarrage.
             filtre: gameState.clash.filtre || 'tout',
             filtres: clashMoteur.filtresDisponibles(clashMoteur.themeDe(gameState.clash)),
+            // ⚔️ Marathon et Survie : voir `reglagesModeClash`.
+            ...reglagesModeClash(gameState),
         },
         collect: {
             main: gameState.collect.main,
@@ -1127,6 +1129,16 @@ function reglagesDeLaPartie(gameState) {
                 // pas — elles se sont toutes jouees sur les favoris, d ou le
                 // repli `|| 'fans'`, exactement la meme raison que `filtre`.
                 theme: c.theme || 'fans',
+                // ⚔️ MARATHON ET SURVIE, écrits LE JOUR MÊME (10 déc. 2026).
+                // ⚠️ Le palmarès lit `mode` et `nbDuels` en acceptant NULL
+                // (voir `CLASSEMENT_RECORDS.clash.ouNul`) : les parties d'avant
+                // ne les portent pas, et elles se sont toutes jouées en
+                // Marathon à l'infini.
+                mode: c.mode === 'survie' ? 'survie' : 'marathon',
+                nbDuels: c.mode === 'survie' ? 0 : (c.nbDuels || 0),
+                communs: clashMoteur.enCommun(c),
+                chrono: c.chrono !== false,
+                ...(c.mode === 'survie' ? { vies: c.vies || 1, avatars: c.avatars !== false } : {}),
             });
         }
         default:
@@ -1411,6 +1423,13 @@ function recoltePourLeClassement(gameState, mode) {
 
 async function crediterXpDeLaPartie(gameState, mode, gagnants, duree) {
     if (!comptes.ACTIF || !gameState || !gameState.players) return;
+    // ⚔️ UNE PARTIE QUI NE PAIE RIEN : les modes de `SANS_CREDIT`, et le
+    // MARATHON A L INFINI de Clash (10 dec. 2026). Marathon a N duels et
+    // Survie ont une vraie fin et un vainqueur : ils paient. L infini ne
+    // finit que si l on s arrete, et « qui part ne touche rien » partout
+    // ailleurs — le payer, ce serait payer l abandon.
+    const gratuit = comptes.SANS_CREDIT.has(mode)
+        || (mode === 'clash' && clashMoteur.sansFin(gameState.clash));
 
     // ⏱️ TROP COURTE POUR COMPTER — ni xp, ni victoire, ni « +1 partie ».
     // Le plancher est par mode (`XP_MODES[…].duree`, server-comptes.js) : une
@@ -1470,7 +1489,7 @@ async function crediterXpDeLaPartie(gameState, mode, gagnants, duree) {
         // invite qui part n a rien a garder non plus, et le ranger dans
         // `abandons` aurait fabrique une ligne sans compte ou l ecrire.
         if (!p.compte) {
-            if (!comptes.SANS_CREDIT.has(mode) && !p.parti && !p.disconnectedAt) {
+            if (!gratuit && !p.parti && !p.disconnectedAt) {
                 const g = comptes.xpDeLaPartie(mode, { gagnant: gagne.has(p.playerId), joueurs: nbJoueurs });
                 invites.push({ id: p.playerId, xp: g.xp, rubis: g.rubis });
             }
@@ -1501,7 +1520,7 @@ async function crediterXpDeLaPartie(gameState, mode, gagnants, duree) {
         // pas un plancher anti-farm qu on leve en developpement, c est une
         // decision de bareme. La lever rendrait le mode payant en local et
         // gratuit en ligne, soit la seule difference qu on ne veut jamais.
-        if (comptes.SANS_CREDIT.has(mode)) {
+        if (gratuit) {
             abandons.push({ id: p.playerId, pseudo: p.username });
             continue;
         }
@@ -2207,6 +2226,7 @@ app.get('/game/state', (req, res) => {
             // 🎯 Le thème non plus n'est pas un secret : il dit ce qu'on
             // compare, pas quelle carte vaut le plus.
             theme: clashMoteur.themeDe(gameState.clash),
+            ...reglagesModeClash(gameState),
         } : null,
         rush: gameState.lobbyMode === 'rush' ? {
             duree: gameState.rush.duree,
@@ -4262,6 +4282,14 @@ app.get('/prototypes/clash-candidats', (req, res) => {
 
 // ⚔️ Clash sur téléphone : six façons de placer le VS entre les deux
 // cartes empilées (le badge mordait sur les stats de la carte du haut).
+// Six façons de montrer un joueur qui choisit son camp (Clash, duels communs).
+app.get('/prototypes/clash-camps', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-clash-camps.html');
+});
+// ⚔️ L'écran de jeu de Clash dans la DA papier : six pistes sur une vraie partie (10 déc. 2026).
+app.get('/prototypes/clash-papier', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-clash-papier.html');
+});
 app.get('/prototypes/clash-mobile', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-clash-mobile.html');
 });
@@ -4883,13 +4911,24 @@ const CLASSEMENT_RECORDS = {
                  // ca — c est deja ce qui s est passe le 6 dec. avec `filtre`.
                  filtres: { sousMode: 'nouveaux', montee: 'true', filtre: 'tout',
                             theme: 'fans' },
+                 // ⚔️ MARATHON A L INFINI SEULEMENT (10 dec. 2026). ⚠️ `ouNul` et
+                 // PAS `filtres` : ces deux champs n existent que depuis ce
+                 // jour, et `.eq` exclurait toutes les parties d avant —
+                 // exactement le prix decrit juste au-dessus. Un NULL y veut
+                 // dire « joue avant le reglage », donc en Marathon infini.
+                 ouNul: { mode: 'marathon', nbDuels: '0' },
                  precision: 'règles par défaut' },
 };
 // ⚠️ Les filtres fixes d un mode (`filtres`), appliques aux records ET a la
 // liste de ses seaux : un bouton « 20 questions » qui n aurait que des
 // parties en tour par tour rendrait un tableau vide.
+// ⚠️ `ouNul` accepte la valeur OU l absence : c est la seule facon d ajouter
+// une condition au palmares sans en sortir les parties d avant.
 function avecFiltresDuRecord(q, def) {
     for (const [k, v] of Object.entries(def.filtres || {})) q = q.filter('reglages->>' + k, 'eq', v);
+    for (const [k, v] of Object.entries(def.ouNul || {})) {
+        q = q.or(`reglages->>${k}.is.null,reglages->>${k}.eq.${v}`);
+    }
     return q;
 }
 
@@ -5873,8 +5912,10 @@ app.post('/admin/toggle-game', async (req, res) => {
         // depuis que `terminer` ne diffuse plus rien : il RÉCOLTE les records
         // du salon pour la page classement, et il lui faut `players` encore
         // peuplé. Appelé après, le palmarès du mode serait resté vide.
+        // ⚠️ `annoncer: false` : le salon se referme, un podium qui s'ouvrirait
+        // une fraction de seconde avant l'accueil ne serait qu'un éclair.
         if (gameState.lobbyMode === 'clash' && gameState.clash && gameState.clash.active) {
-            clash.terminer(gameState);
+            clash.terminer(gameState, { annoncer: false });
         }
         diffuser(gameState, 'game-deactivated');
         for (const s of io.sockets.adapter.rooms.get(gameState.roomCode) || []) {
@@ -5946,14 +5987,10 @@ app.post('/admin/toggle-game', async (req, res) => {
         return res.status(403).json({ error: 'Ce mode n\'est pas encore disponible.' });
     }
 
-    if (modeDemande === 'clash' && process.env.NODE_ENV === 'production') {
-        const attendu = process.env.CLASH_CODE;
-        const donne = String((req.body && req.body.code) || '');
-        if (!attendu || donne !== attendu) {
-            await new Promise((r) => setTimeout(r, 600));
-            return res.status(403).json({ error: 'Code invalide.' });
-        }
-    }
+    // ⚔️ CLASH EST OUVERT À TOUS depuis la 1.4 (10 déc. 2026) : la garde
+    // `CLASH_CODE` est partie avec l'accès anticipé. La forme d'un mode
+    // entrouvert reste côté client (`code` dans `modes[]`, `.sm-mcode`) ;
+    // la garde serveur se réécrit en six lignes, voir le commit 9834a84.
 
     const gameState = creerRoom();
     if (!gameState) {
@@ -6225,8 +6262,66 @@ function diffuserReglagesClash(gameState) {
         // périmés après un ajout au casting.
         // ⚠️ ET CELLE DES FILTRES DÉPEND DU THÈME : voir `filtresDuTheme`.
         filtres: clashMoteur.filtresDisponibles(theme),
+        ...reglagesModeClash(gameState),
     });
 }
+
+// ⚔️ MARATHON ET SURVIE — les six réglages du mode (Adem, 10 déc. 2026).
+// ⚠️ UN SEUL CONSTRUCTEUR pour les trois sorties (ouverture du salon,
+// `/game/state`, `clash-config`) : un réglage ajouté à l'une et oublié dans
+// une autre resterait figé sur l'écran de l'hôte entre deux salons.
+function reglagesModeClash(gameState) {
+    const c = gameState.clash;
+    return {
+        mode: c.mode === 'survie' ? 'survie' : 'marathon',
+        nbDuels: c.nbDuels || 0,
+        communs: c.communs !== false,
+        chrono: c.chrono !== false,
+        vies: c.vies || 2,
+        avatars: c.avatars !== false,
+    };
+}
+
+// 👥 AU DEUXIÈME JOUEUR, LE SALON PASSE TOUT SEUL EN SURVIE (Adem, 10 déc.
+// 2026 — il passait le Marathon à 30 duels). Seul, on joue le Marathon à
+// l'infini ; à plusieurs, c'est la Survie qui fait une partie : un vainqueur,
+// et personne qui attend.
+// ⚠️ SAUF SI L'HÔTE A DÉJÀ TOUCHÉ AU MODE OU AUX DUELS (`modeTouche`), et
+// JAMAIS DANS L'AUTRE SENS — redevenu seul, on reste en Survie. Un réglage qui
+// change sous les doigts de l'hôte se lit comme un bug.
+function clashAjusterDuels(gameState) {
+    const c = gameState.clash;
+    if (gameState.lobbyMode !== 'clash' || gameState.inProgress) return false;
+    if (c.modeTouche || c.nbDuels || c.mode === 'survie') return false;
+    const ids = new Set();
+    for (const p of gameState.players.values()) {
+        if (p.playerId && !p.estBot && !p.pendingRemoval) ids.add(p.playerId);
+    }
+    if (ids.size < 2) return false;
+    c.mode = 'survie';
+    return true;
+}
+
+// ⚔️ Une route pour les six. ⚠️ La valeur est vérifiée contre `REGLAGES`,
+// jamais prise telle quelle : une valeur inventée donnerait un tiroir qui
+// affiche ce que la partie ignore.
+app.post('/admin/clash/reglage', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const cle = req.body && req.body.cle;
+    const v = req.body && req.body.valeur;
+    const permis = clashMoteur.REGLAGES[cle];
+    if (!permis || !permis.includes(v)) return res.status(400).json({ error: 'Réglage inconnu' });
+    // ⚠️ L'Arène n'est plus un réglage (toujours commune) : la clef ne
+    // s'ouvre que hors production, pour les suites — voir `etatNeuf`.
+    if (cle === 'communs' && process.env.NODE_ENV === 'production') {
+        return res.status(400).json({ error: 'Réglage inconnu' });
+    }
+    gameState.clash[cle] = v;
+    if (cle === 'nbDuels' || cle === 'mode') gameState.clash.modeTouche = true;
+    diffuserReglagesClash(gameState);
+    res.json({ success: true, ...reglagesModeClash(gameState) });
+});
 
 app.post('/admin/clash/set-montee', (req, res) => {
     const gameState = req.room;
@@ -14288,7 +14383,11 @@ io.on('connection', (socket) => {
         // ⚠️ Ici, en revanche, on couvre TOUTES les arrivées d'un coup —
         // hôte ou joueur, par le lien ou par le code. C'est le point de
         // passage unique qui manquait.
+        // ⚔️ Et c'est aussi là que le Marathon passe à 30 duels au deuxième
+        // joueur (`clashAjusterDuels`) : la diffusion qui suit porte déjà la
+        // nouvelle valeur.
         if (gameState.lobbyMode === 'clash' && !gameState.inProgress) {
+            clashAjusterDuels(gameState);
             diffuserReglagesClash(gameState);
         }
 
@@ -15127,8 +15226,10 @@ io.on('connection', (socket) => {
         const joueur = gameState.players.get(socket.id);
         if (!joueur) return;
         const cote = (data && data.cote) === 'droite' ? 'droite' : 'gauche';
-        const verdict = clash.choisir(gameState, joueur.playerId, cote);
-        if (verdict.ok) socket.emit('clash-verdict', { ...verdict, cote });
+        // ⚠️ LE VERDICT PART DU MOTEUR, plus d'ici : en duels communs il ne
+        // tombe qu'à la révélation, pour tout le salon à la fois, et le
+        // chrono peut le rendre sans qu'aucun clic n'arrive jamais.
+        clash.choisir(gameState, joueur.playerId, cote);
     });
 
     // Le joueur a fini de regarder la carte se briser et en redemande.
@@ -15534,6 +15635,9 @@ io.on('connection', (socket) => {
                 player.disconnectedAt = Date.now();
                 player.disconnectedSocketId = socket.id;
                 // 🆕 On ne supprime plus automatiquement - l'admin peut kick manuellement si besoin
+                // ⚔️ Clash : on ne l'attend plus pour révéler un duel commun,
+                // ni pour clore un Marathon où tout le monde a fini.
+                if (gameState.lobbyMode === 'clash') clash.deconnecte(gameState);
             } else {
                 // 🆕 En lobby, attendre 5 secondes avant de supprimer (permet le refresh)
                 // 🎴 Ne PAS supprimer l'admin-joueur sur disconnect (son socket admin reste actif)

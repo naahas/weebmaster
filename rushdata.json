@@ -2080,7 +2080,7 @@
       "nom": "Morgiana",
       "anime": "Magi",
       "img": "morgiana.webp",
-      "alias": []
+      "alias": ["Morgiane"]
     },
     {
       "id": "naofumi",
@@ -3884,7 +3884,7 @@
       "nom": "Reira",
       "anime": "Nana",
       "img": "reira.webp",
-      "alias": [],
+      "alias": ["Leyla"],
       "filtres": ["romance"],
       "exclusif": true
     },
@@ -6572,6 +6572,34 @@
       "nom": "Thorgil",
       "anime": "Vinland Saga",
       "img": "thorgil.webp",
+      "alias": []
+    },
+    {
+      "id": "allen",
+      "nom": "Allen",
+      "anime": "D.Gray-man",
+      "img": "allen.webp",
+      "alias": ["Allen Walker", "Walker"]
+    },
+    {
+      "id": "yuki-nagato",
+      "nom": "Nagato",
+      "anime": "Haruhi Suzumiya",
+      "img": "yuki-nagato.webp",
+      "alias": ["Yuki", "Yuki Nagato"]
+    },
+    {
+      "id": "reki",
+      "nom": "Reki",
+      "anime": "SK8",
+      "img": "reki.webp",
+      "alias": ["Reki Kyan", "Kyan"]
+    },
+    {
+      "id": "astolfo",
+      "nom": "Astolfo",
+      "anime": "Fate",
+      "img": "astolfo.webp",
       "alias": []
     }
   ],

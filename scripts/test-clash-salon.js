@@ -39,8 +39,12 @@ function brancher(code, pseudo, id) {
         // ⚠️ `fins` et `desactive` existent pour prouver une ABSENCE : Clash
         // n'a pas de podium (Adem, 6 déc. 2026). Un test qui ne compte que ce
         // qui arrive ne peut pas voir un écran de fin revenir par mégarde.
+        // ⚔️ Depuis le 10 déc. 2026 le podium existe (Marathon à N duels,
+        // Survie, ou « Terminer ») ; `fins` prouve maintenant qu'il NE part
+        // PAS quand on quitte ou quand l'hôte referme.
         const recu = { duels: [], verdicts: [], depart: null, reprise: null,
-                       fins: [], desactive: false };
+                       fins: [], desactive: false, votes: [] };
+        s.on('clash-vote', (d) => { recu.votes.push(d); });
         s.on('connect', () => {
             s.emit('register-authenticated', { playerId: id, username: pseudo, avatar: 'goku.webp' });
             setTimeout(() => {
@@ -156,6 +160,19 @@ function brancher(code, pseudo, id) {
     // laisse ses voisins échouer pour une raison qui n'est pas la leur.
     a = await admin('/admin/clash/set-theme', { theme: 'fans' });
     dire(a.statut === 200 && a.corps.theme === 'fans', '… et l’on revient aux favoris');
+
+    // ⚔️ MARATHON ET SURVIE (10 déc. 2026). ⚠️ Les sections 3 à 6 éprouvent
+    // les duels PROPRES À CHACUN, au rythme du test : on éteint donc les duels
+    // communs et le chrono, et l'on remet l'infini (sinon l'arrivée de Bob
+    // passerait le salon à 30). La section 8 joue les duels communs.
+    a = await admin('/admin/clash/reglage', { cle: 'mode', valeur: 'pizza' });
+    dire(a.statut === 400, '⚔️ un mode inventé est refusé', `HTTP ${a.statut}`);
+    a = await admin('/admin/clash/reglage', { cle: 'nbDuels', valeur: 17 });
+    dire(a.statut === 400, '… un nombre de duels inventé aussi', `HTTP ${a.statut}`);
+    a = await admin('/admin/clash/reglage', { cle: 'communs', valeur: false });
+    dire(a.statut === 200 && a.corps.communs === false, 'les duels communs se débranchent');
+    await admin('/admin/clash/reglage', { cle: 'chrono', valeur: false });
+    await admin('/admin/clash/reglage', { cle: 'nbDuels', valeur: 0 });
 
     titre('3. UN SEUL JOUEUR, PUIS LE DÉPART');
 
@@ -341,7 +358,7 @@ function brancher(code, pseudo, id) {
     }
 
     eve.s.emit('clash-choix', { cote: 'gauche' });
-    await dodo(350);
+    await dodo(1100);   // duels communs : la révélation part 600 ms après le dernier choix
     const ve = eve.recu.verdicts[0] || {};
     dire(typeof ve.juste === 'boolean', 'le verdict tombe sur cet axe aussi',
          `${ve.juste ? 'juste' : 'raté'}`);
@@ -356,6 +373,96 @@ function brancher(code, pseudo, id) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Host-Token': jeton2 },
         body: JSON.stringify({ motDePasse: MDP, playerId: 'hote-eps' }),
+    });
+
+    titre('8. ⚔️ MARATHON ET SURVIE, EN DUELS COMMUNS');
+
+    const ouv3 = await (await fetch(BASE + '/admin/toggle-game', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ motDePasse: MDP, lobbyMode: 'clash', playerId: 'hote-sur' }),
+    })).json();
+    const jeton3 = ouv3.hostToken, code3 = ouv3.roomCode;
+    const admin3 = async (corps) => {
+        const r = await fetch(BASE + '/admin/clash/reglage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Host-Token': jeton3 },
+            body: JSON.stringify(corps),
+        });
+        return { statut: r.status, corps: await r.json().catch(() => ({})) };
+    };
+    const etat3 = async () => ((await (await fetch(BASE + '/game/state?code=' + code3)).json()).clash || {});
+    const r3 = (ouv3.reglages && ouv3.reglages.clash) || {};
+    dire(r3.mode === 'marathon' && r3.nbDuels === 0 && r3.communs === true && r3.chrono === true && r3.vies === 2,
+         '⚔️ défaut : Marathon à l’infini, duels communs, chrono, deux vies en Survie', JSON.stringify(r3));
+    const pia = await brancher(code3, 'Pia', 'j-pia');
+    dire((await etat3()).mode === 'marathon', 'seul, on reste au Marathon à l’infini');
+    const quo = await brancher(code3, 'Quo', 'j-quo');
+    dire((await etat3()).mode === 'survie', '⚠️ au DEUXIÈME joueur, le salon passe tout seul en Survie');
+    await admin3({ cle: 'mode', valeur: 'marathon' });
+    const ray = await brancher(code3, 'Ray', 'j-ray');
+    dire((await etat3()).mode === 'marathon', '⚠️ … mais plus une fois que l’hôte y a touché');
+
+    await admin3({ cle: 'mode', valeur: 'survie' });
+    await admin3({ cle: 'chrono', valeur: false });
+    // Une vie pour la suite : elle éprouve l'élimination au premier faux pas.
+    await admin3({ cle: 'vies', valeur: 1 });
+    const dep3 = await (await fetch(BASE + '/admin/start-game', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Host-Token': jeton3 },
+        body: JSON.stringify({}),
+    })).json();
+    dire(dep3.success === true, 'une Survie démarre à trois', JSON.stringify(dep3));
+    await dodo(500);
+    dire(pia.recu.depart && pia.recu.depart.mode === 'survie' && pia.recu.depart.vies === 1,
+         'l’ouverture dit le mode et les vies', JSON.stringify(pia.recu.depart && pia.recu.depart.mode));
+    const trio = [pia, quo, ray];
+    const memeDuel = (n) => new Set(trio.map((p) => {
+        const d = p.recu.duels[n] || {};
+        return (d.gauche && d.gauche.id) + '|' + (d.droite && d.droite.id);
+    })).size === 1;
+    dire(memeDuel(0), '⚠️ les trois reçoivent LE MÊME duel');
+
+    // On ne connaît pas la réponse (elle ne voyage pas) : on répartit les
+    // camps pour qu'il y ait forcément un perdant, puis on rejoue jusqu'au
+    // dernier en lice. Trois duels au plus.
+    pia.s.emit('clash-choix', { cote: 'gauche' });
+    await dodo(300);
+    dire(quo.recu.votes.some((v) => v.playerId === 'j-pia' && v.cote === 'gauche'),
+         '👥 en direct, les autres voient Pia partir à gauche');
+    quo.s.emit('clash-choix', { cote: 'droite' });
+    ray.s.emit('clash-choix', { cote: 'droite' });
+    await dodo(1200);
+    const v1 = pia.recu.verdicts[0] || {};
+    dire(v1.commun === true && Array.isArray(v1.votes) && v1.votes.length === 3,
+         'la révélation part en avance (tout le monde a choisi), avec les trois camps');
+    // 👥 La foule : le duel porte qui attend en bas, le verdict qui tombe.
+    const f0 = (pia.recu.duels[0] || {}).foule;
+    dire(f0 && Array.isArray(f0.gens) && f0.gens.length === 3 && f0.gens.every((g) => g.vies === 1),
+         '👥 le duel porte la foule — trois visages, une vie chacun', JSON.stringify(f0));
+    const ch = v1.chute || [];
+    dire(ch.length === 3 && ch.some((c) => c.perdu) && ch.every((c) => !c.perdu || c.elimine),
+         '💥 le verdict dit qui tombe — à une vie, perdre c’est être éliminé', JSON.stringify(ch));
+    for (let tour = 1; tour < 4 && !pia.recu.fins.length; tour++) {
+        await dodo(3400);
+        if (pia.recu.fins.length) break;
+        const vivants = trio.filter((p) => { const v = p.recu.verdicts[p.recu.verdicts.length - 1]; return v && !v.elimine; });
+        vivants.forEach((p, i) => p.s.emit('clash-choix', { cote: i % 2 ? 'droite' : 'gauche' }));
+        await dodo(1200);
+    }
+    await dodo(3600);
+    const fin3 = pia.recu.fins[0];
+    dire(!!fin3, '🏁 la Survie finit toute seule, et le podium part');
+    dire(fin3 && trio.some((p) => p.id === fin3.gagnant) && fin3.classement[0].playerId === fin3.gagnant
+         && !fin3.classement[0].elimine,
+         '… avec un vainqueur : le dernier en lice, premier du classement',
+         fin3 && fin3.classement.map((l) => l.username + (l.elimine ? '†' + l.elimineAu : '')).join(' '));
+    dire(trio.every((p) => p.recu.fins.length === 1), '… reçu par les trois');
+    trio.forEach((p) => p.s.close());
+    await fetch(BASE + '/admin/toggle-game', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Host-Token': jeton3 },
+        body: JSON.stringify({ motDePasse: MDP, playerId: 'hote-sur' }),
     });
 
     console.log(`\n${ok} verts, ${ko} rouge${ko > 1 ? 's' : ''}`);

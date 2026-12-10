@@ -458,6 +458,13 @@ const XP_MODES = {
     collect:   { partie: 100, victoire: 200, seuil: 3, duree: 50, rubis: 300, rubisVictoire:  700 },
     codanime:  { partie:  50, victoire: 125, seuil: 4, duree: 60, rubis: 700, rubisVictoire: 1000 },
     ascension: { partie: 100, victoire: 225, seuil: 4, duree: 60, rubis: 400, rubisVictoire: 1000 },
+    // ⚔️ Clash, Marathon a N duels et Survie (10 dec. 2026) : le bareme du
+    // Rush, a reprendre apres les premieres vraies parties. ⚠️ LE MARATHON A
+    // L INFINI NE PAIE TOUJOURS RIEN : ce n est pas une ligne ici qui le dit
+    // mais `crediterXpDeLaPartie` (server.js), qui lit le reglage du salon.
+    // 45 s : une Survie a deux peut se jouer en cinq duels, et c est une
+    // vraie partie ; plus court, c est un salon ouvert pour rien.
+    clash:     { partie:  80, victoire: 150, seuil: 4, duree: 45, rubis: 300, rubisVictoire:  800 },
     // Choice n est pas encore ouvert au public (`soon: true` sur sa carte),
     // mais il se joue a la maison et il appelle `recordFinishedGame`. Sa
     // ligne est donc la : l oublier le ferait tomber sur le defaut en
@@ -558,7 +565,7 @@ const SANS_LIMITES = process.env.NODE_ENV !== 'production'
 // le mode ne paie pas — c est un mode de RECORD, il vit sur la page
 // classement. Son score y est ecrit normalement : ne rien crediter n est pas
 // ne rien enregistrer.
-const SANS_CREDIT = new Set(['clash']);
+const SANS_CREDIT = new Set([]);
 
 // Pure : ni base, ni reseau, ni etat. C est la seule decision du bareme, donc
 // c est celle que `npm run test:comptes` rejoue.

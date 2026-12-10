@@ -134,8 +134,23 @@ const DECORS = [
     // le seul a faire MONTER sa meteo, et le plus clair du lot.
     // Couleurs : la plus saturee de toute l image est #005d89, un cyan
     // profond ; c est elle qui donne le theme `a-iori`.
-    { src: 'neofond10.webp', cls: 'f10', teinte: 'a-iori',   meteo: 'bulles',  nom: 'Iori',
-      mini: 'minifond10.webp', serie: 'Grand Blue' },
+    // ⏸️ RETIRÉE POUR LE MOMENT (Adem, 10 déc. 2026). Tout le reste reste en
+    // place (fichiers, thème `a-iori`, météo « bulles ») : la rallumer, c'est
+    // décommenter ces deux lignes. Une préférence « a-iori » déjà enregistrée
+    // retombe sur un tirage au hasard (`decorInitial`).
+    // { src: 'neofond10.webp', cls: 'f10', teinte: 'a-iori',   meteo: 'bulles',  nom: 'Iori',
+    //   mini: 'minifond10.webp', serie: 'Grand Blue' },
+    // 🌴 SINBAD (10 déc. 2026) — la sieste à l'ombre, dans l'oasis. Le
+    // sujet est À GAUCHE, allongé sur son tapis : le bloc se pose donc sur
+    // le sous-bois et la piste ensoleillée de droite, à 111 de luminance —
+    // assez pour prendre le voile renforcé, comme Iori.
+    // ⚠️ La météo est « sable » (un mode à elle) : la poussière dorée en
+    // suspens dans les trouées de lumière, deux fois plus dense que les
+    // cendres de Giyû. Ni pluie ni pétales dans un désert à la sieste.
+    // ⚠️ Le fichier source avait deux lignes noires tout en haut : la
+    // conversion en rogne quatre (`crop=iw:ih-4:0:4`).
+    { src: 'neofond12.webp', cls: 'f12', teinte: 'a-sinbad', meteo: 'sable',   nom: 'Sinbad',
+      mini: 'minifond12.webp', serie: 'Magi' },
 ];
 
 // ⚠️ LE DÉCOR SE CHOISIT AVANT LE PREMIER RENDU, et c'est pour ça que ces
@@ -191,7 +206,7 @@ function decorInitial() {
 // ailleurs.
 const Meteo = (() => {
     let cv = null, cx = null, L = 0, H = 0, mode = 'pluie', actif = false, img = 0;
-    const gouttes = [], petales = [], spores = [], cendres = [], neons = [], papillons = [], bulles = [];
+    const gouttes = [], petales = [], spores = [], cendres = [], sable = [], neons = [], papillons = [], bulles = [];
 
     function semer() {
         if (gouttes.length) return;
@@ -224,6 +239,20 @@ const Meteo = (() => {
             amp: 7 + Math.random() * 16, rot: Math.random() * Math.PI,
             vr: (Math.random() - 0.5) * 0.016, a: 0.2 + Math.random() * 0.34,
             c: Math.random() < 0.5 ? '206,186,150' : '158,138,112',
+        });
+        // 🌴 LE SABLE (Sinbad, 10 déc. 2026) — la poussière de l'oasis dans
+        // les trouées de soleil. Même mécanique que les cendres, mais DEUX
+        // FOIS PLUS de grains et pris dans la lumière : une moitié d'or
+        // clair, très lumineuse, l'autre du beige du sable. ⚠️ Un mode à
+        // part et non « cendres » poussé : Giyû partage celui-là, et sa
+        // nuit n'a pas à recevoir les grains d'un désert.
+        for (let i = 0; i < 110; i++) sable.push({
+            x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+            v: 0.18 + Math.random() * 0.42, r: 0.9 + Math.random() * 1.8,
+            ph: Math.random() * Math.PI * 2, vp: 0.006 + Math.random() * 0.012,
+            amp: 10 + Math.random() * 22, rot: Math.random() * Math.PI,
+            vr: (Math.random() - 0.5) * 0.014, a: 0.25 + Math.random() * 0.45,
+            c: Math.random() < 0.5 ? '255,226,150' : '226,196,140',
         });
         // ⚠️ LE NÉON N'EST NI UNE GOUTTE NI UNE SPORE, et ce qui le
         // distingue tient en un mot : il est DISCONTINU. La spore pulse
@@ -439,7 +468,7 @@ const Meteo = (() => {
                 if (b.y < -12) { b.y = H + 12; b.x = Math.random() * (L + 60); }
             }
         } else {
-            for (const p of (mode === 'cendres' ? cendres : petales)) {
+            for (const p of (mode === 'cendres' ? cendres : mode === 'sable' ? sable : petales)) {
                 p.ph += p.vp; p.rot += p.vr;
                 // Le cosinus sert DEUX fois : il déplace le pétale ET écrase
                 // son ellipse. C'est ce couplage qui fait croire à une
@@ -554,7 +583,7 @@ const RUSH_PALIERS = Object.freeze([
 // retenue sous `sm-annonce`. Pour la prochaine, changer CE chiffre ET le
 // contenu du gabarit — l'un sans l'autre remontrerait l'ancienne annonce, ou
 // cacherait la nouvelle à tous ceux qui ont vu la précédente.
-const ANNONCE_VERSION = '1.3';
+const ANNONCE_VERSION = '1.4';
 const ANNONCE_CLEF = 'sm-annonce';
 
 // ════════════════════════════════════════════════════════════════
@@ -1374,6 +1403,38 @@ createApp({
                 // faux des le prochain ajout au casting.
                 filtre: 'tout',
                 filtres: [],
+                // ── ⚔️ MARATHON ET SURVIE (10 dec. 2026), par `clash-config` ──
+                // ⚠️ Deux modes, pas trois : l infini est `nbDuels` a 0.
+                mode: 'marathon',
+                nbDuels: 0,
+                communs: true,
+                urne: null,
+                chrono: true,
+                vies: 2,
+                avatars: true,
+                // ── la partie ──
+                // ⚠️ `enCommun`, `duelN`, `duelsTotal`, `mesVies`… portent
+                // d AUTRES noms que les reglages ci-dessus, pour la meme raison
+                // que le reste : un `Object.assign` de `clash-config` ne doit
+                // jamais ecraser l etat d une partie.
+                enCommun: true,
+                duelN: 0,
+                duelsTotal: 0,
+                mesVies: 0,
+                viesDepart: 0,
+                elimine: false,
+                enLice: 0,
+                grace: false,
+                // Le chrono : sa duree et une cle qui rejoue la barre.
+                reste: 0,
+                chronoFige: false,
+                // Survie : qui est ou. Une liste par camp, d objets
+                // `{ playerId }` ou `{}` (jetons anonymes).
+                votes: { g: [], d: [] },
+                // Marathon a N duels, chacun son rythme : j ai fini, on attend.
+                attenteFin: false,
+                finBusy: false,
+                classementFin: null,
                 gauche: null,
                 droite: null,
                 serie: 0,
@@ -1725,7 +1786,7 @@ createApp({
                 // Les deux drapeaux se retirent le jour ou Dive cesse d etre
                 // une nouveaute — disons un mois.
                 { id: 'dive',      name: 'Dive',      kind: 'Solo',   min: '1', max: '30', img: 'aqua.webp',
-                  nouveau: true,
+                  // ⚠️ `nouveau` EST PASSÉ À CLASH avec la 1.4 (10 déc. 2026).
                   kj: '深', coul: '#22d3ee', dx: 'calc(51.5% - 311px - 2rem)',
                   // ⚠️ `accroche` NE SERT QU A LA BANNIERE DE L ACCUEIL, pas
                   // a la carte — celle-ci a deja `desc`, qui explique la
@@ -1852,13 +1913,17 @@ createApp({
                 // gros texte. C'est le bas du dégradé qui lâche en premier, jamais la
                 // teinte qu'on lit ici — et descendre encore la saturation donne un
                 // bouton qu'on prend pour un bouton désactivé (essayé à 0,25).
+                // ⚠️ « Solo », PAS « Solo / Équipe » : essayé et défait le 10 déc.
+                // 2026. Les deux camps de la Survie ne sont pas des équipes — on
+                // choisit un camp à chaque duel, mais on joue chacun pour soi.
                 { id: 'clash',     name: 'Clash',     kind: 'Solo',   min: '1', max: '∞',
-                  soon: !EN_LOCAL, annonce: true, img: 'levi.webp',
+                  // ⚔️ OUVERT À TOUS avec la 1.4 (10 déc. 2026) : plus de `soon`,
+                  // plus d'`annonce`, plus de code — et `nouveau`, qui lui donne
+                  // la bandelette de l'accueil à la place de Dive.
+                  nouveau: true, img: 'levi.webp',
                   kj: '比', coul: '#839d4d', dx: 'calc(4% + 0.9rem)', dy: '0.9rem', sh: '93%',
                   accroche: 'Deux personnages, un seul chiffre les sépare.',
-                  desc: EN_LOCAL
-                      ? "Deux personnages face à face : lequel a le plus de fans ? Le gagnant reste, le perdant est remplacé. On enchaîne tant qu'on ne s'est pas trompé."
-                      : null },
+                  desc: "Deux cartes face à face : laquelle a le plus gros chiffre ? Marathon : la plus longue série gagne. Survie : tout le salon choisit son camp, une erreur coûte une vie, le dernier en lice l'emporte." },
                 // Les modes a venir se rajoutent ici avec « soon: true » : le badge
                 // « bientot » et le bouton verrouille sont deja cables pour eux.
             ],
@@ -3110,7 +3175,7 @@ createApp({
             // Quiz et Codanime partagent `.v2-end`.
             if ((this.podiumPlayers || []).length > 0) return true;
             const m = (this.gameEndData || {}).gameMode;
-            if (m === 'rush' || m === 'ascension' || m === 'bombanime') return true;
+            if (m === 'rush' || m === 'ascension' || m === 'bombanime' || m === 'clash') return true;
             if (this.lobbyMode === 'choice' && this.ch && this.ch.classement) return true;
             return false;
         },
@@ -3181,6 +3246,21 @@ createApp({
                         : d.serie === 'Studio' ? ['studio cité', 'studios cités'] : ['perso cité', 'persos cités'];
                     cites = { n: nc, mot: nc > 1 ? pl : un };
                 }
+            } else if (d.gameMode === 'clash') {
+                // ⚔️ Marathon : la plus longue série, départagée par les bonnes
+                // réponses (le serveur a déjà trié, temps compris).
+                // Survie : le dernier en lice, puis l'ordre de chute.
+                cle = 'clash';
+                const survie = d.mode === 'survie';
+                titre = survie ? 'Dernier en lice' : 'Plus longues séries';
+                const just = (n) => (n || 0) + ' juste' + (n > 1 ? 's' : '');
+                lignes = (d.classement || []).map((j, i) => survie
+                    ? { rg: i + 1, id: j.playerId, nom: j.username, av: av(j.playerId, j.avatarUrl),
+                        s: j.elimine ? 'Duel ' + (j.elimineAu || 0) : 'Survivant', u: '', sub: just(j.bonnes) }
+                    : { rg: i + 1, id: j.playerId, nom: j.username, av: av(j.playerId, j.avatarUrl),
+                        s: String(j.record || 0), u: 'série', avant: true,
+                        sub: just(j.bonnes) + ' sur ' + (j.duels || 0) });
+                if (survie && !d.gagnant) ent = lignes.length > 1 ? 'AUCUN SURVIVANT' : 'FIN DE PARTIE';
             } else if (lm === 'choice' && this.ch && this.ch.classement) {
                 cle = 'choice';
                 lignes = this.ch.classement.map((j, i) => ({ rg: i + 1, id: j.playerId, nom: j.username, av: av(j.playerId), s: String(j.manche || 0), u: 'manche' }));
@@ -8333,6 +8413,10 @@ createApp({
                 // serveur, jamais ce que le client en fait.
                 poser(this.clash, 'theme', r.clash.theme);
                 poser(this.clash, 'themes', r.clash.themes);
+                // ⚔️ Marathon et Survie.
+                for (const k of ['mode', 'nbDuels', 'communs', 'chrono', 'vies', 'avatars']) {
+                    poser(this.clash, k, r.clash[k]);
+                }
             }
             if (r.collect) {
                 poser(this.col, 'regleMain', r.collect.main);
@@ -10274,6 +10358,16 @@ createApp({
             }
             this.goToModes();
         },
+        // 📜 Le journal 1.4 : la quête principale se CLIQUE — elle ferme le
+        // journal (donc le marque vu) et ouvre l'écran des modes sur Clash.
+        // Nommé exprès et non `ouvrirModeVedette` : la bandelette suivra le
+        // prochain mode, le journal 1.4 parle de Clash pour toujours.
+        annonceJouerClash() {
+            this.fermerAnnonce();
+            this.selectedMode = 'clash';
+            try { localStorage.setItem('lastMode', 'clash'); } catch (e) { /* tant pis */ }
+            this.goToModes();
+        },
 
         // ── Partir vers une AUTRE PAGE, sous la frappe ──
         //
@@ -11278,7 +11372,47 @@ createApp({
             this.clash.choisi = c;
             this.clash.attend = true;
             this.clashSonClic();
+            this.clashImpact(c);
             this.socket.emit('clash-choix', { cote: c === 'g' ? 'gauche' : 'droite' });
+        },
+
+        // 💥 L'IMPACT DU CLIC — repris d'Ascension (`impact` dans
+        // ascension-ecran.js) : flash, onde, gerbe d'éclats, traits de vitesse.
+        // ⚠️ SANS le rebond d'échelle d'Ascension : « le clic se marque, il ne
+        // bouge pas » (5 déc. 2026, voir home-clash.css). Tout vit sur <body>
+        // en `fixed` : le camp a un overflow et un clip-path.
+        clashImpact(c) {
+            const carte = document.querySelector('.clash-camp.' + c + ' .clash-carte');
+            if (!carte) return;
+            const r = carte.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+            const poser = (cls, css) => {
+                const d = document.createElement('div');
+                d.className = 'clfx ' + cls; d.style.cssText = css;
+                document.body.appendChild(d); return d;
+            };
+            const jouer = (d, images, opts) => { d.animate(images, { fill: 'forwards', ...opts }).onfinish = () => d.remove(); };
+            jouer(poser('clfx-flash', `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`),
+                [{ opacity: .75 }, { opacity: 0 }], { duration: 320, easing: 'ease-out' });
+            const T = Math.max(r.width, r.height) * .9;
+            [['#ff6a3d', 0], ['#f4eee1', 110]].forEach(([coul, retard]) => {
+                const d = poser('clfx-anneau', `left:${x}px;top:${y}px;width:${T}px;height:${T}px;--c:${coul};opacity:0`);
+                jouer(d, [{ scale: .3, opacity: 1, borderWidth: '9px' }, { scale: 1.5, opacity: 0, borderWidth: '1px' }],
+                    { duration: 520, delay: retard, easing: 'cubic-bezier(.1,.7,.3,1)' });
+            });
+            const couleurs = ['#ff6a3d', '#f4eee1', '#d8342a'];
+            for (let i = 0; i < 14; i++) {
+                const ang = (i / 14) * Math.PI * 2 + Math.random() * .5, dist = r.width * (.55 + Math.random() * .5), rot = ang * 180 / Math.PI + 90;
+                const d = poser('clfx-eclat', `left:${x}px;top:${y}px;--c:${couleurs[i % 3]};rotate:${rot}deg`);
+                jouer(d, [{ transform: 'translate(0,0) scale(1.2)', opacity: 1 },
+                    { transform: `translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist}px) scale(.3)`, opacity: 0, rotate: (rot + Math.random() * 160 - 80) + 'deg' }],
+                    { duration: 480 + Math.random() * 220, easing: 'cubic-bezier(.1,.8,.3,1)' });
+            }
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2 + .2, R0 = Math.max(r.width, r.height) * .5;
+                const d = poser('clfx-trait', `left:${x + Math.cos(a) * R0}px;top:${y + Math.sin(a) * R0}px;width:34px;--c:#f0c548;rotate:${a}rad`);
+                jouer(d, [{ transform: 'translateX(0) scaleX(.2)', opacity: 1 }, { transform: 'translateX(40px) scaleX(1)', opacity: 1, offset: .4 },
+                    { transform: 'translateX(70px) scaleX(0)', opacity: 0 }], { duration: 380, easing: 'ease-out' });
+            }
         },
 
         clashSuivant() {
@@ -11326,6 +11460,75 @@ createApp({
             this.clashTon(90, .4, 'sine', .2, 40);
         },
 
+        // 👥 LES SONS DE LA FOULE (Survie). Même porte que `clashTon` :
+        // sourdine et volume du site, contexte partagé.
+        _clashCtx() {
+            if (this.soundMuted) return null;
+            const vol = Math.max(0, Math.min(1, (this.soundVolume || 0) / 100));
+            if (!vol) return null;
+            const ctx = this._contexteAudio();
+            return ctx ? { ctx, vol } : null;
+        },
+        // Un souffle de bruit filtré, de `duree` secondes, `retard` après maintenant.
+        clashBruit(duree, type, f, gain, retard = 0, f2 = null, q = 1) {
+            const a = this._clashCtx(); if (!a) return;
+            const { ctx, vol } = a, t = ctx.currentTime + retard;
+            const n = Math.ceil(ctx.sampleRate * duree), buf = ctx.createBuffer(1, n, ctx.sampleRate);
+            const d = buf.getChannelData(0);
+            for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+            const src = ctx.createBufferSource(); src.buffer = buf;
+            const fl = ctx.createBiquadFilter(); fl.type = type; fl.Q.value = q;
+            fl.frequency.setValueAtTime(f, t);
+            if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + duree);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(.0001, t);
+            g.gain.exponentialRampToValueAtTime(gain * vol, t + .004);
+            g.gain.exponentialRampToValueAtTime(.0001, t + duree);
+            src.connect(fl).connect(g).connect(ctx.destination);
+            src.start(t); src.stop(t + duree);
+        },
+        // 💥 Le CHOC — une vie perdue. Un coup de poing dans le grave : la
+        // sinusoïde tombe de 150 à 38 Hz en un quart de seconde, saturée
+        // (`WaveShaper`) pour qu'elle porte aussi sur un haut-parleur de
+        // téléphone, qui ne descend pas sous 150 Hz. Par-dessus, un claquement
+        // très court (bruit passe-haut) qui donne l'IMPACT, et un coup sourd.
+        clashSonChoc() {
+            const a = this._clashCtx(); if (!a) return;
+            const { ctx, vol } = a, t = ctx.currentTime;
+            const o = ctx.createOscillator(), g = ctx.createGain(), sat = ctx.createWaveShaper();
+            const k = new Float32Array(256);
+            for (let i = 0; i < 256; i++) { const x = i / 128 - 1; k[i] = Math.tanh(x * 3.2); }
+            sat.curve = k;
+            o.type = 'sine';
+            o.frequency.setValueAtTime(150, t);
+            o.frequency.exponentialRampToValueAtTime(38, t + .28);
+            g.gain.setValueAtTime(.0001, t);
+            g.gain.exponentialRampToValueAtTime(.42 * vol, t + .006);
+            g.gain.exponentialRampToValueAtTime(.0001, t + .34);
+            o.connect(sat).connect(g).connect(ctx.destination);
+            o.start(t); o.stop(t + .36);
+            this.clashBruit(.05, 'highpass', 2400, .22);
+            this.clashBruit(.14, 'lowpass', 650, .32, 0, 180);
+        },
+        // 💥💥 L'ÉLIMINATION — le même choc, puis ça CRAQUE : une volée
+        // d'éclats aigus serrés sur 120 ms, et un grésillement de débris.
+        clashSonBrise() {
+            this.clashSonChoc();
+            for (let i = 0; i < 7; i++) {
+                this.clashBruit(.035, 'bandpass', 1500 + Math.random() * 3500, .2, .015 + i * .017 + Math.random() * .01, null, 4);
+            }
+            this.clashBruit(.4, 'highpass', 5000, .06, .06, 9000);
+        },
+        // Le souffle de la ruée, et le coup mat de l'arrivée.
+        clashSonDepart() { this.clashBruit(.22, 'bandpass', 700, .06, 0, 2600, 1.4); },
+        clashSonArrivee() { this.clashTon(150, .12, 'sine', .2, 70); },
+        clashSonFoule(nom) {
+            if (nom === 'depart') this.clashSonDepart();
+            else if (nom === 'arrivee') this.clashSonArrivee();
+            else if (nom === 'choc') this.clashSonChoc();
+            else if (nom === 'brise') this.clashSonBrise();
+        },
+
         // Un duel arrive : on remet tout à neuf et on relance l'arrivée.
         clashDuel(d) {
             if (!d) return;
@@ -11342,14 +11545,144 @@ createApp({
             // La droite est toujours neuve ; la gauche seulement si le
             // serveur ne l'a pas gardée du duel précédent.
             cl.anime = { g: !d.gardee, d: true };
+            // ⚔️ Marathon et Survie : le numéro du duel, le chrono, les vies.
+            cl.enCommun = !!d.commun;
+            cl.duelN = d.n || 0;
+            cl.duelsTotal = d.total || 0;
+            if (d.vies !== undefined) cl.mesVies = d.vies;
+            if (d.elimine !== undefined) cl.elimine = !!d.elimine;
+            if (d.enLice !== undefined) cl.enLice = d.enLice;
+            cl.grace = false;
+            cl.reste = d.reste || 0;
+            cl.chronoFige = false;
+            cl.votes = { g: [], d: [] };
+            // 🗳️ Marathon : « Choix 0/8 » repart à zéro à chaque duel.
+            cl.urne = d.compte || null;
+            // 👥 La foule (Survie) : tout le monde revient dans la horde. Au
+            // tick suivant — elle lit la place des cartes, qui viennent
+            // d'être refaites. `foule` vaut null passé le 50e duel : fermée.
+            this.$nextTick(() => {
+                if (typeof ClashFoule === 'undefined') return;
+                if (this.clash.mode !== 'survie') { ClashFoule.fermer(); return; }
+                ClashFoule.duel(d.foule, {
+                    viesDepart: this.clash.viesDepart || 1,
+                    moi: this.playerId,
+                    avatarDe: (pid) => this.clashAvatarDe(pid),
+                    son: (nom) => this.clashSonFoule(nom),
+                });
+            });
+            // Rechargé APRÈS avoir choisi : le choix tient, on attend la révélation.
+            if (d.choix) { cl.choisi = d.choix === 'gauche' ? 'g' : 'd'; cl.attend = true; }
+            // Éliminé : on regarde, on ne clique plus.
+            if (cl.elimine) cl.attend = true;
             this.clashSonSouffle();
             setTimeout(() => { this.clash.anime = { g: false, d: false }; }, 650);
+        },
+
+        // 👥 Survie : un joueur vient de choisir son camp. Sans `playerId`,
+        // c'est un jeton anonyme (réglage « Avatars : Non »).
+        clashVote(v) {
+            if (!v || (v.cote !== 'gauche' && v.cote !== 'droite')) return;
+            const c = v.cote === 'gauche' ? 'g' : 'd';
+            if (v.playerId && (this.clash.votes.g.concat(this.clash.votes.d)).some(x => x.playerId === v.playerId)) return;
+            this.clash.votes[c].push(v.playerId ? { playerId: v.playerId } : {});
+            if (typeof ClashFoule !== 'undefined') ClashFoule.vote(v.playerId || null, c);
+        },
+        clashPoserVotes(liste) {
+            const out = { g: [], d: [] };
+            for (const v of (liste || [])) {
+                if (v.cote !== 'gauche' && v.cote !== 'droite') continue;
+                out[v.cote === 'gauche' ? 'g' : 'd'].push(v.playerId ? { playerId: v.playerId } : {});
+            }
+            this.clash.votes = out;
+            // Après le tick : à la reprise, la foule n'est montée qu'au tick.
+            this.$nextTick(() => { if (typeof ClashFoule !== 'undefined') ClashFoule.poser(liste); });
+        },
+        // 🔥 « X a atteint une série de 10 » — Marathon, tous les cinq, en haut
+        // à droite (Adem, 10 déc. 2026). Calque sur <body>, quatre au plus.
+        // ⚠️ Pas pour soi : son propre compteur le dit déjà, au centre.
+        // ⚠️ En arène COMMUNE l'annonce part avec le verdict, donc AVANT que la
+        // carte casse à l'écran : la montrer tout de suite dirait la réponse.
+        // On attend la casse (1 430 ms, `clashVerdict`).
+        clashPalier(d) {
+            if (!d || !d.playerId || d.playerId === this.playerId) return;
+            const p = (this.lobbyPlayers || []).find(x => x.playerId === d.playerId);
+            const montrer = () => {
+                if (!document.querySelector('.clash')) return;
+                let calque = document.getElementById('clash-notifs');
+                if (!calque) {
+                    calque = document.createElement('div');
+                    calque.id = 'clash-notifs';
+                    document.body.appendChild(calque);
+                }
+                const n = document.createElement('div');
+                n.className = 'cln' + (d.serie >= 20 ? ' chaud' : '');
+                const img = document.createElement('img');
+                img.src = '/' + this.srcAvatar(p && p.avatarUrl);
+                img.alt = '';
+                img.onerror = () => { img.src = '/novice.png'; };
+                const t = document.createElement('span');
+                const b = document.createElement('b');
+                b.textContent = (p && p.username) || 'Quelqu’un';   // jamais du HTML
+                const e = document.createElement('em');
+                e.textContent = d.serie;
+                t.append(b, ' a atteint une série de ', e);
+                n.append(img, t);
+                calque.prepend(n);
+                [...calque.querySelectorAll('.cln:not(.sort)')].slice(4).forEach((x) => { x.classList.add('sort'); setTimeout(() => x.remove(), 400); });
+                setTimeout(() => { n.classList.add('sort'); setTimeout(() => n.remove(), 400); }, 3600);
+            };
+            setTimeout(montrer, this.clash.enCommun ? 1500 : 0);
+        },
+        // 🗳️ Marathon à N duels : qui a déjà voté, avatar et pseudo, pour la
+        // rangée du bas. Jamais le camp — le serveur ne l'envoie pas.
+        clashVotants() {
+            const u = this.clash.urne;
+            if (!u || !u.qui || this.clash.mode === 'survie') return [];
+            return u.qui.map((pid) => {
+                const p = (this.lobbyPlayers || []).find(x => x.playerId === pid);
+                return { id: pid, src: this.srcAvatar(p && p.avatarUrl), pseudo: (p && p.username) || '', moi: pid === this.playerId };
+            });
+        },
+        clashAvatarDe(pid) {
+            const p = (this.lobbyPlayers || []).find(x => x.playerId === pid);
+            return this.srcAvatar(p && p.avatarUrl);
+        },
+
+        // ⚔️ L'hôte arrête le Marathon à l'infini : podium pour tout le monde.
+        async clashTerminer() {
+            if (this.clash.finBusy) return;
+            this.clash.finBusy = true;
+            try {
+                const res = await this.hostFetch('/admin/clash/terminer', { method: 'POST' });
+                const data = await res.json();
+                if (data.error) this.hostError = data.error;
+            } catch (e) {
+                this.hostError = 'Erreur de connexion';
+            } finally {
+                setTimeout(() => { this.clash.finBusy = false; }, 1500);
+            }
+        },
+        clashPoser(cle, valeur) {
+            return this.applySetting('/admin/clash/reglage', { cle, valeur }, () => { this.clash[cle] = valeur; });
         },
 
         // Le verdict : les deux chiffres montent, puis la perdante casse.
         clashVerdict(v) {
             if (!v || !v.ok) return;
             const cl = this.clash;
+            // ⚔️ La barre du chrono s'arrête là où elle en était.
+            cl.chronoFige = true;
+            cl.attend = true;
+            if (v.commun) {
+                // Le camp qu'on avait choisi (ou aucun, si le chrono a tranché).
+                cl.choisi = v.cote === 'gauche' ? 'g' : v.cote === 'droite' ? 'd' : cl.choisi;
+                // 👥 Survie : la révélation montre où était tout le monde,
+                // même passé le 50e duel où l'on ne voit plus rien en direct.
+                if (cl.mode === 'survie') this.clashPoserVotes(v.votes);
+                cl.grace = !!v.grace;
+                if (v.enLice !== undefined) cl.enLice = v.enLice;
+            }
             // On complète les cartes avec ce que le serveur vient de livrer.
             if (cl.gauche) cl.gauche = { ...cl.gauche, valeur: v.gauche.valeur };
             if (cl.droite) cl.droite = { ...cl.droite, valeur: v.droite.valeur };
@@ -11385,11 +11718,28 @@ createApp({
                 // serveur renvoie le compte atteint, pas zéro — c'est ce
                 // nombre qu'on raye, et il repasse à zéro tout seul au duel
                 // suivant. L'afficher déjà à zéro ne montrerait rien à couper.
-                cl.rupture = !v.juste;
+                // ⚠️ Un éliminé qui regarde (`joue: false`) n'a pas de série
+                // à rompre : rien à rayer chez lui.
+                cl.rupture = v.joue !== false && !v.juste;
+                // ❤️ Survie : les vies et l'élimination tombent avec la casse,
+                // pas avant — sinon le cœur partirait avant qu'on sache pourquoi.
+                if (v.vies !== undefined) cl.mesVies = v.vies;
+                if (v.elimine !== undefined) cl.elimine = !!v.elimine;
                 this.clashSonCasse();
                 if (v.juste) this.clashSonGagne();
+                // 👥 Les éliminés éclatent AVEC la carte, les touchés se fendent.
+                if (v.chute && typeof ClashFoule !== 'undefined') ClashFoule.verdict(v.chute);
             }, 1430);
 
+            // ⚠️ EN DUELS COMMUNS, LE SERVEUR MÈNE LA DANSE : le duel suivant
+            // arrive tout seul, pour tout le monde à la fois.
+            if (v.commun) return;
+            // ⚔️ Marathon à N duels, chacun son rythme : son dernier duel joué,
+            // on attend les autres au lieu d'en redemander un.
+            if (v.dernier) {
+                setTimeout(() => { this.clash.attenteFin = true; }, 2750);
+                return;
+            }
             // ⚠️ ON ENCHAÎNE TOUJOURS, qu'on ait gagné ou perdu. Il y avait
             // ici un écran de fin qui attendait un clic sur « Rejouer » :
             // il coupait le jeu toutes les cinq manches. `clashSuivant`
@@ -16161,6 +16511,13 @@ createApp({
                     choisi: null, gagnant: null, casse: null, boite: null,
                     attend: false, fini: false, montre: { g: 0, d: 0 },
                     anime: { g: false, d: false },
+                    // ⚔️ Marathon et Survie : ce que la partie a retenu des
+                    // réglages, puis l'état d'une partie neuve.
+                    mode: d.mode || 'marathon', avatars: d.avatars !== false,
+                    enCommun: d.communs !== false, duelsTotal: d.nbDuels || 0, duelN: 0,
+                    mesVies: d.vies || 0, viesDepart: d.vies || 0, elimine: false,
+                    grace: false, votes: { g: [], d: [] }, attenteFin: false,
+                    classementFin: null, reste: 0, chronoFige: false,
                 });
                 this.gameInProgress = true;
                 this.gameEnded = false;
@@ -16168,6 +16525,30 @@ createApp({
             });
             this.socket.on('clash-duel', (d) => this.clashDuel(d));
             this.socket.on('clash-verdict', (v) => this.clashVerdict(v));
+            this.socket.on('clash-vote', (v) => this.clashVote(v));
+            // 🔕 La notif « X a atteint une série de N » en haut à droite est
+            // RETIRÉE (Adem, 10 déc. 2026). Le serveur l'émet toujours (le
+            // moteur et `test:clash` la tiennent) ; la rebrancher, c'est
+            // décommenter cette ligne.
+            // this.socket.on('clash-palier', (d) => this.clashPalier(d));
+            this.socket.on('clash-compte', (d) => { if (d) this.clash.urne = d; });
+            // 🏁 LA FIN — Marathon à N duels, Survie, ou l'hôte qui arrête
+            // l'infini. Même chemin que le Rush : `gameEndData` porte le
+            // classement, et le podium commun (`podium`) le traduit.
+            this.socket.on('clash-fin', (data) => {
+                this.clash.classementFin = (data && data.classement) || [];
+                // Le temps de voir le dernier verdict avant le podium.
+                setTimeout(() => {
+                    this.clash.gauche = null;
+                    this.clash.droite = null;
+                    this.clash.attenteFin = false;
+                    this.gameEnded = true;
+                    this.gameInProgress = false;
+                    this.gameStartedOnServer = false;
+                    this.gameEndData = { ...data, gameMode: 'clash' };
+                    document.body.classList.remove('game-active');
+                }, 400);
+            });
             this.socket.on('clash-reprise', (e) => {
                 if (!e || !e.active) return;
                 // 🎯 ⚠️ LE THÈME ET SON UNITÉ D'ABORD, avant le duel : celui
@@ -16177,7 +16558,19 @@ createApp({
                 if (e.theme) this.clash.theme = e.theme;
                 if (e.unite) this.clash.unite = e.unite;
                 if (e.question) this.clash.question = e.question;
+                // ⚔️ Les réglages de la partie : celui qui recharge n'a pas
+                // reçu `clash-game-started` non plus.
+                Object.assign(this.clash, {
+                    mode: e.mode || 'marathon', avatars: e.avatars !== false,
+                    enCommun: e.communs !== false, duelsTotal: e.nbDuels || 0,
+                    viesDepart: e.vies || 0,
+                });
                 this.clashDuel(e.duel);
+                if (e.votes) this.clashPoserVotes(e.votes);
+                // Duel commun déjà révélé : le suivant arrive tout seul, on
+                // bloque seulement les clics d'ici là.
+                if (e.revele) { this.clash.attend = true; this.clash.chronoFige = true; }
+                if (e.termine) { this.clash.attend = true; this.clash.attenteFin = true; return; }
                 // ⚠️ UN JOUEUR QUI RECHARGE PENDANT L'ANIMATION ne doit pas
                 // retrouver deux cartes muettes dont le clic est refusé sans
                 // explication. `attend` dit que la réponse est partie ; on

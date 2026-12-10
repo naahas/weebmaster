@@ -468,6 +468,45 @@
     .pod-logo { position: absolute; top: 16px; left: 16px; margin: 0; }
 }
 
+/* ── Téléphone : la ligne « Tu es Xe » (Adem, 10 déc. 2026) ─────────────────
+   Hors du top 5, une ligne de plus sous le classement : tout dépassait d une
+   cinquantaine de pixels et la page prenait une barre de défilement. Dans ce
+   cas seul, on reprend la place sur les jours (en-tête, lignes, boutons, note)
+   et un cran sur la photo et le nom — sans toucher au podium ordinaire. */
+@media (max-width: 760px) {
+    .pod.avec-moi .pod-med { width: 72px; }
+    .pod.avec-moi .pod-g { grid-template-columns: 72px auto; column-gap: 14px; }
+    .pod.avec-moi .pod-g h1 { font-size: min(2.5rem, calc(50vw / (var(--n) * .44))); }
+    .pod.avec-moi .pod-tete { margin-top: 26px; }
+    .pod.avec-moi .pod-ln { margin-bottom: 4px; padding-top: 3px; padding-bottom: 3px; }
+    .pod.avec-moi .pod-place { margin-top: 6px; }
+    .pod.avec-moi .pod-bas { padding-top: 14px; }
+    .pod.avec-moi .pod-actions { margin-top: 18px; }
+}
+/* Les téléphones courts (≤ 720 px de haut, l iPhone SE et ses 667) : le
+   podium ORDINAIRE y dépassait déjà de 7 à 40 px, ligne « Tu es Xe » ou
+   non. Mesuré en rendant à 375 × 667 et 700. Même reprise pour tous, et un
+   cran de plus quand la ligne est là. */
+@media (max-width: 760px) and (max-height: 720px) {
+    .pod { padding-top: 46px; padding-bottom: 14px; }
+    .pod-med { width: 68px; }
+    .pod-g { grid-template-columns: 68px auto; column-gap: 12px; }
+    .pod-g h1 { font-size: min(2.3rem, calc(48vw / (var(--n) * .44))); }
+    .pod-sc { margin-top: 5px; }
+    .pod-tete { margin-top: 18px; margin-bottom: 8px; }
+    .pod-ln { margin-bottom: 4px; padding-top: 3px; padding-bottom: 3px; }
+    .pod-bas { padding-top: 12px; }
+    .pod-note { padding-top: 12px; padding-bottom: 12px; }
+    .pod-actions { margin-top: 14px; }
+    .pod.avec-moi .pod-med { width: 60px; }
+    .pod.avec-moi .pod-g { grid-template-columns: 60px auto; }
+    .pod.avec-moi .pod-tete { margin-top: 12px; }
+    .pod.avec-moi .pod-ln { margin-bottom: 3px; padding-top: 2px; padding-bottom: 2px; }
+    .pod.avec-moi .pod-place { margin-top: 4px; }
+    .pod.avec-moi .pod-bas { padding-top: 8px; }
+    .pod.avec-moi .pod-actions { margin-top: 10px; }
+}
+
 /* ── 🎌 BombAnime : « Signaler un oubli » (9 déc. 2026) ────────────────────
    Le bouton vit AU-DESSUS des deux pavés et pèse moins qu eux : contour de
    papier en pointillé sur la nuit, pas de tranche. Il ouvre un panneau, il ne

@@ -6790,6 +6790,73 @@ body.game-active:has(.poll-game-container) #particles-js {
             mask-image: linear-gradient(270deg, transparent 0, #000 150px);
 }
 
+/* neofond12 (Sinbad) : il est allongé dans le BAS de l'image, et sur un
+   écran plus large que le fichier (1,8:1) le `cover` centré rognait
+   autant en bas qu'en haut — il tombait au ras de l'écran (Adem, 10 déc.
+   2026 : « remonte un peu l'image »).
+   ⚠️ `object-position` seul ne suffit pas : sur un écran en 16:9 il n'y
+   a presque rien à rogner en hauteur, donc rien à décaler. L'image est
+   donc grandie de 9 % et remontée d'autant (`top: -9%`) : son bas reste
+   collé au bas de l'écran, tout le reste monte, et ça marche à tous les
+   formats. On perd la cime des arbres, qui ne porte rien. */
+.sm-plan.f12 img {
+    height: 109%; top: -9%;
+    object-position: left bottom;
+    /* ⚠️ « Décale-le vers la droite » (Adem, même jour) : sur un écran
+       plus large que 1,8:1 l'image est déjà affichée sur TOUTE sa largeur,
+       son bord gauche colle au bord de l'écran — il n'y a plus rien à
+       dévoiler à gauche, et une translation laisserait une bande vide.
+       On l'AGRANDIT donc depuis le coin bas-gauche : ce coin ne bouge pas,
+       tout le reste s'écarte vers la droite (et un peu vers le haut). Le
+       surplus à droite passe sous le voile et sous le bloc. */
+    transform: scale(1.1);
+    transform-origin: left bottom;
+}
+
+/* neofond7 (Itachi) : « dézoome légèrement en Full HD » (Adem, 10 déc.
+   2026). Un Full HD DANS UN NAVIGATEUR fait ~2,2:1 ; le fichier est en
+   16:9, donc le `cover` en rognait 200 px de haut et Itachi paraissait
+   zoomé. Une boîte moins large (90 %, calée à gauche) est moins
+   panoramique : l'image s'y rogne deux fois moins (~95 px), soit 8 % de
+   dézoom, et son bord droit se fond sur 150 px — il tombe sous le voile
+   et le bloc, déjà presque noirs. ⚠️ Les écrans en 16:9 n'ont rien à
+   dézoomer (rien n'est rogné en hauteur) : la règle ne vaut qu'au-delà
+   de 1,9:1, sinon elle ouvrirait un vide à droite pour rien. */
+/* Toga (f6) a suivi le même jour, pour la même raison : même fichier en
+   16:9, même demande (« dézoome légèrement en Full HD »). */
+@media (min-aspect-ratio: 19/10) {
+    .sm-plan.f6 img,
+    .sm-plan.f7 img {
+        width: 90%; left: 0; right: auto;
+        -webkit-mask-image: linear-gradient(270deg, transparent 0, #000 150px);
+                mask-image: linear-gradient(270deg, transparent 0, #000 150px);
+    }
+}
+
+/* 📐 SUR UN ÉCRAN EN 16:9 (le 2K d'Adem, 10 déc. 2026), Iori et Sinbad
+   DÉBORDAIENT : leurs fichiers font 1,8:1, presque le format de l'écran,
+   donc le `cover` n'y rogne plus rien en hauteur — le personnage prend
+   toute la taille de l'écran, Sinbad s'étale jusque sous le bloc et les
+   pieds d'Iori touchent le bas. Sur un écran large (le Full HD dans un
+   navigateur fait ~2,2:1) le rognage vertical faisait ce travail.
+   ⚠️ On ne peut pas « descendre » l'image : il n'y a rien sous les pieds
+   dans le fichier. On la RÉDUIT donc depuis le coin bas-gauche (le bas et
+   la gauche restent pleins), et le haut, qui se retrouve à découvert, se
+   fond dans le noir — sous la barre de navigation, c'est déjà là que
+   l'image s'assombrit. Le zoom de Sinbad tombe avec. */
+@media (max-aspect-ratio: 19/10) {
+    /* ⚠️ IORI N'A PAS DE RÈGLE ICI, ET C'EST UN REVIREMENT DU JOUR MÊME.
+       Il a été réduit à 88 % depuis le coin bas-gauche : la réduction
+       laissait du NOIR en haut et à droite (le voile ne couvre pas tout),
+       et Adem l'a refusé aussitôt. En 16:9 il reste donc en `cover` plein,
+       les pieds au ras du bas — c'est le fichier qui s'arrête là. */
+    /* ⚠️ Sinbad, lui, NE SE RÉDUIT PAS : réduit depuis le bas, il retombait
+       au ras de l'écran — l'inverse du « remonte-le » de la même journée.
+       C'était le zoom ×1,1 qui l'étalait jusque sous le bloc : on le retire
+       et l'on garde la remontée de 9 %. */
+    .sm-plan.f12 img { transform: none; }
+}
+
 /* neofond5 (Piccolo) : deux bords le contraignent. Sa cape s'étend
    jusqu'à 90 % de la largeur du fichier — elle ne doit pas atteindre
    le bloc — et sa tête ne doit pas remonter dans le bandeau.
@@ -6898,7 +6965,8 @@ body.game-active:has(.poll-game-container) #particles-js {
 .sm-plan.f7::after,
 .sm-plan.f8::after,
 .sm-plan.f9::after,
-.sm-plan.f10::after {
+.sm-plan.f10::after,
+.sm-plan.f12::after {
     background:
         linear-gradient(265deg,
             rgba(8, 11, 17, 0.96) 30%, rgba(8, 11, 17, 0.88) 46%,
@@ -7230,6 +7298,23 @@ body.a-iori {
     --acc: #22a7d6; --plinthe: #0b4763;
     --btn-a: #7dd3fc; --btn-b: #0c4a6e; --btn-txt: #04212f;
     --btn-h1: #a5e4ff; --btn-h2: #e3f6ff;
+}
+
+/* 🌴 SINBAD — le violet de ses cheveux et de sa ceinture. Relevé sur le
+   fichier : l'image est à 90 % du SABLE et de l'or (teintes 20-40°), puis
+   le rouge du tapis (#e7866d) ; la seule tache qui APPARTIENNE au
+   personnage est ce violet (#2c1b4c, teinte 262°, saturation 0,5), qu'on
+   remonte en clarté.
+   ⚠️ Pas l'or du sable : c'est déjà la couleur du site, la lueur n'aurait
+   rien dit de ce fond-là. Pas le rouge du tapis : il est à deux pas de celui
+   d'Itachi. Et aucun autre décor n'est violet.
+   ℹ️ « Créer salon » reste en OR quel que soit le fond (home-accueil.css,
+   5 déc. 2026) : ici, c'est `--acc` qui porte la teinte. Les `--btn-*` sont
+   posés quand même, comme sur les autres décors. */
+body.a-sinbad {
+    --acc: #8a63d2; --plinthe: #3f2a75;
+    --btn-a: #c9b4f2; --btn-b: #5b3f9c; --btn-txt: #170b30;
+    --btn-h1: #ddd0fa; --btn-h2: #f6f1ff;
 }
 
 .v2-bg-aurora {

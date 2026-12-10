@@ -49,7 +49,9 @@
    en « Classer » sur la maquette. Le retrait à droite est remonté
    le 5 déc. 2026 à la demande d'Adem : le bloc collait trop au bord. */
 .v2-hub { padding-right: clamp(5rem, 11vw, 14rem); }
-.sm-bloc.pv { width: min(36rem, 46vw); }
+/* ⚠️ 35,25rem depuis le 10 déc. 2026 (Adem : « réduis légèrement la width
+   de quelques px ») — 12 px de moins en Full HD, toute la grille suit. */
+.sm-bloc.pv { width: min(35.25rem, 45vw); }
 .pv-plan {
     transform: perspective(1200px) rotateY(-10deg) rotateX(3deg);
     transform-origin: 70% 50%;
@@ -68,9 +70,15 @@
     /* Créer salon, le code et Boutique ont pris de la hauteur le 5 déc.
        2026 (demande d'Adem) : leurs rangées passent de 1,1 / 0,8 / 0,9 à
        1,35 / 1,05 / 1,15, et le bloc grandit d'autant. */
-    height: clamp(25rem, 60vh, 33rem);
+    /* ⚠️ +6 px sur CRÉER SALON SEUL (10 déc. 2026). Un `fr` ne prend pas de
+       pixels : la rangée est donc écrite en pourcentage de la grille, à sa
+       part d'avant (1,35 sur 5,55) plus 6 px, et la grille grandit d'autant.
+       Le 78 = les quatre gouttières (72) + les 6 px ajoutés : (100% − 78px)
+       retombe sur la place d'avant, et les quatre autres rangées gardent
+       leur hauteur au pixel. */
+    height: calc(clamp(25rem, 60vh, 33rem) + 6px);
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    grid-template-rows: 1.35fr 1.05fr 1fr 1fr 1.15fr;
+    grid-template-rows: calc((100% - 78px) * 1.35 / 5.55 + 6px) 1.05fr 1fr 1fr 1.15fr;
     grid-template-areas:
         "creer creer creer creer creer creer creer"
         "code  code  code  code  code  code  code"
@@ -80,7 +88,8 @@
 }
 /* Sans mode vedette, Classement et Rangs se partagent la rangée. */
 .pv-grille.sans-vedette {
-    grid-template-rows: 1.35fr 1.05fr 1fr 1.15fr;
+    /* même calcul, trois gouttières (54) + 6 px, total 4,55 */
+    grid-template-rows: calc((100% - 60px) * 1.35 / 4.55 + 6px) 1.05fr 1fr 1.15fr;
     grid-template-areas:
         "creer creer creer creer creer creer creer"
         "code  code  code  code  code  code  code"
@@ -250,9 +259,71 @@
 }
 .pv-vedette:hover .pv-bulles i { animation-duration: calc(var(--d) / 2.5); }
 @keyframes pv-monte { to { transform: translate(var(--dx), -260px); opacity: 0; } }
+
+/* ⚔️ CLASH EN VEDETTE (1.4, 10 déc. 2026). Le papier se FEND en deux
+   tons sur la diagonale — deux camps, comme l'écran du mode —, deux lames
+   s'y croisent toutes les 2,6 s et lâchent leurs braises. Au survol le
+   rythme double, comme les bulles de Dive. */
+.pv-vedette.v-clash .pv-face {
+    background:
+        linear-gradient(118deg, transparent 0 57%, var(--pv-encre) 57% calc(57% + 3px), transparent calc(57% + 3px)),
+        linear-gradient(118deg, color-mix(in srgb, var(--tc) 14%, #fff) 0 57%,
+                                color-mix(in srgb, var(--tc) 58%, #1d1d12) 57% 100%);
+}
+/* Levi RETOURNÉ et un peu zoomé (Adem, 10 déc. 2026) : retourné, il regarde
+   vers le nom et se range sur la droite du pavé au lieu d'en couvrir le
+   milieu. ⚠️ Le retournement est DANS chaque transform, survol compris —
+   sans lui le survol le remettrait à l'endroit. Et l'ombre d'encre change
+   de côté avec lui. */
+.pv-vedette.v-clash .pv-vedette-art {
+    right: -54%; bottom: -42%; height: 168%;
+    transform: scaleX(-1); filter: drop-shadow(3px 0 0 var(--pv-encre));
+}
+.pv-vedette.v-clash:hover .pv-vedette-art { transform: scaleX(-1) translate(6px, -4px) scale(1.04); }
+.pv-vedette.v-clash small, .pv-vedette.v-clash b { position: relative; z-index: 2; text-shadow: 2px 2px 0 var(--pv-papier), -2px -2px 0 var(--pv-papier), 2px -2px 0 var(--pv-papier), -2px 2px 0 var(--pv-papier); }
+.pv-lames { position: absolute; left: 57%; top: 50%; width: 0; height: 0; z-index: 0; pointer-events: none; }
+.pv-lames > i {
+    position: absolute; left: 0; top: 0; width: 300px; height: 3px;
+    background: linear-gradient(90deg, transparent, #fff 48%, #fff 52%, transparent);
+    box-shadow: 0 0 10px rgba(255, 255, 255, .85);
+    opacity: 0; animation: pv-lame 2.6s ease-out infinite;
+}
+.pv-lames > i:nth-child(1) { --r: 28deg; }
+.pv-lames > i:nth-child(2) { --r: -28deg; animation-delay: .07s; }
+@keyframes pv-lame {
+    0%, 66% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--r)) scaleX(0); }
+    72%     { opacity: 1; transform: translate(-50%, -50%) rotate(var(--r)) scaleX(1); }
+    90%, 100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--r)) scaleX(1.05); }
+}
+.pv-braises { position: absolute; left: 0; top: 0; }
+.pv-braises i {
+    position: absolute; width: 9px; height: 2.5px; border-radius: 2px;
+    background: #ff9a3c; box-shadow: 0 0 6px #ff7a1a;
+    opacity: 0; animation: pv-braise 2.6s ease-out infinite;
+}
+.pv-braises i:nth-child(1) { --a: 12deg; }  .pv-braises i:nth-child(2) { --a: 58deg; }
+.pv-braises i:nth-child(3) { --a: 105deg; } .pv-braises i:nth-child(4) { --a: 160deg; }
+.pv-braises i:nth-child(5) { --a: 200deg; } .pv-braises i:nth-child(6) { --a: 245deg; }
+.pv-braises i:nth-child(7) { --a: 290deg; } .pv-braises i:nth-child(8) { --a: 335deg; }
+@keyframes pv-braise {
+    0%, 70% { opacity: 0; transform: rotate(var(--a)) translateX(0); }
+    74%     { opacity: 1; }
+    100%    { opacity: 0; transform: rotate(var(--a)) translateX(80px); }
+}
+.pv-vedette.v-clash:hover .pv-lames > i,
+.pv-vedette.v-clash:hover .pv-braises i { animation-duration: 1.3s; }
 /* un mode qui n'est pas encore sorti ne se clique pas */
 div.pv-vedette { cursor: default; }
 div.pv-vedette .pv-face { transform: none !important; }
+
+/* ── La tranche des pavés de PAPIER (10 déc. 2026) ─────────────────
+   ⚠️ Elle valait l'encre (#111) : sur un décor sombre, une épaisseur noire
+   sur fond noir ne se voit pas, et Classement, Rangs, Boutique avaient
+   l'air plats à côté de Créer (tranche or) et du pavé vedette (tranche
+   du mode). C'est le papier lui-même passé à l'ombre : on lit le bloc
+   comme une plaque épaisse, et le dernier filet reste à l'encre pour
+   détacher l'arête du décor. */
+.pv-clas .pv-face, .pv-rang .pv-face, .pv-bout .pv-face, .pv-code { --c: #7d7462; }
 
 /* ── Classement, Rangs : kanji en haut, titre en bas ────────────── */
 .pv-clas .pv-face, .pv-rang .pv-face {
@@ -700,5 +771,81 @@ body.m-erza { --acc: #e0485a; --plinthe: #3d0a12; }
 @media (prefers-reduced-motion: reduce) {
     .pv-face, .pv-kj, .pv-fl, .pv-onom, .pv-vedette-art, .v2-home .v2-marque-sceau, .v2-home .v2-nav-lien,
     .v2-home .smm-actes .smm-gros { transition: none; }
-    .pv-badge, .pv-bulles i, .pv-code.ko { animation: none; }
+    .pv-badge, .pv-bulles i, .pv-lames > i, .pv-braises i, .pv-code.ko { animation: none; }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   🖥️ LE 2K (7 déc. 2026, demandé par Adem)
+   ════════════════════════════════════════════════════════════════
+   Au-delà de 2000 px, home.css fait grandir la racine (0,83 vw) : tout
+   ce qui est en rem suit — le bloc, la fiche, le panneau. Mais cette
+   feuille-ci est écrite en PIXELS (textes des pavés, touches du haut,
+   carte de joueur), et ces valeurs-là ne bougeaient pas : à 2560 on avait
+   des pavés d'un tiers plus grands autour d'un texte resté à sa taille.
+   ⚠️ D'OÙ DES rem ÉCRITS « N px ÷ 16 » ET PAS DES PIXELS PLUS GROS : à
+   2000 px la racine vaut 16,6 px, donc chaque valeur repart exactement
+   de celle du Full HD et grandit AVEC le reste, sans marche au seuil.
+   Le Full HD ne lit pas ce bloc, il ne bouge pas d'un pixel. */
+@media (min-width: 2000px) {
+    /* les touches du haut */
+    /* +15 % le 10 déc. 2026 (Adem : « augmente les liens en haut à gauche en 2K ») */
+    .v2-home .v2-marque-sceau { width: 2.6rem; height: 2.6rem; font-size: 1.37rem; }
+    .v2-home .v2-marque-mot { font-size: 1.37rem; }
+    .v2-home .v2-nav:not(.tiroir) .v2-nav-lien { padding: .48rem .95rem; font-size: .93rem; }
+
+    /* la fiche du joueur au-dessus du bloc */
+
+    /* le texte des pavés */
+    .pv-face { gap: .8rem; padding: .8rem 1.15rem; }
+    .pv-kj { font-size: 1.7rem; }
+    .pv-txt b, .pv-vedette b { font-size: 1.25rem; }
+    .pv-txt small, .pv-vedette small { margin-top: .5rem; font-size: .74rem; }
+    .pv-fl { font-size: 1.3rem; }
+    .pv-creer .pv-txt b { font-size: 1.65rem; }
+    .pv-onom { font-size: 1.45rem; }
+    .pv-champ-lab { left: 1rem; font-size: .68rem; }
+    .pv-saisie { padding: .8rem 1rem 0; font-size: 1.45rem; }
+    .pv-rejoindre { padding: 0 1.4rem; font-size: 1.2rem; }
+    .pv-vedette .pv-face { padding: 1rem 1.15rem; }
+    .pv-vedette .pv-kj { left: 1rem; top: .9rem; font-size: 2.6rem; }
+    .pv-vedette b { font-size: 2.2rem; }
+    .pv-badge { font-size: .74rem; padding: .2rem .6rem; }
+    .pv-clas .pv-face, .pv-rang .pv-face { padding: .8rem .9rem; }
+    .pv-clas .pv-txt b, .pv-rang .pv-txt b { font-size: 1.2rem; }
+
+    /* la carte de joueur (le panneau de profil) */
+    .v2-home .sm-pnl-tete { padding: 2.15rem 1.15rem .9rem; }
+    .v2-home .sm-pnl-tete::before { left: 1.15rem; top: .7rem; font-size: .66rem; }
+    .v2-home .sm-pnl-tete::after { right: 1.15rem; font-size: 1.55rem; }
+    .v2-home .sm-pnl-av { width: 5rem; height: 5.9rem; margin-bottom: -2.55rem; }
+    .pv-tampon { right: 8.4rem; bottom: -3.2rem; width: 4rem; height: 4rem; font-size: 1.42rem; }
+    .pv-tampon small { bottom: .5rem; font-size: .46rem; }
+    .v2-home .sm-pnl-xp { padding: 3.3rem 1.15rem .4rem; }
+    .v2-home .sm-pnl-appel { padding-top: 3.45rem; }
+    .v2-home .sm-pnl-barre { height: .65rem; }
+    .v2-home .sm-pnl-stats { padding: .75rem 1.15rem .9rem; gap: .65rem; }
+    .v2-home .sm-rel { padding: .6rem .4rem; }
+    .v2-home .sm-rel span { font-size: .72rem; }
+    .v2-home .sm-rel b { font-size: 1.25rem; }
+    .v2-home .sm-pnl-pied .sm-pnl-l { padding: .7rem .25rem; font-size: .8rem; }
+    .v2-home .sm-pnl-nom input { font-size: 1.5rem; }
+    .v2-home .sm-pnl-lig b { font-size: .68rem; }
+    .v2-home .sm-pnl-xp-l span { font-size: .62rem; }
+
+    /* ⚠️ CE QUI SUIT EST DÉJÀ EN rem, donc a déjà grandi avec la racine :
+       c'est le « léger cran de plus » demandé, de 12 à 15 % au-dessus. */
+    /* la plaque du coin */
+    /* +18 % le 10 déc. 2026 (Adem : « augmente la zone de profil en 2K ») */
+    .v2-home { --moi-av: 2.95rem; }
+    .v2-home .v2-moi-nom { font-size: 1.42rem; }
+    .v2-home .v2-moi-etat { font-size: .74rem; }
+    /* la fiche au-dessus du bloc */
+    .sm-bloc.pv .sm-av { width: 5.4rem; height: 5.4rem; }
+    .sm-bloc.pv .sm-nom, .sm-bloc.pv .sm-nom-champ { font-size: 1.62rem; }
+    .sm-bloc.pv .sm-etat em, .sm-bloc.pv .sm-titre, .sm-bloc.pv .sm-cnx { font-size: .68rem; }
+    .sm-bloc.pv .sm-xp { font-size: .8rem; }
+    /* le pied de page */
+    .v2-home .v2-pied-marque, .v2-home .v2-pied-liens a, .v2-home .v2-pied-liens span { font-size: .75rem; }
+    .v2-home .v2-pied-liens a, .v2-home .v2-pied-marque { padding: .36rem .78rem; }
+    .v2-home .v2-profil.sm-pnl { width: 26.5rem; }
 }

@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clash · l'écran de jeu en papier — prototypes</title>
+<link rel="icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Bebas+Neue&family=Dela+Gothic+One&family=Bangers&display=swap" rel="stylesheet">
+<!--
+  ⚔️ CLASH, L'ÉCRAN DE JEU DANS LA DA PAPIER (10 déc. 2026).
+  Six pistes sur la MÊME partie : on clique une carte, le chiffre se
+  révèle, le verdict tombe, le duel suivant arrive. Ce qui se juge ici,
+  c'est le rendu des cartes et du duel — pas les règles, qui ne bougent pas.
+  Le basculeur « Téléphone » pose la scène dans un cadre de 390 × 844, où
+  les deux cartes s'empilent comme dans le jeu.
+  Les portraits et les chiffres sont les vrais (clash-favoris.json).
+-->
+<style>
+:root {
+    --encre: #111; --papier: #f2ece0; --papier2: #e7dcc6; --or: #ffc94a; --or-t: #7a5a12;
+    --rouge: #c8102e; --vert: #2f9e44; --kaki: #839d4d;
+    --choc: 'Dela Gothic One', 'Arial Black', sans-serif;
+    --ui: 'Rajdhani', 'Arial Narrow', sans-serif;
+    --bebas: 'Bebas Neue', Impact, sans-serif;
+    --ressort: cubic-bezier(.34, 1.56, .64, 1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0b0b0b; color: var(--papier); font: 500 15px var(--ui); }
+button { font: inherit; color: inherit; }
+
+/* ── Le rail ──────────────────────────────────────────────────── */
+.rail {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: 52px;
+    display: flex; align-items: center; gap: 8px; padding: 0 14px;
+    background: #141414; border-bottom: 1px solid #2a2a2a;
+}
+.rail h1 { margin: 0 10px 0 0; font: 400 15px var(--choc); color: var(--or); white-space: nowrap; }
+.rail .pistes { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
+.rail button {
+    padding: 6px 11px; border: 2px solid #333; background: #1c1c1c; cursor: pointer;
+    font: 700 13px var(--ui); letter-spacing: .04em; white-space: nowrap;
+}
+.rail button[aria-pressed="true"] { background: var(--or); color: var(--encre); border-color: var(--encre); }
+.rail .esp { flex: 1; }
+.note {
+    position: fixed; left: 14px; right: 14px; bottom: 10px; z-index: 100; pointer-events: none;
+    font: 600 13px var(--ui); color: #9a9182; text-align: center;
+}
+.note b { color: var(--papier); }
+
+/* ── La scène ─────────────────────────────────────────────────── */
+.ecran { position: fixed; top: 52px; left: 0; right: 0; bottom: 0; display: grid; place-items: center; }
+.ecran.tel { background: #1d1d1d; }
+.cadre-tel { width: 100%; height: 100%; }
+.ecran.tel .cadre-tel { width: 390px; height: 760px; border: 10px solid #000; border-radius: 34px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.scene {
+    position: relative; width: 100%; height: 100%; overflow: hidden; isolation: isolate;
+    container-type: size;
+}
+.hud { position: absolute; top: 22px; left: 0; right: 0; z-index: 10; text-align: center; pointer-events: none; }
+.hud .q { margin: 0 auto; }
+.cpt { display: flex; justify-content: center; gap: 22px; margin-top: 8px; }
+.cpt span { display: inline-flex; align-items: baseline; gap: 7px; }
+.cpt b { font-weight: 400; }
+
+.arene { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.camp { display: grid; place-items: center; height: 100%; }
+.carte {
+    position: relative; display: flex; flex-direction: column; align-items: center;
+    padding: 0; border: 0; background: none; cursor: pointer; text-align: center;
+    --h: min(56cqh, 520px);
+}
+.carte .portrait { position: relative; height: var(--h); aspect-ratio: 225 / 350; overflow: hidden; }
+.carte .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.carte .nom { display: block; }
+.carte .serie { display: block; }
+.carte .val { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-height: 1.2em; }
+.carte .val small { font-size: .32em; letter-spacing: .14em; }
+.tampon { position: absolute; z-index: 6; pointer-events: none; opacity: 0; }
+.vs { position: relative; z-index: 5; }
+.scene.revele .carte { cursor: default; }
+
+/* l'apparition des cartes, rejouée à chaque duel */
+.scene.entre .camp.g .carte { animation: entre-g .5s var(--ressort) both; }
+.scene.entre .camp.d .carte { animation: entre-d .5s var(--ressort) .06s both; }
+@keyframes entre-g { from { transform: translateX(-60px) rotate(-6deg); opacity: 0; } }
+@keyframes entre-d { from { transform: translateX(60px) rotate(6deg); opacity: 0; } }
+
+/* ── Téléphone : les deux cartes s'empilent ───────────────────── */
+.ecran.tel .arene { grid-template-columns: 1fr; grid-template-rows: 1fr auto 1fr; padding-top: 70px; }
+.ecran.tel .carte { --h: min(29cqh, 250px); }
+.ecran.tel .camp { height: auto; }
+.ecran.tel .hud { top: 14px; }
+
+/* ══════════════════════════════════════════════════════════════
+   A · PAVÉS — la nuit de l'accueil, les cartes en pavés de papier
+   C'est la plus proche de l'accueil : fond sombre tramé, cartes
+   épaisses à tranche, le VS en sceau d'or, le chiffre en tampon.
+   ══════════════════════════════════════════════════════════════ */
+.p-A { background:
+        radial-gradient(rgba(242,236,224,.08) 1.2px, transparent 1.5px) 0 0 / 9px 9px,
+        radial-gradient(ellipse at 50% 40%, #232019, #0c0b09 75%); }
+.p-A .hud .q { display: inline-block; padding: 6px 16px 8px; background: var(--papier); color: var(--encre);
+    border: 3px solid var(--encre); box-shadow: 5px 5px 0 var(--or); font: 400 20px var(--choc); transform: rotate(-1.5deg); }
+.p-A .cpt { font: 700 12px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: #b9ae96; }
+.p-A .cpt b { font: 400 22px var(--bebas); color: var(--papier); letter-spacing: 0; }
+.p-A .carte {
+    --tr: #3c3528;
+    padding: 12px 12px 14px; background: var(--papier); border: 3px solid var(--encre);
+    box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr), 5px 5px 0 var(--tr),
+                6px 6px 0 var(--tr), 7px 7px 0 var(--tr), 8px 8px 0 var(--tr), 9px 9px 0 var(--encre), 16px 20px 30px rgba(0,0,0,.5);
+    transition: transform 120ms var(--ressort), box-shadow 120ms;
+}
+.p-A .camp.g .carte { transform: rotate(-2deg); }
+.p-A .camp.d .carte { transform: rotate(2deg); }
+.p-A .carte::after { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .5; pointer-events: none;
+    background: radial-gradient(rgba(0,0,0,.14) 1.1px, transparent 1.4px) 0 0 / 7px 7px; }
+.p-A .scene:not(.revele) .carte:hover, .p-A:not(.revele) .carte:hover { transform: translate(-4px, -6px) rotate(0); }
+.p-A .portrait { border: 3px solid var(--encre); }
+.p-A .nom { margin-top: 10px; font: 400 30px/1 var(--choc); color: var(--encre); }
+.p-A .serie { margin-top: 4px; font: 700 12px var(--ui); letter-spacing: .22em; text-transform: uppercase; color: #6b5a3a; }
+.p-A .val { margin-top: 8px; padding: 4px 14px 2px; background: var(--encre); color: var(--or); font: 400 40px/1 var(--bebas); }
+.p-A .val small { font-family: var(--ui); font-weight: 700; color: var(--papier); }
+.p-A .vs b { display: grid; place-items: center; width: 86px; height: 86px; background: var(--or); color: var(--encre);
+    border: 4px solid var(--encre); font: 400 34px var(--choc); transform: rotate(-8deg);
+    box-shadow: 1px 1px 0 var(--or-t), 2px 2px 0 var(--or-t), 3px 3px 0 var(--or-t), 4px 4px 0 var(--or-t), 5px 5px 0 var(--or-t), 6px 6px 0 var(--encre); }
+.p-A .carte.choisie { transform: translate(-4px, -8px) rotate(0) !important; box-shadow: 0 0 0 5px var(--or), 12px 14px 0 var(--encre), 18px 26px 40px rgba(0,0,0,.6); }
+.p-A .carte.perd { filter: saturate(.2) brightness(.55); }
+.p-A .tampon { top: 30%; left: 50%; padding: 6px 16px 4px; border: 5px solid currentColor; font: 400 46px/1 var(--choc);
+    transform: translate(-50%, -50%) rotate(-14deg) scale(2); }
+.p-A .carte.gagne .tampon { color: var(--vert); }
+.p-A .scene.revele .carte.choisie .tampon, .p-A.revele .carte.choisie .tampon { animation: tamponne .35s var(--ressort) .7s both; }
+.p-A .carte.choisie.perd .tampon { color: var(--rouge); }
+@keyframes tamponne { from { opacity: 0; transform: translate(-50%, -50%) rotate(-14deg) scale(2.4); }
+                      to   { opacity: .92; transform: translate(-50%, -50%) rotate(-14deg) scale(1); } }
+
+/* ══════════════════════════════════════════════════════════════
+   B · PLANCHE MANGA — tout l'écran est une page, deux cases en biais
+   La gouttière blanche coupe l'écran en diagonale ; le VS est une
+   onomatopée. Les cases montrent le portrait EN GRAND : c'est la
+   piste qui donne le plus de place aux visages.
+   ══════════════════════════════════════════════════════════════ */
+.p-B { background: var(--papier); }
+.p-B::before { content: ""; position: absolute; inset: 0; z-index: 0; opacity: .5; pointer-events: none;
+    background: radial-gradient(rgba(0,0,0,.12) 1.1px, transparent 1.4px) 0 0 / 7px 7px; }
+.p-B .hud { top: 18px; }
+.p-B .hud .q { display: inline-block; padding: 8px 22px 10px; background: #fff; color: var(--encre); border: 3px solid var(--encre);
+    border-radius: 50% / 60%; font: 400 21px var(--choc); box-shadow: 4px 4px 0 var(--encre); }
+.p-B .cpt { font: 700 12px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: #4a4232; }
+.p-B .cpt b { font: 400 22px var(--bebas); color: var(--encre); letter-spacing: 0; }
+.p-B .arene { inset: 162px 26px 40px; gap: 0; grid-template-columns: 1fr 0 1fr; }
+.p-B .camp { position: relative; }
+.p-B .carte { position: absolute; inset: 0; width: 100%; height: 100%; justify-content: flex-end; }
+.p-B .carte .portrait { position: absolute; inset: 0; height: auto; aspect-ratio: auto; border: 4px solid var(--encre); background: #ddd; }
+.p-B .camp.g .carte .portrait { clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%); }
+.p-B .camp.d .carte .portrait { clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%); }
+.p-B .carte .portrait img { object-position: center 18%; filter: contrast(1.05); }
+.p-B .camp.g .carte .portrait { margin-right: 6px; }
+.p-B .camp.d .carte .portrait { margin-left: 6px; }
+/* l'encre du bord suit la découpe : un contour SVG serait plus juste, une ombre portée suffit ici */
+.p-B .camp.g .carte { filter: drop-shadow(4px 0 0 var(--encre)) drop-shadow(-4px 0 0 var(--encre)) drop-shadow(0 4px 0 var(--encre)) drop-shadow(0 -4px 0 var(--encre)); }
+.p-B .camp.d .carte { filter: drop-shadow(4px 0 0 var(--encre)) drop-shadow(-4px 0 0 var(--encre)) drop-shadow(0 4px 0 var(--encre)) drop-shadow(0 -4px 0 var(--encre)); }
+.p-B .nom, .p-B .serie, .p-B .val { position: relative; z-index: 2; }
+.p-B .nom { padding: 4px 14px 6px; background: #fff; color: var(--encre); border: 3px solid var(--encre); font: 400 30px/1 var(--choc); transform: rotate(-2deg); }
+.p-B .serie { margin-top: -2px; padding: 2px 10px 3px; background: var(--encre); color: var(--papier); font: 700 12px var(--ui); letter-spacing: .2em; text-transform: uppercase; }
+.p-B .val { margin: 10px 0 22px; padding: 2px 16px; background: var(--or); color: var(--encre); border: 3px solid var(--encre); font: 400 42px/1 var(--bebas); box-shadow: 4px 4px 0 var(--encre); }
+.p-B .val small { font-family: var(--ui); font-weight: 700; }
+.p-B .vs { width: 0; }
+.p-B .vs b { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-12deg);
+    font: 400 92px/1 'Bangers', var(--choc); color: var(--rouge); letter-spacing: .02em;
+    -webkit-text-stroke: 4px var(--encre); paint-order: stroke fill; text-shadow: 6px 6px 0 var(--encre); white-space: nowrap; }
+.p-B .vs b::after { content: "ドン"; position: absolute; left: 50%; top: 92%; transform: translateX(-50%) rotate(8deg);
+    font: 400 26px var(--choc); color: var(--encre); -webkit-text-stroke: 0; text-shadow: none; }
+.p-B:not(.revele) .carte:hover .portrait img { transform: scale(1.04); }
+.p-B .carte .portrait img { transition: transform .25s; }
+.p-B .carte.choisie .portrait { box-shadow: inset 0 0 0 8px var(--or); }
+.p-B .carte.choisie .portrait::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 8px var(--or); }
+.p-B .carte.perd .portrait img { filter: grayscale(1) contrast(1.2) brightness(.7); }
+.p-B .tampon { top: 40%; left: 50%; padding: 4px 14px; background: #fff; border: 4px solid var(--encre); color: var(--encre);
+    font: 400 44px/1 'Bangers', var(--choc); letter-spacing: .04em; transform: translate(-50%, -50%) rotate(-8deg) scale(2); }
+.p-B .carte.choisie.gagne .tampon { background: var(--or); }
+.p-B .carte.choisie.perd .tampon { background: var(--rouge); color: #fff; }
+.p-B.revele .carte.choisie .tampon { animation: tamponne-b .3s var(--ressort) .7s both; }
+@keyframes tamponne-b { from { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(2.4); } to { opacity: 1; transform: translate(-50%, -50%) rotate(-8deg) scale(1); } }
+.ecran.tel .p-B .arene { inset: 78px 12px 12px; grid-template-columns: 1fr; grid-template-rows: 1fr 0 1fr; padding: 0; }
+.ecran.tel .p-B .camp.g .carte .portrait { clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%); margin: 0 0 6px; }
+.ecran.tel .p-B .camp.d .carte .portrait { clip-path: polygon(0 12%, 100% 0, 100% 100%, 0 100%); margin: 6px 0 0; }
+.ecran.tel .p-B .vs { width: auto; height: 0; }
+.ecran.tel .p-B .vs b { font-size: 60px; }
+.ecran.tel .p-B .nom { font-size: 22px; }
+.ecran.tel .p-B .val { font-size: 32px; margin: 6px 0 12px; }
+
+/* ══════════════════════════════════════════════════════════════
+   C · CARTE À COLLECTIONNER — chaque perso est une carte de jeu
+   Bandeau de titre, kanji au coin, cadre doré, et la statistique
+   dans une case « ? » qu'on retourne. Le fond est la nuit tramée.
+   ══════════════════════════════════════════════════════════════ */
+.p-C { background:
+        radial-gradient(rgba(242,236,224,.06) 1.2px, transparent 1.5px) 0 0 / 9px 9px,
+        linear-gradient(160deg, #1b1915, #0b0a08); }
+.p-C .hud .q { font: 400 26px var(--choc); color: var(--papier); text-shadow: 3px 3px 0 #000; }
+.p-C .cpt { font: 700 12px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: #9a9182; }
+.p-C .cpt b { font: 400 22px var(--bebas); color: var(--or); letter-spacing: 0; }
+.p-C .carte {
+    width: calc(var(--h) * .74 + 28px); padding: 10px 10px 12px; border-radius: 14px;
+    background: linear-gradient(160deg, #fff6da, var(--papier) 40%, #e4d6b6);
+    border: 3px solid var(--encre); box-shadow: 0 0 0 6px var(--or), 0 0 0 9px var(--encre), 0 24px 40px rgba(0,0,0,.6);
+    transition: transform .2s var(--ressort);
+}
+.p-C:not(.revele) .carte:hover { transform: translateY(-8px) rotate(-1deg); }
+.p-C .carte .kj { position: absolute; top: 14px; left: 14px; z-index: 3; width: 34px; height: 34px; display: grid; place-items: center;
+    background: var(--encre); color: var(--or); border-radius: 50%; font: 700 17px "Yu Gothic", "Meiryo", "Noto Sans JP", serif; }
+.p-C .portrait { width: 100%; height: calc(var(--h) * .82); aspect-ratio: auto; border-radius: 8px; border: 3px solid var(--encre); }
+.p-C .nom { width: 100%; margin-top: -18px; position: relative; z-index: 2; padding: 5px 8px 6px; background: var(--encre); color: var(--papier);
+    border-radius: 6px; font: 400 24px/1 var(--choc); }
+.p-C .serie { margin-top: 6px; font: 700 11px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: #6b5a3a; }
+.p-C .val { width: 100%; margin-top: 8px; padding: 6px 8px 4px; border: 3px dashed #b9a57a; border-radius: 8px; color: var(--encre); font: 400 38px/1 var(--bebas); }
+.p-C.revele .val { border-style: solid; border-color: var(--encre); background: var(--or); }
+.p-C .val small { font-family: var(--ui); font-weight: 700; }
+.p-C .vs b { display: block; font: 400 70px/1 var(--bebas); color: var(--or); text-shadow: 0 0 30px rgba(255,201,74,.45), 4px 4px 0 #000; }
+.p-C .carte.choisie { transform: translateY(-10px) !important; box-shadow: 0 0 0 6px var(--or), 0 0 0 9px var(--encre), 0 0 50px 12px rgba(255,201,74,.55), 0 24px 40px rgba(0,0,0,.6); }
+.p-C .carte.gagne::before { content: ""; position: absolute; inset: 0; border-radius: 12px; z-index: 4; pointer-events: none;
+    background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.65) 45%, transparent 60%) -200% 0 / 300% 100% no-repeat;
+    animation: reflet 1.1s ease-out .6s both; }
+@keyframes reflet { to { background-position: 200% 0; } }
+.p-C .carte.perd { filter: grayscale(.9) brightness(.5); transform: rotate(4deg) translateY(10px); transition: all .4s; }
+.p-C .tampon { top: 36%; left: 50%; transform: translate(-50%, -50%) scale(2) rotate(-12deg); padding: 6px 12px 4px; border: 4px solid currentColor; border-radius: 6px;
+    font: 400 40px/1 var(--choc); background: rgba(242,236,224,.85); }
+.p-C .carte.choisie.gagne .tampon { color: var(--vert); }
+.p-C .carte.choisie.perd .tampon { color: var(--rouge); }
+.p-C.revele .carte.choisie .tampon { animation: tamponne .35s var(--ressort) .7s both; }
+.ecran.tel .p-C .carte { width: auto; flex-direction: row; gap: 10px; padding: 8px; align-items: stretch; }
+.ecran.tel .p-C .portrait { width: auto; height: var(--h); aspect-ratio: 225/350; }
+.ecran.tel .p-C .infos { display: flex; flex-direction: column; justify-content: center; min-width: 140px; }
+.ecran.tel .p-C .nom { margin-top: 0; font-size: 20px; }
+
+/* ══════════════════════════════════════════════════════════════
+   D · AFFICHE DE COMBAT — une affiche de boxe d'époque, collée
+   Papier jauni plein écran, portraits tramés en demi-teinte, noms
+   énormes, le VS rouge au milieu, la date du combat en bandeau.
+   ══════════════════════════════════════════════════════════════ */
+.p-D { background: #e9dcbf; color: var(--encre); }
+.p-D::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(rgba(70,40,0,.16) 1px, transparent 1.4px) 0 0 / 5px 5px,
+                radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(90,60,10,.35)); }
+.p-D .hud { top: 18px; }
+.p-D .hud .q { display: inline-block; padding: 6px 30px 7px; background: var(--rouge); color: var(--papier); font: 400 19px var(--choc); letter-spacing: .04em;
+    clip-path: polygon(3% 0, 97% 0, 100% 50%, 97% 100%, 3% 100%, 0 50%); }
+.p-D .cpt { font: 700 12px var(--ui); letter-spacing: .25em; text-transform: uppercase; color: #5a4520; }
+.p-D .cpt b { font: 400 22px var(--bebas); color: var(--encre); letter-spacing: 0; }
+.p-D .carte { transition: transform .2s var(--ressort); }
+.p-D:not(.revele) .carte:hover { transform: scale(1.03); }
+.p-D .portrait { border: 5px solid var(--encre); outline: 3px solid #e9dcbf; outline-offset: -11px; }
+.p-D .portrait img { filter: sepia(.35) contrast(1.15) saturate(.85); mix-blend-mode: multiply; }
+.p-D .portrait::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .55;
+    background: radial-gradient(#000 0.9px, transparent 1.3px) 0 0 / 4px 4px; }
+.p-D .nom { margin-top: 10px; font: 400 54px/.9 var(--bebas); color: var(--encre); letter-spacing: .02em; }
+.p-D .camp.g .nom { color: var(--encre); }
+.p-D .serie { font: 700 13px var(--ui); letter-spacing: .3em; text-transform: uppercase; color: var(--rouge); }
+.p-D .val { margin-top: 6px; font: 400 48px/1 var(--bebas); color: var(--encre); }
+.p-D .val small { font-family: var(--ui); font-weight: 700; color: #5a4520; }
+.p-D .vs b { display: block; font: 400 130px/.8 var(--bebas); color: var(--rouge); text-shadow: 5px 5px 0 var(--encre); }
+.p-D .vs::after { content: "Ce soir · Un seul chiffre"; display: block; margin-top: 10px; font: 700 12px var(--ui); letter-spacing: .3em; text-transform: uppercase; color: #5a4520; text-align: center; }
+.p-D .carte.choisie .portrait { border-color: var(--rouge); box-shadow: 0 0 0 5px var(--encre); }
+.p-D .carte.perd { opacity: .45; }
+.p-D .carte.perd .portrait { transform: rotate(-3deg); transition: transform .4s; }
+.p-D .tampon { top: 32%; left: 50%; transform: translate(-50%, -50%) rotate(-16deg) scale(2); padding: 4px 14px; border: 6px double currentColor;
+    font: 400 52px/1 var(--bebas); letter-spacing: .08em; mix-blend-mode: multiply; }
+.p-D .carte.choisie.gagne .tampon { color: #1b6b2a; }
+.p-D .carte.choisie.perd .tampon { color: var(--rouge); }
+.p-D.revele .carte.choisie .tampon { animation: tamponne .3s var(--ressort) .7s both; }
+.ecran.tel .p-D .nom { font-size: 34px; }
+.ecran.tel .p-D .vs b { font-size: 70px; }
+.ecran.tel .p-D .vs::after { display: none; }
+.ecran.tel .p-D .val { font-size: 32px; }
+
+/* ══════════════════════════════════════════════════════════════
+   E · TABLEAU D'ENQUÊTE — deux photos scotchées sur du liège
+   Le fil rouge relie les deux suspects, le chiffre est une
+   étiquette épinglée. Le clic entoure au feutre.
+   ══════════════════════════════════════════════════════════════ */
+.p-E { background:
+        radial-gradient(rgba(0,0,0,.18) 1.4px, transparent 1.8px) 0 0 / 11px 11px,
+        radial-gradient(rgba(255,255,255,.06) 1px, transparent 1.4px) 5px 5px / 11px 11px,
+        linear-gradient(160deg, #8b6a43, #6f5233); }
+.p-E .hud .q { display: inline-block; padding: 8px 18px 9px; background: #fffbe9; color: var(--encre); font: 400 20px var(--choc);
+    transform: rotate(-2deg); box-shadow: 3px 5px 10px rgba(0,0,0,.35); }
+.p-E .hud .q::before { content: ""; position: absolute; }
+.p-E .cpt { margin-top: 12px; font: 700 12px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: #fff3d0; }
+.p-E .cpt b { font: 400 22px var(--bebas); color: #fff; letter-spacing: 0; }
+.p-E .carte { padding: 12px 12px 18px; background: #fbfaf5; box-shadow: 4px 8px 16px rgba(0,0,0,.45); transition: transform .2s var(--ressort); }
+.p-E .camp.g .carte { transform: rotate(-4deg); }
+.p-E .camp.d .carte { transform: rotate(3deg); }
+.p-E:not(.revele) .carte:hover { transform: rotate(0) translateY(-6px); }
+.p-E .carte::before { content: ""; position: absolute; top: -14px; left: 50%; width: 110px; height: 28px; z-index: 3;
+    transform: translateX(-50%) rotate(-3deg); background: rgba(240,230,200,.75); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.p-E .nom { margin-top: 10px; font: 400 28px/1 var(--choc); color: var(--encre); }
+.p-E .serie { margin-top: 3px; font: 700 12px var(--ui); letter-spacing: .18em; text-transform: uppercase; color: #6b5a3a; }
+.p-E .val { position: absolute; right: -26px; bottom: 70px; padding: 6px 12px 4px; background: var(--or); color: var(--encre);
+    font: 400 34px/1 var(--bebas); transform: rotate(6deg); box-shadow: 2px 4px 8px rgba(0,0,0,.35); }
+.p-E .val::before { content: ""; position: absolute; top: -8px; left: 50%; width: 14px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ff6b6b, #9b0d1e); box-shadow: 1px 2px 3px rgba(0,0,0,.4); transform: translateX(-50%); }
+.p-E .val small { font-family: var(--ui); font-weight: 700; }
+.p-E .vs { width: 120px; }
+.p-E .vs b { display: block; font: 400 56px var(--bebas); color: #fffbe9; text-shadow: 2px 3px 0 rgba(0,0,0,.5); text-align: center; transform: rotate(-6deg); }
+.p-E .arene { z-index: 1; }
+.p-E .fil { position: absolute; left: 22%; right: 22%; top: 34%; height: 3px; z-index: 0; background: #b3121f; transform: rotate(2deg);
+    box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+.p-E .carte.choisie::after { content: ""; position: absolute; inset: -22px; z-index: 4; pointer-events: none; border: 5px solid var(--rouge);
+    border-radius: 48% 52% 46% 54% / 55% 45% 55% 45%; transform: rotate(-3deg); animation: feutre .45s ease-out both; }
+@keyframes feutre { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.p-E .carte.perd { filter: grayscale(.85) brightness(.75); }
+.p-E .tampon { top: 38%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg) scale(2); padding: 4px 12px; border: 4px solid currentColor;
+    font: 400 38px/1 var(--choc); background: rgba(255,251,233,.8); }
+.p-E .carte.choisie.gagne .tampon { color: var(--vert); }
+.p-E .carte.choisie.perd .tampon { color: var(--rouge); }
+.p-E.revele .carte.choisie .tampon { animation: tamponne .3s var(--ressort) .7s both; }
+.ecran.tel .p-E .val { right: -14px; bottom: 50px; font-size: 26px; }
+.ecran.tel .p-E .fil { left: 50%; right: auto; top: 22%; bottom: 22%; width: 3px; height: auto; }
+.ecran.tel .p-E .vs { width: auto; height: 40px; }
+
+/* ══════════════════════════════════════════════════════════════
+   F · L'ACTUEL, EN PAPIER — même géométrie que le jeu d'aujourd'hui
+   (fond sombre, lame au milieu, bords déchirés), mais les cartes
+   reçoivent un liseré de papier, une tranche, et les infos sortent
+   en cartouches d'encre. Le pas le plus court depuis l'écran actuel.
+   ══════════════════════════════════════════════════════════════ */
+.p-F { background:
+        radial-gradient(rgba(242,236,224,.05) 1.2px, transparent 1.5px) 0 0 / 9px 9px,
+        radial-gradient(ellipse at 50% 45%, #2a2824, #111 70%); }
+.p-F .lame { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: linear-gradient(transparent, rgba(242,236,224,.6) 20%, rgba(242,236,224,.6) 80%, transparent); transform: rotate(3deg); z-index: 0; }
+.p-F .hud .q { font: 400 22px var(--bebas); letter-spacing: .06em; color: var(--papier); }
+.p-F .cpt { font: 700 12px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: #8d8577; }
+.p-F .cpt b { font: 400 22px var(--bebas); color: var(--papier); letter-spacing: 0; }
+.p-F .portrait { --dechire: polygon(0 2%, 8% 0, 22% 2%, 38% 0, 55% 1.5%, 72% 0, 88% 2%, 100% .5%, 99% 25%, 100% 50%, 98.5% 75%, 100% 99%, 85% 98%, 68% 100%, 50% 98.5%, 32% 100%, 15% 98%, 0 100%, 1.5% 75%, 0 50%, 1% 25%);
+    clip-path: var(--dechire); }
+.p-F .carte { padding: 9px; background: var(--papier); clip-path: polygon(0 1.5%, 10% 0, 30% 1.5%, 50% 0, 70% 1.5%, 90% 0, 100% 1%, 99% 50%, 100% 99%, 80% 98.5%, 60% 100%, 40% 98.5%, 20% 100%, 0 99%, 1% 50%);
+    filter: drop-shadow(8px 8px 0 #000); transition: transform .2s var(--ressort); }
+.p-F .camp.g .carte { transform: rotate(-1.5deg); }
+.p-F .camp.d .carte { transform: rotate(1.5deg); }
+.p-F:not(.revele) .carte:hover { transform: rotate(0) translateY(-6px); }
+.p-F .carte-wrap { display: flex; flex-direction: column; align-items: center; }
+.p-F .nom { margin-top: -26px; position: relative; z-index: 2; padding: 4px 14px 2px; background: var(--encre); color: var(--papier); font: 400 40px/1 var(--bebas); letter-spacing: .02em; transform: rotate(-2deg); }
+.p-F .serie { margin-top: 6px; font: 700 12px var(--ui); letter-spacing: .25em; text-transform: uppercase; color: #6b5a3a; }
+.p-F .val { margin-top: 2px; font: 400 44px/1 var(--bebas); color: var(--encre); }
+.p-F .val small { font-family: var(--ui); font-weight: 700; color: #6b5a3a; }
+.p-F .vs b { display: inline-block; padding: 4px 12px 0; background: var(--papier); color: var(--encre); font: 400 54px/1 var(--bebas);
+    box-shadow: 6px 6px 0 var(--rouge); transform: rotate(-6deg); }
+.p-F .carte.choisie { background: var(--or); filter: drop-shadow(8px 8px 0 #000) drop-shadow(0 0 22px rgba(255,201,74,.5)); }
+.p-F .carte.perd { filter: drop-shadow(8px 8px 0 #000) grayscale(1) brightness(.45); }
+.p-F .tampon { top: 34%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg) scale(2); padding: 4px 14px 0; border: 5px solid currentColor; font: 400 54px/1 var(--bebas); letter-spacing: .06em; background: rgba(242,236,224,.85); }
+.p-F .carte.choisie.gagne .tampon { color: var(--vert); }
+.p-F .carte.choisie.perd .tampon { color: var(--rouge); }
+.p-F.revele .carte.choisie .tampon { animation: tamponne .3s var(--ressort) .7s both; }
+.ecran.tel .p-F .nom { font-size: 28px; margin-top: -20px; }
+.ecran.tel .p-F .val { font-size: 32px; }
+.ecran.tel .p-F .lame { left: 0; right: 0; top: 50%; bottom: auto; width: auto; height: 2px; transform: rotate(-2deg); }
+</style>
+</head>
+<body>
+<div class="rail">
+    <h1>⚔️ Clash · papier</h1>
+    <div class="pistes" id="pistes"></div>
+    <span class="esp"></span>
+    <button id="tel" aria-pressed="false">Téléphone</button>
+    <button id="suivant">Duel suivant →</button>
+</div>
+<div class="ecran" id="ecran"><div class="cadre-tel"><div class="scene" id="scene"></div></div></div>
+<div class="note" id="note"></div>
+
+<script>
+const PISTES = {
+    A: { nom: 'A · Pavés', note: '<b>Pavés</b> — la nuit de l’accueil, les cartes en pavés de papier à tranche, le VS en sceau d’or. La plus proche de l’accueil.' },
+    B: { nom: 'B · Planche manga', note: '<b>Planche manga</b> — tout l’écran est une page, deux cases en biais, le VS en onomatopée. Les visages au plus grand.' },
+    C: { nom: 'C · Carte à collectionner', note: '<b>Carte à collectionner</b> — cadre doré, bandeau de nom, la statistique dans une case pointillée qui se remplit. Reflet sur la gagnante.' },
+    D: { nom: 'D · Affiche de combat', note: '<b>Affiche de combat</b> — papier jauni plein écran, portraits tramés, noms énormes, VS rouge. Le plus « événement ».' },
+    E: { nom: 'E · Tableau d’enquête', note: '<b>Tableau d’enquête</b> — deux photos scotchées sur du liège, un fil rouge, le chiffre épinglé. Le choix s’entoure au feutre.' },
+    F: { nom: 'F · L’actuel en papier', note: '<b>L’actuel en papier</b> — même géométrie que le jeu (bords déchirés, lame), cartes passées au papier et cartouches d’encre. Le pas le plus court.' },
+};
+const PERSOS = [
+    { nom: 'Lelouch', serie: 'Code Geass', v: 182116, img: 'lelouch', kj: '王' },
+    { nom: 'Luffy', serie: 'One Piece', v: 150467, img: 'luffy', kj: '海' },
+    { nom: 'Levi', serie: 'Attack on Titan', v: 147489, img: 'levi', kj: '兵' },
+    { nom: 'Zoro', serie: 'One Piece', v: 116772, img: 'zoro', kj: '剣' },
+    { nom: 'Killua', serie: 'Hunter x Hunter', v: 102122, img: 'killua', kj: '雷' },
+    { nom: 'Okabe', serie: 'Steins;Gate', v: 101400, img: 'okabe', kj: '時' },
+    { nom: 'Eren', serie: 'Attack on Titan', v: 75650, img: 'eren', kj: '巨' },
+    { nom: 'Itachi', serie: 'Naruto', v: 68098, img: 'itachi', kj: '鴉' },
+    { nom: 'Gojo', serie: 'Jujutsu Kaisen', v: 64465, img: 'gojo', kj: '無' },
+    { nom: 'Mikasa', serie: 'Attack on Titan', v: 57489, img: 'mikasa', kj: '刃' },
+    { nom: 'Rem', serie: 'Re:Zero', v: 48683, img: 'rem', kj: '鬼' },
+    { nom: 'Hisoka', serie: 'Hunter x Hunter', v: 35556, img: 'hisoka', kj: '道' },
+    { nom: 'Power', serie: 'Chainsaw Man', v: 23543, img: 'power', kj: '血' },
+    { nom: 'Makima', serie: 'Chainsaw Man', v: 17994, img: 'makima', kj: '支' },
+    { nom: 'Nezuko', serie: 'Demon Slayer', v: 14729, img: 'nezuko', kj: '竹' },
+    { nom: 'Takamura', serie: 'Hajime no Ippo', v: 7775, img: 'takamura', kj: '拳' },
+];
+const etat = { piste: (location.hash.slice(1) || 'A').toUpperCase(), tel: false, n: 0, serie: 0, record: 0, paire: null, fini: false };
+if (!PISTES[etat.piste]) etat.piste = 'A';
+const fmt = (n) => n.toLocaleString('fr-FR');
+
+function tirer() {
+    const a = PERSOS[Math.floor(Math.random() * PERSOS.length)];
+    let b; do { b = PERSOS[Math.floor(Math.random() * PERSOS.length)]; } while (b === a);
+    return [a, b];
+}
+function carteHtml(p, cote) {
+    const infos = `<span class="nom">${p.nom}</span><span class="serie">${p.serie}</span>
+        <span class="val"><b>?</b><small>favoris</small></span>`;
+    return `<button class="carte" data-cote="${cote}">
+        ${etat.piste === 'C' ? `<span class="kj">${p.kj}</span>` : ''}
+        <span class="portrait"><img src="/rushpic/${p.img}.webp" alt="" draggable="false"></span>
+        ${etat.piste === 'C' && etat.tel ? `<span class="infos">${infos}</span>` : infos}
+        <i class="tampon">${'JUSTE'}</i>
+    </button>`;
+}
+function rendre() {
+    const sc = document.getElementById('scene');
+    const [g, d] = etat.paire;
+    sc.className = 'scene p-' + etat.piste + ' entre';
+    sc.innerHTML = `
+        ${etat.piste === 'F' ? '<i class="lame"></i>' : ''}
+        ${etat.piste === 'E' ? '<i class="fil"></i>' : ''}
+        <div class="hud"><div class="q">Qui est le plus populaire ?</div>
+            <div class="cpt"><span>Série <b>${etat.serie}</b></span><span>Record <b>${etat.record}</b></span><span>Duel <b>${etat.n}</b></span></div></div>
+        <div class="arene">
+            <div class="camp g">${carteHtml(g, 'g')}</div>
+            <div class="vs"><b>VS</b></div>
+            <div class="camp d">${carteHtml(d, 'd')}</div>
+        </div>`;
+    sc.querySelectorAll('.carte').forEach((c) => c.addEventListener('click', () => choisir(c.dataset.cote)));
+    document.getElementById('note').innerHTML = PISTES[etat.piste].note + ' &nbsp;·&nbsp; clique une carte.';
+    document.querySelectorAll('#pistes button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.p === etat.piste));
+}
+function compter(el, cible) {
+    const t0 = performance.now(), ms = 650;
+    (function pas(t) {
+        const u = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - u, 3);
+        el.textContent = fmt(Math.round(cible * e));
+        if (u < 1) requestAnimationFrame(pas);
+    })(t0);
+}
+let suite = null;
+function choisir(cote) {
+    const sc = document.getElementById('scene');
+    if (sc.classList.contains('revele')) return;
+    const [g, d] = etat.paire;
+    const moi = cote === 'g' ? g : d, autre = cote === 'g' ? d : g;
+    const juste = moi.v >= autre.v;
+    const cm = sc.querySelector(`.carte[data-cote="${cote}"]`), ca = sc.querySelector(`.carte[data-cote="${cote === 'g' ? 'd' : 'g'}"]`);
+    cm.classList.add('choisie');
+    sc.classList.remove('entre');
+    setTimeout(() => {
+        sc.classList.add('revele');
+        compter(sc.querySelector('.camp.g .val b'), g.v);
+        compter(sc.querySelector('.camp.d .val b'), d.v);
+        (moi.v >= autre.v ? cm : ca).classList.add('gagne');
+        (moi.v >= autre.v ? ca : cm).classList.add('perd');
+        cm.querySelector('.tampon').textContent = juste ? 'JUSTE' : 'RATÉ';
+        etat.serie = juste ? etat.serie + 1 : 0;
+        etat.record = Math.max(etat.record, etat.serie);
+        clearTimeout(suite); suite = setTimeout(duel, 2300);
+    }, 320);
+}
+function duel() { clearTimeout(suite); etat.n++; etat.paire = tirer(); rendre(); }
+
+const rail = document.getElementById('pistes');
+for (const k of Object.keys(PISTES)) {
+    const b = document.createElement('button'); b.textContent = PISTES[k].nom; b.dataset.p = k;
+    b.onclick = () => { etat.piste = k; history.replaceState(null, '', '#' + k); rendre(); };
+    rail.appendChild(b);
+}
+document.getElementById('tel').onclick = (e) => {
+    etat.tel = !etat.tel; e.target.setAttribute('aria-pressed', etat.tel);
+    document.getElementById('ecran').classList.toggle('tel', etat.tel); rendre();
+};
+document.getElementById('suivant').onclick = duel;
+addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') duel(); });
+duel();
+</script>
+</body>
+</html>

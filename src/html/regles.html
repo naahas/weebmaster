@@ -159,7 +159,7 @@
         <header class="l-tete">
             <span class="l-kanji" aria-hidden="true">則</span>
             <h1 class="l-titre">Les règles</h1>
-            <p class="l-date">Cinq modes, et ce qu'il faut savoir pour chacun</p>
+            <p class="l-date">Six modes, et ce qu'il faut savoir pour chacun</p>
         </header>
 
         <div class="l-corps">
@@ -170,7 +170,7 @@
                 <a href="#rush" style="--mc:#ffffff"><span class="kj">疾</span>Rush</a>
                 <a href="#codanime" style="--mc:#bf8a5f"><span class="kj">密</span>Codanime</a>
                 <a href="#dive" style="--mc:#22d3ee"><span class="kj">深</span>Dive</a>
-                <a href="#clash" class="bientot" style="--mc:#ff6a3d"><span class="kj">比</span>Clash · bientôt</a>
+                <a href="#clash" style="--mc:#839d4d"><span class="kj">比</span>Clash</a>
             </nav>
 
             <article class="l-texte">
@@ -343,20 +343,40 @@
                 </section>
 
                 <!-- ════════════════════════════════════════════════ -->
-                <!-- ⚠️ CLASH EST ANNONCE, PAS OUVERT (`soon: !EN_LOCAL` dans
-                     app.js). Rien n en est dit ici, pas meme l accroche :
-                     ses regles arriveront avec lui.
-                     ⚠️ ALLER-RETOUR DU 8 DEC. 2026, et c est pour ca que la
-                     fiche est ecrite dans l historique git : Adem a ouvert le
-                     mode en acces anticipe le matin (fiche complete, en-tete
-                     « acces anticipe »), puis l a retire l apres-midi — « c
-                     est pas pret ». La fiche est a reprendre telle quelle a la
-                     vraie sortie, elle est dans le commit 9834a84. -->
-                <section class="r-mode bientot" id="clash" data-kj="比">
+                <!-- ⚔️ CLASH, ouvert à tous avec la 1.4 (10 déc. 2026). -->
+                <section class="r-mode" id="clash" data-kj="比" style="--mc:#839d4d">
                     <div class="r-tete">
                         <span class="r-kj" aria-hidden="true">比</span>
                         <h2>Clash</h2>
-                        <span class="r-joueurs">bientôt</span>
+                        <span class="r-joueurs"><b>1</b> joueur et plus</span>
+                    </div>
+                    <p class="r-resume">Deux cartes face à face, un seul chiffre les sépare : <strong>laquelle
+                        a le plus de favoris</strong> — ou, selon le thème, le plus d'épisodes ? Tu choisis, la
+                        carte se retourne, et le perdant est remplacé.</p>
+                    <p>En <strong>Marathon</strong>, c'est <strong>la plus longue série de bonnes réponses</strong>
+                        qui gagne. Avec un nombre de duels fixé, tout le salon répond au même duel ; à l'infini,
+                        chacun avance à son rythme. Plus la série monte, plus l'écart entre les deux cartes se
+                        resserre.</p>
+                    <p>En <strong>Survie</strong>, tout le salon choisit son camp en même temps. <strong>Une
+                        erreur coûte une vie</strong>, et le dernier en lice l'emporte. Si tous les survivants se
+                        trompent sur le même duel, personne ne perd.</p>
+
+                    <div class="r-reglages">
+                        <h3>Ce que l'hôte règle</h3>
+                        <ul>
+                            <li><b>Mode</b> — <b>Marathon</b> ou <b>Survie</b>. Le salon passe seul en Survie
+                                quand un deuxième joueur arrive.</li>
+                            <li><b>Duels</b> — en Marathon, de 20 à 50, ou à l'infini.</li>
+                            <li><b>Vies</b> — en Survie, d'une à trois.</li>
+                            <li><b>Thème</b> — <b>Popularité</b> (les favoris des personnages) ou
+                                <b>Épisodes</b> (la longueur des séries).</li>
+                            <li><b>Sous-thème</b> — tout le casting, ou les seuls protagonistes.</li>
+                            <li><b>Chrono</b> — huit secondes par duel, ou tout son temps.</li>
+                            <li><b>Nouvelles cartes</b> — deux visages neufs à chaque duel, ou le gagnant
+                                reste en place.</li>
+                            <li><b>Montée</b> — l'écart se resserre avec la série, ou il reste le même.</li>
+                            <li><b>Avatars</b> — voir qui vote quoi, ou des jetons anonymes.</li>
+                        </ul>
                     </div>
                 </section>
 

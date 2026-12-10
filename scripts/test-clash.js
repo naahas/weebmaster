@@ -27,7 +27,12 @@ const diffuses = [];
 function salon(noms = ['ada']) {
     const players = new Map();
     noms.forEach((n, i) => players.set('s' + i, { playerId: n, username: n.toUpperCase() }));
-    return { roomCode: 'TEST', players, inProgress: false, clash: clash.etatNeuf() };
+    // ⚠️ DUELS PROPRES À CHACUN ET SANS CHRONO, et c'est voulu : tout ce
+    // fichier éprouve le TIRAGE, qui se mesure duel par duel au rythme du
+    // test. Les duels communs (le défaut depuis le 10 déc. 2026) avancent
+    // au minuteur du serveur ; ils ont leur bloc à eux, en fin de fichier.
+    const etat = Object.assign(clash.etatNeuf(), { communs: false, chrono: false });
+    return { roomCode: 'TEST', players, inProgress: false, clash: etat };
 }
 // Un hasard reproductible : deux exécutions du test voient la même partie.
 let graine = 20261205;
@@ -296,10 +301,14 @@ ok(`${mesures.length} duels enchaînés sans que le vivier s’épuise`, mesures
 // que sur les 40 derniers vus : mesuré, un personnage reparaissait dès le
 // 34e duel. Depuis, `vus` est exclu en entier — il repart à vide à chaque
 // nouvelle série. Si cette assertion tombe, la mémoire a été raccourcie.
+// ⚠️ « Presque personne » depuis le 10 déc. 2026 : quand la bande serrée
+// d'une longue série ne contient plus que des déjà-vus, on les REMET plutôt
+// que d'élargir l'écart (Adem). Mesuré : 2 retours sur 400 cartes. Au-delà
+// de 1 %, ce n'est plus la bande qui manque, c'est la mémoire qui a raccourci.
 const idsVus = [];
 for (const m of mesures) idsVus.push(m.g, m.d);
-ok(`⚠️ aucun personnage ne revient dans la série (${new Set(idsVus).size} têtes sur ${idsVus.length} cartes)`,
-   new Set(idsVus).size === idsVus.length,
+ok(`⚠️ presque aucun personnage ne revient dans la série (${new Set(idsVus).size} têtes sur ${idsVus.length} cartes)`,
+   idsVus.length - new Set(idsVus).size <= idsVus.length * 0.01,
    `${idsVus.length - new Set(idsVus).size} retour(s)`);
 ok('⚠️ aucun duel à égalité parfaite — il n’aurait pas de réponse',
    mesures.every((m) => m.e > 1));
@@ -359,7 +368,23 @@ for (let i = 0; i < 160; i++) {
     M.choisir(gs, 'ada', j.gauche.valeur >= j.droite.valeur ? 'gauche' : 'droite');
     M.suivant(gs, 'ada');
 }
-const pDeb = moy(plat.filter((m) => m.serie < 3));
+// ⚠️ LE DÉBUT SE MESURE SUR CENT OUVERTURES, pas sur les trois premiers duels
+// de la partie ci-dessus : la moyenne de trois nombres est un tirage. Elle est
+// tombée de ×1,8 à ×3,3 le 10 déc. 2026 sans que la montée ait bougé — 73
+// personnages ajoutés avaient simplement décalé le hasard grainé.
+const ouvPlat = [];
+for (let k = 0; k < 100; k++) {
+    const g2 = salon(); g2.clash.montee = false;
+    M.demarrer(g2, joueurs(g2));
+    for (let i = 0; i < 3; i++) {
+        const j = g2.clash.joueurs.ada;
+        if (!j.gauche || !j.droite) break;
+        ouvPlat.push({ e: ecart(j.gauche.valeur, j.droite.valeur) });
+        M.choisir(g2, 'ada', j.gauche.valeur >= j.droite.valeur ? 'gauche' : 'droite');
+        M.suivant(g2, 'ada');
+    }
+}
+const pDeb = moy(ouvPlat);
 const pFin = moy(plat.filter((m) => m.serie >= 12));
 ok('les duels tardifs ne sont PAS plus serrés', pFin > 1.8,
    `début ×${pDeb.toFixed(2)} contre suite ×${pFin.toFixed(2)}`);
@@ -400,13 +425,256 @@ ok('le classement liste les joueurs du salon', t.length === 2);
 ok('il est trié par record décroissant', t.every((x, i) => !i || t[i - 1].record >= x.record));
 M.terminer(gs);
 ok('terminer coupe la partie', !gs.clash.active && !gs.inProgress);
-// ⚠️ PAS DE PODIUM — décision d Adem du 6 déc. 2026. `clash-fin` partait
-// d ici et personne ne l écoutait ; plutôt que de lui écrire un écran, on a
-// retiré l événement. La comparaison se fait sur la page classement, entre
-// tous les joueurs du site, pas entre les trois d un salon.
-ok('⚠️ et ne diffuse AUCUN podium', !diffuses.some((d) => d.evt === 'clash-fin'));
-ok('… le salon est ramené au lobby par `game-deactivated`, pas par Clash',
-    !diffuses.some((d) => String(d.evt).startsWith('clash-podium')));
+// 🏁 LE PODIUM EST REVENU le 10 déc. 2026, avec Marathon et Survie : une
+// partie a maintenant une fin et un vainqueur. Il avait été retiré le 6 déc.
+// parce que le mode n'en avait pas.
+const fin = diffuses.find((d) => d.evt === 'clash-fin');
+ok('🏁 terminer diffuse le podium (`clash-fin`)', !!fin);
+ok('… avec le classement', !!fin && fin.p.classement.length === 2);
+ok('⚠️ … sans le temps cumulé, qui ne sert qu au tri', !!fin && fin.p.classement.every((l) => l.temps === undefined));
+diffuses.length = 0;
+gs = salon(); M.demarrer(gs, joueurs(gs));
+M.terminer(gs, { annoncer: false });
+ok('⚠️ l hôte qui REFERME son salon ne fait pas d éclair de podium',
+    !diffuses.some((d) => d.evt === 'clash-fin'));
 
-console.log(`\n${vert ? '✓' : ''} ${vert} verts, ${rouge} rouge${rouge > 1 ? 's' : ''}`);
-process.exit(rouge ? 1 : 0);
+// ════════════════════════════════════════════════════════════════════
+// ⚔️ MARATHON ET SURVIE — les duels communs (10 déc. 2026)
+// ════════════════════════════════════════════════════════════════════
+// ⚠️ La révélation et le duel suivant partent normalement sur un minuteur
+// du serveur. Ici on les appelle à la main (`reveler`, `ouvrirDuel`) : le
+// test dit QUOI se passe, pas QUAND. Les minuteurs restés armés sont coupés
+// (`couper`) avant chaque bloc.
+const { reveler, couper, ouvrirDuel } = M._interne;
+function commun(noms, reglages) {
+    const g = salon(noms);
+    // ⚠️ nbDuels à 50 par défaut : le Marathon ∞ se joue chacun à son rythme
+    // (`enCommun`), un bloc « communs » sans nombre de duels n'en serait plus un.
+    Object.assign(g.clash, { communs: true, chrono: false, nbDuels: 50 }, reglages);
+    envoyes.length = 0; diffuses.length = 0;
+    const r = M.demarrer(g, joueurs(g));
+    couper(g);
+    return { g, r };
+}
+const bon = (g) => (g.clash.commun.gauche.valeur >= g.clash.commun.droite.valeur ? 'gauche' : 'droite');
+const faux = (g) => (bon(g) === 'gauche' ? 'droite' : 'gauche');
+const verdictDe = (pid) => [...envoyes].reverse().find((e) => e.pid === pid && e.evt === 'clash-verdict');
+
+console.log('\n— 🔥 Paliers de série (Marathon) —');
+{
+    // Commune : ada répond juste dix fois, bob faux une fois sur deux.
+    const { g } = commun(['ada', 'bob']);
+    const paliers = () => diffuses.filter((d) => d.evt === 'clash-palier').map((d) => d.p.playerId + ':' + d.p.serie);
+    for (let i = 0; i < 10; i++) {
+        M.choisir(g, 'ada', bon(g)); M.choisir(g, 'bob', i % 2 ? bon(g) : faux(g));
+        reveler(g); ouvrirDuel(g); couper(g);
+    }
+    ok('une annonce à 5 et une à 10, pour ada seule', paliers().join(',') === 'ada:5,ada:10', paliers().join(','));
+    const s = commun(['ada', 'bob'], { mode: 'survie' }).g;
+    for (let i = 0; i < 5; i++) { M.choisir(s, 'ada', bon(s)); M.choisir(s, 'bob', bon(s)); reveler(s); ouvrirDuel(s); couper(s); }
+    ok('⚠️ et RIEN en Survie', paliers().length === 0, paliers().join(','));
+}
+
+console.log('\n— 🗳️ « Choix 2/3 » (Marathon) —');
+{
+    const { g } = commun(['ada', 'bob', 'cyd']);
+    const d0 = envoyes.find((e) => e.evt === 'clash-duel');
+    ok('le duel ouvre à 0/3', d0 && d0.p.compte && d0.p.compte.n === 0 && d0.p.compte.sur === 3, JSON.stringify(d0 && d0.p.compte));
+    M.choisir(g, 'ada', bon(g)); M.choisir(g, 'bob', faux(g));
+    const cs = diffuses.filter((d) => d.evt === 'clash-compte').map((d) => d.p);
+    ok('chaque choix diffuse le compte : 1/3 puis 2/3', cs.map((c) => c.n + '/' + c.sur).join(',') === '1/3,2/3', JSON.stringify(cs));
+    // 🗳️ Depuis le 10 déc. 2026 le compte dit QUI a voté (la rangée d'avatars
+    // du bas), dans l'ordre — mais toujours pas OÙ.
+    ok('⚠️ il dit qui, dans l’ordre, et JAMAIS le camp', cs.every((c) => Object.keys(c).sort().join() === 'n,qui,sur')
+        && cs.map((c) => c.qui.join('+')).join(',') === 'ada,ada+bob', JSON.stringify(cs));
+    couper(g);
+    const s = commun(['ada', 'bob'], { mode: 'survie' }).g;
+    M.choisir(s, 'ada', bon(s));
+    ok('⚠️ rien de tout ça en Survie (la foule le dit déjà)', !diffuses.some((d) => d.evt === 'clash-compte'));
+    couper(s);
+}
+
+console.log('\n— ⚔️ Duels communs —');
+{
+    const { g, r } = commun(['ada', 'bob', 'cyd']);
+    ok('la partie démarre en duels communs', r.success && !!g.clash.commun);
+    const duels = envoyes.filter((e) => e.evt === 'clash-duel');
+    ok('chacun reçoit un duel', duels.length === 3);
+    ok('⚠️ et c est LE MÊME pour tous', new Set(duels.map((d) => d.p.gauche.id + '|' + d.p.droite.id)).size === 1);
+    ok('⚠️ sans aucun chiffre', duels.every((d) => d.p.gauche.valeur === undefined && d.p.droite.valeur === undefined));
+    ok('le duel porte son numéro', duels.every((d) => d.p.n === 1));
+    const v1 = M.choisir(g, 'ada', bon(g));
+    ok('choisir ne révèle rien tout de suite', v1.ok && v1.attente && !envoyes.some((e) => e.evt === 'clash-verdict'));
+    ok('⚠️ UN SEUL CHOIX : le second est refusé', !M.choisir(g, 'ada', faux(g)).ok);
+    M.choisir(g, 'bob', faux(g));
+    // cyd ne répond pas : le chrono aurait tranché.
+    reveler(g); couper(g);
+    ok('la révélation part pour tout le monde', ['ada', 'bob', 'cyd'].every((p) => !!verdictDe(p)));
+    ok('ada a juste', verdictDe('ada').p.juste === true && verdictDe('ada').p.serie === 1);
+    ok('bob a faux', verdictDe('bob').p.juste === false);
+    ok('⚠️ PAS DE RÉPONSE = FAUX (jamais un camp au hasard)', verdictDe('cyd').p.juste === false && verdictDe('cyd').p.cote === null);
+    ok('les chiffres arrivent avec la révélation', verdictDe('ada').p.gauche.valeur > 0);
+    ouvrirDuel(g); couper(g);
+    ok('le duel suivant porte le numéro 2', [...envoyes].reverse().find((e) => e.evt === 'clash-duel').p.n === 2);
+    ok('⚠️ la série de bob repart de zéro', g.clash.joueurs.bob.serie === 0 && g.clash.joueurs.ada.serie === 1);
+}
+{
+    // ⚠️ LA MONTÉE SUIT LE NUMÉRO DU DUEL, pas la série d'un joueur : un
+    // joueur qui se trompe à chaque fois doit voir des duels qui se resserrent.
+    const { g } = commun(['ada']);
+    const ecarts = [];
+    for (let i = 0; i < 30; i++) {
+        const c = g.clash.commun;
+        ecarts.push(M._interne.ecart(c.gauche.valeur, c.droite.valeur));
+        M.choisir(g, 'ada', faux(g));
+        reveler(g); ouvrirDuel(g); couper(g);
+    }
+    const m = (l) => l.reduce((s, x) => s + x, 0) / l.length;
+    ok(`⚠️ la montée suit le numéro du duel, même sans série (×${m(ecarts.slice(0, 5)).toFixed(2)} → ×${m(ecarts.slice(20)).toFixed(2)})`,
+        m(ecarts.slice(20)) < m(ecarts.slice(0, 5)) && g.clash.joueurs.ada.record === 0);
+}
+{
+    const { g } = commun(['ada', 'bob'], { nbDuels: 3 });
+    for (let i = 0; i < 3; i++) {
+        M.choisir(g, 'ada', bon(g)); M.choisir(g, 'bob', i === 1 ? faux(g) : bon(g));
+        reveler(g); couper(g);
+        if (i < 2) { ouvrirDuel(g); couper(g); }
+    }
+    ok('Marathon à 3 : le dernier duel se dit dernier', verdictDe('ada').p.dernier === true);
+    const t = M.classement(g);
+    ok('⚠️ classé à la plus longue série', t[0].playerId === 'ada' && t[0].record === 3 && t[1].record === 1);
+    M.terminer(g);
+    ok('… et terminer donne le podium', diffuses.some((d) => d.evt === 'clash-fin'));
+}
+{
+    // ⚠️ Égalité de série : les bonnes réponses départagent.
+    const { g } = commun(['ada', 'bob'], { nbDuels: 4 });
+    const plan = { ada: [1, 0, 1, 1], bob: [1, 1, 0, 0] };
+    for (let i = 0; i < 4; i++) {
+        M.choisir(g, 'ada', plan.ada[i] ? bon(g) : faux(g));
+        M.choisir(g, 'bob', plan.bob[i] ? bon(g) : faux(g));
+        reveler(g); couper(g);
+        if (i < 3) { ouvrirDuel(g); couper(g); }
+    }
+    const t = M.classement(g);
+    ok('⚠️ série égale (2 et 2) : celui qui a le plus de bonnes réponses passe devant',
+        t[0].playerId === 'ada' && t[0].record === 2 && t[1].record === 2, JSON.stringify(t));
+}
+
+console.log('\n— ❤️ Survie —');
+{
+    const { g } = commun(['ada', 'bob', 'cyd'], { mode: 'survie', vies: 1 });
+    ok('les vies sont posées', Object.values(g.clash.joueurs).every((j) => j.vies === 1));
+    // Tout le monde se trompe : personne ne perd.
+    for (const p of ['ada', 'bob', 'cyd']) M.choisir(g, p, faux(g));
+    reveler(g); couper(g);
+    ok('⚠️ TOUS LES SURVIVANTS SE TROMPENT : personne ne perd',
+        Object.values(g.clash.joueurs).every((j) => !j.elimine && j.vies === 1) && verdictDe('ada').p.grace === true);
+    ok('… et la partie continue', g.clash.active);
+    ouvrirDuel(g); couper(g);
+    ok('⚠️ en direct, on voit qui va où', (() => {
+        diffuses.length = 0; M.choisir(g, 'ada', bon(g));
+        const v = diffuses.find((d) => d.evt === 'clash-vote');
+        return v && v.p.playerId === 'ada' && v.p.cote === bon(g);
+    })());
+    M.choisir(g, 'bob', faux(g)); M.choisir(g, 'cyd', bon(g));
+    reveler(g); couper(g);
+    ok('bob tombe', g.clash.joueurs.bob.elimine && g.clash.joueurs.bob.elimineAu === 2);
+    ok('… et le sait', verdictDe('bob').p.elimine === true);
+    ok('les camps de tous sont montrés à la révélation', verdictDe('ada').p.votes.length === 3);
+    ouvrirDuel(g); couper(g);
+    ok('⚠️ un éliminé ne peut plus choisir', !M.choisir(g, 'bob', bon(g)).ok);
+    ok('… mais il reçoit encore le duel (il regarde)', [...envoyes].reverse().find((e) => e.pid === 'bob' && e.evt === 'clash-duel').p.elimine === true);
+    M.choisir(g, 'ada', bon(g)); M.choisir(g, 'cyd', faux(g));
+    diffuses.length = 0;
+    reveler(g);
+    ok('le dernier en lice gagne : la fin est annoncée', verdictDe('ada').p.dernier === true);
+    couper(g);
+    M.terminer(g);
+    const f = diffuses.find((d) => d.evt === 'clash-fin');
+    ok('🏁 podium : ada vainqueur, puis cyd (tombé au 3e), puis bob (au 2e)',
+        f && f.p.gagnant === 'ada' && f.p.classement.map((l) => l.playerId).join() === 'ada,cyd,bob',
+        f && f.p.classement.map((l) => l.playerId).join());
+}
+{
+    const { g } = commun(['ada', 'bob'], { mode: 'survie', vies: 2 });
+    M.choisir(g, 'ada', bon(g)); M.choisir(g, 'bob', faux(g));
+    reveler(g); couper(g);
+    ok('à deux vies, une erreur coûte une vie et pas la partie',
+        g.clash.joueurs.bob.vies === 1 && !g.clash.joueurs.bob.elimine);
+}
+{
+    const { g } = commun(['ada', 'bob'], { mode: 'survie', avatars: false });
+    diffuses.length = 0;
+    M.choisir(g, 'ada', bon(g));
+    const v = diffuses.find((d) => d.evt === 'clash-vote');
+    ok('⚠️ avatars éteints : le vote part SANS playerId', v && v.p.playerId === undefined && !!v.p.cote);
+}
+{
+    const { g } = commun(['ada', 'bob'], { mode: 'survie' });
+    g.clash.commun.n = 51;
+    diffuses.length = 0;
+    M.choisir(g, 'ada', bon(g));
+    ok('⚠️ passé le 50e duel, plus de vote en direct', !diffuses.some((d) => d.evt === 'clash-vote'));
+}
+{
+    const { g } = commun(['ada', 'bob', 'cyd'], { mode: 'survie' });
+    M.quitter(g, 'bob'); M.quitter(g, 'cyd');
+    ok('⚠️ en Survie, partir c est tomber — et le dernier restant gagne', !g.clash.active
+        && diffuses.some((d) => d.evt === 'clash-fin' && d.p.gagnant === 'ada'));
+}
+{
+    // Le palier du Marathon infini : il ne paie rien, les autres si.
+    ok('⚔️ Marathon infini = sans fin', clash.sansFin({ mode: 'marathon', nbDuels: 0 }));
+    ok('… Marathon à 30 ne l est pas', !clash.sansFin({ mode: 'marathon', nbDuels: 30 }));
+    ok('… la Survie non plus', !clash.sansFin({ mode: 'survie', nbDuels: 0 }));
+}
+
+// 🤖 Les bots de mise au point choisissent un camp — sur la VRAIE horloge :
+// leurs votes partent au minuteur, c'est le seul bloc qui attend (~5 s).
+console.log('\n— 🤖 Les bots choisissent —');
+(async () => {
+    const g = salon(['ada', 'bot1', 'bot2']);
+    for (const p of g.players.values()) if (p.playerId.startsWith('bot')) p.estBot = true;
+    Object.assign(g.clash, { communs: true, chrono: false, mode: 'survie' });
+    envoyes.length = 0; diffuses.length = 0;
+    M.demarrer(g, joueurs(g));
+    ok('ils n ont pas encore choisi à l ouverture', !g.clash.joueurs.bot1.choix && !g.clash.joueurs.bot2.choix);
+    await new Promise((r) => setTimeout(r, 4800));
+    ok('⚠️ les bots ont choisi un camp tout seuls',
+        ['bot1', 'bot2'].every((b) => ['gauche', 'droite'].includes(g.clash.joueurs[b].choix)));
+    ok('… et leur vote part en direct comme celui d un joueur',
+        diffuses.filter((d) => d.evt === 'clash-vote').length === 2);
+    ok('… mais l humain, lui, n a rien choisi à sa place', !g.clash.joueurs.ada.choix);
+    couper(g);
+
+    // ── ♾️ Le vivier épuisé ──────────────────────────────────────────
+    // ⚠️ Une série très longue sur le plus petit vivier : les cartes vues
+    // doivent REVENIR plutôt que de finir la partie ou d'élargir l'écart,
+    // et jamais le même duel deux fois d'affilée.
+    console.log('\n— ♾️ Le vivier épuisé —');
+    for (const [theme, filtre, n] of [['fans', 'protagonistes', 600], ['episodes', 'tout', 600]]) {
+        const gl = salon(['long']);
+        Object.assign(gl.clash, { theme, filtre, nbDuels: 0, mode: 'marathon' });
+        M.demarrer(gl, joueurs(gl));
+        let joues = 0, memeDuel = 0, avant = null;
+        const taille = gl.clash.joueurs.long ? new Set() : null;
+        for (let i = 0; i < n; i++) {
+            const j = gl.clash.joueurs.long;
+            if (!j || j.fini || !j.gauche || !j.droite) break;
+            const cle = [j.gauche.id, j.droite.id].sort().join('|');
+            if (cle === avant) memeDuel++;
+            avant = cle;
+            taille.add(j.gauche.id); taille.add(j.droite.id);
+            joues++;
+            M.choisir(gl, 'long', j.gauche.valeur >= j.droite.valeur ? 'gauche' : 'droite');
+            M.suivant(gl, 'long');
+        }
+        ok(`${theme}/${filtre} : ${n} duels d affilée sans que la partie s arrête`, joues === n, `arrêtée à ${joues}`);
+        ok('… jamais le même duel deux fois de suite', memeDuel === 0, `${memeDuel} répétitions`);
+        ok(`… et les cartes ont bien tourné (${taille.size} différentes)`, taille.size > 50);
+        couper(gl);
+    }
+    console.log(`\n${vert ? '✓' : ''} ${vert} verts, ${rouge} rouge${rouge > 1 ? 's' : ''}`);
+    process.exit(rouge ? 1 : 0);
+})();
