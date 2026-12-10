@@ -19694,7 +19694,11 @@ body.v2-sheet-open .v2-hoststop {
 .sm-art {
     position: absolute;
     right: var(--dx, -1%);
-    bottom: 0;
+    /* `--dy` DÉCOLLE l'illustration du bas, et vaut zéro partout sauf là où un
+       mode le demande : les personnages posent sur le bord bas, c'est ce qui
+       les ancre. Levi est le premier à s'en servir — son élan le fait tomber
+       vers l'avant, et collé au bord il paraissait glisser hors du cadre. */
+    bottom: var(--dy, 0);
     height: var(--sh, 100%);
     object-fit: contain;
     object-position: bottom right;
@@ -19705,6 +19709,15 @@ body.v2-sheet-open .v2-hoststop {
 }
 
 @keyframes sm-entre-art { from { opacity: 0; transform: translateX(46px) scale(1.03); } }
+
+/* 🌑 UN MODE PAS ENCORE OUVERT MONTRE SON PERSONNAGE EN SILHOUETTE (Adem,
+   10 déc. 2026 — Clash, avec Levi). On annonce qui arrive sans le dévoiler.
+   `brightness(0)` noircit tout ; le liseré clair d'un pixel garde la forme
+   lisible sur les fonds sombres, et l'ombre portée reste celle des autres.
+   Suit `soon` : en local, où Clash est ouvert, Levi est en couleurs. */
+.sm-art.ombre {
+    filter: brightness(0) drop-shadow(0 0 1px rgba(255, 255, 255, 0.35)) drop-shadow(-30px 14px 50px rgba(0, 0, 0, 0.75));
+}
 
 .sm-art-kj {
     position: absolute;

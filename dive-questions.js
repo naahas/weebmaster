@@ -512,6 +512,11 @@ function construire() {
             // supprimer la quatrième question ferait glisser son réglage sur
             // la cinquième. Rangée dans l'objet, elle suit la question partout.
             force: m.difficulte === 'normal' || m.difficulte === 'difficile' ? m.difficulte : null,
+            // Suggestions IMPOSÉES à la main (Adem, 9 déc. 2026) : une liste
+            // courte n'en reçoit aucune d'office (voir `texteAffiche`), mais
+            // certaines sont trop dures sans un premier nom pour amorcer —
+            // « Shinsengumi (Hijikata) ». Elles passent avant la règle des dix.
+            suggestions: Array.isArray(m.suggestions) && m.suggestions.length ? m.suggestions : null,
             src: { type: 'main', i },
         });
     });
@@ -703,6 +708,17 @@ function listeReponses(question) {
             };
             const noms = [p[0], ...(p[1] || []), p[2], p[3]].filter(Boolean);
             noms.forEach(poser);
+            // ⚠️ LES NOMS FRANÇAIS D'`ALIAS_FR` ENTRENT AUSSI DANS LA LISTE.
+            // Ils n'existaient que dans l'index global : une question de
+            // série compare aux clefs de SA liste, et « C-17 » tombait dans
+            // le vide sur « Cite un personnage de Dragon Ball Z » alors que
+            // c'est le nom de la VF (9 déc. 2026). Pas sur une question
+            // d'initiale : « C-13 » n'est pas un nom qui commence par C.
+            if (src.type !== 'initiale') {
+                for (const [clef, cible] of Object.entries(A.ALIAS_FR)) {
+                    if (clefs.has(A.norm(cible))) clefs.add(clef);
+                }
+            }
             // ⚠️ LA RARETÉ DIT COMBIEN ON GAGNE, LA NOTORIÉTÉ COMBIEN ON
             // PEUT GAGNER. Sans ce `min`, un figurant à deux favoris dans
             // une série que personne n'a lue vaudrait 1 700 m — et le mode

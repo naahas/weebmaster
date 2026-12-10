@@ -483,6 +483,9 @@
     font-size: 0.38em;
     vertical-align: super;
     letter-spacing: 0.02em;
+    /* ⚠️ Le chiffre est penché (skewX) : son dernier trait déborde à
+       droite de sa boîte et venait toucher le « × ». */
+    margin-left: 0.22em;
 }
 
 /* La frappe : le chiffre encaisse à chaque bonne réponse. */

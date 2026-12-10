@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — Codanime dans la nouvelle DA</title>
+<link rel="icon" type="image/png" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Bebas+Neue&family=Yuji+Syuku&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════
+   🕵️ BANC — CODANIME DANS LA NOUVELLE DA (10 déc. 2026)
+   Second tour : la piste « Encre » a été retenue (papier, vue espion).
+   Ce banc la pousse vers ce que le vrai écran fait déjà :
+   · plus de titre — le haut de l'écran appartient au plateau ;
+   · le chrono et l'état du tour vivent dans la colonne du camp qui joue,
+     l'autre camp s'éteint ;
+   · le bouton de masque de l'espion (ses cartes seules restent vives,
+     l'assassin aussi) ;
+   · l'annonce du mot : voile, rideau, une seconde au centre, puis le mot
+     descend se ranger dans le pied ;
+   · les cartes ont la taille du vrai jeu — même formule que `--cod-cote`
+     dans home-codanime.css, moins 2 px.
+   Ce qui reste à trancher : COMMENT on voit le camp d'une carte. Quatre
+   marques au pupitre (Coin, Ruban, Écharpe, Passe-partout).
+   Rien ici ne parle au serveur.
+   ════════════════════════════════════════════════════════════════ */
+:root { --f-titre: 'Dela Gothic One', sans-serif; --f-txt: 'Rajdhani', sans-serif; --f-chiffre: 'Bebas Neue', sans-serif; --f-kanji: 'Yuji Syuku', serif; }
+body.papier { --fond: #cbbd9f; --trame: #2a1c1016; --carte: #f1ebdd; --carte2: #f7f2e6; --encre: #111; --ombre: #111; --sur-encre: #f2ece0; --or: #f2b42c; --doux: #7d7466;
+  --bleu: #2457b3; --rouge: #c8102e; --neutre: #b8a684; --neutre-txt: #4d4334; --assassin: #111; --sh: 6px 6px 0 var(--ombre); --sh-s: 3px 3px 0 var(--ombre); }
+body.nuit { --fond: #0b0d14; --trame: #ffffff08; --carte: #161925; --carte2: #1d2131; --encre: #e9e4d6; --ombre: #000; --sur-encre: #0b0d14; --or: #f2c14e; --doux: #7d8197;
+  --bleu: #4a8fe7; --rouge: #e3393b; --neutre: #4a4a58; --neutre-txt: #c9c4b6; --assassin: #000; --sh: 6px 6px 0 #000; --sh-s: 3px 3px 0 #000; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--fond); color: var(--encre); font-family: var(--f-txt); overflow: hidden; -webkit-user-select: none; user-select: none; }
+body::before { content: ''; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(var(--trame) 1px, transparent 1.4px) 0 0 / 9px 9px; }
+body.nuit::after { content: ''; position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(55vw 60vh at 0% 50%, color-mix(in srgb, var(--bleu) 10%, transparent), transparent 70%), radial-gradient(55vw 60vh at 100% 50%, color-mix(in srgb, var(--rouge) 9%, transparent), transparent 70%); }
+button { font-family: inherit; }
+
+/* ── Le pupitre du banc : en colonne, à gauche, hors du chemin du plateau ── */
+.pupitre { position: fixed; left: 10px; top: 10px; z-index: 60; display: flex; flex-direction: column; gap: 6px; padding: 6px; background: #111; border-radius: 10px; box-shadow: 0 6px 24px #0006; opacity: .5; transition: opacity .2s; }
+.pupitre:hover { opacity: 1; }
+.pupitre .g { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; border-bottom: 1px solid #333; }
+.pupitre .g:last-child { border: 0; padding: 0; }
+.pupitre .g i { font: 700 9px var(--f-txt); letter-spacing: .2em; text-transform: uppercase; color: #666; font-style: normal; padding: 2px 4px; }
+.pupitre button { border: 0; background: #222; color: #aaa; font: 700 11px var(--f-txt); letter-spacing: .1em; text-transform: uppercase; padding: 5px 9px; border-radius: 5px; cursor: pointer; text-align: left; }
+.pupitre button.on { background: #f2b42c; color: #111; }
+
+/* ── L'écran ──
+   ⚠️ LA TAILLE DES CARTES EST CELLE DU JEU : même formule que `--cod-cote`
+   (home-codanime.css), le pad de 1 rem, les écarts de 0,62 rem (+3 px à
+   l'horizontale), les deux rails de 7,6 + 4 rem, et 14,6 rem de hauteur
+   réservée — pied compris. Deux pixels de moins, pour la bande plus épaisse. */
+.ecran { --jour: .62rem; --jour-h: calc(var(--jour) + 3px);
+  --cote: calc(min(calc((min(100vw, 76rem) - (2rem + 4 * var(--jour-h) + 2 * (7.6rem + 4rem))) / 5), calc((100dvh - 11.8rem) / 5)) - 2px);
+  position: fixed; inset: 0; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto minmax(6.6rem, 1fr); align-content: stretch; align-items: center; justify-items: center; padding: calc(1rem + 6px) 28px 0; column-gap: 40px; }
+
+/* ── Les camps ── */
+.camp { --c: var(--bleu); align-self: center; width: 264px; display: grid; gap: 12px; justify-self: end; transition: opacity .3s, filter .3s; }
+.camp.rouge { --c: var(--rouge); justify-self: start; }
+/* Le camp qui attend s'éteint franchement : on regarde celui qui joue. */
+.camp.eteint { opacity: .5; filter: grayscale(.6); }
+.camp .tour { display: grid; gap: 8px; min-height: 52px; align-content: end; }
+.camp.eteint .tour { visibility: hidden; }
+.camp .etat { font: 700 13px var(--f-txt); letter-spacing: .2em; text-transform: uppercase; color: var(--c); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.atoi { font: 400 13px var(--f-titre); letter-spacing: .03em; padding: 3px 10px; background: var(--c); color: #fff; box-shadow: var(--sh-s); rotate: 2deg; white-space: nowrap; animation: tamponne .45s cubic-bezier(.2,1.6,.4,1); text-transform: none; }
+@keyframes tamponne { 0% { scale: 1.8; opacity: 0; } 60% { scale: .94; opacity: 1; } 100% { scale: 1; } }
+/* Le trait qui sépare le chrono du camp : deux filets qui s'effacent vers les bords, un losange au milieu */
+.camp .sep { position: relative; height: 10px; margin: 2px 6px 0; background: linear-gradient(90deg, transparent, var(--c) 30%, var(--c) 70%, transparent) center / 100% 1.5px no-repeat; opacity: .55; }
+.camp .sep::before { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; translate: -50% -50%; rotate: 45deg; background: var(--fond); border: 1.5px solid var(--c); }
+.jauge { margin: 0 22px; height: 9px; border: 2px solid var(--encre); background: var(--carte); overflow: hidden; }
+.jauge i { display: block; height: 100%; background: var(--c); width: 100%; animation: chrono 90s linear forwards; }
+@keyframes chrono { to { width: 0; } }
+.camp .entete { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px; }
+.camp .entete .n { font: 400 24px var(--f-titre); color: var(--c); }
+.camp .entete .reste { font: 400 60px/0.8 var(--f-chiffre); color: var(--c); }
+.camp .entete .reste small { font: 700 12px var(--f-txt); letter-spacing: .14em; color: var(--doux); margin-left: 4px; }
+.pave { background: var(--carte); border: 3px solid var(--encre); box-shadow: var(--sh); position: relative; padding: 14px 14px 12px; display: grid; gap: 10px; }
+.pave::before { content: ''; position: absolute; left: -3px; right: -3px; top: -3px; height: 8px; background: var(--c); }
+.camp.actif .pave { box-shadow: 6px 6px 0 var(--c); }
+.joueur { display: grid; grid-template-columns: 50px 1fr auto; gap: 12px; align-items: center; }
+.joueur img { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--encre); background: var(--carte2); }
+.joueur .p { font: 700 19px var(--f-txt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.joueur .role { font: 400 14px var(--f-kanji); width: 28px; height: 28px; display: grid; place-items: center; background: var(--encre); color: var(--or); }
+.nuit .joueur .role { background: var(--or); color: #111; }
+.joueur.espion { padding-bottom: 10px; border-bottom: 2px dashed color-mix(in srgb, var(--encre) 25%, transparent); }
+.joueur.espion .p::after { content: 'Espion'; display: block; font: 700 11px var(--f-txt); letter-spacing: .18em; text-transform: uppercase; color: var(--c); }
+.outils { display: flex; justify-content: center; min-height: 40px; }
+/* Le masque : discret au repos, allumé quand il agit */
+.masque { width: 40px; height: 40px; display: grid; place-items: center; border: 3px solid var(--encre); background: var(--carte); color: var(--encre); box-shadow: var(--sh-s); cursor: pointer; transition: translate .12s, box-shadow .12s, background .15s; }
+.masque svg { width: 20px; height: 20px; }
+.masque:hover { translate: -2px -2px; box-shadow: 5px 5px 0 var(--ombre); }
+.masque.on { background: var(--c); color: #fff; }
+
+/* ── Le plateau ── */
+.plateau { position: relative; display: grid; grid-template-columns: repeat(5, var(--cote)); gap: var(--jour) var(--jour-h); }
+.carte { --cc: transparent; position: relative; width: var(--cote); aspect-ratio: 1; cursor: pointer; border: 4px solid var(--encre); box-shadow: var(--sh); background: var(--carte2); transition: translate .15s, box-shadow .15s, opacity .25s, filter .25s; }
+.carte.c-bleu { --cc: var(--bleu); } .carte.c-rouge { --cc: var(--rouge); } .carte.c-neutre { --cc: var(--neutre); } .carte.c-assassin { --cc: var(--assassin); }
+.carte:not(.revelee):hover { translate: -3px -3px; box-shadow: 9px 9px 0 var(--ombre); }
+.carte .im { position: absolute; inset: 0; background: var(--carte2) center/cover no-repeat; }
+.carte .nomc { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; text-align: center; font: 700 12px var(--f-txt); letter-spacing: .06em; text-transform: uppercase; padding: 3px 4px; background: var(--encre); color: var(--sur-encre); translate: 0 100%; transition: translate .2s; }
+.carte:hover .nomc { translate: 0 0; }
+.carte .clip { position: absolute; inset: 0; overflow: hidden; }
+/* Une carte marquée s'assombrit : on voit d'un coup d'œil ce qui est en discussion */
+.carte.marquee .im { filter: brightness(.5) saturate(.8); transition: filter .2s; }
+.carte .kj { display: none; }
+/* La révélation : un aplat de la couleur du camp qui remonte, ASSEZ TRANSPARENT pour laisser voir le perso — aucun caractère dessus */
+.carte .aplat { position: absolute; inset: 0; background: color-mix(in srgb, var(--cc) 68%, transparent); translate: 0 101%; transition: translate .5s cubic-bezier(.2,1,.3,1); display: grid; place-items: center; z-index: 8; }
+.carte.revelee { cursor: default; }
+.carte.revelee .aplat { translate: 0 0; }
+.carte .aplat span { font: 400 calc(var(--cote) * .42) var(--f-kanji); color: #fff; opacity: .9; }
+.carte.c-neutre .aplat span, .carte.c-neutre .aplat em { color: var(--neutre-txt); }
+.carte.c-assassin .aplat span { color: var(--or); }
+.carte .aplat em { position: absolute; bottom: 6px; font: 700 11px var(--f-txt); letter-spacing: .14em; text-transform: uppercase; font-style: normal; color: #fff; opacity: .85; }
+
+/* ═══ LES QUATRE MARQUES DE CAMP (vue espion, carte cachée) ═══ */
+/* 1 · COIN — l'écran actuel, dans le papier : bande de 7 px, filet noir
+   contre le portrait, et le coin plié en haut à gauche. */
+.m-coin.vue-espion .carte:not(.revelee) { border: 7px solid var(--cc); outline: 2.5px solid var(--encre); box-shadow: 6px 6px 0 var(--ombre); }
+.m-coin.vue-espion .carte:not(.revelee) .im { outline: 2.5px solid #111; outline-offset: -2.5px; }
+.m-coin.vue-espion .carte:not(.revelee)::after { content: ''; position: absolute; top: 0; left: 0; z-index: 3; border-style: solid; border-width: calc(var(--cote) * .3) calc(var(--cote) * .3) 0 0;
+  border-color: var(--cc) transparent transparent transparent; filter: drop-shadow(1.8px 1.8px 0 #111); }
+.m-coin.vue-espion .carte.c-neutre:not(.revelee)::after { display: none; }
+.m-coin.vue-espion .carte.c-assassin:not(.revelee) { border-color: #111; outline-color: var(--or); }
+.m-coin.vue-espion .carte.c-assassin:not(.revelee)::after { border-top-color: var(--or); }
+
+/* 2 · RUBAN — bande fine, plus un bandeau de couleur en pied, kanji et
+   mot : le camp se lit même sans voir la couleur. */
+.m-ruban.vue-espion .carte:not(.revelee) { border: 5px solid var(--cc); outline: 2.5px solid var(--encre); }
+.m-ruban.vue-espion .carte:not(.revelee) .kj { display: flex; position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; height: 19%; align-items: center; justify-content: center; gap: 8px;
+  background: var(--cc); border-top: 2.5px solid #111; color: #fff; font: 700 12px var(--f-txt); letter-spacing: .16em; text-transform: uppercase; }
+.m-ruban.vue-espion .carte:not(.revelee) .kj b { display: none; } /* le ruban ne porte plus aucun caractère : la couleur suffit */
+.m-ruban .carte .kj em { display: none; }
+.m-ruban.vue-espion .carte.c-neutre:not(.revelee) .kj { color: var(--neutre-txt); }
+.m-ruban.vue-espion .carte.c-assassin:not(.revelee) { border-color: #111; outline-color: var(--or); }
+.m-ruban.vue-espion .carte.c-assassin:not(.revelee) .kj { color: var(--or); }
+
+/* 3 · ÉCHARPE — une écharpe en travers du coin haut gauche, kanji dedans.
+   Plus visible qu'un triangle, et elle garde tout le visage. */
+.m-echarpe.vue-espion .carte:not(.revelee) { border: 6px solid var(--cc); outline: 2.5px solid var(--encre); }
+.m-echarpe.vue-espion .carte:not(.revelee) .kj { display: grid; place-items: center; position: absolute; z-index: 3; top: calc(var(--cote) * .09); left: calc(var(--cote) * -.3); width: calc(var(--cote) * .95); height: calc(var(--cote) * .2);
+  rotate: -45deg; background: var(--cc); border-block: 2.5px solid #111; color: #fff; font: 400 calc(var(--cote) * .15)/1 var(--f-kanji); }
+.m-echarpe.vue-espion .carte.c-neutre:not(.revelee) .kj { color: var(--neutre-txt); }
+.m-echarpe.vue-espion .carte.c-assassin:not(.revelee) { border-color: #111; outline-color: var(--or); }
+.m-echarpe.vue-espion .carte.c-assassin:not(.revelee) .kj { color: var(--or); }
+.m-echarpe .carte .kj b { font: inherit; }
+.m-echarpe .carte .kj em { display: none; }
+
+/* 4 · PASSE-PARTOUT — cadre d'encre, puis un large passe-partout de la
+   couleur du camp : la carte entière change de couleur à distance, et
+   une pastille de kanji au coin tranche les cas proches. */
+.m-passe.vue-espion .carte:not(.revelee) { background: var(--cc); }
+.m-passe.vue-espion .carte:not(.revelee) .im { inset: calc(var(--cote) * .075); outline: 2.5px solid #111; }
+.m-passe.vue-espion .carte:not(.revelee) .kj { display: grid; place-items: center; position: absolute; z-index: 3; top: 0; left: 0; width: calc(var(--cote) * .22); height: calc(var(--cote) * .22);
+  background: var(--cc); border-right: 2.5px solid #111; border-bottom: 2.5px solid #111; color: #fff; font: 400 calc(var(--cote) * .13) var(--f-kanji); }
+.m-passe.vue-espion .carte.c-neutre:not(.revelee) .kj { color: var(--neutre-txt); }
+.m-passe.vue-espion .carte.c-assassin:not(.revelee) { background: #111; border-color: var(--or); }
+.m-passe.vue-espion .carte.c-assassin:not(.revelee) .kj { color: var(--or); }
+.m-passe .carte .kj em { display: none; }
+.m-coin .carte .kj em { display: none; }
+
+/* Le masque : les cartes adverses et les passants s'effacent, l'assassin
+   reste en pleine lumière (c'est lui qu'on ne doit jamais oublier). */
+/* Comme le jeu : tout ce qui n est pas de son camp plonge dans le noir —
+   SANS opacité, qui sur le papier blanchissait les cartes au lieu de les
+   éteindre. L assassin reste allumé : on ne doit jamais oublier où il est. */
+.plateau.masque .carte.c-rouge:not(.revelee), .plateau.masque .carte.c-neutre:not(.revelee) { filter: brightness(.22) grayscale(.6); }
+
+/* ═══ LES GESTES — marquer, retirer, valider ═══ */
+/* La carte encaisse le clic. `scale` et non `transform` : le survol bouge
+   déjà `translate`, les deux ne se marchent pas dessus. */
+.carte.frappe { animation: frappe .34s cubic-bezier(.2,1.6,.4,1); }
+@keyframes frappe { 0% { scale: 1; } 30% { scale: .92; } 100% { scale: 1; } }
+/* ═══ LES MARQUES — au coin haut droit, à cheval sur le bord, comme le jeu ═══
+   Les visages s'empilent vers la gauche, le dernier arrivé dessus. Le mien
+   est cerclé d'or et RESPIRE : on peut le recliquer pour valider. Survolé, il
+   devient un sceau d'or coché — et la carte s'assombrit un cran de plus. */
+.carte .marques { --av: calc(var(--cote) * .3 + 3px); position: absolute; top: calc(var(--av) * -.38); right: calc(var(--av) * -.38); z-index: 9; display: flex; flex-direction: row-reverse; }
+.carte .mq { position: relative; width: var(--av); height: var(--av); border-radius: 50%; margin-left: calc(var(--av) * -.42); }
+.carte .mq:last-child { margin-left: 0; }
+.carte .mq img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; border: 3px solid var(--encre); background: var(--carte2); box-shadow: 3px 3px 0 var(--ombre); }
+.carte .mq.moi { cursor: pointer; z-index: 2; }
+.carte .mq.moi img { border-color: var(--or); }
+.carte .mq .ok { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; background: var(--or); border: 3px solid #111; box-shadow: 3px 3px 0 #111;
+  opacity: 0; scale: .5; rotate: -30deg; transition: opacity .12s, scale .22s cubic-bezier(.2,1.7,.4,1), rotate .22s cubic-bezier(.2,1.7,.4,1); }
+.carte .mq .ok svg { width: 58%; height: 58%; }
+.carte .mq .ok svg path { stroke-dasharray: 30; stroke-dashoffset: 30; transition: stroke-dashoffset .25s .06s ease-out; }
+.carte .mq.moi:hover .ok { opacity: 1; scale: 1.12; rotate: 0deg; }
+.carte .mq.moi:hover .ok svg path { stroke-dashoffset: 0; }
+.carte:has(.mq.moi:hover) .im { filter: brightness(.3) saturate(.6); }
+/* Le mien respire */
+.carte .mq.moi::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--or); animation: respire 1.8s ease-out infinite; pointer-events: none; }
+.carte .mq.moi:hover::after { animation: none; opacity: 0; }
+@keyframes respire { 0% { scale: 1; opacity: .9; } 100% { scale: 1.55; opacity: 0; } }
+/* L'avatar se TAMPONNE : il tombe de haut, gros et penché */
+.carte .mq.neuf { animation: pose .46s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes pose { 0% { scale: 2.4; rotate: -24deg; opacity: 0; } 55% { scale: .86; rotate: 4deg; opacity: 1; } 100% { scale: 1; rotate: 0deg; } }
+/* Retirer : il rétrécit et s'en va */
+.carte .mq.part { animation: part .17s ease-in forwards; }
+@keyframes part { to { scale: 0; rotate: 40deg; opacity: 0; } }
+/* Valider : le sceau se gonfle puis s'enfonce SUR PLACE et s'efface — il ne glisse plus vers le centre */
+.carte .mq.ecrase { animation: ecrase .22s cubic-bezier(.6,0,.9,.4) forwards; }
+.carte .mq.ecrase .ok { opacity: 1; scale: 1.12; rotate: 0deg; }
+.carte .mq.ecrase .ok svg path { stroke-dashoffset: 0; }
+@keyframes ecrase { 0% { scale: 1.12; } 35% { scale: 1.32; } 70% { scale: .92; opacity: 1; } 100% { scale: .92; opacity: 0; } }
+/* …puis l'aplat REMONTE (animation, pas transition : la carte est neuve) */
+.carte.vient .aplat { animation: monte .42s cubic-bezier(.2,1.2,.3,1) both; }
+@keyframes monte { from { translate: 0 101%; } to { translate: 0 0; } }
+.carte.vient .aplat span { animation: kanji .5s .2s cubic-bezier(.2,1.8,.4,1) both; }
+@keyframes kanji { from { scale: 2.4; opacity: 0; } to { scale: 1; opacity: .9; } }
+.plateau.seisme { animation: seisme .5s .15s; }
+@keyframes seisme { 0%, 100% { translate: 0 0; } 15% { translate: -9px 4px; } 30% { translate: 8px -5px; } 45% { translate: -6px -3px; } 60% { translate: 5px 4px; } 80% { translate: -2px 1px; } }
+/* Les effets posés sur <body> */
+.fx-onde { position: fixed; z-index: 80; width: var(--t); height: var(--t); margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2); border-radius: 50%; border: 3px solid var(--c); pointer-events: none; animation: onde .55s cubic-bezier(.2,.8,.3,1) forwards; }
+@keyframes onde { from { scale: .2; opacity: 1; } to { scale: 1; opacity: 0; border-width: 1px; } }
+.fx-eclat { position: fixed; z-index: 80; width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--c); border: 2px solid #111; pointer-events: none; rotate: var(--r); clip-path: polygon(50% 0, 100% 100%, 0 70%);
+  animation: eclat .75s cubic-bezier(.15,.8,.3,1) forwards; }
+@keyframes eclat { from { transform: translate(0, 0) scale(var(--s)); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0); opacity: .4; } }
+
+/* ── L'annonce du mot ──
+   Le voile éteint le plateau, le mot se découvre derrière un rideau,
+   tient une seconde au centre, puis descend se ranger dans le pied. */
+.voile { position: absolute; inset: -14px; z-index: 20; pointer-events: none; background: color-mix(in srgb, var(--fond) 86%, transparent); animation: voile 2.3s linear both; }
+@keyframes voile { 0% { opacity: 0; } 13% { opacity: 1; } 70% { opacity: 1; } 92%, 100% { opacity: 0; } }
+
+/* ── Le pied ── */
+.pied { grid-column: 1 / -1; align-self: stretch; padding-bottom: 4px; display: grid; place-items: center; position: relative; z-index: 30; }
+.saisie { display: flex; align-items: stretch; background: var(--carte); border: 3px solid var(--encre); box-shadow: var(--sh); }
+.saisie input { width: 320px; border: 0; background: transparent; padding: 0 18px; font: 700 22px var(--f-txt); letter-spacing: .1em; text-transform: uppercase; color: var(--encre); outline: 0; }
+.saisie input::placeholder { color: var(--doux); opacity: .7; }
+.saisie .nb { display: flex; align-items: center; gap: 4px; padding: 0 8px; border-left: 3px solid var(--encre); }
+.saisie .nb button { width: 30px; height: 30px; border: 0; background: transparent; color: var(--encre); font: 700 22px var(--f-txt); cursor: pointer; }
+.saisie .nb b { font: 400 38px var(--f-chiffre); min-width: 30px; text-align: center; }
+.saisie .go { border: 0; border-left: 3px solid var(--encre); background: var(--encre); color: var(--sur-encre); font: 400 18px var(--f-titre); padding: 16px 26px; cursor: pointer; position: relative; overflow: hidden; }
+.saisie .go::before { content: ''; position: absolute; inset: 0; background: var(--bleu); clip-path: polygon(0 0, 0 0, -20% 100%, 0 100%); transition: clip-path .3s; }
+.saisie .go:hover::before { clip-path: polygon(0 0, 120% 0, 100% 100%, 0 100%); }
+.saisie .go span { position: relative; }
+.annonce { display: flex; align-items: center; gap: 16px; }
+.annonce .mot { position: relative; font: 400 27px var(--f-titre); padding: .25em .75em; background: var(--c); color: #fff; box-shadow: var(--sh); rotate: -.6deg; text-transform: uppercase; white-space: nowrap; }
+.annonce .mot b { display: inline-block; font: 400 1.38em var(--f-chiffre); margin-left: .45em; vertical-align: -3px; }
+.annonce .coups { font: 700 13px var(--f-txt); letter-spacing: .16em; text-transform: uppercase; color: var(--doux); }
+.annonce .skip { border: 3px solid var(--encre); background: var(--carte); color: var(--encre); font: 700 14px var(--f-txt); letter-spacing: .14em; text-transform: uppercase; padding: 8px 14px; box-shadow: var(--sh-s); cursor: pointer; }
+/* Le minutage : 0 → 0,62 s le rideau découvre le mot au centre ; il y
+   reste une seconde ; 1,62 → 2,3 s il descend et rétrécit. */
+.annonce.arrive .mot { z-index: 30; animation: arrive 2.3s cubic-bezier(.32,.9,.24,1) both; }
+/* ⚠️ LA TAILLE PASSE PAR `font-size`, PAS PAR `scale` : un texte grossi
+   par `scale` est tramé à sa taille de départ puis étiré, et il sortait
+   flou. Ici il est redessiné à chaque image, net du début à la fin. */
+@keyframes arrive { 0%, 70% { transform: translateY(var(--saut, -300px)); font-size: 51px; } 100% { transform: none; font-size: 27px; } }
+.annonce.arrive .mot span { animation: parait .01s .27s both; }
+.annonce.arrive .mot::after { content: ''; position: absolute; inset: -2px; background: var(--encre); animation: rideau .62s cubic-bezier(.65,0,.2,1) both; }
+@keyframes parait { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rideau { 0% { transform: scaleX(0); transform-origin: left; } 45% { transform: scaleX(1); transform-origin: left; } 55% { transform: scaleX(1); transform-origin: right; } 100% { transform: scaleX(0); transform-origin: right; } }
+.annonce.arrive .mot b { animation: nombre .42s .62s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes nombre { from { opacity: 0; transform: scale(.4) rotate(-14deg); } to { opacity: 1; transform: none; } }
+.annonce.arrive .coups, .annonce.arrive .skip { animation: parait .3s 2.1s both; }
+.attente { font: 700 15px var(--f-txt); letter-spacing: .18em; text-transform: uppercase; color: var(--doux); padding-top: 14px; }
+.attente::after { content: '…'; animation: points 1.2s steps(4) infinite; display: inline-block; width: 1.2em; overflow: hidden; vertical-align: bottom; }
+@keyframes points { from { width: 0; } to { width: 1.2em; } }
+
+@media (max-width: 900px) {
+  .ecran { grid-template-columns: 1fr; padding: 12px 10px; }
+  .camp { display: none; }
+  .ecran { --cote: calc((100vw - 60px) / 5); }
+  .saisie input { width: 44vw; font-size: 16px; }
+}
+</style>
+</head>
+<body class="papier">
+<div class="ecran" id="ecran"></div>
+<div class="pupitre" id="pupitre"></div>
+
+<script>
+const PERSOS = [{"n":"Soma","i":"soma.webp"},{"n":"Goku Black","i":"gokublack.webp"},{"n":"Porco","i":"porco.webp"},{"n":"Makomo","i":"makomo.webp"},{"n":"Uvogin","i":"uvogin.webp"},{"n":"Trish","i":"trish.webp"},{"n":"Saiki","i":"saiki.webp"},{"n":"Sakuragi","i":"sakuragi.webp"},{"n":"Yami","i":"yami.webp"},{"n":"Zoro","i":"zoro.webp"},{"n":"Sasori","i":"sasori.webp"},{"n":"Ichigo","i":"ichigo.webp"},{"n":"Isagi","i":"isagi.webp"},{"n":"Saber","i":"saber.webp"},{"n":"Meliodas","i":"meliodas.webp"},{"n":"Seiya","i":"seiya.webp"},{"n":"002","i":"002.webp"},{"n":"Thorfinn","i":"thorfinn.webp"},{"n":"Edward","i":"edward.webp"},{"n":"Akashi","i":"akashi.webp"},{"n":"Lelouch","i":"lelouch.webp"},{"n":"Gray","i":"gray.webp"},{"n":"Gintoki","i":"gintoki.webp"},{"n":"Iida","i":"iida.webp"},{"n":"Itadori","i":"itadori.webp"}];
+const CAMPS = ['bleu','rouge','neutre','bleu','rouge','neutre','bleu','assassin','rouge','bleu','neutre','rouge','bleu','neutre','rouge','bleu','neutre','rouge','bleu','rouge','neutre','bleu','rouge','neutre','bleu'];
+const KJ = { bleu: '青', rouge: '赤', neutre: '無', assassin: '殺' };
+const MOT = { bleu: 'Agent bleu', rouge: 'Agent rouge', neutre: 'Passant', assassin: 'Assassin' };
+const COURT = { bleu: 'Bleu', rouge: 'Rouge', neutre: 'Passant', assassin: 'Assassin' };
+const EQUIPES = {
+  bleu:  [{ p: 'naahas', a: 'aizen.webp' }, { p: 'Shinobi322', a: 'deku.webp' }, { p: 'Hokage744', a: 'gojo.webp' }, { p: 'Yokai511', a: 'erza.webp' }],
+  rouge: [{ p: 'Kitsune368', a: 'dio.webp' }, { p: 'Senpai107', a: 'denji.webp' }, { p: 'Ronin376', a: 'eren.webp' }, { p: 'Nakama538', a: 'fern.webp' }],
+};
+const MOI = 'aizen.webp';
+const COCHE = '<svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const OEIL ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const S = { theme: 'papier', marque: 'ruban', vue: 'espion', phase: 'indice', masque: false, revelees: new Set([2, 11]), marques: { 6: ['deku.webp'], 9: ['gojo.webp', 'erza.webp'] },
+  indice: { mot: 'Épéiste', n: 2 }, nb: 1, journal: [['Shinobi322', 'Trish', 'neutre'], ['Hokage744', 'Ichigo', 'rouge']], arrive: false };
+
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const reste = (camp) => CAMPS.filter((c, i) => c === camp && !S.revelees.has(i)).length;
+
+function pupitre() {
+  const g = (titre, cle, opts) => `<div class="g"><i>${titre}</i>${opts.map(([v, l]) => `<button data-k="${cle}" data-v="${v}" class="${S[cle] === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  $('#pupitre').innerHTML = g('Marque', 'marque', [['coin', 'Coin'], ['ruban', 'Ruban'], ['echarpe', 'Écharpe'], ['passe', 'Passe-partout']])
+    + g('Thème', 'theme', [['papier', 'Papier'], ['nuit', 'Nuit']])
+    + g('Vue', 'vue', [['espion', 'Espion'], ['agent', 'Agent']])
+    + g('Phase', 'phase', [['indice', 'Indice'], ['vote', 'Vote'], ['attente', 'Adversaire']])
+    + `<div class="g"><button data-k="rejouer">Rejouer l'annonce</button><button data-k="reset">Remettre</button></div>`;
+}
+$('#pupitre').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k === 'reset') { S.revelees = new Set(); S.marques = {}; S.journal = []; S.phase = 'indice'; S.vue = 'espion'; S.masque = false; }
+  else if (b.dataset.k === 'rejouer') { S.phase = 'vote'; S.arrive = true; }
+  else S[b.dataset.k] = b.dataset.v;
+  rendre();
+});
+
+function campHtml(camp) {
+  const joue = (S.phase === 'attente' ? 'rouge' : 'bleu') === camp;
+  const etat = S.phase === 'attente' ? 'Transmission de l’indice' : S.phase === 'indice' ? 'Transmission de l’indice' : 'Les agents cherchent';
+  const atoi = '';
+  return `<div class="camp ${camp} ${joue ? 'actif' : 'eteint'}">
+    <div class="tour"><div class="etat"><span>${etat}</span>${atoi ? `<span class="atoi">${atoi}</span>` : ''}</div><div class="jauge"><i></i></div></div>
+    <div class="sep"></div>
+    <div class="entete"><span class="n">${camp === 'bleu' ? 'Bleue' : 'Rouge'}</span><span class="reste">${reste(camp)}<small>à trouver</small></span></div>
+    <div class="pave">${EQUIPES[camp].map((j, i) => `<div class="joueur ${i === 0 ? 'espion' : ''}"><img src="/avatarpic/${j.a}" alt=""><span class="p">${esc(j.p)}</span>${i === 0 ? '<span class="role">眼</span>' : ''}</div>`).join('')}</div>
+    <div class="outils">${camp === 'bleu' && S.vue === 'espion' ? `<button class="masque ${S.masque ? 'on' : ''}" title="Ne montrer que mes cartes">${OEIL}</button>` : ''}</div>
+  </div>`;
+}
+
+function carteHtml(p, i) {
+  const camp = CAMPS[i], rev = S.revelees.has(i), voit = rev || S.vue === 'espion';
+  const m = S.marques[i] || [];
+  return `<div class="carte ${voit ? 'c-' + camp : ''} ${rev ? 'revelee' : ''} ${!rev && m.length ? 'marquee' : ''}" data-i="${i}">
+    <div class="clip">
+      <div class="im" style="background-image:url('/rushpic/${p.i}')"></div>
+      <div class="kj"><b>${KJ[camp]}</b><em>${COURT[camp]}</em></div>
+      <div class="aplat"></div>
+      <div class="nomc">${esc(p.n)}</div>
+    </div>
+    ${!rev && m.length ? `<div class="marques">${m.map((a) => `<span class="mq ${a === MOI ? 'moi' : ''}" data-a="${a}"><img src="/avatarpic/${a}" alt="">${a === MOI ? `<span class="ok">${COCHE}</span>` : ''}</span>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+function piedHtml() {
+  // Pendant que l'espion réfléchit, le bas reste VIDE : le camp allumé et son chrono le disent déjà
+  if (S.phase === 'attente') return '';
+  if (S.phase === 'indice') return S.vue === 'espion'
+    ? `<form class="saisie" id="saisie" autocomplete="off"><input placeholder="Ton indice" maxlength="24"><div class="nb"><button type="button" data-d="-1">−</button><b>${S.nb}</b><button type="button" data-d="1">+</button></div><button class="go"><span>Annoncer</span></button></form>`
+    : '';
+  return `<div class="annonce" style="--c:var(--bleu)"><span class="mot"><span>${esc(S.indice.mot)}<b>${S.indice.n}</b></span></span><span class="coups">${S.indice.n + 1} coups</span>${S.vue === 'agent' ? '<button class="skip">Passer</button>' : ''}</div>`;
+}
+
+let arriveT;
+function rendre() {
+  document.body.className = S.theme;
+  const ec = $('#ecran');
+  ec.className = `ecran m-${S.marque} vue-${S.vue}`;
+  ec.innerHTML = `
+    ${campHtml('bleu')}
+    <div class="plateau ${S.masque && S.vue === 'espion' ? 'masque' : ''}">${PERSOS.map(carteHtml).join('')}${S.arrive ? '<div class="voile"></div>' : ''}</div>
+    ${campHtml('rouge')}
+    <div class="pied">${piedHtml()}</div>`;
+  pupitre();
+  history.replaceState(null, '', '#' + [S.marque, S.theme, S.vue, S.phase].join(','));
+  if (S.arrive) {
+    // ⚠️ La distance se MESURE : du centre de la grille au centre du mot à sa
+    // place. Écrite en dur, elle ne serait juste que sur une seule fenêtre.
+    const g = ec.querySelector('.plateau').getBoundingClientRect(), m = ec.querySelector('.annonce .mot');
+    const r = m.getBoundingClientRect();
+    m.style.setProperty('--saut', Math.round(g.top + g.height / 2 - (r.top + r.height / 2)) + 'px');
+    // ⚠️ La classe se pose APRÈS la mesure : posée avant, le mot est déjà
+    // déplacé et grossi par la première image de l'animation, et l'on mesure
+    // l'endroit où il est parti au lieu de celui où il doit arriver.
+    m.parentElement.classList.add('arrive');
+    clearTimeout(arriveT);
+    arriveT = setTimeout(() => { S.arrive = false; ec.querySelector('.annonce')?.classList.remove('arrive'); ec.querySelector('.voile')?.remove(); }, 2500);
+  }
+  // ⚠️ LES EFFETS NE VISENT QUE LA CARTE QUI VIENT DE BOUGER. La grille est
+  // refaite à chaque clic : une animation posée dans le gabarit se
+  // rejouerait sur les vingt-cinq cartes à chaque geste.
+  const fx = S.fx; S.fx = null;
+  if (fx) {
+    const c = ec.querySelector(`.carte[data-i="${fx.i}"]`);
+    if (c) {
+      if (fx.type === 'marque' || fx.type === 'valide') c.classList.add('frappe');
+      if (fx.a) c.querySelector(`.marques .mq[data-a="${fx.a}"]`)?.classList.add('neuf');
+      if (fx.type === 'valide') {
+        c.classList.add('vient');
+        if (CAMPS[fx.i] === 'assassin') ec.querySelector('.plateau').classList.add('seisme');
+        const r = c.getBoundingClientRect();
+        setTimeout(() => eclats(r.left + r.width / 2, r.top + r.height / 2, CAMPS[fx.i], CAMPS[fx.i] === 'assassin' ? 22 : 14), 120);
+      }
+    }
+  }
+}
+
+// ── Les effets hors du plateau : posés sur <body>, en position fixe, pour
+// survivre à la reconstruction de la grille et n'être coupés par rien. ──
+const COULEUR = (camp) => getComputedStyle(document.body).getPropertyValue('--' + (camp === 'assassin' ? 'or' : camp)).trim();
+function onde(x, y, couleur, taille = 70) {
+  const o = document.createElement('i');
+  o.className = 'fx-onde';
+  o.style.cssText = `left:${x}px;top:${y}px;--t:${taille}px;--c:${couleur}`;
+  document.body.appendChild(o);
+  setTimeout(() => o.remove(), 600);
+}
+function eclats(x, y, camp, n) {
+  const c = COULEUR(camp);
+  onde(x, y, c, 220);
+  for (let k = 0; k < n; k++) {
+    const e = document.createElement('i');
+    const ang = (k / n) * Math.PI * 2 + Math.random() * .4, d = 90 + Math.random() * 90;
+    e.className = 'fx-eclat';
+    e.style.cssText = `left:${x}px;top:${y}px;--c:${c};--dx:${Math.cos(ang) * d}px;--dy:${Math.sin(ang) * d}px;--r:${Math.random() * 360}deg;--s:${.6 + Math.random() * .8}`;
+    document.body.appendChild(e);
+    setTimeout(() => e.remove(), 800);
+  }
+}
+
+
+// ── Les sons du banc, synthétisés (même principe que son.js) ──
+const Sfx = (() => {
+  let ctx = null;
+  const ac = () => { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; };
+  function ton(f0, f1, dur, vol, type = 'sine', t0 = 0) {
+    const c = ac(), t = c.currentTime + t0, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function bruit(dur, vol, freq, t0 = 0) {
+    const c = ac(), t = c.currentTime + t0, n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * (1 - k / n) ** 3;
+    const src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = b; fl.type = 'bandpass'; fl.frequency.value = freq; fl.Q.value = 1.2; g.gain.value = vol;
+    src.connect(fl).connect(g).connect(c.destination); src.start(t);
+  }
+  return {
+    // Poser sa marque : un tampon de papier puis un « pop » qui monte
+    marque() { bruit(0.05, 0.5, 2400); ton(380, 760, 0.12, 0.16, 'triangle', 0.01); },
+    // La retirer : le même geste à l'envers, plus sourd
+    retire() { ton(520, 240, 0.1, 0.12, 'triangle'); bruit(0.03, 0.25, 1400); },
+    // Survoler son avatar : un tic sec, le sceau s'arme
+    arme() { ton(1500, 1800, 0.04, 0.06, 'square'); },
+    // Valider : le coup du sceau, puis l'accord du camp de la carte
+    valide(camp) {
+      ton(140, 50, 0.22, 0.45); bruit(0.08, 0.6, 900);
+      const acc = { bleu: [523, 659, 784, 1047], rouge: [220, 262, 330], neutre: [330, 349], assassin: [82, 87, 117] }[camp] || [440];
+      const type = camp === 'bleu' ? 'triangle' : camp === 'assassin' ? 'sawtooth' : 'sine';
+      acc.forEach((hz, k) => ton(hz, hz * (camp === 'assassin' ? 0.8 : 1.002), camp === 'assassin' ? 1.1 : 0.6, camp === 'assassin' ? 0.07 : 0.09, type, 0.18 + k * 0.05));
+    },
+  };
+})();
+
+// Le tic ne joue qu'à l'ENTRÉE sur le sceau, pas à chaque pixel parcouru
+$('#ecran').addEventListener('mouseover', (e) => {
+  const m = e.target.closest('.marques .mq.moi');
+  if (m && !m.contains(e.relatedTarget)) Sfx.arme();
+});
+$('#ecran').addEventListener('click', (e) => {
+  if (e.target.closest('.masque')) { S.masque = !S.masque; return rendre(); }
+  const moi = e.target.closest('.marques .mq.moi');
+  const carte = e.target.closest('.carte');
+  if (moi && carte) {
+    // Valider : l'avatar s'écrase d'abord sur la carte, PUIS elle se retourne.
+    if (moi.classList.contains('ecrase')) return;
+    moi.classList.add('ecrase');
+    { const r = moi.getBoundingClientRect(); onde(r.left + r.width / 2, r.top + r.height / 2, COULEUR('or'), r.width * 2.2); }
+    const i = +carte.dataset.i;
+    Sfx.valide(CAMPS[i]);
+    setTimeout(() => {
+      S.revelees.add(i); delete S.marques[i];
+      S.journal.push(['naahas', PERSOS[i].n, CAMPS[i]]);
+      S.fx = { i, type: 'valide' };
+      rendre();
+      if (CAMPS[i] !== 'bleu') setTimeout(() => { S.phase = 'attente'; rendre(); }, 1100);
+    }, 200);
+    return;
+  }
+  if (carte && !carte.classList.contains('revelee') && S.phase === 'vote') {
+    const i = +carte.dataset.i, m = S.marques[i] || [];
+    if (m.includes(MOI)) {
+      // Retirer : l'avatar s'efface avant que la grille ne soit refaite.
+      carte.querySelector('.marques .mq.moi')?.classList.add('part');
+      Sfx.retire();
+      setTimeout(() => { S.marques[i] = (S.marques[i] || []).filter((a) => a !== MOI); rendre(); }, 170);
+      return;
+    }
+    onde(e.clientX, e.clientY, COULEUR('or'), 90);
+    Sfx.marque();
+    S.marques[i] = [...m, MOI];
+    S.fx = { i, type: 'marque', a: MOI };
+    return rendre();
+  }
+  const d = e.target.closest('.nb button');
+  if (d) { S.nb = Math.max(0, Math.min(9, S.nb + +d.dataset.d)); return rendre(); }
+  if (e.target.closest('.skip')) { S.phase = 'attente'; return rendre(); }
+});
+$('#ecran').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const mot = e.target.querySelector('input').value.trim(); if (!mot) return;
+  S.indice = { mot, n: S.nb }; S.phase = 'vote'; S.arrive = true; rendre();
+});
+
+// L'adresse retient le réglage (#echarpe,papier,espion,vote) : on se renvoie un choix.
+for (const v of decodeURIComponent(location.hash.slice(1)).split(',')) {
+  if (['coin', 'ruban', 'echarpe', 'passe'].includes(v)) S.marque = v;
+  if (['papier', 'nuit'].includes(v)) S.theme = v;
+  if (['agent', 'espion'].includes(v)) S.vue = v;
+  if (['indice', 'vote', 'attente'].includes(v)) S.phase = v;
+  if (v === 'annonce') { S.phase = 'vote'; S.arrive = true; }
+}
+rendre();
+
+// Les coéquipiers vivent : de temps en temps l'un d'eux pose ou retire une
+// marque, pour voir l'effet chez les autres et pas seulement chez soi.
+(function coequipiers() {
+  setTimeout(() => {
+    if (S.phase === 'vote' && !S.arrive && !document.querySelector('.ecrase, .part')) {
+      const libres = CAMPS.map((_, i) => i).filter((i) => !S.revelees.has(i));
+      const i = libres[Math.floor(Math.random() * libres.length)];
+      const a = ['deku.webp', 'gojo.webp', 'erza.webp'][Math.floor(Math.random() * 3)];
+      const m = S.marques[i] || [];
+      if (m.includes(a)) S.marques[i] = m.filter((x) => x !== a);
+      else { S.marques[i] = [...m, a]; S.fx = { i, type: 'autre', a }; }
+      rendre();
+    }
+    coequipiers();
+  }, 3500 + Math.random() * 3500);
+})();
+</script>
+</body>
+</html>

@@ -20,7 +20,8 @@
 //     préparé d'avance par `npm run bomb:anilist` et lu au démarrage.
 //
 // Le fichier `bomb-anilist.json` :
-//   o : [ [titre, popularité], … ]          — les œuvres, par indice
+//   o : [ [titre, popularité, jaquette?], … ] — les œuvres, par indice ;
+//       la jaquette est « anime/<fichier> » ou « manga/<fichier> »
 //   s : { cléStricte: indice }               — les clés qui gardent + % & !
 //   l : { cléSouple: indice }                — celles sans, quand elles
 //                                              diffèrent ou manquent dans `s`
@@ -107,10 +108,19 @@ function oeuvreDuManuel(nom) {
 }
 function manuelsDe(w) { return (D && D.manuels.get(w)) || []; }
 function titreDe(w) { return D && D.o[w] ? D.o[w][0] : null; }
+// 🖼️ La jaquette AniList de l'œuvre (format « medium », 230×320 — celui des
+// portraits MAL des persos, il tient dans le même cadre). C'est celle de la
+// fiche de TÊTE, la plus vue : taper « Shippuden » montre la jaquette de Naruto,
+// l'œuvre étant une. Une œuvre sans fiche AniList (entrée manuelle inconnue)
+// n'en a pas : null, comme un perso sans portrait.
+function jaquetteDe(w) {
+    const c = D && w !== null && w !== undefined && D.o[w] ? D.o[w][2] : null;
+    return c ? 'https://s4.anilist.co/file/anilistcdn/media/' + c.replace('/', '/cover/medium/') : null;
+}
 // Le jeton qui marque une œuvre dans `usedNames`. Le « § » ne peut sortir
 // d'aucune saisie : `formeSouple` et `cle` ne le gardent pas, et un nom de
 // la liste ne le porte pas.
 function jeton(w) { return '§AL' + w; }
 function entreesVues() { return D ? D.n : 0; }
 
-module.exports = { cle, cleSouple, charger, estPret, chercher, oeuvreDuManuel, manuelsDe, titreDe, jeton, entreesVues, essaye: () => essaye };
+module.exports = { cle, cleSouple, charger, estPret, chercher, oeuvreDuManuel, manuelsDe, titreDe, jaquetteDe, jeton, entreesVues, essaye: () => essaye };

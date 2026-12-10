@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — la refonte d'Ascension</title>
+<link rel="icon" type="image/png" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Bebas+Neue&family=Yuji+Syuku&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════
+   🗼 BANC — LA REFONTE D'ASCENSION (9 déc. 2026)
+   Deux pistes sur la même mécanique : PAPIER (la DA du quiz refondu)
+   et NUIT (la tour comme un lieu à part). Sept épreuves jouables —
+   quatre d'aujourd'hui redessinées (Liaison, Wordle, Cible) et quatre
+   neuves (Frise, Jaquette, Paires, Silhouette). Les données sont de
+   VRAIS échantillons du dépôt (Clash, Rush, Ascension), tirés par un
+   script et collés en bas de page.
+   Réussir un étage fait monter d'un cran dans la tour de droite.
+   ════════════════════════════════════════════════════════════════ */
+:root { --f-titre: 'Dela Gothic One', sans-serif; --f-txt: 'Rajdhani', sans-serif; --f-chiffre: 'Bebas Neue', sans-serif; --f-kanji: 'Yuji Syuku', serif;
+  --bon: #2fa36b; --faux: #c8102e; }
+body.papier { --fond: #cbbd9f; --trame: #2a1c1016; --carte: #f1ebdd; --carte2: #f7f2e6; --encre: #111; --ombre: #111; --sur-encre: #f2ece0; --accent: #c8102e; --or: #f2b42c; --doux: #8b8276; --filigrane: #2a1c1014; --sh: 6px 6px 0 var(--ombre); --sh-s: 3px 3px 0 var(--ombre); }
+body.nuit { --fond: #0b0d14; --trame: #ffffff08; --carte: #161925; --carte2: #1d2131; --encre: #e9e4d6; --ombre: #000; --sur-encre: #0b0d14; --accent: #e3393b; --or: #f2c14e; --doux: #7d8197; --filigrane: #f2c14e10; --sh: 6px 6px 0 #000; --sh-s: 3px 3px 0 #000; --bon: #3fc07f; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: var(--fond); color: var(--encre); font-family: var(--f-txt); transition: background .4s, color .4s; }
+body::before { content: ''; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(var(--trame) 1px, transparent 1.4px) 0 0 / 9px 9px; }
+/* La nuit : un ciel. Un halo d'or derrière la tour, comme une lanterne au sommet */
+body.nuit::after { content: ''; position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(60vw 70vh at 100% 0%, #f2c14e14, transparent 60%), radial-gradient(50vw 60vh at 0% 100%, #3b4a8a22, transparent 70%); }
+* { box-sizing: border-box; }
+button { font-family: inherit; }
+
+/* ── Le pupitre du banc ── */
+.banc { position: fixed; left: 50%; bottom: 10px; translate: -50% 0; width: max-content; z-index: 5000; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: 96vw;
+  background: #15130f; border: 2px solid #ece4d2; padding: 6px 10px; font: 600 13px var(--f-txt); color: #ece4d2; box-shadow: 4px 4px 0 #000; }
+.banc button { font: 700 11px var(--f-txt); letter-spacing: .08em; text-transform: uppercase; background: transparent; color: #ece4d2; border: 2px solid #ece4d266; padding: 5px 9px; cursor: pointer; }
+.banc button.on { background: #f2c14e; color: #15130f; border-color: #f2c14e; }
+.banc .sep { width: 1px; height: 22px; background: #ece4d244; margin: 0 4px; }
+.banc .neuf { position: relative; }
+.banc .neuf::after { content: 'neuf'; position: absolute; top: -9px; right: -6px; font-size: 9px; background: #c8102e; color: #fff; padding: 0 4px; letter-spacing: .05em; }
+
+/* ── La scène : l'épreuve au centre, la tour à droite ── */
+#scene { position: fixed; inset: 0 0 58px 0; display: grid; grid-template-columns: 1fr 156px; }
+.plateau { position: relative; display: grid; grid-template-rows: auto 1fr; padding: 22px 30px 10px; min-width: 0; }
+/* Le kanji de l'épreuve, en filigrane géant : chaque épreuve a SA silhouette
+   d'écran, avant même qu'on lise le titre. C'est ce qui casse le « encore
+   la même chose » : quinze étages, quinze fonds. */
+.filigrane { position: absolute; left: 50%; top: 52%; translate: -50% -50%; font: 400 min(62vh, 560px)/1 var(--f-kanji); color: var(--filigrane); pointer-events: none; user-select: none; transition: opacity .4s; }
+
+.entete { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 20px; }
+.etage { justify-self: start; display: flex; align-items: center; gap: 10px; background: var(--carte); border: 3px solid var(--encre); box-shadow: var(--sh-s); padding: 4px 14px 2px 8px; }
+.etage .k { font: 400 26px/1 var(--f-kanji); color: var(--accent); }
+.etage b { font: 400 34px/1 var(--f-chiffre); }
+.etage small { font: 400 18px var(--f-chiffre); color: var(--doux); }
+.titre { text-align: center; }
+.titre .nom { display: inline-flex; align-items: center; gap: 12px; background: var(--encre); color: var(--sur-encre); padding: 7px 22px 6px; font: 400 22px var(--f-titre); letter-spacing: .02em; box-shadow: var(--sh-s); transform: rotate(-1deg); }
+.titre .nom i { font: 400 24px/1 var(--f-kanji); font-style: normal; color: var(--or); }
+.titre .consigne { margin-top: 12px; font: 700 15px var(--f-txt); letter-spacing: .12em; text-transform: uppercase; color: var(--encre); opacity: .75; }
+.titre .nom.entre { animation: tampon .5s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes tampon { from { scale: 2.2; opacity: 0; rotate: -8deg; } }
+.etat { justify-self: end; display: flex; gap: 8px; align-items: center; }
+.penal { font: 400 22px var(--f-chiffre); color: var(--accent); opacity: 0; }
+.penal.go { animation: penal .9s ease-out; }
+@keyframes penal { 15% { opacity: 1; translate: 0 -4px; } 100% { opacity: 0; translate: 0 -24px; } }
+
+/* La mèche : le temps de l'étage, en haut de la carte. Elle brûle de droite à
+   gauche ; sous le dernier quart, elle vire au rouge. */
+.zone { position: relative; display: grid; place-items: center; min-height: 0; }
+.carte { position: relative; background: var(--carte); border: 3px solid var(--encre); box-shadow: var(--sh); padding: 34px 34px 30px; max-width: 1620px; }
+.meche { position: absolute; left: -3px; right: -3px; top: -3px; height: 7px; background: var(--encre); overflow: hidden; }
+.meche i { position: absolute; inset: 0; background: var(--or); transform-origin: left; transform: scaleX(var(--m, 1)); }
+.meche.tard i { background: var(--accent); }
+.carte.entre { animation: carteEntre .55s cubic-bezier(.2,1,.3,1) both; }
+.carte.sort { animation: carteSort .5s cubic-bezier(.6,0,.8,.4) both; }
+/* On MONTE : l'étage franchi descend sous nos pieds, le suivant arrive d'en haut */
+@keyframes carteEntre { from { translate: 0 -70px; opacity: 0; } }
+@keyframes carteSort { to { translate: 0 90px; opacity: 0; } }
+.carte.secoue { animation: secoue .4s; }
+@keyframes secoue { 20% { translate: -9px 0; } 40% { translate: 8px 0; } 60% { translate: -5px 0; } 80% { translate: 3px 0; } }
+/* Étage franchi : le sceau 突破 s'abat sur la carte */
+.franchi { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 30; pointer-events: none; display: grid; place-items: center;
+  width: 190px; height: 190px; border: 7px solid var(--accent); color: var(--accent); border-radius: 50%; background: color-mix(in srgb, var(--carte) 70%, transparent);
+  font: 400 64px/1 var(--f-kanji); rotate: -12deg; animation: sceau .5s cubic-bezier(.2,1.7,.4,1) both; box-shadow: 0 0 0 4px var(--carte), 0 0 0 7px var(--accent); }
+.franchi small { display: block; font: 400 20px var(--f-chiffre); letter-spacing: .2em; text-align: center; margin-top: -6px; }
+@keyframes sceau { from { scale: 3; opacity: 0; } }
+
+/* Le champ de saisie partagé (Jaquette, Silhouette) */
+.saisie { display: flex; gap: 0; margin-top: 18px; }
+.saisie input { flex: 1; min-width: 0; font: 700 20px var(--f-txt); letter-spacing: .06em; padding: 10px 14px; background: var(--carte2); color: var(--encre); border: 3px solid var(--encre); border-right: 0; outline: none; text-transform: uppercase; }
+.saisie input::placeholder { color: var(--doux); text-transform: none; letter-spacing: 0; font-weight: 600; }
+.saisie button { font: 400 16px var(--f-titre); background: var(--encre); color: var(--sur-encre); border: 3px solid var(--encre); padding: 0 18px; cursor: pointer; }
+.saisie.non input { border-color: var(--accent); animation: secoue .35s; }
+
+/* ── La tour ── */
+.tour { position: relative; display: flex; flex-direction: column-reverse; padding: 18px 16px 18px 10px; gap: 4px; margin-right: 6px; }
+.tour .niv { position: relative; flex: 1; display: grid; grid-template-columns: 22px 1fr; align-items: center; }
+.tour .niv span { font: 400 15px var(--f-chiffre); color: var(--doux); text-align: right; padding-right: 6px; }
+.tour .niv i { display: block; height: 100%; background: var(--carte); border: 2px solid var(--encre); opacity: .55; transition: background .35s, opacity .35s; }
+.tour .niv.fait i { background: var(--encre); opacity: 1; }
+.tour .niv.ici i { background: var(--or); opacity: 1; box-shadow: var(--sh-s); }
+.tour .niv.ici span { color: var(--encre); font-size: 18px; }
+.tour .niv.sommet i { border-style: dashed; }
+.tour .niv.sommet::after { content: '頂'; position: absolute; right: 12px; top: 50%; translate: 0 -50%; font: 400 15px var(--f-kanji); color: var(--accent); }
+body.nuit .tour .niv i { opacity: .35; }
+body.nuit .tour .niv.fait i { background: #2b3352; border-color: #4a5680; opacity: 1; }
+body.nuit .tour .niv.ici i { box-shadow: 0 0 14px #f2c14e88, var(--sh-s); }
+/* Les grimpeurs : soi et deux autres, posés sur le côté de leur étage */
+.grimpeur { position: absolute; left: 30px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--encre); background: var(--carte) center/cover; transition: bottom .7s cubic-bezier(.3,1.4,.5,1); z-index: 2; box-shadow: 2px 2px 0 var(--ombre); }
+.grimpeur.moi { width: 32px; height: 32px; left: 56px; border-color: var(--or); border-width: 3px; z-index: 3; }
+
+/* ════════════════ LES ÉPREUVES ════════════════ */
+
+/* 結 LIAISON — des fils d'encre, tracés pour de bon */
+.li { --lw: clamp(130px, 19vh, 200px); position: relative; display: grid; gap: 9vh; touch-action: none; }
+.li .rang { display: grid; grid-template-columns: repeat(5, var(--lw)); gap: 24px; }
+.li .b { position: relative; display: grid; justify-items: center; gap: 6px; background: var(--carte2); border: 3px solid var(--encre); padding: 8px 8px 9px; cursor: pointer; box-shadow: var(--sh-s); transition: translate .12s, box-shadow .12s, background .2s; }
+.li .b:hover { translate: -2px -2px; box-shadow: 5px 5px 0 var(--ombre); }
+.li .b img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border: 2px solid var(--encre); display: block; pointer-events: none; }
+.li .b strong { font: 700 15px/1.1 var(--f-txt); text-align: center; min-height: 2.2em; display: grid; place-items: center; }
+.li .an .b { padding: 14px 8px; }
+.li .an .b strong { font: 400 34px/1 var(--f-chiffre); min-height: 0; }
+.li .b::after { content: ''; position: absolute; left: 50%; translate: -50% 0; width: 12px; height: 12px; border-radius: 50%; background: var(--encre); border: 2px solid var(--carte); }
+.li .haut .b::after { bottom: -9px; }
+.li .an .b::after { top: -9px; }
+.li .b.sel { background: var(--or); translate: -2px -2px; box-shadow: 5px 5px 0 var(--ombre); }
+.li .b.lie { cursor: default; background: var(--carte); opacity: .8; }
+.li .b.lie:hover { translate: 0 0; box-shadow: var(--sh-s); }
+.li .b.non { background: var(--accent); color: var(--sur-encre); animation: secoue .35s; }
+.li svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.li path { fill: none; stroke: var(--encre); stroke-width: 4; stroke-linecap: round; stroke-dasharray: var(--l); stroke-dashoffset: var(--l); animation: trait .14s ease-out forwards; }
+@keyframes trait { to { stroke-dashoffset: 0; } }
+
+/* 字 WORDLE — des tampons qui tombent, case par case */
+.wd { display: grid; justify-items: center; gap: 14px; }
+.wd .indice { font: 700 14px var(--f-txt); letter-spacing: .18em; text-transform: uppercase; color: var(--doux); }
+.wd .grille { display: grid; gap: 7px; }
+.wd .ligne { display: grid; grid-auto-flow: column; gap: 7px; }
+.wd .c { width: 58px; height: 58px; display: grid; place-items: center; font: 400 34px/1 var(--f-chiffre); background: var(--carte2); border: 3px solid color-mix(in srgb, var(--encre) 30%, transparent); }
+.wd .c.plein { border-color: var(--encre); animation: frappe .12s; }
+@keyframes frappe { 50% { scale: 1.1; } }
+.wd .c.ok, .wd .c.mi, .wd .c.no { border-color: var(--encre); color: var(--sur-encre); animation: retourne .45s both; animation-delay: calc(var(--k) * 110ms); box-shadow: 2px 2px 0 var(--ombre); }
+.wd .c.ok { background: var(--bon); }
+.wd .c.mi { background: var(--or); color: #111; }
+.wd .c.no { background: var(--doux); }
+@keyframes retourne { 0% { rotate: x 0deg; background: var(--carte2); color: var(--encre); } 49% { rotate: x 90deg; background: var(--carte2); color: var(--encre); } 50% { rotate: x 90deg; } 100% { rotate: x 0deg; } }
+.wd .ligne.non { animation: secoue .35s; }
+.wd .clavier { display: grid; gap: 5px; margin-top: 4px; }
+.wd .clavier div { display: flex; gap: 5px; justify-content: center; }
+.wd .clavier button { min-width: 34px; height: 40px; font: 400 18px var(--f-chiffre); background: var(--carte2); color: var(--encre); border: 2px solid var(--encre); cursor: pointer; box-shadow: 2px 2px 0 var(--ombre); }
+.wd .clavier button.large { min-width: 70px; font-size: 14px; }
+.wd .clavier button.ok { background: var(--bon); color: #fff; }
+.wd .clavier button.mi { background: var(--or); color: #111; }
+.wd .clavier button.no { background: var(--doux); color: var(--carte); opacity: .7; }
+
+/* 的 CIBLE — un avis de recherche, et un tampon sur la cible */
+.ci { display: grid; grid-template-columns: 220px 1fr; gap: 26px; align-items: center; }
+.ci .avis { background: var(--carte2); border: 3px solid var(--encre); box-shadow: var(--sh-s); padding: 14px 12px 16px; text-align: center; transform: rotate(-1.5deg); }
+.ci .avis .h { font: 400 15px var(--f-titre); background: var(--accent); color: var(--sur-encre); padding: 4px 0; letter-spacing: .1em; }
+.ci .avis .n { font: 400 40px/1 var(--f-chiffre); margin: 16px 0 4px; letter-spacing: .03em; word-break: break-word; }
+.ci .avis .n.change { animation: tampon .4s cubic-bezier(.2,1.6,.4,1); }
+.ci .avis .s { font: 700 12px var(--f-txt); letter-spacing: .16em; text-transform: uppercase; color: var(--doux); }
+.ci .avis .pips { display: flex; justify-content: center; gap: 6px; margin-top: 14px; }
+.ci .avis .pips i { width: 14px; height: 14px; border: 2px solid var(--encre); border-radius: 50%; }
+.ci .avis .pips i.ok { background: var(--accent); }
+.ci .grille { --cw: clamp(70px, min(calc((100vh - 300px) / 3 * .643), calc((min(100vw - 210px, 1620px) - 400px) / 7)), 165px); display: grid; grid-template-columns: repeat(7, var(--cw)); gap: 9px; }
+.ci .p { position: relative; width: var(--cw); aspect-ratio: 225/350; border: 2px solid var(--encre); background: var(--carte2) center/cover; cursor: pointer; transition: translate .1s, filter .3s; }
+.ci .p:hover { translate: 0 -3px; box-shadow: 3px 3px 0 var(--ombre); }
+.ci .p.pris { cursor: default; }
+.ci .p.pris::before, .re .p.ok::before { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / .6); animation: voile .3s ease-out both; }
+@keyframes voile { from { opacity: 0; } }
+.ci .p.pris::after { content: '的'; position: absolute; inset: 18% 6%; display: grid; place-items: center; border: 4px solid var(--accent); border-radius: 50%; color: var(--accent); font: 400 calc(var(--cw) * .38)/1 var(--f-kanji); background: color-mix(in srgb, var(--carte) 15%, transparent); rotate: -14deg; animation: sceau .35s cubic-bezier(.2,1.7,.4,1) both; filter: none; }
+.ci .p.non { animation: secoue .35s; outline: 3px solid var(--accent); outline-offset: -3px; }
+
+/* 暦 FRISE — on pose les jaquettes sur une ligne du temps */
+.fr { --jw: clamp(110px, 16vh, 180px); display: grid; gap: 3.5vh; justify-items: center; }
+.fr .tas { display: flex; gap: 18px; min-height: calc(var(--jw) * 1.5 + 50px); }
+.fr .j { width: var(--jw); background: var(--carte2); border: 3px solid var(--encre); padding: 6px; box-shadow: var(--sh-s); cursor: pointer; transition: translate .12s, box-shadow .12s; display: grid; gap: 5px; }
+.fr .j:hover { translate: -2px -2px; box-shadow: 5px 5px 0 var(--ombre); }
+.fr .j img { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; border: 2px solid var(--encre); }
+.fr .j b { font: 700 13px/1.1 var(--f-txt); text-align: center; min-height: 2.2em; display: grid; place-items: center; }
+.fr .j.vide { visibility: hidden; }
+.fr .ligne { position: relative; display: grid; grid-template-columns: repeat(5, calc(var(--jw) + 16px)); gap: 14px; padding-top: 22px; }
+.fr .ligne::before { content: ''; position: absolute; left: -30px; right: -30px; top: 8px; height: 4px; background: var(--encre); }
+.fr .ligne::after { content: '▶'; position: absolute; right: -44px; top: -3px; font-size: 22px; color: var(--encre); }
+.fr .fente { position: relative; display: grid; justify-items: center; gap: 4px; }
+.fr .fente::before { content: ''; position: absolute; top: -21px; width: 16px; height: 16px; border-radius: 50%; background: var(--carte); border: 3px solid var(--encre); }
+.fr .fente .vide { width: var(--jw); height: calc(var(--jw) * 1.5 + 50px); border: 3px dashed color-mix(in srgb, var(--encre) 35%, transparent); display: grid; place-items: center; font: 400 26px var(--f-chiffre); color: var(--doux); }
+.fr .fente .an { font: 400 26px/1 var(--f-chiffre); color: var(--accent); min-height: 26px; }
+.fr .fente .an.pose { animation: tampon .35s cubic-bezier(.2,1.6,.4,1); }
+.fr .fente.juste .j { border-color: var(--bon); box-shadow: 3px 3px 0 var(--bon); cursor: default; }
+.fr .fente.faux .j { border-color: var(--accent); animation: secoue .35s; }
+.fr .aide { font: 700 13px var(--f-txt); letter-spacing: .14em; text-transform: uppercase; color: var(--doux); }
+/* Trois façons de jouer la Frise, au choix sous l'épreuve */
+.fr .variantes { display: flex; gap: 6px; }
+.fr .variantes button { font: 700 11px var(--f-txt); letter-spacing: .12em; text-transform: uppercase; padding: 5px 10px; background: transparent; color: var(--doux); border: 2px solid color-mix(in srgb, var(--encre) 30%, transparent); cursor: pointer; }
+.fr .variantes button.on { background: var(--encre); color: var(--sur-encre); border-color: var(--encre); }
+
+/* 換 ÉCHANGE — les cinq sont déjà sur la ligne, on en échange deux */
+.fr-ech { --jw: clamp(140px, min(25vh, calc((100vw - 420px) / 5.6)), 230px); gap: 3vh; }
+.fr-ech .ligne { padding-top: 26px; }
+.fr-ech .j { transition: translate .15s, box-shadow .15s, outline-color .15s; outline: 4px solid transparent; outline-offset: 3px; }
+.fr-ech .j.choisi { translate: 0 -12px; box-shadow: 6px 14px 0 var(--ombre); outline-color: var(--or); }
+.fr-ech .fente.juste .j { translate: 0 0; }
+.fr-ech .valider { font: 400 20px var(--f-titre); padding: 10px 34px 8px; background: var(--encre); color: var(--sur-encre); border: 0; box-shadow: var(--sh-s); cursor: pointer; transition: translate .12s, box-shadow .12s; }
+.fr-ech .valider:hover { translate: -2px -2px; box-shadow: 5px 5px 0 var(--ombre); }
+.fr-ech .valider:disabled { opacity: .4; cursor: default; translate: 0 0; }
+
+/* 挿 INSERTION — une série en main, on clique où elle s'insère sur la ligne */
+.fr-ins { --jw: clamp(130px, 22vh, 200px); --jp: clamp(96px, min(16vh, calc((100vw - 700px) / 5.6)), 150px); gap: 3vh; }
+.fr-ins .main { display: grid; justify-items: center; gap: 8px; min-height: calc(var(--jw) * 1.5 + 70px); align-content: end; }
+.fr-ins .main .j { cursor: default; rotate: -2deg; animation: flotte 2.4s ease-in-out infinite alternate; box-shadow: 8px 10px 0 var(--ombre); }
+.fr-ins .main .j:hover { translate: 0 0; }
+@keyframes flotte { to { translate: 0 -8px; rotate: 1deg; } }
+.fr-ins .restant { font: 700 12px var(--f-txt); letter-spacing: .16em; text-transform: uppercase; color: var(--doux); }
+.fr-ins .ligne-ins { position: relative; display: flex; align-items: center; gap: 10px; padding: 0 34px; min-height: calc(var(--jp) * 1.5 + 80px); }
+.fr-ins .ligne-ins::before { content: ''; position: absolute; left: 0; right: 0; top: calc(50% - 14px); height: 4px; background: var(--encre); }
+.fr-ins .ligne-ins::after { content: '▶'; position: absolute; right: -14px; top: calc(50% - 27px); font-size: 22px; color: var(--encre); }
+.fr-ins .posee { position: relative; z-index: 1; display: grid; justify-items: center; gap: 6px; }
+.fr-ins .posee .j { width: var(--jp); cursor: default; }
+.fr-ins .posee .j b { font-size: 11px; }
+.fr-ins .posee .j:hover { translate: 0 0; box-shadow: var(--sh-s); }
+.fr-ins .posee .an { font: 400 24px/1 var(--f-chiffre); color: var(--accent); }
+.fr-ins .posee .an.pose { animation: tampon .35s cubic-bezier(.2,1.6,.4,1); }
+.fr-ins .trou { position: relative; z-index: 1; flex: none; width: 46px; height: 46px; margin-top: -28px; border-radius: 50%; border: 3px dashed var(--encre); background: var(--carte); color: var(--encre); font: 400 26px/1 var(--f-chiffre); display: grid; place-items: center; cursor: pointer; transition: scale .15s, background .15s, color .15s; }
+.fr-ins .trou:hover { scale: 1.25; background: var(--or); border-style: solid; color: #111; }
+.fr-ins .trou.faux { border-color: var(--accent); color: var(--accent); background: var(--carte); opacity: .5; cursor: default; scale: 1; animation: secoue .35s; }
+.fr-ins .trou.faux span { font-size: 0; } .fr-ins .trou.faux span::before { content: '✕'; font-size: 20px; }
+
+/* 表 JAQUETTE — un détail qui se dézoome */
+.jq { display: grid; justify-items: center; }
+.jq .cadre { width: 300px; aspect-ratio: 2/3; border: 4px solid var(--encre); overflow: hidden; background: #000; box-shadow: var(--sh); position: relative; }
+.jq .cadre img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(var(--z)); transform-origin: var(--ox) var(--oy); transition: transform var(--t) linear, filter .5s; }
+.jq .cadre .nomfin { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px; background: var(--encre); color: var(--sur-encre); font: 400 18px var(--f-titre); text-align: center; translate: 0 100%; transition: translate .4s cubic-bezier(.2,1.4,.4,1); }
+.jq .cadre.trouve .nomfin { translate: 0 0; }
+.jq .saisie { width: 420px; }
+.jq .zoom { margin-top: 10px; font: 700 12px var(--f-txt); letter-spacing: .16em; text-transform: uppercase; color: var(--doux); }
+
+/* 対 PAIRES — des cartes au dos marqué, retournées deux par deux */
+.pa { --pw: clamp(100px, min(215px, calc((100vw - 560px) / 6), calc((100vh - 420px) / 2 / 1.556)), 215px); display: grid; grid-template-columns: repeat(6, var(--pw)); gap: 16px; perspective: 1100px; }
+.pa .k { position: relative; width: var(--pw); aspect-ratio: 225/350; cursor: pointer; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3,1.3,.5,1); }
+.pa .k.vue { transform: rotateY(180deg); }
+.pa .k > div { position: absolute; inset: 0; backface-visibility: hidden; border: 3px solid var(--encre); box-shadow: var(--sh-s); }
+.pa .dos { display: grid; place-items: center; background: repeating-linear-gradient(45deg, transparent 0 7px, color-mix(in srgb, var(--encre) 8%, transparent) 7px 9px), var(--carte2); }
+.pa .dos span { font: 400 calc(var(--pw) * .36)/1 var(--f-kanji); color: var(--accent); }
+.pa .face { transform: rotateY(180deg); background: var(--carte2) center/cover; }
+.pa .face b { position: absolute; left: -3px; right: -3px; bottom: -3px; background: var(--encre); color: var(--sur-encre); font: 700 11px/1.15 var(--f-txt); letter-spacing: .06em; text-transform: uppercase; text-align: center; padding: 4px 2px; opacity: 0; transition: opacity .3s; }
+.pa .k.pair .face { border-color: var(--bon); box-shadow: 3px 3px 0 var(--bon); }
+.pa .k.pair .face b { opacity: 1; background: var(--bon); }
+.pa .k.pair { cursor: default; }
+
+/* 影 SILHOUETTE — l'ombre, puis la couleur */
+.si { display: grid; justify-items: center; }
+.si .scene { position: relative; width: 420px; height: 400px; display: grid; place-items: center; overflow: hidden; border: 3px solid var(--encre);
+  background: radial-gradient(circle at 50% 45%, var(--or) 0 30%, color-mix(in srgb, var(--or) 50%, var(--carte)) 52%, var(--carte2) 75%); }
+body.nuit .si .scene { background: radial-gradient(circle at 50% 45%, #f2c14e 0 22%, #6b5420 45%, var(--carte) 72%); }
+.si .scene::before { content: ''; position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--carte) 25%, transparent) 0 6deg, transparent 6deg 14deg); animation: tourne 40s linear infinite; }
+@keyframes tourne { to { rotate: 360deg; } }
+.si .scene img { position: relative; max-width: 92%; max-height: 92%; filter: brightness(0) drop-shadow(0 0 0 transparent); transition: filter .7s ease, scale .7s cubic-bezier(.2,1.5,.4,1); }
+.si .scene.trouve img { filter: brightness(1) drop-shadow(4px 4px 0 var(--ombre)); scale: 1.04; }
+.si .scene .nomfin { position: absolute; bottom: 14px; left: 50%; translate: -50% 0; background: var(--encre); color: var(--sur-encre); padding: 6px 18px; font: 400 20px var(--f-titre); opacity: 0; transition: opacity .4s .3s; }
+.si .scene.trouve .nomfin { opacity: 1; }
+.si .saisie { width: 420px; }
+
+/* ════════════════ LES QUATRE TOURS ════════════════
+   Même balisage pour les quatre (quinze .niv, des .grimpeur) : seule la
+   classe de .tour change. Les grimpeurs se calent sur le centre de leur
+   .niv, quelle que soit sa forme. */
+
+/* 塔 PAGODE — chaque étage un toit, la tour s'affine en montant */
+.tour.t-pagode .niv { padding-inline: calc(var(--n) * 1.6px); }
+.tour.t-pagode .niv i { clip-path: polygon(10% 0, 90% 0, 100% 34%, 86% 34%, 86% 100%, 14% 100%, 14% 34%, 0 34%); border: 0; background: color-mix(in srgb, var(--encre) 18%, var(--carte)); opacity: 1; }
+.tour.t-pagode .niv.fait i { background: var(--encre); }
+.tour.t-pagode .niv.ici i { background: var(--or); box-shadow: none; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--or) 70%, transparent)); }
+.tour.t-pagode .niv.sommet i { clip-path: polygon(50% 0, 100% 60%, 84% 60%, 84% 100%, 16% 100%, 16% 60%, 0 60%); background: var(--accent); }
+.tour.t-pagode .niv.sommet::after { display: none; }
+body.nuit .tour.t-pagode .niv.fait i { background: #2b3352; }
+
+/* 線 LE FIL — une ligne, quinze nœuds ; l'étage courant est un anneau d'or */
+.tour.t-fil::before { content: ''; position: absolute; top: 30px; bottom: 30px; left: 47px; width: 3px; background: color-mix(in srgb, var(--encre) 30%, transparent); }
+.tour.t-fil .niv i { width: 12px; height: 12px; justify-self: start; margin-left: 11px; border-radius: 50%; border: 2px solid var(--encre); background: var(--carte); opacity: 1; position: relative; z-index: 1; }
+.tour.t-fil .niv.fait i { background: var(--encre); }
+.tour.t-fil .niv.ici i { width: 22px; height: 22px; margin-left: 6px; background: var(--or); border-width: 3px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--or) 30%, transparent); animation: pouls 1.4s ease-in-out infinite; }
+.tour.t-fil .niv.sommet i { border-radius: 0; rotate: 45deg; border-color: var(--accent); }
+.tour.t-fil .niv.sommet::after { right: 18px; }
+@keyframes pouls { 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--or) 0%, transparent); } }
+.tour.t-fil .grimpeur { left: 66px; }
+.tour.t-fil .grimpeur.moi { left: 74px; }
+
+/* 墨 LA JAUGE — un tube que l'encre (ou l'or, la nuit) remplit en montant */
+.tour.t-jauge::before { content: ''; position: absolute; top: 18px; bottom: 18px; left: 92px; width: 30px; border: 3px solid var(--encre); background: var(--carte); box-shadow: var(--sh-s); }
+.tour.t-jauge .remplissage { position: absolute; left: 95px; width: 24px; bottom: 21px; background: repeating-linear-gradient(-45deg, transparent 0 6px, #ffffff22 6px 9px), var(--encre); transition: height .8s cubic-bezier(.3,1.3,.5,1); }
+body.nuit .tour.t-jauge .remplissage { background: repeating-linear-gradient(-45deg, transparent 0 6px, #0002 6px 9px), var(--or); box-shadow: 0 0 16px #f2c14e66; }
+.tour.t-jauge .remplissage::before { content: ''; position: absolute; left: -3px; right: -3px; top: -4px; height: 4px; background: var(--or); }
+.tour.t-jauge { padding-right: 4px; }
+.tour.t-jauge .niv { grid-template-columns: 1fr; }
+.tour.t-jauge .niv span { position: absolute; right: 0; top: 50%; translate: 0 -50%; padding: 0; }
+.tour.t-jauge .niv i { background: none; border: 0; border-top: 2px solid color-mix(in srgb, var(--encre) 40%, transparent); height: 0; width: 7px; justify-self: start; margin-left: 75px; opacity: 1; }
+.tour.t-jauge .niv.ici i { background: none; box-shadow: none; border-top: 3px solid var(--accent); width: 12px; margin-left: 70px; }
+.tour.t-jauge .niv.ici span { color: var(--accent); }
+.tour.t-jauge .grimpeur { left: 70px; }
+.tour.t-jauge .grimpeur.moi { left: 76px; }
+.tour.t-jauge .niv.sommet::after { display: none; }
+.tour.t-jauge .niv.sommet span { color: var(--accent); }
+.tour .remplissage { display: none; }
+.tour.t-jauge .remplissage { display: block; }
+
+/* ════════ LE VOL — une carte choisie file jusqu'à sa place ════════
+   Une traînée d'or entre les deux points, puis la carte qui atterrit avec un
+   dépassement. Joué en Web Animations : rien à défaire dans le DOM. */
+.trainee { position: fixed; height: 10px; transform-origin: 0 50%; z-index: 40; pointer-events: none; border-radius: 6px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--or) 70%, transparent) 60%, var(--or)); filter: blur(.5px); }
+
+/* Liaison : le fil qu'on tire à la souris */
+.li path.tire { stroke: var(--or); stroke-width: 5; stroke-dasharray: 2 9; animation: none; stroke-dashoffset: 0; }
+
+/* ════════════════ LES CINQ ÉPREUVES REFAITES ════════════════ */
+
+/* 名 DEVINE LE PERSO — cinq polaroïds penchés, un champ sous chacun */
+.dv { --dw: clamp(120px, min(232px, calc((100vw - 520px) / 5), calc((100vh - 500px) / 1.556)), 232px); display: grid; grid-template-columns: repeat(5, var(--dw)); gap: 22px; }
+.dv .pol { display: grid; gap: 10px; background: var(--carte2); border: 3px solid var(--encre); box-shadow: var(--sh-s); padding: 8px 8px 10px; rotate: var(--r); transition: rotate .4s cubic-bezier(.3,1.5,.5,1), translate .2s; }
+.dv .pol:nth-child(odd) { --r: -1.6deg; } .dv .pol:nth-child(even) { --r: 1.3deg; }
+.dv .pol:focus-within { --r: 0deg; translate: 0 -6px; box-shadow: 5px 9px 0 var(--ombre); }
+.dv .pol .im { aspect-ratio: 225/350; background: center/cover; border: 2px solid var(--encre); position: relative; overflow: hidden; }
+.dv .pol input { width: 100%; font: 700 15px var(--f-txt); text-align: center; letter-spacing: .05em; text-transform: uppercase; padding: 8px 6px; background: var(--carte); color: var(--encre); border: 2px solid var(--encre); outline: none; }
+.dv .pol input:focus { border-color: var(--or); box-shadow: inset 0 -3px 0 var(--or); }
+.dv .pol.ok { --r: 0deg; }
+.dv .pol.ok input { background: var(--bon); color: #fff; border-color: var(--bon); }
+.dv .pol.ok .im::after { content: '名'; position: absolute; right: 6px; top: 6px; width: 38px; height: 38px; display: grid; place-items: center; border: 3px solid var(--bon); border-radius: 50%; color: var(--bon); background: var(--carte); font: 400 20px/1 var(--f-kanji); rotate: 12deg; animation: sceau .35s cubic-bezier(.2,1.7,.4,1) both; }
+.dv .pol.non { animation: secoue .35s; }
+.dv .pol.non input { border-color: var(--accent); }
+
+/* 眼 L'ŒIL — on mémorise, ça se retourne, on retrouve */
+.oe { --ow: clamp(110px, min(206px, calc((100vw - 560px) / 6), calc((100vh - 550px) / 1.556)), 206px); display: grid; justify-items: center; gap: 26px; perspective: 1100px; }
+.oe .rang { display: grid; grid-template-columns: repeat(6, var(--ow)); gap: 16px; }
+.oe .k { position: relative; aspect-ratio: 225/350; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3,1.3,.5,1); cursor: pointer; }
+.oe .k.dos { transform: rotateY(180deg); }
+.oe .k > div { position: absolute; inset: 0; backface-visibility: hidden; border: 3px solid var(--encre); box-shadow: var(--sh-s); }
+.oe .k .f { background: center/cover; }
+.oe .k .d { transform: rotateY(180deg); display: grid; place-items: center; background: radial-gradient(circle, transparent 30%, color-mix(in srgb, var(--encre) 7%, transparent) 31% 33%, transparent 34%) 0 0 / 26px 26px, var(--carte2); }
+.oe .k .d span { font: 400 calc(var(--ow) * .34)/1 var(--f-kanji); color: var(--encre); opacity: .8; }
+.oe .k .d b { position: absolute; top: 6px; left: 8px; font: 400 20px var(--f-chiffre); color: var(--doux); }
+.oe .k.trouve .f { border-color: var(--bon); box-shadow: 3px 3px 0 var(--bon); }
+.oe .k.non .d { background: var(--accent); }
+.oe .k.non .d span { color: var(--sur-encre); }
+.oe .bas { display: flex; align-items: center; gap: 18px; min-height: 96px; }
+.oe .compte { position: relative; width: 84px; height: 84px; display: grid; place-items: center; }
+.oe .compte svg { position: absolute; inset: 0; rotate: -90deg; }
+.oe .compte circle { fill: none; stroke: var(--encre); stroke-width: 6; stroke-dasharray: 239; stroke-dashoffset: var(--o, 0); transition: stroke-dashoffset 1s linear; }
+.oe .compte b { font: 400 40px/1 var(--f-chiffre); }
+.oe .memo { font: 400 30px var(--f-kanji); color: var(--accent); }
+.oe .memo small { display: block; font: 700 12px var(--f-txt); letter-spacing: .2em; color: var(--doux); text-transform: uppercase; }
+.oe .ou { display: flex; align-items: center; gap: 14px; background: var(--encre); color: var(--sur-encre); padding: 8px 18px 8px 8px; box-shadow: var(--sh-s); }
+.oe .ou .v { width: 58px; height: 80px; background: center/cover; border: 2px solid var(--sur-encre); }
+.oe .ou b { font: 400 30px/1 var(--f-chiffre); letter-spacing: .03em; }
+.oe .ou small { display: block; font: 700 12px var(--f-txt); letter-spacing: .2em; text-transform: uppercase; opacity: .7; }
+.oe .ou.change { animation: tampon .35s cubic-bezier(.2,1.6,.4,1); }
+.oe .serie { display: flex; gap: 6px; }
+.oe .serie i { width: 14px; height: 14px; border: 2px solid var(--encre); rotate: 45deg; }
+.oe .serie i.ok { background: var(--bon); border-color: var(--bon); }
+
+/* 探 RECHERCHE — le nom de la série au tampon, trois à débusquer */
+.re { --rw: clamp(70px, min(calc((100vh - 300px) / 3 * .643), calc((min(100vw - 210px, 1620px) - 410px) / 7)), 165px); display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; }
+.re .tete { width: 230px; display: grid; justify-items: center; gap: 14px; }
+.re .tete .tamp { border: 4px solid var(--accent); color: var(--accent); padding: 12px 16px; font: 400 26px/1.05 var(--f-titre); text-align: center; rotate: -4deg; background: var(--carte2); box-shadow: 0 0 0 3px var(--carte2), 0 0 0 5px var(--accent); }
+.re .tete .cpt { font: 400 56px/1 var(--f-chiffre); }
+.re .tete .cpt small { font-size: 26px; color: var(--doux); }
+.re .grille { display: grid; grid-template-columns: repeat(7, var(--rw)); gap: 9px; }
+.re .p { position: relative; aspect-ratio: 225/350; border: 2px solid var(--encre); background: center/cover; cursor: pointer; transition: translate .1s, filter .3s; }
+.re .p:hover { translate: 0 -3px; box-shadow: 3px 3px 0 var(--ombre); }
+.re .p.ok::after { content: '探'; position: absolute; inset: 20% 8%; display: grid; place-items: center; border: 4px solid var(--bon); border-radius: 50%; color: var(--bon); font: 400 calc(var(--rw) * .36)/1 var(--f-kanji); background: color-mix(in srgb, var(--carte) 15%, transparent); rotate: -12deg; animation: sceau .35s cubic-bezier(.2,1.7,.4,1) both; }
+.re .p.non { animation: secoue .35s; filter: grayscale(1) brightness(.6); cursor: default; }
+
+/* 順 ORDRE CHRONOLOGIQUE — une pellicule à remplir */
+.or { --ow: clamp(190px, min(32vh, calc((100vw - 370px) / 5)), 340px); --sw: calc(var(--ow) * .7); display: grid; justify-items: center; gap: 4vh; }
+.carte:has(.or) { max-width: 1760px; }
+/* 光 LE THÈME — un bouton au-dessus de la tour : soleil sur papier, lune la nuit */
+.cote { display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+.cote .tour { min-height: 0; }
+.theme { justify-self: center; margin: 12px 0 -6px; width: 42px; height: 42px; display: grid; place-items: center; background: var(--carte); color: var(--encre); border: 3px solid var(--encre); box-shadow: 3px 3px 0 var(--ombre); cursor: pointer; position: relative; overflow: hidden; transition: translate .12s, box-shadow .12s; }
+.theme:hover { translate: -2px -2px; box-shadow: 5px 5px 0 var(--ombre); }
+.theme:active { translate: 1px 1px; box-shadow: 1px 1px 0 var(--ombre); }
+.theme svg { position: absolute; width: 22px; height: 22px; transition: translate .35s cubic-bezier(.3,1.4,.5,1), opacity .25s, rotate .35s; }
+body.papier .theme .lune, body.nuit .theme .soleil { translate: 0 30px; opacity: 0; rotate: 60deg; }
+body.nuit .theme { color: var(--or); }
+.or .tas { display: flex; gap: 16px; min-height: calc(var(--ow) * .5625 + 50px); }
+.or .op { width: var(--ow); background: var(--carte2); border: 3px solid var(--encre); padding: 6px; box-shadow: var(--sh-s); cursor: pointer; display: grid; gap: 6px; transition: translate .12s, box-shadow .12s; }
+.or .op:hover { translate: -2px -2px; box-shadow: 5px 5px 0 var(--ombre); }
+.or .op img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; border: 2px solid var(--encre); }
+.or .op b { font: 700 14px/1.1 var(--f-txt); text-align: center; }
+.or .op.vide { visibility: hidden; }
+.or .film { display: grid; grid-template-columns: repeat(5, var(--sw)); gap: 16px; padding: 42px 18px 30px; background: #111; position: relative; box-shadow: var(--sh); }
+.or .film::before, .or .film::after { content: ''; position: absolute; left: 8px; right: 8px; height: 10px; background: radial-gradient(circle at 50% 50%, var(--fond) 0 40%, transparent 45%) 0 0 / 22px 10px; }
+.or .film::before { top: 8px; } .or .film::after { bottom: 8px; }
+.or .case { position: relative; min-height: calc(var(--sw) * .5625 + 42px); display: grid; }
+.or .case .op b { font-size: 12px; }
+.or .case .vide { border: 2px dashed #ffffff33; display: grid; place-items: center; font: 400 34px var(--f-chiffre); color: #ffffff44; }
+.or .case .op { width: 100%; }
+.or .case.juste .op { border-color: var(--bon); box-shadow: 3px 3px 0 var(--bon); cursor: default; }
+.or .case.faux .op { border-color: var(--accent); animation: secoue .35s; }
+.or .case .rg { position: absolute; top: -21px; left: 0; font: 400 15px/1 var(--f-chiffre); color: var(--or); letter-spacing: .1em; }
+
+/* 綴 ANAGRAMME — des tuiles éparpillées, posées une à une */
+.an { display: grid; justify-items: center; gap: 46px; }
+.an .indice { font: 700 14px var(--f-txt); letter-spacing: .18em; text-transform: uppercase; color: var(--doux); }
+.an .fentes { display: flex; gap: 10px; }
+.an .fente { width: 74px; height: 86px; border-bottom: 5px solid var(--encre); display: grid; place-items: end center; padding-bottom: 6px; }
+.an .tas { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; max-width: 760px; min-height: 92px; }
+.an .t { width: 68px; height: 76px; display: grid; place-items: center; font: 400 44px/1 var(--f-chiffre); background: var(--carte2); color: var(--encre); border: 3px solid var(--encre); box-shadow: 3px 4px 0 var(--ombre); cursor: pointer; transition: translate .12s; }
+.an .t:hover { translate: 0 -4px; }
+.an .fente .t { rotate: 0deg; --y: 0px; }
+.an .t.vide { visibility: hidden; }
+.an .fentes.ok .t { background: var(--bon); color: #fff; border-color: var(--bon); animation: frappe .3s both; animation-delay: calc(var(--k) * 70ms); }
+.an .fentes.non { animation: secoue .35s; }
+.an .aide { font: 700 12px var(--f-txt); letter-spacing: .16em; text-transform: uppercase; color: var(--doux); }
+
+/* ════════ LES GROUPES DE LA TOUR ════════
+   Un groupe par étage occupé : trois visages collés au plus, puis « +x ».
+   Soi passe toujours en premier, cerclé d'or. */
+.tour { --gx: 24px; }
+.tour.t-pagode { --gx: 20px; }
+.tour.t-fil { --gx: 62px; }
+.tour.t-jauge { --gx: auto; }
+.tour.t-jauge .groupe { left: auto; right: calc(100% - 89px); }
+.groupe { position: absolute; left: var(--gx); display: flex; align-items: center; translate: 0 50%; z-index: 3; transition: bottom .7s cubic-bezier(.3,1.4,.5,1); }
+.groupe .av { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--encre); background: var(--carte) center/cover; box-shadow: 2px 2px 0 var(--ombre); position: relative; }
+.groupe .av + .av { margin-left: -11px; }
+.groupe .av.moi { width: 32px; height: 32px; border: 3px solid var(--or); z-index: 2; box-shadow: 0 0 0 2px var(--encre), 2px 2px 0 2px var(--ombre); }
+body.nuit .groupe .av.moi { box-shadow: 0 0 12px #f2c14e99, 0 0 0 2px #000; }
+.groupe .plus { position: relative; z-index: 3; margin-left: -7px; font: 400 15px/1 var(--f-chiffre); letter-spacing: .03em; background: var(--accent); color: #fff; border: 2px solid var(--encre); padding: 3px 5px 1px; rotate: -7deg; box-shadow: 2px 2px 0 var(--ombre); }
+.groupe.saute { animation: saute .65s cubic-bezier(.25,1.6,.45,1); }
+@keyframes saute { 0% { translate: 0 calc(50% + 44px); scale: .8; } 55% { scale: 1.18; } }
+.tour .niv.atteint i { animation: atteint .8s ease-out; }
+@keyframes atteint { 0% { filter: brightness(1.7); scale: 1.08; } 50% { filter: brightness(1.3); } }
+
+/* ════════ L'IMPACT — ce qui se passe sous le doigt ════════
+   Tout est posé sur <body> en position fixe : les cartes ont des
+   overflow et des transform qui couperaient les éclats. */
+.fx { position: fixed; pointer-events: none; z-index: 70; }
+.fx-flash { background: var(--c, #fff); mix-blend-mode: normal; }
+.fx-anneau { border-radius: 50%; border: 5px solid var(--c); translate: -50% -50%; }
+.fx-eclat { width: 7px; height: 18px; background: var(--c); translate: -50% -50%; box-shadow: 1px 1px 0 var(--ombre); }
+.fx-trait { height: 4px; background: var(--c); transform-origin: 0 50%; translate: 0 -50%; border-radius: 2px; }
+.fx-croix { translate: -50% -50%; font: 400 64px/1 var(--f-titre); color: var(--accent); text-shadow: 3px 3px 0 var(--ombre); }
+
+/* ════════ LE PASSAGE D'ÉTAGE ════════
+   Le sceau s'abat, la scène encaisse, puis une bande d'encre traverse
+   l'écran avec le numéro de l'étage suivant. La carte change dessous. */
+.passage { position: fixed; left: 0; right: 156px; top: 0; bottom: 58px; z-index: 60; pointer-events: none; overflow: hidden; display: grid; place-items: center; }
+.passage .bande { position: absolute; left: -25%; right: -25%; top: calc(50% - 85px); height: 170px; display: flex; align-items: center; justify-content: center; gap: 26px; rotate: -5deg;
+  background: repeating-linear-gradient(90deg, transparent 0 60px, color-mix(in srgb, var(--or) 14%, transparent) 60px 64px), var(--encre); color: var(--sur-encre);
+  box-shadow: 0 10px 0 var(--accent), 0 -10px 0 var(--or); animation: bande 1s cubic-bezier(.7,0,.3,1) both; }
+.passage .bande .k { font: 400 84px/1 var(--f-kanji); color: var(--accent); }
+.passage .bande b { font: 400 150px/1 var(--f-chiffre); color: var(--or); letter-spacing: .02em; animation: chiffre 1s cubic-bezier(.2,1.6,.4,1) both; }
+.passage .bande small { font: 400 30px/1 var(--f-titre); letter-spacing: .2em; }
+@keyframes bande { 0% { translate: -100% 0; } 32%, 68% { translate: 0 0; } 100% { translate: 100% 0; } }
+@keyframes chiffre { 0%, 25% { scale: .3; opacity: 0; } 45% { scale: 1.2; opacity: 1; } 60% { scale: 1; } }
+.carte.sort { animation: carteSort2 .45s cubic-bezier(.6,0,.8,.4) both; }
+@keyframes carteSort2 { to { translate: 0 110px; scale: .9; opacity: 0; filter: blur(3px); } }
+#num.pop { display: inline-block; animation: numPop .5s cubic-bezier(.2,1.8,.4,1); color: var(--accent); }
+@keyframes numPop { from { scale: 2.2; } }
+.banc button.son { min-width: 64px; }
+
+/* ════════ 名 DEVINE — tampon, assombrissement, ampoules ════════ */
+.dv { padding-top: 50px; }
+.dv .pol { position: relative; }
+.dv .pol input { font: 700 21px var(--f-txt); letter-spacing: .06em; padding: 12px 8px 11px; border-width: 3px; }
+.dv .pol input::placeholder { color: var(--doux); }
+.dv .pol.ok .im::before { content: ''; position: absolute; inset: 0; background: #000; opacity: .58; animation: assombrir .35s ease-out both; }
+@keyframes assombrir { from { opacity: 0; } }
+.dv .pol.ok .im::after { content: '名'; right: auto; left: 50%; top: 50%; translate: -50% -50%; width: 66%; height: auto; aspect-ratio: 1; border-width: 6px; color: var(--bon); border-color: var(--bon);
+  background: color-mix(in srgb, #000 20%, transparent); font-size: calc(var(--dw) * .32); rotate: -12deg; box-shadow: 0 0 0 3px #0006, inset 0 0 0 3px #0006; }
+.dv .pol.joker .im::after { content: '灯'; color: var(--or); border-color: var(--or); }
+.dv .pol.joker input { background: var(--or); border-color: var(--or); color: #111; }
+.dv .amp { position: absolute; top: -54px; left: 50%; translate: -50% 0; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 3px solid var(--encre); background: var(--or); display: grid; place-items: center; cursor: pointer; z-index: 4;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--or) 35%, transparent), var(--sh-s); animation: ampEntre .55s cubic-bezier(.2,1.7,.4,1) both, ampFlotte 1.7s ease-in-out .55s infinite; }
+.dv .amp svg { width: 26px; height: 26px; fill: none; stroke: #111; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.dv .amp svg .ray { stroke-width: 2; animation: rayons 1.7s ease-in-out infinite; }
+.dv .amp:hover { scale: 1.14; background: #fff3c4; }
+@keyframes ampEntre { from { scale: 0; opacity: 0; rotate: -30deg; } }
+@keyframes ampFlotte { 50% { translate: -50% -6px; box-shadow: 0 0 0 11px color-mix(in srgb, var(--or) 0%, transparent), var(--sh-s); } }
+@keyframes rayons { 50% { opacity: .2; } }
+.dv .amp.part { animation: ampPart .38s ease-in both; }
+@keyframes ampPart { to { scale: 1.8; opacity: 0; } }
+
+/* 綴 Anagramme : une lettre déjà à sa place reste, en vert */
+.an .fente .t.juste { background: var(--bon); color: #fff; border-color: var(--bon); cursor: default; box-shadow: 3px 4px 0 var(--ombre); }
+
+/* ════════ LES PASSAGES D'ÉTAGE ════════ */
+/* 昇 MONTÉE — un compteur d'ascenseur, des lignes de vitesse qui tombent */
+.p-montee { background: radial-gradient(closest-side, color-mix(in srgb, var(--fond) 70%, transparent), transparent); }
+.p-montee .lignes { position: absolute; inset: 0; animation: lignesMontee 1.1s linear both;
+  background: repeating-linear-gradient(90deg, transparent 0 41px, var(--encre) 41px 43px, transparent 43px 113px, var(--or) 113px 117px, transparent 117px 172px, var(--encre) 172px 173px, transparent 173px 230px);
+  -webkit-mask-image: repeating-linear-gradient(180deg, transparent 0, #000 90px, transparent 170px, transparent 330px); mask-image: repeating-linear-gradient(180deg, transparent 0, #000 90px, transparent 170px, transparent 330px); opacity: .5; }
+@keyframes lignesMontee { 0% { opacity: 0; -webkit-mask-position: 0 0; mask-position: 0 0; } 15%, 78% { opacity: .55; } 100% { opacity: 0; -webkit-mask-position: 0 3300px; mask-position: 0 3300px; } }
+.p-montee .compteur { position: relative; width: 440px; height: 230px; overflow: hidden; background: #111; color: #f2ece0; border: 4px solid var(--or); box-shadow: 12px 12px 0 var(--ombre); animation: compteur 1.1s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes compteur { 0% { scale: .4; opacity: 0; rotate: -6deg; } 16% { scale: 1; opacity: 1; rotate: 0deg; } 80% { scale: 1; opacity: 1; } 100% { scale: 1.25; opacity: 0; } }
+.p-montee .rouleau { animation: rouleau 1.1s both; }
+@keyframes rouleau { 0%, 24% { translate: 0 -230px; filter: blur(0); animation-timing-function: cubic-bezier(.7,0,.6,1); } 46% { translate: 0 18px; filter: blur(3px); animation-timing-function: ease-out; } 58%, 100% { translate: 0 0; filter: blur(0); } }
+.p-montee .ligne-n { height: 230px; display: flex; align-items: center; justify-content: center; gap: 24px; }
+.p-montee .ligne-n b { font: 400 180px/1 var(--f-chiffre); color: var(--or); }
+.p-montee .ligne-n .k { font: 400 74px/1 var(--f-kanji); color: var(--accent); }
+.p-montee .fl { position: absolute; left: 50%; translate: -50% 0; font: normal 20px/1 var(--f-txt); color: var(--or); z-index: 2; animation: fleche .35s ease-in-out infinite alternate; }
+.p-montee .fl.h { top: 6px; } .p-montee .fl.b { bottom: 6px; opacity: .35; }
+@keyframes fleche { to { translate: -50% -5px; } }
+
+/* 墨 ENCRE — une tache part du sceau, couvre tout, puis remonte */
+.p-encre .tache { position: absolute; inset: 0; background: var(--encre); color: var(--sur-encre); display: flex; align-items: center; justify-content: center; gap: 28px; animation: tache 1.45s both; }
+@keyframes tache {
+  0% { clip-path: circle(0 at var(--x) var(--y)); translate: 0 0; animation-timing-function: cubic-bezier(.7,0,.3,1); }
+  26% { clip-path: circle(150% at var(--x) var(--y)); translate: 0 0; }
+  70% { clip-path: circle(150% at var(--x) var(--y)); translate: 0 0; animation-timing-function: cubic-bezier(.7,0,.3,1); }
+  100% { clip-path: circle(150% at var(--x) var(--y)); translate: 0 -105%; } }
+.p-encre .tache::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 60px; background: radial-gradient(40px 30px at 10% 0, var(--encre) 98%, transparent) , radial-gradient(28px 50px at 32% 0, var(--encre) 98%, transparent), radial-gradient(60px 24px at 55% 0, var(--encre) 98%, transparent), radial-gradient(22px 44px at 78% 0, var(--encre) 98%, transparent), radial-gradient(50px 28px at 94% 0, var(--encre) 98%, transparent); }
+.p-encre .tache .k { font: 400 110px/1 var(--f-kanji); color: var(--accent); animation: encreTxt 1.45s both; }
+.p-encre .tache b { font: 400 240px/1 var(--f-chiffre); color: var(--or); animation: encreTxt 1.45s both .05s; }
+.p-encre .tache small { font: 400 30px/1 var(--f-titre); letter-spacing: .2em; animation: encreTxt 1.45s both .1s; }
+@keyframes encreTxt { 0%, 18% { opacity: 0; scale: 1.7; filter: blur(6px); } 32% { opacity: 1; scale: 1; filter: blur(0); } }
+
+/* 門 PORTES — deux shôji se referment, un sceau sur la jointure, ils se rouvrent */
+.p-portes .porte { position: absolute; top: 0; bottom: 0; width: 50.5%; box-shadow: inset 0 0 0 5px var(--encre);
+  background: repeating-linear-gradient(90deg, transparent 0 116px, color-mix(in srgb, var(--encre) 75%, transparent) 116px 121px),
+    repeating-linear-gradient(0deg, transparent 0 156px, color-mix(in srgb, var(--encre) 75%, transparent) 156px 161px),
+    radial-gradient(var(--trame) 1px, transparent 1.4px) 0 0 / 9px 9px, var(--carte2); }
+.p-portes .porte.g { left: 0; animation: porteG 1.45s both; border-right: 6px solid var(--encre); }
+.p-portes .porte.d { right: 0; animation: porteD 1.45s both; border-left: 6px solid var(--encre); }
+@keyframes porteG { 0% { translate: -102% 0; animation-timing-function: cubic-bezier(.6,0,.9,.6); } 22% { translate: 0 0; } 24% { translate: 6px 0; } 26%, 72% { translate: 0 0; animation-timing-function: cubic-bezier(.5,0,.3,1); } 100% { translate: -102% 0; } }
+@keyframes porteD { 0% { translate: 102% 0; animation-timing-function: cubic-bezier(.6,0,.9,.6); } 22% { translate: 0 0; } 24% { translate: -6px 0; } 26%, 72% { translate: 0 0; animation-timing-function: cubic-bezier(.5,0,.3,1); } 100% { translate: 102% 0; } }
+.p-portes .sceau-porte { position: relative; z-index: 2; width: 230px; height: 230px; border-radius: 50%; border: 9px solid var(--accent); background: var(--carte); color: var(--accent);
+  box-shadow: 0 0 0 5px var(--carte), 0 0 0 9px var(--accent), 10px 10px 0 9px var(--ombre); display: grid; place-content: center; justify-items: center; rotate: -10deg; animation: sceauPorte 1.45s both; }
+.p-portes .sceau-porte span { font: 400 58px/1 var(--f-kanji); }
+.p-portes .sceau-porte b { font: 400 110px/.9 var(--f-chiffre); color: var(--encre); }
+@keyframes sceauPorte { 0%, 22% { scale: 2.6; opacity: 0; } 30% { scale: .94; opacity: 1; } 36%, 66% { scale: 1; opacity: 1; } 74%, 100% { scale: 1.1; opacity: 0; } }
+</style>
+</head>
+<body class="papier">
+
+<div id="scene">
+  <div class="plateau">
+    <div class="filigrane" id="filigrane"></div>
+    <div class="entete">
+      <div class="etage"><span class="k">階</span><b id="num">1</b><small>/ 15</small></div>
+      <div class="titre"><div class="nom" id="nom"></div><div class="consigne" id="consigne"></div></div>
+      <div class="etat"><span class="penal" id="penal">+1 s</span></div>
+    </div>
+    <div class="zone" id="zone"></div>
+  </div>
+  <div class="cote">
+    <button class="theme" id="theme" type="button" title="Thème clair / sombre">
+      <svg class="soleil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      <svg class="lune" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+    </button>
+    <div class="tour" id="tour"></div>
+  </div>
+</div>
+
+<div class="banc" id="banc"></div>
+
+<script id="donnees" type="application/json">{"liaison":[[{"nom":"Samurai Champloo","an":2004,"img":"/animepic/samurai-champloo.webp"},{"nom":"Madoka Magica","an":2011,"img":"/animepic/madoka-magica.webp"},{"nom":"Evangelion","an":1995,"img":"/animepic/evangelion.webp"},{"nom":"Fire Force","an":2019,"img":"/animepic/fire-force.webp"},{"nom":"Psycho-Pass","an":2012,"img":"/animepic/psycho-pass.webp"}],[{"nom":"Tonari no Kaibutsu-kun","an":2012,"img":"/animepic/tonari-no-kaibutsu-kun.webp"},{"nom":"Attack on Titan","an":2013,"img":"/animepic/attack-on-titan.webp"},{"nom":"Naruto","an":2002,"img":"/animepic/naruto.webp"},{"nom":"Gotoubun no Hanayome","an":2019,"img":"/animepic/gotoubun-no-hanayome.webp"},{"nom":"Miss Kobayashi's Dragon Maid","an":2017,"img":"/animepic/miss-kobayashi-s-dragon-maid.webp"}],[{"nom":"Evangelion","an":1995,"img":"/animepic/evangelion.webp"},{"nom":"Death Parade","an":2015,"img":"/animepic/death-parade.webp"},{"nom":"Toradora","an":2008,"img":"/animepic/toradora.webp"},{"nom":"Dororo","an":2019,"img":"/animepic/dororo.webp"},{"nom":"Dragon Ball","an":1986,"img":"/animepic/dragon-ball.webp"}],[{"nom":"Jujutsu Kaisen","an":2020,"img":"/animepic/jujutsu-kaisen.webp"},{"nom":"Fire Force","an":2019,"img":"/animepic/fire-force.webp"},{"nom":"Erased","an":2016,"img":"/animepic/erased.webp"},{"nom":"My Dress-Up Darling","an":2022,"img":"/animepic/my-dress-up-darling.webp"},{"nom":"Bunny Girl Senpai","an":2018,"img":"/animepic/bunny-girl-senpai.webp"}]],"frise":[[{"nom":"Dororo","an":2019,"img":"/animepic/dororo.webp"},{"nom":"DanMachi","an":2015,"img":"/animepic/danmachi.webp"},{"nom":"Chainsaw Man","an":2022,"img":"/animepic/chainsaw-man.webp"},{"nom":"Dragon Ball","an":1986,"img":"/animepic/dragon-ball.webp"},{"nom":"Horimiya","an":2021,"img":"/animepic/horimiya.webp"}],[{"nom":"Kuroko no Basket","an":2012,"img":"/animepic/kuroko-no-basket.webp"},{"nom":"Fairy Tail","an":2009,"img":"/animepic/fairy-tail.webp"},{"nom":"Steins;Gate","an":2011,"img":"/animepic/steins-gate.webp"},{"nom":"Food Wars","an":2015,"img":"/animepic/food-wars.webp"},{"nom":"Toradora","an":2008,"img":"/animepic/toradora.webp"}],[{"nom":"Steins;Gate","an":2011,"img":"/animepic/steins-gate.webp"},{"nom":"Violet Evergarden","an":2018,"img":"/animepic/violet-evergarden.webp"},{"nom":"Jujutsu Kaisen","an":2020,"img":"/animepic/jujutsu-kaisen.webp"},{"nom":"Cyberpunk Edgerunners","an":2022,"img":"/animepic/cyberpunk-edgerunners.webp"},{"nom":"Oshi no Ko","an":2023,"img":"/animepic/oshi-no-ko.webp"}],[{"nom":"Log Horizon","an":2013,"img":"/animepic/log-horizon.webp"},{"nom":"Toradora","an":2008,"img":"/animepic/toradora.webp"},{"nom":"Black Clover","an":2017,"img":"/animepic/black-clover.webp"},{"nom":"Mirai Nikki","an":2011,"img":"/animepic/mirai-nikki.webp"},{"nom":"Tensura","an":2018,"img":"/animepic/tensura.webp"}]],"jaquette":[{"nom":"Dr. Stone","titre":"Dr. Stone","img":"/animepic/dr-stone.webp"},{"nom":"Kaguya-sama","titre":"Kaguya-sama wa Kokurasetai: Tensai-tachi no Renai Zunousen","img":"/animepic/kaguya-sama.webp"},{"nom":"Naruto","titre":"Naruto","img":"/animepic/naruto.webp"},{"nom":"Bunny Girl Senpai","titre":"Seishun Buta Yarou wa Bunny Girl Senpai no Yume wo Minai","img":"/animepic/bunny-girl-senpai.webp"},{"nom":"Owari no Seraph","titre":"Owari no Seraph","img":"/animepic/owari-no-seraph.webp"},{"nom":"Frieren","titre":"Sousou no Frieren","img":"/animepic/frieren.webp"},{"nom":"Anohana","titre":"Ano Hi Mita Hana no Namae wo Bokutachi wa Mada Shiranai.","img":"/animepic/anohana.webp"},{"nom":"Bleach","titre":"Bleach","img":"/animepic/bleach.webp"}],"paires":[[{"anime":"Bleach","cartes":[{"nom":"Stark","img":"/rushpic/stark.webp"},{"nom":"Halibel","img":"/rushpic/halibel.webp"}]},{"anime":"Blue Exorcist","cartes":[{"nom":"Okumura","img":"/rushpic/okumura.webp"},{"nom":"Yukio","img":"/rushpic/yukio.webp"}]},{"anime":"Toriko","cartes":[{"nom":"Zebra","img":"/rushpic/zebra.webp"},{"nom":"Toriko","img":"/rushpic/toriko.webp"}]},{"anime":"Chainsaw Man","cartes":[{"nom":"Reze","img":"/rushpic/reze.webp"},{"nom":"Beam","img":"/rushpic/beam.webp"}]},{"anime":"Attack on Titan","cartes":[{"nom":"Armin","img":"/rushpic/armin.webp"},{"nom":"Frieda","img":"/rushpic/frieda.webp"}]},{"anime":"Hunter Hunter","cartes":[{"nom":"Illumi","img":"/rushpic/illumi.webp"},{"nom":"Feitan","img":"/rushpic/feitan.webp"}]}],[{"anime":"Naruto","cartes":[{"nom":"Danzo","img":"/rushpic/danzo.webp"},{"nom":"Orochimaru","img":"/rushpic/orochimaru.webp"}]},{"anime":"Saiki K","cartes":[{"nom":"Shinpachi","img":"/rushpic/shinpachi.webp"},{"nom":"Riki","img":"/rushpic/riki.webp"}]},{"anime":"Kaguya-sama","cartes":[{"nom":"Chika","img":"/rushpic/chika.webp"},{"nom":"Kaguya","img":"/rushpic/kaguya.webp"}]},{"anime":"Jujutsu Kaisen","cartes":[{"nom":"Choso","img":"/rushpic/choso.webp"},{"nom":"Nanami","img":"/rushpic/nanami.webp"}]},{"anime":"Blue Lock","cartes":[{"nom":"Reo","img":"/rushpic/reo.webp"},{"nom":"Gagamaru","img":"/rushpic/gagamaru.webp"}]},{"anime":"Re:Zero","cartes":[{"nom":"Subaru","img":"/rushpic/subaru.webp"},{"nom":"Emilia","img":"/rushpic/emilia.webp"}]}],[{"anime":"Hunter Hunter","cartes":[{"nom":"Uvogin","img":"/rushpic/uvogin.webp"},{"nom":"Palm","img":"/rushpic/pamu.webp"}]},{"anime":"Food Wars","cartes":[{"nom":"Akira","img":"/rushpic/akira.webp"},{"nom":"Alice","img":"/rushpic/alice.webp"}]},{"anime":"Berserk","cartes":[{"nom":"Griffith","img":"/rushpic/griffith.webp"},{"nom":"Casca","img":"/rushpic/casca.webp"}]},{"anime":"Re:Zero","cartes":[{"nom":"Rem","img":"/rushpic/rem.webp"},{"nom":"Ram","img":"/rushpic/ram.webp"}]},{"anime":"Death Note","cartes":[{"nom":"Misa","img":"/rushpic/misa.webp"},{"nom":"N","img":"/rushpic/near.webp"}]},{"anime":"Fairy Tail","cartes":[{"nom":"Gray","img":"/rushpic/gray.webp"},{"nom":"Erza","img":"/rushpic/erza.webp"}]}],[{"anime":"Konosuba","cartes":[{"nom":"Wiz","img":"/rushpic/wiz.webp"},{"nom":"Darkness","img":"/rushpic/darkness.webp"}]},{"anime":"Spy Family","cartes":[{"nom":"Loid","img":"/rushpic/loid.webp"},{"nom":"Yuri","img":"/rushpic/yuri-spyfamily.webp"}]},{"anime":"DanMachi","cartes":[{"nom":"Bell","img":"/rushpic/bell.webp"},{"nom":"Ais","img":"/rushpic/ais.webp"}]},{"anime":"Naruto","cartes":[{"nom":"Hashirama","img":"/rushpic/hashirama.webp"},{"nom":"Zabuza","img":"/rushpic/zabuza.webp"}]},{"anime":"Gurren Lagann","cartes":[{"nom":"Simon","img":"/rushpic/simon.webp"},{"nom":"Nia","img":"/rushpic/nia.webp"}]},{"anime":"Steins;Gate","cartes":[{"nom":"Okabe","img":"/rushpic/okabe.webp"},{"nom":"Mayuri","img":"/rushpic/mayuri-steinsgate.webp"}]}]],"cible":[{"grille":[{"nom":"Taiju","anime":"Dr. Stone","img":"/rushpic/taiju.webp"},{"nom":"Enmu","anime":"Demon Slayer","img":"/rushpic/enmu-demonslaye.webp"},{"nom":"Lancer","anime":"Fate","img":"/rushpic/lancer.webp"},{"nom":"Leif","anime":"Vinland Saga","img":"/rushpic/leif.webp"},{"nom":"Echidna","anime":"Re:Zero","img":"/rushpic/echidna.webp"},{"nom":"Obito","anime":"Naruto","img":"/rushpic/obito.webp"},{"nom":"Sacha","anime":"Pokemon","img":"/rushpic/sacha.webp"},{"nom":"Envy","anime":"Fullmetal Alchemist","img":"/rushpic/envy.webp"},{"nom":"Gray","anime":"Fairy Tail","img":"/rushpic/gray.webp"},{"nom":"Fern","anime":"Frieren","img":"/rushpic/fern.webp"},{"nom":"Josuke","anime":"JoJo","img":"/rushpic/josuke.webp"},{"nom":"Yachiru","anime":"Bleach","img":"/rushpic/yachiru.webp"},{"nom":"Loid","anime":"Spy Family","img":"/rushpic/loid.webp"},{"nom":"Ritsu","anime":"K-On","img":"/rushpic/ritsu-kon.webp"},{"nom":"Kaguya","anime":"Kaguya-sama","img":"/rushpic/kaguya.webp"},{"nom":"Asta","anime":"Black Clover","img":"/rushpic/asta.webp"},{"nom":"Nami","anime":"One Piece","img":"/rushpic/nami.webp"},{"nom":"Arale","anime":"Dragon Ball","img":"/rushpic/arale.webp"},{"nom":"Renji","anime":"Bleach","img":"/rushpic/renji.webp"},{"nom":"Hiei","anime":"Yu Yu Hakusho","img":"/rushpic/hiei.webp"},{"nom":"Chi-Chi","anime":"Dragon Ball","img":"/rushpic/chichi-dragonball.webp"},{"nom":"Suzuha","anime":"Steins;Gate","img":"/rushpic/suzuha.webp"},{"nom":"Sukuna","anime":"Jujutsu Kaisen","img":"/rushpic/sukuna.webp"},{"nom":"Akeno","anime":"High School DxD","img":"/rushpic/akeno.webp"},{"nom":"Kurapika","anime":"Hunter Hunter","img":"/rushpic/kurapika.webp"},{"nom":"Gagamaru","anime":"Blue Lock","img":"/rushpic/gagamaru.webp"},{"nom":"Gohan","anime":"Dragon Ball","img":"/rushpic/gohan.webp"},{"nom":"Uta","anime":"One Piece","img":"/rushpic/uta-onepiece.webp"},{"nom":"Ginjo","anime":"Bleach","img":"/rushpic/ginjo.webp"},{"nom":"Wendy","anime":"Fairy Tail","img":"/rushpic/wendy.webp"}],"cibles":[18,12,8,5,13]},{"grille":[{"nom":"Johan","anime":"Monster","img":"/rushpic/johan.webp"},{"nom":"Superbi","anime":"Reborn","img":"/rushpic/superbi.webp"},{"nom":"Overhaul","anime":"My Hero Academia","img":"/rushpic/overhaul.webp"},{"nom":"Akaza","anime":"Demon Slayer","img":"/rushpic/akaza.webp"},{"nom":"Feitan","anime":"Hunter Hunter","img":"/rushpic/feitan.webp"},{"nom":"Scar","anime":"Fullmetal Alchemist","img":"/rushpic/scar.webp"},{"nom":"Merlin","anime":"Seven Deadly Sins","img":"/rushpic/merlin.webp"},{"nom":"Rensuke","anime":"Blue Lock","img":"/rushpic/rensuke.webp"},{"nom":"Yuta","anime":"Jujutsu Kaisen","img":"/rushpic/yuta.webp"},{"nom":"Gordon","anime":"Black Clover","img":"/rushpic/gordon.webp"},{"nom":"Zeref","anime":"Fairy Tail","img":"/rushpic/zeref.webp"},{"nom":"Lucci","anime":"One Piece","img":"/rushpic/lucci.webp"},{"nom":"Nappa","anime":"Dragon Ball","img":"/rushpic/nappa.webp"},{"nom":"Kirito","anime":"Sword Art Online","img":"/rushpic/kirito.webp"},{"nom":"Kaido","anime":"One Piece","img":"/rushpic/kaido.webp"},{"nom":"Pan","anime":"Dragon Ball","img":"/rushpic/pan.webp"},{"nom":"Marin","anime":"My Dress-Up Darling","img":"/rushpic/marin.webp"},{"nom":"Mash","anime":"Mashle","img":"/rushpic/mash.webp"},{"nom":"Yami Bakura","anime":"Yugioh","img":"/rushpic/yamibakura.webp"},{"nom":"Bell","anime":"DanMachi","img":"/rushpic/bell.webp"},{"nom":"Eva","anime":"Monster","img":"/rushpic/eva.webp"},{"nom":"David","anime":"Cyberpunk Edgerunners","img":"/rushpic/david.webp"},{"nom":"Lancer","anime":"Fate","img":"/rushpic/lancer.webp"},{"nom":"Ulti","anime":"One Piece","img":"/rushpic/ulti.webp"},{"nom":"Kon","anime":"Bleach","img":"/rushpic/kon.webp"},{"nom":"Chopper","anime":"One Piece","img":"/rushpic/chopper.webp"},{"nom":"Satan","anime":"Dragon Ball","img":"/rushpic/satan.webp"},{"nom":"Nanaba","anime":"Attack on Titan","img":"/rushpic/nanaba.webp"},{"nom":"Inosuke","anime":"Demon Slayer","img":"/rushpic/inosuke.webp"},{"nom":"Julius","anime":"Black Clover","img":"/rushpic/julius.webp"}],"cibles":[3,27,0,7,9]},{"grille":[{"nom":"Byakuran","anime":"Reborn","img":"/rushpic/byakuran.webp"},{"nom":"Vegeta","anime":"Dragon Ball","img":"/rushpic/vegeta.webp"},{"nom":"Elizabeth","anime":"Seven Deadly Sins","img":"/rushpic/elizabeth.webp"},{"nom":"Angel Devil","anime":"Chainsaw Man","img":"/rushpic/angeldevil.webp"},{"nom":"Katakuri","anime":"One Piece","img":"/rushpic/katakuri.webp"},{"nom":"Rei","anime":"Evangelion","img":"/rushpic/rei.webp"},{"nom":"Kayo","anime":"Erased","img":"/rushpic/kayo.webp"},{"nom":"Ray","anime":"The Promised Neverland","img":"/rushpic/ray.webp"},{"nom":"Shinichi","anime":"Parasyte","img":"/rushpic/shinichi.webp"},{"nom":"Asuna","anime":"Sword Art Online","img":"/rushpic/asuna.webp"},{"nom":"Aokiji","anime":"One Piece","img":"/rushpic/aokiji.webp"},{"nom":"Polnareff","anime":"JoJo","img":"/rushpic/polnareff.webp"},{"nom":"Kakashi","anime":"Naruto","img":"/rushpic/kakashi.webp"},{"nom":"Mahito","anime":"Jujutsu Kaisen","img":"/rushpic/mahito.webp"},{"nom":"Haruko","anime":"Slam Dunk","img":"/rushpic/haruko-slamdunk.webp"},{"nom":"Vivi","anime":"One Piece","img":"/rushpic/vivi.webp"},{"nom":"Megumi","anime":"Food Wars","img":"/rushpic/megumif.webp"},{"nom":"Tsukasa","anime":"Dr. Stone","img":"/rushpic/tsukasa.webp"},{"nom":"Gagamaru","anime":"Blue Lock","img":"/rushpic/gagamaru.webp"},{"nom":"Zenitsu","anime":"Demon Slayer","img":"/rushpic/zenitsu.webp"},{"nom":"Yamcha","anime":"Dragon Ball","img":"/rushpic/yamcha.webp"},{"nom":"Hidan","anime":"Naruto","img":"/rushpic/hidan.webp"},{"nom":"Denki","anime":"My Hero Academia","img":"/rushpic/denki.webp"},{"nom":"Lal","anime":"Reborn","img":"/rushpic/lal.webp"},{"nom":"Muzan","anime":"Demon Slayer","img":"/rushpic/muzan.webp"},{"nom":"Kirara","anime":"Jujutsu Kaisen","img":"/rushpic/kirara.webp"},{"nom":"Itadori","anime":"Jujutsu Kaisen","img":"/rushpic/itadori.webp"},{"nom":"Shun","anime":"Saiki K","img":"/rushpic/shun-saikikusuo.webp"},{"nom":"Jin","anime":"Samurai Champloo","img":"/rushpic/jin.webp"},{"nom":"Tsukuyo","anime":"Gintama","img":"/rushpic/tsukuyo.webp"}],"cibles":[29,12,19,11,13]},{"grille":[{"nom":"Toriko","anime":"Toriko","img":"/rushpic/toriko.webp"},{"nom":"Chika","anime":"Kaguya-sama","img":"/rushpic/chika.webp"},{"nom":"FF","anime":"JoJo","img":"/rushpic/ff.webp"},{"nom":"Tashigi","anime":"One Piece","img":"/rushpic/tashigi.webp"},{"nom":"Ging","anime":"Hunter Hunter","img":"/rushpic/ging.webp"},{"nom":"Ymir","anime":"Attack on Titan","img":"/rushpic/ymir.webp"},{"nom":"Naoya","anime":"Jujutsu Kaisen","img":"/rushpic/naoya.webp"},{"nom":"Casca","anime":"Berserk","img":"/rushpic/casca.webp"},{"nom":"Sasori","anime":"Naruto","img":"/rushpic/sasori.webp"},{"nom":"Askeladd","anime":"Vinland Saga","img":"/rushpic/askeladd.webp"},{"nom":"Denken","anime":"Frieren","img":"/rushpic/denken.webp"},{"nom":"Grey","anime":"Fairy Tail","img":"/rushpic/grey.webp"},{"nom":"Mujika","anime":"The Promised Neverland","img":"/rushpic/mujika.webp"},{"nom":"Benimaru","anime":"Fire Force","img":"/rushpic/benimaru.webp"},{"nom":"Shion","anime":"Saint Seiya","img":"/rushpic/shion-saintseiya.webp"},{"nom":"Kise","anime":"Kuroko no Basket","img":"/rushpic/kise.webp"},{"nom":"Danzo","anime":"Naruto","img":"/rushpic/danzo.webp"},{"nom":"Sasha","anime":"Attack on Titan","img":"/rushpic/sasha.webp"},{"nom":"Taki","anime":"Your Name","img":"/rushpic/taki.webp"},{"nom":"Scar","anime":"Fullmetal Alchemist","img":"/rushpic/scar.webp"},{"nom":"Bardock","anime":"Dragon Ball","img":"/rushpic/bardock.webp"},{"nom":"Tenten","anime":"Naruto","img":"/rushpic/tenten.webp"},{"nom":"Shuuhei","anime":"Bleach","img":"/rushpic/shuuhei.webp"},{"nom":"Kabuto","anime":"Naruto","img":"/rushpic/kabuto-naruto.webp"},{"nom":"Arale","anime":"Dragon Ball","img":"/rushpic/arale.webp"},{"nom":"Lance","anime":"Mashle","img":"/rushpic/lance.webp"},{"nom":"Kizaru","anime":"One Piece","img":"/rushpic/kizaru.webp"},{"nom":"Sakura","anime":"Cardcaptor Sakura","img":"/rushpic/sakura2.webp"},{"nom":"Erwin","anime":"Attack on Titan","img":"/rushpic/erwin.webp"},{"nom":"Gen","anime":"Dr. Stone","img":"/rushpic/gen.webp"}],"cibles":[9,5,29,20,13]}],"wordle":["RUKIA","HISOKA","GINTOKI","ALPHONSE","ZENITSU","TANJIRO","LIGHT","SANJI","BEERUS","GOHAN","NAMI","DENJI"],"silhouette":[{"img":"/aqua.webp","nom":"Aqua","ok":["aqua"],"anime":"Konosuba"},{"img":"/esdeath.webp","nom":"Esdeath","ok":["esdeath","esdese"],"anime":"Akame ga Kill"},{"img":"/kenshin2.webp","nom":"Kenshin","ok":["kenshin","himura"],"anime":"Rurouni Kenshin"},{"img":"/lambo3.webp","nom":"Lambo","ok":["lambo"],"anime":"Reborn"},{"img":"/mitsuri3.webp","nom":"Mitsuri","ok":["mitsuri","kanroji"],"anime":"Demon Slayer"},{"img":"/nagi.webp","nom":"Nagi","ok":["nagi","seishiro"],"anime":"Blue Lock"},{"img":"/ranpo3.webp","nom":"Ranpo","ok":["ranpo","edogawa"],"anime":"Bungou Stray Dogs"},{"img":"/sebastian.webp","nom":"Sebastian","ok":["sebastian","michaelis"],"anime":"Black Butler"},{"img":"/sora.webp","nom":"Sora","ok":["sora"],"anime":"No Game No Life"}],"devine":[[{"nom":"Yachiru","anime":"Bleach","img":"/rushpic/yachiru.webp","ok":["Yachiru"]},{"nom":"Izumi","anime":"Fullmetal Alchemist","img":"/rushpic/izumi.webp","ok":["Izumi"]},{"nom":"Monspeet","anime":"Seven Deadly Sins","img":"/rushpic/monspeet.webp","ok":["Monspeet"]},{"nom":"Tsukishima","anime":"Haikyuu","img":"/rushpic/tsukishima.webp","ok":["Tsukishima"]},{"nom":"Yuzuriha","anime":"Dr. Stone","img":"/rushpic/yuzuriha.webp","ok":["Yuzuriha"]}],[{"nom":"Gyro","anime":"JoJo","img":"/rushpic/gyro.webp","ok":["Gyro"]},{"nom":"King","anime":"Seven Deadly Sins","img":"/rushpic/king.webp","ok":["King"]},{"nom":"Sasha","anime":"Attack on Titan","img":"/rushpic/sasha.webp","ok":["Sasha","sacha","sascha"]},{"nom":"Subaru","anime":"Re:Zero","img":"/rushpic/subaru.webp","ok":["Subaru"]},{"nom":"Gintoki","anime":"Gintama","img":"/rushpic/gintoki.webp","ok":["Gintoki"]}],[{"nom":"Arale","anime":"Dragon Ball","img":"/rushpic/arale.webp","ok":["Arale"]},{"nom":"Gildarts","anime":"Fairy Tail","img":"/rushpic/gildarts.webp","ok":["Gildarts","Gildartz"]},{"nom":"Akaza","anime":"Demon Slayer","img":"/rushpic/akaza.webp","ok":["Akaza"]},{"nom":"Yajirobe","anime":"Dragon Ball","img":"/rushpic/yajirobe.webp","ok":["Yajirobe"]},{"nom":"Kushina","anime":"Naruto","img":"/rushpic/kushina.webp","ok":["Kushina"]}],[{"nom":"Stain","anime":"My Hero Academia","img":"/rushpic/stain.webp","ok":["Stain"]},{"nom":"Suigetsu","anime":"Naruto","img":"/rushpic/suigetsu-naruto.webp","ok":["Suigetsu"]},{"nom":"Erwin","anime":"Attack on Titan","img":"/rushpic/erwin.webp","ok":["Erwin"]},{"nom":"Meliodas","anime":"Seven Deadly Sins","img":"/rushpic/meliodas.webp","ok":["Meliodas"]},{"nom":"Ging","anime":"Hunter Hunter","img":"/rushpic/ging.webp","ok":["Ging","Jin"]}]],"oeil":[[{"nom":"Broly","anime":"Dragon Ball","img":"/rushpic/broly.webp","ok":["Broly"]},{"nom":"Escanor","anime":"Seven Deadly Sins","img":"/rushpic/escanor.webp","ok":["Escanor"]},{"nom":"Jotaro","anime":"JoJo","img":"/rushpic/jotaro.webp","ok":["Jotaro"]},{"nom":"Lance","anime":"Mashle","img":"/rushpic/lance.webp","ok":["Lance"]},{"nom":"Thorkell","anime":"Vinland Saga","img":"/rushpic/thorkell.webp","ok":["Thorkell"]},{"nom":"Hantengu","anime":"Demon Slayer","img":"/rushpic/hantengu.webp","ok":["Hantengu"]}],[{"nom":"Nero","anime":"Black Clover","img":"/rushpic/nero.webp","ok":["Nero","Secre"]},{"nom":"Silva","anime":"Hunter Hunter","img":"/rushpic/silva.webp","ok":["Silva"]},{"nom":"Monspeet","anime":"Seven Deadly Sins","img":"/rushpic/monspeet.webp","ok":["Monspeet"]},{"nom":"Lal","anime":"Reborn","img":"/rushpic/lal.webp","ok":["Lal"]},{"nom":"Ymir","anime":"Attack on Titan","img":"/rushpic/ymir.webp","ok":["Ymir"]},{"nom":"Rensuke","anime":"Blue Lock","img":"/rushpic/rensuke.webp","ok":["Rensuke","Kunigami","Rensuke Kunigami","Kunigami Rensuke"]}],[{"nom":"Kaiba","anime":"Yugioh","img":"/rushpic/kaiba.webp","ok":["Kaiba","seto"]},{"nom":"Rin","anime":"Fate","img":"/rushpic/rin.webp","ok":["Rin"]},{"nom":"Sukuna","anime":"Jujutsu Kaisen","img":"/rushpic/sukuna.webp","ok":["Sukuna"]},{"nom":"Gohan","anime":"Dragon Ball","img":"/rushpic/gohan.webp","ok":["Gohan"]},{"nom":"Renji","anime":"Bleach","img":"/rushpic/renji.webp","ok":["Renji","abarai"]},{"nom":"Bakugo","anime":"My Hero Academia","img":"/rushpic/bakugo.webp","ok":["Bakugo","Katsuki"]}],[{"nom":"Iggy","anime":"JoJo","img":"/rushpic/iggy.webp","ok":["Iggy"]},{"nom":"Naoya","anime":"Jujutsu Kaisen","img":"/rushpic/naoya.webp","ok":["Naoya"]},{"nom":"Lelouch","anime":"Code Geass","img":"/rushpic/lelouch.webp","ok":["Lelouch"]},{"nom":"Hantengu","anime":"Demon Slayer","img":"/rushpic/hantengu.webp","ok":["Hantengu"]},{"nom":"Tsuyu","anime":"My Hero Academia","img":"/rushpic/tsuyu.webp","ok":["Tsuyu"]},{"nom":"Aphrodite","anime":"Saint Seiya","img":"/rushpic/aphrodite.webp","ok":["Aphrodite"]}]],"recherche":[{"serie":"Fire Force","grille":[{"nom":"N","img":"/rushpic/near.webp","bon":false},{"nom":"Sukuna","img":"/rushpic/sukuna.webp","bon":false},{"nom":"Isshou","img":"/rushpic/isshou.webp","bon":false},{"nom":"Hibana","img":"/rushpic/hibana.webp","bon":true},{"nom":"Kishibe","img":"/rushpic/kishibe.webp","bon":false},{"nom":"Kuma","img":"/rushpic/kuma.webp","bon":false},{"nom":"Noelle","img":"/rushpic/noelle.webp","bon":false},{"nom":"Yamamoto","img":"/rushpic/yamamoto.webp","bon":false},{"nom":"Lal","img":"/rushpic/lal.webp","bon":false},{"nom":"Happy","img":"/rushpic/happy.webp","bon":false},{"nom":"Kenny","img":"/rushpic/kenny-attackonti.webp","bon":false},{"nom":"Gaara","img":"/rushpic/gaara.webp","bon":false},{"nom":"Shinra","img":"/rushpic/shinra.webp","bon":true},{"nom":"Shou","img":"/rushpic/shou.webp","bon":true},{"nom":"Akame","img":"/rushpic/akame.webp","bon":false},{"nom":"Denji","img":"/rushpic/denji.webp","bon":false},{"nom":"Lance","img":"/rushpic/lance.webp","bon":false},{"nom":"Kagami","img":"/rushpic/kagami.webp","bon":false},{"nom":"Kabuto","img":"/rushpic/kabuto-naruto.webp","bon":false},{"nom":"Rohan","img":"/rushpic/rohan.webp","bon":false},{"nom":"Kuroo","img":"/rushpic/kuroo.webp","bon":false},{"nom":"Chouji","img":"/rushpic/chouji.webp","bon":false},{"nom":"Shinya","img":"/rushpic/shinya.webp","bon":false},{"nom":"Illumi","img":"/rushpic/illumi.webp","bon":false}]},{"serie":"Seven Deadly Sins","grille":[{"nom":"Rio","img":"/rushpic/rio-assassinat.webp","bon":false},{"nom":"Reo","img":"/rushpic/reo.webp","bon":false},{"nom":"Chad","img":"/rushpic/chad.webp","bon":false},{"nom":"Gyokko","img":"/rushpic/gyokko.webp","bon":false},{"nom":"David","img":"/rushpic/david.webp","bon":false},{"nom":"Violet","img":"/rushpic/violet.webp","bon":false},{"nom":"Archer","img":"/rushpic/archer.webp","bon":false},{"nom":"Todoroki","img":"/rushpic/todoroki.webp","bon":false},{"nom":"Alibaba","img":"/rushpic/alibaba.webp","bon":false},{"nom":"FF","img":"/rushpic/ff.webp","bon":false},{"nom":"Ban","img":"/rushpic/ban.webp","bon":true},{"nom":"Halibel","img":"/rushpic/halibel.webp","bon":false},{"nom":"Midorima","img":"/rushpic/midorima.webp","bon":false},{"nom":"Elizabeth","img":"/rushpic/elizabeth.webp","bon":true},{"nom":"Akeno","img":"/rushpic/akeno.webp","bon":false},{"nom":"Malik","img":"/rushpic/malik.webp","bon":false},{"nom":"Tooru","img":"/rushpic/tooru.webp","bon":false},{"nom":"Mash","img":"/rushpic/mash.webp","bon":false},{"nom":"Kanade","img":"/rushpic/kanade.webp","bon":false},{"nom":"Hantengu","img":"/rushpic/hantengu.webp","bon":false},{"nom":"Megumi","img":"/rushpic/megumif.webp","bon":false},{"nom":"Baggy","img":"/rushpic/baggy.webp","bon":false},{"nom":"Gilthunder","img":"/rushpic/gilthunder.webp","bon":true},{"nom":"Kaido","img":"/rushpic/kaido.webp","bon":false}]},{"serie":"My Hero Academia","grille":[{"nom":"Dot","img":"/rushpic/dot.webp","bon":false},{"nom":"Hidan","img":"/rushpic/hidan.webp","bon":false},{"nom":"Onizuka","img":"/rushpic/onizuka.webp","bon":false},{"nom":"Superbi","img":"/rushpic/superbi.webp","bon":false},{"nom":"Killua","img":"/rushpic/killua.webp","bon":false},{"nom":"Tanjiro","img":"/rushpic/tanjiro.webp","bon":false},{"nom":"Hit","img":"/rushpic/hit.webp","bon":false},{"nom":"Shigaraki","img":"/rushpic/shigaraki.webp","bon":true},{"nom":"Iida","img":"/rushpic/iida.webp","bon":true},{"nom":"Hawkeye","img":"/rushpic/hawkeye.webp","bon":false},{"nom":"Todoroki","img":"/rushpic/todoroki.webp","bon":true},{"nom":"Grey","img":"/rushpic/grey.webp","bon":false},{"nom":"Diane","img":"/rushpic/diane.webp","bon":false},{"nom":"Asuma","img":"/rushpic/asuma.webp","bon":false},{"nom":"Ryuunosuke","img":"/rushpic/ryuunosuke-haikyuu.webp","bon":false},{"nom":"Ichigo","img":"/rushpic/ichigo.webp","bon":false},{"nom":"Ikalgo","img":"/rushpic/ikalgo.webp","bon":false},{"nom":"Bell","img":"/rushpic/bell.webp","bon":false},{"nom":"Goku","img":"/rushpic/goku.webp","bon":false},{"nom":"Ego","img":"/rushpic/ego.webp","bon":false},{"nom":"Kimimaro","img":"/rushpic/kimimaro.webp","bon":false},{"nom":"Nanaba","img":"/rushpic/nanaba.webp","bon":false},{"nom":"Yukiteru","img":"/rushpic/yukiteru.webp","bon":false},{"nom":"Orochimaru","img":"/rushpic/orochimaru.webp","bon":false}]},{"serie":"High School DxD","grille":[{"nom":"Gilgamesh","img":"/rushpic/gilgamesh.webp","bon":false},{"nom":"Uraraka","img":"/rushpic/uraraka.webp","bon":false},{"nom":"Rias","img":"/rushpic/rias.webp","bon":true},{"nom":"Yor","img":"/rushpic/yor.webp","bon":false},{"nom":"Rikka","img":"/rushpic/rikka.webp","bon":false},{"nom":"Giyu","img":"/rushpic/giyu.webp","bon":false},{"nom":"Falco","img":"/rushpic/falco.webp","bon":false},{"nom":"Xenovia","img":"/rushpic/xenovia.webp","bon":true},{"nom":"Hiyori","img":"/rushpic/hiyori-bleach.webp","bon":false},{"nom":"Mr. Popo","img":"/rushpic/mrpopo.webp","bon":false},{"nom":"Rei","img":"/rushpic/rei.webp","bon":false},{"nom":"Chihiro","img":"/rushpic/chihiro.webp","bon":false},{"nom":"Asia","img":"/rushpic/asia.webp","bon":true},{"nom":"Beam","img":"/rushpic/beam.webp","bon":false},{"nom":"Iori","img":"/rushpic/iori.webp","bon":false},{"nom":"Anya","img":"/rushpic/anya.webp","bon":false},{"nom":"Shun","img":"/rushpic/shun-saikikusuo.webp","bon":false},{"nom":"Genya","img":"/rushpic/genya.webp","bon":false},{"nom":"Eisen","img":"/rushpic/eisen.webp","bon":false},{"nom":"Dragon","img":"/rushpic/dragon.webp","bon":false},{"nom":"Malik","img":"/rushpic/malik.webp","bon":false},{"nom":"Reiner","img":"/rushpic/reiner.webp","bon":false},{"nom":"Uta","img":"/rushpic/uta-onepiece.webp","bon":false},{"nom":"Vegeta","img":"/rushpic/vegeta.webp","bon":false}]}],"ordre":[{"serie":"Fullmetal Alchemist","ops":[{"nom":"Golden Time Lover","rang":3,"img":"/ascensionpic/ascensionops/op_fmab_03.webp"},{"nom":"Again","rang":1,"img":"/ascensionpic/ascensionops/op_fmab_01.webp"},{"nom":"Period","rang":4,"img":"/ascensionpic/ascensionops/op_fmab_04.webp"},{"nom":"Hologram","rang":2,"img":"/ascensionpic/ascensionops/op_fmab_02.webp"},{"nom":"Rain","rang":5,"img":"/ascensionpic/ascensionops/op_fmab_05.webp"}]},{"serie":"YuGiOh","ops":[{"nom":"BELIEVE IN NEXUS","rang":3,"img":"/ascensionpic/ascensionops/op_yugioh_03.webp"},{"nom":"Overlap","rang":1,"img":"/ascensionpic/ascensionops/op_yugioh_01.webp"},{"nom":"Precious Time","rang":2,"img":"/ascensionpic/ascensionops/op_yugioh_02.webp"},{"nom":"LIGHT OF HOPE","rang":5,"img":"/ascensionpic/ascensionops/op_yugioh_05.webp"},{"nom":"BRAVING!","rang":4,"img":"/ascensionpic/ascensionops/op_yugioh_04.webp"}]},{"serie":"Jojo's Bizarre Adventure","ops":[{"nom":"Chase","rang":6,"img":"/ascensionpic/ascensionops/op_jojo_04.webp"},{"nom":"Fighting Gold","rang":8,"img":"/ascensionpic/ascensionops/op_jojo_05.webp"},{"nom":"Heaven’s falling down","rang":11,"img":"/ascensionpic/ascensionops/op_jojo_06.webp"},{"nom":"Bloody Stream","rang":2,"img":"/ascensionpic/ascensionops/op_jojo_02.webp"},{"nom":"Sono Chi no Sadame","rang":1,"img":"/ascensionpic/ascensionops/op_jojo_01.webp"}]},{"serie":"Fairy Tail","ops":[{"nom":"Egao no Mahou","rang":5,"img":"/ascensionpic/ascensionops/op_fairytail_05.webp"},{"nom":"S.O.W. Sense of Wonder","rang":2,"img":"/ascensionpic/ascensionops/op_fairytail_02.webp"},{"nom":"Fiesta","rang":6,"img":"/ascensionpic/ascensionops/op_fairytail_06.webp"},{"nom":"STRIKE BACK","rang":16,"img":"/ascensionpic/ascensionops/op_fairytail_16.webp"},{"nom":"ft.","rang":3,"img":"/ascensionpic/ascensionops/op_fairytail_03.webp"}]}],"anagramme":[{"nom":"LUST","anime":"Fullmetal Alchemist"},{"nom":"SASHA","anime":"Attack on Titan"},{"nom":"REINER","anime":"Attack on Titan"},{"nom":"TOGE","anime":"Jujutsu Kaisen"},{"nom":"HINATA","anime":"Haikyuu"},{"nom":"ELIZABETH","anime":"Seven Deadly Sins"},{"nom":"TSUNADE","anime":"Naruto"},{"nom":"NARUTO","anime":"Naruto"},{"nom":"KING","anime":"One Punch Man"},{"nom":"NISHINOYA","anime":"Haikyuu"},{"nom":"SUBARU","anime":"Re:Zero"},{"nom":"SASUKE","anime":"Naruto"}]}</script>
+<script>
+const D = JSON.parse(document.getElementById('donnees').textContent);
+const $ = (s, r = document) => r.querySelector(s);
+const melange = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+const tirage = (liste) => liste[Math.floor(Math.random() * liste.length)];
+
+// ── Les épreuves : un nom, un kanji, une consigne, une durée, un dessin ──
+const EPREUVES = {
+  devine:     { nom: 'Devine le perso', k: '名', consigne: 'Écris le nom des cinq personnages', duree: 60, jouer: jouerDevine },
+  oeil:       { nom: 'L’Œil', k: '眼', consigne: 'Mémorise les six visages, puis retrouve-les', duree: 45, jouer: jouerOeil },
+  cible:      { nom: 'Cible', k: '的', consigne: 'Trouve les cinq personnages recherchés', duree: 50, jouer: jouerCible },
+  recherche:  { nom: 'Recherche', k: '探', consigne: 'Trouve les trois personnages de la série', duree: 40, jouer: jouerRecherche },
+  ordre:      { nom: 'Ordre', k: '順', consigne: 'Range les openings du premier au dernier', duree: 50, jouer: jouerOrdre },
+  anagramme:  { nom: 'Anagramme', k: '綴', consigne: 'Remets les lettres dans l’ordre', duree: 40, jouer: jouerAnagramme },
+  liaison:    { nom: 'Liaison', k: '結', consigne: 'Relie chaque anime à son année de sortie', duree: 45, jouer: jouerLiaison },
+  frise:      { nom: 'Frise', k: '暦', consigne: 'Range les séries de la plus ancienne à la plus récente', duree: 45, jouer: jouerFrise, neuf: true },
+  jaquette:   { nom: 'Jaquette', k: '表', consigne: 'Reconnais l’anime avant que l’image se dévoile', duree: 30, jouer: jouerJaquette, neuf: true },
+  paires:     { nom: 'Paires', k: '対', consigne: 'Retrouve les deux personnages de chaque série', duree: 60, jouer: jouerPaires, neuf: true },
+  silhouette: { nom: 'Silhouette', k: '影', consigne: 'Qui se cache dans l’ombre ?', duree: 25, jouer: jouerSilhouette, neuf: true },
+};
+const ORDRE = Object.keys(EPREUVES);
+
+let etage = 1, courante = ORDRE[0], minuteurs = [], nettoyages = [], finA = 0, termine = false;
+const params = new URLSearchParams(location.hash.slice(1));
+if (params.get('t') === 'nuit') document.body.className = 'nuit';
+if (EPREUVES[params.get('e')]) courante = params.get('e');
+const STYLES_TOUR = { blocs: 'Blocs', pagode: 'Pagode', fil: 'Fil', jauge: 'Jauge' };
+let styleTour = STYLES_TOUR[params.get('tour')] ? params.get('tour') : 'blocs';
+const PASSAGES = { montee: '昇 Montée', portes: '門 Portes', encre: '墨 Encre', bande: '帯 Bande' };
+let stylePassage = PASSAGES[params.get('p')] ? params.get('p') : 'montee';
+const VARIANTES_FRISE = { insertion: '挿 Insertion', echange: '換 Échange', tas: '旧 Tas' };
+let varianteFrise = VARIANTES_FRISE[params.get('fv')] ? params.get('fv') : 'tas';
+const variantesFrise = () => varianteFrise === 'tas' ? '' : `<div class="variantes">${Object.entries(VARIANTES_FRISE).map(([k, n]) => `<button data-v="${k}" class="${k === varianteFrise ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+
+function ecrireAdresse() { history.replaceState(null, '', '#t=' + document.body.className + '&e=' + courante + '&tour=' + styleTour + '&p=' + stylePassage + '&fv=' + varianteFrise); }
+function plus(fn, ms) { const t = setTimeout(fn, ms); minuteurs.push(t); return t; }
+
+// ── Le pupitre ──
+document.getElementById('theme').onclick = () => {
+  document.body.className = document.body.className === 'nuit' ? 'papier' : 'nuit';
+  Sfx.tape(); pupitre(); ecrireAdresse(); requestAnimationFrame(placerGrimpeurs);
+};
+function pupitre() {
+  const b = $('#banc');
+  b.innerHTML = ORDRE.map((k) => `<button data-e="${k}" class="${k === courante ? 'on' : ''} ${EPREUVES[k].neuf ? 'neuf' : ''}">${EPREUVES[k].k} ${EPREUVES[k].nom}</button>`).join('')
+    + '<span class="sep"></span>'
+    + `<button data-t="papier" class="${document.body.className === 'papier' ? 'on' : ''}">Papier</button><button data-t="nuit" class="${document.body.className === 'nuit' ? 'on' : ''}">Nuit</button>`
+    + '<span class="sep"></span>' + Object.entries(STYLES_TOUR).map(([k, n]) => `<button data-tour="${k}" class="${k === styleTour ? 'on' : ''}">塔 ${n}</button>`).join('')
+    + '<span class="sep"></span>' + Object.entries(PASSAGES).map(([k, n]) => `<button data-p="${k}" class="${k === stylePassage ? 'on' : ''}">${n}</button>`).join('')
+    + '<span class="sep"></span><button data-x="reussir">Réussir l’étage</button><button data-x="rejouer">Rejouer</button>'
+    + `<button data-x="son" class="son ${Sfx.coupe ? '' : 'on'}">音 ${Sfx.coupe ? 'Muet' : 'Son'}</button>`;
+  b.onclick = (e) => {
+    const x = e.target.closest('button'); if (!x) return;
+    if (x.dataset.e) { courante = x.dataset.e; lancer(); }
+    if (x.dataset.tour) { styleTour = x.dataset.tour; pupitre(); tour(); ecrireAdresse(); }
+    if (x.dataset.p) { stylePassage = x.dataset.p; pupitre(); ecrireAdresse(); reussir(); }
+    if (x.dataset.t) { document.body.className = x.dataset.t; pupitre(); ecrireAdresse(); }
+    if (x.dataset.x === 'reussir') reussir();
+    if (x.dataset.x === 'rejouer') lancer();
+    if (x.dataset.x === 'son') { Sfx.basculer(); pupitre(); }
+  };
+}
+
+// ── La tour : quinze étages, soi et deux autres qui grimpent ──
+// Neuf autres grimpeurs, pour voir les groupes se former : trois visages
+// collés au plus par étage, puis « +x ».
+const AUTRES = [3, 5, 8, 11, 14, 17, 21, 24, 27].map((k, i) => ({ img: D.cible[i % 4].grille[k].img, niv: [1, 1, 2, 3, 3, 3, 3, 3, 6][i] }));
+function tour(saut) {
+  const t = $('#tour'), avant = releverVisages();
+  t.className = 'tour t-' + styleTour;
+  t.innerHTML = Array.from({ length: 15 }, (_, i) => `<div class="niv ${i + 1 < etage ? 'fait' : ''} ${i + 1 === etage ? 'ici' : ''} ${i === 14 ? 'sommet' : ''} ${saut && i + 1 === etage ? 'atteint' : ''}" style="--n:${i}"><span>${i + 1}</span><i></i></div>`).join('')
+    + '<div class="remplissage"></div>';
+  grouper(saut, avant);
+}
+// Où chaque visage se trouvait avant qu'on redessine : la tour est refaite
+// en entier, et c'est ce relevé qui permet de faire GLISSER chacun jusqu'à
+// sa nouvelle place au lieu de le téléporter.
+function releverVisages() {
+  const m = {}; document.querySelectorAll('#tour .av[data-id]').forEach((a) => { m[a.dataset.id] = a.getBoundingClientRect(); }); return m;
+}
+// Un groupe par étage occupé. Soi d'abord ; trois visages au plus, le reste en « +x ».
+function grouper(saut, avant = releverVisages()) {
+  const t = $('#tour');
+  t.querySelectorAll('.groupe').forEach((g) => g.remove());
+  const parNiv = {};
+  AUTRES.forEach((a, i) => (parNiv[Math.min(15, a.niv)] ||= []).push({ img: a.img, id: 'a' + i }));
+  (parNiv[etage] ||= []);
+  Object.entries(parNiv).forEach(([n, imgs]) => {
+    n = +n; const moi = n === etage;
+    const vus = (moi ? [{ img: '/goku.webp', id: 'moi' }, ...imgs] : imgs).slice(0, 3), reste = imgs.length + (moi ? 1 : 0) - vus.length;
+    const g = document.createElement('div');
+    g.className = 'groupe'; g.dataset.n = n;
+    g.innerHTML = vus.map((v, k) => `<div class="av ${moi && k === 0 ? 'moi' : ''}" data-id="${v.id}" style="background-image:url('${v.img}')"></div>`).join('') + (reste > 0 ? `<span class="plus">+${reste}</span>` : '');
+    t.appendChild(g);
+  });
+  placerGrimpeurs();
+  // La montée : chaque visage part de là où il était et glisse jusqu'à son
+  // nouvel étage, en douceur, avec un léger grossissement à mi-course. Un
+  // visage qui sort du « +x » apparaît sur place.
+  t.querySelectorAll('.av[data-id]').forEach((a) => {
+    const de = avant[a.dataset.id], la = a.getBoundingClientRect();
+    if (!de) { a.animate([{ scale: 0, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.3,1.5,.5,1)' }); return; }
+    const dx = de.left - la.left, dy = de.top - la.top; if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    const moi = a.dataset.id === 'moi';
+    a.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(1)`, zIndex: 9 },
+      { transform: `translate(${dx * .45}px, ${dy * .45}px) scale(${moi ? 1.3 : 1.15})`, zIndex: 9, offset: .45 },
+      { transform: 'translate(0, 0) scale(1)', zIndex: 9 },
+    ], { duration: moi ? 900 : 750, easing: 'cubic-bezier(.45,.05,.25,1)' });
+    if (moi) setTimeout(() => a.animate([{ scale: 1 }, { scale: 1.18 }, { scale: 1 }], { duration: 260, easing: 'ease-out' }), 900);
+  });
+}
+function placerGrimpeurs() {
+  const t = $('#tour'), niv = [...t.querySelectorAll('.niv')], rt = t.getBoundingClientRect();
+  const bas = (n) => { const r = niv[n - 1].getBoundingClientRect(); return (rt.bottom - r.bottom) + r.height / 2; };
+  t.querySelectorAll('.groupe').forEach((g) => { g.style.bottom = bas(+g.dataset.n) + 'px'; });
+  // La jauge se remplit jusqu'au milieu de l'étage où l'on est
+  const r = t.querySelector('.remplissage'); if (r) r.style.height = Math.max(0, bas(etage) - 21) + 'px';
+}
+setInterval(() => { if (termine) return; let bouge = false; AUTRES.forEach((a) => { if (Math.random() < .25 && a.niv < 15) { a.niv++; bouge = true; } }); if (bouge) grouper(); }, 6000);
+addEventListener('resize', placerGrimpeurs);
+
+// ── Les sons : tout est synthétisé, aucun fichier ──
+const Sfx = (() => {
+  let ctx = null, coupe = localStorage.getItem('asc-banc-muet') === '1', bruitBuf = null;
+  const ac = () => { if (!ctx) ctx = new AudioContext(); if (ctx.state === 'suspended') ctx.resume(); return ctx; };
+  addEventListener('pointerdown', ac, { once: true, capture: true }); addEventListener('keydown', ac, { once: true, capture: true });
+  const env = (g, t, d, v) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(0.0001, t + d); };
+  const ton = (f, f2, type, d, v, retard = 0) => {
+    if (coupe) return; const c = ac(), t = c.currentTime + retard, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    env(g, t, d, v); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .05);
+  };
+  const bruit = (d, v, type, f, f2, q = 1, retard = 0) => {
+    if (coupe) return; const c = ac(), t = c.currentTime + retard;
+    if (!bruitBuf) { bruitBuf = c.createBuffer(1, c.sampleRate, c.sampleRate); const x = bruitBuf.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; }
+    const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = bruitBuf; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + d);
+    env(g, t, d, v); s.connect(b).connect(g).connect(c.destination); s.start(t); s.stop(t + d + .05);
+  };
+  return {
+    get coupe() { return coupe; },
+    basculer() { coupe = !coupe; localStorage.setItem('asc-banc-muet', coupe ? '1' : '0'); },
+    tape() { ton(1500, 800, 'triangle', .05, .16); bruit(.03, .12, 'highpass', 3500); },
+    bon() { ton(150, 55, 'sine', .16, .55); bruit(.07, .25, 'bandpass', 3000, 900, 1.5); ton(988, 0, 'triangle', .16, .2, .02); ton(1480, 0, 'triangle', .3, .16, .08); },
+    faux() { ton(200, 85, 'square', .2, .08); ton(150, 70, 'sawtooth', .22, .06, .02); bruit(.14, .25, 'lowpass', 900, 150); },
+    vol() { bruit(.2, .25, 'bandpass', 450, 3200, 1.4); },
+    lien() { ton(420, 1600, 'sine', .08, .2); ton(150, 60, 'sine', .1, .3, .06); bruit(.05, .12, 'highpass', 4500, 0, 1, .06); },
+    retourne() { bruit(.11, .16, 'bandpass', 2200, 700, 1.3); },
+    lettre() { ton(760, 0, 'sine', .05, .3); bruit(.025, .18, 'bandpass', 2400, 0, 3); },
+    tic(fort) { ton(fort ? 2000 : 1500, 0, 'square', .035, .05); },
+    franchi() { ton(95, 38, 'sine', .55, .9); bruit(.4, .55, 'lowpass', 1800, 110); ton(230, 115, 'triangle', .3, .22); bruit(.08, .3, 'highpass', 2500); },
+    choc() { ton(70, 38, 'sine', .4, .85); bruit(.25, .5, 'lowpass', 900, 90); bruit(.05, .25, 'highpass', 3000); },
+    joker() { [1047, 1319, 1568, 2093].forEach((f, i) => ton(f, 0, 'sine', .3, .14, i * .05)); bruit(.4, .12, 'highpass', 6000, 0, 1, .05); },
+    monte() { [523, 659, 784, 1047, 1319].forEach((f, i) => ton(f, 0, 'triangle', .24, .15, i * .065)); bruit(.7, .18, 'bandpass', 250, 5000, 1.3); ton(2093, 0, 'sine', .6, .06, .33); },
+  };
+})();
+
+// ── L'impact : ce qui se passe sous le doigt ──
+function centre(el) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r]; }
+function calque(cls, css) { const d = document.createElement('div'); d.className = 'fx ' + cls; d.style.cssText = css; document.body.appendChild(d); return d; }
+function jouerPuisRetirer(d, images, opts) { d.animate(images, { fill: 'forwards', ...opts }).onfinish = () => d.remove(); }
+function onde(x, y, taille, c, retard = 0) {
+  const d = calque('fx-anneau', `left:${x}px;top:${y}px;width:${taille}px;height:${taille}px;--c:${c};opacity:0`);
+  jouerPuisRetirer(d, [{ scale: .3, opacity: 1, borderWidth: '9px' }, { scale: 1.7, opacity: 0, borderWidth: '1px' }], { duration: 520, delay: retard, easing: 'cubic-bezier(.1,.7,.3,1)' });
+}
+function gerbe(x, y, n, couleurs, [d0, d1]) {
+  for (let i = 0; i < n; i++) {
+    const ang = (i / n) * Math.PI * 2 + Math.random() * .5, dist = d0 + Math.random() * (d1 - d0), rot = ang * 180 / Math.PI + 90;
+    const d = calque('fx-eclat', `left:${x}px;top:${y}px;--c:${couleurs[i % couleurs.length]};rotate:${rot}deg`);
+    jouerPuisRetirer(d, [{ transform: 'translate(0,0) scale(1.2)', opacity: 1 }, { transform: `translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist}px) scale(.3)`, opacity: 0, rotate: (rot + (Math.random() * 160 - 80)) + 'deg' }],
+      { duration: 480 + Math.random() * 220, easing: 'cubic-bezier(.1,.8,.3,1)' });
+  }
+}
+function impact(el, ok) {
+  if (!el) return;
+  const [x, y, r] = centre(el), c = ok ? 'var(--bon)' : 'var(--accent)';
+  el.animate(ok ? [{ scale: 1 }, { scale: 1.14, offset: .3 }, { scale: .95, offset: .65 }, { scale: 1 }] : [{ scale: 1 }, { scale: .9, offset: .25 }, { scale: 1 }],
+    { duration: ok ? 420 : 280, easing: 'ease-out' });
+  const fl = calque('fx-flash', `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${ok ? '#fff' : 'var(--accent)'}`);
+  jouerPuisRetirer(fl, [{ opacity: ok ? .9 : .55 }, { opacity: 0 }], { duration: ok ? 320 : 380, easing: 'ease-out' });
+  if (ok) {
+    Sfx.bon();
+    onde(x, y, Math.max(r.width, r.height) * .9, c);
+    gerbe(x, y, 12, ['var(--bon)', 'var(--or)', 'var(--encre)'], [r.width * .55, r.width * 1.05]);
+    // Les lignes de vitesse : huit traits qui partent du bord de la carte
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + .2, R0 = Math.max(r.width, r.height) * .5;
+      const d = calque('fx-trait', `left:${x + Math.cos(a) * R0}px;top:${y + Math.sin(a) * R0}px;width:34px;--c:var(--or);rotate:${a}rad`);
+      jouerPuisRetirer(d, [{ transform: 'translateX(0) scaleX(.2)', opacity: 1 }, { transform: 'translateX(40px) scaleX(1)', opacity: 1, offset: .4 }, { transform: 'translateX(70px) scaleX(0)', opacity: 0 }], { duration: 380, easing: 'ease-out' });
+    }
+  } else {
+    const d = calque('fx-croix', `left:${x}px;top:${y}px`); d.textContent = '✕';
+    jouerPuisRetirer(d, [{ scale: 2, opacity: 0, rotate: '-20deg' }, { scale: 1, opacity: 1, rotate: '0deg', offset: .3 }, { scale: 1, opacity: 1, offset: .7 }, { scale: .8, opacity: 0 }], { duration: 520, easing: 'ease-out' });
+  }
+}
+
+// ── La mèche de l'étage ──
+function meche() {
+  const m = $('.meche'); if (!m || termine) return;
+  const reste = Math.max(0, (finA - Date.now()) / (EPREUVES[courante].duree * 1000));
+  m.style.setProperty('--m', reste); m.classList.toggle('tard', reste < .25);
+  if (reste > 0) requestAnimationFrame(meche);
+}
+
+// ── Le cycle d'un étage ──
+function lancer(sens) {
+  minuteurs.forEach(clearTimeout); minuteurs = []; termine = false;
+  nettoyages.forEach((f) => f()); nettoyages = [];
+  document.onkeydown = null;
+  const E = EPREUVES[courante];
+  pupitre(); tour(); ecrireAdresse();
+  $('#num').textContent = etage;
+  $('#filigrane').textContent = E.k;
+  const nom = $('#nom'); nom.innerHTML = `<i>${E.k}</i>${E.nom}`; nom.classList.remove('entre'); void nom.offsetWidth; nom.classList.add('entre');
+  $('#consigne').textContent = E.consigne;
+  const zone = $('#zone');
+  zone.innerHTML = '<div class="carte entre"><div class="meche"><i></i></div><div class="corps"></div></div>';
+  finA = Date.now() + E.duree * 1000;
+  requestAnimationFrame(meche);
+  E.jouer($('.corps', zone));
+}
+function rate() {
+  Sfx.faux();
+  const c = $('.carte'); c.classList.remove('secoue'); void c.offsetWidth; c.classList.add('secoue');
+  const p = $('#penal'); p.classList.remove('go'); void p.offsetWidth; p.classList.add('go');
+  finA -= 1000;
+}
+// Étage franchi, en trois temps :
+// 1. le sceau 突破 s'abat — la scène encaisse, une onde, une gerbe d'éclats ;
+// 2. une bande d'encre traverse l'écran avec le numéro de l'étage suivant ;
+// 3. dessous, la carte part, la tour monte, la suivante entre quand la bande s'en va.
+function reussir() {
+  if (termine) return; termine = true;
+  const c = $('.carte'), [x, y] = centre(c), suivant = etage >= 15 ? 1 : etage + 1;
+  Sfx.franchi();
+  c.insertAdjacentHTML('beforeend', '<div class="franchi">突破<small>Étage ' + etage + '</small></div>');
+  plus(() => {
+    $('.plateau').animate([{ translate: '0 0' }, { translate: '0 12px' }, { translate: '0 -7px' }, { translate: '0 3px' }, { translate: '0 0' }], { duration: 400 });
+    onde(x, y, 300, 'var(--accent)'); onde(x, y, 200, 'var(--or)', 110);
+    gerbe(x, y, 26, ['var(--or)', 'var(--accent)', 'var(--encre)'], [180, 420]);
+  }, 160);
+  plus(() => {
+    Sfx.monte(); passer(suivant, x, y);
+    c.classList.add('sort');
+  }, 650);
+  plus(() => {
+    etage = suivant;
+    const n = $('#num'); n.textContent = etage; n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop');
+    tour(true);
+  }, 980);
+  plus(() => { courante = ORDRE[(ORDRE.indexOf(courante) + 1) % ORDRE.length]; lancer(); }, 1630);
+}
+
+// ── Les passages d'étage : quatre façons de dire « on monte » ──
+// Tous démarrent à 650 ms et couvrent le changement de carte (1 630 ms).
+function passer(n, x, y) {
+  const avant = n === 1 ? 15 : n - 1, p = document.createElement('div');
+  p.className = 'passage p-' + stylePassage; let duree = 1100;
+  if (stylePassage === 'bande') { p.innerHTML = `<div class="bande"><span class="k">階</span><b>${n}</b><small>ÉTAGE</small></div>`; duree = 1050; }
+  if (stylePassage === 'montee') {
+    // Un compteur d'ascenseur : l'étage d'avant file vers le bas, le suivant
+    // tombe d'en haut et se cale ; derrière, des lignes de vitesse qui descendent.
+    p.innerHTML = `<div class="lignes"></div><div class="compteur"><i class="fl h">▲</i><div class="rouleau">${[n, avant].map((k) => `<div class="ligne-n"><span class="k">階</span><b>${k}</b></div>`).join('')}</div><i class="fl b">▲</i></div>`;
+  }
+  if (stylePassage === 'encre') {
+    // Une tache d'encre part du sceau, couvre tout, puis remonte et libère l'étage suivant
+    p.style.setProperty('--x', x + 'px'); p.style.setProperty('--y', y + 'px');
+    p.innerHTML = `<div class="tache"><span class="k">階</span><b>${n}</b><small>ÉTAGE</small></div>`; duree = 1450;
+  }
+  if (stylePassage === 'portes') {
+    // Deux panneaux de shôji se referment, un sceau s'abat sur la jointure, ils se rouvrent sur l'étage suivant
+    p.innerHTML = `<div class="porte g"></div><div class="porte d"></div><div class="sceau-porte"><span>階</span><b>${n}</b></div>`; duree = 1450;
+    setTimeout(() => { Sfx.choc(); $('.plateau').animate([{ translate: '0 0' }, { translate: '0 8px' }, { translate: '0 -4px' }, { translate: '0 0' }], { duration: 300 }); }, 300);
+    setTimeout(() => Sfx.retourne(), 1080);
+  }
+  document.body.appendChild(p); setTimeout(() => p.remove(), duree);
+}
+
+// ── Le vol : une carte file de là où elle était jusqu'à sa nouvelle place ──
+// `de` est mesuré AVANT de redessiner ; l'élément est la carte déjà à sa place.
+// Elle part de l'ancienne position, s'incline en route, dépasse et se pose.
+function voler(el, de) {
+  if (!el || !de) return;
+  Sfx.vol();
+  const a = el.getBoundingClientRect();
+  const cx = a.left + a.width / 2, cy = a.top + a.height / 2;
+  const dx = de.left + de.width / 2 - cx, dy = de.top + de.height / 2 - cy, sc = de.width / a.width || 1;
+  const pente = dx > 0 ? 7 : -7;
+  el.animate([
+    { transform: `translate(${dx}px, ${dy}px) scale(${sc})`, zIndex: 30 },
+    { transform: `translate(${dx * .1}px, ${dy * .1}px) scale(1.09) rotate(${pente}deg)`, zIndex: 30, offset: .6 },
+    { transform: 'translate(0, 0) scale(.97) rotate(0deg)', zIndex: 30, offset: .82 },
+    { transform: 'none', zIndex: 30 },
+  ], { duration: 440, easing: 'cubic-bezier(.45,0,.2,1)' });
+  const L = Math.hypot(dx, dy); if (L < 40) return;
+  const t = document.createElement('div'); t.className = 'trainee';
+  t.style.cssText = `left:${cx + dx}px;top:${cy + dy - 5}px;width:${L}px;transform:rotate(${Math.atan2(-dy, -dx)}rad)`;
+  document.body.appendChild(t);
+  t.animate([
+    { clipPath: 'inset(0 100% 0 0)', opacity: 1 },
+    { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .55 },
+    { clipPath: 'inset(0 0 0 100%)', opacity: 0 },
+  ], { duration: 480, easing: 'cubic-bezier(.3,0,.2,1)' }).onfinish = () => t.remove();
+}
+
+// ════════════════ 結 LIAISON ════════════════
+function jouerLiaison(el) {
+  const s = tirage(D.liaison), annees = melange(s);
+  el.innerHTML = `<div class="li"><div class="rang haut">${s.map((x, i) => `<div class="b" data-h="${i}"><img src="${x.img}" alt=""><strong>${x.nom}</strong></div>`).join('')}</div>
+    <div class="rang an">${annees.map((x) => `<div class="b" data-an="${x.an}"><strong>${x.an}</strong></div>`).join('')}</div><svg></svg></div>`;
+  const li = $('.li', el), svg = $('svg', li);
+  let sel = null, liens = 0, glisse = null, aGlisse = false;
+  // Le point d'attache d'une carte : le bas pour un anime, le haut pour une année
+  const ancre = (b) => { const r = li.getBoundingClientRect(), rb = b.getBoundingClientRect(); return b.dataset.h != null ? [rb.left + rb.width / 2 - r.left, rb.bottom - r.top + 4] : [rb.left + rb.width / 2 - r.left, rb.top - r.top - 4]; };
+  const courbe = ([x1, y1], [x2, y2]) => { const my = (y1 + y2) / 2; return `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`; };
+  const tenter = (x, y) => {
+    const h = x.dataset.h != null ? x : y, a = x.dataset.h != null ? y : x;
+    if (+a.dataset.an === s[+h.dataset.h].an) {
+      h.classList.add('lie'); a.classList.add('lie'); Sfx.lien(); impact(h, true); impact(a, true);
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', courbe(ancre(h), ancre(a)));
+      svg.appendChild(p); p.style.setProperty('--l', p.getTotalLength());
+      if (++liens === 5) plus(reussir, 250);
+    } else {
+      [h, a].forEach((z) => { z.classList.remove('non'); void z.offsetWidth; z.classList.add('non'); plus(() => z.classList.remove('non'), 450); });
+      rate();
+    }
+  };
+  li.onclick = (e) => {
+    if (aGlisse) { aGlisse = false; return; }
+    const b = e.target.closest('.b'); if (!b || b.classList.contains('lie') || termine) return;
+    if (!sel || (sel.dataset.h != null) === (b.dataset.h != null)) { if (sel) sel.classList.remove('sel'); sel = b; b.classList.add('sel'); Sfx.tape(); return; }
+    const x = sel; sel.classList.remove('sel'); sel = null; tenter(x, b);
+  };
+  // À la souris : on tire un fil depuis une carte et on le lâche sur l'autre rangée
+  li.onpointerdown = (e) => {
+    const b = e.target.closest('.b'); if (!b || b.classList.contains('lie') || termine || e.button) return;
+    e.preventDefault();
+    glisse = { b, x: e.clientX, y: e.clientY, p: null };
+  };
+  const bouge = (e) => {
+    if (!glisse) return;
+    if (!glisse.p) {
+      if (Math.hypot(e.clientX - glisse.x, e.clientY - glisse.y) < 8) return;
+      glisse.p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); glisse.p.setAttribute('class', 'tire'); svg.appendChild(glisse.p);
+      if (sel) { sel.classList.remove('sel'); sel = null; }
+      glisse.b.classList.add('sel'); Sfx.tape();
+    }
+    const r = li.getBoundingClientRect();
+    glisse.p.setAttribute('d', courbe(ancre(glisse.b), [e.clientX - r.left, e.clientY - r.top]));
+  };
+  const lache = (e) => {
+    if (!glisse) return;
+    const g = glisse; glisse = null;
+    if (!g.p) return;
+    g.p.remove(); g.b.classList.remove('sel'); aGlisse = true; setTimeout(() => { aGlisse = false; }, 0);
+    const cible = document.elementFromPoint(e.clientX, e.clientY)?.closest('.li .b');
+    if (cible && !cible.classList.contains('lie') && (cible.dataset.h != null) !== (g.b.dataset.h != null)) tenter(g.b, cible);
+  };
+  addEventListener('pointermove', bouge); addEventListener('pointerup', lache);
+  nettoyages.push(() => { removeEventListener('pointermove', bouge); removeEventListener('pointerup', lache); });
+}
+
+// ════════════════ 名 DEVINE LE PERSO ════════════════
+// Cinq polaroïds, un champ sous chacun. Entrée valide la carte et passe à la suivante.
+function jouerDevine(el) {
+  const s = tirage(D.devine); let faits = 0, joker = false;
+  el.innerHTML = `<div class="dv">${s.map((p, i) => `<form class="pol" data-i="${i}"><div class="im" style="background-image:url('${p.img}')"></div><input placeholder="?" autocomplete="off" spellcheck="false"></form>`).join('')}</div>`;
+  const pols = [...el.querySelectorAll('.pol')];
+  pols[0].querySelector('input').focus();
+  const bon = (i, v) => !!v && [s[i].nom, ...(s[i].ok || [])].some((o) => norm(o) === v);
+  const AMPOULE = '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2v.5h5V16c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/><path class="ray" d="M12 0v1M3.5 3.5l.8.8M20.5 3.5l-.8.8M1 11h1M22 11h1"/></svg>';
+  const valider = (i, parJoker) => {
+    const f = pols[i], inp = f.querySelector('input');
+    f.classList.add('ok'); if (parJoker) f.classList.add('joker');
+    inp.value = s[i].nom; inp.disabled = true; impact(f.querySelector('.im'), true);
+    if (++faits === 5) return plus(reussir, 300);
+    // Trois trouvés : une ampoule au-dessus de chacun des deux restants. Une seule servira.
+    if (faits === 3 && !joker) pols.forEach((g, j) => {
+      if (g.classList.contains('ok')) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'amp'; b.title = 'Joker : révèle ce personnage'; b.innerHTML = AMPOULE;
+      b.onclick = () => {
+        if (joker || termine) return; joker = true; Sfx.joker();
+        el.querySelectorAll('.amp').forEach((a) => { a.classList.add('part'); setTimeout(() => a.remove(), 380); });
+        valider(j, true);
+      };
+      g.appendChild(b);
+    });
+    const suite = pols.slice(i + 1).concat(pols.slice(0, i)).find((x) => !x.classList.contains('ok'));
+    // Le joker aussi rend la main au clavier : le focus file sur le perso qui reste
+    if (suite) suite.querySelector('input').focus();
+  };
+  pols.forEach((f, i) => {
+    const inp = f.querySelector('input');
+    // Validé à la frappe : dès que le nom est juste, c'est pris — pas d'Entrée à taper
+    inp.oninput = () => { if (!termine && !f.classList.contains('ok') && bon(i, norm(inp.value))) valider(i); };
+    // Entrée sur un nom faux : la carte secoue, une seconde de pénalité
+    f.onsubmit = (e) => {
+      e.preventDefault(); if (termine || f.classList.contains('ok')) return;
+      const v = norm(inp.value);
+      if (v && bon(i, v)) return valider(i);
+      // Entrée brûle l'ampoule posée au-dessus de CE perso, comme au Rush :
+      // pas besoin de lâcher le clavier pour viser le bouton.
+      const amp = f.querySelector('.amp:not(.part)'); if (amp) return amp.click();
+      if (!v) return;
+      f.classList.remove('non'); void f.offsetWidth; f.classList.add('non'); impact(f.querySelector('.im'), false); inp.select(); rate();
+    };
+  });
+}
+
+// ════════════════ 眼 L'ŒIL ════════════════
+// Trois secondes face visible, puis tout se retourne : on demande trois visages, un par un.
+function jouerOeil(el) {
+  const s = tirage(D.oeil), demandes = melange(s.map((_, i) => i)).slice(0, 3); let k = 0, joue = false;
+  el.innerHTML = `<div class="oe"><div class="rang">${s.map((p, i) => `<div class="k" data-i="${i}"><div class="f" style="background-image:url('${p.img}')"></div><div class="d"><span>眼</span><b>${i + 1}</b></div></div>`).join('')}</div>
+    <div class="bas"><div class="compte"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="38"/></svg><b>3</b></div><div class="memo">記憶<small>Mémorise</small></div></div></div>`;
+  const bas = $('.bas', el), cercle = $('circle', bas), chiffre = $('.compte b', bas);
+  requestAnimationFrame(() => requestAnimationFrame(() => cercle.style.setProperty('--o', 80))); Sfx.tic();
+  plus(() => { chiffre.textContent = 2; cercle.style.setProperty('--o', 160); Sfx.tic(); }, 1000);
+  plus(() => { chiffre.textContent = 1; cercle.style.setProperty('--o', 239); Sfx.tic(true); }, 2000);
+  const montrer = () => {
+    const p = s[demandes[k]];
+    bas.innerHTML = `<div class="ou change"><div class="v" style="background-image:url('${p.img}')"></div><div><small>Où est</small><b>${p.nom}</b></div></div><div class="serie">${demandes.map((_, j) => `<i class="${j < k ? 'ok' : ''}"></i>`).join('')}</div>`;
+  };
+  plus(() => {
+    el.querySelectorAll('.k').forEach((c, i) => plus(() => { c.classList.add('dos'); Sfx.retourne(); }, i * 70));
+    plus(() => { joue = true; montrer(); }, 6 * 70 + 400);
+  }, 3000);
+  $('.rang', el).onclick = (e) => {
+    const c = e.target.closest('.k'); if (!c || !joue || termine || !c.classList.contains('dos')) return;
+    if (+c.dataset.i === demandes[k]) {
+      c.classList.remove('dos'); c.classList.add('trouve'); Sfx.retourne(); plus(() => impact(c, true), 220);
+      if (++k === 3) { joue = false; montrer(); return plus(reussir, 350); }
+      plus(montrer, 250);
+    } else { c.classList.remove('non'); void c.offsetWidth; c.classList.add('non'); impact(c, false); plus(() => c.classList.remove('non'), 500); rate(); }
+  };
+}
+
+// ════════════════ 探 RECHERCHE ════════════════
+// Vingt-quatre visages, trois appartiennent à la série tamponnée.
+function jouerRecherche(el) {
+  // 7 × 3 = 21 cases : les trois bons, dix-huit autres, mélangés
+  const s0 = tirage(D.recherche), s = { serie: s0.serie, grille: melange([...s0.grille.filter((p) => p.bon), ...s0.grille.filter((p) => !p.bon).slice(0, 18)]) }; let n = 0;
+  el.innerHTML = `<div class="re"><div class="tete"><div class="tamp">${s.serie}</div><div class="cpt"><span>0</span><small>/3</small></div></div>
+    <div class="grille">${s.grille.map((p, i) => `<div class="p" data-i="${i}" style="background-image:url('${p.img}')"></div>`).join('')}</div></div>`;
+  $('.grille', el).onclick = (e) => {
+    const c = e.target.closest('.p'); if (!c || termine || c.classList.contains('ok') || c.classList.contains('non')) return;
+    if (s.grille[+c.dataset.i].bon) {
+      c.classList.add('ok'); impact(c, true); $('.cpt span', el).textContent = ++n;
+      if (n === 3) plus(reussir, 280);
+    } else { c.classList.add('non'); impact(c, false); rate(); }
+  };
+}
+
+// ════════════════ 順 ORDRE ════════════════
+// Cinq openings d'une série à remettre dans l'ordre, sur une pellicule.
+function jouerOrdre(el) {
+  const s = tirage(D.ordre), ops = s.ops, tas = melange(ops.map((_, i) => i)), poses = Array(5).fill(null), justes = Array(5).fill(false);
+  let verif = false;
+  const carte = (i, attr) => `<div class="op" ${attr}><img src="${ops[i].img}" alt=""><b>${ops[i].nom}</b></div>`;
+  const dessiner = () => {
+    el.innerHTML = `<div class="or"><div class="tas">${tas.map((i) => poses.includes(i) ? `<div class="op vide"></div>` : carte(i, `data-i="${i}"`)).join('')}</div>
+      <div class="film">${poses.map((i, f) => `<div class="case ${justes[f] ? 'juste' : ''}"><span class="rg">OP ${f + 1}</span>${i == null ? `<div class="vide">${f + 1}</div>` : carte(i, `data-p="${f}"`)}</div>`).join('')}</div>
+      <div class="aide" style="font:700 12px var(--f-txt);letter-spacing:.16em;text-transform:uppercase;color:var(--doux)">${s.serie} · clique dans l’ordre, un clic sur une case la reprend</div></div>`;
+  };
+  dessiner();
+  el.onclick = (e) => {
+    if (termine || verif) return;
+    const j = e.target.closest('.op'); if (!j) return;
+    const de = j.getBoundingClientRect();
+    if (j.dataset.i != null) { const f = poses.indexOf(null); if (f < 0) return; poses[f] = +j.dataset.i; dessiner(); voler(el.querySelector(`.op[data-p="${f}"]`), de); }
+    else if (j.dataset.p != null && !justes[+j.dataset.p]) { const i = poses[+j.dataset.p]; poses[+j.dataset.p] = null; dessiner(); voler(el.querySelector(`.op[data-i="${i}"]`), de); }
+    else return;
+    if (poses.includes(null)) return;
+    verif = true;
+    plus(() => {
+      const ordre = ops.map((_, i) => i).sort((a, b) => ops[a].rang - ops[b].rang);
+      poses.forEach((i, f) => { justes[f] = i === ordre[f]; });
+      el.querySelectorAll('.case').forEach((x, f) => x.classList.add(justes[f] ? 'juste' : 'faux'));
+      if (justes.every(Boolean)) return plus(reussir, 350);
+      rate();
+      plus(() => {
+        const avant = {}; poses.forEach((i, f) => { if (!justes[f]) { avant[i] = el.querySelector(`.op[data-p="${f}"]`).getBoundingClientRect(); poses[f] = null; } });
+        dessiner(); verif = false;
+        Object.entries(avant).forEach(([i, r]) => voler(el.querySelector(`.op[data-i="${i}"]`), r));
+      }, 700);
+    }, 420);
+  };
+}
+
+// ════════════════ 綴 ANAGRAMME ════════════════
+// Les lettres tombent en vrac ; on les pose une à une, au clic ou au clavier.
+function jouerAnagramme(el) {
+  const s = tirage(D.anagramme), mot = s.nom.toUpperCase(), n = mot.length;
+  let tuiles;
+  do { tuiles = melange([...mot].map((l, i) => ({ l, i }))); } while (tuiles.map((t) => t.l).join('') === mot);
+  tuiles.forEach((t) => { t.r = (Math.random() * 16 - 8).toFixed(1); t.y = Math.round(Math.random() * 18 - 9); });
+  const fentes = Array(n).fill(null), justes = Array(n).fill(false); let verif = false;
+  const tuile = (t, attr, en = '', cls = '') => `<div class="t ${cls}" ${attr} style="--r:${t.r}deg;--y:${t.y}px;${en}">${t.l}</div>`;
+  const dessiner = () => {
+    el.innerHTML = `<div class="an"><div class="indice">Un personnage · ${s.anime}</div>
+      <div class="fentes">${fentes.map((k, f) => `<div class="fente">${k == null ? '' : tuile(tuiles[k], `data-f="${f}"`, `--k:${f}`, justes[f] ? 'juste' : '')}</div>`).join('')}</div>
+      <div class="tas">${tuiles.map((t, k) => fentes.includes(k) ? '<div class="t vide"></div>' : tuile(t, `data-k="${k}"`)).join('')}</div>
+      <div class="aide">Clique ou tape les lettres · Retour arrière reprend la dernière</div></div>`;
+  };
+  dessiner();
+  const poser = (k) => {
+    const f = fentes.indexOf(null); if (f < 0) return;
+    const de = el.querySelector(`.t[data-k="${k}"]`).getBoundingClientRect();
+    fentes[f] = k; dessiner(); voler(el.querySelector(`.t[data-f="${f}"]`), de);
+    if (!fentes.includes(null)) verifier();
+  };
+  const reprendre = (f) => {
+    const k = fentes[f]; if (k == null || justes[f]) return;
+    const de = el.querySelector(`.t[data-f="${f}"]`).getBoundingClientRect();
+    fentes[f] = null; dessiner(); voler(el.querySelector(`.t[data-k="${k}"]`), de);
+  };
+  const verifier = () => {
+    verif = true;
+    plus(() => {
+      if (fentes.map((k) => tuiles[k].l).join('') === mot) { $('.fentes', el).classList.add('ok'); return plus(reussir, 300 + n * 70); }
+      // Les lettres déjà à leur place restent, en vert ; les autres repartent au tas
+      fentes.forEach((k, f) => { if (tuiles[k].l === mot[f]) justes[f] = true; });
+      $('.fentes', el).classList.add('non'); rate();
+      el.querySelectorAll('.fente .t').forEach((t) => { if (justes[+t.dataset.f]) t.classList.add('juste'); });
+      plus(() => {
+        const avant = fentes.map((k, f) => [k, f]).filter(([, f]) => !justes[f]).map(([k, f]) => [k, el.querySelector(`.t[data-f="${f}"]`).getBoundingClientRect()]);
+        fentes.forEach((_, f) => { if (!justes[f]) fentes[f] = null; }); dessiner(); verif = false;
+        avant.forEach(([k, r]) => voler(el.querySelector(`.t[data-k="${k}"]`), r));
+      }, 650);
+    }, 350);
+  };
+  el.onclick = (e) => {
+    if (termine || verif) return;
+    const t = e.target.closest('.t'); if (!t || t.classList.contains('vide')) return;
+    if (t.dataset.k != null) poser(+t.dataset.k); else if (t.dataset.f != null) reprendre(+t.dataset.f);
+  };
+  document.onkeydown = (e) => {
+    if (termine || verif || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Backspace') { for (let f = n - 1; f >= 0; f--) if (fentes[f] != null && !justes[f]) return reprendre(f); return; }
+    if (!/^[a-z]$/i.test(e.key)) return;
+    const k = tuiles.findIndex((t, k) => t.l === e.key.toUpperCase() && !fentes.includes(k));
+    if (k >= 0) poser(k);
+  };
+}
+
+// ════════════════ 字 WORDLE ════════════════
+function jouerWordle(el) {
+  const mot = tirage(D.wordle).toUpperCase(), n = mot.length, essais = 6;
+  let ligne = 0, saisie = '', fini = false; const etatTouche = {};
+  const rangs = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN'];
+  el.innerHTML = `<div class="wd"><div class="indice">Un personnage · ${n} lettres · se valide tout seul</div><div class="grille">${Array.from({ length: essais }, () => `<div class="ligne">${'<div class="c"></div>'.repeat(n)}</div>`).join('')}</div>
+    <div class="clavier">${rangs.map((r, i) => `<div>${[...r].map((l) => `<button data-t="${l}">${l}</button>`).join('')}${i === 2 ? '<button class="large" data-t="Backspace">⌫</button>' : ''}</div>`).join('')}</div></div>`;
+  const lignes = [...el.querySelectorAll('.ligne')];
+  const peindre = () => [...lignes[ligne].children].forEach((c, i) => { c.textContent = saisie[i] || ''; c.classList.toggle('plein', !!saisie[i]); });
+  const touche = (t) => {
+    if (fini || termine) return;
+    if (t === 'Backspace') { saisie = saisie.slice(0, -1); return peindre(); }
+    if (t === 'Enter') {
+      if (saisie.length < n) { const l = lignes[ligne]; l.classList.remove('non'); void l.offsetWidth; l.classList.add('non'); return; }
+      const res = Array(n).fill('no'), reste = {};
+      [...mot].forEach((l, i) => { if (saisie[i] === l) res[i] = 'ok'; else reste[l] = (reste[l] || 0) + 1; });
+      [...saisie].forEach((l, i) => { if (res[i] !== 'ok' && reste[l]) { res[i] = 'mi'; reste[l]--; } });
+      [...lignes[ligne].children].forEach((c, i) => { c.style.setProperty('--k', i); c.classList.add(res[i]); });
+      [...saisie].forEach((l, i) => { const rang = { ok: 3, mi: 2, no: 1 }; if ((rang[res[i]]) > (rang[etatTouche[l]] || 0)) etatTouche[l] = res[i]; });
+      plus(() => el.querySelectorAll('.clavier button[data-t]').forEach((b) => { const v = etatTouche[b.dataset.t]; if (v) b.className = v; }), n * 110 + 350);
+      if (saisie === mot) { fini = true; plus(reussir, n * 110 + 500); return; }
+      ligne++; saisie = ''; rate();
+      if (ligne >= essais) { fini = true; plus(() => { el.querySelector('.indice').textContent = 'C’était ' + mot; }, n * 110 + 400); }
+      return;
+    }
+    if (/^[A-Z]$/i.test(t) && saisie.length < n) { saisie += t.toUpperCase(); peindre(); Sfx.lettre(); if (saisie.length === n) touche('Enter'); }
+  };
+  el.querySelector('.clavier').onclick = (e) => { const b = e.target.closest('button'); if (b) touche(b.dataset.t); };
+  document.onkeydown = (e) => { if (e.ctrlKey || e.metaKey) return; touche(e.key.length === 1 ? e.key : e.key); };
+}
+
+// ════════════════ 的 CIBLE ════════════════
+function jouerCible(el) {
+  // 7 × 3 = 21 cases : on garde les cinq cibles, on complète avec 16 autres, on mélange
+  const s0 = tirage(D.cible), vises = s0.cibles.map((i) => s0.grille[i]);
+  const grille = melange([...vises, ...s0.grille.filter((_, i) => !s0.cibles.includes(i)).slice(0, 16)]);
+  const s = { grille, cibles: vises.map((p) => grille.indexOf(p)) }; let k = 0;
+  el.innerHTML = `<div class="ci"><div class="avis"><div class="h">RECHERCHÉ</div><div class="n" id="ci-n"></div><div class="s" id="ci-s"></div><div class="pips">${'<i></i>'.repeat(5)}</div></div>
+    <div class="grille">${s.grille.map((p, i) => `<div class="p" data-i="${i}" style="background-image:url('${p.img}')"></div>`).join('')}</div></div>`;
+  const montrer = () => { const p = s.grille[s.cibles[k]], n = $('#ci-n'); n.textContent = p.nom; $('#ci-s').textContent = p.anime; n.classList.remove('change'); void n.offsetWidth; n.classList.add('change'); };
+  montrer();
+  $('.grille', el).onclick = (e) => {
+    const c = e.target.closest('.p'); if (!c || c.classList.contains('pris') || termine) return;
+    if (+c.dataset.i === s.cibles[k]) {
+      c.classList.add('pris'); impact(c, true); el.querySelectorAll('.pips i')[k].classList.add('ok');
+      if (++k === 5) plus(reussir, 230); else plus(montrer, 250);
+    } else { c.classList.remove('non'); void c.offsetWidth; c.classList.add('non'); impact(c, false); rate(); }
+  };
+}
+
+// ════════════════ 暦 FRISE ════════════════
+function jouerFrise(el) {
+  ({ insertion: friseInsertion, echange: friseEchange, tas: friseTas })[varianteFrise](el);
+  const h = el.onclick;
+  el.onclick = (e) => {
+    const v = e.target.closest('[data-v]');
+    if (v) { if (v.dataset.v !== varianteFrise) { varianteFrise = v.dataset.v; lancer(); } return; }
+    if (h) h(e);
+  };
+}
+
+// 挿 Insertion : une série en main, la ligne en garde déjà une, avec son année.
+// On clique le trou où elle se range ; un mauvais trou se ferme et coûte une seconde.
+// Rien ne se vide : la main se remplit de la suivante, la ligne grandit.
+function friseInsertion(el) {
+  const s = tirage(D.frise), pioche = melange(s.map((_, i) => i)), poses = [pioche.shift()], fautes = new Set();
+  let derniere = null;
+  const carte = (i) => `<img src="${s[i].img}" alt=""><b>${s[i].nom}</b>`;
+  const trou = (k) => `<button class="trou ${fautes.has(k) ? 'faux' : ''}" data-k="${k}" ${fautes.has(k) ? 'disabled' : ''}><span>+</span></button>`;
+  const dessiner = () => {
+    const cur = pioche[0];
+    el.innerHTML = `<div class="fr fr-ins"><div class="main">${cur != null ? `<div class="j en-main">${carte(cur)}</div><div class="restant">Encore ${pioche.length} à placer</div>` : ''}</div>
+      <div class="ligne-ins">${poses.map((i, k) => trou(k) + `<div class="posee"><div class="j" data-i="${i}">${carte(i)}</div><div class="an ${i === derniere ? 'pose' : ''}">${s[i].an}</div></div>`).join('')}${trou(poses.length)}</div>
+      <div class="aide">Clique l’endroit de la ligne où elle se range</div>${variantesFrise()}</div>`;
+  };
+  dessiner();
+  el.onclick = (e) => {
+    const b = e.target.closest('.trou'); if (!b || termine || b.disabled || !pioche.length) return;
+    const k = +b.dataset.k, cur = pioche[0], an = s[cur].an;
+    const ok = (k === 0 || s[poses[k - 1]].an <= an) && (k === poses.length || an <= s[poses[k]].an);
+    if (!ok) { fautes.add(k); b.classList.add('faux'); b.disabled = true; impact(b, false); rate(); return; }
+    const de = el.querySelector('.en-main').getBoundingClientRect();
+    poses.splice(k, 0, pioche.shift()); fautes.clear(); derniere = cur;
+    dessiner();
+    const la = el.querySelector(`.posee .j[data-i="${cur}"]`); voler(la, de); plus(() => impact(la, true), 260);
+    if (!pioche.length) plus(reussir, 400);
+  };
+}
+
+// 換 Échange : les cinq sont déjà sur la ligne, mélangées. Deux clics les échangent ;
+// « Valider » fige les justes avec leur année et laisse les autres à reprendre.
+function friseEchange(el) {
+  const s = tirage(D.frise), ordre = melange(s.map((_, i) => i)), justes = Array(5).fill(false);
+  const bon = s.map((_, i) => i).sort((a, b) => s[a].an - s[b].an);
+  let choisi = null, verif = false;
+  const dessiner = () => {
+    el.innerHTML = `<div class="fr fr-ech"><div class="ligne">${ordre.map((i, f) => `<div class="fente ${justes[f] ? 'juste' : ''}" data-f="${f}"><div class="j" data-p="${f}"><img src="${s[i].img}" alt=""><b>${s[i].nom}</b></div><div class="an">${justes[f] ? s[i].an : ''}</div></div>`).join('')}</div>
+      <button class="valider">Valider l’ordre</button><div class="aide">Clique deux séries pour les échanger</div>${variantesFrise()}</div>`;
+  };
+  dessiner();
+  el.onclick = (e) => {
+    if (termine || verif) return;
+    if (e.target.closest('.valider')) {
+      verif = true; el.querySelector('.valider').disabled = true;
+      el.querySelectorAll('.j.choisi').forEach((x) => x.classList.remove('choisi')); choisi = null;
+      ordre.forEach((i, f) => { justes[f] = i === bon[f]; });
+      el.querySelectorAll('.fente').forEach((x, f) => {
+        x.classList.add(justes[f] ? 'juste' : 'faux');
+        if (justes[f]) { const a = x.querySelector('.an'); if (!a.textContent) { a.textContent = s[ordre[f]].an; a.classList.add('pose'); } }
+      });
+      if (justes.every(Boolean)) return plus(reussir, 350);
+      rate(); plus(() => { verif = false; dessiner(); }, 700);
+      return;
+    }
+    const j = e.target.closest('.j'); if (!j) return;
+    const f = +j.dataset.p; if (justes[f]) return;
+    if (choisi == null) { choisi = f; j.classList.add('choisi'); Sfx.tape(); return; }
+    if (choisi === f) { choisi = null; j.classList.remove('choisi'); return; }
+    const g = choisi, ra = el.querySelector(`.j[data-p="${g}"]`).getBoundingClientRect(), rb = j.getBoundingClientRect();
+    [ordre[f], ordre[g]] = [ordre[g], ordre[f]]; choisi = null;
+    dessiner();
+    voler(el.querySelector(`.j[data-p="${f}"]`), ra); voler(el.querySelector(`.j[data-p="${g}"]`), rb);
+  };
+}
+
+// 旧 Tas : la version d'avant — un tas en haut, une ligne de fentes en bas
+function friseTas(el) {
+  const s = tirage(D.frise), tas = melange(s.map((_, i) => i)), poses = Array(5).fill(null), justes = Array(5).fill(false);
+  let verif = false;
+  const dessiner = () => {
+    el.innerHTML = `<div class="fr"><div class="tas">${tas.map((i) => poses.includes(i) ? `<div class="j vide"></div>` : `<div class="j" data-i="${i}"><img src="${s[i].img}" alt=""><b>${s[i].nom}</b></div>`).join('')}</div>
+      <div class="ligne">${poses.map((i, f) => `<div class="fente ${justes[f] ? 'juste' : ''}" data-f="${f}">${i == null ? `<div class="vide">${f + 1}</div>` : `<div class="j" data-p="${f}"><img src="${s[i].img}" alt=""><b>${s[i].nom}</b></div>`}<div class="an">${justes[f] ? s[i].an : ''}</div></div>`).join('')}</div>
+      <div class="aide">Clique dans l’ordre · un clic sur une carte posée la reprend</div>${variantesFrise()}</div>`;
+  };
+  dessiner();
+  el.onclick = (e) => {
+    if (termine) return;
+    const j = e.target.closest('.j'); if (!j || verif) return;
+    const de = j.getBoundingClientRect();
+    if (j.dataset.i != null) {
+      const f = poses.indexOf(null); if (f < 0) return; poses[f] = +j.dataset.i;
+      dessiner(); voler(el.querySelector(`.j[data-p="${f}"]`), de);
+    } else if (j.dataset.p != null && !justes[+j.dataset.p]) {
+      const i = poses[+j.dataset.p]; poses[+j.dataset.p] = null;
+      dessiner(); voler(el.querySelector(`.j[data-i="${i}"]`), de);
+    } else return;
+    if (poses.includes(null)) return;
+    // Les cinq sont posées : on vérifie, les justes restent, les fausses reviennent au tas
+    verif = true;
+    plus(() => {
+      const ordre = s.map((x, i) => i).sort((a, b) => s[a].an - s[b].an);
+      poses.forEach((i, f) => { justes[f] = i === ordre[f]; });
+      el.querySelectorAll('.fente').forEach((x, f) => { x.classList.add(justes[f] ? 'juste' : 'faux'); if (justes[f]) { const a = x.querySelector('.an'); a.textContent = s[poses[f]].an; a.classList.add('pose'); } });
+      if (justes.every(Boolean)) return plus(reussir, 350);
+      rate();
+      plus(() => {
+        const avant = {}; poses.forEach((i, f) => { if (!justes[f]) { avant[i] = el.querySelector(`.j[data-p="${f}"]`).getBoundingClientRect(); poses[f] = null; } });
+        dessiner(); verif = false;
+        Object.entries(avant).forEach(([i, r]) => voler(el.querySelector(`.j[data-i="${i}"]`), r));
+      }, 700);
+    }, 420);
+  };
+}
+
+// ════════════════ 表 JAQUETTE ════════════════
+function jouerJaquette(el) {
+  const s = tirage(D.jaquette), d = EPREUVES.jaquette.duree;
+  const ox = 25 + Math.random() * 50, oy = 20 + Math.random() * 50;
+  el.innerHTML = `<div class="jq"><div class="cadre" style="--z:6;--ox:${ox}%;--oy:${oy}%;--t:${Math.round(d * .72)}s"><img src="${s.img}" alt=""><div class="nomfin">${s.nom}</div></div>
+    <form class="saisie"><input placeholder="Le nom de l’anime…" autocomplete="off"><button>OK</button></form><div class="zoom">Plus tu trouves tôt, plus tu montes vite</div></div>`;
+  const cadre = $('.cadre', el), img = $('img', cadre);
+  // ⚠️ Une image en cache peut être prête AVANT qu'on pose l'écouteur : sans ce
+  // test le dézoom ne partait jamais. Deux images d'attente, sinon le navigateur
+  // fond le zoom de départ et l'arrivée en une seule écriture, et rien ne bouge.
+  const partir = () => requestAnimationFrame(() => requestAnimationFrame(() => cadre.style.setProperty('--z', 1)));
+  if (img.complete) partir(); else img.onload = partir;
+  const f = $('form', el), inp = $('input', f); inp.focus();
+  const bons = [s.nom, s.titre].filter(Boolean).map(norm);
+  f.onsubmit = (e) => {
+    e.preventDefault(); if (termine) return;
+    const v = norm(inp.value); if (!v) return;
+    if (bons.some((b) => b === v || (v.length >= 4 && b.startsWith(v) && v.length >= b.length * .6))) {
+      img.style.transition = 'transform .5s cubic-bezier(.2,1,.3,1)'; cadre.style.setProperty('--z', 1); cadre.classList.add('trouve'); impact(cadre, true); inp.disabled = true; plus(reussir, 400);
+    } else { f.classList.remove('non'); void f.offsetWidth; f.classList.add('non'); inp.select(); rate(); }
+  };
+}
+
+// ════════════════ 対 PAIRES ════════════════
+function jouerPaires(el) {
+  const s = tirage(D.paires);
+  const cartes = melange(s.flatMap((p, k) => p.cartes.map((c) => ({ ...c, k, anime: p.anime }))));
+  el.innerHTML = `<div class="pa">${cartes.map((c, i) => `<div class="k" data-i="${i}"><div class="dos"><span>対</span></div><div class="face" style="background-image:url('${c.img}')"><b>${c.anime}</b></div></div>`).join('')}</div>`;
+  let ouvertes = [], trouvees = 0, bloque = false;
+  $('.pa', el).onclick = (e) => {
+    const k = e.target.closest('.k'); if (!k || bloque || termine || k.classList.contains('vue')) return;
+    k.classList.add('vue'); ouvertes.push(k); Sfx.retourne();
+    if (ouvertes.length < 2) return;
+    const [a, b] = ouvertes; ouvertes = [];
+    if (cartes[+a.dataset.i].k === cartes[+b.dataset.i].k) {
+      plus(() => { a.classList.add('pair'); b.classList.add('pair'); impact(a, true); impact(b, true); }, 350);
+      if (++trouvees === 6) plus(reussir, 550);
+    } else { bloque = true; plus(() => { a.classList.remove('vue'); b.classList.remove('vue'); Sfx.retourne(); bloque = false; }, 850); }
+  };
+}
+
+// ════════════════ 影 SILHOUETTE ════════════════
+function jouerSilhouette(el) {
+  const s = tirage(D.silhouette);
+  el.innerHTML = `<div class="si"><div class="scene"><img src="${s.img}" alt=""><div class="nomfin">${s.nom} · ${s.anime}</div></div>
+    <form class="saisie"><input placeholder="Le nom du personnage…" autocomplete="off"><button>OK</button></form></div>`;
+  const f = $('form', el), inp = $('input', f), sc = $('.scene', el); inp.focus();
+  f.onsubmit = (e) => {
+    e.preventDefault(); if (termine) return;
+    const v = norm(inp.value); if (!v) return;
+    if (s.ok.some((o) => norm(o) === v) || norm(s.nom) === v) { sc.classList.add('trouve'); impact(sc, true); inp.disabled = true; plus(reussir, 700); }
+    else { f.classList.remove('non'); void f.offsetWidth; f.classList.add('non'); inp.select(); rate(); }
+  };
+}
+
+lancer();
+</script>
+</body>
+</html>

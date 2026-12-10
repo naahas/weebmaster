@@ -73,6 +73,10 @@ const secrets = {
     target: ['targets'],
     match: ['pairs'],
     oeil: ['targets'],
+    // La refonte (9 déc. 2026)
+    frise: ['correctOrder'],
+    jaquette: ['nom', 'titre', 'bonne'],
+    paires: ['cartes'],
 };
 
 for (const [type, champs] of Object.entries(secrets)) {
@@ -81,6 +85,48 @@ for (const [type, champs] of Object.entries(secrets)) {
     const fuite = champs.filter(f => f in c);
     check('« ' + type + ' » ne livre pas ' + champs.join(', '), fuite.length === 0,
         fuite.length ? 'fuite : ' + fuite.join(', ') : 'retiré');
+}
+
+// ── Les épreuves de la refonte ne trahissent rien d'autre ──
+// La Frise : aucune année sur une série. La Jaquette : son image seule, sous
+// jeton — le nom du fichier serait la réponse. Les Paires : un compte de cartes.
+{
+    const sousJeton = (u) => /^\/pic\/[0-9a-f]{20}$/.test(String(u));
+    const c = I.getFloorDataForClient(I.generateFloorData('frise', {}));
+    const datees = (c.series || []).filter(s => 'an' in s || /\b(19|20)\d\d\b/.test(JSON.stringify(s)));
+    check('« frise » ne livre aucune année', c.series && c.series.length === 5 && datees.length === 0,
+        datees.length ? datees.length + ' série(s) datée(s)' : '5 séries, aucune date');
+    check('« frise » sert ses jaquettes sous jeton', (c.series || []).every(s => sousJeton(s.img)), 'jetons');
+    const j = I.getFloorDataForClient(I.generateFloorData('jaquette', {}));
+    check('« jaquette » ne livre que son image, sous jeton, et ses choix',
+        Object.keys(j).sort().join() === 'choix,img,label,type' && sousJeton(j.img), Object.keys(j).join(', '));
+    // Le QCM : six noms distincts, des identifiants opaques, et la bonne dedans
+    {
+        let ok = true, detail = '';
+        for (let k = 0; k < 200 && ok; k++) {
+            const d = I.generateFloorData('jaquette', {}), c = I.getFloorDataForClient(d);
+            const noms = c.choix.map(x => x.nom), ids = c.choix.map(x => x.id);
+            if (c.choix.length !== 6 || new Set(noms).size !== 6 || !noms.includes(d.nom)
+                || ids.join() !== 'j0,j1,j2,j3,j4,j5' || c.choix.some(x => Object.keys(x).sort().join() !== 'id,nom')
+                || d.choix.find(x => x.id === d.bonne).nom !== d.nom) { ok = false; detail = JSON.stringify(c.choix) + ' / ' + d.nom; }
+        }
+        check('« jaquette » propose 6 noms distincts dont le bon (200 tirages)', ok, detail || 'ok');
+    }
+    const p = I.getFloorDataForClient(I.generateFloorData('paires', {}));
+    check('« paires » ne livre que le nombre de cartes', p.total === 12 && !JSON.stringify(p).includes('/pic/'),
+        JSON.stringify(p));
+    // La Silhouette : trois ombres, chacune un identifiant opaque et une image
+    // sous jeton — le fichier s'appelle comme le personnage.
+    const s = I.getFloorDataForClient(I.generateFloorData('silhouette', {}));
+    const cles = (s.characters || []).map(c => Object.keys(c).sort().join());
+    check('« silhouette » ne livre que trois images, sous jeton',
+        s.characters && s.characters.length === 3 && s.totalToGuess === 3
+        && cles.every(k => k === 'id,img') && s.characters.every(c => sousJeton(c.img) && /^c\d$/.test(c.id)),
+        JSON.stringify(s.characters));
+    // Et pas deux fois le même personnage dans une tour, tant que le vivier suit
+    const memo = {}, vus = [];
+    for (let k = 0; k < 3; k++) vus.push(...I.getFloorAnswers(I.generateFloorData('silhouette', memo)).characters.map(c => c.name));
+    check('« silhouette » ne se répète pas dans une tour', new Set(vus).size === vus.length, vus.join(', '));
 }
 
 // ── Rien de ce qui sort ne doit designer la reponse ──

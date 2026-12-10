@@ -8,6 +8,17 @@ const { createApp } = Vue;
 // Voir `survolerCarte` : passer à `false` la rallume.
 const CARTE_AU_SURVOL_SUSPENDUE = true;
 
+// 🗼 Le départ d'Ascension dure trois secondes (COUNTDOWN_MS, server-ascension.js) :
+// le chiffre affiché n'a jamais à dépasser 3. Les deux bougent ensemble.
+const ASC_DECOMPTE_MAX = 3;
+
+// 🗼 L'écran d'Ascension est un module à part depuis la refonte du 9 déc. 2026
+// (src/script/ascension-ecran.js), sur le modèle du quiz. Les gestionnaires de
+// socket d'ici tiennent toujours l'ÉTAT de la montée (étage, minuteur,
+// grimpeurs) ; ceux qui ne servaient qu'à l'ancien écran — résultats d'épreuve
+// et leurs sons — s'effacent derrière ce drapeau, le module jouant les siens.
+const ASC_NOUVEL_ECRAN = true;
+
 // ════════════════════════════════════════════════════════════════
 // 🎨 LE DÉCOR DE L'ACCUEIL
 // ════════════════════════════════════════════════════════════════
@@ -1148,6 +1159,8 @@ createApp({
                 total: 15,
                 data: null,          // le contenu de l'étage courant
                 finA: 0,             // échéance de l'étage, en ms epoch (horloge SERVEUR)
+                n: 0,                // compte les étages reçus : la clef de l'écran (ascension-ecran.js)
+                reprise: null,       // ce que le serveur rend à la reprise, pour l'écran — l'étage d'après l'efface
                 reste: 0,
                 progres: [],         // où en sont les autres
                 fini: false,
@@ -1518,9 +1531,15 @@ createApp({
                 { id: 'rush',      name: 'Rush',      kind: 'Solo',   min: '1', max: '∞',  img: 'nagi.webp',
                   kj: '疾', coul: '#ffffff', dx: 'calc(4% + 3.5rem)',
                   desc: "Une suite de personnages s'affiche à l'écran, l'un après l'autre. Le joueur avec la plus longue série de personnages reconnus l'emporte." },
-                { id: 'ascension', name: 'Ascension', kind: 'Solo',   min: '1', max: '∞',  img: 'esdeath.webp',
-                  kj: '登', coul: '#7fb4ff', dx: '4%', sh: '93%',
-                  desc: "Une tour à gravir étage par étage. Chaque étage est une épreuve différente. Le premier arrivé au sommet l'emporte." },
+                // 🗼 ASCENSION EST MASQUÉE (Adem, 10 déc. 2026), refonte finie :
+                // le concept tient, mais il ne se classe pas parmi les meilleures
+                // expériences à plusieurs. Tout son code reste en place
+                // (server-ascension.js, ascension-ecran.js, les suites) : la
+                // rouvrir, c'est remettre cette entrée et lever la garde de
+                // `/admin/toggle-game`. L'entrée telle qu'elle était :
+                // { id: 'ascension', name: 'Ascension', kind: 'Solo', min: '1', max: '∞', img: 'esdeath.webp',
+                //   kj: '登', coul: '#7fb4ff', dx: '4%', sh: '93%',
+                //   desc: "Une tour à gravir étage par étage. Chaque étage est une épreuve différente. Le premier arrivé au sommet l'emporte." },
                 // 🎴 COLLECT EST RETIRÉ DES MODES (Adem, 9 déc. 2026) — trop peu
                 // joué pour ce qu'il coûte à entretenir. Tout son code reste en
                 // place (server-collect.js, l'écran, les suites) : le rouvrir,
@@ -1788,9 +1807,54 @@ createApp({
                 // raconte quand même ses règles donne envie de cliquer sur un
                 // bouton qui ne répond pas ; la silhouette muette dit « pas
                 // encore » d'une seule voix.
+                // ⚠️ LEVI EST LA PLUS LARGE DES ILLUSTRATIONS — rapport 1,303 une
+                // fois recadrée sur sa boîte alpha, contre 1,259 pour Esdeath et
+                // 1,164 pour Ranpo. Elle part donc des réglages d'Esdeath, qui est
+                // sa plus proche voisine, et non des valeurs par défaut : à
+                // `sh: 100%` elle traverse le panneau et passe sur la description.
+                // ⚠️ Et c'est le PREMIER mode à porter un `dy` : à `sh: 93%` et
+                // `bottom: 0`, l'illustration débordait encore de 12 px sous le
+                // panneau et de 7 px à droite — botte et étincelles rognées, et
+                // rien ne le signalait. Mesuré au rendu, pas calculé.
+                //
+                // 🎨 LE VERT VIENT DE LA CAPE, relevé sur le fichier et pas choisi :
+                // quatre zones échantillonnées donnent 105°, saturation 0,14,
+                // clarté 0,12 — presque noir, donc inutilisable tel quel. On garde
+                // la teinte et on remonte la clarté, la méthode d'Itachi.
+                // ⚠️ L'ORANGE D'AVANT N'ÉTAIT PAS SEULEMENT EN BATAILLE AVEC L'IMAGE,
+                // il était à 13° de Codanime. Et attention au faux raisonnement qui
+                // écarterait ce vert : 89 % de l'illustration est noir, gris ou
+                // acier, donc la plus grande surface COLORÉE (40 %) est la PEAU DU
+                // VISAGE — un relevé « teinte dominante » rend `#bb7144` et mène à
+                // un beige. C'est la cape qu'on cherche, pas le pixel le plus
+                // nombreux.
+                // ⚠️ ON ATTERRIT SUR UN KAKI (80°, sat 0,34, clarté 0,46) ET PAS SUR
+                // LE VERT DE LA CAPE (105°), en trois pas demandés par Adem : plus
+                // sombre, puis « genre kaki ». Et le kaki est meilleur pour DEUX
+                // raisons qu'on ne voyait pas en partant :
+                //   · il colle mieux à la cape réelle, dont la saturation vaut 0,14 —
+                //     un vert franc était plus vif que son modèle ;
+                //   · il S'ÉLOIGNE de BombAnime (142°) : 62° contre 49° pour le vert.
+                //     C'est Classique (45°) qui devient le voisin, à 35° — et ce qui
+                //     les sépare, ce n'est pas que la teinte : l'or de Classique est à
+                //     saturation 1,0 et clarté 0,65, ce kaki à 0,34 et 0,46.
+                // ⚠️ 35°, ça semble peu au regard du plancher de 54° des pastilles de
+                // camp — mais ce plancher vaut pour cinq ronds de couleur PURE côte à
+                // côte, où la teinte est la seule information. Ici chaque ligne porte
+                // en plus un kanji et un nom en capitales, et la liste vit déjà avec
+                // Codanime à 18° de Classique et Dive à 27° d'Ascension.
+                // Ne pas le « corriger » au nom d'une règle qui n'est pas la sienne.
+                // ⚠️ SA CLARTÉ SE DÉCIDE SUR LE BOUTON, pas sur le kanji : c'est le
+                // seul grand aplat de la couleur, donc le seul endroit où elle pèse.
+                // Le plancher est là : `.sm-lancer` descend en dégradé jusqu'à un
+                // mélange à 74 % avec du noir et porte un texte `#14161c`, ce qui met
+                // le BAS du bouton à 3,50 de contraste pour un plancher de 3,0 sur du
+                // gros texte. C'est le bas du dégradé qui lâche en premier, jamais la
+                // teinte qu'on lit ici — et descendre encore la saturation donne un
+                // bouton qu'on prend pour un bouton désactivé (essayé à 0,25).
                 { id: 'clash',     name: 'Clash',     kind: 'Solo',   min: '1', max: '∞',
-                  soon: !EN_LOCAL, annonce: true,
-                  kj: '比', coul: '#ff6a3d',
+                  soon: !EN_LOCAL, annonce: true, img: 'levi.webp',
+                  kj: '比', coul: '#839d4d', dx: 'calc(4% + 0.9rem)', dy: '0.9rem', sh: '93%',
                   accroche: 'Deux personnages, un seul chiffre les sépare.',
                   desc: EN_LOCAL
                       ? "Deux personnages face à face : lequel a le plus de fans ? Le gagnant reste, le perdant est remplacé. On enchaîne tant qu'on ne s'est pas trompé."
@@ -4634,6 +4698,35 @@ createApp({
             return Math.min(this.asc.total || 15, (this.asc.etage || 0) + 1);
         },
 
+        // 🗼 Ce que l'écran d'Ascension dessine (ascension-ecran.js), sur le
+        // modèle d'`etatQuiz`. ⚠️ Ne jamais y lire `asc.reste` : il change
+        // quatre fois par seconde et l'écran serait repeint d'autant. La mèche
+        // tourne DANS le module, sur `finA`.
+        etatAscension() {
+            const a = this.asc;
+            if (this.lobbyMode !== 'ascension' || this.gameEnded || !a.enCours || a.decompte > 0 || !a.data) return null;
+            const total = a.total || 15;
+            const grimpeurs = (a.progres || []).map(p => ({
+                id: p.playerId,
+                avatar: this.srcAvatar(p.avatarUrl),
+                etage: Math.min(total, p.floor || 0),
+                moi: p.playerId === this.playerId,
+            }));
+            const moi = grimpeurs.find(g => g.moi);
+            return {
+                cle: a.n + ':' + a.etage + ':' + a.data.type,
+                etage: a.etage || 0,
+                total,
+                data: a.data,
+                // L'échéance du serveur, ramenée à l'horloge de la page
+                finA: (a.finA || 0) - (this.decalageHorloge || 0),
+                duree: a.timer || 30,
+                grimpeurs,
+                reprise: a.reprise,
+                fini: !!moi && moi.etage >= total,
+            };
+        },
+
         // Couchée sur grand écran, dressée sur téléphone. Deux rangées de
         // cinq ne tiennent pas dans la largeur d'un pouce : les cartes y
         // tombaient sous la taille d'une vignette. Le seuil est celui de la
@@ -5123,6 +5216,18 @@ createApp({
             handler(v) {
                 if (typeof QuizEcran === 'undefined') return;
                 QuizEcran.maj(v, this.$refs.qz || document.getElementById('qz'), this.qzRappels());
+            },
+        },
+
+        // 🗼 L'écran d'Ascension : même montage que le quiz. Un état nul ne vide
+        // rien — sauf quand la montée est finie, où l'on coupe tout (minuteurs,
+        // clavier, calque d'effets posé sur <body>).
+        etatAscension: {
+            flush: 'post',
+            handler(v) {
+                if (typeof AscEcran === 'undefined') return;
+                if (!v) { if (!this.asc.enCours || this.gameEnded) AscEcran.arreter(); return; }
+                AscEcran.maj(v, this.$refs.ae || document.getElementById('ae'), this.ascRappels());
             },
         },
 
@@ -5710,8 +5815,12 @@ createApp({
             clearTimeout(this._ascDecompteT);
             if (!finA) { this.asc.decompte = 0; return; }
             let dernier = null;
+            // ⚠️ Borné à 3 : le départ dure trois secondes côté serveur, mais
+            // une horloge un peu en retard (ou un décalage mal mesuré) donnait
+            // 3,02 s restantes au premier calcul, arrondies à « 4 » — un chiffre
+            // qui clignotait quelques millisecondes avant le 3.
             const pas = () => {
-                const r = Math.max(0, Math.ceil((finA - this.maintenant()) / 1000));
+                const r = Math.min(ASC_DECOMPTE_MAX, Math.max(0, Math.ceil((finA - this.maintenant()) / 1000)));
                 if (r !== dernier) {
                     if (r > 0) this.playSound(this.sounds.ascTic);
                     else if (dernier !== null) this.playSound(this.sounds.ascPartir);
@@ -9611,6 +9720,24 @@ createApp({
 
         // 📝 Les gestes de l'écran du quiz repartent par ici. Un seul objet,
         // fabriqué une fois : l'écran le garde.
+        // 🗼 Le lien entre l'écran d'Ascension et le serveur. Fabriqué une fois :
+        // le module enregistre ses écouteurs une seule fois pour toute sa vie.
+        // ⚠️ Les échéances de pénalité (`bloqueJusqua`) arrivent à l'heure du
+        // serveur : on les ramène ici à celle de la page, le module compare à
+        // Date.now().
+        ascRappels() {
+            if (this._ascRappels) return this._ascRappels;
+            const vm = this;
+            this._ascRappels = {
+                envoyer: (evt, payload) => vm.socket && vm.socket.emit(evt, payload),
+                ecouter: (evt, fn) => vm.socket && vm.socket.on(evt, (data) => {
+                    if (data && data.bloqueJusqua) data = Object.assign({}, data, { bloqueJusqua: data.bloqueJusqua - (vm.decalageHorloge || 0) });
+                    fn(data);
+                }),
+            };
+            return this._ascRappels;
+        },
+
         qzRappels() {
             if (!this._qzRappels) this._qzRappels = {
                 repondre: (i) => this.selectAnswer(i + 1),
@@ -12264,6 +12391,10 @@ createApp({
             // Trop court, la classe s'éteint au milieu de la vague et les
             // cartes qui n'étaient pas encore passées apparaissent d'un coup.
             this.cod._introT = setTimeout(() => { this.cod.intro = false; }, 2000);
+            // 🔊 Le son de l'entrée, calé sur la même vague (`Son.codDebut`).
+            // Il joue aussi au retour d'un rafraîchissement : le plateau y
+            // refait son entrée, le son la suit.
+            if (typeof Son !== 'undefined') Son.codDebut();
         },
 
         // La classe d'une carte. Tout se joue ici : une carte retournée porte
@@ -15583,12 +15714,15 @@ createApp({
 
                 // Un pas de plus dans la tour : le son le dit avant l'image.
                 // Pas au tout premier étage, où le décompte vient de sonner.
-                if (data.floor > 0) this.playSound(this.sounds.ascPas);
+                if (data.floor > 0 && !ASC_NOUVEL_ECRAN) this.playSound(this.sounds.ascPas);
+                this.asc.reprise = null;
+                this.asc.n++;
             });
 
             // L'ordre : le serveur ne parle que s'il est juste. Rien à faire
             // ici — l'étage suivant arrive de lui-même.
             this.socket.on('ascension-order-result', (data) => {
+                if (ASC_NOUVEL_ECRAN) return;   // l'écran d'Ascension a les siens
                 clearTimeout(this._ascOrdreT);
                 if (data && data.correct !== false) this.playSound(this.sounds.ascJuste);
             });
@@ -15596,6 +15730,7 @@ createApp({
             // La liaison : le serveur rend chaque paire jugée. On garde les
             // justes et on relâche les autres, plutôt que de tout défaire.
             this.socket.on('ascension-match-result', (data) => {
+                if (ASC_NOUVEL_ECRAN) return;   // l'écran d'Ascension a les siens
                 if (!data || !Array.isArray(data.results)) return;
                 if (data.allCorrect) {
                     this.playSound(this.sounds.ascJuste);
@@ -15613,6 +15748,7 @@ createApp({
             // Devine le perso : un portrait à la fois, chacun se verrouille
             // dès qu'il tombe juste — on ne retape pas ce qu'on a trouvé.
             this.socket.on('ascension-guess-result', (data) => {
+                if (ASC_NOUVEL_ECRAN) return;   // l'écran d'Ascension a les siens
                 if (!data || !data.characterId) return;
                 if (data.correct) {
                     const nouveau = !this.ascTrouve(data.characterId);
@@ -15638,6 +15774,7 @@ createApp({
             // L'ampoule a parlé : le nom arrive maintenant, jamais avant —
             // envoyé au début de l'étage, il aurait suffi de lire le trafic.
             this.socket.on('ascension-guess-joker', (data) => {
+                if (ASC_NOUVEL_ECRAN) return;   // l'écran d'Ascension a les siens
                 if (!data || !data.characterId) return;
                 this.asc.jokerUse = true;
                 this.asc.jokerCasse = true;
@@ -15655,6 +15792,7 @@ createApp({
             // C'est lui qui décide de la cible, jamais le client — sinon on
             // pourrait deviner la suite en lisant la liste.
             this.socket.on('ascension-target-result', (data) => {
+                if (ASC_NOUVEL_ECRAN) return;   // l'écran d'Ascension a les siens
                 if (!data) return;
                 this.asc.avance = data.progress || 0;
                 if (data.currentTarget) this.asc.cible = data.currentTarget;
@@ -15673,6 +15811,7 @@ createApp({
             // trois secondes : sans ce délai on cliquerait les cinq cartes
             // en rafale jusqu'à tomber juste.
             this.socket.on('ascension-oeil-result', (data) => {
+                if (ASC_NOUVEL_ECRAN) return;   // l'écran d'Ascension a les siens
                 if (!data) return;
                 this.asc.avance = data.progress || 0;
                 if (data.currentTarget) this.asc.cible = data.currentTarget;
@@ -15693,6 +15832,7 @@ createApp({
             });
 
             this.socket.on('ascension-intruder-result', (data) => {
+                if (ASC_NOUVEL_ECRAN) return;   // l'écran d'Ascension a les siens
                 if (!data) return;
                 if (data.correct) {
                     if (!this.ascTrouve(data.characterId)) this.asc.trouves.push(data.characterId);
@@ -15707,6 +15847,7 @@ createApp({
             // On fige celles-là et on rend les autres — sans cette aide, une
             // anagramme de huit lettres ne se résout pas en trente secondes.
             this.socket.on('ascension-scramble-result', (data) => {
+                if (ASC_NOUVEL_ECRAN) return;   // l'écran d'Ascension a les siens
                 if (!data || data.correct) return;
                 const bonnes = data.correctPositions || [];
                 for (let i = 0; i < this.asc.fentes.length; i++) {
@@ -15722,6 +15863,7 @@ createApp({
             });
 
             this.socket.on('ascension-wordle-result', (data) => {
+                if (ASC_NOUVEL_ECRAN) return;   // l'écran d'Ascension a les siens
                 if (!data) return;
                 if (!data.isCorrect) {
                     this.asc.essais.push({ mot: data.guess, couleurs: data.statuses });
@@ -15739,6 +15881,7 @@ createApp({
             // quoi voir que c'était bon plutôt que de se demander pourquoi
             // l'écran change.
             this.socket.on('ascension-answer-result', (data) => {
+                if (ASC_NOUVEL_ECRAN) return;   // l'écran d'Ascension a les siens
                 if (data && data.correct) {
                     this.asc.reussi = true;
                     this.playSound(this.sounds.ascEtage);
@@ -15753,7 +15896,7 @@ createApp({
                 // quatre secondes d'entrée, et le jeu ne doit pas paraître
                 // avant l'heure.
                 const reste = data.countdownEndsAt
-                    ? Math.max(0, Math.ceil((data.countdownEndsAt - Date.now()) / 1000)) : 0;
+                    ? Math.min(ASC_DECOMPTE_MAX, Math.max(0, Math.ceil((data.countdownEndsAt - this.maintenant()) / 1000))) : 0;
 
                 Object.assign(this.asc, {
                     enCours: true,
@@ -15771,6 +15914,20 @@ createApp({
                 document.body.classList.add('game-active');
 
                 if (reste > 0) this.lancerDecompteAsc(data.countdownEndsAt);
+
+                // 🗼 Pour l'écran : ce qui était déjà fait sur cet étage. Les
+                // échéances passent à l'horloge de la page (le module ne
+                // connaît pas le décalage avec le serveur).
+                this.asc.reprise = {
+                    trouves: data.myValidatedGuesses || [],
+                    noms: data.myValidatedNames || {},
+                    jokerUse: !!data.myGuessJokerUsed,
+                    oeil: data.myOeilProgress || 0,
+                    bloqueJusqua: data.bloqueJusqua ? data.bloqueJusqua - (this.decalageHorloge || 0) : 0,
+                    paires: data.mesPaires || [],
+                    liens: data.mesLiens || [],
+                };
+                this.asc.n++;
 
                 this.lancerChronoAsc(data.floorTimerEndTime);
                 this.calerJaugeAsc();

@@ -64,7 +64,9 @@ async function premierEtage() {
 
 (async () => {
     let trouve = null;
-    const MAX = 30;   // largement de quoi tomber sur un « guess » parmi sept types
+    // Dix types depuis la refonte (9 déc. 2026) : à 30 salons, la suite ratait
+    // une fois sur vingt-cinq par simple malchance. À 70, une sur mille.
+    const MAX = 70;
 
     for (let tour = 0; tour < MAX && !trouve; tour++) {
         const salon = await premierEtage();

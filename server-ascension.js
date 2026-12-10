@@ -129,7 +129,7 @@ function cibleOeil(floorData, cible) {
 function anonymiserEtage(d) {
     if (!d) return d;
 
-    if (d.type === 'guess') {
+    if (d.type === 'guess' || d.type === 'silhouette') {
         d.characters.forEach((c, i) => { c.id = 'c' + i; });
         return d;
     }
@@ -439,12 +439,113 @@ const GAME_TYPES = [
     'guess',      // Devine le perso (5 images, tape les noms)
     'target',     // Cible (30 persos, 5 consignes "clique sur X")
     'intruder',   // Intrus (30 persos, trouve les 3 pas du bon anime)
-    'wordle',     // Lettres communes (style Wordle)
+    // 'wordle' : RETIRÉ le 9 déc. 2026 (refonte). Son code reste, il n'est plus tiré.
     'order',      // Classer des arcs par ordre
     'match',      // Relie (perso→anime, couples, techniques, armes, rivaux, voix, studio)
     'scramble',   // Anagramme : lettres mélangées du nom d'un perso, à remettre dans l'ordre
     'oeil',       // L'Œil : cinq portraits clignotent puis se retournent — de mémoire
+    'frise',      // Frise : cinq séries à ranger de la plus ancienne à la plus récente
+    'jaquette',   // Jaquette : une jaquette zoomée qui se dévoile, on nomme la série
+    'paires',     // Paires : douze cartes face cachée, deux personnages par série
+    'silhouette', // Silhouette : un personnage en pied, noirci, à nommer
 ];
+
+// ── Les silhouettes ──
+// ⚠️ AUCUNE DONNÉE À TENIR : le dossier EST la liste. Un fichier
+// `ascensionpic/ascensionsil/<id>.webp` suffit, où <id> est celui d'une fiche
+// de `characters` — c'est elle qui donne le nom, la série et les ALIAS
+// (Ryuzaki pour L, Rivaille pour Levi). Un fichier sans fiche est écarté et
+// nommé au démarrage.
+// L'image doit être DÉTOURÉE (fond transparent) : l'ombre est un
+// `brightness(0)` côté client, qui noircirait un fond blanc avec le reste.
+// `npm run silhouettes -- <dossier>` détoure les `sil_<id>.jpg` d'un dossier.
+// Le nom du fichier dit la réponse, d'où le jeton, comme partout ailleurs.
+const DOSSIER_SIL = 'ascensionsil';
+const SIL_PAR_ETAGE = 3;
+let SILHOUETTES = null;
+function silhouettes() {
+    if (SILHOUETTES) return SILHOUETTES;
+    const dir = path.join(__dirname, 'src', 'img', 'ascensionpic', DOSSIER_SIL);
+    let fichiers = [];
+    try { fichiers = fs.readdirSync(dir).filter(f => /\.webp$/i.test(f)); } catch (e) { fichiers = []; }
+    const parId = new Map(ASCENSION_DATA.characters.map(c => [String(c.id).toLowerCase(), c]));
+    const orphelins = [];
+    SILHOUETTES = [];
+    for (const f of fichiers) {
+        const c = parId.get(f.replace(/\.webp$/i, '').toLowerCase());
+        if (!c) { orphelins.push(f); continue; }
+        SILHOUETTES.push({ fichier: DOSSIER_SIL + '/' + f, name: c.name, anime: c.anime, aliases: c.aliases || [] });
+    }
+    console.log('🌑 Silhouettes : ' + SILHOUETTES.length + ' personnage(s)'
+        + (orphelins.length ? ' — sans fiche dans characters : ' + orphelins.join(', ') : ''));
+    return SILHOUETTES;
+}
+silhouettes();
+
+// ── Les séries de Frise et de Jaquette ──
+// L'axe Épisodes de Clash porte déjà ce qu'il faut : le nom, le titre MAL,
+// la date de première diffusion et une jaquette dans `src/img/animepic`.
+// On ne garde que les plus connues (au nombre de membres MAL) : une jaquette
+// qu'on n'a jamais vue ne se reconnaît pas, elle se subit.
+JETONS.recenser('animepic');
+const SERIES_CONNUES_MAX = 150;
+let SERIES_CONNUES = null;
+function seriesConnues() {
+    if (SERIES_CONNUES) return SERIES_CONNUES;
+    let brut = [];
+    try { brut = require('./clash-episodes.json'); } catch (e) { brut = []; }
+    // Même fabrique de nom de fichier que Clash (`identifiant`, server-clash.js)
+    const fichier = (nom) => String(nom).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.webp';
+    SERIES_CONNUES = brut
+        .map(s => ({ nom: s.nom, titre: s.titre || s.nom, an: parseInt(String(s.debut || '').slice(0, 4), 10),
+            membres: s.membres || 0, img: fichier(s.nom) }))
+        .filter(s => s.an && JETONS.connait('animepic', s.img))
+        .sort((a, b) => b.membres - a.membres)
+        .slice(0, SERIES_CONNUES_MAX);
+    return SERIES_CONNUES;
+}
+const urlJaquette = (img) => JETONS.urlImage('animepic', img);
+
+// La jaquette d'une série de `ASCENSION_DATA.animes` (Liaison « série → auteur,
+// studio, année »). Même fabrique de nom que Clash ; et pour les séries que la
+// tour nomme autrement, une table à la main. Plusieurs saisons pointent sur la
+// MÊME jaquette (les parties de JoJo) : le tirage n'en prend donc qu'une par
+// grille, sinon deux cartes identiques réclameraient deux réponses.
+const JAQUETTE_ALIAS = {
+    'hunterhunter': 'hunter-x-hunter-2011.webp', 'onepunchmans1': 'one-punch-man.webp',
+    'parasite': 'parasyte.webp', 'attackontitans1': 'attack-on-titan.webp', 'attackontitans3': 'attack-on-titan.webp',
+    'jojopart3': 'jojo.webp', 'jojopart5': 'jojo.webp', 'jojopart7': 'jojo.webp', 'datealives3': 'date-a-live.webp',
+};
+function jaquetteDeSerie(nom) {
+    const f = String(nom).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.webp';
+    if (JETONS.connait('animepic', f)) return f;
+    const a = JAQUETTE_ALIAS[String(nom).toLowerCase().replace(/[^a-z0-9]/g, '')];
+    return a && JETONS.connait('animepic', a) ? a : null;
+}
+// Cinq séries pour une Liaison « série → X » : une valeur de X par grille (sinon
+// pas de solution), une jaquette par grille, et seulement des séries QUI EN ONT
+// une — mêler cartes illustrées et cartes nues se lirait comme un oubli.
+function cinqSeries(animes, cle) {
+    const vues = new Set(), jaqs = new Set(), prises = [];
+    for (const a of shuffle(animes)) {
+        const jaq = jaquetteDeSerie(a.name), k = cle(a);
+        if (!jaq || vues.has(k) || jaqs.has(jaq)) continue;
+        vues.add(k); jaqs.add(jaq); prises.push(Object.assign({}, a, { jaq }));
+        if (prises.length === 5) break;
+    }
+    return prises;
+}
+
+// Une réponse de Jaquette : le nom affiché, le titre MAL, ou le début de l'un
+// des deux s'il en couvre au moins 60 % (« kaguya » pour Kaguya-sama).
+function nomDeSerieOk(floorData, guess) {
+    const v = normalize(guess);
+    if (!v) return false;
+    return [floorData.nom, floorData.titre].filter(Boolean).map(normalize)
+        .some(b => b === v || (v.length >= 4 && b.startsWith(v) && v.length >= b.length * 0.6));
+}
 
 // Une seule façon de rendre ce qu’on a retenu : cliquer la carte.
 //
@@ -456,16 +557,18 @@ const GAME_TYPES = [
 // laisser une chance à qui ne connaît pas les animes.
 const OEIL_VARIANTES = ['places'];
 
-// ⚠️ Trois secondes, et non la seconde des autres étages. Ici la pénalité
-// n'est pas une gêne, c'est le cœur du jeu : sans elle on clique les cinq
-// cartes en rafale jusqu'à tomber juste, et il n'y a plus rien à retenir.
-const OEIL_PENALITE_MS = 3000;
+// Une seconde, comme les autres étages (Adem, 10 déc. 2026 — trois secondes
+// faisaient attendre pour rien). Ce n'est plus la pénalité qui empêche de
+// cliquer en rafale : une erreur remet la série à ZÉRO, il faut tout refaire.
+const OEIL_PENALITE_MS = 1000;
 
 const MATCH_SUBTYPES = [
     'char_anime',   // Perso → anime
     'couples',      // Couples
-    'techniques',   // Perso → technique
-    'weapons',      // Perso → arme
+    // 'techniques' (Perso → technique) RETIRÉ du tirage (Adem, 10 déc. 2026),
+    // comme 'weapons' : le générateur reste, décommenter suffit.
+    // 'weapons' (Perso → arme) est RETIRÉ du tirage (Adem, 10 déc. 2026). Son
+    // générateur reste plus bas : le remettre, c'est décommenter cette ligne.
     'rivals',       // Rivaux
     'same_voice',   // Même voix
     'anime_studio', // Anime → studio
@@ -666,8 +769,8 @@ function genererEtageBrut(type, usedData) {
         }
 
         case 'target': {
-            // Grille 6x4 = 24 cards. 5 targets à cliquer d'affilée.
-            const pool = pickRandom(chars, 24);
+            // Grille 7x3 = 21 cartes (refonte du 9 déc. 2026). 5 cibles d'affilée.
+            const pool = pickRandom(chars, 21);
             const targets = pickRandom(pool, 5);
             return {
                 type: 'target',
@@ -687,7 +790,7 @@ function genererEtageBrut(type, usedData) {
                 animesWithChars[c.anime].push(c);
             });
             
-            const TOTAL_CARDS = 24;
+            const TOTAL_CARDS = 21;   // grille 7x3 (refonte du 9 déc. 2026)
             // Pool de N possibles selon la variante
             const N_OPTIONS = [2, 3, 5, 7];
             
@@ -895,6 +998,85 @@ function genererEtageBrut(type, usedData) {
             };
         }
 
+        // ═══ Les trois épreuves de la refonte (9 déc. 2026) ═══
+        // Frise et Jaquette puisent dans l'axe Épisodes de Clash (année de
+        // première diffusion, jaquette), Paires dans les portraits de la tour.
+
+        case 'frise': {
+            // Cinq séries d'années TOUTES DIFFÉRENTES : deux séries de la même
+            // année se rangeraient dans les deux sens, et le correcteur en
+            // refuserait un pour rien.
+            // ⚠️ Et aucune série dont le NOM porte une année (« Hunter x Hunter
+            // (2011) », « Fullmetal Alchemist (2003) ») : le nom s'affiche sous
+            // la jaquette, il donnerait la réponse.
+            const vivier = shuffle(seriesConnues().filter(s => !/\b(19|20)\d\d\b/.test(s.nom)));
+            const prises = [], annees = new Set();
+            for (const s of vivier) {
+                if (annees.has(s.an)) continue;
+                prises.push(s); annees.add(s.an);
+                if (prises.length === 5) break;
+            }
+            if (prises.length < 5) return generateFloorData('guess', usedData);
+            // L'identifiant est opaque : il ne dit ni l'année ni le rang.
+            const series = shuffle(prises).map((s, i) => ({ id: 'f' + i, nom: s.nom, img: s.img, an: s.an }));
+            return {
+                type: 'frise',
+                label: 'Frise',
+                series,
+                correctOrder: [...series].sort((a, b) => a.an - b.an).map(s => s.id),
+            };
+        }
+
+        case 'jaquette': {
+            const s = seriesConnues()[Math.floor(Math.random() * seriesConnues().length)];
+            if (!s) return generateFloorData('guess', usedData);
+            // SIX propositions (Adem, 10 déc. 2026 — quatre, puis cinq, puis six
+            // le jour même ; on écrivait le nom, à
+            // la main, pendant qu'une image se dévoile : trop lent, et les fautes
+            // de titre punissaient qui avait reconnu). Les cinq leurres ne
+            // partagent pas le début du nom : « Dragon Ball » contre « Dragon
+            // Ball Z » serait un piège de graphie, pas de reconnaissance.
+            // ⚠️ Les identifiants sont tirés APRÈS le mélange : « j0 » est la
+            // première case affichée, il ne dit rien de la bonne.
+            const tete = (n) => normalize(n).slice(0, 6);
+            const leurres = shuffle(seriesConnues().filter(x => x.nom !== s.nom && tete(x.nom) !== tete(s.nom)))
+                .filter((x, i, t) => t.findIndex(y => tete(y.nom) === tete(x.nom)) === i).slice(0, 5);
+            const choix = shuffle([s, ...leurres]).map((x, i) => ({ id: 'j' + i, nom: x.nom }));
+            return { type: 'jaquette', label: 'Jaquette', nom: s.nom, titre: s.titre, img: s.img,
+                choix, bonne: choix.find(c => c.nom === s.nom).id };
+        }
+
+        case 'silhouette': {
+            // TROIS ombres par étage (Adem, 10 déc. 2026). Elles se jouent comme
+            // « Devine le perso » — un champ sous chacune, validé à la frappe —
+            // et passent donc par SON correcteur (handleAscensionCheckGuess) et
+            // par SA reprise (guessProgress). Pas d'ampoule : elle s'allume à
+            // trois trouvés, il n'en resterait aucun à révéler.
+            // Pas deux fois le même dans une tour, tant que le vivier le permet.
+            const vues = usedData.silhouettes || (usedData.silhouettes = []);
+            let vivier = silhouettes().filter(s => !vues.includes(s.fichier));
+            if (vivier.length < SIL_PAR_ETAGE) vivier = silhouettes();
+            if (vivier.length < SIL_PAR_ETAGE) return generateFloorData('guess', usedData);
+            const prises = pickRandom(vivier, SIL_PAR_ETAGE);
+            prises.forEach(p => vues.push(p.fichier));
+            return {
+                type: 'silhouette', label: 'Silhouette', totalToGuess: SIL_PAR_ETAGE,
+                characters: prises.map(p => ({ id: p.fichier, name: p.name, anime: p.anime, aliases: p.aliases, img: p.fichier })),
+            };
+        }
+
+        case 'paires': {
+            // Six séries, deux personnages chacune, douze cartes retournées.
+            // Les faces ne quittent le serveur qu'une à une, au clic.
+            const parAnime = {};
+            chars.forEach(c => { if (c.img && c.anime) (parAnime[c.anime] ||= []).push(c); });
+            const series = shuffle(Object.keys(parAnime).filter(a => parAnime[a].length >= 2)).slice(0, 6);
+            if (series.length < 6) return generateFloorData('guess', usedData);
+            const cartes = shuffle(series.flatMap(a => pickRandom(parAnime[a], 2)
+                .map(c => ({ anime: a, name: c.name, img: c.img }))));
+            return { type: 'paires', label: 'Paires', cartes, totalPaires: 6 };
+        }
+
         case 'match': {
             // « usedData.subtype » ne vient que de l'étage forcé : le tirage
             // ordinaire ne le pose jamais.
@@ -1051,16 +1233,8 @@ function generateMatchData(subtype) {
 
         case 'anime_studio': {
             // 🆕 Exclut les animes `multi_studio: true` (studio a changé entre saisons, ambigu)
-            const animes = (ASCENSION_DATA.animes || []).filter(a => !a.multi_studio);
-            const usedStudios = new Set();
-            const picked = [];
-            const shuffled = shuffle(animes);
-            for (const a of shuffled) {
-                if (!usedStudios.has(a.studio) && picked.length < 5) {
-                    picked.push(a);
-                    usedStudios.add(a.studio);
-                }
-            }
+            const animes = (ASCENSION_DATA.animes || []).filter(a => !a.multi_studio && a.studio);
+            const picked = cinqSeries(animes, a => a.studio);
             // 🆕 Si on a moins de 5 studios uniques (très improbable), fallback vers un autre subtype
             //    plutôt que d'autoriser des studios doublons (qui rendrait le jeu non-résolvable).
             if (picked.length < 5) {
@@ -1070,7 +1244,7 @@ function generateMatchData(subtype) {
             return {
                 type: 'match', subtype: 'anime_studio',
                 label: 'Liaison',
-                left: picked.map(a => ({ id: a.name, name: a.name })),
+                left: picked.map(a => ({ id: a.name, name: a.name, jaq: a.jaq })),
                 right: shuffle(picked.map(a => ({ id: a.name, value: a.studio }))),
                 pairs: picked.map(a => ({ leftId: a.name, rightId: a.name })),
             };
@@ -1080,15 +1254,7 @@ function generateMatchData(subtype) {
             // 🆕 Lie chaque anime à son année de 1ère diffusion (pas le manga)
             //    Exclut les animes sans `year` et garantit 5 années uniques (sinon non-résolvable).
             const animes = (ASCENSION_DATA.animes || []).filter(a => typeof a.year === 'number');
-            const usedYears = new Set();
-            const picked = [];
-            const shuffled = shuffle(animes);
-            for (const a of shuffled) {
-                if (!usedYears.has(a.year) && picked.length < 5) {
-                    picked.push(a);
-                    usedYears.add(a.year);
-                }
-            }
+            const picked = cinqSeries(animes, a => a.year);
             if (picked.length < 5) {
                 console.warn(`⚠️ Pas assez d'années uniques pour anime_year (${picked.length}/5) → fallback sur char_anime`);
                 return generateMatchData('char_anime');
@@ -1096,7 +1262,7 @@ function generateMatchData(subtype) {
             return {
                 type: 'match', subtype: 'anime_year',
                 label: 'Liaison',
-                left: picked.map(a => ({ id: a.name, name: a.name })),
+                left: picked.map(a => ({ id: a.name, name: a.name, jaq: a.jaq })),
                 right: shuffle(picked.map(a => ({ id: a.name, value: String(a.year) }))),
                 pairs: picked.map(a => ({ leftId: a.name, rightId: a.name })),
             };
@@ -1114,15 +1280,7 @@ function generateMatchData(subtype) {
             // auteur s ecrit « Hirohiko Araki » ici et « hirohiko araki » la, et
             // deux orthographes auraient compte pour deux personnes — la grille
             // aurait alors propose deux fois la meme reponse.
-            const usedAuthors = new Set();
-            const picked = [];
-            for (const a of shuffle(animes)) {
-                const cle = normalize(a.author);
-                if (!usedAuthors.has(cle) && picked.length < 5) {
-                    picked.push(a);
-                    usedAuthors.add(cle);
-                }
-            }
+            const picked = cinqSeries(animes, a => normalize(a.author));
             if (picked.length < 5) {
                 console.warn(`⚠️ Pas assez d'auteurs uniques pour anime_author (${picked.length}/5) → fallback sur char_anime`);
                 return generateMatchData('char_anime');
@@ -1130,7 +1288,7 @@ function generateMatchData(subtype) {
             return {
                 type: 'match', subtype: 'anime_author',
                 label: 'Liaison',
-                left: picked.map(a => ({ id: a.name, name: a.name })),
+                left: picked.map(a => ({ id: a.name, name: a.name, jaq: a.jaq })),
                 right: shuffle(picked.map(a => ({ id: a.name, value: a.author }))),
                 pairs: picked.map(a => ({ leftId: a.name, rightId: a.name })),
             };
@@ -1216,11 +1374,14 @@ function startAscensionGame(gameState, io, options = {}) {
         if (!ascension.syncEpreuves) {
             ascension.playerProgress[player.playerId].personalFloorData = [];
             const personalSeq = generateFloorSequence(ascension.floors);
+            // Une mémoire PAR TOUR, partagée d'un étage à l'autre : c'est elle
+            // qui empêche la même silhouette de revenir deux fois.
+            const dejaVus = {};
             for (let i = 0; i < ascension.floors; i++) {
                 ascension.playerProgress[player.playerId].personalFloorData.push(
                     generateFloorData(
                         ((i === 0 || TOUS_ETAGES_FORCES) && ETAGE_FORCE) ? ETAGE_FORCE.type : personalSeq[i],
-                        ((i === 0 || TOUS_ETAGES_FORCES) && ETAGE_FORCE) ? { subtype: ETAGE_FORCE.subtype } : {})
+                        ((i === 0 || TOUS_ETAGES_FORCES) && ETAGE_FORCE) ? Object.assign({}, dejaVus, { subtype: ETAGE_FORCE.subtype }) : dejaVus)
                 );
             }
         }
@@ -1447,10 +1608,12 @@ function advancePlayerToNextFloor(gameState, io, playerId, success, customDelay)
     // Délai pour laisser jouer l'animation de validation côté client (~750ms pour wrap fade + breathing room)
     // En cas d'échec (timer expiré), on enchaîne plus vite (300ms)
     // customDelay : override pour les mini-jeux qui ont une animation de victoire plus longue (ex: wordle 2500ms)
-    // 1100 ms sur une reussite, c etait long : on a compris qu on avait gagne
-    // bien avant que l etage suivant arrive, et l attente cassait l elan d une
-    // course. 550 laisse voir la validation sans faire patienter.
-    const delay = customDelay !== undefined ? customDelay : (success ? 550 : 300);
+    // 1 600 ms sur une reussite depuis la refonte (9 dec. 2026) : c est la duree
+    // du passage d etage de l ecran (sceau, bande « montee », entree de la carte
+    // suivante — 1 630 ms au banc). Plus court, l etage suivant arriverait sous
+    // l animation et son minuteur tournerait pendant qu on ne le voit pas.
+    // (Il a valu 1 100 puis 550, du temps de l ancien ecran.)
+    const delay = customDelay !== undefined ? customDelay : (success ? 1600 : 300);
     setTimeout(() => {
         if (ascension.active && ascension.playerProgress[playerId]) {
             startPlayerFloor(gameState, io, playerId, nextFloor);
@@ -1571,7 +1734,10 @@ function getFloorDataForClient(floorData) {
             ...rest,
             // Le nom ne part que sans portrait, la ou l'ecran l'affiche : avec
             // l'image, il donnait gratuitement le personnage a reconnaitre.
-            left: left.map(n => (n.img ? { id: n.id, img: urlImage(n.img) } : { id: n.id, name: n.name })),
+            // Une série, elle, garde son nom : c'est l'auteur, le studio ou
+            // l'année qu'on cherche. Sa jaquette vient avec, sous jeton.
+            left: left.map(n => (n.img ? { id: n.id, img: urlImage(n.img) }
+                : n.jaq ? { id: n.id, name: n.name, img: urlJaquette(n.jaq) } : { id: n.id, name: n.name })),
             right: right.map(n => ({ id: n.id, value: n.value, img: urlImage(n.img) })),
         };
     }
@@ -1605,6 +1771,27 @@ function getFloorDataForClient(floorData) {
             // aurait designe la carte a cliquer sans qu'on regarde le visage.
             currentTarget: data.targets[0] ? { name: data.targets[0].name } : null,
         };
+    }
+    if (data.type === 'frise') {
+        // Les années restent ici : elles SONT la réponse.
+        return { type: data.type, label: data.label,
+            series: data.series.map(s => ({ id: s.id, nom: s.nom, img: urlJaquette(s.img) })) };
+    }
+    if (data.type === 'jaquette') {
+        // L'image sous jeton et les quatre noms — jamais lequel est le bon.
+        return { type: data.type, label: data.label, img: urlJaquette(data.img),
+            choix: (data.choix || []).map(c => ({ id: c.id, nom: c.nom })) };
+    }
+    if (data.type === 'silhouette') {
+        // Les images seules, sous jeton : leur nom de fichier EST la réponse.
+        return {
+            type: data.type, label: data.label, totalToGuess: data.totalToGuess,
+            characters: data.characters.map(c => ({ id: c.id, img: urlImage(c.img) })),
+        };
+    }
+    if (data.type === 'paires') {
+        // Le nombre de cartes, rien d'autre : chaque face part au clic.
+        return { type: data.type, label: data.label, total: data.cartes.length, totalPaires: data.totalPaires };
     }
     return data;
 }
@@ -1752,11 +1939,43 @@ function relireUnEtage(d, i) {
                     // un oubli : « serie → studio » relie deux textes. L'ecran
                     // doit donc savoir se passer de l'image des deux cotes.
                     return {
-                        t: a ? a.name : '—', img: a ? jeton(a.img) : null,
+                        t: a ? a.name : '—', img: a ? (a.jaq ? urlJaquette(a.jaq) : jeton(a.img)) : null,
                         t2: b ? b.value : '—', img2: b ? jeton(b.img) : null,
                         s: '',
                     };
                 }),
+            });
+        }
+
+        case 'frise':
+            return Object.assign(vide, {
+                consigne: 'Les cinq series, de la plus ancienne a la plus recente',
+                reponses: [...(d.series || [])].sort((a, b) => a.an - b.an)
+                    .map(s => ({ t: s.nom, s: String(s.an), img: urlJaquette(s.img) })),
+            });
+
+        case 'jaquette':
+            return Object.assign(vide, {
+                consigne: 'Reconnaitre la serie a sa jaquette',
+                reponses: [{ t: d.nom, s: d.titre && d.titre !== d.nom ? d.titre : '', img: urlJaquette(d.img) }],
+            });
+
+        case 'silhouette':
+            return Object.assign(vide, {
+                consigne: 'Reconnaitre les ' + (d.characters || []).length + ' silhouettes',
+                reponses: (d.characters || []).map(c => ({ t: c.name, s: c.anime, img: urlImage(c.img) })),
+            });
+
+        case 'paires': {
+            const parAnime = new Map();
+            (d.cartes || []).forEach(c => { if (!parAnime.has(c.anime)) parAnime.set(c.anime, []); parAnime.get(c.anime).push(c); });
+            return Object.assign(vide, {
+                consigne: 'Les deux personnages de chaque serie',
+                reponses: [...parAnime.entries()].map(([anime, [a, b]]) => ({
+                    t: a ? a.name : '—', img: a ? jeton(a.img) : null,
+                    t2: b ? b.name : '—', img2: b ? jeton(b.img) : null,
+                    s: anime,
+                })),
             });
         }
     }
@@ -1776,6 +1995,10 @@ function relireLaTour(ascension, pp) {
 function getFloorAnswers(floorData) {
     switch (floorData.type) {
         case 'wordle': return { word: floorData.word };
+        case 'frise': return { correctOrder: floorData.correctOrder };
+        case 'jaquette': return { nom: floorData.nom, bonne: floorData.bonne };
+        case 'silhouette': return { characters: floorData.characters.map(c => ({ id: c.id, name: c.name })) };
+        case 'paires': return { cartes: floorData.cartes.map(c => ({ anime: c.anime, name: c.name })) };
         case 'scramble': return { word: floorData.word };
         case 'intruder': return { targetIds: floorData.targetIds };
         case 'oeil': return { targets: floorData.targets };
@@ -2068,7 +2291,7 @@ function getAscensionStateForClient(gameState, playerId) {
             // Le nom d'un portrait déjà tombé n'est plus un secret. Sans lui,
             // recharger laissait son tampon vide — et l'ampoule aurait rendu
             // un nom qui disparaissait au premier rafraîchissement.
-            if (fd && fd.type === 'guess') {
+            if (fd && (fd.type === 'guess' || fd.type === 'silhouette')) {
                 for (const c of fd.characters || []) {
                     if (pp.guessProgress[currentFloor].has(c.id)) myValidatedNames[c.id] = c.name;
                 }
@@ -2108,7 +2331,32 @@ function getAscensionStateForClient(gameState, playerId) {
         // La penalite survit au rechargement : sans cette echeance, recharger
         // suffisait a reprendre la main tout de suite.
         bloqueJusqua: (pp && pp.bloqueJusqua) || 0,
+        // La refonte : ce qui est déjà trouvé aux Paires (faces comprises — elles
+        // ne sont plus un secret) et les fils déjà tirés à la Liaison.
+        mesPaires: repriseDesPaires(gameState, pp),
+        mesLiens: repriseDesLiens(gameState, pp),
     };
+}
+
+function etageDe(ascension, pp) {
+    return ascension.syncEpreuves
+        ? ascension.floorData[pp.floor]
+        : (pp.personalFloorData?.[pp.floor] || ascension.floorData[pp.floor]);
+}
+function repriseDesPaires(gameState, pp) {
+    if (!pp || !pp.paires || pp.paires.floor !== pp.floor) return [];
+    const fd = etageDe(gameState.ascension, pp);
+    if (!fd || fd.type !== 'paires') return [];
+    // Une carte ouverte seule avant le rechargement n'est plus à l'écran :
+    // on la referme aussi ici, sinon le prochain clic ferait paire avec elle.
+    pp.paires.ouvertes = [];
+    return pp.paires.trouvees.map(i => facePaire(fd, i));
+}
+function repriseDesLiens(gameState, pp) {
+    if (!pp || !pp.liens || pp.liens.floor !== pp.floor) return [];
+    const fd = etageDe(gameState.ascension, pp);
+    if (!fd || fd.type !== 'match') return [];
+    return fd.pairs.filter(p => pp.liens.faits.includes(p.leftId));
 }
 
 function resetAscensionState(gameState) {
@@ -2288,6 +2536,29 @@ function registerAscensionSocketHandlers(io, socket, resoudreSalon) {
         if (!gameState) return;
         handleAscensionCheckScramble(gameState, io, socket, data);
     });
+
+    // La refonte (9 déc. 2026) : Frise passe par le même rangement qu'Ordre,
+    // la Liaison se joue lien par lien, Jaquette et Paires ont leur correcteur.
+    socket.on('ascension-check-frise', (data) => {
+        const gameState = resoudreSalon();
+        if (!gameState) return;
+        handleAscensionCheckOrder(gameState, io, socket, data);
+    });
+    socket.on('ascension-check-lien', (data) => {
+        const gameState = resoudreSalon();
+        if (!gameState) return;
+        handleAscensionCheckLien(gameState, io, socket, data);
+    });
+    socket.on('ascension-check-jaquette', (data) => {
+        const gameState = resoudreSalon();
+        if (!gameState) return;
+        handleAscensionCheckJaquette(gameState, io, socket, data);
+    });
+    socket.on('ascension-flip-paire', (data) => {
+        const gameState = resoudreSalon();
+        if (!gameState) return;
+        handleAscensionFlipPaire(gameState, io, socket, data);
+    });
     
     socket.on('ascension-reconnect', (data) => {
         const gameState = resoudreSalon();
@@ -2337,7 +2608,8 @@ function handleAscensionCheckGuess(gameState, io, socket, data) {
         ? ascension.floorData[floorIndex]
         : (pp.personalFloorData?.[floorIndex] || ascension.floorData[floorIndex]);
     
-    if (!floorData || floorData.type !== 'guess') return;
+    // La Silhouette se joue exactement comme ce portrait-ci : même correcteur.
+    if (!floorData || (floorData.type !== 'guess' && floorData.type !== 'silhouette')) return;
     if (!data || !data.characterId || typeof data.name !== 'string') return;
     
     const character = floorData.characters.find(c => c.id === data.characterId);
@@ -2347,7 +2619,10 @@ function handleAscensionCheckGuess(gameState, io, socket, data) {
     }
     
     const isCorrect = matchesCharacterName(character, data.name);
-    socket.emit('ascension-guess-result', { characterId: data.characterId, correct: isCorrect, source: data.source || null });
+    const reponse = { characterId: data.characterId, correct: isCorrect, source: data.source || null };
+    // Une ombre trouvée reprend ses couleurs avec son nom ET sa série dessous
+    if (isCorrect && floorData.type === 'silhouette') { reponse.nom = character.name; reponse.anime = character.anime; }
+    socket.emit('ascension-guess-result', reponse);
     
     // Track les guesses validées du joueur pour cet étage
     if (!pp.guessProgress) pp.guessProgress = {};
@@ -2358,7 +2633,7 @@ function handleAscensionCheckGuess(gameState, io, socket, data) {
         
         // Si toutes les guesses sont correctes → valider l'étage et avancer au suivant
         if (pp.guessProgress[floorIndex].size >= floorData.totalToGuess) {
-            console.log(`🏔️ ✅ ${player.username} valide étage Guess ${floorIndex + 1}`);
+            console.log(`🏔️ ✅ ${player.username} valide étage ${floorData.type === 'silhouette' ? 'Silhouette' : 'Guess'} ${floorIndex + 1}`);
             socket.emit('ascension-answer-result', { correct: true, floor: pp.floor + 1 });
             // 🆕 Avance immédiatement au floor suivant (avec délai pour l'animation du stamp PERFECT)
             advancePlayerToNextFloor(gameState, io, player.playerId, true);
@@ -2414,41 +2689,151 @@ function handleAscensionGuessJoker(gameState, io, socket, data) {
     }
 }
 
-// 🆕 Validation de l'ordre proposé pour le mini-jeu Order
-// Le client envoie {order: [arcId1, arcId2, ...]} à chaque drop.
-// Le serveur ne répond QUE si l'ordre est correct (sinon silence — pas de feedback intermédiaire).
-function handleAscensionCheckOrder(gameState, io, socket, data) {
+// L'étage en cours d'un joueur, s'il est bien du type attendu et que rien ne
+// le bloque. Tous les correcteurs de la refonte commencent par là.
+function etageEnCours(gameState, socket, types) {
     const ascension = gameState.ascension;
-    if (!ascension.active) return;
-    
+    if (!ascension || !ascension.active) return null;
     const player = resolvePlayerFromSocket(gameState, socket);
-    if (!player) return;
-    
+    if (!player) return null;
     const pp = ascension.playerProgress[player.playerId];
-    if (!pp || pp.validated) return;
-    
+    if (!pp || pp.validated) return null;
     const floorIndex = pp.floor;
     const floorData = ascension.syncEpreuves
         ? ascension.floorData[floorIndex]
         : (pp.personalFloorData?.[floorIndex] || ascension.floorData[floorIndex]);
-    
-    if (!floorData || floorData.type !== 'order') return;
+    if (!floorData || !types.includes(floorData.type)) return null;
+    return { ascension, player, pp, floorIndex, floorData };
+}
+
+// Une erreur ferme l'étage une seconde, côté serveur — comme la Cible et la
+// Recherche. Le client reçoit l'échéance pour l'afficher.
+function penaliser(pp) {
+    pp.bloqueJusqua = Date.now() + PENALITE_MS;
+    return pp.bloqueJusqua;
+}
+const estBloque = (pp) => !!(pp.bloqueJusqua && Date.now() < pp.bloqueJusqua);
+
+// 順 暦 Le rangement — Ordre (openings, arcs) et Frise (années).
+// Le client envoie les cinq une fois posées : {order: [id, …]}. On répond case
+// par case : les justes restent, les autres repartent au tas. ⚠️ Avant la
+// refonte, le serveur ne répondait QUE sur un ordre juste ; l'écran ne
+// pouvait donc pas dire lesquelles étaient bien placées.
+// À la Frise, l'année d'une case juste part avec elle : elle n'est plus un
+// secret, et c'est ce qui fait apparaître la date sous la jaquette.
+function handleAscensionCheckOrder(gameState, io, socket, data) {
+    const e = etageEnCours(gameState, socket, ['order', 'frise']);
+    if (!e) return;
+    const { pp, player, floorIndex, floorData } = e;
     if (!data || !Array.isArray(data.order)) return;
-    
-    const proposed = data.order;
+    if (estBloque(pp)) return;
+
     const correct = floorData.correctOrder;
-    
+    const proposed = data.order;
     if (proposed.length !== correct.length) return;
-    
-    const isCorrect = proposed.every((id, i) => id === correct[i]);
-    
+
+    const justes = proposed.map((id, i) => id === correct[i]);
+    const isCorrect = justes.every(Boolean);
+    const annees = {};
+    if (floorData.type === 'frise') {
+        const parId = new Map(floorData.series.map(s => [s.id, s.an]));
+        justes.forEach((j, i) => { if (j) annees[i] = parId.get(proposed[i]); });
+    }
+    const evt = floorData.type === 'frise' ? 'ascension-frise-result' : 'ascension-order-result';
+    const bloqueJusqua = isCorrect ? 0 : penaliser(pp);
+    socket.emit(evt, { correct: isCorrect, justes, annees, bloqueJusqua });
+
     if (isCorrect) {
-        console.log(`🏔️ ✅ ${player.username} valide étage Order ${floorIndex + 1} (${floorData.anime})`);
-        socket.emit('ascension-order-result', { correct: true });
+        console.log(`🏔️ ✅ ${player.username} valide étage ${floorData.type} ${floorIndex + 1}`);
         socket.emit('ascension-answer-result', { correct: true, floor: pp.floor + 1 });
         advancePlayerToNextFloor(gameState, io, player.playerId, true);
     }
-    // Si pas correct → on ne répond rien (le client continue à drag)
+}
+
+// 表 Jaquette — une des cinq propositions ({ choix: 'j2' }). L'ancienne
+// forme, un nom tapé ({ guess }), reste acceptée : un onglet pas encore
+// rechargé ne doit pas se retrouver muet.
+// ⚠️ Deux secondes de pénalité et non une : à quatre cases, une seconde
+// laissait cliquer les quatre en rafale et gagner sans rien reconnaître.
+const JAQUETTE_PENALITE_MS = 2000;
+function handleAscensionCheckJaquette(gameState, io, socket, data) {
+    const e = etageEnCours(gameState, socket, ['jaquette']);
+    if (!e) return;
+    const { pp, player, floorIndex, floorData } = e;
+    if (!data || (typeof data.choix !== 'string' && typeof data.guess !== 'string')) return;
+    if (estBloque(pp)) return;
+    const ok = typeof data.choix === 'string' ? data.choix === floorData.bonne : nomDeSerieOk(floorData, data.guess);
+    if (!ok) pp.bloqueJusqua = Date.now() + JAQUETTE_PENALITE_MS;
+    socket.emit('ascension-jaquette-result', {
+        correct: ok,
+        choix: typeof data.choix === 'string' ? data.choix : null,
+        nom: ok ? floorData.nom : null,
+        bloqueJusqua: ok ? 0 : pp.bloqueJusqua,
+    });
+    if (ok) {
+        console.log(`🏔️ ✅ ${player.username} valide étage Jaquette ${floorIndex + 1} (${floorData.nom})`);
+        socket.emit('ascension-answer-result', { correct: true, floor: pp.floor + 1 });
+        advancePlayerToNextFloor(gameState, io, player.playerId, true);
+    }
+}
+
+// 対 Paires — une carte retournée à la fois. Le serveur tient ce qui est
+// ouvert et ce qui est trouvé ; la face (portrait et série) ne part qu'au clic.
+// Pas de pénalité : se tromper, c'est le jeu, et ça coûte déjà le temps.
+function etatPaires(pp, floorIndex) {
+    if (!pp.paires || pp.paires.floor !== floorIndex) pp.paires = { floor: floorIndex, ouvertes: [], trouvees: [] };
+    return pp.paires;
+}
+function facePaire(floorData, i) {
+    const c = floorData.cartes[i];
+    return { index: i, img: urlImage(c.img), anime: c.anime };
+}
+function handleAscensionFlipPaire(gameState, io, socket, data) {
+    const e = etageEnCours(gameState, socket, ['paires']);
+    if (!e) return;
+    const { pp, player, floorIndex, floorData } = e;
+    const i = data && Number.isInteger(data.index) ? data.index : -1;
+    if (i < 0 || i >= floorData.cartes.length) return;
+    const st = etatPaires(pp, floorIndex);
+    if (st.trouvees.includes(i) || st.ouvertes.includes(i)) return;
+    st.ouvertes.push(i);
+    socket.emit('ascension-paire-face', facePaire(floorData, i));
+    if (st.ouvertes.length < 2) return;
+    const [a, b] = st.ouvertes; st.ouvertes = [];
+    const pair = floorData.cartes[a].anime === floorData.cartes[b].anime;
+    if (pair) st.trouvees.push(a, b);
+    socket.emit('ascension-paire-result', { a, b, pair });
+    if (pair && st.trouvees.length >= floorData.cartes.length) {
+        console.log(`🏔️ ✅ ${player.username} valide étage Paires ${floorIndex + 1}`);
+        socket.emit('ascension-answer-result', { correct: true, floor: pp.floor + 1 });
+        advancePlayerToNextFloor(gameState, io, player.playerId, true);
+    }
+}
+
+// 結 Liaison, lien par lien — {lien: {leftId, rightId}}. Un fil juste reste,
+// un faux coûte une seconde ; cinq fils justes franchissent l'étage.
+// L'ancien envoi groupé ({connections}) reste accepté, plus bas.
+function handleAscensionCheckLien(gameState, io, socket, data) {
+    const e = etageEnCours(gameState, socket, ['match']);
+    if (!e) return;
+    const { pp, player, floorIndex, floorData } = e;
+    const l = data && data.lien;
+    if (!l || typeof l.leftId !== 'string' || typeof l.rightId !== 'string') return;
+    if (estBloque(pp)) return;
+    if (!pp.liens || pp.liens.floor !== floorIndex) pp.liens = { floor: floorIndex, faits: [] };
+    if (pp.liens.faits.includes(l.leftId)) return;
+    const attendu = floorData.pairs.find(p => p.leftId === l.leftId);
+    const ok = !!attendu && attendu.rightId === l.rightId;
+    if (ok) pp.liens.faits.push(l.leftId);
+    socket.emit('ascension-lien-result', {
+        leftId: l.leftId, rightId: l.rightId, correct: ok,
+        bloqueJusqua: ok ? 0 : penaliser(pp),
+    });
+    if (ok && pp.liens.faits.length >= floorData.pairs.length) {
+        console.log(`🏔️ ✅ ${player.username} valide étage Match ${floorIndex + 1} (${floorData.subtype})`);
+        socket.emit('ascension-answer-result', { correct: true, floor: pp.floor + 1 });
+        advancePlayerToNextFloor(gameState, io, player.playerId, true);
+    }
 }
 
 // 🆕 Validation d'une tentative Wordle (essais infinis, le timer du floor gère la fin)
@@ -2507,7 +2892,7 @@ function handleAscensionCheckWordle(gameState, io, socket, data) {
         console.log(`🏔️ ✅ ${player.username} valide étage Wordle ${floorIndex + 1} (${word})`);
         socket.emit('ascension-answer-result', { correct: true, floor: pp.floor + 1 });
         // Délai 2500ms : laisse le temps de jouer le flip + pulse verte + fade-out du wrap côté client
-        advancePlayerToNextFloor(gameState, io, player.playerId, true, 900);
+        advancePlayerToNextFloor(gameState, io, player.playerId, true);
     }
 }
 
@@ -2552,7 +2937,7 @@ function handleAscensionCheckMatch(gameState, io, socket, data) {
         console.log(`🏔️ ✅ ${player.username} valide étage Match ${floorIndex + 1} (${floorData.subtype})`);
         socket.emit('ascension-answer-result', { correct: true, floor: pp.floor + 1 });
         // Délai pour laisser jouer la cascade de validation + wrap fade
-        advancePlayerToNextFloor(gameState, io, player.playerId, true, 900);
+        advancePlayerToNextFloor(gameState, io, player.playerId, true);
     }
 }
 

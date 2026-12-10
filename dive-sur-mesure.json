@@ -809,7 +809,8 @@
     "tag:121",
     "tag:319",
     "tag:41",
-    "tag:44"
+    "tag:44",
+    "tag:8"
   ],
   "difficultes": {},
   "manuelles": [
@@ -1001,7 +1002,7 @@
     {
       "famille": "persos",
       "texte": "Cite un <em>Androïde</em> (C-) de Dragon Ball",
-      "reponses": "C-17|C17|Numéro 17|Android 17|C 17:3;C-18|C18|Numéro 18|Android 18|C 18:3;C-16|C16|Android 16:8;C-19|C19|Android 19:15;C-20|C20|Docteur Gero|Dr Gero|Android 20:15;Cell:20;C-13|C13|Android 13:30;C-14|C14|Android 14:40;C-15|C15|Android 15:40;C-21|C21|Android 21:25;C-8|C8|Hatchan|Android 8:35"
+      "reponses": "C-17|C17|Numéro 17|Android 17|Cyborg 17|C 17:3;C-18|C18|Numéro 18|Android 18|Cyborg 18|C 18:3;C-16|C16|Android 16|Cyborg 16:8;C-19|C19|Android 19|Cyborg 19:15;C-20|C20|Docteur Gero|Dr Gero|Android 20|Cyborg 20:15;Cell:20;C-13|C13|Android 13|Cyborg 13:30;C-14|C14|Android 14|Cyborg 14:40;C-15|C15|Android 15|Cyborg 15:40;C-21|C21|Android 21|Cyborg 21:25;C-8|C8|Hatchan|Android 8|Cyborg 8:35"
     },
     {
       "famille": "persos",
@@ -1071,7 +1072,8 @@
     {
       "famille": "persos",
       "texte": "Cite un membre de la <em>Génération des Miracles</em> (Kuroko’s Basket)",
-      "reponses": "Kuroko:3;Kise:5;Aomine:5;Midorima:8;Murasakibara:8;Akashi:6;Haizaki:40"
+      "reponses": "Kuroko:3;Kise:5;Aomine:5;Midorima:8;Murasakibara:8;Akashi:6;Haizaki:40",
+      "suggestions": ["Kuroko"]
     },
     {
       "famille": "persos",
@@ -1201,7 +1203,8 @@
     {
       "famille": "persos",
       "texte": "Cite un membre du <em>Shinsengumi</em> (Gintama)",
-      "reponses": "Hijikata|Toshiro Hijikata|Hijikata Toshiro:10;Okita|Sogo Okita|Okita Sogo|Sogo|Sougo:10;Kondo|Isao Kondo|Kondo Isao|Gorille:10;Yamazaki|Sagaru Yamazaki|Yamazaki Sagaru:25;Ito|Kamotaro Ito|Ito Kamotaro:40;Saito|Shimaru Saito|Saito Shimaru:45;Tetsunosuke|Tetsunosuke Sasaki|Sasaki Tetsunosuke:50;Harada|Unosuke Harada|Harada Unosuke:55"
+      "reponses": "Hijikata|Toshiro Hijikata|Hijikata Toshiro:10;Okita|Sogo Okita|Okita Sogo|Sogo|Sougo:10;Kondo|Isao Kondo|Kondo Isao|Gorille:10;Yamazaki|Sagaru Yamazaki|Yamazaki Sagaru:25;Ito|Kamotaro Ito|Ito Kamotaro:40;Saito|Shimaru Saito|Saito Shimaru:45;Tetsunosuke|Tetsunosuke Sasaki|Sasaki Tetsunosuke:50;Harada|Unosuke Harada|Harada Unosuke:55",
+      "suggestions": ["Hijikata"]
     },
     {
       "famille": "persos",

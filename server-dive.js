@@ -672,6 +672,22 @@ function creerModule(deps) {
     function texteAffiche(question, liste, nues) {
         if (!question) return null;
         if (nues) return question.texte;
+        // Suggestions imposées à la main : elles priment sur tout le reste,
+        // y compris la règle des dix. Une suggestion qui ne correspond à
+        // aucune réponse de la liste est ignorée — elle paierait sinon le
+        // prix plein, alors qu'on vient de la souffler.
+        if (question.suggestions && liste) {
+            if (!liste._exemples) {
+                const noms = [], clefs = new Set();
+                question.suggestions.forEach((s) => {
+                    const e = liste.find((r) => r.clefs.includes(A.norm(s)));
+                    if (e) { noms.push(e.nom); clefs.add(e.clefs[0]); }
+                });
+                liste._exemples = noms; liste._exemplesClefs = clefs;
+            }
+            if (!liste._exemples.length) return question.texte;
+            return `${question.texte} <span class="dive-ex">(${liste._exemples.map(echapper).join(', ')})</span>`;
+        }
         // ⚠️ PAS DE SUGGESTIONS SOUS DIX RÉPONSES (Adem, 5 déc. 2026) : sur
         // « l'équipe Taka » (4 réponses), en donner deux, c'est livrer la
         // moitié de la liste. Les suggestions débloquent une question large ;

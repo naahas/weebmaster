@@ -4318,6 +4318,15 @@ app.get('/prototypes/quiz-refonte', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-quiz-refonte.html');
 });
 // 📝 « Qui répond en direct » : quatre pistes posées sur le vrai écran du quiz.
+// 🗼 Le banc de la refonte d'Ascension : deux pistes (papier, nuit), sept épreuves dont quatre neuves.
+app.get('/prototypes/ascension-refonte', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-ascension-refonte.html');
+});
+// 🕵️ Codanime dans la nouvelle DA : trois pistes (Dossier, Encre, Sceau), papier ou nuit.
+app.get('/prototypes/codanime-papier', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-codanime-papier.html');
+});
+
 app.get('/prototypes/quiz-direct', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-quiz-direct.html');
 });
@@ -5930,6 +5939,11 @@ app.post('/admin/toggle-game', async (req, res) => {
     // Hors production il s'ouvre encore, pour que `test:collect-salon` tourne.
     if (modeDemande === 'collect' && process.env.NODE_ENV === 'production') {
         return res.status(403).json({ error: 'Ce mode n\'est plus disponible.' });
+    }
+    // 🗼 ASCENSION EST MASQUÉE EN LIGNE (10 déc. 2026), le temps de sa refonte.
+    // Même garde, même raison : la carte cachée ne ferme rien à elle seule.
+    if (modeDemande === 'ascension' && process.env.NODE_ENV === 'production') {
+        return res.status(403).json({ error: 'Ce mode n\'est pas encore disponible.' });
     }
 
     if (modeDemande === 'clash' && process.env.NODE_ENV === 'production') {
@@ -10864,11 +10878,22 @@ app.post('/api/dive/questions', (req, res) => {
             // ⚠️ LA DIFFICULTÉ N'EST ÉCRITE QUE SI ELLE EST TRANCHÉE : une
             // question laissée au compte des réponses n'a pas de champ, et le
             // fichier reste identique pour toutes celles qu'on n'a pas touchées.
-            manuelles: manuelles.map((m) => Object.assign({
-                famille: m.famille,
-                texte: String(m.texte).trim(),
-                reponses: String(m.reponses).trim(),
-            }, m.difficulte ? { difficulte: m.difficulte } : {})),
+            // ⚠️ LES SUGGESTIONS IMPOSÉES SURVIVENT À LA PAGE : elle ne les
+            // connaît pas et ne les renvoie pas. Sans ce report, le premier
+            // enregistrement depuis `/saisie/dive` les effaçait en silence.
+            // On les reprend de la question de même texte déjà en mémoire.
+            manuelles: manuelles.map((m) => {
+                const texte = String(m.texte).trim();
+                const avant = diveQuestions.MANUELLES.find((x) => String(x.texte).trim() === texte);
+                const sugg = Array.isArray(m.suggestions) ? m.suggestions
+                    : (avant && Array.isArray(avant.suggestions) ? avant.suggestions : null);
+                return Object.assign({
+                    famille: m.famille,
+                    texte,
+                    reponses: String(m.reponses).trim(),
+                }, m.difficulte ? { difficulte: m.difficulte } : {},
+                   sugg && sugg.length ? { suggestions: sugg.map(String) } : {});
+            }),
         };
         fs.writeFileSync(diveQuestions.FICHIER_SUR_MESURE,
                          JSON.stringify(fichier, null, 2) + '\n');
@@ -12729,6 +12754,13 @@ function submitBombanimeName(gameState, socketId, name) {
     let characterImage = getCharacterImage(normalizedName, gameState.bombanime.serie);
     characterImage = (typeof characterImage === 'string' && /^https?:\/\//.test(characterImage))
         ? characterImage.replace('//imgur.com/', '//i.imgur.com/') : null;
+    // 🎬 En Manganime, la JAQUETTE de l'œuvre (AniList). Les entrées de la liste
+    // manuelle la trouvent par leur œuvre rattachée, les titres AniList par
+    // l'œuvre que la validation a trouvée. Rien sans fiche : pas d'image.
+    if (!characterImage && estManganime(gameState.bombanime.serie) && bombAnilist.estPret()) {
+        const w = validation.oeuvre ?? bombAnilist.oeuvreDuManuel(normalizedName);
+        characterImage = bombAnilist.jaquetteDe(w);
+    }
     
     // Envoyer la confirmation avec le prochain joueur
     diffuser(gameState, 'bombanime-name-accepted', {

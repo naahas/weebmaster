@@ -135,6 +135,20 @@ const ALIAS_FR = {
     petitcoeur: 'Piccolo',
     tenshinhan: 'Tenshinhan',
     krilin: 'Kuririn',
+    // Les cyborgs, dans la graphie de la VF (« C-17 »). AniList ne connaît
+    // que « Jinzouningen 17-gou » et « Android 17 » : « c17 » tombait dans
+    // le vide sur « Cite un personnage de Dragon Ball Z » (9 déc. 2026).
+    // « Cyborg 17 » est l'autre nom français courant.
+    c8: 'Android 8', cyborg8: 'Android 8',
+    c13: 'Android 13', cyborg13: 'Android 13',
+    c14: 'Android 14', cyborg14: 'Android 14',
+    c15: 'Android 15', cyborg15: 'Android 15',
+    c16: 'Android 16', cyborg16: 'Android 16',
+    c17: 'Android 17', cyborg17: 'Android 17',
+    c18: 'Android 18', cyborg18: 'Android 18',
+    c19: 'Android 19', cyborg19: 'Android 19',
+    c20: 'Android 20', cyborg20: 'Android 20',
+    c21: 'Android 21', cyborg21: 'Android 21',
     livai: 'Levi',
     livaii: 'Levi',
     hansi: 'Hange Zoe',

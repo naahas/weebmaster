@@ -1074,6 +1074,14 @@ devant une route ouverte, c'est le défaut de la boutique. Hors production il s'
 rouvrir, c'est remettre l'entrée et lever la garde. Ce qui suit sur Collect décrit le mode tel
 qu'il était.
 
+🗼 **ASCENSION EST MASQUÉE depuis le 10 déc. 2026**, sa refonte finie (`ascension-ecran.js`).
+Adem : le concept est bon, mais il ne se classe pas parmi les expériences multijoueur
+excellentes. Même traitement que Collect : l'entrée de `modes[]` est en commentaire, pas de
+fiche sur `/regles` (« Cinq modes »), pas d'onglet au classement, et `/admin/toggle-game`
+refuse en production (hors production la route s'ouvre encore, pour les suites `test:tour*`).
+La rouvrir, c'est remettre l'entrée, lever la garde, et réécrire la fiche de `/regles`
+(l'ancienne, dans git, décrit l'écran d'avant).
+
 Modes retirés en v2 (code en git sur le tag `v1-final`) : Trace (survie) et Poll.
 ⚠️ Collect et Ascension y figuraient aussi — ils sont **revenus** depuis et se jouent.
 Ascension est documenté dans docs/ASCENSION.md et conservé sur la branche `archive/ascension`.
@@ -1796,6 +1804,11 @@ finir une vraie partie d'Ascension appelle `onGameEnd`, qui écrit en production
   ⚠️ **À relancer après chaque ajout au Manganime.** Une entrée inconnue du fichier marche
   (la liste passe d'abord) mais n'est rattachée à aucune œuvre : on pourrait la citer puis son
   titre AniList. Le serveur les compte et les nomme au démarrage.
+  🖼️ **Chaque œuvre porte sa JAQUETTE AniList** (10 déc. 2026), troisième champ de `o` :
+  « anime/<fichier> », recomposé par `jaquetteDe(w)` en lien direct vers le format `medium`
+  (230×320, celui des portraits MAL). C'est celle de la fiche de TÊTE — « Shippuden » montre
+  Naruto, l'œuvre étant une. Le serveur l'envoie dans `characterImage` comme un portrait ;
+  une entrée manuelle hors AniList n'en a pas. 100 264 œuvres sur 100 310, +2,4 Mo.
   ℹ️ Coût : ~40 Mo de mémoire, 1 à 1,4 s de lecture **au démarrage** (jamais en partie).
   ⚠️ Versionné comme `anilistdata.json`, pour la même raison : la source vit hors du dépôt.
   `NE_PAS_RATTACHER` dans le script écarte PHANTOM BLOOD et BATTLE TENDENCY, que la série TV

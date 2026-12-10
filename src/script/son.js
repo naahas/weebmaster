@@ -389,6 +389,27 @@ const Son = (() => {
         });
     }
 
+    // 🕵️ L'ENTRÉE DU PLATEAU DE CODANIME (Adem, 10 déc. 2026) — le
+    // « la partie commence ». ⚠️ CALÉ SUR LE CSS de `codEntree` : les rangs
+    // s'assoient à 0,12 s, les cartes partent vers 0,5 s et la dernière des
+    // NEUF diagonales finit à 1,36 s. D'où un coup sourd au départ, neuf
+    // cartes posées (un clic de papier par diagonale, qui monte d'un cran à
+    // chaque fois), puis un accord ouvert quand le plateau est complet.
+    function codDebut() {
+        if (!actif) return;
+        const c = pret(codDebut);
+        if (!c) return;
+        const t = c.currentTime;
+        note(c, t, 120, 46, 0.5, 'sine', 0.32);
+        souffle({ de: 900, vers: 3200, duree: 0.45, gain: 0.05, q: 1.4 });
+        for (let i = 0; i < 9; i++) {
+            clic({ dans: 0.5 + i * 0.1, gain: 0.07 + i * 0.004, couleur: 2200 + i * 160, poids: 150 + i * 12, duree: 0.03 });
+        }
+        [[220, 0], [330, 0.03], [440, 0.06], [554, 0.09]].forEach(([f, d]) => {
+            note(c, t + 1.36 + d, f, f, 0.9, 'triangle', 0.05, 0.01);
+        });
+    }
+
     // Les cinq dernières secondes : un tic, plus appuyé sur les trois dernières.
     function rushTic(fort) {
         if (!actif) return;
@@ -400,7 +421,7 @@ const Son = (() => {
 
     return {
         clic, frappe, souffle, tour, indice, casse, pop, bois,
-        rushFrappe, rushPalier, rushTic,
+        rushFrappe, rushPalier, rushTic, codDebut,
         estActif: () => actif,
         // 🌊 ⚠️ OUVERT POUR DIVE, ET C'EST UN PARTAGE VOLONTAIRE. Le mode
         // synthétise ses propres sons (plongée, atterrissage, remontée) dans

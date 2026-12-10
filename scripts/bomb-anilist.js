@@ -96,6 +96,10 @@ function variantes(t) {
     if (!fs.existsSync(fichier)) { console.error('❌ Introuvable : ' + fichier); process.exit(1); }
 
     // ── 1. L'export ──
+    // 🖼️ La jaquette : on ne garde que « anime/<fichier> » — l'adresse entière
+    // pèserait 8 Mo de plus sur 100 000 œuvres. Toutes les fiches de l'export
+    // suivent le même motif (vérifié sur les 118 455), le jeu le recompose.
+    const jaquette = (u) => { const x = /\/media\/(anime|manga)\/cover\/medium\/([^/]+)$/.exec(u || ''); return x ? x[1] + '/' + x[2] : null; };
     const medias = new Map();
     const rl = readline.createInterface({ input: fs.createReadStream(fichier), crlfDelay: Infinity });
     for await (const ligne of rl) {
@@ -105,7 +109,7 @@ function variantes(t) {
         const titres = [...new Set([m.title, m.romaji, ...(m.aliases || [])].filter(t => t && latin(t)))];
         if (!titres.length) continue;
         medias.set(m.id, { id: m.id, type: m.type, format: m.format, titre: m.title || m.romaji, romaji: m.romaji,
-            annee: m.year, pop: m.popularity || 0, titres, prequels: (m.prequels || []).map(p => (typeof p === 'object' ? p.id : p)) });
+            annee: m.year, pop: m.popularity || 0, titres, cov: jaquette(m.cover), prequels: (m.prequels || []).map(p => (typeof p === 'object' ? p.id : p)) });
     }
     console.log('📚 ' + medias.size + ' fiches AniList lues');
 
@@ -210,11 +214,11 @@ function variantes(t) {
     }
 
     // ── 5. Les œuvres ──
-    const oeuvres = [];               // [titre, popularité]
+    const oeuvres = [];               // [titre, popularité, jaquette?] — la jaquette est celle de la tête
     const oeuvreDe = new Map();       // racine union-find → indice
     for (const m of ordre) {          // par popularité : la tête d'une œuvre est sa fiche la plus vue
         const r = trouve(m.id);
-        if (!oeuvreDe.has(r)) { oeuvreDe.set(r, oeuvres.length); oeuvres.push([m.titre, m.pop]); }
+        if (!oeuvreDe.has(r)) { oeuvreDe.set(r, oeuvres.length); oeuvres.push(m.cov ? [m.titre, m.pop, m.cov] : [m.titre, m.pop]); }
     }
     const w = id => oeuvreDe.get(trouve(id));
 

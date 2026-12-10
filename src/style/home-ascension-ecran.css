@@ -1,0 +1,701 @@
+/* ════════════════════════════════════════════════════════════════
+   🗼 L'ÉCRAN DE LA MONTÉE — refonte d'Ascension (9 déc. 2026)
+   ════════════════════════════════════════════════════════════════
+   Porté du banc /prototypes/ascension-refonte (variantes retenues :
+   tour « Jauge », passage « Montée », Frise « Tas »). Dessiné par
+   src/script/ascension-ecran.js, jamais par Vue.
+
+   ⚠️ TOUT EST CANTONNÉ, et c'est la condition pour vivre dans home.html :
+   · `.ae` est l'écran (le conteneur que Vue pose vide) ;
+   · `.ae-calques` est un calque frère posé sur <body>, pour ce qui doit
+     couvrir tout l'écran SANS être coupé par un overflow ou un transform
+     (impacts, éclats, traînées, le passage d'étage).
+   Les variables de thème vivent sur ces deux racines et nulle part
+   ailleurs : le site a déjà les siennes (`--or`, notamment).
+   Toutes les animations sont préfixées `ae-` : home.css en déclare des
+   dizaines, et deux @keyframes du même nom se remplacent en silence.
+   ════════════════════════════════════════════════════════════════ */
+
+.ae, .ae-calques {
+  --f-titre: 'Dela Gothic One', sans-serif; --f-txt: 'Rajdhani', sans-serif; --f-chiffre: 'Bebas Neue', sans-serif; --f-kanji: 'Yuji Syuku', serif;
+  --bon: #2fa36b; --faux: #c8102e;
+}
+.ae.papier, .ae-calques.papier { --fond: #cbbd9f; --trame: #2a1c1016; --carte: #f1ebdd; --carte2: #f7f2e6; --encre: #111; --ombre: #111; --sur-encre: #f2ece0; --accent: #c8102e; --or: #f2b42c; --doux: #8b8276; --filigrane: #2a1c1014; --sh: 6px 6px 0 var(--ombre); --sh-s: 3px 3px 0 var(--ombre); }
+.ae.nuit, .ae-calques.nuit { --fond: #0b0d14; --trame: #ffffff08; --carte: #161925; --carte2: #1d2131; --encre: #e9e4d6; --ombre: #000; --sur-encre: #0b0d14; --accent: #e3393b; --or: #f2c14e; --doux: #7d8197; --filigrane: #f2c14e10; --sh: 6px 6px 0 #000; --sh-s: 3px 3px 0 #000; --bon: #3fc07f; }
+
+/* L'écran lui-même : il porte le fond du banc (la trame, et le halo de la nuit).
+   ⚠️ z-index 50 : le bouton « Quitter » (.v2-hoststop) est à 60 et doit rester
+   cliquable par-dessus. Le bas de l'écran lui est laissé (58 px, la place
+   qu'occupait le pupitre du banc — les tailles sont calées dessus). */
+.ae { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: var(--fond); color: var(--encre); font-family: var(--f-txt); -webkit-user-select: none; user-select: none; }
+.ae::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(var(--trame) 1px, transparent 1.4px) 0 0 / 9px 9px; }
+/* La nuit : un ciel. Un halo d'or derrière la tour, comme une lanterne au sommet */
+.ae.nuit::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(60vw 70vh at 100% 0%, #f2c14e14, transparent 60%), radial-gradient(50vw 60vh at 0% 100%, #3b4a8a22, transparent 70%); }
+.ae *, .ae-calques * { box-sizing: border-box; }
+/* Changement de thème : TOUT bascule dans la même image. Les transitions de
+   fond ou d'ombre (cartes, choix de la Jaquette…) faisaient passer certains
+   éléments en retard, et l'écran mêlait le jour et la nuit. */
+.ae.bascule, .ae.bascule *, .ae.bascule *::before, .ae.bascule *::after, .ae.bascule::before, .ae.bascule::after { transition: none !important; }
+.ae button { font-family: inherit; }
+.ae input { -webkit-user-select: text; user-select: text; }
+/* ⚠️ home-ascension.css cache toute image sous `.asc` jusqu'à ce que l'ancien
+   écran lui pose `.vue` (le fondu des portraits). Ce module ne la pose pas :
+   sans cette ligne, toutes les <img> (Ordre, Frise, Liaison, Jaquette)
+   restaient invisibles trois secondes. Pas de `transition` ici : la Jaquette
+   règle la sienne. */
+.asc .ae img, .ae img { opacity: 1; animation: none; background: none; }
+
+/* ── La scène : l'épreuve au centre, la tour à droite ── */
+.ae .scene { position: absolute; inset: 0 0 58px 0; z-index: 1; display: grid; grid-template-columns: 1fr 156px; }
+.ae .plateau { position: relative; display: grid; grid-template-rows: auto 1fr; padding: 22px 30px 10px; min-width: 0; min-height: 0; }
+/* Le kanji de l'épreuve, en filigrane géant : chaque épreuve a SA silhouette d'écran */
+.ae .filigrane { position: absolute; left: 50%; top: 52%; translate: -50% -50%; font: 400 min(62vh, 560px)/1 var(--f-kanji); color: var(--filigrane); pointer-events: none; user-select: none; transition: opacity .4s; }
+
+.ae .entete { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 20px; }
+.ae .etage { justify-self: start; display: flex; align-items: center; gap: 10px; background: var(--carte); border: 3px solid var(--encre); box-shadow: var(--sh-s); padding: 4px 14px 2px 8px; }
+.ae .etage .k { font: 400 26px/1 var(--f-kanji); color: var(--accent); }
+.ae .etage b { font: 400 34px/1 var(--f-chiffre); }
+.ae .etage small { font: 400 18px var(--f-chiffre); color: var(--doux); }
+.ae .titre { text-align: center; }
+.ae .titre .nom { display: inline-flex; align-items: center; gap: 12px; background: var(--encre); color: var(--sur-encre); padding: 7px 22px 6px; font: 400 22px var(--f-titre); letter-spacing: .02em; box-shadow: var(--sh-s); transform: rotate(-1deg); }
+.ae .titre .nom i { font: 400 24px/1 var(--f-kanji); font-style: normal; color: var(--or); }
+.ae .titre .consigne { margin-top: 22px; font: 700 15px var(--f-txt); letter-spacing: .12em; text-transform: uppercase; color: var(--encre); opacity: .75; }
+.ae .titre .nom.entre { animation: ae-tampon .5s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes ae-tampon { from { scale: 2.2; opacity: 0; rotate: -8deg; } }
+.ae .etat { justify-self: end; display: flex; gap: 8px; align-items: center; }
+.ae .penal { font: 400 22px var(--f-chiffre); color: var(--accent); opacity: 0; }
+.ae .penal.go { animation: ae-penal .9s ease-out; }
+@keyframes ae-penal { 15% { opacity: 1; translate: 0 -4px; } 100% { opacity: 0; translate: 0 -24px; } }
+.ae .num.pop { display: inline-block; animation: ae-numPop .5s cubic-bezier(.2,1.8,.4,1); color: var(--accent); }
+@keyframes ae-numPop { from { scale: 2.2; } }
+
+/* La mèche : le temps de l'étage, en haut de la carte. Elle brûle de droite à
+   gauche ; sous le dernier quart, elle vire au rouge. */
+.ae .zone { position: relative; display: grid; place-items: center; min-height: 0; }
+.ae .carte { position: relative; background: var(--carte); border: 3px solid var(--encre); box-shadow: var(--sh); padding: 34px 34px 30px; max-width: 1620px; }
+.ae .meche { position: absolute; left: -3px; right: -3px; top: -3px; height: 7px; background: var(--encre); overflow: hidden; }
+.ae .meche i { position: absolute; inset: 0; background: var(--or); transform-origin: left; transform: scaleX(var(--m, 1)); }
+.ae .meche.tard i { background: var(--accent); }
+.ae .carte.entre { animation: ae-carteEntre .55s cubic-bezier(.2,1,.3,1) both; }
+/* On MONTE : l'étage franchi descend sous nos pieds, le suivant arrive d'en haut */
+@keyframes ae-carteEntre { from { translate: 0 -70px; opacity: 0; } }
+.ae .carte.sort { animation: ae-carteSort .45s cubic-bezier(.6,0,.8,.4) both; }
+@keyframes ae-carteSort { to { translate: 0 110px; scale: .9; opacity: 0; filter: blur(3px); } }
+/* Étage manqué (minuteur expiré) : pas de sceau, la carte part en rouge */
+.ae .carte.manque { border-color: var(--accent); box-shadow: 6px 6px 0 var(--accent); animation: ae-carteManque .38s cubic-bezier(.6,0,.8,.4) both; }
+@keyframes ae-carteManque { 0% { translate: 0 0; } 25% { translate: -8px 0; } 45% { translate: 6px 0; opacity: 1; } 100% { translate: 0 80px; opacity: 0; } }
+.ae .carte.secoue { animation: ae-secoue .4s; }
+/* ⚠️ La sortie gagne TOUJOURS : une erreur laisse la classe « secoue » posée, et
+   déclarée après, elle écrasait l'animation de sortie — la carte d'un étage où
+   l'on s'était trompé restait visible derrière la Montée. */
+.ae .carte.carte.sort { animation: ae-carteSort .45s cubic-bezier(.6,0,.8,.4) both; }
+@keyframes ae-secoue { 20% { translate: -9px 0; } 40% { translate: 8px 0; } 60% { translate: -5px 0; } 80% { translate: 3px 0; } }
+/* Étage franchi : le sceau 突破 s'abat sur la carte */
+.ae .franchi { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 30; pointer-events: none; display: grid; place-items: center;
+  width: 190px; height: 190px; border: 7px solid var(--accent); color: var(--accent); border-radius: 50%; background: color-mix(in srgb, var(--carte) 70%, transparent);
+  font: 400 64px/1 var(--f-kanji); rotate: -12deg; animation: ae-sceau .5s cubic-bezier(.2,1.7,.4,1) both; box-shadow: 0 0 0 4px var(--carte), 0 0 0 7px var(--accent); }
+.ae .franchi small { display: block; font: 400 20px var(--f-chiffre); letter-spacing: .2em; text-align: center; margin-top: -6px; }
+@keyframes ae-sceau { from { scale: 3; opacity: 0; } }
+/* Temps écoulé : l'autre tampon — carré, à l'encre, penché de l'autre côté.
+   Le rond rouge dit « franchi », celui-ci ne doit pas lui ressembler. */
+.ae .franchi.ecoule { width: auto; height: auto; padding: 14px 22px 12px; border-radius: 4px; border-color: var(--encre); color: var(--encre);
+  font-size: 46px; rotate: 7deg; box-shadow: 0 0 0 4px var(--carte), 0 0 0 7px var(--encre); background: color-mix(in srgb, var(--carte) 82%, transparent); white-space: nowrap; }
+.ae .franchi.ecoule small { margin-top: 6px; }
+
+/* L'attente au sommet, et l'épreuve inconnue : une carte sobre */
+.ae .attente { display: grid; justify-items: center; gap: 8px; padding: 18px 40px; text-align: center; }
+.ae .attente .k { font: 400 96px/1 var(--f-kanji); color: var(--accent); }
+.ae .attente b { font: 400 30px var(--f-titre); letter-spacing: .02em; }
+.ae .attente small { font: 700 14px var(--f-txt); letter-spacing: .16em; text-transform: uppercase; color: var(--doux); }
+
+/* Le champ de saisie partagé (Jaquette) */
+.ae .saisie { display: flex; gap: 0; margin-top: 18px; }
+.ae .saisie input { flex: 1; min-width: 0; font: 700 20px var(--f-txt); letter-spacing: .06em; padding: 10px 14px; background: var(--carte2); color: var(--encre); border: 3px solid var(--encre); border-right: 0; outline: none; text-transform: uppercase; border-radius: 0; }
+.ae .saisie input::placeholder { color: var(--doux); text-transform: none; letter-spacing: 0; font-weight: 600; }
+.ae .saisie button { font: 400 16px var(--f-titre); background: var(--encre); color: var(--sur-encre); border: 3px solid var(--encre); padding: 0 18px; cursor: pointer; border-radius: 0; }
+.ae .saisie.non input { border-color: var(--accent); animation: ae-secoue .35s; }
+
+/* ── La tour : la JAUGE — un tube que l'encre (ou l'or, la nuit) remplit en montant ── */
+.ae .tour { --gx: auto; position: relative; display: flex; flex-direction: column-reverse; padding: 18px 4px 18px 10px; gap: 4px; margin-right: 6px; }
+.ae .tour .niv { position: relative; flex: 1; display: grid; grid-template-columns: 1fr; align-items: center; }
+.ae .tour .niv span { position: absolute; right: 0; top: 50%; translate: 0 -50%; font: 400 15px var(--f-chiffre); color: var(--doux); text-align: right; padding: 0; }
+.ae .tour .niv i { display: block; justify-self: start; margin-left: 75px; width: 7px; height: 0; background: none; border: 0; border-top: 2px solid color-mix(in srgb, var(--encre) 40%, transparent); opacity: 1; transition: background .35s, opacity .35s; }
+.ae .tour .niv.ici i { border-top: 3px solid var(--accent); width: 12px; margin-left: 70px; }
+.ae .tour .niv.ici span { color: var(--accent); font-size: 18px; }
+.ae .tour .niv.sommet span { color: var(--accent); }
+.ae .tour::before { content: ''; position: absolute; top: 18px; bottom: 18px; left: 92px; width: 30px; border: 3px solid var(--encre); background: var(--carte); box-shadow: var(--sh-s); }
+.ae .tour .remplissage { position: absolute; left: 95px; width: 24px; bottom: 21px; background: repeating-linear-gradient(-45deg, transparent 0 6px, #ffffff22 6px 9px), var(--encre); transition: height .8s cubic-bezier(.3,1.3,.5,1), width .8s cubic-bezier(.3,1.3,.5,1); }
+.ae.nuit .tour .remplissage { background: repeating-linear-gradient(-45deg, transparent 0 6px, #0002 6px 9px), var(--or); box-shadow: 0 0 16px #f2c14e66; }
+.ae .tour .remplissage::before { content: ''; position: absolute; left: -3px; right: -3px; top: -4px; height: 4px; background: var(--or); }
+.ae .tour .niv.atteint i { animation: ae-atteint .8s ease-out; }
+@keyframes ae-atteint { 0% { filter: brightness(1.7); scale: 1.08; } 50% { filter: brightness(1.3); } }
+
+/* Les groupes : un par étage occupé, trois visages collés au plus, puis « +x ».
+   Soi passe toujours en premier, cerclé d'or. */
+.ae .groupe { position: absolute; left: auto; right: calc(100% - 89px); display: flex; align-items: center; translate: 0 50%; z-index: 3; transition: bottom .7s cubic-bezier(.3,1.4,.5,1), left .7s cubic-bezier(.3,1.4,.5,1); }
+.ae .groupe .av { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--encre); background: var(--carte) center/cover; box-shadow: 2px 2px 0 var(--ombre); position: relative; }
+.ae .groupe .av + .av { margin-left: -14px; }
+.ae .groupe .av.moi { width: 42px; height: 42px; border: 3px solid var(--or); z-index: 2; box-shadow: 0 0 0 2px var(--encre), 2px 2px 0 2px var(--ombre); }
+.ae.nuit .groupe .av.moi { box-shadow: 0 0 12px #f2c14e99, 0 0 0 2px #000; }
+.ae .groupe .plus { position: relative; z-index: 3; margin-left: -7px; font: 400 17px/1 var(--f-chiffre); letter-spacing: .03em; background: var(--accent); color: #fff; border: 2px solid var(--encre); padding: 3px 5px 1px; rotate: -7deg; box-shadow: 2px 2px 0 var(--ombre); }
+
+/* 光 LE THÈME — un bouton au-dessus de la tour : soleil sur papier, lune la nuit */
+.ae .cote { display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+.ae .cote .tour { min-height: 0; }
+.ae .theme { justify-self: start; margin: 12px 0 -6px 86px; /* centré sur le tube : 92 px + 30/2 − 42/2 */ width: 42px; height: 42px; padding: 0; display: grid; place-items: center; background: var(--carte); color: var(--encre); border: 3px solid var(--encre); box-shadow: 3px 3px 0 var(--ombre); cursor: pointer; position: relative; overflow: hidden; transition: translate .12s, box-shadow .12s; }
+.ae .theme:hover { translate: -2px -2px; box-shadow: 5px 5px 0 var(--ombre); }
+.ae .theme:active { translate: 1px 1px; box-shadow: 1px 1px 0 var(--ombre); }
+.ae .theme svg { position: absolute; width: 22px; height: 22px; transition: translate .35s cubic-bezier(.3,1.4,.5,1), opacity .25s, rotate .35s; }
+.ae.papier .theme .lune, .ae.nuit .theme .soleil { translate: 0 30px; opacity: 0; rotate: 60deg; }
+.ae.nuit .theme { color: var(--or); }
+
+/* ════════════════ LES ÉPREUVES ════════════════ */
+
+/* 結 LIAISON — des fils d'encre, tracés pour de bon */
+.ae .li { --lw: clamp(140px, min(22vh, calc((min(100vw - 210px, 1620px) - 140px) / 5 - 24px)), 230px); position: relative; display: grid; gap: 9vh; touch-action: none; }
+.ae .li .rang { display: grid; grid-template-columns: repeat(5, var(--lw)); gap: 24px; }
+.ae .li .b { position: relative; display: grid; justify-items: center; gap: 6px; background: var(--carte2); border: 3px solid var(--encre); padding: 8px 8px 9px; cursor: pointer; box-shadow: var(--sh-s); transition: translate .12s, box-shadow .12s, background .2s; }
+.ae .li .b:hover { translate: -2px -2px; box-shadow: 5px 5px 0 var(--ombre); }
+.ae .li .b img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border: 2px solid var(--encre); display: block; pointer-events: none; }
+.ae .li .b strong { font: 700 17px/1.1 var(--f-txt); text-align: center; min-height: 2.2em; display: grid; place-items: center; overflow-wrap: anywhere; }
+.ae .li .an .b { padding: 14px 8px; }
+.ae .li .an .b strong { font: 400 40px/1 var(--f-chiffre); min-height: 0; }
+/* Une valeur longue (studio, auteur, technique) ne tient pas en chiffres de 34 px */
+.ae .li .an .b strong.long { font: 700 19px/1.1 var(--f-txt); min-height: 2.2em; }
+.ae .li .rang.an.texte, .ae .li .rang.an:has(.img) { justify-items: stretch; }
+.ae .li .an .b.img { padding: 8px 8px 9px; }
+.ae .li .an .b.img strong { font: 700 17px/1.1 var(--f-txt); min-height: 2.2em; }
+.ae .li .b::after { content: ''; position: absolute; left: 50%; translate: -50% 0; width: 12px; height: 12px; border-radius: 50%; background: var(--encre); border: 2px solid var(--carte); }
+.ae .li .haut .b::after { bottom: -9px; }
+.ae .li .an .b::after { top: -9px; }
+.ae .li .b.sel { background: var(--or); translate: -2px -2px; box-shadow: 5px 5px 0 var(--ombre); }
+.ae .li .b.lie { cursor: default; background: var(--carte); opacity: .8; }
+.ae .li .b.lie:hover { translate: 0 0; box-shadow: var(--sh-s); }
+.ae .li .b.non { background: var(--accent); color: var(--sur-encre); animation: ae-secoue .35s; }
+.ae .li svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.ae .li path { fill: none; stroke: var(--encre); stroke-width: 4; stroke-linecap: round; stroke-dasharray: var(--l); stroke-dashoffset: var(--l); animation: ae-trait .14s ease-out forwards; }
+@keyframes ae-trait { to { stroke-dashoffset: 0; } }
+/* Le fil qu'on tire à la souris */
+.ae .li path.tire { stroke: var(--or); stroke-width: 5; stroke-dasharray: 2 9; animation: none; stroke-dashoffset: 0; }
+
+/* 的 CIBLE — un avis de recherche, et un tampon sur la cible */
+.ae .ci { display: grid; grid-template-columns: 220px 1fr; gap: 31px; align-items: center; }
+.ae .ci .avis { background: var(--carte2); border: 3px solid var(--encre); box-shadow: var(--sh-s); padding: 14px 12px 16px; text-align: center; transform: rotate(-1.5deg); }
+.ae .ci .avis .h { font: 400 15px var(--f-titre); background: var(--accent); color: var(--sur-encre); padding: 4px 0; letter-spacing: .1em; }
+.ae .ci .avis .n { font: 400 40px/1 var(--f-chiffre); margin: 16px 0 4px; letter-spacing: .03em; word-break: break-word; }
+.ae .ci .avis .n.change { animation: ae-tampon .4s cubic-bezier(.2,1.6,.4,1); }
+.ae .ci .avis .pips { display: flex; justify-content: center; gap: 6px; margin-top: 14px; }
+.ae .ci .avis .pips i { width: 14px; height: 14px; border: 2px solid var(--encre); border-radius: 50%; }
+.ae .ci .avis .pips i.ok { background: var(--accent); }
+.ae .ci .grille { --cw: clamp(70px, min(calc((100vh - 300px) / 3 * .643), calc((min(100vw - 210px, 1620px) - 400px) / 7)), 165px); display: grid; grid-template-columns: repeat(7, var(--cw)); gap: 9px; }
+.ae .ci .p { position: relative; width: var(--cw); aspect-ratio: 225/350; border: 2px solid var(--encre); background: var(--carte2) center/cover; cursor: pointer; transition: translate .1s, filter .3s; }
+.ae .ci .p:hover { translate: 0 -3px; box-shadow: 3px 3px 0 var(--ombre); }
+.ae .ci .p.pris { cursor: default; }
+.ae .ci .p.pris::before, .ae .re .p.ok::before { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / .6); animation: ae-voile .3s ease-out both; }
+@keyframes ae-voile { from { opacity: 0; } }
+.ae .ci .p.pris::after { content: '的'; position: absolute; inset: 18% 6%; display: grid; place-items: center; border: 4px solid var(--accent); border-radius: 50%; color: var(--accent); font: 400 calc(var(--cw) * .38)/1 var(--f-kanji); background: color-mix(in srgb, var(--carte) 15%, transparent); rotate: -14deg; animation: ae-sceau .35s cubic-bezier(.2,1.7,.4,1) both; filter: none; }
+.ae .ci .trou, .ae .re .trou { display: none; }
+.ae .ci .p.non { animation: ae-secoue .35s; outline: 3px solid var(--accent); outline-offset: -3px; }
+
+/* 暦 FRISE — on pose les jaquettes sur une ligne du temps (le « tas ») */
+.ae .fr { --jw: clamp(110px, min(17vh, calc((100vw - 400px) / 6.5)), 200px); display: grid; gap: 3.5vh; justify-items: center; }
+.ae .fr .tas { display: flex; gap: 18px; min-height: calc(var(--jw) * 1.5 + 50px); }
+.ae .fr .j { width: var(--jw); background: var(--carte2); border: 3px solid var(--encre); padding: 6px; box-shadow: var(--sh-s); cursor: pointer; transition: translate .12s, box-shadow .12s; display: grid; gap: 5px; }
+.ae .fr .j:hover { translate: -2px -2px; box-shadow: 5px 5px 0 var(--ombre); }
+.ae .fr .j img { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; border: 2px solid var(--encre); }
+.ae .fr .j b { font: 700 15px/1.1 var(--f-txt); text-align: center; min-height: 2.2em; display: grid; place-items: center; overflow-wrap: anywhere; }
+.ae .fr .j.vide { visibility: hidden; }
+/* Les fentes sont plus petites que les jaquettes à ranger (--sw) : c'est en
+   haut qu'on reconnaît la série, en bas on ne fait que la poser */
+.ae .fr { --sw: calc(var(--jw) * .78); }
+.ae .fr .ligne .j { width: var(--sw); }
+.ae .fr .ligne .j b { font-size: 12px; }
+.ae .fr .ligne { position: relative; display: grid; grid-template-columns: repeat(5, calc(var(--sw) + 16px)); gap: 14px; padding-top: 22px; }
+.ae .fr .ligne::before { content: ''; position: absolute; left: -30px; right: -30px; top: 8px; height: 4px; background: var(--encre); }
+.ae .fr .ligne::after { content: '▶'; position: absolute; right: -44px; top: -3px; font-size: 22px; color: var(--encre); }
+.ae .fr .fente { position: relative; display: grid; justify-items: center; gap: 4px; }
+.ae .fr .fente::before { content: ''; position: absolute; top: -21px; width: 16px; height: 16px; border-radius: 50%; background: var(--carte); border: 3px solid var(--encre); }
+.ae .fr .fente .vide { width: var(--sw); height: calc(var(--sw) * 1.5 + 46px); border: 3px dashed color-mix(in srgb, var(--encre) 35%, transparent); display: grid; place-items: center; font: 400 26px var(--f-chiffre); color: var(--doux); }
+.ae .fr .fente .an { font: 400 26px/1 var(--f-chiffre); color: var(--accent); min-height: 26px; }
+.ae .fr .fente .an.pose { animation: ae-tampon .35s cubic-bezier(.2,1.6,.4,1); }
+.ae .fr .fente.juste .j { border-color: var(--bon); box-shadow: 3px 3px 0 var(--bon); cursor: default; }
+.ae .fr .fente.faux .j { border-color: var(--accent); animation: ae-secoue .35s; }
+.ae .fr .aide { font: 700 13px var(--f-txt); letter-spacing: .14em; text-transform: uppercase; color: var(--doux); text-align: center; }
+
+/* 表 JAQUETTE — un détail qui se dézoome */
+.ae .jq { display: grid; justify-items: center; }
+.ae .jq .cadre { width: 300px; aspect-ratio: 2/3; border: 4px solid var(--encre); overflow: hidden; background: #000; box-shadow: var(--sh); position: relative; }
+.ae .jq .cadre img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(var(--z)); transform-origin: var(--ox) var(--oy); transition: transform var(--t) linear, filter .5s; }
+.ae .jq .cadre .nomfin { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px; background: var(--encre); color: var(--sur-encre); font: 400 18px var(--f-titre); text-align: center; translate: 0 100%; transition: translate .4s cubic-bezier(.2,1.4,.4,1); }
+.ae .jq .cadre.trouve .nomfin { translate: 0 0; }
+.ae .jq .saisie { width: 420px; max-width: 100%; }
+/* Le QCM : l'image à gauche, quatre lames à droite, numérotées 壱弐参肆.
+   Une erreur RAYE la lame (on ne la reclique pas), la bonne passe au vert. */
+.ae .jq.qcm { --jh: clamp(300px, calc(100vh - 300px), 560px); grid-template-columns: auto minmax(280px, 400px); gap: 40px; align-items: center; justify-content: center; }
+.ae .jq.qcm .cadre { width: auto; height: var(--jh); }
+.ae .jq .choix { display: grid; gap: 12px; }
+.ae .jq .ch { position: relative; display: grid; grid-template-columns: 52px 1fr; align-items: stretch; min-height: 66px; padding: 0; text-align: left; cursor: pointer;
+  background: var(--carte2); color: var(--encre); border: 3px solid var(--encre); box-shadow: var(--sh-s); transition: translate .12s, box-shadow .12s, background .2s, opacity .3s;
+  animation: ae-chEntre .4s cubic-bezier(.2,1.3,.4,1) both; animation-delay: calc(var(--i) * 70ms + .15s); }
+@keyframes ae-chEntre { from { translate: 40px 0; opacity: 0; } }
+.ae .jq .ch i { display: grid; place-items: center; font: 400 24px/1 var(--f-kanji); font-style: normal; background: var(--encre); color: var(--or); transition: background .2s, color .2s; }
+.ae .jq .ch span { display: flex; align-items: center; padding: 10px 16px; font: 700 19px/1.15 var(--f-txt); letter-spacing: .02em; overflow-wrap: anywhere; }
+.ae .jq .ch:not(:disabled):hover { translate: -4px -2px; box-shadow: 7px 5px 0 var(--ombre); }
+.ae .jq .ch:not(:disabled):hover i { background: var(--accent); color: var(--sur-encre); }
+.ae .jq .ch.vise { background: var(--or); }
+.ae .jq .ch.ok { background: var(--bon); border-color: var(--bon); color: #fff; box-shadow: 3px 3px 0 var(--ombre); }
+.ae .jq .ch.ok i { background: #0003; color: #fff; }
+.ae .jq .ch.non { cursor: default; opacity: .55; animation: ae-secoue .35s; box-shadow: none; }
+.ae .jq .ch.non span { text-decoration: line-through 3px var(--accent); }
+.ae .jq .ch.non i { background: var(--accent); color: var(--sur-encre); }
+.ae .jq .choix.fini .ch:not(.ok) { opacity: .35; }
+.ae .jq.qcm .zoom { text-align: center; }
+/* 影 SILHOUETTE — trois ombres, puis la couleur. L'image est détourée : le
+   brightness(0) ne noircit que le personnage, le halo tournant reste visible.
+   Un champ sous chacune, écrit au CENTRE, comme les polaroïds de « Devine le perso ». */
+.ae .si { --sw: calc(clamp(150px, min(420px, calc((100vw - 360px) / 3), calc((100vh - 320px) / 1.25)), 420px) - 6px); display: grid; grid-template-columns: repeat(3, var(--sw)); gap: 24px; justify-content: center; padding-top: 20px; }
+.ae .si .ca { display: grid; gap: 10px; margin: 0; transition: translate .2s; }
+.ae .si .ca:focus-within { translate: 0 -6px; }
+.ae .si .ombre { position: relative; height: calc(var(--sw) * 1.25); display: grid; grid-template: 100% / 100%; place-items: center; overflow: hidden; border: 4px solid var(--encre); box-shadow: var(--sh-s);
+  background: radial-gradient(circle at 50% 45%, var(--or) 0 30%, color-mix(in srgb, var(--or) 50%, var(--carte)) 52%, var(--carte2) 75%); }
+.ae.nuit .si .ombre { background: radial-gradient(circle at 50% 45%, #f2c14e 0 22%, #6b5420 45%, var(--carte) 72%); }
+.ae .si .ombre::before { content: ''; position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--carte) 25%, transparent) 0 6deg, transparent 6deg 14deg); animation: ae-tourne 40s linear infinite; }
+@keyframes ae-tourne { to { rotate: 360deg; } }
+.ae .si .ombre img { position: relative; max-width: 100%; max-height: 98%; filter: brightness(0); transition: filter .7s ease, scale .7s cubic-bezier(.2,1.5,.4,1); }
+.ae .si .ombre.trouve img { filter: brightness(1) drop-shadow(3px 3px 0 var(--ombre)); scale: 1.04; }
+.ae .si .ombre .nomfin { position: absolute; bottom: 8px; left: 50%; translate: -50% 0; max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--encre); color: var(--sur-encre); padding: 4px 10px; font: 700 12px var(--f-txt); letter-spacing: .08em; text-transform: uppercase; opacity: 0; transition: opacity .4s .3s; }
+.ae .si .ombre.trouve .nomfin:not(:empty) { opacity: 1; }
+.ae .si .ca input { width: 100%; font: 700 21px var(--f-txt); text-align: center; letter-spacing: .06em; text-transform: uppercase; padding: 12px 8px 11px; background: var(--carte); color: var(--encre); border: 3px solid var(--encre); outline: none; border-radius: 0; }
+.ae .si .ca input::placeholder { color: var(--doux); }
+.ae .si .ca input:focus { border-color: var(--or); box-shadow: inset 0 -3px 0 var(--or); }
+.ae .si .ca.ok input { background: var(--bon); color: #fff; border-color: var(--bon); opacity: 1; -webkit-text-fill-color: #fff; }
+.ae .si .ca.non { animation: ae-secoue .4s; }
+.ae .si .ca.non input { border-color: var(--faux); }
+.ae .jq .zoom { margin-top: 10px; font: 700 12px var(--f-txt); letter-spacing: .16em; text-transform: uppercase; color: var(--doux); }
+
+/* 対 PAIRES — des cartes au dos marqué, retournées deux par deux */
+.ae .pa { --pw: clamp(100px, min(215px, calc((100vw - 560px) / 6), calc((100vh - 420px) / 2 / 1.556)), 215px); display: grid; grid-template-columns: repeat(6, var(--pw)); gap: 16px; perspective: 1100px; }
+.ae .pa .k { position: relative; width: var(--pw); aspect-ratio: 225/350; cursor: pointer; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3,1.3,.5,1); }
+.ae .pa .k.vue { transform: rotateY(180deg); }
+.ae .pa .k > div { position: absolute; inset: 0; backface-visibility: hidden; border: 3px solid var(--encre); box-shadow: var(--sh-s); }
+.ae .pa .dos { display: grid; place-items: center; background: repeating-linear-gradient(45deg, transparent 0 7px, color-mix(in srgb, var(--encre) 8%, transparent) 7px 9px), var(--carte2); }
+.ae .pa .dos span { font: 400 calc(var(--pw) * .36)/1 var(--f-kanji); color: var(--accent); }
+.ae .pa .face { transform: rotateY(180deg); background: var(--carte2) center/cover; }
+.ae .pa .face b { position: absolute; left: -3px; right: -3px; bottom: -3px; background: var(--encre); color: var(--sur-encre); font: 700 11px/1.15 var(--f-txt); letter-spacing: .06em; text-transform: uppercase; text-align: center; padding: 4px 2px; opacity: 0; transition: opacity .3s; }
+.ae .pa .k.pair .face { border-color: var(--bon); box-shadow: 3px 3px 0 var(--bon); }
+.ae .pa .k.pair .face b { opacity: 1; background: var(--bon); }
+.ae .pa .k.pair { cursor: default; }
+
+/* 名 DEVINE LE PERSO — cinq polaroïds penchés, un champ sous chacun */
+.ae .dv { --dw: clamp(120px, min(232px, calc((100vw - 520px) / 5), calc((100vh - 500px) / 1.556)), 232px); display: grid; grid-template-columns: repeat(5, var(--dw)); gap: 22px; padding-top: 50px; }
+.ae .dv .pol { position: relative; display: grid; gap: 10px; background: var(--carte2); border: 3px solid var(--encre); box-shadow: var(--sh-s); padding: 8px 8px 10px; margin: 0; rotate: var(--r); transition: rotate .4s cubic-bezier(.3,1.5,.5,1), translate .2s; }
+.ae .dv .pol:nth-child(odd) { --r: -1.6deg; } .ae .dv .pol:nth-child(even) { --r: 1.3deg; }
+.ae .dv .pol:focus-within { --r: 0deg; translate: 0 -6px; box-shadow: 5px 9px 0 var(--ombre); }
+.ae .dv .pol .im { aspect-ratio: 225/350; background: center/cover; border: 2px solid var(--encre); position: relative; overflow: hidden; }
+.ae .dv .pol input { width: 100%; font: 700 21px var(--f-txt); text-align: center; letter-spacing: .06em; text-transform: uppercase; padding: 12px 8px 11px; background: var(--carte); color: var(--encre); border: 3px solid var(--encre); outline: none; border-radius: 0; }
+.ae .dv .pol input::placeholder { color: var(--doux); }
+.ae .dv .pol input:focus { border-color: var(--or); box-shadow: inset 0 -3px 0 var(--or); }
+.ae .dv .pol.ok { --r: 0deg; }
+.ae .dv .pol.ok input { background: var(--bon); color: #fff; border-color: var(--bon); opacity: 1; -webkit-text-fill-color: #fff; }
+.ae .dv .pol.ok .im::before { content: ''; position: absolute; inset: 0; background: #000; opacity: .58; animation: ae-assombrir .35s ease-out both; }
+@keyframes ae-assombrir { from { opacity: 0; } }
+.ae .dv .pol.ok .im::after { content: '名'; position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 66%; height: auto; aspect-ratio: 1; display: grid; place-items: center; border: 6px solid var(--bon); border-radius: 50%; color: var(--bon);
+  background: color-mix(in srgb, #000 20%, transparent); font: 400 calc(var(--dw) * .32)/1 var(--f-kanji); rotate: -12deg; box-shadow: 0 0 0 3px #0006, inset 0 0 0 3px #0006; animation: ae-sceau .35s cubic-bezier(.2,1.7,.4,1) both; }
+.ae .dv .pol.joker .im::after { content: '灯'; color: var(--or); border-color: var(--or); }
+.ae .dv .pol.joker input { background: var(--or); border-color: var(--or); color: #111; -webkit-text-fill-color: #111; }
+.ae .dv .pol.non { animation: ae-secoue .35s; }
+.ae .dv .pol.non input { border-color: var(--accent); }
+.ae .dv .amp { position: absolute; top: -54px; left: 50%; translate: -50% 0; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 3px solid var(--encre); background: var(--or); display: grid; place-items: center; cursor: pointer; z-index: 4;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--or) 35%, transparent), var(--sh-s); animation: ae-ampEntre .55s cubic-bezier(.2,1.7,.4,1) both, ae-ampFlotte 1.7s ease-in-out .55s infinite; }
+.ae .dv .amp svg { width: 26px; height: 26px; fill: none; stroke: #111; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.ae .dv .amp svg .ray { stroke-width: 2; animation: ae-rayons 1.7s ease-in-out infinite; }
+.ae .dv .amp:hover { scale: 1.14; background: #fff3c4; }
+@keyframes ae-ampEntre { from { scale: 0; opacity: 0; rotate: -30deg; } }
+@keyframes ae-ampFlotte { 50% { translate: -50% -6px; box-shadow: 0 0 0 11px color-mix(in srgb, var(--or) 0%, transparent), var(--sh-s); } }
+@keyframes ae-rayons { 50% { opacity: .2; } }
+.ae .dv .amp.part { animation: ae-ampPart .38s ease-in both; }
+@keyframes ae-ampPart { to { scale: 1.8; opacity: 0; } }
+
+/* 眼 L'ŒIL — on mémorise, ça se retourne, on retrouve */
+.ae .oe { --ow: clamp(110px, min(206px, calc((100vw - 560px) / 6), calc((100vh - 550px) / 1.556)), 206px); display: grid; justify-items: center; gap: 26px; perspective: 1100px; }
+.ae .oe .rang { display: grid; grid-template-columns: repeat(6, var(--ow)); gap: 16px; }
+.ae .oe .k { position: relative; aspect-ratio: 225/350; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3,1.3,.5,1); cursor: pointer; }
+.ae .oe .k.dos { transform: rotateY(180deg); }
+/* Pendant la mémorisation, les cartes BATTENT — un double coup par seconde, calé
+   sur le tic du décompte, qui court de gauche à droite (--i). `scale` et non
+   `transform` : celui-ci porte le retournement, l'un effacerait l'autre. */
+.ae .oe.memo .k { animation: ae-battement 1s cubic-bezier(.3,0,.3,1) infinite; animation-delay: calc(var(--i) * 60ms); }
+.ae .oe.memo .k .f { animation: ae-battementLueur 1s ease-out infinite; animation-delay: calc(var(--i) * 60ms); }
+@keyframes ae-battement { 0%, 50%, 100% { scale: 1; } 11% { scale: 1.035; } 23% { scale: 1; } 34% { scale: 1.018; } }
+@keyframes ae-battementLueur { 0% { box-shadow: var(--sh-s), 0 0 0 0 color-mix(in srgb, var(--or) 75%, transparent); } 45%, 100% { box-shadow: var(--sh-s), 0 0 0 10px color-mix(in srgb, var(--or) 0%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .ae .oe.memo .k, .ae .oe.memo .k .f { animation: none; } }
+.ae .oe .k > div { position: absolute; inset: 0; backface-visibility: hidden; border: 3px solid var(--encre); box-shadow: var(--sh-s); }
+.ae .oe .k .f { background: center/cover; }
+.ae .oe .k .d { transform: rotateY(180deg); display: grid; place-items: center; background: radial-gradient(circle, transparent 30%, color-mix(in srgb, var(--encre) 7%, transparent) 31% 33%, transparent 34%) 0 0 / 26px 26px, var(--carte2); }
+.ae .oe .k .d span { font: 400 calc(var(--ow) * .34)/1 var(--f-kanji); color: var(--encre); opacity: .8; }
+.ae .oe .k .d b { position: absolute; top: 6px; left: 8px; font: 400 20px var(--f-chiffre); color: var(--doux); }
+.ae .oe .k.trouve .f { border-color: var(--bon); box-shadow: 3px 3px 0 var(--bon); }
+.ae .oe .k.non .d { background: var(--accent); }
+.ae .oe .k.non .d span { color: var(--sur-encre); }
+/* Erreur : le retournement est trois fois plus vif, et le visage se cerne de rouge */
+.ae .oe .k.eclair { transition-duration: .16s; transition-timing-function: ease-out; }
+.ae .oe .k.non .f { border-color: var(--accent); box-shadow: 3px 3px 0 var(--accent); }
+.ae .oe .bas { display: flex; align-items: center; gap: 18px; min-height: 96px; }
+.ae .oe .compte { position: relative; width: 84px; height: 84px; display: grid; place-items: center; }
+.ae .oe .compte svg { position: absolute; inset: 0; rotate: -90deg; }
+.ae .oe .compte circle { fill: none; stroke: var(--encre); stroke-width: 6; stroke-dasharray: 239; stroke-dashoffset: var(--o, 0); transition: stroke-dashoffset 1s linear; }
+.ae .oe .compte b { font: 400 40px/1 var(--f-chiffre); }
+.ae .oe .memo { font: 400 30px var(--f-kanji); color: var(--accent); }
+.ae .oe .memo small { display: block; font: 700 12px var(--f-txt); letter-spacing: .2em; color: var(--doux); text-transform: uppercase; }
+.ae .oe .ou { display: flex; align-items: center; gap: 14px; background: var(--encre); color: var(--sur-encre); padding: 8px 18px 8px 8px; box-shadow: var(--sh-s); }
+.ae .oe .ou .v { width: 58px; height: 80px; background: center/cover; border: 2px solid var(--sur-encre); }
+.ae .oe .ou b { font: 400 30px/1 var(--f-chiffre); letter-spacing: .03em; }
+.ae .oe .ou small { display: block; font: 700 12px var(--f-txt); letter-spacing: .2em; text-transform: uppercase; opacity: .7; }
+.ae .oe .ou.change { animation: ae-tampon .35s cubic-bezier(.2,1.6,.4,1); }
+.ae .oe .serie { display: flex; gap: 6px; }
+.ae .oe .serie i { width: 14px; height: 14px; border: 2px solid var(--encre); rotate: 45deg; }
+.ae .oe .serie i.ok { background: var(--bon); border-color: var(--bon); }
+
+/* 探 RECHERCHE — le nom de la série au tampon, ceux qu'il faut débusquer */
+.ae .re { --rw: clamp(70px, min(calc((100vh - 300px) / 3 * .643), calc((min(100vw - 210px, 1620px) - 415px) / 7)), 165px); display: grid; grid-template-columns: auto 1fr; gap: 33px; align-items: center; }
+.ae .lc { display: grid; grid-template-columns: auto 1fr; gap: 33px; align-items: center; }
+.ae .lc .li { --lw: clamp(115px, min(19vh, calc((min(100vw - 210px, 1620px) - 420px) / 5 - 24px)), 200px); }
+/* La Frise à côté de son tampon : les jaquettes cèdent la largeur de la colonne */
+.ae .fc { gap: 70px; }
+.ae .fc > .fr { margin-right: 34px; } /* la flèche de la ligne déborde de 44 px à droite */
+.ae .fc .fr { --jw: clamp(110px, min(20vh, calc((min(100vw - 210px, 1620px) - 500px) / 5)), 215px); }
+.ae .re .tete, .ae .lc .tete { width: 230px; display: grid; justify-items: center; gap: 14px; }
+/* Les Intrus : le tampon est BARRÉ d'un coup de pinceau à l'encre. Beaucoup
+   ne lisaient pas la consigne du haut et cherchaient ceux qui EN sont ; le
+   tampon, lui, tout le monde le lit. Le trait se trace à l'ouverture pour
+   attirer l'œil, puis reste. */
+.ae .re .tete .tamp.barre { position: relative; }
+.ae .re .tete .tamp.barre::after { content: ''; position: absolute; left: -14px; right: -14px; top: 47%; height: 5px; margin-top: -2px;
+  background: var(--encre); border-radius: 3px 6px 4px 7px / 4px 3px 6px 3px; rotate: 6deg; transform-origin: left center;
+  box-shadow: 0 0 0 2px var(--carte2); opacity: .55; animation: ae-barre .38s cubic-bezier(.6,0,.3,1) .35s both; }
+@keyframes ae-barre { from { scale: 0 1; } to { scale: 1 1; } }
+@media (prefers-reduced-motion: reduce) { .ae .re .tete .tamp.barre::after { animation: none; } }
+.ae .re .tete .tamp, .ae .lc .tete .tamp { margin-bottom: 3px; border: 4px solid var(--accent); color: var(--accent); padding: 12px 16px; font: 400 26px/1.05 var(--f-titre); text-align: center; rotate: -4deg; background: var(--carte2); box-shadow: 0 0 0 3px var(--carte2), 0 0 0 5px var(--accent); overflow-wrap: anywhere; }
+.ae .re .tete .sous, .ae .lc .tete .sous { margin-top: 8px; font: 700 14.5px/1.3 var(--f-txt); letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--encre) 72%, var(--doux)); text-align: center; }
+.ae.nuit .re .tete .sous, .ae.nuit .lc .tete .sous { color: #f4f0e6; }
+.ae .re .tete .cpt { font: 400 56px/1 var(--f-chiffre); }
+.ae .re .tete .cpt small { font-size: 26px; color: var(--doux); }
+.ae .re .grille { display: grid; grid-template-columns: repeat(7, var(--rw)); gap: 9px; }
+.ae .re .p { position: relative; aspect-ratio: 225/350; border: 2px solid var(--encre); background: center/cover; cursor: pointer; transition: translate .1s, filter .3s; }
+.ae .re .p:hover { translate: 0 -3px; box-shadow: 3px 3px 0 var(--ombre); }
+.ae .re .p.ok::after { content: '探'; position: absolute; inset: 20% 8%; display: grid; place-items: center; border: 4px solid var(--bon); border-radius: 50%; color: var(--bon); font: 400 calc(var(--rw) * .36)/1 var(--f-kanji); background: color-mix(in srgb, var(--carte) 15%, transparent); rotate: -12deg; animation: ae-sceau .35s cubic-bezier(.2,1.7,.4,1) both; }
+.ae .re .p.non { animation: ae-secoue .35s; filter: grayscale(1) brightness(.6); cursor: default; }
+
+/* 順 ORDRE CHRONOLOGIQUE — une pellicule à remplir */
+.ae .or { --ow: clamp(190px, min(36vh, calc((100vw - 330px) / 5)), 360px); --sw: calc(var(--ow) * .58); display: grid; justify-items: center; gap: 4vh; }
+.ae .carte:has(.or) { max-width: 1760px; }
+.ae .or .tas { display: flex; gap: 16px; min-height: calc(var(--ow) * .5625 + 50px); }
+.ae .or .op { width: var(--ow); background: var(--carte2); border: 3px solid var(--encre); padding: 6px; box-shadow: var(--sh-s); cursor: pointer; display: grid; gap: 6px; transition: translate .12s, box-shadow .12s; }
+.ae .or .op:hover { translate: -2px -2px; box-shadow: 5px 5px 0 var(--ombre); }
+.ae .or .op img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; border: 2px solid var(--encre); }
+.ae .or .op b { font: 700 17px/1.1 var(--f-txt); padding: 2px 0 1px; text-align: center; overflow-wrap: anywhere; }
+.ae .or .op.vide { visibility: hidden; }
+.ae .or .film { display: grid; grid-template-columns: repeat(5, var(--sw)); gap: 16px; padding: 42px 18px 30px; background: #111; position: relative; box-shadow: var(--sh); }
+.ae .or .film::before, .ae .or .film::after { content: ''; position: absolute; left: 8px; right: 8px; height: 10px; background: radial-gradient(circle at 50% 50%, var(--fond) 0 40%, transparent 45%) 0 0 / 22px 10px; }
+.ae .or .film::before { top: 8px; } .ae .or .film::after { bottom: 8px; }
+.ae .or .case { position: relative; min-height: calc(var(--sw) * .5625 + 50px); display: grid; }
+.ae .or .case .op b { font-size: 14px; }
+.ae .or .case .vide { border: 2px dashed #ffffff33; display: grid; place-items: center; font: 400 34px var(--f-chiffre); color: #ffffff44; }
+.ae .or .case .op { width: 100%; }
+.ae .or .case.juste .op { border-color: var(--bon); box-shadow: 3px 3px 0 var(--bon); cursor: default; }
+.ae .or .case.faux .op { border-color: var(--accent); animation: ae-secoue .35s; }
+.ae .or .case .rg { position: absolute; top: -21px; left: 0; font: 400 15px/1 var(--f-chiffre); color: var(--or); letter-spacing: .1em; }
+.ae .or .aide { font: 700 12px var(--f-txt); letter-spacing: .16em; text-transform: uppercase; color: var(--doux); text-align: center; }
+
+/* 綴 ANAGRAMME — des tuiles, posées une à une (droites : réglé au banc) */
+.ae .an { display: grid; justify-items: center; gap: 46px; }
+.ae .an .indice { font: 700 14px var(--f-txt); letter-spacing: .18em; text-transform: uppercase; color: var(--doux); text-align: center; }
+.ae .an .fentes { display: flex; gap: 10px; }
+.ae .an .fente { width: 74px; height: 86px; border-bottom: 5px solid var(--encre); display: grid; place-items: end center; padding-bottom: 6px; }
+.ae .an .tas { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; max-width: 760px; min-height: 92px; }
+.ae .an .t { width: 68px; height: 76px; display: grid; place-items: center; font: 400 44px/1 var(--f-chiffre); background: var(--carte2); color: var(--encre); border: 3px solid var(--encre); box-shadow: 3px 4px 0 var(--ombre); cursor: pointer; transition: translate .12s; }
+.ae .an .t:hover { translate: 0 -4px; }
+.ae .an .t.vide { visibility: hidden; }
+.ae .an .fentes.ok .t { background: var(--bon); color: #fff; border-color: var(--bon); animation: ae-frappe .3s both; animation-delay: calc(var(--k) * 70ms); }
+@keyframes ae-frappe { 50% { scale: 1.1; } }
+.ae .an .fentes.non { animation: ae-secoue .35s; }
+.ae .an .aide { font: 700 12px var(--f-txt); letter-spacing: .16em; text-transform: uppercase; color: var(--doux); text-align: center; }
+/* Une lettre déjà à sa place reste, en vert */
+.ae .an .fente .t.juste { background: var(--bon); color: #fff; border-color: var(--bon); cursor: default; box-shadow: 3px 4px 0 var(--ombre); }
+
+/* Épreuve que l'écran ne sait pas dessiner (Wordle, par une variable de mise au point) */
+.ae .indispo { display: grid; justify-items: center; gap: 8px; padding: 10px 30px; }
+.ae .indispo b { font: 400 24px var(--f-titre); }
+.ae .indispo small { font: 700 13px var(--f-txt); letter-spacing: .14em; text-transform: uppercase; color: var(--doux); }
+
+/* ════════ LES CALQUES — posés sur <body>, hors de tout overflow ════════ */
+.ae-calques { pointer-events: none; }
+
+/* Le vol : la traînée d'or entre les deux points */
+.ae-calques .trainee { position: fixed; height: 10px; transform-origin: 0 50%; z-index: 40; pointer-events: none; border-radius: 6px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--or) 70%, transparent) 60%, var(--or)); filter: blur(.5px); }
+
+/* L'impact : ce qui se passe sous le doigt */
+.ae-calques .fx { position: fixed; pointer-events: none; z-index: 70; }
+.ae-calques .fx-flash { background: var(--c, #fff); }
+.ae-calques .fx-anneau { border-radius: 50%; border: 5px solid var(--c); translate: -50% -50%; }
+.ae-calques .fx-eclat { width: 7px; height: 18px; background: var(--c); translate: -50% -50%; box-shadow: 1px 1px 0 var(--ombre); }
+.ae-calques .fx-trait { height: 4px; background: var(--c); transform-origin: 0 50%; translate: 0 -50%; border-radius: 2px; }
+.ae-calques .fx-croix { translate: -50% -50%; font: 400 64px/1 var(--f-titre); color: var(--accent); text-shadow: 3px 3px 0 var(--ombre); }
+
+/* 昇 LE PASSAGE D'ÉTAGE — « Montée » : un compteur d'ascenseur, des lignes de
+   vitesse qui tombent. Il démarre à 650 ms et couvre le changement de carte. */
+.ae-calques .passage { --hc: 230px; position: fixed; left: 0; right: 156px; top: 0; bottom: 58px; z-index: 60; pointer-events: none; overflow: hidden; display: grid; place-items: center; }
+.ae-calques .p-montee { background: radial-gradient(closest-side, color-mix(in srgb, var(--fond) 92%, transparent) 60%, transparent); }
+.ae-calques .p-montee .lignes { position: absolute; inset: 0; animation: ae-lignesMontee 1.1s linear both;
+  background: repeating-linear-gradient(90deg, transparent 0 41px, var(--encre) 41px 43px, transparent 43px 113px, var(--or) 113px 117px, transparent 117px 172px, var(--encre) 172px 173px, transparent 173px 230px);
+  -webkit-mask-image: repeating-linear-gradient(180deg, transparent 0, #000 90px, transparent 170px, transparent 330px); mask-image: repeating-linear-gradient(180deg, transparent 0, #000 90px, transparent 170px, transparent 330px); opacity: .5; }
+@keyframes ae-lignesMontee { 0% { opacity: 0; -webkit-mask-position: 0 0; mask-position: 0 0; } 15%, 78% { opacity: .55; } 100% { opacity: 0; -webkit-mask-position: 0 3300px; mask-position: 0 3300px; } }
+.ae-calques .p-montee .compteur { position: relative; width: 440px; height: var(--hc); overflow: hidden; background: #111; color: #f2ece0; border: 4px solid var(--or); box-shadow: 12px 12px 0 var(--ombre); animation: ae-compteur 1.1s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes ae-compteur { 0% { scale: .4; opacity: 0; rotate: -6deg; } 16% { scale: 1; opacity: 1; rotate: 0deg; } 80% { scale: 1; opacity: 1; } 100% { scale: 1.25; opacity: 0; } }
+.ae-calques .p-montee .rouleau { animation: ae-rouleau 1.1s both; }
+@keyframes ae-rouleau { 0%, 24% { translate: 0 calc(var(--hc) * -1); filter: blur(0); animation-timing-function: cubic-bezier(.7,0,.6,1); } 46% { translate: 0 18px; filter: blur(3px); animation-timing-function: ease-out; } 58%, 100% { translate: 0 0; filter: blur(0); } }
+.ae-calques .p-montee .ligne-n { height: var(--hc); display: flex; align-items: center; justify-content: center; gap: 24px; }
+.ae-calques .p-montee .ligne-n b { font: 400 180px/1 var(--f-chiffre); color: var(--or); }
+.ae-calques .p-montee .ligne-n b.kanji { font: 400 140px/1 var(--f-kanji); }
+.ae-calques .p-montee .ligne-n .k { font: 400 74px/1 var(--f-kanji); color: var(--accent); }
+.ae-calques .p-montee .fl { position: absolute; left: 50%; translate: -50% 0; font: normal 20px/1 var(--f-txt); color: var(--or); z-index: 2; animation: ae-fleche .35s ease-in-out infinite alternate; }
+.ae-calques .p-montee .fl.h { top: 6px; } .ae-calques .p-montee .fl.b { bottom: 6px; opacity: .35; }
+@keyframes ae-fleche { to { translate: -50% -5px; } }
+
+/* ════════════════ TÉLÉPHONE ════════════════
+   Une seule colonne : l'en-tête, la tour couchée en jauge fine, puis
+   l'épreuve. Le plateau s'efface (display: contents) pour que ses trois
+   enfants et la tour se rangent dans le même fil. La scène défile en
+   hauteur — ⚠️ avec `overflow-x: hidden` explicite, sinon l'autre axe
+   passe en `auto` et une barre horizontale sort au moindre pixel. */
+@media (max-width: 760px) {
+  .ae .scene { inset: 0; display: flex; flex-direction: column; gap: 10px; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px 84px; }
+  .ae .plateau { display: contents; }
+  /* Une colonne qui défile : rien ne doit s y tasser, sinon la carte remonte sur la jauge */
+  .ae .scene > *, .ae .plateau > * { flex-shrink: 0; }
+  .ae .filigrane { position: fixed; top: 55%; font-size: min(78vw, 46vh); }
+  /* Le nom de l'épreuve sur la LIGNE du badge d'étage, la consigne dessous,
+     sur toute la largeur et un cran plus grande. `.titre` s'efface
+     (display: contents) pour que ses deux enfants se placent dans la grille. */
+  .ae .entete { order: 1; grid-template-columns: auto 1fr auto; gap: 8px 8px; align-items: center; }
+  .ae .entete .titre { display: contents; }
+  .ae .entete .etage { grid-row: 1; grid-column: 1; }
+  .ae .entete .titre .nom { grid-row: 1; grid-column: 2; justify-self: center; }
+  .ae .entete .etat { grid-row: 1; grid-column: 3; min-width: 40px; }
+  .ae .entete .titre .consigne { grid-row: 2; grid-column: 1 / -1; text-align: center; }
+  .ae .etage { padding: 2px 8px 0 5px; gap: 6px; }
+  .ae .etage .k { font-size: 18px; }
+  .ae .etage b { font-size: 26px; }
+  .ae .etage small { font-size: 14px; }
+  .ae .titre .nom { font-size: 14px; padding: 5px 10px 4px; gap: 7px; }
+  .ae .titre .nom i { font-size: 16px; }
+  .ae .titre .consigne { margin-top: 2px; font-size: 12.5px; letter-spacing: .06em; line-height: 1.25; }
+  .ae .penal { font-size: 18px; }
+
+  .ae .cote { order: 2; grid-template-columns: auto 1fr; grid-template-rows: auto; align-items: end; gap: 10px; }
+  .ae .theme { margin: 0 0 4px; width: 34px; height: 34px; border-width: 2px; }
+  .ae .theme svg { width: 18px; height: 18px; }
+  .ae .tour { flex-direction: row; height: 58px; padding: 0 10px; margin: 0; gap: 0; }
+  .ae .tour .niv { height: 100%; }
+  .ae .tour .niv span { display: none; }
+  .ae .tour .niv i { position: absolute; left: 50%; bottom: 2px; margin: 0; width: 0; height: 4px; border-top: 0; border-left: 2px solid color-mix(in srgb, var(--encre) 40%, transparent); }
+  .ae .tour .niv.ici i { width: 0; height: 7px; bottom: 0; margin: 0; border-top: 0; border-left: 3px solid var(--accent); }
+  .ae .tour::before { top: auto; bottom: 8px; left: 8px; right: 8px; width: auto; height: 14px; border-width: 2px; box-shadow: 2px 2px 0 var(--ombre); }
+  .ae .tour .remplissage { left: 10px; bottom: 10px; height: 10px; width: 0; }
+  .ae .tour .remplissage::before { left: auto; right: -3px; top: -3px; bottom: -3px; width: 3px; height: auto; }
+  .ae .groupe { right: auto; bottom: 24px; translate: -50% 0; transition: left .7s cubic-bezier(.3,1.4,.5,1); }
+  .ae .groupe .av { width: 22px; height: 22px; }
+  .ae .groupe .av + .av { margin-left: -9px; }
+  .ae .groupe .av.moi { width: 26px; height: 26px; }
+  .ae .groupe .plus { font-size: 12px; padding: 2px 3px 0; }
+
+  /* La carte se centre dans la hauteur qui reste, au lieu de coller à la jauge */
+  .ae .zone { order: 3; flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; }
+  .ae .carte { padding: 22px 10px 16px; max-width: 100%; box-shadow: 4px 4px 0 var(--ombre); }
+  .ae .franchi { width: 150px; height: 150px; font-size: 50px; }
+  .ae .franchi.ecoule { width: auto; height: auto; font-size: 34px; padding: 10px 16px 9px; }
+
+  /* Devine : trois par rangée, les ampoules gardent leur place au-dessus */
+  /* Trois puis deux, centrés */
+  .ae .dv { --dw: calc((100vw - 68px) / 3); display: flex; flex-wrap: wrap; justify-content: center; gap: 58px 8px; padding-top: 46px; }
+  .ae .dv .pol { width: var(--dw); }
+  .ae .dv .pol { padding: 5px 5px 6px; gap: 6px; }
+  .ae .dv .pol input { font-size: 14px; padding: 7px 3px 6px; border-width: 2px; }
+  .ae .dv .amp { top: -48px; width: 38px; height: 38px; }
+  .ae .dv .amp svg { width: 22px; height: 22px; }
+
+  /* L'Œil : trois par rangée */
+  .ae .oe { --ow: calc((100vw - 64px) / 3); gap: 18px; }
+  .ae .oe .rang { grid-template-columns: repeat(3, var(--ow)); gap: 10px; }
+  .ae .oe .bas { flex-wrap: wrap; justify-content: center; gap: 12px; min-height: 84px; }
+  .ae .oe .ou { padding: 6px 12px 6px 6px; gap: 10px; }
+  .ae .oe .ou .v { width: 44px; height: 62px; }
+  .ae .oe .ou b { font-size: 24px; }
+
+  /* Cible et Recherche : l'avis en tête, la grille sur cinq colonnes */
+  .ae .ci, .ae .re, .ae .lc { grid-template-columns: 1fr; gap: 14px; justify-items: center; }
+  /* L'avis se tasse : sur 844 px de haut, le panneau touchait le bouton Quitter */
+  .ae .ci { gap: 10px; }
+  .ae .ci .avis { width: min(100%, 280px); padding: 6px 10px 8px; }
+  .ae .ci .avis .h { font-size: 12px; padding: 2px 0; }
+  .ae .ci .avis .n { font-size: 26px; margin: 6px 0 2px; }
+  .ae .ci .avis .pips { margin-top: 5px; }
+  .ae .ci .avis .pips i { width: 11px; height: 11px; }
+  .ae .ci .grille { --cw: calc((100vw - 104px) / 5); grid-template-columns: repeat(5, var(--cw)); gap: 6px; }
+  .ae .re { --rw: calc((100vw - 90px) / 5); }
+  .ae .re .tete, .ae .lc .tete { width: auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 18px; }
+  .ae .re .tete .tamp, .ae .lc .tete .tamp { font-size: 16px; padding: 6px 10px; }
+  .ae .re .tete .cpt { font-size: 34px; }
+  .ae .re .grille { grid-template-columns: repeat(5, var(--rw)); gap: 6px; }
+  /* Gris foncé : une case claire se lisait comme une carte pas encore chargée */
+  .ae .ci .trou, .ae .re .trou { display: block; aspect-ratio: 225/350; border: 2px dashed #0000004d; background: #00000038; }
+  .ae.nuit .ci .trou, .ae.nuit .re .trou { border-color: #ffffff26; background: #00000073; }
+  .ae .ci .trou { width: var(--cw); }
+
+  /* Ordre : le tas en trois colonnes, la pellicule aussi */
+  /* Les cases cèdent de la place aux openings à ranger, qu on doit reconnaître */
+  .ae .or { --ow: calc((100vw - 72px) / 3); --sw: calc((100vw - 100px) / 3.6); gap: 14px; }
+  .ae .or .tas { flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 0; }
+  .ae .or .op { padding: 3px; gap: 3px; }
+  .ae .or .op b { font-size: 12.5px; }
+  /* Trois puis deux, la rangée du bas CENTRÉE : d'où le flex plutôt que la grille */
+  .ae .or .film { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px 8px; padding: 36px 8px 26px; }
+  .ae .or .film .case { width: var(--sw); }
+  .ae .or .case .op b { font-size: 11px; }
+  .ae .or .case .vide { font-size: 24px; }
+  .ae .or .case .rg { font-size: 12px; top: -16px; }
+
+  /* Frise : le tas en grand sur trois colonnes, la ligne en petit sur cinq */
+  .ae .fr, .ae .fc .fr { --jw: calc((100vw - 92px) / 5); --sw: var(--jw); gap: 16px; }
+  .ae .fr .tas { flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 0; }
+  .ae .fr .tas .j { width: calc((100vw - 76px) / 3); }
+  /* Le tampon a pris sa hauteur : les jaquettes du haut rétrécissent et l aide part */
+  .ae .fc { gap: 10px; }
+  .ae .fc > .fr { margin-right: 0; }
+  .ae .fc .fr .tas .j { width: calc((100vw - 120px) / 3); }
+  .ae .fc .fr .aide { display: none; }
+  .ae .fr .j { padding: 3px; gap: 3px; }
+  .ae .fr .j b { font-size: 11px; }
+  .ae .fr .ligne { grid-template-columns: repeat(5, calc(var(--jw) + 4px)); gap: 4px; padding-top: 20px; }
+  .ae .fr .ligne .j b { font-size: 8px; letter-spacing: 0; }
+  .ae .fr .ligne::before { left: -6px; right: -6px; }
+  .ae .fr .ligne::after { right: -14px; font-size: 16px; top: -1px; }
+  .ae .fr .fente::before { width: 12px; height: 12px; top: -18px; border-width: 2px; }
+  .ae .fr .fente .vide { height: calc(var(--sw) * 1.5 + 34px); font-size: 20px; border-width: 2px; }
+  .ae .fr .fente .an { font-size: 17px; min-height: 17px; }
+  .ae .fr .aide { font-size: 11px; letter-spacing: .08em; }
+
+  /* Anagramme : la tuile se règle sur la longueur du mot */
+  .ae .an { --tw: min(60px, calc((100vw - 44px) / var(--n, 8) - 4px)); gap: 26px; }
+  .ae .an .fentes { gap: 4px; }
+  .ae .an .fente { width: var(--tw); height: calc(var(--tw) * 1.2); border-bottom-width: 4px; padding-bottom: 4px; }
+  .ae .an .tas { gap: 6px; min-height: 0; }
+  .ae .an .t { width: calc(var(--tw) * .92); height: calc(var(--tw) * 1.03); font-size: calc(var(--tw) * .62); border-width: 2px; box-shadow: 2px 3px 0 var(--ombre); }
+  .ae .an .tas .t { width: max(34px, calc(var(--tw) * .92)); height: max(38px, calc(var(--tw) * 1.03)); font-size: max(22px, calc(var(--tw) * .62)); }
+  .ae .an .indice { font-size: 12px; letter-spacing: .1em; }
+
+  /* Liaison : cinq colonnes étroites */
+  .ae .li, .ae .lc .li { --lw: calc((100vw - 68px) / 5); gap: 56px; }
+  .ae .li .rang { gap: 6px; }
+  .ae .li .b { padding: 3px 3px 4px; gap: 3px; }
+  .ae .li .b strong { font-size: 11px; }
+  .ae .li .an .b { padding: 8px 2px; }
+  .ae .li .an .b strong { font-size: 20px; }
+  .ae .li .an .b strong.long, .ae .li .an .b.img strong { font-size: 10px; }
+
+  /* Jaquette */
+  .ae .jq .cadre { width: min(260px, 58vw); }
+  .ae .jq .saisie { width: 100%; }
+  .ae .jq.qcm { --jh: min(46vh, 330px); grid-template-columns: 1fr; gap: 14px; justify-items: center; }
+  .ae .jq .choix { width: 100%; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ae .jq .ch { grid-template-columns: 30px 1fr; min-height: 54px; border-width: 2px; }
+  .ae .jq .ch i { font-size: 16px; }
+  .ae .jq .ch span { padding: 6px 8px; font-size: 14px; }
+  .ae .jq.qcm .zoom { grid-column: 1 / -1; }
+  .ae .si { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 6px; }
+  .ae .si .ombre { height: auto; aspect-ratio: 10 / 17; border-width: 3px; }
+  .ae .si .ombre .nomfin { font-size: 9px; padding: 3px 5px; bottom: 5px; }
+  .ae .si .ca input { font-size: 14px; padding: 7px 3px 6px; border-width: 2px; }
+  .ae .saisie input { font-size: 17px; padding: 8px 10px; }
+
+  /* Paires : quatre par rangée */
+  .ae .pa { --pw: calc((100vw - 68px) / 4); grid-template-columns: repeat(4, var(--pw)); gap: 8px; justify-content: center; }
+
+  .ae .attente .k { font-size: 70px; }
+  .ae .attente b { font-size: 22px; }
+
+  .ae-calques .passage { --hc: 150px; right: 0; bottom: 0; }
+  .ae-calques .p-montee .compteur { width: min(300px, 82vw); border-width: 3px; box-shadow: 7px 7px 0 var(--ombre); }
+  .ae-calques .p-montee .ligne-n { gap: 14px; }
+  .ae-calques .p-montee .ligne-n b { font-size: 118px; }
+  .ae-calques .p-montee .ligne-n b.kanji { font-size: 92px; }
+  .ae-calques .p-montee .ligne-n .k { font-size: 48px; }
+  .ae-calques .fx-croix { font-size: 44px; }
+}
+
+/* Le bouton « Quitter » (.v2-hoststop, home.css) est un rond presque
+   transparent, dessiné pour les fonds sombres : sur le papier il disparaissait.
+   Il vit HORS de .ae, d'où :has() et des couleurs écrites en dur. */
+body:has(.ae.papier) .v2-hoststop { color: #111; background: #f1ebdd; border: 2px solid #111; box-shadow: 2px 2px 0 #111; }
+body:has(.ae.papier) .v2-hoststop:hover { color: #fff; background: #c8102e; border-color: #111; }
+body:has(.ae.nuit) .v2-hoststop { color: #e9e4d6; background: #161925; border: 2px solid #e9e4d6aa; }
+
+/* ════════════════ LE 2K — à partir de 2000 px, le seuil du site ════════════════
+   ⚠️ Tout ce module est en PIXELS : la racine qui grossit à 2000 px (home.css)
+   ne l'atteint pas. Et les images sont bornées par des plafonds en dur
+   (1620 px de panneau, 165 à 420 px de carte) qu'on atteignait dès le full HD :
+   sans ce bloc, un écran 2K montrait exactement la même chose qu'un 1080p,
+   perdue au milieu. On relève les plafonds et on grossit les textes. */
+@media (min-width: 2000px) {
+  .ae .carte { max-width: 2100px; padding: 44px 44px 38px; }
+  .ae .etage { padding: 6px 18px 3px 10px; gap: 12px; }
+  .ae .etage .k { font-size: 34px; } .ae .etage b { font-size: 44px; } .ae .etage small { font-size: 23px; }
+  .ae .titre .nom { font-size: 29px; padding: 9px 28px 8px; gap: 14px; }
+  .ae .titre .nom i { font-size: 31px; }
+  .ae .titre .consigne { font-size: 19px; margin-top: 26px; }
+
+  .ae .li { --lw: clamp(140px, min(22vh, calc((min(100vw - 260px, 2100px) - 180px) / 5 - 30px)), 300px); }
+  .ae .lc .li { --lw: clamp(115px, min(19vh, calc((min(100vw - 260px, 2100px) - 560px) / 5 - 30px)), 260px); }
+  .ae .li .b strong, .ae .li .an .b.img strong { font-size: 21px; }
+  .ae .li .an .b strong { font-size: 52px; } .ae .li .an .b strong.long { font-size: 24px; }
+  .ae .re .tete, .ae .lc .tete { width: 300px; }
+  .ae .re .tete .tamp, .ae .lc .tete .tamp { font-size: 34px; padding: 15px 20px; }
+  .ae .re .tete .sous, .ae .lc .tete .sous { font-size: 18px; }
+  .ae .re .tete .cpt { font-size: 72px; } .ae .re .tete .cpt small { font-size: 34px; }
+
+  .ae .ci .grille { --cw: clamp(70px, min(calc((100vh - 380px) / 3 * .643), calc((min(100vw - 260px, 2100px) - 520px) / 7)), 215px); }
+  .ae .ci .avis { padding: 18px 16px 20px; } .ae .ci .avis .h { font-size: 19px; } .ae .ci .avis .n { font-size: 52px; }
+  .ae .ci { grid-template-columns: 280px 1fr; }
+  .ae .re { --rw: clamp(70px, min(calc((100vh - 380px) / 3 * .643), calc((min(100vw - 260px, 2100px) - 540px) / 7)), 215px); }
+
+  .ae .fr { --jw: clamp(110px, min(17vh, calc((100vw - 520px) / 6.5)), 260px); }
+  .ae .fc .fr { --jw: clamp(110px, min(20vh, calc((min(100vw - 260px, 2100px) - 650px) / 5)), 280px); }
+  .ae .fr .j b { font-size: 19px; } .ae .fr .ligne .j b { font-size: 15px; }
+  .ae .fr .fente .an { font-size: 34px; min-height: 34px; }
+  .ae .fr .aide, .ae .or .aide, .ae .an .aide, .ae .jq .zoom { font-size: 15px; }
+
+  .ae .carte:has(.or) { max-width: 2100px; }   /* sa borne de 1760 px coupait la rangée du haut */
+  .ae .or { --ow: clamp(190px, min(36vh, calc((100vw - 700px) / 5)), 380px); }
+  .ae .or .op b { font-size: 22px; } .ae .or .case .op b { font-size: 18px; } .ae .or .case .rg { font-size: 19px; top: -26px; }
+
+  .ae .jq.qcm { --jh: clamp(300px, calc(100vh - 380px), 740px); grid-template-columns: auto minmax(360px, 520px); gap: 52px; }
+  .ae .jq .ch { grid-template-columns: 66px 1fr; min-height: 84px; }
+  .ae .jq .ch i { font-size: 31px; } .ae .jq .ch span { font-size: 24px; padding: 12px 20px; }
+
+  .ae .si { --sw: calc(clamp(150px, min(540px, calc((100vw - 460px) / 3), calc((100vh - 420px) / 1.25)), 540px) - 6px); }
+  .ae .si .ca input, .ae .dv .pol input { font-size: 27px; }
+  .ae .pa { --pw: clamp(100px, min(280px, calc((100vw - 720px) / 6), calc((100vh - 540px) / 2 / 1.556)), 280px); }
+  .ae .pa .face b { font-size: 14px; }
+  .ae .dv { --dw: clamp(120px, min(300px, calc((100vw - 680px) / 5), calc((100vh - 640px) / 1.556)), 300px); }
+  .ae .oe { --ow: clamp(110px, min(270px, calc((100vw - 720px) / 6), calc((100vh - 700px) / 1.556)), 270px); }
+  .ae .oe .memo { font-size: 40px; } .ae .oe .memo small { font-size: 16px; }
+  .ae .oe .compte { width: 108px; height: 108px; } .ae .oe .compte b { font-size: 52px; }
+  .ae .oe .serie i { width: 18px; height: 18px; }
+  .ae .oe .ou .v { width: 74px; height: 102px; } .ae .oe .ou b { font-size: 40px; } .ae .oe .ou small { font-size: 15px; }
+
+  .ae .an .indice { font-size: 18px; }
+  .ae .an .fente { width: 96px; height: 112px; } .ae .an .t { width: 88px; height: 98px; font-size: 58px; }
+  .ae .an .tas { max-width: 1000px; min-height: 118px; }
+}
