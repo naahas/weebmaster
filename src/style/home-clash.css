@@ -929,16 +929,16 @@
 }
 
 /* ── le texte, dans le pavé ── */
-.clash-txt { margin-top: 0; padding-top: 10px; z-index: 2; }
+.clash-txt { margin-top: 0; padding-top: 13px; z-index: 2; }
 .clash-nom {
-    font: 400 clamp(24px, 2.2vw, 38px)/1 "Dela Gothic One", sans-serif;
+    font: 400 clamp(17px, 1.75vw, 30px)/1 "Dela Gothic One", sans-serif;
     color: var(--pv-encre); text-shadow: none; letter-spacing: 0;
 }
 .clash-serie-nom {
     font: 700 12px/1 Rajdhani, sans-serif; letter-spacing: .22em; color: #6b5a3a; margin-top: 5px;
 }
 .clash-val {
-    margin-top: 9px; height: auto; padding: 5px 16px 3px; gap: 9px;
+    margin-top: 12px; height: auto; padding: 5px 16px 3px; gap: 9px;
     background: var(--pv-encre);
 }
 .clash-val b { font-size: clamp(36px, 3.2vw, 52px); color: var(--pv-or); }
@@ -1013,7 +1013,7 @@
     .clash-question { font-size: 14px; padding: 5px 12px 6px; }
 }
 @media (min-width: 2000px) {
-    .clash-nom { font-size: 44px; }
+    .clash-nom { font-size: 36px; }
     .clash-val b { font-size: 60px; }
 }
 /* La carte réduite d'environ 10 % (Adem, 10 déc. 2026) : le pavé ajoute son

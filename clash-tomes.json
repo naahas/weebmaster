@@ -1,0 +1,2073 @@
+[
+ {
+  "nom": "Oyasumi Punpun",
+  "malId": 4632,
+  "titre": "Oyasumi Punpun",
+  "tomes": 13,
+  "enCours": false,
+  "membres": 4811175
+ },
+ {
+  "nom": "Attack on Titan",
+  "malId": 23390,
+  "titre": "Shingeki no Kyojin",
+  "tomes": 34,
+  "enCours": false,
+  "membres": 4462634
+ },
+ {
+  "nom": "Death Note",
+  "malId": 21,
+  "titre": "Death Note",
+  "tomes": 12,
+  "enCours": false,
+  "membres": 4399366
+ },
+ {
+  "nom": "Vagabond",
+  "malId": 656,
+  "titre": "Vagabond",
+  "tomes": 37,
+  "enCours": true,
+  "membres": 4257414,
+  "corrige": "en pause : on prend le dernier tome paru (Adem, 11 dec. 2026)"
+ },
+ {
+  "nom": "Fullmetal Alchemist",
+  "malId": 25,
+  "titre": "Fullmetal Alchemist",
+  "tomes": 27,
+  "enCours": false,
+  "membres": 3762746,
+  "animes": [
+   "Fullmetal Alchemist Brotherhood",
+   "Fullmetal Alchemist (2003)"
+  ]
+ },
+ {
+  "nom": "One Punch Man",
+  "malId": 44347,
+  "titre": "One Punch-Man",
+  "tomes": 38,
+  "enCours": true,
+  "membres": 3580131,
+  "muTitre": "One Punch-Man",
+  "muStatut": "38 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Demon Slayer",
+  "malId": 96792,
+  "titre": "Kimetsu no Yaiba",
+  "tomes": 23,
+  "enCours": false,
+  "membres": 3539417
+ },
+ {
+  "nom": "My Hero Academia",
+  "malId": 75989,
+  "titre": "Boku no Hero Academia",
+  "tomes": 42,
+  "enCours": false,
+  "membres": 3374427
+ },
+ {
+  "nom": "Hunter x Hunter",
+  "malId": 26,
+  "titre": "Hunter x Hunter",
+  "tomes": 39,
+  "enCours": true,
+  "membres": 3269346,
+  "animes": [
+   "Hunter x Hunter (2011)",
+   "Hunter x Hunter (1999)"
+  ],
+  "muTitre": "Hunter x Hunter",
+  "muStatut": "39 Volumes + Volume 0 (Hiatus)"
+ },
+ {
+  "nom": "Naruto",
+  "malId": 11,
+  "titre": "Naruto",
+  "tomes": 72,
+  "enCours": false,
+  "membres": 3185513
+ },
+ {
+  "nom": "Jujutsu Kaisen",
+  "malId": 113138,
+  "titre": "Jujutsu Kaisen",
+  "tomes": 30,
+  "enCours": false,
+  "membres": 3147663
+ },
+ {
+  "nom": "Tokyo Ghoul",
+  "malId": 33327,
+  "titre": "Tokyo Ghoul",
+  "tomes": 14,
+  "enCours": false,
+  "membres": 3112834
+ },
+ {
+  "nom": "JoJo : Steel Ball Run",
+  "malId": 1706,
+  "titre": "JoJo no Kimyou na Bouken Part 7: Steel Ball Run",
+  "tomes": 24,
+  "enCours": false,
+  "membres": 3027429
+ },
+ {
+  "nom": "Tokyo Ghoul:re",
+  "malId": 81117,
+  "titre": "Tokyo Ghoul:re",
+  "tomes": 16,
+  "enCours": false,
+  "membres": 2998449
+ },
+ {
+  "nom": "20th Century Boys",
+  "malId": 3,
+  "titre": "20th Century Boys",
+  "tomes": 22,
+  "enCours": false,
+  "membres": 2891898
+ },
+ {
+  "nom": "One Piece",
+  "malId": 13,
+  "titre": "One Piece",
+  "tomes": 116,
+  "enCours": true,
+  "membres": 2752327,
+  "muTitre": "One Piece",
+  "muStatut": "116 Volumes (Ongoing)"
+ },
+ {
+  "nom": "A Silent Voice",
+  "malId": 56805,
+  "titre": "Koe no Katachi",
+  "tomes": 7,
+  "enCours": false,
+  "membres": 2672091
+ },
+ {
+  "nom": "Your Lie in April",
+  "malId": 37707,
+  "titre": "Shigatsu wa Kimi no Uso",
+  "tomes": 11,
+  "enCours": false,
+  "membres": 2476515
+ },
+ {
+  "nom": "Mob Psycho 100",
+  "malId": 60783,
+  "titre": "Mob Psycho 100",
+  "tomes": 16,
+  "enCours": false,
+  "membres": 2378917
+ },
+ {
+  "nom": "Noragami",
+  "malId": 24692,
+  "titre": "Noragami",
+  "tomes": 27,
+  "enCours": false,
+  "membres": 2350726
+ },
+ {
+  "nom": "Erased",
+  "malId": 39325,
+  "titre": "Boku dake ga Inai Machi",
+  "tomes": 9,
+  "enCours": false,
+  "membres": 2339995
+ },
+ {
+  "nom": "Uzumaki",
+  "malId": 436,
+  "titre": "Uzumaki",
+  "tomes": 3,
+  "enCours": false,
+  "membres": 2322936
+ },
+ {
+  "nom": "Akame ga Kill",
+  "malId": 25132,
+  "titre": "Akame ga Kill!",
+  "tomes": 15,
+  "enCours": false,
+  "membres": 2312322
+ },
+ {
+  "nom": "Bleach",
+  "malId": 12,
+  "titre": "Bleach",
+  "tomes": 74,
+  "enCours": false,
+  "membres": 2272537
+ },
+ {
+  "nom": "Assassination Classroom",
+  "malId": 39883,
+  "titre": "Ansatsu Kyoushitsu",
+  "tomes": 21,
+  "enCours": false,
+  "membres": 2262539
+ },
+ {
+  "nom": "Seven Deadly Sins",
+  "malId": 44485,
+  "titre": "Nanatsu no Taizai",
+  "tomes": 41,
+  "enCours": false,
+  "membres": 2245537
+ },
+ {
+  "nom": "Haikyuu",
+  "malId": 35243,
+  "titre": "Haikyuu!!",
+  "tomes": 45,
+  "enCours": false,
+  "membres": 2218207
+ },
+ {
+  "nom": "The Promised Neverland",
+  "malId": 100128,
+  "titre": "Yakusoku no Neverland",
+  "tomes": 20,
+  "enCours": false,
+  "membres": 2196637
+ },
+ {
+  "nom": "Mirai Nikki",
+  "malId": 584,
+  "titre": "Mirai Nikki",
+  "tomes": 12,
+  "enCours": false,
+  "membres": 2168555
+ },
+ {
+  "nom": "Fire Punch",
+  "malId": 98270,
+  "titre": "Fire Punch",
+  "tomes": 8,
+  "enCours": false,
+  "membres": 2112309
+ },
+ {
+  "nom": "Blue Exorcist",
+  "malId": 13492,
+  "titre": "Ao no Exorcist",
+  "tomes": 34,
+  "enCours": true,
+  "membres": 2079300,
+  "muTitre": "Ao no Exorcist",
+  "muStatut": "34 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Parasyte",
+  "malId": 401,
+  "titre": "Kiseijuu",
+  "tomes": 10,
+  "enCours": false,
+  "membres": 2078294
+ },
+ {
+  "nom": "Chainsaw Man",
+  "malId": 116778,
+  "titre": "Chainsaw Man",
+  "tomes": 24,
+  "enCours": false,
+  "membres": 2061325
+ },
+ {
+  "nom": "Dr. Stone",
+  "malId": 103897,
+  "titre": "Dr. Stone",
+  "tomes": 27,
+  "enCours": false,
+  "membres": 2006952
+ },
+ {
+  "nom": "JoJo : Stone Ocean",
+  "malId": 3009,
+  "titre": "JoJo no Kimyou na Bouken Part 6: Stone Ocean",
+  "tomes": 17,
+  "enCours": false,
+  "membres": 1998801
+ },
+ {
+  "nom": "Kaguya-sama",
+  "malId": 90125,
+  "titre": "Kaguya-sama wa Kokurasetai: Tensai-tachi no Renai Zunousen",
+  "tomes": 28,
+  "enCours": false,
+  "membres": 1989345
+ },
+ {
+  "nom": "Black Clover",
+  "malId": 86337,
+  "titre": "Black Clover",
+  "tomes": 38,
+  "enCours": false,
+  "membres": 1967749
+ },
+ {
+  "nom": "Spy Family",
+  "malId": 119161,
+  "titre": "Spy x Family",
+  "tomes": 18,
+  "enCours": true,
+  "membres": 1956623,
+  "muTitre": "Spy x Family",
+  "muStatut": "18 Volumes (Ongoing)"
+ },
+ {
+  "nom": "JoJo : Phantom Blood",
+  "malId": 1517,
+  "titre": "JoJo no Kimyou na Bouken",
+  "tomes": 5,
+  "enCours": false,
+  "membres": 1914193,
+  "corrige": "Part 1 seule (5) : les parties 2 a 8 ont chacune leur entree, choisies par Adem le 11 dec. 2026"
+ },
+ {
+  "nom": "Dorohedoro",
+  "malId": 1133,
+  "titre": "Dorohedoro",
+  "tomes": 23,
+  "enCours": false,
+  "membres": 1910331
+ },
+ {
+  "nom": "Vinland Saga",
+  "malId": 642,
+  "titre": "Vinland Saga",
+  "tomes": 29,
+  "enCours": false,
+  "membres": 1892917
+ },
+ {
+  "nom": "Fairy Tail",
+  "malId": 598,
+  "titre": "Fairy Tail",
+  "tomes": 63,
+  "enCours": false,
+  "membres": 1870222
+ },
+ {
+  "nom": "Three Days of Happiness",
+  "malId": 100448,
+  "titre": "Jumyou wo Kaitotte Moratta. Ichinen ni Tsuki, Ichimanen de.",
+  "tomes": 3,
+  "enCours": false,
+  "membres": 1815138
+ },
+ {
+  "nom": "Soul Eater",
+  "malId": 908,
+  "titre": "Soul Eater",
+  "tomes": 25,
+  "enCours": false,
+  "membres": 1808190
+ },
+ {
+  "nom": "Pandora Hearts",
+  "malId": 3031,
+  "titre": "Pandora Hearts",
+  "tomes": 24,
+  "enCours": false,
+  "membres": 1776996
+ },
+ {
+  "nom": "Food Wars",
+  "malId": 45757,
+  "titre": "Shokugeki no Souma",
+  "tomes": 36,
+  "enCours": false,
+  "membres": 1770258
+ },
+ {
+  "nom": "Aku no Hana",
+  "malId": 24705,
+  "titre": "Aku no Hana",
+  "tomes": 11,
+  "enCours": false,
+  "membres": 1726227
+ },
+ {
+  "nom": "Blame!",
+  "malId": 149,
+  "titre": "Blame!",
+  "tomes": 10,
+  "enCours": false,
+  "membres": 1714959
+ },
+ {
+  "nom": "Horimiya",
+  "malId": 42451,
+  "titre": "Horimiya",
+  "tomes": 17,
+  "enCours": false,
+  "membres": 1706815
+ },
+ {
+  "nom": "Gambling School",
+  "malId": 73603,
+  "titre": "Kakegurui",
+  "tomes": 22,
+  "enCours": true,
+  "membres": 1656764,
+  "muTitre": "Kakegurui",
+  "muStatut": "22 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Elfen Lied",
+  "malId": 933,
+  "titre": "Elfen Lied",
+  "tomes": 12,
+  "enCours": false,
+  "membres": 1641843
+ },
+ {
+  "nom": "JoJolion",
+  "malId": 25515,
+  "titre": "JoJo no Kimyou na Bouken Part 8: JoJolion",
+  "tomes": 27,
+  "enCours": false,
+  "membres": 1635507
+ },
+ {
+  "nom": "Highschool of the Dead",
+  "malId": 669,
+  "titre": "Highschool of the Dead",
+  "tomes": 7,
+  "enCours": true,
+  "membres": 1632792
+ },
+ {
+  "nom": "Homunculus",
+  "malId": 936,
+  "titre": "Homunculus",
+  "tomes": 15,
+  "enCours": false,
+  "membres": 1621845
+ },
+ {
+  "nom": "Made in Abyss",
+  "malId": 91941,
+  "titre": "Made in Abyss",
+  "tomes": 15,
+  "enCours": true,
+  "membres": 1589457,
+  "muTitre": "Made in Abyss",
+  "muStatut": "15 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Bungou Stray Dogs",
+  "malId": 56529,
+  "titre": "Bungou Stray Dogs",
+  "tomes": 28,
+  "enCours": true,
+  "membres": 1584842,
+  "muTitre": "Bungou Stray Dogs",
+  "muStatut": "28 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Fire Force",
+  "malId": 91037,
+  "titre": "Enen no Shouboutai",
+  "tomes": 34,
+  "enCours": false,
+  "membres": 1584734
+ },
+ {
+  "nom": "Frieren",
+  "malId": 126287,
+  "titre": "Sousou no Frieren",
+  "tomes": 15,
+  "enCours": true,
+  "membres": 1553579
+ },
+ {
+  "nom": "Kokou no Hito",
+  "malId": 7375,
+  "titre": "Kokou no Hito",
+  "tomes": 17,
+  "enCours": false,
+  "membres": 1493604
+ },
+ {
+  "nom": "Owari no Seraph",
+  "malId": 43661,
+  "titre": "Owari no Seraph",
+  "tomes": 37,
+  "enCours": false,
+  "membres": 1480754
+ },
+ {
+  "nom": "Onani Master Kurosawa",
+  "malId": 8967,
+  "titre": "Onanie Master Kurosawa",
+  "tomes": 4,
+  "enCours": false,
+  "membres": 1473183
+ },
+ {
+  "nom": "Tokyo Revengers",
+  "malId": 104565,
+  "titre": "Tokyo卍Revengers",
+  "tomes": 31,
+  "enCours": false,
+  "membres": 1441494
+ },
+ {
+  "nom": "Dororo",
+  "malId": 1658,
+  "titre": "Dororo",
+  "tomes": 4,
+  "enCours": false,
+  "membres": 1410042
+ },
+ {
+  "nom": "My Dress-Up Darling",
+  "malId": 112268,
+  "titre": "Sono Bisque Doll wa Koi wo Suru",
+  "tomes": 15,
+  "enCours": false,
+  "membres": 1391559
+ },
+ {
+  "nom": "Monster",
+  "malId": 1,
+  "titre": "Monster",
+  "tomes": 18,
+  "enCours": false,
+  "membres": 1379347
+ },
+ {
+  "nom": "Akira",
+  "malId": 664,
+  "titre": "Akira",
+  "tomes": 6,
+  "enCours": false,
+  "membres": 1364508
+ },
+ {
+  "nom": "Maid Sama",
+  "malId": 2921,
+  "titre": "Kaichou wa Maid-sama!",
+  "tomes": 18,
+  "enCours": false,
+  "membres": 1361517
+ },
+ {
+  "nom": "Miss Kobayashi's Dragon Maid",
+  "malId": 80119,
+  "titre": "Kobayashi-san Chi no Maid Dragon",
+  "tomes": 20,
+  "enCours": true,
+  "membres": 1351365,
+  "muTitre": "Kobayashi-san Chi no Maidragon",
+  "muStatut": "20 Volumes | 196 Chapters (Ongoing)"
+ },
+ {
+  "nom": "Dragon Ball",
+  "malId": 42,
+  "titre": "Dragon Ball",
+  "tomes": 42,
+  "enCours": false,
+  "membres": 1350317,
+  "animes": [
+   "Dragon Ball Z",
+   "Dragon Ball"
+  ]
+ },
+ {
+  "nom": "Kuroko no Basket",
+  "malId": 11652,
+  "titre": "Kuroko no Basket",
+  "tomes": 30,
+  "enCours": false,
+  "membres": 1338060
+ },
+ {
+  "nom": "Deadman Wonderland",
+  "malId": 3986,
+  "titre": "Deadman Wonderland",
+  "tomes": 13,
+  "enCours": false,
+  "membres": 1334097
+ },
+ {
+  "nom": "Devilman Crybaby",
+  "malId": 1474,
+  "titre": "Devilman",
+  "tomes": 5,
+  "enCours": false,
+  "membres": 1305525
+ },
+ {
+  "nom": "Black Butler",
+  "malId": 3866,
+  "titre": "Kuroshitsuji",
+  "tomes": 36,
+  "enCours": true,
+  "membres": 1293041,
+  "muTitre": "Kuroshitsuji",
+  "muStatut": "36 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Saiki K",
+  "malId": 37755,
+  "titre": "Saiki Kusuo no Ψ-nan",
+  "tomes": 26,
+  "enCours": false,
+  "membres": 1291541
+ },
+ {
+  "nom": "Pluto",
+  "malId": 745,
+  "titre": "Pluto",
+  "tomes": 8,
+  "enCours": false,
+  "membres": 1291455
+ },
+ {
+  "nom": "Blood on the Tracks",
+  "malId": 104271,
+  "titre": "Chi no Wadachi",
+  "tomes": 17,
+  "enCours": false,
+  "membres": 1283724
+ },
+ {
+  "nom": "Nisekoi",
+  "malId": 31499,
+  "titre": "Nisekoi",
+  "tomes": 25,
+  "enCours": false,
+  "membres": 1264445
+ },
+ {
+  "nom": "Ouran High School Host Club",
+  "malId": 30,
+  "titre": "Ouran Koukou Host Club",
+  "tomes": 18,
+  "enCours": false,
+  "membres": 1255546
+ },
+ {
+  "nom": "Boruto",
+  "malId": 95210,
+  "titre": "Boruto: Naruto Next Generations",
+  "tomes": 20,
+  "enCours": false,
+  "membres": 1219761
+ },
+ {
+  "nom": "Tonari no Kaibutsu-kun",
+  "malId": 13702,
+  "titre": "Tonari no Kaibutsu-kun",
+  "tomes": 13,
+  "enCours": false,
+  "membres": 1192049
+ },
+ {
+  "nom": "Neon Genesis Evangelion",
+  "malId": 698,
+  "titre": "Shinseiki Evangelion",
+  "tomes": 14,
+  "enCours": false,
+  "membres": 1182069
+ },
+ {
+  "nom": "Gintama",
+  "malId": 44,
+  "titre": "Gintama",
+  "tomes": 77,
+  "enCours": false,
+  "membres": 1177126
+ },
+ {
+  "nom": "ReLIFE",
+  "malId": 78523,
+  "titre": "ReLIFE",
+  "tomes": 15,
+  "enCours": false,
+  "membres": 1164299
+ },
+ {
+  "nom": "K-On",
+  "malId": 13001,
+  "titre": "K-On!",
+  "tomes": 4,
+  "enCours": false,
+  "membres": 1152336
+ },
+ {
+  "nom": "Black Lagoon",
+  "malId": 735,
+  "titre": "Black Lagoon",
+  "tomes": 14,
+  "enCours": true,
+  "membres": 1135296,
+  "muTitre": "Black Lagoon",
+  "muStatut": "14 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Wotakoi",
+  "malId": 89087,
+  "titre": "Wotaku ni Koi wa Muzukashii",
+  "tomes": 11,
+  "enCours": false,
+  "membres": 1127801
+ },
+ {
+  "nom": "Prison School",
+  "malId": 25297,
+  "titre": "Prison School",
+  "tomes": 28,
+  "enCours": false,
+  "membres": 1121409
+ },
+ {
+  "nom": "JoJo : Golden Wind",
+  "malId": 3008,
+  "titre": "JoJo no Kimyou na Bouken Part 5: Ougon no Kaze",
+  "tomes": 17,
+  "enCours": false,
+  "membres": 1120356
+ },
+ {
+  "nom": "Sun-Ken Rock",
+  "malId": 8848,
+  "titre": "Sun-Ken Rock",
+  "tomes": 25,
+  "enCours": false,
+  "membres": 1119843
+ },
+ {
+  "nom": "Rent a Girlfriend",
+  "malId": 108407,
+  "titre": "Kanojo, Okarishimasu",
+  "tomes": 48,
+  "enCours": true,
+  "membres": 1110591,
+  "muTitre": "Kanojo, Okarishimasu",
+  "muStatut": "48 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Gotoubun no Hanayome",
+  "malId": 103851,
+  "titre": "5-toubun no Hanayome",
+  "tomes": 14,
+  "enCours": false,
+  "membres": 1108458
+ },
+ {
+  "nom": "Kimi ni Todoke",
+  "malId": 3378,
+  "titre": "Kimi ni Todoke",
+  "tomes": 30,
+  "enCours": false,
+  "membres": 1099601
+ },
+ {
+  "nom": "Oshi no Ko",
+  "malId": 126146,
+  "titre": "[Oshi no Ko]",
+  "tomes": 16,
+  "enCours": false,
+  "membres": 1095747
+ },
+ {
+  "nom": "Tower of God",
+  "malId": 122663,
+  "titre": "Tower of God",
+  "tomes": 20,
+  "enCours": true,
+  "membres": 1090576,
+  "muTitre": "Tower of God",
+  "muStatut": "652 Chapters (Ongoing)"
+ },
+ {
+  "nom": "JoJo : Battle Tendency",
+  "malId": 1630,
+  "titre": "JoJo no Kimyou na Bouken Part 2: Sentou Chouryuu",
+  "tomes": 7,
+  "enCours": false,
+  "membres": 1089567
+ },
+ {
+  "nom": "I Am a Hero",
+  "malId": 14440,
+  "titre": "I Am a Hero",
+  "tomes": 22,
+  "enCours": false,
+  "membres": 1077669
+ },
+ {
+  "nom": "JoJo : Diamond is Unbreakable",
+  "malId": 3006,
+  "titre": "JoJo no Kimyou na Bouken Part 4: Diamond wa Kudakenai",
+  "tomes": 18,
+  "enCours": false,
+  "membres": 1055457
+ },
+ {
+  "nom": "Dandadan",
+  "malId": 135496,
+  "titre": "Dandadan",
+  "tomes": 26,
+  "enCours": true,
+  "membres": 1054376,
+  "muTitre": "Dandadan",
+  "muStatut": "26 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Kagurabachi",
+  "malId": 162479,
+  "titre": "Kagurabachi",
+  "tomes": 12,
+  "enCours": true,
+  "membres": 1048203,
+  "muTitre": "Kagurabachi",
+  "muStatut": "12 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Komi-san",
+  "malId": 99007,
+  "titre": "Komi-san wa, Comyushou desu.",
+  "tomes": 37,
+  "enCours": false,
+  "membres": 1041552
+ },
+ {
+  "nom": "The Ancient Magus Bride",
+  "malId": 61189,
+  "titre": "Mahoutsukai no Yome",
+  "tomes": 25,
+  "enCours": true,
+  "membres": 1036932,
+  "muTitre": "Mahou Tsukai no Yome",
+  "muStatut": "25 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Ao Haru Ride",
+  "malId": 24294,
+  "titre": "Ao Haru Ride",
+  "tomes": 13,
+  "enCours": false,
+  "membres": 1032678
+ },
+ {
+  "nom": "To Your Eternity",
+  "malId": 102343,
+  "titre": "Fumetsu no Anata e",
+  "tomes": 25,
+  "enCours": false,
+  "membres": 1024820
+ },
+ {
+  "nom": "Golden Kamuy",
+  "malId": 85968,
+  "titre": "Golden Kamuy",
+  "tomes": 31,
+  "enCours": false,
+  "membres": 1021284
+ },
+ {
+  "nom": "Hell's Paradise",
+  "malId": 112318,
+  "titre": "Jigokuraku",
+  "tomes": 13,
+  "enCours": false,
+  "membres": 1008687
+ },
+ {
+  "nom": "Nichijou",
+  "malId": 3082,
+  "titre": "Nichijou",
+  "tomes": 12,
+  "enCours": true,
+  "membres": 1002422,
+  "muTitre": "Nichijou",
+  "muStatut": "12 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Masamune-kun no Revenge",
+  "malId": 46716,
+  "titre": "Masamune-kun no Revenge",
+  "tomes": 13,
+  "enCours": false,
+  "membres": 996219
+ },
+ {
+  "nom": "JoJo : Stardust Crusaders",
+  "malId": 872,
+  "titre": "JoJo no Kimyou na Bouken Part 3: Stardust Crusaders",
+  "tomes": 16,
+  "enCours": false,
+  "membres": 995706
+ },
+ {
+  "nom": "Blue Box",
+  "malId": 135545,
+  "titre": "Ao no Hako",
+  "tomes": 28,
+  "enCours": false,
+  "membres": 986310
+ },
+ {
+  "nom": "Banana Fish",
+  "malId": 756,
+  "titre": "Banana Fish",
+  "tomes": 19,
+  "enCours": false,
+  "membres": 985932
+ },
+ {
+  "nom": "Beastars",
+  "malId": 103701,
+  "titre": "Beastars",
+  "tomes": 22,
+  "enCours": false,
+  "membres": 975557
+ },
+ {
+  "nom": "Fruits Basket",
+  "malId": 102,
+  "titre": "Fruits Basket",
+  "tomes": 23,
+  "enCours": false,
+  "membres": 972235
+ },
+ {
+  "nom": "Kekkai Sensen",
+  "malId": 12994,
+  "titre": "Kekkai Sensen",
+  "tomes": 10,
+  "enCours": false,
+  "membres": 961686
+ },
+ {
+  "nom": "Shounen no Abyss",
+  "malId": 126699,
+  "titre": "Shounen no Abyss",
+  "tomes": 18,
+  "enCours": false,
+  "membres": 957708
+ },
+ {
+  "nom": "Akatsuki no Yona",
+  "malId": 21525,
+  "titre": "Akatsuki no Yona",
+  "tomes": 48,
+  "enCours": false,
+  "membres": 956953
+ },
+ {
+  "nom": "Last Game",
+  "malId": 30315,
+  "titre": "Last Game",
+  "tomes": 11,
+  "enCours": false,
+  "membres": 954900
+ },
+ {
+  "nom": "Blue Lock",
+  "malId": 114745,
+  "titre": "Blue Lock",
+  "tomes": 40,
+  "enCours": true,
+  "membres": 943949,
+  "muTitre": "Blue Lock",
+  "muStatut": "40 Volumes (Ongoing)"
+ },
+ {
+  "nom": "GTO",
+  "malId": 336,
+  "titre": "GTO",
+  "tomes": 25,
+  "enCours": false,
+  "membres": 941996
+ },
+ {
+  "nom": "Grand Blue",
+  "malId": 70345,
+  "titre": "Grand Blue",
+  "tomes": 27,
+  "enCours": true,
+  "membres": 938020,
+  "muTitre": "Grand Blue",
+  "muStatut": "27 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Mushishi",
+  "malId": 418,
+  "titre": "Mushishi",
+  "tomes": 10,
+  "enCours": false,
+  "membres": 924279
+ },
+ {
+  "nom": "Btooom!",
+  "malId": 20593,
+  "titre": "Btooom!",
+  "tomes": 27,
+  "enCours": false,
+  "membres": 918691
+ },
+ {
+  "nom": "Orange",
+  "malId": 35573,
+  "titre": "Orange",
+  "tomes": 7,
+  "enCours": false,
+  "membres": 917190
+ },
+ {
+  "nom": "Trinity Seven",
+  "malId": 24822,
+  "titre": "Trinity Seven: 7-nin no Mashotsukai",
+  "tomes": 36,
+  "enCours": true,
+  "membres": 916076,
+  "muTitre": "Trinity Seven - 7-Nin no Masho Tsukai",
+  "muStatut": "36 Volumes + 1 Gaiden Volume | 180 Chapters (Ongoing)"
+ },
+ {
+  "nom": "Psyren",
+  "malId": 3438,
+  "titre": "Psyren",
+  "tomes": 16,
+  "enCours": false,
+  "membres": 912393
+ },
+ {
+  "nom": "Jagaaaaaan",
+  "malId": 104314,
+  "titre": "Jagaaaaaan",
+  "tomes": 14,
+  "enCours": false,
+  "membres": 907497
+ },
+ {
+  "nom": "Nagatoro",
+  "malId": 110737,
+  "titre": "Ijiranaide, Nagatoro-san",
+  "tomes": 20,
+  "enCours": false,
+  "membres": 907367
+ },
+ {
+  "nom": "Holyland",
+  "malId": 3285,
+  "titre": "Holyland",
+  "tomes": 18,
+  "enCours": false,
+  "membres": 903042
+ },
+ {
+  "nom": "Tomodachi Game",
+  "malId": 62795,
+  "titre": "Tomodachi Game",
+  "tomes": 26,
+  "enCours": false,
+  "membres": 901008
+ },
+ {
+  "nom": "Your Name",
+  "malId": 99314,
+  "titre": "Kimi no Na wa.",
+  "tomes": 3,
+  "enCours": false,
+  "membres": 898803
+ },
+ {
+  "nom": "Alice in Borderland",
+  "malId": 33031,
+  "titre": "Imawa no Kuni no Alice",
+  "tomes": 18,
+  "enCours": false,
+  "membres": 890388
+ },
+ {
+  "nom": "Inuyasha",
+  "malId": 676,
+  "titre": "InuYasha",
+  "tomes": 56,
+  "enCours": false,
+  "membres": 875695
+ },
+ {
+  "nom": "Yamada-kun and the Seven Witches",
+  "malId": 35003,
+  "titre": "Yamada-kun to 7-nin no Majo",
+  "tomes": 28,
+  "enCours": false,
+  "membres": 869566
+ },
+ {
+  "nom": "Tonikaku Kawaii",
+  "malId": 112589,
+  "titre": "Tonikaku Kawaii",
+  "tomes": 36,
+  "enCours": true,
+  "membres": 862467,
+  "muTitre": "Tonikaku Kawaii",
+  "muStatut": "36 Volumes | 368 Chapters (Ongoing)"
+ },
+ {
+  "nom": "Gunnm",
+  "malId": 768,
+  "titre": "Gunnm",
+  "tomes": 9,
+  "enCours": false,
+  "membres": 854208
+ },
+ {
+  "nom": "Trigun",
+  "malId": 703,
+  "titre": "Trigun",
+  "tomes": 3,
+  "enCours": false,
+  "membres": 850939
+ },
+ {
+  "nom": "Domestic na Kanojo",
+  "malId": 70941,
+  "titre": "Domestic na Kanojo",
+  "tomes": 28,
+  "enCours": false,
+  "membres": 845677
+ },
+ {
+  "nom": "Sakamoto desu ga?",
+  "malId": 48649,
+  "titre": "Sakamoto desu ga?",
+  "tomes": 4,
+  "enCours": false,
+  "membres": 843524
+ },
+ {
+  "nom": "Bocchi the Rock",
+  "malId": 118568,
+  "titre": "Bocchi the Rock!",
+  "tomes": 8,
+  "enCours": true,
+  "membres": 840375,
+  "muTitre": "Bocchi the Rock!",
+  "muStatut": "8 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Billy Bat",
+  "malId": 11054,
+  "titre": "Billy Bat",
+  "tomes": 20,
+  "enCours": false,
+  "membres": 839880
+ },
+ {
+  "nom": "Mashle",
+  "malId": 124085,
+  "titre": "Mashle",
+  "tomes": 18,
+  "enCours": false,
+  "membres": 839798
+ },
+ {
+  "nom": "Doubt",
+  "malId": 5293,
+  "titre": "Doubt",
+  "tomes": 4,
+  "enCours": false,
+  "membres": 819441
+ },
+ {
+  "nom": "Air Gear",
+  "malId": 74,
+  "titre": "Air Gear",
+  "tomes": 37,
+  "enCours": false,
+  "membres": 814923
+ },
+ {
+  "nom": "Happiness",
+  "malId": 85173,
+  "titre": "Happiness",
+  "tomes": 10,
+  "enCours": false,
+  "membres": 814338
+ },
+ {
+  "nom": "Call of the Night",
+  "malId": 121480,
+  "titre": "Yofukashi no Uta",
+  "tomes": 20,
+  "enCours": false,
+  "membres": 814305
+ },
+ {
+  "nom": "Nana",
+  "malId": 28,
+  "titre": "Nana",
+  "tomes": 21,
+  "enCours": true,
+  "membres": 809805
+ },
+ {
+  "nom": "Hellsing",
+  "malId": 267,
+  "titre": "Hellsing",
+  "tomes": 10,
+  "enCours": false,
+  "membres": 808476
+ },
+ {
+  "nom": "Dead Dead Demons Dededede Destruction",
+  "malId": 70801,
+  "titre": "Dead Dead Demons Dededede Destruction",
+  "tomes": 12,
+  "enCours": false,
+  "membres": 802737
+ },
+ {
+  "nom": "Berserk",
+  "malId": 2,
+  "titre": "Berserk",
+  "tomes": 43,
+  "enCours": true,
+  "membres": 791716,
+  "animes": [
+   "Berserk (1997)",
+   "Berserk (2016)"
+  ],
+  "muTitre": "Berserk",
+  "muStatut": "43 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Ousama Ranking",
+  "malId": 121544,
+  "titre": "Ousama Ranking",
+  "tomes": 23,
+  "enCours": true,
+  "membres": 779463,
+  "muTitre": "Ousama Ranking",
+  "muStatut": "23 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Kaiju No. 8",
+  "malId": 127907,
+  "titre": "Kaijuu 8-gou",
+  "tomes": 16,
+  "enCours": false,
+  "membres": 775054
+ },
+ {
+  "nom": "Yu Yu Hakusho",
+  "malId": 53,
+  "titre": "Yuu☆Yuu☆Hakusho",
+  "tomes": 19,
+  "enCours": false,
+  "membres": 768255
+ },
+ {
+  "nom": "Dragon Ball Super",
+  "malId": 89734,
+  "titre": "Dragon Ball Super",
+  "tomes": 24,
+  "enCours": true,
+  "membres": 765288,
+  "corrige": "en pause : on prend le dernier tome paru (Adem, 11 dec. 2026)"
+ },
+ {
+  "nom": "Himouto! Umaru-chan",
+  "malId": 50133,
+  "titre": "Himouto! Umaru-chan",
+  "tomes": 12,
+  "enCours": false,
+  "membres": 752650
+ },
+ {
+  "nom": "3-gatsu no Lion",
+  "malId": 1224,
+  "titre": "3-gatsu no Lion",
+  "tomes": 18,
+  "enCours": true,
+  "membres": 751004,
+  "muTitre": "3-gatsu no Lion",
+  "muStatut": "18 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Ore Monogatari!!",
+  "malId": 36933,
+  "titre": "Ore Monogatari!!",
+  "tomes": 14,
+  "enCours": false,
+  "membres": 748385
+ },
+ {
+  "nom": "Scum's Wish",
+  "malId": 44929,
+  "titre": "Kuzu no Honkai",
+  "tomes": 9,
+  "enCours": false,
+  "membres": 747444
+ },
+ {
+  "nom": "D.Gray-man",
+  "malId": 24,
+  "titre": "D.Gray-man",
+  "tomes": 29,
+  "enCours": true,
+  "membres": 740459,
+  "muTitre": "D.Gray-man",
+  "muStatut": "29 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Rosario + Vampire",
+  "malId": 894,
+  "titre": "Rosario to Vampire",
+  "tomes": 10,
+  "enCours": false,
+  "membres": 739320
+ },
+ {
+  "nom": "Claymore",
+  "malId": 583,
+  "titre": "Claymore",
+  "tomes": 27,
+  "enCours": false,
+  "membres": 736056
+ },
+ {
+  "nom": "Blood Lad",
+  "malId": 21614,
+  "titre": "Blood Lad",
+  "tomes": 17,
+  "enCours": false,
+  "membres": 733860
+ },
+ {
+  "nom": "Barakamon",
+  "malId": 17051,
+  "titre": "Barakamon",
+  "tomes": 20,
+  "enCours": false,
+  "membres": 725177
+ },
+ {
+  "nom": "Inuyashiki",
+  "malId": 64465,
+  "titre": "Inuyashiki",
+  "tomes": 10,
+  "enCours": false,
+  "membres": 717424
+ },
+ {
+  "nom": "Hajime no Ippo",
+  "malId": 7,
+  "titre": "Hajime no Ippo",
+  "tomes": 145,
+  "enCours": true,
+  "membres": 717194,
+  "muTitre": "Hajime no Ippo",
+  "muStatut": "145 Volumes (Ongoing)"
+ },
+ {
+  "nom": "WataMote",
+  "malId": 28533,
+  "titre": "Watashi ga Motenai no wa Dou Kangaetemo Omaera ga Warui!",
+  "tomes": 28,
+  "enCours": true,
+  "membres": 715017,
+  "muTitre": "Watashi ga Motenai no wa Dou Kangaetemo Omaera ga Warui!",
+  "muStatut": "28 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Blend S",
+  "malId": 86330,
+  "titre": "Blend S",
+  "tomes": 8,
+  "enCours": false,
+  "membres": 713439
+ },
+ {
+  "nom": "Zom 100",
+  "malId": 122392,
+  "titre": "Zom 100: Zombie ni Naru made ni Shitai 100 no Koto",
+  "tomes": 23,
+  "enCours": true,
+  "membres": 711670,
+  "muTitre": "Zom 100: Zombie ni Naru made ni Shitai 100 no Koto",
+  "muStatut": "23 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Lucky Star",
+  "malId": 587,
+  "titre": "Lucky☆Star",
+  "tomes": 10,
+  "enCours": true,
+  "membres": 710255,
+  "muTitre": "Lucky Star",
+  "muStatut": "10 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Summertime Render",
+  "malId": 110031,
+  "titre": "Summertime Render",
+  "tomes": 13,
+  "enCours": false,
+  "membres": 707892
+ },
+ {
+  "nom": "Battle Royale",
+  "malId": 142,
+  "titre": "Battle Royale",
+  "tomes": 15,
+  "enCours": false,
+  "membres": 705285
+ },
+ {
+  "nom": "Say I Love You",
+  "malId": 11767,
+  "titre": "Suki tte Ii na yo.",
+  "tomes": 18,
+  "enCours": false,
+  "membres": 704970
+ },
+ {
+  "nom": "Hanako-kun",
+  "malId": 105084,
+  "titre": "Jibaku Shounen Hanako-kun",
+  "tomes": 25,
+  "enCours": true,
+  "membres": 704907,
+  "muTitre": "Jibaku Shounen Hanako-kun",
+  "muStatut": "25 Volumes (Hiatus)"
+ },
+ {
+  "nom": "To Love Ru",
+  "malId": 671,
+  "titre": "To LOVE-Ru",
+  "tomes": 18,
+  "enCours": false,
+  "membres": 693262
+ },
+ {
+  "nom": "Inside Mari",
+  "malId": 36267,
+  "titre": "Boku wa Mari no Naka",
+  "tomes": 9,
+  "enCours": false,
+  "membres": 685179
+ },
+ {
+  "nom": "Innocent",
+  "malId": 58563,
+  "titre": "Innocent",
+  "tomes": 9,
+  "enCours": false,
+  "membres": 679725
+ },
+ {
+  "nom": "Blue Flag",
+  "malId": 103942,
+  "titre": "Ao no Flag",
+  "tomes": 8,
+  "enCours": false,
+  "membres": 677367
+ },
+ {
+  "nom": "Sankarea",
+  "malId": 18597,
+  "titre": "Sankarea",
+  "tomes": 11,
+  "enCours": false,
+  "membres": 675073
+ },
+ {
+  "nom": "Lovely Complex",
+  "malId": 31,
+  "titre": "Lovely★Complex",
+  "tomes": 17,
+  "enCours": false,
+  "membres": 674538
+ },
+ {
+  "nom": "The World God Only Knows",
+  "malId": 7519,
+  "titre": "Kami nomi zo Shiru Sekai",
+  "tomes": 26,
+  "enCours": false,
+  "membres": 672388
+ },
+ {
+  "nom": "Bakuman",
+  "malId": 9711,
+  "titre": "Bakuman.",
+  "tomes": 20,
+  "enCours": false,
+  "membres": 665656
+ },
+ {
+  "nom": "Heavenly Delusion",
+  "malId": 111745,
+  "titre": "Tengoku Daimakyou",
+  "tomes": 13,
+  "enCours": true,
+  "membres": 658978,
+  "muTitre": "Tengoku Daimakyou",
+  "muStatut": "13 Volumes (Ongoing)"
+ },
+ {
+  "nom": "A Certain Scientific Railgun",
+  "malId": 7776,
+  "titre": "Toaru Majutsu no Index Gaiden: Toaru Kagaku no Railgun",
+  "tomes": 21,
+  "enCours": false,
+  "membres": 657691
+ },
+ {
+  "nom": "Given",
+  "malId": 79085,
+  "titre": "Given",
+  "tomes": 9,
+  "enCours": false,
+  "membres": 656784
+ },
+ {
+  "nom": "Shikimori-san",
+  "malId": 118196,
+  "titre": "Kawaii dake ja Nai Shikimori-san",
+  "tomes": 20,
+  "enCours": false,
+  "membres": 653095
+ },
+ {
+  "nom": "Vanitas no Carte",
+  "malId": 93753,
+  "titre": "Vanitas no Karte",
+  "tomes": 11,
+  "enCours": true,
+  "membres": 650868,
+  "muTitre": "Vanitas no Karte",
+  "muStatut": "11 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Takagi-san",
+  "malId": 78537,
+  "titre": "Karakai Jouzu no Takagi-san",
+  "tomes": 20,
+  "enCours": false,
+  "membres": 650311
+ },
+ {
+  "nom": "Vampire Knight",
+  "malId": 618,
+  "titre": "Vampire Knight",
+  "tomes": 19,
+  "enCours": false,
+  "membres": 645935
+ },
+ {
+  "nom": "Beelzebub",
+  "malId": 10010,
+  "titre": "Beelzebub",
+  "tomes": 28,
+  "enCours": false,
+  "membres": 639460
+ },
+ {
+  "nom": "The Fable",
+  "malId": 87844,
+  "titre": "The Fable",
+  "tomes": 22,
+  "enCours": false,
+  "membres": 637254
+ },
+ {
+  "nom": "Gangsta",
+  "malId": 24903,
+  "titre": "Gangsta.",
+  "tomes": 9,
+  "enCours": true,
+  "membres": 634353,
+  "muTitre": "Gangsta.",
+  "muStatut": "9 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Ajin",
+  "malId": 49865,
+  "titre": "Ajin",
+  "tomes": 17,
+  "enCours": false,
+  "membres": 632773
+ },
+ {
+  "nom": "Zetsuen no Tempest",
+  "malId": 15205,
+  "titre": "Zetsuen no Tempest",
+  "tomes": 10,
+  "enCours": false,
+  "membres": 631603
+ },
+ {
+  "nom": "Nausicaä",
+  "malId": 651,
+  "titre": "Kaze no Tani no Nausicaä",
+  "tomes": 7,
+  "enCours": false,
+  "membres": 628713
+ },
+ {
+  "nom": "Drifters",
+  "malId": 13801,
+  "titre": "Drifters",
+  "tomes": 7,
+  "enCours": true,
+  "membres": 628697,
+  "muTitre": "Drifters",
+  "muStatut": "7 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Darwin's Game",
+  "malId": 48881,
+  "titre": "Darwin's Game",
+  "tomes": 30,
+  "enCours": false,
+  "membres": 626279
+ },
+ {
+  "nom": "Platinum End",
+  "malId": 93180,
+  "titre": "Platinum End",
+  "tomes": 14,
+  "enCours": false,
+  "membres": 613107
+ },
+ {
+  "nom": "Ashita no Joe",
+  "malId": 1303,
+  "titre": "Ashita no Joe",
+  "tomes": 20,
+  "enCours": false,
+  "membres": 612405
+ },
+ {
+  "nom": "Hajimete no Gal",
+  "malId": 98938,
+  "titre": "Hajimete no Gal",
+  "tomes": 22,
+  "enCours": true,
+  "membres": 611958,
+  "muTitre": "Hajimete no Gal",
+  "muStatut": "22 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Kengan Ashura",
+  "malId": 72025,
+  "titre": "Kengan Ashura",
+  "tomes": 27,
+  "enCours": false,
+  "membres": 601704
+ },
+ {
+  "nom": "Natsume Yuujinchou",
+  "malId": 1859,
+  "titre": "Natsume Yuujinchou",
+  "tomes": 33,
+  "enCours": true,
+  "membres": 597853,
+  "muTitre": "Natsume Yuujinchou",
+  "muStatut": "33 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Reborn",
+  "malId": 47,
+  "titre": "Katekyou Hitman Reborn!",
+  "tomes": 42,
+  "enCours": false,
+  "membres": 593566
+ },
+ {
+  "nom": "Iruma-kun",
+  "malId": 104241,
+  "titre": "Mairimashita! Iruma-kun",
+  "tomes": 51,
+  "enCours": true,
+  "membres": 588223,
+  "muTitre": "Mairimashita! Iruma-kun",
+  "muStatut": "51 Volumes | 470 Chapters (Ongoing)"
+ },
+ {
+  "nom": "Yamada-kun Lv999",
+  "malId": 125052,
+  "titre": "Yamada-kun to Lv999 no Koi wo Suru",
+  "tomes": 10,
+  "enCours": true,
+  "membres": 586644,
+  "muTitre": "Yamada-kun to Lv999 no Koi wo Suru",
+  "muStatut": "10 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Usogui",
+  "malId": 9982,
+  "titre": "Usogui",
+  "tomes": 49,
+  "enCours": false,
+  "membres": 575910
+ },
+ {
+  "nom": "Gachiakuta",
+  "malId": 144180,
+  "titre": "Gachiakuta",
+  "tomes": 19,
+  "enCours": true,
+  "membres": 575080,
+  "muTitre": "GACHIAKUTA",
+  "muStatut": "19 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Citrus",
+  "malId": 50145,
+  "titre": "Citrus",
+  "tomes": 10,
+  "enCours": false,
+  "membres": 568263
+ },
+ {
+  "nom": "Twin Star Exorcists",
+  "malId": 60511,
+  "titre": "Sousei no Onmyouji",
+  "tomes": 35,
+  "enCours": false,
+  "membres": 562779
+ },
+ {
+  "nom": "Yuru Camp",
+  "malId": 94376,
+  "titre": "Yuru Camp△",
+  "tomes": 19,
+  "enCours": true,
+  "membres": 553821,
+  "muTitre": "Yurukyan △",
+  "muStatut": "3 Volumes (Complete)",
+  "corrige": "la recherche MangaUpdates tombait sur Yuru Yuru (3) — corrige a la main"
+ },
+ {
+  "nom": "Gleipnir",
+  "malId": 93519,
+  "titre": "Gleipnir",
+  "tomes": 14,
+  "enCours": false,
+  "membres": 553120
+ },
+ {
+  "nom": "Sakamoto Days",
+  "malId": 131334,
+  "titre": "Sakamoto Days",
+  "tomes": 31,
+  "enCours": false,
+  "membres": 551040
+ },
+ {
+  "nom": "My Dearest Self with Malice Aforethought",
+  "malId": 115746,
+  "titre": "Shinai naru Boku e Satsui wo Komete",
+  "tomes": 11,
+  "enCours": false,
+  "membres": 549207
+ },
+ {
+  "nom": "Asobi Asobase",
+  "malId": 99678,
+  "titre": "Asobi Asobase",
+  "tomes": 15,
+  "enCours": false,
+  "membres": 548555
+ },
+ {
+  "nom": "Blue Period",
+  "malId": 107931,
+  "titre": "Blue Period",
+  "tomes": 19,
+  "enCours": true,
+  "membres": 543587,
+  "muTitre": "Blue Period.",
+  "muStatut": "19 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Uzaki-chan",
+  "malId": 114417,
+  "titre": "Uzaki-chan wa Asobitai!",
+  "tomes": 14,
+  "enCours": true,
+  "membres": 542823,
+  "muTitre": "Uzaki-chan wa Asobitai!",
+  "muStatut": "14 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Aho Girl",
+  "malId": 47102,
+  "titre": "Aho Girl",
+  "tomes": 12,
+  "enCours": false,
+  "membres": 540982
+ },
+ {
+  "nom": "Tomo-chan",
+  "malId": 92149,
+  "titre": "Tomo-chan wa Onnanoko!",
+  "tomes": 8,
+  "enCours": false,
+  "membres": 539083
+ },
+ {
+  "nom": "Houseki no Kuni",
+  "malId": 44489,
+  "titre": "Houseki no Kuni",
+  "tomes": 13,
+  "enCours": false,
+  "membres": 533451
+ },
+ {
+  "nom": "Inu x Boku SS",
+  "malId": 17207,
+  "titre": "Inu x Boku SS",
+  "tomes": 11,
+  "enCours": false,
+  "membres": 533267
+ },
+ {
+  "nom": "Usagi Drop",
+  "malId": 3468,
+  "titre": "Usagi Drop",
+  "tomes": 10,
+  "enCours": false,
+  "membres": 531799
+ },
+ {
+  "nom": "Rurouni Kenshin",
+  "malId": 22,
+  "titre": "Rurouni Kenshin: Meiji Kenkaku Romantan",
+  "tomes": 28,
+  "enCours": false,
+  "membres": 531069
+ },
+ {
+  "nom": "Magi",
+  "malId": 14790,
+  "titre": "Magi",
+  "tomes": 37,
+  "enCours": false,
+  "membres": 525913,
+  "corrige": "le releve avait pris le spin-off Sinbad no Bouken (19)"
+ },
+ {
+  "nom": "Chihayafuru",
+  "malId": 13245,
+  "titre": "Chihayafuru",
+  "tomes": 50,
+  "enCours": false,
+  "membres": 505593
+ },
+ {
+  "nom": "Kono Oto Tomare!",
+  "malId": 45143,
+  "titre": "Kono Oto Tomare!",
+  "tomes": 34,
+  "enCours": true,
+  "membres": 497151,
+  "muTitre": "Kono Oto Tomare!",
+  "muStatut": "34 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Cardcaptor Sakura",
+  "malId": 106,
+  "titre": "Cardcaptor Sakura",
+  "tomes": 12,
+  "enCours": false,
+  "membres": 495170
+ },
+ {
+  "nom": "Undead Unluck",
+  "malId": 123956,
+  "titre": "Undead Unluck",
+  "tomes": 27,
+  "enCours": false,
+  "membres": 487107
+ },
+ {
+  "nom": "Hokuto no Ken",
+  "malId": 1149,
+  "titre": "Hokuto no Ken",
+  "tomes": 27,
+  "enCours": false,
+  "membres": 476550
+ },
+ {
+  "nom": "Yugioh",
+  "malId": 54,
+  "titre": "Yu☆Gi☆Oh!",
+  "tomes": 38,
+  "enCours": false,
+  "membres": 437009
+ },
+ {
+  "nom": "Ao Ashi",
+  "malId": 102256,
+  "titre": "Ao Ashi",
+  "tomes": 40,
+  "enCours": false,
+  "membres": 430173
+ },
+ {
+  "nom": "Gantz",
+  "malId": 564,
+  "titre": "Gantz",
+  "tomes": 37,
+  "enCours": false,
+  "membres": 391235
+ },
+ {
+  "nom": "Shaman King",
+  "malId": 50,
+  "titre": "Shaman King",
+  "tomes": 32,
+  "enCours": false,
+  "membres": 388841
+ },
+ {
+  "nom": "Beck",
+  "malId": 145,
+  "titre": "Beck",
+  "tomes": 34,
+  "enCours": false,
+  "membres": 385161
+ },
+ {
+  "nom": "School Rumble",
+  "malId": 160,
+  "titre": "School Rumble",
+  "tomes": 22,
+  "enCours": false,
+  "membres": 349226
+ },
+ {
+  "nom": "Slam Dunk",
+  "malId": 51,
+  "titre": "Slam Dunk",
+  "tomes": 31,
+  "enCours": false,
+  "membres": 345783
+ },
+ {
+  "nom": "Bokutachi ga Yarimashita",
+  "malId": 94919,
+  "titre": "Bokutachi ga Yarimashita",
+  "tomes": 9,
+  "enCours": false,
+  "membres": 335448
+ },
+ {
+  "nom": "Ranma 1/2",
+  "malId": 23,
+  "titre": "Ranma ½",
+  "tomes": 38,
+  "enCours": false,
+  "membres": 289509
+ },
+ {
+  "nom": "Planetes",
+  "malId": 481,
+  "titre": "Planetes",
+  "tomes": 4,
+  "enCours": false,
+  "membres": 287898
+ },
+ {
+  "nom": "Medaka Box",
+  "malId": 13949,
+  "titre": "Medaka Box",
+  "tomes": 22,
+  "enCours": false,
+  "membres": 282829
+ },
+ {
+  "nom": "Kingdom",
+  "malId": 16765,
+  "titre": "Kingdom",
+  "tomes": 80,
+  "enCours": true,
+  "membres": 270387,
+  "muTitre": "Kingdom",
+  "muStatut": "80 Volumes (Ongoing)"
+ },
+ {
+  "nom": "Saint Seiya",
+  "malId": 1045,
+  "titre": "Saint Seiya",
+  "tomes": 28,
+  "enCours": false,
+  "membres": 208400
+ },
+ {
+  "nom": "Prince of Tennis",
+  "malId": 49,
+  "titre": "Tennis no Oujisama",
+  "tomes": 42,
+  "enCours": false,
+  "membres": 200313
+ },
+ {
+  "nom": "Eyeshield 21",
+  "malId": 43,
+  "titre": "Eyeshield 21",
+  "tomes": 37,
+  "enCours": false,
+  "membres": 198388
+ },
+ {
+  "nom": "Genshiken",
+  "malId": 348,
+  "titre": "Genshiken",
+  "tomes": 21,
+  "enCours": false,
+  "membres": 196760
+ },
+ {
+  "nom": "Ikkitousen",
+  "malId": 372,
+  "titre": "Ikkitousen",
+  "tomes": 24,
+  "enCours": false,
+  "membres": 179515
+ },
+ {
+  "nom": "Baki",
+  "malId": 11425,
+  "titre": "Grappler Baki",
+  "tomes": 42,
+  "enCours": false,
+  "membres": 171742
+ },
+ {
+  "nom": "Tokyo Mew Mew",
+  "malId": 554,
+  "titre": "Tokyo Mew Mew",
+  "tomes": 7,
+  "enCours": false,
+  "membres": 170974
+ },
+ {
+  "nom": "Toriko",
+  "malId": 7887,
+  "titre": "Toriko",
+  "tomes": 43,
+  "enCours": false,
+  "membres": 142967
+ }
+]

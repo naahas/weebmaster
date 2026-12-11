@@ -50,12 +50,13 @@
          ⚠️ La page préparée sait finir la coupe : voir « LA PAGE PRÉ-RENDUE »
          dans transition-page.js. Safari et Firefox ignorent ce bloc ; ils ont
          un simple préchargement au survol, posé dans le même fichier.
-         ⚠️ Pas la boutique : fermée en production, elle redirige. -->
+         ⚠️ Pas la boutique : fermée en production, elle redirige.
+         ⚠️ Plus /classement ni /rangs (11 déc. 2026) : ils s ouvrent dans un cadre
+         sur l accueil, préparé au survol par app.js (`preparerInterne`). -->
     <script type="speculationrules">
     {
       "prerender": [{
         "where": { "or": [
-          { "href_matches": "/classement" }, { "href_matches": "/rangs" },
           { "href_matches": "/regles" }, { "href_matches": "/signaler" },
           { "href_matches": "/conditions" }, { "href_matches": "/confidentialite" }
         ] },
@@ -3635,7 +3636,9 @@
                                      sous le doigt pendant qu'on règle le salon, et
                                      l'hôte y lirait une panne. Elle dit alors ce que
                                      l'axe compare, ce qui n'est pas rien. -->
-                                <div class="v2-set" data-info="clash-sous-theme">
+                                <!-- ⚠️ REVIREMENT (Adem, 11 déc. 2026) : elle ne paraît
+                                     qu'à partir de DEUX choix — seul Popularité la montre. -->
+                                <div class="v2-set" data-info="clash-sous-theme" v-if="clashSousThemes.length >= 2">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>
                                     <span class="v2-set-label">Sous-thème</span>
                                     <span class="v2-set-value">{{ clashNomDuSousTheme }}</span>

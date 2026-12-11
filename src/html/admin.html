@@ -429,6 +429,8 @@ tbody tr.part { opacity: 0; transition: opacity .2s; }
 }
 .sous-mode[data-b="lives"]  { color: #ff7a85; border-color: rgba(255,122,133,.35); }
 .sous-mode[data-b="points"] { color: #fbbf24; border-color: rgba(251,191,36,.35); }
+.sous-mode[data-b="survie"]   { color: #ff7a85; border-color: rgba(255,122,133,.35); }
+.sous-mode[data-b="marathon"] { color: #7dd3fc; border-color: rgba(125,211,252,.35); }
 .etiq[data-m="bombanime"] { background: rgba(251,191,36,.13); color: var(--or); }
 .etiq[data-m="rush"]      { background: rgba(52,211,153,.13); color: var(--vert); }
 .etiq[data-m="collect"]   { background: rgba(244,114,182,.13); color: var(--rose); }
@@ -2466,7 +2468,7 @@ const DECORS_DIVE = { ocean: 'Océan', gouffre: 'Gouffre', cosmos: 'Cosmos', abi
 // filtre ajouté côté serveur s'affiche brut ici au lieu de disparaître.
 const FILTRES_CLASH = { tout: 'Tout', protagonistes: 'Protagonistes' };
 // 🎯 Les axes comparés, seconde écriture pour la même raison exactement.
-const THEMES_CLASH = { fans: 'Popularité', episodes: 'Épisodes' };
+const THEMES_CLASH = { fans: 'Popularité', episodes: 'Épisodes', tomes: 'Tomes' };
 
 // ⚠️ TOUT ce que la partie a enregistré, et rien de plus. Les valeurs sont
 // brutes en base — le libellé se fabrique ICI : un texte figé à
@@ -2557,10 +2559,20 @@ function lignesReglages(p) {
         // série n'y figure pas.
         // 🎯 « Thème » EN PREMIER : c'est celui qui écarte le plus de parties,
         // et le seul dont la valeur change ce que le nombre veut dire.
+        met('Mode', g.mode, v => v === 'survie' ? 'Survie' : 'Marathon');
+        if (g.mode === 'survie') met('Vies', g.vies, v => String(v));
+        else if (g.mode) met('Duels', g.nbDuels, v => +v ? String(v) : '∞');
         met('Thème', g.theme, v => THEMES_CLASH[v] || v);
         met('Filtre', g.filtre, v => FILTRES_CLASH[v] || v);
-        met('Nouvelles cartes', g.sousMode, v => v === 'nouveaux' ? 'oui' : 'non');
-        met('Montée', g.montee, oui);
+        // ⚠️ En Survie, nouvelles cartes, montée et chrono valent TOUJOURS oui
+        // (forcés par le moteur, absents du tiroir) : le champ enregistré est
+        // la valeur du Marathon gardée de côté, l'afficher mentirait.
+        if (g.mode !== 'survie') {
+            met('Nouvelles cartes', g.sousMode, v => v === 'nouveaux' ? 'oui' : 'non');
+            met('Montée', g.montee, oui);
+            met('Chrono', g.chrono, oui);
+        }
+        if (g.mode) met('Arène', g.mode === 'survie' || g.communs ? 'en commun' : 'chacun son rythme');
     }
     if (g.hote) L.push(['Hôte', g.hote]);
 
@@ -2575,6 +2587,14 @@ function lignesReglages(p) {
 // comme « ni l'un ni l'autre ».
 function sousMode(p, k) {
     const g = p.reglages;
+    // ⚔️ Clash : Marathon ou Survie À CÔTÉ DE L'ÉTIQUETTE (Adem, 11 déc. 2026),
+    // comme le barème du quiz. ⚠️ Rien pour une partie d'avant le 10 déc. :
+    // elle ne porte pas `mode`, et un vide vaut « on ne sait pas ».
+    if (k === 'clash' && g && g.mode) {
+        const t = g.mode === 'survie' ? 'Survie'
+            : 'Marathon · ' + (+g.nbDuels ? g.nbDuels + ' duels' : '∞');
+        return '<span class="sous-mode" data-b="' + ech(g.mode) + '">' + ech(t) + '</span>';
+    }
     if (k !== 'classic' || !g) return '';
     const morceaux = [];
     if (g.bareme) morceaux.push(BAREMES[g.bareme] || g.bareme);

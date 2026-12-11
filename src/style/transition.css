@@ -274,3 +274,23 @@
     padding: 0.22rem 1.5rem;
     clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
 }
+
+/* 🪟 Classement et rangs, ouverts DANS l'accueil (11 déc. 2026, voir
+   `ouvrirInterne` dans app.js). Le cadre reste dans la page une fois chargé,
+   caché et non retiré : rouvert, il n'a rien à recharger. `visibility` et non
+   `display: none` — une page masquée ainsi continue de se mettre en page et de
+   charger ses polices, elle est prête au clic. Juste SOUS la coupe (880).
+   ⚠️ Sélecteur lourd exprès : une règle de home.css le repassait en
+   `position: relative`, et le cadre tombait SOUS l écran sans rien dire. */
+html body iframe.sm-cadre {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    z-index: 870;
+    background: #0a0a0a;
+    visibility: hidden;
+    pointer-events: none;
+}
+html body iframe.sm-cadre.vu { visibility: visible; pointer-events: auto; }

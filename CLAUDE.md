@@ -633,6 +633,39 @@ quatre pages légales, qui n'avaient d'ailleurs **ni l'un ni l'autre** — on qu
 la lame et l'on tombait sur un écran nu, la moitié d'arrivée attendant un relais que personne ne
 venait prendre.
 
+## 🪟 Classement et rangs s'ouvrent DANS l'accueil (11 déc. 2026)
+
+Demandé par Adem : la coupe vers /classement et /rangs restait hachée — deux moitiés jouées sur
+deux documents, et le retour rechargeait tout l'accueil (Vue, socket, polices). Depuis, depuis
+l'accueil, les deux pages s'ouvrent dans un **`<iframe class="sm-cadre">` plein écran** posé
+sur la page (`ouvrirInterne` / `fermerInterne` / `brancherPagesInternes`, app.js, table
+`PAGES_INTERNES`). La coupe est jouée EN ENTIER par `frapper`, qui tient la couverture tant
+que le cadre charge.
+· **Un cadre et non un portage** : les deux pages gardent leur feuille et leur script.
+  Elles restent de vrais documents : tapées dans la barre, en favori ou rafraîchies, elles
+  s'ouvrent seules comme avant.
+· **L'adresse suit** (`pushState`) : Retour du navigateur referme (`popstate`), Avant rouvre.
+  « Retour au jeu » fait un `history.back()` quand on vient de l'accueil.
+· **La page dans le cadre ne navigue jamais** : `transition-page.js` détecte `DANS_CADRE`,
+  n'y joue ni moitié d'arrivée ni préchauffage, et remonte chaque lien interne par
+  `postMessage({ sm: 'aller' })`. L'accueil décide : `/` referme, classement/rangs
+  échangent le cadre, le reste (règles, signaler…) est une vraie navigation.
+· Les liens du pied de page (sans `@click`) passent par `window.smPageInterne`.
+· ⚠️⚠️ **PRÉCHARGÉ EN TEMPS MORT, SUR LE HUB** (`prechargerPagesInternes`, 2,5 s après le
+  chargement puis à chaque retour sur le hub). Mesuré : charger le classement coûte **une seule
+  tâche de ~780 ms** (sa première mise en page) — et un cadre de même origine tourne sur le
+  **même fil** que l'accueil. Chargé au survol, ce bloc tombait PENDANT la coupe : « fluide
+  une fois sur sept ». Préchargé, l'ouverture ne coûte plus qu'une tâche de 57 ms. **Jamais en
+  salon** : un gel de 800 ms en pleine manche serait pire. D'où le **cache de 30 s sur
+  `/api/classement`** (server.js) : sans lui, chaque visiteur de l'accueil coûtait une requête.
+· La couverture attend que la page soit **peinte** — son signal `smPagePrete` (transition-page.js),
+  données comprises —, puis **deux images de plus**, pour que la première peinture tombe dessous.
+· Une fois chargé, le cadre n'est **jamais rechargé** : rouvert après deux minutes
+  (`CADRE_PERIME_MS`), le classement relit ses données (message `rafraichir`).
+  Classement et rangs sont sortis des règles de spéculation.
+⚠️ Le sélecteur CSS est lourd exprès (`html body iframe.sm-cadre`, transition.css) : une
+règle de home.css le repassait en `position: relative` et le cadre tombait SOUS l'écran.
+
 ## « Déjà ouvert ailleurs » — le verrou d'onglet, et pourquoi il restait coincé
 
 `initTabGuard` ouvre un `BroadcastChannel('shonenmaster')` : un onglet joue, les autres attendent,
@@ -1205,8 +1238,18 @@ plus bas.
 
 | thème | nom UI | ce qu'on compare | données | images |
 |---|---|---|---|---|
-| `fans` | Popularité | favoris MyAnimeList | `clash-favoris.json` — **1 362 personnages sur 154 séries** | `src/img/rushpic/` |
+| `fans` | Popularité | favoris MyAnimeList | `clash-favoris.json` — **1 573 personnages sur 294 séries (+138 choisis par Adem le 11 déc. 2026 sur `/prototypes-clash-persos.html`)** | `src/img/rushpic/` |
 | `episodes` | Épisodes | épisodes de **toute la franchise** | `clash-episodes.json` — **223 séries**, de 6 à 1 234 épisodes | `src/img/animepic/` |
+| `tomes` | Tomes | tomes du **manga** d'origine | `clash-tomes.json` — **245 mangas**, de 3 à 145 tomes | `src/img/mangapic/` (couvertures AniList) |
+
+📚 **L'axe Tomes** (11 déc. 2026) — seuls les animes tirés d'un MANGA (source AniList), une entrée par manga
+(Dragon Ball et Z, les deux HxH, les deux FMA fondus). `npm run clash:tomes` régénère la page de relecture
+`/prototypes/clash-tomes`. Relevé en deux temps : `scripts/clash-tomes.js` (AniList fait le lien anime → manga,
+⚠️ `related_manga` de l'API MAL revient vide) puis `scripts/clash-tomes-finir.js` (MAL pour les finis,
+**MangaUpdates pour les 46 en cours** — MAL leur met 0 —, et les couvertures). ⚠️ La recherche MangaUpdates peut
+tomber sur la mauvaise œuvre : Yuru Camp sortait à 3 (« Yuru Yuru »), corrigé à la main (`corrige`). ⚠️ Un manga
+en cours BOUGE : son compte est celui du relevé. GT reste hors axe (anime original). **+65 mangas choisis par Adem** sur `/prototypes/clash-tomes-candidats` (`scripts/clash-tomes-candidats.js`), poids = lecteurs MAL du manga × 9 (rapport médian anime/manga). ⚠️ **JoJo est découpé PAR PARTIE** (Phantom Blood 5, Battle Tendency 7… JoJolion 27) : l entrée « toutes parties » (138) ferait doublon. Les mangas en pause (Vagabond, Dragon Ball Super, Berserk) prennent leur dernier tome paru.
+Sur `/admin`, une partie de Clash porte désormais **Marathon · N / Survie** à côté de son étiquette.
 
 ⚠️⚠️ **`valeur` ET `poids` SONT DEUX CHOSES, et les confondre casse le tirage en silence.**
 `valeur` est ce qu'on COMPARE ; `poids` est ce qui ORDONNE le vivier, c'est-à-dire la notoriété
@@ -1270,8 +1313,8 @@ qui suit, il porte encore ceux de l'axe d'avant et la ligne clignoterait.
 **jamais l'inverse** — le premier remet le filtre à « tout », donc il effacerait le second.
 ℹ️ **Pas de compte sous les options** (Adem, même jour) : le nombre de têtes ne se décide
 pas depuis le tiroir.
-ℹ️ **La ligne reste affichée même à un seul choix** (Épisodes n'a que « Anime »). La cacher
-selon l'axe la ferait apparaître et disparaître sous le doigt pendant qu'on règle le salon.
+⚠️ **La ligne ne paraît qu'à partir de DEUX choix** (Adem, 11 déc. 2026 — revirement : elle restait
+affichée à un seul choix, Épisodes et Tomes n'ayant que « Anime » / « Manga »). Seul Popularité la montre.
 ℹ️ **Aucune bulle d'info sur « Thème » ni sur « Chrono »** depuis le 10 déc. 2026 (Adem). Celle
 de « Thème » rappelait que seul Marathon ∞ en Popularité · Tout compte au classement.
 
@@ -2486,6 +2529,8 @@ fin, ni les seuils.
 ⚠️ **Et les deux états s'annoncent au démarrage**, comme `XP_SANS_LIMITES` : « ma partie
 n'apparaît pas dans `/admin` » doit trouver sa réponse là, pas au bout d'une demi-heure.
 Chaque partie non écrite se dit aussi en une ligne (`🧪 Rush a 2 joueur(s) — PAS enregistree`).
+
+🙈 **Les parties HÉBERGÉES PAR ADEM n'entrent pas non plus dans `game_history`, même en production** (11 déc. 2026) — `HOTES_SANS_HISTORIQUE` (naahas, nahass, slayer, sans casse), reconnu au pseudo de l'hôte relevé par `reglagesDeLaPartie`. ⚠️ Seul le panneau est concerné : XP et `parties_jouees` (classement) suivent leur cours. Les 79 anciennes ont été supprimées le même jour.
 
 **`HISTORIQUE_LOCAL=1` remet l'écriture hors production**, et deux suites en ont besoin :
 `npm run test:panneau` (qui vérifie justement qu'une partie à deux entre en base) et le

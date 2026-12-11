@@ -739,7 +739,7 @@ function choisirOnglet(type) {
         ongl[i].setAttribute('aria-selected', String(ongl[i].dataset.type === type));
     }
     peindreFiltres();
-    charger();
+    return charger();
 }
 
 document.querySelector('.c-onglets').addEventListener('click', function (e) {
@@ -763,8 +763,19 @@ $('filtres').addEventListener('click', function (e) {
     charger();
 });
 
-choisirOnglet('rang');
-chargerRecentes();
+// 🪟 L'accueil rouvre le cadre après un moment : il demande des données
+// fraîches plutôt que de recharger toute la page.
+window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.sm !== 'rafraichir') return;
+    Promise.all([charger(), chargerRecentes()]).then(function () {
+        if (window.smPagePrete) window.smPagePrete();
+    }, function () { if (window.smPagePrete) window.smPagePrete(); });
+});
+// 🪟 Dans le cadre de l'accueil, on dit quand la page est PEINTE : la coupe
+// de l'accueil attend ce signal pour se rouvrir (voir transition-page.js).
+Promise.all([choisirOnglet('rang'), chargerRecentes()]).then(function () {
+    if (window.smPagePrete) window.smPagePrete();
+}, function () { if (window.smPagePrete) window.smPagePrete(); });
 })();
 </script>
 </body>

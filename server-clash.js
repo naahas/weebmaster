@@ -110,6 +110,32 @@ const THEMES = {
             malId: s.malId,
         }),
     },
+    // 📚 Le nombre de TOMES du manga (11 déc. 2026). Une entrée par MANGA, pas
+    // par anime : Dragon Ball et Dragon Ball Z adaptent le même. Seuls les
+    // animes tirés d'un manga y sont — un light novel ou un jeu n'a pas de
+    // « tomes » que quelqu'un ait en tête. Relevé par `clash-tomes.js` puis
+    // `clash-tomes-finir.js` : MAL pour les mangas finis, MangaUpdates pour
+    // ceux EN COURS (MAL leur met 0).
+    // ⚠️ Les images sont les COUVERTURES du manga (AniList), dans
+    // `src/img/mangapic/` — pas les jaquettes d'anime (Adem).
+    // ⚠️ Un manga en cours BOUGE : son compte est celui du jour du relevé.
+    tomes: {
+        nom: 'Tomes',
+        unite: 'TOMES',
+        question: 'Quel manga a le plus de tomes ?',
+        fichier: 'clash-tomes.json',
+        entrees: (brut) => brut,
+        garde: (s) => s && s.tomes > 0,
+        carte: (s) => ({
+            id: 't-' + identifiant(s.nom),
+            nom: s.nom,
+            soustitre: '',
+            img: '/mangapic/' + identifiant(s.nom) + '.webp',
+            valeur: s.tomes,
+            poids: s.membres || 0,
+            malId: s.malId,
+        }),
+    },
 };
 
 // Le même calcul que le nom de fichier des jaquettes. Les deux doivent rester
@@ -183,6 +209,9 @@ const FILTRES = {
         // axe ; « Tout » y aurait répondu à une question que personne ne
         // pose, là où « Anime » dit ce qu'on compare.
         tout: { nom: 'Anime', garde: null },
+    },
+    tomes: {
+        tout: { nom: 'Manga', garde: null },
     },
 };
 

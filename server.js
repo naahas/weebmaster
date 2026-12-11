@@ -1170,6 +1170,7 @@ function reglagesDeLaPartie(gameState) {
 // besoin — il verifie justement qu une partie a deux entre en base.
 const SANS_HISTORIQUE = process.env.NODE_ENV !== 'production'
     && process.env.HISTORIQUE_LOCAL !== '1';
+const HOTES_SANS_HISTORIQUE = new Set(['naahas', 'nahass', 'slayer']);
 
 // ⚠️ `gagnants` est une liste de **playerId**, jamais de pseudos. Deux
 // joueurs peuvent porter le meme pseudo dans un salon — rien ne l interdit —
@@ -1223,6 +1224,18 @@ async function recordFinishedGame({ mode, playersCount, winnerName, duration, ga
     if (SANS_HISTORIQUE) {
         console.log(`🧪 ${entry.modeLabel} a ${entry.playersCount} joueur(s) — PAS enregistree `
             + '(mise au point). `HISTORIQUE_LOCAL=1` pour l ecrire en base.');
+        return;
+    }
+
+    // 🙈 Les parties dont l HOTE est Adem n entrent pas dans le panneau
+    // (demande du 11 dec. 2026) : ce sont ses essais et ses streams, elles
+    // noyaient les vraies. Reconnu au PSEUDO de l hote, sans casse — un
+    // inconnu qui prendrait l un de ces pseudos sortirait donc aussi de
+    // l historique, ce qui est sans gravite. ⚠️ Seul `game_history` est
+    // coupe : l XP et le classement (`parties_jouees`) suivent leur cours.
+    const hote = entry.reglages && entry.reglages.hote;
+    if (hote && HOTES_SANS_HISTORIQUE.has(String(hote).trim().toLowerCase())) {
+        console.log(`🙈 ${entry.modeLabel} hebergee par ${hote} — pas dans l historique.`);
         return;
     }
 
@@ -4274,6 +4287,17 @@ app.get('/prototypes/clash-personnages', (req, res) => {
 // ⚠️ Elle existe pour RELIRE les nombres : chaque carte ouvre sa fiche MAL, et
 // le titre MAL s affiche sous le nom quand ils different — c est ce qui revele
 // qu on a releve la mauvaise oeuvre. Quatre erreurs ont ete trouvees comme ca.
+// 📚 L axe des tomes : la page de relecture, `npm run clash:tomes`.
+// 🎵 Les candidats du futur thème Openings : `node scripts/clash-openings-candidats.js`.
+app.get('/prototypes/clash-openings-candidats', (req, res) => {
+    res.sendFile(__dirname + '/clash-openings-candidats.html');
+});
+app.get('/prototypes/clash-tomes-candidats', (req, res) => {
+    res.sendFile(__dirname + '/clash-tomes-candidats.html');
+});
+app.get('/prototypes/clash-tomes', (req, res) => {
+    res.sendFile(__dirname + '/clash-tomes.html');
+});
 app.get('/prototypes/clash-episodes', (req, res) => {
     res.sendFile(__dirname + '/clash-episodes.html');
 });
@@ -5004,6 +5028,25 @@ function classementDeDemo(type) {
     });
 }
 
+// 🗃️ Trente secondes de cache par adresse (11 déc. 2026). L'accueil précharge
+// désormais le classement en temps mort (cadre, voir `ouvrirInterne` dans
+// app.js) : sans ce cache, chaque visiteur de l'accueil aurait coûté une
+// requête de plus à la base, qu'il ouvre le classement ou non.
+const classementCache = new Map();
+app.get('/api/classement', (req, res, next) => {
+    const cle = req.originalUrl;
+    const c = classementCache.get(cle);
+    if (c && Date.now() - c.t < 30000) return res.json(c.data);
+    const json = res.json.bind(res);
+    res.json = (data) => {
+        if (res.statusCode === 200) {
+            if (classementCache.size > 200) classementCache.clear();
+            classementCache.set(cle, { t: Date.now(), data });
+        }
+        return json(data);
+    };
+    next();
+});
 app.get('/api/classement', async (req, res) => {
     if (req.query.demo && process.env.NODE_ENV !== 'production') {
         const t = String(req.query.type || 'rang');

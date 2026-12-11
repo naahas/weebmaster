@@ -658,6 +658,18 @@ const APERCUS = {
 const FRAPPE_DUREE = 820;
 const FRAPPE_MILIEU = 380;
 
+// 🪟 Les pages qui s'ouvrent DANS l'accueil, sans rechargement (11 déc. 2026).
+// Voir `ouvrirInterne`. Le kanji et le nom sont ceux du carton de la coupe.
+const PAGES_INTERNES = {
+    '/classement': { kj: '位', nom: 'Classement' },
+    '/rangs': { kj: '段', nom: 'Rangs' },
+};
+// Au-delà, une page rouverte RAFRAÎCHIT ses données (le classement a pu bouger,
+// une partie finie entre-temps). Jamais un rechargement du document : mesuré,
+// sa première mise en page coûte ~800 ms d'un seul bloc, sur le fil de
+// l'accueil — c'est exactement ce qui faisait saccader la coupe.
+const CADRE_PERIME_MS = 120000;
+
 // ════════════════════════════════════════════════════════════════
 // 🔊 LE SON — le moteur a DEMENAGE dans src/script/son.js
 // ════════════════════════════════════════════════════════════════
@@ -2544,6 +2556,7 @@ createApp({
     },
 
     async mounted() {
+        this.brancherPagesInternes();
         // 📰 L'annonce attend que l'accueil soit posé (et sa coupe d'arrivée jouée)
         // ⚠️ DEUX PORTES POUR LA REVOIR, demandées par Adem le 6 déc. 2026 :
         // ·  Alt + Maj + N (« nouveautés ») sur ordinateur, ignoré dans un champ ;
@@ -3206,6 +3219,20 @@ createApp({
 
         surHub() {
             return this.surAccueil && this.homeScreen === 'hub';
+        },
+
+        // 🔊 LE BOUTON SON DE BOMBANIME NE VAUT QUE POUR BOMBANIME (11 déc. 2026).
+        // `soundMuted` et `soundVolume` sont enregistrés, et tous les modes les
+        // lisaient — alors que le seul bouton qui les change vit dans BombAnime.
+        // Couper le son là-bas rendait donc Clash muet, sans aucun moyen de le
+        // rallumer ailleurs (signalé par Adem). Hors BombAnime : son allumé, à
+        // volume par défaut. Le panneau de profil (« Son », `sm-son`) est un
+        // autre interrupteur, celui des sons d'interface de son.js.
+        sonMuet() {
+            return this.lobbyMode === 'bombanime' && this.soundMuted;
+        },
+        sonVolume() {
+            return this.lobbyMode === 'bombanime' ? this.soundVolume : 50;
         },
 
         // ════════════════════════════════════════════════
@@ -5344,6 +5371,9 @@ createApp({
     },
 
     watch: {
+        // 🪟 De retour sur le hub (après une partie) : on précharge classement
+        // et rangs s'ils ne l'ont pas encore été. Voir `prechargerPagesInternes`.
+        surHub(v) { if (v) this.prechargerPagesInternes(); },
 
         // 📝 L'écran du quiz suit son état. `post` : le conteneur #qz doit
         // exister quand on l'appelle, et il naît dans le même rendu que l'état.
@@ -9025,8 +9055,8 @@ createApp({
         // `<audio>` : un son qui ignore le reglage du joueur est un son qu il
         // coupe en fermant l onglet.
         jouerSonJauge(duree) {
-            if (this.soundMuted) return;
-            const vol = Math.max(0, Math.min(1, (this.soundVolume || 0) / 100));
+            if (this.sonMuet) return;
+            const vol = Math.max(0, Math.min(1, (this.sonVolume || 0) / 100));
             if (!vol) return;
             const ctx = this._contexteAudio();
             if (!ctx) return;
@@ -10459,6 +10489,7 @@ createApp({
         allerPage(e, url, kj, titre) {
             if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button)) return;
             if (e) e.preventDefault();
+            if (PAGES_INTERNES[url]) { this.ouvrirInterne(url); return; }
             // ⚠️ LE TÉMOIN POUR LA PAGE SUIVANTE. Elle ne joue sa moitié
             // d'arrivée que si elle en trouve un — sans quoi elle le
             // ferait à CHAQUE chargement, y compris au simple
@@ -10476,6 +10507,179 @@ createApp({
                 window.location.href = url;
                 return new Promise(() => {});
             });
+        },
+
+        // ════════════════════════════════════════════════════════════════
+        // 🪟 CLASSEMENT ET RANGS, DANS L'ACCUEIL (11 déc. 2026)
+        // ════════════════════════════════════════════════════════════════
+        // Demandé par Adem : la coupe d'un document à l'autre restait
+        // hachée, parce qu'elle se jouait en DEUX moitiés sur deux pages, et
+        // que le retour rechargeait tout l'accueil (Vue, socket, polices).
+        // Les deux pages s'ouvrent maintenant dans un CADRE plein écran posé
+        // sur l'accueil : la coupe est jouée en entier par `frapper`, comme
+        // entre deux écrans, et l'accueil ne se décharge jamais.
+        // ⚠️ UN CADRE ET NON UN PORTAGE dans le gabarit : les deux pages
+        // gardent leur feuille et leur script, qui se battraient avec les
+        // onze mille lignes de home.css. Elles restent aussi de vrais
+        // documents : /classement tapé dans la barre, un favori ou un
+        // rafraîchissement les ouvrent seules, comme avant.
+        // ⚠️ L'ADRESSE SUIT (pushState), donc le bouton Retour du navigateur
+        // referme le cadre (`popstate`), et un rafraîchissement rouvre la
+        // bonne page.
+        // ⚠️ La page dans le cadre ne navigue jamais elle-même : ses liens
+        // internes remontent ici par `postMessage` (transition-page.js).
+        // La page dit « prête » (`smPagePrete`, transition-page.js), avec un
+        // filet : `delai` après le chargement, ou tout de suite si déjà chargée.
+        attendrePret(c, delai) {
+            return new Promise((ok) => {
+                let fait = false;
+                const fin = () => { if (fait) return; fait = true; window.removeEventListener('message', surMsg); ok(); };
+                const surMsg = (e) => {
+                    if (e.source === c.f.contentWindow && e.data && e.data.sm === 'pret') fin();
+                };
+                window.addEventListener('message', surMsg);
+                setTimeout(fin, delai);
+            });
+        },
+        cadreDe(url) {
+            this._cadres = this._cadres || {};
+            let c = this._cadres[url];
+            if (c) {
+                // Rouvert après deux minutes : on lui demande de relire ses
+                // données, sans recharger le document.
+                if (c.fermeA && Date.now() - c.fermeA > CADRE_PERIME_MS) {
+                    c.fermeA = 0;
+                    c.pret = c.pret.then(() => {
+                        const p = this.attendrePret(c, 1500);
+                        try { c.f.contentWindow.postMessage({ sm: 'rafraichir' }, location.origin); } catch (e) { /* rien */ }
+                        return p;
+                    });
+                }
+                return c;
+            }
+            const f = document.createElement('iframe');
+            f.className = 'sm-cadre';
+            f.title = PAGES_INTERNES[url].nom;
+            c = this._cadres[url] = { f, pret: null, fermeA: 0 };
+            document.body.appendChild(f);
+            // ⚠️ PRÊTE = CHARGÉE **ET PEINTE**. L'événement `load` part avant
+            // que la page ait reçu ses données : elle construisait alors son
+            // tableau pendant la seconde moitié de la coupe, sur le même fil
+            // que l'accueil (un cadre de même origine ne s'en sépare pas), et
+            // la coupe saccadait. On attend donc son signal `pret`
+            // (`smPagePrete`), avec un filet de 1,5 s après le chargement.
+            c.pret = new Promise((ok) => {
+                const surMsg = (e) => {
+                    if (e.source !== c.f.contentWindow || !e.data || e.data.sm !== 'pret') return;
+                    window.removeEventListener('message', surMsg);
+                    ok();
+                };
+                window.addEventListener('message', surMsg);
+                c.f.addEventListener('load', () => setTimeout(() => {
+                    window.removeEventListener('message', surMsg); ok();
+                }, 1500), { once: true });
+            });
+            c.f.src = url;
+            return c;
+        },
+        // Préparé au survol du lien : au clic, la page est déjà là.
+        preparerInterne(url) {
+            if (PAGES_INTERNES[url]) this.cadreDe(url);
+        },
+        cadreVisible() {
+            return Object.values(this._cadres || {}).find((c) => c.f.classList.contains('vu')) || null;
+        },
+        ouvrirInterne(url, histoire = true) {
+            const p = PAGES_INTERNES[url];
+            if (!p) return;
+            this.frapper(p.kj, p.nom, () => {
+                const c = this.cadreDe(url);
+                const montrer = () => {
+                    Object.values(this._cadres).forEach((x) => {
+                        if (x !== c && x.f.classList.contains('vu')) { x.f.classList.remove('vu'); x.fermeA = Date.now(); }
+                    });
+                    c.f.classList.add('vu');
+                    document.documentElement.classList.add('sm-cadre-ouvert');
+                    try { c.f.contentWindow.focus(); } catch (e) { /* rien */ }
+                    if (histoire && location.pathname !== url) {
+                        try { history.pushState({ smPage: url }, '', url); } catch (e) { /* rien */ }
+                    }
+                };
+                // La couverture tient tant que la page charge (promesse), puis
+                // DEUX IMAGES DE PLUS : la première peinture d'une page qu'on
+                // découvre coûte cher, elle doit tomber sous la couverture et
+                // non pendant que les moitiés s'écartent.
+                const deuxImages = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+                return c.pret.then(montrer, montrer).then(deuxImages);
+            });
+        },
+        fermerInterne(histoire = true) {
+            if (!this.cadreVisible()) return;
+            // Revenir d'où l'on vient plutôt que d'empiler une entrée : le
+            // `popstate` qui suit rappelle cette méthode sans historique.
+            if (histoire && history.state && history.state.smPage) { history.back(); return; }
+            this.frapper('結', 'Accueil', () => {
+                const c = this.cadreVisible();
+                if (c) { c.f.classList.remove('vu'); c.fermeA = Date.now(); }
+                document.documentElement.classList.remove('sm-cadre-ouvert');
+                if (histoire && PAGES_INTERNES[location.pathname]) {
+                    try { history.replaceState(null, '', '/'); } catch (e) { /* rien */ }
+                }
+            });
+        },
+        // ⚡ PRÉCHARGÉES EN TEMPS MORT, sur le hub seulement. Mesuré : charger
+        // le classement coûte une tâche de ~800 ms (sa première mise en page)
+        // sur le fil de l'accueil. Au survol, elle tombait PENDANT la coupe.
+        // Jamais en salon : un gel de 800 ms en pleine manche de Rush serait
+        // bien pire qu'une coupe hachée. ⚠️ /api/classement a un cache de 30 s
+        // pour ça (server.js) : sinon chaque visiteur coûtait une requête.
+        prechargerPagesInternes() {
+            if (this._prechargePrevu || (this._cadres && this._cadres['/rangs'])) return;
+            this._prechargePrevu = true;
+            const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 500));
+            setTimeout(() => idle(() => {
+                this._prechargePrevu = false;
+                if (!this.surHub || this.trans.on) return;
+                const c = this.cadreDe('/classement');
+                c.pret.then(() => setTimeout(() => idle(() => {
+                    if (this.surHub && !this.trans.on) this.cadreDe('/rangs');
+                }), 1000));
+            }), 2500);
+        },
+        brancherPagesInternes() {
+            if (document.readyState === 'complete') this.prechargerPagesInternes();
+            else window.addEventListener('load', () => this.prechargerPagesInternes(), { once: true });
+            window.addEventListener('popstate', () => {
+                const ici = location.pathname;
+                if (PAGES_INTERNES[ici]) this.ouvrirInterne(ici, false);
+                else if (this.cadreVisible()) this.fermerInterne(false);
+            });
+            window.addEventListener('message', (e) => {
+                if (e.origin !== location.origin || !e.data || e.data.sm !== 'aller') return;
+                const u = new URL(e.data.href, location.href);
+                if (u.origin !== location.origin) return;
+                if (u.pathname === '/' && !u.search) this.fermerInterne();
+                else if (PAGES_INTERNES[u.pathname]) this.ouvrirInterne(u.pathname);
+                else {
+                    // Une autre page (règles, signaler…) : vraie navigation,
+                    // avec la moitié d'arrivée de toujours.
+                    try { sessionStorage.setItem('smTransRelais', JSON.stringify({ kj: '結', nom: '' })); } catch (err) { /* rien */ }
+                    this.frapper('結', '', () => { window.location.href = u.href; return new Promise(() => {}); });
+                }
+            });
+            // ⚠️ Les liens du pied de page n'ont pas de @click : c'est
+            // transition-page.js qui les intercepte, et il nous les confie.
+            window.smPageInterne = (url) => {
+                if (!PAGES_INTERNES[url]) return false;
+                this.ouvrirInterne(url);
+                return true;
+            };
+            const survol = (e) => {
+                const a = e.target && e.target.closest && e.target.closest('a[href]');
+                if (a && a.origin === location.origin && PAGES_INTERNES[a.pathname]) this.preparerInterne(a.pathname);
+            };
+            document.addEventListener('pointerover', survol, { passive: true });
+            document.addEventListener('touchstart', survol, { passive: true });
         },
 
         // ════════════════════════════════════════════════════════════════
@@ -11496,8 +11700,8 @@ createApp({
         // `soundVolume`, comme `jouerSonJauge`. Un mode qui s'en affranchit
         // est un mode qu'on coupe au haut-parleur.
         clashTon(f, duree, type = 'sine', gain = .1, f2 = null) {
-            if (this.soundMuted) return;
-            const vol = Math.max(0, Math.min(1, (this.soundVolume || 0) / 100));
+            if (this.sonMuet) return;
+            const vol = Math.max(0, Math.min(1, (this.sonVolume || 0) / 100));
             if (!vol) return;
             const ctx = this._contexteAudio();
             if (!ctx) return;
@@ -11530,8 +11734,8 @@ createApp({
         // 👥 LES SONS DE LA FOULE (Survie). Même porte que `clashTon` :
         // sourdine et volume du site, contexte partagé.
         _clashCtx() {
-            if (this.soundMuted) return null;
-            const vol = Math.max(0, Math.min(1, (this.soundVolume || 0) / 100));
+            if (this.sonMuet) return null;
+            const vol = Math.max(0, Math.min(1, (this.sonVolume || 0) / 100));
             if (!vol) return null;
             const ctx = this._contexteAudio();
             return ctx ? { ctx, vol } : null;
@@ -18675,7 +18879,7 @@ createApp({
         },
 
         playSound(sound) {
-            if (!sound || this.soundMuted) return;
+            if (!sound || this.sonMuet) return;
             
             // Cloner un <audio> ne copie pas le son déjà décodé : le clone doit
             // le recharger, ce qui sur téléphone se paie en centaines de
@@ -18707,7 +18911,7 @@ createApp({
             }
 
             const maxVol = this.lobbyMode === 'bombanime' ? 0.45 : 0.7;
-            libre.volume = (this.soundVolume / 100) * maxVol;
+            libre.volume = (this.sonVolume / 100) * maxVol;
             try { libre.currentTime = 0; } catch (e) { /* pas encore chargé */ }
             libre.play().catch(e => console.log('Audio blocked:', e));
         },
@@ -19343,7 +19547,7 @@ createApp({
         // ── Les sons Papier : synthétisés (froissement, tampon). Le cadenas
         // (lock1.mp3) et le tic-tac restent ceux du jeu. ──
         bpSon(nom) {
-            if (this.soundMuted) return;
+            if (this.sonMuet) return;
             try {
                 if (!this._bpCtx) {
                     const c = new (window.AudioContext || window.webkitAudioContext)();
@@ -19355,7 +19559,7 @@ createApp({
                 }
                 const { c, sortie, buf } = this._bpCtx;
                 if (c.state === 'suspended') c.resume();
-                sortie.gain.value = 1.2 * (this.soundVolume / 100);
+                sortie.gain.value = 1.2 * (this.sonVolume / 100);
                 const env = (g, t, a, v, d) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
                 const ton = ({ f, f2, type = 'sine', a = .003, d = .15, v = .3, t = 0 }) => {
                     const t0 = c.currentTime + t, o = c.createOscillator(), g = c.createGain();
@@ -19525,10 +19729,10 @@ createApp({
 
         // 🔊 Démarrer le son tictac de la bombe
         startBombTicking() {
-            if (!this.tictacSound || this.soundMuted || !this.bombanime.active) return;
+            if (!this.tictacSound || this.sonMuet || !this.bombanime.active) return;
             
             const maxVol = this.bombPapier ? 0.1 : 0.18;   // 🎴 Papier : plus discret, il couvrait le passage
-            this.tictacSound.volume = (this.soundVolume / 100) * maxVol;
+            this.tictacSound.volume = (this.sonVolume / 100) * maxVol;
             this.tictacSound.playbackRate = 1.0;
             this.tictacSound.currentTime = 0;
             this.tictacSound.play().catch(e => console.log('Tictac blocked:', e));
@@ -19555,9 +19759,9 @@ createApp({
             }
             
             // Mettre à jour le volume (respecter le slider)
-            if (!this.soundMuted) {
+            if (!this.sonMuet) {
                 const maxVol = this.bombPapier ? 0.1 : 0.18;   // 🎴 Papier : plus discret, il couvrait le passage
-                this.tictacSound.volume = (this.soundVolume / 100) * maxVol;
+                this.tictacSound.volume = (this.sonVolume / 100) * maxVol;
             }
         },
         

@@ -35,6 +35,24 @@
     var DUREE = 820;
     var MILIEU = 380;
 
+    // 🪟 DANS LE CADRE DE L'ACCUEIL (11 déc. 2026) : /classement et /rangs
+    // s'ouvrent aussi dans un cadre posé sur l'accueil (`ouvrirInterne`,
+    // app.js). La coupe se joue alors LÀ-HAUT, en entier : ici on ne pose
+    // ni moitié d'arrivée, ni préchauffage, et les liens internes remontent
+    // à l'accueil au lieu de naviguer.
+    var DANS_CADRE = (function () {
+        try { return window.self !== window.top && window.parent.location.origin === location.origin; }
+        catch (e) { return false; }
+    })();
+
+    // La page dit qu'elle a fini de se peindre (données comprises) : dans le
+    // cadre, l'accueil attend ce signal avant de rouvrir sa coupe. Sans lui,
+    // la page construisait son tableau PENDANT la seconde moitié de
+    // l'animation — même fil que l'accueil, donc des images sautées.
+    window.smPagePrete = function () {
+        if (DANS_CADRE) window.parent.postMessage({ sm: 'pret' }, location.origin);
+    };
+
     var sobre = window.matchMedia &&
                 window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -128,7 +146,7 @@
     var enPrerendu = document.prerendering === true;
 
     function decouvrir() {
-        if (sobre) return;
+        if (sobre || DANS_CADRE) return;
         // Pas de témoin, pas d'arrivée : on est entré par la porte (lien
         // externe, favori, rafraîchissement), et il n'y a aucun geste à
         // finir.
@@ -182,7 +200,7 @@
     // moins TÉLÉCHARGER la page au survol (ou au toucher), une fois par
     // adresse. Le trou entre les deux moitiés rétrécit, sans disparaître.
     // Chrome ignore ce doublon : la page qu'il a déjà préparée sert d'abord.
-    var PAGES = ['/classement', '/rangs', '/regles', '/signaler', '/conditions', '/confidentialite'];
+    var PAGES = ['/regles', '/signaler', '/conditions', '/confidentialite'];
     var dejaPrecharge = {};
     function precharger(e) {
         var a = e.target && e.target.closest && e.target.closest('a[href]');
@@ -234,7 +252,7 @@
     // ⚠️ `pointer-events: none` dans la feuille : le calque réel mange
     // les clics exprès, celui-ci ne doit toucher à rien.
     function prechauffer() {
-        if (sobre || parti) return;
+        if (sobre || parti || DANS_CADRE) return;
         if (document.querySelector('.sm-trans')) return;
         var d = batir('結', 'Accueil');
         d.className = 'sm-trans prechauffe joue';
@@ -336,6 +354,17 @@
         var url = new URL(href, location.href);
         if (url.origin !== location.origin) return;
         if (url.pathname === location.pathname && url.search === location.search) return;
+
+        if (DANS_CADRE) {
+            e.preventDefault();
+            window.parent.postMessage({ sm: 'aller', href: url.href }, location.origin);
+            return;
+        }
+        // Sur l'accueil, classement et rangs s'ouvrent dans le cadre.
+        if (!url.search && typeof window.smPageInterne === 'function' && window.smPageInterne(url.pathname)) {
+            e.preventDefault();
+            return;
+        }
 
         if (sobre) return;          // le navigateur fait son travail, sans coupe
         e.preventDefault();
