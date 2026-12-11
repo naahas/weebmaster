@@ -151,6 +151,28 @@ const DECORS = [
     // conversion en rogne quatre (`crop=iw:ih-4:0:4`).
     { src: 'neofond12.webp', cls: 'f12', teinte: 'a-sinbad', meteo: 'sable',   nom: 'Sinbad',
       mini: 'minifond12.webp', serie: 'Magi' },
+    // 🌸 FANG YUAN (11 déc. 2026, nommé par Adem) — assoupi sur sa terrasse,
+    // peinture à l'encre sur papier sépia. Le sujet est À GAUCHE ; le bloc se
+    // pose sur les montagnes et la brume de droite, très claires : voile
+    // renforcé. Météo « petales » : les fleurs de prunier tombent DÉJÀ dans
+    // l'image. ⚠️ La teinte garde son nom de travail, `a-lavis` : c'est elle
+    // que `sm-fond` retient, la renommer perdrait les préférences posées.
+    { src: 'neofond13.webp', cls: 'f13', teinte: 'a-lavis', meteo: 'petales', nom: 'Fang Yuan',
+      mini: 'minifond13.webp', serie: 'Reverend Insanity' },
+    // ⚔️ SABER (11 déc. 2026) — assise sur un rocher dans une clairière en
+    // plein jour, l'épée plantée à côté. Sujet À GAUCHE ; le bloc se pose sur
+    // le sous-bois éclairé de droite : voile renforcé. Météo « sable » (Adem :
+    // « particules dorées ») : la poussière d'or dans les rayons ; les
+    // poussières de lumière flottent déjà dans les rayons de l'image.
+    { src: 'neofond14.webp', cls: 'f14', teinte: 'a-saber', meteo: 'sable',  nom: 'Saber',
+      mini: 'minifond14.webp', serie: 'Fate' },
+    // 🎩 L'ATELIER DES SORCIERS (11 déc. 2026) — la troupe de Qifrey qui
+    // descend l'escalier sous l'arbre, en plein jour. Les personnages sont À
+    // GAUCHE ; le bloc se pose sur les arches et la ville claires de droite :
+    // voile renforcé. Météo « petales » : des feuilles blanches volent déjà
+    // dans l'image.
+    { src: 'neofond15.webp', cls: 'f15', teinte: 'a-atelier', meteo: 'petales', nom: 'Coco',
+      mini: 'minifond15.webp', serie: "L'Atelier des Sorciers" },
 ];
 
 // ⚠️ LE DÉCOR SE CHOISIT AVANT LE PREMIER RENDU, et c'est pour ça que ces
@@ -679,6 +701,7 @@ const SONNENT = [
     '.sm-att-bouton', '.sm-att-copie',                              // le salon d attente
     '.v2-marque', '.v2-nav-lien', '.v2-moi-av',                     // la barre du haut
     '.ann-btn', '.ann-plus', '.ann-croix',                          // l annonce de mise a jour
+    '.jq-btn', '.jq-plus', '.jq-croix',                             // le journal (1.4) et le mot d accueil
 ].join(', ');
 
 // 🫧 LES PAVÉS DE L'ACCUEIL ONT LEUR PROPRE SON — refonte du 5 décembre
@@ -2064,6 +2087,13 @@ createApp({
             // couvrir l'écran avant qu'on ait vu ce qu'il y avait dessous.
             annonceAVoir: (() => { try { return localStorage.getItem(ANNONCE_CLEF) !== ANNONCE_VERSION; } catch (e) { return false; } })(),
             annoncePrete: false,
+            // 帰 Le mot d'accueil : un joueur qui REVIENT (pseudo déjà posé),
+            // une fois par jour. Décidé au montage, voir `mounted`.
+            retourAVoir: false,
+            retourPret: false,
+            // 🌙 Sombre par défaut (11 déc. 2026, pour voir) ; `?retour=papier`
+            // rend la version claire, `?retour` seul force l'ouverture.
+            retourNuit: true,
             // ⚔️ LA FRAPPE — la transition entre deux ecrans de l accueil.
             // `on` monte le calque, `joue` lance les animations une image
             // plus tard. Les deux sont separes pour la meme raison que dans
@@ -2522,14 +2552,39 @@ createApp({
         // comme d'habitude, et personne ne tombe dessus par hasard.
         try { if (new URLSearchParams(location.search).has('annonce')) this.annonceAVoir = true; } catch (e) { /* vieux navigateur */ }
         window.addEventListener('keydown', (e) => {
-            if (!(e.altKey && e.shiftKey && e.code === 'KeyN')) return;
+            if (!(e.altKey && e.shiftKey && (e.code === 'KeyN' || e.code === 'KeyB'))) return;
             const t = e.target;
             if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
             e.preventDefault();
+            // 帰 Alt + Maj + B (« bon retour ») rouvre le mot d'accueil.
+            if (e.code === 'KeyB') { this.annonceAVoir = false; this.retourAVoir = true; this.retourPret = true; return; }
             this.annonceAVoir = true;
             this.annoncePrete = true;
         });
         if (this.annonceAVoir) setTimeout(() => { this.annoncePrete = true; }, 1100);
+        // 帰 ⚠️ JAMAIS LE MÊME JOUR QUE LE JOURNAL : fermé, celui-ci passerait
+        // la main au mot d'accueil, et deux modales d'affilée font fermer la
+        // seconde sans la lire. Le jour du journal est donc compté comme vu.
+        try {
+            const jour = new Date().toLocaleDateString('fr-CA');
+            const revient = !!localStorage.getItem('pseudo');
+            if (revient && localStorage.getItem('sm-retour') !== jour) {
+                if (this.annonceAVoir) localStorage.setItem('sm-retour', jour);
+                else {
+                    this.retourAVoir = true;
+                    setTimeout(() => { this.retourPret = true; }, 1100);
+                }
+            }
+        } catch (e) { /* navigation privée : pas de mot d'accueil */ }
+        try {
+            const q = new URLSearchParams(location.search);
+            if (q.has('retour')) {
+                this.retourNuit = q.get('retour') !== 'papier';
+                this.annonceAVoir = false;
+                this.retourAVoir = true;
+                setTimeout(() => { this.retourPret = true; }, 600);
+            }
+        } catch (e) { /* vieux navigateur */ }
         // 🖼️ ⚠️ LES ILLUSTRATIONS DES MODES, TÉLÉCHARGÉES D'AVANCE (5 déc. 2026).
         // L'écran des modes s'ouvre sous la coupe, et c'est à ce moment-là
         // qu'il demandait ses huit portraits (200 à 500 Ko chacun) : la
@@ -3144,6 +3199,9 @@ createApp({
         // par-dessus sa question. Elle n'est marquée vue qu'à la fermeture.
         annonceAffichee() {
             return this.annonceAVoir && this.annoncePrete && this.surHub;
+        },
+        retourAffiche() {
+            return this.retourAVoir && this.retourPret && this.surHub && !this.annonceAVoir;
         },
 
         surHub() {
@@ -10343,6 +10401,15 @@ createApp({
         ouvrirAnnonce() {
             this.annoncePrete = true;
             this.annonceAVoir = true;
+        },
+        // 帰 Fermer le mot d'accueil, c'est le marquer vu pour la journée.
+        fermerRetour() {
+            this.retourAVoir = false;
+            try { localStorage.setItem('sm-retour', new Date().toLocaleDateString('fr-CA')); } catch (e) { /* tant pis */ }
+        },
+        retourSuggerer(e) {
+            this.fermerRetour();
+            this.allerPage(e, '/signaler?type=suggestion', '案', 'Proposer une idée');
         },
         annonceSignaler(e) {
             this.fermerAnnonce();

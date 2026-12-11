@@ -568,6 +568,15 @@ et porte un point rouge ; ensuite il ne garde qu'une onde lente. ⚠️ Il prend
 du coin — le solde (ou le groupe d'un invité) passe à une marge fixe. ⚠️ **Sur téléphone il vit dans le TIROIR** (« Nouveautés »,
 sous Boutique) : dans la barre, le logo centré tombait dessus. Sur le hub seulement, comme le journal.
 
+**帰 Le mot d'accueil « Bon retour »** (11 déc. 2026) — même papier que le journal (`.jq.jq-retour`) :
+idées, avatars, fonds d'écran à proposer, deux astuces, et « Proposer une idée » vers
+`/signaler?type=suggestion` (la page présélectionne le type). Pour qui a déjà un `pseudo`, **une
+fois par jour** (`sm-retour` = date locale), sur le hub. ⚠️ **Jamais le jour où le journal
+s'ouvre** : ce jour-là compte comme vu, sinon fermer l'un ouvrait l'autre.
+🌙 **Sombre par défaut** (`retourNuit`, `.jq-scene.nuit`), avec le **fond de Giyû** dans la feuille, voilé (vignette 400 px
+sur téléphone ; banc `/prototypes/retour-perso`, pose F). `?retour` ou **Alt + Maj + B** force l'ouverture, `?retour=papier` montre la
+version claire.
+
 ## Le premier clic et la première coupe — ce qui se paie une seule fois
 
 Les deux défauts avaient la même forme : **ça rate une ou deux fois, puis c'est parfait.**

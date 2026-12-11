@@ -8356,6 +8356,57 @@
         </div>
         </transition>
 
+        <!-- 帰 LE MOT D'ACCUEIL (11 déc. 2026) — un joueur qui REVIENT (il a déjà
+             un pseudo), une fois par jour (clef `sm-retour`, la date du jour),
+             sur le hub seulement, et jamais le jour où le journal de mise à
+             jour s'ouvre : deux modales d'affilée, la seconde se ferme sans
+             être lue. Même papier que le journal (`.jq`), rien de neuf à tenir. -->
+        <transition name="ann">
+        <div class="ann-voile" v-if="retourAffiche" @click.self="fermerRetour()">
+            <!-- 🌲 Le fond de Giyû en illustration de la feuille (pose F du banc
+                 /prototypes/retour-perso, retenue le 11 déc. 2026). -->
+            <div class="jq-scene" :class="{ nuit: retourNuit }" @click.self="fermerRetour()">
+            <div class="jq jq-retour" role="dialog" aria-labelledby="jq-retour-titre">
+                <button class="jq-croix" @click="fermerRetour()" aria-label="Fermer">✕</button>
+
+                <header class="jq-tete">
+                    <span class="jq-sceau" aria-hidden="true">帰</span>
+                    <div>
+                        <small>Journal de quêtes</small>
+                        <h2 id="jq-retour-titre">Bon retour, <b>{{ username || 'voyageur' }}</b></h2>
+                    </div>
+                </header>
+
+                <p class="jq-salut">Content de te revoir chez ShonenMaster. Le site se construit
+                    avec ceux qui y jouent — ta voix compte autant que tes victoires.</p>
+
+                <div class="jq-bloc">
+                    <h3 class="jq-etiq">Aide-nous à l'améliorer</h3>
+                    <div class="jq-refontes">
+                        <div class="jq-tampon" style="--mc:#ffd24a"><i aria-hidden="true">案</i><b>Idées</b><span>Un mode, un réglage, un détail qui gêne</span></div>
+                        <div class="jq-tampon" style="--mc:#f0a0b4"><i aria-hidden="true">顔</i><b>Avatars</b><span>Un personnage que tu voudrais porter</span></div>
+                        <div class="jq-tampon" style="--mc:#8fc7e8"><i aria-hidden="true">景</i><b>Fonds d'écran</b><span>Une illustration pour l'accueil</span></div>
+                    </div>
+                </div>
+
+                <div class="jq-bloc">
+                    <h3 class="jq-etiq">Bon à savoir</h3>
+                    <ul class="jq-astuces">
+                        <li class="jq-ast-bureau"><b>Change de fond</b> dans Préférences, au pied de ton profil.</li>
+                        <li><b>Invite tes amis</b> en partageant le lien du salon : le code est déjà rempli.</li>
+                    </ul>
+                </div>
+
+                <footer class="jq-pied">
+                    <p><b>Une idée en tête ?</b> Envoie-la, je lis absolument tout.</p>
+                    <a class="jq-btn" href="/signaler?type=suggestion" @click="retourSuggerer($event)">Proposer une idée</a>
+                    <button class="jq-plus" @click="fermerRetour()">C'est parti</button>
+                </footer>
+            </div>
+            </div>
+        </div>
+        </transition>
+
         <!-- 🆕 v2 — Confirmation avant de fermer le salon ou de le quitter -->
         <div class="v2-confirm-veil" v-if="confirmAction" @click.self="confirmAction = null">
             <div class="v2-confirm">

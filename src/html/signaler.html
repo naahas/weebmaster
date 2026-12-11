@@ -254,6 +254,14 @@
             };
         });
 
+        // `?type=suggestion` : le mot d'accueil de l'accueil y envoie, et
+        // arriver sur « Bug » pour proposer une idée obligeait à recliquer.
+        try {
+            const voulu = new URLSearchParams(location.search).get('type');
+            const b = voulu && document.querySelector('.f-type[data-type="' + voulu.replace(/[^a-z]/g, '') + '"]');
+            if (b) b.click();
+        } catch (e) { /* vieux navigateur */ }
+
         // Le compteur, pour qu'on voie venir la limite plutôt que de la
         // découvrir en étant coupé.
         $('message').addEventListener('input', () => {

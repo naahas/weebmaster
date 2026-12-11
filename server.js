@@ -3535,6 +3535,12 @@ app.get('/prototypes', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes.html');
 });
 
+// 帰 Le perso du mot d'accueil « Bon retour » : dix découpes, six poses,
+// et les fonds de l'accueil en illustration de fond.
+app.get('/prototypes/retour-perso', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-retour-perso.html');
+});
+
 // Le drapeau de signalement : six poses sur le vrai panneau de question.
 // 🧪 Le banc de la connexion : il ne dessine rien, il dit QUEL maillon casse.
 app.get('/prototypes/connexion', (req, res) => {
