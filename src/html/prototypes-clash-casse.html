@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clash · le son de la casse — prototypes</title>
+<link rel="icon" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<!--
+  🔊 CLASH, LE SON DE LA CARTE QUI CASSE QUAND ON A VU JUSTE (12 déc. 2026).
+  La carte perdante casse à chaque verdict. Le son grave qui descend
+  (`clashSonCasse`) disait « tu t'es trompé » même quand on avait raison ; le
+  premier remplaçant (`clashSonVerre`) sonnait « comme un bruit de bouche ».
+  Huit candidats, synthétisés comme en jeu. La case « + victoire » enchaîne
+  la petite mélodie de `clashSonGagne`, c'est ce qu'on entend en vrai.
+-->
+<style>
+:root { --encre: #111; --papier: #f2ece0; --or: #ffc94a; --verm: #d8342a; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: #0e0c09; color: var(--papier); font: 500 15px 'Rajdhani', sans-serif; padding: 40px 20px; }
+h1 { font: 400 22px 'Dela Gothic One', sans-serif; color: var(--or); margin: 0 0 6px; text-align: center; }
+p.sous { text-align: center; color: #9a9182; margin: 0 0 22px; }
+.barre { display: flex; justify-content: center; gap: 18px; margin-bottom: 26px; flex-wrap: wrap; }
+.barre label { display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; }
+.barre button { padding: 8px 16px; border: 2px solid var(--papier); background: none; color: var(--papier); font: 700 14px 'Rajdhani', sans-serif; cursor: pointer; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; max-width: 1100px; margin: 0 auto; }
+.son { background: var(--papier); color: var(--encre); padding: 16px 18px 14px; box-shadow: 6px 6px 0 #000; cursor: pointer; border: 3px solid var(--encre); text-align: left; font: inherit; transition: transform .08s; }
+.son:active { transform: translate(2px, 2px); box-shadow: 4px 4px 0 #000; }
+.son b { display: block; font: 400 17px 'Dela Gothic One', sans-serif; margin-bottom: 6px; }
+.son span { color: #5c554b; font-weight: 600; line-height: 1.3; }
+.son.ref { background: #2a241d; color: var(--papier); border-color: #444; }
+.son.ref span { color: #a89a80; }
+.son.joue { outline: 3px solid var(--or); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<h1>CLASH · LA CASSE QUAND ON A VU JUSTE</h1>
+<p class="sous">Clique une carte pour l'écouter. Les deux sombres sont les sons d'aujourd'hui, pour comparer.</p>
+<div class="barre">
+    <label><input type="checkbox" id="victoire" checked> + mélodie de victoire</label>
+    <label><input type="checkbox" id="tics"> + tics du compteur avant</label>
+</div>
+<div class="grille" id="grille"></div>
+
+<script>
+let ctx = null;
+const ac = () => (ctx = ctx || new (window.AudioContext || window.webkitAudioContext)());
+function ton(f, duree, type = 'sine', gain = .1, f2 = null, retard = 0, attaque = 0) {
+    const c = ac(), t = c.currentTime + retard, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + duree);
+    if (attaque) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + attaque); }
+    else g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(.0001, t + duree);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + duree + .02);
+}
+function bruit(duree, type, f, gain, retard = 0, f2 = null, q = 1) {
+    const c = ac(), t = c.currentTime + retard, n = Math.ceil(c.sampleRate * duree), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = b; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, t);
+    if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + duree);
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0001, t + duree);
+    s.connect(fl).connect(g).connect(c.destination); s.start(t); s.stop(t + duree);
+}
+// Un bruit « craquant » : des grains serrés, chacun très court.
+function crepite(n, duree, fMin, fMax, gain, retard = 0, q = 3) {
+    for (let i = 0; i < n; i++) bruit(.012 + Math.random() * .02, 'bandpass', fMin + Math.random() * (fMax - fMin), gain * (.5 + Math.random() * .5), retard + Math.random() * duree, null, q);
+}
+const gagne = (r = 0) => { ton(523, .18, 'triangle', .1, null, r); ton(784, .22, 'triangle', .1, null, r + .09); ton(1046, .4, 'triangle', .09, null, r + .18); };
+const tics = () => { for (let i = 0; i < 12; i++) ton(1400, .03, 'square', .025, null, i * .065); };
+
+const SONS = [
+{ nom: 'Aujourd\'hui · erreur', desc: 'La casse grave qui descend. Ce qu\'on garde quand on s\'est trompé.', ref: true,
+  jouer() { ton(220, .5, 'sawtooth', .09, 55); ton(90, .4, 'sine', .2, 40); } },
+{ nom: 'Aujourd\'hui · « bouche »', desc: 'Le verre actuel, celui qui gêne.', ref: true,
+  jouer() { bruit(.04, 'highpass', 3500, .16); for (let i = 0; i < 5; i++) bruit(.03, 'bandpass', 3000 + Math.random() * 4000, .12, .01 + i * .02 + Math.random() * .01, null, 6); ton(2600, .18, 'sine', .035, 2400); } },
+{ nom: '1 · Cristal', desc: 'Un verre fin qu\'on frappe : trois harmoniques inharmoniques qui sonnent, puis s\'éteignent. Clair, net, « propre ».',
+  jouer() { [2093, 3301, 4987, 6620].forEach((f, i) => ton(f, .9 - i * .15, 'sine', .07 - i * .012, null, 0, .002)); bruit(.03, 'highpass', 6000, .08); } },
+{ nom: '2 · Papier déchiré', desc: 'La carte est en papier (peau Pavés) : un déchirement sec, grain qui monte. Colle à la DA.',
+  jouer() { crepite(26, .22, 1200, 4500, .22, 0, 2); bruit(.22, 'bandpass', 900, .12, 0, 3500, 1.2); } },
+{ nom: '3 · Coup de lame', desc: 'Un tranchant : souffle qui monte très vite et un « ting » métallique. La carte est tranchée.',
+  jouer() { bruit(.12, 'bandpass', 1200, .22, 0, 7000, 2.5); ton(3200, .35, 'sine', .05, 3000, .07, .003); ton(4800, .25, 'sine', .025, null, .07, .003); } },
+{ nom: '4 · Éclatement doux', desc: 'Un « pop » rond, comme une bulle qui éclate : coup mat bref et petit claquement. Neutre, discret.',
+  jouer() { ton(320, .09, 'sine', .3, 120); bruit(.02, 'highpass', 2500, .2); ton(900, .05, 'triangle', .05, 600, .01); } },
+{ nom: '5 · Bois qui craque', desc: 'Une latte qui cède : craquements médium serrés sur un coup sourd. Physique, sans connotation d\'échec.',
+  jouer() { ton(140, .12, 'sine', .25, 90); crepite(14, .12, 500, 1800, .3, 0, 4); bruit(.08, 'lowpass', 900, .15); } },
+{ nom: '6 · Cartes éparpillées', desc: 'Une volée de petites cartes qui tombent sur une table : flicks de papier en cascade.',
+  jouer() { for (let i = 0; i < 9; i++) bruit(.025, 'bandpass', 2200 + Math.random() * 1500, .18, i * .028 + Math.random() * .01, null, 2.5); bruit(.06, 'lowpass', 600, .1, .26); } },
+{ nom: '7 · Verre qui se brise (vrai)', desc: 'Une vitre : impact, puis pluie d\'éclats aigus avec leurs petites résonances. Plus spectaculaire.',
+  jouer() { bruit(.05, 'highpass', 2000, .25); ton(180, .1, 'sine', .2, 90);
+    for (let i = 0; i < 10; i++) { const r = .03 + Math.random() * .35, f = 3000 + Math.random() * 5000; ton(f, .12, 'sine', .03, null, r, .001); bruit(.02, 'bandpass', f, .08, r, null, 8); } } },
+{ nom: '8 · Silence', desc: 'Aucun son de casse : seule la mélodie de victoire. L\'éclatement se voit, il n\'a pas besoin de s\'entendre.',
+  jouer() {} },
+];
+
+const grille = document.getElementById('grille');
+grille.innerHTML = SONS.map((s, i) => `<button class="son${s.ref ? ' ref' : ''}" data-i="${i}"><b>${s.nom}</b><span>${s.desc}</span></button>`).join('');
+grille.onclick = e => {
+    const b = e.target.closest('.son'); if (!b) return;
+    ac().resume();
+    document.querySelectorAll('.son').forEach(x => x.classList.remove('joue')); b.classList.add('joue');
+    const s = SONS[+b.dataset.i];
+    const avant = document.getElementById('tics').checked;
+    const go = () => { s.jouer(); if (document.getElementById('victoire').checked && !(s.ref && s.nom.includes('erreur'))) gagne(); };
+    if (avant) { tics(); setTimeout(go, 800); } else go();
+};
+</script>
+</body>
+</html>

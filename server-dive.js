@@ -108,6 +108,17 @@ function laTriche(texte) {
 function creerModule(deps) {
     const { diffuser, versJoueur, recordFinishedGame, CONFIG } = deps;
 
+    // ── Le prix d'un cran ───────────────────────────────────────────
+    // ⚠️ LE SEUL ENDROIT OÙ UN CRAN DEVIENT DES MÈTRES. `exhaustif` : la
+    // réponse vient d'une liste écrite à la main (voir `BONUS_LISTE` dans
+    // server.js). Le drapeau est posé à la saisie, d'après la question.
+    function prixPalier(palier, exhaustif) {
+        const base = CONFIG.PALIERS[palier] || 0;
+        const b = CONFIG.BONUS_LISTE;
+        if (!exhaustif || !b || palier < b.seuil) return base;
+        return Math.round((base * b.facteur + b.plus) / 5) * 5;
+    }
+
     // ── Le souffle du palier courant ────────────────────────────────
     // ⚠️ IL SE RÉDUIT, ET C'EST L'ANTI-TRICHE DU MODE. Vingt secondes
     // laissent le temps d'ouvrir un autre onglet ; dix, non. La liste est
@@ -437,6 +448,7 @@ function creerModule(deps) {
         if (!trouve) return { ok: false, raison: 'inconnue' };
 
         const clef = trouve.clefs[0];
+        const exhaustif = !!(question && question.src && question.src.type === 'main');
         // ⚠️ UNE SUGGESTION NE PAIE QUE LE MINIMUM. Signalé par Adem le
         // 5 décembre 2026 : sur « un anime de volley », la liste est courte
         // et la deuxième plus connue (Hell's Angels) valait 488 m — recopier
@@ -477,7 +489,7 @@ function creerModule(deps) {
             moi.brulees.add(clef);
             etat.dejaDites.add(clef);
             moi.reponse = { reste, palier: trouve.palier, nom: trouve.nom,
-                            poids: trouve.poids || 0, metres: trouve.metres };
+                            poids: trouve.poids || 0, metres: trouve.metres, exhaustif };
             if (moi.minuteur) clearTimeout(moi.minuteur);
             moi.minuteur = setTimeout(() => resoudrePour(gameState, playerId), 30);
             return { ok: true, nom: trouve.nom };
@@ -486,7 +498,7 @@ function creerModule(deps) {
         if (!etat.reponses.has(clef)) etat.reponses.set(clef, []);
         etat.reponses.get(clef).push({ playerId, reste, palier: trouve.palier,
                                        nom: trouve.nom, poids: trouve.poids || 0,
-                                       metres: trouve.metres });
+                                       metres: trouve.metres, exhaustif });
 
         // ⚠️ ON DIT QUE QUELQU'UN A RÉPONDU, JAMAIS QUOI. Ajouté le
         // 4 décembre 2026 : jusque-là, en tour par tour, rien ne bougeait
@@ -868,7 +880,7 @@ function creerModule(deps) {
             // concurrence : il n'y a aucune simultanéité à punir. Le palier
             // suffit — il vient de la popularité MONDIALE de la réponse,
             // donc « Luffy » rapporte déjà peu à tout le monde.
-            const base = CONFIG.PALIERS[r.palier] || 0;
+            const base = prixPalier(r.palier, r.exhaustif);
             const vitesse = 1 + CONFIG.BONUS_VITESSE * (r.reste / souffle);
             // `metres` forcé : la réponse de test vaut sa valeur pleine, sans
             // bonus de vitesse — sinon on ne saurait pas de combien on descend.
@@ -1046,7 +1058,7 @@ function creerModule(deps) {
             // partage comme le bonus. Sa clé étant unique, elle est seule
             // dans son lot de toute façon.
             const force = donneurs[0].metres;
-            const base = CONFIG.PALIERS[donneurs[0].palier] || 0;
+            const base = prixPalier(donneurs[0].palier, donneurs[0].exhaustif);
             // ⚠️ LE PARTAGE. Trois joueurs sur Luffy touchent un tiers des
             // mètres chacun. C'est ce qui punit le réflexe sans créer de
             // course : l'ordre d'arrivée ne change rien au partage.
@@ -1486,7 +1498,7 @@ function creerModule(deps) {
     // par question pour éprouver un raté. Le jeu, lui, ne l'appelle jamais
     // de l'extérieur — c'est le minuteur du joueur qui le déclenche.
     return { demarrer, saisir, resoudre, resoudrePour, terminer, classement, etatPour,
-             souffleDe, pret, avancer, quitter,
+             souffleDe, pret, avancer, quitter, prixPalier,
              // 🏁 Pour les suites seulement : c'est le seul chemin vers « il a
              // fini » qui ne demande pas de jouer quinze souffles.
              finirPour };

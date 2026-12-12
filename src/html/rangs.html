@@ -289,6 +289,12 @@
             .r-esc li, .r-esc li.sommet .r-pave::after, .r-fiche.frappe * { animation: none !important; }
             .r-pave { transition: none; }
         }
+        /* 🖥️ Au 2K (Adem, 12 déc. 2026) : même remède que le classement et le
+           journal, un `zoom` d'un bloc. La hauteur mini est divisée d'autant, sinon
+           la page zoomée dépasserait l'écran et défilerait pour rien. */
+        @media (min-width: 2000px) and (min-height: 1200px) {
+            .r-page { zoom: 1.35; min-height: calc(100vh / 1.35); }
+        }
     </style>
     <!-- ⚠️ LA MEME COUPE QUE L'ACCUEIL, PAS UNE IMITATION. La feuille
          est celle que `home.html` charge aussi.
@@ -330,6 +336,7 @@
 
         <footer class="r-pied">
             <a href="/regles">Règles</a>
+            <a href="/faq">FAQ</a>
             <a href="/conditions">Conditions d'utilisation</a>
             <a href="/confidentialite">Confidentialité</a>
             <a href="/signaler">Signaler un bug</a>

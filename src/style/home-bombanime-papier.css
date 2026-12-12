@@ -229,6 +229,11 @@
 .bp-racine .bomb-cache-titre { font: 400 13px 'Dela Gothic One', sans-serif; color: var(--encre); letter-spacing: .1em; }
 .bp-racine .bomb-cache-case { border: 2px solid var(--encre); border-radius: 0; background: var(--encre); color: var(--sur-encre); font-family: 'Dela Gothic One', sans-serif; }
 .bp-racine .bomb-cache-case.vide { background: transparent; color: transparent; }
+/* ⚠️ Trouvé : `.bomb-cache.trouve .bomb-cache-case` (home-bombanime.css) pèse
+   TROIS classes et passait devant la règle du dessus — fond or à 20 %, et les
+   lettres disparaissaient dans les deux thèmes (12 déc. 2026). Ici, l'or plein
+   et l'encre noire, lisibles sur papier comme sur nuit. */
+.bp-racine .bomb-cache.trouve .bomb-cache-case { background: var(--or); border-color: var(--encre); color: #111; box-shadow: none; }
 .bp-racine .alphabet-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: none; width: 100%; }
 .bp-racine .alphabet-letter { width: auto; height: auto; aspect-ratio: 1; clip-path: none; border: 2px solid var(--encre); background: transparent; color: var(--doux); text-shadow: none; font: 400 16px 'Dela Gothic One', sans-serif; opacity: .55; }
 .bp-racine .alphabet-letter.used { background: var(--encre); color: var(--eue); opacity: 1; }

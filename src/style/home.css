@@ -22421,6 +22421,13 @@ body.v2-sheet-open .v2-hoststop {
     letter-spacing: 0.03em;
     border-radius: 4px;
 }
+/* Les filtres du Rush, un cran plus grands (Adem, 11 déc. 2026) : à 2,1 rem
+   et 0,84 ils faisaient étiquettes plutôt que boutons. */
+.v2-room.hote .v2-set-opts.filtres-rush { min-width: 15rem; }
+/* Trois rangées : centré sur sa ligne, il recouvrait les réglages du dessus
+   (Adem, 12 déc. 2026). On le descend, il déborde surtout vers le bas. */
+.v2-set-opts.filtres-rush { top: calc(50% + 2.5rem); }
+.v2-room.hote .v2-set-opts.filtres-rush .v2-set-opt { min-height: 2.75rem; font-size: 0.98rem; }
 /* Le choix fait : à plat dans la couleur du mode, encre dessus. */
 .v2-room.hote .v2-set-opt.on { color: var(--encre); background: var(--mc); }
 .v2-room.hote .v2-switch.on {

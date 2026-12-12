@@ -264,6 +264,16 @@ let CATALOGUE = [];        // les fiches du serveur, jamais modifiées
 // sans qu'on touche à cette page. La valeur ci-dessous ne sert qu'avant la
 // première réponse de l'API.
 let PALIERS = [0, 25, 80, 200, 450, 900, 1700];
+// 📜 Le bonus des listes écrites à la main : il VOYAGE avec le catalogue
+// (`DIVE_CONFIG.BONUS_LISTE`), comme l'échelle — même calcul que
+// `prixPalier` dans server-dive.js.
+let BONUS_LISTE = null;
+function prixListe(p) {
+    const base = PALIERS[p] || 0;
+    const b = BONUS_LISTE;
+    if (!b || p < b.seuil) return base;
+    return Math.round((base * b.facteur + b.plus) / 5) * 5;
+}
 // ⚠️ LES HUIT BANDES, POUR CENT CRANS. L'échelle est passée à cent le
 // 4 décembre 2026 ; les couleurs, elles, restent huit — cent teintes ne se
 // distinguent pas, et ces bornes sont exactement les anciens paliers, donc
@@ -544,7 +554,7 @@ function carteManuelle(m, i) {
         sel.max = PALIERS.length - 1;
         sel.value = l.palier;
         const titre = () => 'Palier ' + l.palier + ' sur ' + (PALIERS.length - 1)
-            + ' : ' + (PALIERS[l.palier] || '?') + ' m'
+            + ' : ' + (prixListe(l.palier) || '?') + ' m'
             + ' — 1 = tout le monde la cite, ' + (PALIERS.length - 1) + ' = il faut avoir lu le manga';
         sel.title = titre();
         sel.oninput = () => {
@@ -754,6 +764,11 @@ function garde(q) {
     if (filtreEtat === 'normal' && !ou.normal) return false;
     if (filtreEtat === 'difficile' && !(ou.difficile && !ou.normal)) return false;
     if (filtreEtat === 'hors' && ou.difficile) return false;
+    // ⚠️ LES HORS JEU SORTENT DE LA VUE PAR DÉFAUT (Adem, 12 déc. 2026) : ni
+    // normale ni difficile, aucun salon ne les tire, et une centaine de lignes
+    // à « 0 connues » noyaient celles qu'on vient trier. Le filtre « hors jeu »
+    // les rend, pour en repêcher une en la forçant à un niveau.
+    if (filtreEtat === '' && !ou.normal && !ou.difficile) return false;
     // ⚠️ UN FILTRE POUR CE QU'ON A TRANCHÉ SOI-MÊME. Sans lui, revenir sur
     // ses décisions voudrait dire parcourir neuf cent soixante cartes à la
     // recherche des quelques-unes qu'on a forcées.
@@ -943,6 +958,7 @@ async function enregistrer() {
         if (!rep.ok) throw new Error(d.error || ('HTTP ' + rep.status));
         CATALOGUE = d.questions || [];
         if (Array.isArray(d.paliers) && d.paliers.length > 1) PALIERS = d.paliers;
+        if (d.bonusListe) BONUS_LISTE = d.bonusListe;
         const sig = CATALOGUE.length + '|' + (CATALOGUE[0] ? CATALOGUE[0].id : '');
         // Les difficultés tranchées se relisent depuis les fiches : le
         // serveur les y a déjà posées (`force`), inutile d'un second champ

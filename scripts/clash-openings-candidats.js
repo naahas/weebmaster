@@ -145,6 +145,9 @@ body.sans-ed .t.ed{display:none}
 <script>
 var CLE='clash-openings-choix';
 var choix=new Set(JSON.parse(localStorage.getItem(CLE)||'[]'));
+// Ce qui est DÉJÀ en jeu (rush-opening-choix.json) part coché : une nouvelle
+// sélection s'ajoute à l'ancienne au lieu de la remplacer.
+fetch('/prototypes/rush-opening/choix').then(function(r){return r.ok?r.json():[];}).then(function(ids){ids.forEach(function(i){choix.add(String(i));});maj();}).catch(function(){});
 function maj(){document.querySelectorAll('.t').forEach(function(t){t.classList.toggle('on',choix.has(t.dataset.id));});
  document.getElementById('nb').textContent=choix.size+' choisi'+(choix.size>1?'s':'');localStorage.setItem(CLE,JSON.stringify([...choix]));}
 var audio=new Audio();audio.volume=.6;var joueBtn=null;
@@ -152,14 +155,14 @@ var MAUVAIS=/karaoke|instrumental|music box|orgel|piano|cover|remix|8-bit|lullab
 var n=0;
 function jsonp(url){return new Promise(function(ok){var cb='dz'+(n++);window[cb]=function(d){ok(d);delete window[cb];s.remove();};var s=document.createElement('script');s.src=url+'&output=jsonp&callback='+cb;s.onerror=function(){ok(null)};document.body.appendChild(s);});}
 var net=function(s){return String(s||'').toLowerCase().replace(/[^a-z0-9\\u3040-\\u30ff\\u4e00-\\u9faf]/g,'');};
+// ⚠️ La recherche se fait CÔTÉ SERVEUR, avec la fonction du relevé : ce qu'on
+// écoute ici est ce qui passera en jeu (une chanson déjà relevée joue son
+// extrait retenu, corrections à la main comprises).
 async function trouver(t){
  if(t._dz!==undefined)return t._dz;
- var qs=['artist:"'+t.dataset.a+'" track:"'+t.dataset.ti+'"',t.dataset.q];
- for(var i=0;i<qs.length;i++){var d=await jsonp('https://api.deezer.com/search?q='+encodeURIComponent(qs[i]));
-  var l=(d&&d.data||[]).filter(function(x){return x.preview&&!MAUVAIS.test(x.title+' '+(x.album&&x.album.title||''));});
-  var bon=l.find(function(x){return net(x.artist.name).indexOf(net(t.dataset.a).slice(0,5))>=0||net(t.dataset.a).indexOf(net(x.artist.name).slice(0,5))>=0;})||l[0];
-  if(bon){t._dz=bon;return bon;}}
- t._dz=null;return null;}
+ var d=null;try{d=await (await fetch('/prototypes/rush-opening/ecouter/'+t.dataset.id)).json();}catch(e){}
+ t._dz=d&&!d.rien?{title:d.titre,artist:{name:d.artiste},preview:d.preview,_doute:d.doute,_retenu:d.retenu}:(d&&d.note?{_note:d.note}:null);
+ return t._dz;}
 document.querySelector('main').addEventListener('click',async function(e){
  var t=e.target.closest('.t');if(!t)return;
  if(e.target.classList.contains('pl')){
@@ -167,8 +170,8 @@ document.querySelector('main').addEventListener('click',async function(e){
   if(joueBtn===b){audio.pause();b.classList.remove('joue');b.textContent='▶';joueBtn=null;return;}
   if(joueBtn){joueBtn.classList.remove('joue');joueBtn.textContent='▶';}
   b.textContent='…';var dz=await trouver(t);var info=t.querySelector('.dz');
-  if(!dz){b.textContent='▶';info.textContent='Rien trouvé sur Deezer';info.classList.add('ko');return;}
-  info.textContent='Deezer : '+dz.title+' — '+dz.artist.name;
+  if(!dz||dz._note){b.textContent='▶';info.textContent=dz&&dz._note?'Écartée : '+dz._note:'Rien trouvé sur Deezer';info.classList.add('ko');return;}
+  info.textContent=(dz._retenu?'✓ en jeu — ':dz._doute?'⚠️ '+dz._doute+' différent, à vérifier — ':'')+'Deezer : '+dz.title+' — '+dz.artist.name;
   audio.src=dz.preview;audio.play();b.classList.add('joue');b.textContent='■';joueBtn=b;return;}
  var id=t.dataset.id;choix.has(id)?choix.delete(id):choix.add(id);maj();});
 audio.addEventListener('ended',function(){if(joueBtn){joueBtn.classList.remove('joue');joueBtn.textContent='▶';joueBtn=null;}});

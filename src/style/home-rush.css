@@ -1968,8 +1968,53 @@
 }
 
 /* ── Le chrono un cran plus petit et un cran plus bas (Adem, 9 déc. 2026) ──
-   −4 px sur le nombre (46 → 42 px à 16 px de racine), +3 px vers le bas. */
+   −7 px sur le nombre (46 → 39 px à 16 px de racine ; −3 de plus le 12 déc.), +3 px vers le bas. */
 @media (min-width: 601px) {
     .rush-chrono { top: calc(1.45rem + 3px); }
-    .rush-chrono-n { font-size: calc(2.875rem - 4px); }
+    .rush-chrono-n { font-size: calc(2.875rem - 7px); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   🎵 RUSH OPENING — la carte de l'extrait (src/script/rush-opening-ecran.js)
+   ═══════════════════════════════════════════════════════════════════════
+   Le cadre est celui du portrait (`.rush-carte`) : jokers, combo et rail se
+   calent dessus sans une ligne de plus. Le module pose ses calques DANS la
+   vitre ; Vue n'y touche pas. Réglage retenu au banc /prototypes/rush-opening. */
+.rush-carte.ro { box-shadow: var(--porte), var(--filet), 0 0 var(--ro-glow-r, 0px) rgba(var(--ro-glow, 232,180,74), var(--ro-glow-a, 0)); will-change: transform; }
+.rush-carte.ro .rush-vitre { position: relative; background: #000; }
+.rush-carte.ro .ro-net, .rush-carte.ro .ro-flou { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: none; }   /* pas le flottement du portrait : il écraserait l agrandissement du flou */
+.ro-flou { transform: scale(1.18); will-change: filter, transform; }
+.ro-net { opacity: 0; }
+.ro-voile { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.55) 100%); pointer-events: none; }
+.ro-note { position: absolute; inset: 0; display: grid; place-items: center; font: 400 4.2rem 'Dela Gothic One', sans-serif; color: rgba(255,255,255,.18); pointer-events: none; transition: opacity .2s; }
+.ro-revele .ro-note { opacity: 0; }
+.ro-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
+.ro-titre { position: absolute; left: 0; right: 0; bottom: 0; padding: 3.6rem .8rem .9rem; text-align: center; pointer-events: none; opacity: 0;
+    background: linear-gradient(to bottom, transparent, rgba(0,0,0,.6) 40%, rgba(0,0,0,.88)); }
+.ro-titre b { display: block; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: clamp(1.5rem, calc(var(--carte-l) / 7.5), 2.6rem); line-height: 1; letter-spacing: .03em; color: #fff;
+    text-shadow: 0 2px 0 #000, 0 0 1.4rem rgba(var(--ro-glow, 232,180,74), .6); }
+.ro-titre span { display: block; margin-top: .25rem; font-size: .8rem; color: #b8ad97; }
+.ro-titre.rate b { color: #ff7a6a; }
+.ro-titre.joker b { color: #f5c542; }
+/* L'égaliseur, de part et d'autre de la carte (centré sur elle) */
+.ro-fx { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 0; }
+.rush-scene > .rush-carte.ro { z-index: 1; }
+/* Les éclats de la validation : au-dessus du jeu, sous les voiles (900) et les modales */
+.ro-eclats { position: fixed; inset: 0; pointer-events: none; z-index: 800; }
+/* Les talismans s'écartent : l'égaliseur occupe les 6 rem à gauche de la carte */
+@media (min-width: 601px) { .rush-scene.ro .rush-jokers { right: calc(100% + 7.4rem); } }
+
+/* Les suggestions, sous la saisie */
+.ro-sugg { position: absolute; left: 0; right: 0; top: calc(100% + .35rem); z-index: 20; list-style: none; margin: 0; padding: .25rem;
+    background: rgba(14,12,9,.97); border: 1px solid color-mix(in srgb, var(--palier, #e8b44a) 40%, transparent); border-radius: .3rem; box-shadow: 0 1.1rem 2.5rem -.6rem rgba(0,0,0,.8); }
+.ro-sugg li { padding: .4rem .75rem; font-size: 1.05rem; font-weight: 600; color: #d9cfba; cursor: pointer; border-radius: .2rem; text-align: left; }
+.ro-sugg li.on, .ro-sugg li:hover { background: rgba(232,180,74,.14); color: #fff; }
+
+/* ══════════ Carte et champ un cran plus grands, au bureau (12 déc. 2026) ══════════
+   Adem : « agrandir l'image et l'input », pas sur téléphone. Le 2K garde son
+   propre plafond (bloc min-width: 2000px, plus haut), d'où la borne haute. */
+@media (min-width: 601px) and (max-width: 1999px) {
+    .rush { --carte-h: min(25rem, 48vh); }
+    .rush-input { padding: 1rem 1rem; font-size: 1.2rem; }
+    .ro-sugg li { padding: .28rem .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }

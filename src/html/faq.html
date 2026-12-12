@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Questions fréquentes — ShonenMaster</title>
+    <meta name="description"
+        content="Créer un salon, rejoindre une partie, gagner de l'XP, jouer sur téléphone ou en stream : les réponses aux questions qu'on pose le plus sur ShonenMaster.">
+    <meta name="theme-color" content="#0c0b0a">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+    <link rel="apple-touch-icon" href="/favicon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&display=swap"
+        rel="stylesheet">
+    <!-- ⚠️ LA MEME FEUILLE QUE LES QUATRE AUTRES PAGES DU PIED (regles,
+         signaler, conditions, confidentialite) : meme ossature, sommaire a
+         gauche, texte a droite. Ce qui est propre a la FAQ — les questions
+         repliables et la recherche — vit dans le bloc <style> ci-dessous. -->
+    <link rel="stylesheet" href="/legal.css">
+    <link rel="stylesheet" href="/transition.css">
+    <script src="/transition-page.js"></script>
+    <script src="/son.js"></script>
+    <style>
+        /* ══════════ LA FAQ ══════════
+           Sobre : une seule matiere pour toutes les questions (un pave de
+           nuit a filet fin), et l or n arrive QUE sur ce qu on a ouvert. Une
+           page de quarante questions ou chacune brillerait ne se lirait plus. */
+
+        /* ── La recherche : le seul element papier du haut, c est par lui
+           qu on commence ── */
+        .f-cherche {
+            --tr: var(--or-t);
+            position: relative; display: flex; align-items: center; gap: 12px;
+            margin: 0 0 2.6rem; padding: 4px 6px 4px 16px;
+            background: var(--papier); color: var(--encre);
+            border: 2.5px solid var(--encre); border-radius: 6px;
+            box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr),
+                5px 5px 0 var(--encre), 10px 14px 18px #0008;
+        }
+        .f-cherche svg { flex: none; width: 20px; height: 20px; }
+        .f-cherche input {
+            flex: 1; min-width: 0; padding: 12px 0;
+            font: 700 17px var(--ui); color: var(--encre);
+            background: none; border: 0; outline: 0;
+        }
+        .f-cherche input::placeholder { color: #6f675a; font-weight: 600; }
+        .f-cherche input::-webkit-search-cancel-button { display: none; }
+        .f-effacer {
+            flex: none; display: grid; place-items: center; width: 34px; height: 34px;
+            font: 700 20px/1 var(--ui); color: var(--encre); cursor: pointer;
+            background: none; border: 0; border-radius: 4px;
+        }
+        .f-effacer:hover { background: #0000000f; }
+        .f-effacer[hidden] { display: none; }
+
+        /* ── Les rubriques : le titre des pages legales, kanji a la place
+           du numero ── */
+        .f-rub { scroll-margin-top: 24px; margin: 0 0 3rem; }
+        .f-rub[hidden] { display: none; }
+        .f-rub h2 { margin-top: 0; }
+        .f-rub .l-num { font-size: 19px; }
+
+        /* ── Une question ── */
+        .f-q {
+            margin: 0 0 10px;
+            background: var(--carte);
+            border: 1.5px solid #ffffff14; border-radius: 6px;
+            transition: border-color .2s, box-shadow .2s, background .2s;
+            scroll-margin-top: 24px;
+        }
+        .f-q[hidden] { display: none; }
+        .f-q:hover { border-color: #ffffff2e; }
+        .f-q[open] {
+            background: #17140f;
+            border-color: var(--encre);
+            box-shadow: -4px 0 0 var(--or), 4px 4px 0 #000;
+        }
+        .f-q summary {
+            display: grid; grid-template-columns: minmax(0, 1fr) 26px; align-items: center; gap: 14px;
+            padding: 15px 18px 15px 20px;
+            font: 700 18px/1.35 var(--ui); color: var(--papier);
+            cursor: pointer; list-style: none; user-select: none;
+            border-radius: 6px;
+        }
+        .f-q summary::-webkit-details-marker { display: none; }
+        .f-q summary:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+        .f-q[open] summary { color: #fff; }
+        /* Le signe : une croix qui tourne, dans un carre d encre. Ouvert, il
+           prend l or — c est le seul or de la question avec la tranche. */
+        .f-signe {
+            position: relative; width: 26px; height: 26px;
+            border: 1.5px solid #ffffff30; border-radius: 4px;
+            transition: background .2s, border-color .2s;
+        }
+        .f-signe::before, .f-signe::after {
+            content: ''; position: absolute; left: 50%; top: 50%;
+            width: 11px; height: 2px; margin: -1px 0 0 -5.5px;
+            background: var(--papier); border-radius: 1px;
+            transition: transform .3s cubic-bezier(.3, 1.4, .5, 1), background .2s;
+        }
+        .f-signe::after { transform: rotate(90deg); }
+        .f-q[open] .f-signe { background: var(--or); border-color: var(--encre); }
+        .f-q[open] .f-signe::before, .f-q[open] .f-signe::after { background: var(--encre); }
+        .f-q[open] .f-signe::before { transform: rotate(45deg); }
+        .f-q[open] .f-signe::after { transform: rotate(135deg); }
+
+        .f-r { padding: 0 20px 18px; }
+        .f-r p, .f-r li { font-size: 16.5px; }
+        .f-r > :first-child { padding-top: 14px; border-top: 1px dashed #ffffff1c; }
+        .f-r ul { margin-top: .2rem; }
+
+        /* ⚠️ L ouverture se deroule la ou le navigateur sait animer une
+           hauteur `auto` (Chrome 131 et plus) ; ailleurs elle s ouvre d un
+           coup, ce qui est tres bien aussi. Rien ne casse sans. */
+        @supports (interpolate-size: allow-keywords) {
+            :root { interpolate-size: allow-keywords; }
+            .f-q::details-content {
+                block-size: 0; overflow: hidden; opacity: 0;
+                transition: block-size .32s cubic-bezier(.3, .8, .3, 1), opacity .25s, content-visibility .32s allow-discrete;
+            }
+            .f-q[open]::details-content { block-size: auto; opacity: 1; }
+        }
+
+        /* Le mot cherche, surligne comme le resume des pages legales. */
+        mark { color: inherit; background: linear-gradient(transparent 55%, #ffc94a73 55%); }
+
+        /* ── Rien trouve ── */
+        .f-rien {
+            padding: 26px 24px; text-align: center;
+            background: var(--carte); border: 1.5px dashed #ffffff26; border-radius: 6px;
+        }
+        .f-rien[hidden] { display: none; }
+        .f-rien b { display: block; margin-bottom: 6px; font: 400 22px var(--choc); color: var(--papier); }
+
+        /* ── La fin : on n a pas trouve, on ecrit ── */
+        .f-fin {
+            --tr: #8a6512;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+            margin-top: 3.4rem; padding: 22px 24px;
+            background: var(--carte);
+            border: 2.5px solid var(--encre); border-radius: 8px;
+            box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr),
+                5px 5px 0 var(--encre), 10px 14px 18px #0008;
+        }
+        .f-fin p { margin: 0; color: var(--texte); }
+        .f-fin p b { display: block; font: 400 20px/1.3 var(--choc); color: var(--papier); margin-bottom: 2px; }
+        .f-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+        .f-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 9px 16px; border: 2px solid var(--encre); border-radius: 4px;
+            font: 700 15px var(--ui); text-decoration: none; color: var(--encre);
+            background: linear-gradient(160deg, #ffe08a, #f6bd36);
+            box-shadow: 3px 3px 0 var(--encre);
+            transition: transform .12s, box-shadow .12s;
+        }
+        .f-btn.papier { background: var(--papier); }
+        .f-btn:hover, .f-btn:focus-visible { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--encre); }
+        .f-btn svg { width: 17px; height: 17px; }
+
+        /* Le sommaire : le kanji de la rubrique a la place du numero. */
+        .l-sommaire a b { font-size: 15px; }
+
+        @media (max-width: 600px) {
+            .f-cherche { margin-bottom: 2rem; }
+            .f-cherche input { font-size: 16px; }
+            .f-q summary { padding: 14px 14px 14px 16px; font-size: 16.5px; gap: 10px; }
+            .f-r { padding: 0 16px 16px; }
+            .f-r p, .f-r li { font-size: 15.5px; }
+            .f-fin { padding: 18px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .f-q::details-content { transition: none !important; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="l-fond" aria-hidden="true"></div>
+    <main class="l-page">
+
+        <a class="l-retour" href="/">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+            Retour au jeu
+        </a>
+
+        <header class="l-tete">
+            <span class="l-kanji" aria-hidden="true">問</span>
+            <h1 class="l-titre">Questions fréquentes</h1>
+            <p class="l-date">Tout ce qu'on nous demande, en une page</p>
+        </header>
+
+        <div class="l-corps">
+            <nav class="l-sommaire" aria-label="Aller à une rubrique">
+                <p class="l-sommaire-titre">Rubriques</p>
+                <a href="#commencer"><b>始</b>Commencer</a>
+                <a href="#salons"><b>室</b>Les salons</a>
+                <a href="#modes"><b>戦</b>Les modes</a>
+                <a href="#progression"><b>昇</b>Compte et progression</a>
+                <a href="#stream"><b>配</b>En stream</a>
+                <a href="#probleme"><b>報</b>Un souci ?</a>
+            </nav>
+
+            <article class="l-texte">
+
+                <label class="f-cherche">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+                        stroke-linecap="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m20 20-3.5-3.5" />
+                    </svg>
+                    <input type="search" id="f-recherche" placeholder="Chercher une question…" autocomplete="off"
+                        spellcheck="false" aria-label="Chercher dans la FAQ">
+                    <button type="button" class="f-effacer" id="f-effacer" aria-label="Effacer" hidden>×</button>
+                </label>
+
+                <p class="f-rien" id="f-rien" hidden>
+                    <b>Rien sur ce mot.</b>
+                    Essaie un autre terme, ou <a href="/signaler?type=suggestion">pose ta question</a> : elle
+                    finira peut-être ici.
+                </p>
+
+                <!-- ════════════════════════════════════════════════ -->
+                <section class="f-rub" id="commencer">
+                    <h2><span class="l-num">始</span>Commencer</h2>
+
+                    <details class="f-q" id="gratuit">
+                        <summary><span class="f-t">C'est gratuit ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p><strong>Oui, entièrement.</strong> Tous les modes se jouent sans payer, sans
+                                publicité et sans limite de parties.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="compte-obligatoire">
+                        <summary><span class="f-t">Faut-il créer un compte pour jouer ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p><strong>Non.</strong> Un pseudo suffit : tu le tapes, tu crées ou rejoins un salon, tu
+                                joues. Il est retenu par ton navigateur pour la prochaine fois.</p>
+                            <p>Le compte (Discord ou Google) est facultatif. Il sert seulement à garder ta
+                                progression — voir <a href="#pourquoi-compte">à quoi sert un compte</a>.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="telephone">
+                        <summary><span class="f-t">Ça marche sur téléphone ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p><strong>Oui</strong>, sans rien installer : le site s'ouvre dans le navigateur du
+                                téléphone et chaque écran a sa version mobile. Un salon peut mélanger joueurs sur
+                                ordinateur et sur téléphone.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="seul">
+                        <summary><span class="f-t">Je peux jouer seul ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Oui, dans plusieurs modes. Le <strong>Rush</strong> et le <strong>Marathon de
+                                Clash</strong> se jouent très bien seul, pour battre son record, et
+                                <strong>BombAnime</strong> propose un partenaire (le bot) pour s'entraîner.</p>
+                            <p>Mais le site est pensé pour jouer à plusieurs : c'est là que les modes prennent tout
+                                leur sens.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="trouver-joueurs">
+                        <summary><span class="f-t">Je n'ai personne avec qui jouer, je fais comment ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Rejoins le <a href="https://discord.gg/pPx6Pb3UpX" target="_blank"
+                                    rel="noopener noreferrer">serveur Discord</a> : c'est là que les joueurs se
+                                retrouvent et s'échangent des codes de salon. Il n'y a pas encore de salons publics
+                                sur le site.</p>
+                        </div>
+                    </details>
+                </section>
+
+                <!-- ════════════════════════════════════════════════ -->
+                <section class="f-rub" id="salons">
+                    <h2><span class="l-num">室</span>Les salons</h2>
+
+                    <details class="f-q" id="creer">
+                        <summary><span class="f-t">Comment créer une partie ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Sur l'accueil, <strong>choisis un mode puis « Créer un salon »</strong>. Tu en
+                                deviens l'hôte : tu règles la partie, tu vois arriver les joueurs et tu lances
+                                quand tout le monde est là.</p>
+                            <p>Le salon reçoit un <strong>code de quatre caractères</strong>, à donner aux autres.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="rejoindre">
+                        <summary><span class="f-t">Comment rejoindre des amis ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Deux façons :</p>
+                            <ul>
+                                <li>taper le <strong>code du salon</strong> sur l'accueil, dans « Rejoindre » ;</li>
+                                <li>ou ouvrir le <strong>lien du salon</strong> (<code>shonenmaster.com/K7QF</code>) :
+                                    le code est déjà rempli, tu arrives directement dedans.</li>
+                            </ul>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="combien">
+                        <summary><span class="f-t">Combien de joueurs dans un salon ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Ça dépend du mode : Codanime se joue de quatre à huit, BombAnime jusqu'à quinze, le
+                                Classique demande au moins cinq joueurs. Le nombre exact de chaque mode est écrit
+                                sur sa fiche, dans <a href="/regles">les règles</a>.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="hote">
+                        <summary><span class="f-t">Que peut faire l'hôte ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Il règle la partie (durée, difficulté, séries…), lance et relance les manches,
+                                compose les équipes quand le mode en a, et peut <strong>exclure un joueur</strong>
+                                du salon. Les autres joueurs ne voient que le jeu.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="rafraichir">
+                        <summary><span class="f-t">J'ai rafraîchi la page ou perdu la connexion : je perds ma partie ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p><strong>Non.</strong> Recharge la page : tu reviens dans ton salon et dans la partie
+                                en cours, avec ton score. C'est vrai aussi pour l'hôte, qui retrouve ses commandes.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="ferme">
+                        <summary><span class="f-t">Quand un salon se ferme-t-il ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Quand l'hôte le ferme, ou quand il est resté <strong>vide pendant dix
+                                minutes</strong>. Tant que quelqu'un est dedans, il reste ouvert, et l'on peut
+                                enchaîner autant de parties qu'on veut.</p>
+                        </div>
+                    </details>
+                </section>
+
+                <!-- ════════════════════════════════════════════════ -->
+                <section class="f-rub" id="modes">
+                    <h2><span class="l-num">戦</span>Les modes</h2>
+
+                    <details class="f-q" id="quel-mode">
+                        <summary><span class="f-t">Par quel mode commencer ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <ul>
+                                <li><strong>Entre amis, en vocal</strong> : BombAnime ou Codanime.</li>
+                                <li><strong>À beaucoup</strong> : le Classique, le quiz, qui prend toute sa
+                                    dimension à partir de cinq.</li>
+                                <li><strong>Pour aller vite</strong> : le Rush, une minute de portraits à
+                                    enchaîner.</li>
+                                <li><strong>Pour tout le monde, même sans connaître</strong> : Clash, où l'on
+                                    devine lequel des deux est le plus populaire.</li>
+                            </ul>
+                            <p>Chaque mode est détaillé dans <a href="/regles">les règles</a>.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="classique-cinq">
+                        <summary><span class="f-t">Pourquoi le Classique demande-t-il cinq joueurs ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Parce qu'à deux ou trois, le quiz se règle en quelques questions et donne une bien
+                                pauvre idée de ce qu'il est à quinze. Pour jouer à moins, les autres modes sont
+                                faits pour ça.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="bomb-refuse">
+                        <summary><span class="f-t">BombAnime a refusé un nom alors que le personnage existe !</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Trois raisons possibles :</p>
+                            <ul>
+                                <li>il a <strong>déjà été cité</strong> dans la manche — un cadenas s'affiche
+                                    alors sur ton avatar. Citer « Kakarot » bloque aussi « Goku » : c'est le même
+                                    personnage ;</li>
+                                <li>il manque une lettre ou deux de trop : le jeu pardonne <strong>une</strong>
+                                    faute de frappe sur les noms de cinq lettres et plus, pas davantage ;</li>
+                                <li>il manque à notre liste. Dans ce cas, signale-le avec <strong>« Signaler un
+                                    oubli »</strong> sur l'écran de fin : on lit tout.</li>
+                            </ul>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="rush-valider">
+                        <summary><span class="f-t">Au Rush, comment valider une réponse ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Tu n'as rien à valider : <strong>dès que le nom est juste, il passe tout
+                                seul</strong>. La touche Entrée sert à autre chose : elle utilise un joker, qui
+                                saute le portrait sans casser ta série.</p>
+                            <p>En version <strong>Sons</strong>, on reconnaît des openings et des endings : là,
+                                tu tapes l'anime et tu le choisis dans les suggestions (Entrée prend celle en
+                                surbrillance). Une mauvaise suggestion ne casse pas ta série.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="question-fausse">
+                        <summary><span class="f-t">Une question du quiz est fausse, je fais quoi ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Pendant les résultats d'une question, l'hôte a un <strong>drapeau</strong> pour la
+                                signaler en un clic. Tout le monde peut aussi passer par <a
+                                    href="/signaler">la page de signalement</a>. Chaque signalement est relu et la
+                                question corrigée ou retirée.</p>
+                        </div>
+                    </details>
+                </section>
+
+                <!-- ════════════════════════════════════════════════ -->
+                <section class="f-rub" id="progression">
+                    <h2><span class="l-num">昇</span>Compte et progression</h2>
+
+                    <details class="f-q" id="pourquoi-compte">
+                        <summary><span class="f-t">À quoi sert un compte ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>À garder ce que tu gagnes : <strong>l'XP, ton rang, tes victoires et ta place au
+                                classement</strong>. Sans compte, tu joues exactement pareil, mais rien ne
+                                s'accumule d'une partie à l'autre.</p>
+                            <p>On se connecte avec Discord ou Google, depuis le panneau de profil de l'accueil.
+                                Aucun mot de passe à retenir.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="xp">
+                        <summary><span class="f-t">Comment gagne-t-on de l'XP ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>En <strong>finissant une partie</strong> : chaque mode rapporte une part fixe, et la
+                                victoire ajoute un bonus. L'XP fait monter ton niveau, et le niveau ton rang, de
+                                Novice à Légende. Le barème complet est sur <a href="/rangs">la page des rangs</a>.
+                            </p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="pas-xp">
+                        <summary><span class="f-t">Je n'ai rien gagné à la fin de ma partie, pourquoi ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Une partie ne rapporte rien si :</p>
+                            <ul>
+                                <li>tu n'étais <strong>pas connecté</strong> à un compte ;</li>
+                                <li>tu l'as <strong>quittée avant la fin</strong> (ou fermé l'onglet) ;</li>
+                                <li>elle a été <strong>trop courte</strong> — chaque mode a une durée minimale.</li>
+                            </ul>
+                            <p>Et le <strong>bonus de victoire</strong> ne compte qu'à partir d'un certain nombre de
+                                joueurs : gagner à deux ne veut pas dire grand-chose.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="classement">
+                        <summary><span class="f-t">Pourquoi je n'apparais pas au classement ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Pour les victoires et les séries, seules comptent les parties jouées <strong>à trois
+                                joueurs ou plus</strong>, et il en faut <strong>cinq</strong> pour figurer. Ça évite
+                                qu'un joueur à « une partie, une victoire » trône en tête. Les records et l'XP ont
+                                leurs propres règles, rappelées sur <a href="/classement">le classement</a>.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="boutique">
+                        <summary><span class="f-t">À quoi servent les rubis ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Ils se gagnent avec l'XP et serviront dans la <strong>boutique</strong>, qui ouvrira
+                                bientôt : titres et autres objets pour personnaliser ton profil. Garde-les, ils ne
+                                se perdent pas.</p>
+                        </div>
+                    </details>
+                </section>
+
+                <!-- ════════════════════════════════════════════════ -->
+                <section class="f-rub" id="stream">
+                    <h2><span class="l-num">配</span>En stream</h2>
+
+                    <details class="f-q" id="viewers">
+                        <summary><span class="f-t">Comment faire jouer mes viewers ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Crée un salon et <strong>colle son lien dans ton chat</strong>
+                                (<code>shonenmaster.com/K7QF</code>) : un clic, un pseudo, et ils sont dedans. Pas
+                                de compte à créer, rien à installer, sur ordinateur comme sur téléphone.</p>
+                            <p>Pour les grandes audiences, BombAnime accueille quinze joueurs par salon et le
+                                Classique tient très bien à beaucoup.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="chat-twitch">
+                        <summary><span class="f-t">Mon chat Twitch ou TikTok peut-il jouer directement ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Pas encore : pour l'instant, chaque viewer rejoint le salon depuis son navigateur. Un
+                                mode où le chat répond directement est prévu.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="ecran">
+                        <summary><span class="f-t">Mes viewers peuvent-ils voir les réponses sur mon écran ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Non : <strong>la bonne réponse n'existe que sur le serveur</strong> jusqu'à la
+                                révélation. Ni ton écran ni la page ne la contiennent avant — même en fouillant le
+                                code de la page.</p>
+                        </div>
+                    </details>
+                </section>
+
+                <!-- ════════════════════════════════════════════════ -->
+                <section class="f-rub" id="probleme">
+                    <h2><span class="l-num">報</span>Un souci ?</h2>
+
+                    <details class="f-q" id="deja-ouvert">
+                        <summary><span class="f-t">« Déjà ouvert ailleurs » s'affiche alors que je n'ai qu'un onglet</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Le site ne joue que dans <strong>un onglet à la fois</strong>, pour qu'on ne se fasse
+                                pas tomber soi-même du salon. Si le message reste alors qu'aucun autre onglet n'est
+                                ouvert, attends quelques secondes : la place se libère d'elle-même. Sinon, ferme
+                                l'onglet et rouvre le site.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="son">
+                        <summary><span class="f-t">Comment couper le son ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Dans le <strong>panneau de profil</strong> de l'accueil (ton avatar, en haut), la
+                                ligne <strong>« Son »</strong>. Le réglage est retenu pour les prochaines visites.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="bug">
+                        <summary><span class="f-t">J'ai trouvé un bug</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Merci ! Décris-le sur <a href="/signaler">la page de signalement</a> : ce que tu
+                                faisais, le mode, et si possible ton appareil (téléphone ou ordinateur). Un
+                                rechargement de la page règle la plupart des blocages en attendant.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="idee">
+                        <summary><span class="f-t">J'ai une idée de mode ou de personnage</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Propose-la sur <a href="/signaler?type=suggestion">la page des retours</a> ou sur le
+                                <a href="https://discord.gg/pPx6Pb3UpX" target="_blank"
+                                    rel="noopener noreferrer">Discord</a>. Plusieurs modes et réglages du site sont
+                                nés d'une suggestion de joueur.</p>
+                        </div>
+                    </details>
+
+                    <details class="f-q" id="donnees">
+                        <summary><span class="f-t">Quelles données gardez-vous sur moi ?</span><span class="f-signe" aria-hidden="true"></span></summary>
+                        <div class="f-r">
+                            <p>Sans compte, presque rien : ton pseudo vit dans ton navigateur. Avec un compte, ta
+                                progression et ton pseudo. Tout est détaillé dans <a
+                                    href="/confidentialite">la politique de confidentialité</a>.</p>
+                        </div>
+                    </details>
+                </section>
+
+                <aside class="f-fin">
+                    <p><b>Pas trouvé ta réponse ?</b>Écris-nous, on répond.</p>
+                    <div class="f-btns">
+                        <a class="f-btn" href="https://discord.gg/pPx6Pb3UpX" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.2a18.4 18.4 0 0 0-5.5 0L8.6 3a19.7 19.7 0 0 0-4.9 1.4C.6 9 0 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2a12.9 12.9 0 0 1-2-.9l.4-.3a14.2 14.2 0 0 0 12.1 0l.4.3c-.6.4-1.3.7-2 .9l1.3 2a19.8 19.8 0 0 0 6-3c.5-5.2-.9-9.7-3.4-13.7zM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z" />
+                            </svg>
+                            Discord
+                        </a>
+                        <a class="f-btn papier" href="/signaler?type=suggestion">Poser ma question</a>
+                    </div>
+                </aside>
+
+            </article>
+        </div>
+
+        <footer class="l-pied">
+            <a href="/regles">Règles</a>
+            <a href="/faq" aria-current="page">FAQ</a>
+            <a href="/rangs">Rangs</a>
+            <a href="/conditions">Conditions d'utilisation</a>
+            <a href="/confidentialite">Confidentialité</a>
+            <a href="/signaler">Signaler un bug</a>
+        </footer>
+    </main>
+    <script src="/legal.js"></script>
+    <script>
+        // ════════════════════════════════════════════════════════════
+        // La FAQ : la recherche, et l'ancre qui ouvre sa question
+        // ════════════════════════════════════════════════════════════
+        (function () {
+            var champ = document.getElementById('f-recherche');
+            var effacer = document.getElementById('f-effacer');
+            var rien = document.getElementById('f-rien');
+            var rubriques = [].slice.call(document.querySelectorAll('.f-rub'));
+            var questions = [].slice.call(document.querySelectorAll('.f-q'));
+
+            // ⚠️ On garde le HTML d'origine de chaque question pour pouvoir
+            // retirer le surlignage : le reconstruire depuis le texte perdrait
+            // les liens et les mots en gras.
+            questions.forEach(function (q) { q._html = q.innerHTML; q._ouverte = false; });
+
+            // Sans accents ni casse : « reglages » doit trouver « réglages ».
+            function plat(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+
+            // Surligne les mots trouvés dans les NOEUDS TEXTE seulement — jamais
+            // dans le HTML brut, où l'on surlignerait l'intérieur d'un lien.
+            function surligner(racine, mots) {
+                var marcheur = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
+                var noeuds = [];
+                while (marcheur.nextNode()) noeuds.push(marcheur.currentNode);
+                noeuds.forEach(function (n) {
+                    var t = n.nodeValue, p = plat(t), morceaux = [], i = 0;
+                    while (i < t.length) {
+                        var meilleur = -1, long = 0;
+                        mots.forEach(function (m) {
+                            var k = p.indexOf(m, i);
+                            if (k >= 0 && (meilleur < 0 || k < meilleur)) { meilleur = k; long = m.length; }
+                        });
+                        if (meilleur < 0) break;
+                        morceaux.push([meilleur, long]);
+                        i = meilleur + long;
+                    }
+                    if (!morceaux.length) return;
+                    var frag = document.createDocumentFragment(), dernier = 0;
+                    morceaux.forEach(function (m) {
+                        frag.appendChild(document.createTextNode(t.slice(dernier, m[0])));
+                        var mk = document.createElement('mark');
+                        mk.textContent = t.slice(m[0], m[0] + m[1]);
+                        frag.appendChild(mk);
+                        dernier = m[0] + m[1];
+                    });
+                    frag.appendChild(document.createTextNode(t.slice(dernier)));
+                    n.parentNode.replaceChild(frag, n);
+                });
+            }
+
+            function filtrer() {
+                var q = plat(champ.value.trim());
+                var mots = q.split(/\s+/).filter(function (m) { return m.length > 1; });
+                effacer.hidden = !champ.value;
+                var total = 0;
+                questions.forEach(function (el) {
+                    el.innerHTML = el._html;
+                    if (!mots.length) {
+                        el.hidden = false;
+                        el.open = el._ouverte;
+                        return;
+                    }
+                    var texte = plat(el.textContent);
+                    var ok = mots.every(function (m) { return texte.indexOf(m) >= 0; });
+                    el.hidden = !ok;
+                    // On ouvre ce qui correspond : on vient chercher une réponse,
+                    // pas une liste de titres à cliquer un par un.
+                    el.open = ok;
+                    if (ok) { surligner(el, mots); total++; }
+                });
+                rubriques.forEach(function (r) {
+                    r.hidden = mots.length > 0 && !r.querySelector('.f-q:not([hidden])');
+                });
+                rien.hidden = !mots.length || total > 0;
+            }
+
+            // Retenir ce que le joueur a ouvert lui-même, pour le lui rendre
+            // quand il vide la recherche.
+            questions.forEach(function (el) {
+                el.addEventListener('toggle', function () {
+                    if (!champ.value.trim()) el._ouverte = el.open;
+                });
+            });
+
+            champ.addEventListener('input', filtrer);
+            effacer.addEventListener('click', function () { champ.value = ''; filtrer(); champ.focus(); });
+            champ.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') { champ.value = ''; filtrer(); }
+            });
+
+            // ⚠️ Une adresse comme /faq#rejoindre ouvre la question visée :
+            // c'est ce qu'on colle dans un chat pour répondre à quelqu'un.
+            function ouvrirAncre() {
+                var id = decodeURIComponent(location.hash.slice(1));
+                var el = id && document.getElementById(id);
+                if (el && el.classList.contains('f-q')) {
+                    el.open = true; el._ouverte = true;
+                    setTimeout(function () { el.scrollIntoView({ block: 'start' }); }, 30);
+                }
+            }
+            window.addEventListener('hashchange', ouvrirAncre);
+            ouvrirAncre();
+        })();
+    </script>
+</body>
+
+</html>

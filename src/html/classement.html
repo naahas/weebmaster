@@ -246,7 +246,7 @@ var RIEN_ENCORE = {
     progression: 'pas d’XP gagnée ces trente derniers jours.',
 };
 
-var etat = { type: 'rang', mode: null, periode: 'all', seau: 'tous' };
+var etat = { type: 'rang', mode: null, periode: 'all', seau: 'tous', second: null };
 // 🧪 `?demo` remplit la page de joueurs fabriqués. ⚠️ Le serveur le REFUSE
 // en production : ici on ne fait que transmettre.
 var DEMO = /(\?|&)demo\b/.test(location.search) ? '&demo=1' : '';
@@ -260,6 +260,8 @@ var monPseudo = (function () {
 })();
 var maPlaceEnCours = 0;
 var seauxConnus = { nom: null, unite: '', liste: [] };
+// 🎵 Le second filtre d'un record (le Contenu du Rush), décrit par le serveur.
+var secondConnu = null;
 var requeteEnCours = 0;
 // 🖼️ Les avatars et l'xp de chaque pseudo croisé dans une liste : c'est ce
 // qui donne un visage et une teinte au vainqueur d'une partie récente, sans
@@ -346,8 +348,20 @@ function peindreFiltres() {
     // ⚠️ Le seau n'apparaît QUE s'il y a des valeurs jouées, et son nom vient
     // du serveur. PAS DE « TOUS » : mélanger les séries ne donne pas un
     // record, ça donne un tas.
-    if (def.modeObligatoire && seauxConnus.liste.length) {
+    // 🎵 Le second filtre (Contenu du Rush) passe AVANT la durée : il change
+    // de jeu, la durée ne change que de manche.
+    if (def.modeObligatoire && secondConnu) {
         h += '<span class="c-saut" aria-hidden="true"></span>';
+        h += '<span class="c-groupe"><span class="c-filtres-nom">' + echappe(secondConnu.nom) + '</span>';
+        for (var q = 0; q < secondConnu.valeurs.length; q++) {
+            var sv = secondConnu.valeurs[q];
+            h += '<button class="c-puce" data-second="' + echappe(sv.valeur) + '" '
+               + 'aria-pressed="' + (etat.second === sv.valeur) + '">' + echappe(sv.label) + '</button>';
+        }
+        h += '</span>';
+    }
+    if (def.modeObligatoire && seauxConnus.liste.length) {
+        if (!secondConnu) h += '<span class="c-saut" aria-hidden="true"></span>';
         h += '<span class="c-groupe"><span class="c-filtres-nom">' + echappe(seauxConnus.nom || 'Réglage') + '</span>';
         for (var j = 0; j < seauxConnus.liste.length; j++) {
             var s = seauxConnus.liste[j];
@@ -445,10 +459,13 @@ async function charger() {
     // Les seaux d'abord : ils changent la barre de filtres.
     if (def.modeObligatoire) {
         try {
-            var rs = await fetch('/api/classement/seaux?mode=' + encodeURIComponent(etat.mode || '') + DEMO);
+            var rs = await fetch('/api/classement/seaux?mode=' + encodeURIComponent(etat.mode || '')
+                + (etat.second ? '&contenu=' + encodeURIComponent(etat.second) : '') + DEMO);
             var js = await rs.json();
             if (monTour !== requeteEnCours) return;
             seauxConnus = { nom: js.nom, unite: js.unite || '', liste: js.seaux || [] };
+            secondConnu = js.second || null;
+            etat.second = secondConnu ? secondConnu.valeur : null;
             // ⚠️ ON PREND LE PREMIER SEAU **QUI A DES PARTIES** — le préféré
             // du mode d'abord —, pas le premier de la liste : les durées de
             // Rush sont triées par valeur et toutes offertes, même vides.
@@ -471,7 +488,8 @@ async function charger() {
     var url = '/api/classement?type=' + encodeURIComponent(etat.type)
         + (etat.mode ? '&mode=' + encodeURIComponent(etat.mode) : '')
         + (def.periodes ? '&periode=' + encodeURIComponent(etat.periode) : '')
-        + (def.modeObligatoire ? '&seau=' + encodeURIComponent(etat.seau) : '') + DEMO;
+        + (def.modeObligatoire ? '&seau=' + encodeURIComponent(etat.seau) : '')
+        + (def.modeObligatoire && etat.second ? '&contenu=' + encodeURIComponent(etat.second) : '') + DEMO;
 
     try {
         var rep = await fetch(url);
@@ -693,7 +711,6 @@ function peindreRecentes() {
         h += '<div class="c-bloc ep-fine trame pop" style="--i:1"><h2><span class="c-kj" aria-hidden="true">今</span>Dernières 24 h</h2>'
             + '<div class="c-chiffres">'
               + '<div class="c-chiffre"><b>' + fmt(st.dernieres24h) + '</b><span>parties</span></div>'
-              + '<div class="c-chiffre"><b>' + String(st.moyenneJoueurs).replace('.', ',') + '</b><span>joueurs moy.</span></div>'
               + '<div class="c-chiffre"><b class="mot">' + echappe(st.modeFavori ? st.modeFavori.nom : '—') + '</b><span>le plus joué</span></div>'
             + '</div>'
             + (v ? '<div class="c-champion">'
@@ -733,7 +750,7 @@ function choisirOnglet(type) {
     if (def.modeObligatoire && !etat.mode) etat.mode = 'bombanime';
     if (!def.modes) etat.mode = null;
     etat.seau = 'tous';
-    seauxConnus = { nom: null, liste: [] };
+    seauxConnus = { nom: null, liste: [] }; secondConnu = null; etat.second = null;
     var ongl = document.querySelectorAll('.c-onglet');
     for (var i = 0; i < ongl.length; i++) {
         ongl[i].setAttribute('aria-selected', String(ongl[i].dataset.type === type));
@@ -753,11 +770,15 @@ $('filtres').addEventListener('click', function (e) {
     if (b.dataset.mode !== undefined) {
         etat.mode = b.dataset.mode || null;
         etat.seau = 'tous';
-        seauxConnus = { nom: null, liste: [] };
+        seauxConnus = { nom: null, liste: [] }; secondConnu = null; etat.second = null;
     } else if (b.dataset.periode !== undefined) {
         etat.periode = b.dataset.periode;
     } else if (b.dataset.seau !== undefined) {
         etat.seau = b.dataset.seau;
+    } else if (b.dataset.second !== undefined) {
+        // Changer de contenu change les durées jouées : on repart du seau le plus fourni.
+        etat.second = b.dataset.second;
+        etat.seau = 'tous';
     }
     peindreFiltres();
     charger();

@@ -145,7 +145,8 @@
 
 .clash-camp:hover .clash-porte { transform: translateY(-6px) scale(1.015); }
 .clash-scene.jouable:has(.clash-camp:hover) .clash-camp:not(:hover) .clash-porte {
-    filter: brightness(.6) saturate(.7);
+    /* Adem, 12 déc. 2026 : moins sombre — l'autre carte reste lisible au survol. */
+    filter: brightness(.8) saturate(.85);
 }
 /* ⚠️ LE CLIC SE MARQUE, IL NE BOUGE PAS. Premier essai : la carte
    s'enfonçait puis remontait plus haut. Deux temps, et le second tombait
@@ -180,6 +181,16 @@
 .clfx-anneau { border: 9px solid var(--c); border-radius: 50%; translate: -50% -50%; box-sizing: border-box; }
 .clfx-eclat { width: 7px; height: 18px; background: var(--c); translate: -50% -50%; box-shadow: 1px 1px 0 rgba(0, 0, 0, .6); }
 .clfx-trait { height: 4px; background: var(--c); transform-origin: 0 50%; translate: 0 -50%; border-radius: 2px; }
+/* 決 Le sceau-frappe (12 déc. 2026, banc /prototypes/clash-clic, piste H).
+   Taille et police posées en ligne par `clashImpact` (≈ moitié de la carte). */
+.clfx-sceau {
+    translate: -50% -50%; display: grid; place-items: center; box-sizing: border-box;
+    font-family: 'Dela Gothic One', 'Arial Black', sans-serif; line-height: 1; color: #d8342a;
+    border: 8px solid #d8342a; border-radius: 14px;
+    background: rgba(242, 236, 224, .82); box-shadow: 0 4px 0 rgba(0, 0, 0, .35);
+}
+.clfx-poussiere { translate: -50% -50%; border-radius: 50%;
+    background: radial-gradient(circle, rgba(242, 236, 224, .85) 0%, rgba(242, 236, 224, .35) 45%, transparent 70%); }
 /* L'autre camp recule. C'est ce qui dit « tu as choisi celui-là » sans
    rien déplacer — le contraste fait le travail que le mouvement faisait.
    ⚠️ MAIS SEULEMENT TANT QU'ON NE SAIT PAS. Sans le `:not(:has(.gagne))`,
@@ -189,7 +200,8 @@
 .clash-scene:has(.clash-camp.choisi):not(:has(.clash-camp.gagne))
     .clash-camp:not(.choisi) .clash-porte {
     /* .6 → .35 le 10 déc. 2026 : à .6 on ne voyait pas assez lequel on avait pris. */
-    filter: brightness(.35) saturate(.45);
+    /* .35 → .6 le 12 déc. 2026 (Adem : « légèrement moins », deux fois). */
+    filter: brightness(.6) saturate(.7);
 }
 
 /* ── le nom et le nombre ────────────────────────────────────────── */

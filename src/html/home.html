@@ -57,7 +57,7 @@
     {
       "prerender": [{
         "where": { "or": [
-          { "href_matches": "/regles" }, { "href_matches": "/signaler" },
+          { "href_matches": "/regles" }, { "href_matches": "/signaler" }, { "href_matches": "/faq" },
           { "href_matches": "/conditions" }, { "href_matches": "/confidentialite" }
         ] },
         "eagerness": "moderate"
@@ -510,6 +510,7 @@
                         <div class="v2-nav-plus" v-if="isMobile">
                             <span class="v2-nav-plus-titre" aria-hidden="true">Le site</span>
                             <a class="v2-nav-plus-lien" href="/regles">Règles</a>
+                            <a class="v2-nav-plus-lien" href="/faq">FAQ</a>
                             <a class="v2-nav-plus-lien" href="/signaler">Signaler un bug</a>
                             <a class="v2-nav-plus-lien" href="/conditions">Conditions</a>
                             <a class="v2-nav-plus-lien" href="/confidentialite">Confidentialité</a>
@@ -1985,6 +1986,8 @@
                                  pas une impasse, et ça compte : un lien
                                  public vers la politique de confidentialité
                                  est ce que Google exige pour la connexion. -->
+                            <a href="/faq">FAQ</a>
+                            <span class="v2-pied-legal" aria-hidden="true">·</span>
                             <a class="v2-pied-legal" href="/conditions">Conditions</a>
                             <span class="v2-pied-legal" aria-hidden="true">·</span>
                             <a class="v2-pied-legal" href="/confidentialite">Confidentialité</a>
@@ -3022,17 +3025,22 @@
                                     </span>
                                 </div>
 
-                                <!-- Zéro retire la limite : le chrono global suffit alors -->
-                                <div class="v2-set" data-info="rush-timer">
-                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/></svg>
-                                    <span class="v2-set-label">Timer perso</span>
-                                    <input class="v2-range" type="range" min="0" max="12" step="1"
-                                           :value="rush.limite"
-                                           @input="rush.limite = corrigerLimiteRush($event.target.value)"
-                                           @change="applySetting('/admin/rush/set-limite', { limite: rush.limite }, () => {})">
-                                    <span class="v2-set-value num">{{ rush.limite ? rush.limite + 's' : '∞' }}</span>
+                                <!-- 🎵 Le contenu : des portraits (le Rush de toujours) ou des
+                                     extraits d'openings. Le second change le vivier et la
+                                     carte, rien d'autre. -->
+                                <div class="v2-set">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                                    <span class="v2-set-label">Contenu</span>
+                                    <span class="v2-set-value">{{ rush.contenu === 'openings' ? 'Sons' : 'Portraits' }}</span>
+                                    <span class="v2-set-opts">
+                                        <button v-for="o in [{ v: 'portraits', t: 'Portraits' }, { v: 'openings', t: 'Sons' }]" :key="o.v"
+                                                class="v2-set-opt" :class="{ on: rush.contenu === o.v }"
+                                                @click="applySetting('/admin/rush/set-contenu', { contenu: o.v }, () => rush.contenu = o.v)">{{ o.t }}</button>
+                                    </span>
                                 </div>
-
+                                <!-- Juste sous « Contenu » : c'est le filtre du contenu choisi
+                                     (Adem, 11 déc. 2026). En portraits le Filtre, en sons
+                                     les Chansons — jamais les deux à la fois. -->
                                 <!-- ⚠️ `opts-fermes` : LE TIROIR SE RETIRE DES
                                      QU ON A CHOISI, meme si le curseur reste
                                      dessus. Sans ca il faut sortir du reglage
@@ -3042,6 +3050,7 @@
                                      le meme couple que pour le choix des
                                      series, juste au-dessus. -->
                                 <div class="v2-set" :class="{ 'opts-fermes': filtreRushChoisi }"
+                                     v-if="rush.contenu !== 'openings'"
                                      @mouseleave="filtreRushChoisi = false">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M16 5l2-2M14 6l1.5-3"/></svg>
                                     <span class="v2-set-label">Filtre</span>
@@ -3069,6 +3078,41 @@
                                                 class="v2-set-opt" :class="{ on: rush.filtre === f.id }"
                                                 @click="choisirFiltreRush(f.id)">{{ f.label }}</button>
                                     </span>
+                                </div>
+
+                                <div class="v2-set" v-if="rush.contenu === 'openings'">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/></svg>
+                                    <span class="v2-set-label">Chansons</span>
+                                    <span class="v2-set-value">{{ ({ OP: 'Openings', ED: 'Endings', tout: 'Les deux' })[rush.opType] }}</span>
+                                    <span class="v2-set-opts">
+                                        <button v-for="o in [{ v: 'OP', t: 'Openings' }, { v: 'ED', t: 'Endings' }, { v: 'tout', t: 'Les deux' }]" :key="o.v"
+                                                class="v2-set-opt" :class="{ on: rush.opType === o.v }"
+                                                :disabled="rush.opComptes && rush.opComptes[o.v] === 0"
+                                                @click="applySetting('/admin/rush/set-optype', { opType: o.v }, () => rush.opType = o.v)">{{ o.t }}</button>
+                                    </span>
+                                </div>
+
+                                <!-- Zéro retire la limite : le chrono global suffit alors.
+                                     🎵 Pas en Openings : l'extrait a sa propre durée. -->
+                                <div class="v2-set" data-info="rush-timer" v-if="rush.contenu !== 'openings'">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/></svg>
+                                    <span class="v2-set-label">Timer perso</span>
+                                    <input class="v2-range" type="range" min="0" max="12" step="1"
+                                           :value="rush.limite"
+                                           @input="rush.limite = corrigerLimiteRush($event.target.value)"
+                                           @change="applySetting('/admin/rush/set-limite', { limite: rush.limite }, () => {})">
+                                    <span class="v2-set-value num">{{ rush.limite ? rush.limite + 's' : '∞' }}</span>
+                                </div>
+                                <!-- ⏱️ En sons, à la place du Timer perso : le temps d'un extrait,
+                                     5 à 20 s, 15 par défaut (Adem, 12 déc. 2026). -->
+                                <div class="v2-set" v-if="rush.contenu === 'openings'">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                                    <span class="v2-set-label">Timer son</span>
+                                    <input class="v2-range" type="range" min="5" max="20" step="1"
+                                           :value="rush.tempsSon"
+                                           @input="rush.tempsSon = +$event.target.value"
+                                           @change="applySetting('/admin/rush/set-temps-son', { temps: rush.tempsSon }, () => {})">
+                                    <span class="v2-set-value num">{{ rush.tempsSon }}s</span>
                                 </div>
 
                                 <!-- Le palier se compte en bonnes réponses D'AFFILÉE, pas en
@@ -6543,7 +6587,7 @@
                         <!-- Le portrait dans son cadre : un filet fin, et un bandeau
                              en bas qui porte le minuteur du tour. Posé dans l'image,
                              un fond clair l'avalait ; à droite, il distrayait. -->
-                        <div class="rush-scene">
+                        <div class="rush-scene" :class="{ ro: rush.contenu === 'openings' }">
                             <!-- 💡 Les jokers : passer un portrait SANS casser sa série.
                                  Réglage sur Non, le bloc n'existe pas du tout — pas une
                                  ampoule grisée, rien.
@@ -6570,7 +6614,18 @@
                             </div>
                             <!-- Pas de « out-in » : les deux cartes doivent se croiser, la sortante
                                  partant a gauche pendant que la suivante arrive de droite. -->
-                            <transition name="rush-carte">
+                            <!-- 🎵 RUSH OPENING : UNE seule carte, jamais remplacée — le module
+                                 (rush-opening-ecran.js) pose ses calques dans la vitre et
+                                 les anime à chaque image. Le rail, lui, est keyé sur
+                                 l'extrait pour repartir à chaque chanson. -->
+                            <div class="rush-carte ro" v-if="rush.contenu === 'openings'" ref="roCarte">
+                                <span class="rush-vitre"></span>
+                                <span class="rush-cartouche"></span>
+                                <span class="rush-limite-rail" v-if="rush.limite && rush.portrait" :key="'r' + rush.portrait.son">
+                                    <i class="rush-limite" :style="styleLimiteRush()"></i>
+                                </span>
+                            </div>
+                            <transition name="rush-carte" v-else>
                                 <div class="rush-carte" :key="rush.portrait ? rush.portrait.img : 'fin'"
                                      :class="{ juste: rush.flash === 'juste', passe: rush.flash === 'passe' }">
                                     <span class="rush-vitre">
@@ -6592,7 +6647,7 @@
                                  ⚠️ Le `v-if` lit `rush.tranche`, un COMPTEUR : un
                                  booléen ne rejouait l'animation qu'une fois, parce
                                  que Vue réutilisait le même nœud. -->
-                            <div class="rush-coupe" v-if="rush.tranche" :key="'t' + rush.tranche" aria-hidden="true">
+                            <div class="rush-coupe" v-if="rush.tranche && rush.contenu !== 'openings'" :key="'t' + rush.tranche" aria-hidden="true">
                                 <i class="rush-trait"></i>
                                 <span class="rush-moitie haut" :style="styleMoitieRush()"></span>
                                 <span class="rush-moitie bas" :style="styleMoitieRush()"></span>
@@ -6603,7 +6658,7 @@
                                  sa bissectrice. Un éclatement se lit à sa VITESSE :
                                  au-delà d'une demi-seconde, ce n'est plus une casse,
                                  c'est une dissolution. -->
-                            <div class="rush-brise" v-if="rush.eclats" :key="'e' + rush.eclats" aria-hidden="true">
+                            <div class="rush-brise" v-if="rush.eclats && rush.contenu !== 'openings'" :key="'e' + rush.eclats" aria-hidden="true">
                                 <span class="rush-eclat" v-for="(e, k) in eclatsRush" :key="k"
                                       :style="styleEclatRush(e)"></span>
                             </div>
@@ -6668,13 +6723,26 @@
                             <input type="text" class="rush-input" id="rushInput"
                                    v-model="rush.texte"
                                    @input="envoyerSaisieRush"
-                                   @keydown.enter.prevent="utiliserJokerRush"
-                                   :placeholder="rush.portrait ? 'GUESS' : ''"
+                                   @keydown.enter.prevent="entreeRush"
+                                   @keydown.down.prevent="deplacerSuggRush(1)"
+                                   @keydown.up.prevent="deplacerSuggRush(-1)"
+                                   @keydown.esc="rush.sugg = []"
+                                   @blur="rush.sugg = []"
+                                   :placeholder="rush.portrait ? (rush.contenu === 'openings' ? 'QUEL ANIME ?' : 'GUESS') : ''"
                                    :disabled="!rush.portrait"
                                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                            <!-- 🎵 Les suggestions du Rush Opening, une par œuvre AniList (donc une
+                                 par franchise). Calculées par le serveur. ⚠️ Une suggestion
+                                 cliquée est une RÉPONSE, mais fausse elle ne casse RIEN : refusée, le champ se vide.
+                                 `mousedown.prevent` : le clic ne doit pas faire perdre le focus
+                                 au champ, dont le `blur` viderait la liste avant le clic. -->
+                            <ul class="ro-sugg" v-if="rush.contenu === 'openings' && rush.sugg.length && rush.portrait">
+                                <li v-for="(o, i) in rush.sugg" :key="o.w" :class="{ on: i === rush.suggI }"
+                                    @mousedown.prevent="choisirSuggRush(o)">{{ o.nom }}</li>
+                            </ul>
                             <!-- Posé hors du flux : sinon il décale le champ, qui ne serait
                                  plus aligné sur le portrait. -->
-                            <button class="rush-passer" @click="passerRush" :disabled="!rush.portrait"
+                            <button class="rush-passer" @click="passerRush" :disabled="!rush.portrait || rush.passeBloque"
                                     title="Passer ce personnage — la série repart de zéro">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                      stroke-linecap="round" stroke-linejoin="round">
@@ -7139,9 +7207,9 @@
                                          s affichaient « 10 persos en » suivi du vide. Chaque type
                                          a désormais sa phrase. -->
                                     <div class="challenge-title">
-                                        <template v-if="challenge.letter">{{ challenge.target }} perso{{ challenge.target > 1 ? 's' : '' }} en <span class="challenge-letter">{{ challenge.letter }}</span></template>
-                                        <template v-else-if="challenge.type === 'streak'">{{ challenge.target }} persos <span class="challenge-letter">d'affilée</span></template>
-                                        <template v-else-if="challenge.type === 'long_name'">1 perso avec <span class="challenge-letter">+{{ challenge.min }}</span> lettres</template>
+                                        <template v-if="challenge.letter">{{ challenge.target }} {{ challenge.target > 1 ? defiMot.des : defiMot.un }} en <span class="challenge-letter">{{ challenge.letter }}</span></template>
+                                        <template v-else-if="challenge.type === 'streak'">{{ challenge.target }} {{ defiMot.des }} <span class="challenge-letter">d'affilée</span></template>
+                                        <template v-else-if="challenge.type === 'long_name'">1 {{ defiMot.un }} avec <span class="challenge-letter">+{{ challenge.min }}</span> lettres</template>
                                         <template v-else>{{ challenge.name }}</template>
                                     </div>
                                     <div class="challenge-progress-bar">
@@ -7232,10 +7300,10 @@
                                             <!-- ⚠️ Même correctif que sur ordinateur : le titre
                                                  supposait une lettre, les deux nouveaux défis
                                                  n en ont pas. -->
-                                            <span v-if="challenge.completed">{{ challenge.reward === 'extraLife' ? '+1 Vie' : 'Perso gratuit' }}</span>
-                                            <span v-else-if="challenge.letter">{{ challenge.target }} perso{{ challenge.target > 1 ? 's' : '' }} en <span class="letter">{{ challenge.letter }}</span></span>
-                                            <span v-else-if="challenge.type === 'streak'">{{ challenge.target }} persos <span class="letter">d'affilée</span></span>
-                                            <span v-else-if="challenge.type === 'long_name'">1 perso avec <span class="letter">+{{ challenge.min }}</span> lettres</span>
+                                            <span v-if="challenge.completed">{{ challenge.reward === 'extraLife' ? '+1 Vie' : defiMot.gratuit }}</span>
+                                            <span v-else-if="challenge.letter">{{ challenge.target }} {{ challenge.target > 1 ? defiMot.des : defiMot.un }} en <span class="letter">{{ challenge.letter }}</span></span>
+                                            <span v-else-if="challenge.type === 'streak'">{{ challenge.target }} {{ defiMot.des }} <span class="letter">d'affilée</span></span>
+                                            <span v-else-if="challenge.type === 'long_name'">1 {{ defiMot.un }} avec <span class="letter">+{{ challenge.min }}</span> lettres</span>
                                             <span v-else>{{ challenge.name }}</span>
                                         </div>
                                         <div class="modal-challenge-progress">
@@ -8292,69 +8360,64 @@
              Pour la revoir : Alt + Maj + N, ou `?annonce` dans l'adresse. -->
         <transition name="ann">
         <div class="ann-voile" v-if="annonceAffichee" @click.self="fermerAnnonce()">
-            <!-- 📜 LA 1.4 (10 déc. 2026) — le journal passe à la DA de l'accueil :
-                 papier tramé, encre, or, pavés à tranche. La quête principale
-                 est Clash (le nouveau mode, et le seul bouton qui JOUE) ; les
-                 trois refontes sont des tampons, le butin une rangée de chiffres.
-                 Celle d'avant (1.3, Dive, en nuit et cuivre) est dans git. -->
-            <div class="jq" role="dialog" aria-labelledby="jq-titre">
+            <!-- 🎵 LA 1.5 (12 déc. 2026) — le Rush Opening en affiche, inspirée de la
+                 fenêtre de mise à jour de Yuro : une nuit d'encre, un titre énorme,
+                 un éventail de jaquettes, un ruban qui défile et une rangée de
+                 chiffres — retirée à sa demande, comme tout chiffre. Ensuite deux encarts seulement : proposer ses openings
+                 (vers /signaler?type=suggestion) et un coin pour Clash. Pas de pied :
+                 « Plus tard » est dans l'affiche, et le seul lien vers /signaler est
+                 l'encart des suggestions — le dire deux fois, c'est la même info
+                 deux fois à l'écran. La 1.4 (Clash, papier) est dans git. -->
+            <div class="jq jq5" role="dialog" aria-labelledby="jq5-titre">
                 <button class="jq-croix" @click="fermerAnnonce()" aria-label="Fermer">✕</button>
 
-                <header class="jq-tete">
-                    <span class="jq-sceau" aria-hidden="true">結</span>
-                    <div>
-                        <small>Journal de quêtes</small>
-                        <h2 id="jq-titre">Mise à jour <b>1.4</b></h2>
+                <section class="jq5-affiche">
+                    <div class="jq5-gauche">
+                        <p class="jq5-haut"><span class="jq5-pastille">Mise à jour 1.5</span><span>12 · 12 · 2026</span></p>
+                        <small class="jq5-kicker">Nouveau dans <b class="jq5-mode">Rush</b></small>
+                        <h2 id="jq5-titre" class="jq5-titre">Openings <span>&amp; endings</span></h2>
+                        <p class="jq5-desc">Dans Rush, tu peux maintenant deviner l'anime à partir de son opening ou de
+                            son ending. L'extrait se lance au centre de l'écran : trouve de quel anime il vient
+                            avant la fin du temps pour garder ta série. Dans le salon, réglage <b>Contenu → Sons</b>.</p>
+                        <div class="jq5-actions">
+                            <button type="button" class="jq5-jouer" @click="annonceJouerRush()">Jouer au Rush <i aria-hidden="true">→</i></button>
+                            <button type="button" class="jq5-tard" @click="fermerAnnonce()">Plus tard</button>
+                        </div>
                     </div>
-                    <span class="jq-date">10 · 12 · 2026</span>
-                </header>
+                    <div class="jq5-eventail" aria-hidden="true">
+                        <img src="/animepic/demon-slayer.webp" alt="" draggable="false">
+                        <img src="/animepic/jujutsu-kaisen.webp" alt="" draggable="false">
+                        <img src="/animepic/attack-on-titan.webp" alt="" draggable="false">
+                        <img src="/animepic/chainsaw-man.webp" alt="" draggable="false">
+                        <img src="/animepic/naruto.webp" alt="" draggable="false">
+                        <span class="jq5-eq"><i v-for="n in 14" :key="n"></i></span>
+                        <span class="jq5-note">♪</span>
+                    </div>
+                </section>
 
-                <p class="jq-salut">Salut à tous ! Un nouveau mode, trois refontes et de quoi remplir les
-                    banques — bonne lecture, et bon jeu.</p>
-
-                <!-- ⚔️ LA QUÊTE PRINCIPALE -->
-                <button type="button" class="jq-quete" @click="annonceJouerClash()">
-                    <span class="jq-q-face">
-                        <span class="jq-lames" aria-hidden="true"><i></i><i></i></span>
-                        <span class="jq-braises" aria-hidden="true"><i v-for="n in 9" :key="n"></i></span>
-                        <img class="jq-q-art" src="/levi.webp" alt="" aria-hidden="true" draggable="false">
-                        <span class="jq-q-kj" aria-hidden="true">比</span>
-                        <span class="jq-q-txt">
-                            <small>Quête principale · Nouveau mode</small>
-                            <b>Clash</b>
-                            <span>Duel de personnages d'anime : chacun fait son choix, le dernier
-                                <em>survivant</em> l'emporte.</span>
-                        </span>
-                        <span class="jq-vs" aria-hidden="true">VS</span>
-                        <span class="jq-jouer">Jouer <i aria-hidden="true">→</i></span>
-                    </span>
-                </button>
-
-                <!-- 🔨 LES REFONTES : trois tampons -->
-                <div class="jq-bloc">
-                    <h3 class="jq-etiq">Refonte complète</h3>
-                    <div class="jq-refontes">
-                        <div class="jq-tampon" style="--mc:#ffd24a"><i aria-hidden="true">戦</i><b>Classique</b><span>Nouvel écran de quiz</span></div>
-                        <div class="jq-tampon" style="--mc:#e9e4d8"><i aria-hidden="true">疾</i><b>Rush</b><span>La Lame : combos, paliers, sons</span></div>
-                        <div class="jq-tampon" style="--mc:#4ade80"><i aria-hidden="true">爆</i><b>BombAnime</b><span>Nouveau plateau</span></div>
+                <div class="jq5-ruban" aria-hidden="true">
+                    <div class="jq5-ruban-pis">
+                        <span v-for="n in 2" :key="n">Openings ✦ Endings ✦ Rush ✦ Propose ton opening ✦ Openings ✦ Endings ✦ Rush ✦ Propose ton opening ✦&nbsp;</span>
                     </div>
                 </div>
 
-                <!-- 🎁 LE BUTIN -->
-                <div class="jq-bloc">
-                    <h3 class="jq-etiq">Butin</h3>
-                    <div class="jq-butin">
-                        <div class="jq-lot"><b>+55</b><span><i>Rush</i>personnages</span></div>
-                        <div class="jq-lot"><b>+10</b><span><i>Dive</i>questions</span></div>
-                        <div class="jq-lot"><b>+4 800</b><span><i>BombAnime</i>portraits</span></div>
-                    </div>
+                <div class="jq5-bas">
+                    <a class="jq5-carte jq5-propose" href="/signaler?type=suggestion" @click="annonceProposer($event)">
+                        <span class="jq5-num">01</span>
+                        <small>Suggestions</small>
+                        <b>Propose ton opening</b>
+                        <span>Un opening ou un ending que tu adores ? Envoie-le en suggestion : une fois ajouté, tout le monde pourra le jouer dans le Rush.</span>
+                        <em>Proposer <i aria-hidden="true">→</i></em>
+                    </a>
+                    <button type="button" class="jq5-carte jq5-clash" @click="annonceJouerClash()">
+                        <img src="/levi.webp" alt="" aria-hidden="true" draggable="false">
+                        <span class="jq5-num">02</span>
+                        <small><b class="jq5-mode">Clash</b></small>
+                        <b>Nouveau</b>
+                        <span>Le thème Tomes arrive, avec de nouveaux persos en Popularité.</span>
+                        <em>Jouer <i aria-hidden="true">→</i></em>
+                    </button>
                 </div>
-
-                <footer class="jq-pied">
-                    <p><b>Une idée, une suggestion, un bug ?</b> Dis-le-moi, je lis absolument tout.</p>
-                    <a class="jq-btn" href="/signaler" @click="annonceSignaler($event)">Signaler</a>
-                    <button class="jq-plus" @click="fermerAnnonce()">Plus tard</button>
-                </footer>
             </div>
         </div>
         </transition>
@@ -8929,6 +8992,9 @@
          un seul moteur, donc un seul interrupteur de sourdine. -->
     <script src="dive-son.js"></script>
     <script src="quiz-ecran.js"></script>
+    <!-- 🎵 L'écran du Rush Opening : la carte floutée qui bouge au son. APRÈS son.js,
+         dont il emprunte le contexte audio. -->
+    <script src="rush-opening-ecran.js"></script>
     <script src="ascension-ecran.js"></script>
     <!-- 👥 La foule de Clash Survie : un calque sur <body>, hors de Vue. -->
     <script src="clash-foule.js"></script>

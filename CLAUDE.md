@@ -144,6 +144,8 @@ en-tête `X-Host-Token`. Le jeton désigne aussi **le salon** : le middleware po
   `npm run test:rush-mult` (le barème du multiplicateur : le palier se compte en
   réponses et non en points, la casse sur une erreur, et le réglage éteint rend
   exactement le mode d'avant),
+  `npm run test:rush-opening` (le Rush Opening : le réglage, ce qui voyage — ni série ni
+  identifiant Deezer —, le son sous jeton, les suggestions, la révélation après coup),
   `npm run test:depart` (quitter BombAnime en pleine partie), `npm run test:plafond` (le plafond
   de BombAnime : remplissage, refus du joueur de trop), `npm run test:bomb` (réglages
   BombAnime et enchaînement des manches), `npm run test:bot` (le partenaire de
@@ -553,13 +555,18 @@ vignette survolée resterait de nuit. La supprimer rend l'écran d'avant.
 **❓ Le « ? » à côté du badge du mode** (salon, hôte comme joueurs) ouvre la fiche du mode sur
 `/regles` dans un **nouvel onglet** — quitter la page ferait quitter le salon (`ancreRegles`).
 
-**📜 Le journal de mise à jour, 1.4** (10 déc. 2026, `ANNONCE_VERSION`) — refait dans la DA de
-l'accueil : papier tramé à tranche, encre, or (`.jq-*`, `home-annonce.css` réécrite ; la 1.3, Dive en
-nuit et cuivre, est dans git). Une quête principale **Clash** qui se CLIQUE (`annonceJouerClash` :
-ferme le journal, donc le marque vu, et ouvre les modes sur Clash), trois tampons de refonte
-(Classique, Rush, BombAnime), un butin de trois chiffres (+55 Rush, +10 Dive, +4 800 portraits
-BombAnime). ⚠️ Sur téléphone Levi passe en **bandeau au-dessus du texte** : à côté, il en
-recouvrait la moitié. Pour le revoir : `?annonce` ou Alt + Maj + N.
+**📜 Le journal de mise à jour, 1.5** (12 déc. 2026, `ANNONCE_VERSION`) — le **Rush Opening** en
+affiche, inspirée de la fenêtre de mise à jour de Yuro : feuille de nuit (`.jq.jq5`, section 1.5 en fin
+de `home-annonce.css`), titre « Openings & endings », éventail de cinq jaquettes (`/animepic/`, en
+clair : c'est une annonce) avec un égaliseur, ruban qui défile. ⚠️ **AUCUN CHIFFRE** (Adem) : ni compte d'extraits, ni « 245
+mangas » — la rangée de chiffres a été retirée. Et le ton suppose qu'on connaît déjà les modes : pas de
+règle expliquée, pas de « il manque… » (« ça fait site qui sait qu'il lui manque des choses »). Deux
+encarts : **« Propose ton opening »** (`annonceProposer` → `/signaler?type=suggestion`) et un coin
+**Clash · Nouveau** (`annonceJouerClash`). « Jouer au Rush » (`annonceJouerRush`) ferme le journal et ouvre
+les modes sur le Rush. ⚠️ **Pas de pied** : le seul lien vers /signaler est l'encart des suggestions,
+et « Plus tard » vit dans l'affiche. ⚠️ L'éventail est centré à 41 % : la feuille coupe ce qui dépasse.
+La 1.4 (Clash, papier) est dans git ; `.jq` reste la feuille du mot « Bon retour ».
+Pour le revoir : `?annonce` ou Alt + Maj + N.
 
 **📣 Le mégaphone de l'accueil** (`.v2-info-maj`, à gauche du solde) **rouvre le journal de mise
 à jour** (`ouvrirAnnonce`), qui ne s'ouvrait qu'une fois par version. Retenu parmi douze au banc
@@ -576,6 +583,8 @@ s'ouvre** : ce jour-là compte comme vu, sinon fermer l'un ouvrait l'autre.
 🌙 **Sombre par défaut** (`retourNuit`, `.jq-scene.nuit`), avec le **fond de Giyû** dans la feuille, voilé (vignette 400 px
 sur téléphone ; banc `/prototypes/retour-perso`, pose F). `?retour` ou **Alt + Maj + B** force l'ouverture, `?retour=papier` montre la
 version claire.
+⏸️ **SUSPENDU depuis le 12 déc. 2026** (Adem) : il ne s'ouvre plus tout seul (`RETOUR_SUSPENDU` en tête
+d'app.js). Tout le code reste ; `?retour` et Alt + Maj + B l'ouvrent encore.
 
 ## Le premier clic et la première coupe — ce qui se paie une seule fois
 
@@ -903,6 +912,107 @@ toutes sans liseré. Vu au rendu, pas au calcul.
 défaut, elle continuait de faire échouer une carte toutes les huit secondes pendant les
 cinquante-cinq restantes : douze lignes au lieu de cinq. Ce n'était pas un défaut de la galerie,
 mais un test dont le résultat dépendait de l'horloge.
+
+## 🎵 Rush Opening — le Rush, à l'oreille (11 déc. 2026)
+
+Réglage **Contenu** du Rush : *Portraits* (le défaut, le Rush de toujours) ou *Openings*. Un
+extrait se lance tout seul sur la **jaquette floutée** de la série, le flou se dissipe et la carte
+pulse avec le son ; on tape l'anime. Retenu au banc `/prototypes/rush-opening`, réglage d'Adem :
+pulsation, halo (l'égaliseur sur les deux côtés), lueur ; révélation « Éclat », pause de 900 ms.
+Sous-réglage **Chansons** : OP, ED ou tout (OP par défaut). Il remplace l'axe Openings de Clash,
+abandonné le même jour. Les deux jokers et le multiplicateur restent.
+
+**Fichiers.** `server-rush-opening.js` (le moteur : le vivier, la correction, les suggestions,
+le relais du son), `src/script/rush-opening-ecran.js` (la carte, les effets, les sons de
+validation — chargé par `home.html`, `window.RushOpeningEcran`), section « RUSH OPENING » en fin
+de `home-rush.css`. Données : `rush-opening.json`, **produit** par `npm run rush:opening` depuis
+`rush-opening-choix.json` (les identifiants MAL de chansons choisis par Adem sur
+`/prototypes/clash-openings-candidats`) et `clash-openings-releve.json`. ⚠️ À relancer après
+chaque sélection. Le serveur lit le fichier **au démarrage**.
+
+⚠️⚠️ **LE SON PASSE PAR LE SERVEUR, SOUS JETON, ET IL FAUT LES DEUX.** `/son/<jeton>` relaie
+l'extrait Deezer en flux. Même origine, parce qu'un `AnalyserNode` branché sur un son d'une
+autre origine rend du **silence** (l'égaliseur et la pulsation resteraient plats sans erreur).
+Sous jeton, parce que l'identifiant Deezer dit la chanson. ⚠️ Le lien `preview` de Deezer
+**expire** : on ne stocke que `deezerId`, le lien est redemandé et gardé 30 min, et un lien périmé
+est redemandé une fois. La jaquette passe sous `/pic/<jeton>` (famille `animepic`, recensée).
+
+⚠️ **LA RÉPONSE EST L'ŒUVRE, AU SENS DE `bomb-anilist.js`** : toutes les saisons, films et le
+manga d'une série sont une seule œuvre. « snk », « Shingeki no Kyojin », « L'Attaque des Titans »
+valident Attack on Titan ; « titan » seul non — la clé ne réécrit que le même titre, comme au
+Manganime. Les **suggestions** (`rush-suggerer`, 5 au plus, préfixe puis contenu dès 4 lettres)
+viennent des 1 500 œuvres les plus populaires d'AniList **plus** celles du vivier, une ligne par
+œuvre — sinon proposer seulement les six séries jouables dirait la réponse. ⚠️ Cliquer une
+suggestion (`rush-choix`) est une **réponse**, mais ⚠️ **fausse, elle ne casse RIEN** (Adem, 11 déc. 2026) : refusée (`rush-choix-faux`), le champ se vide et tremble. Comme au Rush des portraits, seuls la limite et « passer » cassent la série. Entrée choisit la
+suggestion en surbrillance, et redevient le joker quand la liste est vide.
+⚠️ **Sauf dans les 1,5 s qui suivent un nouvel extrait** (600 ms au Rush des portraits, `entreeRush`) : le nom tapé valide seul et vide le champ, et l'Entrée de réflexe brûlait un joker sur l'extrait SUIVANT, révélé aussitôt — « ça valide Oreimo mais ça affiche Black Clover » (Adem, 12 déc. 2026). Le bouton du joker reste libre.
+
+⚠️ **LA RÉVÉLATION VOYAGE AVEC L'EXTRAIT SUIVANT** (`precedent` dans `rush-portrait`, avec son
+`issue`) — jamais avant : le titre est la réponse. Elle est relevée **avant** `rushMarquer`, pour
+la même raison que la galerie. Le client la joue, puis lance la chanson suivante après
+`RushOpeningEcran.PAUSE` ; le son est téléchargé pendant ce temps.
+⏱️ **Réglage « Timer son »** (12 déc. 2026) : le temps d'un extrait, **5 à 20 s, 15 par défaut**
+(`rush.tempsSon`, route `/admin/rush/set-temps-son`), à la place du Timer perso quand le contenu
+est Sons. ⚠️ La limite serveur vaut ce temps **plus** la pause de révélation (`rushLimite`).
+⚠️ Les effets du portrait (coupe, éclatement, `rushFrappe`, `casse`) sont **éteints** en
+openings : le module joue les siens, et deux sons par trouvaille se marchaient dessus.
+⚠️ **Au premier extrait la carte n'est pas encore dans la page** au `$nextTick` (l'écran entre
+après le départ) : `lireExtraitRush` réessaie image après image, une seconde au plus. Sans ça la
+première chanson ne partait jamais, sans erreur.
+
+**Palmarès** : un filtre **Contenu** (Portraits | Openings) sur l'onglet Records du Rush, avant la
+durée — `CLASSEMENT_RECORDS.rush.second` (`valeurSeconde` / `filtreSecond`, server.js), qui sert aussi
+`/api/classement/seaux` (`second`). Une série à l'oreille n'est pas le même exploit. ⚠️ `nulVaut:
+'portraits'` : les parties d'avant le réglage n'ont pas de `contenu` et comptent en Portraits.
+En Openings le libellé devient « Extraits trouvés d'affilée ».
+`reglagesDeLaPartie` note `contenu` (et `opType` en openings).
+
+ℹ️ **514 extraits sur 153 séries** (351 OP, 163 ED) depuis la troisième sélection d'Adem, le
+12 déc. 2026 (516 retenus, deux hors jeu : One Piece « Crazy Rainbow » et Monster « Grain »).
+
+🍎 **Le secours Apple (12 déc. 2026).** Deezer n'a pas tout le catalogue japonais (Lantis,
+une partie d'Avex). Quand il n'a rien de SÛR, le relevé cherche sur le **magasin japonais
+d'iTunes** (`chercherItunes`, titre `jp` d'abord) et note **`itunesId`** au lieu de `deezerId`.
+Le serveur relaie l'un ou l'autre sous le même `/son/<jeton>` (`lienExtrait` : `lookup?id=` côté
+Apple, AAC servi en `audio/mp4`) ; le client ne voit pas la différence. ⚠️ Un original iTunes
+sûr passe AVANT un repli douteux de Deezer. ⚠️ Une entrée avec `corrige` et sans extrait est
+retentée sur iTunes seul ; **`itunesNon: true`** note qu'iTunes aussi a été écouté et refusé.
+⚠️ iTunes JP range l'artiste en japonais : ses trouvailles sortent toutes « artiste différent »
+au relevé, et c'est cette liste qu'on écoute. Les labels de reprise (歌っちゃ王, クリスタルメロディー,
+« オリジナルアーティスト ») sont dans `MAUVAIS`, qui teste désormais aussi l'ARTISTE.
+⚠️ Les deux tombés n'existent ni sur Deezer ni sur iTunes en original. La recherche ne
+respecte qu'une vingtaine de requêtes par minute, d'où 3 s d'attente par appel.
+
+⚠️ **LE TIRAGE SE FAIT PAR SÉRIE** (`rushTirerOpenings`, 12 déc. 2026, « le juste milieu ») :
+une série d'abord, pondérée par la **racine carrée** de son nombre de chansons, puis une de ses
+chansons. Tirées chanson par chanson, Naruto sortait 1 OP sur 13 et 1 ED sur 6 ; désormais
+~1 sur 48 en OP, et une série à une chanson ~1 sur 200.
+⚠️ **La mémoire « déjà vu » est PAR SÉRIE** : une série recharge ses seules chansons quand elle
+en a fait le tour. Avec la remise globale d'avant, chaque passage complet rejouait les 27 OP
+de Naruto et la pondération s'annulait sur la durée.
+⚠️ **Entre deux extraits du même anime : au moins 15 autres en OP, 8 en ED (61 séries
+seulement), 15 en « tout »** (paramètre `ecart`, sur l'œuvre AniList). La mémoire
+(`rush.recentes`, 40 au plus) vit dans le salon, parce que la séquence s'allonge par paquets et
+que la charnière entre deux paquets échapperait sinon à la règle. L'écart ne cède que s'il
+interdit toutes les séries du vivier. Les portraits gardent `rushTirer`, sans remise globale.
+
+⚠️ **Le relevé (`npm run rush:opening`) REPREND ce qui est déjà relevé** : une chanson trouvée
+n'est pas recherchée deux fois, et une correction à la main (`corrige`) n'est jamais écrasée. Il
+**écarte aussi les doublons** : MAL liste parfois la même chanson en OP et en ED (« BLOODY
+STREAM », OP2 de JoJo et ED de l'épisode 26), et on garde l'OP. Onze chansons ont été fixées à la
+main (la recherche ne trouvait pas l'original — il fallait souvent le nom japonais de l'artiste).
+Neuf **n'existent pas sur Deezer** hors karaokés et reprises — One Piece « Crazy Rainbow »,
+« Fight Together », « Eternal Pose », Soul Eater « Resonance », Pokémon « OK! », le Requiem de
+Golden Wind (seulement en anglais), Hey World, Grain… — et restent sans `deezerId` (avec un
+`corrige`) — sept sont revenues par iTunes, voir le secours Apple plus haut.
+⚠️ **Le piège de la 3ᵉ sélection : les karaokés japonais.** Le label 歌っちゃ王 publie chaque
+anisong en dix tonalités (« -4Key(原曲歌手:…) ») et sort en tête de la recherche. `MAUVAIS` les
+écarte (原曲歌手, カラオケ, ±nKey, guitare/演奏, orgel/オルゴール, lofi, slowed…), mais une reprise
+sans mot-clé (un inconnu au titre exact) passe encore : la liste « artiste différent » du relevé
+est celle qu'on écoute.
+⚠️ **La page de sélection passe par la MÊME recherche que le jeu**
+(`/prototypes/rush-opening/ecouter/:id`, qui appelle `trouver`, exportée par le relevé) : elle
+jouait sa propre recherche et faisait entendre Flow « Hero » pour l'OP1 de Food Wars.
 
 ## Les jokers du Rush
 
@@ -1425,10 +1535,17 @@ pas, et le trait en biais du milieu reste. ⚠️ Le cadre du pavé est une **om
 `clashBoite` mesure la carte contre son parent pour caler les éclats de la casse, une bordure les
 décalerait. ⚠️ Sur téléphone le cadre ajoute ~18 px : `--cl-h-carte` y vaut `calc(50vh − 114px)`.
 
-**Le clic sur une carte (tous modes de Clash)** : `clashImpact` (app.js) rejoue l'impact d'Ascension —
-flash, deux anneaux, gerbe d'éclats, traits de vitesse — sur un calque de `<body>`, **sans le rebond
-d'échelle** (« le clic se marque, il ne bouge pas »). Le liseré de la carte choisie est doublé
-(papier 4 px + vermillon), et l'autre carte tombe à `brightness(.35)`.
+**Le clic sur une carte (tous modes de Clash) — le « Sceau-frappe »** (12 déc. 2026, retenu parmi
+quinze pistes au banc `/prototypes/clash-clic`, piste H) : `clashImpact` (app.js) pose un tampon 決
+qui touche la carte **30 ms** après le clic (Adem : « vraiment au moment du clic »), puis au contact :
+carte blanchie 170 ms (hit-stop), écran qui pâlit, **la SCÈNE secoue** (9 px, 340 ms, adoucie le même jour — la carte ne
+bouge jamais par rapport au reste), couronne de poussière (débris, éclats et onde retirés le même jour), et
+`clashSonFrappe` (boum grave + claquement), ⚠️ joué AU CLIC et non au contact : 30 ms plus tard, il tombait après les tics des chiffres. Les effets partent du **centre** de la carte, pas du
+point cliqué. ⚠️ Le sceau **reste jusqu'au duel suivant** (au verdict il partait trop tôt : en solo
+il tombe 600 ms après le clic), sauf si la carte tamponnée se brise — il part avec elle. Filet de
+15 s si l'on quitte avant. `prefers-reduced-motion` coupe secousse et poussière. Calques `.clfx-*` sur
+`<body>`. Le liseré de la carte choisie est doublé (papier 4 px + vermillon), et l'autre carte tombe
+à `brightness(.6)` (.35 jusqu au 12 déc. 2026) ; **au simple survol** elle ne descend qu'à `.8` (12 déc. 2026).
 
 🗳️ **Les votants du Marathon à N duels** (10 déc. 2026) : chaque joueur qui choisit arrive en bas de
 l'écran dans un souffle, avatar et pseudo (`.clash-votants`, `clashVotants()`). Le compte `clash-compte`
@@ -1799,6 +1916,16 @@ Moteur dans `server-dive.js`, décor dans `src/script/dive-monde.js`.
   la profondeur **à l'envoi** de la question qui décide (`e.nues`), et elle décide aussi du prix :
   une suggestion recopiée ne paie que le premier palier, mais trouvée seule quand elle n'était pas
   affichée, elle paie ce qu'elle vaut.
+
+- **Le bonus des listes exhaustives** (12 déc. 2026, `DIVE_CONFIG.BONUS_LISTE`) : dans les
+  questions écrites à la main (« Cite un Namek »), une réponse au cran 40 ou plus vaut
+  `prix × 1,5 + 350 m` — Saonel (60) passe de 585 à 1 230 m. Sous 40 rien ne bouge, et une
+  suggestion recopiée (cran 1) n'en touche rien. ⚠️ **`prixPalier` (server-dive.js) est le
+  seul endroit où un cran devient des mètres** ; le drapeau `exhaustif` est posé à la saisie,
+  d'après `question.src.type === 'main'`. La page `/saisie/dive` reçoit le réglage avec le
+  catalogue et affiche le vrai prix. Les questions générées depuis AniList gardent le barème commun.
+- **Toutes les initiales sauf Q** depuis le 12 déc. 2026 (`INITIALES`, 25 lettres) ; X n'a que 8
+  personnages connus et ne sort qu'en difficile.
 
 « **Terminer la plongée** », la seule sortie de la sans-fond, est **en haut à gauche** et pour
 l'hôte seul. Le coin est libre : le bouton « quitter » que Dive pose au même endroit
@@ -2228,6 +2355,13 @@ la garde qui la lisait est retirée.
   et partagée par les QUATRE pages du pied : conditions, confidentialité, **`/regles`** et
   **`/signaler`**. Même ossature que le classement — sommaire papier collant à gauche, texte à
   droite —, et `src/script/legal.js` allume l'entrée de la section qu'on lit.
+  ❓ **`/faq`** (12 déc. 2026) s'y ajoute, même feuille : six rubriques de questions repliables
+  (`<details>`), une recherche sans accents qui ouvre et surligne ce qu'elle trouve, et une ancre
+  par question (`/faq#rejoindre` l'ouvre — c'est ce qu'on colle en chat). ⚠️ Le texte de chaque
+  question est dans un `<span class="f-t">` : le `<summary>` est une grille, et sans enveloppe
+  les `<mark>` du surlignage en devenaient des cases. ⚠️ Ses réponses RÉSUMENT des règles
+  écrites ailleurs (planchers du classement, XP, Classique à cinq) : une règle qui change se
+  change aussi ici. Liée depuis le pied de l'accueil, le tiroir mobile et le pied des cinq autres pages.
   ⚠️ Le sommaire des pages légales est construit **à la main** depuis leurs `<h2 id="sN">` :
   une section ajoutée doit l'être aux deux endroits. Il **disparaît sous 900 px**, sauf sur
   `/regles`, où il passe en grille de deux (huit modes font 7 000 px de page).
@@ -2298,6 +2432,17 @@ la garde qui la lisait est retirée.
   **Comptes**, **Questions** (la banque : ajouter, lister, modifier, supprimer),
   **Vrai / Faux** et **Suggestions** (les personnages proposes depuis BombAnime). Chaque
   onglet ne va chercher ses donnees qu a sa premiere ouverture.
+
+  🚩 **L onglet Signalements** (12 déc. 2026) lit `reported_questions`, que le drapeau de
+  l hote remplit depuis septembre et que RIEN n affichait. Chaque signalement montre la
+  question TELLE QU ELLE EST EN BANQUE (jointe par `question_id`, reponses et bonne reponse
+  comprises), dit si elle a ete modifiee depuis, et ouvre la fiche (« Modifier la question »).
+  ⚠️ Ce bouton charge la banque s il le faut : `ouvrirForm` lit `QUESTIONS`, que seul l onglet
+  Questions remplit, et sans elle il ouvrirait « Ajouter » — un doublon au lieu d une
+  correction. ⚠️ Seule exception a la regle du chargement differe : sa pastille est lue des
+  l entree, une alerte qu il faut ouvrir pour voir n alerte personne. Routes
+  `/admin/site/signalements` et `/admin/site/signalement` (traite / supprimer, colonne
+  `resolved`), derriere `gardePanneau`.
 
   👤 **L onglet Comptes** liste les inscrits avec leur niveau (calcule par le serveur depuis
   `src/script/niveaux.js`, jamais recalcule dans la page), leur XP, leurs parties et leurs

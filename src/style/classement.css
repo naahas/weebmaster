@@ -276,7 +276,7 @@ button { font: inherit; color: inherit; }
 .c-bloc h2 { margin: 0 0 10px; display: flex; align-items: center; gap: 10px; font: 400 17px var(--choc); }
 .c-kj { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none; background: var(--encre); color: var(--or); font: 400 15px var(--choc); transform: rotate(-6deg); }
 /* les trois chiffres du jour */
-.c-chiffres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.c-chiffres { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
 .c-chiffre { min-width: 0; padding: 8px 6px 6px; text-align: center; background: rgba(255, 255, 255, .03); border: 2px solid #2a261d; }
 .c-chiffre b { display: block; font: 400 20px/1.1 var(--choc); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-chiffre b.mot { font-size: 12px; line-height: 1.7; }
@@ -419,3 +419,10 @@ html.clair .c-squelette span { background: linear-gradient(90deg, #eee6d4, #f8f2
 /* « toi » : l'or reste le signe */
 html.clair .c-ligne.moi { background: linear-gradient(90deg, #ffe08a, #f8e6b0); border-color: var(--encre); }
 html.clair .c-ligne.moi .c-nom, html.clair .c-pod.moi .c-nom { color: #6b4b08; }
+
+/* 🖥️ Au 2K (Adem, 12 déc. 2026) : la page est en pixels et restait à sa taille
+   de 1080p, perdue dans l'écran. Même remède que le journal 1.5 : un `zoom`
+   d'un bloc. Borné en hauteur aussi, comme lui. */
+@media (min-width: 2000px) and (min-height: 1200px) {
+    .c-page { zoom: 1.35; }
+}

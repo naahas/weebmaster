@@ -511,9 +511,10 @@ function avecChrono(etat) { return etat.mode === 'survie' || !!etat.chrono; }
 // Survie elles valent toujours oui, le tiroir ne les montre pas.
 function sousModeDe(etat) { return etat.mode === 'survie' ? 'nouveaux' : etat.sousMode; }
 function avecMontee(etat) { return etat.mode === 'survie' || etat.montee !== false; }
-// Le temps de regarder le verdict : les nombres montent (1 100 ms), la carte
-// casse à 1 430, puis on enchaîne. C'est la valeur du client depuis toujours.
-const TEMPS_VERDICT = 2750;
+// Le temps de regarder le verdict : les nombres montent (850 ms), la carte
+// casse à 1 180, puis on enchaîne. C'est la valeur du client (`clashSuivant`) :
+// les deux bougent ensemble (12 déc. 2026 : 2 750 → 2 500).
+const TEMPS_VERDICT = 2500;
 // Survie : passé ce duel, les camps ne se voient plus EN DIRECT, seulement à
 // la révélation — sinon tout le monde finit par suivre le meilleur et la
 // partie ne s'arrête jamais.

@@ -123,4 +123,24 @@ function jaquetteDe(w) {
 function jeton(w) { return '§AL' + w; }
 function entreesVues() { return D ? D.n : 0; }
 
-module.exports = { cle, cleSouple, charger, estPret, chercher, oeuvreDuManuel, manuelsDe, titreDe, jaquetteDe, jeton, entreesVues, essaye: () => essaye };
+// 🎵 Pour le Rush Opening (server-rush-opening.js) : les œuvres les plus
+// populaires, et toutes les clés de recherche d'un ensemble d'œuvres. Ce sont
+// les suggestions de la saisie — une par œuvre, donc une par franchise.
+function populaires(n) {
+    if (!D) return [];
+    return D.o.map((o, w) => [w, o[1] || 0]).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
+}
+function popularite(w) { return D && D.o[w] ? D.o[w][1] || 0 : 0; }
+function clesDesOeuvres(garde) {
+    const m = new Map();
+    if (!D) return m;
+    for (const tab of [D.sm, D.lm]) for (const [k, w] of tab) {
+        if (!garde.has(w)) continue;
+        if (!m.has(w)) m.set(w, new Set());
+        m.get(w).add(k);
+    }
+    return m;
+}
+
+module.exports = { cle, cleSouple, charger, estPret, chercher, oeuvreDuManuel, manuelsDe, titreDe, jaquetteDe, jeton, entreesVues,
+    populaires, popularite, clesDesOeuvres, essaye: () => essaye };

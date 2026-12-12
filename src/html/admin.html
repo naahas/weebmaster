@@ -431,6 +431,7 @@ tbody tr.part { opacity: 0; transition: opacity .2s; }
 .sous-mode[data-b="points"] { color: #fbbf24; border-color: rgba(251,191,36,.35); }
 .sous-mode[data-b="survie"]   { color: #ff7a85; border-color: rgba(255,122,133,.35); }
 .sous-mode[data-b="marathon"] { color: #7dd3fc; border-color: rgba(125,211,252,.35); }
+.sous-mode[data-b="openings"]  { color: #c4b5fd; border-color: rgba(196,181,253,.35); }
 .etiq[data-m="bombanime"] { background: rgba(251,191,36,.13); color: var(--or); }
 .etiq[data-m="rush"]      { background: rgba(52,211,153,.13); color: var(--vert); }
 .etiq[data-m="collect"]   { background: rgba(244,114,182,.13); color: var(--rose); }
@@ -555,6 +556,27 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
     overflow-wrap: anywhere;
 }
 .ret-actions { display: flex; gap: .4rem; }
+
+/* ── 🚩 Les signalements : le même bloc que les retours, plus la question
+   telle qu'elle est en banque, réponses comprises. On doit pouvoir trancher
+   sans ouvrir le formulaire. ── */
+.sg-motifs { display: flex; flex-wrap: wrap; gap: .3rem; }
+.sg-motif {
+    font-size: .74rem; font-weight: 600; padding: .1rem .5rem; border-radius: 99px;
+    background: rgba(251,113,133,.13); color: var(--rouge); border: 1px solid rgba(251,113,133,.35);
+}
+.sg-precision { margin: 0 0 .5rem; font-size: .85rem; color: var(--accent-clair, #f0c75e); white-space: pre-wrap; }
+.sg-q { margin: 0 0 .35rem; font-weight: 600; line-height: 1.45; }
+.sg-meta { font-size: .76rem; color: var(--doux, #8b8699); margin-bottom: .5rem; }
+.sg-change { color: var(--accent-clair, #f0c75e); }
+.sg-reps { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .3rem; margin: 0 0 .6rem; }
+.sg-rep {
+    font-size: .8rem; padding: .25rem .5rem; border-radius: 5px;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07);
+    overflow-wrap: anywhere;
+}
+.sg-rep.bonne { background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.45); color: #6ee7b7; font-weight: 600; }
+.sg-absente { font-size: .8rem; color: var(--rouge); margin: 0 0 .6rem; }
 
 .etat {
     color: var(--tres-doux); text-align: center; padding: 2.2rem 1rem;
@@ -1230,6 +1252,9 @@ body:not(.entre) { overflow: hidden; }
     <g id="i-crayon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>
     </g>
+    <g id="i-drapeau" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>
+    </g>
     <g id="i-manette" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/>
       <rect x="2" y="6" width="20" height="12" rx="4"/>
@@ -1372,6 +1397,12 @@ body:not(.entre) { overflow: hidden; }
             <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-crayon"/></svg>
             Questions
             <span class="compte" id="compte-questions"></span>
+        </button>
+        <!-- 🚩 Ce que les hotes signalent au drapeau, en plein Classique. -->
+        <button class="onglet" data-vue="signalements" aria-selected="false">
+            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-drapeau"/></svg>
+            Signalements
+            <span class="compte pastille" id="compte-sig" hidden>0</span>
         </button>
         <button class="onglet" data-vue="choice" aria-selected="false">
             <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-balance"/></svg>
@@ -1639,6 +1670,23 @@ body:not(.entre) { overflow: hidden; }
                 Ce que les joueurs proposent <small id="s-note"></small>
             </div>
             <div class="defile" id="s-liste">
+                <div class="etat">Lecture…</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 🚩 LES SIGNALEMENTS DE QUESTIONS — le drapeau de l hote, au Classique. -->
+    <section class="vue vue-pleine" data-vue="signalements">
+        <div class="carte">
+            <div class="carte-tete">
+                <svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-drapeau"/></svg>
+                Questions signalées en jeu <small id="sg-note"></small>
+                <span class="filtres" id="sg-filtres">
+                    <button class="filtre" data-s="atraiter" aria-pressed="true">À traiter</button>
+                    <button class="filtre" data-s="tous" aria-pressed="false">Tous</button>
+                </span>
+            </div>
+            <div class="defile" id="sg-liste">
                 <div class="etat">Lecture…</div>
             </div>
         </div>
@@ -2082,6 +2130,7 @@ const TITRES = {
     choice: ['Vrai / Faux', 'La banque du mode Choice'],
     suggestions: ['Suggestions BombAnime', 'Les personnages que les joueurs proposent en jeu'],
     retours: ['Retours', 'Bugs, idées et remarques envoyés depuis /signaler'],
+    signalements: ['Signalements', 'Les questions du Classique signalées au drapeau par les hôtes'],
 };
 // Chaque section ne va chercher ses données qu'à sa première ouverture :
 // tout charger au départ ferait trois requêtes dont deux inutiles.
@@ -2111,8 +2160,136 @@ document.querySelectorAll('.onglet').forEach(o => {
         if (v === 'comptes' && !CHARGE.comptes) { CHARGE.comptes = true; lireComptes(); }
         if (v === 'suggestions' && !CHARGE.suggestions) { CHARGE.suggestions = true; lireSuggestions(); }
         if (v === 'retours' && !CHARGE.retours) { CHARGE.retours = true; lireRetours(); }
+        if (v === 'signalements' && !CHARGE.signalements) { CHARGE.signalements = true; lireSignalements(); }
     };
 });
+
+// ════════════════════════════════════════════════════════════════
+// 🚩 LES SIGNALEMENTS DE QUESTIONS
+// ════════════════════════════════════════════════════════════════
+// Même mécanique que les retours juste en dessous : liste entière en
+// mémoire, filtre local. Le motif arrive en une seule chaîne (« Augmenter
+// difficulté | Précision : … ») : on la redécoupe pour l'afficher.
+let SG_FILTRE = 'atraiter';
+let SG_TOUT = [];
+const SG_DIFF = { veryeasy: 'Très facile', easy: 'Facile', medium: 'Moyen', hard: 'Difficile', veryhard: 'Très difficile', extreme: 'Extrême' };
+
+document.querySelectorAll('#sg-filtres .filtre').forEach((b) => {
+    b.onclick = () => {
+        SG_FILTRE = b.dataset.s;
+        document.querySelectorAll('#sg-filtres .filtre').forEach((o) =>
+            o.setAttribute('aria-pressed', String(o === b)));
+        rendreSignalements();
+    };
+});
+
+async function lireSignalements() {
+    const zone = $('sg-liste');
+    if (!SG_TOUT.length) zone.innerHTML = '<div class="etat">Lecture…</div>';
+    try {
+        const r = await appel('/admin/site/signalements');
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || ('Erreur ' + r.status));
+        SG_TOUT = d.signalements || [];
+        const n = d.aTraiter || 0;
+        $('compte-sig').textContent = n;
+        $('compte-sig').hidden = !n;
+        rendreSignalements();
+    } catch (e) {
+        zone.innerHTML = '<div class="etat">' + ech(e.message) + '</div>';
+    }
+}
+
+function rendreSignalements() {
+    const zone = $('sg-liste');
+    const l = SG_TOUT.filter((x) => SG_FILTRE === 'tous' || !x.resolved);
+    $('sg-note').textContent = l.length ? l.length + ' sur ' + SG_TOUT.length : '';
+    if (!l.length) {
+        zone.innerHTML = '<div class="etat">' +
+            (SG_TOUT.length ? 'Tout est traité.' : 'Aucun signalement pour l’instant.') + '</div>';
+        return;
+    }
+    zone.innerHTML = l.map((x) => {
+        const quand = new Date(x.reported_at).toLocaleString('fr-FR',
+            { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const morceaux = String(x.reason || '').split(' | ');
+        const motifs = morceaux.filter((m) => !m.startsWith('Précision : '));
+        const precision = morceaux.filter((m) => m.startsWith('Précision : ')).map((m) => m.slice(12)).join(' ');
+        const q = x.question;
+        let corps;
+        if (q) {
+            // Le texte a-t-il bougé depuis le signalement ? Alors quelqu'un
+            // l'a déjà repris : on le dit, sans trancher à sa place.
+            const change = q.question !== x.question_text;
+            corps = '<p class="sg-q">' + ech(q.question) + '</p>' +
+                '<div class="sg-meta">' + ech(q.serie || '—') + ' · ' + ech(SG_DIFF[q.difficulty] || q.difficulty || '') +
+                    ' · n°' + q.id +
+                    (q.proof_url ? ' · <a href="' + ech(q.proof_url) + '" target="_blank" rel="noopener noreferrer">preuve</a>' : ' · sans preuve') +
+                    (change ? ' · <span class="sg-change">modifiée depuis le signalement</span>' : '') +
+                '</div>' +
+                '<div class="sg-reps">' + [1, 2, 3, 4, 5, 6].map((i) => q['answer' + i]
+                    ? '<span class="sg-rep' + (q.coanswer === i ? ' bonne' : '') + '">' + ech(q['answer' + i]) + '</span>' : '').join('') +
+                '</div>';
+        } else {
+            corps = '<p class="sg-q">' + ech(x.question_text || '') + '</p>' +
+                '<p class="sg-absente">Cette question n’est plus dans la banque (supprimée).</p>';
+        }
+        return '<div class="ret' + (x.resolved ? ' faite' : '') + '" data-id="' + x.id + '">' +
+            '<div class="ret-tete">' +
+                '<span class="sg-motifs">' + motifs.map((m) => '<span class="sg-motif">' + ech(m) + '</span>').join('') + '</span>' +
+                '<span class="ret-quand">' + quand + '</span>' +
+            '</div>' +
+            (precision ? '<p class="sg-precision">« ' + ech(precision) + ' »</p>' : '') +
+            corps +
+            '<div class="ret-actions">' +
+                (q ? '<button class="mini vif" data-modif="' + q.id + '">Modifier la question</button>' : '') +
+                '<button class="mini" data-traite="' + (x.resolved ? '0' : '1') + '">' +
+                    (x.resolved ? 'À retraiter' : 'Marquer traité') + '</button>' +
+                '<button class="mini danger" data-suppr="1">Supprimer</button>' +
+            '</div>' +
+        '</div>';
+    }).join('');
+
+    zone.querySelectorAll('[data-modif]').forEach((b) => {
+        b.onclick = () => modifierSignalee(Number(b.dataset.modif));
+    });
+    zone.querySelectorAll('[data-traite]').forEach((b) => {
+        b.onclick = () => majSignalement(b.closest('.ret').dataset.id, { traite: b.dataset.traite === '1' });
+    });
+    zone.querySelectorAll('[data-suppr]').forEach((b) => {
+        b.onclick = () => {
+            if (!confirm('Supprimer ce signalement ? La question, elle, reste en banque.')) return;
+            majSignalement(b.closest('.ret').dataset.id, { supprimer: true });
+        };
+    });
+}
+
+// ⚠️ Le formulaire lit `QUESTIONS`, que seul l'onglet Questions charge : on
+// le charge ici s'il ne l'a pas encore été, sinon `ouvrirForm` ouvrirait une
+// fiche vide — c'est-à-dire « Ajouter », et l'on créerait un doublon.
+async function modifierSignalee(id) {
+    if (!QUESTIONS.some((x) => x.id === id)) {
+        CHARGE.questions = true;
+        await lireQuestions();
+    }
+    if (!QUESTIONS.some((x) => x.id === id)) { alert('Question introuvable dans la banque.'); return; }
+    ouvrirForm(id);
+}
+
+async function majSignalement(id, quoi) {
+    try {
+        const r = await appel('/admin/site/signalement', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(Object.assign({ id: Number(id) }, quoi)),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || ('Erreur ' + r.status));
+        lireSignalements();
+    } catch (e) {
+        alert(e.message);
+    }
+}
 
 // ════════════════════════════════════════════════════════════════
 // 📮 LES RETOURS DES JOUEURS
@@ -2498,10 +2675,19 @@ function lignesReglages(p) {
         met('Correcteur', g.correcteur, oui);
         met('Bot', g.bot, oui);
     } else if (k === 'rush') {
-        met('Filtre', g.filtre, v => FILTRES[v] || v);
+        // 🎵 Contenu (12 déc. 2026). En sons, le filtre et la limite par portrait
+        // ne servent pas : on montre les chansons et le Timer son à la place.
+        const sons = g.contenu === 'openings';
+        met('Contenu', g.contenu, v => v === 'openings' ? 'Sons' : 'Portraits');
+        if (sons) {
+            met('Chansons', g.opType, v => ({ OP: 'Openings', ED: 'Endings', tout: 'Les deux' })[v] || v);
+            met('Timer son', g.tempsSon, v => v + 's');
+        } else {
+            met('Filtre', g.filtre, v => FILTRES[v] || v);
+        }
         met('Durée globale', g.duree, v => v + 's');
         // 0 est une valeur LÉGITIME : « aucune limite par portrait ».
-        met('Par portrait', g.limite, v => v ? v + 's' : 'aucune');
+        if (!sons) met('Par portrait', g.limite, v => v ? v + 's' : 'aucune');
         met('Multiplicateur', g.multiplicateur, oui);
         met('Séquence', g.sequence, v => v ? 'commune' : 'propre');
         met('Jokers', g.jokers, oui);
@@ -2594,6 +2780,14 @@ function sousMode(p, k) {
         const t = g.mode === 'survie' ? 'Survie'
             : 'Marathon · ' + (+g.nbDuels ? g.nbDuels + ' duels' : '∞');
         return '<span class="sous-mode" data-b="' + ech(g.mode) + '">' + ech(t) + '</span>';
+    }
+    // 🎵 Rush : Portraits ou Sons (et lesquels) à côté de l'étiquette. Rien pour
+    // une partie d'avant le réglage, qui ne porte pas `contenu`.
+    if (k === 'rush' && g && g.contenu) {
+        const t = g.contenu === 'openings'
+            ? 'Sons · ' + (({ OP: 'Openings', ED: 'Endings', tout: 'OP + ED' })[g.opType] || '?')
+            : 'Portraits';
+        return '<span class="sous-mode" data-b="' + ech(g.contenu) + '">' + ech(t) + '</span>';
     }
     if (k !== 'classic' || !g) return '';
     const morceaux = [];
@@ -3031,6 +3225,8 @@ $('q-form').onsubmit = async e => {
             $('q-texte').focus();
         }
         await lireQuestions();
+        // Le signalement montre la question telle qu elle est en banque : on la relit.
+        if (CHARGE.signalements) lireSignalements();
     } catch (err) {
         mot.textContent = err.message;
         mot.className = 'mot mal';
@@ -3886,6 +4082,8 @@ $('b-relire').onclick = async () => {
             CHARGE.questions ? lireQuestions() : null,
             CHARGE.choice ? lireChoice() : null,
             CHARGE.suggestions ? lireSuggestions() : null,
+            CHARGE.retours ? lireRetours() : null,
+            lireSignalements(),   // toujours : sa pastille est lue dès l'entrée
         ].filter(Boolean));
     } catch (e) { /* chaque lecture affiche déjà son propre échec */ }
     // Un tour complet au minimum : sans ça, sur une réponse instantanée,
@@ -3959,6 +4157,9 @@ function entrer(code, retenir) {
     if (PORTE.parentNode) PORTE.remove();
     lireStats();
     lireDirect();
+    // 🚩 La pastille des signalements dès l entrée : une alerte qu il faut
+    // ouvrir l onglet pour voir n alerte personne.
+    lireSignalements();
     // Le direct seul se rafraîchit : relire tout l'historique toutes les dix
     // secondes ferait une requête paginée pour rien.
     clearInterval(entrer._t);

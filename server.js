@@ -227,6 +227,22 @@ const clashMoteur = require('./server-clash.js');
 const jetons = require('./jetons-images.js');
 const interdits = require('./pseudos-interdits.js');
 jetons.recenser('rushpic');
+// 🎵 Les jaquettes des séries, servies sous jeton au Rush Opening : leur nom de
+// fichier EST le nom de la série. Clash les sert toujours en clair sous
+// /animepic/ (il affiche le nom de toute façon) — les deux adresses coexistent.
+jetons.recenser('animepic');
+
+// 🎵 RUSH OPENING — le réglage « Contenu » du Rush (server-rush-opening.js).
+// ⚠️ APRÈS bomb-anilist (la réponse est une œuvre AniList) et après les jetons.
+const rushOpening = require('./server-rush-opening.js');
+{
+    const r = rushOpening.charger({ anilist: bombAnilist, jetons });
+    if (!r.ok) console.warn('⚠️  Rush Opening indisponible : ' + r.erreur);
+    else {
+        console.log(`🎵 Rush Opening : ${r.chansons} extraits sur ${r.series} séries, ${r.suggestions} suggestions`);
+        if (r.orphelines.length) console.warn('⚠️  Rush Opening : sans œuvre AniList — ' + r.orphelines.join(', '));
+    }
+}
 
 // Les barèmes que l'hôte peut choisir. Quinze étages à trente secondes font
 // une partie d'environ sept minutes pour qui ne bloque nulle part.
@@ -318,6 +334,14 @@ const DIVE_CONFIG = {
     // les plafonds aussi. Au-dela, c est une liste posee a la main.
     PALIERS: anilist.PALIERS,
     BONUS_VITESSE: 0.15,        // jusqu a +15 % pour une reponse donnee tot
+    // 📜 LE BONUS DES LISTES EXHAUSTIVES (Adem, 12 dec. 2026) — les questions
+    // ecrites a la main (« Cite un Namek »). Une liste fermee, on peut la
+    // connaitre EN ENTIER : Saonel ou Pirina sont un vrai savoir, et au bareme
+    // commun ils ne valaient que 585 m. Au-dela du cran `seuil`, le prix
+    // devient `prix × facteur + plus`. Sous le seuil rien ne bouge — Piccolo
+    // reste a 25 m — et une suggestion recopiee (cran 1) n en touche rien.
+    // ⚠️ Les questions fabriquees depuis AniList ne sont PAS concernees.
+    BONUS_LISTE: { seuil: 40, plus: 350, facteur: 1.5 },
     // Temps ecoule sans reponse : on remonte, sans jamais repasser au-dessus
     // de la surface. Douze pour cent, et au moins soixante metres.
     REMONTEE_PART: 0.12,
@@ -344,6 +368,11 @@ const DIVE_CONFIG = {
 };
 
 const RUSH_CONFIG = {
+    // ⏱️ « Passer » a un délai d une seconde (12 déc. 2026, Adem) : marteler le
+    // bouton faisait défiler cinq portraits par seconde. Compté depuis le
+    // dernier « passer », pas depuis l arrivée du portrait — un passer isolé
+    // reste immédiat. Tenu ICI : le grisé du client n est qu un affichage.
+    PASSER_DELAI_MS: 1000,
     MIN_PLAYERS: 1,             // jouable seul : c'est une course contre soi
     // Pas de plafond : le mode est solo-simultane, personne n attend son tour.
     // La constante MAX_PLAYERS vivait ici sans etre lue nulle part — elle
@@ -914,6 +943,10 @@ function reglagesDuSalon(gameState) {
             multiplicateur: gameState.rush.multiplicateur,
             jokers: gameState.rush.jokers,
             sequencePartagee: gameState.rush.sequencePartagee,
+            contenu: gameState.rush.contenu,
+            opType: gameState.rush.opType,
+            tempsSon: gameState.rush.tempsSon,
+            opComptes: rushOpeningComptes(),
         },
         // 🌊 Les six reglages d hote de Dive, et eux seuls : `brulees`,
         // `reponses` et les profondeurs sont de l etat de manche, ils partent
@@ -1032,6 +1065,11 @@ function reglagesDeLaPartie(gameState) {
                 multiplicateur: !!x.multiplicateur,
                 sequence: x.sequencePartagee !== false,
                 jokers: !!x.jokers,
+                // 🎵 ⚠️ Écrit DÈS LE PREMIER JOUR : le palmarès du Rush s'en sert
+                // pour écarter les manches d'openings (`CLASSEMENT_RECORDS.rush`).
+                contenu: x.contenu || 'portraits',
+                opType: x.contenu === 'openings' ? x.opType : undefined,
+                tempsSon: x.contenu === 'openings' ? x.tempsSon : undefined,
             });
         }
         case 'classic':
@@ -2250,6 +2288,10 @@ app.get('/game/state', (req, res) => {
             // avec le seul code du salon, il n'a rien à dire d'un joueur.
             jokers: gameState.rush.jokers,
             sequencePartagee: gameState.rush.sequencePartagee,
+            contenu: gameState.rush.contenu,
+            opType: gameState.rush.opType,
+            tempsSon: gameState.rush.tempsSon,
+            opComptes: rushOpeningComptes(),
             filtres: Object.entries(RUSH_FILTRES).map(([id, f]) => ({
                 id, label: f.label, compte: f.compte,
             })),
@@ -2316,6 +2358,9 @@ app.get('/game/state', (req, res) => {
 // Les images des modes où l'image EST la question passent par un jeton : leur
 // nom de fichier disait la réponse — « naruto.png » sous un portrait qu'on doit
 // nommer. Le serveur seul sait le retourner en chemin (voir jetons-images.js).
+// 🎵 L'extrait d'un opening, relayé sous jeton (server-rush-opening.js).
+app.get('/son/:jeton', (req, res) => rushOpening.servirSon(req.params.jeton, res));
+
 app.get('/pic/:jeton', (req, res) => {
     const fichier = jetons.fichierPourJeton(req.params.jeton);
     if (!fichier) return res.status(404).end();
@@ -2746,6 +2791,11 @@ function etatNeuf() {
         // seulement inutilisables — ils ne s affichent pas du tout.
         jokers: true,
         sequencePartagee: true,                   // meme ordre pour tous, sinon le classement ne compare rien
+        // 🎵 Le contenu : des portraits (le Rush de toujours) ou des extraits
+        // d openings. `opType` ne sert qu au second : OP, ED ou tout.
+        contenu: 'portraits',
+        opType: rushOpening.TYPE_DEFAUT,
+        tempsSon: rushOpening.LIMITE_DEFAUT,       // « Timer son » : secondes par extrait, 5 à 20
         sequence: [],                             // les portraits de la manche, dans l ordre
         sequencesJoueur: new Map(),               // Map<playerId, string[]> quand chacun a la sienne
         joueurs: new Map(),                       // Map<playerId, {curseur, serie, score, record, trouves, rates}>
@@ -3548,6 +3598,16 @@ app.get('/prototypes', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes.html');
 });
 
+// 🔊 Clash : huit sons pour la carte qui casse quand on a vu juste.
+app.get('/prototypes/clash-casse', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-clash-casse.html');
+});
+
+// 💥 Clash : sept façons de marquer le clic sur une carte, chacune avec son son.
+app.get('/prototypes/clash-clic', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-clash-clic.html');
+});
+
 // 帰 Le perso du mot d'accueil « Bon retour » : dix découpes, six poses,
 // et les fonds de l'accueil en illustration de fond.
 app.get('/prototypes/retour-perso', (req, res) => {
@@ -4289,8 +4349,121 @@ app.get('/prototypes/clash-personnages', (req, res) => {
 // qu on a releve la mauvaise oeuvre. Quatre erreurs ont ete trouvees comme ca.
 // 📚 L axe des tomes : la page de relecture, `npm run clash:tomes`.
 // 🎵 Les candidats du futur thème Openings : `node scripts/clash-openings-candidats.js`.
+// Les chansons déjà retenues pour le Rush Opening : la page de sélection
+// les coche d'office.
+app.get('/prototypes/rush-opening/choix', (req, res) => {
+    try { res.json(JSON.parse(fs.readFileSync(__dirname + '/rush-opening-choix.json', 'utf8')).ids || []); }
+    catch (e) { res.json([]); }
+});
+// 🎧 Ce que la page de sélection fait écouter : la chanson déjà relevée (et
+// corrigée) si elle l'est, sinon la MÊME recherche que le relevé. Rend aussi
+// `doute` (titre différent) pour que la page le dise.
+app.get('/prototypes/rush-opening/ecouter/:id', async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        const deja = rushOpeningDonnees().find(e => e.id === id);
+        let dz;
+        if (deja && deja.deezerId) dz = await (await fetch('https://api.deezer.com/track/' + deja.deezerId)).json();
+        else if (deja && deja.itunesId) {
+            // 🍎 Le secours Apple : même forme qu'un morceau Deezer pour la page.
+            const x = ((await (await fetch('https://itunes.apple.com/lookup?country=JP&id=' + deja.itunesId)).json()).results || [])[0];
+            dz = x && { title: x.trackName, artist: { name: x.artistName }, preview: x.previewUrl };
+        }
+        else if (deja && deja.corrige) return res.json({ rien: true, note: deja.corrige });
+        else {
+            let t = null;
+            for (const s of require('./clash-openings-releve.json')) for (const sa of s.saisons) for (const x of sa.themes) if (x.id === id) t = x;
+            if (!t) return res.json({ rien: true });
+            dz = await require('./scripts/rush-opening-releve.js').trouver(t);
+        }
+        if (!dz || !dz.preview) return res.json({ rien: true });
+        res.json({ titre: dz.title, artiste: dz.artist && dz.artist.name, preview: dz.preview, doute: dz._doute || false, retenu: !!(deja && (deja.deezerId || deja.itunesId)), apple: !!(dz.source === 'itunes' || (deja && deja.itunesId)) });
+    } catch (e) { res.json({ rien: true, erreur: e.message }); }
+});
 app.get('/prototypes/clash-openings-candidats', (req, res) => {
     res.sendFile(__dirname + '/clash-openings-candidats.html');
+});
+// 🎵 Le banc du Rush Opening : flou, son qui bouge, révélation.
+// ⚠️ L'extrait passe PAR LE SERVEUR, pour deux raisons : un lien Deezer dans
+// la page dirait la chanson (donc l'anime) dans l'onglet réseau, et l'analyse
+// du son (AnalyserNode) rend du SILENCE sur un audio d'une autre origine.
+// Le lien d'extrait expire : on garde l'identifiant, on redemande le lien,
+// et l'on garde les octets en mémoire (borné). Seuls les identifiants de
+// rush-opening.json passent — sinon ce serait un relais ouvert vers Deezer.
+const rushOpeningCache = new Map();
+function rushOpeningDonnees() {
+    try { return JSON.parse(fs.readFileSync(__dirname + '/rush-opening.json', 'utf8')); } catch (e) { return []; }
+}
+app.get('/prototypes/rush-opening', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-rush-opening.html');
+});
+// L'œuvre AniList d'une série : c'est elle qui valide, pas le nom. Les suites
+// sont déjà fondues dans l'œuvre d'origine (Attack on Titan S1 à Final Season
+// = une seule œuvre), donc une seule suggestion pour toute la franchise.
+const RUSH_OPENING_MANUEL = { 'Baka to Test': 'Baka to Test to Shoukanjuu' };
+function rushOpeningOeuvre(nom, titres) {
+    if (!bombAnilist.estPret()) return null;
+    for (const t of [RUSH_OPENING_MANUEL[nom], nom, ...(titres || [])]) {
+        if (!t) continue;
+        const w = bombAnilist.chercher(t);
+        if (w !== null) return w;
+    }
+    return null;
+}
+app.get('/prototypes/rush-opening/donnees', (req, res) => {
+    res.json(rushOpeningDonnees().filter(e => e.deezerId).map(e => ({ ...e, w: rushOpeningOeuvre(e.serie, [e.saison]) })));
+});
+// Les suggestions : les œuvres les plus populaires d'AniList (des leurres, sinon
+// la liste dirait qu'il n'y a que six réponses possibles) plus toutes celles du
+// catalogue des openings. Chaque œuvre porte ses clés de recherche, normalisées
+// par `cle` de bomb-anilist — le client cherche dedans.
+let rushOpeningSugg = null;
+app.get('/prototypes/rush-opening/suggestions', (req, res) => {
+    if (!rushOpeningSugg) {
+        const brut = JSON.parse(fs.readFileSync(__dirname + '/bomb-anilist.json', 'utf8'));
+        const garde = new Map(); // w → nom affiché
+        brut.o.map((o, w) => [w, o[1] || 0]).sort((a, b) => b[1] - a[1]).slice(0, 1500)
+            .forEach(([w]) => garde.set(w, brut.o[w][0]));
+        let catalogue = [];
+        try { catalogue = JSON.parse(fs.readFileSync(__dirname + '/clash-openings-releve.json', 'utf8')); } catch (e) {}
+        const parOeuvre = new Map();
+        for (const s of catalogue) {
+            const w = rushOpeningOeuvre(s.nom, s.saisons.map(x => x.titre));
+            if (w === null) continue;
+            if (!parOeuvre.has(w)) parOeuvre.set(w, []);
+            parOeuvre.get(w).push(s.nom);
+        }
+        // Une œuvre du catalogue s'affiche sous NOTRE nom quand il est seul à la
+        // désigner ; deux (FMA et Brotherhood) gardent le titre AniList.
+        for (const [w, noms] of parOeuvre) garde.set(w, noms.length === 1 ? noms[0] : brut.o[w][0]);
+        const cles = new Map();
+        for (const tab of [brut.s, brut.l]) for (const [k, w] of Object.entries(tab)) {
+            if (!garde.has(w)) continue;
+            if (!cles.has(w)) cles.set(w, new Set());
+            cles.get(w).add(k);
+        }
+        rushOpeningSugg = [...garde].map(([w, nom]) => ({ w, nom, pop: brut.o[w][1] || 0, k: [...(cles.get(w) || [])] }))
+            .sort((a, b) => b.pop - a.pop);
+    }
+    res.json(rushOpeningSugg);
+});
+app.get('/prototypes/rush-opening/extrait/:id', async (req, res) => {
+    const id = Number(req.params.id);
+    if (!rushOpeningDonnees().some(e => e.deezerId === id)) return res.status(404).end();
+    try {
+        let buf = rushOpeningCache.get(id);
+        if (!buf) {
+            const t = await (await fetch('https://api.deezer.com/track/' + id)).json();
+            if (!t || !t.preview) return res.status(404).end();
+            buf = Buffer.from(await (await fetch(t.preview)).arrayBuffer());
+            if (rushOpeningCache.size > 200) rushOpeningCache.delete(rushOpeningCache.keys().next().value);
+            rushOpeningCache.set(id, buf);
+        }
+        res.set({ 'Content-Type': 'audio/mpeg', 'Content-Length': buf.length, 'Cache-Control': 'private, max-age=3600' });
+        res.end(buf);
+    } catch (e) {
+        res.status(502).end();
+    }
 });
 app.get('/prototypes/clash-tomes-candidats', (req, res) => {
     res.sendFile(__dirname + '/clash-tomes-candidats.html');
@@ -4612,6 +4785,12 @@ app.get('/regles', (req, res) => {
     res.sendFile(__dirname + '/src/html/regles.html');
 });
 
+// ❓ LA FAQ. Meme famille encore, meme feuille (legal.css). Une ancre
+// (/faq#rejoindre) ouvre la question visee : c est ce qu on colle en chat.
+app.get('/faq', (req, res) => {
+    res.sendFile(__dirname + '/src/html/faq.html');
+});
+
 // 🏅 LES RANGS : les neuf paliers, et comment on gagne xp et rubis.
 // ⚠️ La page charge `niveaux.js` par une balise `<script>` — le MEME fichier
 // que le jeu. Recopier l echelle l aurait fait diverger au premier palier
@@ -4876,7 +5055,16 @@ const CLASSEMENT_RECORDS = {
     // l'instant », qui est vrai et se comprend. (Vérifié au rendu.)
     rush:      { libelle: 'Portraits trouvés d’affilée', sens: 'max', unite: '',
                  seau: 'duree', defaut: null, seauNom: 'Durée', seauUnite: 's',
-                 seauToutes: RUSH_CONFIG.DUREES.map(String) },
+                 seauToutes: RUSH_CONFIG.DUREES.map(String),
+                 // 🎵 UN SECOND FILTRE, « Contenu » (12 déc. 2026) : une série
+                 // d'openings n'est pas le même exploit qu'une série de portraits,
+                 // les deux palmarès sont séparés. `nulVaut` : les manches d'avant
+                 // le réglage ne portent pas `contenu` — elles étaient toutes des
+                 // portraits sans le savoir, et `.eq` les aurait sorties pour
+                 // toujours. Voir `filtreSecond`.
+                 second: { cle: 'contenu', nom: 'Contenu', defaut: 'portraits', nulVaut: 'portraits',
+                           valeurs: [{ valeur: 'portraits', label: 'Portraits' }, { valeur: 'openings', label: 'Openings' }],
+                           libelles: { openings: 'Extraits trouvés d’affilée' } } },
     ascension: { libelle: 'Meilleur temps jusqu’au sommet', sens: 'min', unite: 's',
                  seau: 'etages', defaut: 15, precision: 'tour de 15 étages' },
     collect:   { libelle: 'Meilleur temps pour gagner', sens: 'min', unite: 's',
@@ -4954,6 +5142,22 @@ const CLASSEMENT_RECORDS = {
 // parties en tour par tour rendrait un tableau vide.
 // ⚠️ `ouNul` accepte la valeur OU l absence : c est la seule facon d ajouter
 // une condition au palmares sans en sortir les parties d avant.
+// 🎵 Le second filtre d'un record (le Contenu du Rush) : la valeur demandée
+// si elle existe, sinon le défaut. Celle qui vaut aussi pour les parties
+// d'avant le réglage (`nulVaut`) accepte l'absence.
+function valeurSeconde(def, demande) {
+    const sd = def && def.second;
+    if (!sd) return null;
+    return sd.valeurs.some((v) => v.valeur === demande) ? demande : sd.defaut;
+}
+function filtreSecond(q, def, demande) {
+    const sd = def && def.second;
+    if (!sd) return q;
+    const v = valeurSeconde(def, demande);
+    return v === sd.nulVaut
+        ? q.or(`reglages->>${sd.cle}.is.null,reglages->>${sd.cle}.eq.${v}`)
+        : q.filter('reglages->>' + sd.cle, 'eq', v);
+}
 function avecFiltresDuRecord(q, def) {
     for (const [k, v] of Object.entries(def.filtres || {})) q = q.filter('reglages->>' + k, 'eq', v);
     for (const [k, v] of Object.entries(def.ouNul || {})) {
@@ -5110,6 +5314,7 @@ app.get('/api/classement', async (req, res) => {
                 q = q.filter('reglages->>' + def.seau, 'eq', String(seau));
             }
             q = avecFiltresDuRecord(q, def);
+            q = filtreSecond(q, def, req.query[def.second && def.second.cle]);
             // ⚠️ `cree_le` en SECOND critère, toujours croissant : à score
             // égal, le premier à l'avoir atteint passe devant.
             q = q.order('score', { ascending: def.sens === 'min' })
@@ -5137,7 +5342,11 @@ app.get('/api/classement', async (req, res) => {
             }
             // ℹ️ Les records n'avaient AUCUN plancher jusqu'au 7 déc. 2026 :
             // ils ont désormais celui des autres onglets, et la page le dit.
-            return res.json({ lignes, record: def, minParties: plancherDuClassement('records') });
+            // Le libellé suit le second filtre (« Extraits trouvés d'affilée »).
+            const v2 = valeurSeconde(def, req.query[def.second && def.second.cle]);
+            const record = v2 && def.second.libelles && def.second.libelles[v2]
+                ? Object.assign({}, def, { libelle: def.second.libelles[v2] }) : def;
+            return res.json({ lignes, record, minParties: plancherDuClassement('records') });
         }
 
         // ── Les tableaux cumulés, lus sur les vues ──
@@ -5646,9 +5855,9 @@ app.get('/api/classement/seaux', async (req, res) => {
     // Un mode dont le seau est figé n'offre aucun filtre : il n'a qu'un record.
     if (!def || !def.seau || def.defaut !== null) return res.json({ seaux: [] });
     try {
-        const { data, error } = await avecFiltresDuRecord(supabase.from('parties_jouees')
+        const { data, error } = await filtreSecond(avecFiltresDuRecord(supabase.from('parties_jouees')
             .select('reglages').eq('mode', mode).eq('avec_bots', false)
-            .not('score', 'is', null), def).limit(1000);
+            .not('score', 'is', null), def), def, req.query[def.second && def.second.cle]).limit(1000);
         if (error) throw error;
         const vus = new Map();
         for (const r of data || []) {
@@ -5672,6 +5881,10 @@ app.get('/api/classement/seaux', async (req, res) => {
             // Le seau à ouvrir d'office s'il a des parties (15 questions pour
             // Dive : le défaut du salon, donc le plus comparable).
             prefere: def.seauPrefere || null,
+            // 🎵 Le second filtre (Contenu du Rush) : toujours offert en entier,
+            // c'est un axe de deux valeurs fixé par le jeu.
+            second: def.second ? { cle: def.second.cle, nom: def.second.nom, valeurs: def.second.valeurs,
+                                   valeur: valeurSeconde(def, req.query[def.second.cle]) } : null,
             // ⚠️ Le nombre de questions de Dive est un AXE, comme les durées :
             // « 10 · 15 · 20 » se range par valeur.
             seaux: [...vus.entries()]
@@ -6497,6 +6710,40 @@ app.post('/admin/rush/set-jokers', (req, res) => {
     gameState.rush.jokers = on;
     diffuser(gameState, 'rush-config', { jokers: on });
     res.json({ success: true, jokers: on });
+});
+
+// 🎵 Le contenu : portraits ou openings. ⚠️ On change de lot : la mémoire
+// du salon (`dejaVus`) se vide, comme au changement de filtre.
+app.post('/admin/rush/set-contenu', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const c = req.body && req.body.contenu;
+    if (c !== 'portraits' && c !== 'openings') return res.status(400).json({ error: 'Contenu inconnu' });
+    if (c === 'openings' && !rushOpening.estPret()) return res.status(400).json({ error: 'Openings indisponibles' });
+    gameState.rush.contenu = c;
+    gameState.rush.dejaVus = [];
+    diffuser(gameState, 'rush-config', { contenu: c });
+    res.json({ success: true, contenu: c });
+});
+app.post('/admin/rush/set-optype', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const t = req.body && req.body.opType;
+    if (!rushOpening.typeValide(t) || !rushOpening.compte(t)) return res.status(400).json({ error: 'Type inconnu' });
+    gameState.rush.opType = t;
+    gameState.rush.dejaVus = [];
+    diffuser(gameState, 'rush-config', { opType: t });
+    res.json({ success: true, opType: t });
+});
+// ⏱️ « Timer son » : le temps d'un extrait, de 5 à 20 s (15 par défaut).
+app.post('/admin/rush/set-temps-son', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const t = parseInt(req.body && req.body.temps, 10);
+    if (!(t >= rushOpening.LIMITE_MIN && t <= rushOpening.LIMITE)) return res.status(400).json({ error: 'Temps invalide' });
+    gameState.rush.tempsSon = t;
+    diffuser(gameState, 'rush-config', { tempsSon: t });
+    res.json({ success: true, tempsSon: t });
 });
 
 app.post('/admin/rush/set-sequence', (req, res) => {
@@ -8282,7 +8529,12 @@ app.post('/admin/rush/solution', (req, res) => {
     const sequence = gameState.rush.sequencePartagee
         ? gameState.rush.sequence
         : (gameState.rush.sequencesJoueur.get(req.body.playerId) || []);
-    const perso = rushPersoParId(sequence[etat.curseur]);
+    const idCourant = sequence[etat.curseur];
+    if (rushOpening.estChanson(idCourant)) {
+        const i = rushOpening.info(idCourant);
+        return res.json({ nom: i.serie, w: rushOpening.chanson(idCourant).w, position: etat.curseur });
+    }
+    const perso = rushPersoParId(idCourant);
     if (!perso) return res.status(404).json({ error: 'Aucun portrait a cette position' });
     res.json({ nom: perso.nom, position: etat.curseur });
 });
@@ -10441,6 +10693,63 @@ app.post('/admin/site/retour', async (req, res) => {
     }
 });
 
+// ════════════════════════════════════════════════════════════════
+// 🚩 LES SIGNALEMENTS DE QUESTIONS (le drapeau de l hote, au Classique)
+// ════════════════════════════════════════════════════════════════
+// Table `reported_questions`, remplie par `/admin/report-question` depuis
+// septembre — et que RIEN ne lisait : les signalements s entassaient en base
+// sans qu aucun ecran les montre. La question est jointe telle qu elle est
+// AUJOURD HUI dans la banque : le texte enregistre au signalement est celui
+// d alors, et l on veut voir si elle a deja ete corrigee.
+app.get('/admin/site/signalements', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    if (!supabase) return res.status(503).json({ error: 'Base indisponible.' });
+    try {
+        const { data, error } = await supabase
+            .from('reported_questions')
+            .select('id, question_id, question_text, difficulty, reason, reported_at, resolved')
+            .order('resolved', { ascending: true })
+            .order('reported_at', { ascending: false })
+            .limit(300);
+        if (error) throw error;
+        const lignes = data || [];
+        const ids = [...new Set(lignes.map((s) => s.question_id).filter((x) => Number.isFinite(x)))];
+        const parId = {};
+        if (ids.length) {
+            const { data: qs, error: eq } = await supabase.from('questions').select('*').in('id', ids);
+            if (eq) throw eq;
+            for (const q of qs || []) parId[q.id] = q;
+        }
+        res.json({
+            signalements: lignes.map((s) => Object.assign({}, s, { question: parId[s.question_id] || null })),
+            aTraiter: lignes.filter((s) => !s.resolved).length,
+        });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// Traite / non traite, ou supprimer : meme forme que `/admin/site/retour`.
+app.post('/admin/site/signalement', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    if (!supabase) return res.status(503).json({ error: 'Base indisponible.' });
+    const id = parseInt(req.body && req.body.id, 10);
+    if (!Number.isFinite(id)) return res.status(400).json({ error: 'Identifiant manquant.' });
+    try {
+        if (req.body.supprimer === true) {
+            const { error } = await supabase.from('reported_questions').delete().eq('id', id);
+            if (error) throw error;
+            return res.json({ success: true, supprime: true });
+        }
+        const resolved = req.body.traite === true;
+        const { error } = await supabase.from('reported_questions').update({ resolved }).eq('id', id);
+        if (error) throw error;
+        res.json({ success: true, traite: resolved });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
 app.get('/admin/site/comptes', async (req, res) => {
     if (!gardePanneau(req, res)) return;
     const lignes = await comptes.listerComptes();
@@ -10889,6 +11198,7 @@ app.get('/api/dive/catalogue', async (req, res) => {
             // ajouter un palier ici doit suffire à le voir apparaître dans
             // les menus de la page, avec ses mètres.
             paliers: DIVE_CONFIG.PALIERS,
+            bonusListe: DIVE_CONFIG.BONUS_LISTE,
         });
     } catch (e) {
         console.error('Erreur catalogue Dive :', e);
@@ -13279,6 +13589,18 @@ function rushFormes(perso) {
 // Tirage sans remise a l echelle du salon : on ne resert un portrait que
 // lorsque tout le lot a defile.
 function rushPiocher(gameState, combien) {
+    // 🎵 Openings : le vivier est celui du module, des identifiants « op:… ».
+    // Même tirage sans remise, même mémoire du salon.
+    if (gameState.rush.contenu === 'openings' && rushOpening.estPret()) {
+        const lotOp = rushOpening.lot(gameState.rush.opType);
+        // ⚠️ Deux extraits du même anime ne se suivent pas : il en faut au moins
+        // DEUX autres entre eux (Adem, 11 déc. 2026). Sinon la révélation de l'un
+        // donnait la réponse du suivant.
+        // ⚠️ L'ÉCART DÉPEND DU TYPE : 15 en OP, 8 en ED (61 séries seulement),
+        // 15 en tout. Possible grâce au tirage PAR SÉRIE (voir rushTirerOpenings).
+        const ecart = { OP: 15, ED: 8, tout: 15 }[gameState.rush.opType] || 8;
+        if (lotOp.length) return rushTirerOpenings(gameState, lotOp, combien, id => (rushOpening.chanson(id) || {}).w, ecart);
+    }
     const cle = RUSH_FILTRES[gameState.rush.filtre] ? gameState.rush.filtre : 'overall';
     const filtre = RUSH_FILTRES[cle];
 
@@ -13304,20 +13626,108 @@ function rushPiocher(gameState, combien) {
             ? RUSH_PERSOS.filter(p => filtre.animes.includes(p.anime) && !p.exclusif)
             : RUSH_PERSOS.filter(p => !p.exclusif);
 
-    const tire = [];
-    let restants = lot.filter(p => !gameState.rush.dejaVus.includes(p.id));
+    return rushTirer(gameState, lot.map(p => p.id), combien);
+}
 
+// Le tirage sans remise, commun aux portraits et aux openings : des identifiants.
+// `famille` et `ecart` (facultatifs) : deux éléments de la même famille sont
+// séparés d'au moins `ecart` autres. La mémoire des dernières familles vit dans
+// le salon (`recentes`), parce que la séquence s'allonge par paquets : sans
+// elle, la charnière entre deux paquets échapperait à la règle. Si aucun
+// candidat ne la respecte (vivier trop petit), on prend quand même — un
+// tirage ne doit jamais bloquer.
+// 🎵 LE TIRAGE DES OPENINGS SE FAIT PAR SÉRIE (Adem, 12 déc. 2026, « le juste
+// milieu »). On tire d'abord une série, pondérée par la RACINE CARRÉE de son
+// nombre de chansons, puis une de ses chansons. Tirées chanson par chanson,
+// Naruto sortait 1 OP sur 13 et 1 ED sur 6 ; ici 1 sur ~46 et ~1 sur 25, et une
+// série à une chanson 1 sur ~200 au lieu de 1 sur 351.
+// ⚠️ LA MÉMOIRE « DÉJÀ VU » EST PAR SÉRIE, PAS GLOBALE. Sans remise sur tout le
+// vivier, chaque passage complet rejouerait les 27 OP de Naruto, donc la
+// pondération s'annulerait sur la durée. Ici une série recharge ses seules
+// chansons quand elle en a fait le tour.
+// ⚠️ L'écart (séries récentes interdites) n'est plus plafonné par la plus grosse
+// série : il ne cède que s'il interdit TOUTES les séries du vivier.
+function rushTirerOpenings(gameState, ids, combien, famille, ecart) {
+    const tire = [];
+    const recentes = gameState.rush.recentes || (gameState.rush.recentes = []);
+    const vus = new Set(gameState.rush.dejaVus);
+    const parSerie = new Map();
+    for (const id of ids) {
+        const w = famille(id);
+        if (!parSerie.has(w)) parSerie.set(w, []);
+        parSerie.get(w).push(id);
+    }
+    for (let i = 0; i < combien; i++) {
+        const interdites = new Set(recentes.slice(-ecart));
+        let series = [...parSerie.keys()].filter(w => !interdites.has(w));
+        if (!series.length) series = [...parSerie.keys()];
+        let r = Math.random() * series.reduce((s, w) => s + Math.sqrt(parSerie.get(w).length), 0);
+        let w = series[series.length - 1];
+        for (const x of series) { r -= Math.sqrt(parSerie.get(x).length); if (r <= 0) { w = x; break; } }
+        let libres = parSerie.get(w).filter(id => !vus.has(id));
+        if (!libres.length) {                         // la série a fait le tour : elle seule recharge
+            for (const id of parSerie.get(w)) vus.delete(id);
+            libres = parSerie.get(w).slice();
+        }
+        const id = libres[Math.floor(Math.random() * libres.length)];
+        vus.add(id);
+        recentes.push(w);
+        if (recentes.length > 40) recentes.shift();
+        tire.push(id);
+    }
+    gameState.rush.dejaVus = [...vus];
+    return tire;
+}
+
+function rushTirer(gameState, ids, combien, famille, ecart) {
+    const tire = [];
+    const recentes = gameState.rush.recentes || (gameState.rush.recentes = []);
+    let restants = ids.filter(id => !gameState.rush.dejaVus.includes(id));
     for (let i = 0; i < combien; i++) {
         if (!restants.length) {                      // lot epuise : on recharge
             gameState.rush.dejaVus = [];
-            restants = lot.slice();
+            restants = ids.slice();
         }
-        const k = Math.floor(Math.random() * restants.length);
-        const perso = restants.splice(k, 1)[0];
-        gameState.rush.dejaVus.push(perso.id);
-        tire.push(perso.id);
+        let choix = restants;
+        if (famille && ecart) {
+            const interdites = recentes.slice(-ecart);
+            const libres = restants.filter(x => !interdites.includes(famille(x)));
+            if (libres.length) choix = libres;
+        }
+        const id = choix[Math.floor(Math.random() * choix.length)];
+        restants.splice(restants.indexOf(id), 1);
+        gameState.rush.dejaVus.push(id);
+        if (famille) { recentes.push(famille(id)); if (recentes.length > 10) recentes.shift(); }
+        tire.push(id);
     }
     return tire;
+}
+
+// 🎵 La limite d'un élément, en secondes. Openings : vingt secondes
+// d'extrait plus la révélation de l'extrait d'avant, que le client joue avant
+// de lancer le suivant.
+function rushLimite(gameState) {
+    return gameState.rush.contenu === 'openings' ? (gameState.rush.tempsSon || rushOpening.LIMITE_DEFAUT) + rushOpening.PAUSE_REVELATION : gameState.rush.tempsParPerso;
+}
+// Celle qu'on AFFICHE (le rail). ⚠️ En openings, LA MÊME que celle du serveur
+// (Adem, 11 déc. 2026) : affichée sans la révélation, la barre finissait 0,9 s
+// avant que le serveur ne tranche, et la fin du chrono semblait ne rien faire.
+// Le rail part à l'arrivée de l'extrait, pendant la révélation du précédent :
+// il couvre donc exactement ce que le serveur attend.
+function rushLimiteAffichee(gameState) {
+    return rushLimite(gameState);
+}
+function rushOpeningComptes() {
+    return Object.fromEntries(rushOpening.TYPES.map(t => [t, rushOpening.compte(t)]));
+}
+// L'élément que ce joueur a sous les yeux (portrait ou chanson), en identifiant.
+function rushIdCourant(gameState, playerId) {
+    const etat = gameState.rush.joueurs.get(playerId);
+    if (!etat) return null;
+    const sequence = (gameState.rush.sequencePartagee
+        ? gameState.rush.sequence
+        : gameState.rush.sequencesJoueur.get(playerId)) || [];
+    return sequence[etat.curseur] || null;
 }
 
 function rushPersoParId(id) {
@@ -13357,6 +13767,16 @@ function rushPortrait(gameState, playerId) {
     const sequence = rushRallonger(gameState, playerId) || [];
     const id = sequence[etat.curseur];
     if (!id) return null;
+    if (rushOpening.estChanson(id)) {
+        const c = rushOpening.pourJoueur(id);
+        // `apres` : le son et la jaquette de l'extrait SUIVANT, que le client
+        // télécharge pendant qu'on écoute celui-ci. Sans ça, chaque passage
+        // attendait le relais Deezer. Rien n'y dit la réponse : ce sont deux
+        // jetons, et la jaquette sera de toute façon envoyée au tour suivant.
+        const suivant = sequence[etat.curseur + 1];
+        const apres = suivant && rushOpening.estChanson(suivant) ? rushOpening.pourJoueur(suivant) : null;
+        return c ? { ...c, position: etat.curseur, apres } : null;
+    }
     const perso = rushPersoParId(id);
     // Ni le nom du fichier, ni l anime. Le premier disait la reponse en toutes
     // lettres — « naruto.png » sous le portrait a nommer —, le second la reduisait
@@ -13412,16 +13832,17 @@ function rushArmerLimite(gameState, playerId) {
     const ancien = gameState.rush.timeoutsPerso.get(playerId);
     if (ancien) clearTimeout(ancien);
     const etat = gameState.rush.joueurs.get(playerId);
-    if (!gameState.rush.tempsParPerso) {
+    const limite = rushLimite(gameState);
+    if (!limite) {
         if (etat) etat.limiteA = null;
         return;
     }
 
-    if (etat) etat.limiteA = Date.now() + gameState.rush.tempsParPerso * 1000;
+    if (etat) etat.limiteA = Date.now() + limite * 1000;
     const t = setTimeout(() => {
         if (!gameState.rush.active) return;
         rushAvancer(gameState, playerId, 'rate');
-    }, gameState.rush.tempsParPerso * 1000);
+    }, limite * 1000);
     gameState.rush.timeoutsPerso.set(playerId, t);
 }
 
@@ -13533,6 +13954,10 @@ function renvoyerRelecture(gameState, socket, pid) {
 
 function rushGalerie(etat) {
     return (etat.vus || []).map((v) => {
+        if (rushOpening.estChanson(v.id)) {
+            const i = rushOpening.info(v.id), c = rushOpening.pourJoueur(v.id);
+            return i && c ? { nom: i.serie, anime: i.type + i.num + ' · ' + i.titre + ' — ' + i.artiste, img: c.img, issue: v.issue } : null;
+        }
         const p = rushPersoParId(v.id);
         if (!p) return null;
         return {
@@ -13547,6 +13972,12 @@ function rushGalerie(etat) {
 function rushAvancer(gameState, playerId, issue) {
     const etat = gameState.rush.joueurs.get(playerId);
     if (!etat) return;
+
+    // 🎵 L'extrait qui s'achève, relevé AVANT `rushMarquer` (qui avance le
+    // curseur) : sa révélation part avec le message. Jamais avant — le nom
+    // de la série est la réponse.
+    const idFini = rushIdCourant(gameState, playerId);
+    const precedent = rushOpening.estChanson(idFini) ? { ...rushOpening.info(idFini), issue } : null;
 
     rushNoter(gameState, playerId, etat, issue);
     rushMarquer(gameState, etat, issue);
@@ -13574,7 +14005,8 @@ function rushAvancer(gameState, playerId, issue) {
         // compte en silence — deux ampoules qui redeviennent allumées sans
         // que rien ne le dise.
         jokersRestants: etat.jokers,
-        limite: gameState.rush.tempsParPerso,
+        limite: rushLimiteAffichee(gameState),
+        precedent,
     });
 
     // Le classement bouge a chaque bonne reponse : c est lui qui fait la course
@@ -13711,8 +14143,9 @@ function demarrerRush(gameState) {
         // « 3 s » au moment où la manche s'arrêtait. Avec le reste, le client
         // fabrique son échéance sur SA propre horloge, et l'écart disparaît.
         reste: Math.max(0, gameState.rush.finA - Date.now()),
-        limite: gameState.rush.tempsParPerso,
+        limite: rushLimiteAffichee(gameState),
         filtre: gameState.rush.filtre,
+        contenu: gameState.rush.contenu,
         multiplicateur: gameState.rush.multiplicateur,
         // Le RÉGLAGE, pas le compte : au départ tout le monde en a autant, et
         // c'est `rush-portrait` juste en dessous qui donne à chacun le sien.
@@ -13739,7 +14172,7 @@ function demarrerRush(gameState) {
         rushVersJoueur(gameState, joueur.playerId, 'rush-portrait', {
             portrait, serie: 0, record: 0, mult: 1, reussi: null,
             joker: false, jokersRestants: etat ? etat.jokers : 0,
-            limite: gameState.rush.tempsParPerso,
+            limite: rushLimiteAffichee(gameState),
         });
         rushArmerLimite(gameState, joueur.playerId);
     }
@@ -15310,11 +15743,14 @@ io.on('connection', (socket) => {
         const portrait = rushPortrait(gameState, joueur.playerId);
         if (!portrait) return;
 
-        const etat = gameState.rush.joueurs.get(joueur.playerId);
-        const sequence = gameState.rush.sequencePartagee
-            ? gameState.rush.sequence
-            : (gameState.rush.sequencesJoueur.get(joueur.playerId) || []);
-        const perso = rushPersoParId(sequence[etat.curseur]);
+        const idCourant = rushIdCourant(gameState, joueur.playerId);
+        // 🎵 Un extrait : le nom tapé EN ENTIER (titre, romaji, abréviation
+        // AniList) valide tout seul, comme un portrait.
+        if (rushOpening.estChanson(idCourant)) {
+            if (rushOpening.valideTexte(idCourant, data && data.texte)) rushAvancer(gameState, joueur.playerId, 'trouve');
+            return;
+        }
+        const perso = rushPersoParId(idCourant);
         if (!perso) return;
 
         const tape = rushNormaliser(data && data.texte);
@@ -15347,7 +15783,8 @@ io.on('connection', (socket) => {
         socket.emit('rush-reprise', {
             enCours: true,
             duree: gameState.rush.duree,
-            limite: gameState.rush.tempsParPerso,
+            limite: rushLimiteAffichee(gameState),
+            contenu: gameState.rush.contenu,
             finA: gameState.rush.finA,
             // Le reste compte plus que l'échéance — voir rush-game-started.
             // À la reprise il vaut d'autant plus : la manche a déjà couru.
@@ -15379,6 +15816,11 @@ io.on('connection', (socket) => {
         if (!gameState || !gameState.rush.active) return;
         const joueur = gameState.players.get(socket.id);
         if (!joueur) return;
+        const etat = gameState.rush.joueurs.get(joueur.playerId);
+        if (!etat) return;
+        const now = Date.now();
+        if (etat.passeA && now - etat.passeA < RUSH_CONFIG.PASSER_DELAI_MS) return;
+        etat.passeA = now;
         rushAvancer(gameState, joueur.playerId, 'rate');
     });
 
@@ -15403,6 +15845,32 @@ io.on('connection', (socket) => {
 
         etat.jokers--;
         rushAvancer(gameState, joueur.playerId, 'joker');
+    });
+
+    // 🎵 Les suggestions de la saisie, une par œuvre. Calculées ICI et pas
+    // dans la page : la liste des 1 500 œuvres et de leurs clés pèse 800 Ko.
+    // ⚠️ Elles ne disent rien de la réponse : ce sont des œuvres populaires,
+    // pas le vivier de la manche.
+    socket.on('rush-suggerer', (texte, repondre) => {
+        if (typeof repondre !== 'function') return;
+        const gameState = roomDeSocket(socket);
+        if (!gameState || !gameState.rush.active || gameState.rush.contenu !== 'openings') return repondre([]);
+        repondre(rushOpening.suggerer(String(texte || '').slice(0, 60)));
+    });
+    // 🎵 Une suggestion cliquée est une RÉPONSE : fausse, elle coûte l'extrait.
+    // Sinon on balaierait les cinq propositions jusqu'à tomber juste.
+    socket.on('rush-choix', (data) => {
+        const gameState = roomDeSocket(socket);
+        if (!gameState || !gameState.rush.active) return;
+        const joueur = gameState.players.get(socket.id);
+        if (!joueur) return;
+        const id = rushIdCourant(gameState, joueur.playerId);
+        if (!rushOpening.estChanson(id)) return;
+        // ⚠️ UNE SUGGESTION FAUSSE NE CASSE RIEN (Adem, 11 déc. 2026) : comme un
+        // nom faux tapé au Rush des portraits, elle est simplement refusée. Seuls
+        // la limite par extrait et le bouton « passer » cassent la série.
+        if (rushOpening.valideOeuvre(id, data && data.w)) rushAvancer(gameState, joueur.playerId, 'trouve');
+        else socket.emit('rush-choix-faux');
     });
 
     // Soumettre un nom de personnage

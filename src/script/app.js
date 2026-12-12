@@ -8,6 +8,10 @@ const { createApp } = Vue;
 // Voir `survolerCarte` : passer à `false` la rallume.
 const CARTE_AU_SURVOL_SUSPENDUE = true;
 
+// ⏸️ Le mot d'accueil « Bon retour » (une fois par jour), suspendu le 12 déc. 2026.
+// `?retour` et Alt + Maj + B l'ouvrent encore ; passer à `false` le rallume.
+const RETOUR_SUSPENDU = true;
+
 // 🗼 Le départ d'Ascension dure trois secondes (COUNTDOWN_MS, server-ascension.js) :
 // le chiffre affiché n'a jamais à dépasser 3. Les deux bougent ensemble.
 const ASC_DECOMPTE_MAX = 3;
@@ -605,7 +609,7 @@ const RUSH_PALIERS = Object.freeze([
 // retenue sous `sm-annonce`. Pour la prochaine, changer CE chiffre ET le
 // contenu du gabarit — l'un sans l'autre remontrerait l'ancienne annonce, ou
 // cacherait la nouvelle à tous ceux qui ont vu la précédente.
-const ANNONCE_VERSION = '1.4';
+const ANNONCE_VERSION = '1.5';
 const ANNONCE_CLEF = 'sm-annonce';
 
 // ════════════════════════════════════════════════════════════════
@@ -1522,6 +1526,7 @@ createApp({
             ]),
 
             rush: {
+                passeBloque: false, // « passer » grisé une seconde après un clic (le serveur tient le vrai délai)
                 duree: 60,
                 limite: 8,          // secondes par portrait, 0 = sans limite
                 filtre: 'overall',
@@ -1542,6 +1547,14 @@ createApp({
                 jokerCasse: -1,     // l'index de l'ampoule qui éclate, le temps de l'animation
                 _jokerT: null,
                 sequencePartagee: true,
+                // 🎵 Le contenu : 'portraits' (le Rush de toujours) ou 'openings'
+                // (server-rush-opening.js). `opType` : OP, ED ou tout.
+                contenu: 'portraits',
+                opType: 'OP',
+                tempsSon: 15,       // « Timer son » : secondes par extrait (5 à 20)
+                opComptes: {},
+                sugg: [],           // les suggestions du Rush Opening, venues du serveur
+                suggI: 0,
                 filtres: [],        // annoncés par le serveur avec leur effectif
                 portrait: null,     // { img, anime, position }
                 texte: '',
@@ -2581,7 +2594,7 @@ createApp({
         try {
             const jour = new Date().toLocaleDateString('fr-CA');
             const revient = !!localStorage.getItem('pseudo');
-            if (revient && localStorage.getItem('sm-retour') !== jour) {
+            if (!RETOUR_SUSPENDU && revient && localStorage.getItem('sm-retour') !== jour) {
                 if (this.annonceAVoir) localStorage.setItem('sm-retour', jour);
                 else {
                     this.retourAVoir = true;
@@ -4233,6 +4246,14 @@ createApp({
         // 🎌 « Signaler un oubli » : ce qui manque dépend de la SÉRIE.
         // Manganime est une liste d'œuvres, Studio une liste de studios ;
         // partout ailleurs (Prota compris) on cite des personnages.
+        // 🎯 Le mot des défis suit la série : on ne cite pas des « persos » en
+        // Manganime (des œuvres) ni en Studio (des studios). Adem, 12 déc. 2026.
+        defiMot() {
+            const s = this.bombanime && this.bombanime.serie;
+            if (s === 'Manganime') return { un: 'œuvre', des: 'œuvres', gratuit: 'Œuvre gratuite' };
+            if (s === 'Studio') return { un: 'studio', des: 'studios', gratuit: 'Studio gratuit' };
+            return { un: 'perso', des: 'persos', gratuit: 'Perso gratuit' };
+        },
         oubliGenre() {
             const s = this.bombanime && this.bombanime.serie;
             if (s === 'Manganime') return { titre: 'Une œuvre manquait ?', ph: 'Ex. Vinland Saga, Dandadan', mot: 'titre' };
@@ -5903,6 +5924,10 @@ createApp({
                         limite: etat.rush.limite,
                         filtre: etat.rush.filtre,
                         sequencePartagee: etat.rush.sequencePartagee,
+                        contenu: etat.rush.contenu || 'portraits',
+                        opType: etat.rush.opType || 'OP',
+                        tempsSon: etat.rush.tempsSon || 15,
+                        opComptes: etat.rush.opComptes || {},
                         filtres: etat.rush.filtres || [],
                     });
                 }
@@ -8470,6 +8495,10 @@ createApp({
                 poser(this.rush, 'multiplicateur', r.rush.multiplicateur);
                 poser(this.rush, 'jokers', r.rush.jokers);
                 poser(this.rush, 'sequencePartagee', r.rush.sequencePartagee);
+                poser(this.rush, 'contenu', r.rush.contenu);
+                poser(this.rush, 'opType', r.rush.opType);
+                poser(this.rush, 'tempsSon', r.rush.tempsSon);
+                poser(this.rush, 'opComptes', r.rush.opComptes);
             }
             if (r.dive) {
                 poser(this.dive, 'decor', r.dive.decor);
@@ -10459,6 +10488,20 @@ createApp({
         // journal (donc le marque vu) et ouvre l'écran des modes sur Clash.
         // Nommé exprès et non `ouvrirModeVedette` : la bandelette suivra le
         // prochain mode, le journal 1.4 parle de Clash pour toujours.
+        // 🎵 La 1.5 : « Jouer au Rush » ferme le journal (donc le marque vu) et
+        // ouvre les modes sur le Rush. Le contenu Openings se règle dans le salon,
+        // l'affiche le dit.
+        annonceJouerRush() {
+            this.fermerAnnonce();
+            this.selectedMode = 'rush';
+            try { localStorage.setItem('lastMode', 'rush'); } catch (e) { /* tant pis */ }
+            this.goToModes();
+        },
+        // Proposer ses openings : la page de signalement, type « suggestion » présélectionné.
+        annonceProposer(e) {
+            this.fermerAnnonce();
+            this.allerPage(e, '/signaler?type=suggestion', '報', 'Proposer un opening');
+        },
         annonceJouerClash() {
             this.fermerAnnonce();
             this.selectedMode = 'clash';
@@ -11596,7 +11639,7 @@ createApp({
 
         // Le nombre monte de zéro à sa valeur. Courbe exponentielle amortie :
         // il part vite et se pose, ce qui laisse lire les derniers chiffres.
-        clashCompter(cote, vers, duree = 1100) {
+        clashCompter(cote, vers, duree = 850) {
             const t0 = performance.now();
             // ⚠️ UN TIC TOUTES LES 60 ms, PAS UN PAR IMAGE. À soixante images
             // par seconde le compteur ferait soixante sons par seconde : une
@@ -11647,43 +11690,74 @@ createApp({
             this.socket.emit('clash-choix', { cote: c === 'g' ? 'gauche' : 'droite' });
         },
 
-        // 💥 L'IMPACT DU CLIC — repris d'Ascension (`impact` dans
-        // ascension-ecran.js) : flash, onde, gerbe d'éclats, traits de vitesse.
-        // ⚠️ SANS le rebond d'échelle d'Ascension : « le clic se marque, il ne
-        // bouge pas » (5 déc. 2026, voir home-clash.css). Tout vit sur <body>
-        // en `fixed` : le camp a un overflow et un clip-path.
+        // 💥 L'IMPACT DU CLIC — « Sceau-frappe », retenu au banc
+        // /prototypes/clash-clic (piste H, 12 déc. 2026). Un tampon 決
+        // (« décidé ») s'écrase sur la carte 30 ms après le clic, et au contact :
+        // la carte vire au blanc (hit-stop), l'écran pâlit, la SCÈNE encaisse,
+        // une onde, une couronne de poussière et une trentaine de débris qui
+        // retombent sous la gravité. Le sceau reste posé jusqu'au verdict.
+        // ⚠️ La carte ne se déplace jamais par rapport au reste (règle du 5 déc.) :
+        // c'est `.clash-scene` qui secoue. ⚠️ Tout vit sur <body> en `fixed` :
+        // le camp a un overflow et un clip-path qui couperaient les débris.
+        // ⚠️ Les effets partent du CENTRE de la carte, pas du point cliqué
+        // (Adem : « ne cible pas les effets »).
         clashImpact(c) {
             const carte = document.querySelector('.clash-camp.' + c + ' .clash-carte');
             if (!carte) return;
+            this.clashRetirerSceau(true);
             const r = carte.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-            const poser = (cls, css) => {
+            const calme = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const hasard = (a, b) => a + Math.random() * (b - a);
+            const poser = (cls, css, html) => {
                 const d = document.createElement('div');
                 d.className = 'clfx ' + cls; d.style.cssText = css;
+                if (html) d.textContent = html;
                 document.body.appendChild(d); return d;
             };
             const jouer = (d, images, opts) => { d.animate(images, { fill: 'forwards', ...opts }).onfinish = () => d.remove(); };
-            jouer(poser('clfx-flash', `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`),
-                [{ opacity: .75 }, { opacity: 0 }], { duration: 320, easing: 'ease-out' });
-            const T = Math.max(r.width, r.height) * .9;
-            [['#ff6a3d', 0], ['#f4eee1', 110]].forEach(([coul, retard]) => {
-                const d = poser('clfx-anneau', `left:${x}px;top:${y}px;width:${T}px;height:${T}px;--c:${coul};opacity:0`);
-                jouer(d, [{ scale: .3, opacity: 1, borderWidth: '9px' }, { scale: 1.5, opacity: 0, borderWidth: '1px' }],
-                    { duration: 520, delay: retard, easing: 'cubic-bezier(.1,.7,.3,1)' });
-            });
-            const couleurs = ['#ff6a3d', '#f4eee1', '#d8342a'];
-            for (let i = 0; i < 14; i++) {
-                const ang = (i / 14) * Math.PI * 2 + Math.random() * .5, dist = r.width * (.55 + Math.random() * .5), rot = ang * 180 / Math.PI + 90;
-                const d = poser('clfx-eclat', `left:${x}px;top:${y}px;--c:${couleurs[i % 3]};rotate:${rot}deg`);
-                jouer(d, [{ transform: 'translate(0,0) scale(1.2)', opacity: 1 },
-                    { transform: `translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist}px) scale(.3)`, opacity: 0, rotate: (rot + Math.random() * 160 - 80) + 'deg' }],
-                    { duration: 480 + Math.random() * 220, easing: 'cubic-bezier(.1,.8,.3,1)' });
-            }
-            for (let i = 0; i < 8; i++) {
-                const a = (i / 8) * Math.PI * 2 + .2, R0 = Math.max(r.width, r.height) * .5;
-                const d = poser('clfx-trait', `left:${x + Math.cos(a) * R0}px;top:${y + Math.sin(a) * R0}px;width:34px;--c:#f0c548;rotate:${a}rad`);
-                jouer(d, [{ transform: 'translateX(0) scaleX(.2)', opacity: 1 }, { transform: 'translateX(40px) scaleX(1)', opacity: 1, offset: .4 },
-                    { transform: 'translateX(70px) scaleX(0)', opacity: 0 }], { duration: 380, easing: 'ease-out' });
-            }
+
+            // Le tampon : il touche à 30 ms (le premier quart de l'animation).
+            const T = Math.round(Math.min(150, r.width * .48));
+            const s = poser('clfx-sceau', `left:${x}px;top:${y}px;width:${T}px;height:${T}px;font-size:${Math.round(T * .56)}px;rotate:${hasard(-12, 6)}deg`, '決');
+            s.animate([{ scale: 1.9, opacity: .4, easing: 'cubic-bezier(.6,0,.9,.5)' }, { scale: 1, opacity: 1, offset: .25 },
+                { scale: .88, opacity: 1, offset: .45 }, { scale: 1, opacity: .95 }], { duration: 120, easing: 'ease-out', fill: 'forwards' });
+            this._clashSceau = s;
+            // Filet : quitter la partie avant le verdict laisserait le sceau
+            // collé sur <body>. Chrono de 8 s, plus le verdict.
+            setTimeout(() => { if (this._clashSceau === s) this.clashRetirerSceau(); }, 15000);
+
+            // ⚠️ Le son part AU CLIC, pas au contact du sceau (30 ms plus tard) :
+            // avec la latence audio il tombait après le début du son qui révèle
+            // les chiffres (Adem, 12 déc. 2026).
+            this.clashSonFrappe();
+            setTimeout(() => {
+                carte.animate([{ filter: 'brightness(5) saturate(0)' }, { filter: 'brightness(5) saturate(0)', offset: .5 }, { filter: 'none' }], { duration: 170 });
+                jouer(poser('clfx-flash', 'inset:0'), [{ opacity: .25 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' });
+                if (calme) return;
+                const sc = document.querySelector('.clash-scene');
+                // Secousse adoucie (Adem, 12 déc. 2026) : 9 px au lieu de 14, un rebond
+                // de moins, un peu plus lente.
+                if (sc) sc.animate([{ translate: '0 0' }, { translate: '-9px 5px' }, { translate: '7px -4px' }, { translate: '-3px 2px' }, { translate: '0 0' }],
+                    { duration: 340, easing: 'ease-out', composite: 'add' });
+                // la poussière, en couronne
+                for (let i = 0; i < 12; i++) {
+                    const a = (i / 12) * Math.PI * 2 + hasard(-.2, .2), t = hasard(40, 80), R = r.width * .45;
+                    jouer(poser('clfx-poussiere', `left:${x}px;top:${y}px;width:${t}px;height:${t}px`),
+                        [{ transform: 'translate(0,0) scale(.3)', opacity: .9 }, { transform: `translate(${Math.cos(a) * R}px,${Math.sin(a) * R * .8}px) scale(1.6)`, opacity: 0 }],
+                        { duration: hasard(500, 750), easing: 'cubic-bezier(.1,.8,.3,1)' });
+                }
+                // ⚠️ Plus de débris, d éclats ni d onde (Adem, 12 déc. 2026).
+                // Restent le tampon, le blanc, la secousse et la poussière.
+            }, 30);
+        },
+        // Le sceau reste pendant le verdict et s'efface au duel suivant. Au
+        // verdict il partait trop tôt : en solo, il tombe 600 ms après le clic.
+        clashRetirerSceau(net) {
+            const s = this._clashSceau;
+            if (!s) return;
+            this._clashSceau = null;
+            if (net) { s.remove(); return; }
+            s.animate([{ opacity: .95 }, { opacity: 0, scale: 1.08 }], { duration: 220, fill: 'forwards' }).onfinish = () => s.remove();
         },
 
         clashSuivant() {
@@ -11719,12 +11793,28 @@ createApp({
             o.start(); o.stop(t + duree);
         },
         clashSonClic()    { this.clashTon(900, .08, 'triangle', .08, 500); },
+        // Le contact du sceau : un boum grave sous un claquement sec (banc clash-clic).
+        clashSonFrappe() {
+            this.clashTon(110, .4, 'sine', .55, 32);
+            this.clashTon(55, .5, 'sine', .4, 26);
+            this.clashBruit(.05, 'highpass', 3200, .4);
+            this.clashBruit(.28, 'lowpass', 700, .35, 0, 120);
+        },
         clashSonTic()     { this.clashTon(1400, .03, 'square', .025); },
         clashSonSouffle() { this.clashTon(300, .25, 'sine', .05, 1200); },
+        // Plus fort depuis le 12 déc. 2026 (Adem) : .1 → .16.
         clashSonGagne() {
-            this.clashTon(523, .18, 'triangle', .1);
-            setTimeout(() => this.clashTon(784, .22, 'triangle', .1), 90);
-            setTimeout(() => this.clashTon(1046, .4, 'triangle', .09), 180);
+            this.clashTon(523, .18, 'triangle', .16);
+            setTimeout(() => this.clashTon(784, .22, 'triangle', .16), 90);
+            setTimeout(() => this.clashTon(1046, .4, 'triangle', .15), 180);
+        },
+        // L'éclat neutre — « Éclatement doux », retenu au banc
+        // /prototypes/clash-casse (12 déc. 2026) : un pop rond, coup mat bref et
+        // petit claquement. Le verre d'avant « sonnait comme un bruit de bouche ».
+        clashSonVerre() {
+            this.clashTon(320, .09, 'sine', .3, 120);
+            this.clashBruit(.02, 'highpass', 2500, .2);
+            setTimeout(() => this.clashTon(900, .05, 'triangle', .05, 600), 10);
         },
         clashSonCasse() {
             this.clashTon(220, .5, 'sawtooth', .09, 55);
@@ -11803,6 +11893,7 @@ createApp({
         // Un duel arrive : on remet tout à neuf et on relance l'arrivée.
         clashDuel(d) {
             if (!d) return;
+            this.clashRetirerSceau();
             const cl = this.clash;
             cl.gauche = d.gauche; cl.droite = d.droite;
             cl.serie = d.serie; cl.record = d.record;
@@ -11874,7 +11965,7 @@ createApp({
         // ⚠️ Pas pour soi : son propre compteur le dit déjà, au centre.
         // ⚠️ En arène COMMUNE l'annonce part avec le verdict, donc AVANT que la
         // carte casse à l'écran : la montrer tout de suite dirait la réponse.
-        // On attend la casse (1 430 ms, `clashVerdict`).
+        // On attend la casse (1 180 ms, `clashVerdict`).
         clashPalier(d) {
             if (!d || !d.playerId || d.playerId === this.playerId) return;
             const p = (this.lobbyPlayers || []).find(x => x.playerId === d.playerId);
@@ -11961,7 +12052,9 @@ createApp({
             if (!dejaVu) this.clashCompter('g', v.gauche.valeur);
             this.clashCompter('d', v.droite.valeur);
 
-            // ⚠️ LA CASSE PART À 1 430 ms. Le décompte dure 1 100 ms. Trois
+            // ⚠️ LA CASSE PART À 1 180 ms. Le décompte dure 850 ms (12 déc. 2026 :
+            // tout raccourci de 250 ms, demande d Adem — décompte 1 100 → 850,
+            // casse 1 430 → 1 180, duel suivant 2 750 → 2 500). Trois
             // réglages le 5 déc. 2026 : 1 180 au départ, puis 1 480 sur sa
             // demande (« 300 ms de plus », le temps de LIRE les deux
             // nombres), puis 1 430 — 50 ms repris une fois le reste en place.
@@ -11972,6 +12065,9 @@ createApp({
                 cl.gagnant = perdant === 'g' ? 'd' : 'g';
                 cl.boite = this.clashBoite(perdant);
                 cl.casse = perdant;
+                // 決 La carte tamponnée se brise : le sceau part avec elle,
+                // sinon il resterait suspendu au-dessus des éclats.
+                if (perdant === cl.choisi) this.clashRetirerSceau();
                 // ⚠️ ON COMPARE AVANT D'ÉCRIRE. Le bond ne doit se jouer que
                 // si le chiffre MONTE : à la défaite le serveur renvoie la
                 // série atteinte, donc l'affectation seule ne dit pas si
@@ -11996,11 +12092,16 @@ createApp({
                 // pas avant — sinon le cœur partirait avant qu'on sache pourquoi.
                 if (v.vies !== undefined) cl.mesVies = v.vies;
                 if (v.elimine !== undefined) cl.elimine = !!v.elimine;
-                this.clashSonCasse();
+                // ⚠️ La carte perdante casse QUOI QU'IL ARRIVE, mais le son grave
+                // qui descend dit « tu t'es trompé » : il ne joue plus que dans
+                // ce cas. Sinon, un éclat de verre net, sans descente (Adem,
+                // 12 déc. 2026). Un éliminé qui regarde n'a ni tort ni raison.
+                if (v.joue !== false && !v.juste) this.clashSonCasse();
+                else this.clashSonVerre();
                 if (v.juste) this.clashSonGagne();
                 // 👥 Les éliminés éclatent AVEC la carte, les touchés se fendent.
                 if (v.chute && typeof ClashFoule !== 'undefined') ClashFoule.verdict(v.chute);
-            }, 1430);
+            }, 1180);
 
             // ⚠️ EN DUELS COMMUNS, LE SERVEUR MÈNE LA DANSE : le duel suivant
             // arrive tout seul, pour tout le monde à la fois.
@@ -12015,7 +12116,7 @@ createApp({
             // ici un écran de fin qui attendait un clic sur « Rejouer » :
             // il coupait le jeu toutes les cinq manches. `clashSuivant`
             // remet la série à zéro côté serveur et garde le record.
-            setTimeout(() => this.clashSuivant(), 2750);
+            setTimeout(() => this.clashSuivant(), 2500);
         },
 
         // ⚠️ LE CALQUE DES MORCEAUX EST MESURÉ, PAS DEVINÉ. Il doit recouvrir
@@ -12349,22 +12450,109 @@ createApp({
             }
             this._rushDernierEnvoi = maintenant;
             this.socket.emit('rush-saisie', { texte });
+            // 🎵 Les suggestions, demandées au serveur (il tient les 1 500 œuvres
+            // et leurs titres). ⚠️ La réponse peut arriver après une frappe de
+            // plus : on ne garde que celle qui répond au texte ACTUEL.
+            if (this.rush.contenu === 'openings') {
+                const demande = texte;
+                this.socket.emit('rush-suggerer', texte, (liste) => {
+                    if (this.rush.texte !== demande) return;
+                    this.rush.sugg = Array.isArray(liste) ? liste : [];
+                    this.rush.suggI = 0;
+                });
+            }
+        },
+
+        // 🎵 Entrée : la suggestion en surbrillance si la liste est ouverte,
+        // sinon un joker (comme au Rush de toujours).
+        entreeRush() {
+            if (this.rush.contenu === 'openings' && this.rush.sugg.length && this.rush.texte.trim()) {
+                this.choisirSuggRush(this.rush.sugg[this.rush.suggI] || this.rush.sugg[0]);
+                return;
+            }
+            // ⚠️ PAS DE JOKER À L'ENTRÉE JUSTE APRÈS UN CHANGEMENT D'EXTRAIT (Adem,
+            // 12 déc. 2026). On tape « oreimo », ça valide tout seul et le champ se
+            // vide ; l'Entrée de réflexe tombait alors sur le champ vide et brûlait
+            // un joker sur l'extrait SUIVANT, révélé aussitôt — « ça valide mais
+            // ça m'affiche Black Clover ». Le bouton du joker, lui, reste libre.
+            const depuis = performance.now() - (this.rush._portraitA || 0);
+            if (depuis < (this.rush.contenu === 'openings' ? 1500 : 600)) return;
+            this.utiliserJokerRush();
+        },
+        deplacerSuggRush(pas) {
+            const n = this.rush.sugg.length;
+            if (!n) return;
+            this.rush.suggI = (this.rush.suggI + pas + n) % n;
+        },
+        // ⚠️ Une suggestion cliquée est une RÉPONSE, le serveur tranche : fausse,
+        // elle coûte l'extrait.
+        choisirSuggRush(o) {
+            if (!o || !this.socket || !this.rush.portrait) return;
+            this.rush.sugg = [];
+            this.rush.texte = o.nom;
+            this.socket.emit('rush-choix', { w: o.w });
+            this.focusRush();
+        },
+        // 🎵 Monte la carte de l'extrait et lance la chanson. `retard` : le temps
+        // de la révélation de l'extrait d'avant.
+        // ⚠️ Au PREMIER extrait, la carte n'est pas encore dans la page au
+        // `$nextTick` : l'écran de jeu entre après le départ (intro « pop »).
+        // On réessaie donc image après image, une seconde au plus.
+        lireExtraitRush(portrait, retard) {
+            if (!portrait || !window.RushOpeningEcran) return;
+            const jeton = this._roJeton = (this._roJeton || 0) + 1;
+            const debut = performance.now();
+            const essayer = () => {
+                if (jeton !== this._roJeton) return;
+                const carte = this.$refs.roCarte || document.querySelector('.rush-carte.ro');
+                if (RushOpeningEcran.monter(carte)) {
+                    const ecoule = performance.now() - debut;
+                    RushOpeningEcran.lire(portrait, { limite: Math.max(1, this.rush.limite - (retard || 0) / 1000), retard: Math.max(0, (retard || 0) - ecoule) });
+                    return;
+                }
+                if (performance.now() - debut < 1000) requestAnimationFrame(essayer);
+            };
+            this.$nextTick(essayer);
         },
 
         // La barre du portrait repart d'où elle en était après un rechargement.
         // Un délai négatif place l'animation à l'instant voulu : elle garde donc
         // sa durée pleine, et seule sa position de départ change.
+        // ⚠️ LE STYLE SE CALCULE UNE FOIS PAR ÉCHÉANCE, et c'est vital. Le
+        // gabarit rappelle cette méthode à CHAQUE rendu (le chrono de la manche
+        // en provoque un par seconde) : un `animation-delay` recalculé sur une
+        // animation qui tourne déjà compte le temps écoulé DEUX FOIS, et la
+        // barre finissait à mi-course — 10 s pour un extrait de 20, pendant que
+        // le serveur attendait les 20. Relevé par Adem le 11 déc. 2026.
         styleLimiteRush() {
             const d = this.rush.limite;
             if (!d) return {};
+            if (this._railCle === this.rush.limiteA + ':' + d) return this._railStyle;
+            this._railCle = this.rush.limiteA + ':' + d;
+            this._railStyle = this.styleLimiteRushCalcule(d);
+            return this._railStyle;
+        },
+        styleLimiteRushCalcule(d) {
             const ecoule = this.rush.limiteA
                 ? Math.min(d, Math.max(0, d - (this.rush.limiteA - Date.now()) / 1000))
                 : 0;
+            // 🎵 En sons, la barre reste pleine pendant la révélation de l'extrait
+            // d'avant, puis se vide sur le seul temps du son : elle finit toujours
+            // à l'échéance du serveur.
+            const att = this.rush.contenu === 'openings' ? (this._railAttente || 0) / 1000 : 0;
+            if (att > 0 && att < d) {
+                return { animationDuration: (d - att) + 's', animationDelay: (att - ecoule).toFixed(2) + 's', animationFillMode: 'both' };
+            }
             return { animationDuration: d + 's', animationDelay: (-ecoule).toFixed(2) + 's' };
         },
 
         passerRush() {
-            if (this.socket && this.rush.portrait) this.socket.emit('rush-passer');
+            if (this.socket && this.rush.portrait && !this.rush.passeBloque) {
+                this.socket.emit('rush-passer');
+                this.rush.passeBloque = true;
+                clearTimeout(this._passeT);
+                this._passeT = setTimeout(() => { this.rush.passeBloque = false; }, 1000);
+            }
             // Cliquer sur le bouton retire le curseur du champ : sans ça, il
             // fallait recliquer dedans avant de pouvoir taper le nom suivant.
             this.focusRush();
@@ -14201,6 +14389,10 @@ createApp({
                             limite: state.rush.limite,
                             filtre: state.rush.filtre,
                             sequencePartagee: state.rush.sequencePartagee,
+                            contenu: state.rush.contenu || 'portraits',
+                            opType: state.rush.opType || 'OP',
+                            tempsSon: state.rush.tempsSon || 15,
+                            opComptes: state.rush.opComptes || {},
                             filtres: state.rush.filtres || [],
                         });
                     }
@@ -16090,6 +16282,7 @@ createApp({
                 if (this.rush._chute) { clearInterval(this.rush._chute); this.rush._chute = null; }
                 Object.assign(this.rush, {
                     duree: data.duree, limite: data.limite, filtre: data.filtre,
+                    contenu: data.contenu || 'portraits', sugg: [],
                     portrait: null, texte: '', serie: 0, record: 0,
                     multiplicateur: !!data.multiplicateur, mult: 1,
                     // Le réglage seul : le COMPTE de chacun arrive avec son
@@ -16622,6 +16815,22 @@ createApp({
 
             this.socket.on('rush-portrait', (data) => {
                 const avantSerie = this.rush.serie;
+                this.rush._portraitA = performance.now();   // l'Entrée de réflexe (entreeRush)
+                // 🎵 Le Rush Opening : la révélation de l'extrait qui s'achève
+                // (`precedent`, envoyé APRÈS coup), puis la chanson suivante.
+                // Le module joue ses propres sons et ses propres effets ; ceux
+                // du portrait (coupe, éclatement, frappe) restent éteints.
+                const ro = this.rush.contenu === 'openings';
+                if (ro) {
+                    this.rush.sugg = [];
+                    if (window.RushOpeningEcran) RushOpeningEcran.combo(data.serie);
+                    if (data.precedent && window.RushOpeningEcran) RushOpeningEcran.reveler(data.precedent.issue, data.precedent);
+                    // ⏱️ La barre attend la fin de la révélation : elle part quand la
+                    // chanson suivante commence, pas pendant qu'on lit le titre d'avant
+                    // (Adem, 12 déc. 2026). L'échéance du serveur ne change pas.
+                    this._railAttente = data.precedent ? RushOpeningEcran.PAUSE : 0;
+                    if (data.portrait) this.lireExtraitRush(data.portrait, this._railAttente);
+                }
                 // ⚠️ L'ADRESSE DU PORTRAIT QUI PART, retenue AVANT de la
                 // remplacer : la coupe et l'éclatement se jouent sur la carte
                 // qu'on vient de quitter, et à ce moment-là `rush.portrait`
@@ -16645,12 +16854,12 @@ createApp({
                 // boucle tourne déjà.
                 this.$nextTick(() => this.lancerLignesRush());
                 if (data.reussi === true) {
-                    this.flashRush('juste');
+                    if (!ro) this.flashRush('juste');
                     // ⚔️ Le son de la Lame, synthétisé (son.js). Il remplace
                     // « pickup.mp3 » et ne monte PAS avec le combo.
-                    Son.rushFrappe();
+                    if (!ro) Son.rushFrappe();
                     this.battreSerieRush();
-                    this.trancherRush();
+                    if (!ro) this.trancherRush();
                     // Le palier se lit AVANT de rattraper l'affichage, pour
                     // savoir si cette réponse vient d'en franchir un.
                     const palAvant = this.rushPalier.k;
@@ -16660,6 +16869,9 @@ createApp({
                     this.rush._chute = null;
                     this.rush.afficheSerie = this.rush.serie;
                     if (this.rushPalier.k > palAvant) this.annoncerPalierRush(this.rushPalier.k);
+                } else if (data.reussi === false && ro) {
+                    // 🎵 Le module a déjà joué le raté ; le chiffre retombe.
+                    this.degringoler();
                 } else if (data.reussi === false) {
                     this.flashRush('passe');
                     // Casser une série de plusieurs, ce n'est pas passer un
@@ -16678,6 +16890,8 @@ createApp({
                     // perte d'une série de douze.
                     if (avantSerie > 0) this.briserRush();
                     else this.rush.afficheSerie = 0;
+                } else if (data.joker && ro) {
+                    // 🎵 Le module a joué le son du joker.
                 } else if (data.joker) {
                     // ⚠️ Le portrait glisse comme pour un passage, mais SANS la
                     // secousse du raté : c'est tout l'intérêt du joker, et si
@@ -16697,8 +16911,23 @@ createApp({
                 this.rush.classement = data.classement || [];
             });
 
+            // 🎵 Une suggestion fausse : refusée, rien n'est cassé. Le champ se
+            // vide et tremble — on retape.
+            this.socket.on('rush-choix-faux', () => {
+                this.rush.texte = '';
+                this.rush.sugg = [];
+                if (window.RushOpeningEcran) RushOpeningEcran.refus();
+                const el = document.getElementById('rushInput');
+                if (el && el.animate && !this.reduitLeMouvement()) el.animate(
+                    [{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(7px)' },
+                     { transform: 'translateX(-4px)' }, { transform: 'translateX(0)' }], { duration: 300, easing: 'ease-out' });
+                this.focusRush();
+            });
+
             this.socket.on('rush-game-ended', (data) => {
                 this.arreterChronoRush();
+                if (window.RushOpeningEcran) RushOpeningEcran.arreter();
+                this.rush.sugg = [];
                 this.rush.portrait = null;
                 this.rush.texte = '';
                 this.gameEnded = true;
@@ -16722,6 +16951,7 @@ createApp({
                 if (!data || !data.enCours) return;
                 Object.assign(this.rush, {
                     duree: data.duree, limite: data.limite,
+                    contenu: data.contenu || 'portraits', sugg: [],
                     portrait: data.portrait, texte: '',
                     serie: data.serie, afficheSerie: data.serie, record: data.record,
                     multiplicateur: !!data.multiplicateur, mult: data.mult || 1,
@@ -16740,6 +16970,7 @@ createApp({
                 this.rush.intro = null;      // on reprend en pleine manche : pas d'entrée
                 document.body.classList.add('game-active');
                 this.lancerChronoRush(data.finA, data.reste);
+                if (this.rush.contenu === 'openings') this.lireExtraitRush(data.portrait, 0);
                 this.focusRush();
             });
 

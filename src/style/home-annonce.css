@@ -370,3 +370,218 @@
     .jq-scene { --illu: url('/minifond8.webp'); }
     .jq-scene.nuit .jq { --ep: 1px 1px 0 #6b5114, 2px 2px 0 #5a4410, 3px 3px 0 #4a380d, 4px 4px 0 #3a2c0a, 10px 14px 24px rgba(0, 0, 0, .7); }
 }
+
+/* ════════════════════════════════════════════════════════════════
+   🎵 LA 1.5 — le Rush Opening en affiche (12 déc. 2026)
+   ════════════════════════════════════════════════════════════════
+   Inspirée de la fenêtre de mise à jour de Yuro (titre énorme, éventail
+   de cartes, ruban qui défile, rangée de chiffres), passée à la DA du
+   site : nuit d'encre, or, papier pour les encarts, tranche visible.
+   ⚠️ Tout est sous `.jq5` : `.jq` reste la feuille du mot d'accueil
+   (`.jq-retour`), et la croix comme la trame en viennent.
+   ════════════════════════════════════════════════════════════════ */
+.jq.jq5 {
+    --nuit: #0e0c0a; --nuit2: #1a1610; --or5: #ffc94a; --papier5: #f2ece0;
+    width: min(880px, 100%); padding: 0; overflow: hidden;
+    background:
+        radial-gradient(120% 90% at 85% 0%, rgba(255, 201, 74, .16), transparent 55%),
+        radial-gradient(80% 70% at 0% 100%, rgba(200, 16, 46, .14), transparent 60%),
+        var(--nuit);
+    color: var(--papier5); border-color: #000;
+    box-shadow: 0 0 0 2px rgba(255, 201, 74, .55), 10px 12px 0 #000, 18px 26px 50px rgba(0, 0, 0, .7);
+    transform: rotate(-.4deg);
+}
+.jq.jq5::before { opacity: .35; background: radial-gradient(rgba(255, 255, 255, .09) 1.1px, transparent 1.4px) 0 0 / 7px 7px; }
+.jq.jq5::after { display: none; }
+.ann-enter-active .jq.jq5 { animation-name: jq5-entree; }
+@keyframes jq5-entree {
+    0%   { transform: translateY(40px) rotate(-3deg) scale(.94); opacity: 0; }
+    100% { transform: rotate(-.4deg); opacity: 1; }
+}
+.jq5 .jq-croix { background: var(--nuit2); color: var(--or5); border-color: var(--or5); box-shadow: 3px 3px 0 #000; }
+
+/* ── L'affiche ─────────────────────────────────────────────────── */
+.jq5-affiche {
+    position: relative; display: grid; grid-template-columns: 1.15fr 1fr; align-items: center;
+    min-height: 330px; padding: 30px 0 34px 34px;
+}
+/* des lignes obliques derrière, comme la vitesse du Rush */
+.jq5-affiche::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+    background: repeating-linear-gradient(-62deg, transparent 0 46px, rgba(255, 255, 255, .035) 46px 48px);
+}
+.jq5-gauche { position: relative; z-index: 2; }
+.jq5-haut { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font: 700 12px var(--jq-ui); letter-spacing: .2em; text-transform: uppercase; color: #a8987a; }
+.jq5-pastille { padding: 4px 11px; background: var(--or5); color: #111; letter-spacing: .14em; transform: skewX(-10deg); box-shadow: 3px 3px 0 #000; }
+.jq5-kicker { display: block; font: 700 12px var(--jq-ui); letter-spacing: .3em; text-transform: uppercase; color: var(--or5); }
+.jq5-titre {
+    margin: 4px 0 0; font: 400 64px/.92 var(--jq-choc); text-transform: uppercase; color: #fff;
+    letter-spacing: -.01em; text-shadow: 4px 4px 0 #000;
+}
+.jq5-titre span {
+    display: inline-block; margin-top: 10px; padding: 4px 16px 6px; font-size: .62em;
+    background: var(--or5); color: #111; text-shadow: none; transform: skewX(-12deg) rotate(-2deg);
+    box-shadow: 5px 5px 0 #000;
+}
+.jq5-desc { max-width: 400px; margin: 18px 0 0; font-size: 16px; line-height: 1.42; color: #d8cfbd; }
+.jq5-desc b { color: var(--or5); font-weight: 700; }
+.jq5-actions { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
+.jq5-jouer {
+    padding: 13px 24px; cursor: pointer; border: 2.5px solid #000;
+    background: var(--or5); color: #111; font: 400 15px var(--jq-choc); text-transform: uppercase;
+    transform: skewX(-10deg); box-shadow: 5px 5px 0 #000;
+    transition: transform 100ms, box-shadow 100ms, background 100ms;
+}
+.jq5-jouer i { font-style: normal; display: inline-block; transition: transform 120ms var(--jq-ressort); }
+.jq5-jouer:hover, .jq5-jouer:focus-visible { background: #ffd76a; transform: skewX(-10deg) translate(-2px, -2px); box-shadow: 7px 7px 0 #000; }
+.jq5-jouer:hover i { transform: translateX(4px); }
+.jq5-jouer:active { transform: skewX(-10deg) translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
+.jq5-tard {
+    padding: 12px 18px; cursor: pointer; background: transparent; color: #cfc5b0;
+    border: 1.5px solid rgba(242, 236, 224, .35); font: 700 13px var(--jq-ui); letter-spacing: .16em; text-transform: uppercase;
+    transition: color 90ms, border-color 90ms;
+}
+.jq5-tard:hover, .jq5-tard:focus-visible { color: #fff; border-color: #fff; }
+
+/* l'éventail de jaquettes */
+/* ⚠️ Centré à 41 % et non 50 : la feuille coupe ce qui dépasse (overflow), et
+   la jaquette de droite y laissait sa moitié. */
+.jq5-eventail { position: relative; height: 300px; }
+.jq5-eventail img, .jq5-eq { left: 41%; }
+.jq5-eventail img {
+    position: absolute; top: 50%; left: 50%; width: 150px; aspect-ratio: 2 / 3; object-fit: cover;
+    border: 3px solid #000; box-shadow: 0 0 0 2px rgba(255, 201, 74, .45), 8px 10px 0 #000;
+    transform: translate(-50%, -50%) translateX(var(--x)) rotate(var(--r)); filter: brightness(.7) saturate(.85);
+    animation: jq5-flotte 5s ease-in-out infinite; animation-delay: var(--d);
+}
+.jq5-eventail img:nth-child(1) { --x: -128px; --r: -16deg; --d: -1s; }
+.jq5-eventail img:nth-child(2) { --x: -66px;  --r: -8deg;  --d: -2s; }
+.jq5-eventail img:nth-child(4) { --x: 66px;   --r: 8deg;   --d: -3s; }
+.jq5-eventail img:nth-child(5) { --x: 128px;  --r: 16deg;  --d: -4s; }
+.jq5-eventail img:nth-child(3) {
+    --x: 0px; --r: -1deg; --d: 0s; z-index: 3; width: 178px; filter: none;
+    box-shadow: 0 0 0 3px var(--or5), 0 0 40px rgba(255, 201, 74, .45), 10px 12px 0 #000;
+}
+.jq5-eventail img:nth-child(2), .jq5-eventail img:nth-child(4) { z-index: 2; }
+@keyframes jq5-flotte {
+    0%, 100% { margin-top: 0; }
+    50%      { margin-top: -8px; }
+}
+/* l'égaliseur, sous la carte du centre */
+.jq5-eq {
+    position: absolute; z-index: 4; left: 50%; bottom: 4px; transform: translateX(-50%);
+    display: flex; align-items: flex-end; gap: 4px; height: 38px; padding: 0 10px;
+}
+.jq5-eq i {
+    display: block; width: 6px; height: 100%; background: var(--or5); box-shadow: 2px 2px 0 #000;
+    transform-origin: bottom; animation: jq5-eq .9s ease-in-out infinite alternate;
+}
+.jq5-eq i:nth-child(3n)   { animation-duration: .62s; }
+.jq5-eq i:nth-child(3n+1) { animation-duration: .78s; animation-delay: -.3s; }
+.jq5-eq i:nth-child(4n)   { animation-duration: 1.05s; animation-delay: -.5s; }
+.jq5-eq i:nth-child(5n)   { animation-delay: -.15s; }
+@keyframes jq5-eq { 0% { transform: scaleY(.15); } 100% { transform: scaleY(1); } }
+.jq5-note {
+    position: absolute; z-index: 4; top: 18px; right: 22%; font: 400 34px var(--jq-choc); color: var(--or5);
+    text-shadow: 3px 3px 0 #000; animation: jq5-note 2.4s ease-in-out infinite;
+}
+@keyframes jq5-note { 0%, 100% { transform: translateY(0) rotate(-10deg); } 50% { transform: translateY(-10px) rotate(8deg); } }
+
+/* ── Le ruban ──────────────────────────────────────────────────── */
+.jq5-ruban {
+    position: relative; z-index: 3; margin: -6px -20px 0; padding: 9px 0; overflow: hidden;
+    background: var(--or5); color: #111; border-block: 3px solid #000; transform: rotate(-1.6deg);
+    box-shadow: 0 6px 0 rgba(0, 0, 0, .55);
+}
+.jq5-ruban-pis { display: flex; width: max-content; animation: jq5-defile 26s linear infinite; }
+.jq5-ruban-pis span { font: 400 17px var(--jq-choc); text-transform: uppercase; white-space: nowrap; letter-spacing: .02em; }
+@keyframes jq5-defile { to { transform: translateX(-50%); } }
+
+/* ── Les chiffres ──────────────────────────────────────────────── */
+.jq5-stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 18px; border-block: 1px solid rgba(242, 236, 224, .12); }
+.jq5-stats div { padding: 14px 8px 12px; text-align: center; }
+.jq5-stats div + div { border-left: 1px solid rgba(242, 236, 224, .12); }
+.jq5-stats b { display: block; font: 400 30px/1 var(--jq-choc); color: #fff; }
+.jq5-stats span { display: block; margin-top: 6px; font: 700 11.5px var(--jq-ui); letter-spacing: .22em; text-transform: uppercase; color: #a8987a; }
+
+/* ── Les deux encarts ─────────────────────────────────────────── */
+.jq5-bas { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; padding: 34px 26px 26px; }
+.jq5-carte {
+    position: relative; display: block; overflow: hidden; padding: 16px 18px 15px; cursor: pointer; text-align: left;
+    background: var(--papier5); color: #111; border: 3px solid #000; text-decoration: none;
+    box-shadow: 1px 1px 0 #000, 2px 2px 0 #000, 3px 3px 0 #000, 4px 4px 0 #000, 5px 5px 0 #000, 6px 6px 0 #000;
+    font: 500 15px/1.35 var(--jq-ui);
+    transition: transform 100ms, box-shadow 100ms;
+}
+.jq5-carte::before {
+    content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .5;
+    background: radial-gradient(rgba(0, 0, 0, .12) 1.1px, transparent 1.4px) 0 0 / 7px 7px;
+}
+.jq5-carte > * { position: relative; z-index: 1; }
+.jq5-carte:hover, .jq5-carte:focus-visible { transform: translate(-3px, -3px); }
+.jq5-carte:active { transform: translate(5px, 5px); box-shadow: 1px 1px 0 #000; }
+.jq5-num { position: absolute; top: 10px; right: 14px; font: 400 26px var(--jq-choc); color: transparent; -webkit-text-stroke: 1.5px rgba(0, 0, 0, .35); }
+.jq5-carte small { display: block; font: 700 11.5px var(--jq-ui); letter-spacing: .22em; text-transform: uppercase; color: #8a6512; }
+.jq5-carte b { display: block; margin: 3px 0 6px; font: 400 23px/1.05 var(--jq-choc); text-transform: uppercase; }
+.jq5-carte > span:not(.jq5-num) { display: block; max-width: 92%; color: #3a3226; }
+.jq5-carte em {
+    display: inline-block; margin-top: 12px; padding: 6px 13px; font: 400 13px var(--jq-choc); font-style: normal; text-transform: uppercase;
+    background: #111; color: var(--or5); transform: skewX(-10deg);
+}
+.jq5-carte em i { font-style: normal; display: inline-block; transition: transform 120ms var(--jq-ressort); }
+.jq5-carte:hover em i { transform: translateX(4px); }
+.jq5-propose { background: linear-gradient(135deg, #ffd76a, var(--or5)); }
+.jq5-propose small { color: #5a4208; }
+.jq5-propose > span:not(.jq5-num) { color: #2a2008; }
+/* Clash : Levi en silhouette à droite, les deux tons du mode */
+.jq5-clash { background: linear-gradient(115deg, var(--papier5) 55%, #c8d4a8 55%); }
+.jq5-clash small { color: #5b7330; }
+/* ⚠️ Levi reste dans la moitié droite : plus grand, il passait sous le texte. */
+.jq5-clash img {
+    position: absolute; z-index: 0; right: -92px; bottom: -8px; height: 108%; pointer-events: none;
+    filter: grayscale(.2); opacity: .9; transform: scaleX(-1); transition: transform 160ms var(--jq-ressort);
+}
+.jq5-clash:hover img { transform: translateX(-6px) scale(-1.04, 1.04); }
+.jq5-clash > span:not(.jq5-num) { max-width: 54%; }
+.jq5-clash .jq5-num { display: none; }
+.jq5-clash .jq5-num { right: auto; left: auto; top: 10px; right: 14px; z-index: 2; }
+
+@media (prefers-reduced-motion: reduce) {
+    .jq5-eventail img, .jq5-eq i, .jq5-note, .jq5-ruban-pis { animation: none; }
+}
+
+/* ── Téléphone ─────────────────────────────────────────────────── */
+@media (max-width: 700px) {
+    .jq5-affiche { grid-template-columns: 1fr; padding: 22px 18px 26px; min-height: 0; }
+    .jq5-eventail { order: -1; height: 190px; margin: 8px 0 6px; }
+    .jq5-eventail img { width: 96px; }
+    .jq5-eventail img:nth-child(3) { width: 116px; }
+    .jq5-eventail img:nth-child(1) { --x: -100px; } .jq5-eventail img:nth-child(2) { --x: -52px; }
+    .jq5-eventail img:nth-child(4) { --x: 52px; }   .jq5-eventail img:nth-child(5) { --x: 100px; }
+    .jq5-eq { height: 26px; gap: 3px; bottom: -2px; } .jq5-eq i { width: 4px; }
+    .jq5-note { top: 0; right: 12%; font-size: 26px; }
+    .jq5-titre { font-size: 42px; }
+    .jq5-desc { font-size: 15px; }
+    .jq5-actions { flex-wrap: wrap; }
+    .jq5-ruban-pis span { font-size: 14px; }
+    .jq5-stats b { font-size: 22px; }
+    .jq5-stats span { font-size: 10px; letter-spacing: .14em; }
+    .jq5-bas { grid-template-columns: 1fr; gap: 16px; padding: 18px 16px 20px; }
+    .jq5-haut { padding-right: 46px; }
+}
+
+/* Le nom du mode, en étiquette (Adem, 12 déc. 2026 : « Rush » et « Clash »
+   plus en évidence). Or sur la nuit pour le Rush, encre sur le papier pour Clash. */
+.jq5-mode {
+    display: inline-block; margin-left: .35em; padding: 3px 9px 2px; transform: skewX(-8deg);
+    font: 400 15px/1 var(--jq-choc); letter-spacing: .06em; vertical-align: -1px;
+    background: var(--or5, #ffc94a); color: #111; box-shadow: 3px 3px 0 #000;
+}
+.jq5-carte small .jq5-mode { display: inline-block; width: auto; margin: 0 0 4px; line-height: 1; font-size: 14px; background: #111; color: var(--jq-clash, #839d4d); box-shadow: 2px 2px 0 rgba(0,0,0,.35); }
+
+/* 🖥️ Le journal 1.5 au 2K (Adem, 12 déc. 2026) : tout est en pixels, il restait
+   à sa taille de 1080p. Un `zoom` d'un bloc garde les proportions. ⚠️ Borné
+   en HAUTEUR aussi : un écran large mais court (2560×1080) le couperait. */
+@media (min-width: 2000px) and (min-height: 1200px) {
+    .jq.jq5 { zoom: 1.35; }
+}

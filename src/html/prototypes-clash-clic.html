@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clash · le clic — prototypes</title>
+<link rel="icon" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Bebas+Neue&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<!--
+  💥 CLASH, LE CLIC SUR UNE CARTE (12 déc. 2026).
+  Adem : « une animation de clic plus satisfaisante ». Sept pistes sur les
+  mêmes deux cartes, chacune avec SON son (synthétisé, comme en jeu). La
+  piste A est ce qui tourne aujourd'hui (`clashImpact`, app.js).
+  ⚠️ Les effets partent du CENTRE de la carte, pas du point cliqué (Adem,
+  même jour : « ne cible pas les effets »).
+  ⚠️ La carte ne se déplace jamais par rapport au reste (règle du 5 déc.).
+  C'est la SCÈNE qui secoue : une mini-secousse de 3 px sur toutes les
+  pistes, et une vraie sur la famille Frappe (B, B1, B2, B3) — la préférée.
+  On reclique pour rejouer ; Espace rejoue sur la carte de gauche.
+-->
+<style>
+:root {
+    --encre: #111; --papier: #f2ece0; --or: #ffc94a; --verm: #d8342a; --orange: #ff6a3d;
+    --choc: 'Dela Gothic One', 'Arial Black', sans-serif;
+    --ui: 'Rajdhani', 'Arial Narrow', sans-serif;
+    --bebas: 'Bebas Neue', Impact, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0b0b0b; color: var(--papier); font: 500 15px var(--ui); overflow: hidden; }
+button { font: inherit; color: inherit; }
+.rail { position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #141414; border-bottom: 1px solid #2a2a2a; }
+.rail h1 { margin: 0 10px 0 0; font: 400 15px var(--choc); color: var(--or); white-space: nowrap; }
+.rail .pistes { display: flex; gap: 6px; overflow-x: auto; }
+.rail button { padding: 6px 11px; border: 2px solid #333; background: #1c1c1c; cursor: pointer; font: 700 13px var(--ui); letter-spacing: .04em; white-space: nowrap; }
+.rail button[aria-pressed="true"] { background: var(--or); color: var(--encre); border-color: var(--encre); }
+.note { position: fixed; left: 14px; right: 14px; bottom: 14px; z-index: 100; pointer-events: none; font: 600 14px var(--ui); color: #9a9182; text-align: center; }
+.note b { color: var(--papier); }
+
+.scene { position: fixed; top: 52px; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center;
+    background: radial-gradient(ellipse at 50% 40%, #2a2017 0%, #0e0c09 70%); }
+.vs { font: 400 44px var(--choc); color: var(--papier); text-shadow: 0 3px 0 var(--verm); padding: 0 20px; }
+.camp { position: relative; cursor: pointer; transition: filter .2s; }
+.carte { position: relative; width: min(26vw, 330px); aspect-ratio: 225 / 350; background: var(--papier);
+    box-shadow: 0 0 0 6px var(--papier), 0 0 0 8px var(--encre), 10px 12px 0 8px #000; transition: transform .18s, filter .18s; }
+.carte img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.carte .bas { position: absolute; left: 0; right: 0; bottom: -64px; text-align: center; }
+.carte .nom { font: 400 40px var(--bebas); letter-spacing: .03em; color: var(--papier); text-shadow: 0 2px 0 #000; }
+.carte .serie { font: 700 13px var(--ui); letter-spacing: .14em; text-transform: uppercase; color: #a89a80; }
+.camp:hover .carte { transform: translateY(-6px) scale(1.015); }
+.scene:has(.camp:hover):not(.fige) .camp:not(:hover) .carte { filter: brightness(.8) saturate(.85); }
+/* l'état « choisi », celui du jeu */
+.camp.choisi .carte::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    box-shadow: inset 0 0 0 4px var(--papier), inset 0 0 0 8px var(--verm), inset 0 0 40px rgba(216,52,42,.55);
+    animation: verrou .16s cubic-bezier(.3,.8,.4,1) both; }
+@keyframes verrou { from { box-shadow: inset 0 0 0 20px rgba(244,238,225,0), inset 0 0 0 28px rgba(255,106,61,0), inset 0 0 0 rgba(216,52,42,0); } }
+.scene.fige .camp:not(.choisi) .carte { filter: brightness(.35) saturate(.45); transform: none; }
+.scene.fige .camp.choisi .carte { transform: none; }
+
+/* calques d'effets, sur <body> */
+.fx { position: fixed; z-index: 60; pointer-events: none; }
+.fx-flash { background: #fff; mix-blend-mode: screen; }
+.fx-anneau { border: 9px solid var(--c); border-radius: 50%; translate: -50% -50%; }
+.fx-eclat { width: 7px; height: 18px; background: var(--c); translate: -50% -50%; box-shadow: 1px 1px 0 rgba(0,0,0,.6); }
+.fx-trait { height: 4px; background: var(--c); transform-origin: 0 50%; translate: 0 -50%; border-radius: 2px; }
+.fx-sceau { translate: -50% -50%; width: 120px; height: 120px; display: grid; place-items: center;
+    font: 400 64px var(--choc); color: var(--verm); border: 6px solid var(--verm); border-radius: 14px;
+    background: rgba(242,236,224,.82); box-shadow: 0 4px 0 rgba(0,0,0,.35); filter: url(#rugueux); }
+.fx-goutte { background: var(--verm); border-radius: 50%; translate: -50% -50%; }
+.fx-lame { height: 10px; transform-origin: 50% 50%; translate: -50% -50%;
+    background: linear-gradient(90deg, transparent, #fff 20%, #fff 80%, transparent); box-shadow: 0 0 18px 6px rgba(255,201,74,.9), 0 0 50px 10px rgba(255,106,61,.6); border-radius: 6px; }
+.fx-coin { width: 46px; height: 46px; border: 0 solid var(--or); filter: drop-shadow(0 0 6px rgba(255,201,74,.8)); }
+.fx-coin.tl { border-top-width: 7px; border-left-width: 7px; }
+.fx-coin.tr { border-top-width: 7px; border-right-width: 7px; }
+.fx-coin.bl { border-bottom-width: 7px; border-left-width: 7px; }
+.fx-coin.br { border-bottom-width: 7px; border-right-width: 7px; }
+.fx-concentre { inset: 0; }
+.fx-encre { overflow: hidden; }
+.fx-encre svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fx-debris { translate: -50% -50%; background: var(--c); box-shadow: 1px 2px 0 rgba(0,0,0,.55); }
+.fx-debris.tesson { clip-path: polygon(0 0, 100% 20%, 70% 100%, 10% 75%); }
+.fx-debris.rond { border-radius: 50%; }
+.fx-poussiere { translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, rgba(242,236,224,.85) 0%, rgba(242,236,224,.35) 45%, transparent 70%); }
+.fx-sceau.gros { width: 150px; height: 150px; font-size: 84px; border-width: 8px; }
+.fx-onde { translate: -50% -50%; border-radius: 50%; border: 3px solid rgba(255,255,255,.9); box-shadow: 0 0 30px rgba(255,255,255,.6), inset 0 0 30px rgba(255,255,255,.4); }
+.fx-kanji { translate: -50% -50%; font: 400 220px var(--choc); color: transparent; -webkit-text-stroke: 4px var(--or); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="rugueux"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="b"/><feDisplacementMap in="SourceGraphic" in2="b" scale="5"/></filter></svg>
+<div class="rail">
+    <h1>CLASH · LE CLIC</h1>
+    <div class="pistes" id="pistes"></div>
+</div>
+<div class="scene" id="scene">
+    <div class="camp" data-c="g"><div class="carte"><img src="/rushpic/luffy.webp" alt=""><div class="bas"><div class="nom">Luffy</div><div class="serie">One Piece</div></div></div></div>
+    <div class="vs">VS</div>
+    <div class="camp" data-c="d"><div class="carte"><img src="/rushpic/levi.webp" alt=""><div class="bas"><div class="nom">Levi</div><div class="serie">Attack on Titan</div></div></div></div>
+</div>
+<div class="note" id="note"></div>
+
+<script>
+// ── le son, synthétisé ────────────────────────────────────────────
+let ctx = null;
+const ac = () => (ctx = ctx || new (window.AudioContext || window.webkitAudioContext)());
+function ton(f, duree, type = 'sine', gain = .1, f2 = null, retard = 0) {
+    const c = ac(), t = c.currentTime + retard, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + duree);
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0001, t + duree);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + duree);
+}
+function bruit(duree, type, f, gain, retard = 0, f2 = null, q = 1) {
+    const c = ac(), t = c.currentTime + retard, n = Math.ceil(c.sampleRate * duree), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = b; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, t);
+    if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + duree);
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0001, t + duree);
+    s.connect(fl).connect(g).connect(c.destination); s.start(t); s.stop(t + duree);
+}
+
+// ── outils ────────────────────────────────────────────────────────
+const poser = (cls, css, html = '') => { const d = document.createElement('div'); d.className = 'fx ' + cls; d.style.cssText = css; d.innerHTML = html; document.body.appendChild(d); return d; };
+const jouer = (d, images, o) => { const a = d.animate(images, { fill: 'forwards', ...o }); a.onfinish = () => d.remove(); return a; };
+const hasard = (a, b) => a + Math.random() * (b - a);
+
+function eclats(x, y, n, dist, couleurs) {
+    for (let i = 0; i < n; i++) {
+        const ang = (i / n) * Math.PI * 2 + Math.random() * .5, D = dist * hasard(.55, 1.05), rot = ang * 180 / Math.PI + 90;
+        const d = poser('fx-eclat', `left:${x}px;top:${y}px;--c:${couleurs[i % couleurs.length]};rotate:${rot}deg`);
+        jouer(d, [{ transform: 'translate(0,0) scale(1.2)', opacity: 1 },
+            { transform: `translate(${Math.cos(ang) * D}px,${Math.sin(ang) * D}px) scale(.3)`, opacity: 0 }],
+            { duration: hasard(420, 640), easing: 'cubic-bezier(.1,.8,.3,1)' });
+    }
+}
+function anneau(x, y, T, coul, retard = 0, duree = 520) {
+    const d = poser('fx-anneau', `left:${x}px;top:${y}px;width:${T}px;height:${T}px;--c:${coul};opacity:0`);
+    jouer(d, [{ scale: .3, opacity: 1, borderWidth: '9px' }, { scale: 1.5, opacity: 0, borderWidth: '1px' }], { duration: duree, delay: retard, easing: 'cubic-bezier(.1,.7,.3,1)' });
+}
+// La secousse de la SCÈNE entière (la carte ne bouge pas par rapport au reste).
+function secousse(force = 3, duree = 120, retard = 30) {
+    const f = force, sc = document.getElementById('scene');
+    sc.animate([{ translate: '0 0' }, { translate: `${-f}px ${f * .6}px` }, { translate: `${f * .85}px ${-f * .45}px` },
+        { translate: `${-f * .45}px ${f * .3}px` }, { translate: `${f * .2}px 0` }, { translate: '0 0' }],
+        { duration: duree, delay: retard, easing: 'ease-out', composite: 'add' });
+}
+function flash(r, op = .75, duree = 320) {
+    jouer(poser('fx-flash', `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`), [{ opacity: op }, { opacity: 0 }], { duration: duree, easing: 'ease-out' });
+}
+
+// ── les pistes ────────────────────────────────────────────────────
+// Chaque piste reçoit le rectangle de la carte, son centre (x, y) et la carte.
+// ── outils d'impact ───────────────────────────────────────────────
+// Débris soumis à la gravité : la trajectoire est une parabole découpée en
+// images clés (le Web Animations ne sait pas faire de gravité tout seul).
+function debris(x, y, n, force, couleurs = ['#f2ece0', '#d8342a', '#ffc94a', '#111']) {
+    for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2, v = force * hasard(.45, 1.1);
+        const vx = Math.cos(ang) * v, vy = Math.sin(ang) * v - force * .55, g = force * 2.6, T = hasard(.55, .95);
+        const forme = ['tesson', 'tesson', 'rond', ''][i % 4], tl = hasard(5, 15), rot = hasard(-720, 720);
+        const d = poser('fx-debris ' + forme, `left:${x}px;top:${y}px;width:${tl}px;height:${tl * hasard(.6, 1.4)}px;--c:${couleurs[i % couleurs.length]}`);
+        const images = [];
+        for (let k = 0; k <= 8; k++) { const t = (k / 8) * T;
+            images.push({ transform: `translate(${vx * t}px, ${vy * t + g * t * t / 2}px) rotate(${rot * k / 8}deg) scale(${k ? 1 : 1.4})`, opacity: k < 6 ? 1 : 1 - (k - 5) / 3 }); }
+        jouer(d, images, { duration: T * 1000, easing: 'linear' });
+    }
+}
+// Bouffées de poussière en couronne au point d'impact.
+function poussiere(x, y, rayon, n = 10) {
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + hasard(-.2, .2), T = hasard(40, 80);
+        const d = poser('fx-poussiere', `left:${x}px;top:${y}px;width:${T}px;height:${T}px`);
+        jouer(d, [{ transform: 'translate(0,0) scale(.3)', opacity: .9 },
+            { transform: `translate(${Math.cos(a) * rayon}px,${Math.sin(a) * rayon * .8}px) scale(1.6)`, opacity: 0 }],
+            { duration: hasard(500, 750), easing: 'cubic-bezier(.1,.8,.3,1)' }); }
+}
+// L'« impact frame » des anime : l'écran entier s'inverse deux images.
+function imageInversee(duree = 70) {
+    document.documentElement.animate([{ filter: 'invert(1) contrast(1.6) grayscale(1)' }, { filter: 'invert(1) contrast(1.6) grayscale(1)', offset: .99 }, { filter: 'none' }], { duration: duree });
+}
+function onde(x, y, T, retard = 0) {
+    const d = poser('fx-onde', `left:${x}px;top:${y}px;width:${T}px;height:${T}px;opacity:0`);
+    jouer(d, [{ scale: .2, opacity: 1, borderWidth: '14px' }, { scale: 2.2, opacity: 0, borderWidth: '1px' }], { duration: 520, delay: retard, easing: 'cubic-bezier(.05,.7,.2,1)' });
+}
+function boum(lourd = 1) {
+    ton(110, .4, 'sine', .55 * lourd, 32); ton(55, .5, 'sine', .4 * lourd, 26);
+    bruit(.05, 'highpass', 3200, .4); bruit(.28, 'lowpass', 700, .35 * lourd, 0, 120);
+}
+// Le tampon qui tombe : rend la promesse du contact (au bout de `chute` ms).
+function tamponTombe(x, y, chute = 110) {
+    // Adem : le sceau arrive AU MOMENT du clic. Il touche à `chute` ms (le
+    // premier tiers de l'animation), puis s'écrase et se repose.
+    const s = poser('fx-sceau gros', `left:${x}px;top:${y}px;rotate:${hasard(-12, 6)}deg`, '決');
+    s.dataset.reste = 1;
+    s.animate([{ scale: 1.9, opacity: .4, filter: "url(#rugueux) blur(3px)", easing: 'cubic-bezier(.6,0,.9,.5)' },
+        { scale: 1, opacity: 1, filter: 'url(#rugueux)', offset: .25 },
+        { scale: .88, opacity: 1, offset: .45 }, { scale: 1, opacity: .95, filter: 'url(#rugueux)' }],
+        { duration: chute * 4, easing: 'ease-out', fill: 'forwards' });
+    return new Promise(res => setTimeout(res, chute));
+}
+
+const PISTES = [
+{ id: 'H', nom: 'H · Sceau-frappe', secoue: true, note: "<b>Le tampon 決 tombe et FRAPPE la carte.</b> Au contact : la carte vire au blanc, l'écran pâlit, grosse secousse, onde de choc, couronne de poussière, trente débris de papier et d'encre qui retombent, gouttes de vermillon. Le sceau reste jusqu'au verdict.",
+  async jouer(r, x, y, carte) {
+    await tamponTombe(x, y, 30);
+    boum(1); ton(1200, .05, 'triangle', .08, 500);
+    carte.animate([{ filter: 'brightness(5) saturate(0)' }, { filter: 'brightness(5) saturate(0)', offset: .5 }, { filter: 'none' }], { duration: 170 });
+    jouer(poser('fx-flash', 'inset:0'), [{ opacity: .25 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' });
+    secousse(14, 300, 0);
+    onde(x, y, r.width * .9); poussiere(x, y, r.width * .45, 12);
+    debris(x, y, 30, 520); eclats(x, y, 10, r.width * .7, ['#d8342a', '#f2ece0']);
+  } },
+{ id: 'I', nom: 'I · Sceau + impact frame', secoue: true, note: "<b>H, et au contact l'écran S'INVERSE deux images</b> — l'« impact frame » des anime (le coup de poing de One Punch, les impacts de JJK). C'est ce qui donne la sensation de poids en un clin d'œil.",
+  async jouer(r, x, y, carte) {
+    await tamponTombe(x, y, 30);
+    imageInversee(70); boum(1.15); ton(1400, .05, 'triangle', .08, 500);
+    carte.animate([{ filter: 'brightness(5) saturate(0)' }, { filter: 'brightness(5) saturate(0)', offset: .5 }, { filter: 'none' }], { duration: 190 });
+    secousse(16, 320, 50);
+    onde(x, y, r.width * .9, 60); onde(x, y, r.width * .9, 160); poussiere(x, y, r.width * .5, 14);
+    setTimeout(() => { debris(x, y, 34, 560); eclats(x, y, 12, r.width * .75, ['#d8342a', '#f2ece0', '#ffc94a']); }, 60);
+  } },
+{ id: 'J', nom: 'J · Frappe impact frame', secoue: true, note: "<b>Frappe sans le sceau</b>, mais avec tout l'impact : image inversée, recul de la caméra (l'écran se tasse), grosse secousse, onde, poussière et débris.",
+  jouer(r, x, y, carte) {
+    imageInversee(70); boum(1.2); ton(1200, .05, 'triangle', .08, 500);
+    carte.animate([{ filter: 'brightness(5) saturate(0)' }, { filter: 'brightness(5) saturate(0)', offset: .55 }, { filter: 'none' }], { duration: 190 });
+    const sc = document.getElementById('scene'); sc.style.transformOrigin = `${x}px ${y - 52}px`;
+    sc.animate([{ scale: 1 }, { scale: .965, offset: .25 }, { scale: 1.006, offset: .7 }, { scale: 1 }], { duration: 320, delay: 50, easing: 'ease-out' });
+    secousse(14, 300, 50);
+    onde(x, y, r.width * 1.1, 60); poussiere(x, y, r.width * .55, 12);
+    setTimeout(() => { debris(x, y, 30, 600, ['#f2ece0', '#ff6a3d', '#ffc94a', '#fff']); eclats(x, y, 12, r.width * .8, ['#f4eee1', '#ff6a3d']); }, 60);
+  } },
+{ id: 'K', nom: 'K · Tout', secoue: true, note: "<b>Le maximum, pour avoir un plafond :</b> sceau, impact frame, recul, secousse, deux ondes, poussière, débris, lignes de vitesse. Sûrement trop pour quarante duels — sert à savoir jusqu'où on peut aller.",
+  async jouer(r, x, y, carte) {
+    await tamponTombe(x, y, 30);
+    imageInversee(80); boum(1.3); ton(1400, .05, 'triangle', .08, 500);
+    carte.animate([{ filter: 'brightness(5) saturate(0)' }, { filter: 'brightness(5) saturate(0)', offset: .5 }, { filter: 'none' }], { duration: 200 });
+    const sc = document.getElementById('scene'); sc.style.transformOrigin = `${x}px ${y - 52}px`;
+    sc.animate([{ scale: 1 }, { scale: .96, offset: .25 }, { scale: 1.008, offset: .7 }, { scale: 1 }], { duration: 340, delay: 60, easing: 'ease-out' });
+    secousse(18, 340, 60);
+    onde(x, y, r.width, 60); onde(x, y, r.width, 170); poussiere(x, y, r.width * .55, 16);
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2 + .1, R0 = Math.max(r.width, r.height) * .58;
+        const d = poser('fx-trait', `left:${x + Math.cos(a) * R0}px;top:${y + Math.sin(a) * R0}px;width:60px;height:5px;--c:#f4eee1;rotate:${a}rad`);
+        jouer(d, [{ transform: 'translateX(0) scaleX(.2)', opacity: 1 }, { transform: 'translateX(40px) scaleX(1)', opacity: 1, offset: .35 }, { transform: 'translateX(80px) scaleX(0)', opacity: 0 }], { duration: 340, delay: 60, easing: 'ease-out' }); }
+    setTimeout(() => { debris(x, y, 40, 640); eclats(x, y, 14, r.width * .85, ['#d8342a', '#f2ece0', '#ffc94a']); }, 70);
+  } },
+{ id: 'A', nom: 'A · Actuel', note: "<b>Ce qui tourne en jeu.</b> Flash, deux ondes, quatorze éclats, traits de vitesse — tout part du CENTRE de la carte.",
+  jouer(r, _x, _y) {
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    ton(900, .08, 'triangle', .08, 500);
+    flash(r); const T = Math.max(r.width, r.height) * .9;
+    anneau(x, y, T, '#ff6a3d'); anneau(x, y, T, '#f4eee1', 110);
+    eclats(x, y, 14, r.width, ['#ff6a3d', '#f4eee1', '#d8342a']);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + .2, R0 = Math.max(r.width, r.height) * .5;
+        const d = poser('fx-trait', `left:${x + Math.cos(a) * R0}px;top:${y + Math.sin(a) * R0}px;width:34px;--c:#f0c548;rotate:${a}rad`);
+        jouer(d, [{ transform: 'translateX(0) scaleX(.2)', opacity: 1 }, { transform: 'translateX(40px) scaleX(1)', opacity: 1, offset: .4 }, { transform: 'translateX(70px) scaleX(0)', opacity: 0 }], { duration: 380, easing: 'ease-out' }); }
+  } },
+{ id: 'B1', nom: 'B1 · Frappe lourde', secoue: true, note: "<b>Frappe, en plus lourd.</b> Le blanc tient 90 ms (le hit-stop se SENT), l'écran entier pâlit d'un coup, la scène encaisse plus fort et plus longtemps, deux ondes et une gerbe d'éclats. Son : un boum grave sous un claquement sec.",
+  jouer(r, x, y, carte) {
+    ton(120, .32, 'sine', .5, 38); ton(60, .4, 'sine', .35, 30); bruit(.05, 'highpass', 3000, .35); bruit(.18, 'lowpass', 600, .3); ton(1200, .05, 'triangle', .08, 500);
+    carte.animate([{ filter: 'brightness(5) saturate(0)' }, { filter: 'brightness(5) saturate(0)', offset: .55 }, { filter: 'none' }], { duration: 170 });
+    jouer(poser('fx-flash', 'inset:0'), [{ opacity: .22 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' });
+    secousse(11, 240, 50);
+    anneau(x, y, r.width * 1.2, '#f4eee1', 50, 480); anneau(x, y, r.width * 1.2, '#ff6a3d', 140, 520);
+    eclats(x, y, 16, r.width * .85, ['#f4eee1', '#ff6a3d', '#ffc94a']);
+  } },
+{ id: 'B2', nom: 'B2 · Frappe + recul', secoue: true, note: "<b>B1, et la SCÈNE recule.</b> Tout l'écran se tasse de 3 % puis revient, comme une caméra qui prend le coup — la carte ne bouge pas par rapport au reste. Plus des traits de vitesse courts autour de la carte.",
+  jouer(r, x, y, carte) {
+    ton(110, .35, 'sine', .55, 35); ton(55, .45, 'sine', .35, 28); bruit(.05, 'highpass', 3200, .35); bruit(.22, 'lowpass', 500, .32); ton(1200, .05, 'triangle', .08, 500);
+    carte.animate([{ filter: 'brightness(5) saturate(0)' }, { filter: 'brightness(5) saturate(0)', offset: .55 }, { filter: 'none' }], { duration: 170 });
+    jouer(poser('fx-flash', 'inset:0'), [{ opacity: .22 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' });
+    const sc = document.getElementById('scene'); sc.style.transformOrigin = `${x}px ${y - 52}px`;
+    sc.animate([{ scale: 1 }, { scale: .97, offset: .25 }, { scale: 1.006, offset: .7 }, { scale: 1 }], { duration: 300, easing: 'ease-out' });
+    secousse(10, 240, 50);
+    anneau(x, y, r.width * 1.2, '#f4eee1', 50, 480);
+    eclats(x, y, 14, r.width * .8, ['#f4eee1', '#ff6a3d', '#ffc94a']);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + .15, R0 = Math.max(r.width, r.height) * .56;
+        const d = poser('fx-trait', `left:${x + Math.cos(a) * R0}px;top:${y + Math.sin(a) * R0}px;width:46px;height:5px;--c:#f4eee1;rotate:${a}rad`);
+        jouer(d, [{ transform: 'translateX(0) scaleX(.2)', opacity: 1 }, { transform: 'translateX(30px) scaleX(1)', opacity: 1, offset: .35 }, { transform: 'translateX(60px) scaleX(0)', opacity: 0 }], { duration: 320, delay: 40, easing: 'ease-out' }); }
+  } },
+{ id: 'B3', nom: 'B3 · Frappe électrique', secoue: true, note: "<b>B1, avec un décalage RGB.</b> Pendant le hit-stop la carte se dédouble en rouge et cyan, comme une image qui sature sous le choc, puis se recolle. Son : B1 plus un grésillement.",
+  jouer(r, x, y, carte) {
+    ton(120, .32, 'sine', .5, 38); bruit(.05, 'highpass', 3000, .35); bruit(.12, 'bandpass', 2200, .18, .02, 600, 4); ton(1200, .05, 'square', .05, 300);
+    carte.animate([
+        { filter: 'brightness(4) saturate(0) drop-shadow(-12px 0 0 rgba(255,40,60,.9)) drop-shadow(12px 0 0 rgba(40,220,255,.9))' },
+        { filter: 'brightness(1.6) drop-shadow(-8px 0 0 rgba(255,40,60,.8)) drop-shadow(8px 0 0 rgba(40,220,255,.8))', offset: .45 },
+        { filter: 'brightness(1.2) drop-shadow(3px 0 0 rgba(255,40,60,.6)) drop-shadow(-3px 0 0 rgba(40,220,255,.6))', offset: .7 },
+        { filter: 'none' }], { duration: 240 });
+    jouer(poser('fx-flash', 'inset:0'), [{ opacity: .18 }, { opacity: 0 }], { duration: 220, easing: 'ease-out' });
+    secousse(10, 220, 40);
+    anneau(x, y, r.width * 1.2, '#7fe8ff', 40, 460); anneau(x, y, r.width * 1.2, '#ff6a3d', 120, 500);
+    eclats(x, y, 14, r.width * .8, ['#f4eee1', '#7fe8ff', '#ff6a3d']);
+  } },
+{ id: 'B', nom: 'B · Frappe', secoue: true, note: "<b>Hit-stop.</b> La carte vire au blanc pendant 70 ms comme un coup qui porte, la SCÈNE encaisse (secousse de 140 ms), une onde part de la carte. Son : un coup sourd sous le clic.",
+  jouer(r, x, y, carte) {
+    ton(160, .18, 'sine', .35, 45); bruit(.06, 'highpass', 2500, .25); ton(1100, .05, 'triangle', .07, 600);
+    carte.animate([{ filter: 'brightness(4) saturate(0)' }, { filter: 'brightness(4) saturate(0)', offset: .45 }, { filter: 'none' }], { duration: 150 });
+    document.getElementById('scene').animate([{ translate: '0 0' }, { translate: '-7px 4px' }, { translate: '6px -3px' }, { translate: '-3px 2px' }, { translate: '0 0' }], { duration: 160, delay: 40 });
+    anneau(x, y, r.width * 1.1, '#f4eee1', 40, 460); eclats(x, y, 10, r.width * .6, ['#f4eee1', '#ff6a3d']);
+  } },
+{ id: 'C', nom: 'C · Sceau', note: "<b>Le tampon 決 (« décidé »)</b> s'écrase sur la carte, avec des gouttes de vermillon, et RESTE posé jusqu'au verdict. Dans la DA papier. Son : un tampon.",
+  jouer(r, x, y) {
+    bruit(.09, 'lowpass', 900, .5); ton(110, .16, 'sine', .3, 60);
+    const s = poser('fx-sceau', `left:${x}px;top:${y}px;rotate:${hasard(-14, 8)}deg`, '決');
+    s.animate([{ scale: 2.6, opacity: 0 }, { scale: .92, opacity: 1, offset: .7 }, { scale: 1, opacity: .92 }], { duration: 150, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
+    s.dataset.reste = 1;
+    for (let i = 0; i < 9; i++) { const ang = Math.random() * Math.PI * 2, D = hasard(60, 120), T = hasard(6, 16);
+        const g = poser('fx-goutte', `left:${x}px;top:${y}px;width:${T}px;height:${T}px`);
+        jouer(g, [{ transform: 'translate(0,0) scale(.2)', opacity: 1 }, { transform: `translate(${Math.cos(ang) * D}px,${Math.sin(ang) * D}px) scale(1)`, opacity: 1, offset: .5 }, { transform: `translate(${Math.cos(ang) * D * 1.1}px,${Math.sin(ang) * D * 1.1}px) scale(1)`, opacity: 0 }], { duration: 700, delay: 110, easing: 'cubic-bezier(.1,.8,.3,1)' }); }
+  } },
+{ id: 'D', nom: 'D · Lame', note: "<b>Une entaille de lumière</b> traverse la carte en diagonale, par son centre, avec une gerbe d'étincelles le long du trait. Son : le sifflement d'une lame, puis un tintement.",
+  jouer(r, x, y) {
+    bruit(.16, 'bandpass', 900, .28, 0, 5000, 2); ton(2400, .25, 'sine', .06, 2200, .08);
+    const ang = hasard(-38, -26), L = Math.hypot(r.width, r.height) * 1.15;
+    const l = poser('fx-lame', `left:${x}px;top:${y}px;width:${L}px;rotate:${ang}deg`);
+    jouer(l, [{ scale: '0 1', opacity: 1 }, { scale: '1 1', opacity: 1, offset: .35 }, { scale: '1 .1', opacity: 0 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    flash(r, .55, 240);
+    const rad = ang * Math.PI / 180;
+    for (let i = 0; i < 16; i++) { const t = hasard(-.45, .45) * L, px = x + Math.cos(rad) * t, py = y + Math.sin(rad) * t, sens = Math.random() < .5 ? 1 : -1, a = rad + sens * Math.PI / 2 + hasard(-.5, .5), D = hasard(30, 90);
+        const e = poser('fx-eclat', `left:${px}px;top:${py}px;--c:${i % 2 ? '#ffc94a' : '#fff'};width:3px;height:12px;rotate:${a * 180 / Math.PI + 90}deg`);
+        jouer(e, [{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * D}px,${Math.sin(a) * D}px) scale(.3)`, opacity: 0 }], { duration: hasard(300, 520), delay: 60, easing: 'ease-out' }); }
+  } },
+{ id: 'E', nom: 'E · Viseur', note: "<b>Quatre coins dorés s'abattent</b> de l'extérieur sur la carte — on la « verrouille ». Clac-clac. Le plus sobre, le plus lisible en Survie à cinquante.",
+  jouer(r) {
+    ton(1800, .03, 'square', .05); ton(1300, .04, 'square', .05, null, .09); ton(200, .12, 'sine', .18, 80, .09);
+    const ec = 60, P = { tl: [r.left - 6, r.top - 6, -ec, -ec], tr: [r.right - 40, r.top - 6, ec, -ec], bl: [r.left - 6, r.bottom - 40, -ec, ec], br: [r.right - 40, r.bottom - 40, ec, ec] };
+    Object.entries(P).forEach(([k, [x, y, dx, dy]], i) => {
+        const c = poser('fx-coin ' + k, `left:${x}px;top:${y}px`);
+        jouer(c, [{ transform: `translate(${dx}px,${dy}px)`, opacity: 0 }, { transform: 'translate(0,0)', opacity: 1, offset: .45 }, { transform: 'translate(0,0) scale(1.1)', opacity: 1, offset: .6 }, { transform: 'translate(0,0)', opacity: 0 }], { duration: 700, delay: i < 2 ? 0 : 70, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    });
+    flash(r, .35, 200);
+  } },
+{ id: 'F', nom: 'F · Concentration', note: "<b>Les lignes de vitesse du manga (集中線)</b> envahissent l'écran et convergent sur la carte pendant un quart de seconde, avec un 決 géant en contour. Le plus spectaculaire — peut-être trop pour quarante duels.",
+  jouer(r, x, y) {
+    bruit(.22, 'bandpass', 400, .3, 0, 2400, 1.5); ton(90, .3, 'sine', .3, 40, .05);
+    const W = innerWidth, H = innerHeight, R = Math.hypot(W, H);
+    let lignes = '';
+    for (let i = 0; i < 90; i++) { const a = Math.random() * Math.PI * 2, r0 = hasard(.32, .5) * Math.min(r.width, r.height) * 1.6, w = hasard(1, 5);
+        const x1 = x + Math.cos(a) * r0, y1 = y + Math.sin(a) * r0, x2 = x + Math.cos(a) * R, y2 = y + Math.sin(a) * R, n = (a + .5 * w / R) ;
+        lignes += `<polygon points="${x1},${y1} ${x2 + Math.cos(a + Math.PI / 2) * w * 4},${y2 + Math.sin(a + Math.PI / 2) * w * 4} ${x2 - Math.cos(a + Math.PI / 2) * w * 4},${y2 - Math.sin(a + Math.PI / 2) * w * 4}" fill="${i % 7 ? '#fff' : '#ffc94a'}"/>`; }
+    const c = poser('fx-concentre', '', `<svg width="${W}" height="${H}" style="position:absolute;inset:0">${lignes}</svg>`);
+    jouer(c, [{ opacity: 0, scale: 1.3 }, { opacity: .85, scale: 1, offset: .25 }, { opacity: 0, scale: .95 }], { duration: 380, easing: 'ease-out' });
+    c.style.transformOrigin = `${x}px ${y}px`;
+    const k = poser('fx-kanji', `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px`, '決');
+    jouer(k, [{ scale: .4, opacity: 0 }, { scale: 1, opacity: .9, offset: .3 }, { scale: 1.25, opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    flash(r, .6, 260);
+  } },
+{ id: 'G', nom: 'G · Encre', note: "<b>Une giclée d'encre vermillon</b> part du centre de la carte, s'étale sur la carte et se retire aussitôt — il n'en reste que le liseré. Organique, dans la DA papier. Son : un « splat ».",
+  jouer(r, x, y) {
+    bruit(.14, 'lowpass', 1400, .45, 0, 300); ton(140, .12, 'sine', .2, 70);
+    const lx = x - r.left, ly = y - r.top;
+    let blobs = `<circle cx="${lx}" cy="${ly}" r="10" fill="#d8342a"><animate attributeName="r" from="10" to="${r.width * .55}" dur=".18s" fill="freeze" calcMode="spline" keySplines=".1 .8 .3 1" keyTimes="0;1"/></circle>`;
+    for (let i = 0; i < 11; i++) { const a = Math.random() * Math.PI * 2, D = hasard(.35, .75) * r.width, T = hasard(8, 26);
+        blobs += `<circle cx="${lx}" cy="${ly}" r="${T}" fill="#d8342a"><animate attributeName="cx" to="${lx + Math.cos(a) * D}" dur=".22s" fill="freeze"/><animate attributeName="cy" to="${ly + Math.sin(a) * D}" dur=".22s" fill="freeze"/></circle>`; }
+    const e = poser('fx-encre', `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;mix-blend-mode:multiply`, `<svg>${blobs}</svg>`);
+    jouer(e, [{ opacity: .95 }, { opacity: .95, offset: .45 }, { opacity: 0 }], { duration: 560, easing: 'ease-in' });
+  } },
+];
+
+// ── la scène ──────────────────────────────────────────────────────
+let piste = PISTES.find(p => p.id === location.hash.slice(1)) || PISTES[0];
+const scene = document.getElementById('scene');
+function majRail() {
+    document.getElementById('pistes').innerHTML = PISTES.map(p => `<button data-id="${p.id}" aria-pressed="${p === piste}">${p.nom}</button>`).join('');
+    document.getElementById('note').innerHTML = piste.note + ' <br>Clique une carte · reclique pour rejouer.';
+}
+document.getElementById('pistes').onclick = e => { const b = e.target.closest('button'); if (!b) return; piste = PISTES.find(p => p.id === b.dataset.id); history.replaceState(null, '', '#' + piste.id); remettre(); majRail(); };
+let minuteur = null;
+function remettre() {
+    clearTimeout(minuteur);
+    scene.classList.remove('fige'); document.querySelectorAll('.camp').forEach(c => c.classList.remove('choisi'));
+    document.querySelectorAll('.fx').forEach(f => f.remove());
+}
+function cliquer(camp, x, y) {
+    remettre();
+    const carte = camp.querySelector('.carte');
+    camp.classList.add('choisi'); scene.classList.add('fige');
+    // l'état « fige » retire le soulèvement du survol : on mesure APRÈS
+    requestAnimationFrame(() => {
+        const r = carte.getBoundingClientRect();
+        // Adem : les effets ne visent pas le point cliqué, ils partent de la carte.
+        x = r.left + r.width * .5; y = r.top + r.height * .5;
+        if (!piste.secoue) secousse(3, 120, 30);
+        piste.jouer(r, x, y, carte);
+    });
+    minuteur = setTimeout(remettre, 1800);
+}
+document.querySelectorAll('.camp').forEach(c => c.addEventListener('pointerdown', e => cliquer(c, e.clientX, e.clientY)));
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); cliquer(document.querySelector('.camp')); } });
+majRail();
+</script>
+</body>
+</html>

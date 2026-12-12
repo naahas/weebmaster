@@ -141,6 +141,10 @@
 .pv-carte:hover .pv-kj { transform: rotate(6deg) scale(1.25); color: var(--pv-rouge); }
 .pv-txt { min-width: 0; }
 .pv-txt b, .pv-vedette b { display: block; font: 400 19px/1.05 var(--pv-choc); overflow-wrap: anywhere; }
+/* Les libellés des pavés en CAPITALES (Adem, 12 déc. 2026), comme le reste
+   de la page (navigation, sous-titres, pied). Le texte reste écrit en casse
+   normale dans le gabarit : lecteurs d'écran et copier-coller n'épellent pas. */
+.pv-txt b, .pv-vedette b, .pv-rejoindre, .v2-home .smm-actes .smm-gros b { text-transform: uppercase; }
 .pv-txt small, .pv-vedette small {
     display: block; margin-top: 8px; font: 700 11px/1.2 var(--pv-ui);
     letter-spacing: .14em; text-transform: uppercase; color: #3b3b3b;
@@ -180,7 +184,7 @@
 .pv-carte:hover .pv-kj { color: #ffd76a; text-shadow: 1.5px 1.5px 0 var(--pv-encre); }
 .pv-creer .pv-kj,
 .pv-creer:hover .pv-kj { color: #8a6512; text-shadow: none; }
-.pv-creer .pv-txt b { font-size: 25px; }
+.pv-creer .pv-txt b { font-size: 24px; }
 .pv-onom {
     position: absolute; right: 50px; top: -6px; z-index: 2; pointer-events: none;
     /* Papier cerné d'encre, ombre dans l'accent du fond : lisible sur
@@ -714,7 +718,8 @@ div.pv-vedette .pv-face { transform: none !important; }
     box-shadow: 1px 1px 0 var(--pv-encre), 2px 3px 5px rgba(0, 0, 0, .35);
 }
 .v2-home .smm-actes .smm-gros i { font: 400 1.7rem/1 var(--pv-choc); opacity: 1; transform: rotate(-8deg); }
-.v2-home .smm-actes .smm-gros b { font: 400 1.35rem/1.05 var(--pv-choc); letter-spacing: .01em; }
+/* En capitales le libellé est plus large d un quart : 1,35 rem → 1,15, et sur une ligne. */
+.v2-home .smm-actes .smm-gros b { font: 400 1.15rem/1.05 var(--pv-choc); letter-spacing: .01em; white-space: nowrap; }
 .v2-home .smm-actes .smm-gros u { font-family: var(--pv-choc); }
 /* Rejoindre ouvert : le papier blanchit et se cerne d'or, on y écrit à l'encre. */
 .v2-home .smm-actes .smm-gros.rejoindre.ouvert {
@@ -757,7 +762,7 @@ body.m-erza { --acc: #e0485a; --plinthe: #3d0a12; }
     .v2-home .v2-marque { gap: 6px; }
     .v2-home .v2-marque-sceau { width: 24px; height: 24px; font-size: 12px; }
     .v2-home .v2-marque-mot { font-size: 10.5px; }
-    .v2-home .smm-actes .smm-gros b { font-size: 1.12rem; white-space: nowrap; }
+    .v2-home .smm-actes .smm-gros b { font-size: .95rem; }
     .v2-home .smm-actes .smm-gros i { font-size: 1.4rem; }
 }
 /* ⚠️ SOUS 340 PX, LE SCEAU SEUL. Mesuré à 320 : même à 11,5 px le mot
@@ -801,7 +806,7 @@ body.m-erza { --acc: #e0485a; --plinthe: #3d0a12; }
     .pv-txt b, .pv-vedette b { font-size: 1.25rem; }
     .pv-txt small, .pv-vedette small { margin-top: .5rem; font-size: .74rem; }
     .pv-fl { font-size: 1.3rem; }
-    .pv-creer .pv-txt b { font-size: 1.65rem; }
+    .pv-creer .pv-txt b { font-size: 1.6rem; }
     .pv-onom { font-size: 1.45rem; }
     .pv-champ-lab { left: 1rem; font-size: .68rem; }
     .pv-saisie { padding: .8rem 1rem 0; font-size: 1.45rem; }
@@ -848,4 +853,13 @@ body.m-erza { --acc: #e0485a; --plinthe: #3d0a12; }
     .v2-home .v2-pied-marque, .v2-home .v2-pied-liens a, .v2-home .v2-pied-liens span { font-size: .75rem; }
     .v2-home .v2-pied-liens a, .v2-home .v2-pied-marque { padding: .36rem .78rem; }
     .v2-home .v2-profil.sm-pnl { width: 26.5rem; }
+}
+
+/* 🖥️ L'écran des modes au 2K (Adem, 12 déc. 2026) : les lignes plafonnaient à
+   7,1 rem et laissaient le bas de la colonne vide. Un plafond reste, sinon le
+   filtre « Équipe » (deux modes) donnerait deux bandes géantes. */
+@media (min-width: 2000px) and (min-height: 1200px) {
+    .sm-ligne { max-height: 9.5rem; }
+    /* Le bouton est en pixels : il restait à sa taille de 1080p. */
+    .v2-home .sm-lancer { padding: 22px 36px; font-size: 26px; }
 }

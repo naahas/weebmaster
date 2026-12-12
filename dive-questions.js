@@ -64,7 +64,7 @@ const TAGS_FR = {
     Vampire: 'un anime/manga de <em>vampires</em>',
     Zombie: 'un anime/manga de <em>zombies</em>',
     Dystopian: 'un anime/manga <em>dystopique</em>',
-    'Battle Royale': 'un <em>battle royale</em>',
+    'Battle Royale': 'un anime/manga <em>battle royale</em>',
     Football: 'un anime/manga de <em>foot</em>',
     Basketball: 'un anime/manga de <em>basket</em>',
     Volleyball: 'un anime/manga de <em>volley</em>',
@@ -72,10 +72,11 @@ const TAGS_FR = {
     Boxing: 'un anime/manga de <em>boxe</em>',
 };
 
-// ⚠️ PAS TOUT L'ALPHABET. Les lettres absentes (F, J, L, P, Q, U, V, W, X, Z)
-// ne portent pas assez de personnages connus pour faire une question jouable
-// en japonais romanisé : « commence par Q » n'a que des inconnus.
-const INITIALES = 'ABCDEGHIKMNORSTY'.split('');
+// ⚠️ TOUT L'ALPHABET SAUF Q depuis le 12 déc. 2026 (Adem — Q retiré le même jour). Il en manquait dix
+// (F, J, L, P, Q, U, V, W, X, Z), écartées faute de personnages connus en
+// japonais romanisé. Celles que le compte de réponses connues laisse hors jeu
+// sont forcées à un niveau dans `dive-sur-mesure.json` (`difficultes`).
+const INITIALES = 'ABCDEFGHIJKLMNOPRSTUVWXYZ'.split(''); // sans Q (Adem, 12 déc. 2026)
 
 // ⚠️ LES LISTES NE SONT PLUS TRONQUÉES — 3 décembre 2026 — ET IL FAUT
 // SAVOIR CE QU'ON A DÉFAIT. Jusqu'ici une question par initiale gardait ses

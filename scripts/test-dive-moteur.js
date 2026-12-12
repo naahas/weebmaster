@@ -750,6 +750,19 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
     ok('⚠️ ET ELLE N’EXISTE PAS EN PRODUCTION',
        prod.ok === false && prod.raison === 'inconnue', JSON.stringify(prod));
 
+    // ── 📜 LE BONUS DES LISTES EXHAUSTIVES (12 déc. 2026) ──
+    // ⚠️ Le CONFIG de ce banc n'a pas `BONUS_LISTE` : toutes les assertions
+    // au-dessus jouent donc le barème commun. Celles-ci posent le bonus.
+    console.log('\n— 📜 Le bonus des listes exhaustives —');
+    const BL = salon([JOUEURS[0]], {}, { BONUS_LISTE: { seuil: 40, plus: 350, facteur: 1.5 } });
+    const px = BL.mod.prixPalier;
+    ok('Saonel (cran 60) : 585 m au barème commun', px(60, false) === 585, `${px(60, false)}`);
+    ok('⚠️ et 1 230 m dans une liste exhaustive', px(60, true) === 1230, `${px(60, true)}`);
+    ok('sous le seuil rien ne bouge (cran 1 et 39)',
+       px(1, true) === 25 && px(39, true) === CONFIG.PALIERS[39], `${px(1, true)} / ${px(39, true)}`);
+    ok('le seuil lui-même est boosté (cran 40 : 650 m)', px(40, true) === 650, `${px(40, true)}`);
+    ok('sans le réglage, aucun bonus', TR.mod.prixPalier(60, true) === 585, `${TR.mod.prixPalier(60, true)}`);
+
     console.log(`\n${rouge ? '✗' : '✓'} ${vert} verts, ${rouge} rouge${rouge > 1 ? 's' : ''}\n`);
     process.exit(rouge ? 1 : 0);
 })();

@@ -130,6 +130,14 @@ const nomDuPortrait = async (playerId) => {
     check('passer remet la série à zéro', apresPasse.serie === 0, 'série ' + apresPasse.serie);
     check('le record du tour est conservé', apresPasse.record === 3, 'record ' + apresPasse.record);
 
+    // ── Marteler « passer » : une seule passe par seconde ──
+    await wait(1000);
+    const avantRafale = a.vu.portraits.length;
+    for (let i = 0; i < 5; i++) a.s.emit('rush-passer');
+    await wait(400);
+    check('cinq « passer » en rafale ne passent qu un portrait', a.vu.portraits.length - avantRafale === 1,
+        (a.vu.portraits.length - avantRafale) + ' portrait(s) reçu(s)');
+
     // ── La reprise apres un rafraichissement ──
     // Le joueur recharge sa page : il doit retrouver son portrait, sa serie et
     // son record la ou il les avait laisses.

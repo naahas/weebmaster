@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc · Rush Opening</title>
+<link rel="icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;600;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<!--
+  🎵 BANC DU RUSH OPENING
+  Un extrait se lance tout seul, la jaquette de la série est floutée, et le
+  flou BOUGE AVEC LE SON (Web Audio, AnalyserNode). On tape l'anime : la
+  révélation est éclair et l'on enchaîne. Entrée = passer.
+  ⚠️ L'extrait vient de /prototypes/rush-opening/extrait/<id>, MÊME ORIGINE :
+  sur un lien Deezer direct, l'analyseur rendrait du silence.
+  ⚠️ Les effets se combinent librement, et le mélange s'écrit dans l'adresse
+  (#…) pour se renvoyer un choix. C'est le CSS / les valeurs retenus qui
+  partiront en jeu, pas ce banc.
+-->
+<style>
+:root { --or: #e8b44a; --encre: #0b0a08; --papier: #efe6d2; --h: min(58vh, 470px); --w: calc(var(--h) * 2 / 3); --glow: 232,180,74; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50% 40%, #17130d 0%, #070605 70%); color: #e9e1cf; font-family: 'Rajdhani', sans-serif; overflow: hidden; }
+body { display: grid; grid-template-columns: 1fr 330px; }
+
+/* ── La scène ───────────────────────────────────────────── */
+.scene { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; min-width: 0; }
+.entete { position: absolute; top: 18px; left: 24px; right: 24px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+.entete h1 { margin: 0; font-family: 'Dela Gothic One'; font-size: 15px; letter-spacing: .12em; color: var(--or); }
+.entete small { display: block; font-size: 13px; color: #8f8574; letter-spacing: .04em; margin-top: 4px; }
+.combo { text-align: right; font-family: 'Bebas Neue'; line-height: .85; }
+.combo b { display: block; font-size: 64px; color: #fff; transition: color .2s; }
+.combo span { font-size: 15px; letter-spacing: .3em; color: #8f8574; }
+.combo.casse b { color: #ff5a4a; }
+
+.pile { position: relative; width: var(--w); height: var(--h); }
+#fx { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 0; }
+.carte { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: 6px; background: #000;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 30px 60px -20px rgba(0,0,0,.8), 0 0 var(--glow-r, 0px) rgba(var(--glow), var(--glow-a, 0)); will-change: transform; }
+.carte img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.carte .flou { transform: scale(1.18); will-change: filter, transform; }
+.carte .net { opacity: 0; }
+.carte .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
+.carte .voile { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.55) 100%); pointer-events: none; }
+.carte .rail { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--or); transform-origin: left; transform: scaleX(var(--reste, 1)); opacity: .85; }
+.carte .note { position: absolute; inset: 0; display: grid; place-items: center; font-family: 'Dela Gothic One'; font-size: 70px; color: rgba(255,255,255,.18); pointer-events: none; transition: opacity .2s; }
+.revele .note { opacity: 0; }
+
+/* le titre de la révélation */
+.titre { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 14px 16px; text-align: center; z-index: 3; pointer-events: none; opacity: 0; border-radius: 0 0 6px 6px;
+  background: linear-gradient(to bottom, transparent, rgba(0,0,0,.6) 40%, rgba(0,0,0,.88)); }
+.titre b { display: block; font-family: 'Bebas Neue'; font-size: clamp(30px, calc(var(--w) / 8), 44px); letter-spacing: .03em; color: #fff; line-height: 1; text-shadow: 0 2px 0 #000, 0 0 24px rgba(var(--glow), .6); }
+.titre span { display: block; font-size: 15px; color: #b8ad97; margin-top: 4px; letter-spacing: .02em; }
+.titre.rate b { color: #ff7a6a; }
+
+/* les deux moitiés de la coupe */
+.moitie { position: absolute; inset: 0; background-size: cover; background-position: center; z-index: 2; pointer-events: none; }
+
+.saisie { position: relative; width: min(var(--w) + 120px, 92vw); margin-top: 18px; }
+.saisie input { width: 100%; background: transparent; border: 0; border-bottom: 2px solid rgba(232,180,74,.35); color: #fff; font: 600 26px 'Rajdhani'; text-align: center; padding: 8px 4px; outline: none; letter-spacing: .03em; }
+.saisie input:focus { border-color: var(--or); }
+.saisie small { display: block; text-align: center; color: #6f6656; font-size: 13px; margin-top: 8px; }
+.saisie small kbd { font: 700 12px 'Rajdhani'; color: var(--or); }
+
+/* les suggestions */
+.sugg { position: absolute; left: 0; right: 0; top: calc(100% - 22px); z-index: 6; list-style: none; margin: 0; padding: 4px; background: rgba(14,12,9,.97); border: 1px solid rgba(232,180,74,.3); border-radius: 4px; box-shadow: 0 18px 40px -10px rgba(0,0,0,.8); }
+.sugg:empty { display: none; }
+.sugg li { padding: 6px 12px; font: 600 17px 'Rajdhani'; color: #d9cfba; cursor: pointer; border-radius: 3px; display: flex; justify-content: space-between; gap: 10px; }
+.sugg li small { color: #6f6656; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sugg li b { color: var(--or); font-weight: 700; }
+.sugg li.on, .sugg li:hover { background: rgba(232,180,74,.14); color: #fff; }
+
+/* les jokers : deux talismans à gauche de la carte */
+.jokers { position: absolute; right: calc(100% + 120px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 12px; z-index: 4; }
+.fu { width: 34px; height: 54px; border: 0; padding: 0; cursor: pointer; background: linear-gradient(170deg, #f3dfa6, #d7a948); color: #5a1d12; font: 400 20px 'Dela Gothic One';
+  clip-path: polygon(50% 0, 100% 12%, 100% 88%, 50% 100%, 0 88%, 0 12%); box-shadow: inset 0 0 0 2px rgba(90,29,18,.35); transition: transform .15s, filter .3s, opacity .3s; }
+.fu:hover { transform: translateY(-2px) scale(1.05); }
+.fu.brule { filter: grayscale(1) brightness(.35); opacity: .45; cursor: default; transform: none; }
+.titre.joker b { color: var(--or); }
+#eclats { position: fixed; inset: 0; pointer-events: none; z-index: 8; }
+@media (max-width: 800px) { .jokers { right: auto; left: 50%; top: -14px; transform: translate(-50%, -100%); flex-direction: row; } .fu { width: 26px; height: 40px; font-size: 15px; } }
+
+.demarrer { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(7,6,5,.82); backdrop-filter: blur(4px); }
+.demarrer button { font: 400 30px 'Bebas Neue'; letter-spacing: .12em; padding: 16px 44px; background: var(--or); color: var(--encre); border: 0; cursor: pointer; clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%); }
+.demarrer p { color: #8f8574; text-align: center; margin: 14px 0 0; font-size: 14px; }
+
+/* ── Le rail des réglages ──────────────────────────────── */
+aside { border-left: 1px solid rgba(255,255,255,.06); background: rgba(0,0,0,.35); padding: 18px 18px 30px; overflow-y: auto; font-size: 14px; }
+aside h2 { font: 400 13px 'Dela Gothic One'; letter-spacing: .14em; color: var(--or); margin: 20px 0 10px; }
+aside h2:first-child { margin-top: 0; }
+.opt { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 4px; cursor: pointer; user-select: none; }
+.opt:hover { background: rgba(255,255,255,.04); }
+.opt input { accent-color: var(--or); }
+.opt em { margin-left: auto; font-style: normal; color: #6f6656; font-size: 12px; }
+.curseur { padding: 4px 8px 8px; }
+.curseur label { display: flex; justify-content: space-between; color: #b8ad97; }
+.curseur input { width: 100%; accent-color: var(--or); }
+.seg { display: flex; gap: 4px; flex-wrap: wrap; padding: 0 8px; }
+.seg button { flex: 1; min-width: 70px; font: 600 13px 'Rajdhani'; padding: 7px 6px; background: rgba(255,255,255,.04); color: #b8ad97; border: 1px solid rgba(255,255,255,.08); border-radius: 3px; cursor: pointer; }
+.seg button.on { background: var(--or); color: var(--encre); border-color: var(--or); }
+.metre { display: flex; gap: 6px; padding: 4px 8px; height: 46px; align-items: flex-end; }
+.metre i { flex: 1; background: var(--or); opacity: .75; height: 2px; border-radius: 2px 2px 0 0; }
+.metre-l { display: flex; gap: 6px; padding: 0 8px; color: #6f6656; font-size: 11px; } .metre-l span { flex: 1; text-align: center; }
+.actions { display: flex; gap: 6px; padding: 10px 8px 0; }
+.actions button { flex: 1; font: 600 13px 'Rajdhani'; padding: 8px; background: transparent; color: var(--or); border: 1px solid rgba(232,180,74,.4); border-radius: 3px; cursor: pointer; }
+.info { color: #6f6656; font-size: 12px; padding: 6px 8px 0; line-height: 1.4; }
+
+@media (max-width: 800px) {
+  body { grid-template-columns: 1fr; grid-template-rows: 1fr auto; overflow: auto; height: auto; min-height: 100%; }
+  html, body { overflow: auto; }
+  .scene { min-height: 100svh; }
+  :root { --h: min(50vh, 420px); }
+  aside { border-left: 0; border-top: 1px solid rgba(255,255,255,.06); }
+  .combo b { font-size: 46px; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="ondule" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence id="ondule-bruit" type="fractalNoise" baseFrequency="0.010 0.026" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap id="ondule-map" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<canvas id="eclats"></canvas>
+<main class="scene">
+  <div class="entete">
+    <div><h1>RUSH OPENING · BANC</h1><small id="compte">—</small></div>
+    <div class="combo" id="combo"><b id="serie">0</b><span>COMBO</span></div>
+  </div>
+
+  <div class="pile" id="pile">
+    <canvas id="fx"></canvas>
+    <div class="jokers" id="jokers"><button class="fu" data-j="0" title="Joker : passe l'extrait sans casser la série">符</button><button class="fu" data-j="1" title="Joker : passe l'extrait sans casser la série">符</button></div>
+    <div class="carte" id="carte">
+      <img class="net" id="net" alt="">
+      <img class="flou" id="flou" alt="">
+      <div class="voile"></div>
+      <div class="note">♪</div>
+      <div class="flash" id="flash"></div>
+      <div class="rail" id="rail"></div>
+    </div>
+    <div class="titre" id="titre"><b id="titre-b"></b><span id="titre-s"></span></div>
+  </div>
+
+  <div class="saisie">
+    <input id="champ" autocomplete="off" spellcheck="false" placeholder="Quel anime ?">
+    <ul class="sugg" id="sugg"></ul>
+    <small><kbd>Entrée</kbd> valide la suggestion · champ vide : brûle un joker</small>
+  </div>
+
+  <div class="demarrer" id="demarrer">
+    <div><button id="go">DÉMARRER</button><p>Le son se lance au clic — le navigateur l'exige.</p></div>
+  </div>
+</main>
+
+<aside>
+  <h2>Le son qui bouge</h2>
+  <label class="opt"><input type="checkbox" data-fx="pulse"> Pulsation <em>basses → zoom, lumière</em></label>
+  <label class="opt"><input type="checkbox" data-fx="ondes"> Ondes <em>un anneau par temps fort</em></label>
+  <label class="opt"><input type="checkbox" data-fx="halo"> Égaliseur <em>de part et d'autre</em></label>
+  <label class="opt"><input type="checkbox" data-fx="souffle"> Flou qui respire <em>volume → netteté</em></label>
+  <label class="opt"><input type="checkbox" data-fx="ondule"> Distorsion <em>médiums → chaleur</em></label>
+  <label class="opt"><input type="checkbox" data-fx="lueur"> Lueur colorée <em>teinte de la jaquette</em></label>
+  <label class="opt"><input type="checkbox" data-fx="secousse"> Secousse <em>sur les gros temps</em></label>
+  <div class="curseur"><label>Intensité <span id="v-force"></span></label><input type="range" id="force" min="20" max="200" value="100"></div>
+
+  <h2>Le flou</h2>
+  <div class="curseur"><label>Flou de départ <span id="v-flou"></span></label><input type="range" id="flouDep" min="8" max="60" value="34"></div>
+  <div class="curseur"><label>Se dissipe pendant l'écoute <span id="v-dissipe"></span></label><input type="range" id="dissipe" min="0" max="90" value="45"></div>
+  <div class="curseur"><label>Gris <span id="v-gris"></span></label><input type="range" id="gris" min="0" max="100" value="30"></div>
+
+  <h2>La révélation</h2>
+  <div class="seg" id="seg-rev">
+    <button data-rev="eclat">Éclat</button><button data-rev="coupe">Coupe</button>
+    <button data-rev="balayage">Balayage</button><button data-rev="implosion">Implosion</button>
+  </div>
+  <div class="curseur"><label>Enchaîne après <span id="v-pause"></span></label><input type="range" id="pause" min="300" max="2500" step="100" value="1000"></div>
+
+  <h2>Filtre</h2>
+  <div class="seg" id="seg-type"><button data-type="OP">Openings</button><button data-type="ED">Endings</button><button data-type="tout">Les deux</button></div>
+
+  <h2>Le signal, en direct</h2>
+  <div class="metre"><i id="m-b"></i><i id="m-m"></i><i id="m-a"></i><i id="m-v"></i></div>
+  <div class="metre-l"><span>basses</span><span>médiums</span><span>aigus</span><span>volume</span></div>
+
+  <div class="actions"><button id="rejouer">↺ Rejouer la révélation</button><button id="copier">Copier le réglage</button></div>
+  <p class="info">Les noms viennent d'AniList : titre anglais, romaji, abréviations (SNK, MHA, JJK…) — une seule suggestion par franchise. Une suggestion cliquée est une réponse : fausse, elle coûte l'extrait. Le réglage s'écrit dans l'adresse.</p>
+</aside>
+
+<script>
+// ═══ Données ═══════════════════════════════════════════════
+var net = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, ''); };
+var TOUTES = [], file = [], idx = -1, cur = null, serie = 0, etat = 'attente', debutLecture = 0;
+var JOKERS = 2, jokers = JOKERS, SUGG = [], choixSugg = -1;
+// La clé de recherche : la MÊME que `cle` de bomb-anilist.js (ou→o, uu→u,
+// oo→o), sinon « kyoujin » ne retrouverait pas « kyojin ».
+var cle = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9+%&!]/g, '').replace(/ou/g, 'o').replace(/uu/g, 'u').replace(/oo/g, 'o').replace(/[+%&!]/g, ''); };
+var CLES_VIDES = { the: 1, lefilm: 1, movie: 1, film: 1, special: 1, specials: 1, ova: 1, season: 1, saison: 1, final: 1, part: 1 };
+
+// ═══ Réglages (dans l'adresse) ═════════════════════════════
+// Les défauts sont le réglage retenu par Adem le 12 déc. 2026.
+var R = { fx: { pulse: 1, halo: 1, souffle: 0, ondes: 0, ondule: 0, lueur: 1, secousse: 0 }, force: 97, flouDep: 45, dissipe: 56, gris: 47, rev: 'eclat', pause: 900, type: 'OP' };
+try { if (location.hash.length > 3) Object.assign(R, JSON.parse(decodeURIComponent(location.hash.slice(1)))); } catch (e) {}
+function ecrire() { history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(R))); peindreReglages(); }
+function peindreReglages() {
+  document.querySelectorAll('[data-fx]').forEach(function (c) { c.checked = !!R.fx[c.dataset.fx]; });
+  ['force', 'flouDep', 'dissipe', 'gris', 'pause'].forEach(function (k) { document.getElementById(k).value = R[k]; });
+  document.getElementById('v-force').textContent = R.force + ' %';
+  document.getElementById('v-flou').textContent = R.flouDep + ' px';
+  document.getElementById('v-dissipe').textContent = R.dissipe ? '−' + R.dissipe + ' %' : 'non';
+  document.getElementById('v-gris').textContent = R.gris + ' %';
+  document.getElementById('v-pause').textContent = (R.pause / 1000).toFixed(1) + ' s';
+  document.querySelectorAll('[data-rev]').forEach(function (b) { b.classList.toggle('on', b.dataset.rev === R.rev); });
+  document.querySelectorAll('[data-type]').forEach(function (b) { b.classList.toggle('on', b.dataset.type === R.type); });
+}
+document.querySelectorAll('[data-fx]').forEach(function (c) { c.onchange = function () { R.fx[c.dataset.fx] = c.checked ? 1 : 0; ecrire(); }; });
+['force', 'flouDep', 'dissipe', 'gris', 'pause'].forEach(function (k) { document.getElementById(k).oninput = function (e) { R[k] = +e.target.value; ecrire(); }; });
+document.querySelectorAll('[data-rev]').forEach(function (b) { b.onclick = function () { R.rev = b.dataset.rev; ecrire(); }; });
+document.querySelectorAll('[data-type]').forEach(function (b) { b.onclick = function () { R.type = b.dataset.type; ecrire(); refaireFile(); }; });
+document.getElementById('copier').onclick = function () { navigator.clipboard.writeText(JSON.stringify(R)); this.textContent = 'Copié ✓'; var t = this; setTimeout(function () { t.textContent = 'Copier le réglage'; }, 1200); };
+peindreReglages();
+
+// ═══ Éléments ══════════════════════════════════════════════
+var $ = function (id) { return document.getElementById(id); };
+var carte = $('carte'), flou = $('flou'), nette = $('net'), flash = $('flash'), titre = $('titre'), champ = $('champ'), pile = $('pile');
+var cv = $('fx'), cx = cv.getContext('2d');
+var audio = new Audio(); audio.crossOrigin = 'anonymous';
+var actx, analyseur, donnees, suivantPret = null;
+
+function melanger(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.random() * (i + 1) | 0; var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function refaireFile() {
+  file = melanger(TOUTES.filter(function (e) { return R.type === 'tout' || e.type === R.type; }));
+  idx = -1; suivantPret = null;
+  $('compte').textContent = file.length + ' extraits · ' + new Set(file.map(function (e) { return e.serie; })).size + ' séries';
+}
+
+// Précharge l'extrait (en blob, même origine) et l'image du suivant
+function precharger(e) {
+  if (!e) return null;
+  var img = new Image(); img.src = '/' + e.img;
+  return { e: e, son: fetch('/prototypes/rush-opening/extrait/' + e.deezerId).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { return b && URL.createObjectURL(b); }) };
+}
+
+// ═══ Couleur dominante de la jaquette (pour la lueur) ══════
+function teinte(src) {
+  var i = new Image(); i.onload = function () {
+    var c = document.createElement('canvas'); c.width = c.height = 24; var g = c.getContext('2d'); g.drawImage(i, 0, 0, 24, 24);
+    var d = g.getImageData(0, 0, 24, 24).data, best = [232, 180, 74], bs = 0;
+    for (var k = 0; k < d.length; k += 4) { var r = d[k], gg = d[k + 1], b = d[k + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), s = mx ? (mx - mn) / mx : 0, sc = s * (mx / 255); if (sc > bs && mx > 60) { bs = sc; best = [r, gg, b]; } }
+    document.documentElement.style.setProperty('--glow', best.join(','));
+  }; i.src = src;
+}
+
+// ═══ Le tour ═══════════════════════════════════════════════
+function suivant() {
+  if (!file.length) return;
+  idx = (idx + 1) % file.length;
+  var p = suivantPret && suivantPret.e === file[idx] ? suivantPret : precharger(file[idx]);
+  cur = p.e; etat = 'charge';
+  carte.classList.remove('revele');
+  // ⚠️ L'apparition du titre est un WAAPI en `fill: forwards` : il l'emporte
+  // sur le style en ligne, et l'ancien titre restait sur la carte suivante.
+  titre.getAnimations().forEach(function (a) { a.cancel(); });
+  titre.style.opacity = 0; titre.classList.remove('rate', 'joker'); fermerSugg();
+  document.querySelectorAll('.moitie').forEach(function (m) { m.remove(); });
+  nette.getAnimations().forEach(function (a) { a.cancel(); }); flou.getAnimations().forEach(function (a) { a.cancel(); });
+  nette.style.opacity = 0; nette.style.clipPath = ''; flou.style.opacity = 1;
+  flou.src = nette.src = '/' + cur.img; teinte('/' + cur.img);
+  champ.value = ''; champ.focus();
+  p.son.then(function (url) {
+    if (!url || cur !== p.e) { if (!url) suivant(); return; }
+    audio.src = url; audio.currentTime = 0; audio.volume = 0;
+    audio.play().then(function () { debutLecture = performance.now(); etat = 'joue'; fondu(0, .85, 400); });
+  });
+  suivantPret = precharger(file[(idx + 1) % file.length]);
+}
+function fondu(de, a, ms) { var t0 = performance.now(); (function f() { var k = Math.min(1, (performance.now() - t0) / ms); audio.volume = de + (a - de) * k; if (k < 1) requestAnimationFrame(f); })(); }
+
+// ═══ Les suggestions ═══════════════════════════════════════
+var listeSugg = $('sugg'), proposees = [];
+function chercherSugg(saisi) {
+  var k = cle(saisi); if (k.length < 2) return [];
+  var debut = [], dedans = [];
+  for (var i = 0; i < SUGG.length && debut.length < 5; i++) {
+    var o = SUGG[i], rang = -1;
+    for (var j = 0; j < o.k.length; j++) {
+      var c = o.k[j]; if (CLES_VIDES[c] || c.length < 3) continue;
+      if (c.indexOf(k) === 0) { rang = 0; break; }
+      if (rang < 0 && k.length >= 4 && c.indexOf(k) > 0) rang = 1;
+    }
+    if (rang === 0) debut.push(o); else if (rang === 1) dedans.push(o);
+  }
+  return debut.concat(dedans).slice(0, 5);
+}
+function peindreSugg() {
+  listeSugg.innerHTML = '';
+  proposees.forEach(function (o, i) {
+    var li = document.createElement('li'); if (i === choixSugg) li.className = 'on';
+    var b = document.createElement('span'); b.textContent = o.nom; li.appendChild(b);
+    li.addEventListener('mousedown', function (e) { e.preventDefault(); choisir(o); });
+    listeSugg.appendChild(li);
+  });
+}
+function fermerSugg() { proposees = []; choixSugg = -1; listeSugg.innerHTML = ''; }
+function choisir(o) {
+  if (etat !== 'joue' || !cur) return;
+  champ.value = o.nom; fermerSugg();
+  // Une suggestion cliquée est une RÉPONSE : fausse, elle coûte l'extrait.
+  // Sinon on balaierait la liste au clic jusqu'à tomber juste.
+  reveler(o.w === cur.w ? 'trouve' : 'rate');
+}
+champ.addEventListener('input', function () {
+  if (etat !== 'joue' || !cur) return;
+  proposees = chercherSugg(champ.value); choixSugg = proposees.length ? 0 : -1; peindreSugg();
+  // Taper le nom en entier valide tout seul, comme au Rush.
+  var k = cle(champ.value); if (k.length < 2) return;
+  var juste = SUGG.find(function (o) { return o.w === cur.w; });
+  if (juste && juste.k.indexOf(k) >= 0 && !CLES_VIDES[k]) reveler('trouve');
+});
+champ.addEventListener('keydown', function (e) {
+  if (etat !== 'joue') return;
+  if (e.key === 'ArrowDown' && proposees.length) { e.preventDefault(); choixSugg = (choixSugg + 1) % proposees.length; peindreSugg(); }
+  else if (e.key === 'ArrowUp' && proposees.length) { e.preventDefault(); choixSugg = (choixSugg - 1 + proposees.length) % proposees.length; peindreSugg(); }
+  else if (e.key === 'Escape') fermerSugg();
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (proposees.length && champ.value.trim()) choisir(proposees[Math.max(0, choixSugg)]);
+    else if (!champ.value.trim()) utiliserJoker();
+  }
+});
+
+// ═══ Les jokers ════════════════════════════════════════════
+function peindreJokers() { document.querySelectorAll('.fu').forEach(function (b, i) { b.classList.toggle('brule', i >= jokers); }); }
+function utiliserJoker() { if (etat !== 'joue' || jokers <= 0) return; jokers--; peindreJokers(); reveler('joker'); }
+document.querySelectorAll('.fu').forEach(function (b) { b.addEventListener('click', function () { utiliserJoker(); champ.focus(); }); });
+audio.addEventListener('ended', function () { if (etat === 'joue') reveler('rate'); });
+
+function reveler(issue) {
+  etat = 'revele'; fermerSugg();
+  var trouve = issue === 'trouve', joker = issue === 'joker';
+  // Un joker ne fait NI monter NI casser la série (règle du Rush).
+  var avant = serie; if (!joker) serie = trouve ? serie + 1 : 0;
+  $('serie').textContent = serie; $('combo').classList.toggle('casse', issue === 'rate' && avant > 0);
+  if (trouve) { eclater(); sonValide(serie); } else if (joker) { sonJoker(); } else { sonRate(); }
+  $('titre-b').textContent = cur.serie;
+  $('titre-s').textContent = cur.type + cur.num + ' · ' + cur.titre + ' — ' + cur.artiste;
+  titre.classList.toggle('rate', issue === 'rate'); titre.classList.toggle('joker', joker);
+  carte.classList.add('revele');
+  REVELATIONS[R.rev](trouve);
+  if (trouve) $('serie').animate([{ transform: 'scale(1.45)', color: 'rgb(' + couleurGlow() + ')' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,1.5,.4,1)' });
+  titre.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 260, easing: 'cubic-bezier(.2,1.4,.4,1)', fill: 'forwards' });
+  setTimeout(function () { fondu(audio.volume, 0, 250); }, Math.max(0, R.pause - 260));
+  setTimeout(function () { audio.pause(); suivant(); }, R.pause);
+}
+
+// ═══ Les particules de la validation ═══════════════════════
+var ec = $('eclats'), ecx = ec.getContext('2d'), parts = [], ondesV = [];
+function couleurGlow() { return getComputedStyle(document.documentElement).getPropertyValue('--glow').trim() || '232,180,74'; }
+function tailleEclats() { var d = Math.min(2, devicePixelRatio || 1); ec.width = innerWidth * d; ec.height = innerHeight * d; ecx.setTransform(d, 0, 0, d, 0, 0); }
+addEventListener('resize', tailleEclats); tailleEclats();
+function eclater() {
+  var r = carte.getBoundingClientRect(), cx0 = r.left + r.width / 2, cy0 = r.top + r.height / 2, g = couleurGlow();
+  var teintes = [g, '255,236,190', '255,255,255', '232,180,74'];
+  // des éclats qui partent des BORDS de la carte, vers l'extérieur
+  for (var i = 0; i < 90; i++) {
+    var t = Math.random(), q = perimetre(t, r.width, r.height), x = r.left + q[0], y = r.top + q[1];
+    var a = Math.atan2(y - cy0, x - cx0) + (Math.random() - .5) * .9, v = 3 + Math.random() * 9;
+    parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, vie: 1, dec: .012 + Math.random() * .018, t: 1.5 + Math.random() * 3.5, c: teintes[i % 4], trait: Math.random() < .45 });
+  }
+  ondesV.push({ x: cx0, y: cy0, w: r.width, h: r.height, k: 0 });
+}
+function boucleEclats() {
+  requestAnimationFrame(boucleEclats);
+  if (!parts.length && !ondesV.length) return;
+  ecx.clearRect(0, 0, innerWidth, innerHeight);
+  ecx.globalCompositeOperation = 'lighter';
+  ondesV = ondesV.filter(function (o) { return (o.k += .045) < 1; });
+  ondesV.forEach(function (o) {
+    var e = 10 + o.k * 140; ecx.strokeStyle = 'rgba(' + couleurGlow() + ',' + (.9 * (1 - o.k)).toFixed(2) + ')'; ecx.lineWidth = 6 * (1 - o.k) + 1;
+    ecx.beginPath(); if (ecx.roundRect) ecx.roundRect(o.x - o.w / 2 - e, o.y - o.h / 2 - e, o.w + e * 2, o.h + e * 2, 10 + e * .3); ecx.stroke();
+  });
+  parts = parts.filter(function (p) { return (p.vie -= p.dec) > 0; });
+  parts.forEach(function (p) {
+    p.x += p.vx; p.y += p.vy; p.vx *= .955; p.vy = p.vy * .955 + .12;
+    ecx.fillStyle = ecx.strokeStyle = 'rgba(' + p.c + ',' + p.vie.toFixed(2) + ')';
+    if (p.trait) { ecx.lineWidth = p.t * .7; ecx.beginPath(); ecx.moveTo(p.x, p.y); ecx.lineTo(p.x - p.vx * 3, p.y - p.vy * 3); ecx.stroke(); }
+    else { ecx.beginPath(); ecx.arc(p.x, p.y, p.t * p.vie, 0, 6.283); ecx.fill(); }
+  });
+  ecx.globalCompositeOperation = 'source-over';
+}
+requestAnimationFrame(boucleEclats);
+
+// ═══ Les sons, synthétisés ═════════════════════════════════
+// Ils passent par une sortie à part, PAS par l'analyseur : sinon le son de la
+// validation ferait bondir l'égaliseur et la pulsation.
+var sortieSfx;
+function sfx() { if (!sortieSfx) { sortieSfx = actx.createGain(); sortieSfx.gain.value = .55; sortieSfx.connect(actx.destination); } return sortieSfx; }
+function note(f, t0, dur, type, vol, glisse) {
+  var o = actx.createOscillator(), g = actx.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0);
+  if (glisse) o.frequency.exponentialRampToValueAtTime(glisse, t0 + dur);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g); g.connect(sfx()); o.start(t0); o.stop(t0 + dur + .05);
+}
+function souffle(t0, dur, vol, de, a) {
+  var n = actx.sampleRate * dur, b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0);
+  for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  var s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = b; f.type = 'bandpass'; f.Q.value = 1.2;
+  f.frequency.setValueAtTime(de, t0); f.frequency.exponentialRampToValueAtTime(a, t0 + dur); g.gain.value = vol;
+  s.connect(f); f.connect(g); g.connect(sfx()); s.start(t0);
+}
+// La validation : un coup sourd, un souffle qui monte, et un arpège qui
+// grimpe d'un demi-ton tous les cinq de combo — on entend la série monter.
+function sonValide(n) {
+  if (!actx) return; var t = actx.currentTime, k = Math.pow(2, Math.min(12, Math.floor(n / 5)) / 12);
+  note(140, t, .22, 'sine', .7, 50);
+  souffle(t, .28, .35, 900, 6000);
+  [0, 4, 7, 12].forEach(function (st, i) { note(660 * k * Math.pow(2, st / 12), t + .03 + i * .045, .32, 'triangle', .18); note(1320 * k * Math.pow(2, st / 12), t + .03 + i * .045, .2, 'sine', .07); });
+}
+function sonRate() { if (!actx) return; var t = actx.currentTime; note(220, t, .35, 'sawtooth', .12, 90); note(110, t, .4, 'sine', .4, 55); }
+function sonJoker() { if (!actx) return; var t = actx.currentTime; souffle(t, .3, .25, 3000, 800); [0, 7, 12].forEach(function (st, i) { note(880 * Math.pow(2, st / 12), t + i * .06, .4, 'sine', .14); }); }
+
+// ═══ Les révélations ═══════════════════════════════════════
+var REVELATIONS = {
+  // Le flou tombe d'un coup sous un flash blanc, la carte rebondit
+  eclat: function () {
+    nette.style.opacity = 1;
+    flou.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' });
+    flash.animate([{ opacity: .9 }, { opacity: 0 }], { duration: 380, easing: 'ease-out' });
+    carte.animate([{ transform: 'scale(1.07)' }, { transform: 'scale(1)' }], { duration: 340, easing: 'cubic-bezier(.2,1.6,.4,1)' });
+  },
+  // Un trait en diagonale, la version floue part en deux moitiés
+  coupe: function () {
+    nette.style.opacity = 1; flou.style.opacity = 0;
+    var img = 'url(' + flou.src + ')', f = flou.style.filter;
+    [['polygon(0 0,100% 0,0 100%)', -1], ['polygon(100% 0,100% 100%,0 100%)', 1]].forEach(function (m) {
+      var d = document.createElement('div'); d.className = 'moitie'; d.style.backgroundImage = img; d.style.clipPath = m[0]; d.style.filter = f;
+      carte.appendChild(d);
+      d.animate([{ transform: 'translate(0,0) scale(1.18)', opacity: 1 }, { transform: 'translate(' + (m[1] * 38) + '%,' + (m[1] * 38) + '%) scale(1.18) rotate(' + (m[1] * 4) + 'deg)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'forwards' });
+    });
+    flash.animate([{ opacity: .6, clipPath: 'polygon(0 98%,98% 0,100% 2%,2% 100%)' }, { opacity: 0, clipPath: 'polygon(0 98%,98% 0,100% 2%,2% 100%)' }], { duration: 300 });
+  },
+  // L'image nette balaie la floue de gauche à droite, un filet lumineux en tête
+  balayage: function () {
+    nette.style.opacity = 1;
+    nette.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 280, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' });
+    flash.animate([{ opacity: .85, clipPath: 'inset(0 100% 0 -4%)' }, { opacity: .85, clipPath: 'inset(0 -4% 0 96%)' }, { opacity: 0, clipPath: 'inset(0 -4% 0 96%)' }], { duration: 360, easing: 'cubic-bezier(.6,0,.2,1)' });
+    setTimeout(function () { flou.style.opacity = 0; }, 290);
+  },
+  // La floue rentre dans le centre, la nette jaillit
+  implosion: function () {
+    flou.animate([{ transform: 'scale(1.18)', opacity: 1 }, { transform: 'scale(.4)', opacity: 0, filter: 'blur(40px) brightness(3)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+    nette.style.opacity = 1;
+    nette.animate([{ transform: 'scale(1.35)', opacity: 0, filter: 'brightness(2.4)' }, { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 360, delay: 140, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'backwards' });
+    flash.animate([{ opacity: 0 }, { opacity: .8 }, { opacity: 0 }], { duration: 420 });
+  }
+};
+$('rejouer').onclick = function () {
+  if (!cur || etat !== 'revele') return;
+  nette.getAnimations().forEach(function (a) { a.cancel(); }); flou.getAnimations().forEach(function (a) { a.cancel(); });
+  document.querySelectorAll('.moitie').forEach(function (m) { m.remove(); });
+  nette.style.opacity = 0; flou.style.opacity = 1; REVELATIONS[R.rev](true);
+};
+
+// ═══ L'analyse du son et la boucle d'images ════════════════
+var lisse = { b: 0, m: 0, a: 0, v: 0 }, moyB = 0, dernierCoup = 0, anneaux = [], seco = 0;
+function bande(de, a) { var s = 0; for (var i = de; i < a; i++) s += donnees[i]; return s / (a - de) / 255; }
+function dimensionner() {
+  var r = pile.getBoundingClientRect(), m = 110, dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = (r.width + m * 2) * dpr; cv.height = (r.height + m * 2) * dpr;
+  cv.style.width = (r.width + m * 2) + 'px'; cv.style.height = (r.height + m * 2) + 'px';
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cv._m = m; cv._w = r.width; cv._h = r.height;
+}
+addEventListener('resize', dimensionner);
+
+// un point sur le périmètre de la carte, t de 0 à 1, avec sa normale
+function perimetre(t, w, h) {
+  var P = 2 * (w + h), d = t * P;
+  if (d < w) return [d, 0, 0, -1]; d -= w;
+  if (d < h) return [w, d, 1, 0]; d -= h;
+  if (d < w) return [w - d, h, 0, 1]; d -= w;
+  return [0, h - d, -1, 0];
+}
+
+function image(now) {
+  requestAnimationFrame(image);
+  var F = R.force / 100;
+  if (analyseur && etat === 'joue') {
+    analyseur.getByteFrequencyData(donnees);
+    var b = bande(1, 7), m = bande(8, 40), a = bande(40, 110), v = bande(1, 110);
+    lisse.b += (b - lisse.b) * .45; lisse.m += (m - lisse.m) * .25; lisse.a += (a - lisse.a) * .3; lisse.v += (v - lisse.v) * .15;
+    moyB += (b - moyB) * .04;
+    if (b > moyB * 1.18 && b > .45 && now - dernierCoup > 230) { dernierCoup = now; if (R.fx.ondes) anneaux.push({ t: now, f: Math.min(1.4, b * 1.3) }); if (R.fx.secousse && b > .62) seco = 1; }
+  } else { lisse.b *= .9; lisse.m *= .9; lisse.a *= .9; lisse.v *= .9; }
+  ['b', 'm', 'a', 'v'].forEach(function (k, i) { $(['m-b', 'm-m', 'm-a', 'm-v'][i]).style.height = Math.max(2, lisse[k] * 46) + 'px'; });
+
+  // le temps restant de l'extrait
+  var prog = etat === 'joue' && audio.duration ? Math.min(1, audio.currentTime / audio.duration) : (etat === 'revele' ? 1 : 0);
+  $('rail').style.setProperty('--reste', 1 - prog);
+
+  if (etat !== 'revele') {
+    // ── le flou de base, qui se dissipe avec le temps ──
+    var bl = R.flouDep * (1 - prog * R.dissipe / 100);
+    if (R.fx.souffle) bl *= 1 - Math.min(.55, Math.pow(lisse.v, 1.4) * 1.1 * F);
+    var br = 1, sc = 1.18;
+    if (R.fx.pulse) { var p = Math.pow(lisse.b, 2.2) * F; br += p * .9; sc += p * .1; }
+    var filtre = (R.fx.ondule ? 'url(#ondule) ' : '') + 'blur(' + bl.toFixed(1) + 'px) brightness(' + br.toFixed(2) + ') grayscale(' + R.gris + '%)';
+    flou.style.filter = filtre; flou.style.transform = 'scale(' + sc.toFixed(3) + ')';
+    if (R.fx.ondule) {
+      $('ondule-map').setAttribute('scale', (lisse.m * 70 * F).toFixed(1));
+      $('ondule-bruit').setAttribute('baseFrequency', (0.010 + Math.sin(now / 900) * .002).toFixed(4) + ' ' + (0.026 + Math.cos(now / 700) * .004).toFixed(4));
+    }
+  }
+  // ── la carte : pulsation et secousse ──
+  var tr = '';
+  if (R.fx.pulse && etat === 'joue') tr += 'scale(' + (1 + Math.pow(lisse.b, 2.4) * .035 * F).toFixed(4) + ')';
+  if (seco > .01) { tr += ' translate(' + ((Math.random() - .5) * 10 * seco * F).toFixed(1) + 'px,' + ((Math.random() - .5) * 8 * seco * F).toFixed(1) + 'px)'; seco *= .82; }
+  if (!carte.getAnimations().length) carte.style.transform = tr;
+  // ── la lueur ──
+  if (R.fx.lueur) { carte.style.setProperty('--glow-r', (30 + lisse.a * 90 * F).toFixed(0) + 'px'); carte.style.setProperty('--glow-a', Math.min(.85, .25 + lisse.a * 1.2 * F).toFixed(2)); }
+  else { carte.style.setProperty('--glow-a', 0); }
+
+  // ── le canevas : halo et ondes ──
+  if (!cv._w) dimensionner();
+  var M = cv._m, W = cv._w, H = cv._h;
+  cx.clearRect(0, 0, W + M * 2, H + M * 2);
+  var g = getComputedStyle(document.documentElement).getPropertyValue('--glow').trim() || '232,180,74';
+  if (R.fx.halo && analyseur && etat !== 'revele') {
+    var N = 30, pas = H / N;
+    for (var i = 0; i < N; i++) {
+      // basses en bas, aigus en haut ; les deux côtés en miroir
+      var bin = 2 + Math.floor(Math.pow(i / N, 1.25) * 80), val = donnees[bin] / 255;
+      var L = 2 + Math.pow(val, 1.8) * 85 * F, y = M + H - (i + .5) * pas;
+      cx.strokeStyle = 'rgba(' + g + ',' + (.25 + val * .7).toFixed(2) + ')'; cx.lineWidth = Math.max(2, pas * .5); cx.lineCap = 'round';
+      cx.beginPath(); cx.moveTo(M - 10, y); cx.lineTo(M - 10 - L, y); cx.stroke();
+      cx.beginPath(); cx.moveTo(M + W + 10, y); cx.lineTo(M + W + 10 + L, y); cx.stroke();
+    }
+  }
+  anneaux = anneaux.filter(function (o) { return now - o.t < 700; });
+  anneaux.forEach(function (o) {
+    var k = (now - o.t) / 700, e = 6 + k * 90 * o.f * F;
+    cx.strokeStyle = 'rgba(' + g + ',' + ((1 - k) * .8).toFixed(2) + ')'; cx.lineWidth = 3 * (1 - k) + .5;
+    var r = 8 + e * .3; cx.beginPath();
+    if (cx.roundRect) cx.roundRect(M - e, M - e, W + e * 2, H + e * 2, r); else cx.rect(M - e, M - e, W + e * 2, H + e * 2);
+    cx.stroke();
+  });
+}
+
+// ═══ Démarrage ═════════════════════════════════════════════
+var pret = Promise.all([
+  fetch('/prototypes/rush-opening/suggestions').then(function (r) { return r.json(); }).then(function (d) { SUGG = d; }),
+  fetch('/prototypes/rush-opening/donnees').then(function (r) { return r.json(); }).then(function (d) { TOUTES = d; refaireFile(); })
+]);
+$('go').onclick = function () {
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  var src = actx.createMediaElementSource(audio); analyseur = actx.createAnalyser();
+  analyseur.fftSize = 256; analyseur.smoothingTimeConstant = .55; donnees = new Uint8Array(analyseur.frequencyBinCount);
+  src.connect(analyseur); analyseur.connect(actx.destination);
+  $('demarrer').remove(); dimensionner(); peindreJokers(); pret.then(suivant);
+};
+requestAnimationFrame(image);
+</script>
+</body>
+</html>

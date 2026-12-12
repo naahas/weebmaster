@@ -1073,7 +1073,9 @@
       "famille": "persos",
       "texte": "Cite un membre de la <em>Génération des Miracles</em> (Kuroko’s Basket)",
       "reponses": "Kuroko:3;Kise:5;Aomine:5;Midorima:8;Murasakibara:8;Akashi:6;Haizaki:40",
-      "suggestions": ["Kuroko"]
+      "suggestions": [
+        "Kuroko"
+      ]
     },
     {
       "famille": "persos",
@@ -1204,7 +1206,9 @@
       "famille": "persos",
       "texte": "Cite un membre du <em>Shinsengumi</em> (Gintama)",
       "reponses": "Hijikata|Toshiro Hijikata|Hijikata Toshiro:10;Okita|Sogo Okita|Okita Sogo|Sogo|Sougo:10;Kondo|Isao Kondo|Kondo Isao|Gorille:10;Yamazaki|Sagaru Yamazaki|Yamazaki Sagaru:25;Ito|Kamotaro Ito|Ito Kamotaro:40;Saito|Shimaru Saito|Saito Shimaru:45;Tetsunosuke|Tetsunosuke Sasaki|Sasaki Tetsunosuke:50;Harada|Unosuke Harada|Harada Unosuke:55",
-      "suggestions": ["Hijikata"]
+      "suggestions": [
+        "Hijikata"
+      ]
     },
     {
       "famille": "persos",
@@ -1215,6 +1219,21 @@
       "famille": "oeuvres",
       "texte": "Cite un film du studio <em>Ghibli</em>",
       "reponses": "Le Voyage de Chihiro|Chihiro|Spirited Away|Sen to Chihiro:1;Mon voisin Totoro|Totoro|My Neighbor Totoro:1;Princesse Mononoke|Mononoke|Mononoke Hime:2;Le Château ambulant|Château ambulant|Howl's Moving Castle|Hauru:3;Ponyo sur la falaise|Ponyo:8;Kiki la petite sorcière|Kiki|Kiki's Delivery Service:10;Le Château dans le ciel|Château dans le ciel|Laputa|Castle in the Sky:10;Le Tombeau des lucioles|Tombeau des lucioles|Grave of the Fireflies:10;Porco Rosso:15;Nausicaä de la Vallée du Vent|Nausicaä|Nausicaa:15;Le vent se lève|The Wind Rises|Kaze Tachinu:20;Le Garçon et le Héron|The Boy and the Heron:20;Arrietty|Arrietty le petit monde des chapardeurs:25;Le Conte de la princesse Kaguya|Princesse Kaguya|Kaguya:35;Si tu tends l'oreille|Whisper of the Heart:40;Le Royaume des chats|The Cat Returns:40;Souvenirs de Marnie|Marnie|When Marnie Was There:40;Les Contes de Terremer|Contes de Terremer|Terremer|Tales from Earthsea:45;La Colline aux coquelicots|Colline aux coquelicots|From Up on Poppy Hill:50;Pompoko|Pom Poko:50;Souvenirs goutte à goutte|Only Yesterday:60;Aya et la sorcière|Earwig and the Witch:60;Mes voisins les Yamada|My Neighbors the Yamadas:65;Je peux entendre l'océan|Ocean Waves:70;La Tortue rouge|The Red Turtle:70"
+    },
+    {
+      "famille": "persos",
+      "texte": "Cite une <em>fusion</em> de Dragon Ball",
+      "reponses": "Gotenks:1;Vegeto|Vegito|Vegetto|Végéto|Végétto:3;Gogeta|Gogéta|Super Gogeta:3;Kefla:20;Zamasu fusionné|Zamasu Fusion|Fusion Zamasu|Merged Zamasu:30;Super 17|Super C-17|Super C17|Super Android 17|Super Cyborg 17:50;Veku:60;Kibitoshin|Kaiobito|Kibito Kai|Kibito-Shin:70"
+    },
+    {
+      "famille": "persos",
+      "texte": "Cite un <em>style de souffle</em> (Demon Slayer)",
+      "reponses": "Souffle de l’Eau|Eau|Mizu:1;Souffle du Soleil|Soleil|Hinokami Kagura|Danse du dieu du feu|Hi no Kokyu:5;Souffle de la Flamme|Flamme|Flammes|Feu|Honoo:5;Souffle de la Foudre|Foudre|Tonnerre|Eclair|Kaminari:5;Souffle de la Bête|Bête|Bete|Kedamono:10;Souffle du Vent|Vent|Kaze:15;Souffle de l’Insecte|Insecte|Mushi:20;Souffle de la Brume|Brume|Kasumi:25;Souffle de la Pierre|Pierre|Roche|Iwa:30;Souffle du Son|Son|Oto:35;Souffle de la Lune|Lune|Tsuki:40;Souffle du Serpent|Serpent|Hebi:40;Souffle de la Fleur|Fleur|Hana:45;Souffle de l’Amour|Amour|Koi:60"
+    },
+    {
+      "famille": "persos",
+      "texte": "Cite un <em>Stand</em> de JoJo (Parties 3 à 8)",
+      "reponses": "Star Platinum|Star Plat:1;The World|Za Warudo|Le Monde:1;Silver Chariot:5;Hierophant Green:5;Magician’s Red|Magicians Red|Magician Red:8;Hermit Purple:10;The Fool:15;Cream:25;Hanged Man:30;Emperor:30;Death 13|Death Thirteen|Death XIII:35;Anubis:35;Osiris:40;Atum:40;Yellow Temperance:40;Horus:40;Justice:40;Lovers|The Lovers:45;Geb:45;Tower of Gray|Tower of Grey:45;Bastet:50;Sethan:50;Tohth|Thoth:50;Wheel of Fortune:50;Khnum:55;Empress:55;High Priestess:55;Strength:55;Ebony Devil:55;Dark Blue Moon:55;Judgement|Judgment:55;Sun|The Sun:55;Tenore Sax|Tenor Sax:65;Stand de Holy|Holy’s Stand:70;Crazy Diamond|Shining Diamond:1;Killer Queen|Deadly Queen:1;Echoes|Reverb:5;The Hand:5;Heaven’s Door|Heavens Door|Heaven's Door:8;Sheer Heart Attack:10;Bites the Dust|Another One Bites the Dust:15;Bad Company|Worse Company:20;Red Hot Chili Pepper|Red Hot:20;Pearl Jam:25;Harvest:25;Highway Star|Highway Go Go:30;Aqua Necklace:30;Stray Cat:35;Surface:40;Love Deluxe:40;Atom Heart Father:40;The Lock:45;Cinderella:45;Enigma:45;Cheap Trick:45;Earth Wind and Fire|Earth Wind & Fire:50;Boy II Man|Boy 2 Man:50;Achtung Baby:50;Super Fly|Superfly:55;Ratt:60;Stand du père Nijimura|Stand de Mansaku Nijimura:75;Gold Experience|Golden Experience|Gold Exp:1;King Crimson:1;Sticky Fingers|Zipper Man:3;Sex Pistols:5;Moody Blues|Moody Jazz:8;Aerosmith:8;Purple Haze|Purple Smoke:8;Gold Experience Requiem|Golden Experience Requiem|GER:10;Spice Girl|Spicy Lady:15;Metallica:20;Chariot Requiem|Silver Chariot Requiem:25;Black Sabbath:30;White Album:30;The Grateful Dead|Grateful Dead:30;Beach Boy:35;Man in the Mirror:35;Baby Face:35;Kraft Work|Kraftwerk:35;Little Feet:40;Soft Machine:40;Green Day:40;Mr. President|Mr President|Mister President:45;Oasis:45;Notorious B.I.G|Notorious BIG:45;Clash:50;Talking Head:50;Rolling Stones:55;Stand de Sorbet et Gelato|Stands de Sorbet et Gelato:75;Stone Free:1;Whitesnake|White Snake|Pale Snake:3;Made in Heaven:3;Weather Report|Weather Forecast|Heavy Weather:8;C-Moon|C Moon|CMoon:10;Foo Fighters|F.F.|FF:10;Diver Down:15;Kiss|Smack:20;Burning Down the House:25;Bohemian Rhapsody:35;Jail House Lock|Jailhouse Lock:40;Goo Goo Dolls:40;Manhattan Transfer:40;Highway to Hell:45;Marilyn Manson:45;Jumpin’ Jack Flash|Jumpin Jack Flash|Jumping Jack Flash:45;Limp Bizkit:50;Survivor:50;Planet Waves:50;Dragon’s Dream|Dragons Dream:50;Yo-Yo Ma|Yoyo Ma:50;Sky High:50;Green, Green Grass of Home|Green Green Grass of Home:55;Under World|Underworld:55;Stand de la mère d’Emporio|Stand de la mere d'Emporio:80;Stand du Chercheur:80;Stand Bouillant:80;Tusk|Tusk Act 4|Tusk Act 1:3;Dirty Deeds Done Dirt Cheap|D4C:3;Ball Breaker:10;D4C Love Train|Love Train:15;Scary Monsters:15;Mandom:20;Cream Starter:30;Ticket to Ride:30;In a Silent Way:30;Oh! Lonesome Me|Oh Lonesome Me:35;Hey Ya!|Hey Ya:35;Tomb of the Boom:40;Catch the Rainbow:40;Sugar Mountain:40;20th Century Boy|20th Century BOY:40;Civil War:40;Boku no Rhythm wo Kiitekure|Boku no Rhythm o Kiitekure:45;Wired:45;Tatoo You!|Tatoo You|Tattoo You:45;Tubular Bells:45;Chocolate Disco:45;Stand du chercheur d’émeraudes|Stand du chercheur d emeraudes|Stand de chercheur d’émeraudes:85;Soft & Wet|Soft and Wet|Soft & Wet Go Beyond:5;Wonder of U|Wonder of You:15;Paisley Park:20;Doggy Style:35;California King Bed:35;Born This Way:35;Nut King Call:35;Paper Moon King:40;King Nothing:40;Speed King:40;Love Love Deluxe:45;Walking Heart:45;Space Truckin’|Space Truckin|Space Trucking:45;Fun Fun Fun:45;I Am a Rock:45;Awaking III Leaves|Awaking 3 Leaves:50;Les Feuilles:50;Doobie Wah!|Doobie Wah:50;Vitamin C:50;Milagroman|Milagro Man:50;Blue Hawaii:50;Brain Storm|Brainstorm:50;Doctor Wu|Dr Wu:50;Schott Key No.1|Schott Key 1|Schott Key No 1:55;Schott Key No.2|Schott Key 2|Schott Key No 2:55;Ozon Baby|Ozone Baby:55;Stand de Joseph|Stand de Joseph Joestar:85"
     }
   ]
 }
