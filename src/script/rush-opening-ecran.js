@@ -170,7 +170,20 @@ window.RushOpeningEcran = (function () {
     }
 
     // ── Les particules de la validation ──
-    function tailleEclats() { var d = Math.min(2, devicePixelRatio || 1); ec.width = innerWidth * d; ec.height = innerHeight * d; ecx.setTransform(d, 0, 0, d, 0, 0); }
+    // ⚠️ La taille se LIT sur le canevas (sa boîte CSS), jamais sur innerWidth /
+    // innerHeight : sur iPhone ceux-ci suivent le viewport VISUEL — clavier
+    // ouvert, zoom au focus du champ — alors que le canevas couvre le viewport de
+    // MISE EN PAGE. Le tampon plus petit que sa boîte était étiré, et tout
+    // l'effet grossissait depuis le coin haut-gauche : l'onde de la carte
+    // traversait l'écran (Adem, 12 déc. 2026). D'où aussi le recalage à chaque
+    // effet, le resize n'étant pas toujours émis.
+    var ecW = 0, ecH = 0;
+    function tailleEclats() {
+        var w = ec.clientWidth || document.documentElement.clientWidth, h = ec.clientHeight || document.documentElement.clientHeight;
+        var d = Math.min(2, devicePixelRatio || 1);
+        if (w === ecW && h === ecH && ec.width === Math.round(w * d)) return;
+        ecW = w; ecH = h; ec.width = Math.round(w * d); ec.height = Math.round(h * d); ecx.setTransform(d, 0, 0, d, 0, 0);
+    }
     function perimetre(t, w, h) {
         var P = 2 * (w + h), d = t * P;
         if (d < w) return [d, 0]; d -= w;
@@ -179,6 +192,7 @@ window.RushOpeningEcran = (function () {
         return [0, h - d];
     }
     function eclater() {
+        tailleEclats();
         var r = carte.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, g = glow();
         var teintes = [g, '255,236,190', '255,255,255', '232,180,74'];
         for (var i = 0; i < 90; i++) {
@@ -193,6 +207,7 @@ window.RushOpeningEcran = (function () {
     // de la gerbe de la victoire, qui jaillit et retombe. Une onde rouge, plus
     // lente. Le joker, lui, lâche quelques étincelles d'or.
     function consumer(joker) {
+        tailleEclats();
         var r = carte.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
         var teintes = joker ? ['245,197,66', '255,236,190', '255,255,255'] : ['255,90,60', '255,140,90', '255,200,150', '120,110,104'];
         var n = joker ? 50 : 100;
@@ -258,7 +273,7 @@ window.RushOpeningEcran = (function () {
         if (carte && !document.body.contains(carte)) {
             carte = null; cancelAnimationFrame(boucle); boucle = null;
             if (audio) audio.pause();
-            if (ecx) ecx.clearRect(0, 0, innerWidth, innerHeight);
+            if (ecx) ecx.clearRect(0, 0, ecW, ecH);
             parts = []; ondes = [];
             return;
         }
@@ -307,7 +322,7 @@ window.RushOpeningEcran = (function () {
 
         // Les éclats
         if (ecx && (parts.length || ondes.length)) {
-            ecx.clearRect(0, 0, innerWidth, innerHeight);
+            ecx.clearRect(0, 0, ecW, ecH);
             ecx.globalCompositeOperation = 'lighter';
             var gg = glow();
             ondes = ondes.filter(function (o) { return (o.k += o.vit || 0.045) < 1; });
@@ -327,7 +342,7 @@ window.RushOpeningEcran = (function () {
                 else { ecx.beginPath(); ecx.arc(q.x, q.y, q.t * q.vie, 0, 6.283); ecx.fill(); }
             });
             ecx.globalCompositeOperation = 'source-over';
-            if (!parts.length && !ondes.length) ecx.clearRect(0, 0, innerWidth, innerHeight);
+            if (!parts.length && !ondes.length) ecx.clearRect(0, 0, ecW, ecH);
         }
     }
 
