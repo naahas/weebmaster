@@ -432,6 +432,7 @@ tbody tr.part { opacity: 0; transition: opacity .2s; }
 .sous-mode[data-b="survie"]   { color: #ff7a85; border-color: rgba(255,122,133,.35); }
 .sous-mode[data-b="marathon"] { color: #7dd3fc; border-color: rgba(125,211,252,.35); }
 .sous-mode[data-b="openings"]  { color: #c4b5fd; border-color: rgba(196,181,253,.35); }
+.sous-mode[data-b="pixel"]     { color: #f472b6; border-color: rgba(244,114,182,.4); }
 .etiq[data-m="bombanime"] { background: rgba(251,191,36,.13); color: var(--or); }
 .etiq[data-m="rush"]      { background: rgba(52,211,153,.13); color: var(--vert); }
 .etiq[data-m="collect"]   { background: rgba(244,114,182,.13); color: var(--rose); }
@@ -477,6 +478,15 @@ tbody tr.part { opacity: 0; transition: opacity .2s; }
 .info:hover > span, .info:focus > span { opacity: 1; visibility: visible; }
 .info:focus { outline: none; border-color: var(--accent); color: var(--accent-clair); }
 .info b { font-weight: 600; color: var(--doux); }
+
+/* 🏅 Le score du gagnant, sobre, à côté de son nom ; la bulle donne tous
+   les joueurs (celluleScores). */
+.score-g { margin-left: .45rem; color: var(--doux); font-variant-numeric: tabular-nums; font-size: .82rem; }
+.score-g small { color: var(--tres-doux); font-size: .7rem; margin-left: .15rem; }
+.scores-l { display: grid; grid-template-columns: auto auto auto auto; column-gap: .55rem; row-gap: .12rem; }
+.scores-l > b { font-weight: 500; color: var(--texte); }
+.scores-l > b.gagne { color: #fbbf24; }
+.scores-l > i { font-style: normal; color: var(--doux); text-align: right; padding-right: .7rem; font-variant-numeric: tabular-nums; }
 
 /* Les réglages d'une partie, appariés sur deux colonnes — voir le commentaire
    de « bulleReglages ». Quatre pistes : libellé, valeur, libellé, valeur. */
@@ -2658,6 +2668,7 @@ const SERIES_BOMB = {
 const FILTRES = {
     overall: 'Tout', mainstream: 'Mainstream', big3: 'Big 3',
     onepiece: 'One Piece', naruto: 'Naruto', dbz: 'Dragon Ball', bleach: 'Bleach',
+    romance: 'Romance', sport: 'Sport',   // les genres du Rush
 };
 
 const MECHES = { tour: 'Par tour', continue: 'Continue' };
@@ -2714,6 +2725,8 @@ function lignesReglages(p) {
         // ne servent pas : on montre les chansons et le Timer son à la place.
         const sons = g.contenu === 'openings';
         met('Contenu', g.contenu, v => v === 'openings' ? 'Sons' : 'Portraits');
+        // 🟪 Le mode (13 déc. 2026) : absent avant le réglage, et en sons.
+        if (!sons) met('Mode', g.rendu, v => v === 'pixel' ? 'Pixel' : 'Normal');
         if (sons) {
             met('Chansons', g.opType, v => ({ OP: 'Openings', ED: 'Endings', tout: 'Les deux' })[v] || v);
             met('Timer son', g.tempsSon, v => v + 's');
@@ -2819,10 +2832,13 @@ function sousMode(p, k) {
     // 🎵 Rush : Portraits ou Sons (et lesquels) à côté de l'étiquette. Rien pour
     // une partie d'avant le réglage, qui ne porte pas `contenu`.
     if (k === 'rush' && g && g.contenu) {
+        // 🟪 En portraits : le MODE (Normal / Pixel) et le filtre, pour voir ce
+        // que les gens choisissent. Sans `rendu` (avant le 13 déc.), c'était Normal.
+        const pixel = g.contenu !== 'openings' && g.rendu === 'pixel';
         const t = g.contenu === 'openings'
             ? 'Sons · ' + (({ OP: 'Openings', ED: 'Endings', tout: 'OP + ED' })[g.opType] || '?')
-            : 'Portraits';
-        return '<span class="sous-mode" data-b="' + ech(g.contenu) + '">' + ech(t) + '</span>';
+            : (pixel ? 'Pixel' : 'Normal') + ' · ' + (FILTRES[g.filtre] || g.filtre || 'Tout');
+        return '<span class="sous-mode" data-b="' + ech(pixel ? 'pixel' : g.contenu) + '">' + ech(t) + '</span>';
     }
     if (k !== 'classic' || !g) return '';
     const morceaux = [];
@@ -2857,6 +2873,26 @@ function bulleReglages(p) {
         + '<span><span class="reg">' + cases + pied + '</span></span></span>';
 }
 
+// 🏅 Les scores (13 déc. 2026, `reglages.scores` écrit par le serveur) : le
+// chiffre du gagnant à côté de son nom, et au survol de la bulle tous les
+// joueurs, sur deux colonnes pour la même raison que les réglages. Rien pour
+// une partie d'avant, ni pour un mode sans chiffre (Codanime).
+function celluleScores(p) {
+    const sc = p.reglages && p.reglages.scores;
+    if (!sc || !Array.isArray(sc.l) || !sc.l.length) return '';
+    const fmt = v => sc.u === 's' ? duree(v) : String(v);
+    const unite = sc.u === 's' ? '' : sc.u;
+    const g = sc.l.find(x => x.g);
+    let h = g ? '<span class="score-g">' + ech(fmt(g.s)) + (unite ? '<small>' + ech(unite) + '</small>' : '') + '</span>' : '';
+    if (sc.l.length > 1 || !g) {
+        h += '<span class="info" tabindex="0" role="button" aria-label="Scores">i<span><span class="scores-l">'
+            + sc.l.map(x => '<b' + (x.g ? ' class="gagne"' : '') + '>' + ech(x.n) + (x.b ? ' (bot)' : '') + '</b><i>'
+                + ech(fmt(x.s)) + (unite ? ' ' + ech(unite) : '') + '</i>').join('')
+            + '</span></span></span>';
+    }
+    return h;
+}
+
 function leTableau() {
     const vues = FILTRE === 'tout' ? PARTIES : PARTIES.filter(p => mode(p) === FILTRE);
     $('parties-note').textContent = '· ' + vues.length;
@@ -2879,7 +2915,7 @@ function leTableau() {
             bulleReglages(p) + '</td>' +
             '<td class="num">' + n + '</td>' +
             '<td class="num">' + duree(p.duration) + '</td>' +
-            '<td>' + (p.winner_name ? ech(p.winner_name) : '<span class="doux">—</span>') + '</td>' +
+            '<td>' + (p.winner_name ? ech(p.winner_name) : '<span class="doux">—</span>') + celluleScores(p) + '</td>' +
             '<td class="actions"><button class="jeter" data-id="' + p.id +
             '" title="Supprimer cette partie">' + icone('poubelle', 15) + '</button></td></tr>';
     }).join('');

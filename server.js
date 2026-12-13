@@ -1236,6 +1236,15 @@ async function recordFinishedGame({ mode, playersCount, winnerName, duration, ga
         endedAt: new Date().toISOString(),
         reglages: reglagesDeLaPartie(gameState),
     };
+    // 🏅 Le score de CHAQUE joueur, invités compris, pour le panneau (13 déc.
+    // 2026). ⚠️ Relevé ICI, avant le moindre `await` : la remise à zéro du
+    // mode passe pendant le crédit d'XP (voir la récolte plus bas). Rangé dans
+    // `reglages`, colonne jsonb déjà là : pas de migration, et le panneau
+    // n'affiche des réglages que les clefs qu'il nomme.
+    try {
+        const sc = scoresDeLaPartie(gameState, mode, winnerName);
+        if (sc && entry.reglages) entry.reglages.scores = sc;
+    } catch (e) { /* un score manquant n'arrête pas l'historique */ }
 
     // ⚠️ On n écarte plus rien À L ÉCRITURE. Une partie à deux joueurs n est
     // pas comptée dans le chiffre public, mais elle ENTRE en base : sinon elle
@@ -1332,6 +1341,45 @@ async function recordFinishedGame({ mode, playersCount, winnerName, duration, ga
 // ════════════════════════════════════════════════════════════════
 // 🏆 LE RECORD DE LA MANCHE, MODE PAR MODE (docs/classement.md)
 // ════════════════════════════════════════════════════════════════
+// 🏅 Les scores de la partie, pour le panneau : `{ u: unité, l: [{ n, s, g?, b? }] }`
+// triés du meilleur au moins bon (g = gagnant, b = bot). Le chiffre est celui
+// qui dit le mieux la partie, pas forcément celui du palmarès : en Classique
+// Points ce sont les POINTS, en Vies les bonnes réponses. Rien pour Codanime
+// (jeu d'équipe) ni pour les modes sans chiffre.
+function scoresDeLaPartie(gameState, mode, winnerName) {
+    if (!gameState || !gameState.players) return null;
+    let u = '', val = null, sens = 'max';
+    if (mode === 'classic' || mode === 'rivalry') {
+        const pts = gameState.mode === 'points';
+        u = pts ? 'pts' : 'bonnes';
+        const par = new Map();
+        for (const p of gameState.players.values()) if (p.playerId) par.set(p.playerId, p);
+        val = (id) => { const p = par.get(id); return p ? (pts ? (p.points || 0) : (p.correctAnswers || 0)) : null; };
+    } else {
+        const UNITES = { rush: 'série', bombanime: 'persos', dive: 'm', clash: 'série', ascension: 's' };
+        if (!UNITES[mode]) return null;
+        u = UNITES[mode];
+        if (mode === 'ascension') sens = 'min';
+        const r = recoltePourLeClassement(gameState, mode);
+        if (!r.score) return null;
+        val = r.score;
+    }
+    const vus = new Set(), l = [];
+    for (const p of gameState.players.values()) {
+        if (!p.playerId || vus.has(p.playerId)) continue;
+        vus.add(p.playerId);
+        const v = val(p.playerId);
+        if (v === null || v === undefined) continue;
+        const e = { n: String(p.username || '?').slice(0, 24), s: v };
+        if (p.estBot) e.b = 1;
+        if (winnerName && p.username === winnerName) e.g = 1;
+        l.push(e);
+    }
+    if (!l.length) return null;
+    l.sort((a, b) => (b.g || 0) - (a.g || 0) || (sens === 'min' ? a.s - b.s : b.s - a.s));
+    return { u, l: l.slice(0, 20) };
+}
+
 // Rend deux fonctions, `score(playerId)` et `details(playerId)`, ou rien
 // quand le mode n a pas de record defendable.
 //
