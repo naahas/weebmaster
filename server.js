@@ -10954,7 +10954,8 @@ app.post('/admin/site/signalement', async (req, res) => {
 // chaque nom refusé comme INCONNU, par série, avec QUI l'a tapé.
 // ⚠️ C'est le nombre de JOUEURS DIFFÉRENTS qui trie, pas le nombre de refus :
 // une faute de frappe ou du charabia vient d'un seul joueur, un vrai oubli
-// revient chez plusieurs. Le panneau ne montre qu'à partir de deux.
+// revient chez plusieurs. Le panneau montre tout nom refusé DEUX FOIS, même par
+// le même joueur (Adem, 13 déc. 2026 : qui retape un nom en est sûr).
 // ⚠️ Rien n'est écrit à chaque refus : on cumule en mémoire et l'on vide toutes
 // les minutes, en une requête par série. Les refus tombent toutes les quelques
 // secondes en pleine manche, et la boucle est partagée par tous les salons.
@@ -11035,7 +11036,7 @@ app.get('/admin/site/refus', async (req, res) => {
         await viderRefusBombanime();   // ce qui attend en mémoire, tout de suite
         const { data, error } = await supabase.from('bombanime_refus')
             .select('serie, nom, fois, nb_joueurs, statut, dernier')
-            .gte('nb_joueurs', 2)
+            .gte('fois', 2)   // deux refus suffisent, même d'un seul joueur (Adem, 13 déc. 2026)
             .order('nb_joueurs', { ascending: false })
             .order('fois', { ascending: false })
             .limit(500);

@@ -1720,7 +1720,7 @@ body:not(.entre) { overflow: hidden; }
         <div class="carte">
             <div class="carte-tete">
                 <svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-loupe"/></svg>
-                Tapés par plusieurs joueurs, refusés <small id="rf-note"></small>
+                Refusés au moins deux fois <small id="rf-note"></small>
                 <span class="filtres" id="rf-filtres">
                     <button class="filtre" data-f="nouveau" aria-pressed="true">À trier</button>
                     <button class="filtre" data-f="retenu" aria-pressed="false">Retenus</button>
@@ -2172,7 +2172,7 @@ const TITRES = {
     questions: ['Questions', 'La banque du mode Classique'],
     choice: ['Vrai / Faux', 'La banque du mode Choice'],
     suggestions: ['Suggestions BombAnime', 'Les personnages que les joueurs proposent en jeu'],
-    refus: ['Noms refusés', 'BombAnime : les noms inconnus tapés par au moins deux joueurs'],
+    refus: ['Noms refusés', 'BombAnime : les noms inconnus refusés au moins deux fois'],
     retours: ['Retours', 'Bugs, idées et remarques envoyés depuis /signaler'],
     signalements: ['Signalements', 'Les questions du Classique signalées au drapeau par les hôtes'],
 };
@@ -3652,7 +3652,7 @@ function rendreRefus() {
     const bouton = (st, lib, cls) => '<button class="mini ' + cls + '" data-st="' + st + '">' + lib + '</button>';
     zone.innerHTML = vus.map((x, i) =>
         '<div class="s" data-i="' + RF_TOUT.indexOf(x) + '">' +
-        '<span class="rf-n"><b>' + x.nb_joueurs + '</b> joueurs · ' + x.fois + ' fois</span>' +
+        '<span class="rf-n"><b>' + x.nb_joueurs + '</b> joueur' + (x.nb_joueurs > 1 ? 's' : '') + ' · ' + x.fois + ' fois</span>' +
         '<span class="s-nom" style="cursor:default">' + ech(x.nom) + '</span>' +
         '<span class="s-serie" style="cursor:default">' + ech(x.serie) + '</span>' +
         '<span class="s-meta">' + ech(quandSug(x.dernier)) + '</span>' +
