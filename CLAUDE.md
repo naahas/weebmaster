@@ -555,6 +555,12 @@ vignette survolée resterait de nuit. La supprimer rend l'écran d'avant.
 **❓ Le « ? » à côté du badge du mode** (salon, hôte comme joueurs) ouvre la fiche du mode sur
 `/regles` dans un **nouvel onglet** — quitter la page ferait quitter le salon (`ancreRegles`).
 
+**🟪 Le journal 1.6** (13 déc. 2026, `ANNONCE_VERSION`) — le **mode Pixel** en affiche, sur la feuille de la 1.5
+(`.jq.jq5.jq6`) : l'éventail porte cinq portraits du Rush en **canevas** qui se dépixelisent en boucle, décalés
+(`animerAnnoncePixel`, lancé par un observateur sur `annonceAffichee`, arrêté quand la feuille quitte la page),
+et une rangée de pixels remplace l'égaliseur. Ruban et texte refaits ; les deux encarts du bas n'ont pas bougé.
+Ce qui suit décrit la 1.5, dont la 1.6 garde tout le reste.
+
 **📜 Le journal de mise à jour, 1.5** (12 déc. 2026, `ANNONCE_VERSION`) — le **Rush Opening** en
 affiche, inspirée de la fenêtre de mise à jour de Yuro : feuille de nuit (`.jq.jq5`, section 1.5 en fin
 de `home-annonce.css`), titre « Openings & endings », éventail de cinq jaquettes (`/animepic/`, en

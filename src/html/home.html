@@ -8385,36 +8385,38 @@
                  « Plus tard » est dans l'affiche, et le seul lien vers /signaler est
                  l'encart des suggestions — le dire deux fois, c'est la même info
                  deux fois à l'écran. La 1.4 (Clash, papier) est dans git. -->
-            <div class="jq jq5" role="dialog" aria-labelledby="jq5-titre">
+            <!-- 🟪 LA 1.6 (13 déc. 2026) — le MODE PIXEL en affiche, sur la même feuille :
+                 les cinq portraits de l'éventail sont des canevas qui se dépixelisent en
+                 boucle, décalés (animerAnnoncePixel, app.js). La 1.5 est dans git. -->
+            <div class="jq jq5 jq6" role="dialog" aria-labelledby="jq5-titre">
                 <button class="jq-croix" @click="fermerAnnonce()" aria-label="Fermer">✕</button>
 
                 <section class="jq5-affiche">
                     <div class="jq5-gauche">
-                        <p class="jq5-haut"><span class="jq5-pastille">Mise à jour 1.5</span><span>12 · 12 · 2026</span></p>
+                        <p class="jq5-haut"><span class="jq5-pastille">Mise à jour 1.6</span><span>13 · 12 · 2026</span></p>
                         <small class="jq5-kicker">Nouveau dans <b class="jq5-mode">Rush</b></small>
-                        <h2 id="jq5-titre" class="jq5-titre">Openings <span>&amp; endings</span></h2>
-                        <p class="jq5-desc">Dans Rush, tu peux maintenant deviner l'anime à partir de son opening ou de
-                            son ending. L'extrait se lance au centre de l'écran : trouve de quel anime il vient
-                            avant la fin du temps pour garder ta série. Dans le salon, réglage <b>Contenu → Sons</b>.</p>
+                        <h2 id="jq5-titre" class="jq5-titre">Mode <span>Pixel</span></h2>
+                        <p class="jq5-desc">Le portrait arrive en gros pixels et se dévoile petit à petit. Reconnais-le
+                            avant qu'il ne soit net pour garder ta série. Ça marche avec tous les filtres, et il a son
+                            propre classement. Dans le salon, réglage <b>Mode → Pixel</b>.</p>
                         <div class="jq5-actions">
                             <button type="button" class="jq5-jouer" @click="annonceJouerRush()">Jouer au Rush <i aria-hidden="true">→</i></button>
                             <button type="button" class="jq5-tard" @click="fermerAnnonce()">Plus tard</button>
                         </div>
                     </div>
                     <div class="jq5-eventail" aria-hidden="true">
-                        <img src="/animepic/demon-slayer.webp" alt="" draggable="false">
-                        <img src="/animepic/jujutsu-kaisen.webp" alt="" draggable="false">
-                        <img src="/animepic/attack-on-titan.webp" alt="" draggable="false">
-                        <img src="/animepic/chainsaw-man.webp" alt="" draggable="false">
-                        <img src="/animepic/naruto.webp" alt="" draggable="false">
-                        <span class="jq5-eq"><i v-for="n in 14" :key="n"></i></span>
-                        <span class="jq5-note">♪</span>
+                        <canvas class="jq5-pc" width="150" height="233" data-src="/rushpic/luffy.webp"></canvas>
+                        <canvas class="jq5-pc" width="150" height="233" data-src="/rushpic/gojo.webp"></canvas>
+                        <canvas class="jq5-pc" width="150" height="233" data-src="/rushpic/goku.webp"></canvas>
+                        <canvas class="jq5-pc" width="150" height="233" data-src="/rushpic/tanjiro.webp"></canvas>
+                        <canvas class="jq5-pc" width="150" height="233" data-src="/rushpic/naruto.webp"></canvas>
+                        <span class="jq6-blocs"><i v-for="n in 7" :key="n"></i></span>
                     </div>
                 </section>
 
                 <div class="jq5-ruban" aria-hidden="true">
                     <div class="jq5-ruban-pis">
-                        <span v-for="n in 2" :key="n">Openings ✦ Endings ✦ Rush ✦ Propose ton opening ✦ Openings ✦ Endings ✦ Rush ✦ Propose ton opening ✦&nbsp;</span>
+                        <span v-for="n in 2" :key="n">Mode Pixel ✦ Rush ✦ Tous les filtres ✦ Son propre classement ✦ Mode Pixel ✦ Rush ✦ Tous les filtres ✦ Son propre classement ✦&nbsp;</span>
                     </div>
                 </div>
 

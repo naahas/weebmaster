@@ -447,22 +447,22 @@
 /* ⚠️ Centré à 41 % et non 50 : la feuille coupe ce qui dépasse (overflow), et
    la jaquette de droite y laissait sa moitié. */
 .jq5-eventail { position: relative; height: 300px; }
-.jq5-eventail img, .jq5-eq { left: 41%; }
-.jq5-eventail img {
+.jq5-eventail .jq5-pc, .jq5-eq { left: 41%; }
+.jq5-eventail .jq5-pc {
     position: absolute; top: 50%; left: 50%; width: 150px; aspect-ratio: 2 / 3; object-fit: cover;
     border: 3px solid #000; box-shadow: 0 0 0 2px rgba(255, 201, 74, .45), 8px 10px 0 #000;
     transform: translate(-50%, -50%) translateX(var(--x)) rotate(var(--r)); filter: brightness(.7) saturate(.85);
     animation: jq5-flotte 5s ease-in-out infinite; animation-delay: var(--d);
 }
-.jq5-eventail img:nth-child(1) { --x: -128px; --r: -16deg; --d: -1s; }
-.jq5-eventail img:nth-child(2) { --x: -66px;  --r: -8deg;  --d: -2s; }
-.jq5-eventail img:nth-child(4) { --x: 66px;   --r: 8deg;   --d: -3s; }
-.jq5-eventail img:nth-child(5) { --x: 128px;  --r: 16deg;  --d: -4s; }
-.jq5-eventail img:nth-child(3) {
+.jq5-eventail .jq5-pc:nth-child(1) { --x: -128px; --r: -16deg; --d: -1s; }
+.jq5-eventail .jq5-pc:nth-child(2) { --x: -66px;  --r: -8deg;  --d: -2s; }
+.jq5-eventail .jq5-pc:nth-child(4) { --x: 66px;   --r: 8deg;   --d: -3s; }
+.jq5-eventail .jq5-pc:nth-child(5) { --x: 128px;  --r: 16deg;  --d: -4s; }
+.jq5-eventail .jq5-pc:nth-child(3) {
     --x: 0px; --r: -1deg; --d: 0s; z-index: 3; width: 178px; filter: none;
     box-shadow: 0 0 0 3px var(--or5), 0 0 40px rgba(255, 201, 74, .45), 10px 12px 0 #000;
 }
-.jq5-eventail img:nth-child(2), .jq5-eventail img:nth-child(4) { z-index: 2; }
+.jq5-eventail .jq5-pc:nth-child(2), .jq5-eventail .jq5-pc:nth-child(4) { z-index: 2; }
 @keyframes jq5-flotte {
     0%, 100% { margin-top: 0; }
     50%      { margin-top: -8px; }
@@ -547,17 +547,17 @@
 .jq5-clash .jq5-num { right: auto; left: auto; top: 10px; right: 14px; z-index: 2; }
 
 @media (prefers-reduced-motion: reduce) {
-    .jq5-eventail img, .jq5-eq i, .jq5-note, .jq5-ruban-pis { animation: none; }
+    .jq5-eventail .jq5-pc, .jq5-eq i, .jq5-note, .jq5-ruban-pis { animation: none; }
 }
 
 /* ── Téléphone ─────────────────────────────────────────────────── */
 @media (max-width: 700px) {
     .jq5-affiche { grid-template-columns: 1fr; padding: 22px 18px 26px; min-height: 0; }
     .jq5-eventail { order: -1; height: 190px; margin: 8px 0 6px; }
-    .jq5-eventail img { width: 96px; }
-    .jq5-eventail img:nth-child(3) { width: 116px; }
-    .jq5-eventail img:nth-child(1) { --x: -100px; } .jq5-eventail img:nth-child(2) { --x: -52px; }
-    .jq5-eventail img:nth-child(4) { --x: 52px; }   .jq5-eventail img:nth-child(5) { --x: 100px; }
+    .jq5-eventail .jq5-pc { width: 96px; }
+    .jq5-eventail .jq5-pc:nth-child(3) { width: 116px; }
+    .jq5-eventail .jq5-pc:nth-child(1) { --x: -100px; } .jq5-eventail .jq5-pc:nth-child(2) { --x: -52px; }
+    .jq5-eventail .jq5-pc:nth-child(4) { --x: 52px; }   .jq5-eventail .jq5-pc:nth-child(5) { --x: 100px; }
     .jq5-eq { height: 26px; gap: 3px; bottom: -2px; } .jq5-eq i { width: 4px; }
     .jq5-note { top: 0; right: 12%; font-size: 26px; }
     .jq5-titre { font-size: 42px; }
@@ -585,3 +585,27 @@
 @media (min-width: 2000px) and (min-height: 1200px) {
     .jq.jq5 { zoom: 1.35; }
 }
+
+
+/* ── 🟪 La 1.6 : le mode Pixel ─────────────────────────────────── */
+/* Les portraits sont des canevas (animerAnnoncePixel) : même place, même
+   format que les jaquettes de la 1.5. Au format des portraits du Rush. */
+.jq5-eventail .jq5-pc { height: auto; aspect-ratio: 225 / 350; image-rendering: pixelated; filter: brightness(.8) saturate(.9); }
+.jq5-eventail .jq5-pc:nth-child(3) { filter: none; }
+/* Une rangée de pixels qui grossissent, sous la carte du centre, à la place
+   de l'égaliseur : ils clignotent l'un après l'autre. */
+.jq6-blocs {
+    position: absolute; z-index: 4; left: 41%; bottom: 2px; transform: translateX(-50%);
+    display: flex; align-items: flex-end; gap: 5px;
+}
+.jq6-blocs i {
+    display: block; width: calc(4px + var(--k) * 3px); aspect-ratio: 1; background: var(--or5); box-shadow: 2px 2px 0 #000;
+    animation: jq6-bloc 1.6s steps(2, jump-none) infinite; animation-delay: calc(var(--k) * -.2s);
+}
+.jq6-blocs i:nth-child(1) { --k: 0; } .jq6-blocs i:nth-child(2) { --k: 1; } .jq6-blocs i:nth-child(3) { --k: 2; }
+.jq6-blocs i:nth-child(4) { --k: 3; } .jq6-blocs i:nth-child(5) { --k: 4; } .jq6-blocs i:nth-child(6) { --k: 5; }
+.jq6-blocs i:nth-child(7) { --k: 6; }
+@keyframes jq6-bloc { 0% { opacity: 1; } 100% { opacity: .25; } }
+.jq6 .jq5-titre span { text-shadow: 4px 4px 0 #000, 0 0 0 transparent; letter-spacing: .04em; }
+@media (prefers-reduced-motion: reduce) { .jq6-blocs i { animation: none; } }
+@media (max-width: 700px) { .jq6-blocs { gap: 3px; bottom: -4px; } .jq6-blocs i { width: calc(3px + var(--k) * 2px); } }

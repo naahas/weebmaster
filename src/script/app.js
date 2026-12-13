@@ -631,7 +631,7 @@ const RUSH_PALIERS = Object.freeze([
 // retenue sous `sm-annonce`. Pour la prochaine, changer CE chiffre ET le
 // contenu du gabarit — l'un sans l'autre remontrerait l'ancienne annonce, ou
 // cacherait la nouvelle à tous ceux qui ont vu la précédente.
-const ANNONCE_VERSION = '1.5';
+const ANNONCE_VERSION = '1.6';
 const ANNONCE_CLEF = 'sm-annonce';
 
 // ════════════════════════════════════════════════════════════════
@@ -5433,6 +5433,8 @@ createApp({
     watch: {
         // 🟪 Le mode Pixel repeint chaque nouveau portrait (lancerPixelRush).
         'rush.portrait'() { this.$nextTick(() => this.lancerPixelRush()); },
+        // 🟪 Le journal 1.6 : ses portraits se dépixelisent tant qu'il est ouvert.
+        annonceAffichee(v) { if (v) this.$nextTick(() => this.animerAnnoncePixel()); },
         // 🪟 De retour sur le hub (après une partie) : on précharge classement
         // et rangs s'ils ne l'ont pas encore été. Voir `prechargerPagesInternes`.
         surHub(v) { if (v) { this.prechargerPagesInternes(); this.clashRetirerSceau(true); } },
@@ -12642,6 +12644,52 @@ createApp({
         // pendant la transition, la carte sortante est encore dans la page.
         // ⚠️ La coupe et l'éclatement jouent sur l'image NETTE : c'est la
         // révélation, voulue.
+        // 🟪 Le journal 1.6 : les cinq canevas de l'éventail passent des gros
+        // blocs au net, chacun décalé, puis repartent. S'arrête de lui-même
+        // quand la feuille n'est plus dans la page. Mouvement réduit : une
+        // image fixe, à mi-chemin.
+        animerAnnoncePixel() {
+            const cvs = [...document.querySelectorAll('canvas.jq5-pc')];
+            if (!cvs.length || this._annPx) return;
+            const calme = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const imgs = cvs.map((cv) => { const i = new Image(); i.src = cv.dataset.src; return i; });
+            const crans = [42, 26, 16, 10, 6, 4, 1];
+            const dernier = cvs.map(() => -1);
+            const t0 = performance.now();
+            const peindre = (cv, img, bloc) => {
+                const dpr = Math.min(2, window.devicePixelRatio || 1);
+                const W = Math.round(cv.clientWidth * dpr) || cv.width, H = Math.round(cv.clientHeight * dpr) || cv.height;
+                if (cv.width !== W) cv.width = W;
+                if (cv.height !== H) cv.height = H;
+                const b = bloc * dpr, w = Math.max(1, Math.round(W / b)), h = Math.max(1, Math.round(H / b));
+                const tmp = this._pixTmp || (this._pixTmp = document.createElement('canvas'));
+                tmp.width = w; tmp.height = h;
+                const tc = tmp.getContext('2d');
+                const r = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+                tc.drawImage(img, (w - img.naturalWidth * r) / 2, (h - img.naturalHeight * r) / 2, img.naturalWidth * r, img.naturalHeight * r);
+                const c = cv.getContext('2d');
+                c.imageSmoothingEnabled = bloc > 1 ? false : true;
+                c.clearRect(0, 0, W, H);
+                c.drawImage(tmp, 0, 0, W, H);
+            };
+            const tour = () => {
+                if (!cvs[0].isConnected) { this._annPx = null; return; }
+                const t = performance.now() - t0;
+                cvs.forEach((cv, i) => {
+                    const img = imgs[i];
+                    if (!img.complete || !img.naturalWidth) return;
+                    // Cycle de 4,2 s : 2,4 s pour s'affiner, 1,8 s net.
+                    const p = ((t / 4200) + i * 0.19) % 1;
+                    const k = calme ? 3 : Math.min(crans.length - 1, Math.floor(p / 0.57 * crans.length));
+                    if (k === dernier[i]) return;
+                    dernier[i] = k;
+                    peindre(cv, img, crans[k]);
+                });
+                this._annPx = calme && dernier.every(k => k >= 0) ? null : requestAnimationFrame(tour);
+            };
+            this._annPx = requestAnimationFrame(tour);
+        },
+
         lancerPixelRush() {
             const p = this.rush.portrait;
             if (this.rush._pixRaf) { cancelAnimationFrame(this.rush._pixRaf); this.rush._pixRaf = null; }
