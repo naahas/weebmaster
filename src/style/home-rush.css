@@ -2515,3 +2515,18 @@
 .v2-hoststop.quit-papier:active { transform: translate(0.19rem, 0.19rem); box-shadow: none; }
 .v2-hoststop.quit-papier.nuit { color: #ece4d2; background: #221e18; border-color: #ece4d2; box-shadow: 0.19rem 0.19rem 0 #000; }
 .v2-hoststop.quit-papier.nuit:hover { color: #ece4d2; background: #221e18; border-color: #ece4d2; box-shadow: 0.25rem 0.25rem 0 #000; }
+
+/* ══════════════════════════════════════════════════════════════
+   🟪 LE MODE PIXEL (13 déc. 2026) — le canevas remplace l'image dans la
+   vitre (lancerPixelRush, app.js). Pas de respiration : un léger
+   mouvement ferait scintiller les blocs. Invisible tant qu'il n'a pas
+   reçu son premier dessin, sinon on verrait un cadre vide une image.
+   ══════════════════════════════════════════════════════════════ */
+.rush-carte canvas.rush-pixel {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    opacity: 0;
+}
+.rush-carte canvas.rush-pixel.pret { opacity: 1; }

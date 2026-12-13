@@ -1577,6 +1577,7 @@ createApp({
                 // 🎵 Le contenu : 'portraits' (le Rush de toujours) ou 'openings'
                 // (server-rush-opening.js). `opType` : OP, ED ou tout.
                 contenu: 'portraits',
+                rendu: 'normal',     // 🟪 'normal' ou 'pixel' — le portrait en blocs qui s'affinent
                 opType: 'OP',
                 tempsSon: 15,       // « Timer son » : secondes par extrait (5 à 20)
                 opComptes: {},
@@ -2062,6 +2063,7 @@ createApp({
             serieStats: null,     // combien de séries derrière Overall et Mainstream
             serieChoisie: false,  // ferme le tiroir après un choix, jusqu'à ce qu'on ressorte
             filtreRushChoisi: false,  // le même, pour le filtre de Rush
+            filtresRushOuverts: false, // le tiroir en liste du filtre de Rush (comme les séries de BombAnime)
             // Vrai hors production, d'après `/api/home-stats`. Il n'ouvre que
             // le réglage « Test » du salon ; le serveur refuse de toute façon
             // `dev-add-bots` en production, donc le cacher ici est un confort,
@@ -5429,6 +5431,8 @@ createApp({
     },
 
     watch: {
+        // 🟪 Le mode Pixel repeint chaque nouveau portrait (lancerPixelRush).
+        'rush.portrait'() { this.$nextTick(() => this.lancerPixelRush()); },
         // 🪟 De retour sur le hub (après une partie) : on précharge classement
         // et rangs s'ils ne l'ont pas encore été. Voir `prechargerPagesInternes`.
         surHub(v) { if (v) { this.prechargerPagesInternes(); this.clashRetirerSceau(true); } },
@@ -8358,8 +8362,16 @@ createApp({
         // ⚡ Le filtre de Rush, sur le modèle de `choisirSerie` juste en
         // dessous : le tiroir se referme au clic, et le réglage ne part au
         // serveur que s'il a vraiment changé.
+        // ⚡ Le filtre de Rush s'ouvre en LISTE, sur le modèle du tiroir des
+        // séries de BombAnime (Adem, 13 déc. 2026) : même placeur, même CSS.
+        ouvrirFiltresRush(e) {
+            if (this.filtresRushOuverts) { this.filtresRushOuverts = false; return; }
+            this.placerSeriesBomb(e.currentTarget);
+            this.filtresRushOuverts = true;
+        },
         choisirFiltreRush(id) {
             this.filtreRushChoisi = true;
+            this.filtresRushOuverts = false;
             if (id === this.rush.filtre) return;
             this.applySetting('/admin/rush/set-filtre', { filtre: id }, () => { this.rush.filtre = id; });
         },
@@ -8537,6 +8549,7 @@ createApp({
                 poser(this.rush, 'jokers', r.rush.jokers);
                 poser(this.rush, 'sequencePartagee', r.rush.sequencePartagee);
                 poser(this.rush, 'contenu', r.rush.contenu);
+                poser(this.rush, 'rendu', r.rush.rendu);
                 poser(this.rush, 'opType', r.rush.opType);
                 poser(this.rush, 'tempsSon', r.rush.tempsSon);
                 poser(this.rush, 'opComptes', r.rush.opComptes);
@@ -11358,6 +11371,7 @@ createApp({
                 // referme QUE le premier calque trouvé, et sauter celui-ci
                 // aurait laissé un tiroir ouvert qu'Échap ne ferme pas.
                 ['seriesCodOuvertes', false],
+                ['filtresRushOuverts', false],
                 ['campDetail', null],
                 ['showReport', false],
                 ['showQuestionStats', false],
@@ -12620,6 +12634,60 @@ createApp({
         // animation qui tourne déjà compte le temps écoulé DEUX FOIS, et la
         // barre finissait à mi-course — 10 s pour un extrait de 20, pendant que
         // le serveur attendait les 20. Relevé par Adem le 11 déc. 2026.
+        // 🟪 LE MODE PIXEL (13 déc. 2026, banc /prototypes-rush-contenus.html).
+        // Le portrait est redessiné dans un canevas en gros blocs — 42 px au
+        // départ, six crans de ×0,62, jamais sous 3 — qui s'affinent sur la
+        // limite par portrait (10 s si elle est coupée). On ne redessine qu'au
+        // changement de cran. ⚠️ Le canevas est retrouvé par son `data-img` :
+        // pendant la transition, la carte sortante est encore dans la page.
+        // ⚠️ La coupe et l'éclatement jouent sur l'image NETTE : c'est la
+        // révélation, voulue.
+        lancerPixelRush() {
+            const p = this.rush.portrait;
+            if (this.rush._pixRaf) { cancelAnimationFrame(this.rush._pixRaf); this.rush._pixRaf = null; }
+            if (this.rush.rendu !== 'pixel' || !p || !p.img) return;
+            const img = new Image();
+            const debut = performance.now();
+            const duree = (this.rush.limite || 10) * 1000;
+            let cran = -1, essais = 0;
+            const peindre = () => {
+                if (this.rush.portrait !== p || this.rush.rendu !== 'pixel') return;
+                const cv = [...document.querySelectorAll('canvas.rush-pixel')].find(c => c.dataset.img === p.img);
+                if (!cv || !img.complete || !img.naturalWidth) {
+                    if (++essais < 120) this.rush._pixRaf = requestAnimationFrame(peindre);
+                    return;
+                }
+                const t = Math.min(1, (performance.now() - debut) / duree);
+                const k = Math.min(5, Math.floor(t * 6));
+                if (k !== cran) {
+                    cran = k;
+                    const dpr = Math.min(2, window.devicePixelRatio || 1);
+                    const W = Math.max(1, Math.round(cv.clientWidth * dpr)), H = Math.max(1, Math.round(cv.clientHeight * dpr));
+                    if (cv.width !== W) cv.width = W;
+                    if (cv.height !== H) cv.height = H;
+                    const bloc = Math.max(3, Math.round(42 * Math.pow(0.62, k))) * dpr;
+                    const w = Math.max(1, Math.round(W / bloc)), h = Math.max(1, Math.round(H / bloc));
+                    const tmp = this._pixTmp || (this._pixTmp = document.createElement('canvas'));
+                    tmp.width = w; tmp.height = h;
+                    const tc = tmp.getContext('2d');
+                    // object-fit: cover, comme l'<img> qu'il remplace
+                    const r = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+                    const dw = img.naturalWidth * r, dh = img.naturalHeight * r;
+                    tc.imageSmoothingEnabled = true;
+                    tc.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+                    const c = cv.getContext('2d');
+                    c.imageSmoothingEnabled = false;
+                    c.clearRect(0, 0, W, H);
+                    c.drawImage(tmp, 0, 0, W, H);
+                    cv.classList.add('pret');
+                }
+                if (k < 5) this.rush._pixRaf = requestAnimationFrame(peindre);
+            };
+            img.onload = () => { this.rush._pixRaf = requestAnimationFrame(peindre); };
+            img.src = p.img;
+            if (img.complete) this.rush._pixRaf = requestAnimationFrame(peindre);
+        },
+
         styleLimiteRush() {
             const d = this.rush.limite;
             if (!d) return {};
@@ -16406,6 +16474,7 @@ createApp({
                 Object.assign(this.rush, {
                     duree: data.duree, limite: data.limite, filtre: data.filtre,
                     contenu: data.contenu || 'portraits', sugg: [],
+                    rendu: data.rendu || 'normal',
                     portrait: null, texte: '', serie: 0, record: 0,
                     multiplicateur: !!data.multiplicateur, mult: 1,
                     // Le réglage seul : le COMPTE de chacun arrive avec son
@@ -17075,6 +17144,7 @@ createApp({
                 Object.assign(this.rush, {
                     duree: data.duree, limite: data.limite,
                     contenu: data.contenu || 'portraits', sugg: [],
+                    rendu: data.rendu || 'normal',
                     portrait: data.portrait, texte: '',
                     serie: data.serie, afficheSerie: data.serie, record: data.record,
                     multiplicateur: !!data.multiplicateur, mult: data.mult || 1,

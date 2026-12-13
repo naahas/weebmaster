@@ -930,6 +930,26 @@ défaut, elle continuait de faire échouer une carte toutes les huit secondes pe
 cinquante-cinq restantes : douze lignes au lieu de cinq. Ce n'était pas un défaut de la galerie,
 mais un test dont le résultat dépendait de l'horloge.
 
+## 🟪 Rush Pixel — le portrait en blocs (13 déc. 2026)
+
+Réglage **Mode** du Rush, au-dessus de Contenu : *Normal* (le défaut) ou *Pixel*. Retenu au banc
+`/prototypes-rush-contenus.html`. Le portrait est redessiné dans un canevas (`lancerPixelRush`,
+app.js, relancé par un observateur sur `rush.portrait`) : blocs de **42 px** au départ, six crans de
+×0,62, jamais sous 3, étalés sur la limite par portrait (10 s si elle est coupée).
+· Il se combine avec tous les filtres (Pixel + Romance). ⚠️ **Pixel force les portraits** : « Sons »
+  est grisé dans le tiroir, et `/admin/rush/set-rendu` repasse le contenu à portraits quand il le faut
+  (`set-contenu` refuse les sons en Pixel).
+· ⚠️ La coupe et l'éclatement jouent sur l'image **nette** : c'est la révélation, voulue.
+· Champ `rendu` dans `etatNeuf`, `reglagesDuSalon`, `/game/state`, `rush-game-started`,
+  `rush-reprise` et `reglagesDeLaPartie` (écrit dès le premier jour, sauf en sons).
+· **Palmarès** : le filtre Contenu du Rush vaut *Portraits | Pixel | Openings*. Pixel n'est pas une
+  valeur de `contenu` : c'est `second.conditions` (server.js) qui le traduit — `rendu = pixel` **et
+  `filtre = overall`** (Adem : seul le filtre Tout compte). Portraits exclut le pixel en acceptant
+  l'absence (les manches d'avant), et ne garde **lui aussi que le filtre Tout** (13 déc. 2026 : un 80 en
+  Romance aurait écrasé un 50 en Tout ; 38 manches hors Tout sorties du palmarès, aucune n'était en tête).
+· Le **Filtre** du Rush s'ouvre désormais en **liste**, avec le tiroir des séries de BombAnime
+  (`filtresRushOuverts`, même placeur et même CSS `.v2-bserie`).
+
 ## 🎵 Rush Opening — le Rush, à l'oreille (11 déc. 2026)
 
 Réglage **Contenu** du Rush : *Portraits* (le défaut, le Rush de toujours) ou *Openings*. Un

@@ -3029,6 +3029,21 @@
                                     </span>
                                 </div>
 
+                                <!-- 🟪 Le mode : Normal ou Pixel (13 déc. 2026). Au-dessus du
+                                     contenu, parce qu'il le décide : en Pixel, « Sons » est
+                                     grisé et le contenu forcé à Portraits. Il se combine
+                                     avec n'importe quel filtre (Pixel + Romance). -->
+                                <div class="v2-set">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg>
+                                    <span class="v2-set-label">Mode</span>
+                                    <span class="v2-set-value">{{ rush.rendu === 'pixel' ? 'Pixel' : 'Normal' }}</span>
+                                    <span class="v2-set-opts">
+                                        <button v-for="o in [{ v: 'normal', t: 'Normal' }, { v: 'pixel', t: 'Pixel' }]" :key="o.v"
+                                                class="v2-set-opt" :class="{ on: rush.rendu === o.v }"
+                                                @click="applySetting('/admin/rush/set-rendu', { rendu: o.v }, () => { rush.rendu = o.v; if (o.v === 'pixel') rush.contenu = 'portraits'; })">{{ o.t }}</button>
+                                    </span>
+                                </div>
+
                                 <!-- 🎵 Le contenu : des portraits (le Rush de toujours) ou des
                                      extraits d'openings. Le second change le vivier et la
                                      carte, rien d'autre. -->
@@ -3039,6 +3054,7 @@
                                     <span class="v2-set-opts">
                                         <button v-for="o in [{ v: 'portraits', t: 'Portraits' }, { v: 'openings', t: 'Sons' }]" :key="o.v"
                                                 class="v2-set-opt" :class="{ on: rush.contenu === o.v }"
+                                                :disabled="o.v === 'openings' && rush.rendu === 'pixel'"
                                                 @click="applySetting('/admin/rush/set-contenu', { contenu: o.v }, () => rush.contenu = o.v)">{{ o.t }}</button>
                                     </span>
                                 </div>
@@ -3053,36 +3069,18 @@
                                      et retombe quand la souris ressort — c est
                                      le meme couple que pour le choix des
                                      series, juste au-dessus. -->
-                                <div class="v2-set" :class="{ 'opts-fermes': filtreRushChoisi }"
-                                     v-if="rush.contenu !== 'openings'"
-                                     @mouseleave="filtreRushChoisi = false">
+                                <!-- ⚡ Le filtre s'ouvre en LISTE, comme la série de BombAnime
+                                     (Adem, 13 déc. 2026) : la grille de cinq boutons s'était
+                                     resserrée à chaque genre ajouté. Le tiroir est à la racine. -->
+                                <button class="v2-set v2-set-porte" :class="{ ouvert: filtresRushOuverts }"
+                                        v-if="rush.contenu !== 'openings'" @click="ouvrirFiltresRush">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M16 5l2-2M14 6l1.5-3"/></svg>
                                     <span class="v2-set-label">Filtre</span>
                                     <span class="v2-set-value">{{ nomFiltreRush(rush.filtre) }}</span>
-                                    <span class="v2-set-opts grille filtres-rush">
-                                        <!-- ⚠️ Pas de `title` ici. La bulle native du navigateur
-                                             s ouvrait au survol sous le curseur, par-dessus les
-                                             deux autres filtres, et l on ne pouvait plus viser
-                                             celui qu on voulait sans attendre qu elle parte.
-                                             Le nombre de personnages ne valait pas ce prix. -->
-                                        <!-- ⚠️ `grille` DES QUATRE FILTRES, et
-                                             c est devenu necessaire : les
-                                             genres Romance et Sport en ont
-                                             porte le nombre a cinq, et une
-                                             rangee unique les ecrasait au point
-                                             que « Mainstream » debordait sur ses
-                                             voisins. Les boutons sont en
-                                             `flex: 1 1 auto` sans `min-width: 0`
-                                             — ils retrecissent, le texte non.
-                                             ℹ️ Le premier occupe la rangee
-                                             entiere : « Tout » n est pas un
-                                             filtre comme les autres, c est leur
-                                             absence. -->
-                                        <button v-for="f in rush.filtres" :key="f.id"
-                                                class="v2-set-opt" :class="{ on: rush.filtre === f.id }"
-                                                @click="choisirFiltreRush(f.id)">{{ f.label }}</button>
-                                    </span>
-                                </div>
+                                    <svg class="v2-set-fleche" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M9 6l6 6-6 6"/>
+                                    </svg>
+                                </button>
 
                                 <div class="v2-set" v-if="rush.contenu === 'openings'">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/></svg>
@@ -6633,7 +6631,9 @@
                                 <div class="rush-carte" :key="rush.portrait ? rush.portrait.img : 'fin'"
                                      :class="{ juste: rush.flash === 'juste', passe: rush.flash === 'passe' }">
                                     <span class="rush-vitre">
-                                        <img v-if="rush.portrait" :src="rush.portrait.img" alt="" draggable="false">
+                                        <img v-if="rush.portrait && rush.rendu !== 'pixel'" :src="rush.portrait.img" alt="" draggable="false">
+                                        <!-- 🟪 Mode Pixel : le canevas remplace l'image (lancerPixelRush). -->
+                                        <canvas v-if="rush.portrait && rush.rendu === 'pixel'" class="rush-pixel" :data-img="rush.portrait.img"></canvas>
                                     </span>
                                     <span class="rush-cartouche"></span>
                                     <span class="rush-limite-rail" v-if="rush.limite && rush.portrait">
@@ -8522,6 +8522,19 @@
                     @click="choisirSerieBomb(s.id)">
                 <span class="nom">{{ s.nom }}</span>
                 <span class="n">{{ volumeSerie(s.id) }}</span>
+            </button>
+        </div>
+
+        <!-- ⚡ Le filtre de Rush, même tiroir, même placeur. -->
+        <div class="v2-bserie-sortie" v-if="filtresRushOuverts"
+             @click="filtresRushOuverts = false"></div>
+        <div class="v2-bserie" v-if="filtresRushOuverts"
+             :style="{ top: seriesBombPos.top + 'px', left: seriesBombPos.left + 'px',
+                       width: seriesBombPos.width + 'px' }">
+            <button v-for="f in rush.filtres" :key="f.id"
+                    class="v2-bserie-opt" :class="{ on: rush.filtre === f.id }"
+                    @click="choisirFiltreRush(f.id)">
+                <span class="nom">{{ f.label }}</span>
             </button>
         </div>
 

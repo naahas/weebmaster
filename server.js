@@ -944,6 +944,7 @@ function reglagesDuSalon(gameState) {
             jokers: gameState.rush.jokers,
             sequencePartagee: gameState.rush.sequencePartagee,
             contenu: gameState.rush.contenu,
+            rendu: gameState.rush.rendu,
             opType: gameState.rush.opType,
             tempsSon: gameState.rush.tempsSon,
             opComptes: rushOpeningComptes(),
@@ -1068,6 +1069,9 @@ function reglagesDeLaPartie(gameState) {
                 // 🎵 ⚠️ Écrit DÈS LE PREMIER JOUR : le palmarès du Rush s'en sert
                 // pour écarter les manches d'openings (`CLASSEMENT_RECORDS.rush`).
                 contenu: x.contenu || 'portraits',
+                // 🟪 ⚠️ Écrit dès le premier jour, comme contenu : le palmarès
+                // sépare les manches en pixel (CLASSEMENT_RECORDS.rush.second).
+                rendu: x.contenu === 'openings' ? undefined : (x.rendu || 'normal'),
                 opType: x.contenu === 'openings' ? x.opType : undefined,
                 tempsSon: x.contenu === 'openings' ? x.tempsSon : undefined,
             });
@@ -2289,6 +2293,7 @@ app.get('/game/state', (req, res) => {
             jokers: gameState.rush.jokers,
             sequencePartagee: gameState.rush.sequencePartagee,
             contenu: gameState.rush.contenu,
+            rendu: gameState.rush.rendu,
             opType: gameState.rush.opType,
             tempsSon: gameState.rush.tempsSon,
             opComptes: rushOpeningComptes(),
@@ -2794,6 +2799,11 @@ function etatNeuf() {
         // 🎵 Le contenu : des portraits (le Rush de toujours) ou des extraits
         // d openings. `opType` ne sert qu au second : OP, ED ou tout.
         contenu: 'portraits',
+        // 🟪 Le rendu du portrait : 'normal' ou 'pixel' (13 déc. 2026). En pixel
+        // le portrait arrive en gros blocs qui s affinent sur la limite ; le
+        // contenu est alors forcé à « portraits » (des sons pixelisés n ont
+        // pas de sens).
+        rendu: 'normal',
         opType: rushOpening.TYPE_DEFAUT,
         tempsSon: rushOpening.LIMITE_DEFAUT,       // « Timer son » : secondes par extrait, 5 à 20
         sequence: [],                             // les portraits de la manche, dans l ordre
@@ -5147,6 +5157,7 @@ const CLASSEMENT_RECORDS = {
     // l'instant », qui est vrai et se comprend. (Vérifié au rendu.)
     rush:      { libelle: 'Portraits trouvés d’affilée', sens: 'max', unite: '',
                  seau: 'duree', defaut: null, seauNom: 'Durée', seauUnite: 's',
+                 seauPrefere: '120',   // la page s'ouvre sur 120 s (Adem, 13 déc. 2026)
                  seauToutes: RUSH_CONFIG.DUREES.map(String),
                  // 🎵 UN SECOND FILTRE, « Contenu » (12 déc. 2026) : une série
                  // d'openings n'est pas le même exploit qu'une série de portraits,
@@ -5155,7 +5166,26 @@ const CLASSEMENT_RECORDS = {
                  // portraits sans le savoir, et `.eq` les aurait sorties pour
                  // toujours. Voir `filtreSecond`.
                  second: { cle: 'contenu', nom: 'Contenu', defaut: 'portraits', nulVaut: 'portraits',
-                           valeurs: [{ valeur: 'portraits', label: 'Portraits' }, { valeur: 'openings', label: 'Openings' }],
+                           valeurs: [{ valeur: 'portraits', label: 'Portraits' }, { valeur: 'pixel', label: 'Pixel' },
+                                     { valeur: 'openings', label: 'Openings' }],
+                           // 🟪 PIXEL N'EST PAS UNE VALEUR DE `contenu` (13 déc. 2026) : c'est
+                           // un portrait joué avec `rendu: 'pixel'`. D'où `conditions`, qui
+                           // remplace la règle simple pour les valeurs qu'elle nomme.
+                           // ⚠️ Portraits exclut le pixel (sinon un record pixel
+                           // compterait deux fois), en acceptant l'absence : les
+                           // manches d'avant le réglage étaient des portraits normaux.
+                           // ⚠️ Et Portraits comme Pixel ne comptent qu'en filtre « Tout » (Adem).
+                           conditions: {
+                               // ⚠️ Filtre « Tout » seulement (Adem, 13 déc. 2026) : un 80 en
+                               // Romance aurait écrasé un 50 en Tout. Toutes les manches de Rush
+                               // portent `filtre` depuis le premier jour, rien n'en sort par NULL.
+                               portraits: { eq: { filtre: 'overall' }, ouNul: { contenu: 'portraits', rendu: 'normal' } },
+                               pixel: { eq: { rendu: 'pixel', filtre: 'overall' } },
+                           },
+                           // Le filtre imposé, AFFICHÉ par la page à gauche du contenu
+                           // (une seule puce, cochée) : que les joueurs sachent que leur
+                           // manche en Romance ne compte pas.
+                           fixe: { nom: 'Filtre', valeurs: { portraits: 'Tout', pixel: 'Tout' } },
                            libelles: { openings: 'Extraits trouvés d’affilée' } } },
     ascension: { libelle: 'Meilleur temps jusqu’au sommet', sens: 'min', unite: 's',
                  seau: 'etages', defaut: 15, precision: 'tour de 15 étages' },
@@ -5246,6 +5276,12 @@ function filtreSecond(q, def, demande) {
     const sd = def && def.second;
     if (!sd) return q;
     const v = valeurSeconde(def, demande);
+    const cond = sd.conditions && sd.conditions[v];
+    if (cond) {
+        for (const [k, x] of Object.entries(cond.eq || {})) q = q.filter('reglages->>' + k, 'eq', x);
+        for (const [k, x] of Object.entries(cond.ouNul || {})) q = q.or(`reglages->>${k}.is.null,reglages->>${k}.eq.${x}`);
+        return q;
+    }
     return v === sd.nulVaut
         ? q.or(`reglages->>${sd.cle}.is.null,reglages->>${sd.cle}.eq.${v}`)
         : q.filter('reglages->>' + sd.cle, 'eq', v);
@@ -5902,6 +5938,7 @@ app.get('/api/classement/recentes', async (req, res) => {
         const m = premier(parMode), v = premier(parVainqueur);
         recentesCache = {
             parties: lignes.slice(0, 10),
+            minJoueurs: RECENTES_MIN_JOUEURS,
             stats: {
                 dernieres24h: compte24h || 0,
                 moyenneJoueurs: lignes.length ? Math.round(joueurs / lignes.length * 10) / 10 : 0,
@@ -5976,6 +6013,7 @@ app.get('/api/classement/seaux', async (req, res) => {
             // 🎵 Le second filtre (Contenu du Rush) : toujours offert en entier,
             // c'est un axe de deux valeurs fixé par le jeu.
             second: def.second ? { cle: def.second.cle, nom: def.second.nom, valeurs: def.second.valeurs,
+                                   fixe: def.second.fixe || null,
                                    valeur: valeurSeconde(def, req.query[def.second.cle]) } : null,
             // ⚠️ Le nombre de questions de Dive est un AXE, comme les durées :
             // « 10 · 15 · 20 » se range par valeur.
@@ -6812,10 +6850,28 @@ app.post('/admin/rush/set-contenu', (req, res) => {
     const c = req.body && req.body.contenu;
     if (c !== 'portraits' && c !== 'openings') return res.status(400).json({ error: 'Contenu inconnu' });
     if (c === 'openings' && !rushOpening.estPret()) return res.status(400).json({ error: 'Openings indisponibles' });
+    if (c === 'openings' && gameState.rush.rendu === 'pixel') return res.status(400).json({ error: 'Pas de sons en mode Pixel' });
     gameState.rush.contenu = c;
     gameState.rush.dejaVus = [];
     diffuser(gameState, 'rush-config', { contenu: c });
     res.json({ success: true, contenu: c });
+});
+// 🟪 Le mode : Normal ou Pixel. ⚠️ Pixel FORCE les portraits — le tiroir
+// grise « Sons », et la route le redit pour qui l appellerait à la main.
+app.post('/admin/rush/set-rendu', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+    const r = req.body && req.body.rendu;
+    if (r !== 'normal' && r !== 'pixel') return res.status(400).json({ error: 'Mode inconnu' });
+    gameState.rush.rendu = r;
+    const maj = { rendu: r };
+    if (r === 'pixel' && gameState.rush.contenu !== 'portraits') {
+        gameState.rush.contenu = 'portraits';
+        gameState.rush.dejaVus = [];
+        maj.contenu = 'portraits';
+    }
+    diffuser(gameState, 'rush-config', maj);
+    res.json({ success: true, ...maj });
 });
 app.post('/admin/rush/set-optype', (req, res) => {
     const gameState = req.room;
@@ -14428,6 +14484,7 @@ function demarrerRush(gameState) {
         limite: rushLimiteAffichee(gameState),
         filtre: gameState.rush.filtre,
         contenu: gameState.rush.contenu,
+        rendu: gameState.rush.rendu,
         multiplicateur: gameState.rush.multiplicateur,
         // Le RÉGLAGE, pas le compte : au départ tout le monde en a autant, et
         // c'est `rush-portrait` juste en dessous qui donne à chacun le sien.
@@ -16075,6 +16132,7 @@ io.on('connection', (socket) => {
             duree: gameState.rush.duree,
             limite: rushLimiteAffichee(gameState),
             contenu: gameState.rush.contenu,
+            rendu: gameState.rush.rendu,
             finA: gameState.rush.finA,
             // Le reste compte plus que l'échéance — voir rush-game-started.
             // À la reprise il vaut d'autant plus : la manche a déjà couru.

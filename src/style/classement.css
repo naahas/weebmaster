@@ -297,6 +297,8 @@ button { font: inherit; color: inherit; }
 .c-gagnant small { margin-left: auto; font: 700 11px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: #8b8478; white-space: nowrap; }
 .c-gagnant.sans b { font: 600 13px var(--ui); color: #8b8478; }
 .c-rien { padding: 8px 0 6px; font: 600 14px var(--ui); color: #8b8478; }
+.c-seuil { margin: 10px 0 0; font: 600 11px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: #6f695f; text-align: right; }
+html.clair .c-seuil { color: #8b8478; }
 
 /* ════════ entre 761 et 1450 px : deux colonnes ════════
    ⚠️ LES PARTIES RÉCENTES PASSENT SOUS LES ONGLETS, elles ne disparaissent
@@ -426,3 +428,6 @@ html.clair .c-ligne.moi .c-nom, html.clair .c-pod.moi .c-nom { color: #6b4b08; }
 @media (min-width: 2000px) and (min-height: 1200px) {
     .c-page { zoom: 1.35; }
 }
+
+/* Le filtre imposé (Rush : « Tout ») — coché, mais rien à cliquer. */
+.c-puce.fixe { cursor: default; }

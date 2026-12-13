@@ -352,6 +352,13 @@ function peindreFiltres() {
     // de jeu, la durée ne change que de manche.
     if (def.modeObligatoire && secondConnu) {
         h += '<span class="c-saut" aria-hidden="true"></span>';
+        // Le filtre IMPOSÉ (Rush : « Tout » seulement) — une puce cochée, pas
+        // un bouton : il n'y a rien à choisir, seulement à savoir.
+        var fx = secondConnu.fixe, fxv = fx && fx.valeurs && fx.valeurs[etat.second];
+        if (fxv) {
+            h += '<span class="c-groupe"><span class="c-filtres-nom">' + echappe(fx.nom) + '</span>'
+               + '<span class="c-puce fixe" aria-pressed="true">' + echappe(fxv) + '</span></span>';
+        }
         h += '<span class="c-groupe"><span class="c-filtres-nom">' + echappe(secondConnu.nom) + '</span>';
         for (var q = 0; q < secondConnu.valeurs.length; q++) {
             var sv = secondConnu.valeurs[q];
@@ -731,6 +738,8 @@ function peindreRecentes() {
             + gagnantHtml(p)
             + '</div>';
     });
+    // Le seuil vient du serveur (RECENTES_MIN_JOUEURS), jamais écrit ici.
+    h += '<p class="c-seuil">À partir de ' + (Number(recentes.minJoueurs) || 3) + ' joueurs</p>';
     boite.innerHTML = h + '</div>';
 }
 

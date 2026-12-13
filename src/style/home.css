@@ -22627,3 +22627,14 @@ body:has(.v2-room) #particles-js { display: none; }
 .v2-nav-maj.neuf .v2-nav-maj-pt { display: block; animation: v2-info-bat 1.5s ease-in-out infinite; }
 .v2-nav-maj.neuf svg { animation: v2-info-crie 2s ease-in-out infinite; }
 .v2-nav.tiroir.ouvert .v2-nav-maj { animation-delay: 0.32s; }
+
+/* Une option de réglage indisponible (ex. « Sons » en Rush Pixel) : bien
+   éteinte, pour qu'on ne la prenne pas pour un choix possible. */
+.v2-set-opt:disabled,
+.v2-set-opt:disabled:hover {
+    opacity: .28;
+    filter: grayscale(1);
+    cursor: not-allowed;
+    background: transparent !important;
+    color: inherit !important;
+}
