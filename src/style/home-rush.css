@@ -2482,3 +2482,36 @@
 .rush.nuit .rush-carte { --filet: inset 0 0 0 var(--cadre) var(--trait-clair); }
 .rush.nuit .rush-cartouche, .rush.nuit .rush-limite-rail { border-color: var(--trait-clair); }
 .rush.nuit .rush-input, .rush.nuit .rush-input:focus { border-color: var(--trait-clair); }
+/* Nuit, encore (Adem, 13 déc. 2026) : le classement reprend ses bords crème,
+   et la carte, sa limite et la saisie passent à un doré presque blanc. */
+.rush.nuit .rush-top { border-color: var(--encre); }
+.rush.nuit .rush-top li { border-bottom-color: var(--encre); }
+.rush.nuit .rush-top li .a { border-color: var(--encre); }
+.rush.nuit .rush-oeil, .rush.nuit .rush-top:hover .rush-oeil, .rush.nuit .rush-top.replie .rush-oeil { border-color: var(--encre); }
+.rush.nuit { --trait-clair: #fdf0cc; }
+
+/* ⇠ QUITTER, à la façon du Classique (Adem, 13 déc. 2026) — le Rush seul.
+   ⚠️ Le bouton vit HORS de `.rush` (il est commun à tous les modes) : les
+   variables de la planche ne l'atteignent pas, ses couleurs sont donc
+   écrites ici, avec leur version nuit (`.nuit`, posé par le gabarit). */
+.v2-hoststop .quit-txt { display: none; }
+.v2-hoststop.quit-papier {
+    width: auto;
+    height: auto;
+    padding: 0.56rem 0.9rem;
+    font: 700 0.75rem / 1 'Rajdhani', sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #0d0d0d;
+    background: #fffdf7;
+    border: 0.19rem solid #0d0d0d;
+    border-radius: 0;
+    box-shadow: 0.19rem 0.19rem 0 #0d0d0d;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.v2-hoststop.quit-papier svg { display: none; }
+.v2-hoststop.quit-papier .quit-txt { display: inline; }
+.v2-hoststop.quit-papier:hover { color: #0d0d0d; background: #fffdf7; border-color: #0d0d0d; transform: translate(-1px, -1px); box-shadow: 0.25rem 0.25rem 0 #0d0d0d; }
+.v2-hoststop.quit-papier:active { transform: translate(0.19rem, 0.19rem); box-shadow: none; }
+.v2-hoststop.quit-papier.nuit { color: #ece4d2; background: #221e18; border-color: #ece4d2; box-shadow: 0.19rem 0.19rem 0 #000; }
+.v2-hoststop.quit-papier.nuit:hover { color: #ece4d2; background: #221e18; border-color: #ece4d2; box-shadow: 0.25rem 0.25rem 0 #000; }

@@ -4293,23 +4293,25 @@
                  est centrée. Le jour où un autre mode libère son angle, il
                  suffit de l'ajouter ici. -->
             <button class="v2-hoststop"
-                    :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive' }, bpQuitClasse]"
+                    :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive', 'quit-papier': lobbyMode === 'rush', nuit: lobbyMode === 'rush' && rushNuit }, bpQuitClasse]"
                     v-if="!isHost && gameInProgress && !gameEnded && !modeQuiz"
                     @click="askLeaveRoom" title="Quitter la partie" aria-label="Quitter la partie">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M10 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h4"/>
                     <path d="M17 15l-3-3 3-3"/><path d="M14 12h7"/>
                 </svg>
+                <span class="quit-txt">⇠ Quitter</span>
             </button>
 
             <button class="v2-hoststop"
-                    :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive' }, bpQuitClasse]"
+                    :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive', 'quit-papier': lobbyMode === 'rush', nuit: lobbyMode === 'rush' && rushNuit }, bpQuitClasse]"
                     v-if="isHost && gameInProgress && !gameEnded && !modeQuiz"
                     @click="askCloseRoom" title="Arrêter la partie" aria-label="Arrêter la partie">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M10 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h4"/>
                     <path d="M17 15l-3-3 3-3"/><path d="M14 12h7"/>
                 </svg>
+                <span class="quit-txt">⇠ Quitter</span>
             </button>
 
             <div class="content-section game-section"
