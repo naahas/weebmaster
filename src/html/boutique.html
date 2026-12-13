@@ -1,1119 +1,866 @@
 <!DOCTYPE html>
 <html lang="fr">
+<!-- ════════════════════════════════════════════════════════════
+     💎 LA BOUTIQUE — titres, cadres, fonds, bombes, bateaux
+     ════════════════════════════════════════════════════════════
+     Portee depuis le banc /prototypes/boutique (piste « Vitrine »), le
+     12 dec. 2026. NUIT PAR DEFAUT (☀ pour le jour, retenu dans
+     `sm-boutique-theme`), et LA PAGE NE DEFILE PAS : seule la grille des
+     articles defile, l apercu reste en place.
 
+     ⚠️ Elle s ouvre DANS l accueil (cadre, comme /classement et /rangs).
+     Apres un achat ou un changement, elle previent la page du dessus
+     (`postMessage({ sm: 'boutique' })`) : l accueil met a jour son solde,
+     son fond et son cadre sans recharger.
+
+     ⚠️ Le dessin des cadres et des peaux de bombe vit dans cosmetiques.css,
+     PARTAGE avec le jeu : ce qu on voit ici est ce que les autres verront.
+     Le catalogue et les prix vivent dans cosmetiques.js et titres.js — le
+     serveur relit les memes, il ne croit jamais un prix venu d ici.
+     ════════════════════════════════════════════════════════════ -->
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Boutique — ShonenMaster</title>
-    <meta name="description"
-        content="La boutique de ShonenMaster : soixante-cinq titres à composer, de Commun à Mythique, payables en rubis gagnés en jouant.">
-    <meta name="theme-color" content="#0a0a0a">
-    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
-    <link rel="apple-touch-icon" href="/favicon-192.png">
-    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Orbitron:wght@700;800&family=Poppins:wght@400;600;800&family=Bebas+Neue&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="/legal.css">
-    <!-- ⚠️ LES DEUX FICHIERS PARTAGES SONT CHARGES, PAS RECOPIES.
-         `titres.js` porte le catalogue, les cinq raretes et les prix — et le
-         SERVEUR lit le meme fichier pour valider l achat, donc la page ne peut
-         pas afficher un prix qu il refuse.
-         `niveaux.js` porte les paliers : la carte montre le RANG du joueur,
-         qui se deduit de son xp et ne s invente pas ici.
-         Ni l un ni l autre n a d `import`/`export` : une balise suffit. -->
-    <script src="/titres.js"></script>
-    <script src="/niveaux.js"></script>
-    <style>
-        /* ══════════════════════════════════════════════════════════
-           LA BOUTIQUE
-           ══════════════════════════════════════════════════════════
-           ⚠️ LA PAGE NE DEFILE PAS : `100dvh` + `overflow: hidden` sur le
-           corps, et la seule chose qui peut defiler est la grille des titres.
-           `dvh` et non `vh` — sur telephone, `vh` compte la barre d adresse du
-           navigateur comme si elle n existait pas.
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Boutique — ShonenMaster</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="apple-touch-icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&family=Shippori+Mincho:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cosmetiques.css">
+<link rel="stylesheet" href="/transition.css">
+<script src="/titres.js"></script>
+<script src="/niveaux.js"></script>
+<script src="/cosmetiques.js"></script>
+<script src="/transition-page.js"></script>
+<script src="/son.js"></script>
+<style>
+:root {
+    --encre: #111; --papier: #f2ece0; --or: #ffc94a; --or-t: #7a5a12; --rouge: #c8102e;
+    --nuit: #0c0b0a; --doux: #a39b8c; --gris: #8a8172;
+    --choc: 'Dela Gothic One', 'Arial Black', sans-serif;
+    --ui: 'Rajdhani', system-ui, sans-serif;
+    --bebas: 'Bebas Neue', 'Arial Narrow', sans-serif;
+    --mincho: 'Shippori Mincho', serif;
+    --courbe: cubic-bezier(.2, .9, .25, 1);
+    --ressort: cubic-bezier(.34, 1.56, .64, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #050505; color: var(--papier); font: 500 16px/1.4 var(--ui); }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+img { display: block; }
 
-           ⚠️ CE SONT LES ONGLETS QUI REMPLACENT LE DEFILEMENT. Soixante-cinq
-           cartes spacieuses ne tiennent dans aucun ecran ; par rarete, on
-           descend a 4, 10, 14, 16 et 21. L onglet n est donc pas un filtre de
-           confort. */
+@property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes tourne { to { --ang: 360deg; } }
+@keyframes rot { to { transform: rotate(360deg); } }
+@keyframes rotInv { to { transform: rotate(-360deg); } }
 
-        html, body { height: 100%; }
-        body { overflow: hidden; }
+.rb { display: inline-flex; align-items: center; gap: .3em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rb img { width: 1.05em; height: 1.05em; object-fit: contain; }
 
-        .b-app {
-            height: 100dvh;
-            display: grid;
-            grid-template-rows: auto minmax(0, 1fr);
-            /* ⚠️ La colonne de droite est plus large que la carte (25rem pour
-               23) : c est ce qui DECALE la carte vers la droite sans la sortir
-               de la page — voir `align-items: flex-end` plus bas. */
-            grid-template-columns: minmax(0, 1fr) 25rem;
-            grid-template-areas: "tete tete" "liste carte";
-            gap: 0 2.25rem;
-            max-width: 96rem;
-            margin: 0 auto;
-            padding: 1.1rem 1.75rem 1.5rem;
-        }
+/* ── Bombes ── LE DESSIN DU JEU, repris de home-bombanime-papier.css : corps plat cerclé
+   d'encre, ombre décalée, reflet en arc, mèche-corde en serpent et étincelle étoilée.
+   Une peau ne change QUE le remplissage du corps (et la couleur de la corde) : la silhouette
+   doit rester celle qu'on reconnaît en partie. Le cadre SVG est `-55 -108 110 156`. */
+.bb { --t: 96px; --encre-b: #111; --ombre-b: #111; --reflet: #f2ece0; --corde: #c9a46a; --fl1: #f2b42c; --fl2: #c8102e; --bombe: #111; --h: #f28c28;
+    position: relative; width: var(--t); height: calc(var(--t) * 1.418); flex: none; }
+.pA.nuit .bb { --encre-b: #ece4d2; --ombre-b: #fff; --corde: #a88850; --bombe: #070605; }
+.bb svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bb .b-col { fill: var(--bombe); stroke: var(--encre-b); stroke-width: 3; transition: fill .35s; }
+.bb .b-ombre { fill: var(--ombre-b); }
+.bb .b-cercle { fill: none; stroke: var(--encre-b); stroke-width: 3.2; }
+.bb .b-reflet { fill: none; stroke: var(--reflet); stroke-width: 5; stroke-linecap: round; }
+.bb .b-point { fill: var(--reflet); }
+.bb .m1 { fill: none; stroke: var(--encre-b); stroke-width: 10; stroke-linecap: round; }
+.bb .m2 { fill: none; stroke: var(--corde); stroke-width: 5.6; stroke-linecap: round; }
+.bb .m3 { fill: none; stroke: var(--encre-b); stroke-width: 5.6; stroke-dasharray: 2 3.4; opacity: .5; }
+.bb .fl1 { fill: var(--fl1); stroke: var(--encre-b); stroke-width: 2.2; stroke-linejoin: round; }
+.bb .fl2 { fill: var(--fl2); }
+.bb .fl-in { animation: bFlamme .14s infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes bFlamme { to { transform: scale(1.3) rotate(18deg); } }
+/* Le corps est un disque HTML posé exactement sous le cercle d'encre : c'est lui qui porte la peau */
+.bb .coeur { position: absolute; left: 15.4545%; top: 44.8718%; width: 69.0909%; height: 48.7179%; }
+.bb .corps { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: var(--bombe); transition: background-color .35s; }
+.bb .deco { position: absolute; inset: 0; }
+.bb .halo { position: absolute; inset: -23.7%; border-radius: 50%; opacity: 0; background: radial-gradient(circle, var(--h) 0, transparent 70%); transition: opacity .3s; }
+.bb .etinc { position: absolute; inset: 0; pointer-events: none; }
+.bb .etinc i { position: absolute; left: 50%; top: 50%; width: 34%; height: 34%; margin: -17% 0 0 -17%; opacity: 0; background: var(--fl1);
+    clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+.bb .etinc i:nth-child(3n) { background: var(--encre-b); } .bb .etinc i:nth-child(3n+1) { background: var(--fl2); }
+/* Les trois états du jeu (bpEtatBombe) : noire, puis orange à 5 s, rouge à 2 s.
+   Une peau garde son corps ; seuls le halo, le tremblement et les étincelles le disent. */
+.bb.chaud { --h: #f28c28; animation: bTremA .34s ease-in-out infinite; }
+.bb.critique { --h: #e0301e; animation: bTremB .12s linear infinite; }
+.b-classique.chaud { --bombe: #a4561a; } .b-classique.critique { --bombe: #ad1f19; }
+.bb.chaud .halo { opacity: .35; animation: bHalo 1.2s ease-in-out infinite; }
+.bb.critique .halo { opacity: .6; animation: bHalo .45s ease-in-out infinite; }
+.bb.critique .etinc i { animation: bEtinc .62s cubic-bezier(.2,.7,.4,1) infinite; animation-delay: var(--d); }
+@keyframes bHalo { 50% { transform: scale(1.25); opacity: .25; } }
+@keyframes bTremA { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: -.6px .4px; rotate: -.5deg; } 75% { translate: .6px -.4px; rotate: .5deg; } }
+@keyframes bTremB { 0%, 100% { translate: 0 0; } 25% { translate: -1.3px .7px; } 50% { translate: 1px -1px; } 75% { translate: -.7px -.6px; } }
+@keyframes bEtinc { 0% { transform: rotate(var(--a)) translateY(var(--r)) scale(.2) rotate(0); opacity: 0; } 20% { opacity: 1; }
+    100% { transform: rotate(var(--a)) translateY(calc(var(--r) - 120%)) scale(.9) rotate(90deg); opacity: 0; } }
 
-        /* ── L EN-TETE, VOLONTAIREMENT DISCRET ── */
-        .b-tete {
-            grid-area: tete;
-            display: flex;
-            align-items: center;
-            gap: 1.25rem;
-            padding-bottom: 0.85rem;
-            margin-bottom: 1rem;
-            border-bottom: 1px solid var(--l-trait);
-        }
-        .b-tete .l-retour { margin: 0; font-size: 0.82rem; }
-        .b-nom-page {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 0.72rem;
-            font-weight: 800;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
-            color: var(--l-doux);
-            margin: 0;
-        }
-        .b-tete-espace { flex: 1 1 auto; }
+/* ── Bateaux ── l'image, et un léger roulis. */
+.bt { --t: 120px; position: relative; width: var(--t); height: calc(var(--t) * .8); flex: none; display: grid; place-items: end center; }
+.bt img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; animation: roulis 3.4s ease-in-out infinite; transform-origin: 50% 90%; }
+.bt.ombre img { filter: brightness(0) opacity(.28); animation: none; }
+.bt .bientot { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--t) * .28) var(--choc); color: #ffffff30; }
+@keyframes roulis { 0%,100% { transform: rotate(-2.5deg) translateY(0); } 50% { transform: rotate(2.5deg) translateY(-4%); } }
 
-        /* 💎 LE SOLDE. ⚠️ SANS LE MOT « RUBIS » : le chiffre est a cote de son
-           dessin, c est assez — meme regle que la pastille de l accueil, ou le
-           nom ne survit que dans le `title`. */
-        .b-solde {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.45rem 1rem;
-            border: 1px solid rgba(255, 215, 0, 0.24);
-            border-radius: 999px;
-            background: linear-gradient(135deg, rgba(255, 215, 0, 0.12), rgba(255, 165, 0, 0.03));
-            white-space: nowrap;
-        }
-        /* ⚠️ IL FAUT LE REDIRE : la regle du navigateur est
-           `[hidden] { display: none }`, qui porte sur un ATTRIBUT — une classe
-           la bat. Sans cette ligne, `solde.hidden = true` ne masque rien. */
-        .b-solde[hidden] { display: none; }
-        .b-solde img { width: 1.2rem; height: 1.2rem; display: block; }
-        /* ⚠️ PAS ORBITRON POUR LES NOMBRES : son zero est BARRE, si bien que
-           « 150 000 » se lit « 150 ØØØ ». */
-        .b-solde b { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* ── Fonds ── */
+.fd { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; }
+.fd img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--courbe); }
 
-        /* ══════════ LA COLONNE DE GAUCHE ══════════ */
-        .b-liste {
-            grid-area: liste;
-            min-height: 0;      /* ⚠️ sans lui, une colonne de grille refuse de
-                                   retrecir sous son contenu, et c est la PAGE
-                                   qui se met a defiler */
-            display: flex;
-            flex-direction: column;
-            gap: 0.85rem;
-        }
+/* ── Titres ── juste le mot, chaque piste lui donne sa voix */
+.tt { font: 400 1.25em var(--choc); font-size: calc(var(--tt-f, 1.25em) * min(1, 10 / var(--n, 10))); letter-spacing: .01em; text-transform: uppercase; line-height: 1.05; text-align: center; }
+.tt.mythique { background: linear-gradient(90deg, #ff3d71, #ffd700, #ff3d71); -webkit-background-clip: text; background-clip: text; color: transparent;
+    background-size: 200% 100%; animation: holo 3s linear infinite; }
+@keyframes holo { to { background-position: 200% 0; } }
 
-        /* ── 🏷️ LES ONGLETS DE RARETE ──
-           ⚠️ ILS NE PORTENT PAS LE PRIX. Ecrire « Mythique · 150 000 » dans
-           l onglet redisait a cote de chaque carte ce que la carte dit deja. */
-        .b-onglets { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-        .b-onglet {
-            position: relative;
-            font: inherit;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.55rem;
-            padding: 0.6rem 1.15rem;
-            border: 1px solid var(--l-trait);
-            border-radius: 0.7rem;
-            background: linear-gradient(170deg, rgba(255, 255, 255, 0.035), transparent);
-            color: var(--l-doux);
-            cursor: pointer;
-            overflow: hidden;
-            transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.14s ease;
-        }
-        .b-onglet:hover { color: var(--l-texte); border-color: color-mix(in srgb, var(--r, #fff) 45%, transparent); transform: translateY(-1px); }
-        .b-onglet-nom {
-            font-size: 0.74rem;
-            font-weight: 800;
-            letter-spacing: 0.13em;
-            text-transform: uppercase;
-            white-space: nowrap;
-        }
-        .b-onglet-n {
-            font-size: 0.68rem;
-            font-weight: 700;
-            font-variant-numeric: tabular-nums;
-            padding: 0.1rem 0.42rem;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.07);
-            color: var(--l-doux);
-        }
-        .b-onglet i {
-            width: 0.5rem; height: 0.5rem; border-radius: 50%;
-            background: var(--r); box-shadow: 0 0 8px -1px var(--r);
-            flex: 0 0 auto;
-        }
-        /* ⚠️ L ONGLET ACTIF EST PLEIN DE SA COULEUR, pas seulement cerne : a
-           cote de cinq onglets deja teintes d un point, un changement de
-           bordure ne se retrouve pas du regard. */
-        .b-onglet[aria-selected="true"] {
-            color: #0d0b10;
-            border-color: var(--r, var(--l-or));
-            background: linear-gradient(170deg,
-                        color-mix(in srgb, var(--r, #FFD700) 88%, #fff),
-                        var(--r, #FFD700));
-            box-shadow: 0 0 0 1px color-mix(in srgb, var(--r, #FFD700) 50%, transparent),
-                        0 10px 26px -14px var(--r, #FFD700),
-                        inset 0 1px 0 rgba(255, 255, 255, 0.45);
-            transform: none;
-        }
-        .b-onglet[aria-selected="true"] .b-onglet-n { background: rgba(0, 0, 0, 0.16); color: #0d0b10; }
-        .b-onglet[aria-selected="true"] i { background: #0d0b10; box-shadow: none; }
+/* ── Le tampon d'achat, commun ── */
+.paye { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 30; }
+.paye b { font: 400 34px var(--choc); color: var(--rouge); border: 4px solid var(--rouge); padding: 4px 16px; border-radius: 6px; transform: rotate(-12deg) scale(2.2);
+    opacity: 0; animation: tampon .55s var(--ressort) forwards; background: #f2ece0e6; }
+@keyframes tampon { 60% { opacity: 1; transform: rotate(-12deg) scale(.92); } 100% { opacity: 1; transform: rotate(-12deg) scale(1); } }
 
-        /* ── Les filtres d emplacement ──
-           ⚠️ « TITRE 1 » ET « TITRE 2 », PAS « PREFIXE » ET « SUFFIXE ». Les
-           deux mots sont justes et personne ne les emploie : un joueur voit
-           deux emplacements, pas une analyse grammaticale. Les identifiants du
-           catalogue, eux, restent `prefixe` / `suffixe` — ils sont en base. */
-        .b-filtres { display: flex; gap: 0.4rem; align-items: center; }
-        .b-filtre {
-            font: inherit;
-            font-size: 0.74rem;
-            padding: 0.28rem 0.82rem;
-            border-radius: 999px;
-            border: 1px solid var(--l-trait);
-            background: transparent;
-            color: var(--l-doux);
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.38rem;
-            transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
-        }
-        .b-filtre:hover { color: var(--l-texte); border-color: rgba(255, 255, 255, 0.24); }
-        .b-filtre[aria-pressed="true"] {
-            color: #0a0a0a; background: var(--l-texte); border-color: var(--l-texte); font-weight: 600;
-        }
-        .b-filtre b { font-variant-numeric: tabular-nums; opacity: 0.55; font-weight: 400; }
+/* ══════════════════════════════════════════════════════════════
+   LA VITRINE — jour et nuit sur les mêmes variables
+   ══════════════════════════════════════════════════════════════ */
+.pA { --bg: #ece5d7; --surf: #faf6ee; --surf2: #f1eadc; --ink: #141210; --mute: #7a7164; --line: #1412101f; --prix: var(--rouge);
+    --ombre: 0 18px 40px -24px #3a2a0a66; --sel: var(--ink);
+    position: relative; isolation: isolate; overflow: clip;
+    min-height: 100%; color: var(--ink); padding: 34px clamp(18px, 4cqi, 64px) 48px;
+    background: radial-gradient(#0000000b 1px, transparent 1.4px) 0 0 / 7px 7px, var(--bg); }
+/* Le caractère du fond : le kanji du rayon, presque effacé, qui change avec lui */
+.pA .filigrane { position: absolute; z-index: -1; right: -2%; bottom: -8%; pointer-events: none; user-select: none;
+    font: 800 clamp(320px, 46cqi, 720px)/1 var(--mincho); color: var(--ink); opacity: .035; transition: opacity .5s; }
+.pA.nuit .filigrane { color: var(--or); opacity: .04; }
+.pA.entre-grille .filigrane, .pA.entre-page .filigrane { animation: filigrane 1.1s var(--courbe) backwards; }
+@keyframes filigrane { from { opacity: 0; transform: translateY(40px) scale(.96); } }
+.pA.nuit { --bg: #0e0d0b; --surf: #171512; --surf2: #1f1c18; --ink: #f2ece0; --mute: #8a8172; --line: #ffffff16; --prix: var(--or);
+    --ombre: 0 24px 50px -26px #000; --sel: var(--or);
+    background: radial-gradient(#ffc94a0b 1px, transparent 1.4px) 0 0 / 7px 7px, var(--bg); }
+.pA.fondu, .pA.fondu * { transition: background-color .5s, color .5s, border-color .5s, box-shadow .5s !important; }
 
-        /* ── LA GRILLE DES TITRES ──
-           ⚠️ TOUTES LES CARTES ONT LA MEME TAILLE, d un onglet a l autre. Une
-           grille qui etirait ses rangees pour remplir la colonne donnait des
-           cartes de 288 px en Mythique et de 144 en Commun : le meme objet
-           changeait de taille selon l onglet, et plus rien ne se comparait. */
-        .b-grille-boite {
-            flex: 1 1 auto;
-            min-height: 0;
-            overflow-y: auto;
-            overflow-x: hidden;
-            padding-right: 0.5rem;
-        }
-        .b-grille-boite::-webkit-scrollbar { width: 6px; }
-        .b-grille-boite::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 3px; }
-        .b-grille-boite::-webkit-scrollbar-track { background: transparent; }
-        .b-grille {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-            grid-auto-rows: 9.8rem;
-            align-content: start;
-            gap: 0.8rem;
-            padding-bottom: 0.4rem;
-        }
+/* L'en-tête */
+.pA .tete { display: flex; align-items: flex-end; gap: 14px; }
+.pA .retour { display: inline-flex; gap: 8px; font: 700 12px var(--ui); letter-spacing: .22em; text-transform: uppercase; color: var(--mute); transition: color .2s, transform .2s; }
+.pA .retour:hover { color: var(--ink); transform: translateX(-3px); }
+.pA h2 { display: flex; align-items: baseline; gap: 14px; margin-top: 8px; font: 400 clamp(44px, 5.4cqi, 74px)/.92 var(--choc); letter-spacing: -.015em; }
+.pA h2 small { font: 800 .4em var(--mincho); color: var(--rouge); }
+.pA .solde { margin-left: auto; align-self: center; display: flex; align-items: center; gap: 12px; padding: 11px 18px; border-radius: 8px;
+    background: var(--surf); border: 1px solid var(--line); box-shadow: var(--ombre); font: 700 22px var(--ui); }
+.pA .solde > span:first-child { font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--mute); }
+.pA.nuit .solde .rb { color: var(--or); }
+.pA .theme { align-self: center; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 8px; font-size: 18px; color: var(--ink);
+    background: var(--surf); border: 1px solid var(--line); box-shadow: var(--ombre); transition: transform .3s var(--ressort); }
+.pA .theme:hover { transform: rotate(-14deg) scale(1.06); }
 
-        /* ── 🃏 UNE CARTE DE TITRE ── */
-        .b-titre {
-            position: relative;
-            display: grid;
-            /* ⚠️ Trois rangees, celle du milieu elastique : c est ce qui cale
-               le nom au CENTRE de la carte quelle que soit sa longueur, avec
-               l etiquette en haut et le prix en bas. Un `space-between` en
-               flex aurait reparti l espace, pas centre le nom. */
-            grid-template-rows: auto 1fr auto;
-            justify-items: center;
-            gap: 0.4rem;
-            padding: 0.85rem 0.8rem;
-            border: 1px solid var(--l-trait);
-            border-radius: 0.85rem;
-            background: linear-gradient(165deg, rgba(28, 26, 34, 0.9), rgba(13, 12, 18, 0.95));
-            color: var(--l-texte);
-            font: inherit;
-            cursor: pointer;
-            overflow: hidden;
-            /* 🎬 L ARRIVEE. Le retard est pose en ligne par le script (`--d`),
-               parce qu il depend du RANG de la carte dans la grille filtree —
-               ce qu une feuille de style ne peut pas savoir. */
-            animation: b-pop 0.38s cubic-bezier(0.22, 1.2, 0.36, 1) both;
-            animation-delay: var(--d, 0ms);
-            transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.22s ease;
-        }
-        @keyframes b-pop {
-            from { opacity: 0; transform: translateY(10px) scale(0.95); }
-            to   { opacity: 1; transform: none; }
-        }
-        /* La nappe de rarete : elle monte du bas, comme la lueur d un objet
-           pose sur un presentoir. */
-        .b-titre::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            background: radial-gradient(130% 80% at 50% 118%, var(--r), transparent 68%);
-            opacity: 0.2;
-            transition: opacity 0.22s ease;
-        }
-        /* Le liseré de rarete, en haut : la lumiere tombe du haut. */
-        .b-titre::after {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0;
-            height: 2px;
-            background: linear-gradient(90deg, transparent, var(--r) 22%, var(--r) 78%, transparent);
-            opacity: 0.85;
-        }
-        .b-titre:hover {
-            border-color: color-mix(in srgb, var(--r) 55%, transparent);
-            transform: translateY(-3px);
-            box-shadow: 0 16px 34px -18px var(--r);
-        }
-        .b-titre:hover::before { opacity: 0.34; }
-        .b-titre:focus-visible { outline: 2px solid var(--r); outline-offset: 2px; }
-        .b-titre.choisi {
-            border-color: var(--r);
-            box-shadow: 0 0 0 1px var(--r), 0 18px 40px -20px var(--r);
-        }
-        .b-titre.choisi::before { opacity: 0.4; }
-        .b-titre.possede { opacity: 0.5; }
-        .b-titre.possede:hover { transform: none; box-shadow: none; }
+/* Les rayons : un seul contrôle, et un curseur qui glisse de l'un à l'autre */
+.pA .rayons { position: relative; display: inline-flex; gap: 2px; padding: 5px; margin: 28px 0 24px; border-radius: 10px; background: var(--surf2); border: 1px solid var(--line); }
+.pA .rayons button { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 10px 18px 9px; border-radius: 6px;
+    font: 700 14px var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--mute); transition: color .3s; white-space: nowrap; }
+.pA .rayons button i { font: 800 15px var(--mincho); font-style: normal; color: var(--rouge); transition: color .3s; }
+.pA .rayons button sup { font-size: 10px; letter-spacing: 0; opacity: .55; }
+.pA .rayons button:hover { color: var(--ink); }
+.pA .rayons button.on { color: var(--surf); } .pA .rayons button.on i { color: var(--or); }
+.pA .curseur { position: absolute; z-index: 0; top: 5px; bottom: 5px; left: 0; width: 0; border-radius: 6px; background: var(--ink);
+    box-shadow: 0 8px 18px -8px #0008; transition: left .45s var(--courbe), width .45s var(--courbe); }
+.pA.nuit .curseur { background: var(--or); } .pA.nuit .rayons button.on { color: #141210; } .pA.nuit .rayons button.on i { color: #8a1a10; }
 
-        .b-titre > * { position: relative; }
-        .b-titre-haut { display: flex; align-items: center; gap: 0.4rem; }
-        .b-titre-type {
-            font-size: 0.56rem;
-            font-weight: 800;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: var(--r);
-            opacity: 0.9;
-            white-space: nowrap;
-        }
-        .b-titre-vu { width: 0.8rem; height: 0.8rem; color: #34d399; flex: 0 0 auto; }
+.pA .corps { display: grid; grid-template-columns: 1fr 600px; gap: 36px; align-items: start; perspective: 1700px; }
 
-        /* ⚠️ BEBAS NEUE, EN CAPITALES. C est la seule famille deja chargee par
-           la page qui soit une VRAIE lettre d affiche : condensee, haute,
-           faite pour un mot seul au milieu d un cadre. Orbitron, l autre
-           display du site, est reserve aux etiquettes et aux rangs — l employer
-           en grand aurait fait deborder « Le plus grand » de sa carte.
-           ⚠️ Bebas n a QUE des capitales dans sa fonte : le `text-transform`
-           n est donc pas une coquetterie, il evite qu une minuscule tombe sur
-           une capitale de meme taille. */
-        .b-titre-mot {
-            align-self: center;
-            font-family: 'Bebas Neue', 'Orbitron', sans-serif;
-            font-size: 1.85rem;
-            line-height: 0.96;
-            letter-spacing: 0.035em;
-            text-transform: uppercase;
-            text-align: center;
-            color: #fff;
-            overflow-wrap: anywhere;
-            text-wrap: balance;
-        }
-        .b-titre-prix {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            font-size: 0.88rem;
-            font-weight: 700;
-            font-variant-numeric: tabular-nums;
-            color: var(--r);
-        }
-        .b-titre-prix img { width: 0.9rem; height: 0.9rem; }
-        .b-titre.pauvre .b-titre-prix { color: var(--l-doux); }
+/* La phrase du rayon : ce que l on achete, dit en une ligne */
+.pA .intro { display: flex; align-items: center; gap: 12px; margin: -6px 0 22px; font: 500 17px/1.35 var(--ui); color: var(--mute); max-width: 80ch; }
+.pA .intro::before { content: ""; flex: none; width: 26px; height: 2px; background: var(--rouge); }
+.pA.nuit .intro::before { background: var(--or); }
 
-        .b-vide { padding: 2rem 0; color: var(--l-doux); font-size: 0.9rem; }
+.pA .sous { display: flex; gap: 18px; margin: -4px 0 16px; font: 700 13px var(--ui); letter-spacing: .14em; text-transform: uppercase; }
+.pA .sous button { padding-bottom: 4px; border-bottom: 2px solid transparent; color: var(--mute); transition: color .2s, border-color .2s; }
+.pA .sous button.on { color: var(--ink); border-color: var(--rouge); }
 
-        /* ══════════ LA COLONNE DE DROITE — la carte du joueur ══════════
-           ⚠️ C EST LE FORMAT DE LA CARTE DU SALON, A L IDENTIQUE : meme
-           silhouette, meme tete, meme bloc de mode, memes trois tuiles, meme
-           pied. Seules les VALEURS disent « xxx » — la boutique ne connait ni
-           classement ni derniere partie, et inventer des chiffres sur une
-           carte que le joueur reconnait serait pire que de ne rien dire.
-           ⚠️ CES REGLES SONT UNE REPRISE de `.v2-carte*` (home.css), pas un
-           partage : la carte du salon vit dans une feuille de 19 000 lignes
-           que cette page n a aucune raison de charger. Si la peau de la carte
-           du salon change, CELLE-CI NE SUIVRA PAS TOUTE SEULE. */
-        .b-carte-col {
-            grid-area: carte;
-            min-height: 0;
-            display: flex;
-            flex-direction: column;
-            /* Centree verticalement, demande explicite. */
-            justify-content: center;
-            /* ⚠️ `flex-end` DECALE LA CARTE VERS LA DROITE : la colonne fait
-               25rem, la carte 23 — les 2rem de reste passent a sa gauche. Une
-               marge negative l aurait sortie de la page sur les ecrans ou la
-               grille atteint sa largeur maximale. */
-            align-items: flex-end;
-            gap: 1.1rem;
-        }
+/* Les cartes */
+.pA .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 16px; }
+.pA .grille.larges { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.pA .art { --mx: 50%; --my: 0%; position: relative; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; cursor: pointer;
+    background: var(--surf); border: 1px solid var(--line); box-shadow: 0 14px 28px -22px #0006;
+    transition: transform .4s var(--courbe), box-shadow .4s, border-color .3s; }
+.pA .art::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--rc); z-index: 2; }
+.pA .art:hover { transform: translateY(-6px); box-shadow: 0 30px 44px -28px #0009; border-color: color-mix(in srgb, var(--rc) 50%, var(--line)); }
+.pA .art.sel { border-color: var(--sel); box-shadow: 0 0 0 1px var(--sel), 0 20px 36px -26px #0009; }
+.pA .art .art-vis { display: grid; place-items: center; height: 134px; background: var(--surf2); }
+/* L'achat se fait SUR l'article : le bouton monte du bas de la carte au survol */
+.pA .art-btn { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 5; padding: 11px 10px; border-radius: 8px;
+    display: flex; justify-content: center; align-items: center; gap: 8px; font: 400 13px var(--choc); letter-spacing: .02em; white-space: nowrap;
+    background: var(--ink); color: var(--surf); opacity: 0; transform: translateY(14px); pointer-events: none;
+    box-shadow: 0 12px 24px -12px #000a; transition: opacity .28s, transform .38s var(--courbe), background .2s, color .2s; overflow: hidden; }
+.pA .art-btn .rb { font: 700 13px var(--ui); }
+.pA .art-btn::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, #ffffff40, transparent); transition: left .6s var(--courbe); }
+.pA .art:hover .art-btn { opacity: 1; transform: none; pointer-events: auto; }
+.pA .art-btn:hover { background: var(--rouge); color: #fff; } .pA .art-btn:hover::after { left: 130%; }
+.pA .art-btn:active { transform: scale(.97); }
+.pA.nuit .art-btn { background: var(--or); color: #141210; } .pA.nuit .art-btn:hover { background: #ffd978; }
+.pA .art-btn.non, .pA.nuit .art-btn.non { background: var(--surf2); color: var(--mute); box-shadow: inset 0 0 0 1px var(--line); } .pA .art-btn.non::after { display: none; }
+.pA .art-btn.equipe, .pA.nuit .art-btn.equipe { background: var(--surf); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--sel), 0 12px 24px -12px #0008; }
+.pA .art-btn.equipe:hover { background: var(--sel); color: var(--surf); } .pA.nuit .art-btn.equipe:hover { color: #141210; }
+.pA .art-btn.porte, .pA.nuit .art-btn.porte { background: var(--surf); color: #2b8a4a; box-shadow: inset 0 0 0 1px var(--line); cursor: default; }
+.pA.nuit .art-btn.porte { color: #7dffb3; } .pA .art-btn.porte::after { display: none; }
+/* Le bouton vit en bas de l'image : le nom reste lisible, seul le prix du pied s'efface (il est sur le bouton) */
+.pA .art .art-vis { position: relative; }
+.pA .art .meta .prix { transition: opacity .25s; }
+.pA .art:hover .meta .prix { opacity: 0; }
+.pA .art .art-vis > * { transition: transform .5s var(--courbe); }
+.pA .art:hover .art-vis > * { transform: scale(1.07) translateY(-3px); }
+.pA .grille.larges .art-vis { height: auto; padding: 12px; }
+.pA .art .fd { border-radius: 7px; }
+.pA .art .tt { padding: 0 10px; font-size: calc(21px * min(1, 9 / var(--n, 10))); }
+.pA .art .pied { display: flex; flex-direction: column; gap: 7px; padding: 12px 14px 13px; }
+.pA .art .nom { font: 400 16px/1.05 var(--choc); }
+.pA .art .meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pA .art .rar { display: flex; align-items: center; gap: 6px; font: 700 10px var(--ui); letter-spacing: .18em; text-transform: uppercase; color: var(--mute); }
+.pA .art .rar::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--rc); box-shadow: 0 0 8px var(--rc); }
+.pA .art .prix { font: 700 14px var(--ui); color: var(--prix); }
+.pA .art .acquis { font: 700 10px var(--ui); letter-spacing: .16em; text-transform: uppercase; color: #2b8a4a; }
+.pA.nuit .art .acquis { color: #7dffb3; }
 
-        .b-carte {
-            --rang: #9a9aa6;
-            position: relative;
-            width: 23rem;
-            max-width: 100%;
-            padding: 2.1rem 1.95rem 1.65rem;
-            border-radius: 1.1rem;
-            background: linear-gradient(165deg, rgba(26, 24, 33, 0.97), rgba(13, 12, 18, 0.98));
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            overflow: visible;
-            transform-style: preserve-3d;
-            transform: rotateY(-7deg) rotateX(2deg);
-            animation: b-levite 5.4s ease-in-out infinite;
-        }
-        @keyframes b-levite {
-            0%, 100% { translate: 0 0;        box-shadow: 0 1.4rem 3rem rgba(0, 0, 0, 0.6); }
-            50%      { translate: 0 -0.38rem; box-shadow: 0 2rem 3.8rem rgba(0, 0, 0, 0.68); }
-        }
-        /* Le halo du rang, DANS la carte : pose dessous il ne depasserait que
-           par les bords d une carte opaque. */
-        .b-carte-nappe {
-            position: absolute;
-            inset: 0;
-            border-radius: 1.1rem;
-            pointer-events: none;
-            background: radial-gradient(120% 70% at 50% -10%, var(--rang), transparent 62%);
-            opacity: 0.22;
-            transition: background 0.3s ease;
-        }
-        .b-carte::before {
-            content: '';
-            position: absolute;
-            inset: 0.5rem;
-            border-radius: 0.8rem;
-            border: 1px solid color-mix(in srgb, var(--rang) 30%, transparent);
-            transform: translateZ(0.3rem);
-            pointer-events: none;
-        }
-        .b-carte > * { position: relative; }
-        .b-carte-tete { display: flex; align-items: center; gap: 1.1rem; margin-bottom: 1.5rem; transform: translateZ(3.4rem); }
-        .b-carte-portrait { position: relative; width: 4.6rem; height: 4.6rem; flex: 0 0 auto; }
-        .b-carte-portrait img {
-            width: 100%; height: 100%;
-            border-radius: 50%;
-            object-fit: cover;
-            display: block;
-            background: #23232b;
-            border: 0.1rem solid rgba(255, 255, 255, 0.14);
-        }
-        .b-carte-portrait::after {
-            content: '';
-            position: absolute;
-            inset: -0.4rem;
-            border-radius: 50%;
-            border: 0.1rem solid var(--rang);
-            opacity: 0.55;
-            pointer-events: none;
-        }
-        .b-carte-ident { min-width: 0; }
-        .b-carte-pseudo {
-            margin: 0 0 0.22rem;
-            font-size: 1.12rem;
-            font-weight: 800;
-            letter-spacing: -0.01em;
-            color: #fff;
-            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-        }
-        .b-carte-rang {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 0.64rem;
-            font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: var(--rang);
-        }
-        .b-carte-rang::before {
-            content: '';
-            width: 0.4rem; height: 0.4rem;
-            background: var(--rang);
-            transform: rotate(45deg);
-        }
+/* L'aperçu */
+.pA .apercu { --rc: var(--or); position: sticky; top: 20px; padding: 16px; border-radius: 16px; background: var(--surf); border: 1px solid var(--line);
+    box-shadow: 0 50px 80px -46px #000a, var(--ombre); transform: rotateY(-7deg); transform-origin: 100% 50%; transition: transform .7s var(--courbe); }
+.pA .apercu:hover { transform: rotateY(-3deg); }
+.pA .apercu .vue { position: relative; overflow: hidden; border-radius: 11px; color: var(--ink); background: var(--surf2); }
+.pA .apercu .vue::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--rc); transition: background .4s; }
+.pA .carte { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; min-height: 380px; padding: 40px 22px 34px; text-align: center; }
+.pA .carte .id { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pA .carte .pseudo { font: 400 32px/1 var(--choc); }
+.pA .carte .rang { font: 700 11px var(--ui); letter-spacing: .24em; text-transform: uppercase; color: var(--mute); }
+.pA .titres-j { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.pA .titres-j > div { display: flex; flex-direction: column; gap: 6px; padding: 12px 10px 13px; border-radius: 9px; border: 1px solid var(--line); background: var(--surf);
+    transition: border-color .3s, background .3s; }
+.pA .titres-j small { font: 700 10px var(--ui); letter-spacing: .26em; text-transform: uppercase; color: var(--mute); }
+.pA .titres-j b { font: 400 22px/1.1 var(--choc); color: var(--or-t); overflow-wrap: anywhere; }
+.pA.nuit .titres-j b { color: var(--or); }
+.pA .titres-j b.vide { color: var(--line); }
+.pA.nuit .titres-j b.vide { color: #4a443b; }
+.pA .titres-j > .vise { border-color: var(--rc); background: color-mix(in srgb, var(--rc) 9%, transparent); }
+.pA .titres-j > .vise b { color: color-mix(in srgb, var(--rc) 80%, var(--ink)); }
+.pA.nuit .titres-j > .vise b { color: color-mix(in srgb, var(--rc) 55%, #fff); }
+.pA .apercu .scene { position: relative; display: grid; place-items: center; min-height: 420px; padding: 28px 20px; }
+/* Un fond se montre bord à bord : c'est l'image qu'on achète, pas un cadre autour */
+.pA .apercu .scene.plein { min-height: 0; padding: 0; display: block; }
+.pA .apercu .scene.plein .fd { border-radius: 0; }
+/* Les bombes sur le fond de BombAnime : papier et trame qui s'efface vers le centre (nuit : le thème nuit du jeu) */
+.pA .apercu .scene.arene { background: #cbbd9f; }
+.pA.nuit .apercu .scene.arene { background: #15130f; }
+.pA .apercu .scene.arene::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(#2a1c1016 1px, transparent 1.4px) 0 0 / 9px 9px;
+    -webkit-mask: radial-gradient(ellipse at 50% 50%, transparent 25%, #000 85%); mask: radial-gradient(ellipse at 50% 50%, transparent 25%, #000 85%); }
+.pA.nuit .apercu .scene.arene::before { background: radial-gradient(#ffffff0e 1px, transparent 1.4px) 0 0 / 9px 9px; }
+/* Les bateaux sur la mer de Dive : ciel, soleil bas, houle en trois couches */
+.pA .apercu .scene.mer { overflow: hidden; place-items: center; padding: 0 20px;
+    background: linear-gradient(#5fb8ea 0%, #a6dcf5 46%, #e6f6fb 56%, #7fe3ff 56.2%, #1a7fb8 100%); }
+.pA.nuit .apercu .scene.mer { background: linear-gradient(#0a1530 0%, #1d3266 50%, #3f5a8f 56%, #2a6f9a 56.2%, #061a33 100%); }
+.pA .mer .soleil { position: absolute; left: 68%; top: 18%; width: 74px; height: 74px; border-radius: 50%; background: #fff6d6; box-shadow: 0 0 60px 20px #fff3c480; }
+.pA.nuit .mer .soleil { background: #eef3ff; box-shadow: 0 0 40px 10px #dfe8ff40; width: 54px; height: 54px; }
+.pA .mer .nuage { position: absolute; height: 18px; border-radius: 20px; background: #ffffffc0; animation: nuage 40s linear infinite; }
+.pA.nuit .mer .nuage { background: #ffffff14; }
+.pA .mer .nuage::before { content: ''; position: absolute; left: 22%; bottom: 40%; width: 46%; height: 160%; border-radius: 50%; background: inherit; }
+@keyframes nuage { from { transform: translateX(-140px); } to { transform: translateX(760px); } }
+.pA .mer .bt { position: relative; z-index: 2; }
+.pA .mer .houle { position: absolute; left: 0; width: 200%; height: 90px; background-repeat: repeat-x; background-size: 300px 100%; animation: houle 9s linear infinite; }
+.pA .mer .houle.h1 { bottom: 95px; z-index: 1; opacity: .55; animation-duration: 14s;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 90' preserveAspectRatio='none'%3E%3Cpath d='M0 30 Q75 10 150 30 T300 30 V90 H0Z' fill='%233aa7dc'/%3E%3C/svg%3E"); }
+.pA .mer .houle.h2 { bottom: 22px; z-index: 3; animation-duration: 8s; animation-direction: reverse;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 90' preserveAspectRatio='none'%3E%3Cpath d='M0 34 Q75 14 150 34 T300 34 V90 H0Z' fill='%231d86c2'/%3E%3Cpath d='M0 34 Q75 14 150 34 T300 34' fill='none' stroke='%23ffffff99' stroke-width='3'/%3E%3C/svg%3E"); }
+.pA .mer .houle.h3 { bottom: -22px; z-index: 4; animation-duration: 6s;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 90' preserveAspectRatio='none'%3E%3Cpath d='M0 40 Q75 22 150 40 T300 40 V90 H0Z' fill='%23136aa3'/%3E%3C/svg%3E"); }
+.pA.nuit .mer .houle { filter: brightness(.45) saturate(.8); }
+@keyframes houle { to { transform: translateX(-300px); } }
+.pA .apercu .infos { padding: 18px 6px 4px; min-height: 70px; }
+.pA .apercu .infos .ligne { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pA .apercu .infos .prix { font: 700 18px var(--ui); color: var(--prix); white-space: nowrap; }
+.pA .apercu .infos .acquis { font: 700 11px var(--ui); letter-spacing: .18em; text-transform: uppercase; color: #2b8a4a; white-space: nowrap; }
+.pA.nuit .apercu .infos .acquis { color: #7dffb3; }
+.pA .apercu .infos .bientot { font: 700 11px var(--ui); letter-spacing: .18em; text-transform: uppercase; color: var(--mute); }
+.pA .apercu .infos h5 { font: 400 26px/1 var(--choc); }
+.pA .apercu .infos .r { margin-top: 5px; font: 700 11px var(--ui); letter-spacing: .24em; text-transform: uppercase; color: var(--rc); }
+.pA .apercu .infos p { margin-top: 6px; font-size: 15px; color: var(--mute); }
+.pA .compo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 6px 0; }
+.pA .compo div { padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; font: 600 14px var(--ui); }
+.pA .compo div small { display: block; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--mute); }
+.pA .acheter { position: relative; overflow: hidden; width: 100%; margin-top: 14px; padding: 15px; border-radius: 10px; display: flex; justify-content: center; align-items: center; gap: 12px;
+    background: var(--ink); color: var(--surf); font: 400 17px var(--choc); letter-spacing: .02em; transition: transform .15s, background .25s, color .25s; }
+.pA .acheter::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, #ffffff40, transparent); transition: left .6s var(--courbe); }
+.pA .acheter:hover { background: var(--rouge); color: #fff; } .pA .acheter:hover::after { left: 130%; }
+.pA .acheter:active { transform: scale(.98); }
+.pA.nuit .acheter { background: var(--or); color: #141210; } .pA.nuit .acheter:hover { background: #ffd978; color: #141210; }
+.pA .acheter.non, .pA.nuit .acheter.non { background: var(--surf2); color: var(--mute); cursor: default; } .pA .acheter.non::after { display: none; }
 
-        .b-carte-titre {
-            margin: 0 0 1.1rem;
-            min-height: 2.9rem;
-            display: flex;
-            align-items: center;
-            font-size: 1rem;
-            font-style: italic;
-            line-height: 1.45;
-            color: #d9d2e6;
-            transform: translateZ(1.2rem);
-            text-wrap: balance;
-        }
-        /* 🎬 Le titre se REJOUE a chaque changement : le script remplace
-           l element, ce qui relance l animation — une animation CSS ne rejoue
-           pas quand seul le texte change. */
-        .b-carte-titre > span { animation: b-fondu 0.28s ease both; }
-        @keyframes b-fondu {
-            from { opacity: 0; transform: translateY(5px); filter: blur(3px); }
-        }
-        .b-carte-titre .essai { color: var(--r, var(--l-or)); font-weight: 700; }
-        .b-carte-titre .porte { color: #9b94a8; }
-        .b-carte-titre .rien { color: #6e6880; font-style: normal; font-size: 0.85rem; }
+.pA .acheter.equipe { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--sel); }
+.pA .acheter.equipe:hover { background: var(--sel); color: var(--surf); }
+.pA.nuit .acheter.equipe { background: transparent; color: var(--or); } .pA.nuit .acheter.equipe:hover { background: var(--or); color: #141210; }
 
-        .b-carte-mode { margin: 0.55rem 0 1.4rem; transform: translateZ(1rem); }
-        .b-carte-mode-tete {
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 0.6rem;
-            font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: var(--rang);
-            margin-bottom: 0.62rem;
-        }
-        .b-carte-mode-tete::before {
-            content: '';
-            width: 0.34rem; height: 0.34rem;
-            flex: 0 0 auto;
-            background: var(--rang);
-            transform: rotate(45deg);
-        }
-        .b-carte-stats {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 0.6rem;
-            margin: 0 0 1.2rem;
-            transform: translateZ(0.8rem);
-        }
-        .b-carte-stats.deux { grid-template-columns: repeat(2, 1fr); margin-bottom: 0; }
-        .b-carte-stats > div {
-            padding: 0.7rem 0.5rem;
-            border-radius: 0.6rem;
-            text-align: center;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-        }
-        .b-carte-stats dt {
-            font-size: 0.58rem;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: #8d869c;
-        }
-        /* ⚠️ `xxx` ET PAS UN TIRET. Un tiret se lit « zero » ou « rien a
-           signaler » — c est d ailleurs ce qu il veut dire sur la carte du
-           salon. Ici il n y a pas de chiffre PARCE QUE la boutique n est pas
-           une partie : trois x disent « sans objet » sans mentir. */
-        .b-carte-stats dd {
-            margin: 0.2rem 0 0;
-            font-size: 0.95rem;
-            font-weight: 800;
-            color: #6e6880;
-            font-variant-numeric: tabular-nums;
-            letter-spacing: 0.08em;
-        }
-        .b-carte-pied {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 0.6rem;
-            padding-top: 1rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            font-size: 0.645rem;
-            color: #8d869c;
-            transform: translateZ(0.6rem);
-        }
-        .b-carte-place { color: var(--rang); font-weight: 800; }
+/* Le changement d'objet dans l'aperçu */
+.pA .apercu.bascule .vue > * { animation: vueEntre .42s var(--courbe) both; }
+.pA .apercu.bascule .vue::after { content: ''; position: absolute; inset: 0; z-index: 9; pointer-events: none; mix-blend-mode: screen;
+    background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--rc) 45%, #fff0) 48%, #ffffff55 50%, transparent 62%) 0 0 / 260% 100%; animation: vueBalaye .55s ease-out both; }
+.pA .apercu.bascule .infos > * { animation: vueTexte .38s var(--courbe) both; }
+.pA .apercu.bascule .infos > *:nth-child(2) { animation-delay: .04s; } .pA .apercu.bascule .infos > *:nth-child(3) { animation-delay: .08s; }
+@keyframes vueEntre { from { opacity: 0; transform: translateX(28px) scale(.93); filter: blur(7px); } }
+@keyframes vueBalaye { from { background-position: 120% 0; } to { background-position: -40% 0; } }
+@keyframes vueTexte { from { opacity: 0; transform: translateY(8px); } }
 
-        /* ── 💎 LE BOUTON, SEUL SOUS LA CARTE ──
-           ⚠️ IL EST TOUT CE QUI RESTE DU COMPTOIR. Il portait au-dessus de lui
-           une ligne « SUFFIXE · LEGENDAIRE — 60 000 » et, en dessous, deux
-           phrases d explication : trois informations que la carte survolee
-           donne deja, empilees a l endroit ou l on veut cliquer.
-           ⚠️ ET IL NE DIT PLUS « il te manque 149 800 ». Le bouton reste donc
-           CLIQUABLE quand le solde ne suffit pas, et c est l ardoise qui le
-           dit — une fois, au moment ou on le demande, au lieu d un reproche
-           affiche en permanence. */
-        .b-acheter {
-            position: relative;
-            width: 23rem;
-            max-width: 100%;
-            font: inherit;
-            font-size: 0.78rem;
-            font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            padding: 0.95rem 1rem;
-            border: 0;
-            border-radius: 0.65rem;
-            cursor: pointer;
-            color: #0f0d12;
-            background: linear-gradient(170deg,
-                        color-mix(in srgb, var(--r, #FFD700) 92%, #fff),
-                        var(--r, #FFD700));
-            box-shadow: 0 0 0 1px color-mix(in srgb, var(--r, #FFD700) 55%, transparent),
-                        0 10px 26px -12px var(--r, #FFD700),
-                        inset 0 1px 0 rgba(255, 255, 255, 0.45);
-            overflow: hidden;
-            transition: transform 0.14s ease, box-shadow 0.18s ease, filter 0.18s ease;
-        }
-        .b-acheter:hover:not(:disabled) {
-            transform: translateY(-1px);
-            filter: brightness(1.07);
-            box-shadow: 0 0 0 1px var(--r, #FFD700),
-                        0 14px 32px -12px var(--r, #FFD700),
-                        inset 0 1px 0 rgba(255, 255, 255, 0.5);
-        }
-        .b-acheter:active:not(:disabled) { transform: translateY(0); }
-        .b-acheter::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.5) 50%, transparent 65%);
-            transform: translateX(-120%);
-            pointer-events: none;
-        }
-        .b-acheter:hover:not(:disabled)::after { animation: b-reflet 0.7s ease; }
-        @keyframes b-reflet { to { transform: translateX(120%); } }
-        .b-acheter:disabled {
-            cursor: default;
-            color: var(--l-doux);
-            background: transparent;
-            box-shadow: inset 0 0 0 1px var(--l-trait);
-        }
-        /* Hors de portee : le bouton garde sa couleur de rarete mais s eteint.
-           Il reste cliquable — c est l ardoise qui dira ce qui manque. */
-        .b-acheter.pauvre {
-            color: color-mix(in srgb, var(--r, #FFD700) 70%, #fff);
-            background: transparent;
-            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--r, #FFD700) 40%, transparent);
-        }
-        .b-acheter.pauvre:hover { filter: none; box-shadow: inset 0 0 0 1px var(--r, #FFD700); }
-        .b-acheter.confirmer {
-            color: #fff;
-            background: linear-gradient(170deg, #e8445f, #c32740);
-            box-shadow: 0 0 0 1px #e8445f, 0 12px 28px -12px #e8445f, inset 0 1px 0 rgba(255, 255, 255, 0.3);
-        }
-        .b-annuler {
-            font: inherit;
-            font-size: 0.74rem;
-            padding: 0.1rem;
-            border: 0;
-            background: transparent;
-            color: var(--l-doux);
-            cursor: pointer;
-            text-decoration: underline;
-            text-underline-offset: 2px;
-            align-self: center;
-        }
-        .b-annuler:hover { color: var(--l-texte); }
+/* L'achat : tout se joue sur la carte — elle encaisse, s'illumine, éclate, et garde un sceau */
+.pA .art .sceau { position: absolute; top: 10px; right: 10px; z-index: 3; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+    font: 700 13px var(--ui); color: #fff; background: var(--rc); box-shadow: 0 0 0 3px var(--surf), 0 0 14px var(--rc); }
+.pA .art.achete { animation: encaisse .75s var(--ressort); z-index: 3; }
+@keyframes encaisse { 0% { transform: scale(1); } 16% { transform: scale(.92); } 46% { transform: scale(1.08) translateY(-6px); } 100% { transform: scale(1) translateY(-6px); } }
+.pA .art .flash { position: absolute; inset: 0; z-index: 4; pointer-events: none; animation: flashAchat .9s ease-out forwards;
+    background: radial-gradient(circle at 50% 42%, #fff 0%, color-mix(in srgb, var(--rc) 70%, #fff) 30%, transparent 72%); }
+@keyframes flashAchat { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+.pA .art.achete .sceau { animation: sceauPose .6s var(--ressort) .18s backwards; }
+@keyframes sceauPose { from { transform: scale(4) rotate(-30deg); opacity: 0; } }
+.pA .art.achete .acquis { animation: vueTexte .4s var(--courbe) .3s backwards; }
+.boom { position: fixed; z-index: 60; width: 0; height: 0; pointer-events: none; }
+.boom .onde { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; border-radius: 50%; border: 3px solid var(--rc); animation: ondeAchat .75s ease-out forwards; }
+.boom .onde + .onde { animation-delay: .12s; border-color: #fff; }
+@keyframes ondeAchat { from { transform: scale(.3); opacity: 1; } to { transform: scale(2.4); opacity: 0; border-width: 1px; } }
+.boom i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 2px; background: var(--rc); box-shadow: 0 0 8px var(--rc);
+    transform: rotate(var(--a)) translateX(0); animation: eclatAchat .85s cubic-bezier(.15, .8, .3, 1) forwards; }
+.boom i:nth-child(3n) { background: #fff; width: 5px; height: 5px; }
+@keyframes eclatAchat { to { transform: rotate(var(--a)) translateX(var(--d)) rotate(200deg) scale(.2); opacity: 0; } }
+.pA .apercu.achat .vue { animation: apercuAchat .7s ease-out; }
+@keyframes apercuAchat { 0% { box-shadow: inset 0 0 0 0 var(--rc); } 25% { box-shadow: inset 0 0 0 3px var(--rc), inset 0 0 60px color-mix(in srgb, var(--rc) 50%, transparent); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
+.pA .solde.baisse .rb { animation: soldeBaisse .7s ease-out; }
+@keyframes soldeBaisse { 20% { color: var(--rouge); transform: translateY(2px); } }
 
-        /* 🔔 L ardoise : elle porte tout ce qui a quitte le comptoir. */
-        .b-flash {
-            position: fixed;
-            right: 1.25rem; bottom: 1.25rem;
-            z-index: 50;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            max-width: min(24rem, calc(100vw - 2.5rem));
-            padding: 0.85rem 1.1rem;
-            border: 1px solid var(--l-trait);
-            border-left: 3px solid var(--l-or);
-            border-radius: 0.6rem;
-            background: rgba(20, 20, 20, 0.97);
-            box-shadow: 0 16px 40px -18px #000;
-            font-size: 0.875rem;
-            animation: b-entre 0.24s cubic-bezier(0.22, 1.2, 0.36, 1) both;
-        }
-        .b-flash img { width: 0.95rem; height: 0.95rem; flex: 0 0 auto; }
-        .b-flash.erreur { border-left-color: #f87171; }
-        @keyframes b-entre { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
+/* L'apparition : la page à l'ouverture, la grille à chaque rayon. `backwards` et pas `both` :
+   une fois jouée, l'animation rend la main — sinon elle écraserait le soulèvement au survol. */
+@keyframes monte { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } }
+@keyframes arrive { from { opacity: 0; transform: translateX(50px) rotateY(-22deg); } }
+.pA.entre-page .tete { animation: monte .7s var(--courbe) backwards; }
+.pA.entre-page .rayons { animation: monte .7s var(--courbe) .08s backwards; }
+.pA.entre-page .intro { animation: monte .7s var(--courbe) .16s backwards; }
+.pA.entre-grille .intro { animation: monte .55s var(--courbe) backwards; }
+.pA.entre-page .art { animation: monte .6s var(--courbe) backwards; animation-delay: calc(.24s + var(--i) * 45ms); }
+.pA.entre-grille .art, .pA.entre-grille .sous { animation: monte .5s var(--courbe) backwards; animation-delay: calc(.05s + var(--i, 0) * 35ms); }
+.pA.entre-page .apercu { animation: arrive .9s var(--courbe) .3s backwards; }
 
-        /* ══════════ Ecrans etroits ══════════
-           ⚠️ SOUS 1 100 px LA CARTE PASSE AU-DESSUS de la liste : c est elle
-           qui montre ce qu on achete. La page retrouve alors le droit de
-           defiler — empiler deux blocs dans une hauteur d ecran ne laisserait
-           rien a la grille. */
-        @media (max-width: 1100px) {
-            html, body { height: auto; }
-            body { overflow: auto; }
-            .b-app {
-                height: auto;
-                grid-template-columns: minmax(0, 1fr);
-                grid-template-areas: "tete" "carte" "liste";
-                gap: 1.4rem 0;
-                padding: 1rem 1.1rem 2.5rem;
-            }
-            .b-carte-col { justify-content: flex-start; align-items: center; }
-            .b-carte { transform: none; animation: none; }
-            .b-grille-boite { overflow: visible; padding-right: 0; }
-            .b-grille { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); grid-auto-rows: 8.6rem; }
-            .b-flash { left: 1rem; right: 1rem; max-width: none; }
-        }
-        @media (max-width: 600px) {
-            .b-tete { gap: 0.7rem; }
-            .b-tete .l-retour span { display: none; }
-            .b-onglet { padding: 0.5rem 0.85rem; }
-            .b-onglet-nom { font-size: 0.68rem; }
-            .b-carte { padding: 1.6rem 1.4rem 1.3rem; }
-            .b-titre-mot { font-size: 1.5rem; }
-        }
+@container ecran (max-width: 760px) {
+    .pA { padding: 18px 14px 30px; }
+    .pA .tete { flex-wrap: wrap; gap: 10px; }
+    .pA h2 { font-size: 40px; }
+    .pA .solde { font-size: 16px; padding: 8px 12px; } .pA .theme { width: 40px; height: 40px; }
+    .pA .corps { grid-template-columns: 1fr; gap: 16px; }
+    .pA .apercu { order: -1; position: sticky; top: 0; z-index: 5; padding: 10px; border-radius: 12px; transform: none; }
+    .pA .apercu:hover { transform: none; }
+    .pA .carte { flex-direction: row; flex-wrap: wrap; min-height: 0; padding: 14px; gap: 12px 14px; text-align: left; justify-content: flex-start; }
+    .pA .carte .id { align-items: flex-start; gap: 5px; } .pA .carte .av { --t: 64px !important; } .pA .carte .pseudo { font-size: 22px; }
+    .pA .titres-j { gap: 6px; } .pA .titres-j > div { padding: 7px 9px; gap: 3px; } .pA .titres-j b { font-size: 15px; }
+    .pA .art .art-btn { opacity: 0; } .pA .art.sel .art-btn { opacity: 1; transform: none; pointer-events: auto; padding: 8px 6px; font-size: 12px; }
+    .pA .intro { font-size: 14px; margin: -2px 0 14px; }
+    .pA .apercu .scene { min-height: 0; padding: 12px; }
+    .pA .apercu .scene .bb, .pA .apercu .scene .av { --t: 90px !important; } .pA .apercu .scene .bt { --t: 130px !important; }
+    .pA .apercu .infos, .pA .compo { display: none; }
+    .pA .acheter { margin-top: 10px; padding: 11px; font-size: 15px; }
+    .pA .rayons { display: flex; max-width: 100%; overflow-x: auto; margin: 18px 0 14px; }
+    .pA .rayons button { flex: none; padding: 9px 13px; }
+    .pA .grille, .pA .grille.larges { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .pA .art .art-vis { height: 110px; }
+}
 
-        @media (prefers-reduced-motion: reduce) {
-            .b-titre, .b-carte-titre > span, .b-flash { animation: none; }
-            .b-carte { animation: none; transform: none; }
-            .b-acheter:hover::after { animation: none; }
-            .b-titre:hover, .b-acheter:hover:not(:disabled), .b-onglet:hover { transform: none; }
-        }
-    </style>
-    <!-- ⚠️ LA MEME COUPE QUE L'ACCUEIL, PAS UNE IMITATION. La feuille
-         est celle que `home.html` charge aussi ; le script se contente
-         d'en poser le balisage et les classes.
-         ⚠️ LE SCRIPT N'EST PAS `defer` : la moitie d'ARRIVEE doit
-         peindre avant le premier rendu, sinon elle couvre un ecran
-         que le joueur a deja vu. -->
-    <link rel="stylesheet" href="/transition.css">
-    <script src="/transition-page.js"></script>
-    <!-- 🔊 LE MEME MOTEUR QUE L'ACCUEIL, pas une copie — il vit dans
-         `son.js` justement pour ca. Sans lui, la coupe se jouait ici en
-         SILENCE alors qu'elle sonne sur l'accueil. -->
-    <script src="/son.js"></script>
+
+/* ══════════════════════════════════════════════════════════════
+   LA PAGE REELLE — ce que le banc n avait pas
+   ══════════════════════════════════════════════════════════════ */
+/* ⚠️ RIEN NE DEFILE A L ECHELLE DE LA PAGE : la hauteur est bloquee a l ecran,
+   et la grille seule a sa barre. */
+html, body { height: 100%; overflow: hidden; background: #0e0d0b; }
+#app { container: ecran / inline-size; height: 100%; }
+.pA { height: 100dvh; min-height: 0; display: flex; flex-direction: column; padding: 26px clamp(18px, 3.4cqi, 60px) 0; }
+.pA .tete, .pA .rayons { flex: none; }
+.pA .rayons { align-self: flex-start; margin: 22px 0 20px; }
+.pA .corps { flex: 1; min-height: 0; }
+.pA .colonne { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.pA .defile { flex: 1; min-height: 0; overflow: hidden auto; margin: 0 -12px; padding: 10px 12px 34px;
+    scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 25%, transparent) transparent; }
+.pA .apercu { position: relative; top: 0; max-height: calc(100% - 24px); overflow: hidden; }
+.pA .apercu .scene { min-height: clamp(230px, 40vh, 420px); }
+.pA .carte { min-height: clamp(260px, 38vh, 380px); }
+.pA .retour { text-decoration: none; }
+.pA h2 small { cursor: default; }
+
+/* L avatar de la carte, et ses cadres (cosmetiques.css) */
+.av { --t: 96px; position: relative; width: var(--t); height: var(--t); flex: none; }
+.av > img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #222; }
+.cz-cadre.c-aucun .bague { background: #3a3631; }
+.pA.nuit .cz-cadre.c-aucun .bague { background: #2c2925; }
+
+/* Les bombes : la peau est un .cz-peau, pose a la place du corps du banc.
+   ⚠️ En nuit, `.pA.nuit .bb` pese plus lourd que l etat : on le redit. */
+.bb .corps.cz-peau { inset: 0; }
+.pA .bb.b-classique.chaud { --bombe: #a4561a; } .pA .bb.b-classique.critique { --bombe: #ad1f19; }
+
+/* Un article qui ne s achete pas encore */
+.pA .art.bientot { cursor: default; } .pA .art.bientot:hover { transform: none; }
+
+/* Le message (connexion, refus) */
+.toast { position: fixed; left: 50%; bottom: 26px; z-index: 80; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    padding: 12px 20px; border-radius: 10px; font: 700 15px var(--ui); background: #f2ece0; color: #141210; box-shadow: 0 18px 40px -16px #000c;
+    transition: opacity .3s, transform .4s var(--courbe); max-width: calc(100vw - 32px); text-align: center; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.toast.mal { background: #c8102e; color: #fff; }
+
+/* Le visiteur : le solde devient une invitation */
+.pA .solde.visiteur { font-size: 14px; letter-spacing: .06em; }
+
+@container ecran (max-width: 760px) {
+    .pA { padding: 14px 12px 0; }
+    .pA .corps { display: flex; flex-direction: column; gap: 10px; }
+    .pA .apercu { flex: none; max-height: none; }
+    .pA .colonne { height: auto; flex: 1; }
+    .pA .rayons { margin: 12px 0 10px; align-self: stretch; }
+}
+/* Les petits ecrans de bureau (768 de haut) : l apercu se tasse au lieu de deborder */
+@media (max-height: 820px) and (min-width: 761px) {
+    .pA { padding-top: 16px; }
+    .pA h2 { font-size: 48px; }
+    .pA .rayons { margin: 14px 0 14px; }
+    .pA .apercu .infos p { display: none; }
+}
+</style>
 </head>
-
 <body>
-    <div class="b-app">
-        <header class="b-tete">
-            <a class="l-retour" href="/">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-                    stroke-linejoin="round" aria-hidden="true">
-                    <path d="M19 12H5M12 19l-7-7 7-7" />
-                </svg>
-                <span>Retour au jeu</span>
-            </a>
-            <h1 class="b-nom-page">Boutique</h1>
-            <span class="b-tete-espace"></span>
-            <!-- ⚠️ Le mot « rubis » ne s ecrit pas : le dessin le dit. Il ne
-                 survit que dans le `title`, pour la premiere fois ou on le
-                 croise. -->
-            <span class="b-solde" id="solde" hidden title="Rubis">
-                <img src="/smoney.webp" alt="" draggable="false">
-                <b id="soldeNombre">0</b>
-            </span>
-        </header>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+// ════════════════════════════════════════════════════════════════
+// LES DONNEES — tout vient de titres.js et cosmetiques.js
+// ════════════════════════════════════════════════════════════════
+const C = window.Cosmetiques;
+const RAR = {};
+for (const r of (typeof RARETES !== 'undefined' ? RARETES : [])) RAR[r.id] = r;
+const ORDRE_RAR = ['mythique', 'legendaire', 'epique', 'rare', 'commun'];
+const couleur = (r) => (RAR[r] ? RAR[r].couleur : '#8a8172');
+const rarNom = (r) => (RAR[r] ? RAR[r].nom : r);
 
-        <section class="b-liste" aria-label="Les titres en vente">
-            <div class="b-onglets" id="onglets" role="tablist" aria-label="Rareté"></div>
-            <div class="b-filtres" id="filtres" role="group" aria-label="Emplacement"></div>
-            <div class="b-grille-boite">
-                <div class="b-grille" id="grille"></div>
-            </div>
-        </section>
+// ⚠️ Seuls les titres EN VENTE : un prix nul veut dire « pas encore », jamais « gratuit ».
+const TITRES = (typeof TITRES_CATALOGUE !== 'undefined' ? TITRES_CATALOGUE : [])
+    .filter((t) => t.source === 'boutique' && t.prix !== null)
+    .map((t) => ({ id: t.id, nom: t.nom, rarete: t.rarete, prix: t.prix, slot: t.type }))
+    .sort((a, b) => ORDRE_RAR.indexOf(a.rarete) - ORDRE_RAR.indexOf(b.rarete));
 
-        <aside class="b-carte-col" aria-label="Aperçu">
-            <article class="b-carte" id="carte">
-                <span class="b-carte-nappe" aria-hidden="true"></span>
-                <div class="b-carte-tete">
-                    <span class="b-carte-portrait">
-                        <img id="cartePortrait" src="/novice.png" alt="" draggable="false">
-                    </span>
-                    <div class="b-carte-ident">
-                        <h2 class="b-carte-pseudo" id="cartePseudo">Toi</h2>
-                        <span class="b-carte-rang" id="carteRang">Invité</span>
-                    </div>
-                </div>
+// Les bateaux a venir : des silhouettes, pour dire que le rayon grandira.
+const BATEAUX = [...C.BATEAUX, ...[1, 2, 3].map((k) => ({ id: 'x' + k, nom: '???', rarete: 'rare', img: '/sunny.webp', bientot: true, desc: 'Bientôt.' }))];
 
-                <p class="b-carte-titre" id="carteTitre" aria-live="polite"></p>
+const RAYONS = [
+    { id: 'titres',  nom: 'Titres',  kanji: '称', liste: () => TITRES.filter((t) => t.slot === etat.slot), total: () => TITRES.length },
+    { id: 'cadres',  nom: 'Cadres',  kanji: '枠', liste: () => C.CADRES },
+    { id: 'fonds',   nom: 'Fonds',   kanji: '景', liste: () => C.FONDS },
+    { id: 'bombes',  nom: 'Bombes',  kanji: '爆', liste: () => C.BOMBES },
+    { id: 'bateaux', nom: 'Bateaux', kanji: '船', liste: () => BATEAUX, total: () => C.BATEAUX.length },
+];
+const MOT = { titres: 'Titre', cadres: 'Cadre', fonds: 'Fond', bombes: 'Bombe', bateaux: 'Bateau' };
+const INTRO = {
+    titres: 'Deux mots sous ton pseudo, partout où l’on te voit.',
+    cadres: 'L’anneau animé autour de ton avatar, visible de tous en partie.',
+    fonds: 'L’illustration de ton écran d’accueil.',
+    bombes: 'Ta bombe en BombAnime, visible de tous quand elle est entre tes mains.',
+    bateaux: 'Ton navire en Dive, visible de tous les plongeurs.',
+};
+const FOND_CLEF = 'sm-fond';
 
-                <!-- ⚠️ LE BLOC DU MODE ET LES TUILES SONT LA, VIDES. Ils ne
-                     servent a rien ici — et c est exactement pour ca qu ils y
-                     sont : la carte doit avoir la MEME SILHOUETTE que celle du
-                     salon, sinon le joueur ne reconnait pas ce qu il habille.
-                     Les valeurs disent « xxx », jamais un chiffre invente. -->
-                <div class="b-carte-mode">
-                    <div class="b-carte-mode-tete">Aperçu</div>
-                    <dl class="b-carte-stats deux">
-                        <div><dt>Classement</dt><dd>xxx</dd></div>
-                        <div><dt>Dernière partie</dt><dd>xxx</dd></div>
-                    </dl>
-                </div>
+// ════════════════════════════════════════════════════════════════
+// L ETAT
+// ════════════════════════════════════════════════════════════════
+const hp = new URLSearchParams(location.search);
+const etat = {
+    connecte: false, jeton: null, pseudo: null, avatar: 'naruto.webp', xp: 0, rubis: 0,
+    titres: [], porte: { prefixe: null, suffixe: null },
+    cos: C.normaliserCosmetiques(null), cosOk: true,
+    rayon: RAYONS.some((r) => r.id === hp.get('rayon')) ? hp.get('rayon') : 'titres', slot: 'prefixe',
+    sel: {}, survol: null, entree: 'page', curL: 0, curW: 0, occupe: false,
+    // 🌙 NUIT PAR DEFAUT — le jour seulement si on l a choisi.
+    nuit: localStorage.getItem('sm-boutique-theme') !== 'jour',
+};
 
-                <dl class="b-carte-stats">
-                    <div><dt>Parties</dt><dd>xxx</dd></div>
-                    <div><dt>Victoires</dt><dd>xxx</dd></div>
-                    <div><dt>Taux</dt><dd>xxx</dd></div>
-                </dl>
+const rayon = () => RAYONS.find((r) => r.id === etat.rayon);
+const objets = () => rayon().liste();
+const objet = () => objets().find((o) => o.id === (etat.survol || etat.sel[etat.rayon])) || objets()[0];
+const fondPorte = () => { try { return localStorage.getItem(FOND_CLEF) || 'auto'; } catch (e) { return 'auto'; } };
+function possede(o, r = etat.rayon) {
+    if (o.bientot) return false;
+    if (r === 'titres') return etat.titres.includes(o.id);
+    return C.possedeCosmetique(etat.cos, r, o.id);
+}
+function estEquipe(o, r = etat.rayon) {
+    if (r === 'titres') return etat.porte[o.slot] === o.id;
+    // ⚠️ Le fond est une preference de CET appareil (`sm-fond`), comme sur l accueil.
+    if (r === 'fonds') return fondPorte() === o.id;
+    return etat.cos.equipe[C.EMPLACEMENT[r]] === o.id;
+}
+const nomTitre = (id) => { const t = (typeof TITRES_PAR_ID !== 'undefined') && TITRES_PAR_ID[id]; return t ? t.nom : ''; };
+const fmt = (n) => Number(n || 0).toLocaleString('fr-FR');
+const rb = (n) => `<span class="rb"><img src="/smoney.webp" alt="">${fmt(n)}</span>`;
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function rang() {
+    if (typeof niveauPourXp !== 'function') return '';
+    const r = titrePourNiveau(niveauPourXp(etat.xp));
+    return r ? r.nom : '';
+}
 
-                <div class="b-carte-pied">
-                    <span>Membre depuis xxx</span>
-                    <span class="b-carte-place">#xxx au général</span>
-                </div>
-            </article>
+// ════════════════════════════════════════════════════════════════
+// LE DESSIN DES OBJETS
+// ════════════════════════════════════════════════════════════════
+function cadre(id, t) {
+    const fx = { abysse: 3, sakura: 6, flamme: 5, divin: 5 }[id] || 0;
+    const deux = id === 'foudre' || id === 'neon';
+    return `<div class="av" style="--t:${t}px"><img src="/${esc(etat.avatar || 'novice.png')}" alt="">`
+        + `<span class="cz-cadre c-${id}"><span class="halo"></span><span class="bague"></span>${deux ? '<span class="bague2"></span>' : ''}`
+        + `<span class="fx">${'<i></i>'.repeat(fx)}</span></span></div>`;
+}
+let nMeche = 0;
+const MECHE = 'M0 0 C 4.5 -12, -4.5 -25, 0 -33 S 3 -44, 0 -46';
+const ETOILE1 = '0,-13 2.3,-5.5 9.2,-9.2 5.5,-2.3 13,0 5.5,2.3 9.2,9.2 2.3,5.5 0,13 -2.3,5.5 -9.2,9.2 -5.5,2.3 -13,0 -5.5,-2.3 -9.2,-9.2 -2.3,-5.5';
+const ETOILE2 = '0,-6 1.1,-2.6 4.2,-4.2 2.6,-1.1 6,0 2.6,1.1 4.2,4.2 1.1,2.6 0,6 -1.1,2.6 -4.2,4.2 -2.6,1.1 -6,0 -2.6,-1.1 -4.2,-4.2 -1.1,-2.6';
+// Le dessin de BombAnime (home-bombanime-papier.css), et la peau par-dessus.
+// « brule » : la meche se consume (l apercu), avec son masque comme en jeu.
+function bombe(id, t, brule) {
+    const m = 'bm' + (++nMeche);
+    const etinc = brule ? '<div class="etinc">' + Array.from({ length: 9 }, (_, i) => { const k = i + 1;
+        return '<i style="--a:' + (k * 40 + (k % 3) * 13) + 'deg;--d:' + ((k * 0.37) % 0.6).toFixed(2) + 's;--r:' + (k % 2 ? -205 : -240) + '%"></i>'; }).join('') + '</div>' : '';
+    const fils = '<path class="m1" d="' + MECHE + '"/><path class="m2" d="' + MECHE + '"/><path class="m3" d="' + MECHE + '"/>';
+    return '<div class="bb b-' + id + '" style="--t:' + t + 'px;' + C.styleBombe(id) + '"><svg viewBox="-55 -108 110 156">'
+        + (brule ? '<defs><mask id="' + m + '" maskUnits="userSpaceOnUse" x="-100" y="-160" width="200" height="200"><path class="mm" d="' + MECHE + '" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="butt"/></mask></defs>' : '')
+        + '<rect class="b-col" x="-10" y="-48" width="20" height="13" rx="2"/><g transform="translate(0 -46)">'
+        + (brule ? '<g mask="url(#' + m + ')">' + fils + '</g>' : fils)
+        + '<g class="flamme" transform="translate(0 -46)"><g class="fl-in"><polygon class="fl1" points="' + ETOILE1 + '"/><polygon class="fl2" points="' + ETOILE2 + '"/></g></g></g>'
+        + '<circle class="b-ombre" cx="5" cy="6" r="38"/></svg>'
+        + '<div class="coeur"><div class="halo"></div>' + etinc + '<div class="corps cz-peau peau-' + id + '"><div class="deco"></div></div></div>'
+        + '<svg viewBox="-55 -108 110 156"><circle class="b-cercle" r="38"/><path class="b-reflet" d="M-26 -9 A 27 27 0 0 1 -9 -26"/><circle class="b-point" cx="-27.5" cy="1" r="2.6"/></svg></div>';
+}
+const bateau = (o, t) => `<div class="bt${o.bientot ? ' ombre' : ''}" style="--t:${t}px"><img src="${o.img}" alt="">${o.bientot ? '<span class="bientot">?</span>' : ''}</div>`;
+const fond = (o) => `<div class="fd"><img src="/${o.mini}" alt=""></div>`;
+const titre = (o) => `<div class="tt ${o.rarete}" style="--n:${Math.max(10, o.nom.length)}">${esc(o.nom)}</div>`;
+function visuel(o, taille) {
+    switch (etat.rayon) {
+        case 'cadres':  return cadre(o.id, taille);
+        case 'bombes':  return bombe(o.id, taille);
+        case 'bateaux': return bateau(o, taille * 1.5);
+        case 'fonds':   return fond(o);
+        default:        return titre(o);
+    }
+}
+const larges = () => (etat.rayon === 'fonds' || etat.rayon === 'bateaux') ? ' larges' : '';
 
-            <button class="b-acheter" type="button" id="acheter" disabled>Choisis un titre</button>
-            <button class="b-annuler" type="button" id="annuler" hidden>Annuler</button>
-        </aside>
-    </div>
+function boutonArt(o) {
+    if (o.bientot) return '';
+    if (possede(o)) return estEquipe(o)
+        ? `<span class="art-btn porte">✓ ${etat.rayon === 'titres' ? 'Porté' : 'Équipé'}</span>`
+        : `<button class="art-btn equipe" data-act="equiper" data-id="${o.id}">${etat.rayon === 'titres' ? 'Porter' : 'Équiper'}</button>`;
+    if (!etat.connecte) return `<button class="art-btn" data-act="acheter" data-id="${o.id}">Acheter ${rb(o.prix)}</button>`;
+    const assez = etat.rubis >= o.prix;
+    return `<button class="art-btn${assez ? '' : ' non'}" data-act="${assez ? 'acheter' : ''}" data-id="${o.id}">${assez ? 'Acheter' : 'Il manque'} ${rb(assez ? o.prix : o.prix - etat.rubis)}</button>`;
+}
+function article(x, i, taille) {
+    return `<div class="art${x.id === etat.sel[etat.rayon] ? ' sel' : ''}${x.bientot ? ' bientot' : ''}" data-item="${x.id}" style="--rc:${couleur(x.rarete)};--i:${Math.min(i, 16)}">
+        <div class="art-vis">${visuel(x, taille)}${boutonArt(x)}</div>${possede(x) && !x.gratuit ? '<span class="sceau">✓</span>' : ''}
+        <div class="pied">${etat.rayon === 'titres' ? '' : `<div class="nom">${esc(x.nom)}</div>`}
+          <div class="meta"><span class="rar">${rarNom(x.rarete)}</span>${x.bientot ? '<span class="prix" style="opacity:.5">Bientôt</span>' : possede(x) ? '<span class="acquis">✓ Possédé</span>' : `<span class="prix">${rb(x.prix)}</span>`}</div></div></div>`;
+}
+function apercu() {
+    const o = objet();
+    const vise = etat.rayon === 'titres' ? o.slot : null;
+    const t1 = vise === 'prefixe' ? o.nom : nomTitre(etat.porte.prefixe), t2 = vise === 'suffixe' ? o.nom : nomTitre(etat.porte.suffixe);
+    const case_ = (lab, v, k) => `<div class="${vise === k ? 'vise' : ''}"><small>${lab}</small><b class="${v ? '' : 'vide'}">${v ? esc(v) : '—'}</b></div>`;
+    const etatPrix = o.bientot ? '<span class="bientot">Bientôt</span>' : possede(o) ? '<span class="acquis">✓ Possédé</span>' : `<span class="prix">${rb(o.prix)}</span>`;
+    let vue;
+    if (etat.rayon === 'cadres' || etat.rayon === 'titres') {
+        // Un titre s essaie sur la carte avec le cadre qu on porte ; un cadre, a la place.
+        const c = etat.rayon === 'cadres' ? o.id : (etat.cos.equipe.cadre || 'aucun');
+        vue = `<div class="carte">${cadre(c, 170)}<div class="id"><div class="pseudo">${esc(etat.pseudo || 'Toi')}</div><div class="rang">${esc(rang())}</div></div>
+            <div class="titres-j">${case_('Titre 1', t1, 'prefixe')}${case_('Titre 2', t2, 'suffixe')}</div></div>`;
+    } else if (etat.rayon === 'bombes') vue = `<div class="scene cycle arene">${bombe(o.id, 170, true)}</div>`;
+    else if (etat.rayon === 'bateaux') vue = `<div class="scene mer"><span class="soleil"></span><span class="houle h1"></span>${bateau(o, 230)}<span class="houle h2"></span><span class="houle h3"></span></div>`;
+    else vue = `<div class="scene plein">${fond(o)}</div>`;
+    return `<div class="vue">${vue}</div>
+        <div class="infos"><div class="ligne"><h5>${esc(o.nom)}</h5>${etatPrix}</div><div class="r">${MOT[etat.rayon]} · ${rarNom(o.rarete)}</div>${o.desc ? `<p>${esc(o.desc)}</p>` : ''}</div>`;
+}
+function page() {
+    const o = objet(), taille = etat.rayon === 'bombes' ? 86 : 94;
+    const solde = etat.connecte
+        ? `<div class="solde"><span>Solde</span>${rb(etat.rubis)}</div>`
+        : `<div class="solde visiteur">Connecte-toi pour acheter</div>`;
+    const sous = etat.rayon !== 'titres' ? '' :
+        `<div class="sous"><button data-slot="prefixe" class="${etat.slot === 'prefixe' ? 'on' : ''}">Titre 1</button><button data-slot="suffixe" class="${etat.slot === 'suffixe' ? 'on' : ''}">Titre 2</button></div>`;
+    return `<div class="pA${etat.nuit ? ' nuit' : ''}${etat.entree ? ' entre-' + etat.entree : ''}">
+      <span class="filigrane" aria-hidden="true">${rayon().kanji}</span>
+      <div class="tete"><div><a class="retour" href="/">← Retour au jeu</a><h2>Boutique<small>店</small></h2></div>
+        ${solde}
+        <button class="theme" data-act="theme" title="Jour / nuit">${etat.nuit ? '☀' : '☾'}</button></div>
+      <div class="rayons"><span class="curseur" style="left:${etat.curL}px;width:${etat.curW}px"></span>${RAYONS.map((r) => `<button data-rayon="${r.id}" class="${r.id === etat.rayon ? 'on' : ''}"><i>${r.kanji}</i>${r.nom}<sup>${r.total ? r.total() : r.liste().length}</sup></button>`).join('')}</div>
+      <div class="corps"><div class="colonne">
+        <p class="intro">${INTRO[etat.rayon]}</p>
+        ${sous}
+        <div class="defile"><div class="grille${larges()}">${objets().map((x, i) => article(x, i, taille)).join('')}</div></div>
+      </div>
+      <aside class="apercu" style="--rc:${couleur(o.rarete)}">${apercu()}</aside></div></div>`;
+}
 
-    <script>
-        // ════════════════════════════════════════════════════════════
-        // 💎 LA BOUTIQUE
-        // ════════════════════════════════════════════════════════════
-        // ⚠️ SANS VUE, comme /classement et /rangs : les pages « a cote du
-        // jeu » ne chargent pas le moteur de l accueil.
+const app = document.getElementById('app');
+function rendre() {
+    if (!etat.sel[etat.rayon] || !objets().some((o) => o.id === etat.sel[etat.rayon])) {
+        const l = objets();
+        etat.sel[etat.rayon] = (l.find((o) => estEquipe(o)) || l[0]).id;
+    }
+    const d = app.querySelector('.defile'), haut = d ? d.scrollTop : 0, garder = !etat.entree;
+    app.innerHTML = page();
+    const d2 = app.querySelector('.defile'); if (d2 && garder) d2.scrollTop = haut;
+    const on = app.querySelector('.pA .rayons .on'), cur = app.querySelector('.pA .curseur');
+    const caler = () => { if (!on.isConnected) return; etat.curL = on.offsetLeft; etat.curW = on.offsetWidth; cur.style.left = etat.curL + 'px'; cur.style.width = etat.curW + 'px'; };
+    // recale une seconde fois quand les polices sont la : mesure avant, il debordait sur le rayon voisin
+    if (on && cur) { requestAnimationFrame(caler); document.fonts.ready.then(caler); }
+    etat.entree = null;
+}
+function majApercu() {
+    const a = app.querySelector('.pA .apercu'); if (!a) return;
+    a.innerHTML = apercu(); a.style.setProperty('--rc', couleur(objet().rarete));
+    a.classList.remove('bascule'); void a.offsetWidth; a.classList.add('bascule');
+}
+// Les boutons de toutes les cartes : le solde a bouge, ou l equipe a change.
+function majBoutons() {
+    app.querySelectorAll('.pA .art').forEach((c) => {
+        const x = objets().find((y) => y.id === c.dataset.item), bt = c.querySelector('.art-btn');
+        if (!x || x.bientot) return;
+        if (bt) bt.outerHTML = boutonArt(x); else c.querySelector('.art-vis').insertAdjacentHTML('beforeend', boutonArt(x));
+    });
+}
 
-        if (typeof TITRES_CATALOGUE === 'undefined' || typeof RARETES === 'undefined') {
-            document.getElementById('grille').innerHTML =
-                '<p class="b-vide">Le catalogue n’a pas chargé. Recharge la page&nbsp;; si ça recommence, ' +
-                'c’est <code>/titres.js</code> qui ne répond pas.</p>';
+// ════════════════════════════════════════════════════════════════
+// LES SONS — synthetises, courts. ⚠️ Ils suivent la sourdine du jeu (`sm-son`).
+// ════════════════════════════════════════════════════════════════
+const Bruit = { ctx: null, dernier: 0 };
+function ac() { if (!Bruit.ctx) Bruit.ctx = new AudioContext(); if (Bruit.ctx.state === 'suspended') Bruit.ctx.resume(); return Bruit.ctx; }
+function ton(f1, f2, dur, type, gain, delai = 0) {
+    const c = ac(), t = c.currentTime + delai, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
+}
+function souffle(dur, freq, gain, delai = 0, q = 1) {
+    const c = ac(), t = c.currentTime + delai, n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf; fl.type = 'bandpass'; fl.frequency.value = freq; fl.Q.value = q; g.gain.value = gain;
+    src.connect(fl).connect(g).connect(c.destination); src.start(t);
+}
+const SONS = {
+    survol:  () => ton(2600, null, .028, 'sine', .018),
+    choisir: () => ton(880, 1320, .06, 'triangle', .05),
+    onglet:  () => { souffle(.09, 2200, .09, 0, .7); ton(560, 840, .07, 'sine', .04, .015); },
+    acheter: () => { souffle(.07, 260, .5, 0, .6); ton(120, 50, .2, 'sine', .4); ton(1568, null, .7, 'sine', .07, .09); ton(2093, null, .8, 'sine', .055, .15); ton(3136, null, .9, 'sine', .03, .21); },
+    refus:   () => { ton(196, 140, .18, 'square', .03); ton(185, 130, .2, 'sine', .08); },
+    equiper: () => { ton(988, null, .09, 'triangle', .05); ton(1480, null, .14, 'triangle', .05, .07); },
+    theme:   () => { souffle(.32, 700, .07, 0, .4); ton(330, 660, .25, 'sine', .025); },
+};
+function jouer(nom) {
+    if (localStorage.getItem('sm-son') === '0') return;
+    const t = performance.now(); if (nom === 'survol' && t - Bruit.dernier < 45) return; Bruit.dernier = t;
+    try { SONS[nom](); } catch (e) {}
+}
+
+let toastT = 0;
+function dire(texte, mal) {
+    const t = document.getElementById('toast');
+    t.textContent = texte; t.classList.toggle('mal', !!mal); t.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200);
+}
+
+// ════════════════════════════════════════════════════════════════
+// LE SERVEUR
+// ════════════════════════════════════════════════════════════════
+async function chargerMoi() {
+    try {
+        const cfg = await (await fetch('/api/auth-config')).json();
+        if (cfg && cfg.actif) {
+            const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/+esm');
+            const sb = createClient(cfg.url, cfg.cle);
+            const { data } = await sb.auth.getSession();
+            if (data && data.session) etat.jeton = data.session.access_token;
         }
+    } catch (e) { /* CDN injoignable : la boutique reste consultable */ }
+    try {
+        const p = await (await fetch('/api/boutique/moi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton: etat.jeton }) })).json();
+        etat.connecte = !!p.connecte;
+        etat.pseudo = p.pseudo || null;
+        // Visiteur : Naruto plutôt que la silhouette (Adem, 13 déc. 2026).
+        etat.avatar = etat.connecte ? (p.avatar || 'novice.png') : 'naruto.webp';
+        etat.xp = p.xp || 0;
+        etat.rubis = p.rubis || 0;
+        etat.titres = Array.isArray(p.titres) ? p.titres : [];
+        etat.porte = { prefixe: p.prefixe || null, suffixe: p.suffixe || null };
+        etat.cosOk = !p.connecte || !!p.cosmetiques;
+        etat.cos = C.normaliserCosmetiques(p.cosmetiques);
+    } catch (e) { /* on reste en visiteur */ }
+}
+async function appeler(route, corps) {
+    const r = await fetch(route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton: etat.jeton, ...corps }) });
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
+    return j;
+}
+// L accueil, au-dessus, se met a jour sans recharger : solde, fond, cadre.
+function prevenir(extra) {
+    try { window.parent.postMessage({ sm: 'boutique', rubis: etat.rubis, cosmetiques: etat.cos, ...extra }, location.origin); } catch (e) {}
+}
 
-        const RAR = {};
-        if (typeof RARETES !== 'undefined') for (const r of RARETES) RAR[r.id] = r;
-        // Du plus rare au plus commun : `RARETES` est rangee dans l autre sens
-        // dans titres.js, parce que c est l ordre dans lequel on la LIT. Ici
-        // c est une vitrine, on ouvre par le haut.
-        const PAR_RARETE = typeof RARETES === 'undefined' ? [] : [...RARETES].reverse();
-        const RANG_RARETE = {};
-        PAR_RARETE.forEach((r, i) => { RANG_RARETE[r.id] = i; });
+function acheterEnScene(o, avant) {
+    const carte = app.querySelector(`.pA .art[data-item="${o.id}"]`);
+    if (carte) {
+        const meta = carte.querySelector('.meta'), prix = meta && meta.lastElementChild;
+        if (prix) prix.outerHTML = '<span class="acquis">✓ Possédé</span>';
+        if (!carte.querySelector('.sceau')) carte.querySelector('.art-vis').insertAdjacentHTML('afterend', '<span class="sceau">✓</span>');
+        carte.insertAdjacentHTML('beforeend', '<span class="flash"></span>');
+        carte.classList.remove('achete'); void carte.offsetWidth; carte.classList.add('achete');
+        setTimeout(() => { carte.classList.remove('achete'); const fl = carte.querySelector('.flash'); if (fl) fl.remove(); }, 950);
+        const b = carte.getBoundingClientRect(), boom = document.createElement('div');
+        boom.className = 'boom'; boom.style.left = (b.left + b.width / 2) + 'px'; boom.style.top = (b.top + b.height * .42) + 'px';
+        boom.style.setProperty('--rc', couleur(o.rarete));
+        let h = '<span class="onde"></span><span class="onde"></span>';
+        for (let k = 0; k < 18; k++) h += `<i style="--a:${Math.round(k * 20 + Math.random() * 14)}deg;--d:${Math.round(70 + Math.random() * 70)}px;animation-delay:${Math.round(Math.random() * 60)}ms"></i>`;
+        boom.innerHTML = h; document.body.appendChild(boom); setTimeout(() => boom.remove(), 1100);
+    }
+    etat.survol = null; majApercu();
+    const a = app.querySelector('.pA .apercu'); if (a) { a.classList.remove('achat'); void a.offsetWidth; a.classList.add('achat'); }
+    majBoutons();
+    // Le solde descend, il ne saute pas
+    const so = app.querySelector('.pA .solde'), rbEl = so && so.querySelector('.rb');
+    if (rbEl) {
+        so.classList.remove('baisse'); void so.offsetWidth; so.classList.add('baisse');
+        const t0 = performance.now(), img = '<img src="/smoney.webp" alt="">', apres = etat.rubis;
+        const pas = (t) => { const k = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - k, 3);
+            rbEl.innerHTML = img + fmt(Math.round(avant - (avant - apres) * e)); if (k < 1) requestAnimationFrame(pas); };
+        requestAnimationFrame(pas);
+    }
+}
 
-        // ⚠️ « Titre 1 » et « Titre 2 » A L ECRAN, `prefixe` / `suffixe` EN
-        // BASE. Les identifiants du catalogue ne bougent pas : ils sont ecrits
-        // sur les lignes des comptes, et les renommer ferait perdre leur titre
-        // a tout le monde.
-        const NOM_SLOT = { prefixe: 'Titre 1', suffixe: 'Titre 2' };
-
-        // ⚠️ `prix !== null` AUTANT que `source === 'boutique'` : un titre sans
-        // rarete attribuee garde `prix: null`, et « pas encore en vente » ne
-        // doit pas s afficher a 0 rubis.
-        const EN_VENTE = (typeof TITRES_CATALOGUE === 'undefined' ? [] : TITRES_CATALOGUE)
-            .filter((t) => t.source === 'boutique' && t.prix !== null)
-            .sort((a, b) => (RANG_RARETE[a.rarete] - RANG_RARETE[b.rarete])
-                || (a.type === b.type ? 0 : a.type === 'prefixe' ? -1 : 1)
-                || a.nom.localeCompare(b.nom, 'fr'));
-
-        const etat = {
-            connecte: false,
-            pseudo: null,
-            avatar: 'novice.png',
-            xp: 0,
-            rubis: 0,
-            titres: [],
-            prefixe: null,
-            suffixe: null,
-            // ⚠️ L ONGLET D ARRIVEE EST LE MYTHIQUE : quatre grandes cartes
-            // font une vitrine, « Tout » en ferait un inventaire de
-            // soixante-cinq qu il faudrait derouler.
-            rarete: 'mythique',
-            slot: 'tout',
-            choisi: null,
-            survole: null,
-            confirme: false,
-            jeton: null,
-            achatEnCours: false,
-        };
-
-        const $ = (id) => document.getElementById(id);
-        const nombre = (n) => Number(n || 0).toLocaleString('fr-FR');
-        const possede = (id) => etat.titres.includes(id);
-        const echapper = (s) => String(s).replace(/[&<>"']/g, (c) =>
-            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        // Le survol l emporte sur le choix : c est l intention du moment.
-        const enVedette = () => etat.survole || etat.choisi;
-        const filtre = (t) => (etat.rarete === 'tout' || t.rarete === etat.rarete)
-                           && (etat.slot === 'tout' || t.type === etat.slot);
-
-        // ── 🔑 LA CONNEXION ──────────────────────────────────────────
-        // ⚠️ La boutique ne CONNECTE personne : on se connecte sur l accueil,
-        // la session suit.
-        async function chargerMoi() {
-            try {
-                const cfg = await (await fetch('/api/auth-config')).json();
-                if (cfg && cfg.actif) {
-                    const { createClient } = await import(
-                        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/+esm');
-                    const sb = createClient(cfg.url, cfg.cle);
-                    const { data } = await sb.auth.getSession();
-                    if (data && data.session) etat.jeton = data.session.access_token;
-                }
-            } catch (e) { /* CDN injoignable : la boutique reste consultable */ }
-
-            try {
-                const r = await fetch('/api/boutique/moi', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ jeton: etat.jeton }),
-                });
-                const p = await r.json();
-                etat.connecte = !!p.connecte;
-                etat.pseudo = p.pseudo || null;
-                etat.avatar = p.avatar || 'novice.png';
-                etat.xp = p.xp || 0;
-                etat.rubis = p.rubis || 0;
-                etat.titres = Array.isArray(p.titres) ? p.titres : [];
-                etat.prefixe = p.prefixe || null;
-                etat.suffixe = p.suffixe || null;
-            } catch (e) { /* on reste en visiteur */ }
+async function acheter(o) {
+    if (!etat.connecte) { jouer('refus'); dire('Connecte-toi depuis l’accueil pour acheter.', true); return; }
+    if (etat.rayon !== 'titres' && !etat.cosOk) { jouer('refus'); dire('Ce rayon ouvre bientôt.', true); return; }
+    if (etat.occupe) return; etat.occupe = true;
+    const r = etat.rayon, avant = etat.rubis;
+    try {
+        if (r === 'titres') {
+            const j = await appeler('/api/boutique/acheter', { titre: o.id });
+            etat.rubis = j.rubis; etat.titres = j.titres;
+            // ⚠️ Un titre achete se PORTE aussitot : paye sans se voir, on croirait le clic perdu.
+            try { const p = await appeler('/api/boutique/equiper', { rayon: 'titres', id: o.id, place: o.slot }); etat.porte = { prefixe: p.prefixe, suffixe: p.suffixe }; } catch (e) {}
+        } else {
+            const j = await appeler('/api/boutique/acheter', { rayon: r, id: o.id });
+            etat.rubis = j.rubis; etat.cos = C.normaliserCosmetiques(j.cosmetiques);
+            if (r === 'fonds') localStorage.setItem(FOND_CLEF, o.id);
         }
-
-        // ── 💰 L ACHAT ───────────────────────────────────────────────
-        async function acheter(t) {
-            // ⚠️ UN SEUL ACHAT A LA FOIS. Le serveur rattrape les requetes qui
-            // se croisent (l ecriture y est conditionnelle), mais autant ne pas
-            // les envoyer.
-            if (etat.achatEnCours) return;
-            etat.achatEnCours = true;
-            dessinerComptoir();
-            try {
-                const r = await fetch('/api/boutique/acheter', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ jeton: etat.jeton, titre: t.id }),
-                });
-                const d = await r.json();
-                if (!r.ok) { flash(d.error || 'L’achat a échoué.', true); return; }
-                etat.rubis = d.rubis;
-                etat.titres = d.titres;
-                flash('<b>' + echapper(t.nom) + '</b> est à toi.&nbsp; −' + nombre(d.depense), false, true);
-            } catch (e) {
-                flash('Le serveur n’a pas répondu. Réessaie.', true);
-            } finally {
-                etat.achatEnCours = false;
-                etat.confirme = false;
-                dessiner();
-            }
+        etat.sel[r] = o.id; jouer('acheter');
+        app.querySelectorAll('.pA .art').forEach((x) => x.classList.toggle('sel', x.dataset.item === o.id));
+        acheterEnScene(o, avant);
+        prevenir(r === 'fonds' ? { fond: o.id } : {});
+    } catch (e) { jouer('refus'); dire(e.message, true); }
+    etat.occupe = false;
+}
+async function equiper(o) {
+    const r = etat.rayon;
+    if (r === 'fonds') {
+        // Le fond se pose sur CET appareil, comme dans les preferences de l accueil.
+        localStorage.setItem(FOND_CLEF, o.id); etat.sel[r] = o.id; jouer('equiper'); rendre(); prevenir({ fond: o.id }); return;
+    }
+    if (!etat.connecte) { jouer('refus'); dire('Connecte-toi depuis l’accueil pour équiper.', true); return; }
+    if (etat.occupe) return; etat.occupe = true;
+    try {
+        if (r === 'titres') {
+            const p = await appeler('/api/boutique/equiper', { rayon: 'titres', id: o.id, place: o.slot });
+            etat.porte = { prefixe: p.prefixe, suffixe: p.suffixe };
+        } else {
+            const j = await appeler('/api/boutique/equiper', { rayon: r, id: o.id });
+            etat.cos = C.normaliserCosmetiques(j.cosmetiques);
         }
+        etat.sel[r] = o.id; jouer('equiper'); rendre(); prevenir();
+    } catch (e) { jouer('refus'); dire(e.message, true); }
+    etat.occupe = false;
+}
 
-        let minuteurFlash = null;
-        // ⚠️ `gemme` plutot que le mot « rubis » : la regle vaut aussi ici.
-        function flash(html, erreur, gemme) {
-            const vieux = document.querySelector('.b-flash');
-            if (vieux) vieux.remove();
-            const d = document.createElement('div');
-            d.className = 'b-flash' + (erreur ? ' erreur' : '');
-            d.setAttribute('role', erreur ? 'alert' : 'status');
-            d.innerHTML = '<span>' + html + '</span>'
-                + (gemme ? '<img src="/smoney.webp" alt="" draggable="false">' : '');
-            document.body.appendChild(d);
-            clearTimeout(minuteurFlash);
-            minuteurFlash = setTimeout(() => d.remove(), 5000);
+// ════════════════════════════════════════════════════════════════
+// LES GESTES
+// ════════════════════════════════════════════════════════════════
+const auDoigt = window.matchMedia('(hover: none)').matches;
+app.addEventListener('mouseover', (ev) => {
+    if (auDoigt) return;
+    const it = ev.target.closest('.grille [data-item]');
+    const id = it && !it.classList.contains('bientot') ? it.dataset.item : null;
+    if (id === etat.survol) return;
+    if (!id && ev.target.closest('.apercu')) return;
+    etat.survol = id; majApercu(); if (id) jouer('survol');
+});
+app.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-rayon],[data-item],[data-slot],[data-act]');
+    if (!b) return;
+    if (b.dataset.act === '') { jouer('refus'); return; }
+    if (b.dataset.rayon) { if (b.dataset.rayon === etat.rayon) return; jouer('onglet'); etat.rayon = b.dataset.rayon; etat.survol = null; etat.entree = 'grille'; }
+    else if (b.dataset.slot) { if (b.dataset.slot === etat.slot) return; jouer('onglet'); etat.slot = b.dataset.slot; etat.sel.titres = null; etat.survol = null; etat.entree = 'grille'; }
+    else if (b.dataset.act === 'theme') {
+        etat.nuit = !etat.nuit; jouer('theme');
+        try { localStorage.setItem('sm-boutique-theme', etat.nuit ? 'nuit' : 'jour'); } catch (e) {}
+        const p = app.querySelector('.pA'); p.classList.add('fondu'); p.classList.toggle('nuit', etat.nuit); b.textContent = etat.nuit ? '☀' : '☾';
+        setTimeout(() => p.classList.remove('fondu'), 600); return;
+    }
+    else if (b.dataset.act === 'acheter') { const o = objets().find((x) => x.id === b.dataset.id); if (o) acheter(o); return; }
+    else if (b.dataset.act === 'equiper') { const o = objets().find((x) => x.id === b.dataset.id); if (o) equiper(o); return; }
+    else if (b.dataset.item) {
+        if (b.classList.contains('bientot')) return;
+        etat.sel[etat.rayon] = b.dataset.item; jouer('choisir');
+        app.querySelectorAll('.pA .art').forEach((x) => x.classList.toggle('sel', x.dataset.item === b.dataset.item));
+        if (etat.survol !== b.dataset.item) { etat.survol = null; majApercu(); }
+        return;
+    }
+    rendre();
+});
+window.addEventListener('resize', () => {
+    const on = app.querySelector('.pA .rayons .on'), cur = app.querySelector('.pA .curseur');
+    if (on && cur) { etat.curL = on.offsetLeft; etat.curW = on.offsetWidth; cur.style.left = etat.curL + 'px'; cur.style.width = etat.curW + 'px'; }
+});
+
+// La meche de l apercu brule en 6 s puis repart : noire, orange, rouge, comme bpEtatBombe
+// (orange a 5 s, rouge a 2 s, ramenes a cette duree). La flamme suit le bout, comme bpLancerBoucle.
+const CYCLE = 6000, t0Cycle = performance.now();
+(function brule(now) {
+    const bb = app.querySelector('.pA .scene.cycle .bb');
+    if (bb) {
+        const k = ((now - t0Cycle) % CYCLE) / CYCLE, reste = (1 - k) * 8;
+        const cls = reste <= 2 ? 'critique' : reste <= 5 ? 'chaud' : '';
+        if ((bb.dataset.e || '') !== cls) { bb.classList.remove('chaud', 'critique'); if (cls) bb.classList.add(cls); bb.dataset.e = cls; }
+        const mm = bb.querySelector('.mm'), fl = bb.querySelector('.flamme');
+        if (mm && fl) {
+            const len = mm.getTotalLength(), L = len * (.06 + .94 * (1 - k));
+            mm.style.strokeDasharray = L + ' ' + (len + 20);
+            const q = mm.getPointAtLength(L); fl.setAttribute('transform', 'translate(' + q.x.toFixed(2) + ' ' + q.y.toFixed(2) + ')');
         }
+    }
+    requestAnimationFrame(brule);
+})(performance.now());
 
-        // ── 👤 LA CARTE ──────────────────────────────────────────────
-        function dessinerCarte() {
-            const t = enVedette();
+// Rouverte depuis l accueil : on relit le solde (une partie a pu en rapporter).
+window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.sm !== 'rafraichir') return;
+    chargerMoi().then(() => { rendre(); if (window.smPagePrete) window.smPagePrete(); });
+});
 
-            // Le rang, deduit de l xp — jamais invente ici.
-            let rang = { nom: 'Invité', couleur: '#6e6880' };
-            if (etat.connecte && typeof titrePourNiveau === 'function') {
-                rang = titrePourNiveau(niveauPourXp(etat.xp));
-            }
-            $('carte').style.setProperty('--rang', rang.couleur);
-            $('carteRang').textContent = rang.nom;
-            $('cartePseudo').textContent = etat.pseudo || 'Toi';
-            $('cartePortrait').src = '/' + (etat.avatar || 'novice.png');
-
-            // ⚠️ LE TITRE SE COMPOSE SUR CE QU IL PORTE DEJA : essayer un
-            // premier emplacement garde le second en place. C est la seule
-            // facon de voir qu on achete une MOITIE.
-            const nomDe = (id) => (TITRES_PAR_ID[id] ? TITRES_PAR_ID[id].nom : null);
-            let p = nomDe(etat.prefixe), s = nomDe(etat.suffixe), essai = null;
-            if (t) {
-                if (t.type === 'prefixe') { p = t.nom; essai = 'p'; }
-                else { s = t.nom; essai = 's'; }
-            }
-            const bout = (txt, e) => txt ? '<span class="' + (e ? 'essai' : 'porte') + '">' + echapper(txt) + '</span>' : '';
-            const morceaux = [bout(p, essai === 'p'), bout(s, essai === 's')].filter(Boolean);
-            const dedans = morceaux.length
-                ? '«&nbsp;' + morceaux.join(' ') + '&nbsp;»'
-                : '<span class="rien">Aucun titre porté</span>';
-
-            // ⚠️ ON REMPLACE L ELEMENT au lieu d ecrire dedans : une animation
-            // CSS ne rejoue pas quand seul le texte change.
-            const cle = (t ? t.id : '∅') + '|' + etat.prefixe + '|' + etat.suffixe;
-            if ($('carteTitre').dataset.cle !== cle) {
-                $('carteTitre').dataset.cle = cle;
-                $('carteTitre').innerHTML = '<span>' + dedans + '</span>';
-            }
-            $('carteTitre').style.setProperty('--r', t ? RAR[t.rarete].couleur : '');
-        }
-
-        // ── 🧾 LE BOUTON ─────────────────────────────────────────────
-        // ⚠️ IL NE CHANGE JAMAIS DE HAUTEUR. Il portait avant une ligne de prix
-        // au-dessus et deux phrases en dessous ; tout cela est parti, et ce qui
-        // reste doit garder sa place, sinon la colonne saute sous le curseur au
-        // moment ou l on vise.
-        function dessinerComptoir() {
-            const t = enVedette();
-            const b = $('acheter');
-            const a = $('annuler');
-            b.style.setProperty('--r', t ? RAR[t.rarete].couleur : '#FFD700');
-            b.classList.remove('confirmer', 'pauvre');
-            a.hidden = true;
-
-            if (!t) { b.disabled = true; b.textContent = 'Choisis un titre'; return; }
-            if (possede(t.id)) { b.disabled = true; b.textContent = 'Déjà à toi'; return; }
-            if (!etat.connecte) { b.disabled = true; b.textContent = 'Connecte-toi pour acheter'; return; }
-            if (etat.achatEnCours) { b.disabled = true; b.textContent = 'Achat…'; return; }
-
-            b.disabled = false;
-            if (etat.confirme && etat.choisi && etat.choisi.id === t.id) {
-                b.classList.add('confirmer');
-                b.textContent = 'Confirmer — ' + nombre(t.prix);
-                a.hidden = false;
-                return;
-            }
-            // ⚠️ Hors de portee, le bouton RESTE CLIQUABLE : c est l ardoise
-            // qui dira ce qui manque, au moment ou on le demande. Desactive, il
-            // n aurait rien explique du tout.
-            if (t.prix > etat.rubis) b.classList.add('pauvre');
-            b.textContent = 'Acheter';
-        }
-
-        $('acheter').addEventListener('click', () => {
-            const t = enVedette();
-            if (!t || possede(t.id) || !etat.connecte || etat.achatEnCours) return;
-            if (etat.confirme && etat.choisi && etat.choisi.id === t.id) { acheter(t); return; }
-            if (t.prix > etat.rubis) {
-                flash('Il te manque <b>' + nombre(t.prix - etat.rubis) + '</b>', true, true);
-                return;
-            }
-            // ⚠️ Confirmer FIGE le choix : sans ca, un coup de souris sur une
-            // autre carte pendant la confirmation aurait fait acheter autre
-            // chose que ce qu on venait de confirmer.
-            etat.choisi = t;
-            etat.survole = null;
-            etat.confirme = true;
-            dessiner();
-        });
-        $('annuler').addEventListener('click', () => { etat.confirme = false; dessiner(); });
-
-        // ── 🏷️ LES ONGLETS ET LES FILTRES ───────────────────────────
-        function dessinerOnglets() {
-            const o = $('onglets');
-            // ⚠️ L effectif compte les titres de CETTE rarete apres le filtre
-            // d emplacement : passer en « Titre 2 » doit faire tomber le
-            // compteur des onglets, sinon un onglet annonce 7 et en montre 2.
-            const n = (id) => EN_VENTE.filter((t) => t.rarete === id
-                && (etat.slot === 'tout' || t.type === etat.slot)).length;
-            const total = EN_VENTE.filter((t) => etat.slot === 'tout' || t.type === etat.slot).length;
-
-            let html = '<button class="b-onglet" type="button" role="tab" aria-selected="' + (etat.rarete === 'tout')
-                + '" data-r="tout"><span class="b-onglet-nom">Tout</span>'
-                + '<span class="b-onglet-n">' + total + '</span></button>';
-            for (const r of PAR_RARETE) {
-                html += '<button class="b-onglet" type="button" role="tab" aria-selected="' + (etat.rarete === r.id)
-                    + '" data-r="' + r.id + '" style="--r:' + r.couleur + '">'
-                    + '<i></i><span class="b-onglet-nom">' + echapper(r.nom) + '</span>'
-                    + '<span class="b-onglet-n">' + n(r.id) + '</span></button>';
-            }
-            o.innerHTML = html;
-            o.querySelectorAll('.b-onglet').forEach((b) => b.addEventListener('click', () => {
-                etat.rarete = b.dataset.r; etat.confirme = false; dessiner();
-            }));
-        }
-
-        function dessinerFiltres() {
-            const f = $('filtres');
-            const n = (p) => EN_VENTE.filter((t) => p(t)
-                && (etat.rarete === 'tout' || t.rarete === etat.rarete)).length;
-            const b = (txt, actif, compte, val) =>
-                '<button class="b-filtre" type="button" aria-pressed="' + actif + '" data-s="' + val + '">'
-                + txt + '<b>' + compte + '</b></button>';
-            f.innerHTML =
-                b('Tout', etat.slot === 'tout', n(() => true), 'tout') +
-                b(NOM_SLOT.prefixe, etat.slot === 'prefixe', n((t) => t.type === 'prefixe'), 'prefixe') +
-                b(NOM_SLOT.suffixe, etat.slot === 'suffixe', n((t) => t.type === 'suffixe'), 'suffixe');
-            f.querySelectorAll('.b-filtre').forEach((x) => x.addEventListener('click', () => {
-                etat.slot = x.dataset.s; etat.confirme = false; dessiner();
-            }));
-        }
-
-        // ── 🎨 LA GRILLE ─────────────────────────────────────────────
-        function dessinerGrille() {
-            const hote = $('grille');
-            const lot = EN_VENTE.filter(filtre);
-            hote.innerHTML = '';
-            if (!lot.length) {
-                hote.innerHTML = '<p class="b-vide">Aucun titre ne correspond à ces filtres.</p>';
-                return;
-            }
-
-            const frag = document.createDocumentFragment();
-            lot.forEach((t, i) => {
-                const aMoi = possede(t.id);
-                const pauvre = etat.connecte && !aMoi && t.prix > etat.rubis;
-                const el = document.createElement('button');
-                el.type = 'button';
-                el.className = 'b-titre' + (aMoi ? ' possede' : '') + (pauvre ? ' pauvre' : '')
-                    + (etat.choisi && etat.choisi.id === t.id ? ' choisi' : '');
-                el.style.setProperty('--r', RAR[t.rarete].couleur);
-                // ⚠️ Le retard est PLAFONNE : vingt et un crans a 22 ms font
-                // deja presque une demi-seconde avant la derniere carte.
-                el.style.setProperty('--d', Math.min(i * 22, 400) + 'ms');
-                el.innerHTML =
-                    '<span class="b-titre-haut">' +
-                    '<span class="b-titre-type">' + NOM_SLOT[t.type] + '</span>' +
-                    (aMoi ? '<svg class="b-titre-vu" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-                            'stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-                            '<path d="M20 6 9 17l-5-5"/></svg>' : '') +
-                    '</span>' +
-                    '<span class="b-titre-mot">' + echapper(t.nom) + '</span>' +
-                    '<span class="b-titre-prix"><img src="/smoney.webp" alt="">' + nombre(t.prix) + '</span>';
-
-                // ⚠️ `mouseenter` et non `mouseover` : `mouseover` se
-                // redeclenche a chaque enfant survole. `focus` double le survol
-                // au clavier — sans lui, la carte ne bougerait que pour la
-                // souris.
-                el.addEventListener('mouseenter', () => { etat.survole = t; dessinerCarte(); dessinerComptoir(); });
-                el.addEventListener('focus', () => { etat.survole = t; dessinerCarte(); dessinerComptoir(); });
-                el.addEventListener('mouseleave', () => { etat.survole = null; dessinerCarte(); dessinerComptoir(); });
-                el.addEventListener('blur', () => { etat.survole = null; dessinerCarte(); dessinerComptoir(); });
-                el.addEventListener('click', () => {
-                    const ouvre = !(etat.choisi && etat.choisi.id === t.id);
-                    etat.choisi = ouvre ? t : null;
-                    etat.survole = null;
-                    etat.confirme = false;
-                    dessiner();
-                    // ⚠️ SUR TELEPHONE SEULEMENT : sous 1 100 px la carte passe
-                    // AU-DESSUS de la grille, et taper un titre du bas mettait
-                    // a jour un apercu situe deux ecrans plus haut.
-                    if (ouvre && window.matchMedia('(max-width: 1100px)').matches) {
-                        const doux = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                        $('carte').scrollIntoView({ behavior: doux ? 'smooth' : 'auto', block: 'nearest' });
-                    }
-                });
-                frag.appendChild(el);
-            });
-            hote.appendChild(frag);
-        }
-
-        function dessiner() {
-            $('solde').hidden = !etat.connecte;
-            $('soldeNombre').textContent = nombre(etat.rubis);
-            dessinerOnglets();
-            dessinerFiltres();
-            dessinerGrille();
-            dessinerCarte();
-            dessinerComptoir();
-        }
-
-        // Échap annule la confirmation, puis le choix.
-        document.addEventListener('keydown', (e) => {
-            if (e.key !== 'Escape') return;
-            if (etat.confirme) { etat.confirme = false; dessiner(); }
-            else if (etat.choisi) { etat.choisi = null; dessiner(); }
-        });
-
-        // ⚠️ ON DESSINE AVANT D AVOIR LE PROFIL : la verification du jeton
-        // demande un aller-retour a Supabase, et attendre laisserait une page
-        // blanche une seconde.
-        dessiner();
-        chargerMoi().then(dessiner);
-    </script>
+// ⚠️ On peint TOUT DE SUITE en visiteur, puis on repeint connecte : attendre
+// Supabase laisserait la page blanche le temps d un aller-retour.
+// ⚠️ Et la page se dit PRETE des cette premiere peinture, pas apres Supabase :
+// l accueil tient sa coupe fermee jusqu a ce signal, et le CDN peut mettre
+// plusieurs secondes. Le solde arrive ensuite, sous les yeux, sans rien deplacer.
+rendre();
+requestAnimationFrame(() => requestAnimationFrame(() => { if (window.smPagePrete) window.smPagePrete(); }));
+chargerMoi().then(rendre);
+</script>
 </body>
-
 </html>

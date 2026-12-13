@@ -482,10 +482,13 @@ function etatNeuf() {
         // chaque duel, et survivrait dix duels sans être là.
         chrono: true,
         vies: 2,                     // Survie : 1, 2 ou 3 — 2 par défaut (Adem, 10 déc. 2026)
-        // Survie : montrer QUI va où. Éteint, on montre des jetons anonymes
-        // et le compte de chaque camp — la pression du groupe reste, sans
-        // pouvoir suivre une personne.
-        avatars: true,
+        // 🏃 Survie : la foule BOUGE-T-ELLE pendant le duel ? (Adem, 13 déc.
+        // 2026 — remplace « Avatars », dont les jetons anonymes ne servaient
+        // à rien : sans pseudo, on ne sait de toute façon pas qui est
+        // derrière un avatar.) Oui : chacun court vers son camp en votant.
+        // Non : tout le monde reste dans la horde, et le camp de chacun ne
+        // part qu'AVEC LE VERDICT — tous s'élancent en même temps.
+        mouvement: true,
         joueurs: {},
         commun: null,
     };
@@ -499,7 +502,7 @@ const REGLAGES = {
     communs: [true, false],
     chrono: [true, false],
     vies: [1, 2, 3],
-    avatars: [true, false],
+    mouvement: [true, false],
 };
 const DUREE_CHRONO = 8000;
 // ⏱️ EN SURVIE LE CHRONO EST TOUJOURS LÀ (Adem, 10 déc. 2026) : sans lui, un
@@ -822,23 +825,21 @@ function creerModule(deps) {
         const c = etat.commun;
         if (etat.mode !== 'survie' || !c) return [];
         if (!toutes && c.n > VOTES_EN_DIRECT_JUSQUA) return [];
+        // 🏃 Mouvement éteint : AUCUN camp ne sort avant la révélation — pas
+        // même à qui rafraîchit, sinon l'onglet réseau dirait où va chacun.
+        if (!toutes && etat.mouvement === false && !c.revele) return [];
         return enLice(etat).filter(([, j]) => j.choix)
-            .map(([pid, j]) => (etat.avatars ? { playerId: pid, cote: j.choix } : { cote: j.choix }));
+            .map(([pid, j]) => ({ playerId: pid, cote: j.choix }));
     }
 
     // 👥 LA FOULE (Survie) : qui est encore en lice, pour que chaque écran
-    // dessine la horde au pied des cartes. Avatars allumés, chacun avec ses
-    // vies (la fissure de son avatar en dépend) ; éteints, un simple
-    // NOMBRE — sinon l'onglet réseau dirait qui est qui, ce que le réglage
-    // existe précisément pour taire. Rien passé le 50e duel : c'est là que
-    // les votes en direct s'arrêtent, la horde s'en va avec eux.
+    // dessine la horde au pied des cartes, chacun avec ses vies (la fissure
+    // de son avatar en dépend). Rien passé le 50e duel : c'est là que les
+    // votes en direct s'arrêtent, la horde s'en va avec eux.
     function foulePour(etat) {
         const c = etat.commun;
         if (etat.mode !== 'survie' || !c || c.n > VOTES_EN_DIRECT_JUSQUA) return null;
-        const lice = enLice(etat);
-        return etat.avatars
-            ? { gens: lice.map(([pid, j]) => ({ playerId: pid, vies: j.vies })) }
-            : { anonymes: lice.length };
+        return { gens: enLice(etat).map(([pid, j]) => ({ playerId: pid, vies: j.vies })) };
     }
 
     // 🗳️ « 3/8 ONT CHOISI » (Marathon, Adem 10 déc. 2026). Le NOMBRE
@@ -926,10 +927,10 @@ function creerModule(deps) {
         j.choix = cote;
         j.choixA = Date.now();
         // 👥 En Survie, on voit les autres choisir — c'est tout le mode.
-        // ⚠️ Avatars éteints : le camp part SANS `playerId`, sinon il
-        // suffirait d'ouvrir l'onglet réseau pour suivre quelqu'un.
-        if (etat.mode === 'survie' && c.n <= VOTES_EN_DIRECT_JUSQUA) {
-            diffuser(gameState, 'clash-vote', etat.avatars ? { playerId, cote } : { cote });
+        // ⚠️ Mouvement éteint : RIEN ne part avant le verdict, qui porte
+        // tous les camps d'un coup — sinon l'onglet réseau les dirait.
+        if (etat.mode === 'survie' && c.n <= VOTES_EN_DIRECT_JUSQUA && etat.mouvement !== false) {
+            diffuser(gameState, 'clash-vote', { playerId, cote });
         }
         const compte = compteVotes(etat);
         if (compte) diffuser(gameState, 'clash-compte', compte);
@@ -1006,15 +1007,16 @@ function creerModule(deps) {
         // `jouaient`, qui est la photo d'avant.
         if (survie) {
             commun.votes = jouaient.filter(([, j]) => j.choix)
-                .map(([pid, j]) => (etat.avatars ? { playerId: pid, cote: j.choix } : { cote: j.choix }));
+                .map(([pid, j]) => ({ playerId: pid, cote: j.choix }));
+            // 🏃 Mouvement éteint : c'est ce verdict qui fait courir la foule.
+            commun.ruee = etat.mouvement === false;
             // 💥 LA CHUTE : ce que chacun a encaissé à ce duel — y compris
             // ceux qui n'ont PAS choisi (`cote: null`), qui perdent comme
             // les autres. La foule s'en sert pour fissurer ou briser les
-            // avatars au moment où la carte casse. Même règle que la foule :
-            // sans avatars, pas d'identifiant.
+            // avatars au moment où la carte casse.
             if (c.n <= VOTES_EN_DIRECT_JUSQUA) {
                 commun.chute = jouaient.map(([pid, j]) => ({
-                    ...(etat.avatars ? { playerId: pid } : {}),
+                    playerId: pid,
                     cote: j.choix || null, vies: j.vies, elimine: !!j.elimine,
                     // A-t-il perdu une vie À CE DUEL ? Ni la grâce, ni une bonne
                     // réponse : sans ce drapeau, un écran anonyme ne saurait pas
@@ -1122,7 +1124,7 @@ function creerModule(deps) {
             chrono: avecChrono(etat),
             dureeChrono: DUREE_CHRONO,
             vies: survie ? etat.vies : 0,
-            avatars: survie ? etat.avatars !== false : true,
+            mouvement: etat.mouvement !== false,
         };
     }
 

@@ -424,6 +424,9 @@ const CHARACTER_VARIANTS = {
         // titre. GT et Super, eux, restent a part : ce sont de vraies suites.
         ["DRAGON BALL" , "DB" , "DRAGONBALL", "DRAGON BALL Z" , "DBZ" , "DRAGONBALL Z"],
         ["DBGT" , "DRAGONBALL GT" , "DRAGON BALL GT"],
+        // BTOOOM! a trois O, et personne ne les compte. Le correcteur ne peut
+        // pas rattraper « BTOOM » : BLOOM est aussi a une lettre, donc ambigu.
+        ["BTOOOM", "BTOOM"],
         ["DEMAIN LES OISEAUX" , "CHOJIN TAIKEI"],
         // ⚠️ « DBS » appartient a ce groupe, et il y manquait : il est dans la
         // banque mais n etait cite dans AUCUN groupe, donc il ne bloquait que
@@ -713,6 +716,8 @@ const CHARACTER_VARIANTS = {
         // « ZERO TWO » et « 002 » n en partagent aucun. Sans ce groupe, les
         // deux se repondraient dans la meme manche.
         ["ZERO TWO", "002"],
+        // Magi : la faute la plus courante, groupée pour ne pas citer les deux.
+        ["ALADDIN", "ALLADIN"],
         ["GOKU", "SON GOKU" , "KAKAROT" , "SONGOKU"],
         ["SAILOR MOON", "USAGI"],
         ["SHOYO"  , "HINATA"],

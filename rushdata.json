@@ -1926,7 +1926,8 @@
       "anime": "Attack on Titan",
       "img": "hange.webp",
       "alias": [
-        "hanje"
+        "hanje",
+        "hansi"
       ]
     },
     {
@@ -3644,7 +3645,9 @@
       "alias": [
         "Mr Satan",
         "Mister Satan",
-        "Hercule"
+        "Hercule",
+        "Mr Hercule",
+        "Mister Hercule"
       ]
     },
     {
@@ -4425,7 +4428,7 @@
     {
       "id": "rintaro",
       "nom": "Rintaro",
-      "anime": "Bloom Into You",
+      "anime": "Kaoru Hana wa Rin to Saku",
       "img": "rintaro.webp",
       "alias": [],
       "filtres": ["romance"],
@@ -4434,7 +4437,7 @@
     {
       "id": "waguri",
       "nom": "Waguri",
-      "anime": "Bloom Into You",
+      "anime": "Kaoru Hana wa Rin to Saku",
       "img": "waguri.webp",
       "alias": ["Kaoruko"],
       "filtres": ["romance"],
@@ -6236,7 +6239,7 @@
       "nom": "Yami Bakura",
       "anime": "Yugioh",
       "img": "yamibakura.webp",
-      "alias": ["Bakuro"]
+      "alias": ["Bakura"]
     },
     {
       "id": "ikumi",
@@ -6601,6 +6604,717 @@
       "anime": "Fate",
       "img": "astolfo.webp",
       "alias": []
+    },
+    {
+      "id": "megumi-katou",
+      "nom": "Megumi",
+      "anime": "Saekano",
+      "img": "megumi-katou.webp",
+      "alias": ["Katou", "Kato"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "inaba",
+      "nom": "Inaba",
+      "anime": "Kokoro Connect",
+      "img": "inaba.webp",
+      "alias": ["Himeko"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "keima",
+      "nom": "Keima",
+      "anime": "The World God Only Knows",
+      "img": "keima.webp",
+      "alias": ["Katsuragi"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "zero-kiryu",
+      "nom": "Zero",
+      "anime": "Vampire Knight",
+      "img": "zero-kiryu.webp",
+      "alias": ["Kiryuu", "Kiryu"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "kuroneko",
+      "nom": "Kuroneko",
+      "anime": "Oreimo",
+      "img": "kuroneko.webp",
+      "alias": ["Ruri", "Gokou", "Goko"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "takagi",
+      "nom": "Takagi",
+      "anime": "Takagi-san",
+      "img": "takagi.webp",
+      "alias": [],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "menma",
+      "nom": "Menma",
+      "anime": "Anohana",
+      "img": "menma.webp",
+      "alias": ["Meiko", "Honma"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "mafuyu",
+      "nom": "Mafuyu",
+      "anime": "Given",
+      "img": "mafuyu.webp",
+      "alias": ["Satou", "Sato"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "mahiru",
+      "nom": "Mahiru",
+      "anime": "The Angel Next Door",
+      "img": "mahiru.webp",
+      "alias": ["Shiina", "Shina"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "kaname",
+      "nom": "Kaname",
+      "anime": "Vampire Knight",
+      "img": "kaname.webp",
+      "alias": ["Kuran"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "chise",
+      "nom": "Chise",
+      "anime": "The Ancient Magus' Bride",
+      "img": "chise.webp",
+      "alias": ["Hatori"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "kirino",
+      "nom": "Kirino",
+      "anime": "Oreimo",
+      "img": "kirino.webp",
+      "alias": ["Kousaka", "Kosaka"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "hirotaka",
+      "nom": "Hirotaka",
+      "anime": "Wotakoi",
+      "img": "hirotaka.webp",
+      "alias": ["Nifuji"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "haru-yoshida",
+      "nom": "Haru",
+      "anime": "My Little Monster",
+      "img": "haru-yoshida.webp",
+      "alias": ["Yoshida"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "shikimori",
+      "nom": "Shikimori",
+      "anime": "Shikimori's Not Just a Cutie",
+      "img": "shikimori.webp",
+      "alias": ["Miyako"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "kotomi",
+      "nom": "Kotomi",
+      "anime": "Clannad",
+      "img": "kotomi.webp",
+      "alias": ["Ichinose"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "rei-hino",
+      "nom": "Rei",
+      "anime": "Sailor Moon",
+      "img": "rei-hino.webp",
+      "alias": ["Hino", "Sailor Mars"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "yuzu",
+      "nom": "Yuzu",
+      "anime": "Citrus",
+      "img": "yuzu.webp",
+      "alias": ["Aihara"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "yuki-yoshikawa",
+      "nom": "Yuki",
+      "anime": "Horimiya",
+      "img": "yuki-yoshikawa.webp",
+      "alias": ["Yoshikawa"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "shizuku-mizutani",
+      "nom": "Shizuku",
+      "anime": "My Little Monster",
+      "img": "shizuku-mizutani.webp",
+      "alias": ["Mizutani"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "yuuki-cross",
+      "nom": "Yuuki",
+      "anime": "Vampire Knight",
+      "img": "yuuki-cross.webp",
+      "alias": ["Yuki", "Cross"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "jinta",
+      "nom": "Jinta",
+      "anime": "Anohana",
+      "img": "jinta.webp",
+      "alias": ["Jintan", "Yadomi"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "juliet",
+      "nom": "Juliet",
+      "anime": "Boarding School Juliet",
+      "img": "juliet.webp",
+      "alias": ["Persia"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "akito-yamada",
+      "nom": "Yamada",
+      "anime": "Yamada-kun Lv999",
+      "img": "akito-yamada.webp",
+      "alias": ["Akito"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "ami-mizuno",
+      "nom": "Ami",
+      "anime": "Sailor Moon",
+      "img": "ami-mizuno.webp",
+      "alias": ["Mizuno", "Sailor Mercury"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "ichikawa",
+      "nom": "Ichikawa",
+      "anime": "The Dangers in My Heart",
+      "img": "ichikawa.webp",
+      "alias": ["Kyoutarou", "Kyoutaro", "Kyotaro"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "hanako-koyanagi",
+      "nom": "Hanako",
+      "anime": "Wotakoi",
+      "img": "hanako-koyanagi.webp",
+      "alias": ["Koyanagi"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "miwako",
+      "nom": "Miwako",
+      "anime": "Paradise Kiss",
+      "img": "miwako.webp",
+      "alias": ["Sakurada"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "haruki-shiga",
+      "nom": "Haruki",
+      "anime": "I Want to Eat Your Pancreas",
+      "img": "haruki-shiga.webp",
+      "alias": ["Shiga"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "josee",
+      "nom": "Josee",
+      "anime": "Josee, the Tiger and the Fish",
+      "img": "josee.webp",
+      "alias": ["Jose"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "hina-amano",
+      "nom": "Hina",
+      "anime": "Weathering with You",
+      "img": "hina-amano.webp",
+      "alias": ["Amano"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "anzu",
+      "nom": "Anzu",
+      "anime": "Romantic Killer",
+      "img": "anzu.webp",
+      "alias": ["Hoshino"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "komachi",
+      "nom": "Komachi",
+      "anime": "Oregairu",
+      "img": "komachi.webp",
+      "alias": [],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "haruka-morishima",
+      "nom": "Haruka",
+      "anime": "Amagami SS",
+      "img": "haruka-morishima.webp",
+      "alias": ["Morishima"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "nishikata",
+      "nom": "Nishikata",
+      "anime": "Takagi-san",
+      "img": "nishikata.webp",
+      "alias": [],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "chitose",
+      "nom": "Chitose",
+      "anime": "Chitose Is in the Ramune Bottle",
+      "img": "chitose.webp",
+      "alias": ["Saku"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "yuuko-hiiragi",
+      "nom": "Yuuko",
+      "anime": "Chitose Is in the Ramune Bottle",
+      "img": "yuuko-hiiragi.webp",
+      "alias": ["Yuko", "Hiiragi"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "benedict",
+      "nom": "Benedict",
+      "anime": "Violet Evergarden",
+      "img": "benedict.webp",
+      "alias": ["Blue"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "isaki",
+      "nom": "Isaki",
+      "anime": "Insomniacs After School",
+      "img": "isaki.webp",
+      "alias": ["Magari"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "arata",
+      "nom": "Arata",
+      "anime": "ReLIFE",
+      "img": "arata.webp",
+      "alias": ["Kaizaki"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "jirou-horikoshi",
+      "nom": "Jirou",
+      "anime": "The Wind Rises",
+      "img": "jirou-horikoshi.webp",
+      "alias": ["Jiro", "Horikoshi"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "mitsumi",
+      "nom": "Mitsumi",
+      "anime": "Skip and Loafer",
+      "img": "mitsumi.webp",
+      "alias": ["Iwakura"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "yuu-koito",
+      "nom": "Yuu",
+      "anime": "Bloom Into You",
+      "img": "yuu-koito.webp",
+      "alias": ["Yu", "Koito"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "touko",
+      "nom": "Touko",
+      "anime": "Bloom Into You",
+      "img": "touko.webp",
+      "alias": ["Toko", "Nanami"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "ajisai",
+      "nom": "Ajisai",
+      "anime": "Watanare",
+      "img": "ajisai.webp",
+      "alias": ["Sena"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "renako",
+      "nom": "Renako",
+      "anime": "Watanare",
+      "img": "renako.webp",
+      "alias": ["Amaori"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "takeo",
+      "nom": "Takeo",
+      "anime": "My Love Story!!",
+      "img": "takeo.webp",
+      "alias": ["Gouda", "Goda"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "sunakawa",
+      "nom": "Sunakawa",
+      "anime": "My Love Story!!",
+      "img": "sunakawa.webp",
+      "alias": ["Makoto", "Suna"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "tsukasa-yuzaki",
+      "nom": "Tsukasa",
+      "anime": "Tonikaku Kawaii",
+      "img": "tsukasa-tonikaku-k.webp",
+      "alias": [],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "nasa",
+      "nom": "Nasa",
+      "anime": "Tonikaku Kawaii",
+      "img": "nasa.webp",
+      "alias": ["Yuzaki"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "banri",
+      "nom": "Banri",
+      "anime": "Golden Time",
+      "img": "banri.webp",
+      "alias": ["Tada"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "nana-golden",
+      "nom": "Nana",
+      "anime": "Golden Time",
+      "img": "nana-golden.webp",
+      "alias": ["Nana-senpai"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "riri",
+      "nom": "Riri",
+      "anime": "Romantic Killer",
+      "img": "riri.webp",
+      "alias": [],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "yuri-nakamura",
+      "nom": "Yuri",
+      "anime": "Angel Beats",
+      "img": "yuri.webp",
+      "alias": ["Nakamura"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "yui-angel",
+      "nom": "Yui",
+      "anime": "Angel Beats",
+      "img": "yui-angelbeats.webp",
+      "alias": [],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "otonashi",
+      "nom": "Otonashi",
+      "anime": "Angel Beats",
+      "img": "yuzuru.webp",
+      "alias": ["Yuzuru"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "kiyoka",
+      "nom": "Kiyoka",
+      "anime": "My Happy Marriage",
+      "img": "kiyoka.webp",
+      "alias": ["Kudou", "Kudo"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "miyo",
+      "nom": "Miyo",
+      "anime": "My Happy Marriage",
+      "img": "miyo.webp",
+      "alias": ["Saimori"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "akane-kinoshita",
+      "nom": "Akane",
+      "anime": "Yamada-kun Lv999",
+      "img": "akane-kinoshita.webp",
+      "alias": ["Kinoshita"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "kou-yamori",
+      "nom": "Kou",
+      "anime": "Call of the Night",
+      "img": "kou-yamori.webp",
+      "alias": ["Ko", "Yamori"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "akira-asai",
+      "nom": "Akira",
+      "anime": "Call of the Night",
+      "img": "akira-asai.webp",
+      "alias": ["Asai"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "misuzu",
+      "nom": "Misuzu",
+      "anime": "Tomo-chan Is a Girl!",
+      "img": "misuzu.webp",
+      "alias": ["Gundou", "Gundo"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "iori-nagase",
+      "nom": "Iori",
+      "anime": "Kokoro Connect",
+      "img": "iori-nagase.webp",
+      "alias": ["Nagase"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "komari",
+      "nom": "Komari",
+      "anime": "Makeine",
+      "img": "komari.webp",
+      "alias": ["Chika"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "arnold",
+      "nom": "Arnold",
+      "anime": "7th Time Loop",
+      "img": "arnold.webp",
+      "alias": ["Hein"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "maquia",
+      "nom": "Maquia",
+      "anime": "Maquia",
+      "img": "maquia.webp",
+      "alias": [],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "ariel-maquia",
+      "nom": "Ariel",
+      "anime": "Maquia",
+      "img": "ariel-maquia.webp",
+      "alias": [],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "dekomori",
+      "nom": "Dekomori",
+      "anime": "Chuunibyou",
+      "img": "dekomori.webp",
+      "alias": ["Sanae"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "isla",
+      "nom": "Isla",
+      "anime": "Plastic Memories",
+      "img": "isla.webp",
+      "alias": [],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "utaha",
+      "nom": "Utaha",
+      "anime": "Saekano",
+      "img": "utaha.webp",
+      "alias": ["Kasumigaoka"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "karane",
+      "nom": "Karane",
+      "anime": "100 Girlfriends",
+      "img": "karane.webp",
+      "alias": ["Inda"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "erika-amano",
+      "nom": "Erika",
+      "anime": "A Couple of Cuckoos",
+      "img": "erika-amano.webp",
+      "alias": ["Amano"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "hiro-segawa",
+      "nom": "Hiro",
+      "anime": "A Couple of Cuckoos",
+      "img": "hiro-segawa.webp",
+      "alias": ["Segawa"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "sachi",
+      "nom": "Sachi",
+      "anime": "A Couple of Cuckoos",
+      "img": "sachi.webp",
+      "alias": ["Umino"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "masamune",
+      "nom": "Masamune",
+      "anime": "Masamune-kun's Revenge",
+      "img": "masamune.webp",
+      "alias": ["Makabe"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "hina-chouno",
+      "nom": "Hina",
+      "anime": "Blue Box",
+      "img": "hina.webp",
+      "alias": ["Chouno", "Chono"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "chinatsu",
+      "nom": "Chinatsu",
+      "anime": "Blue Box",
+      "img": "chinatsu.webp",
+      "alias": ["Kano"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "taiki",
+      "nom": "Taiki",
+      "anime": "Blue Box",
+      "img": "taiki.webp",
+      "alias": ["Inomata"],
+      "filtres": ["romance"],
+      "exclusif": true
+    },
+    {
+      "id": "akari-watanabe",
+      "nom": "Akari",
+      "anime": "More than a Married Couple",
+      "img": "akari.webp",
+      "alias": ["Watanabe"],
+      "filtres": ["romance"],
+      "exclusif": true
     }
   ],
   "filtres": {

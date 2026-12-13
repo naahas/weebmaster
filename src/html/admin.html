@@ -657,6 +657,12 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
 .q-preuve.a { color: var(--cyan); }
 .q-preuve.a:hover { color: #67e8f9; }
 
+/* ── 🔎 Un nom refusé ──────────────────────── */
+.rf-n { font-variant-numeric: tabular-nums; color: var(--doux); font-size: .8rem; min-width: 7.5rem; }
+.rf-n b { color: var(--texte); font-size: .95rem; }
+.rf-serie { margin-left: .6rem; font-family: inherit; font-size: .8rem; color: var(--texte);
+            background: rgba(0,0,0,.3); border: 1px solid var(--bord-fort); border-radius: 8px; padding: .25rem .4rem; }
+
 /* ── Une suggestion ──────────────────────── */
 .s {
     display: flex; align-items: center; gap: .9rem; flex-wrap: wrap;
@@ -1424,6 +1430,13 @@ body:not(.entre) { overflow: hidden; }
             Sugg. BombAnime
             <span class="compte pastille" id="compte-sug" hidden>0</span>
         </button>
+        <!-- 🔎 Les noms que BombAnime a refusés comme inconnus, relevés par le
+             serveur lui-même : « Signaler un oubli » ne recevait rien. -->
+        <button class="onglet" data-vue="refus" aria-selected="false">
+            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-loupe"/></svg>
+            Noms refusés
+            <span class="compte" id="compte-refus"></span>
+        </button>
         <!-- 📮 ⚠️ A NE PAS CONFONDRE AVEC « Suggestions » juste au-dessus :
              celui-la ne parle que des PERSONNAGES proposés depuis BombAnime.
              Celui-ci recueille ce que les joueurs écrivent depuis /signaler —
@@ -1687,6 +1700,26 @@ body:not(.entre) { overflow: hidden; }
                 </span>
             </div>
             <div class="defile" id="sg-liste">
+                <div class="etat">Lecture…</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 🔎 LES NOMS REFUSÉS — BombAnime, à partir de deux joueurs. -->
+    <section class="vue vue-pleine" data-vue="refus">
+        <div class="carte">
+            <div class="carte-tete">
+                <svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-loupe"/></svg>
+                Tapés par plusieurs joueurs, refusés <small id="rf-note"></small>
+                <span class="filtres" id="rf-filtres">
+                    <button class="filtre" data-f="nouveau" aria-pressed="true">À trier</button>
+                    <button class="filtre" data-f="retenu" aria-pressed="false">Retenus</button>
+                    <button class="filtre" data-f="ecarte" aria-pressed="false">Écartés</button>
+                </span>
+                <select id="rf-serie" class="rf-serie"><option value="">Toutes les séries</option></select>
+                <button class="mini" id="rf-copier" hidden>Copier</button>
+            </div>
+            <div class="defile" id="rf-liste">
                 <div class="etat">Lecture…</div>
             </div>
         </div>
@@ -2129,6 +2162,7 @@ const TITRES = {
     questions: ['Questions', 'La banque du mode Classique'],
     choice: ['Vrai / Faux', 'La banque du mode Choice'],
     suggestions: ['Suggestions BombAnime', 'Les personnages que les joueurs proposent en jeu'],
+    refus: ['Noms refusés', 'BombAnime : les noms inconnus tapés par au moins deux joueurs'],
     retours: ['Retours', 'Bugs, idées et remarques envoyés depuis /signaler'],
     signalements: ['Signalements', 'Les questions du Classique signalées au drapeau par les hôtes'],
 };
@@ -2159,6 +2193,7 @@ document.querySelectorAll('.onglet').forEach(o => {
         }
         if (v === 'comptes' && !CHARGE.comptes) { CHARGE.comptes = true; lireComptes(); }
         if (v === 'suggestions' && !CHARGE.suggestions) { CHARGE.suggestions = true; lireSuggestions(); }
+        if (v === 'refus' && !CHARGE.refus) { CHARGE.refus = true; lireRefus(); }
         if (v === 'retours' && !CHARGE.retours) { CHARGE.retours = true; lireRetours(); }
         if (v === 'signalements' && !CHARGE.signalements) { CHARGE.signalements = true; lireSignalements(); }
     };
@@ -3539,6 +3574,90 @@ function quandSug(iso) {
     return 'il y a ' + Math.round(h / 24) + ' j';
 }
 
+// ── 🔎 Les noms refusés (BombAnime) ─────────────────────────────────
+// Le serveur relève chaque nom refusé comme INCONNU ; la route ne rend que
+// ceux tapés par deux joueurs ou plus — une faute de frappe vient d'un seul.
+// « Retenir » met de côté ce qu'on ajoutera à bombdata.json, « Écarter »
+// fait taire une ligne pour toujours (supprimée, elle reviendrait).
+let RF_TOUT = [], RF_FILTRE = 'nouveau', RF_SERIE = '';
+async function lireRefus() {
+    const zone = $('rf-liste');
+    zone.innerHTML = '<div class="etat">Lecture…</div>';
+    try {
+        const r = await appel('/admin/site/refus');
+        if (!r.ok) throw new Error('Erreur ' + r.status);
+        const d = await r.json();
+        if (d.absente) {
+            zone.innerHTML = '<div class="etat">La table <code>bombanime_refus</code> n’existe pas encore — lancer docs/bombanime-refus.sql dans Supabase.</div>';
+            return;
+        }
+        RF_TOUT = d.refus || [];
+        const series = [...new Set(RF_TOUT.map(x => x.serie))].sort();
+        $('rf-serie').innerHTML = '<option value="">Toutes les séries</option>' +
+            series.map(x => '<option' + (x === RF_SERIE ? ' selected' : '') + '>' + ech(x) + '</option>').join('');
+        rendreRefus();
+    } catch (e) {
+        zone.innerHTML = '<div class="etat">' + ech(e.message) + '</div>';
+    }
+}
+function rendreRefus() {
+    const zone = $('rf-liste');
+    const nouveaux = RF_TOUT.filter(x => x.statut === 'nouveau').length;
+    $('compte-refus').textContent = nouveaux || '';
+    const vus = RF_TOUT.filter(x => x.statut === RF_FILTRE && (!RF_SERIE || x.serie === RF_SERIE));
+    $('rf-note').textContent = '· ' + vus.length;
+    $('rf-copier').hidden = !(RF_FILTRE === 'retenu' && vus.length);
+    if (!vus.length) {
+        zone.innerHTML = '<div class="etat">' + (RF_FILTRE === 'nouveau'
+            ? 'Rien à trier. Un nom n’apparaît ici qu’une fois tapé par deux joueurs différents.'
+            : 'Aucun nom ici.') + '</div>';
+        return;
+    }
+    const bouton = (st, lib, cls) => '<button class="mini ' + cls + '" data-st="' + st + '">' + lib + '</button>';
+    zone.innerHTML = vus.map((x, i) =>
+        '<div class="s" data-i="' + RF_TOUT.indexOf(x) + '">' +
+        '<span class="rf-n"><b>' + x.nb_joueurs + '</b> joueurs · ' + x.fois + ' fois</span>' +
+        '<span class="s-nom" style="cursor:default">' + ech(x.nom) + '</span>' +
+        '<span class="s-serie" style="cursor:default">' + ech(x.serie) + '</span>' +
+        '<span class="s-meta">' + ech(quandSug(x.dernier)) + '</span>' +
+        '<span class="s-actions">' +
+        (x.statut !== 'retenu' ? bouton('retenu', 'Retenir', 'ok') : '') +
+        (x.statut !== 'ecarte' ? bouton('ecarte', 'Écarter', 'non') : '') +
+        (x.statut !== 'nouveau' ? bouton('nouveau', 'Remettre à trier', '') : '') +
+        bouton('supprimer', 'Supprimer', 'danger') +
+        '</span></div>').join('');
+    zone.querySelectorAll('.mini[data-st]').forEach(b => {
+        b.onclick = async () => {
+            const x = RF_TOUT[+b.closest('.s').dataset.i];
+            const st = b.dataset.st;
+            b.disabled = true;
+            const corps = st === 'supprimer' ? { serie: x.serie, nom: x.nom, supprimer: true } : { serie: x.serie, nom: x.nom, statut: st };
+            const r = await appel('/admin/site/refus', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+            if (!r.ok) { b.disabled = false; alert('Échec : ' + ((await r.json().catch(() => ({}))).error || r.status)); return; }
+            if (st === 'supprimer') RF_TOUT.splice(RF_TOUT.indexOf(x), 1); else x.statut = st;
+            rendreRefus();
+        };
+    });
+}
+document.querySelectorAll('#rf-filtres .filtre').forEach(b => {
+    b.onclick = () => {
+        RF_FILTRE = b.dataset.f;
+        document.querySelectorAll('#rf-filtres .filtre').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        rendreRefus();
+    };
+});
+$('rf-serie').onchange = () => { RF_SERIE = $('rf-serie').value; rendreRefus(); };
+// Les retenus, une ligne par série : de quoi recopier dans bombdata.json.
+$('rf-copier').onclick = async () => {
+    const vus = RF_TOUT.filter(x => x.statut === 'retenu' && (!RF_SERIE || x.serie === RF_SERIE));
+    const par = {};
+    vus.forEach(x => (par[x.serie] ||= []).push(x.nom));
+    const texte = Object.entries(par).map(([k, v]) => k + ' : ' + v.join(', ')).join('\n');
+    try { await navigator.clipboard.writeText(texte); $('rf-copier').textContent = 'Copié'; }
+    catch (e) { prompt('À copier :', texte); }
+    setTimeout(() => { $('rf-copier').textContent = 'Copier'; }, 1500);
+};
+
 async function lireSuggestions() {
     const zone = $('s-liste');
     zone.innerHTML = '<div class="etat">Lecture…</div>';
@@ -4082,6 +4201,7 @@ $('b-relire').onclick = async () => {
             CHARGE.questions ? lireQuestions() : null,
             CHARGE.choice ? lireChoice() : null,
             CHARGE.suggestions ? lireSuggestions() : null,
+            CHARGE.refus ? lireRefus() : null,
             CHARGE.retours ? lireRetours() : null,
             lireSignalements(),   // toujours : sa pastille est lue dès l'entrée
         ].filter(Boolean));

@@ -604,11 +604,23 @@ console.log('\n— ❤️ Survie —');
         g.clash.joueurs.bob.vies === 1 && !g.clash.joueurs.bob.elimine);
 }
 {
-    const { g } = commun(['ada', 'bob'], { mode: 'survie', avatars: false });
+    const { g } = commun(['ada', 'bob'], { mode: 'survie', mouvement: false });
+    diffuses.length = 0;
+    M.choisir(g, 'ada', bon(g));
+    ok('⚠️ mouvement éteint : AUCUN vote ne part avant le verdict',
+        !diffuses.some((d) => d.evt === 'clash-vote'));
+    M.choisir(g, 'bob', faux(g));
+    reveler(g);
+    const v = envoyes.find((d) => d.evt === 'clash-verdict');
+    ok('mouvement éteint : le verdict porte tous les camps, avec playerId, et `ruee`',
+        v && v.p.ruee === true && v.p.votes.length === 2 && v.p.votes.every((x) => x.playerId && x.cote));
+}
+{
+    const { g } = commun(['ada', 'bob'], { mode: 'survie' });
     diffuses.length = 0;
     M.choisir(g, 'ada', bon(g));
     const v = diffuses.find((d) => d.evt === 'clash-vote');
-    ok('⚠️ avatars éteints : le vote part SANS playerId', v && v.p.playerId === undefined && !!v.p.cote);
+    ok('mouvement allumé (défaut) : le vote part tout de suite, avec playerId', v && v.p.playerId === 'ada' && !!v.p.cote);
 }
 {
     const { g } = commun(['ada', 'bob'], { mode: 'survie' });

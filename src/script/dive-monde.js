@@ -568,8 +568,21 @@
     // valeurs. 84 / 2,06 = 40,8, d'où le rayon à 41.
     // ⚠️ 96×72 ET RAYON 47 DEPUIS LE 5 DÉCEMBRE 2026, Adem : « augmente encore
     // un peu la taille du bateau ». Même règle : 96 / 2,06 = 46,6, d'où 47.
-    const BATO = new Image();
-    BATO.src = '/sunny.webp';
+    // 🎨 UN BATEAU PAR JOUEUR depuis la boutique (12 déc. 2026) : Sunny Go pour
+    // tous par défaut, et ceux qu'on achète (cosmetiques.js). ⚠️ Les images se
+    // chargent À LA DEMANDE, au premier plongeur qui en porte un : quatre
+    // fichiers de 50 Ko qu'on ne verra peut-être jamais n'ont rien à faire au
+    // chargement de la page. Les quatre font 600×448, le même cadre que le
+    // Sunny : la bulle et le décalage de masse restent justes.
+    const BATO_IMG = { sunny: '/sunny.webp', merry: '/merry.webp', maxim: '/maxim.webp', dutchman: '/dutchman.webp' };
+    const BATOS = {};
+    function imageBato(id) {
+        const k = BATO_IMG[id] ? id : 'sunny';
+        if (!BATOS[k]) { const im = new Image(); im.src = BATO_IMG[k]; BATOS[k] = im; }
+        return BATOS[k];
+    }
+    const BATO = imageBato('sunny');
+    let monBato = 'sunny';
     // ⚠️ ILS SUIVENT LA TAILLE DE L'ÉCRAN DEPUIS LE 7 DÉC. 2026 (Adem, capture
     // en 2K : le bateau y faisait la moitié de ce qu'il paraît en 1080p).
     // Paliers et non continu : `batoRendu` garde un canvas PAR TAILLE. Les
@@ -596,16 +609,20 @@
     // fonction avec une taille qui varie : ce serait un canvas neuf à chaque
     // image, soit l'inverse exact de ce que le cache sert à éviter.
     const batoCaches = new Map();
-    function batoRendu(l, h) {
-        if (!BATO.complete || !BATO.naturalWidth) return null;
-        const cle = Math.round(l) + 'x' + Math.round(h) + '@' + DPR.toFixed(3);
+    function batoRendu(l, h, id) {
+        let img = imageBato(id);
+        // Pas encore chargé : le Sunny en attendant, plutôt qu'un trou dans la bulle.
+        if (!img.complete || !img.naturalWidth) { img = BATO; id = 'sunny'; }
+        if (!img.complete || !img.naturalWidth) return null;
+        const cle = (BATO_IMG[id] ? id : 'sunny') + ':' + Math.round(l) + 'x' + Math.round(h) + '@' + DPR.toFixed(3);
         const vu = batoCaches.get(cle);
         if (vu) return vu;
-        if (batoCaches.size > 6) batoCaches.clear();
+        // ⚠️ Deux tailles × quatre bateaux au plus : la borne monte avec eux.
+        if (batoCaches.size > 12) batoCaches.clear();
         const c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(l * DPR));
         c.height = Math.max(1, Math.round(h * DPR));
-        c.getContext('2d').drawImage(BATO, 0, 0, c.width, c.height);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         batoCaches.set(cle, c);
         return c;
     }
@@ -770,7 +787,6 @@
         const AUTRE_R = tailleAutres(autres.length);
         const lBato = AUTRE_R * (BATO_L / BULLE_R);
         const hBato = AUTRE_R * (BATO_H / BULLE_R);
-        const cache = batoRendu(lBato, hBato);
         // Le pseudo rapetisse avec la bulle, puis s'efface — à trente, vingt
         // pseudos qui se chevauchent valent moins que pas de pseudo du tout,
         // et le classement les donne de toute façon.
@@ -806,6 +822,7 @@
             vg.addColorStop(1, 'rgba(255, 255, 255, 0.02)');
             cx.fillStyle = vg;
             cx.beginPath(); cx.arc(0, 0, r, 0, 6.283); cx.fill();
+            const cache = batoRendu(lBato, hBato, a.bateau);
             if (cache) {
                 cx.globalAlpha = e * 0.78;
                 // Le décalage de deux pixels suit la taille : il corrige le
@@ -986,7 +1003,7 @@
         cx.globalAlpha = ecl;
         cx.translate(x, my + tangue);
         cx.rotate(Math.sin(t * 1.3) * 0.07 * m + pente);
-        const cache = batoRendu(BATO_L, BATO_H);
+        const cache = batoRendu(BATO_L, BATO_H, monBato);
         if (cache) {
             // ⚠️ DEUX PIXELS EN HAUT ET À DROITE, ET ILS SE VOIENT. La boîte
             // opaque du fichier est centrée, mais la MASSE du bateau ne
@@ -1280,6 +1297,8 @@
         // Chaque entrée : `{ id, nom, de, a }` — d'où il part, où il va. La
         // durée est celle du voyage, la même que `aller()` pour que tout le
         // monde arrive ensemble.
+        // 🎨 Le bateau du joueur (boutique) — un identifiant de cosmetiques.js.
+        bateau(id) { monBato = BATO_IMG[id] ? id : 'sunny'; imageBato(monBato); },
         voisins(liste, duree) {
             const vus = new Set();
             (liste || []).forEach((v) => {
@@ -1297,6 +1316,7 @@
                     autres.push(e);
                 }
                 e.nom = v.nom || '';
+                e.bateau = v.bateau || 'sunny';
                 // ⚠️ UN REPOSITIONNEMENT SANS VOYAGE N'INTERROMPT PAS UN
                 // VOYAGE EN COURS, et c'est LE bug des bateaux qui se
                 // teleportent — vu par Adem le 4 decembre 2026 avec deux

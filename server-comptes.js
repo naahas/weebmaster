@@ -915,6 +915,90 @@ async function acheterTitre(id, titre) {
     return { ok: true, compte: data, depense: titre.prix };
 }
 
+// ════════════════════════════════════════════════════════════════
+// 🎨 LES COSMETIQUES — cadres, fonds, bombes, bateaux (docs/cosmetiques.sql)
+// ════════════════════════════════════════════════════════════════
+//
+// ⚠️ UNE COLONNE A PART (`comptes.cosmetiques`, jsonb), lue par une requete A
+// PART. Elle n entre pas dans `CHAMPS_PLUS` : arrivee apres les autres, son
+// absence ferait tomber TOUTE lecture de profil sur `CHAMPS_BASE` — plus de
+// rubis, plus de titres — pour un cadre d avatar. Ici, elle manque, et seuls
+// les cosmetiques s eteignent.
+const COS = require('./src/script/cosmetiques.js');
+let colonneCosmetiquesOk = null;
+function cosmetiquesAbsente(error) {
+    if (!error || error.code !== '42703') return false;
+    if (colonneCosmetiquesOk !== false) {
+        colonneCosmetiquesOk = false;
+        console.error('🚨 Colonne « cosmetiques » absente de « comptes » — passe docs/cosmetiques.sql.');
+        console.error('   La boutique vend encore les titres ; cadres, fonds, bombes et bateaux sont eteints.');
+    }
+    return true;
+}
+
+// Rend `{ rubis, brut, cos }` — `brut` est la valeur telle qu en base, qui sert
+// de condition a l ecriture ; `cos` sa forme normalisee.
+async function lireCosmetiques(id) {
+    if (!ACTIF || !tableComptesOk || !id || colonneCosmetiquesOk === false) return null;
+    const { data, error } = await supabase.from('comptes')
+        .select('rubis, cosmetiques').eq('id', id).maybeSingle();
+    if (cosmetiquesAbsente(error) || error || !data) return null;
+    colonneCosmetiquesOk = true;
+    return { rubis: data.rubis || 0, brut: data.cosmetiques, cos: COS.normaliserCosmetiques(data.cosmetiques) };
+}
+
+// Plusieurs comptes d un coup (l arrivee dans un salon). `Map id → equipe`.
+async function equipementsDe(ids) {
+    const res = new Map();
+    if (!ACTIF || !tableComptesOk || colonneCosmetiquesOk === false || !ids || !ids.length) return res;
+    const { data, error } = await supabase.from('comptes').select('id, cosmetiques').in('id', ids.slice(0, 200));
+    if (cosmetiquesAbsente(error) || error || !data) return res;
+    for (const l of data) res.set(l.id, COS.normaliserCosmetiques(l.cosmetiques).equipe);
+    return res;
+}
+
+// L achat : MEME garde que `acheterTitre` — l ecriture n a lieu que si le
+// solde vaut encore ce qu on a lu. Deux clics, deux achats, un seul paiement :
+// c est exactement ce que la condition empeche.
+async function acheterObjet(id, rayon, idObjet) {
+    if (!ACTIF || !tableComptesOk || !id) return { ok: false, raison: 'eteint' };
+    const o = COS.objetCosmetique(rayon, idObjet);
+    if (!o || o.gratuit || !o.prix) return { ok: false, raison: 'pas_en_vente' };
+    const lu = await lireCosmetiques(id);
+    if (!lu) return { ok: false, raison: colonneCosmetiquesOk === false ? 'colonnes_absentes' : 'introuvable' };
+    if (lu.cos.possede[rayon].includes(idObjet)) return { ok: false, raison: 'deja_possede' };
+    if (lu.rubis < o.prix) return { ok: false, raison: 'trop_cher', solde: lu.rubis, prix: o.prix };
+
+    const cos = { possede: { ...lu.cos.possede, [rayon]: [...lu.cos.possede[rayon], idObjet] }, equipe: lu.cos.equipe };
+    // ⚠️ Un achat EQUIPE aussitot : un objet paye qui ne se voit nulle part
+    // donne l impression que le clic n a rien fait (meme regle que les titres).
+    cos.equipe[COS.EMPLACEMENT[rayon]] = idObjet;
+    const { data, error } = await supabase.from('comptes')
+        .update({ rubis: lu.rubis - o.prix, cosmetiques: cos })
+        .eq('id', id).eq('rubis', lu.rubis)
+        .select('rubis, cosmetiques').maybeSingle();
+    if (error) return { ok: false, raison: 'ecriture', message: error.message };
+    if (!data) return { ok: false, raison: 'collision' };
+    return { ok: true, rubis: data.rubis, cos: COS.normaliserCosmetiques(data.cosmetiques), depense: o.prix };
+}
+
+// Equiper (ou retirer, `idObjet` null — seulement cadre et fond).
+async function equiperObjet(id, rayon, idObjet) {
+    if (!ACTIF || !tableComptesOk || !id) return { ok: false, raison: 'eteint' };
+    const slot = COS.EMPLACEMENT[rayon];
+    if (!slot) return { ok: false, raison: 'rayon' };
+    const lu = await lireCosmetiques(id);
+    if (!lu) return { ok: false, raison: colonneCosmetiquesOk === false ? 'colonnes_absentes' : 'introuvable' };
+    if (idObjet === null) {
+        if (slot === 'bombe' || slot === 'bateau') return { ok: false, raison: 'obligatoire' };
+    } else if (!COS.possedeCosmetique(lu.cos, rayon, idObjet)) return { ok: false, raison: 'pas_possede' };
+    const cos = { possede: lu.cos.possede, equipe: { ...lu.cos.equipe, [slot]: idObjet } };
+    const { data, error } = await supabase.from('comptes')
+        .update({ cosmetiques: cos }).eq('id', id).select('rubis, cosmetiques').maybeSingle();
+    if (error || !data) return { ok: false, raison: 'ecriture' };
+    return { ok: true, rubis: data.rubis, cos: COS.normaliserCosmetiques(data.cosmetiques) };
+}
+
 // ⚠️ SUPPRIMER POUR DE BON : on efface le COMPTE SUPABASE, pas seulement sa
 // ligne de profil. Effacer la seule ligne de `comptes` ne supprimerait rien —
 // l identite Supabase resterait, le joueur se reconnecterait et retrouverait
@@ -1063,7 +1147,7 @@ module.exports = {
     xpDeLaPartie, partieAssezLongue, crediter,
     listerComptes, lireCompte, majCompte, supprimerCompte, colonnesPanneauPretes,
     // 💎 La boutique.
-    acheterTitre,
+    acheterTitre, lireCosmetiques, equipementsDe, acheterObjet, equiperObjet,
     // 📜 L historique des questions, lie au compte (docs/questions-vues.sql).
     lireQuestionsVues, enregistrerQuestionsVues,
     // Exportes pour `npm run test:comptes` : ce sont les decisions qui se

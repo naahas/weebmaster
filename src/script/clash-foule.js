@@ -349,6 +349,24 @@ const ClashFoule = (() => {
             rangerHorde();
             ruee(j);
         },
+        // 🏃 « Mouvement : Non » (Adem, 13 déc. 2026) : personne n'a bougé
+        // pendant le duel, et le verdict lance TOUTE la horde d'un coup.
+        // Un désaccord de 0 à 60 ms seulement : on doit lire un seul élan,
+        // pas une file qui s'égrène.
+        ruer(votes) {
+            if (!calque) return;
+            const partent = [];
+            for (const v of votes || []) {
+                const cote = v.cote === 'gauche' ? 'g' : v.cote === 'droite' ? 'd' : null;
+                const j = cote && v.playerId ? gens.get(v.playerId) : null;
+                if (!j || j.camp) continue;
+                j.camp = cote;
+                j.place = placeCamp(cote, duCamp(cote).length - 1);
+                partent.push(j);
+            }
+            rangerHorde();
+            for (const j of partent) setTimeout(() => { if (calque && !j.mort) ruee(j); }, Math.random() * 60);
+        },
         // Rafraîchi en plein duel : on pose sans courir.
         // ⚠️ Sans identifiant, on pose AU COMPTE : la liste du verdict
         // redit tous les votes, et des jetons déjà assis seraient doublés.

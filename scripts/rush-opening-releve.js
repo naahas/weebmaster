@@ -23,7 +23,9 @@ const releve = require(path.join(racine, 'clash-openings-releve.json'));
 // ⚠️ « 原曲歌手 » (« chanteur original : ») et « ±nKey » sont la signature des
 // karaokés japonais : ils sortaient en tête pour tout ce que Deezer n'a pas en
 // original (Crazy Rainbow, Bocchi, Gintama…).
-const MAUVAIS = /karaoke|instrumental|music box|orgel|piano|cover|remix|8-bit|lullaby|acoustic|off vocal|inst\.|tv size ver.*karaoke|原曲歌手|カラオケ|[+-]\d\s*key|lo-?fi|slowed|reverb|nightcore|originally performed|guitar|ギター|演奏|orgel|オルゴール|melody edition|オリジナルアーティスト|オリジナル・アーティスト|歌っちゃ王|クリスタルメロディー|crystal melody/i;
+const MAUVAIS = /karaoke|instrumental|music box|orgel|piano|cover|remix|8-bit|lullaby|acoustic|off vocal|inst\.|tv size ver.*karaoke|原曲歌手|カラオケ|[+-]\d\s*key|lo-?fi|slowed|reverb|nightcore|originally performed|guitar|ギター|演奏|orgel|オルゴール|melody edition|オリジナルアーティスト|オリジナル・アーティスト|歌っちゃ王|クリスタルメロディー|crystal melody|\(\d{4}\s*ver\.?\)|\b(19|20)\d\d\s*ver\b|re-?record|new ver(sion)?\b|self[- ]cover|セルフカバー/i;
+// ⚠️ Les RÉENREGISTREMENTS aussi (« CHA-LA HEAD-CHA-LA (2005 ver.) ») : même
+// chanteur, mais pas le son de l'anime — signalé par Adem sur Dragon Ball, 12 déc. 2026.
 const net = s => String(s || '').toLowerCase().replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9faf]/g, '');
 const identifiant = nom => String(nom).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -163,4 +165,4 @@ if (require.main === module) (async () => {
     if (manquants.length) console.log('⚠️  ' + manquants.join('\n⚠️  '));
 })();
 
-module.exports = { trouver };
+module.exports = { trouver, trouverSur, chercher, chercherItunes, MAUVAIS };

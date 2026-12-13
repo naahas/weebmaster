@@ -1176,7 +1176,7 @@ function reglagesDeLaPartie(gameState) {
                 nbDuels: c.mode === 'survie' ? 0 : (c.nbDuels || 0),
                 communs: clashMoteur.enCommun(c),
                 chrono: c.chrono !== false,
-                ...(c.mode === 'survie' ? { vies: c.vies || 1, avatars: c.avatars !== false } : {}),
+                ...(c.mode === 'survie' ? { vies: c.vies || 1, mouvement: c.mouvement !== false } : {}),
             });
         }
         default:
@@ -3599,6 +3599,11 @@ app.get('/prototypes', (req, res) => {
 });
 
 // 🔊 Clash : huit sons pour la carte qui casse quand on a vu juste.
+// La boutique refaite : quatre pistes de DA sur les cinq rayons.
+app.get('/prototypes/boutique', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-boutique.html');
+});
+
 app.get('/prototypes/clash-casse', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-clash-casse.html');
 });
@@ -4380,6 +4385,39 @@ app.get('/prototypes/rush-opening/ecouter/:id', async (req, res) => {
         res.json({ titre: dz.title, artiste: dz.artist && dz.artist.name, preview: dz.preview, doute: dz._doute || false, retenu: !!(deja && (deja.deezerId || deja.itunesId)), apple: !!(dz.source === 'itunes' || (deja && deja.itunesId)) });
     } catch (e) { res.json({ rien: true, erreur: e.message }); }
 });
+// 🎵 La SECONDE sélection (`node scripts/rush-opening-candidats.js`) : les
+// chansons non choisies, vérifiées. L'écoute part de l'identifiant VÉRIFIÉ
+// (rush-opening-verif.json) et redirige vers un lien d'extrait frais — le lien
+// expire, l'identifiant non. Simple lecture, pas d'analyse : l'origine importe peu.
+app.get('/prototypes/rush-opening-candidats', (req, res) => {
+    res.sendFile(__dirname + '/rush-opening-candidats.html');
+});
+app.get('/prototypes/rush-opening/verif/:id', async (req, res) => {
+    try {
+        const v = JSON.parse(fs.readFileSync(__dirname + '/rush-opening-verif.json', 'utf8'))[req.params.id];
+        if (!v || v.rien) return res.status(404).end();
+        let lien = null;
+        if (v.src === 'it') lien = (((await (await fetch('https://itunes.apple.com/lookup?country=JP&id=' + v.id)).json()).results || [])[0] || {}).previewUrl;
+        else lien = (await (await fetch('https://api.deezer.com/track/' + v.id)).json()).preview;
+        if (!lien) return res.status(404).end();
+        res.redirect(lien);
+    } catch (e) { res.status(500).end(); }
+});
+// 🎵 La playlist YouTube rapprochée du catalogue (scripts/rush-opening-playlist.js).
+// L'extrait se rejoue depuis l'identifiant vérifié, Deezer ou Apple.
+app.get('/prototypes/rush-opening-playlist', (req, res) => {
+    res.sendFile(__dirname + '/rush-opening-playlist.html');
+});
+app.get('/prototypes/rush-opening/extrait/:src/:id', async (req, res) => {
+    try {
+        const id = String(req.params.id).replace(/\D/g, '');
+        let lien = null;
+        if (req.params.src === 'it') lien = (((await (await fetch('https://itunes.apple.com/lookup?country=JP&id=' + id)).json()).results || [])[0] || {}).previewUrl;
+        else if (req.params.src === 'dz') lien = (await (await fetch('https://api.deezer.com/track/' + id)).json()).preview;
+        if (!lien) return res.status(404).end();
+        res.redirect(lien);
+    } catch (e) { res.status(500).end(); }
+});
 app.get('/prototypes/clash-openings-candidats', (req, res) => {
     res.sendFile(__dirname + '/clash-openings-candidats.html');
 });
@@ -4824,6 +4862,7 @@ app.get('/classement', (req, res) => {
 // boutique : c est la rendre invisible a ceux qui la cherchent et laisser
 // depenser des rubis a ceux qui savent ou taper.
 app.get('/boutique', (req, res) => {
+    // 🔒 Rouverte le 12 dec. 2026 avec les cosmetiques, refermee le 13 (Adem).
     if (process.env.NODE_ENV === 'production') return res.redirect('/');
     res.sendFile(__dirname + '/src/html/boutique.html');
 });
@@ -4846,6 +4885,29 @@ app.post('/api/boutique/acheter', async (req, res) => {
     }
     const u = await comptes.verifierJeton(req.body && req.body.jeton);
     if (!u) return res.status(401).json({ error: 'Connecte-toi pour acheter.' });
+
+    // 🎨 UN OBJET DE RAYON (cadre, fond, bombe, bateau) : meme route, meme
+    // garde, meme ecriture conditionnelle. Le titre garde son chemin d avant.
+    const rayon = req.body && req.body.rayon;
+    if (rayon && rayon !== 'titres') {
+        const r = await comptes.acheterObjet(u.id, rayon, req.body.id);
+        if (!r.ok) {
+            const dits = {
+                pas_en_vente: [400, 'Cet objet n’est pas en vente.'],
+                colonnes_absentes: [503, 'La boutique est indisponible pour le moment.'],
+                introuvable: [404, 'Compte introuvable.'],
+                deja_possede: [409, 'Tu l’as déjà.'],
+                trop_cher: [402, 'Il te manque ' + ((r.prix - r.solde) || 0).toLocaleString('fr-FR') + ' rubis.'],
+                collision: [409, 'Ton solde vient de changer. Réessaie.'],
+            };
+            const [code, message] = dits[r.raison] || [500, 'L’achat a échoué.'];
+            return res.status(code).json({ error: message, raison: r.raison });
+        }
+        poserCosmetiques(u.id, r.cos);
+        const c = await comptes.lireCompte(u.id);
+        if (c) poussierProfil(u.id, c);
+        return res.json({ success: true, rubis: r.rubis, cosmetiques: r.cos, depense: r.depense });
+    }
 
     const t = titres.TITRES_PAR_ID[req.body && req.body.titre];
     if (!t) return res.status(400).json({ error: 'Ce titre n’existe pas.' });
@@ -4885,6 +4947,33 @@ app.post('/api/boutique/acheter', async (req, res) => {
     });
 });
 
+// 🎽 EQUIPER — un cosmetique, ou un titre (prefixe / suffixe).
+// ⚠️ Le titre se PORTE ici aussi : la boutique est le seul endroit ou un
+// joueur choisit ce qu il affiche. On ne porte que ce qu on possede.
+app.post('/api/boutique/equiper', async (req, res) => {
+    const u = await comptes.verifierJeton(req.body && req.body.jeton);
+    if (!u) return res.status(401).json({ error: 'Connecte-toi.' });
+    const rayon = req.body.rayon, id = req.body.id === undefined ? null : req.body.id;
+    if (rayon === 'titres') {
+        const c = await comptes.lireCompte(u.id);
+        if (!c || !('titres' in c)) return res.status(503).json({ error: 'Indisponible.' });
+        const t = id ? titres.TITRES_PAR_ID[id] : null;
+        if (id && !t) return res.status(400).json({ error: 'Ce titre n’existe pas.' });
+        const possedes = Array.isArray(c.titres) ? c.titres : [];
+        if (t && !possedes.includes(t.id)) return res.status(403).json({ error: 'Tu ne possèdes pas ce titre.' });
+        const place = req.body.place === 'suffixe' ? 'suffixe' : 'prefixe';
+        if (t && t.type !== place) return res.status(400).json({ error: 'Mauvais emplacement.' });
+        const maj = await comptes.majCompte(u.id, { ['titre_' + place]: t ? t.id : null });
+        if (!maj) return res.status(500).json({ error: 'Écriture impossible.' });
+        poussierProfil(u.id, maj);
+        return res.json({ success: true, prefixe: maj.titre_prefixe || null, suffixe: maj.titre_suffixe || null });
+    }
+    const r = await comptes.equiperObjet(u.id, rayon, id);
+    if (!r.ok) return res.status(r.raison === 'pas_possede' ? 403 : 400).json({ error: 'Impossible d’équiper.', raison: r.raison });
+    poserCosmetiques(u.id, r.cos);
+    res.json({ success: true, cosmetiques: r.cos });
+});
+
 // 👤 CE QUE LE JOUEUR POSSEDE ET CE QU IL PORTE, pour la boutique.
 //
 // ⚠️ Elle existe parce que la boutique est une page A PART : elle n a ni la
@@ -4901,8 +4990,11 @@ app.post('/api/boutique/moi', async (req, res) => {
 
     const c = await comptes.lireCompte(u.id);
     if (!c) return res.json({ connecte: false, rubis: 0, titres: [], prefixe: null, suffixe: null });
+    const lu = await comptes.lireCosmetiques(u.id);
     res.json({
         connecte: true,
+        // 🎨 null si la colonne manque : la page grise alors les quatre rayons.
+        cosmetiques: lu ? lu.cos : null,
         pseudo: c.pseudo || null,
         // ⚠️ `avatar` et `xp` SERVENT LA CARTE, pas la vente. La boutique
         // rejoue la carte du salon pour montrer le titre en situation : sans
@@ -6540,7 +6632,7 @@ function reglagesModeClash(gameState) {
         communs: c.communs !== false,
         chrono: c.chrono !== false,
         vies: c.vies || 2,
-        avatars: c.avatars !== false,
+        mouvement: c.mouvement !== false,
     };
 }
 
@@ -10750,6 +10842,131 @@ app.post('/admin/site/signalement', async (req, res) => {
     }
 });
 
+// ════════════════════════════════════════════════════════════════
+// 🔎 BOMBANIME — LES NOMS REFUSÉS (13 déc. 2026)
+// ════════════════════════════════════════════════════════════════
+// « Signaler un oubli » n'a jamais rien reçu : en pleine manche on n'y pense
+// pas, et sur le podium on a oublié le nom. Le serveur relève donc lui-même
+// chaque nom refusé comme INCONNU, par série, avec QUI l'a tapé.
+// ⚠️ C'est le nombre de JOUEURS DIFFÉRENTS qui trie, pas le nombre de refus :
+// une faute de frappe ou du charabia vient d'un seul joueur, un vrai oubli
+// revient chez plusieurs. Le panneau ne montre qu'à partir de deux.
+// ⚠️ Rien n'est écrit à chaque refus : on cumule en mémoire et l'on vide toutes
+// les minutes, en une requête par série. Les refus tombent toutes les quelques
+// secondes en pleine manche, et la boucle est partagée par tous les salons.
+// ⚠️ Hors production rien n'est écrit (`SANS_HISTORIQUE`) : les manches
+// d'essai rempliraient la table de fautes volontaires.
+// Table `bombanime_refus` (docs/bombanime-refus.sql). Absente : on se tait.
+const REFUS_JOUEURS_MAX = 30;   // au-delà, la liste ne dit plus rien de plus
+const refusEnAttente = new Map();
+let tableRefusOk = true;
+
+function noterRefusBombanime(serie, texte, playerId) {
+    if (!tableRefusOk || SANS_HISTORIQUE) return;
+    const nom = String(texte || '').toUpperCase().replace(/\s+/g, ' ').trim();
+    // Une lettre au moins, et pas un roman : ce n'est pas un nom.
+    if (nom.length < 2 || nom.length > 40 || !/[A-Z]/.test(nom)) return;
+    const clef = serie + '§' + nom;
+    let e = refusEnAttente.get(clef);
+    if (!e) { e = { serie, nom, fois: 0, joueurs: new Set() }; refusEnAttente.set(clef, e); }
+    e.fois++;
+    if (playerId) e.joueurs.add(String(playerId));
+    if (refusEnAttente.size > 2000) viderRefusBombanime();   // filet
+}
+
+async function viderRefusBombanime() {
+    if (!supabase || !refusEnAttente.size) return;
+    const lot = [...refusEnAttente.values()];
+    refusEnAttente.clear();
+    const parSerie = {};
+    for (const e of lot) (parSerie[e.serie] ||= []).push(e);
+    for (const [serie, liste] of Object.entries(parSerie)) {
+        try {
+            const { data, error } = await supabase.from('bombanime_refus')
+                .select('nom, fois, joueurs, statut')
+                .eq('serie', serie).in('nom', liste.map((e) => e.nom));
+            if (error) throw error;
+            const avant = {};
+            for (const r of data || []) avant[r.nom] = r;
+            const maintenant = new Date().toISOString();
+            const lignes = liste.map((e) => {
+                const a = avant[e.nom];
+                const joueurs = [...new Set([...(a ? a.joueurs || [] : []), ...e.joueurs])].slice(0, REFUS_JOUEURS_MAX);
+                return {
+                    serie, nom: e.nom,
+                    fois: (a ? a.fois : 0) + e.fois,
+                    joueurs, nb_joueurs: joueurs.length,
+                    // ⚠️ Toutes les lignes portent les mêmes colonnes : un upsert
+                    // groupé remplit les absentes avec NULL (voir `crediter`).
+                    statut: a ? a.statut : 'nouveau',
+                    dernier: maintenant,
+                };
+            });
+            const { error: ew } = await supabase.from('bombanime_refus').upsert(lignes, { onConflict: 'serie,nom' });
+            if (ew) throw ew;
+        } catch (err) {
+            if (err && (err.code === '42P01' || err.code === 'PGRST205')) {
+                tableRefusOk = false;
+                console.log('🔎 Table bombanime_refus absente : le relevé des noms refusés est coupé (docs/bombanime-refus.sql).');
+                return;
+            }
+            console.error('🔎 Relevé des refus BombAnime :', err.message || err);
+        }
+    }
+}
+setInterval(viderRefusBombanime, 60 * 1000).unref();
+// Recyclage du dyno : on vide ce qui attend, puis on sort. ⚠️ Poser un écouteur
+// SIGTERM retire la sortie par défaut de Node — il faut la refaire soi-même,
+// sinon le processus ne s'arrête plus (et nodemon ne redémarre plus).
+process.once('SIGTERM', () => {
+    setTimeout(() => process.exit(0), 3000).unref();
+    viderRefusBombanime().finally(() => process.exit(0));
+});
+
+// La liste du panneau : à partir de deux joueurs, les écartés à part.
+app.get('/admin/site/refus', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    if (!supabase) return res.status(503).json({ error: 'Base indisponible.' });
+    try {
+        await viderRefusBombanime();   // ce qui attend en mémoire, tout de suite
+        const { data, error } = await supabase.from('bombanime_refus')
+            .select('serie, nom, fois, nb_joueurs, statut, dernier')
+            .gte('nb_joueurs', 2)
+            .order('nb_joueurs', { ascending: false })
+            .order('fois', { ascending: false })
+            .limit(500);
+        if (error) {
+            if (error.code === '42P01' || error.code === 'PGRST205') return res.json({ absente: true, refus: [] });
+            throw error;
+        }
+        res.json({ refus: data || [] });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// Retenir, écarter, remettre en attente, ou supprimer une ligne.
+// ⚠️ Écarter ne supprime pas : supprimée, la ligne reviendrait au prochain
+// refus ; écartée, elle reste muette pour toujours.
+app.post('/admin/site/refus', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    if (!supabase) return res.status(503).json({ error: 'Base indisponible.' });
+    const { serie, nom, statut, supprimer } = req.body || {};
+    if (!serie || !nom) return res.status(400).json({ error: 'Série et nom requis.' });
+    try {
+        const q = supabase.from('bombanime_refus');
+        const { error } = supprimer === true
+            ? await q.delete().eq('serie', serie).eq('nom', nom)
+            : ['nouveau', 'retenu', 'ecarte'].includes(statut)
+                ? await q.update({ statut }).eq('serie', serie).eq('nom', nom)
+                : { error: { message: 'Statut inconnu.' } };
+        if (error) throw error;
+        res.json({ success: true });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
 app.get('/admin/site/comptes', async (req, res) => {
     if (!gardePanneau(req, res)) return;
     const lignes = await comptes.listerComptes();
@@ -10972,6 +11189,66 @@ function poussierProfil(idCompte, profil) {
             if (p.playerId === idCompte) io.to(socketId).emit('compte-profil', charge);
         }
     }
+}
+
+// ════════════════════════════════════════════════════════════════
+// 🎨 CE QUE CHAQUE JOUEUR PORTE — cadre, bombe, bateau
+// ════════════════════════════════════════════════════════════════
+// ⚠️ Un cache EN MEMOIRE, rempli a la connexion du compte et a chaque achat :
+// les autres joueurs doivent voir ton cadre, ta bombe et ton bateau, et aller
+// relire la base a chaque arrivee dans un salon couterait une requete par
+// joueur au moment precis ou le salon se remplit.
+//
+// ⚠️ Ca voyage par UN evenement a part (`cosmetiques-salon`), jamais dans les
+// listes de joueurs : il y en a une par mode, et y ajouter un champ en aurait
+// oublie une. Le client garde une table `playerId → equipe` et la lit au rendu.
+// Un invite n y figure pas : il porte les defauts.
+const cosmetiquesJoueurs = new Map();
+
+function equipePublic(e) {
+    // Le FOND ne regarde que soi (c est l accueil) : il ne part pas aux autres.
+    return e ? { cadre: e.cadre || null, bombe: e.bombe || 'classique', bateau: e.bateau || 'sunny' } : null;
+}
+
+// Pousse l equipement d un joueur a tous les salons ou il figure.
+function diffuserCosmetiques(playerId) {
+    const e = equipePublic(cosmetiquesJoueurs.get(playerId));
+    if (!e) return;
+    for (const r of rooms.values()) {
+        if ([...r.players.values()].some((p) => p.playerId === playerId)) {
+            diffuser(r, 'cosmetiques-salon', { [playerId]: e });
+        }
+    }
+}
+
+// L equipement de tout un salon, pour celui qui vient d y entrer.
+function cosmetiquesDuSalon(gameState) {
+    const t = {};
+    for (const p of gameState.players.values()) {
+        const e = equipePublic(cosmetiquesJoueurs.get(p.playerId));
+        if (e) t[p.playerId] = e;
+    }
+    return t;
+}
+
+async function chargerCosmetiques(socket, playerId) {
+    try {
+        const lu = await comptes.lireCosmetiques(playerId);
+        if (!lu) return;
+        cosmetiquesJoueurs.set(playerId, lu.cos.equipe);
+        socket.emit('compte-cosmetiques', lu.cos);
+        diffuserCosmetiques(playerId);
+    } catch (e) { /* les cosmetiques sont un agrement : jamais bloquants */ }
+}
+
+// Apres un achat ou un changement depuis la boutique : le cache, les sockets
+// du joueur (son accueil), puis les salons ou il figure.
+function poserCosmetiques(playerId, cos) {
+    cosmetiquesJoueurs.set(playerId, cos.equipe);
+    for (const [socketId, s] of io.sockets.sockets) {
+        if (s.data && s.data.compteId === playerId) io.to(socketId).emit('compte-cosmetiques', cos);
+    }
+    diffuserCosmetiques(playerId);
 }
 
 app.post('/admin/site/vider', async (req, res) => {
@@ -13064,6 +13341,11 @@ function submitBombanimeName(gameState, socketId, name) {
     
     if (!validation.valid) {
         console.log(`❌ Nom invalide: "${name}" - ${validation.reason}`);
+        // 🔎 Le relevé des oublis : seul un nom INCONNU est noté (un nom déjà
+        // cité n'est pas un oubli), et jamais celui du bot.
+        if (validation.reason === 'character_not_found' && !player.estBot) {
+            noterRefusBombanime(gameState.bombanime.serie, name, player.playerId);
+        }
 
         // ⚠️ LA SÉRIE NE SE CASSE PAS ICI, et c est voulu. Un nom refusé est
         // une frappe pour rien, pas une faute : on tâtonne, on se trompe
@@ -14448,6 +14730,8 @@ io.on('connection', (socket) => {
                         titreSuffixe: r.profil.titre_suffixe || null,
                     });
                 }
+                // 🎨 Ce qu il porte : pour lui (son accueil) et pour son salon.
+                chargerCosmetiques(socket, data.playerId);
             }).catch(() => { /* réseau coupé : il reste un invité */ })
                 .finally(() => { if (socket.data) socket.data.compteEnCours = null; });
         }
@@ -14803,6 +15087,12 @@ io.on('connection', (socket) => {
         // Sans ça, la socket n'entendrait aucune diffusion : elles visent la room
         socket.join(gameState.roomCode);
         socket.data.roomCode = gameState.roomCode;
+        // 🎨 Ce que porte chacun ici, pour lui ; et ce qu il porte, pour eux
+        // (apres l inscription, qui suit de quelques lignes).
+        setImmediate(() => {
+            socket.emit('cosmetiques-salon', cosmetiquesDuSalon(gameState));
+            diffuserCosmetiques(data.playerId);
+        });
 
         gameState.players.set(socket.id, {
             socketId: socket.id,

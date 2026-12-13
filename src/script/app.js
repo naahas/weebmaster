@@ -205,14 +205,31 @@ function fondPrefere() {
 // ⚠️ `sauf` SERT À NE JAMAIS RETIRER DEUX FOIS LA MÊME. En mode aléatoire,
 // cliquer sur « Aléatoire » doit montrer qu'il s'est passé quelque chose :
 // un tirage qui retombe sur l'image affichée se lit comme un bouton mort.
+// 💎 LES FONDS DE LA BOUTIQUE (12 déc. 2026) : quatre décors sont gratuits,
+// les autres s'achètent. ⚠️ Ce qu'on possède est retenu sur l'appareil
+// (`sm-fonds-possedes`, réécrit à chaque profil reçu) parce que le décor se
+// tire dans `data()`, AVANT que le serveur ait répondu : sans cette mémoire,
+// un fond acheté n'apparaîtrait qu'au second rendu, après une bascule visible.
+// Le catalogue (qui est gratuit) vit dans cosmetiques.js.
+const FONDS_POSSEDES_CLEF = 'sm-fonds-possedes';
+function fondsPossedes() {
+    try { const l = JSON.parse(localStorage.getItem(FONDS_POSSEDES_CLEF) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+}
+function fondsLibres() {
+    const C = (typeof Cosmetiques !== 'undefined') ? Cosmetiques : null;
+    if (!C) return DECORS.slice();
+    const a = fondsPossedes();
+    return DECORS.filter((d) => { const o = C.objetCosmetique('fonds', d.teinte); return !o || o.gratuit || a.includes(d.teinte); });
+}
 function decorAuHasard(sauf) {
-    const choix = (sauf && DECORS.length > 1) ? DECORS.filter((d) => d !== sauf) : DECORS;
+    const libres = fondsLibres();
+    const choix = (sauf && libres.length > 1) ? libres.filter((d) => d !== sauf) : libres;
     return choix[Math.floor(Math.random() * choix.length)];
 }
 
 function decorInitial() {
     const c = fondPrefere();
-    return DECORS.find((d) => d.teinte === c) || decorAuHasard();
+    return fondsLibres().find((d) => d.teinte === c) || decorAuHasard();
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -592,16 +609,21 @@ const MIN_CLASSIQUE = 5;
 // fois). ⚠️ Divin à 75 est VOULU : c'est un palier de légende, presque hors
 // d'atteinte en soixante secondes. Couleurs relevées au banc.
 const RUSH_PALIERS = Object.freeze([
-    { min: 0,  nom: '',            kj: '速', c: '#ffc94a' },
-    { min: 5,  nom: 'Échauffé',    kj: '熱', c: '#ffb23e' },
-    { min: 10, nom: 'Survolté',    kj: '雷', c: '#ff9a35' },
-    { min: 15, nom: 'En feu',      kj: '炎', c: '#ff7a2f' },
-    { min: 25, nom: 'Déchaîné',    kj: '狂', c: '#ff5a30' },
-    { min: 35, nom: 'Inarrêtable', kj: '進', c: '#ff3d55' },
-    { min: 45, nom: 'Implacable',  kj: '覇', c: '#f0378c' },
-    { min: 55, nom: 'Légendaire',  kj: '伝', c: '#b45cff' },
-    { min: 65, nom: 'Mythique',    kj: '龍', c: '#7487ff' },
-    { min: 75, nom: 'Divin',       kj: '神', c: '#e9fbff' },
+    // 📜 LA PLANCHE (13 déc. 2026) : deux encres par palier, `cj` pour le papier
+    // (le défaut) et `cn` pour la nuit. Les néons d'avant (`c`) brûlaient sur
+    // le papier clair. `rushPalier` choisit selon `rushNuit`.
+    // ⚠️ KAMI à 100, et Divin passe de 神 à 天 pour lui laisser le sien.
+    { min: 0,   nom: '',            kj: '速', cj: '#111111', cn: '#ece4d2' },
+    { min: 5,   nom: 'Échauffé',    kj: '熱', cj: '#9a6a12', cn: '#f2c14e' },
+    { min: 10,  nom: 'Survolté',    kj: '雷', cj: '#c47a12', cn: '#f5a83a' },
+    { min: 15,  nom: 'En feu',      kj: '炎', cj: '#d4521c', cn: '#ff7a33' },
+    { min: 25,  nom: 'Déchaîné',    kj: '狂', cj: '#c8102e', cn: '#e3393b' },
+    { min: 35,  nom: 'Inarrêtable', kj: '進', cj: '#a3123f', cn: '#ff4f7a' },
+    { min: 45,  nom: 'Implacable',  kj: '覇', cj: '#7d1a6b', cn: '#c86bff' },
+    { min: 55,  nom: 'Légendaire',  kj: '伝', cj: '#4b2a8a', cn: '#7d8cff' },
+    { min: 65,  nom: 'Mythique',    kj: '龍', cj: '#1c3f8f', cn: '#5ad2ff' },
+    { min: 75,  nom: 'Divin',       kj: '天', cj: '#0d0d0d', cn: '#ffffff' },
+    { min: 100, nom: 'Kami',        kj: '神', cj: '#b8860b', cn: '#ffd34d' },
 ]);
 
 // 📰 L'ANNONCE DE MISE À JOUR (la fenêtre « journal de patch », home.html).
@@ -667,6 +689,7 @@ const FRAPPE_MILIEU = 380;
 const PAGES_INTERNES = {
     '/classement': { kj: '位', nom: 'Classement' },
     '/rangs': { kj: '段', nom: 'Rangs' },
+    '/boutique': { kj: '店', nom: 'Boutique' },
 };
 // Au-delà, une page rouverte RAFRAÎCHIT ses données (le classement a pu bouger,
 // une partie finie entre-temps). Jamais un rechargement du document : mesuré,
@@ -1450,7 +1473,7 @@ createApp({
                 urne: null,
                 chrono: true,
                 vies: 2,
-                avatars: true,
+                mouvement: true,
                 // ── la partie ──
                 // ⚠️ `enCommun`, `duelN`, `duelsTotal`, `mesVies`… portent
                 // d AUTRES noms que les reglages ci-dessus, pour la meme raison
@@ -1524,6 +1547,10 @@ createApp({
                 { id: 'oeuvres', nom: 'Œuvres' },
                 { id: 'industrie', nom: 'Industrie' },
             ]),
+
+            // 📜 Le thème du Rush : papier par défaut, nuit au choix (bouton en haut
+            // à droite). Retenu sous `sm-rush-theme` ; seul 'nuit' y est lu.
+            rushNuit: (() => { try { return localStorage.getItem('sm-rush-theme') === 'nuit'; } catch (e) { return false; } })(),
 
             rush: {
                 passeBloque: false, // « passer » grisé une seconde après un clic (le serveur tient le vrai délai)
@@ -2040,6 +2067,10 @@ createApp({
             // `dev-add-bots` en production, donc le cacher ici est un confort,
             // pas une barrière.
             estDev: false,
+            // 💎 La boutique : ouverte le 12 déc. 2026 avec les cosmétiques, puis
+            // REFERMÉE le 13 (Adem) — liens grisés « Bientôt », comme avant. Le
+            // serveur la ferme aussi en production (route et achat).
+            boutiqueOuverte: false,
             seriesBombOuvertes: false,
             // Le tiroir des séries de Codanime. ⚠️ Sa liste est VIDE au départ
             // et se remplit depuis `/api/codanime-series` : elle se calcule
@@ -2148,7 +2179,12 @@ createApp({
             // La liste, pour le choix dans le panneau de profil. Elle est
             // figée : `Object.freeze` dit que personne ne la trie ni ne la
             // filtre depuis le gabarit.
-            fonds: Object.freeze(DECORS.slice()),
+            // Les fonds qu'on POSSÈDE (gratuits + achetés) : la grille des préférences.
+            fonds: fondsLibres(),
+            // 🎨 Ce que je porte (cadre, bombe, bateau), et ce que porte chacun des
+            // salons où je suis — `playerId → { cadre, bombe, bateau }`.
+            mesCosmetiques: null,
+            cosJoueurs: {},
             fondChoisi: fondPrefere(),
             // ⚠️ UN ÉTAGE, PAS UN BOOLÉEN. `null` = panneau normal,
             // 'menu' = la liste des réglages, 'fond' = le choix du fond.
@@ -5226,8 +5262,9 @@ createApp({
         rushPalier() {
             const n = this.rush.afficheSerie || 0;
             const P = RUSH_PALIERS;
-            for (let k = P.length - 1; k >= 0; k--) if (n >= P[k].min) return { ...P[k], k };
-            return { ...P[0], k: 0 };
+            const c = (p) => (this.rushNuit ? p.cn : p.cj);
+            for (let k = P.length - 1; k >= 0; k--) if (n >= P[k].min) return { ...P[k], k, c: c(P[k]) };
+            return { ...P[0], k: 0, c: c(P[0]) };
         },
 
         // La jauge sous le combo : combien des CINQ crans sont allumés vers le
@@ -5394,7 +5431,11 @@ createApp({
     watch: {
         // 🪟 De retour sur le hub (après une partie) : on précharge classement
         // et rangs s'ils ne l'ont pas encore été. Voir `prechargerPagesInternes`.
-        surHub(v) { if (v) this.prechargerPagesInternes(); },
+        surHub(v) { if (v) { this.prechargerPagesInternes(); this.clashRetirerSceau(true); } },
+        // ⚔️ Le sceau 決 de Clash vit sur <body>, hors de l'écran de jeu :
+        // quitter en plein duel le laissait collé sur l'accueil jusqu'au
+        // filet de 15 s (Adem, 13 déc. 2026). Toute sortie de partie l'emporte.
+        gameInProgress(v) { if (!v) this.clashRetirerSceau(true); },
 
         // 📝 L'écran du quiz suit son état. `post` : le conteneur #qz doit
         // exister quand on l'appelle, et il naît dans le même rendu que l'état.
@@ -10698,6 +10739,9 @@ createApp({
                 else if (this.cadreVisible()) this.fermerInterne(false);
             });
             window.addEventListener('message', (e) => {
+                if (e.origin === location.origin && e.data && e.data.sm === 'boutique') this.recevoirBoutique(e.data);
+            });
+            window.addEventListener('message', (e) => {
                 if (e.origin !== location.origin || !e.data || e.data.sm !== 'aller') return;
                 const u = new URL(e.data.href, location.href);
                 if (u.origin !== location.origin) return;
@@ -10883,6 +10927,51 @@ createApp({
         // `demarrer` rattache le canevas et relance la boucle ; appelé sur
         // un canevas déjà en route, il ajoute un second écouteur de
         // redimensionnement à chaque changement de fond.
+        // ════════════════════════════════════════════════
+        // 🎨 LES COSMÉTIQUES (boutique, 12 déc. 2026)
+        // ════════════════════════════════════════════════
+        // Ce que je possède et porte : vient du serveur (`compte-cosmetiques`)
+        // ou de la boutique, dans son cadre (`postMessage`).
+        poserMesCosmetiques(cos) {
+            if (!cos || typeof Cosmetiques === 'undefined') return;
+            const c = Cosmetiques.normaliserCosmetiques(cos);
+            this.mesCosmetiques = c;
+            try { localStorage.setItem(FONDS_POSSEDES_CLEF, JSON.stringify(c.possede.fonds)); } catch (e) { /* navigation privée */ }
+            this.fonds = fondsLibres();
+            // ⚠️ Moi aussi, dans la table des joueurs : c'est elle que lit le
+            // gabarit, et le serveur ne me renvoie mon équipement qu'en salon.
+            const moi = this.playerId || (this.currentUser && this.currentUser.playerId);
+            if (moi) this.cosJoueurs = { ...this.cosJoueurs, [moi]: { cadre: c.equipe.cadre, bombe: c.equipe.bombe, bateau: c.equipe.bateau } };
+        },
+        // Ce que porte un joueur, par son `playerId` (défauts pour un invité).
+        cosDe(playerId) {
+            const e = playerId && this.cosJoueurs[playerId];
+            return e || { cadre: null, bombe: 'classique', bateau: 'sunny' };
+        },
+        cadreJoueur(playerId) { return this.cosDe(playerId).cadre; },
+        // Le nombre d'éclats que dessine un cadre (son calque `.fx`).
+        cadreFx(id) { return ({ abysse: 3, sakura: 6, flamme: 5, divin: 5 })[id] || 0; },
+        cadreDouble(id) { return id === 'foudre' || id === 'neon'; },
+        // La peau de bombe de celui qui la TIENT : couleur en ligne (elle doit
+        // l'emporter sur l'état chaud/critique, qui ne repeint que la classique).
+        peauBombe() {
+            const id = this.cosDe(this.bombanime && this.bombanime.currentPlayerId).bombe;
+            return id && id !== 'classique' ? id : null;
+        },
+        stylePeauBombe() {
+            const id = this.peauBombe();
+            return id && typeof Cosmetiques !== 'undefined' ? Cosmetiques.styleBombe(id) : '';
+        },
+        // La boutique, dans son cadre, vient d'acheter ou d'équiper.
+        recevoirBoutique(d) {
+            if (typeof d.rubis === 'number') this.compteRubis = d.rubis;
+            if (d.cosmetiques) this.poserMesCosmetiques(d.cosmetiques);
+            if (d.fond) {
+                this.fondChoisi = d.fond;
+                this.appliquerDecor(DECORS.find((x) => x.teinte === d.fond));
+            }
+        },
+
         appliquerDecor(d) {
             if (!d || d === this.decor) return;
             document.body.classList.remove(this.decor.teinte);
@@ -11941,8 +12030,8 @@ createApp({
             setTimeout(() => { this.clash.anime = { g: false, d: false }; }, 650);
         },
 
-        // 👥 Survie : un joueur vient de choisir son camp. Sans `playerId`,
-        // c'est un jeton anonyme (réglage « Avatars : Non »).
+        // 👥 Survie : un joueur vient de choisir son camp. N'arrive pas avec
+        // « Mouvement : Non » — la foule ne court alors qu'au verdict.
         clashVote(v) {
             if (!v || (v.cote !== 'gauche' && v.cote !== 'droite')) return;
             const c = v.cote === 'gauche' ? 'g' : 'd';
@@ -11950,7 +12039,9 @@ createApp({
             this.clash.votes[c].push(v.playerId ? { playerId: v.playerId } : {});
             if (typeof ClashFoule !== 'undefined') ClashFoule.vote(v.playerId || null, c);
         },
-        clashPoserVotes(liste) {
+        // `courir` : « Mouvement : Non », le verdict fait s'élancer toute la
+        // horde d'un coup au lieu d'asseoir chacun à sa place.
+        clashPoserVotes(liste, courir) {
             const out = { g: [], d: [] };
             for (const v of (liste || [])) {
                 if (v.cote !== 'gauche' && v.cote !== 'droite') continue;
@@ -11958,7 +12049,10 @@ createApp({
             }
             this.clash.votes = out;
             // Après le tick : à la reprise, la foule n'est montée qu'au tick.
-            this.$nextTick(() => { if (typeof ClashFoule !== 'undefined') ClashFoule.poser(liste); });
+            this.$nextTick(() => {
+                if (typeof ClashFoule === 'undefined') return;
+                if (courir) ClashFoule.ruer(liste); else ClashFoule.poser(liste);
+            });
         },
         // 🔥 « X a atteint une série de 10 » — Marathon, tous les cinq, en haut
         // à droite (Adem, 10 déc. 2026). Calque sur <body>, quatre au plus.
@@ -12041,7 +12135,7 @@ createApp({
                 cl.choisi = v.cote === 'gauche' ? 'g' : v.cote === 'droite' ? 'd' : cl.choisi;
                 // 👥 Survie : la révélation montre où était tout le monde,
                 // même passé le 50e duel où l'on ne voit plus rien en direct.
-                if (cl.mode === 'survie') this.clashPoserVotes(v.votes);
+                if (cl.mode === 'survie') this.clashPoserVotes(v.votes, !!v.ruee);
                 cl.grace = !!v.grace;
                 if (v.enLice !== undefined) cl.enLice = v.enLice;
             }
@@ -12292,10 +12386,12 @@ createApp({
         diveVoisins(classement, duree, avant) {
             const M = window.DiveMonde;
             if (!M) return;
+            // 🎨 Chacun son navire (boutique) ; le mien aussi, à chaque passage.
+            if (M.bateau) M.bateau(this.cosDe(this.playerId).bateau);
             M.voisins((classement || [])
                 .filter((c) => c.playerId !== this.playerId)
                 .map((c) => ({
-                    id: c.playerId, nom: c.username,
+                    id: c.playerId, nom: c.username, bateau: this.cosDe(c.playerId).bateau,
                     de: avant && avant.has(c.playerId) ? avant.get(c.playerId) : c.profondeur,
                     a: c.profondeur,
                 })), duree || 0);
@@ -12564,6 +12660,12 @@ createApp({
         // quand le serveur le dit, dans `rush-portrait`. Le faire ici aussi
         // aurait retiré deux ampoules pour un seul joker à la moindre
         // latence, et surtout fait mentir l'écran à un refus du serveur.
+        basculerThemeRush() {
+            this.rushNuit = !this.rushNuit;
+            try { localStorage.setItem('sm-rush-theme', this.rushNuit ? 'nuit' : 'papier'); } catch (e) {}
+            this.focusRush();
+        },
+
         utiliserJokerRush() {
             if (!this.rush.jokers || this.rush.jokersRestants <= 0) return;
             if (!this.rush.portrait || !this.socket) return;
@@ -13784,9 +13886,11 @@ createApp({
         annoncerPalierRush(k) {
             const p = RUSH_PALIERS[k];
             if (!p || !p.nom) return;
-            if (k === RUSH_PALIERS.length - 1) {
-                if (this.rush._divinVu) return;
-                this.rush._divinVu = true;
+            // Divin et Kami : une fois chacun (un bit par palier).
+            if (p.min >= 75) {
+                const b = 1 << k;
+                if (this.rush._divinVu & b) return;
+                this.rush._divinVu = (this.rush._divinVu || 0) | b;
             }
             Son.rushPalier(k);
             if (this.reduitLeMouvement()) return;
@@ -13967,6 +14071,10 @@ createApp({
                 s: Math.random() * 0.7 + 0.3,
             }));
             const racine = document.querySelector('.rush');
+            // 📜 La VISIBILITÉ et la VITESSE sont deux choses (13 déc. 2026, Adem) :
+            // dès la première bonne réponse les rayons se voient (au moins 30 %
+            // de l'intensité), mais ils gardent la lenteur d'un petit combo.
+            let vis = 0;
             const image = () => {
                 if (!cv.isConnected) { this.rush._lignes = null; return; }
                 const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -13980,7 +14088,13 @@ createApp({
                 const cible = Math.min(1, (this.rush.afficheSerie || 0) / 40);
                 this.rush._intensite += (cible - this.rush._intensite) * 0.05;
                 const i = this.rush._intensite;
-                const col = (racine && getComputedStyle(racine).getPropertyValue('--palier').trim()) || '#f2b705';
+                const visCible = (this.rush.afficheSerie || 0) > 0 ? Math.max(0.3, cible) : cible;
+                vis += (visCible - vis) * 0.03;
+                // 📜 Planche : les lignes sont à l'ENCRE (--encre), pas au palier,
+                // et plus légères la nuit (--lignes-a).
+                const st = racine && getComputedStyle(racine);
+                const col = (st && st.getPropertyValue('--encre').trim()) || '#0d0d0d';
+                const fa = parseFloat(st && st.getPropertyValue('--lignes-a')) || 1;
                 const cx = w / 2, cy = h * 0.48, R = Math.hypot(w, h) / 2;
                 ctx.strokeStyle = col;
                 ctx.lineCap = 'round';
@@ -13994,7 +14108,7 @@ createApp({
                     L.r += 0.0028 * L.s * (1 + i * 11);
                     if (L.r > 1) { L.r = 0; L.a = Math.random() * Math.PI * 2; }
                     const r0 = R * (0.26 + L.r * 0.82), r1 = r0 + R * L.l * (1 + i * 2.1);
-                    ctx.globalAlpha = (0.11 + i * 0.44) * Math.sin(L.r * Math.PI);
+                    ctx.globalAlpha = fa * (0.11 + vis * 0.44) * Math.sin(L.r * Math.PI);
                     ctx.lineWidth = L.w * (1 + i * 1.4);
                     ctx.beginPath();
                     ctx.moveTo(cx + Math.cos(L.a) * r0, cy + Math.sin(L.a) * r0);
@@ -15144,6 +15258,15 @@ createApp({
                 // ⚠️ Un champ ABSENT veut dire « ce n est pas une
                 // recompense » — c est la connexion ou le panneau.
                 if (p.gain) this.preparerCeremonie(p.gain);
+            });
+
+            // 🎨 Mes cosmétiques (connexion, achat depuis la boutique) : ce que
+            // je possède et ce que je porte. Et ceux de chaque joueur des salons
+            // où je suis — le serveur ne les met dans AUCUNE liste de joueurs,
+            // on les lit ici par `playerId` (voir `cosDe`).
+            this.socket.on('compte-cosmetiques', (cos) => this.poserMesCosmetiques(cos));
+            this.socket.on('cosmetiques-salon', (t) => {
+                if (t && typeof t === 'object') this.cosJoueurs = { ...this.cosJoueurs, ...t };
             });
 
             // ✨ Un eclat sur une aura du salon d attente. Le serveur a deja
@@ -17015,7 +17138,7 @@ createApp({
                     anime: { g: false, d: false },
                     // ⚔️ Marathon et Survie : ce que la partie a retenu des
                     // réglages, puis l'état d'une partie neuve.
-                    mode: d.mode || 'marathon', avatars: d.avatars !== false,
+                    mode: d.mode || 'marathon', mouvement: d.mouvement !== false,
                     enCommun: d.communs !== false, duelsTotal: d.nbDuels || 0, duelN: 0,
                     mesVies: d.vies || 0, viesDepart: d.vies || 0, elimine: false,
                     grace: false, votes: { g: [], d: [] }, attenteFin: false,
@@ -17063,7 +17186,7 @@ createApp({
                 // ⚔️ Les réglages de la partie : celui qui recharge n'a pas
                 // reçu `clash-game-started` non plus.
                 Object.assign(this.clash, {
-                    mode: e.mode || 'marathon', avatars: e.avatars !== false,
+                    mode: e.mode || 'marathon', mouvement: e.mouvement !== false,
                     enCommun: e.communs !== false, duelsTotal: e.nbDuels || 0,
                     viesDepart: e.vies || 0,
                 });
@@ -20477,7 +20600,15 @@ createApp({
             }
             // Desktop
             else {
-                size = Math.max(66, 120 - (playerCount * 4.0));
+                // ⚠️ AU-DELÀ DE NEUF, LA PENTE S'APLATIT (Adem, 13 déc. 2026,
+                // vu en live) : à 4 px par joueur l'avatar tombait à 68 px à
+                // treize alors que le cercle, lui, grandit — il restait près du
+                // double de la place entre deux pastilles. Passé huit (88 px), on
+                // ne perd plus qu'un quart de pixel par joueur (86 à quinze). Le
+                // garde-fou plus bas reprend la main sur les fenêtres basses.
+                size = playerCount <= 8
+                    ? 120 - (playerCount * 4.0)
+                    : Math.max(80, 88 - (playerCount - 8) * 0.25);
                 // 2K+
                 if (screenWidth >= 2560) size = Math.round(size * 1.25);
             }

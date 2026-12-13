@@ -212,7 +212,7 @@ src/img/               avatars, questionpic
   Un ECHANGE, lui, se fait SUR PLACE : chacune prend la place de l autre et rien d autre ne bouge
   (faire glisser la rangee pour un troc la rendait illisible). Les deux ne se croisent jamais :
   un echange ne renouvelle pas le marche. Reglages : **main** (3, 4 ou 5 — l objectif suit tout seul : 3 paires, 2 sets de 3, ou 3 sets de 3) et **animes** (8/10/12) |
-| `bombanime` | BombAnime | Bombe tournante : citer un perso d'une série, alphabet à compléter, défis + bonus. Réglages du salon : **série** (21 au choix), **temps du tour** (5–10 s, 8 par défaut), **vies** (1 ou 2, 2 par défaut), **bot** (non par défaut — un seul partenaire, qui joue vraiment), **mèche** (*Par tour* par défaut, ou *Continue*), **mouvement** (oui par défaut — la mèche se consume-t-elle à l écran), **ordre** (*Horaire* par défaut, ou *Aléatoire* — voir plus bas) et **correcteur** (oui par défaut — une lettre de tolérance, voir plus bas) ; quinze joueurs au plus |
+| `bombanime` | BombAnime | Bombe tournante : citer un perso d'une série, alphabet à compléter, défis + bonus. Réglages du salon : **série** (21 au choix), **temps du tour** (5–10 s, 8 par défaut), **vies** (1 ou 2, 2 par défaut), **bot** (non par défaut — un seul partenaire, qui joue vraiment), **mèche** (*Par tour* par défaut, ou *Continue*), **mouvement** (oui par défaut — la mèche se consume-t-elle à l écran), **ordre** (*Horaire* par défaut, ou *Aléatoire* — voir plus bas) ; le **correcteur** (une lettre de tolérance, voir plus bas) est toujours actif ; quinze joueurs au plus |
 | `codanime`  | Codanime  | Codenames aux portraits, 4 à 8 joueurs. Deux camps, chacun un **espion** et ses **agents**, une grille de 5×5 portraits. L'espion voit les camps et annonce **un mot et un nombre** ; ses agents désignent les cartes. Réglages : **séries** (une liste ; vide = tout le vivier), **chrono** (oui par défaut), **temps par tour** (90 s par défaut, par pas de 15), **temps d'indice**, **noms** (affichés par défaut) et **piège** (oui par défaut — voir plus bas). Données dans `codanimedata.json`, portraits dans `src/img/rushpic/` sous jeton |
 | `clash`     | Clash     | Deux cartes face à face, laquelle a le plus gros chiffre ? Le perdant est remplacé. Deux modes, **Marathon** (série, ∞ ou 20–50 duels) et **Survie** (vies, dernier en lice) — voir plus bas. Réglages : **thème** (Popularité ou Épisodes — l'axe comparé, voir plus bas), **sous-thème** (le filtre DANS l'axe : Tout ou Protagonistes sur Popularité, Anime sur Épisodes — voir plus bas), **nouvelles cartes** (oui par défaut — deux visages neufs à chaque duel, voir plus bas) et **montée** (oui par défaut — l'écart se resserre avec la série). Données dans `clash-favoris.json` et `clash-episodes.json`, images dans `src/img/rushpic/` et `src/img/animepic/`. Podium et XP depuis le 10 déc. 2026, sauf Marathon ∞ |
 
@@ -309,7 +309,7 @@ ces deux règles.
 presque tout le temps et qui explose. Assumé — le partenaire sert à s'entraîner à trouver
 des noms, pas à être battu.
 
-**Réglage *Correcteur* (Oui par défaut).** Une lettre fausse, une en moins ou une en plus —
+**Le correcteur** (ℹ️ ce n'est plus un réglage du salon depuis le 13 déc. 2026 : il est toujours actif ; ce qui suit sur « éteint » décrit l'ancien réglage). Une lettre fausse, une en moins ou une en plus —
 « zorro » vaut ZORO — **à condition qu'un SEUL personnage soit à cette distance**. Mesuré sur
 les 8 975 entrées des 21 filtres : 85 % des fautes de frappe rattrapées. Allumé c'est le
 comportement de toujours ; éteint, il faut écrire juste.
@@ -739,6 +739,23 @@ trait de coupe, le tampon et les lignes de vitesse suivent ensemble. Les paliers
 `RUSH_PALIERS` (tête d'app.js, nom + kanji + couleur) : rien à 0-4, Échauffé (5), Survolté (10),
 En feu (15), Déchaîné (25), Inarrêtable (35), Implacable (45), Légendaire (55), Mythique (65),
 Divin (75).
+
+### 📜 La peau « Planche » (13 déc. 2026) — papier par défaut, nuit au choix
+
+Retenue au banc `/prototypes/rush-papier`, couche en **fin de `home-rush.css`** (la supprimer rend la
+Lame). Page de manga : cases d'équerre cernées d'encre, ombres franches, trame de points, kanji en
+contour, lignes de vitesse **à l'encre** (`--encre` × `--lignes-a`, plus au palier). Tout part de six
+variables (`--papier`, `--carte`, `--encre`, `--rouge`, `--doux`, `--ombre`) que `.rush.nuit` inverse.
+· **Le thème** : `rushNuit` (data), bouton `.rush-theme` en haut à droite (à gauche du cadran sur
+  téléphone), retenu sous `sm-rush-theme` — seul `'nuit'` y est lu.
+· **Deux encres par palier** dans `RUSH_PALIERS` : `cj` (papier) et `cn` (nuit) ; `rushPalier.c` choisit.
+  ⚠️ **KAMI à 100 (神)**, Divin passe à 天. Divin et Kami ne s'annoncent qu'une fois chacun par manche
+  (`_divinVu` est devenu un masque de bits).
+· **Chrono « Cadran »**, sans aucun chiffre : l'anneau se vide (`rushPartChrono`), rouge sur les 5 dernières
+  secondes. **Ampoules à l'encre** à la place des talismans. Limite par portrait **incrustée** dans le bas
+  de la case. Combo en Bangers cerné, ombre à la couleur du palier.
+· La coupe, l'éclatement, la bannière (bande `min(71.875rem, 78vw)`, fondu à 28 %/72 %) et les sons ne
+  changent pas. ⚠️ Tailles **en rem**, bordures comprises : le 2K grandit d'un bloc.
 
 ### ⚔️ La peau « La Lame » (8 déc. 2026)
 
@@ -1483,8 +1500,8 @@ podium, quitter c'est finir, aucun crédit). Adem a tranché le 10 déc. : **deu
   jamais de retour en arrière. Classement : plus longue série, puis total
   de bonnes réponses, puis temps cumulé. En ∞, **« Terminer »** (hôte seul) ouvre le podium.
 - **Survie** — toujours en commun, sans fin. **Un seul choix**, pas de changement de camp.
-  **Vies** 1 / 2 / 3 (2 par défaut depuis le 10 déc. 2026). **Avatars** : éteint, les votes en direct sont des jetons
-  anonymes avec un compte. ⚠️ **Les votes en direct se cachent après le 50ᵉ duel**
+  **Vies** 1 / 2 / 3 (2 par défaut depuis le 10 déc. 2026). **Mouvement** (oui par défaut, 13 déc. 2026 — remplace « Avatars », dont les jetons
+  anonymes ne servaient à rien) : éteint, personne ne bouge pendant le duel et AUCUN `clash-vote` ne part ; le verdict porte tous les camps et `ruee: true`, et toute la horde s élance d un coup (`ClashFoule.ruer`). ⚠️ **Les votes en direct se cachent après le 50ᵉ duel**
   (`VOTES_EN_DIRECT_JUSQUA`). ⚠️ **Si tous les survivants se trompent, personne ne perd** (la
   « grâce ») — sinon une manche pouvait finir sans vainqueur sur un duel trop dur. Quitter,
   c'est être éliminé. Le dernier en lice gagne.
@@ -2097,8 +2114,8 @@ finir une vraie partie d'Ascension appelle `onGameEnd`, qui écrit en production
   de 2012 aurait fondues dans JOJO. `npm run test:bomb-anilist` (sans serveur, sur les VRAIES
   fonctions découpées dans server.js) : chaque entrée acceptée sous le même nom qu'avant, rien
   qu'elle bloquait de perdu, les cas du chantier en manche simulée, et la vitesse.
-- `rushdata.json` — les portraits du Rush : **676 personnages sur 126 séries** (589 dans
-  « Tout », les 87 autres portant `exclusif: true`, réservés à Romance et Sport). Un ajout
+- `rushdata.json` — les portraits du Rush : **927 personnages sur 201 séries** (703 dans
+  « Tout », les 224 autres portant `exclusif: true`, réservés à Romance et Sport). Un ajout
   demande quatre champs — `id`, `nom`, `anime`, `img` — et un `alias` facultatif.
   ⚠️ **Les filtres Big 3 et Mainstream désignent des SÉRIES, pas des personnages** : rien ne
   s'écrit sur l'entrée, l'appartenance se déduit de `anime`. On n'y met donc un personnage
