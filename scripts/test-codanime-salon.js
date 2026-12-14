@@ -80,9 +80,9 @@ const post = async (chemin, corps, jeton) => {
     dire(dispo.every(s => s.id === 'overall' || s.n >= 25),
         'aucune série en dessous de vingt-cinq n\'est proposée');
 
-    const refus = await post('/admin/codanime/set-serie', { serie: 'tokyoghoul' }, jeton);
+    const refus = await post('/admin/codanime/set-series', { serie: 'tokyoghoul' }, jeton);
     dire(refus.statut === 400, 'une série trop courte est refusée par la route');
-    const pris = await post('/admin/codanime/set-serie', { serie: 'naruto' }, jeton);
+    const pris = await post('/admin/codanime/set-series', { serie: 'naruto' }, jeton);
     dire(pris.statut === 200 && pris.corps.serie === 'naruto', 'Naruto est accepté');
 
     titre('Le départ');

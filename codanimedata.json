@@ -12,31 +12,36 @@
    "id": "charlotte",
    "nom": "Charlotte",
    "anime": "Black Clover",
-   "img": "charlotte.webp"
+   "img": "charlotte.webp",
+   "serieSeule": true
   },
   {
    "id": "julius",
    "nom": "Julius",
    "anime": "Black Clover",
-   "img": "julius.webp"
+   "img": "julius.webp",
+   "serieSeule": true
   },
   {
    "id": "luck",
    "nom": "Luck",
    "anime": "Black Clover",
-   "img": "luck.webp"
+   "img": "luck.webp",
+   "serieSeule": true
   },
   {
    "id": "magna",
    "nom": "Magna",
    "anime": "Black Clover",
-   "img": "magna.webp"
+   "img": "magna.webp",
+   "serieSeule": true
   },
   {
    "id": "mereoleona",
    "nom": "Mereoleona",
    "anime": "Black Clover",
-   "img": "mereoleona.webp"
+   "img": "mereoleona.webp",
+   "serieSeule": true
   },
   {
    "id": "mimosa",
@@ -48,7 +53,8 @@
    "id": "nero",
    "nom": "Nero",
    "anime": "Black Clover",
-   "img": "nero.webp"
+   "img": "nero.webp",
+   "serieSeule": true
   },
   {
    "id": "noelle",
@@ -60,13 +66,15 @@
    "id": "nozel",
    "nom": "Nozel",
    "anime": "Black Clover",
-   "img": "nozel.webp"
+   "img": "nozel.webp",
+   "serieSeule": true
   },
   {
    "id": "vanessa",
    "nom": "Vanessa",
    "anime": "Black Clover",
-   "img": "vanessa.webp"
+   "img": "vanessa.webp",
+   "serieSeule": true
   },
   {
    "id": "yami",
@@ -79,6 +87,97 @@
    "nom": "Yuno",
    "anime": "Black Clover",
    "img": "yuno.webp"
+  },
+  {
+   "id": "charmy",
+   "nom": "Charmy",
+   "anime": "Black Clover",
+   "img": "charmy.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "zora",
+   "nom": "Zora",
+   "anime": "Black Clover",
+   "img": "zora.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "nacht",
+   "nom": "Nacht",
+   "anime": "Black Clover",
+   "img": "nacht.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "finral",
+   "nom": "Finral",
+   "anime": "Black Clover",
+   "img": "finral.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "gordon",
+   "nom": "Gordon",
+   "anime": "Black Clover",
+   "img": "gordon.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "fuegoleon",
+   "nom": "Fuegoleon",
+   "anime": "Black Clover",
+   "img": "fuegoleon.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "vanica",
+   "nom": "Vanica",
+   "anime": "Black Clover",
+   "img": "vanica.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "william",
+   "nom": "William",
+   "anime": "Black Clover",
+   "img": "william.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "zenon",
+   "nom": "Zenon",
+   "anime": "Black Clover",
+   "img": "zenon.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "grey",
+   "nom": "Grey",
+   "anime": "Black Clover",
+   "img": "grey-blackclove.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "jackbc",
+   "nom": "Jack",
+   "anime": "Black Clover",
+   "img": "jack-blackclove.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "dantebc",
+   "nom": "Dante",
+   "anime": "Black Clover",
+   "img": "dante-blackclove.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "mars",
+   "nom": "Mars",
+   "anime": "Black Clover",
+   "img": "mars.webp",
+   "serieSeule": true
   },
   {
    "id": "aizen",
@@ -485,7 +584,8 @@
    "id": "gajeel",
    "nom": "Gajeel",
    "anime": "Fairy Tail",
-   "img": "gajeel.webp"
+   "img": "gajeel.webp",
+   "serieSeule": true
   },
   {
    "id": "gray",
@@ -497,13 +597,15 @@
    "id": "juvia",
    "nom": "Juvia",
    "anime": "Fairy Tail",
-   "img": "juvia.webp"
+   "img": "juvia.webp",
+   "serieSeule": true
   },
   {
    "id": "laxus",
    "nom": "Laxus",
    "anime": "Fairy Tail",
-   "img": "laxus.webp"
+   "img": "laxus.webp",
+   "serieSeule": true
   },
   {
    "id": "lucy",
@@ -522,6 +624,167 @@
    "nom": "Zeref",
    "anime": "Fairy Tail",
    "img": "zeref.webp"
+  },
+  {
+   "id": "happy",
+   "nom": "Happy",
+   "anime": "Fairy Tail",
+   "img": "happy.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "jellal",
+   "nom": "Jellal",
+   "anime": "Fairy Tail",
+   "img": "jellal.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "wendy",
+   "nom": "Wendy",
+   "anime": "Fairy Tail",
+   "img": "wendy.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "mirajane",
+   "nom": "Mirajane",
+   "anime": "Fairy Tail",
+   "img": "mirajane.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "mavis",
+   "nom": "Mavis",
+   "anime": "Fairy Tail",
+   "img": "mavis.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "gildarts",
+   "nom": "Gildarts",
+   "anime": "Fairy Tail",
+   "img": "gildarts.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "levy",
+   "nom": "Levy",
+   "anime": "Fairy Tail",
+   "img": "levy.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "loki",
+   "nom": "Loki",
+   "anime": "Fairy Tail",
+   "img": "loki.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "sting",
+   "nom": "Sting",
+   "anime": "Fairy Tail",
+   "img": "sting.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "ultear",
+   "nom": "Ultear",
+   "anime": "Fairy Tail",
+   "img": "ultear.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "cana",
+   "nom": "Cana",
+   "anime": "Fairy Tail",
+   "img": "cana.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "rogue",
+   "nom": "Rogue",
+   "anime": "Fairy Tail",
+   "img": "rogue.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "acnologia",
+   "nom": "Acnologia",
+   "anime": "Fairy Tail",
+   "img": "acnologia.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "freed",
+   "nom": "Freed",
+   "anime": "Fairy Tail",
+   "img": "freed.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "makarov",
+   "nom": "Makarov",
+   "anime": "Fairy Tail",
+   "img": "makarov.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "lisanna",
+   "nom": "Lisanna",
+   "anime": "Fairy Tail",
+   "img": "lisanna.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "carla",
+   "nom": "Carla",
+   "anime": "Fairy Tail",
+   "img": "charles.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "brandish",
+   "nom": "Brandish",
+   "anime": "Fairy Tail",
+   "img": "brandish.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "aquarius",
+   "nom": "Aquarius",
+   "anime": "Fairy Tail",
+   "img": "aquarius.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "cobra",
+   "nom": "Cobra",
+   "anime": "Fairy Tail",
+   "img": "cobra.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "elfman",
+   "nom": "Elfman",
+   "anime": "Fairy Tail",
+   "img": "elfman.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "lyon",
+   "nom": "Lyon",
+   "anime": "Fairy Tail",
+   "img": "lyon.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "yukinoft",
+   "nom": "Yukino",
+   "anime": "Fairy Tail",
+   "img": "yukino-fairytail.webp",
+   "serieSeule": true
   },
   {
    "id": "alphonse",
@@ -644,19 +907,22 @@
    "id": "endeavor",
    "nom": "Endeavor",
    "anime": "My Hero Academia",
-   "img": "endeavor.webp"
+   "img": "endeavor.webp",
+   "serieSeule": true
   },
   {
    "id": "hawks",
    "nom": "Hawks",
    "anime": "My Hero Academia",
-   "img": "hawks.webp"
+   "img": "hawks.webp",
+   "serieSeule": true
   },
   {
    "id": "iida",
    "nom": "Iida",
    "anime": "My Hero Academia",
-   "img": "iida.webp"
+   "img": "iida.webp",
+   "serieSeule": true
   },
   {
    "id": "kirishima",
@@ -668,7 +934,8 @@
    "id": "mirio",
    "nom": "Mirio",
    "anime": "My Hero Academia",
-   "img": "mirio.webp"
+   "img": "mirio.webp",
+   "serieSeule": true
   },
   {
    "id": "overhaul",
@@ -695,10 +962,141 @@
    "img": "toga.webp"
   },
   {
-   "id": "uraraka",
-   "nom": "Uraraka",
+   "id": "allmight",
+   "nom": "All Might",
    "anime": "My Hero Academia",
-   "img": "uraraka.webp"
+   "img": "allmight.webp"
+  },
+  {
+   "id": "dabi",
+   "nom": "Dabi",
+   "anime": "My Hero Academia",
+   "img": "dabi.webp"
+  },
+  {
+   "id": "tsuyu",
+   "nom": "Tsuyu",
+   "anime": "My Hero Academia",
+   "img": "tsuyu.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "tamaki",
+   "nom": "Tamaki",
+   "anime": "My Hero Academia",
+   "img": "tamaki-myheroacad.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "tokoyami",
+   "nom": "Tokoyami",
+   "anime": "My Hero Academia",
+   "img": "fumikage.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "jiro",
+   "nom": "Jiro",
+   "anime": "My Hero Academia",
+   "img": "kyouka.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "momo",
+   "nom": "Momo",
+   "anime": "My Hero Academia",
+   "img": "momo-myheroacad.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "mirko",
+   "nom": "Mirko",
+   "anime": "My Hero Academia",
+   "img": "mirko.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "shinso",
+   "nom": "Shinso",
+   "anime": "My Hero Academia",
+   "img": "hitoshi.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "mina",
+   "nom": "Mina",
+   "anime": "My Hero Academia",
+   "img": "mina.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "twice",
+   "nom": "Twice",
+   "anime": "My Hero Academia",
+   "img": "jin-myheroacad.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "stain",
+   "nom": "Stain",
+   "anime": "My Hero Academia",
+   "img": "stain.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "eri",
+   "nom": "Eri",
+   "anime": "My Hero Academia",
+   "img": "eri.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "mineta",
+   "nom": "Mineta",
+   "anime": "My Hero Academia",
+   "img": "minoru.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "monoma",
+   "nom": "Monoma",
+   "anime": "My Hero Academia",
+   "img": "neito.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "ladynagant",
+   "nom": "Lady Nagant",
+   "anime": "My Hero Academia",
+   "img": "ladynagant.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "allforone",
+   "nom": "All For One",
+   "anime": "My Hero Academia",
+   "img": "allforone.webp"
+  },
+  {
+   "id": "sero",
+   "nom": "Sero",
+   "anime": "My Hero Academia",
+   "img": "hanta.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "midnight",
+   "nom": "Midnight",
+   "anime": "My Hero Academia",
+   "img": "nemuri.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "mtlady",
+   "nom": "Mt. Lady",
+   "anime": "My Hero Academia",
+   "img": "yuu-myheroacad.webp",
+   "serieSeule": true
   },
   {
    "id": "asuma",
@@ -1748,6 +2146,184 @@
    "protago": true
   },
   {
+   "id": "gojo",
+   "nom": "Gojo",
+   "anime": "Jujutsu Kaisen",
+   "img": "gojo.webp"
+  },
+  {
+   "id": "nanami",
+   "nom": "Nanami",
+   "anime": "Jujutsu Kaisen",
+   "img": "nanami.webp"
+  },
+  {
+   "id": "megumi",
+   "nom": "Megumi",
+   "anime": "Jujutsu Kaisen",
+   "img": "megumi.webp"
+  },
+  {
+   "id": "sukuna",
+   "nom": "Sukuna",
+   "anime": "Jujutsu Kaisen",
+   "img": "sukuna.webp"
+  },
+  {
+   "id": "nobara",
+   "nom": "Nobara",
+   "anime": "Jujutsu Kaisen",
+   "img": "nobara.webp"
+  },
+  {
+   "id": "maki",
+   "nom": "Maki",
+   "anime": "Jujutsu Kaisen",
+   "img": "maki.webp"
+  },
+  {
+   "id": "yuta",
+   "nom": "Yuta",
+   "anime": "Jujutsu Kaisen",
+   "img": "yuta.webp"
+  },
+  {
+   "id": "toji",
+   "nom": "Toji",
+   "anime": "Jujutsu Kaisen",
+   "img": "toji.webp"
+  },
+  {
+   "id": "inumaki",
+   "nom": "Inumaki",
+   "anime": "Jujutsu Kaisen",
+   "img": "toge.webp"
+  },
+  {
+   "id": "geto",
+   "nom": "Geto",
+   "anime": "Jujutsu Kaisen",
+   "img": "geto.webp"
+  },
+  {
+   "id": "todo",
+   "nom": "Todo",
+   "anime": "Jujutsu Kaisen",
+   "img": "todo.webp"
+  },
+  {
+   "id": "choso",
+   "nom": "Choso",
+   "anime": "Jujutsu Kaisen",
+   "img": "choso.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "mahito",
+   "nom": "Mahito",
+   "anime": "Jujutsu Kaisen",
+   "img": "mahito.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "hakari",
+   "nom": "Hakari",
+   "anime": "Jujutsu Kaisen",
+   "img": "kinji.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "panda",
+   "nom": "Panda",
+   "anime": "Jujutsu Kaisen",
+   "img": "panda.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "miwa",
+   "nom": "Miwa",
+   "anime": "Jujutsu Kaisen",
+   "img": "kasumi.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "shoko",
+   "nom": "Shoko",
+   "anime": "Jujutsu Kaisen",
+   "img": "shouko-jujutsukai.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "meimei",
+   "nom": "Mei Mei",
+   "anime": "Jujutsu Kaisen",
+   "img": "meimei.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "utahime",
+   "nom": "Utahime",
+   "anime": "Jujutsu Kaisen",
+   "img": "utahime.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "kirara",
+   "nom": "Kirara",
+   "anime": "Jujutsu Kaisen",
+   "img": "kirara.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "junpei",
+   "nom": "Junpei",
+   "anime": "Jujutsu Kaisen",
+   "img": "junpei-jujutsukai.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "naoya",
+   "nom": "Naoya",
+   "anime": "Jujutsu Kaisen",
+   "img": "naoya.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "yuki",
+   "nom": "Yuki",
+   "anime": "Jujutsu Kaisen",
+   "img": "yuki.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "maijjk",
+   "nom": "Mai",
+   "anime": "Jujutsu Kaisen",
+   "img": "mai-jujutsukai.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "jogo",
+   "nom": "Jogo",
+   "anime": "Jujutsu Kaisen",
+   "img": "jogo.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "mechamaru",
+   "nom": "Mechamaru",
+   "anime": "Jujutsu Kaisen",
+   "img": "mechamaru.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "nishimiya",
+   "nom": "Nishimiya",
+   "anime": "Jujutsu Kaisen",
+   "img": "nishimiya.webp",
+   "serieSeule": true
+  },
+  {
    "id": "tsuna",
    "nom": "Tsuna",
    "anime": "Reborn",
@@ -1760,6 +2336,173 @@
    "anime": "Seven Deadly Sins",
    "img": "meliodas.webp",
    "protago": true
+  },
+  {
+   "id": "ban",
+   "nom": "Ban",
+   "anime": "Seven Deadly Sins",
+   "img": "ban.webp"
+  },
+  {
+   "id": "escanor",
+   "nom": "Escanor",
+   "anime": "Seven Deadly Sins",
+   "img": "escanor.webp"
+  },
+  {
+   "id": "king",
+   "nom": "King",
+   "anime": "Seven Deadly Sins",
+   "img": "king.webp"
+  },
+  {
+   "id": "hawk",
+   "nom": "Hawk",
+   "anime": "Seven Deadly Sins",
+   "img": "hawk.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "gowther",
+   "nom": "Gowther",
+   "anime": "Seven Deadly Sins",
+   "img": "gowther.webp"
+  },
+  {
+   "id": "diane",
+   "nom": "Diane",
+   "anime": "Seven Deadly Sins",
+   "img": "diane.webp"
+  },
+  {
+   "id": "elizabeth",
+   "nom": "Elizabeth",
+   "anime": "Seven Deadly Sins",
+   "img": "elizabeth.webp"
+  },
+  {
+   "id": "merlin",
+   "nom": "Merlin",
+   "anime": "Seven Deadly Sins",
+   "img": "merlin.webp"
+  },
+  {
+   "id": "zeldris",
+   "nom": "Zeldris",
+   "anime": "Seven Deadly Sins",
+   "img": "zeldris.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "elaine",
+   "nom": "Elaine",
+   "anime": "Seven Deadly Sins",
+   "img": "elaine.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "gilthunder",
+   "nom": "Gilthunder",
+   "anime": "Seven Deadly Sins",
+   "img": "gilthunder.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "estarossa",
+   "nom": "Estarossa",
+   "anime": "Seven Deadly Sins",
+   "img": "estarossa.webp"
+  },
+  {
+   "id": "jericho",
+   "nom": "Jericho",
+   "anime": "Seven Deadly Sins",
+   "img": "jericho.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "arthur",
+   "nom": "Arthur",
+   "anime": "Seven Deadly Sins",
+   "img": "arthur.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "derieri",
+   "nom": "Derieri",
+   "anime": "Seven Deadly Sins",
+   "img": "derieri.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "gloxinia",
+   "nom": "Gloxinia",
+   "anime": "Seven Deadly Sins",
+   "img": "gloxinia.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "monspeet",
+   "nom": "Monspeet",
+   "anime": "Seven Deadly Sins",
+   "img": "monspeet.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "melascula",
+   "nom": "Melascula",
+   "anime": "Seven Deadly Sins",
+   "img": "melascula.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "galand",
+   "nom": "Galand",
+   "anime": "Seven Deadly Sins",
+   "img": "galand.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "howzer",
+   "nom": "Howzer",
+   "anime": "Seven Deadly Sins",
+   "img": "howzer.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "guila",
+   "nom": "Guila",
+   "anime": "Seven Deadly Sins",
+   "img": "guila.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "hendrickson",
+   "nom": "Hendrickson",
+   "anime": "Seven Deadly Sins",
+   "img": "hendrickson.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "drole",
+   "nom": "Drole",
+   "anime": "Seven Deadly Sins",
+   "img": "drole.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "dreyfus",
+   "nom": "Dreyfus",
+   "anime": "Seven Deadly Sins",
+   "img": "dreyfus.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "griamore",
+   "nom": "Griamore",
+   "anime": "Seven Deadly Sins",
+   "img": "griamore.webp",
+   "serieSeule": true
   },
   {
    "id": "isagi",
@@ -1781,6 +2524,186 @@
    "anime": "Haikyuu",
    "img": "shoyo.webp",
    "protago": true
+  },
+  {
+   "id": "kageyama",
+   "nom": "Kageyama",
+   "anime": "Haikyuu",
+   "img": "kageyama.webp"
+  },
+  {
+   "id": "oikawa",
+   "nom": "Oikawa",
+   "anime": "Haikyuu",
+   "img": "oikawa.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "nishinoya",
+   "nom": "Nishinoya",
+   "anime": "Haikyuu",
+   "img": "nishinoya.webp"
+  },
+  {
+   "id": "kenma",
+   "nom": "Kenma",
+   "anime": "Haikyuu",
+   "img": "kenma.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "tsukishima",
+   "nom": "Tsukishima",
+   "anime": "Haikyuu",
+   "img": "tsukishima.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "bokuto",
+   "nom": "Bokuto",
+   "anime": "Haikyuu",
+   "img": "koutarou.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "kuroo",
+   "nom": "Kuroo",
+   "anime": "Haikyuu",
+   "img": "kuroo.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "sugawara",
+   "nom": "Sugawara",
+   "anime": "Haikyuu",
+   "img": "sugawara.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "akaashi",
+   "nom": "Akaashi",
+   "anime": "Haikyuu",
+   "img": "keiji.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "tanaka",
+   "nom": "Tanaka",
+   "anime": "Haikyuu",
+   "img": "ryuunosuke-haikyuu.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "atsumu",
+   "nom": "Atsumu",
+   "anime": "Haikyuu",
+   "img": "atsumu.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "yamaguchi",
+   "nom": "Yamaguchi",
+   "anime": "Haikyuu",
+   "img": "tadashi.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "tendou",
+   "nom": "Tendou",
+   "anime": "Haikyuu",
+   "img": "tendou.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "asahi",
+   "nom": "Asahi",
+   "anime": "Haikyuu",
+   "img": "asahi.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "ushijima",
+   "nom": "Ushijima",
+   "anime": "Haikyuu",
+   "img": "wakatoshi.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "daichi",
+   "nom": "Daichi",
+   "anime": "Haikyuu",
+   "img": "daichi.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "iwaizumi",
+   "nom": "Iwaizumi",
+   "anime": "Haikyuu",
+   "img": "hajime.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "kita",
+   "nom": "Kita",
+   "anime": "Haikyuu",
+   "img": "kita.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "hoshiumi",
+   "nom": "Hoshiumi",
+   "anime": "Haikyuu",
+   "img": "hoshiumi.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "suna",
+   "nom": "Suna",
+   "anime": "Haikyuu",
+   "img": "suna.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "sakusa",
+   "nom": "Sakusa",
+   "anime": "Haikyuu",
+   "img": "sakusa.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "kiyoko",
+   "nom": "Kiyoko",
+   "anime": "Haikyuu",
+   "img": "kiyoko.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "yachi",
+   "nom": "Yachi",
+   "anime": "Haikyuu",
+   "img": "hitoka.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "osamu",
+   "nom": "Osamu",
+   "anime": "Haikyuu",
+   "img": "osamu.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "ukai",
+   "nom": "Ukai",
+   "anime": "Haikyuu",
+   "img": "keishin.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "lev",
+   "nom": "Lev",
+   "anime": "Haikyuu",
+   "img": "lev.webp",
+   "serieSeule": true
   },
   {
    "id": "seiya",

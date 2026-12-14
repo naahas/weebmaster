@@ -2264,7 +2264,7 @@ finir une vraie partie d'Ascension appelle `onGameEnd`, qui écrit en production
   l'`identifiant()` du nom de la série, calculé **des deux côtés** : un écart rend une carte sans
   image, et seulement sur les séries dont le nom porte une ponctuation. `npm run test:clash`
   vérifie que chacune existe, `test:clash-salon` qu'elle se télécharge.
-- `codanimedata.json` — le vivier de Codanime : 183 portraits, tirés à 25 par partie. Ils
+- `codanimedata.json` — le vivier de Codanime : 451 portraits (320 dans le mélange, le reste en `serieSeule`), tirés à 25 par partie. Ils
   viennent de `src/img/rushpic/` et sont servis **sous jeton** : le nom du fichier dirait qui
   c'est, et sur cette grille le portrait EST la carte
 - `collectdata.json` — les cartes de Collect : 385 cartes sur 21 animes, chacune avec son
