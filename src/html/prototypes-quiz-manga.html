@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classique — la touche manga</title>
+<link rel="icon" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Bebas+Neue&family=Yuji+Syuku&family=Dela+Gothic+One&family=Bangers&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/home-quiz.css">
+<style>
+/* ══════════════════════════════════════════════════════════════
+   LE BANC DE LA TOUCHE MANGA — sur le VRAI écran du quiz (2e tour)
+   ══════════════════════════════════════════════════════════════
+   Retenu au premier tour : la SÉRIE à gauche de la carte, et une PLANCHE
+   sur toute la page. Ce banc compare six visuels pour la première et
+   quatre réglages pour la seconde.
+   · La série vit DANS .z-carte : c'est lui qui lévite (qz-flotte), arrive
+     et sort. Posée ailleurs, elle resterait immobile à côté d'une carte
+     qui flotte.
+   · La planche est un calque `.mg-fond` sous tout le reste.
+   · Les questions viennent de /prototypes/quiz-manga/donnees, jamais du
+     fichier : src/html est servi tel quel en production. */
+html, body { margin: 0; height: 100%; background: #0e0c09; }
+.qz > .mg-fond, .qz > .mg-dessus { position: absolute; inset: 0; pointer-events: none; padding: 0; }
+.qz > .mg-fond { z-index: 0; overflow: hidden; }
+.qz > .mg-dessus { z-index: 5; }
+.mg-fond *, .mg-dessus *, .mg-serie, .mg-serie * { box-sizing: border-box; }
+
+/* ═══ LA PLANCHE — toute la page en cases ═══ */
+.mg-planche { position: absolute; inset: -12px; display: grid; gap: 12px; padding: 12px; background: var(--fond);
+  grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(4, 1fr); grid-auto-flow: dense; }
+.mg-planche .k { position: relative; overflow: hidden; border: 3px solid var(--encre); background: var(--carte); }
+.mg-planche .k img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.mg-planche .k.l2 { grid-column: span 2; }
+.mg-planche .k.h2 { grid-row: span 2; }
+.mg-planche .k.biais { clip-path: polygon(0 0, 100% 6%, 100% 100%, 0 94%); }
+.mg-planche .k.biais2 { clip-path: polygon(0 5%, 100% 0, 100% 95%, 0 100%); }
+/* la trame de points posée sur chaque case */
+.mg-planche .k::after { content: ''; position: absolute; inset: 0; background: radial-gradient(#000 1px, transparent 1.3px) 0 0 / 4px 4px; opacity: .22; }
+/* Noir et blanc tramé */
+.mg-planche.nb .k img { filter: grayscale(1) contrast(1.35) brightness(1.05); }
+/* Couleurs ternes */
+.mg-planche.terne .k img { filter: saturate(.35) sepia(.28) contrast(.95) brightness(.97); }
+.mg-planche.terne .k::after { opacity: .12; }
+/* L'intensité : un voile de la couleur du fond par-dessus toute la planche */
+.mg-planche::after { content: ''; position: absolute; inset: 0; background: var(--fond); opacity: var(--voile, .55); }
+.qz.th-nuit .mg-planche::after { opacity: calc(var(--voile, .55) + .12); }
+/* LES PAGES : neuf cases de tailles franches sur 8 × 3 — une grande verticale
+   à gauche, deux larges, des petites. Chaque case reçoit une PLANCHE entière
+   (ou, à défaut, un cadrage de la jaquette). */
+.mg-planche.pages { grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(3, 1fr); gap: 14px; padding: 14px; }
+.mg-planche.pages .k { border-width: 3px; }
+.mg-planche.pages .k::after { opacity: .12; }
+.mg-planche.pages .k.pl img { object-position: var(--px, 50%) var(--py, 0%); }
+/* Les cases tirées d'une JAQUETTE (série sans casting) : chaque case cadre une
+   autre zone de l'image, ça se lit comme des cases découpées */
+.mg-planche .k.jq img { object-position: var(--px) var(--py); transform: scale(var(--z)); }
+
+/* ═══ LA SÉRIE À GAUCHE — six visuels ═══ */
+.mg-serie { position: absolute; z-index: -1; pointer-events: none; }
+/* Elle n'entre qu'avec une NOUVELLE question, EN MÊME TEMPS que la carte (qui met
+   450 ms à se poser) — une révélation ne la rejoue pas. */
+.mg-serie.entre { animation: mg-serieEntre .7s cubic-bezier(.22,1,.36,1) both; }
+@keyframes mg-serieEntre { from { opacity: 0; translate: -46px 10px; scale: .9; filter: blur(4px); } 60% { filter: blur(0); } }
+.mg-serie img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mg-serie .cv { overflow: hidden; }
+.mg-serie .nom { font: 700 12px 'Rajdhani'; letter-spacing: .2em; text-transform: uppercase; }
+
+/* 1 · L'affiche — cadre d'encre, plaque du nom */
+.mg-serie.v1 { width: 220px; height: 314px; transform: rotate(-3deg); }
+.mg-serie.v1 .cv { width: 100%; height: 100%; border: 4px solid var(--encre); box-shadow: 8px 8px 0 var(--ombre); background: var(--carte); }
+.mg-serie.v1 .nom { position: absolute; left: -10px; bottom: -14px; background: var(--encre); color: var(--sur-encre); padding: 5px 12px 4px; max-width: 250px; box-shadow: 3px 3px 0 var(--accent); }
+
+/* 2 · Le tome — un volume relié de --ep d'épaisseur. Chaque face est posée
+   autour du CENTRE du livre : couverture devant, dos à gauche, tranche à droite,
+   quatrième derrière. Tourné de 26°, on voit la couverture et le dos — la
+   tranche, elle, part vers l'arrière, comme sur un vrai livre. */
+.mg-serie.v2 { width: 214px; height: 312px; perspective: 1000px; --ep: 42px; }
+.mg-serie.v2 .livre { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(32deg) rotateX(-3deg); }
+.mg-serie.v2 .livre > * { backface-visibility: hidden; }
+.mg-serie.v2 .cv { position: absolute; inset: 0; transform: translateZ(calc(var(--ep) / 2)); border-radius: 0 3px 3px 0; }
+.mg-serie.v2 .cv::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0006 0, #0000 4%, #fff2 6%, #0000 9%, #0000 70%, #0002 100%), linear-gradient(170deg, #fff3, #fff0 40%); }
+.mg-serie.v2 .dos { position: absolute; top: 0; height: 100%; left: calc(var(--ep) / -2); width: var(--ep); transform: rotateY(-90deg); background: linear-gradient(90deg, #000 0, var(--encre) 18%, #3a3a3a 50%, var(--encre) 82%, #000); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 12px; padding: 12px 0; overflow: hidden; }
+.mg-serie.v2 .dos .nom { writing-mode: vertical-rl; color: #f4efe4; font-size: 12px; white-space: nowrap; overflow: hidden; max-height: 230px; }
+.mg-serie.v2 .dos i { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); flex: none; }
+.mg-serie.v2 .tranche { position: absolute; top: 2px; height: calc(100% - 4px); left: calc(100% - var(--ep) / 2 - 2px); width: calc(var(--ep) - 2px); transform: rotateY(90deg); background: repeating-linear-gradient(90deg, #f4efe4 0 2px, #d9d1c0 2px 3px); }
+.mg-serie.v2 .dessus { position: absolute; left: 0; width: calc(100% - 2px); top: calc(var(--ep) / -2); height: var(--ep); transform: rotateX(90deg); background: repeating-linear-gradient(0deg, #f4efe4 0 2px, #d9d1c0 2px 3px); }
+.mg-serie.v2 .quat { position: absolute; inset: 0; transform: rotateY(180deg) translateZ(calc(var(--ep) / 2)); background: var(--encre); }
+.mg-serie.v2 .ombre { position: absolute; left: 6%; right: -6%; bottom: -26px; height: 26px; background: radial-gradient(ellipse at center, #0005, transparent 70%); }
+
+/* 3 · Scotchée — tirage à bord blanc, deux bouts de scotch, nom à la main */
+.mg-serie.v3 { width: 222px; height: 336px; transform: rotate(-5deg); }
+.mg-serie.v3 .papier { position: absolute; inset: 0; background: #fbf8f1; padding: 12px 12px 46px; box-shadow: 4px 8px 16px #0004; }
+.mg-serie.v3 .cv { width: 100%; height: 100%; }
+.mg-serie.v3 .nom { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font: 400 19px 'Yuji Syuku'; letter-spacing: .04em; text-transform: none; color: #222; white-space: nowrap; overflow: hidden; }
+.mg-serie.v3 .scotch { position: absolute; width: 86px; height: 26px; background: #efe3b9cc; box-shadow: 0 1px 2px #0002; }
+.mg-serie.v3 .scotch.a { top: -10px; left: -18px; transform: rotate(-32deg); }
+.mg-serie.v3 .scotch.b { top: -10px; right: -18px; transform: rotate(30deg); }
+
+/* 4 · La case éclatée — bord déchiqueté, lignes de vitesse, titre en contour */
+.mg-serie.v4 { width: 236px; height: 330px; }
+.mg-serie.v4 .eclat { position: absolute; inset: -60px; border-radius: 50%; background: repeating-conic-gradient(var(--encre) 0 .8deg, transparent .8deg 5deg); -webkit-mask: radial-gradient(closest-side, transparent 52%, #000 70%, transparent); mask: radial-gradient(closest-side, transparent 52%, #000 70%, transparent); opacity: .35; animation: mg-tourne 50s linear infinite; }
+@keyframes mg-tourne { to { transform: rotate(360deg); } }
+.mg-serie.v4 .bord { position: absolute; inset: 0; background: var(--encre); clip-path: polygon(4% 2%, 30% 0, 52% 4%, 78% 0, 98% 3%, 100% 28%, 96% 52%, 100% 76%, 97% 98%, 70% 100%, 46% 96%, 22% 100%, 2% 97%, 0 72%, 4% 48%, 0 24%); }
+.mg-serie.v4 .cv { position: absolute; inset: 5px; clip-path: polygon(4% 2%, 30% 0, 52% 4%, 78% 0, 98% 3%, 100% 28%, 96% 52%, 100% 76%, 97% 98%, 70% 100%, 46% 96%, 22% 100%, 2% 97%, 0 72%, 4% 48%, 0 24%); }
+.mg-serie.v4 .nom { position: absolute; left: -46px; top: 0; bottom: 0; writing-mode: vertical-rl; transform: rotate(180deg); font: 400 30px 'Dela Gothic One'; letter-spacing: .04em; color: transparent; -webkit-text-stroke: 1.4px var(--encre); white-space: nowrap; overflow: hidden; text-align: center; }
+
+/* 5 · La bannière — un nobori : hampe, jaquette étroite, bande de nom */
+.mg-serie.v5 { width: 150px; height: 430px; }
+.mg-serie.v5 .hampe { position: absolute; left: 0; top: -20px; bottom: -30px; width: 7px; background: var(--encre); border-radius: 3px; }
+.mg-serie.v5 .hampe::before { content: ''; position: absolute; left: -5px; top: -10px; width: 17px; height: 17px; border-radius: 50%; background: var(--or); border: 3px solid var(--encre); }
+.mg-serie.v5 .barre { position: absolute; left: 0; right: -6px; top: 0; height: 7px; background: var(--encre); }
+.mg-serie.v5 .tissu { position: absolute; left: 7px; right: 0; top: 7px; bottom: 0; background: var(--carte); border: 3px solid var(--encre); border-left: 0; display: flex; flex-direction: column; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 94%, 0 100%); animation: mg-vent 3.4s ease-in-out infinite; transform-origin: left top; }
+@keyframes mg-vent { 50% { transform: skewY(1.6deg) scaleX(.97); } }
+.mg-serie.v5 .cv { height: 58%; flex: none; border-bottom: 3px solid var(--encre); }
+.mg-serie.v5 .nom { flex: 1; background: var(--accent); color: #fff; writing-mode: vertical-rl; display: flex; align-items: center; padding: 10px 0 30px; font: 400 22px 'Dela Gothic One'; letter-spacing: .08em; white-space: nowrap; overflow: hidden; width: 100%; }
+
+/* 6 · La carte holo — reflet qui balaie, plaque de rareté */
+.mg-serie.v6 { width: 226px; height: 330px; transform: rotate(-2deg); }
+.mg-serie.v6 .carte-h { position: absolute; inset: 0; padding: 10px 10px 44px; background: linear-gradient(135deg, #e7c66a, #fff3c4 30%, #c99b2e 60%, #f6e19a); border: 3px solid var(--encre); box-shadow: 7px 7px 0 var(--ombre); overflow: hidden; }
+.mg-serie.v6 .cv { width: 100%; height: 100%; border: 2px solid var(--encre); }
+.mg-serie.v6 .reflet { position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 40%, #ffffffaa 48%, #9cf5 52%, #f9c5 56%, transparent 64%); animation: mg-holo 3.8s ease-in-out infinite; mix-blend-mode: overlay; }
+@keyframes mg-holo { 0% { transform: translateX(-60%); } 60%, 100% { transform: translateX(60%); } }
+.mg-serie.v6 .nom { position: absolute; left: 10px; right: 10px; bottom: 10px; height: 26px; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #111; font-size: 12px; white-space: nowrap; overflow: hidden; }
+.mg-serie.v6 .nom b { overflow: hidden; text-overflow: ellipsis; }
+.mg-serie.v6 .nom em { font-style: normal; color: #8a5a00; letter-spacing: .1em; flex: none; }
+
+/* Divers : pas de jaquette, une couverture DESSINÉE (même cadre pour tous les visuels) */
+.mg-couv-divers { position: relative; width: 100%; height: 100%; background: #15120e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; overflow: hidden; }
+.mg-couv-divers::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg at 50% 46%, #ffffff12 0 4deg, transparent 4deg 12deg); }
+.mg-couv-divers b { position: relative; font: 400 120px 'Yuji Syuku'; line-height: 1; color: #f2c14e; text-shadow: 4px 4px 0 #c8102e; }
+.mg-couv-divers span { position: relative; font: 400 22px 'Dela Gothic One'; color: #f2ece0; letter-spacing: .12em; }
+.mg-couv-divers img { position: absolute; width: 46px !important; height: auto !important; top: 12px; left: 12px; object-fit: contain; opacity: .9; }
+
+/* ═══ Les options gardées du premier tour ═══ */
+.mg-fx { position: absolute; transform: rotate(var(--r, -8deg)); font: 400 74px 'Dela Gothic One'; line-height: 1; color: var(--or); -webkit-text-stroke: 3px var(--encre); paint-order: stroke fill; text-shadow: 5px 5px 0 var(--encre); white-space: nowrap; }
+.mg-fx.don { animation: mg-slam .55s cubic-bezier(.2,1.6,.4,1) both, mg-fondu .5s 1.6s forwards; }
+.mg-fx.seikai { color: #ffd23f; animation: mg-slam .5s cubic-bezier(.2,1.6,.4,1) both; }
+.mg-fx.zannen { color: #7da3d8; font-size: 58px; animation: mg-slam .5s both; }
+.mg-fx.jikan { color: var(--accent); font-size: 52px; animation: mg-slam .5s both; }
+@keyframes mg-slam { 0% { transform: scale(2.6) rotate(var(--r)); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1) rotate(var(--r)); opacity: 1; } }
+@keyframes mg-fondu { to { opacity: 0; } }
+.mg-revel { position: absolute; width: 104px; height: 156px; transform: rotate(7deg); animation: mg-retourne .55s cubic-bezier(.2,1.4,.4,1) both; }
+.mg-revel .k { position: absolute; inset: 0; border: 3px solid var(--bon); box-shadow: 5px 5px 0 var(--encre); overflow: hidden; background: var(--carte); }
+.mg-revel img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+.mg-revel .sceau { position: absolute; right: -16px; top: -16px; width: 42px; height: 42px; display: grid; place-items: center; background: var(--accent); color: #fff; font: 400 24px 'Yuji Syuku'; border: 3px solid var(--encre); transform: rotate(-10deg); }
+@keyframes mg-retourne { from { transform: perspective(600px) rotateY(90deg) rotate(7deg); opacity: 0; } }
+
+body.fige .mg-fond *, body.fige .mg-dessus *, body.fige .mg-serie, body.fige .mg-serie * { animation: none !important; }
+body.fige .mg-fx.don { display: none; }
+
+/* ═══ LE TOME AU SURVOL — six effets (classe sv-* sur <body>) ═══ */
+.qz .tome { pointer-events: auto; cursor: default; }
+.qz .tome .cv { transition: transform .55s cubic-bezier(.2,1,.3,1); transform-origin: left center; }
+.qz .tome-ombre { transition: transform .5s, opacity .5s; }
+/* 1 · S'entrouvre : la couverture pivote sur le dos, la page de titre paraît */
+.sv-ouvre .qz .tome:hover .cv { transform: translateZ(calc(var(--ep) / 2)) rotateY(-42deg); }
+.sv-ouvre .qz .tome:hover .tome-livre { transform: rotateY(22deg) rotateX(-3deg); }
+/* 2 · Se tourne : il vient de face, un peu plus près */
+.sv-face .qz .tome:hover .tome-livre { transform: rotateY(4deg) rotateX(0) scale(1.06); }
+/* 3 · Se soulève : il décolle, l'ombre s'étale et pâlit */
+.sv-souleve .qz .tome:hover .tome-livre { transform: translateY(-18px) rotateY(20deg) rotateX(10deg) rotateZ(-2deg); }
+.sv-souleve .qz .tome:hover .tome-ombre { transform: scale(1.25); opacity: .55; }
+/* 4 · Montre le dos : il pivote pour présenter la tranche titrée */
+.sv-dos .qz .tome:hover .tome-livre { transform: rotateY(68deg) rotateX(-3deg) translateX(30px); }
+/* 5 · Reflet : un éclat balaie la couverture, en boucle tant qu'on survole */
+.qz .tome .cv::before { content: ''; position: absolute; inset: -20% -60%; z-index: 1; background: linear-gradient(110deg, transparent 40%, #fff9 48%, #fff0 56%); transform: translateX(-70%); opacity: 0; pointer-events: none; }
+.sv-holo .qz .tome:hover .cv::before { opacity: 1; animation: sv-reflet 1.3s ease-in-out infinite; }
+.sv-holo .qz .tome:hover .tome-livre { transform: rotateY(24deg) rotateX(-3deg) scale(1.03); }
+@keyframes sv-reflet { to { transform: translateX(70%); } }
+/* 6 · Aura : un halo à la couleur de l'or monte derrière, le tome se redresse */
+.qz .tome::before { content: ''; position: absolute; inset: -30px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--or) 55%, transparent), transparent); opacity: 0; transform: scale(.7); transition: opacity .5s, transform .6s cubic-bezier(.2,1,.3,1); }
+.sv-lueur .qz .tome:hover::before { opacity: 1; transform: scale(1.05); }
+.sv-lueur .qz .tome:hover .tome-livre { transform: translateY(-8px) rotateY(14deg) rotateX(-2deg); }
+
+/* ═══ LE TOME AU COIN DE LA CARTE — petit, il dépasse en haut à gauche ═══ */
+.pl-coin .qz .tome { right: auto; left: -32px; top: -62px; margin: 0; width: 116px; height: 170px; --ep: 21px; z-index: 6; rotate: var(--incl, 0deg); }
+.pl-coin .qz .tome .dos { gap: 6px; padding: 7px 0; }
+.pl-coin .qz .tome .dos i { width: 9px; height: 9px; }
+.pl-coin .qz .tome .dos span { font-size: 8px; letter-spacing: .14em; max-height: 135px; }
+.pl-coin .qz .tome .feuille b { font-size: 9px; }
+.pl-coin .qz .tome-ombre { bottom: -12px; height: 14px; }
+.pl-coin .qz .tome::before { inset: -16px; }
+.pl-coin .qz .tome.par-gauche:hover .tome-livre { transform: rotateY(68deg) rotateX(-3deg) translateX(14px); }
+.pl-coin .qz .tome.par-bas:hover .tome-livre { transform: translateY(-10px) rotateY(20deg) rotateX(10deg) rotateZ(-2deg); }
+.in-droit { --incl: 0deg; } .in-gauche { --incl: -11deg; } .in-droite { --incl: 9deg; } .in-fort { --incl: -22deg; } .in-face { --incl: -5deg; }
+.pl-coin.in-face .qz .tome:not(:hover) .tome-livre { transform: rotateY(8deg) rotateX(0); }
+/* L'onglet Q : caché sous le tome, ou poussé à sa droite ; la série suit. */
+.pl-coin.qt-cache .qz .num-tab { display: none; }
+.pl-coin.qt-cache .qz .b-onglet { left: 102px; }
+.pl-coin.qt-pousse .qz .b-onglet { left: 102px; }
+
+/* ── Le pupitre du banc ── */
+.pupitre { position: fixed; left: 14px; top: 70px; z-index: 200; width: 268px; background: #0d0c0af2; color: #e8e2d6; font: 600 13px 'Rajdhani'; border: 1px solid #ffc94a44; padding: 12px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 140px); overflow-y: auto; }
+.pupitre.cache { display: none; }
+.pupitre h1 { margin: 0; font: 400 15px 'Dela Gothic One'; color: #ffc94a; }
+.pupitre h1 small { display: block; font: 600 11px 'Rajdhani'; color: #8a8273; letter-spacing: .06em; margin-top: 2px; }
+.pupitre b.t { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #8a8273; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.seg button { flex: 1 0 auto; background: #191713; color: #cfc6b4; border: 1px solid #ffffff14; padding: 5px 7px; font: 600 12px 'Rajdhani'; cursor: pointer; }
+.seg button.on { background: #ffc94a; color: #111; border-color: #ffc94a; }
+.info { font-weight: 500; color: #a39b8c; font-size: 12px; line-height: 1.35; border-left: 2px solid #ffc94a; padding: 4px 8px; }
+.bascule { position: fixed; left: 14px; top: 34px; z-index: 201; background: #ffc94a; color: #111; border: 0; font: 700 11px 'Rajdhani'; letter-spacing: .15em; padding: 4px 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+<button class="bascule" id="bascule">BANC (H)</button>
+<aside class="pupitre" id="pupitre">
+  <h1>Écran du quiz<small>tel qu’en jeu · H cache ce panneau</small></h1>
+  <div><b class="t">Bonus</b><div class="seg" data-cle="x2"></div></div>
+  <div><b class="t">Jauge de bonus</b><div class="seg" id="jg-nav"><button data-jg="1">Bonne réponse ›</button><button data-jg="0">Vider</button></div><div class="seg"><button data-df="1">Débloquer un défi</button><button data-df="0">Remettre les défis</button></div></div>
+  <div><b class="t">Question</b>
+    <div class="seg" id="nav"><button data-n="-1">‹ Préc.</button><button data-n="1">Suiv. ›</button></div>
+    <div class="seg" data-cle="genre"></div>
+  </div>
+  <div><b class="t">Phase</b><div class="seg" data-cle="phase"></div></div>
+  <div><b class="t">Réponses</b><div class="seg" data-cle="nb"></div></div>
+  <div><b class="t">Ma réponse</b><div class="seg" data-cle="ma"></div></div>
+  <div class="info" id="info"></div>
+</aside>
+<div class="qz" id="qz"></div>
+
+<script src="/son.js"></script>
+<script src="/quiz-ecran.js"></script>
+<script>
+if (location.search.includes('fige')) document.body.classList.add('fige');
+// ?sonde : dit, dans le titre, ce que la souris toucherait au centre du tome.
+if (location.search.includes('sonde')) setTimeout(() => {
+  const t = document.querySelector('.qz .tome'); if (!t) { document.title = 'SONDE: pas de tome'; return; }
+  const r = t.getBoundingClientRect(), el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  document.title = 'SONDE: ' + (el && el.closest('.tome') ? 'tome OK' : (el ? el.className || el.tagName : 'rien'));
+}, 2500);
+const CHOIX = {
+  serie: { jeu: 'Tome (jeu)', v1: 'Affiche', v2: 'Tome', v3: 'Scotchée', v4: 'Case éclatée', v5: 'Bannière', v6: 'Holo', non: 'Aucune' },
+  planche: { planches: 'Planches, sinon jaquette', jaquette: 'Jaquette', persos: 'Persos', non: 'Aucune' },
+  place: { cote: 'À gauche', coin: 'Coin de la carte' },
+  incl: { droit: 'Droit', gauche: 'Penché ←', droite: 'Penché →', fort: 'Très penché', face: 'De face' },
+  qtab: { cache: 'Onglet Q caché', pousse: 'Onglet Q poussé' },
+  survol: { cote: 'Selon le côté (jeu)', non: 'Aucun', ouvre: "S'entrouvre", face: 'Se tourne', souleve: 'Se soulève', dos: 'Montre le dos', holo: 'Reflet', lueur: 'Aura' },
+  x2: { non: 'Normal', oui: '×2 actif', quatre: '×4 actif' },
+  ton: { nb: 'Noir & blanc', terne: 'Couleurs ternes' },
+  voile: { '.45': 'Franche', '.62': 'Moyenne', '.75': 'Douce' },
+  extras: { onoma: 'Onomatopées', revel: 'Révélation en portrait' },
+  genre: { tous: 'Toutes', planches: 'Avec planches', casting: 'Série connue', obscure: 'Série obscure', divers: 'Divers' },
+  phase: { question: 'Question', revele: 'Révélation' },
+  nb: { '4': '4 réponses', '6': '6 réponses' },
+  ma: { juste: 'Juste', fausse: 'Fausse', aucune: 'Aucune' },
+};
+const lire = () => { try { return JSON.parse(decodeURIComponent(location.hash.slice(1)) || '{}'); } catch (e) { return {}; } };
+const S = Object.assign({ place: 'coin', incl: 'gauche', qtab: 'cache', survol: 'cote', x2: 'non', serie: 'jeu', planche: 'planches', ton: 'nb', voile: '.62', extras: [], genre: 'tous', phase: 'question', nb: '4', ma: 'juste', i: 0 }, lire());
+if (!Array.isArray(S.extras)) S.extras = [];
+// Une adresse d'avant ce tour peut porter des valeurs qui n'existent plus.
+for (const k of ['planche', 'voile', 'serie', 'genre', 'survol', 'place', 'incl', 'qtab', 'x2']) if (!(S[k] in CHOIX[k])) S[k] = { planche: 'planches', voile: '.62', serie: 'jeu', genre: 'tous', survol: 'cote', place: 'coin', incl: 'gauche', qtab: 'cache', x2: 'non' }[k];
+// Le banc montre l'écran du JEU : ces réglages-là n'y sont plus choisis.
+Object.assign(S, { serie: 'jeu', extras: [] });
+const ecrire = () => history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(S)));
+let TOUTES = [], fin = 0;
+const racine = document.getElementById('qz');
+const liste = () => { const l = S.genre === 'tous' ? TOUTES : TOUTES.filter((q) => q.genre === S.genre); return l.length ? l : TOUTES; };
+const Q = () => {
+  const l = liste(), q = l[((S.i % l.length) + l.length) % l.length];
+  if (S.nb !== '4' || q.reponses.length <= 4) return q;
+  const autres = q.reponses.map((_, k) => k).filter((k) => k !== q.bon).slice(0, 3);
+  const garde = q.reponses.map((_, k) => k).filter((k) => k === q.bon || autres.includes(k));
+  return { ...q, reponses: garde.map((k) => q.reponses[k]), bon: garde.indexOf(q.bon) };
+};
+
+function etat() {
+  const q = Q(), rv = S.phase === 'revele', n = q.reponses.length;
+  const choix = S.ma === 'juste' ? q.bon : S.ma === 'fausse' ? (q.bon + 1) % n : -1;
+  return {
+    cle: 'banc|' + S.nb + '|' + q.texte, hote: true, mode: S.x2 !== 'non' ? 'points' : 'lives', equipe: false, camp: null, camps: [],
+    moi: { pseudo: 'naahas', avatar: '/avatarpic/aizen.webp', ligne: 'Invité' },
+    q: { num: (S.i % 20) + 1, total: 0, serie: q.serie, diff: q.diff, texte: q.texte, reponses: q.reponses, departage: false, jaquette: S.serie === 'jeu' ? q.ill.jaquette || '' : '' },
+    duree: 20, finA: fin, phase: rv ? 'revele' : 'question', choix, bon: rv ? q.bon : -1, masquees: [],
+    pcts: rv ? q.reponses.map((_, k) => k === q.bon ? 64 : Math.floor(36 / (n - 1))) : [],
+    vies: S.ma === 'fausse' && rv ? 2 : 3, viesMax: 3, points: S.x2 !== 'non' && rv && S.ma === 'juste' ? (S.x2 === 'quatre' ? 8000 : 4000) : 2000, spect: false, x2: S.x2 !== 'non', x4: S.x2 === 'quatre', bouclier: false, bonus: true, combo: { ...JG },
+    jokers: { '5050': 1 + JK['5050'], reveal: 1 + JK.reveal, shield: 1 + JK.shield, doublex2: JK.doublex2 }, jokerRefuse: null,
+    defis: [{ id: 'total5', nom: '5 bonnes', desc: '', gain: '5050', but: 5, fait: DF > 0 ? 5 : 1 }, { id: 'hard', nom: 'Hard', desc: '', gain: 'shield', but: 1, fait: DF > 1 ? 1 : 0 }, { id: 'streak12', nom: 'Série', desc: '', gain: 'reveal', but: 12, fait: DF > 2 ? 12 : 1 }],
+    placement: rv ? { rang: 1, avant: 1, top: [{ rg: 1, n: 'naahas', val: '♥♥♥', moi: true }, { rg: 2, n: 'Kitsune834', val: '♥♥', moi: false }, { rg: 3, n: 'Shinobi588', val: '♥', moi: false }], val: '♥♥♥' } : null,
+    rapide: null, sauve: false, joueurs: [], preuve: '', auto: false, autoCompte: 0, peutSuivre: rv, motifs: [], erreur: '',
+  };
+}
+const rappels = {
+  repondre: (i) => { S.ma = i === Q().bon ? 'juste' : 'fausse'; S.phase = 'revele'; jouer(); },
+  suivante: () => aller(1), joker: () => {}, auto: () => {}, quitter: () => {}, signaler: () => {},
+};
+
+// ── Les dessins ──
+const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function couverture(q) {
+  if (q.ill.jaquette) return `<div class="cv"><img src="${q.ill.jaquette}" alt=""></div>`;
+  return `<div class="cv"><div class="mg-couv-divers"><img src="/logo-sm.png" alt=""><b>雑</b><span>DIVERS</span></div></div>`;
+}
+function htmlSerie(q) {
+  const nom = esc(q.serie), cv = couverture(q);
+  switch (S.serie) {
+    case 'v1': return `<div class="mg-serie v1">${cv}<span class="nom">${nom}</span></div>`;
+    case 'v2': return `<div class="mg-serie v2"><i class="ombre"></i><div class="livre"><div class="quat"></div><div class="tranche"></div><div class="dessus"></div><div class="dos"><i></i><span class="nom">${nom}</span></div>${cv}</div></div>`;
+    case 'v3': return `<div class="mg-serie v3"><div class="papier">${cv}<span class="nom">${nom}</span></div><i class="scotch a"></i><i class="scotch b"></i></div>`;
+    case 'v4': return `<div class="mg-serie v4"><div class="eclat"></div><div class="bord"></div>${cv}<span class="nom">${nom}</span></div>`;
+    case 'v5': return `<div class="mg-serie v5"><i class="hampe"></i><i class="barre"></i><div class="tissu">${cv}<span class="nom">${nom}</span></div></div>`;
+    case 'v6': return `<div class="mg-serie v6"><div class="carte-h">${cv}<div class="reflet"></div><span class="nom"><b>${nom}</b><em>★ SÉRIE</em></span></div></div>`;
+  }
+  return '';
+}
+// Une planche de 7 × 4 : toujours les mêmes gabarits de cases.
+const GABARIT = ['l2 biais', 'h2', '', 'biais2', 'l2', '', 'h2 biais', '', 'l2 biais2', '', '', 'biais', 'l2', '', '', 'biais2', '', 'l2'];
+// Les pages : neuf cases, placées à la main (ligne / colonne de début et de fin).
+const PAGES = ['1/1/4/3', '1/3/3/5', '1/5/2/6', '1/6/3/9', '3/3/4/4', '2/5/4/6', '3/4/4/5', '3/6/4/8', '3/8/4/9'];
+// Quand une planche revient (5 pages pour 9 cases), elle montre une autre zone.
+const CADRES = [[50, 0], [50, 100], [50, 45], [0, 30], [100, 70]];
+function htmlPlanche(q) {
+  const cast = q.ill.distribution, pl = q.ill.planches || [];
+  let src = S.planche;
+  if (src === 'planches' && !pl.length) src = 'jaquette';
+  if (src === 'persos' && cast.length < 3) src = 'jaquette';
+  if (src === 'jaquette' && !q.ill.jaquette) src = 'non';
+  if (src === 'non') return '';
+  if (src === 'persos') {
+    const cases = GABARIT.map((g, k) => `<div class="k ${g}"><img src="${cast[k % cast.length].img}" alt=""></div>`).join('');
+    return `<div class="mg-planche ${S.ton}" style="--voile:${S.voile}">${cases}</div>`;
+  }
+  const cases = PAGES.map((zone, k) => {
+    if (src === 'planches') {
+      const [px, py] = CADRES[Math.floor(k / pl.length) % CADRES.length];
+      return `<div class="k pl" style="grid-area:${zone};--px:${px}%;--py:${py}%"><img src="${pl[k % pl.length]}" alt=""></div>`;
+    }
+    // Chaque case cadre une autre zone de la jaquette, à un autre grossissement.
+    const px = [20, 80, 50, 10, 65, 35, 90, 45, 70][k], py = [15, 30, 60, 85, 20, 45, 70, 10, 50][k], z = [1.3, 1.9, 1.5, 1.4, 2.2, 1.7, 2.4, 1.6, 2][k];
+    return `<div class="k jq" style="grid-area:${zone};--px:${px}%;--py:${py}%;--z:${z}"><img src="${q.ill.jaquette}" alt=""></div>`;
+  }).join('');
+  return `<div class="mg-planche pages ${S.ton}" style="--voile:${S.voile}">${cases}</div>`;
+}
+
+function decorer(nouvelle) {
+  racine.querySelectorAll('.mg-fond, .mg-dessus, .mg-serie').forEach((n) => n.remove());
+  const q = Q(), rv = S.phase === 'revele';
+  const carte = document.getElementById('qz-carte'), zc = racine.querySelector('.z-carte');
+  if (!carte || !zc) return;
+  const R = racine.getBoundingClientRect(), c = carte.getBoundingClientRect(), z = zc.getBoundingClientRect();
+  const X = c.left - R.left, Y = c.top - R.top, W = c.width, H = c.height;
+  const fond = el('<div class="mg-fond"></div>'), dessus = el('<div class="mg-dessus"></div>');
+
+  const pl = htmlPlanche(q); if (pl) fond.append(el(pl));
+
+  // La série : DANS .z-carte, pour léviter avec la carte. Calée à gauche, au-delà
+  // des onglets des défis, qui dépassent de la carte d'une soixantaine de pixels.
+  const s = htmlSerie(q);
+  if (s) {
+    const n = el(s), age = performance.now() - tQuestion;
+    if (age < 1200) { n.classList.add('entre'); n.style.animationDelay = (0 - age) + 'ms'; }
+    zc.append(n);
+    const w = n.offsetWidth, h = n.offsetHeight;
+    n.style.left = (c.left - z.left - w - 86) + 'px';
+    n.style.top = (c.top - z.top + (H - h) / 2) + 'px';
+  }
+
+  if (S.extras.includes('onoma')) {
+    if (!rv && nouvelle) dessus.append(el(`<div class="mg-fx don" style="--r:-9deg;left:${X + W - 40}px;top:${Math.max(8, Y - 100)}px">ドン!</div>`));
+    if (rv) {
+      const fx = S.ma === 'juste' ? ['seikai', '正解！'] : S.ma === 'fausse' ? ['zannen', '残念…'] : ['jikan', '時間切れ'];
+      dessus.append(el(`<div class="mg-fx ${fx[0]}" style="--r:-6deg;left:${X + W + 10}px;top:${Math.max(8, Y - 110)}px">${fx[1]}</div>`));
+    }
+  }
+  if (S.extras.includes('revel') && rv && q.ill.reponse) {
+    const b = carte.querySelector('.rep.bon') || carte.querySelectorAll('.rep')[q.bon];
+    if (b) { const r = b.getBoundingClientRect(); dessus.append(el(`<div class="mg-revel" style="left:${X + W - 52}px;top:${r.top - R.top - 104}px"><div class="k"><img src="${q.ill.reponse.img}" alt=""></div><span class="sceau">正</span></div>`)); }
+  }
+  racine.prepend(fond); racine.append(dessus);
+}
+
+// La jauge du banc : trois bonnes réponses par palier, puis les trois temps
+// du passage (monte, s'efface, se vide), aux délais du jeu (animateLevelUp).
+let DF = 0; // défis débloqués sur le banc (0 à 3)
+const JG = { niv: 0, part: 0, phase: '', n: 0 };
+// Les jokers gagnés au palier, comme en jeu : l'inventaire monte avec la phase « up ».
+const JK = { '5050': 0, reveal: 0, shield: 0, doublex2: 0 };
+const SEUILS = [3, 8, 14];
+function jgAvancer() {
+  if (JG.phase || JG.niv >= 3) return;
+  JG.n++;
+  const haut = SEUILS[JG.niv], bas = JG.niv ? SEUILS[JG.niv - 1] : 0;
+  JG.part = Math.min(100, (JG.n - bas) / (haut - bas) * 100);
+  if (JG.n < haut) return jouer();
+  const g = ['5050', 'reveal', S.x2 !== 'non' ? 'doublex2' : 'shield'][JG.niv];
+  JK[g]++; JG.phase = 'up'; jouer();
+  setTimeout(() => { JG.phase = 'flush'; jouer();
+    setTimeout(() => { JG.niv++; JG.part = JG.niv >= 3 ? 100 : 0; JG.phase = 'reset'; jouer();
+      setTimeout(() => { JG.phase = ''; jouer(); }, 60); }, 450); }, 900);
+}
+let tQuestion = -1e9;
+function jouer(nouvelle) {
+  if (nouvelle) { fin = Date.now() + 20000; tQuestion = performance.now(); }
+  QuizEcran.maj(etat(), racine, rappels);
+  peindre(); ecrire();
+}
+function aller(n) { S.i += n; S.phase = 'question'; jouer(true); }
+
+// ── Le pupitre ──
+function peindre() {
+  document.querySelectorAll('.seg[data-cle]').forEach((seg) => {
+    const k = seg.dataset.cle;
+    seg.innerHTML = Object.entries(CHOIX[k]).map(([v, t]) => `<button data-v="${v}" class="${(seg.dataset.multi ? S[k].includes(v) : S[k] === v) ? 'on' : ''}">${t}</button>`).join('');
+  });
+  const q = Q();
+  if (!q) return;
+  document.getElementById('info').innerHTML = `<b>${esc(q.serie)}</b> · ${q.diff}<br>Jaquette : ${q.ill.jaquette ? q.ill.jaquette.split('/')[2] : 'aucune (Divers)'}<br>Planches : ${(q.ill.planches || []).length} · Casting : ${q.ill.distribution.length}`;
+}
+document.getElementById('pupitre').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.n) return aller(+b.dataset.n);
+  if (b.dataset.df) { DF = b.dataset.df === '1' ? Math.min(3, DF + 1) : 0; jouer(); return; }
+  if (b.dataset.jg) { if (b.dataset.jg === '1') jgAvancer(); else { Object.assign(JG, { niv: 0, part: 0, phase: '', n: 0 }); Object.keys(JK).forEach((k) => { JK[k] = 0; }); jouer(); } return; }
+  const seg = b.closest('.seg[data-cle]'); if (!seg) return;
+  const k = seg.dataset.cle, v = b.dataset.v;
+  if (seg.dataset.multi) S[k] = S[k].includes(v) ? S[k].filter((x) => x !== v) : [...S[k], v];
+  else S[k] = v;
+  if (k === 'genre') { S.i = 0; S.phase = 'question'; }
+  jouer(k === 'genre' || k === 'serie' || k === 'nb' || (k === 'phase' && v === 'question'));
+});
+document.getElementById('bascule').onclick = () => document.getElementById('pupitre').classList.toggle('cache');
+addEventListener('keydown', (e) => {
+  if (e.key === 'h' || e.key === 'H') document.getElementById('pupitre').classList.toggle('cache');
+  if (e.key === 'ArrowRight') aller(1);
+  if (e.key === 'ArrowLeft') aller(-1);
+  if (e.key === ' ') { e.preventDefault(); S.phase = S.phase === 'question' ? 'revele' : 'question'; jouer(S.phase === 'question'); }
+});
+// Le module refait la carte quand le thème change : on repose les calques.
+
+fetch('/prototypes/quiz-manga/donnees').then((r) => r.json()).then((d) => {
+  TOUTES = d.questions || [];
+  if (!TOUTES.length) { document.getElementById('info').textContent = 'Aucune question reçue.'; return; }
+  jouer(true);
+});
+</script>
+</body>
+</html>

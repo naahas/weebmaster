@@ -177,6 +177,12 @@ const DECORS = [
     // dans l'image.
     { src: 'neofond15.webp', cls: 'f15', teinte: 'a-atelier', meteo: 'petales', nom: 'Coco',
       mini: 'minifond15.webp', serie: "L'Atelier des Sorciers" },
+    // ⚗️ FULLMETAL ALCHEMIST (14 déc. 2026) — Ed endormi contre Al sous l'arbre,
+    // Winry derrière. Les personnages sont À GAUCHE ; le bloc se pose sur la
+    // prairie et le ciel clairs de droite : voile renforcé. Météo « fer » : de la
+    // limaille qui flotte et accroche la lumière (Adem).
+    { src: 'neofond17.webp', cls: 'f17', teinte: 'a-fma', meteo: 'fer', nom: 'Edward',
+      mini: 'minifond17.webp', serie: 'Fullmetal Alchemist' },
 ];
 
 // ⚠️ LE DÉCOR SE CHOISIT AVANT LE PREMIER RENDU, et c'est pour ça que ces
@@ -193,10 +199,26 @@ const FOND_CLEF = 'sm-fond';
 // qu'il a vraiment à l'écran, et rien d'autre. Proposer les quatre de
 // bureau sur un appareil qui n'en affiche aucune, c'est offrir un réglage
 // qui ne fait rien.
-// ℹ️ D'autres viendront ici ; ce sera alors une liste comme DECORS.
-const FOND_MOBILE = Object.freeze({
-    teinte: 'm-erza', nom: 'Erza', serie: 'Fairy Tail', mini: 'minifondmob.webp',
-});
+// 📱 DEUX FONDS DEPUIS LE 14 DÉC. 2026 (Rem), avec leur propre préférence
+// (`sm-fond-mob`) : la teinte d'un décor de bureau ne veut rien dire ici, et
+// la ranger sous la même clef ferait perdre le choix de l'autre appareil.
+// L'image vit dans le CSS, sous la teinte (`body.m-rem .smm-ciel::before`).
+const FONDS_MOBILE = Object.freeze([
+    { teinte: 'm-erza', nom: 'Erza', serie: 'Fairy Tail', mini: 'minifondmob.webp' },
+    { teinte: 'm-rem', nom: 'Rem', serie: 'Re:Zero', mini: 'minifondmob5.webp' },
+]);
+const FOND_MOBILE_CLEF = 'sm-fond-mob';
+function fondMobilePrefere() {
+    try { return localStorage.getItem(FOND_MOBILE_CLEF) || 'auto'; } catch (e) { return 'auto'; }
+}
+function fondMobileAuHasard(sauf) {
+    const choix = sauf ? FONDS_MOBILE.filter((f) => f !== sauf) : FONDS_MOBILE;
+    return choix[Math.floor(Math.random() * choix.length)];
+}
+function fondMobileInitial() {
+    const c = fondMobilePrefere();
+    return FONDS_MOBILE.find((f) => f.teinte === c) || fondMobileAuHasard();
+}
 
 function fondPrefere() {
     try { return localStorage.getItem(FOND_CLEF) || 'auto'; } catch (e) { return 'auto'; }
@@ -249,7 +271,7 @@ function decorInitial() {
 // ailleurs.
 const Meteo = (() => {
     let cv = null, cx = null, L = 0, H = 0, mode = 'pluie', actif = false, img = 0;
-    const gouttes = [], petales = [], spores = [], cendres = [], sable = [], neons = [], papillons = [], bulles = [];
+    const gouttes = [], petales = [], spores = [], cendres = [], sable = [], neons = [], papillons = [], bulles = [], fer = [];
 
     function semer() {
         if (gouttes.length) return;
@@ -282,6 +304,19 @@ const Meteo = (() => {
             amp: 7 + Math.random() * 16, rot: Math.random() * Math.PI,
             vr: (Math.random() - 0.5) * 0.016, a: 0.2 + Math.random() * 0.34,
             c: Math.random() < 0.5 ? '206,186,150' : '158,138,112',
+        });
+        // ⚗️ LE FER (Edward, 14 déc. 2026) — de la limaille en suspension, le
+        // reste d'une transmutation. Ni disque ni pétale : un ÉCLAT allongé,
+        // gris acier, qui tourne sur lui-même en tombant et ACCROCHE LA
+        // LUMIÈRE par instants (un reflet bref, pas un clignotement). Peu de
+        // grains — « un peu » (Adem) : l'image est claire, ils se voient vite.
+        for (let i = 0; i < 56; i++) fer.push({
+            x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+            v: 0.16 + Math.random() * 0.38, l: 2.6 + Math.random() * 4, e: 1 + Math.random() * 0.8,
+            ph: Math.random() * Math.PI * 2, vp: 0.01 + Math.random() * 0.02,
+            amp: 6 + Math.random() * 12, rot: Math.random() * Math.PI,
+            vr: (Math.random() - 0.5) * 0.05, a: 0.45 + Math.random() * 0.35,
+            c: Math.random() < 0.55 ? '150,160,174' : '196,204,216',
         });
         // 🌴 LE SABLE (Sinbad, 10 déc. 2026) — la poussière de l'oasis dans
         // les trouées de soleil. Même mécanique que les cendres, mais DEUX
@@ -509,6 +544,27 @@ const Meteo = (() => {
                 }
                 b.y -= b.v;
                 if (b.y < -12) { b.y = H + 12; b.x = Math.random() * (L + 60); }
+            }
+        } else if (mode === 'fer') {
+            for (const p of fer) {
+                p.ph += p.vp; p.rot += p.vr;
+                const osc = Math.cos(p.ph);
+                // Le reflet : quand l'éclat passe à plat face à la lumière
+                // (rotation proche d'un multiple de π), il blanchit un instant.
+                const face = Math.pow(Math.abs(Math.cos(p.rot)), 24);
+                cx.save();
+                cx.translate(p.x + osc * p.amp, p.y);
+                cx.rotate(p.rot);
+                cx.fillStyle = `rgba(${p.c}, ${p.a})`;
+                cx.fillRect(-p.l / 2, -p.e / 2, p.l, p.e);
+                if (face > 0.05) {
+                    cx.fillStyle = `rgba(240, 244, 250, ${face * 0.85})`;
+                    cx.fillRect(-p.l / 2, -p.e / 2, p.l, p.e);
+                }
+                cx.restore();
+                p.y += p.v; p.x += p.v * 0.18;
+                if (p.y > H + 10) { p.y = -10; p.x = Math.random() * (L + 60) - 60; }
+                if (p.x > L + 40) p.x = -30;
             }
         } else {
             for (const p of (mode === 'cendres' ? cendres : mode === 'sable' ? sable : petales)) {
@@ -2188,6 +2244,8 @@ createApp({
             mesCosmetiques: null,
             cosJoueurs: {},
             fondChoisi: fondPrefere(),
+            fondMobile: fondMobileInitial(),
+            fondMobileChoisi: fondMobilePrefere(),
             // ⚠️ UN ÉTAGE, PAS UN BOOLÉEN. `null` = panneau normal,
             // 'menu' = la liste des réglages, 'fond' = le choix du fond.
             // Il n'y a qu'un réglage aujourd'hui et on pourrait sauter
@@ -2499,6 +2557,7 @@ createApp({
             bonusInventory: { '5050': 0, 'reveal': 0, 'shield': 0, 'doublex2': 0 }, // 🔥 REFONTE: Inventaire avec compteurs
             showBonusModal: false,      // Afficher/masquer le modal
             activeBonusEffect: 'null',
+            x2Pile: 0,                  // ✖️ ×2 joués sur la question : 2 = ×4
             bonusEnabled: true,         // 🎮 Bonus activés (jauge combo, bonus, défis)
 
             // 🆕 Système de défis
@@ -2689,13 +2748,13 @@ createApp({
         // donc un ancêtre commun, et Vue ne peut pas poser de classe sur
         // la racine qu'il monte.
         document.body.classList.add(this.decor.teinte);
-        // 📱 ⚠️ SUR TÉLÉPHONE, LE FOND AFFICHÉ EST `FOND_MOBILE`, PAS LE DÉCOR
+        // 📱 ⚠️ SUR TÉLÉPHONE, LE FOND AFFICHÉ EST `fondMobile`, PAS LE DÉCOR
         // DU BUREAU — et sa teinte n'était jamais posée : le bouton « Créer
         // salon » prenait la couleur du décor tiré au hasard (le kaki de Giyû
         // sur Erza, vu par Adem le 5 décembre 2026). Elle s'ajoute ici ; ses
         // couleurs sont dans home-accueil.css, sous `body.m-erza`, et ne
         // touchent que le fil mobile.
-        if (this.isMobile) document.body.classList.add(FOND_MOBILE.teinte);
+        if (this.isMobile) document.body.classList.add(this.fondMobile.teinte);
         this.$nextTick(() => {
             if (this.$refs.meteo) Meteo.demarrer(this.$refs.meteo, this.decor.meteo);
         });
@@ -2897,7 +2956,7 @@ createApp({
         // pas encore : annoncer « Aléatoire » là où l'image ne change jamais
         // serait faux.
         nomDuFond() {
-            if (this.isMobile) return FOND_MOBILE.nom.toUpperCase();
+            if (this.isMobile) return this.fondMobileChoisi === 'auto' ? 'ALÉATOIRE' : this.fondMobile.nom.toUpperCase();
             if (this.fondChoisi === 'auto') return 'ALÉATOIRE';
             const d = this.fonds.find((f) => f.teinte === this.fondChoisi);
             return d ? d.nom.toUpperCase() : 'ALÉATOIRE';
@@ -3002,7 +3061,7 @@ createApp({
                 q: {
                     num: this.currentQuestionNumber, total: q.isTiebreaker ? 0 : (q.totalQuestions || 0),
                     serie: q.serie || '', diff: q.difficulty || 'medium', texte: q.question || '',
-                    reponses, departage: !!q.isTiebreaker,
+                    reponses, departage: !!q.isTiebreaker, jaquette: q.jaquette || '',
                 },
                 duree: this.qzDuree || this.gameTime, finA: this.qzFin,
                 phase: rv ? 'revele' : 'question',
@@ -3012,8 +3071,9 @@ createApp({
                 pcts: rv ? reponses.map((_, i) => this.answerPercent(i + 1)) : [],
                 vies: this.playerLives, viesMax: this.gameLives || 3, points: this.playerPoints || 0,
                 spect: this.estSpectateur,
-                x2: this.activeBonusEffect === 'doublex2', bouclier: this.activeBonusEffect === 'shield',
+                x2: this.activeBonusEffect === 'doublex2', x4: this.activeBonusEffect === 'doublex2' && this.x2Pile >= 2, bouclier: this.activeBonusEffect === 'shield',
                 bonus: !!this.bonusEnabled,
+                combo: { niv: this.comboLevel || 0, part: Math.round(this.comboEdgeWidth || 0), phase: this.comboPhase || '' },
                 jokers: { ...this.bonusInventory }, jokerRefuse: this.jetonRefuse,
                 defis: (this.challenges || []).map(c => ({
                     id: c.id, nom: c.name, desc: c.description, gain: c.reward,
@@ -3218,15 +3278,15 @@ createApp({
         },
 
         // Ce que la grille montre : les quatre illustrations de bureau, ou
-        // la seule du fil mobile. Voir FOND_MOBILE.
+        // celles du fil mobile. Voir FONDS_MOBILE.
         fondsAffiches() {
-            return this.isMobile ? [FOND_MOBILE] : this.fonds;
+            return this.isMobile ? FONDS_MOBILE : this.fonds;
         },
 
         // ⚠️ PAS D'« ALÉATOIRE » QUAND IL N'Y A QU'UNE IMAGE. Tirer au sort
         // parmi un seul élément est un bouton qui ment.
         fondAleatoirePossible() {
-            return !this.isMobile && this.fonds.length > 1;
+            return this.isMobile ? FONDS_MOBILE.length > 1 : this.fonds.length > 1;
         },
 
         // ════════════════════════════════════════════════
@@ -4520,7 +4580,6 @@ createApp({
             const rangeForCurrentLevel = currentThreshold - prevThreshold;
 
             const result = Math.min(100, (progressInCurrentLevel / rangeForCurrentLevel) * 100);
-            console.log(`📊 ComboBarHeight calculé: ${result}%`);
             return result;
         },
 
@@ -10998,6 +11057,7 @@ createApp({
         // `id` vaut « auto » ou la teinte d'un décor — voir le commentaire
         // de DECORS sur le choix de cet identifiant.
         choisirFond(id) {
+            if (this.isMobile) return this.choisirFondMobile(id);
             this.fondChoisi = id;
             try { localStorage.setItem(FOND_CLEF, id); } catch (e) { /* navigation privée */ }
             // En aléatoire on tire TOUT DE SUITE, et jamais l'image déjà à
@@ -11006,6 +11066,21 @@ createApp({
             this.appliquerDecor(id === 'auto'
                 ? decorAuHasard(this.decor)
                 : DECORS.find((d) => d.teinte === id));
+        },
+
+        // 📱 Le même geste sur téléphone, avec sa propre clef et sa propre liste.
+        choisirFondMobile(id) {
+            this.fondMobileChoisi = id;
+            try { localStorage.setItem(FOND_MOBILE_CLEF, id); } catch (e) { /* navigation privée */ }
+            const f = id === 'auto' ? fondMobileAuHasard(this.fondMobile) : FONDS_MOBILE.find((x) => x.teinte === id);
+            if (!f || f === this.fondMobile) return;
+            document.body.classList.remove(this.fondMobile.teinte);
+            this.fondMobile = f;
+            document.body.classList.add(f.teinte);
+        },
+        // Le choix « on » d'une tuile, sur l'un ou l'autre appareil.
+        fondEstChoisi(id) {
+            return (this.isMobile ? this.fondMobileChoisi : this.fondChoisi) === id;
         },
 
         // Une puce de la rangée des modes, sur le fil du téléphone : elle
@@ -14801,13 +14876,28 @@ createApp({
 
 
         restoreBonusEffects(data) {
+            // ✖️🛡️ ×2 / ×4 et bouclier : le SERVEUR dit ce qui est en jeu sur
+            // la question, qu'on ait répondu ou non (un rafraîchissement avant
+            // de répondre les perdait). On ne lit plus `bonusActive` pour eux.
+            if (data.x2Pile > 0) {
+                this.x2Pile = Math.min(2, data.x2Pile);
+                this.activeBonusEffect = 'doublex2';
+                return;
+            }
+            if (data.bouclier) {
+                this.x2Pile = 0;
+                this.activeBonusEffect = 'shield';
+                return;
+            }
             if (!data.hasAnswered || !data.bonusActive) {
                 console.log('Aucun bonus actif à restaurer');
                 return;
             }
 
-            const bonusType = data.bonusActive;
+            let bonusType = data.bonusActive;
             console.log(`🎨 Restauration effet visuel du bonus: ${bonusType}`);
+            this.x2Pile = bonusType === 'doublex4' ? 2 : bonusType === 'doublex2' ? 1 : 0;
+            if (bonusType === 'doublex4') bonusType = 'doublex2';
 
             this.activeBonusEffect = bonusType;
 
@@ -15270,6 +15360,20 @@ createApp({
                 this.campsAvant = { 1: 0, 2: 0 };
                 this.campsProg = 1;
 
+                // 連 La jauge de bonus aussi : « Rejouer » ne passe pas par
+                // `resetComboSystem`, et l'écran affichait le niveau de la partie
+                // d'avant jusqu'à la première bonne réponse (le serveur, lui,
+                // repartait bien de zéro). Les jokers et défis arrivent du serveur.
+                clearTimeout(this._comboT1); clearTimeout(this._comboT2); clearTimeout(this._comboT3);
+                this.comboLevel = 0;
+                this.comboProgress = 0;
+                this.comboPhase = '';
+                this.isLevelingUp = false;
+                this.x2Pile = 0;
+                // ⏩ L'Auto ne survit pas à la partie d'avant (le serveur le coupe aussi).
+                this.autoMode = false;
+                if (typeof this.arreterCompteAuto === 'function') this.arreterCompteAuto();
+
                 // Modes ayant leur propre handler dédié → on ignore game-started générique
                 if (this.lobbyMode === 'bombanime') {
                     console.log('🎮 game-started ignoré en mode BombAnime');
@@ -15525,7 +15629,7 @@ createApp({
 
                 // 🔥 Déplacer myResult ici pour être accessible partout
 
-                const myResult = results.players?.find(p => p.username === this.username);
+                const myResult = results.players?.find(p => p.playerId && p.playerId === this.playerId) || results.players?.find(p => p.username === this.username);
 
                 // 🛡️ Le bouclier qui sauve se joue dans quiz-ecran.js (`sauve`
                 // dans etatQuiz) : l'onde bleue plein écran de l'ancien écran est
@@ -15534,11 +15638,14 @@ createApp({
                 // Mode Points - Incrémenter le score si correct
                 if (this.gameMode === 'points') {
                     if (this.selectedAnswer === results.correctAnswer) {
-                        const pointsEarned = myResult?.pointsEarned || 1000;
-
-                        const finalPoints = this.activeBonusEffect === 'doublex2' ? pointsEarned * 2 : pointsEarned;
-
-                        this.playerPoints += finalPoints;
+                        // ⚠️ LE TOTAL DU SERVEUR, pas un calcul refait ici : le client
+                        // multipliait AUSSI les 500 de rapidité (26 500 + ×4 sur une Medium
+                        // affichait 34 500 au lieu de 33 000, et un F5 « reperdait » 1 500).
+                        if (typeof myResult?.points === 'number') this.playerPoints = myResult.points;
+                        else {
+                            const pointsEarned = myResult?.pointsEarned || 1000;
+                            this.playerPoints += this.activeBonusEffect === 'doublex2' ? pointsEarned * (this.x2Pile >= 2 ? 4 : 2) : pointsEarned;
+                        }
                     }
                 } else {
                     // Mode Vie
@@ -18330,7 +18437,7 @@ createApp({
 
             this.socket.emit('submit-answer', {
                 answer: answerIndex,
-                bonusActive: this.activeBonusEffect
+                bonusActive: this.activeBonusEffect === 'doublex2' && this.x2Pile >= 2 ? 'doublex4' : this.activeBonusEffect
             });
 
             console.log(`📤 Réponse envoyée: ${answerIndex}, bonus: ${this.activeBonusEffect}`);
@@ -18933,7 +19040,7 @@ createApp({
             this.spawnParticles();
 
             this._comboT1 = setTimeout(() => {
-                this.comboPhase = 'flush';   // elle s'efface, pleine
+                this.comboPhase = 'flush';   // elle s'efface, pleine (après 900 ms : le temps que le remplissage arrive au bout)
                 this._comboT2 = setTimeout(() => {
                     this.comboPhase = 'reset';   // vidée d'un coup, encore invisible
                     this._comboT3 = setTimeout(() => {
@@ -18941,7 +19048,7 @@ createApp({
                         this.isLevelingUp = false;
                     }, 60);
                 }, 450);
-            }, 500);
+            }, 900);
         },
 
         spawnParticles() {
@@ -18999,6 +19106,14 @@ createApp({
             // Un 50/50 quand il ne reste qu une réponse ne masquerait rien : on
             // refuse plutôt que de le consommer. Arrive après deux 50/50 sur une
             // question à quatre réponses, ou après un joker.
+            // ✖️ Deux ×2 au plus sur une question : le second en fait un ×4.
+            if (bonusType === 'doublex2' && this.activeBonusEffect === 'doublex2' && this.x2Pile >= 2) {
+                this.jetonRefuse = bonusType;
+                clearTimeout(this._jetonRefuseT);
+                this._jetonRefuseT = setTimeout(() => { this.jetonRefuse = null; }, 400);
+                return;
+            }
+
             if (bonusType === '5050' && this.currentQuestion) {
                 const restant = this.currentQuestion.answers.length - this.reponsesMasquees.length;
                 if (restant < 2) {
@@ -19022,7 +19137,11 @@ createApp({
         },
 
         applyBonusEffect(bonusType) {
-            this.activeBonusEffect = bonusType;
+            // ⚠️ Seuls le bouclier et le ×2 sont des effets qui DURENT : poser
+            // '5050' ou 'reveal' ici éteignait un ×2 déjà joué sur la question
+            // (badge disparu, et la réponse partait sans lui).
+            if (bonusType === 'doublex2') this.x2Pile = this.activeBonusEffect === 'doublex2' ? 2 : 1;
+            if (bonusType === 'shield' || bonusType === 'doublex2') this.activeBonusEffect = bonusType;
 
             // 50/50 et Joker ne s'appliquent PAS ici : il leur faut la bonne réponse,
             // que seul le serveur connaît. Ils attendent `bonus-validated`, qui la
@@ -19125,6 +19244,7 @@ createApp({
 
             // Le jeton allumé s'éteint avec l'effet
             this.activeBonusEffect = null;
+            this.x2Pile = 0;
         },
 
         // 🔥 REFONTE: Reset avec bonusInventory
@@ -19133,6 +19253,7 @@ createApp({
             this.comboProgress = 0;
             this.bonusInventory = { '5050': 0, 'reveal': 0, 'shield': 0, 'doublex2': 0 };
             this.activeBonusEffect = null;
+            this.x2Pile = 0;
             this.showBonusModal = false;
             this.challenges = []; // 🆕 Reset les défis
             this.showChallengesMobile = false; // 🆕 Fermer le modal défis mobile

@@ -52,6 +52,9 @@ const QuizEcran = (() => {
     const ICONE_AUTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g class="au-tour"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.6 3.8v4.4h-4.4"/></g><path class="au-lire" d="M10 8.6v6.8l5.4-3.4z" fill="currentColor" stroke="none"/></svg>';
     const ICONE_JOUEURS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.6 20c.6-3.6 3.2-5.6 6.4-5.6s5.8 2 6.4 5.6"/><circle cx="16.6" cy="9" r="2.6" stroke="#3fb6c9"/><path d="M16.4 14.2c2.6.1 4.5 1.9 5 5" stroke="#3fb6c9"/></svg>';
     const ETOILE_PTS = '<span class="pts-ic"><svg viewBox="0 0 24 24"><path d="M12 1.8l3 6.4 7 .8-5.2 4.8 1.4 6.9L12 17.2l-6.2 3.5 1.4-6.9L2 9l7-.8Z" fill="var(--or)" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg></span>';
+    // ×2 : la même étoile, en bleu.
+    const PIECE_X2 = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3 6.4 7 .8-5.2 4.8 1.4 6.9L12 17.2l-6.2 3.5 1.4-6.9L2 9l7-.8Z" fill="#5fb4ff" stroke="#0b2a55" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+    const PIECE_X4 = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3 6.4 7 .8-5.2 4.8 1.4 6.9L12 17.2l-6.2 3.5 1.4-6.9L2 9l7-.8Z" fill="#b46bff" stroke="#2a0a4f" stroke-width="1.5" stroke-linejoin="round"/></svg>';
     const PIECE = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3 6.4 7 .8-5.2 4.8 1.4 6.9L12 17.2l-6.2 3.5 1.4-6.9L2 9l7-.8Z" fill="var(--or)" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg>';
     const COEUR = '<svg viewBox="0 0 24 22"><path d="M12 21 3.2 12.4A5.3 5.3 0 0 1 12 5.1a5.3 5.3 0 0 1 8.8 7.3Z"/></svg>';
     const MINI_COEUR = '<svg viewBox="0 0 24 22"><path d="M12 20.6s-8.6-5.2-10.6-10.3C-.2 5.9 2.7 1.4 7.1 1.4c2.2 0 3.8 1.2 4.9 2.8 1.1-1.6 2.7-2.8 4.9-2.8 4.4 0 7.3 4.5 5.7 8.9C20.6 15.4 12 20.6 12 20.6Z"/></svg>';
@@ -118,6 +121,43 @@ const QuizEcran = (() => {
             apparait: () => jouer((c, t) => [0, 1, 2].forEach((k) => note(c, t + .16 + k * .08, 700 + k * 160, 1000 + k * 160, .06, 'triangle', .07))),
             tampon: () => jouer((c, t) => { note(c, t, 120, 55, .22, 'sine', .38, .002); bruit(c, t, .09, 1800, 400, 1, .3, .001); note(c, t + .01, 420, 300, .08, 'square', .04, .001); }),
             piece: (k) => jouer((c, t) => { const f = 1800 + k * 90; note(c, t, f, f, .09, 'square', .035, .001); note(c, t + .03, f * 1.5, f * 1.5, .14, 'sine', .04, .002); }),
+            // ×2 : un carillon cristallin, plus haut et plus long que la pièce, et
+            // un souffle qui monte au départ des étoiles.
+            pieceX2: (k) => jouer((c, t) => { const f = 2300 + k * 120; note(c, t, f, f, .32, 'sine', .05, .002); note(c, t + .015, f * 2.01, f * 2.01, .22, 'sine', .025, .002); note(c, t + .04, f * 1.5, f * 1.52, .4, 'triangle', .018, .004); }),
+            // ×4 (les deux ×2 sur la même question) : un accord qui s'ouvre en
+            // deux vagues, une basse qui gronde et un trémolo cristallin — rien
+            // du ×2, pour qu'on l'entende même sans regarder.
+            x4: () => jouer((c, t) => {
+                note(c, t, 110, 55, .5, 'sawtooth', .07, .01); bruit(c, t, .45, 300, 7000, 1.2, .08, .06);
+                [392, 494, 587, 740].forEach((f, k) => note(c, t + .08 + k * .06, f, f * 2, .32, 'square', .03, .005));
+                note(c, t + .42, 70, 35, .45, 'sine', .42, .002); bruit(c, t + .42, .2, 2200, 200, 1, .26, .002);
+                [740, 932, 1109, 1480].forEach((f) => note(c, t + .46, f, f, .7, 'triangle', .06, .01));
+                for (let k = 0; k < 8; k++) note(c, t + .5 + k * .05, 2960, 2960, .05, 'sine', .03, .001);
+            }),
+            pieceX4: (k) => jouer((c, t) => { const f = 1480 + k * 95; note(c, t, f, f * .5, .2, 'square', .025, .001); note(c, t + .01, f * 1.26, f * 1.26, .38, 'sine', .05, .002); note(c, t + .03, f * 2.52, f * 2.52, .3, 'sine', .022, .003); }),
+            envolX4: () => jouer((c, t) => { bruit(c, t, .65, 400, 7800, 1.1, .12, .08); note(c, t, 180, 1440, .6, 'sawtooth', .04, .04); note(c, t + .35, 1440, 2880, .35, 'sine', .05, .01); note(c, t + .6, 60, 40, .3, 'sine', .3, .002); }),
+            // 連 La jauge touche le sommet : un souffle qui monte et claque, un
+            // accord franc et une pluie de clochettes — le joker est gagné.
+            // 挑 Défi débloqué : le coup de tampon, puis une petite fanfare qui monte.
+            defi: () => jouer((c, t) => {
+                note(c, t, 140, 60, .22, 'sine', .36, .002); bruit(c, t, .1, 2400, 500, 1, .26, .001);
+                [523, 659, 784].forEach((f, k) => note(c, t + .12 + k * .08, f, f, .22, 'square', .045, .004));
+                note(c, t + .38, 1047, 1047, .55, 'triangle', .08, .004); note(c, t + .38, 1568, 1568, .45, 'sine', .04, .004);
+                [2093, 2637, 3136].forEach((f, k) => note(c, t + .44 + k * .05, f, f, .18, 'sine', .03, .002));
+            }),
+            // 符 Joker gagné : un « pop » rond puis deux clochettes qui montent.
+            jokerGagne: () => jouer((c, t) => {
+                note(c, t, 220, 660, .12, 'sine', .22, .002);
+                note(c, t + .1, 1319, 1319, .4, 'triangle', .07, .004); note(c, t + .18, 1760, 1760, .5, 'triangle', .06, .004);
+                note(c, t + .18, 3520, 3520, .3, 'sine', .02, .002);
+            }),
+            jaugePleine: () => jouer((c, t) => {
+                bruit(c, t, .18, 900, 6000, 1.2, .1, .1); note(c, t, 300, 1200, .16, 'sawtooth', .04, .1);
+                note(c, t + .16, 90, 50, .3, 'sine', .34, .002); bruit(c, t + .16, .12, 2600, 600, 1, .2, .002);
+                [659, 831, 988, 1319].forEach((f) => note(c, t + .17, f, f, .5, 'triangle', .07, .004));
+                [1976, 2637, 2349, 3136, 2794].forEach((f, k) => note(c, t + .24 + k * .055, f, f, .22, 'sine', .035, .002));
+            }),
+            envolX2: () => jouer((c, t) => { bruit(c, t, .5, 700, 5200, 1.4, .1, .08); note(c, t + .05, 520, 1560, .45, 'sine', .06, .03); note(c, t + .3, 1560, 2340, .3, 'sine', .04, .01); }),
             panneau: (ouvre) => jouer((c, t) => { bruit(c, t, .18, ouvre ? 900 : 2600, ouvre ? 2600 : 900, 1, .12); note(c, t + .12, ouvre ? 660 : 440, ouvre ? 660 : 440, .07, 'triangle', .08); }),
         };
     })();
@@ -186,7 +226,7 @@ const QuizEcran = (() => {
         if (!E.bonus) return '';
         return E.defis.map((d) => {
             const p = Math.round(Math.min(d.fait, d.but) / d.but * 100), ok = d.fait >= d.but;
-            return `<div class="tab ${ok ? 'ok' : ''}"><div class="sceau" style="--p:${p}%"><span>${KANJI_DEFI[d.id] || '挑'}</span><i class="frac">${Math.min(d.fait, d.but)}/${d.but}</i></div><div class="t"><b>${esc(d.nom)} <em>${Math.min(d.fait, d.but)}/${d.but}</em></b><small>${esc(d.desc)}</small><span class="gain">+ ${NOM_GAIN[d.gain] || esc(d.gain)}</span></div></div>`;
+            return `<div class="tab ${ok ? 'ok' : ''}" data-id="${esc(d.id)}"><div class="sceau" style="--p:${p}%"><span>${KANJI_DEFI[d.id] || '挑'}</span><i class="frac">${Math.min(d.fait, d.but)}/${d.but}</i></div><div class="t"><b>${esc(d.nom)} <em>${Math.min(d.fait, d.but)}/${d.but}</em></b><small>${esc(d.desc)}</small><span class="gain">+ ${NOM_GAIN[d.gain] || esc(d.gain)}</span></div></div>`;
         }).join('');
     }
     function htmlDefisListe() {
@@ -195,7 +235,203 @@ const QuizEcran = (() => {
             return `<div class="df ${ok ? 'ok' : ''}"><div class="sceau" style="--p:${p}%"><span>${KANJI_DEFI[d.id] || '挑'}</span></div><b>${esc(d.nom)}</b><small>${esc(d.desc)}</small><span class="gain">+ ${NOM_GAIN[d.gain] || esc(d.gain)}</span></div>`;
         }).join('')}</div>`;
     }
-    const htmlEffet = () => E.x2 ? '<div class="x2-actif" title="Cette question rapporte double"><span class="rayons"></span><span class="etoile"></span><b>×2</b></div>'
+    // ── La jauge de bonus (Adem, 14 déc. 2026) : perdue avec l'ancien écran.
+    // Elle vit dans la TRANCHE droite de la carte. `--p` pour le remplissage,
+    // la couleur au palier (or → orange → rouge, rouge qui bat au dernier),
+    // et des particules qui SOUFFLENT depuis le front pendant qu'il avance.
+    // Le HTML n'est jamais repeint en cours de route : la transition et le
+    // souffle vivent sur le même nœud.
+    // ⚠️ LA TRANCHE, et elle seule (Adem, 14 déc. 2026) : une barre verticale
+    // collée au bord droit de la carte, sur toute sa hauteur. Cinq places ont
+    // été essayées (arête, socle, tranche, trait, onglet) ; les quatre autres
+    // sont parties avec leur CSS.
+    const avecJauge = () => !!(E.bonus && !E.spect && E.combo);
+    const partJauge = () => Math.max(0, Math.min(100, (E.combo && E.combo.part) || 0));
+    const nivJauge = () => Math.min(3, (E.combo && E.combo.niv) || 0);
+    function htmlJauge() {
+        if (!avecJauge()) return '';
+        return `<div class="jg jg-tranche lvl${nivJauge()}" id="qz-jauge" style="--p:${partJauge()}%" title="Jauge de bonus : chaque palier rempli donne un joker"><div class="jg-fill"></div></div>`;
+    }
+    // Le point d'où part le souffle : le bout du remplissage, et la direction
+    // vers laquelle les particules s'envolent (hors de la carte).
+    function frontJauge(g) {
+        const f = g.querySelector('.jg-fill'); if (!f) return null;
+        const r = f.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top, nx: 1, ny: 0, long: r };
+    }
+    function particule(x, y, nx, ny, recul, fort) {
+        const sc = racine.getBoundingClientRect();
+        const p = document.createElement('i');
+        p.className = 'jg-part' + (fort ? ' fort' : '');
+        p.style.left = (x - sc.left) + 'px'; p.style.top = (y - sc.top) + 'px';
+        racine.appendChild(p);
+        const loin = (fort ? 46 : 26) + Math.random() * (fort ? 50 : 30), lat = (Math.random() - .5) * (fort ? 60 : 26);
+        // Le souffle : vers l'extérieur, et un peu EN ARRIÈRE du sens de la
+        // course — des étincelles laissées derrière le front.
+        const dx = nx * loin + (nx ? 0 : lat) - (nx ? 0 : recul * (8 + Math.random() * 16));
+        const dy = ny * loin + (ny ? 0 : lat) + (nx ? recul * (8 + Math.random() * 16) : 0);
+        const a = p.animate([
+            { transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 },
+            { transform: `translate(calc(-50% + ${dx * .45}px), calc(-50% + ${dy * .45}px)) scale(1.15)`, opacity: 1, offset: .25 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.2)`, opacity: 0 },
+        ], { duration: (fort ? 1000 : 700) + Math.random() * 300, easing: 'cubic-bezier(.2,.7,.3,1)' });
+        a.onfinish = () => p.remove();
+    }
+    // Pendant que le front avance (~0,9 s), il souffle : deux particules
+    // toutes les 35 ms, prises là où il EST à cet instant.
+    function soufflerJauge(g, duree) {
+        cancelAnimationFrame(L.jgRaf);
+        const t0 = performance.now(); let dernier = 0;
+        const pas = (t) => {
+            if (!g.isConnected) return;
+            if (t - dernier > 35) {
+                dernier = t;
+                const f = frontJauge(g);
+                if (f) for (let k = 0; k < 2; k++) particule(f.x, f.y, f.nx, f.ny, 1, false);
+            }
+            if (t - t0 < duree) L.jgRaf = requestAnimationFrame(pas);
+        };
+        L.jgRaf = requestAnimationFrame(pas);
+    }
+    // Le palier : la jauge éclate sur toute sa longueur, comme avant.
+    function eclaterJauge(g) {
+        const f = frontJauge(g); if (!f) return;
+        const r = f.long;
+        for (let k = 0; k < 40; k++) {
+            const x = r.left + r.width / 2, y = r.bottom - Math.random() * r.height;
+            setTimeout(() => particule(x, y, f.nx, f.ny, 0, true), Math.random() * 250);
+        }
+    }
+    // 挑 UN DÉFI DÉBLOQUÉ (Adem, 14 déc. 2026) : on le voyait à peine — le
+    // sceau passait au rouge puis s'éteignait (un défi fait est grisé). Le
+    // sceau s'embrase, tourne et retombe comme un tampon, une onde et des
+    // braises d'or partent de lui, l'onglet tremble, et ça sonne. Sur
+    // téléphone (pas d'onglets), c'est l'étoile des défis qui saute.
+    // Le premier passage ne fait que RELEVER ce qui est déjà fait : un
+    // rafraîchissement ou une arrivée en cours de partie ne fête rien.
+    function celebrerDefis() {
+        if (!E.bonus || E.spect) return;
+        const faits = new Set(E.defis.filter((d) => d.fait >= d.but).map((d) => d.id));
+        const avant = L.defisFaits;
+        L.defisFaits = faits;
+        if (!avant) return;
+        const neufs = [...faits].filter((id) => !avant.has(id));
+        if (!neufs.length) return;
+        SFX.defi();
+        neufs.forEach((id, k) => setTimeout(() => {
+            const tab = qs('#qz-defis .tab[data-id="' + String(id).replace(/[^a-z0-9_-]/gi, '') + '"]');
+            const cible = tab ? tab.querySelector('.sceau') : $('qz-defis-tel');
+            if (!cible) return;
+            const el = tab || cible;
+            el.classList.remove('debloque'); void el.offsetWidth; el.classList.add('debloque');
+            setTimeout(() => el.classList.remove('debloque'), 2200);
+            const sc = racine.getBoundingClientRect(), r = cible.getBoundingClientRect();
+            const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+            const onde = document.createElement('i');
+            onde.className = 'defi-onde';
+            onde.style.left = (cx - sc.left) + 'px'; onde.style.top = (cy - sc.top) + 'px';
+            racine.appendChild(onde); setTimeout(() => onde.remove(), 900);
+            for (let j = 0; j < 14; j++) {
+                const a = (j / 14) * Math.PI * 2 + Math.random() * .4;
+                const p = document.createElement('i');
+                p.className = 'jg-part fort';
+                p.style.left = (cx - sc.left) + 'px'; p.style.top = (cy - sc.top) + 'px';
+                racine.appendChild(p);
+                const d = 34 + Math.random() * 30;
+                p.animate([
+                    { transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 },
+                    { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(1.1)`, opacity: 1, offset: .4 },
+                    { transform: `translate(calc(-50% + ${Math.cos(a) * d * 1.5}px), calc(-50% + ${Math.sin(a) * d * 1.5 + 14}px)) scale(.2)`, opacity: 0 },
+                ], { duration: 850 + Math.random() * 300, delay: 120, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }).onfinish = () => p.remove();
+            }
+        }, k * 350));
+    }
+    // 符 Un JOKER GAGNÉ (Adem, 14 déc. 2026) : l'onglet de droite saute, un
+    // reflet d'or le balaie, une onde et des braises partent de lui, et un
+    // « +1 » s'envole de sa pastille. Le compte qui BAISSE (on s'en sert) ne
+    // fête rien, et le premier passage ne fait que relever l'état. Décalé de
+    // 420 ms : la jauge touche d'abord le sommet, le joker tombe ensuite.
+    function celebrerJokers() {
+        if (!E.bonus || E.spect) { L.jokersAvant = null; return; }
+        const now = {}; typesJokers().forEach((ty) => { now[ty] = E.jokers[ty] || 0; });
+        const avant = L.jokersAvant;
+        L.jokersAvant = now;
+        if (!avant) return;
+        const neufs = Object.keys(now).filter((ty) => avant[ty] !== undefined && now[ty] > avant[ty]);
+        // L'inventaire d'un rafraîchissement arrive APRÈS le premier rendu :
+        // pendant les deux premières secondes, une hausse n'est qu'un rattrapage.
+        if (!neufs.length || performance.now() - (L.ne || 0) < 2000) return;
+        neufs.forEach((ty, k) => setTimeout(() => {
+            const tab = qs('.jk[data-jk="' + ty + '"]');
+            if (!tab) return;
+            if (k === 0) SFX.jokerGagne();
+            tab.classList.remove('gagne'); void tab.offsetWidth; tab.classList.add('gagne');
+            setTimeout(() => tab.classList.remove('gagne'), 1600);
+            const sc = racine.getBoundingClientRect(), r = tab.getBoundingClientRect();
+            const cx = r.left + r.width / 2 - sc.left, cy = r.top + r.height / 2 - sc.top;
+            const onde = document.createElement('i');
+            onde.className = 'defi-onde jk-onde';
+            onde.style.left = cx + 'px'; onde.style.top = cy + 'px';
+            racine.appendChild(onde); setTimeout(() => onde.remove(), 900);
+            const plus = document.createElement('b');
+            plus.className = 'jk-plus'; plus.textContent = '+1';
+            plus.style.left = (r.right - sc.left) + 'px'; plus.style.top = (r.top - sc.top) + 'px';
+            racine.appendChild(plus); setTimeout(() => plus.remove(), 1300);
+            for (let j = 0; j < 12; j++) {
+                const a = (j / 12) * Math.PI * 2 + Math.random() * .4;
+                const p = document.createElement('i');
+                p.className = 'jg-part fort';
+                p.style.left = cx + 'px'; p.style.top = cy + 'px';
+                racine.appendChild(p);
+                const d = 30 + Math.random() * 26;
+                p.animate([
+                    { transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 },
+                    { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(1.1)`, opacity: 1, offset: .4 },
+                    { transform: `translate(calc(-50% + ${Math.cos(a) * d * 1.5}px), calc(-50% + ${Math.sin(a) * d * 1.5 + 12}px)) scale(.2)`, opacity: 0 },
+                ], { duration: 800 + Math.random() * 300, delay: 80, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }).onfinish = () => p.remove();
+            }
+        }, 420 + k * 260));
+    }
+    function peindreJauge() {
+        const g = $('qz-jauge');
+        if (!g || !E.combo) return;
+        // Au DERNIER palier la jauge reste pleine : ni effacement ni vidage.
+        // Elle se vidait puis remontait de zéro (la phase `reset` la mettait à
+        // 0, la suivante à 100) — d'où une seconde montée, en retard.
+        const c = E.combo, niv = nivJauge(), max = niv >= 3, part = max ? 100 : partJauge();
+        const pAvant = +(g.dataset.p !== undefined ? g.dataset.p : part), nAvant = +(g.dataset.niv !== undefined ? g.dataset.niv : niv);
+        const monte = c.phase === 'up', flush = c.phase === 'flush' && !max;
+        g.classList.toggle('sec', c.phase === 'reset' && !max);
+        g.classList.toggle('monte', monte || flush);
+        g.classList.toggle('flush', flush);
+        // Pendant le passage de palier la couleur reste celle du palier QUITTÉ :
+        // elle ne change qu'une fois la jauge vidée.
+        if (!monte && !flush) { for (let k = 0; k < 4; k++) g.classList.toggle('lvl' + k, k === niv); }
+        g.style.setProperty('--p', part + '%');
+        if (part > pAvant && (c.phase !== 'reset' || max)) soufflerJauge(g, monte ? 450 : 900);
+        // L'éclat tombe À L'INSTANT où le remplissage touche le sommet (sa
+        // transition finit), plus au moment où il s'efface : 0,9 s plus tard,
+        // il arrivait après coup. En phase `up`, le remplissage ACCÉLÈRE vers
+        // le haut (CSS) — il percute, et c'est là que ça éclate et que ça sonne.
+        if (monte && g.dataset.ph !== 'up') {
+            const f = g.querySelector('.jg-fill');
+            const eclater = () => { if (!g.isConnected || g.dataset.eclate === '1') return; g.dataset.eclate = '1'; g.classList.remove('eclat'); void g.offsetWidth; g.classList.add('eclat'); eclaterJauge(g); SFX.jaugePleine(); };
+            g.dataset.eclate = '';
+            if (part > pAvant && f) {
+                const fin = (e) => { if (e.target === f && (e.propertyName === 'width' || e.propertyName === 'height' || e.propertyName === 'left')) { f.removeEventListener('transitionend', fin); eclater(); } };
+                f.addEventListener('transitionend', fin);
+                setTimeout(eclater, 800); // filet : une transition coupée ne finit jamais
+            } else eclater();
+        }
+        g.querySelectorAll('.cb-pips b').forEach((p, k) => {
+            const on = k < niv;
+            if (on && !p.classList.contains('on') && niv > nAvant) { p.classList.remove('neuf'); void p.offsetWidth; p.classList.add('neuf'); }
+            p.classList.toggle('on', on);
+        });
+        g.dataset.p = part; g.dataset.niv = niv; g.dataset.ph = c.phase || '';
+    }
+    const htmlEffet = () => E.x4 ? '<div class="x2-actif x4-actif" title="Cette question rapporte quatre fois plus"><span class="rayons"></span><span class="etoile"></span><b>×4</b></div>'
+        : E.x2 ? '<div class="x2-actif" title="Cette question rapporte double"><span class="rayons"></span><span class="etoile"></span><b>×2</b></div>'
         : E.bouclier ? '<div class="x2-actif bouclier-actif" title="Le bouclier te protège sur cette question"><span class="rayons"></span><span class="etoile"></span><b>盾</b></div>' : '';
 
     // ── Le panneau de droite, à la révélation ──
@@ -255,9 +491,10 @@ const QuizEcran = (() => {
             <div class="z-hud hud">${t ? `<div class="hud-g"></div>${num}<div class="hud-d"></div>` : ''}</div>
             <div class="z-defis"></div>
             <div class="z-carte ${L.arrivee ? 'arrivee' : ''}">
+                ${!t && q.serie ? htmlTome(q) : ''}
                 ${!t && E.bonus ? `<div class="tabs tabs-g sc-cachet" id="qz-defis">${htmlDefisTabs()}</div>` : ''}
                 ${!t ? `<div class="tabs tabs-d" id="qz-jokers">${htmlJokers()}</div>` : ''}
-                <div class="carte avec-onglet carte-onglet" id="qz-carte">
+                <div class="carte avec-onglet carte-onglet" id="qz-carte">${htmlJauge()}
                     <div class="filigrane">${esc(q.serie)}</div>
                     <div class="chrono c-tranche" id="qz-chrono"><b id="qz-ch-n">${Math.ceil(E.duree)}</b></div>
                     ${htmlBadges()}
@@ -281,6 +518,11 @@ const QuizEcran = (() => {
         L.lat = false;
         appliquer(true);
     }
+    // 📕 LE TOME — la série en volume relié, à gauche de la carte. Il vit DANS
+    // .z-carte : il lévite, arrive et repart avec elle. Ordinateur seulement.
+    function htmlTome(q) {
+        return `<div class="tome" aria-hidden="true"><i class="tome-ombre"></i><div class="tome-livre"><div class="quat"></div><div class="tranche"></div><div class="dessus"></div><div class="dos"><i></i><span>${esc(q.serie)}</span></div><div class="cv">${q.jaquette ? `<img src="${esc(q.jaquette)}" alt="">` : `<div class="cv-divers"><img src="/logo-sm.png" alt=""><b>雑</b><span>${esc(q.serie)}</span></div>`}</div></div></div>`;
+    }
     function htmlBoutonsHote(cls) {
         return `<button class="${cls}" id="qz-stats" title="Statistiques">${ICONES_HOTE.stats}</button>`
             + (E.preuve ? `<a class="${cls}" id="qz-preuve" href="${esc(E.preuve)}" target="_blank" rel="noopener noreferrer" title="Lien de preuve">${ICONES_HOTE.lien}</a>` : `<button class="${cls}" disabled title="Pas de lien de preuve pour cette question">${ICONES_HOTE.lien}</button>`)
@@ -288,10 +530,20 @@ const QuizEcran = (() => {
     }
     // Ce qui, s'il change, demande de tout redessiner
     function cleStructure() {
-        return [E.cle, tel(), theme, E.hote, E.mode, E.equipe, E.spect, E.bonus, E.q.reponses.length, E.camp && E.camp.id, E.preuve, E.moi.pseudo, E.moi.avatar, E.moi.ligne].join('|');
+        return [E.cle, tel(), theme, E.hote, E.mode, E.equipe, E.spect, E.bonus, E.q.reponses.length, E.camp && E.camp.id, E.moi.pseudo, E.moi.avatar, E.moi.ligne].join('|');
     }
 
     function brancher() {
+        // 📕 Le tome réagit selon le CÔTÉ par où la souris arrive : le bord le
+        // plus proche du point d'entrée décide (Adem, 14 déc. 2026).
+        const tome = qs('.tome');
+        if (tome) tome.onmouseenter = (e) => {
+            const r = tome.getBoundingClientRect();
+            const d = { gauche: e.clientX - r.left, droite: r.right - e.clientX, haut: e.clientY - r.top, bas: r.bottom - e.clientY };
+            const cote = Object.keys(d).reduce((a, b) => (d[b] < d[a] ? b : a));
+            tome.classList.remove('par-gauche', 'par-droite', 'par-haut', 'par-bas');
+            tome.classList.add('par-' + cote);
+        };
         qsa('.rep').forEach((b) => b.onclick = () => {
             const i = +b.dataset.i;
             if (revele() || E.choix >= 0 || E.spect || b.classList.contains('eteinte')) return;
@@ -304,17 +556,22 @@ const QuizEcran = (() => {
         on('qz-auto', () => { SFX.clic(); R.auto && R.auto(); });
         on('qz-quitter', () => { SFX.clic(); R.quitter && R.quitter(); });
         on('qz-theme', () => { theme = theme === 'nuit' ? 'papier' : 'nuit'; localStorage.setItem(CLE_THEME, theme); document.documentElement.dataset.qzTheme = theme; SFX.clic(); rendre(); });
-        on('qz-stats', ouvrirStats);
-        on('qz-signal', ouvrirSignal);
+        brancherHote();
         on('qz-joueurs', () => ouvrirJoueurs());
         on('qz-defis-tel', () => { const v = ouvrirVoile(`<div class="st-voile" id="qz-df-voile"><div class="st"><header><span class="kj">挑</span><h3>Défis</h3><button class="st-x" data-ferme>✕</button></header><div class="qz-df-corps">${htmlDefisListe()}</div></div></div>`, 'qz-df-voile'); return v; });
+    }
+    function brancherHote() {
+        const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+        on('qz-stats', ouvrirStats);
+        on('qz-signal', ouvrirSignal);
         const p = $('qz-preuve'); if (p) p.addEventListener('click', () => SFX.clic());
     }
     function brancherJokers() {
         qsa('.jk').forEach((b) => b.onclick = () => {
             const ty = b.dataset.jk;
             if (revele() || E.spect || !(E.jokers[ty] > 0)) return;
-            SFX.joker(ty);
+            // Le second ×2 de la question en fait un ×4 : son à part.
+            if (ty === 'doublex2' && E.x2) { if (E.x4) return; SFX.x4(); } else SFX.joker(ty);
             R.joker && R.joker(ty);
         });
     }
@@ -324,6 +581,12 @@ const QuizEcran = (() => {
     // chaque changement rejouerait l'entrée de la carte.
     // ══════════════════════════════════════════════════════════════
     function appliquer(premier) {
+        // Le lien de preuve arrive avec la révélation : on ne refait que les boutons de l'hôte.
+        const hb = $('cote-hote');
+        if (hb && hb.dataset.p !== (E.preuve || '')) {
+            if (hb.dataset.p !== undefined) { hb.innerHTML = htmlBoutonsHote(tel() ? 'tab' : 'btn ic'); brancherHote(); }
+            hb.dataset.p = E.preuve || '';
+        }
         const rv = revele();
         const reps = $('qz-reps');
         if (!reps) return;
@@ -348,6 +611,7 @@ const QuizEcran = (() => {
         if (jk) { const h = htmlJokers(); if (jk.dataset.h !== h) { jk.innerHTML = h; jk.dataset.h = h; brancherJokers(); } }
         const df = $('qz-defis');
         if (df) { const h = htmlDefisTabs(); if (df.dataset.h !== h) { df.innerHTML = h; df.dataset.h = h; } }
+        peindreJauge();
         const ef = $('qz-effet');
         if (ef) { const h = htmlEffet(); if (ef.dataset.h !== h) { ef.innerHTML = h; ef.dataset.h = h; $('qz-pied') && $('qz-pied').classList.toggle('x2', !!E.x2); } }
         // Le panneau de droite paraît à la révélation et s'en va avec elle
@@ -411,9 +675,16 @@ const QuizEcran = (() => {
         const box = $('qz-vies'), b = box && box.querySelector('.score b');
         if (!b) return;
         const fin = E.points, debut = fin - delta;
+        // ×2 : des étoiles BLEUES qui scintillent, plus nombreuses, un son à part,
+        // et le total qui s'allume en bleu à l'arrivée.
+        const double = !!E.x2, quad = !!E.x4;
+        // ×4 : la même chose en VIOLET, plus d'étoiles, d'autres sons, et le
+        // total qui tremble plus fort à chaque arrivée.
+        const cl = quad ? 'x4-gain' : 'x2-gain';
         L.anime = true;
         b.textContent = fmt(debut);
-        const gonfler = () => { box.classList.remove('gonfle'); void box.offsetWidth; box.classList.add('gonfle'); };
+        const gonfler = () => { box.classList.remove('gonfle'); void box.offsetWidth; box.classList.add('gonfle'); if (double) box.classList.add(cl); };
+        if (double) { box.classList.remove(cl); setTimeout(() => (quad ? SFX.envolX4 : SFX.envolX2)(), 280); setTimeout(() => box.classList.remove(cl), quad ? 2600 : 2200); }
         setTimeout(() => {
             const t0 = performance.now();
             const pas = (t) => {
@@ -427,9 +698,9 @@ const QuizEcran = (() => {
         const cx = cible.left - sc.left + cible.width / 2, cy = cible.top - sc.top + cible.height / 2;
         const rep = qs('.rep.bon'), r = (rep || b).getBoundingClientRect();
         const ox = r.left - sc.left + r.width * .8, oy = r.top - sc.top + r.height / 2;
-        for (let k = 0; k < 8; k++) {
+        for (let k = 0, n = quad ? 16 : double ? 12 : 8; k < n; k++) {
             const el = document.createElement('div');
-            el.className = 'gain-piece'; el.innerHTML = PIECE;
+            el.className = 'gain-piece' + (quad ? ' x2 x4' : double ? ' x2' : ''); el.innerHTML = quad ? PIECE_X4 : double ? PIECE_X2 : PIECE;
             el.style.left = ox + 'px'; el.style.top = oy + 'px';
             racine.appendChild(el);
             const dx = cx - ox, dy = cy - oy, sx = (Math.random() - .5) * 140, sy = -60 - Math.random() * 90;
@@ -438,7 +709,21 @@ const QuizEcran = (() => {
                 { transform: `translate(calc(-50% + ${sx}px), calc(-50% + ${sy}px)) scale(1.1)`, opacity: 1, offset: .35 },
                 { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.55)`, opacity: 1 },
             ], { duration: 720, delay: 300 + k * 55, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'both' });
-            a.onfinish = () => { el.remove(); SFX.piece(k); gonfler(); };
+            a.onfinish = () => {
+                el.remove(); gonfler();
+                if (!double) return SFX.piece(k);
+                if (quad) { SFX.pieceX4(k); b.classList.remove('x4-choc'); void b.offsetWidth; b.classList.add('x4-choc'); }
+                else SFX.pieceX2(k);
+                // Trois éclats qui scintillent là où l'étoile s'est posée.
+                for (let j = 0; j < 3; j++) {
+                    const e2 = document.createElement('i');
+                    e2.className = 'gain-eclat' + (quad ? ' x4' : '');
+                    e2.style.left = (cx + (Math.random() - .5) * 46) + 'px'; e2.style.top = (cy + (Math.random() - .5) * 30) + 'px';
+                    e2.style.animationDelay = (j * 70) + 'ms';
+                    racine.appendChild(e2);
+                    setTimeout(() => e2.remove(), 900);
+                }
+            };
         }
     }
 
@@ -616,6 +901,7 @@ const QuizEcran = (() => {
         if (!el) return;
         R = rappels || R;
         const nouvelleRacine = el !== racine || !el.firstElementChild;
+        if (nouvelleRacine) L.ne = performance.now();
         const avant = E;
         E = etat;
         racine = el;
@@ -630,8 +916,15 @@ const QuizEcran = (() => {
             L.arrivee = !!avant && !nouvelleRacine;
             fermerVoiles();
         }
-        if (nouvelleRacine || nouvelleQuestion || L.structure !== cleStructure()) rendre();
+        if (nouvelleRacine || nouvelleQuestion || L.structure !== cleStructure()) {
+            rendre();
+            if (!nouvelleQuestion) sansEntree();
+        }
         else appliquer(false);
+        // Après les deux chemins : un rendu complet doit AUSSI relever les défis
+        // faits, sinon le premier `appliquer` prendrait un défi neuf pour l'état initial.
+        celebrerDefis();
+        celebrerJokers();
         L.arrivee = false;
         if (etat.phase === 'revele' && L.phase !== 'revele' && !nouvelleRacine) auReveler();
         else if (etat.phase === 'revele' && L.phase !== 'revele') compterPct();
@@ -639,6 +932,15 @@ const QuizEcran = (() => {
         L.phase = etat.phase;
         L.cle = etat.cle;
         if (!L.boucle) L.boucle = requestAnimationFrame(boucle);
+    }
+    // Les animations d'ENTRÉE (carte, tome, onglets). Celles du panneau de
+    // résultat n'y sont pas : elles appartiennent à la révélation.
+    const ENTREES = new Set(['qz-carteEntre', 'qz-tomeEntre', 'qz-carteArrive', 'qz-ongletSort', 'qz-qPop']);
+    function sansEntree() {
+        if (!racine || !racine.getAnimations) return;
+        for (const a of racine.getAnimations({ subtree: true })) {
+            if (ENTREES.has(a.animationName)) { try { a.finish(); } catch (e) { /* infinie */ } }
+        }
     }
     function demonter() {
         if (L.boucle) cancelAnimationFrame(L.boucle);

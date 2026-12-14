@@ -43,6 +43,12 @@
 /* La plaque du profil, plus opaque : elle se lit sur n'importe quel décor. */
 .v2-home .v2-moi-grp::before { background: rgba(9, 12, 18, .78); border-color: rgba(190, 215, 255, .16); }
 .v2-home .v2-moi-grp:hover::before { background: rgba(20, 17, 8, .85); }
+/* 📱 Sur téléphone, PAS DE PLAQUE : il n'y reste que l'avatar rond, et la
+   plaque sombre dessinait un carré noir autour de lui. Invisible sur Erza,
+   dont le haut est noir ; Rem, au mur clair, l'a fait voir (14 déc. 2026). */
+@media (max-width: 768px) {
+    .v2-home .v2-moi-grp::before, .v2-home .v2-moi-grp:hover::before { display: none; }
+}
 
 /* ── Le bloc : plus large, et décalé vers la gauche ───────────────
    ⚠️ 36rem ET NON 34 : Classement, à côté du pavé vedette, se coupait
@@ -736,6 +742,64 @@ div.pv-vedette .pv-face { transform: none !important; }
    du 5 déc. au soir). Restent l'accent et la plinthe, que lisent les kanji
    survolés, « ドン! » et le survol de Rejoindre. */
 body.m-erza { --acc: #e0485a; --plinthe: #3d0a12; }
+
+/* 📱 Rem, le second fond du fil (14 déc. 2026) — le bleu de ses cheveux.
+   Seule l'image change : cadrage, fondu et voile sont ceux d'Erza.
+   ⚠️ Pas de neige : la scène est un intérieur, des flocons y tomberaient
+   du plafond. */
+body.m-rem { --acc: #5ea8f0; --plinthe: #0e2440; }
+@media (max-width: 768px) {
+    /* Plus dézoomée qu'Erza (108 % contre 124) et décalée vers la droite de
+       l'image (66 %), ce qui pousse Rem vers la GAUCHE de l'écran ; et descendue de
+       5vh — le haut qui s'ouvre au-dessus d'elle tombe dans le fondu. */
+    body.m-rem .smm-ciel::before { background-image: url('/mobilefond5.webp'); background-position: 66% 5vh; background-size: auto 108%; }
+    /* Un fondu EN HAUT en plus de celui du bas : son mur est clair, et la
+       barre (menu, logo, avatar) y flottait sans appui. Même masque qu'Erza
+       pour le reste, recopié — on ne peut pas n'en changer que le début. */
+    body.m-rem .smm-ciel {
+        -webkit-mask-image: linear-gradient(rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.7) 9%, #000 20%, #000 40%,
+                                            rgba(0,0,0,0.58) 55%, rgba(0,0,0,0.26) 68%,
+                                            rgba(0,0,0,0.08) 82%, transparent 93%);
+                mask-image: linear-gradient(rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.7) 9%, #000 20%, #000 40%,
+                                            rgba(0,0,0,0.58) 55%, rgba(0,0,0,0.26) 68%,
+                                            rgba(0,0,0,0.08) 82%, transparent 93%);
+    }
+    /* 🦋 DES PAPILLONS BLEUS au lieu de la neige — les mêmes vingt <i> que
+       les flocons, un sur deux seulement. Ils MONTENT en louvoyant (un
+       papillon ne tombe pas), et chacun bat des ailes à son rythme : le
+       battement est sur ::before, le trajet sur l'élément, deux `transform`
+       sur un même nœud s'écraseraient. */
+    body.m-rem .smm-grain {
+        top: auto; bottom: -4%; clip-path: none; border-radius: 0; background: none;
+        width: calc(var(--sz) * 1.7); height: calc(var(--sz) * 1.4);
+        filter: drop-shadow(0 0 4px rgba(110, 180, 255, 0.75));
+        animation: smm-papillon calc(var(--d) * 1.5) ease-in-out var(--r) infinite;
+        /* ⚠️ UN RETARD NÉGATIF : partis du bas, ils mettaient 4-5 s à
+           franchir le fondu. Négatif, chacun commence DÉJÀ en vol, à sa
+           hauteur — on les voit dès l'arrivée sur la page. */
+        animation-delay: calc(var(--r) * -2.2 - var(--d) * 0.35);
+    }
+    body.m-rem .smm-grain:nth-child(odd) { display: none; }
+    body.m-rem .smm-grain::before {
+        content: ''; position: absolute; inset: 0;
+        background: linear-gradient(160deg, #e2f2ff, #7cc0ff 45%, #2f7fe0);
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M12 9C10 4 5 0 2 1S1 8 5 10C1 12 2 18 6 17S11 13 12 11C13 13 15 18 18 17S23 12 19 10C23 8 25 2 22 1S14 4 12 9Z'/%3E%3C/svg%3E") center / contain no-repeat;
+                mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M12 9C10 4 5 0 2 1S1 8 5 10C1 12 2 18 6 17S11 13 12 11C13 13 15 18 18 17S23 12 19 10C23 8 25 2 22 1S14 4 12 9Z'/%3E%3C/svg%3E") center / contain no-repeat;
+        animation: smm-aile calc(0.28s + var(--t) * 0.3s) ease-in-out infinite alternate;
+    }
+    @keyframes smm-aile { to { transform: scaleX(0.22); } }
+    @keyframes smm-papillon {
+        0%   { transform: translate3d(0, 0, 0) rotate(-8deg); opacity: 0; }
+        10%  { opacity: calc(var(--t) + 0.3); }
+        30%  { transform: translate3d(var(--sw), -26vh, 0) rotate(10deg); }
+        55%  { transform: translate3d(calc(var(--sw) * -0.9), -48vh, 0) rotate(-12deg); }
+        80%  { transform: translate3d(calc(var(--sw) * 1.2), -68vh, 0) rotate(8deg); opacity: calc(var(--t) + 0.3); }
+        100% { transform: translate3d(calc(var(--sw) * 0.4), -86vh, 0) rotate(-4deg); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        body.m-rem .smm-grain, body.m-rem .smm-grain::before { animation: none; opacity: var(--t); }
+    }
+}
 
 /* Le logo, plus petit : sur téléphone il tient entre le menu et l'avatar.
    ⚠️ 12 PX ET NON 14 depuis le 5 déc. 2026 : à 14 le nom touchait presque

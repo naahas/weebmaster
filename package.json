@@ -56,6 +56,7 @@
     "test:preuve": "node scripts/test-preuve.js",
     "openings": "node scripts/openings.js",
     "openings:convertir": "node scripts/openings-convertir.js",
+    "planches:convertir": "node scripts/planches-convertir.js",
     "apercus": "node scripts/apercus-salon.js",
     "bomb:anilist": "node scripts/bomb-anilist.js",
     "avatars:convertir": "node scripts/avatars-convertir.js",

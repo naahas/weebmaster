@@ -2530,3 +2530,46 @@
     opacity: 0;
 }
 .rush-carte canvas.rush-pixel.pret { opacity: 1; }
+
+/* ═══ LA NUIT — tout en crème, l or au seul badge du palier (Adem, 14 déc. 2026) ═══
+   Retenue parmi trois répartitions (piste C, après un passage par A). Le jaune et le blanc se
+   mélangeaient au hasard ; deux rôles seulement désormais :
+   --v-cadre = la STRUCTURE (carte, saisie, passer, cadran, classement, thème),
+   --v-vif   = ce qui MONTE ou se DÉPENSE (jauge, combo, ampoules, arc) — crème aussi :
+   seul le BADGE du palier (--v-badge) garde l or.
+   `:root` pèse autant que l'attribut de l'essai : les règles gardent leur poids. */
+:root .rush.nuit { --v-cadre: #ece4d2; --v-vif: #ece4d2; --v-badge: #f3cf6a; }
+:root .rush.nuit .rush-carte { --filet: inset 0 0 0 var(--cadre) var(--v-cadre); }
+:root .rush.nuit .rush-cartouche,
+:root .rush.nuit .rush-limite-rail,
+:root .rush.nuit .rush-input,
+:root .rush.nuit .rush-input:focus,
+:root .rush.nuit .rush-passer,
+:root .rush.nuit .rush-theme,
+:root .rush.nuit .rush-top,
+:root .rush.nuit .rush-top li,
+:root .rush.nuit .rush-top li .a,
+:root .rush.nuit .rush-oeil,
+:root .rush.nuit .rush-top:hover .rush-oeil,
+:root .rush.nuit .rush-top.replie .rush-oeil,
+:root .rush.nuit .ro-sugg,
+:root .rush.nuit .ro-sugg li + li { border-color: var(--v-cadre); }
+:root .rush.nuit .rush-passer { color: var(--v-cadre); }
+:root .rush.nuit .rush-passer:hover:not(:disabled),
+:root .rush.nuit .ro-sugg li.on,
+:root .rush.nuit .ro-sugg li:hover { background: var(--v-cadre); color: #15130f; }
+:root .rush.nuit .rush-limite { background: var(--v-cadre); }
+:root .rush.nuit .cad-fond,
+:root .rush.nuit .cad-coeur { stroke: var(--v-cadre); }
+:root .rush.nuit .rush-chrono.cadran:not(.urgence) { --ch: var(--v-vif); }
+:root .rush.nuit .rush-palier { background: var(--v-badge); color: #15130f; }
+:root .rush.nuit .rush-combo-n,
+:root .rush.nuit .rush-combo-n i,
+:root .rush.nuit .rush-plus { -webkit-text-stroke-color: var(--v-vif); }
+:root .rush.nuit .rush-jauge i { border-color: var(--v-vif); }
+:root .rush.nuit .rush-jauge i.on { background: var(--v-vif); }
+:root .rush.nuit .rush-jauge i.demi { background: linear-gradient(90deg, var(--v-vif) 50%, var(--carte) 50%); }
+:root .rush.nuit .rush-joker-amp .verre,
+:root .rush.nuit .rush-joker-amp .fil,
+:root .rush.nuit .rush-joker-amp .culot,
+:root .rush.nuit .rush-joker-amp .culot-l { stroke: var(--v-vif); }

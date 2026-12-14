@@ -6824,6 +6824,14 @@ body.game-active:has(.poll-game-container) #particles-js {
     transform-origin: 0 15%; /* « et abaisse-la » : origine remontée, elle descend avec le zoom */
 }
 
+/* neofond17 (Edward) : un « dézoome » a été essayé (4 puis 8 %, depuis le coin
+   bas-gauche) et DÉFAIT le jour même (Adem, 14 déc. 2026) : l'image remplit
+   déjà la hauteur et son bas est collé à l'écran, donc reculer ouvrait une
+   bande en haut, qui se voyait sous la barre. On garde le `cover` plein, calé
+   sur le bord GAUCHE : c'est la droite (sous le voile) qui est rognée, pas
+   la maison ni Winry. */
+.sm-plan.f17 img { object-position: left center; }
+
 /* neofond13 (Fang Yuan) : « décale légèrement vers la droite » (Adem, 11 déc.
    2026). Même cas que Sinbad : le fichier fait 1,8:1, son bord gauche colle
    déjà à l'écran et une translation ouvrirait une bande vide. On l'agrandit
@@ -6993,7 +7001,8 @@ body.game-active:has(.poll-game-container) #particles-js {
 .sm-plan.f12::after,
 .sm-plan.f13::after,
 .sm-plan.f14::after,
-.sm-plan.f15::after {
+.sm-plan.f15::after,
+.sm-plan.f17::after {
     background:
         linear-gradient(265deg,
             rgba(8, 11, 17, 0.96) 30%, rgba(8, 11, 17, 0.88) 46%,
@@ -7346,6 +7355,14 @@ body.a-sinbad {
 
 /* 🎩 L'ATELIER DES SORCIERS — le vert d'eau des capes d'apprenties, la
    couleur qui revient sur quatre des six personnages. */
+/* ⚗️ FULLMETAL ALCHEMIST — l'ambre des cheveux d'Ed, la seule touche chaude
+   d'une image en verts de prairie et bleus de ciel. */
+body.a-fma {
+    --acc: #d49a3a; --plinthe: #6e4812;
+    --btn-a: #f2d08e; --btn-b: #a8701f; --btn-txt: #2a1804;
+    --btn-h1: #f8e2b4; --btn-h2: #fdf6e6;
+}
+
 body.a-atelier {
     --acc: #4f9a7f; --plinthe: #22503f;
     --btn-a: #bfe3d4; --btn-b: #3b7a63; --btn-txt: #0b241b;

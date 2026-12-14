@@ -13,6 +13,8 @@ const { db, supabase, SERIES_FILTERS, getFilterSeries, invaliderBanque, toutesLe
 // publique, `comptes.ACTIF` vaut false et le jeu tourne exactement comme
 // avant, sans bouton de connexion. Un compte n est JAMAIS requis pour jouer.
 const comptes = require('./server-comptes');
+// 📕 La jaquette de la série d'une question, pour le tome du Classique.
+const { jaquetteDe } = require('./quiz-illustrations');
 // ⚠️ LE MEME FICHIER QUE CELUI QUE LE NAVIGATEUR CHARGE (home.html le prend
 // en <script> avant app.js). Le panneau /admin affiche le niveau de chaque
 // compte : le recalculer ici aurait fait deux courbes a tenir d accord, et
@@ -3654,6 +3656,35 @@ app.use('/prototypes', (req, res, next) => {
 
 app.get('/prototypes', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes.html');
+});
+
+// 🖼️ Le Classique en manga : le banc, et ses questions. ⚠️ Les questions
+// partent par CETTE route et jamais dans le fichier HTML : `src/html` est servi
+// tel quel en production, la garde /prototypes ne couvre que les routes.
+app.get('/prototypes/quiz-manga', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-quiz-manga.html');
+});
+app.get('/prototypes/quiz-manga/donnees', async (req, res) => {
+    try {
+        const { illustrer } = require('./quiz-illustrations');
+        const toutes = (await db.getAllQuestions()).slice().sort(() => Math.random() - 0.5);
+        const lot = [];
+        const compte = { planches: 0, casting: 0, obscure: 0, divers: 0 };
+        const quota = { planches: 14, casting: 20, obscure: 10, divers: 6 };
+        for (const q of toutes) {
+            const ill = illustrer(q, { tailleDistribution: 16 });
+            // casting : la planche a des persos ; obscure : la jaquette seule ; divers : rien.
+            const genre = ill.planches.length ? 'planches' : !ill.jaquette ? 'divers' : ill.distribution.length >= 6 ? 'casting' : 'obscure';
+            if (compte[genre] >= quota[genre]) continue;
+            compte[genre]++;
+            const reponses = [1, 2, 3, 4, 5, 6].map((i) => q['answer' + i]).filter(Boolean);
+            lot.push({ genre, texte: q.question, serie: q.serie, diff: q.difficulty, reponses, bon: (q.coanswer || 1) - 1, ill });
+            if (lot.length >= 50) break;
+        }
+        res.json({ questions: lot });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
 });
 
 // 🔊 Clash : huit sons pour la carte qui casse quand on a vu juste.
@@ -7813,6 +7844,10 @@ app.post('/admin/start-game', async (req, res) => {
         gameState.tiebreakerPlayers = [];
         gameState.isRivalryTiebreaker = false;
         
+        // ⏩ Une partie neuve repart SANS l'Auto, même s'il tournait à la précédente
+        // (Adem, 14 déc. 2026) : l'hôte le rallume s'il le veut.
+        gameState.autoMode = false;
+
         // 🔥 FIX: Annuler les timeouts stale de la partie précédente
         if (gameState.autoModeTimeout) {
             clearTimeout(gameState.autoModeTimeout);
@@ -7993,7 +8028,7 @@ app.post('/admin/start-game', async (req, res) => {
                     questionId: question.id,
                     question: question.question,
                     answers: finalAnswers.map(a => a.text),
-                    serie: question.serie,
+                    serie: question.serie, jaquette: jaquetteDe(question.serie),
                     difficulty: question.difficulty,
                     timeLimit: gameState.questionTime,
                 };
@@ -8610,7 +8645,7 @@ app.post('/admin/trigger-auto-next', (req, res) => {
                 questionId: question.id,
                 question: question.question,
                 answers: finalAnswers.map(a => a.text),
-                serie: question.serie,
+                serie: question.serie, jaquette: jaquetteDe(question.serie),
                 difficulty: question.difficulty,
                 timeLimit: gameState.questionTime,
             };
@@ -8844,7 +8879,7 @@ app.post('/admin/next-question', async (req, res) => {
             questionId: question.id,
             question: question.question,
             answers: finalAnswers.map(a => a.text),
-            serie: question.serie,
+            serie: question.serie, jaquette: jaquetteDe(question.serie),
             difficulty: question.difficulty, // ✅ Important pour le calcul des points
             timeLimit: gameState.questionTime,
         };
@@ -8976,7 +9011,17 @@ function revealAnswers(gameState, correctAnswer) {
 
                 // 🆕 Appliquer le multiplicateur x2 si bonus actif
                 let pointsEarned = getPointsForDifficulty(gameState.currentQuestion.difficulty);
-                if (playerAnswer.bonusActive === 'doublex2') { // ✅ BON
+                // ✖️ ×2, ou ×4 quand les DEUX ×2 ont été joués sur la même
+                // question. Le compte est celui du SERVEUR (`use-bonus`) : le
+                // client ne fait que dire « doublex2 », jamais combien.
+                const pileX2 = pileX2De(gameState, player);
+                if (pileX2 >= 2) {
+                    pointsEarned *= 4;
+                    console.log(`💜 ${player.username} : Points x4 appliqué ! ${pointsEarned} points`);
+                // ⚠️ Plus de repli sur `bonusActive` : c'est le CLIENT qui le dit, et
+                // un client qui garderait « doublex2 » d'une question à l'autre
+                // doublerait sans avoir payé. Seul le compte de `use-bonus` fait foi.
+                } else if (pileX2 === 1) {
                     pointsEarned *= 2;
                     console.log(`💰 ${player.username} : Points x2 appliqué ! ${pointsEarned} points`);
                 }
@@ -9426,7 +9471,7 @@ function revealAnswers(gameState, correctAnswer) {
                     questionId: question.id,
                     question: question.question,
                     answers: finalAnswers.map(a => a.text),
-                    serie: question.serie,
+                    serie: question.serie, jaquette: jaquetteDe(question.serie),
                     difficulty: question.difficulty,
                     timeLimit: gameState.questionTime,
                 };
@@ -9729,7 +9774,7 @@ async function sendTiebreakerQuestion(gameState) {
             questionId: question.id,
             question: question.question,
             answers: finalAnswers.map(a => a.text),
-            serie: question.serie,
+            serie: question.serie, jaquette: jaquetteDe(question.serie),
             difficulty: 'extreme',
             timeLimit: gameState.questionTime,
             isTiebreaker: true,
@@ -9916,7 +9961,7 @@ async function sendRivalryTiebreakerQuestion(gameState) {
             questionId: question.id,
             question: question.question,
             answers: finalAnswers.map(a => a.text),
-            serie: question.serie,
+            serie: question.serie, jaquette: jaquetteDe(question.serie),
             // La difficulté brute, pas un libellé : le barème des points s'appuie
             // dessus, et le panel affiche ce badge tel quel.
             difficulty: difficulty,
@@ -15797,7 +15842,16 @@ io.on('connection', (socket) => {
                 currentQuestionIndex: gameState.currentQuestionIndex,
                 hasAnswered: !!previousAnswer,
                 selectedAnswer: previousAnswer ? previousAnswer.answer : null,
-                bonusActive: previousAnswer ? previousAnswer.bonusActive : null, // 🔥 AJOUTER ICI
+                // ⚠️ Une fois la question RÉVÉLÉE, le bonus a fait son œuvre : le
+                // client le retire à la révélation, un F5 ne doit pas le rallumer
+                // (le ×4 restait affiché sur la révélation, puis au-delà).
+                bonusActive: previousAnswer && !gameState.showResults ? previousAnswer.bonusActive : null, // 🔥 AJOUTER ICI
+                // ✖️🛡️ Les effets qui DURENT sur la question, même sans avoir
+                // encore répondu : un rafraîchissement ne doit pas faire perdre
+                // un ×2 / ×4 déjà payé, ni un bouclier posé. Le serveur les
+                // connaît (`PILES_X2`, `activeShield`), le client les redessine.
+                x2Pile: gameState.showResults ? 0 : pileX2De(gameState, existingPlayer),
+                bouclier: !gameState.showResults && existingPlayer.activeShield === true,
                 gameMode: gameState.mode,
                 comboData: gameState.playerBonuses.get(socket.id) ? {
                     comboLevel: gameState.playerBonuses.get(socket.id).comboLevel,
@@ -15908,8 +15962,20 @@ io.on('connection', (socket) => {
 
         const { bonusType } = data;
 
+        // ✖️ Deux ×2 au plus sur une même question (le second en fait un ×4) :
+        // un troisième est refusé AVANT d'être décompté.
+        const pileX2 = pileX2De(gameState, player);
+        if (bonusType === 'doublex2' && pileX2 >= 2) {
+            socket.emit('bonus-used', { bonusType, success: false, error: 'Déjà ×4' });
+            return;
+        }
+
         // Vérifier et utiliser le bonus
         const success = usePlayerBonus(gameState, socket.id, bonusType);
+        if (success && bonusType === 'doublex2' && gameState.currentQuestion) {
+            if (!PILES_X2.has(gameState.currentQuestion)) PILES_X2.set(gameState.currentQuestion, new Map());
+            PILES_X2.get(gameState.currentQuestion).set(player.playerId, pileX2 + 1);
+        }
 
         if (success) {
             console.log(`✅ Bonus "${bonusType}" utilisé par ${player.username}`);
@@ -16647,6 +16713,17 @@ function updatePlayerCombo(gameState, socketId) {
 }
 
 // Utilisation d'un bonus - 🔥 REFONTE: Décrémenter l'inventaire
+// ✖️ Combien de ×2 chaque joueur a joués sur la question en cours. Rangé à
+// PART, sous l'objet question lui-même (WeakMap) : rien à remettre à zéro
+// d'une question à l'autre, un départage qui rejoue le même numéro repart
+// bien de zéro, et rien de tout ça ne voyage jamais avec un joueur ou une
+// question sérialisés.
+const PILES_X2 = new WeakMap();
+function pileX2De(gameState, player) {
+    const m = gameState.currentQuestion && PILES_X2.get(gameState.currentQuestion);
+    return (m && m.get(player.playerId)) || 0;
+}
+
 function usePlayerBonus(gameState, socketId, bonusType) {
     const bonusData = gameState.playerBonuses.get(socketId);
     if (!bonusData) return false;

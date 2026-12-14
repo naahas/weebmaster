@@ -1105,10 +1105,10 @@
                                  quatre, et pas un pictogramme de dés : elle
                                  montre ce qu'on tire, pas l'idée de tirer. -->
                             <button class="sm-fond hasard" v-if="fondAleatoirePossible"
-                                    :class="{ on: fondChoisi === 'auto' }"
+                                    :class="{ on: fondEstChoisi('auto') }"
                                     @click="choisirFond('auto')">
                                 <span class="sm-fond-vue">
-                                    <i v-for="f in fonds" :key="f.teinte"
+                                    <i v-for="f in fondsAffiches" :key="f.teinte"
                                        :style="{ backgroundImage: 'url(' + f.mini + ')' }"></i>
                                     <em aria-hidden="true">乱</em>
                                 </span>
@@ -1122,8 +1122,7 @@
                                  dessus se lit comme une panne. -->
                             <button v-for="f in fondsAffiches" :key="f.teinte"
                                     class="sm-fond"
-                                    :class="{ on: isMobile || fondChoisi === f.teinte }"
-                                    :disabled="isMobile"
+                                    :class="{ on: fondEstChoisi(f.teinte) }"
                                     @click="choisirFond(f.teinte)">
                                 <span class="sm-fond-vue">
                                     <img :src="f.mini" alt="" draggable="false"
@@ -1134,7 +1133,7 @@
                             </button>
                         </div>
 
-                        <p class="sm-fond-note" v-if="isMobile">
+                        <p class="sm-fond-note" v-if="isMobile && fondsAffiches.length === 1">
                             Le fond du téléphone est encore unique.
                             D'autres arriveront ici.
                         </p>
