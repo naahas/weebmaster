@@ -44,6 +44,7 @@
         { id: 'a-sinbad',  nom: 'Sinbad',    serie: 'Magi',                   mini: 'minifond12.webp', rarete: 'epique', gratuit: true },
         { id: 'a-atelier', nom: 'Coco',      serie: 'L’Atelier des Sorciers', mini: 'minifond15.webp', rarete: 'rare', gratuit: true },
         { id: 'a-fma',     nom: 'Edward',    serie: 'Fullmetal Alchemist',    mini: 'minifond17.webp', rarete: 'rare', gratuit: true },
+        { id: 'a-naruto',  nom: 'Naruto',    serie: 'Naruto',                 mini: 'minifond19.webp', rarete: 'rare', gratuit: true },
         { id: 'a-itachi',  nom: 'Itachi',    serie: 'Naruto',                 mini: 'minifond7.webp',  rarete: 'commun', gratuit: true },
         { id: 'a-giyu',    nom: 'Giyû',      serie: 'Demon Slayer',           mini: 'minifond8.webp',  rarete: 'commun', gratuit: true },
         { id: 'a-toga',    nom: 'Toga',      serie: 'My Hero Academia',       mini: 'minifond6.webp',  rarete: 'commun', gratuit: true },

@@ -6832,6 +6832,20 @@ body.game-active:has(.poll-game-container) #particles-js {
    la maison ni Winry. */
 .sm-plan.f17 img { object-position: left center; }
 
+/* neofond19 (Naruto, classe f18) : « dézoome un peu, les persos un peu plus à gauche »
+   (Adem, 15 déc. 2026). Sur un écran plus large que le fichier (1,79:1) le
+   `cover` plein rognait le haut et le bas, donc zoomait. Même geste que
+   Usagi : l'image ne couvre plus que 88 % de la largeur, calée à gauche —
+   moins large, elle rogne moins en hauteur (dézoom), et les personnages
+   reculent vers la gauche d'autant. Son bord droit se dissout sur 150 px,
+   sous le voile et le bloc. */
+.sm-plan.f18 img {
+    width: 88%; left: 0; right: auto;
+    object-position: left center;
+    -webkit-mask-image: linear-gradient(270deg, transparent 0, #000 150px);
+            mask-image: linear-gradient(270deg, transparent 0, #000 150px);
+}
+
 /* neofond13 (Fang Yuan) : « décale légèrement vers la droite » (Adem, 11 déc.
    2026). Même cas que Sinbad : le fichier fait 1,8:1, son bord gauche colle
    déjà à l'écran et une translation ouvrirait une bande vide. On l'agrandit
@@ -7002,7 +7016,8 @@ body.game-active:has(.poll-game-container) #particles-js {
 .sm-plan.f13::after,
 .sm-plan.f14::after,
 .sm-plan.f15::after,
-.sm-plan.f17::after {
+.sm-plan.f17::after,
+.sm-plan.f18::after {
     background:
         linear-gradient(265deg,
             rgba(8, 11, 17, 0.96) 30%, rgba(8, 11, 17, 0.88) 46%,
@@ -7361,6 +7376,13 @@ body.a-fma {
     --acc: #d49a3a; --plinthe: #6e4812;
     --btn-a: #f2d08e; --btn-b: #a8701f; --btn-txt: #2a1804;
     --btn-h1: #f8e2b4; --btn-h2: #fdf6e6;
+}
+
+/* 🍥 NARUTO — l'orange de sa tenue, la tache la plus vive de l'image. */
+body.a-naruto {
+    --acc: #e8892a; --plinthe: #7a3e0c;
+    --btn-a: #f6c27e; --btn-b: #d06a14; --btn-txt: #2a1204;
+    --btn-h1: #f9d6a6; --btn-h2: #fdf3e6;
 }
 
 body.a-atelier {

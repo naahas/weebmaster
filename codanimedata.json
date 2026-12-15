@@ -350,6 +350,146 @@
    "img": "reze.webp"
   },
   {
+   "id": "kobeni",
+   "nom": "Kobeni",
+   "anime": "Chainsaw Man",
+   "img": "kobeni.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "pochita",
+   "nom": "Pochita",
+   "anime": "Chainsaw Man",
+   "img": "pochita.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "himeno",
+   "nom": "Himeno",
+   "anime": "Chainsaw Man",
+   "img": "himeno.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "angeldevil",
+   "nom": "Angel Devil",
+   "anime": "Chainsaw Man",
+   "img": "angeldevil.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "kishibe",
+   "nom": "Kishibe",
+   "anime": "Chainsaw Man",
+   "img": "kishibe.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "beam",
+   "nom": "Beam",
+   "anime": "Chainsaw Man",
+   "img": "beam.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "galgali",
+   "nom": "Galgali",
+   "anime": "Chainsaw Man",
+   "img": "galgali.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "samuraisword",
+   "nom": "Samurai Sword",
+   "anime": "Chainsaw Man",
+   "img": "samuraisword.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "futuredevil",
+   "nom": "Future Devil",
+   "anime": "Chainsaw Man",
+   "img": "futuredevil.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "akane-chainsawman",
+   "nom": "Akane",
+   "anime": "Chainsaw Man",
+   "img": "akane-chainsawma.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "michiko",
+   "nom": "Tendou",
+   "anime": "Chainsaw Man",
+   "img": "michiko.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "kurose",
+   "nom": "Kurose",
+   "anime": "Chainsaw Man",
+   "img": "kurose.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "foxdevil",
+   "nom": "Fox Devil",
+   "anime": "Chainsaw Man",
+   "img": "foxdevil.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "ghostdevil",
+   "nom": "Ghost Devil",
+   "anime": "Chainsaw Man",
+   "img": "ghostdevil.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "asa",
+   "nom": "Asa",
+   "anime": "Chainsaw Man",
+   "img": "asa.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "quanxi",
+   "nom": "Quanxi",
+   "anime": "Chainsaw Man",
+   "img": "quanxi.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "yoru",
+   "nom": "Yoru",
+   "anime": "Chainsaw Man",
+   "img": "yoru.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "yoshida",
+   "nom": "Yoshida",
+   "anime": "Chainsaw Man",
+   "img": "yoshida.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "nayuta",
+   "nom": "Nayuta",
+   "anime": "Chainsaw Man",
+   "img": "nayuta.webp",
+   "serieSeule": true
+  },
+  {
+   "id": "fami",
+   "nom": "Fami",
+   "anime": "Chainsaw Man",
+   "img": "fami.webp",
+   "serieSeule": true
+  },
+  {
    "id": "l",
    "nom": "L",
    "anime": "Death Note",

@@ -183,6 +183,12 @@ const DECORS = [
     // limaille qui flotte et accroche la lumière (Adem).
     { src: 'neofond17.webp', cls: 'f17', teinte: 'a-fma', meteo: 'fer', nom: 'Edward',
       mini: 'minifond17.webp', serie: 'Fullmetal Alchemist' },
+    // 🍥 NARUTO (15 déc. 2026) — le Hokage et le petit Naruto sur la balançoire,
+    // l'Académie et le mont des Hokage derrière. Personnages À GAUCHE ; le bloc
+    // se pose sur l'Académie claire de droite : voile renforcé. Météo « feuilles » :
+    // des feuilles vertes volent déjà dans l'image.
+    { src: 'neofond19.webp', cls: 'f18', teinte: 'a-naruto', meteo: 'feuilles', nom: 'Naruto',
+      mini: 'minifond19.webp', serie: 'Naruto' },
 ];
 
 // ⚠️ LE DÉCOR SE CHOISIT AVANT LE PREMIER RENDU, et c'est pour ça que ces
@@ -271,7 +277,7 @@ function decorInitial() {
 // ailleurs.
 const Meteo = (() => {
     let cv = null, cx = null, L = 0, H = 0, mode = 'pluie', actif = false, img = 0;
-    const gouttes = [], petales = [], spores = [], cendres = [], sable = [], neons = [], papillons = [], bulles = [], fer = [];
+    const gouttes = [], petales = [], spores = [], cendres = [], sable = [], neons = [], papillons = [], bulles = [], fer = [], feuilles = [];
 
     function semer() {
         if (gouttes.length) return;
@@ -288,6 +294,16 @@ const Meteo = (() => {
             // Deux roses : le vif des fleurs du premier plan, le pâle de
             // celles qui s'éloignent. Une seule teinte ferait des confettis.
             c: Math.random() < 0.45 ? '255,160,190' : '255,205,220',
+        });
+        // 🍃 LA FEUILLE AUSSI — même boucle que le pétale, plus grande et plus
+        // lente, en deux verts pris dans le feuillage (fond Naruto).
+        for (let i = 0; i < 30; i++) feuilles.push({
+            x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+            v: 0.45 + Math.random() * 0.7, r: 4.6 + Math.random() * 3.8,
+            ph: Math.random() * Math.PI * 2, vp: 0.01 + Math.random() * 0.014,
+            amp: 18 + Math.random() * 30, rot: Math.random() * Math.PI,
+            vr: (Math.random() - 0.5) * 0.022, a: 0.4 + Math.random() * 0.4,
+            c: Math.random() < 0.5 ? '96,150,52' : '150,190,78',
         });
         // ⚠️ LA CENDRE PARTAGE LA BOUCLE DU PÉTALE, PAS SES RÉGLAGES. Les
         // deux sont des particules plates qui se retournent en tombant :
@@ -567,7 +583,7 @@ const Meteo = (() => {
                 if (p.x > L + 40) p.x = -30;
             }
         } else {
-            for (const p of (mode === 'cendres' ? cendres : mode === 'sable' ? sable : petales)) {
+            for (const p of (mode === 'cendres' ? cendres : mode === 'sable' ? sable : mode === 'feuilles' ? feuilles : petales)) {
                 p.ph += p.vp; p.rot += p.vr;
                 // Le cosinus sert DEUX fois : il déplace le pétale ET écrase
                 // son ellipse. C'est ce couplage qui fait croire à une
