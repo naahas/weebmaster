@@ -290,6 +290,7 @@
     "serie:2235",
     "serie:224",
     "serie:2244",
+    "serie:225",
     "serie:2255",
     "serie:2256",
     "serie:2271",
@@ -371,6 +372,7 @@
     "serie:29",
     "serie:290",
     "serie:2901",
+    "serie:292",
     "serie:293",
     "serie:294",
     "serie:2945",
@@ -458,6 +460,7 @@
     "serie:3790",
     "serie:3807",
     "serie:381",
+    "serie:384",
     "serie:385",
     "serie:3880",
     "serie:3885",
@@ -807,6 +810,7 @@
     "studio:99",
     "tag:0",
     "tag:121",
+    "tag:30",
     "tag:319",
     "tag:41",
     "tag:44",
@@ -927,7 +931,7 @@
     {
       "famille": "persos",
       "texte": "Cite un élève de la <em>classe 1-A</em> (My Hero Academia)",
-      "reponses": "Deku|Izuku|Midoriya:1;Bakugo|Katsuki:1;Todoroki|Shoto:2;Uraraka|Ochaco:3;Iida|Tenya:5;Tsuyu|Asui|Froppy:8;Kirishima:8;Momo|Yaoyorozu:10;Kaminari|Denki:12;Tokoyami:18;Jiro|Kyoka Jiro:18;Mineta:20;Ashido|Mina:25;Aoyama:35;Sero:40;Hagakure|Toru:45;Shoji:45;Ojiro:50;Shinso:50;Koda:55;Sato|Rikido Sato:60"
+      "reponses": "Deku|Izuku|Midoriya|Izuku Midoriya:1;Bakugo|Bakugou|Katsuki|Katsuki Bakugo|Kacchan:1;Todoroki|Shoto|Shouto|Shoto Todoroki:2;Uraraka|Ochaco|Ochako|Ochaco Uraraka:3;Iida|Tenya|Tenya Iida:5;Tsuyu|Asui|Froppy|Tsuyu Asui:8;Kirishima|Eijiro|Eijirou|Eijiro Kirishima|Red Riot:8;Momo|Yaoyorozu|Momo Yaoyorozu:10;Kaminari|Denki|Denki Kaminari:12;Tokoyami|Fumikage|Fumikage Tokoyami:18;Jiro|Jirou|Kyoka|Kyouka|Kyoka Jiro:18;Mineta|Minoru|Minoru Mineta:20;Ashido|Mina|Mina Ashido:25;Aoyama|Yuga|Yuuga|Yuga Aoyama:35;Sero|Hanta|Hanta Sero:40;Hagakure|Toru|Tooru|Toru Hagakure:45;Shoji|Shouji|Mezo|Mezou|Mezo Shoji:45;Ojiro|Mashirao|Mashirao Ojiro:50;Shinso|Shinsou|Hitoshi|Hitoshi Shinso:50;Koda|Kouda|Koji|Kouji|Koji Koda:55;Sato|Satou|Rikido|Rikidou|Rikido Sato:60"
     },
     {
       "famille": "persos",

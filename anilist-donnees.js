@@ -194,6 +194,8 @@ const RACCOURCIS = {
     jujutsu: 'JUJUTSU KAISEN',
     bleach: 'Bleach',
     naruto: 'Naruto',
+    // L'ordre japonais du nom, qu'AniList ne donne jamais seul (18 déc. 2026).
+    kamonohashiron: "Ron Kamonohashi's Forbidden Deductions",
     // ⚠️ CEUX-CI REPRENNENT UN TITRE VOLÉ, ajoutés le 3 décembre 2026 après
     // qu'Adem a tapé « demon slayer » et s'est vu créditer « Onigiri ». Voir
     // `repererLesVols` : la détection RETIRE la clé au petit, elle ne la

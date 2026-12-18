@@ -703,6 +703,12 @@ function listeReponses(question) {
                 // donc essayer les vingt-six lettres n'est pas une
                 // stratégie, c'est un tour perdu.
                 if (!k || (k.length < 2 && !/[a-z]/.test(k))) return;
+                // ⚠️ UN NOM ÉCRIT DANS UNE AUTRE ÉCRITURE N'EST PAS UNE CLÉ
+                // (18 déc. 2026). Ce qu'il en reste une fois le japonais ou
+                // le cyrillique retiré est un débris : l'alias « ニコライ・G »
+                // de Nikolai Gogol donnait la clé « g », et « G » payait Gogol
+                // à la place de G. de Reborn, vu par Adem.
+                if (/[^\P{L}\p{Script=Latin}]/u.test(String(n))) return;
                 clefs.add(k);
                 const mots = String(n).trim().split(/\s+/);
                 if (mots.length > 1) clefs.add(A.norm(mots.slice().reverse().join(' ')));
@@ -840,6 +846,22 @@ function listeReponses(question) {
         [o[0], ...(o[1] || [])].forEach((n) => {
             const k = A.norm(n);
             if (k && (k.length >= 2 || /[a-z]/.test(k)) && !A.estVolee(k)) clefs.add(k);
+        });
+        // ⚠️ LE TITRE AVANT LES DEUX-POINTS EST UNE CLÉ (18 déc. 2026). Vu par
+        // Adem sur « un anime de fantasy » : « Mushoku Tensei » était refusé,
+        // AniList ne connaissant que « Mushoku Tensei: Jobless Reincarnation ».
+        // Même trou pour Boruto, Seraph of the End, Danganronpa, Arifureta,
+        // Wistoria, Wandering Witch… — une douzaine dans les 600 premières.
+        // Six lettres au moins, et dix si ça commence par « the » (« The
+        // Last: Naruto the Movie » ne s'appelle pas « The Last »). À clé
+        // partagée le plus suivi gagne (`correspondre`).
+        [o[0], ...(o[1] || [])].forEach((n) => {
+            const m = /^(.+?)\s*:\s/.exec(n || '');
+            if (!m) return;
+            const k = A.norm(m[1]);
+            if (!k || k.length < 6 || !/[a-z]/.test(k) || A.estVolee(k)) return;
+            if (/^the/.test(k) && k.length < 10) return;
+            clefs.add(k);
         });
         // Les abréviations d'un mot, nommées une par une dans le socle.
         const courts = A.raccourcisDe(o[0]);
