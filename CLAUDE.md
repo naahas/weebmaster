@@ -723,7 +723,13 @@ un document de plus. Au troisième essai, on reprend la place sur place.
 avant/arrière n'a pas rejoué `initTabGuard`, il a déjà envoyé son `depart`, et sans ce rappel il
 se croit actif et répond « occupé » à l'onglet qu'on regarde vraiment.
 
-## 🔒 La boutique est fermée en production
+## 🛍️ La boutique — OUVERTE en production depuis le 18 déc. 2026 (1.7)
+
+✅ **Ouverte par Adem le 18 déc. 2026**, avec le journal 1.7 : `boutiqueOuverte: true` par défaut
+(app.js), et les gardes de production retirées de la route `/boutique` et de `/api/boutique/acheter`.
+Seule **`/api/boutique/rendre-tout`** (le bouton de test « Tout rendre ») reste fermée en ligne.
+La table `achats` (docs/achats.sql) existe en base. Ce qui suit décrit la fermeture d'avant —
+c'est le montage à refaire si on devait la refermer.
 
 Fermée le 30 nov. 2026 : pas prête pour de vrais joueurs. Elle reste entière en local.
 Trois portes, et il faut les trois :

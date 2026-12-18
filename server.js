@@ -4977,8 +4977,9 @@ app.get('/classement', (req, res) => {
 // endroit. Recopier soixante-cinq prix dans une page les aurait fait
 // diverger au premier réglage, et la boutique se serait mise à afficher un
 // prix que le serveur refuse.
-// 🔒 LA BOUTIQUE EST FERMEE EN PRODUCTION (30 nov. 2026) : elle n est pas
-// prete a etre servie a de vrais joueurs. Elle reste entiere en local.
+// 🛍️ LA BOUTIQUE EST OUVERTE EN PRODUCTION depuis le 18 dec. 2026 (1.7). Elle avait ete
+// fermee le 30 nov. 2026 ; ce qui suit explique pourquoi la garde, le jour ou il en
+// faudrait une, va ICI et sur la route d achat, pas seulement dans le gabarit.
 //
 // ⚠️ LA GARDE EST ICI ET PAS SEULEMENT DANS LE GABARIT. Cacher les deux
 // liens de l accueil ne ferme rien : l adresse se tape, et elle a deja ete
@@ -4990,8 +4991,8 @@ app.get('/classement', (req, res) => {
 // boutique : c est la rendre invisible a ceux qui la cherchent et laisser
 // depenser des rubis a ceux qui savent ou taper.
 app.get('/boutique', (req, res) => {
-    // 🔒 Rouverte le 12 dec. 2026 avec les cosmetiques, refermee le 13 (Adem).
-    if (process.env.NODE_ENV === 'production') return res.redirect('/');
+    // 🛍️ OUVERTE EN PRODUCTION le 18 dec. 2026 (Adem), avec la 1.7. La garde d avant
+    // (redirection vers / en production) est dans git.
     res.sendFile(__dirname + '/src/html/boutique.html');
 });
 
@@ -5008,9 +5009,7 @@ app.post('/api/boutique/acheter', async (req, res) => {
     // 🔒 Fermee en production avec la page, le 30 nov. 2026. ⚠️ Le message
     // est celui d un joueur, pas d un 404 : quelqu un peut arriver ici par un
     // onglet reste ouvert avant la fermeture.
-    if (process.env.NODE_ENV === 'production') {
-        return res.status(403).json({ error: 'La boutique n’est pas encore ouverte.' });
-    }
+    // 🛍️ Ouverte en production le 18 dec. 2026, avec la page. Seul « tout rendre » reste ferme en ligne.
     const u = await comptes.verifierJeton(req.body && req.body.jeton);
     if (!u) return res.status(401).json({ error: 'Connecte-toi pour acheter.' });
 

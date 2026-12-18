@@ -2154,7 +2154,7 @@ createApp({
             // 💎 La boutique : ouverte le 12 déc. 2026 avec les cosmétiques, puis
             // REFERMÉE le 13 (Adem) — liens grisés « Bientôt », comme avant. Le
             // serveur la ferme aussi en production (route et achat).
-            boutiqueOuverte: false,
+            boutiqueOuverte: true, // 🛍️ ouverte en production le 18 déc. 2026 (1.7)
             seriesBombOuvertes: false,
             // Le tiroir des séries de Codanime. ⚠️ Sa liste est VIDE au départ
             // et se remplit depuis `/api/codanime-series` : elle se calcule
