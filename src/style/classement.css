@@ -78,7 +78,8 @@ button { font: inherit; color: inherit; }
    et le vert clair des premiers paliers disparaissaient sur le crème. */
 .c-rang { display: block; font: 700 11px/1.3 var(--ui); letter-spacing: .14em; text-transform: uppercase;
     color: var(--rc); }
-.c-rang em { font-style: normal; opacity: .7; letter-spacing: .1em; }
+/* Le titre porte (« Vagabond de l aube ») : creme franc, plus a 70 % — il se perdait a cote du rang. */
+.c-rang em { font-style: normal; color: #f3e7cf; letter-spacing: .1em; }
 .sombre .c-rang { color: var(--rc); }
 .c-val { font-family: var(--choc); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .c-val small { font: 700 11px var(--ui); letter-spacing: .14em; margin-left: 4px; opacity: .6; text-transform: uppercase; }
@@ -212,7 +213,11 @@ button { font: inherit; color: inherit; }
 .c-pod .c-ava { width: 92px; height: 92px; margin: 0 auto 12px; box-shadow: 4px 4px 0 var(--encre), 0 0 18px color-mix(in srgb, var(--rc) 60%, transparent); }
 .c-pod.p1 .c-ava { width: 116px; height: 116px; }
 .c-pod .c-nom { font: 400 21px/1.1 var(--choc); overflow-wrap: anywhere; }
-.c-pod .c-rang { margin-top: 6px; }
+.c-pod .c-rang { margin-top: 6px; font-size: 12.5px; }
+/* Sur le podium, le titre a SA ligne : a la suite du rang il se coupait au milieu. */
+.c-pod .c-rang em { display: block; margin-top: 3px; font-size: 13px; }
+.c-rang em i { font-style: normal; }
+.c-pod .c-rang em i { display: none; }
 .c-pod .c-val { margin-top: 14px; font-size: 32px; }
 .c-pod.p1 .c-val { font-size: 42px; }
 .c-stats { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; font: 700 12px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: #8b8478; }
@@ -238,8 +243,8 @@ button { font: inherit; color: inherit; }
    encre, un cran sous le fond de la ligne, et un filet à la teinte du rang.
    Sur l encre, la teinte PURE du palier ressort — c est d ailleurs comme ça
    qu elle se lit sur la fiche sombre de gauche. */
-.c-rang.c-tampon { padding: 3px 10px; background: #0b0a08; color: color-mix(in srgb, var(--rc) 70%, #fff); border: 1.5px solid color-mix(in srgb, var(--rc) 45%, transparent); white-space: nowrap; font-size: 11.5px; }
-.c-rang.c-tampon em { color: #cfc7b8; opacity: 1; }
+.c-rang.c-tampon { padding: 3px 10px; background: #0b0a08; color: color-mix(in srgb, var(--rc) 70%, #fff); border: 1.5px solid color-mix(in srgb, var(--rc) 45%, transparent); white-space: nowrap; font-size: 12.5px; }
+.c-rang.c-tampon em { color: #fff4dc; opacity: 1; }
 .c-ligne .c-val { font-size: 20px; min-width: 100px; text-align: right; }
 /* 👤 TA LIGNE (7 déc. 2026, Adem). Elle existait, mais un brun à peine plus
    chaud que les autres et un « TOI » de dix pixels rogné dans le coin : il
@@ -401,7 +406,8 @@ html.clair .c-sous, html.clair .c-stats, html.clair .c-fiche-sous, html.clair .c
 html.clair .c-gagnant.sans b, html.clair .c-rien, html.clair .c-chiffre span, html.clair .c-champion, html.clair .c-etat,
 html.clair .c-mesure em, html.clair .c-mesure #compte, html.clair .c-filtres-nom { color: #6f675a; }
 html.clair .c-rang.c-tampon { background: #fffaf0; color: color-mix(in srgb, var(--rc) 55%, #000); border-color: color-mix(in srgb, var(--rc) 55%, #000); }
-html.clair .c-rang.c-tampon em { color: #5f574a; }
+html.clair .c-rang em { color: #2a241b; }
+html.clair .c-rang.c-tampon em { color: #2a241b; }
 html.clair .c-chiffre { background: #fffaf0; border-color: #d8ccb2; }
 html.clair .c-champion, html.clair .c-partie { border-top-color: #d3c6ab; }
 html.clair .c-couronne { background: #f4e2b0; color: #8a6512; }

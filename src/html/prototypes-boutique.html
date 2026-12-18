@@ -567,11 +567,11 @@ const BOMBES = [
 ].map((o) => ({ ...o, prix: o.possede ? 0 : prixDe(o.rarete) }));
 
 const BATEAUX = [
-    { id: 'merry', nom: 'Vogue Merry', rarete: 'legendaire', img: '/merry.webp', desc: 'Le premier navire. Visible par tous les plongeurs.' },
-    { id: 'sunny', nom: 'Sunny Go', rarete: 'commun',     img: '/sunny.webp', desc: 'Le bateau de toujours.', possede: true },
-    { id: 'maxim', nom: 'Ark Maxim', rarete: 'mythique', img: '/maxim.webp', desc: 'L’arche céleste. Visible par tous les plongeurs.' },
-    { id: 'dutchman', nom: 'Hollandais Volant', rarete: 'epique', img: '/dutchman.webp', desc: 'Le vaisseau fantôme. Visible par tous les plongeurs.' },
-    { id: 'x3', nom: '???', rarete: 'rare',     img: '/sunny.webp', bientot: true, desc: 'Bientôt.' },
+    { id: 'merry', nom: 'Vogue Merry', rarete: 'legendaire', img: '/bateau/merry.webp', desc: 'Le premier navire. Visible par tous les plongeurs.' },
+    { id: 'sunny', nom: 'Sunny Go', rarete: 'commun',     img: '/bateau/sunny.webp', desc: 'Le bateau de toujours.', possede: true },
+    { id: 'maxim', nom: 'Ark Maxim', rarete: 'mythique', img: '/bateau/maxim.webp', desc: 'L’arche céleste. Visible par tous les plongeurs.' },
+    { id: 'dutchman', nom: 'Hollandais Volant', rarete: 'epique', img: '/bateau/dutchman.webp', desc: 'Le vaisseau fantôme. Visible par tous les plongeurs.' },
+    { id: 'x3', nom: '???', rarete: 'rare',     img: '/bateau/sunny.webp', bientot: true, desc: 'Bientôt.' },
 ].map((o) => ({ ...o, prix: o.possede ? 0 : prixDe(o.rarete) * 2 }));
 
 const RAYONS = [

@@ -568,21 +568,21 @@
     // valeurs. 84 / 2,06 = 40,8, d'où le rayon à 41.
     // ⚠️ 96×72 ET RAYON 47 DEPUIS LE 5 DÉCEMBRE 2026, Adem : « augmente encore
     // un peu la taille du bateau ». Même règle : 96 / 2,06 = 46,6, d'où 47.
-    // 🎨 UN BATEAU PAR JOUEUR depuis la boutique (12 déc. 2026) : Sunny Go pour
+    // 🎨 UN BATEAU PAR JOUEUR depuis la boutique (12 déc. 2026) : Thousand Sunny pour
     // tous par défaut, et ceux qu'on achète (cosmetiques.js). ⚠️ Les images se
     // chargent À LA DEMANDE, au premier plongeur qui en porte un : quatre
     // fichiers de 50 Ko qu'on ne verra peut-être jamais n'ont rien à faire au
     // chargement de la page. Les quatre font 600×448, le même cadre que le
     // Sunny : la bulle et le décalage de masse restent justes.
-    const BATO_IMG = { sunny: '/sunny.webp', merry: '/merry.webp', maxim: '/maxim.webp', dutchman: '/dutchman.webp' };
+    const BATO_IMG = { sunny: '/bateau/sunny.webp', merry: '/bateau/merry.webp', maxim: '/bateau/maxim.webp', dutchman: '/bateau/dutchman.webp', bigmom: '/bateau/bigmom.webp', flamingo: '/bateau/flamingo.webp' };
     const BATOS = {};
     function imageBato(id) {
-        const k = BATO_IMG[id] ? id : 'sunny';
+        const k = BATO_IMG[id] ? id : 'merry';
         if (!BATOS[k]) { const im = new Image(); im.src = BATO_IMG[k]; BATOS[k] = im; }
         return BATOS[k];
     }
-    const BATO = imageBato('sunny');
-    let monBato = 'sunny';
+    const BATO = imageBato('merry');   // le bateau de tous (18 dec. 2026)
+    let monBato = 'merry';
     // ⚠️ ILS SUIVENT LA TAILLE DE L'ÉCRAN DEPUIS LE 7 DÉC. 2026 (Adem, capture
     // en 2K : le bateau y faisait la moitié de ce qu'il paraît en 1080p).
     // Paliers et non continu : `batoRendu` garde un canvas PAR TAILLE. Les
@@ -612,9 +612,9 @@
     function batoRendu(l, h, id) {
         let img = imageBato(id);
         // Pas encore chargé : le Sunny en attendant, plutôt qu'un trou dans la bulle.
-        if (!img.complete || !img.naturalWidth) { img = BATO; id = 'sunny'; }
+        if (!img.complete || !img.naturalWidth) { img = BATO; id = 'merry'; }
         if (!img.complete || !img.naturalWidth) return null;
-        const cle = (BATO_IMG[id] ? id : 'sunny') + ':' + Math.round(l) + 'x' + Math.round(h) + '@' + DPR.toFixed(3);
+        const cle = (BATO_IMG[id] ? id : 'merry') + ':' + Math.round(l) + 'x' + Math.round(h) + '@' + DPR.toFixed(3);
         const vu = batoCaches.get(cle);
         if (vu) return vu;
         // ⚠️ Deux tailles × quatre bateaux au plus : la borne monte avec eux.
@@ -1298,7 +1298,7 @@
         // durée est celle du voyage, la même que `aller()` pour que tout le
         // monde arrive ensemble.
         // 🎨 Le bateau du joueur (boutique) — un identifiant de cosmetiques.js.
-        bateau(id) { monBato = BATO_IMG[id] ? id : 'sunny'; imageBato(monBato); },
+        bateau(id) { monBato = BATO_IMG[id] ? id : 'merry'; imageBato(monBato); },
         voisins(liste, duree) {
             const vus = new Set();
             (liste || []).forEach((v) => {
@@ -1316,7 +1316,7 @@
                     autres.push(e);
                 }
                 e.nom = v.nom || '';
-                e.bateau = v.bateau || 'sunny';
+                e.bateau = v.bateau || 'merry';
                 // ⚠️ UN REPOSITIONNEMENT SANS VOYAGE N'INTERROMPT PAS UN
                 // VOYAGE EN COURS, et c'est LE bug des bateaux qui se
                 // teleportent — vu par Adem le 4 decembre 2026 avec deux

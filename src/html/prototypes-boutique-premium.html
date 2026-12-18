@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — boutique premium</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&family=Shippori+Mincho:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="/titres.js"></script>
+<script src="/cosmetiques.js"></script>
+<!--
+  Banc de la boutique « premium » (17 dec. 2026). Quatre pistes sur les VRAIS
+  articles et les VRAIS prix (titres.js, cosmetiques.js). Ce qui les separe :
+    A Vitrine  — un bandeau a personnage en tete, la grille rangee par rarete
+    B Holo     — la rarete fait la TAILLE de la tuile, reflet qui suit la souris
+    C Nuit     — galerie sombre, projecteur qui suit le curseur, plaques dorees
+    D Etal     — trois articles du jour + ta carte qui porte ce qu on survole
+  Rien n est achetable ici. Piste dans l adresse : #A, #B, #C, #D.
+-->
+<style>
+:root {
+    --papier: #e4dccb; --papier2: #d8cfbb; --encre: #1a1512; --rouge: #c8102e; --or: #e0b04a;
+    --r-commun: #9a9aa2; --r-rare: #4ea8ff; --r-epique: #b56cff; --r-legendaire: #ffa500; --r-mythique: #ff3d71;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; }
+body { font-family: Rajdhani, sans-serif; background: var(--papier); color: var(--encre); overflow-x: hidden; }
+button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+img { display: block; }
+
+/* ── Le selecteur de pistes (outil du banc, pas du design) ── */
+.banc { position: fixed; z-index: 100; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; background: #111; border-radius: 999px; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+.banc button { color: #aaa; padding: 7px 16px; border-radius: 999px; font-weight: 700; letter-spacing: .06em; font-size: 14px; }
+.banc button.on { background: #fff; color: #111; }
+.banc b { font-family: 'Bebas Neue'; font-size: 17px; margin-right: 6px; }
+
+/* ── Squelette commun ── */
+.page { max-width: 1500px; margin: 0 auto; padding: 34px 48px 110px; position: relative; }
+.tete { display: flex; align-items: center; gap: 28px; margin-bottom: 26px; position: relative; z-index: 3; }
+.marque { display: flex; align-items: center; gap: 12px; font-family: 'Bebas Neue'; font-size: 30px; letter-spacing: .3em; }
+.marque i { font-style: normal; font-family: 'Shippori Mincho'; background: var(--rouge); color: #fff; width: 38px; height: 38px; display: grid; place-items: center; font-size: 22px; letter-spacing: 0; }
+.onglets { display: flex; gap: 6px; }
+.onglets button { font-family: 'Bebas Neue'; font-size: 21px; letter-spacing: .12em; padding: 6px 18px; opacity: .55; }
+.onglets button.on { opacity: 1; background: var(--encre); color: var(--papier); }
+.solde { margin-left: auto; display: flex; align-items: center; gap: 8px; font-family: 'Bebas Neue'; font-size: 26px; letter-spacing: .04em; }
+.rb { display: inline-flex; align-items: center; gap: 5px; font-family: 'Bebas Neue'; letter-spacing: .03em; }
+.rb img { width: 1.05em; height: 1.05em; object-fit: contain; }
+
+/* ══ LA RARETE — commune aux quatre pistes, dosee par chacune ══ */
+.t { position: relative; border-radius: 10px; overflow: hidden; --rc: var(--r-commun); }
+.t[data-r="rare"] { --rc: var(--r-rare); }
+.t[data-r="epique"] { --rc: var(--r-epique); }
+.t[data-r="legendaire"] { --rc: var(--r-legendaire); }
+.t[data-r="mythique"] { --rc: var(--r-mythique); }
+.etq { position: absolute; top: 10px; left: 10px; z-index: 4; font-family: 'Bebas Neue'; font-size: 13px; letter-spacing: .14em; padding: 2px 8px 1px; color: #fff; background: var(--rc); border-radius: 3px; }
+.t[data-r="mythique"] .etq { background: linear-gradient(90deg, #ff3d71, #ffd700); color: #2a0010; }
+.t[data-r="legendaire"] .etq { color: #2a1700; }
+/* Le reflet qui balaie — legendaire et mythique seulement. */
+.t[data-r="legendaire"]::after, .t[data-r="mythique"]::after {
+    content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.55) 48%, transparent 58%);
+    background-size: 250% 100%; animation: balaie 4.2s ease-in-out infinite;
+    mix-blend-mode: overlay;
+}
+.t[data-r="mythique"]::after { animation-duration: 2.8s; }
+@keyframes balaie { 0% { background-position: 150% 0; } 55%, 100% { background-position: -100% 0; } }
+/* Le bord holographique du mythique : un conique qui tourne derriere la tuile. */
+.holo { position: absolute; inset: -60%; z-index: 0; background: conic-gradient(from 0deg, #ff3d71, #ffd700, #46f3c4, #4ea8ff, #b56cff, #ff3d71); animation: tourne 5s linear infinite; }
+@keyframes tourne { to { transform: rotate(1turn); } }
+.dedans { position: absolute; inset: 3px; z-index: 1; border-radius: 8px; background: inherit; }
+
+/* Contenus des tuiles */
+.nomT { font-family: 'Dela Gothic One'; text-transform: uppercase; line-height: 1.05; }
+.prix { font-family: 'Bebas Neue'; font-size: 22px; }
+.vis { width: 100%; object-fit: cover; }
+.bat { object-fit: contain; }
+
+/* ═════════════════════════ PISTE A — VITRINE ═════════════════════════ */
+.pA .hero { position: relative; height: 340px; margin: 0 0 40px; border-radius: 16px; overflow: visible; color: #fff; z-index: 2; }
+.pA .hero-fond { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; background: #160b0b url('/neofond12.webp') center 30% / cover; }
+.pA .hero-fond::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14,6,6,.96) 0%, rgba(14,6,6,.86) 42%, rgba(60,8,16,.35) 70%, rgba(14,6,6,.2)); }
+.pA .hero-fond::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-58deg, transparent 0 22px, rgba(255,255,255,.035) 22px 24px); }
+.pA .perso { position: absolute; right: 40px; bottom: 0; height: 420px; z-index: 2; filter: drop-shadow(0 20px 40px rgba(0,0,0,.6)); animation: flotte 6s ease-in-out infinite; pointer-events: none; }
+@keyframes flotte { 50% { transform: translateY(-10px); } }
+.pA .hero-txt { position: relative; z-index: 3; padding: 44px 56px; max-width: 640px; }
+.pA .surt { font-family: 'Bebas Neue'; letter-spacing: .3em; font-size: 15px; color: var(--or); display: flex; align-items: center; gap: 10px; }
+.pA .surt::before { content: ''; width: 34px; height: 2px; background: var(--or); }
+.pA .hero h1 { font-family: 'Dela Gothic One'; font-size: 58px; line-height: 1; margin: 12px 0 8px; background: linear-gradient(90deg, #fff, #ffd7a0); -webkit-background-clip: text; color: transparent; }
+.pA .hero p { opacity: .75; font-size: 18px; max-width: 420px; }
+.pA .hero-act { display: flex; align-items: center; gap: 22px; margin-top: 26px; }
+.pA .acheter { font-family: 'Bebas Neue'; font-size: 24px; letter-spacing: .12em; padding: 11px 30px; background: var(--rouge); color: #fff; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); transition: transform .15s; }
+.pA .acheter:hover { transform: translateY(-2px); }
+.pA .hero-act .rb { font-size: 30px; }
+.pA .chrono { font-family: 'Bebas Neue'; letter-spacing: .14em; opacity: .7; font-size: 15px; }
+.pA .objet-hero { position: absolute; z-index: 3; right: 400px; bottom: 34px; width: 260px; filter: drop-shadow(0 10px 18px rgba(0,0,0,.5)); animation: flotte 5s ease-in-out infinite reverse; }
+.pA .section { display: flex; align-items: baseline; gap: 14px; margin: 34px 0 14px; }
+.pA .section h2 { font-family: 'Bebas Neue'; font-size: 30px; letter-spacing: .14em; color: var(--rc); }
+.pA .section span { flex: 1; height: 2px; background: linear-gradient(90deg, var(--rc), transparent); opacity: .6; }
+.pA .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.pA .t { background: var(--papier2); min-height: 132px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; transition: transform .18s, box-shadow .18s; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rc) 45%, transparent); }
+.pA .t[data-r="commun"] { box-shadow: none; }
+.pA .t:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 2px var(--rc), 0 14px 26px -10px color-mix(in srgb, var(--rc) 70%, transparent); }
+.pA .t .nomT { font-size: 24px; text-align: center; }
+.pA .t.img { padding: 0 0 14px; justify-content: flex-start; }
+.pA .t.img .vis { height: 150px; }
+.pA .t.img .bat { height: 150px; padding: 10px; background: radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--rc) 30%, transparent), transparent 70%); }
+.pA .t .etq { display: none; }
+
+/* ═════════════════════════ PISTE B — HOLO ═════════════════════════ */
+.pB { background: radial-gradient(ellipse at 50% -10%, #f1ead9, var(--papier) 60%); }
+.pB .grille { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 150px; grid-auto-flow: dense; gap: 14px; perspective: 1200px; }
+.pB .t { background: #efe8d8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px; transform-style: preserve-3d; transition: transform .12s linear, box-shadow .2s; box-shadow: 0 2px 0 rgba(0,0,0,.08); }
+.pB .t[data-r="rare"] { background: linear-gradient(160deg, #e9f2fc, #dde8f4); }
+.pB .t[data-r="epique"] { background: linear-gradient(160deg, #3b2160, #1d1030); color: #fff; }
+.pB .t[data-r="legendaire"] { background: linear-gradient(160deg, #3a2608, #170f03); color: #ffd98a; grid-column: span 2; }
+.pB .t[data-r="mythique"] { background: #12081a; color: #fff; grid-column: span 2; grid-row: span 2; }
+.pB .t[data-r="mythique"] .dedans { background: radial-gradient(circle at 30% 20%, #3a1240, #12081a 70%); }
+.pB .t > *:not(.holo):not(.dedans):not(.reflet) { position: relative; z-index: 2; }
+.pB .t .nomT { font-size: 22px; text-align: center; }
+.pB .t[data-r="legendaire"] .nomT { font-size: 32px; }
+.pB .t[data-r="mythique"] .nomT { font-size: 46px; background: linear-gradient(90deg, #ff7aa0, #ffe27a, #8df5d8, #8ec8ff, #ff7aa0); background-size: 200% 100%; -webkit-background-clip: text; color: transparent; animation: arc 4s linear infinite; }
+@keyframes arc { to { background-position: -200% 0; } }
+.pB .reflet { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .2s; background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.45), transparent 45%); mix-blend-mode: soft-light; }
+.pB .t:hover .reflet { opacity: 1; }
+.pB .t:hover { box-shadow: 0 24px 40px -18px color-mix(in srgb, var(--rc) 80%, black); z-index: 5; }
+/* Le titre en situation : un pseudo, et le titre dessous. */
+.pB .carte-mini { font-family: 'Bebas Neue'; font-size: 14px; letter-spacing: .18em; opacity: .55; }
+.pB .t.img { padding: 0; justify-content: flex-end; }
+.pB .t.img .vis, .pB .t.img .bat-fond { position: absolute; inset: 0; height: 100%; }
+.pB .t.img .bat-fond { display: grid; place-items: center; }
+.pB .t.img .bat-fond img { max-height: 78%; max-width: 90%; filter: drop-shadow(0 10px 14px rgba(0,0,0,.45)); }
+.pB .t.img .bas { width: 100%; padding: 30px 14px 12px; background: linear-gradient(transparent, rgba(0,0,0,.78)); color: #fff; display: flex; justify-content: space-between; align-items: end; }
+.pB .t.img .nomT { font-size: 20px; text-align: left; }
+.pB .t.img[data-r="mythique"] .nomT { font-size: 36px; }
+
+/* ═════════════════════════ PISTE C — NUIT ═════════════════════════ */
+.pC { background: #0c0a09; color: #efe6d4; }
+.pC::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(600px circle at var(--sx, 50%) var(--sy, 40%), rgba(255,214,150,.09), transparent 60%); }
+.pC .perso { position: fixed; left: -60px; bottom: 0; height: 92vh; opacity: .22; z-index: 0; pointer-events: none; filter: grayscale(.4) contrast(1.1); mask-image: linear-gradient(90deg, #000 40%, transparent 95%); }
+.pC .page { z-index: 2; padding-left: 300px; }
+.pC .marque i { background: var(--or); color: #120d05; }
+.pC .onglets button.on { background: var(--or); color: #120d05; }
+.pC .accroche { font-family: 'Shippori Mincho'; font-size: 15px; letter-spacing: .5em; color: var(--or); opacity: .7; margin: -6px 0 26px; }
+.pC .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 22px; }
+.pC .t { background: linear-gradient(180deg, #1b1714, #110e0c); padding: 26px 18px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(224,176,74,.18); transition: transform .25s, box-shadow .25s; }
+.pC .t::before { content: ''; position: absolute; left: 50%; top: 0; width: 60%; height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, var(--rc), transparent); }
+.pC .t:hover { transform: translateY(-6px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 70%, transparent), 0 30px 50px -20px color-mix(in srgb, var(--rc) 55%, transparent); }
+.pC .t[data-r="mythique"] { box-shadow: inset 0 0 0 1px rgba(255,61,113,.5), 0 0 40px -10px rgba(255,61,113,.5); }
+.pC .t[data-r="legendaire"] { box-shadow: inset 0 0 0 1px rgba(255,165,0,.45); }
+.pC .t .etq { position: static; background: none; color: var(--rc); padding: 0; font-size: 13px; letter-spacing: .3em; }
+.pC .t[data-r="mythique"] .etq { background: linear-gradient(90deg, #ff3d71, #ffd700); -webkit-background-clip: text; color: transparent; }
+.pC .t .nomT { font-size: 23px; text-align: center; color: #f4ead6; }
+.pC .t .prix { color: var(--or); }
+.pC .t .orn { width: 70px; height: 9px; background: radial-gradient(circle, var(--rc) 2px, transparent 3px) center / 9px 9px no-repeat, linear-gradient(var(--rc), var(--rc)) center / 100% 1px no-repeat; opacity: .6; }
+.pC .t.img { padding-top: 0; }
+.pC .t.img .vis { height: 150px; margin: 0 -18px; width: calc(100% + 36px); filter: saturate(.85) brightness(.9); transition: filter .25s; }
+.pC .t.img:hover .vis { filter: none; }
+.pC .t.img .bat { height: 150px; filter: drop-shadow(0 0 20px color-mix(in srgb, var(--rc) 40%, transparent)); }
+
+/* ═════════════════════════ PISTE D — ETAL ═════════════════════════ */
+.pD .corps { display: grid; grid-template-columns: 1fr 330px; gap: 34px; align-items: start; }
+.pD .etal-tete { display: flex; align-items: baseline; gap: 16px; margin-bottom: 14px; }
+.pD .etal-tete h2 { font-family: 'Bebas Neue'; font-size: 34px; letter-spacing: .14em; }
+.pD .etal-tete .chrono { font-family: 'Bebas Neue'; font-size: 20px; letter-spacing: .1em; color: var(--rouge); }
+.pD .etal { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 16px; margin-bottom: 38px; }
+.pD .etal .t { height: 290px; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; cursor: pointer; transition: transform .2s; }
+.pD .etal .t:hover { transform: translateY(-5px) rotate(-.4deg); }
+.pD .etal .t > .fond { position: absolute; inset: 0; z-index: 0; background-size: cover; background-position: center; }
+.pD .etal .t > .fond::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(0,0,0,.85)); }
+.pD .etal .t > *:not(.fond):not(.etq) { position: relative; z-index: 2; }
+.pD .etal .t .bat-etal { position: absolute !important; top: 8px; left: 62%; transform: translateX(-50%); width: 46%; filter: drop-shadow(0 12px 16px rgba(0,0,0,.5)); }
+.pD .etal .t .nomT { font-size: 30px; }
+.pD .etal .t:first-child .nomT { font-size: 40px; }
+.pD .etal .t .sous { opacity: .7; font-size: 15px; letter-spacing: .1em; }
+.pD .etal .t .rb { font-size: 26px; margin-top: 8px; }
+.pD .etal .reste { position: absolute !important; top: 12px; right: 12px; font-family: 'Bebas Neue'; letter-spacing: .1em; font-size: 14px; background: rgba(0,0,0,.6); padding: 3px 9px; border-radius: 3px; }
+.pD .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.pD .grille .t { background: var(--papier2); padding: 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; border-left: 4px solid var(--rc); border-radius: 4px; transition: background .15s; }
+.pD .grille .t:hover, .pD .grille .t.vu { background: #f2ecdf; }
+.pD .grille .t .etq { display: none; }
+.pD .grille .t .nomT { font-size: 18px; text-align: center; }
+.pD .grille .t .prix { font-size: 18px; }
+.pD .grille .t.img .vis, .pD .grille .t.img .bat { height: 90px; }
+/* La carte du joueur : elle porte ce qu on survole. */
+.pD .apercu { position: sticky; top: 24px; }
+.pD .apercu h3 { font-family: 'Bebas Neue'; letter-spacing: .2em; font-size: 16px; opacity: .6; margin-bottom: 10px; }
+.pD .carte { position: relative; border-radius: 14px; overflow: hidden; color: #fff; height: 440px; background: #1a1512; box-shadow: 0 30px 50px -24px rgba(0,0,0,.55); }
+.pD .carte .cfond { position: absolute; inset: 0; background-size: cover; background-position: center; transition: opacity .3s; }
+.pD .carte .cfond::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.25) 40%, rgba(10,8,6,.95) 78%); }
+.pD .carte .cav { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); width: 112px; height: 112px; border-radius: 50%; overflow: hidden; border: 4px solid #fff; box-shadow: 0 10px 24px rgba(0,0,0,.5); }
+.pD .carte .cav img { width: 100%; height: 100%; object-fit: cover; }
+.pD .carte .cinfo { position: absolute; left: 0; right: 0; top: 196px; text-align: center; }
+.pD .carte .cpseudo { font-family: 'Dela Gothic One'; font-size: 30px; }
+.pD .carte .ctitre { font-family: 'Bebas Neue'; font-size: 20px; letter-spacing: .2em; color: var(--or); min-height: 26px; transition: color .2s; }
+.pD .carte .ctitre.neuf { animation: pop .35s; }
+@keyframes pop { 40% { transform: scale(1.15); } }
+.pD .carte .cniv { font-family: 'Bebas Neue'; letter-spacing: .2em; opacity: .55; font-size: 14px; margin-top: 2px; }
+.pD .carte .cbat { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); width: 150px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
+.pD .apercu .act { margin-top: 14px; display: flex; gap: 10px; align-items: center; }
+.pD .apercu .act button { flex: 1; font-family: 'Bebas Neue'; font-size: 22px; letter-spacing: .12em; padding: 10px; background: var(--encre); color: var(--papier); }
+.pD .apercu .act .rb { font-size: 24px; }
+.pD .apercu .quoi { margin-top: 8px; font-size: 15px; opacity: .65; min-height: 22px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="banc">
+    <button data-p="A"><b>A</b>Vitrine</button>
+    <button data-p="B"><b>B</b>Holo</button>
+    <button data-p="C"><b>C</b>Nuit</button>
+    <button data-p="D"><b>D</b>Étal</button>
+</div>
+<script>
+const C = window.Cosmetiques;
+const RAR = RARETES_PAR_ID;
+const ORDRE = ['mythique', 'legendaire', 'epique', 'rare', 'commun'];
+const prixDe = (r, k = 1) => RAR[r].prix * k;
+const fmt = (n) => n.toLocaleString('fr-FR').replace(/ /g, ' ');
+const rb = (n) => `<span class="rb"><img src="/smoney.webp" alt="">${fmt(n)}</span>`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// Les vrais articles. Les fonds sont gratuits depuis la fermeture : on leur
+// redonne le prix de leur rarete, le temps du banc.
+const RAYONS = {
+    titres: TITRES_CATALOGUE.filter((t) => t.source === 'boutique' && t.prix).map((t) => ({ id: t.id, nom: t.nom, rarete: t.rarete, prix: t.prix, sous: t.type === 'prefixe' ? 'Préfixe' : 'Suffixe' })),
+    fonds: C.FONDS.map((f) => ({ id: f.id, nom: f.nom, rarete: f.rarete, prix: prixDe(f.rarete), img: '/' + f.mini, sous: f.serie })),
+    bateaux: C.BATEAUX.filter((b) => !b.gratuit).map((b) => ({ id: b.id, nom: b.nom, rarete: b.rarete, prix: b.prix, bat: b.img, sous: b.desc })),
+};
+const tri = (l) => l.slice().sort((a, b) => ORDRE.indexOf(a.rarete) - ORDRE.indexOf(b.rarete) || b.prix - a.prix);
+
+const E = { piste: (location.hash.slice(1) || 'A').toUpperCase(), rayon: 'titres', apercu: null };
+
+// Le contenu visuel d une tuile (image du fond, bateau, ou rien pour un titre).
+const visuel = (o) => o.img ? `<img class="vis" src="${o.img}" alt="">` : o.bat ? `<img class="bat" src="${o.bat}" alt="">` : '';
+const deco = (o) => o.rarete === 'mythique' ? '<div class="holo"></div><div class="dedans"></div>' : '';
+const etq = (o) => `<span class="etq">${RAR[o.rarete].nom}</span>`;
+
+function tete() {
+    const ong = [['titres', 'Titres'], ['fonds', 'Fonds'], ['bateaux', 'Bateaux']]
+        .map(([k, n]) => `<button data-r="${k}" class="${E.rayon === k ? 'on' : ''}">${n}</button>`).join('');
+    return `<div class="tete"><div class="marque"><i>店</i>Boutique</div><div class="onglets">${ong}</div><div class="solde">${rb(87450)}</div></div>`;
+}
+
+// ── A : la vitrine ──
+function pisteA() {
+    const l = tri(RAYONS[E.rayon]);
+    const sections = ORDRE.map((r) => {
+        const d = l.filter((o) => o.rarete === r);
+        if (!d.length) return '';
+        return `<div class="section" style="--rc:var(--r-${r})"><h2>${RAR[r].nom}</h2><span></span></div>`
+            + `<div class="grille">${d.map((o) => `<div class="t ${o.img || o.bat ? 'img' : ''}" data-r="${o.rarete}">${etq(o)}${visuel(o)}<div class="nomT">${esc(o.nom)}</div>${rb(o.prix)}</div>`).join('')}</div>`;
+    }).join('');
+    const maxim = C.BATEAUX.find((b) => b.id === 'maxim');
+    return `<div class="page">${tete()}
+        <div class="hero"><div class="hero-fond"></div>
+            <img class="perso" src="/kenshin2.webp" alt="">
+            <img class="objet-hero" src="${maxim.img}" alt="">
+            <div class="hero-txt"><div class="surt">Mythique de la semaine</div>
+                <h1>Ark Maxim</h1><p>L’arche céleste d’Ener. Toute la flotte de Dive la verra passer au-dessus de la mer.</p>
+                <div class="hero-act"><button class="acheter">Acheter</button>${rb(maxim.prix)}<span class="chrono">Encore 4 j 11 h</span></div></div>
+        </div>${sections}</div>`;
+}
+
+// ── B : la rarete fait la taille ──
+function pisteB() {
+    const l = tri(RAYONS[E.rayon]);
+    const tuile = (o) => {
+        if (o.img || o.bat) {
+            const v = o.img ? `<img class="vis" src="${o.img}" alt="">` : `<div class="bat-fond"><img src="${o.bat}" alt=""></div>`;
+            return `<div class="t img" data-r="${o.rarete}">${deco(o)}${v}${etq(o)}<div class="bas"><div class="nomT">${esc(o.nom)}</div>${rb(o.prix)}</div><div class="reflet"></div></div>`;
+        }
+        return `<div class="t" data-r="${o.rarete}">${deco(o)}${etq(o)}<div class="nomT">${esc(o.nom)}</div>${rb(o.prix)}<div class="reflet"></div></div>`;
+    };
+    return `<div class="page pB-page">${tete()}<div class="grille">${l.map(tuile).join('')}</div></div>`;
+}
+
+// ── C : la galerie de nuit ──
+function pisteC() {
+    const l = tri(RAYONS[E.rayon]);
+    return `<img class="perso" src="/sebastian.webp" alt=""><div class="page">${tete()}<div class="accroche">極上の品 · PIÈCES DE COLLECTION</div>
+        <div class="grille">${l.map((o) => `<div class="t ${o.img || o.bat ? 'img' : ''}" data-r="${o.rarete}">${visuel(o)}${etq(o)}<div class="nomT">${esc(o.nom)}</div><div class="orn"></div><div class="prix">${rb(o.prix)}</div></div>`).join('')}</div></div>`;
+}
+
+// ── D : l etal du jour + la carte du joueur ──
+function pisteD() {
+    const l = tri(RAYONS[E.rayon]);
+    const tous = [...RAYONS.titres, ...RAYONS.fonds, ...RAYONS.bateaux];
+    const jour = [RAYONS.bateaux.find((b) => b.id === 'merry'), RAYONS.fonds.find((f) => f.id === 'a-lavis'), RAYONS.titres.find((t) => t.rarete === 'mythique')];
+    const fondDe = (o) => o.img ? o.img.replace('minifond', 'neofond') : o.bat ? '/neofond12.webp' : '/neofond17.webp';
+    const etal = jour.map((o, i) => `<div class="t" data-r="${o.rarete}" data-id="${o.id}">${etq(o)}<div class="fond" style="background-image:url('${fondDe(o)}')"></div>
+        ${o.bat ? `<img class="bat-etal" src="${o.bat}" alt="">` : ''}${['<span class="reste">−20 %</span>', '', '<span class="reste">Plus que 6 h</span>'][i]}
+        ${o.bat ? '' : '<div class="sous">' + esc(o.sous) + '</div>'}<div class="nomT">${esc(o.nom)}</div>${rb(i === 0 ? Math.round(o.prix * .8) : o.prix)}</div>`).join('');
+    const a = E.apercu ? tous.find((o) => o.id === E.apercu) : null;
+    return `<div class="page">${tete()}<div class="corps"><div>
+        <div class="etal-tete"><h2>L’étal du jour</h2><span class="chrono" id="chronoD">—</span></div><div class="etal">${etal}</div>
+        <div class="grille">${l.map((o) => `<div class="t ${o.img || o.bat ? 'img' : ''} ${E.apercu === o.id ? 'vu' : ''}" data-r="${o.rarete}" data-id="${o.id}">${visuel(o)}<div class="nomT">${esc(o.nom)}</div><div class="prix">${rb(o.prix)}</div></div>`).join('')}</div>
+    </div><aside class="apercu"><h3>Sur ta carte</h3>
+        <div class="carte"><div class="cfond" id="cfond"></div><div class="cav"><img src="/naruto.webp" alt=""></div>
+            <div class="cinfo"><div class="cpseudo">Naahas</div><div class="ctitre" id="ctitre">Vagabond</div><div class="cniv">Niveau 14 · Maître</div></div>
+            <img class="cbat" id="cbat" src="/bateau/sunny.webp" alt=""></div>
+        <div class="act"><button>${a ? 'Acheter' : 'Survole un article'}</button>${a ? rb(a.prix) : ''}</div>
+        <div class="quoi">${a ? `${RAR[a.rarete].nom} · ${esc(a.sous)}` : ''}</div>
+    </aside></div></div>`;
+}
+// Met la carte a jour sans tout redessiner (sinon le survol clignote).
+function porter(o) {
+    const f = document.getElementById('cfond'), t = document.getElementById('ctitre'), b = document.getElementById('cbat');
+    if (!f) return;
+    if (o.img) f.style.backgroundImage = `url('${o.img.replace('minifond', 'neofond')}')`;
+    if (o.bat) b.src = o.bat;
+    if (!o.img && !o.bat) {
+        t.textContent = o.nom;
+        t.style.color = RAR[o.rarete].couleur; t.classList.remove('neuf'); void t.offsetWidth; t.classList.add('neuf');
+    }
+    const act = document.querySelector('.pD .apercu .act'), quoi = document.querySelector('.pD .apercu .quoi');
+    act.innerHTML = `<button>Acheter</button>${rb(o.prix)}`; quoi.textContent = `${RAR[o.rarete].nom} · ${o.sous}`;
+    document.querySelectorAll('.pD .grille .t.vu').forEach((x) => x.classList.remove('vu'));
+    const ici = document.querySelector(`.pD .grille .t[data-id="${o.id}"]`); if (ici) ici.classList.add('vu');
+}
+
+function rendre() {
+    document.body.className = 'p' + E.piste;
+    const app = document.getElementById('app');
+    app.className = 'p' + E.piste;
+    app.innerHTML = { A: pisteA, B: pisteB, C: pisteC, D: pisteD }[E.piste]();
+    document.querySelectorAll('.banc button').forEach((b) => b.classList.toggle('on', b.dataset.p === E.piste));
+    if (E.piste === 'D') { const c = document.getElementById('cfond'); if (c) c.style.backgroundImage = "url('/neofond9.webp')"; }
+}
+
+document.addEventListener('click', (e) => {
+    const p = e.target.closest('.banc button'); if (p) { E.piste = p.dataset.p; location.hash = E.piste; rendre(); return; }
+    const r = e.target.closest('.onglets button'); if (r) { E.rayon = r.dataset.r; rendre(); }
+});
+// B : l inclinaison et le reflet suivent la souris.
+document.addEventListener('mousemove', (e) => {
+    document.body.style.setProperty('--sx', e.clientX + 'px'); document.body.style.setProperty('--sy', e.clientY + 'px');
+    if (E.piste === 'B') {
+        document.querySelectorAll('.pB .t').forEach((t) => { if (!t.contains(e.target)) t.style.transform = ''; });
+        const t = e.target.closest('.pB .t'); if (!t) return;
+        const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        const k = t.dataset.r === 'mythique' ? 7 : 10;
+        t.style.transform = `rotateY(${(x - .5) * k}deg) rotateX(${(.5 - y) * k}deg) translateZ(6px)`;
+        t.style.setProperty('--mx', x * 100 + '%'); t.style.setProperty('--my', y * 100 + '%');
+    }
+});
+document.addEventListener('mouseleave', () => document.querySelectorAll('.pB .t').forEach((t) => (t.style.transform = '')), true);
+document.addEventListener('mouseover', (e) => {
+    if (E.piste !== 'D') return;
+    const t = e.target.closest('.pD .t[data-id]'); if (!t) return;
+    const o = [...RAYONS.titres, ...RAYONS.fonds, ...RAYONS.bateaux].find((x) => x.id === t.dataset.id);
+    if (o && E.apercu !== o.id) { E.apercu = o.id; porter(o); }
+});
+// D : le compte a rebours jusqu a minuit.
+setInterval(() => {
+    const el = document.getElementById('chronoD'); if (!el) return;
+    const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0);
+    const s = Math.floor((m - n) / 1000), h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60), se = s % 60;
+    el.textContent = `Renouvelé dans ${h} h ${String(mi).padStart(2, '0')} min ${String(se).padStart(2, '0')} s`;
+}, 1000);
+rendre();
+</script>
+</body>
+</html>

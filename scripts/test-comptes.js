@@ -99,6 +99,9 @@ console.log('\n=== 4. Le bareme d XP ===');
 // facon de lire le tableau, et la lire autrement diviserait par deux ce que
 // rapporte toute partie gagnee — sans rien casser nulle part.
 verif('Rush gagné à 4 = 80 + 150', 230, c.xpDeLaPartie('rush', { gagnant: true, joueurs: 4 }).xp);
+verif('⚡ Rush SEUL = 150 rubis', 150, c.xpDeLaPartie('rush', { joueurs: 1 }).rubis);
+verif('⚡ Rush a 2 = 300 rubis', 300, c.xpDeLaPartie('rush', { joueurs: 2 }).rubis);
+verif('⚡ Rush seul garde son XP', 80, c.xpDeLaPartie('rush', { joueurs: 1 }).xp);
 verif('Classique gagné à 8 = 100 + 300', 400, c.xpDeLaPartie('classic', { gagnant: true, joueurs: 8 }).xp);
 verif('BombAnime gagné à 4 = 25 + 75', 100, c.xpDeLaPartie('bombanime', { gagnant: true, joueurs: 4 }).xp);
 verif('Collect gagné à 4 = 100 + 200', 300, c.xpDeLaPartie('collect', { gagnant: true, joueurs: 4 }).xp);
@@ -164,8 +167,8 @@ verif('⚠️ … et chacune porte sa durée minimale', [], MODES_PAYANTS.filter
 console.log('\n=== 4 bis. La monnaie ===');
 // 💎 Mêmes règles que l xp, a la lettre : même seuil, même durée, et le
 // bonus s AJOUTE. Un joueur n a pas a retenir deux jeux de conditions.
-verif('Classique gagné à 8 = 500 + 1500', 2000, c.xpDeLaPartie('classic', { gagnant: true, joueurs: 8 }).rubis);
-verif('Classique perdu = 500', 500, c.xpDeLaPartie('classic', { gagnant: false, joueurs: 8 }).rubis);
+verif('Classique gagné à 8 = 1000 + 2500', 3500, c.xpDeLaPartie('classic', { gagnant: true, joueurs: 8 }).rubis);
+verif('Classique perdu = 1000', 1000, c.xpDeLaPartie('classic', { gagnant: false, joueurs: 8 }).rubis);
 verif('BombAnime gagné à 4 = 200 + 500', 700, c.xpDeLaPartie('bombanime', { gagnant: true, joueurs: 4 }).rubis);
 verif('Rush gagné à 4 = 300 + 800', 1100, c.xpDeLaPartie('rush', { gagnant: true, joueurs: 4 }).rubis);
 verif('Ascension gagnée à 4 = 400 + 1000', 1400, c.xpDeLaPartie('ascension', { gagnant: true, joueurs: 4 }).rubis);
@@ -176,7 +179,7 @@ verif('Codanime gagné à 4 = 700 + 1000', 1700, c.xpDeLaPartie('codanime', { ga
 // joueur toucherait la monnaie d une victoire sans en toucher l xp.
 verif('⚠️ sous le seuil, pas de bonus de rubis non plus', 300,
     c.xpDeLaPartie('rush', { gagnant: true, joueurs: 3 }).rubis);
-verif('⚠️ jouer seul rapporte quand même des rubis', 300,
+verif('⚠️ jouer seul rapporte quand même des rubis (150 depuis le 18 dec. 2026)', 150,
     c.xpDeLaPartie('rush', { gagnant: false, joueurs: 1 }).rubis);
 verif('⚠️ tous les modes payants ont leur barème de monnaie', [],
     MODES_PAYANTS.filter((m) => !c.XP_MODES[m].rubis || !c.XP_MODES[m].rubisVictoire));

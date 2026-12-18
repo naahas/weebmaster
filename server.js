@@ -1885,8 +1885,8 @@ async function crediterXpDeLaPartie(gameState, mode, gagnants, duree) {
             xp: r.xp || 0,
             rubis: r.rubis || 0,
             titre: r.titre || null,
-            titrePrefixe: r.titre_prefixe || null,
-            titreSuffixe: r.titre_suffixe || null,
+            titrePrefixe: r.titre_prefixe || titres.TITRE_DEPART.prefixe,
+            titreSuffixe: r.titre_suffixe || titres.TITRE_DEPART.suffixe,
             gain: g ? { xp: g.xp, rubis: g.rubis, victoire: !!g.victoire, mode } : null,
         });
     }
@@ -3692,6 +3692,45 @@ app.get('/prototypes/quiz-manga/donnees', async (req, res) => {
 app.get('/prototypes/boutique', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-boutique.html');
 });
+// Cinq boutiques completes en DA papier (A Catalogue … E Noren).
+app.get('/prototypes/boutique-papier', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-boutique-papier.html');
+});
+app.get('/prototypes/boutique-carrousel', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-boutique-carrousel.html');
+});
+app.get('/prototypes/boutique-concepts', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-boutique-concepts.html');
+});
+// Une mise en page (affiche + mini carrousel), cinq themes.
+app.get('/prototypes/boutique-affiches', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-boutique-affiches.html');
+});
+// 🏮 La Vitrine (17 dec. 2026) : une piece en grand, en situation, et un index
+// typographique a cote. Branchee sur les vraies routes d achat et d equipement.
+app.get('/prototypes/boutique-vitrine', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-boutique-vitrine.html');
+});
+// La meme page, sans apercu : une grille geante sous les intercalaires.
+app.get('/prototypes/boutique-grille', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-boutique-affiches.html');
+});
+// 💣 Les peaux de bombe : l etat des lieux et les candidates, cote a cote,
+// avec le MEME balisage que la boutique — ce qui est retenu se recopie.
+// 🎖️ Les titres candidats : on coche, on copie la selection (18 dec. 2026).
+app.get('/prototypes/titres-candidats', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-titres-candidats.html');
+});
+app.get('/prototypes/cartes-rarete', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-cartes-rarete.html');
+});
+// 🫧 Les bulles de BombAnime, visibles par tous, et l effet de frappe (18 dec. 2026).
+app.get('/prototypes/bomb-bulles', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-bomb-bulles.html');
+});
+app.get('/prototypes/bombes', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-bombes.html');
+});
 
 app.get('/prototypes/clash-casse', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-clash-casse.html');
@@ -4993,6 +5032,7 @@ app.post('/api/boutique/acheter', async (req, res) => {
             return res.status(code).json({ error: message, raison: r.raison });
         }
         poserCosmetiques(u.id, r.cos);
+        comptes.noterAchat(u.id, rayon, req.body.id, r.depense);   // 🧾 sans l attendre
         const c = await comptes.lireCompte(u.id);
         if (c) poussierProfil(u.id, c);
         return res.json({ success: true, rubis: r.rubis, cosmetiques: r.cos, depense: r.depense });
@@ -5027,6 +5067,7 @@ app.post('/api/boutique/acheter', async (req, res) => {
     // de rubis de l onglet où il joue garderait l ancien solde jusqu'à la fin
     // de la partie suivante — et il croirait avoir payé deux fois.
     poussierProfil(u.id, r.compte);
+    comptes.noterAchat(u.id, 'titres', t.id, r.depense);   // 🧾 sans l attendre
 
     res.json({
         success: true,
@@ -5046,21 +5087,40 @@ app.post('/api/boutique/equiper', async (req, res) => {
     if (rayon === 'titres') {
         const c = await comptes.lireCompte(u.id);
         if (!c || !('titres' in c)) return res.status(503).json({ error: 'Indisponible.' });
+        // ⚠️ PLUS D EMPLACEMENT VIDE (17 déc. 2026, Adem) : on ne retire pas un
+        // titre, on en porte un autre. Le titre de depart est a tout le monde.
         const t = id ? titres.TITRES_PAR_ID[id] : null;
-        if (id && !t) return res.status(400).json({ error: 'Ce titre n’existe pas.' });
+        if (!t) return res.status(400).json({ error: id ? 'Ce titre n’existe pas.' : 'Choisis un titre.' });
         const possedes = Array.isArray(c.titres) ? c.titres : [];
-        if (t && !possedes.includes(t.id)) return res.status(403).json({ error: 'Tu ne possèdes pas ce titre.' });
+        if (t.source !== 'depart' && !possedes.includes(t.id)) return res.status(403).json({ error: 'Tu ne possèdes pas ce titre.' });
         const place = req.body.place === 'suffixe' ? 'suffixe' : 'prefixe';
         if (t && t.type !== place) return res.status(400).json({ error: 'Mauvais emplacement.' });
         const maj = await comptes.majCompte(u.id, { ['titre_' + place]: t ? t.id : null });
         if (!maj) return res.status(500).json({ error: 'Écriture impossible.' });
         poussierProfil(u.id, maj);
-        return res.json({ success: true, prefixe: maj.titre_prefixe || null, suffixe: maj.titre_suffixe || null });
+        return res.json({ success: true, prefixe: maj.titre_prefixe || titres.TITRE_DEPART.prefixe, suffixe: maj.titre_suffixe || titres.TITRE_DEPART.suffixe });
     }
     const r = await comptes.equiperObjet(u.id, rayon, id);
     if (!r.ok) return res.status(r.raison === 'pas_possede' ? 403 : 400).json({ error: 'Impossible d’équiper.', raison: r.raison });
     poserCosmetiques(u.id, r.cos);
     res.json({ success: true, cosmetiques: r.cos });
+});
+
+// 🧪 RENDRE TOUS MES ACHATS — pour reacheter et eprouver la boutique.
+// ⚠️ FERMEE EN PRODUCTION : un remboursement integral a la demande serait
+// une boutique ou rien ne coute. En local, la base est celle de prod, mais
+// seul son propre compte est touche (le jeton dit qui).
+app.post('/api/boutique/rendre-tout', async (req, res) => {
+    if (process.env.NODE_ENV === 'production') return res.status(403).json({ error: 'Indisponible.' });
+    const u = await comptes.verifierJeton(req.body && req.body.jeton);
+    if (!u) return res.status(401).json({ error: 'Connecte-toi.' });
+    const r = await comptes.rendreAchats(u.id);
+    if (!r.ok) return res.status(r.raison === 'collision' ? 409 : 500).json({ error: 'Impossible pour le moment.', raison: r.raison });
+    poserCosmetiques(u.id, r.cos);
+    await comptes.effacerAchats(u.id);   // le panneau ne garde pas trace de ce qui a ete rembourse
+    const c = await comptes.lireCompte(u.id);
+    if (c) poussierProfil(u.id, c);
+    res.json({ success: true, rendus: r.rendus, rembourse: r.rembourse, rubis: r.rubis, titres: r.titres, prefixe: r.prefixe, suffixe: r.suffixe, cosmetiques: r.cos });
 });
 
 // 👤 CE QUE LE JOUEUR POSSEDE ET CE QU IL PORTE, pour la boutique.
@@ -5093,8 +5153,8 @@ app.post('/api/boutique/moi', async (req, res) => {
         xp: c.xp || 0,
         rubis: c.rubis || 0,
         titres: Array.isArray(c.titres) ? c.titres : [],
-        prefixe: c.titre_prefixe || null,
-        suffixe: c.titre_suffixe || null,
+        prefixe: c.titre_prefixe || titres.TITRE_DEPART.prefixe,
+        suffixe: c.titre_suffixe || titres.TITRE_DEPART.suffixe,
     });
 });
 
@@ -5380,8 +5440,8 @@ function ligneDeClassement(r, valeur) {
         pseudo: r.pseudo,
         avatar: r.avatar || null,
         xp: r.xp || 0,
-        titrePrefixe: r.titre_prefixe || null,
-        titreSuffixe: r.titre_suffixe || null,
+        titrePrefixe: r.titre_prefixe || titres.TITRE_DEPART.prefixe,
+        titreSuffixe: r.titre_suffixe || titres.TITRE_DEPART.suffixe,
         parties: r.parties || 0,
         victoires: r.victoires || 0,
         taux: r.taux === null || r.taux === undefined ? null : Number(r.taux),
@@ -5846,8 +5906,8 @@ app.get('/api/carte/:playerId', async (req, res) => {
             pseudo: moi.pseudo,
             avatar: moi.avatar,
             xp: moi.xp || 0,
-            titrePrefixe: moi.titre_prefixe || null,
-            titreSuffixe: moi.titre_suffixe || null,
+            titrePrefixe: moi.titre_prefixe || titres.TITRE_DEPART.prefixe,
+            titreSuffixe: moi.titre_suffixe || titres.TITRE_DEPART.suffixe,
             depuis: moi.inscrit_le || null,
             parties: Number(moi.parties) || 0,
             victoires: Number(moi.victoires) || 0,
@@ -10935,6 +10995,48 @@ app.post('/admin/site/retour', async (req, res) => {
 });
 
 // ════════════════════════════════════════════════════════════════
+// 🧾 LES ACHATS DE LA BOUTIQUE (onglet « Achats » du panneau, 17 déc. 2026)
+// ════════════════════════════════════════════════════════════════
+// Deux sources : le JOURNAL (table `achats`, une ligne datee par achat depuis
+// le 17 déc.) et ce que chaque compte POSSEDE — c est la seule trace des
+// achats d avant le journal. Les noms et les prix se resolvent ICI, depuis
+// les catalogues partages : la page n a pas a les recopier.
+app.get('/admin/site/achats', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    try {
+        const COS = require('./src/script/cosmetiques.js');
+        const decrire = (rayon, id) => {
+            if (rayon === 'titres') {
+                const x = titres.TITRES_PAR_ID[id];
+                return { rayon, id, nom: x ? x.nom + (x.type === 'suffixe' ? ' (suffixe)' : '') : id, prix: x && x.prix || 0, rarete: x && x.rarete || null, achete: !!(x && x.source === 'boutique') };
+            }
+            const o = COS.objetCosmetique(rayon, id);
+            return { rayon, id, nom: o ? o.nom : id, prix: o && o.prix || 0, rarete: o && o.rarete || null, achete: !!(o && !o.gratuit) };
+        };
+        const [journal, comptesL] = await Promise.all([comptes.listerAchats(), comptes.inventaires()]);
+        const possessions = [];
+        // 🖼️ L avatar de chaque compte, pour les lignes du panneau (le journal n a que l id).
+        const avatarDe = new Map(comptesL.map((c) => [c.id, srcAvatarServeur(c.avatar)]));
+        for (const c of comptesL) {
+            const objets = [];
+            for (const id of (Array.isArray(c.titres) ? c.titres : [])) objets.push(decrire('titres', id));
+            const cos = COS.normaliserCosmetiques(c.cosmetiques);
+            for (const r of Object.keys(cos.possede)) for (const id of cos.possede[r]) objets.push(decrire(r, id));
+            // ⚠️ Seuls les objets VENDUS : les titres gagnes ou de depart ne sont pas des achats.
+            const achetes = objets.filter((o) => o.achete);
+            if (achetes.length) possessions.push({ id: c.id, pseudo: c.pseudo || null, avatar: avatarDe.get(c.id) || null, rubis: c.rubis || 0, objets: achetes, total: achetes.reduce((s, o) => s + o.prix, 0) });
+        }
+        possessions.sort((a, b) => b.total - a.total);
+        res.json({
+            journal: journal === null ? null : journal.map((l) => ({ ...decrire(l.rayon, l.objet), prix: l.prix, pseudo: l.pseudo, avatar: avatarDe.get(l.compte_id) || null, compte: l.compte_id, le: l.cree_le })),
+            possessions,
+        });
+    } catch (e) {
+        res.status(500).json({ error: e.message || 'Lecture impossible.' });
+    }
+});
+
+// ════════════════════════════════════════════════════════════════
 // 🚩 LES SIGNALEMENTS DE QUESTIONS (le drapeau de l hote, au Classique)
 // ════════════════════════════════════════════════════════════════
 // Table `reported_questions`, remplie par `/admin/report-question` depuis
@@ -11213,8 +11315,9 @@ app.post('/admin/site/compte/titres', async (req, res) => {
         valeurs.titres = [...possedes];
         // ⚠️ Et on le DESHABILLE s il le portait : sans ca, il garderait a
         // l ecran un titre qu il ne possede plus.
-        if (actuel.titre_prefixe === req.body.retirer) valeurs.titre_prefixe = null;
-        if (actuel.titre_suffixe === req.body.retirer) valeurs.titre_suffixe = null;
+        // Il retombe sur le titre de depart : plus d emplacement vide (17 déc. 2026).
+        if (actuel.titre_prefixe === req.body.retirer) valeurs.titre_prefixe = titres.TITRE_DEPART.prefixe;
+        if (actuel.titre_suffixe === req.body.retirer) valeurs.titre_suffixe = titres.TITRE_DEPART.suffixe;
     }
 
     // ⚠️ LE PANNEAU NE CHOISIT PAS CE QU IL PORTE, et il ne le pourra pas
@@ -11331,8 +11434,8 @@ function poussierProfil(idCompte, profil) {
         xp: profil.xp || 0,
         rubis: profil.rubis || 0,
         titre: profil.titre || null,
-        titrePrefixe: profil.titre_prefixe || null,
-        titreSuffixe: profil.titre_suffixe || null,
+        titrePrefixe: profil.titre_prefixe || titres.TITRE_DEPART.prefixe,
+        titreSuffixe: profil.titre_suffixe || titres.TITRE_DEPART.suffixe,
     };
     for (const r of rooms.values()) {
         for (const [socketId, p] of r.players) {
@@ -11357,7 +11460,7 @@ const cosmetiquesJoueurs = new Map();
 
 function equipePublic(e) {
     // Le FOND ne regarde que soi (c est l accueil) : il ne part pas aux autres.
-    return e ? { cadre: e.cadre || null, bombe: e.bombe || 'classique', bateau: e.bateau || 'sunny' } : null;
+    return e ? { cadre: e.cadre || null, bombe: e.bombe || 'classique', bateau: e.bateau || 'merry', bulle: e.bulle || 'papier' } : null;
 }
 
 // Pousse l equipement d un joueur a tous les salons ou il figure.
@@ -14877,8 +14980,8 @@ io.on('connection', (socket) => {
                         xp: r.profil.xp || 0,
                         rubis: r.profil.rubis || 0,
                         titre: r.profil.titre || null,
-                        titrePrefixe: r.profil.titre_prefixe || null,
-                        titreSuffixe: r.profil.titre_suffixe || null,
+                        titrePrefixe: r.profil.titre_prefixe || titres.TITRE_DEPART.prefixe,
+                        titreSuffixe: r.profil.titre_suffixe || titres.TITRE_DEPART.suffixe,
                     });
                 }
                 // 🎨 Ce qu il porte : pour lui (son accueil) et pour son salon.
@@ -15013,6 +15116,10 @@ io.on('connection', (socket) => {
                     //
                     // Ici il n'y a plus de course : le joueur VIENT d'être
                     // rattaché, à la ligne précédente.
+                    // 🎨 Ce que porte chacun ici (18 déc. 2026) : la table ne partait qu'au
+                    // `join-lobby`, qu'un rafraîchissement EN PARTIE ne rejoue pas — on revenait
+                    // sans les cadres des autres, et ils ne réapparaissaient qu'à leur propre retour.
+                    socket.emit('cosmetiques-salon', cosmetiquesDuSalon(gameState));
                     if (gameState.codanime && gameState.codanime.active) {
                         socket.emit('codanime-etat',
                             codanime.etatPourLeClient(gameState, data.playerId));

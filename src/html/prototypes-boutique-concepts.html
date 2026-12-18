@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="fr">
+<!-- ════════════════════════════════════════════════════════════
+     /prototypes/boutique-concepts — quatre FAÇONS de vendre, pas quatre peaux
+     ════════════════════════════════════════════════════════════
+     K Vestiaire : on s'habille d'abord, on paie le panier ensuite.
+     L Affiches  : un objet par écran, on défile de haut en bas.
+     M Sélection : la vitrine du jour en mosaïque, le reste en dessous.
+     N Index     : une liste de noms, l'objet suit la souris.
+     Aucune rareté. Rien n'est acheté pour de vrai. Touches 1 à 4.
+     ════════════════════════════════════════════════════════════ -->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototypes — Boutique, concepts</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&family=Shippori+Mincho:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cosmetiques.css">
+<script src="/titres.js"></script>
+<script src="/cosmetiques.js"></script>
+<style>
+:root {
+    --encre: #141210; --papier: #f2ece0; --or: #d9a93a; --rouge: #c8102e; --vermillon: #c23a22;
+    --choc: 'Dela Gothic One', 'Arial Black', sans-serif;
+    --ui: 'Rajdhani', system-ui, sans-serif;
+    --bebas: 'Bebas Neue', 'Arial Narrow', sans-serif;
+    --mincho: 'Shippori Mincho', serif;
+    --courbe: cubic-bezier(.2, .9, .25, 1);
+    --ressort: cubic-bezier(.34, 1.56, .64, 1);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --fibres: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .09' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .2 0 0 0 .22 -.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; font: 500 16px/1.35 var(--ui); color: var(--encre); background: #ddd5c4; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button:disabled { cursor: default; }
+img { display: block; }
+@property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes rot { to { transform: rotate(360deg); } }
+
+/* ── Le sélecteur de piste (outil du banc, pas la boutique) ── */
+.pistes { position: fixed; z-index: 9000; top: 8px; left: 50%; translate: -50% 0; display: flex; gap: 2px; padding: 3px;
+    background: #141210e6; border-radius: 99px; box-shadow: 0 6px 20px #0005; backdrop-filter: blur(6px); }
+.pistes button { padding: 4px 12px; border-radius: 99px; font: 600 12px var(--ui); letter-spacing: .06em; text-transform: uppercase; color: #cfc6b4; }
+.pistes button b { font-weight: 700; color: #fff; margin-right: 5px; }
+.pistes button.on { background: #f2ece0; color: #141210; }
+.pistes button.on b { color: var(--rouge); }
+@media (max-width: 600px) { .pistes button { padding: 4px 11px; font-size: 0; } .pistes button b { font-size: 13px; margin: 0; } }
+
+/* ── Briques communes ── */
+.rb { display: inline-flex; align-items: center; gap: .28em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rb img { width: 1em; height: 1em; object-fit: contain; }
+.av { --t: 96px; position: relative; width: var(--t); height: var(--t); flex: none; }
+.av > img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #222; }
+.av.nu > img { box-shadow: 0 0 0 3px var(--encre); }
+.bt { --t: 140px; position: relative; width: var(--t); height: calc(var(--t) * .8); flex: none; }
+.bt img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; animation: roulis 3.4s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes roulis { 0%,100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg) translateY(-4%); } }
+.fd { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #2a2620; }
+.fd img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tt { font: 400 calc(var(--tt-f, 1.15rem) * min(1, 9 / var(--n, 9)))/1.05 var(--choc); text-transform: uppercase; text-align: center; letter-spacing: .01em; overflow-wrap: anywhere; }
+.tt.mythique, .grad { background: linear-gradient(90deg, #ff3d71, #e3a800, #ff3d71); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; animation: holo 3s linear infinite; }
+@keyframes holo { to { background-position: 200% 0; } }
+.essai { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.essai .av { margin-bottom: calc(var(--t) * .12); }
+.essai .qui { text-align: center; }
+.essai .qui b { display: block; font: 400 1.6rem/1 var(--bebas); letter-spacing: .04em; }
+.essai .qui i { display: block; font: 700 .95rem var(--ui); font-style: normal; letter-spacing: .04em; opacity: .7; }
+.essai .qui i em { font-style: normal; opacity: 1; color: var(--rouge); }
+/* Le tampon de l'achat */
+.tampon { position: absolute; z-index: 20; left: 50%; top: 50%; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%;
+    display: grid; place-items: center; border: 5px solid var(--rouge); color: var(--rouge); font: 800 64px/1 var(--mincho);
+    box-shadow: inset 0 0 0 3px #f2ece0, inset 0 0 0 6px var(--rouge); background: #f2ece0d0; pointer-events: none;
+    opacity: 0; transform: rotate(-14deg) scale(2.4); animation: tampon .5s cubic-bezier(.3,1.4,.5,1) forwards, tamponPart .5s ease-in 1.3s forwards; }
+@keyframes tampon { to { opacity: 1; transform: rotate(-14deg) scale(1); } }
+@keyframes tamponPart { to { opacity: 0; transform: rotate(-14deg) scale(.9); } }
+
+.bb { --t: 96px; --encre-b: #111; --ombre-b: #111; --reflet: #f2ece0; --corde: #c9a46a; --fl1: #f2b42c; --fl2: #c8102e; --bombe: #111; --h: #f28c28;
+    position: relative; width: var(--t); height: calc(var(--t) * 1.418); flex: none; }
+.bb svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bb .b-col { fill: var(--bombe); stroke: var(--encre-b); stroke-width: 3; transition: fill .35s; }
+.bb .b-ombre { fill: var(--ombre-b); }
+.bb .b-cercle { fill: none; stroke: var(--encre-b); stroke-width: 3.2; }
+.bb .b-reflet { fill: none; stroke: var(--reflet); stroke-width: 5; stroke-linecap: round; }
+.bb .b-point { fill: var(--reflet); }
+.bb .m1 { fill: none; stroke: var(--encre-b); stroke-width: 10; stroke-linecap: round; }
+.bb .m2 { fill: none; stroke: var(--corde); stroke-width: 5.6; stroke-linecap: round; }
+.bb .m3 { fill: none; stroke: var(--encre-b); stroke-width: 5.6; stroke-dasharray: 2 3.4; opacity: .5; }
+.bb .fl1 { fill: var(--fl1); stroke: var(--encre-b); stroke-width: 2.2; stroke-linejoin: round; }
+.bb .fl2 { fill: var(--fl2); }
+.bb .fl-in { animation: bFlamme .14s infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes bFlamme { to { transform: scale(1.3) rotate(18deg); } }
+/* Le corps est un disque HTML posé exactement sous le cercle d'encre : c'est lui qui porte la peau */
+.bb .coeur { position: absolute; left: 15.4545%; top: 44.8718%; width: 69.0909%; height: 48.7179%; }
+.bb .corps { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: var(--bombe); transition: background-color .35s; }
+.bb .deco { position: absolute; inset: 0; }
+.bb .halo { position: absolute; inset: -23.7%; border-radius: 50%; opacity: 0; background: radial-gradient(circle, var(--h) 0, transparent 70%); transition: opacity .3s; }
+.bb .etinc { position: absolute; inset: 0; pointer-events: none; }
+.bb .etinc i { position: absolute; left: 50%; top: 50%; width: 34%; height: 34%; margin: -17% 0 0 -17%; opacity: 0; background: var(--fl1);
+    clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+.bb .etinc i:nth-child(3n) { background: var(--encre-b); } .bb .etinc i:nth-child(3n+1) { background: var(--fl2); }
+/* Les trois états du jeu (bpEtatBombe) : noire, puis orange à 5 s, rouge à 2 s.
+   Une peau garde son corps ; seuls le halo, le tremblement et les étincelles le disent. */
+.bb.chaud { --h: #f28c28; animation: bTremA .34s ease-in-out infinite; }
+.bb.critique { --h: #e0301e; animation: bTremB .12s linear infinite; }
+.b-classique.chaud { --bombe: #a4561a; } .b-classique.critique { --bombe: #ad1f19; }
+.bb.chaud .halo { opacity: .35; animation: bHalo 1.2s ease-in-out infinite; }
+.bb.critique .halo { opacity: .6; animation: bHalo .45s ease-in-out infinite; }
+.bb.critique .etinc i { animation: bEtinc .62s cubic-bezier(.2,.7,.4,1) infinite; animation-delay: var(--d); }
+@keyframes bHalo { 50% { transform: scale(1.25); opacity: .25; } }
+@keyframes bTremA { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: -.6px .4px; rotate: -.5deg; } 75% { translate: .6px -.4px; rotate: .5deg; } }
+@keyframes bTremB { 0%, 100% { translate: 0 0; } 25% { translate: -1.3px .7px; } 50% { translate: 1px -1px; } 75% { translate: -.7px -.6px; } }
+@keyframes bEtinc { 0% { transform: rotate(var(--a)) translateY(var(--r)) scale(.2) rotate(0); opacity: 0; } 20% { opacity: 1; }
+    100% { transform: rotate(var(--a)) translateY(calc(var(--r) - 120%)) scale(.9) rotate(90deg); opacity: 0; } }
+
+/* ── Bateaux ── l'image, et un léger roulis. */
+.bt { --t: 120px; position: relative; width: var(--t); height: calc(var(--t) * .8); flex: none; display: grid; place-items: end center; }
+.bt img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; animation: roulis 3.4s ease-in-out infinite; transform-origin: 50% 90%; }
+.bt.ombre img { filter: brightness(0) opacity(.28); animation: none; }
+.bt .bientot { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--t) * .28) var(--choc); color: #ffffff30; }
+@keyframes roulis { 0%,100% { transform: rotate(-2.5deg) translateY(0); } 50% { transform: rotate(2.5deg) translateY(-4%); } }
+
+html, body { height: 100%; overflow: hidden; }
+#scene > * { height: 100vh; }
+@keyframes monte { from { opacity: 0; transform: translateY(14px); } }
+.tampon.volant { position: fixed; z-index: 9500; }
+.marque { display: flex; align-items: center; gap: 12px; font: 400 24px/1 var(--bebas); letter-spacing: .24em; }
+.marque i { width: 34px; height: 34px; display: grid; place-items: center; background: var(--rouge); color: #f2ece0; font: 800 19px var(--mincho); font-style: normal; border-radius: 3px; }
+.solde { font: 400 28px/1 var(--bebas); letter-spacing: .03em; }
+.sceau { position: absolute; z-index: 5; right: 8px; top: 6px; font: 800 20px var(--mincho); color: var(--rouge); transform: rotate(-10deg); }
+
+/* ════════════════════════════════════════════════════════════════
+   K · VESTIAIRE — la carte du joueur au centre, on essaie tout, un panier
+   ════════════════════════════════════════════════════════════════ */
+.sK { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); background: var(--grain), #efe7d6; }
+.sK .cabine { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 60px 30px 30px; border-right: 2.5px solid var(--encre);
+    background: radial-gradient(circle, #14121012 1.2px, transparent 1.6px) 0 0 / 14px 14px, #e7dfcd; }
+.sK .cabine > .marque { position: absolute; left: 34px; top: 58px; }
+.sK .profil { position: relative; width: min(460px, 100%); aspect-ratio: 4 / 5; overflow: hidden; background: #fbf8f1; border: 2.5px solid var(--encre); box-shadow: 12px 12px 0 var(--encre); display: flex; flex-direction: column; }
+.sK .pf-fond { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: fondu .5s ease; }
+@keyframes fondu { from { opacity: 0; } }
+.sK .profil.avec-fond::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, #0000 20%, #0000 45%, #fbf8f1f2 78%); }
+.sK .pf-haut { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding-top: 20px; }
+.sK .pf-haut .av { margin-bottom: 26px; }
+.sK .pf-haut b { font: 400 46px/1 var(--bebas); letter-spacing: .05em; }
+.sK .pf-haut i { font: 700 19px var(--mincho); font-style: normal; color: var(--rouge); min-height: 1.4em; }
+.sK .pf-bas { position: relative; z-index: 2; display: flex; justify-content: center; align-items: flex-end; gap: 18px; padding: 0 22px 22px; }
+.sK .socle { height: 112px; flex: 1; display: grid; place-items: end center; padding-bottom: 8px; background: #fbf8f1; border: 2px solid var(--encre); }
+.sK .socle.large { flex: 1.6; }
+.sK .panier { width: min(460px, 100%); display: flex; flex-direction: column; gap: 12px; min-height: 104px; }
+.sK .puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.sK .puce { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 4px 12px; background: var(--encre); color: #f2ece0; font: 400 17px/1 var(--bebas); letter-spacing: .06em; animation: monte .3s var(--courbe); }
+.sK .puce button { width: 20px; height: 20px; display: grid; place-items: center; color: #b8ad99; font: 700 16px/1 var(--ui); }
+.sK .puce button:hover { color: #fff; }
+.sK .acheter { height: 58px; background: var(--rouge); color: #fff; font: 400 26px/1 var(--bebas); letter-spacing: .12em; border: 2.5px solid var(--encre); box-shadow: 5px 5px 0 var(--encre); transition: transform .12s, box-shadow .12s; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.sK .acheter:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--encre); }
+.sK .acheter:disabled { background: #ddd5c4; color: #7d7364; box-shadow: none; font-size: 22px; }
+.sK .acheter.vide { background: transparent; color: #9b9080; box-shadow: none; border-style: dashed; border-color: #14121044; font-size: 20px; }
+.sK .rayon { display: flex; flex-direction: column; min-height: 0; padding: 56px clamp(18px, 3vw, 48px) 24px; }
+.sK .rayon .haut { display: flex; justify-content: flex-end; margin-bottom: 26px; }
+.sK nav { display: grid; grid-template-columns: repeat(5, 1fr); border: 2.5px solid var(--encre); background: #fbf8f1; }
+.sK nav button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px 10px; border-left: 2px solid var(--encre); color: #7d7364; transition: background .2s, color .2s; }
+.sK nav button:first-child { border-left: 0; }
+.sK nav button i { font: 800 26px/1 var(--mincho); font-style: normal; }
+.sK nav button span { font: 400 15px/1 var(--bebas); letter-spacing: .12em; }
+.sK nav button.on { background: var(--encre); color: #f2ece0; } .sK nav button.on i { color: #ff6a55; }
+.sK .seg { display: flex; gap: 18px; margin: 16px 0 0; } .sK .seg button { font: 700 12px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: #8a7f6e; padding-bottom: 3px; border-bottom: 2px solid transparent; }
+.sK .seg button.on { color: var(--encre); border-color: var(--rouge); }
+.sK .grille { flex: 1; min-height: 0; overflow-y: auto; margin-top: 18px; padding: 4px 8px 8px 4px; display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 14px; align-content: start; scrollbar-width: thin; }
+.sK .grille.larges { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.sK .tuile { position: relative; display: flex; flex-direction: column; background: #fbf8f1; border: 2px solid var(--encre); box-shadow: 4px 4px 0 var(--encre); transition: transform .15s, box-shadow .15s; }
+.sK .tuile:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--encre); }
+.sK .tuile .v { height: 112px; display: grid; place-items: center; overflow: hidden; }
+.sK .grille.larges .tuile .v { height: auto; aspect-ratio: 16 / 9; }
+.sK .tuile .v .fd { height: 100%; }
+.sK .tuile .v .tt { --tt-f: 1rem; padding: 0 8px; }
+.sK .tuile .p { padding: 6px 8px 5px; border-top: 2px solid var(--encre); font: 700 13px var(--ui); text-align: left; }
+.sK .tuile .p .acq { color: var(--rouge); font: 800 13px var(--mincho); }
+.sK .tuile.essaye { border-color: var(--rouge); box-shadow: 4px 4px 0 var(--rouge); }
+.sK .tuile.essaye .p { background: var(--rouge); color: #fff; border-color: var(--rouge); }
+
+/* ════════════════════════════════════════════════════════════════
+   L · AFFICHES — un objet par écran, défilement vertical aimanté
+   ════════════════════════════════════════════════════════════════ */
+.sL { position: relative; background: #efe7d6; }
+.sL .nav-f { position: absolute; z-index: 50; left: 0; right: 0; top: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 52px clamp(16px, 4vw, 64px) 0; pointer-events: none; }
+.sL .nav-f > * { pointer-events: auto; }
+.sL .nav-f .solde { justify-self: end; }
+.sL nav { display: flex; gap: clamp(12px, 2.4vw, 32px); }
+.sL nav button { font: 400 21px/1 var(--bebas); letter-spacing: .12em; color: #00000066; padding-bottom: 5px; border-bottom: 2.5px solid transparent; transition: color .2s; }
+.sL nav button:hover { color: var(--encre); } .sL nav button.on { color: var(--encre); border-color: var(--encre); }
+.sL .seg { display: flex; gap: 14px; justify-content: center; margin-top: 10px; } .sL .seg button { font: 700 11px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: #00000066; }
+.sL .seg button.on { color: var(--rouge); }
+.sL .points { position: absolute; z-index: 50; right: clamp(14px, 2.4vw, 36px); top: 50%; translate: 0 -50%; display: flex; flex-direction: column; gap: 10px; }
+.sL .points button { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--encre); transition: background .2s, transform .2s; }
+.sL .points button.on { background: var(--encre); transform: scale(1.3); }
+.sL .defile { height: 100vh; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; }
+.sL .defile::-webkit-scrollbar { display: none; }
+.sL .affiche { position: relative; height: 100vh; scroll-snap-align: start; overflow: hidden; display: grid; place-items: center; background: var(--grain), #efe7d6; }
+.sL .affiche:nth-child(even) { background: var(--grain), #e6dccb; }
+.sL .affiche .num { position: absolute; left: clamp(16px, 4vw, 64px); top: 128px; font: 400 20px/1 var(--bebas); letter-spacing: .14em; color: #00000055; }
+.sL .affiche .objet { transform: scale(.82); opacity: 0; transition: transform .9s var(--courbe), opacity .6s; }
+.sL .affiche .objet .tt { --tt-f: clamp(3rem, 8vw, 7rem); }
+.sL .affiche .plein { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.08); transition: transform 1.4s var(--courbe); }
+.sL .affiche.fond::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #0000 45%, #000a); }
+.sL .affiche h2 { position: absolute; z-index: 2; left: clamp(16px, 4vw, 64px); bottom: 46px; max-width: 60%; font: 400 clamp(48px, 8vw, 128px)/.9 var(--choc); text-transform: uppercase; opacity: 0; transform: translateY(30px); transition: transform .8s .1s var(--courbe), opacity .6s .1s; }
+.sL .affiche.fond h2 { color: #fbf4e6; }
+.sL .affiche .achat { position: absolute; z-index: 2; right: clamp(56px, 7vw, 110px); bottom: 54px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; opacity: 0; transition: opacity .6s .25s; }
+.sL .affiche .prix { font: 400 46px/1 var(--bebas); }
+.sL .affiche.fond .prix { color: #fbf4e6; }
+.sL .affiche.vue .objet { transform: none; opacity: 1; } .sL .affiche.vue .plein { transform: none; }
+.sL .affiche.vue h2 { opacity: 1; transform: none; } .sL .affiche.vue .achat { opacity: 1; }
+.sL .acheter { height: 56px; padding: 0 40px; background: var(--encre); color: #f2ece0; font: 400 24px/1 var(--bebas); letter-spacing: .16em; transition: background .2s; }
+.sL .acheter:hover:not(:disabled) { background: var(--rouge); }
+.sL .acheter:disabled { background: transparent; color: #7d7364; box-shadow: inset 0 0 0 2px #14121033; font-size: 20px; }
+.sL .affiche.fond .acheter:disabled { color: #fbf4e6cc; box-shadow: inset 0 0 0 2px #fbf4e666; }
+.sL .acheter.achete { color: var(--rouge); box-shadow: inset 0 0 0 2.5px var(--rouge); }
+.sL.sur-fond .nav-f nav button, .sL.sur-fond .nav-f .seg button { color: #ffffffaa; } .sL.sur-fond .nav-f nav button.on { color: #fff; border-color: #fff; }
+.sL.sur-fond .nav-f .solde, .sL.sur-fond .nav-f .marque { color: #fff; } .sL.sur-fond .points button { border-color: #fff; } .sL.sur-fond .points button.on { background: #fff; }
+
+/* ════════════════════════════════════════════════════════════════
+   M · SÉLECTION — la vitrine du jour en mosaïque, la fiche en surimpression
+   ════════════════════════════════════════════════════════════════ */
+.sM { overflow-y: auto; background: var(--grain), #f1ebdf; }
+.sM .enveloppe { max-width: 1280px; margin: 0 auto; padding: 54px clamp(16px, 3vw, 40px) 70px; }
+.sM .tete { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
+.sM .titre { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+.sM .titre h1 { font: 800 clamp(36px, 4vw, 56px)/1 var(--mincho); }
+.sM .titre .chrono { display: flex; align-items: center; gap: 10px; font: 400 22px/1 var(--bebas); letter-spacing: .08em; }
+.sM .titre .chrono::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--rouge); animation: pouls 1.6s ease-in-out infinite; }
+@keyframes pouls { 50% { opacity: .25; } }
+.sM .bento { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 250px; grid-auto-flow: dense; gap: 16px; }
+.sM .bloc { position: relative; overflow: hidden; display: flex; flex-direction: column; text-align: left; border: 2.5px solid var(--encre); background: var(--teinte, #fbf8f1); box-shadow: 6px 6px 0 var(--encre); transition: transform .2s var(--courbe), box-shadow .2s var(--courbe); }
+.sM .bloc:hover { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 var(--encre); }
+.sM .bloc.g { grid-column: span 2; grid-row: span 2; } .sM .bloc.l { grid-column: span 2; }
+.sM .bloc .v { flex: 1; min-height: 0; display: grid; place-items: center; position: relative; }
+.sM .bloc .v .tt { --tt-f: 1.9rem; padding: 0 16px; }
+.sM .bloc.g .v .tt { --tt-f: 3.4rem; }
+.sM .bloc.f .v { position: absolute; inset: 0; } .sM .bloc.f .v .fd { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; transition: transform .8s var(--courbe); }
+.sM .bloc.f:hover .v .fd { transform: scale(1.04); }
+.sM .bloc .pied { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; background: #fbf8f1; border-top: 2.5px solid var(--encre); }
+.sM .bloc.f .pied { margin-top: auto; }
+.sM .bloc .pied b { font: 400 24px/1 var(--bebas); letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sM .bloc.g .pied b { font-size: 32px; }
+.sM .bloc .pied .rb { font: 700 15px var(--ui); } .sM .bloc .pied .acq { font: 800 16px var(--mincho); color: var(--rouge); }
+.sM .une { position: absolute; z-index: 3; left: 14px; top: 14px; padding: 5px 10px 4px; background: var(--rouge); color: #fff; font: 400 16px/1 var(--bebas); letter-spacing: .14em; }
+.sM .tous { margin-top: 64px; }
+.sM .tous .t { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 18px; flex-wrap: wrap; }
+.sM .tous h2 { font: 800 32px/1 var(--mincho); }
+.sM .tous nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.sM .tous nav button { padding: 8px 16px 6px; border: 2px solid var(--encre); font: 400 18px/1 var(--bebas); letter-spacing: .1em; background: #fbf8f1; }
+.sM .tous nav button.on { background: var(--encre); color: #f1ebdf; }
+.sM .seg { display: flex; gap: 14px; margin-bottom: 12px; } .sM .seg button { font: 700 12px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: #8a7f6e; } .sM .seg button.on { color: var(--rouge); }
+.sM .rangee { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.sM .rangee.larges { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.sM .rangee .bloc { height: 200px; box-shadow: 4px 4px 0 var(--encre); }
+.sM .rangee .bloc .v .tt { --tt-f: 1.3rem; }
+.sM .rangee .bloc .pied { padding: 8px 12px; } .sM .rangee .bloc .pied b { font-size: 19px; }
+.sM .voile { position: fixed; inset: 0; z-index: 8000; display: grid; place-items: center; padding: 20px; background: #141210b0; backdrop-filter: blur(4px); animation: fondu .25s ease; }
+.sM .fiche { position: relative; width: min(860px, 100%); display: grid; grid-template-columns: 1.1fr 1fr; background: var(--grain), #fbf8f1; border: 3px solid var(--encre); box-shadow: 14px 14px 0 var(--rouge); animation: surgit .4s var(--ressort); }
+@keyframes surgit { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+.sM .fiche .scene { min-height: 380px; display: grid; place-items: center; border-right: 3px solid var(--encre); background: radial-gradient(circle, #14121012 1.2px, transparent 1.6px) 0 0 / 12px 12px, var(--teinte, #efe7d6); overflow: hidden; }
+.sM .fiche .scene .fd { width: 92%; border: 2.5px solid var(--encre); }
+.sM .fiche .droite { display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 34px; }
+.sM .fiche h3 { font: 400 clamp(34px, 4vw, 52px)/.95 var(--choc); text-transform: uppercase; overflow-wrap: anywhere; }
+.sM .fiche .prix { font: 400 42px/1 var(--bebas); }
+.sM .fiche .acheter { height: 58px; background: var(--encre); color: #fbf8f1; font: 400 26px/1 var(--bebas); letter-spacing: .14em; transition: background .2s; }
+.sM .fiche .acheter:hover:not(:disabled) { background: var(--rouge); }
+.sM .fiche .acheter:disabled { background: #e3dccd; color: #7d7364; font-size: 21px; }
+.sM .fiche .acheter.achete { background: transparent; color: var(--rouge); box-shadow: inset 0 0 0 2.5px var(--rouge); }
+.sM .fermer { position: absolute; right: -18px; top: -18px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--encre); color: #fbf8f1; font: 700 20px/1 var(--ui); border: 2.5px solid #fbf8f1; }
+
+/* ════════════════════════════════════════════════════════════════
+   N · INDEX — des noms en grand, l'objet suit la souris
+   ════════════════════════════════════════════════════════════════ */
+.sN { overflow-y: auto; background: var(--grain), #f6f2ea; }
+.sN .enveloppe { max-width: 1240px; margin: 0 auto; padding: 54px clamp(16px, 4vw, 56px) 80px; }
+.sN .tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; padding-bottom: 26px; border-bottom: 2.5px solid var(--encre); flex-wrap: wrap; }
+.sN .tete h1 { font: 800 clamp(48px, 6vw, 84px)/.9 var(--mincho); }
+.sN .tete .d { display: flex; flex-direction: column; align-items: flex-end; gap: 16px; }
+.sN nav { display: flex; gap: clamp(12px, 2vw, 26px); }
+.sN nav button { font: 400 21px/1 var(--bebas); letter-spacing: .12em; color: #a39a8a; transition: color .2s; }
+.sN nav button:hover { color: var(--encre); } .sN nav button.on { color: var(--rouge); }
+.sN .seg { display: flex; gap: 16px; margin-top: 18px; } .sN .seg button { font: 700 12px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: #a39a8a; } .sN .seg button.on { color: var(--encre); }
+.sN .ligne { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto 170px; align-items: center; gap: 20px; padding: 18px 4px; border-bottom: 1px solid #14121022; cursor: default; }
+.sN .ligne .n { font: 400 18px/1 var(--bebas); letter-spacing: .1em; color: #a39a8a; }
+.sN .ligne .mini { display: none; }
+.sN .ligne h2 { font: 700 clamp(30px, 3.6vw, 52px)/1.05 var(--mincho); transition: transform .35s var(--courbe), color .25s; }
+.sN .ligne .prix { font: 400 28px/1 var(--bebas); transition: opacity .25s; }
+.sN .ligne .acq { font: 800 18px var(--mincho); color: var(--rouge); justify-self: end; }
+.sN .ligne .action { justify-self: end; opacity: 0; transform: translateX(-10px); transition: opacity .25s, transform .3s var(--courbe); }
+.sN .ligne:hover h2 { transform: translateX(18px); color: var(--rouge); }
+.sN .ligne:hover .action { opacity: 1; transform: none; }
+.sN .acheter { height: 46px; padding: 0 24px; background: var(--encre); color: #f6f2ea; font: 400 20px/1 var(--bebas); letter-spacing: .14em; transition: background .2s; white-space: nowrap; }
+.sN .acheter:hover:not(:disabled) { background: var(--rouge); }
+.sN .acheter:disabled { background: transparent; color: #8a7f6e; box-shadow: inset 0 0 0 1.5px #14121033; font-size: 16px; padding: 0 14px; }
+.sN .acheter.achete { display: none; }
+.sN .suiveur { position: fixed; z-index: 7000; left: 0; top: 0; width: 280px; height: 300px; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity .25s;
+    background: #fffdf8; border: 2.5px solid var(--encre); box-shadow: 10px 10px 0 var(--encre); overflow: hidden; }
+.sN .suiveur.large { width: 400px; height: 225px; }
+.sN .suiveur.on { opacity: 1; }
+.sN .suiveur .fd { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
+.sN .suiveur .tt { --tt-f: 2.4rem; padding: 0 16px; }
+
+/* ── Téléphone ── */
+@media (max-width: 760px) {
+    #scene > .sK { height: auto; min-height: 100vh; } html:has(.sK), body:has(.sK) { overflow: auto; }
+    .sK { grid-template-columns: 1fr; } .sK .cabine { border-right: 0; border-bottom: 2.5px solid var(--encre); padding: 96px 16px 22px; gap: 18px; }
+    .sK .cabine > .marque { top: 50px; left: 16px; }
+    .sK .profil { aspect-ratio: auto; height: 380px; } .sK .profil .av { --t: 140px !important; } .sK .pf-haut b { font-size: 34px; } .sK .socle { height: 90px; }
+    .sK .rayon { padding: 18px 16px 30px; } .sK .rayon .haut { display: none; } .sK nav button span { font-size: 12px; } .sK nav button i { font-size: 20px; }
+    .sK .grille { overflow: visible; grid-template-columns: repeat(3, 1fr); gap: 10px; } .sK .grille.larges { grid-template-columns: repeat(2, 1fr); } .sK .tuile .v { height: 92px; }
+    .sL .nav-f { grid-template-columns: 1fr auto; gap: 14px; padding-top: 48px; } .sL .nav-f > div:nth-child(2) { grid-column: 1 / -1; order: 3; } .sL nav { justify-content: space-between; } .sL nav button { font-size: 17px; }
+    .sL .affiche .num { top: 140px; } .sL .affiche .objet .av { --t: 210px !important; } .sL .affiche .objet .bb { --t: 150px !important; } .sL .affiche .objet .bt { --t: 320px !important; }
+    .sL .affiche h2 { max-width: none; right: 16px; bottom: 140px; font-size: 52px; } .sL .affiche .achat { left: 16px; right: 16px; bottom: 34px; flex-direction: row; justify-content: space-between; align-items: center; } .sL .affiche .prix { font-size: 36px; }
+    .sL .points { right: 8px; } .sL .acheter { padding: 0 22px; }
+    .sM .bento { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 180px; gap: 12px; } .sM .bloc .pied b { font-size: 18px; } .sM .bloc.g .pied b { font-size: 24px; }
+    .sM .bloc .v .av { --t: 90px !important; } .sM .bloc.g .v .av { --t: 170px !important; } .sM .bloc .v .bb { --t: 64px !important; } .sM .bloc .v .bt { --t: 150px !important; }
+    .sM .titre { flex-direction: column; align-items: flex-start; gap: 10px; } .sM .rangee { grid-template-columns: repeat(2, 1fr); } .sM .rangee.larges { grid-template-columns: 1fr; }
+    .sM .fiche { grid-template-columns: 1fr; } .sM .fiche .scene { min-height: 260px; border-right: 0; border-bottom: 3px solid var(--encre); } .sM .fiche .droite { padding: 20px; gap: 12px; } .sM .fermer { right: 8px; top: 8px; }
+    .sN .ligne { grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; padding: 12px 0; } .sN .ligne .n { display: none; }
+    .sN .ligne .mini { display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; position: relative; background: #fffdf8; border: 1.5px solid #14121022; }
+    .sN .ligne .mini .av { --t: 46px !important; } .sN .ligne .mini .bb { --t: 34px !important; } .sN .ligne .mini .bt { --t: 60px !important; } .sN .ligne .mini .fd { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; } .sN .ligne .mini .tt { --tt-f: .6rem; padding: 0 3px; }
+    .sN .ligne h2 { font-size: 24px; } .sN .ligne .prix { grid-column: 2; font-size: 20px; margin-top: -8px; } .sN .ligne .action, .sN .ligne .acq { grid-column: 3; grid-row: 1 / 3; opacity: 1; transform: none; }
+    .sN .ligne:hover h2 { transform: none; } .sN .acheter { height: 40px; padding: 0 14px; font-size: 17px; } .sN .suiveur { display: none; }
+    .sN .tete .d { align-items: flex-start; } .sN nav { flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+<div class="pistes" id="pistes"></div>
+<div id="scene"></div>
+<script>
+const C = window.Cosmetiques;
+const RAR = RARETES_PAR_ID;
+const ORDRE = ['mythique', 'legendaire', 'epique', 'rare', 'commun'];
+const KANJI_RAR = { commun: '凡', rare: '稀', epique: '極', legendaire: '伝', mythique: '神' };
+const RAYONS = [
+    { id: 'titres', nom: 'Titres', k: '称' },
+    { id: 'cadres', nom: 'Cadres', k: '枠' },
+    { id: 'fonds', nom: 'Fonds', k: '景' },
+    { id: 'bombes', nom: 'Bombes', k: '爆' },
+    { id: 'bateaux', nom: 'Bateaux', k: '船' },
+];
+const PISTES = [['A', 'Catalogue'], ['B', 'Vitrine'], ['C', 'Planche'], ['D', 'Nuit d’encre'], ['E', 'Noren']];
+const tri = (l) => l.slice().sort((a, b) => ORDRE.indexOf(a.rarete) - ORDRE.indexOf(b.rarete) || b.prix - a.prix || a.nom.localeCompare(b.nom));
+const LISTES = {
+    titres: tri(TITRES_CATALOGUE.filter((t) => t.source === 'boutique' && t.prix && t.rarete)
+        .map((t) => ({ id: t.id, nom: t.nom, rarete: t.rarete, prix: t.prix, slot: t.type }))),
+    cadres: tri(C.CADRES),
+    fonds: tri(C.FONDS.map((f) => ({ ...f, prix: RAR[f.rarete].prix }))),
+    bombes: tri(C.BOMBES.filter((b) => !b.gratuit)),
+    bateaux: tri(C.BATEAUX.filter((b) => !b.gratuit)),
+};
+const TITRE_NOM = Object.fromEntries(TITRES_CATALOGUE.map((t) => [t.id, t.nom]));
+
+const etat = {
+    piste: (location.hash.match(/^#([A-E])$/) || [])[1] || 'A',
+    rayon: new URLSearchParams(location.search).get('rayon') || 'cadres', slot: 'prefixe', sel: {},
+    rubis: 96400, possede: new Set(['cadres:or', 'titres:requin', 'bombes:sakura']),
+    porte: { prefixe: 'requin', suffixe: null, cadre: 'or' },
+    pseudo: 'Kaito', avatar: 'gojo.webp', flash: null,
+};
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
+const rb = (n) => `<span class="rb"><img src="/smoney.webp" alt="">${fmt(n)}</span>`;
+const coul = (r) => RAR[r].couleur;
+const rarNom = (r) => RAR[r].nom;
+const cle = () => etat.rayon === 'titres' ? 'titres-' + etat.slot : etat.rayon;
+const liste = () => etat.rayon === 'titres' ? LISTES.titres.filter((t) => t.slot === etat.slot) : LISTES[etat.rayon];
+const objet = () => liste().find((o) => o.id === etat.sel[cle()]) || liste()[0];
+const possede = (o) => etat.possede.has(etat.rayon + ':' + o.id);
+const larges = () => etat.rayon === 'fonds';
+const rayon = () => RAYONS.find((r) => r.id === etat.rayon);
+
+// ── Le dessin des objets (repris de la boutique) ──
+function cadre(id, t) {
+    if (!id) return `<div class="av nu" style="--t:${t}px"><img src="/${etat.avatar}" alt=""></div>`;
+    const fx = { abysse: 3, sakura: 6, flamme: 5, divin: 5 }[id] || 0;
+    const deux = id === 'foudre' || id === 'neon';
+    return `<div class="av" style="--t:${t}px"><img src="/${etat.avatar}" alt="">`
+        + `<span class="cz-cadre c-${id}"><span class="halo"></span><span class="bague"></span>${deux ? '<span class="bague2"></span>' : ''}`
+        + `<span class="fx">${'<i></i>'.repeat(fx)}</span></span></div>`;
+}
+let nMeche = 0;
+const MECHE = 'M0 0 C 4.5 -12, -4.5 -25, 0 -33 S 3 -44, 0 -46';
+const ETOILE1 = '0,-13 2.3,-5.5 9.2,-9.2 5.5,-2.3 13,0 5.5,2.3 9.2,9.2 2.3,5.5 0,13 -2.3,5.5 -9.2,9.2 -5.5,2.3 -13,0 -5.5,-2.3 -9.2,-9.2 -2.3,-5.5';
+const ETOILE2 = '0,-6 1.1,-2.6 4.2,-4.2 2.6,-1.1 6,0 2.6,1.1 4.2,4.2 1.1,2.6 0,6 -1.1,2.6 -4.2,4.2 -2.6,1.1 -6,0 -2.6,-1.1 -4.2,-4.2 -1.1,-2.6';
+function bombe(id, t, brule) {
+    const m = 'bm' + (++nMeche);
+    const etinc = brule ? '<div class="etinc">' + Array.from({ length: 9 }, (_, i) => { const k = i + 1;
+        return '<i style="--a:' + (k * 40 + (k % 3) * 13) + 'deg;--d:' + ((k * 0.37) % 0.6).toFixed(2) + 's;--r:' + (k % 2 ? -205 : -240) + '%"></i>'; }).join('') + '</div>' : '';
+    const fils = '<path class="m1" d="' + MECHE + '"/><path class="m2" d="' + MECHE + '"/><path class="m3" d="' + MECHE + '"/>';
+    return '<div class="bb b-' + id + '" style="--t:' + t + 'px;' + C.styleBombe(id) + '"><svg viewBox="-55 -108 110 156">'
+        + (brule ? '<defs><mask id="' + m + '" maskUnits="userSpaceOnUse" x="-100" y="-160" width="200" height="200"><path class="mm" d="' + MECHE + '" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="butt"/></mask></defs>' : '')
+        + '<rect class="b-col" x="-10" y="-48" width="20" height="13" rx="2"/><g transform="translate(0 -46)">'
+        + (brule ? '<g mask="url(#' + m + ')">' + fils + '</g>' : fils)
+        + '<g class="flamme" transform="translate(0 -46)"><g class="fl-in"><polygon class="fl1" points="' + ETOILE1 + '"/><polygon class="fl2" points="' + ETOILE2 + '"/></g></g></g>'
+        + '<circle class="b-ombre" cx="5" cy="6" r="38"/></svg>'
+        + '<div class="coeur"><div class="halo"></div>' + etinc + '<div class="corps cz-peau peau-' + id + '"><div class="deco"></div></div></div>'
+        + '<svg viewBox="-55 -108 110 156"><circle class="b-cercle" r="38"/><path class="b-reflet" d="M-26 -9 A 27 27 0 0 1 -9 -26"/><circle class="b-point" cx="-27.5" cy="1" r="2.6"/></svg></div>';
+}
+const bateau = (o, t) => `<div class="bt" style="--t:${t}px"><img src="${o.img}" alt=""></div>`;
+const fond = (o, grand) => `<div class="fd"><img src="/${grand ? o.mini.replace('minifond', 'neofond') : o.mini}" alt=""></div>`;
+const titre = (o) => `<div class="tt ${o.rarete}" style="--n:${Math.max(9, Math.max(...o.nom.split(' ').map((m) => m.length)))}">${esc(o.nom)}</div>`;
+
+function vis(o, t) {
+    switch (etat.rayon) {
+        case 'cadres': return cadre(o.id, t);
+        case 'bombes': return bombe(o.id, t * .72);
+        case 'bateaux': return bateau(o, t * 1.55);
+        case 'fonds': return fond(o);
+        default: return titre(o);
+    }
+}
+// L'essayage : un cadre ou un titre se juge porté, sur soi.
+function titreEssaye(o) {
+    const p = etat.rayon === 'titres' && o.slot === 'prefixe' ? `<em>${esc(o.nom)}</em>` : esc(TITRE_NOM[etat.porte.prefixe] || '');
+    const s = etat.rayon === 'titres' && o.slot === 'suffixe' ? `<em>${esc(o.nom)}</em>` : esc(TITRE_NOM[etat.porte.suffixe] || '');
+    return [p, s].filter(Boolean).join(' ');
+}
+function scene(o, t) {
+    const qui = `<div class="qui"><b>${esc(etat.pseudo)}</b><i>${titreEssaye(o)}</i></div>`;
+    switch (etat.rayon) {
+        case 'cadres': return `<div class="essai">${cadre(o.id, t)}${qui}</div>`;
+        case 'titres': return `<div class="essai">${cadre(etat.porte.cadre, t * .72)}${qui}</div>`;
+        case 'bombes': return bombe(o.id, t * .8, true);
+        case 'bateaux': return bateau(o, t * 2);
+        default: return fond(o, true);
+    }
+}
+function bouton(o, cls = 'acheter') {
+    if (possede(o)) return `<button class="${cls} achete" disabled><span>Acquis</span></button>`;
+    if (etat.rubis >= o.prix) return `<button class="${cls}" data-acheter="${o.id}"><span>Acheter</span></button>`;
+    return `<button class="${cls}" disabled><span>Il manque ${rb(o.prix - etat.rubis)}</span></button>`;
+}
+const tampon = (o, k = '済') => etat.flash === cle() + ':' + o.id ? `<div class="tampon">${k}</div>` : '';
+const seg = () => etat.rayon !== 'titres' ? '' :
+    `<div class="seg"><button data-slot="prefixe" class="${etat.slot === 'prefixe' ? 'on' : ''}">Préfixe</button><button data-slot="suffixe" class="${etat.slot === 'suffixe' ? 'on' : ''}">Suffixe</button></div>`;
+const sty = (o) => `--rc:${coul(o.rarete)}`;
+
+// ════════════════════════════════════════════════════════════════
+// COMMUN AUX QUATRE CONCEPTS
+// ════════════════════════════════════════════════════════════════
+etat.essai = {}; etat.fiche = null;
+const listeDe = (r) => LISTES[r];
+const trouver = (r, id) => listeDe(r).find((x) => x.id === id) || (r === 'bateaux' || r === 'bombes' ? C.objetCosmetique(r, id) : null);
+const possedeR = (r, o) => (!!o.gratuit && !o.prix) || etat.possede.has(r + ':' + o.id);
+function visR(r, o, t, grand) { const s = etat.rayon; etat.rayon = r; const h = r === 'fonds' ? fond(o, grand) : vis(o, t); etat.rayon = s; return h; }
+function boutonR(r, o, cls = 'acheter') {
+    if (possedeR(r, o)) return `<button class="${cls} achete" disabled>Acquis</button>`;
+    if (etat.rubis >= o.prix) return `<button class="${cls}" data-acheter="${r}:${o.id}">Acheter</button>`;
+    return `<button class="${cls}" disabled>Il manque ${rb(o.prix - etat.rubis)}</button>`;
+}
+const pad = (n) => String(n).padStart(2, '0');
+const onglets = (f) => RAYONS.map((r) => `<button data-rayon="${r.id}" class="${r.id === etat.rayon ? 'on' : ''}">${f ? f(r) : r.nom}</button>`).join('');
+const soldeH = () => `<div class="solde">${rb(etat.rubis)}</div>`;
+const TEINTE = { titres: '#f6dcd2', cadres: '#dde3f0', fonds: '#fbf8f1', bombes: '#ece4d6', bateaux: '#d9e9ef' };
+
+// ── K · VESTIAIRE ──
+const cleEssai = (r, o) => r === 'titres' ? 'titres-' + o.slot : r;
+function cabine() {
+    const e = etat.essai;
+    const cad = e.cadres !== undefined ? e.cadres : etat.porte.cadre;
+    const p = e['titres-prefixe'] || etat.porte.prefixe, s = e['titres-suffixe'] || etat.porte.suffixe;
+    const f = e.fonds ? trouver('fonds', e.fonds) : null;
+    const bt = trouver('bateaux', e.bateaux || 'sunny');
+    return `<div class="profil${f ? ' avec-fond' : ''}">${f ? `<img class="pf-fond" src="/${f.mini.replace('minifond', 'neofond')}" alt="">` : ''}
+        <div class="pf-haut">${cadre(cad, 190)}<b>${esc(etat.pseudo)}</b><i>${[TITRE_NOM[p], TITRE_NOM[s]].filter(Boolean).map(esc).join(' ')}</i></div>
+        <div class="pf-bas"><div class="socle">${bombe(e.bombes || 'classique', 58)}</div><div class="socle large">${bateau(bt, 120)}</div></div></div>`;
+}
+function panier() {
+    const l = Object.entries(etat.essai).map(([k, id]) => { const r = k.startsWith('titres') ? 'titres' : k; const o = trouver(r, id); return o && !possedeR(r, o) ? { k, r, o } : null; }).filter(Boolean);
+    const tot = l.reduce((s, x) => s + x.o.prix, 0);
+    if (!l.length) return `<button class="acheter vide" disabled>Essaie, puis achète</button>`;
+    return `<div class="puces">${l.map((x) => `<span class="puce">${esc(x.o.nom)}<button data-retirer="${x.k}" aria-label="Retirer">×</button></span>`).join('')}</div>
+        ${etat.rubis >= tot ? `<button class="acheter" data-tout>Acheter ${rb(tot)}</button>` : `<button class="acheter" disabled>Il manque ${rb(tot - etat.rubis)}</button>`}`;
+}
+
+// ── L · AFFICHES ──
+function affiche(x, i, n) {
+    const r = etat.rayon, f = r === 'fonds';
+    return `<section class="affiche${f ? ' fond' : ''}" data-n="${i}">
+        ${f ? `<img class="plein" src="/${x.mini.replace('minifond', 'neofond')}" alt="" loading="lazy">` : `<div class="objet">${visR(r, x, 300)}</div>`}
+        <div class="num">${pad(i + 1)} / ${pad(n)}</div>
+        <h2>${esc(x.nom)}</h2>
+        <div class="achat"><span class="prix">${rb(x.prix)}</span>${boutonR(r, x)}</div></section>`;
+}
+
+// ── M · SÉLECTION ──
+// La vitrine du jour : choisie à la main ici, elle tournerait chaque nuit en vrai.
+const SELECTION = [['cadres', 'divin', 'g'], ['fonds', 'a-lavis', 'l'], ['bombes', 'lune', ''], ['titres', 'empereur', ''],
+    ['bateaux', 'merry', 'l'], ['cadres', 'sakura', ''], ['bombes', 'givre', ''], ['fonds', 'a-naruto', 'l'], ['titres', 'celeste', ''], ['cadres', 'flamme', '']];
+function bloc(r, x, taille, une) {
+    const own = possedeR(r, x);
+    return `<button class="bloc ${taille}${r === 'fonds' ? ' f' : ''}" data-fiche="${r}:${x.id}" style="--teinte:${TEINTE[r]}">
+        ${une ? '<span class="une">À la une</span>' : ''}
+        <div class="v">${visR(r, x, taille === 'g' ? 250 : 110, taille === 'l')}${own ? '<span class="sceau">済</span>' : ''}</div>
+        <div class="pied"><b>${esc(x.nom)}</b>${own ? '<span class="acq">済</span>' : rb(x.prix)}</div></button>`;
+}
+function chrono() {
+    const m = new Date(); m.setHours(24, 0, 0, 0);
+    const s = Math.max(0, Math.floor((m - Date.now()) / 1000));
+    return `${Math.floor(s / 3600)} h ${pad(Math.floor(s / 60) % 60)} min ${pad(s % 60)} s`;
+}
+function fiche() {
+    if (!etat.fiche) return '';
+    const [r, id] = etat.fiche.split(':'), o = trouver(r, id);
+    let vue;
+    if (r === 'cadres') vue = `<div class="essai">${cadre(o.id, 190)}<div class="qui"><b>${esc(etat.pseudo)}</b></div></div>`;
+    else if (r === 'titres') vue = `<div class="essai">${cadre(etat.porte.cadre, 130)}<div class="qui"><b>${esc(etat.pseudo)}</b><i>${o.slot === 'prefixe' ? `<em>${esc(o.nom)}</em> ${esc(TITRE_NOM[etat.porte.suffixe] || '')}` : `${esc(TITRE_NOM[etat.porte.prefixe] || '')} <em>${esc(o.nom)}</em>`}</i></div></div>`;
+    else if (r === 'bombes') vue = bombe(o.id, 150, true);
+    else vue = visR(r, o, 170, true);
+    return `<div class="voile" data-fermer><div class="fiche" style="--teinte:${TEINTE[r]}"><button class="fermer" data-fermer aria-label="Fermer">×</button>
+        <div class="scene">${vue}</div>
+        <div class="droite"><h3>${esc(o.nom)}</h3><div class="prix">${rb(o.prix)}</div>${boutonR(r, o)}</div></div></div>`;
+}
+
+// ── N · INDEX ──
+let suivi = { x: 0, y: 0, cx: 0, cy: 0, id: null, boucle: 0 };
+
+const PISTES_K = [['K', 'Vestiaire'], ['L', 'Affiches'], ['M', 'Sélection'], ['N', 'Index']];
+const PAGES = {
+    K: () => `<div class="sK">
+        <section class="cabine"><div class="marque"><i>店</i>Boutique</div>${cabine()}<div class="panier">${panier()}</div></section>
+        <section class="rayon"><div class="haut">${soldeH()}</div>
+          <nav>${onglets((r) => `<i>${r.k}</i><span>${r.nom}</span>`)}</nav>${seg()}
+          <div class="grille${larges() ? ' larges' : ''}">${liste().map((x) => {
+              const on = etat.essai[cleEssai(etat.rayon, x)] === x.id;
+              return `<button class="tuile${on ? ' essaye' : ''}" data-essai="${x.id}"><div class="v">${visR(etat.rayon, x, 70)}</div>
+                <div class="p">${possedeR(etat.rayon, x) ? '<span class="acq">済 Acquis</span>' : rb(x.prix)}</div></button>`; }).join('')}</div>
+        </section></div>`,
+    L: () => `<div class="sL${etat.rayon === 'fonds' ? ' sur-fond' : ''}">
+        <header class="nav-f"><div class="marque"><i>店</i>Boutique</div><div><nav>${onglets()}</nav>${seg()}</div>${soldeH()}</header>
+        <div class="points">${liste().map((x, i) => `<button data-aller="${i}" aria-label="${esc(x.nom)}"></button>`).join('')}</div>
+        <main class="defile">${liste().map((x, i, l) => affiche(x, i, l.length)).join('')}</main></div>`,
+    M: () => `<div class="sM"><div class="enveloppe">
+        <header class="tete"><div class="marque"><i>店</i>Boutique</div>${soldeH()}</header>
+        <div class="titre"><h1>La sélection</h1><div class="chrono" data-chrono>${chrono()}</div></div>
+        <div class="bento">${SELECTION.map(([r, id, t], i) => { const o = trouver(r, id); return o ? bloc(r, o, t, i === 0) : ''; }).join('')}</div>
+        <section class="tous"><div class="t"><h2>Tout le catalogue</h2><nav>${onglets()}</nav></div>${seg()}
+          <div class="rangee${larges() ? ' larges' : ''}">${liste().map((x) => bloc(etat.rayon, x, '')).join('')}</div></section>
+        </div>${fiche()}</div>`,
+    N: () => `<div class="sN"><div class="enveloppe">
+        <header class="tete"><h1>Boutique</h1><div class="d">${soldeH()}<nav>${onglets()}</nav></div></header>${seg()}
+        <div class="liste">${liste().map((x, i) => `<div class="ligne" data-survol="${x.id}">
+            <span class="n">${pad(i + 1)}</span><span class="mini">${visR(etat.rayon, x, 46)}</span>
+            <h2>${esc(x.nom)}</h2>${possedeR(etat.rayon, x) ? '<span class="acq">済</span><span></span>' : `<span class="prix">${rb(x.prix)}</span><span class="action">${boutonR(etat.rayon, x)}</span>`}</div>`).join('')}</div>
+        </div><div class="suiveur" data-suiveur></div></div>`,
+};
+
+const racine = document.getElementById('scene');
+etat.piste = (location.hash.match(/^#([K-N])$/) || [])[1] || 'K';
+let observateur = null;
+function rendre(garder) {
+    const sc = garder && racine.querySelector('.sM,.sN,.sL .defile');
+    const haut = sc ? sc.scrollTop : 0;
+    document.getElementById('pistes').innerHTML = PISTES_K.map(([k, nom]) => `<button data-piste="${k}" class="${k === etat.piste ? 'on' : ''}"><b>${k}</b>${nom}</button>`).join('');
+    racine.innerHTML = PAGES[etat.piste]();
+    const sc2 = racine.querySelector('.sM,.sN,.sL .defile'); if (sc2 && garder) sc2.scrollTop = haut;
+    if (etat.piste === 'L') brancherAffiches();
+}
+function brancherAffiches() {
+    if (observateur) observateur.disconnect();
+    const def = racine.querySelector('.defile');
+    observateur = new IntersectionObserver((ents) => ents.forEach((en) => {
+        if (!en.isIntersecting) return;
+        en.target.classList.add('vue');
+        const n = +en.target.dataset.n;
+        racine.querySelectorAll('.points button').forEach((b, i) => b.classList.toggle('on', i === n));
+    }), { root: def, threshold: .55 });
+    def.querySelectorAll('.affiche').forEach((s) => observateur.observe(s));
+}
+function tamponner() {
+    const t = document.createElement('div'); t.className = 'tampon volant'; t.textContent = '済';
+    document.body.appendChild(t); setTimeout(() => t.remove(), 1900);
+}
+function payer(items) {
+    const tot = items.reduce((s, [, o]) => s + o.prix, 0);
+    if (etat.rubis < tot) return false;
+    const avant = etat.rubis; etat.rubis -= tot;
+    items.forEach(([r, o]) => etat.possede.add(r + ':' + o.id));
+    rendre(true); tamponner();
+    const t0 = performance.now();
+    const pas = (t) => { const k = Math.min(1, (t - t0) / 700), v = avant + (etat.rubis - avant) * (1 - Math.pow(1 - k, 3));
+        document.querySelectorAll('.solde .rb').forEach((el) => { el.lastChild.textContent = fmt(v); }); if (k < 1) requestAnimationFrame(pas); };
+    requestAnimationFrame(pas);
+    return true;
+}
+document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-piste],[data-rayon],[data-slot],[data-essai],[data-retirer],[data-tout],[data-acheter],[data-aller],[data-fiche],[data-fermer]');
+    if (!b || b.disabled) return;
+    if (b.dataset.piste) { etat.piste = b.dataset.piste; etat.fiche = null; history.replaceState(null, '', '#' + etat.piste); rendre(); }
+    else if (b.dataset.rayon) { etat.rayon = b.dataset.rayon; rendre(etat.piste === 'M'); }
+    else if (b.dataset.slot) { etat.slot = b.dataset.slot; rendre(etat.piste === 'M'); }
+    else if (b.dataset.essai) {
+        const o = liste().find((x) => x.id === b.dataset.essai), k = cleEssai(etat.rayon, o);
+        if (etat.essai[k] === o.id) delete etat.essai[k]; else etat.essai[k] = o.id;
+        rendre(true);
+    }
+    else if (b.dataset.retirer) { delete etat.essai[b.dataset.retirer]; rendre(true); }
+    else if (b.dataset.tout !== undefined) {
+        const items = Object.entries(etat.essai).map(([k, id]) => { const r = k.startsWith('titres') ? 'titres' : k; return [r, trouver(r, id)]; }).filter(([r, o]) => o && !possedeR(r, o));
+        payer(items);
+    }
+    else if (b.dataset.acheter) { const [r, id] = b.dataset.acheter.split(':'); payer([[r, trouver(r, id)]]); }
+    else if (b.dataset.aller) racine.querySelectorAll('.affiche')[+b.dataset.aller].scrollIntoView({ behavior: 'smooth' });
+    else if (b.dataset.fiche) { etat.fiche = b.dataset.fiche; rendre(true); }
+    else if (b.dataset.fermer !== undefined && (e.target === b || b.classList.contains('fermer'))) { etat.fiche = null; rendre(true); }
+});
+addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && etat.fiche) { etat.fiche = null; rendre(true); return; }
+    const k = 'KLMN'['1234'.indexOf(e.key)]; if (k) { etat.piste = k; etat.fiche = null; history.replaceState(null, '', '#' + k); rendre(); }
+});
+// L'objet qui suit la souris (Index) : il rattrape le curseur avec retard et penche selon la vitesse.
+addEventListener('mousemove', (e) => {
+    if (etat.piste !== 'N') return;
+    const s = racine.querySelector('[data-suiveur]'); if (!s) return;
+    suivi.x = e.clientX; suivi.y = e.clientY;
+    const l = e.target.closest('[data-survol]');
+    if (!l) { s.classList.remove('on'); suivi.id = null; return; }
+    if (suivi.id !== l.dataset.survol) {
+        suivi.id = l.dataset.survol; const o = liste().find((x) => x.id === suivi.id);
+        s.className = 'suiveur on' + (etat.rayon === 'fonds' ? ' large' : '');
+        s.innerHTML = visR(etat.rayon, o, 170, true);
+    }
+    if (!suivi.boucle) {
+        const pas = () => {
+            const sv = racine.querySelector('[data-suiveur]'); if (!sv || etat.piste !== 'N') { suivi.boucle = 0; return; }
+            const px = suivi.cx, w = sv.offsetWidth, h = sv.offsetHeight;
+            suivi.cx += (suivi.x - suivi.cx) * .14; suivi.cy += (suivi.y - suivi.cy) * .14;
+            const x = Math.min(innerWidth - w - 20, suivi.cx + 40), y = Math.max(20, Math.min(innerHeight - h - 20, suivi.cy - h / 2));
+            sv.style.transform = `translate(${x}px, ${y}px) rotate(${Math.max(-8, Math.min(8, (suivi.cx - px) * .4))}deg)`;
+            suivi.boucle = requestAnimationFrame(pas);
+        };
+        suivi.boucle = requestAnimationFrame(pas);
+    }
+});
+setInterval(() => { const c = racine.querySelector('[data-chrono]'); if (c) c.textContent = chrono(); }, 1000);
+rendre();
+</script>
+</body>
+</html>

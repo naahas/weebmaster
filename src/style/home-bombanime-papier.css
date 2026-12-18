@@ -67,7 +67,7 @@
 
 /* ── La bulle de réponse ── */
 .bp-slot { position: relative; width: 100%; height: calc(var(--fb) * 1.3 + 16px); margin-top: 20px; }
-.bp-bulle { position: absolute; left: calc(50% + var(--bx, 0px)); top: 0; z-index: 7; transform: translateX(-50%); white-space: normal; width: max-content; text-align: center; overflow-wrap: break-word; font-family: 'Dela Gothic One', sans-serif; font-size: var(--fb); line-height: 1.3; background: var(--carte); color: var(--encre); border: 3px solid var(--encre); padding: 2px 10px; border-radius: 14px; box-shadow: 3px 3px 0 var(--ombre); transition: filter .35s; animation: bp-bulle .42s cubic-bezier(.2,1.4,.4,1); }
+.bp-bulle { position: absolute; left: calc(50% + var(--bx, 0px)); top: 0; z-index: 7; transform: translateX(-50%); white-space: normal; width: max-content; text-align: center; overflow-wrap: break-word; font-family: 'Dela Gothic One', sans-serif; font-size: var(--fb); line-height: 1.3; background: var(--carte); color: var(--encre); border: 3px solid var(--encre); padding: 4px 12px; border-radius: 14px; box-shadow: 3px 3px 0 var(--ombre); transition: filter .35s; animation: bp-bulle .42s cubic-bezier(.2,1.4,.4,1); }
 .bp-bulle::before { content: ''; position: absolute; left: calc(50% - var(--bx, 0px)); top: -9px; width: 11px; height: 11px; background: inherit; border-left: 3px solid var(--encre); border-top: 3px solid var(--encre); transform: translateX(-50%) rotate(45deg); }
 .bp-bulle.frappe { background: var(--or); color: #111; }
 @keyframes bp-bulle { from { transform: translateX(-50%) translateY(-6px) scale(.7); opacity: 0; } }
@@ -165,8 +165,8 @@
 /* La bombe chauffe : orange puis rouge, et elle tremble — à peine. Le
    tremblement passe par `translate` pour ne pas écraser le centrage. */
 .bp-halo { position: absolute; inset: 22%; border-radius: 50%; opacity: 0; background: radial-gradient(circle, var(--h, #f28c28) 0, transparent 70%); transition: opacity .3s; }
-.bp-bombe.chaud { --bombe: #a4561a; --carte: #f7cf9b; --h: #f28c28; animation: bp-tremA .34s ease-in-out infinite; }
-.bp-bombe.critique { --bombe: #ad1f19; --carte: #f6a090; --h: #e0301e; animation: bp-tremB .12s linear infinite; }
+.bp-bombe.chaud { --bombe: #a4561a; --carte: #f7cf9b; --h: var(--ch, #f28c28); animation: bp-tremA .34s ease-in-out infinite; }
+.bp-bombe.critique { --bombe: #ad1f19; --carte: #f6a090; --h: var(--cr, #e0301e); animation: bp-tremB .12s linear infinite; }
 .bp-bombe.chaud .bp-halo { opacity: .35; animation: bp-halo 1.2s ease-in-out infinite; }
 .bp-bombe.critique .bp-halo { opacity: .6; animation: bp-halo .45s ease-in-out infinite; }
 @keyframes bp-halo { 50% { transform: scale(1.25); opacity: .25; } }

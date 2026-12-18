@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="fr">
+<!-- ════════════════════════════════════════════════════════════
+     💣 BANC DES PEAUX DE BOMBE
+     ════════════════════════════════════════════════════════════
+     Le reproche d'Adem (16 dec. 2026) : les peaux actuelles font
+     « jouet / brouillon », sauf la Classique, « simple et efficace ».
+
+     LE DIAGNOSTIC, en trois points — ils expliquent les trois peaux
+     montrees du doigt (Daruma, Sakura, Givre) :
+
+     1. CE SONT DES DECALQUES. Un visage, une fleur : un DESSIN pose sur
+        une boule, c'est exactement la facon dont on decore un jouet.
+     2. LES VALEURS SONT PASTEL. `#ff9cbf` et `#9fdcf5` sont clairs et
+        peu satures — a cote d'une Classique presque noire, ca se lit
+        comme du plastique.
+     3. LE MOTIF IGNORE LA SPHERE. Des formes plates sur un disque plat.
+        La Classique tient justement parce que sa SILHOUETTE porte tout.
+
+     LA REGLE QU'ON EN TIRE : une peau doit dire DE QUOI LA BOMBE EST
+     FAITE, pas ce qu'on a peint dessus. De la matiere, pas un autocollant.
+     Et la lumiere doit obeir a la sphere — d'ou le dégradé radial decale
+     en haut a gauche sur chacune, qui vient sous le reflet d'encre que
+     le SVG dessine deja au meme endroit.
+
+     ⚠️ LE BALISAGE EST CELUI DU JEU, AU CARACTERE PRES : meme fonction
+     `bombe()` que `boutique.html`, meme `cosmetiques.css` charge. Ce qui
+     est retenu ici se recopie tel quel, sans etre redessine.
+     Les peaux candidates vivent dans le bloc « LES CANDIDATES » ci-dessous :
+     c'est ce bloc-la qui part dans `cosmetiques.css`.
+     ════════════════════════════════════════════════════════════ -->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Banc des bombes — ShonenMaster</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;600;700&family=Shippori+Mincho:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cosmetiques.css">
+<script src="/cosmetiques.js"></script>
+<style>
+:root { --papier: #ece3d1; --carte: #f7f1e4; --encre: #141210; --doux: #8b8276; --or: #c9a24a; --rouge: #c8102e;
+        --choc: 'Bebas Neue', sans-serif; --texte: 'Rajdhani', sans-serif; --jp: 'Shippori Mincho', serif; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--papier); color: var(--encre); font: 600 15px/1.5 var(--texte);
+       background-image: radial-gradient(#2a1c1012 1px, transparent 1px); background-size: 4px 4px;
+       padding: 0 0 80px; }
+
+/* ── L'en-tete ── */
+.tete { padding: 26px 32px 18px; border-bottom: 3px solid var(--encre); background: var(--carte); }
+.tete h1 { font: 400 42px/1 var(--choc); letter-spacing: .02em; }
+.tete h1 em { font-style: normal; color: var(--rouge); }
+.tete p { max-width: 74ch; margin-top: 8px; color: #3a332b; }
+.tete p b { color: var(--encre); }
+
+/* ── La barre de reglages, collante ── */
+.barre { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 22px;
+         padding: 12px 32px; background: #f7f1e4f2; backdrop-filter: blur(6px); border-bottom: 2px solid var(--encre); }
+.barre .gr { display: flex; align-items: center; gap: 9px; }
+.barre label { font: 700 10.5px/1 var(--texte); letter-spacing: .16em; text-transform: uppercase; color: var(--doux); }
+.barre button { font: 700 12px/1 var(--texte); letter-spacing: .08em; text-transform: uppercase; cursor: pointer;
+                padding: 7px 13px; border: 2px solid var(--encre); border-radius: 4px; background: #fff; color: var(--encre); }
+.barre button:hover { background: #fff3cf; }
+.barre button.on { background: var(--encre); color: var(--carte); }
+.barre input[type=range] { width: 160px; accent-color: var(--rouge); }
+.barre .val { font: 400 20px/1 var(--choc); min-width: 52px; }
+
+/* ── Les sections ── */
+section { padding: 34px 32px 6px; }
+section > h2 { display: flex; align-items: baseline; gap: 12px; font: 400 29px/1 var(--choc); letter-spacing: .02em;
+               padding-bottom: 7px; border-bottom: 2px solid var(--encre); }
+section > h2 span { font: 600 13px/1 var(--texte); letter-spacing: .04em; text-transform: none; color: var(--doux); }
+
+/* ── La grille des fiches ── */
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 18px; margin-top: 20px; }
+.fiche { display: flex; flex-direction: column; background: var(--carte); border: 2px solid var(--encre); border-radius: 6px;
+         box-shadow: 5px 5px 0 #14121018; overflow: hidden; }
+.fiche .scene { display: grid; place-items: center; padding: 24px 0 18px; min-height: 210px;
+                background: radial-gradient(circle at 50% 42%, #fffdf7 0%, #e8dfcc 100%); border-bottom: 2px solid var(--encre); }
+.fiche .bas { padding: 11px 14px 13px; }
+.fiche .nom { font: 400 25px/1 var(--choc); letter-spacing: .03em; }
+.fiche .rar { font: 700 9.5px/1 var(--texte); letter-spacing: .18em; text-transform: uppercase; }
+.fiche .desc { margin-top: 5px; font-size: 13.5px; color: #4a4239; min-height: 2.6em; }
+/* La bande des tailles : la meme peau au format boutique et au format partie. */
+.fiche .tailles { display: flex; align-items: flex-end; gap: 16px; padding: 10px 14px 12px; border-top: 2px dashed #14121033; }
+.fiche .tailles .c { display: grid; justify-items: center; gap: 5px; }
+.fiche .tailles em { font: 700 9px/1 var(--texte); font-style: normal; letter-spacing: .13em; text-transform: uppercase; color: var(--doux); }
+
+.r-commun { color: var(--doux); } .r-rare { color: #2f7fd0; } .r-epique { color: #8f5bff; }
+.r-legendaire { color: #d08a12; } .r-mythique { color: var(--rouge); }
+
+/* La note sous une fiche de l'etat des lieux : POURQUOI elle fait jouet. */
+.verdict { padding: 9px 14px 11px; border-top: 2px solid var(--encre); background: #f3e4e4; font-size: 13px; color: #6b2730; }
+.verdict.ok { background: #e8f0e2; color: #3c5a2c; }
+.verdict b { letter-spacing: .04em; }
+
+/* ════════════════════════════════════════════════════════════
+   LA SILHOUETTE — recopiee de `boutique.html` SANS UNE MODIFICATION.
+   Si elle diverge, le banc ne montre plus ce que la boutique rendra.
+   ════════════════════════════════════════════════════════════ */
+.bb { --t: 96px; --encre-b: #111; --ombre-b: #111; --reflet: #f2ece0; --corde: #c9a46a; --fl1: #f2b42c; --fl2: #c8102e; --bombe: #111; --h: #f28c28;
+    position: relative; width: var(--t); height: calc(var(--t) * 1.418); flex: none; }
+.bb svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bb .b-col { fill: var(--bombe); stroke: var(--encre-b); stroke-width: 3; transition: fill .35s; }
+.bb .b-ombre { fill: var(--ombre-b); }
+.bb .b-cercle { fill: none; stroke: var(--encre-b); stroke-width: 3.2; }
+.bb .b-reflet { fill: none; stroke: var(--reflet); stroke-width: 5; stroke-linecap: round; }
+.bb .b-point { fill: var(--reflet); }
+.bb .m1 { fill: none; stroke: var(--encre-b); stroke-width: 10; stroke-linecap: round; }
+.bb .m2 { fill: none; stroke: var(--corde); stroke-width: 5.6; stroke-linecap: round; }
+.bb .m3 { fill: none; stroke: var(--encre-b); stroke-width: 5.6; stroke-dasharray: 2 3.4; opacity: .5; }
+.bb .fl1 { fill: var(--fl1); stroke: var(--encre-b); stroke-width: 2.2; stroke-linejoin: round; }
+.bb .fl2 { fill: var(--fl2); }
+.bb .fl-in { animation: bFlamme .14s infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes bFlamme { to { transform: scale(1.3) rotate(18deg); } }
+.bb .coeur { position: absolute; left: 15.4545%; top: 44.8718%; width: 69.0909%; height: 48.7179%; }
+.bb .corps { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; transition: background-color .35s; }  /* le fond vient de .cz-peau (cosmetiques.css) : le redire ici ecrasait les facettes du Rubis, de l Obsidienne et du Lingot */
+.bb .deco { position: absolute; inset: 0; }
+.bb .halo { position: absolute; inset: -23.7%; border-radius: 50%; opacity: 0; background: radial-gradient(circle, var(--h) 0, transparent 70%); transition: opacity .3s; }
+.bb.chaud { --h: var(--ch, #f28c28); --h1: var(--ch1, #ffe39a); --h3: var(--ch3, #5a0904); animation: bTremA .34s ease-in-out infinite; }
+.bb.critique { --h: var(--cr, #e0301e); --h1: var(--cr1, #ffe39a); --h3: var(--cr3, #5a0904); animation: bTremB .12s linear infinite; }
+/* 🔥 Le corps se teinte DANS LES COULEURS DE LA PEAU (`c.ch` / `c.cr`) — le meme
+   voile que le jeu (cosmetiques.css) et la boutique. Sans elles : orange puis rouge. */
+/* Un voile qui COUVRE, comme le corps entier de la Classique change : la couleur
+   d etat tient de 28 % a 70 % du rayon, le motif ne transparait plus qu a peine. */
+/* 🎨 Le voile passe SOUS le motif (18 dec. 2026) : grain, veines, trame et
+   bulles restent visibles en chauffant, et ceux qui sont en `screen` / `overlay`
+   prennent la couleur d'etat au lieu de la garder. Seuls les motifs portes par le
+   fond du disque lui-meme (facettes, degrade de l'Or) passent dessous. */
+.bb .corps .deco { z-index: 1; }
+.bb .corps::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0; z-index: 0;
+    background: radial-gradient(circle at 38% 34%, var(--h1, #ffe39a) 0, var(--h, #f28c28) 28%, var(--h, #f28c28) 70%, var(--h3, #5a0904) 100%); transition: opacity .35s; }
+.bb.chaud .corps::after { opacity: .84; }
+.bb.critique .corps::after { opacity: .97; animation: bRougeoie .3s ease-in-out infinite alternate; }
+@keyframes bRougeoie { to { opacity: .8; } }
+.b-classique .corps::after { display: none; }
+.b-classique.chaud { --bombe: #a4561a; } .b-classique.critique { --bombe: #ad1f19; }
+.bb.chaud .halo { opacity: .35; animation: bHalo 1.2s ease-in-out infinite; }
+.bb.critique .halo { opacity: .6; animation: bHalo .45s ease-in-out infinite; }
+@keyframes bHalo { 50% { transform: scale(1.25); opacity: .25; } }
+@keyframes bTremA { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: -.6px .4px; rotate: -.5deg; } 75% { translate: .6px -.4px; rotate: .5deg; } }
+@keyframes bTremB { 0%, 100% { translate: 0 0; } 25% { translate: -1.3px .7px; } 50% { translate: 1px -1px; } 75% { translate: -.7px -.6px; } }
+
+/* Les teintes de chauffe des peaux DEJA EN JEU (boutique.html, l. 766-772). */
+.b-lune   { --ch: #8f5bff; --cr: #ffd700; } .b-lave { --ch: #ff6a14; --cr: #ffd23c; }
+.b-neon   { --ch: #ff2bd6; --cr: #27f3ff; } .b-or   { --ch: #ffc93a; --cr: #ff9a1f; }
+.b-daruma { --ch: #ffb02a; --cr: #ffd23c; } .b-givre { --ch: #3fb6ff; --cr: #18d4ff; }
+.b-sakura { --ch: #ff4f9a; --cr: #ff1a5e; }
+
+/* ════════════════════════════════════════════════════════════
+   💎 LES CANDIDATES — C'EST CE BLOC QUI PART DANS `cosmetiques.css`
+   ════════════════════════════════════════════════════════════
+   Chacune suit la meme regle : un dégradé radial centre sur 32 % / 26 %
+   fait la sphere (il tombe sous le reflet d'encre du SVG), et `.deco`
+   ne porte QUE de la matiere — grain, poussiere, facettes, fibres.
+   Aucune ne dessine quoi que ce soit de figuratif.
+   ════════════════════════════════════════════════════════════ */
+
+/* ── FONTE ── la Classique, mais fondue. Grain de moulage, et une lumiere
+   FROIDE renvoyee en bas a droite : c'est elle qui dit le metal. */
+.cz-peau.peau-fonte { background:
+    radial-gradient(circle at 33% 27%, #767c84 0%, #4a5058 24%, #2e3338 54%, #1a1d21 82%, #111315 100%); }
+.cz-peau.peau-fonte .deco { background:
+    radial-gradient(circle at 74% 82%, #b9c6d436 0%, transparent 36%),
+    repeating-linear-gradient(68deg, #ffffff0a 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-24deg, #00000016 0 1px, transparent 1px 4px); }
+
+/* ── LAQUE ── urushi : un rouge tres sombre sous le vernis, et la poussiere
+   d'or du maki-e. ⚠️ Dix grains, pas un motif : des qu'ils s'alignent, ca
+   redevient un dessin. Leurs tailles different exprès. */
+.cz-peau.peau-laque { background:
+    radial-gradient(circle at 31% 25%, #93283a 0%, #5e1220 28%, #330712 60%, #1a0409 86%, #120307 100%); }
+.cz-peau.peau-laque .deco { background:
+    radial-gradient(1.7px 1.7px at 62% 37%, #efd085 56%, transparent 60%),
+    radial-gradient(1.2px 1.2px at 37% 62%, #dcb55e 56%, transparent 60%),
+    radial-gradient(2px 2px at 73% 67%, #f3d998 56%, transparent 60%),
+    radial-gradient(1.1px 1.1px at 47% 28%, #cfa96a 56%, transparent 60%),
+    radial-gradient(1.5px 1.5px at 25% 48%, #e7c87a 56%, transparent 60%),
+    radial-gradient(1px 1px at 57% 79%, #d4ab54 56%, transparent 60%),
+    radial-gradient(1.4px 1.4px at 80% 45%, #efd085 56%, transparent 60%),
+    radial-gradient(1.1px 1.1px at 32% 34%, #d4ab54 56%, transparent 60%),
+    radial-gradient(1.6px 1.6px at 66% 22%, #e7c87a 56%, transparent 60%),
+    radial-gradient(1.2px 1.2px at 44% 50%, #dcb55e 56%, transparent 60%); }
+
+/* ── OBSIDIENNE ── verre volcanique : des FACETTES, donc un dégradé conique
+   a paliers durs, et un lustre violet pose en `screen` par-dessus. */
+.cz-peau.peau-obsidienne { background:
+    conic-gradient(from 198deg at 40% 31%,
+        #2b2239 0 11%, #141020 11% 26%, #352a49 26% 38%, #0d0916 38% 54%,
+        #251d35 54% 67%, #100c1c 67% 80%, #2f2544 80% 91%, #17121f 91%); }
+.cz-peau.peau-obsidienne .deco { background:
+    radial-gradient(circle at 34% 25%, #c3a7ff 0%, #7a5bc4 12%, transparent 32%),
+    radial-gradient(circle at 76% 79%, #6845b0 0%, transparent 38%);
+    mix-blend-mode: screen; opacity: .5; }
+
+/* ── BRONZE ── patine. ⚠️ LES CREUX DE MARTEAU ONT ETE ESSAYES ET RETIRES :
+   une tuile reguliere de 23 % sortait en POIS BLANCS sur la boule — c'est-a-dire
+   exactement le decalque qu'on reproche a Sakura, en moins figuratif. Le
+   vert-de-gris est donc MOUCHETE (quatre taches de tailles differentes, toutes
+   dans le bas, la ou l'eau stagnerait) et le metal est juste BRUNI : deux
+   series de rayures fines, croisees, qu'on ne lit pas une a une. */
+.cz-peau.peau-bronze { background:
+    radial-gradient(circle at 32% 26%, #f0c885 0%, #c08f42 26%, #87601f 58%, #513411 86%, #3a2409 100%); }
+.cz-peau.peau-bronze .deco { background:
+    radial-gradient(circle at 68% 79%, #4f8f7566 0%, transparent 30%),
+    radial-gradient(circle at 26% 76%, #3d7a6052 0%, transparent 24%),
+    radial-gradient(circle at 51% 89%, #5a9c8048 0%, transparent 22%),
+    radial-gradient(circle at 83% 59%, #43806644 0%, transparent 17%),
+    repeating-linear-gradient(26deg, #ffffff0d 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-62deg, #00000016 0 1px, transparent 1px 6px); }
+
+/* ── PAPIER ── la matiere du site lui-meme. Des fibres dans les deux sens et
+   UN PLI, dont le bord eclaire est du cote de la lumiere. */
+.cz-peau.peau-papier { background:
+    radial-gradient(circle at 33% 26%, #f0dfb8 0%, #ddc694 26%, #bfa26e 58%, #9c7f50 86%, #86693f 100%); }
+.cz-peau.peau-papier .deco { background:
+    linear-gradient(102deg, transparent 46.8%, #6b4f2a38 47.4%, #fff6dd70 48.2%, transparent 49%),
+    repeating-linear-gradient(79deg, #0000000c 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-13deg, #ffffff1a 0 1px, transparent 1px 3px); }
+
+/* ── ACIER BLEUI ── trempe. ⚠️ Les couleurs de revenu courent EN BANDES sur
+   l'acier chauffe (violet, puis paille, puis cyan), elles ne tournent pas
+   autour d'un centre : un dégradé conique les etalait si egalement qu'il n'en
+   restait rien et la bombe sortait en bleu plastique. Une bande diagonale, et
+   un bleu de base DESCENDU d'un cran pour qu'on soit sur du metal. `overlay`
+   pour qu'elles prennent la lumiere de la sphere au lieu de se poser dessus. */
+.cz-peau.peau-acier { background:
+    radial-gradient(circle at 31% 25%, #7d9fc4 0%, #3c5c86 22%, #1c3353 52%, #0f1d31 82%, #09131f 100%); }
+.cz-peau.peau-acier .deco { background:
+    linear-gradient(118deg, transparent 17%, #8257d980 30%, #d8a44a72 43%, #3fd2c86e 55%, transparent 69%),
+    radial-gradient(circle at 71% 75%, #d8a44a4d 0%, transparent 34%);
+    mix-blend-mode: overlay; }
+
+/* Les teintes de chauffe des candidates (le bloc jumeau, pour boutique.html). */
+.b-fonte      { --ch: #f28c28; --cr: #e0301e; }
+.b-laque      { --ch: #ffb02a; --cr: #e9c268; }
+.b-obsidienne { --ch: #9d7fe8; --cr: #c3a7ff; }
+.b-bronze     { --ch: #ffc24a; --cr: #4f8f75; }
+.b-papier     { --ch: #e08a2c; --cr: #c8402a; }
+.b-acier      { --ch: #d8a44a; --cr: #8257d9; }
+
+/* ════════════════════════════════════════════════════════════
+   🧪 LA SECONDE SERIE (18 dec. 2026) — dix de plus, MEME REGLE.
+   Une sphere eclairee en haut a gauche, et une matiere. Ce qui les
+   separe les unes des autres est la FAMILLE de matiere : pierre,
+   metal, bois, resine, gemme, composite — pas le motif.
+   ════════════════════════════════════════════════════════════ */
+
+/* ── NOYER ── du bois tourne : les cernes sont des ellipses decentrees, donc
+   des arcs qui traversent la boule, jamais des ronds concentriques (= cible). */
+.cz-peau.peau-noyer { background:
+    radial-gradient(circle at 32% 26%, #c08a58 0%, #8a5630 24%, #5a3318 56%, #361d0c 86%, #26140a 100%); }
+.cz-peau.peau-noyer .deco { background:
+    repeating-radial-gradient(ellipse 150% 70% at 8% 112%, #00000030 0 1px, transparent 1px 3.5px, #ffd9a812 3.5px 4.5px, transparent 4.5px 7px);
+    mix-blend-mode: multiply; }
+
+/* ── CARBONE ── la fibre tissee. Deux trames a 45°, fines, et UN SEUL lustre
+   large : c'est le lustre qui fait lire « vernis », la trame seule ferait tissu. */
+.cz-peau.peau-carbone { background:
+    radial-gradient(circle at 32% 26%, #4a4e55 0%, #24272b 34%, #131416 70%, #0a0b0c 100%); }
+.cz-peau.peau-carbone .deco { background:
+    linear-gradient(135deg, transparent 28%, #ffffff1c 44%, transparent 60%),
+    repeating-linear-gradient(45deg, #ffffff0f 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(-45deg, #00000052 0 2px, transparent 2px 4px); }
+
+/* ── CUIVRE ── tourne au tour : des sillons CONCENTRIQUES tres fins. Ici le
+   concentrique est juste — c'est la trace de l'outil, pas un dessin. */
+.cz-peau.peau-cuivre { background:
+    radial-gradient(circle at 32% 26%, #ffd2b0 0%, #e58450 20%, #ad4f25 50%, #6e2c12 80%, #4a1b0a 100%); }
+.cz-peau.peau-cuivre .deco { background:
+    radial-gradient(circle at 72% 78%, #ffb38a33 0%, transparent 34%),
+    repeating-radial-gradient(circle at 50% 50%, #ffffff12 0 .6px, transparent .6px 2.4px); }
+
+/* ── MARBRE ── Nero Marquina : UNE veine blanche et sa fourche, rien d'autre.
+   ⚠️ Trois veines ou plus, et ca devient un craquele — donc un dessin. */
+.cz-peau.peau-marbre { background:
+    radial-gradient(circle at 32% 26%, #55555c 0%, #2c2c31 28%, #18181b 60%, #0b0b0d 100%); }
+.cz-peau.peau-marbre .deco { background:
+    linear-gradient(128deg, transparent 43.6%, #ece6da55 44.4%, #fffdf6d0 45%, #ece6da55 45.6%, transparent 46.6%),
+    linear-gradient(34deg, transparent 60.5%, #d8d2c64d 61.1%, transparent 61.8%),
+    radial-gradient(ellipse 50% 30% at 66% 40%, #ffffff0d 0%, transparent 70%); }
+
+/* ── JADE ── pierre translucide : une lueur INTERIEURE en bas (la lumiere
+   traverse), et des nuages plus clairs, flous, sans contour. */
+.cz-peau.peau-jade { background:
+    radial-gradient(circle at 32% 26%, #8edcb0 0%, #34a06e 22%, #16704a 54%, #0a442b 84%, #062a1b 100%); }
+.cz-peau.peau-jade .deco { background:
+    radial-gradient(circle at 66% 74%, #9cf0c45c 0%, transparent 38%),
+    radial-gradient(ellipse 46% 16% at 56% 58%, #e4fbee40 0%, transparent 70%),
+    radial-gradient(ellipse 34% 12% at 36% 70%, #02281633 0%, transparent 70%);
+    mix-blend-mode: screen; }
+
+/* ── METEORITE ── fer-nickel grave a l'acide : le reseau de Widmanstatten,
+   trois trames croisees a 60°. On lit « metal etrange », pas « grille ». */
+.cz-peau.peau-meteorite { background:
+    radial-gradient(circle at 32% 26%, #a9aeb0 0%, #737879 24%, #4a4e50 54%, #2a2d2e 84%, #1c1e1f 100%); }
+.cz-peau.peau-meteorite .deco { background:
+    repeating-linear-gradient(60deg, #ffffff16 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-60deg, #0000002e 0 1.6px, transparent 1.6px 7px),
+    repeating-linear-gradient(0deg, #ffffff0b 0 1px, transparent 1px 9px); }
+
+/* ── DAMAS ── acier forge plie : des bandes ONDULEES, obtenues en croisant deux
+   ellipses repetees de foyers opposes. `overlay`, pour qu'elles prennent la sphere. */
+.cz-peau.peau-damas { background:
+    radial-gradient(circle at 32% 26%, #c3c9d0 0%, #868d97 24%, #515862 56%, #2c3137 86%, #1e2226 100%); }
+.cz-peau.peau-damas .deco { background:
+    repeating-radial-gradient(circle at -30% 50%, #00000055 0 2px, #ffffff38 3.5px, #00000055 5px),
+    repeating-radial-gradient(circle at 130% 40%, #00000040 0 2.5px, #ffffff30 4px, #00000040 6px);
+    -webkit-mask: linear-gradient(#000, #000); mix-blend-mode: overlay; }
+
+/* ── AMBRE ── resine fossile : chaud au cœur, sombre aux bords, et quatre
+   minuscules bulles prises dedans — piegees, pas posees dessus. */
+.cz-peau.peau-ambre { background:
+    radial-gradient(circle at 34% 28%, #ffd98a 0%, #f2a52a 22%, #c56c0c 52%, #7a3a04 84%, #4d2302 100%); }
+.cz-peau.peau-ambre .deco { background:
+    radial-gradient(circle at 64% 70%, #ffe3a066 0%, transparent 40%),
+    radial-gradient(1.3px 1.3px at 58% 46%, #fff4d6aa 50%, transparent 60%),
+    radial-gradient(1px 1px at 44% 63%, #fff4d699 50%, transparent 60%),
+    radial-gradient(1.8px 1.8px at 70% 58%, #fff4d680 50%, transparent 60%),
+    radial-gradient(.9px .9px at 36% 48%, #fff4d699 50%, transparent 60%); }
+
+/* ── PERLE NOIRE ── Tahiti : un corps sombre, et l'orient irise qui ne vit
+   QU'AU BORD (masque radial) — au centre la perle est noire. */
+.cz-peau.peau-perle { background:
+    radial-gradient(circle at 32% 26%, #9aa0b0 0%, #454b60 20%, #262a40 48%, #15172c 78%, #0b0b18 100%); }
+.cz-peau.peau-perle .deco { background:
+    conic-gradient(from 140deg at 50% 50%, #5fd3b8, #6d7cff, #c47bff, #ff9ad2, #e8c76a, #5fd3b8);
+    -webkit-mask: radial-gradient(circle, transparent 30%, #000 80%); mask: radial-gradient(circle, transparent 30%, #000 80%);
+    mix-blend-mode: screen; opacity: .78; }
+
+/* ── RUBIS ── la gemme taillee : facettes a paliers durs (la meme mecanique
+   que l'Obsidienne), mais en rouge profond, avec un feu clair au sommet. */
+.cz-peau.peau-rubis { background:
+    conic-gradient(from 200deg at 40% 31%,
+        #b81d36 0 11%, #6a0918 11% 26%, #d63049 26% 38%, #4c0511 38% 54%,
+        #9c142b 54% 67%, #5c0715 67% 80%, #c4263f 80% 91%, #700a1c 91%); }
+.cz-peau.peau-rubis .deco { background:
+    radial-gradient(circle at 34% 25%, #ffc2cc 0%, #ff5a74 10%, transparent 28%),
+    radial-gradient(circle at 74% 78%, #ff2a4a 0%, transparent 34%);
+    mix-blend-mode: screen; opacity: .55; }
+
+.b-noyer     { --ch: #e08a2c; --cr: #e0301e; }
+.b-carbone   { --ch: #f28c28; --cr: #e0301e; }
+.b-cuivre    { --ch: #ffb07a; --cr: #ff5a2a; }
+.b-marbre    { --ch: #f2e6c8; --cr: #e0301e; }
+.b-jade      { --ch: #5fe0a0; --cr: #e0301e; }
+.b-meteorite { --ch: #ffc24a; --cr: #ff6a14; }
+.b-damas     { --ch: #9fc3ff; --cr: #ffb02a; }
+.b-ambre     { --ch: #ffc24a; --cr: #ff8a14; }
+.b-perle     { --ch: #c47bff; --cr: #5fd3b8; }
+.b-rubis     { --ch: #ff5a74; --cr: #ff2a4a; }
+</style>
+</head>
+<body>
+
+<header class="tete">
+    <h1>Banc des <em>peaux de bombe</em></h1>
+    <p>Pourquoi les actuelles font jouet, en trois points : ce sont des <b>décalques</b> (un visage, une fleur — c'est
+       ainsi qu'on décore un jouet) ; leurs valeurs sont <b>pastel</b>, donc plastique à côté d'une Classique presque
+       noire ; et le motif <b>ignore la sphère</b>, des formes plates sur un disque plat. D'où la règle des candidates :
+       une peau dit <b>de quoi la bombe est faite</b>, jamais ce qu'on a peint dessus.</p>
+</header>
+
+<div class="barre">
+    <div class="gr">
+        <label>État</label>
+        <button data-etat="" class="on">Repos</button>
+        <button data-etat="chaud">Chaud</button>
+        <button data-etat="critique">Critique</button>
+    </div>
+    <div class="gr">
+        <label>Taille</label>
+        <input type="range" id="taille" min="56" max="200" value="128">
+        <span class="val" id="taille-v">128</span>
+    </div>
+    <div class="gr">
+        <label>Fond</label>
+        <button data-fond="clair" class="on">Papier</button>
+        <button data-fond="sombre">Nuit</button>
+    </div>
+</div>
+
+<section>
+    <h2>L'état des lieux <span>— les huit peaux en place aujourd'hui</span></h2>
+    <div class="grille" id="g-actuel"></div>
+</section>
+
+<section>
+    <h2>Les candidates <span>— de la matière, pas un autocollant</span></h2>
+    <div class="grille" id="g-neuf"></div>
+</section>
+
+<section>
+    <h2>La seconde série <span>— dix de plus : pierre, métal, bois, résine, gemme</span></h2>
+    <div class="grille" id="g-dix"></div>
+</section>
+
+<script>
+'use strict';
+const C = window.Cosmetiques;
+
+// ════════════════════════════════════════════════════════════════
+// LE DESSIN — recopie de `boutique.html` (fonction `bombe`), au caractere pres.
+// ════════════════════════════════════════════════════════════════
+const MECHE = 'M0 0 C 4.5 -12, -4.5 -25, 0 -33 S 3 -44, 0 -46';
+const ETOILE1 = '0,-13 2.3,-5.5 9.2,-9.2 5.5,-2.3 13,0 5.5,2.3 9.2,9.2 2.3,5.5 0,13 -2.3,5.5 -9.2,9.2 -5.5,2.3 -13,0 -5.5,-2.3 -9.2,-9.2 -2.3,-5.5';
+const ETOILE2 = '0,-6 1.1,-2.6 4.2,-4.2 2.6,-1.1 6,0 2.6,1.1 4.2,4.2 1.1,2.6 0,6 -1.1,2.6 -4.2,4.2 -2.6,1.1 -6,0 -2.6,-1.1 -4.2,-4.2 -1.1,-2.6';
+
+// Les candidates ne sont pas (encore) au catalogue : `C.styleBombe` ne les
+// connait pas. Leurs couleurs vivent donc ici, DANS LA MEME FORME que
+// `cosmetiques.js` — ce qui est retenu se recopie sans etre retraduit.
+const NEUVES = [
+    { id: 'fonte', nom: 'Fonte', rarete: 'commun', desc: 'Lourde, grise, et pas un mot de plus.',
+      c: { bombe: '#2e3338', ch: ['#ffe39a', '#f28c28', '#1a1d21'], cr: ['#ff9a6a', '#e0301e', '#3a0402'] } },
+    { id: 'papier', nom: 'Papier', rarete: 'rare', desc: 'Pliée dans du kraft. Elle explose quand même.',
+      c: { bombe: '#bfa26e', corde: '#8a6a3a', ch: ['#fff0c0', '#e08a2c', '#5a3a14'], cr: ['#ff9a5a', '#d8401e', '#2a0d04'] } },
+    { id: 'bronze', nom: 'Bronze', rarete: 'epique', desc: 'Martelée, puis trente ans d’oubli.',
+      c: { bombe: '#87601f', corde: '#4f8f75', ch: ['#fff0c8', '#ffc24a', '#513411'], cr: ['#a8ffd8', '#1fae78', '#0c3a26'] } },
+    { id: 'acier', nom: 'Acier bleui', rarete: 'epique', desc: 'Trempée jusqu’au bleu.',
+      c: { bombe: '#244068', corde: '#8257d9', fl1: '#d8a44a', fl2: '#3fd2c8', ch: ['#fff4c8', '#d8a44a', '#0f1d31'], cr: ['#c8a8ff', '#7a3cff', '#1c1050'] } },
+    { id: 'laque', nom: 'Laque', rarete: 'legendaire', desc: 'Vingt couches de vernis, et de l’or dessous.',
+      c: { bombe: '#330712', corde: '#c9a24a', fl1: '#f2b42c', ch: ['#fff0c4', '#ffb02a', '#330712'], cr: ['#ffe08a', '#ffaa00', '#5e1220'] } },
+    { id: 'obsidienne', nom: 'Obsidienne', rarete: 'mythique', desc: 'Taillée dans le verre du volcan.',
+      c: { bombe: '#17121f', corde: '#9d7fe8', fl1: '#c3a7ff', fl2: '#6845b0', ch: ['#f0e6ff', '#9d7fe8', '#0d0916'], cr: ['#d8b8ff', '#8a3cff', '#1a0b45'] } },
+];
+
+// Le meme calcul que `Cosmetiques.styleBombe`, pour les peaux pas encore au catalogue.
+function styleDe(o) {
+    if (!o || !o.c) return '';
+    const c = o.c, v = [];
+    if (c.bombe) v.push('--bombe:' + c.bombe);
+    if (c.corde) v.push('--corde:' + c.corde);
+    if (c.fl1) v.push('--or:' + c.fl1, '--fl1:' + c.fl1);
+    if (c.fl2) v.push('--accent:' + c.fl2, '--fl2:' + c.fl2);
+    if (c.ch) v.push('--ch1:' + c.ch[0], '--ch:' + c.ch[1], '--ch3:' + c.ch[2]);
+    if (c.cr) v.push('--cr1:' + c.cr[0], '--cr:' + c.cr[1], '--cr3:' + c.cr[2]);
+    return v.join(';');
+}
+
+function bombe(id, t, style) {
+    const fils = '<path class="m1" d="' + MECHE + '"/><path class="m2" d="' + MECHE + '"/><path class="m3" d="' + MECHE + '"/>';
+    return '<div class="bb b-' + id + '" style="--t:' + t + 'px;' + style + '"><svg viewBox="-55 -108 110 156">'
+        + '<rect class="b-col" x="-10" y="-48" width="20" height="13" rx="2"/><g transform="translate(0 -46)">' + fils
+        + '<g class="flamme" transform="translate(0 -46)"><g class="fl-in"><polygon class="fl1" points="' + ETOILE1 + '"/><polygon class="fl2" points="' + ETOILE2 + '"/></g></g></g>'
+        + '<circle class="b-ombre" cx="5" cy="6" r="38"/></svg>'
+        + '<div class="coeur"><div class="halo"></div><div class="corps cz-peau peau-' + id + '"><div class="deco"></div></div></div>'
+        + '<svg viewBox="-55 -108 110 156"><circle class="b-cercle" r="38"/><path class="b-reflet" d="M-26 -9 A 27 27 0 0 1 -9 -26"/><circle class="b-point" cx="-27.5" cy="1" r="2.6"/></svg></div>';
+}
+
+// ════════════════════════════════════════════════════════════════
+// LES FICHES
+// ════════════════════════════════════════════════════════════════
+const RAR = { commun: 'Commun', rare: 'Rare', epique: 'Épique', legendaire: 'Légendaire', mythique: 'Mythique' };
+
+// Ce qu'on reproche a chacune des actuelles — c'est le banc, pas la boutique :
+// une piste ecartee doit dire POURQUOI, sinon on la repropose dans six mois.
+const VERDICT = {
+    classique: ['ok', 'La référence. Pas de motif du tout : la silhouette porte tout.'],
+    daruma:    ['', 'Décalque. Un visage peint sur une boule, et il regarde l’écran.'],
+    sakura:    ['', 'Décalque + pastel. La fleur est plate, le rose est clair et peu saturé.'],
+    givre:     ['', 'Pastel. Les rayons sont nets mais la valeur est trop claire pour peser.'],
+    or:        ['', 'Un dégradé conique plat : ça se lit comme une pièce, pas comme une sphère.'],
+    neon:      ['', 'Un anneau posé devant le corps — il ne touche pas la matière.'],
+    lave:      ['', 'L’idée tient, les fissures sont trop régulières pour être des fissures.'],
+    lune:      ['', 'Les étoiles sont un décalque, mais le fond sombre la sauve à moitié.'],
+};
+
+function fiche(o, neuve) {
+    const style = neuve ? styleDe(o) : C.styleBombe(o.id);
+    const v = VERDICT[o.id];
+    return '<div class="fiche" data-id="' + o.id + '">'
+        + '<div class="scene" data-grand>' + bombe(o.id, 128, style) + '</div>'
+        + '<div class="bas"><div class="nom">' + o.nom + '</div>'
+        + '<div class="rar r-' + o.rarete + '">' + (RAR[o.rarete] || o.rarete) + '</div>'
+        + '<div class="desc">' + (o.desc || '') + '</div></div>'
+        + '<div class="tailles">'
+        + '<div class="c">' + bombe(o.id, 96, style) + '<em>Boutique 96</em></div>'
+        + '<div class="c">' + bombe(o.id, 44, style) + '<em>Partie 44</em></div>'
+        + '<div class="c">' + bombe(o.id, 30, style) + '<em>Vignette 30</em></div>'
+        + '</div>'
+        + (v ? '<div class="verdict ' + v[0] + '">' + v[1] + '</div>' : '')
+        + '</div>';
+}
+
+document.getElementById('g-actuel').innerHTML = C.BOMBES.map((o) => fiche(o, false)).join('');
+document.getElementById('g-neuf').innerHTML = NEUVES.map((o) => fiche(o, true)).join('');
+
+// La seconde serie (18 dec. 2026), meme forme que `cosmetiques.js`.
+const DIX = [
+    { id: 'noyer', nom: 'Noyer', rarete: 'commun', desc: 'Tournée dans le bois. Les cernes traversent la boule.',
+      c: { bombe: '#5a3318', corde: '#c9a46a', ch: ['#ffcf8a', '#e0701c', '#3a1606'], cr: ['#ffb07a', '#ff3a0a', '#5a0904'] } },
+    { id: 'carbone', nom: 'Carbone', rarete: 'commun', desc: 'Fibre tissée sous vernis.',
+      c: { bombe: '#131416', corde: '#8b8f96', ch: ['#ffe39a', '#f28c28', '#0c0d0f'], cr: ['#ff9a6a', '#e0301e', '#2a0402'] } },
+    { id: 'cuivre', nom: 'Cuivre', rarete: 'rare', desc: 'Passée au tour, les sillons de l’outil encore dessus.',
+      c: { bombe: '#ad4f25', corde: '#ffcf9e', fl1: '#ffb07a', ch: ['#fff0d8', '#ff9a5a', '#5a1a08'], cr: ['#ffc08a', '#ff5a10', '#7a1a04'] } },
+    { id: 'marbre', nom: 'Marbre', rarete: 'rare', desc: 'Noir, et une seule veine blanche.',
+      c: { bombe: '#18181b', corde: '#ece6da', ch: ['#ffffff', '#9aa4b8', '#0b0b0d'], cr: ['#e6eeff', '#5a8cff', '#0b1a45'] } },
+    { id: 'jade', nom: 'Jade', rarete: 'epique', desc: 'La lumière la traverse.',
+      c: { bombe: '#16704a', corde: '#c9a24a', fl1: '#9cf0c4', fl2: '#16704a', ch: ['#e8fff2', '#3ff0a0', '#063a22'], cr: ['#a8ffd8', '#0fd47e', '#04402a'] } },
+    { id: 'meteorite', nom: 'Météorite', rarete: 'epique', desc: 'Du fer tombé du ciel, gravé à l’acide.',
+      c: { bombe: '#4a4e50', corde: '#a9aeb0', ch: ['#ffe0a0', '#ff8a28', '#2a1206'], cr: ['#ffc07a', '#ff4a0a', '#5a0904'] } },
+    { id: 'damas', nom: 'Damas', rarete: 'epique', desc: 'Acier plié cent fois.',
+      c: { bombe: '#515862', corde: '#c3c9d0', fl1: '#9fc3ff', fl2: '#2c3137', ch: ['#fff4c8', '#d8a44a', '#2c3137'], cr: ['#9aa2ae', '#2e333a', '#0b0c0e'] } },
+    { id: 'ambre', nom: 'Ambre', rarete: 'legendaire', desc: 'Quatre bulles prises dedans depuis des millénaires.',
+      c: { bombe: '#c56c0c', corde: '#7a3a04', fl1: '#ffd98a', ch: ['#fff6d0', '#ffc24a', '#6a2e02'], cr: ['#ffe08a', '#ffa200', '#7a3a04'] } },
+    { id: 'perle', nom: 'Perle noire', rarete: 'legendaire', desc: 'Noire au centre, irisée au bord.',
+      c: { bombe: '#262a40', corde: '#c9b8e8', fl1: '#e8c76a', fl2: '#5fd3b8', ch: ['#f4e6ff', '#b57bff', '#15172c'], cr: ['#a8fff0', '#10c8a8', '#0a2a4a'] } },
+    { id: 'rubis', nom: 'Rubis', rarete: 'mythique', desc: 'Taillée comme une gemme, et le feu dedans.',
+      c: { bombe: '#6a0918', corde: '#ffc2cc', fl1: '#ff9aac', fl2: '#ff2a4a', ch: ['#ffd0d8', '#ff4a66', '#4c0511'], cr: ['#ff9aac', '#ff0a3a', '#5c0614'] } },
+];
+document.getElementById('g-dix').innerHTML = DIX.map((o) => fiche(o, true)).join('');
+
+// ════════════════════════════════════════════════════════════════
+// LES REGLAGES
+// ════════════════════════════════════════════════════════════════
+// ⚠️ L'etat ne va QUE sur les grandes : a 30 px, trois bombes qui tremblent
+// cote a cote ne montrent plus la peau, qui est ce qu'on vient juger.
+function poserEtat(etat) {
+    document.querySelectorAll('[data-grand] .bb').forEach((b) => {
+        b.classList.remove('chaud', 'critique');
+        if (etat) b.classList.add(etat);
+    });
+}
+document.querySelectorAll('[data-etat]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-etat]').forEach((x) => x.classList.remove('on'));
+    b.classList.add('on');
+    poserEtat(b.dataset.etat);
+}));
+
+// `#chaud` ou `#critique` dans l'adresse ouvre le banc sur cet etat.
+{ const e = location.hash.slice(1); const b = document.querySelector('[data-etat="' + e + '"]'); if (e && b) b.click(); }
+
+const curseur = document.getElementById('taille'), valeur = document.getElementById('taille-v');
+curseur.addEventListener('input', () => {
+    valeur.textContent = curseur.value;
+    document.querySelectorAll('[data-grand] .bb').forEach((b) => { b.style.setProperty('--t', curseur.value + 'px'); });
+});
+
+// Le fond : une peau sombre sur un papier clair et la meme sur du noir ne se
+// jugent pas pareil, et la boutique a ses deux themes.
+document.querySelectorAll('[data-fond]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-fond]').forEach((x) => x.classList.remove('on'));
+    b.classList.add('on');
+    const nuit = b.dataset.fond === 'sombre';
+    document.documentElement.style.setProperty('--papier', nuit ? '#15130f' : '#ece3d1');
+    document.documentElement.style.setProperty('--carte', nuit ? '#221e18' : '#f7f1e4');
+    document.documentElement.style.setProperty('--encre', nuit ? '#ece4d2' : '#141210');
+    document.querySelectorAll('.fiche .scene').forEach((s) => {
+        s.style.background = nuit ? 'radial-gradient(circle at 50% 42%, #2a251d 0%, #121009 100%)' : '';
+    });
+}));
+</script>
+</body>
+</html>

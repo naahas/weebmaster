@@ -294,3 +294,12 @@ html body iframe.sm-cadre {
     pointer-events: none;
 }
 html body iframe.sm-cadre.vu { visibility: visible; pointer-events: auto; }
+
+/* 👤 Le panneau de profil ouvert DEPUIS la boutique (message `profil`, app.js).
+   ⚠️ .main-container est un plan d empilement (z-index 1) : le panneau (901) y reste
+   enferme SOUS le cadre (870). On monte tout le conteneur au-dessus du cadre, invisible,
+   et seuls le panneau et son voile redeviennent visibles — `visibility` se reprend
+   chez l enfant, et un element cache ne prend aucun clic. */
+html.profil-sur-cadre body .main-container { z-index: 880; visibility: hidden; }
+html.profil-sur-cadre body .main-container .v2-profil,
+html.profil-sur-cadre body .main-container .v2-profil-voile { visibility: visible; }

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<!-- /prototypes-profil-mini.html — le profil en petit format, le plus simple possible :
+     un en-tête, une rangée d'onglets, une petite grille de ce qu'on possède, un pied. -->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype — Profil mini</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;600;700&family=Shippori+Mincho:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cosmetiques.css">
+<script src="/titres.js"></script>
+<script src="/cosmetiques.js"></script>
+<style>
+:root { --encre: #111; --papier: #f2ece0; --or: #ffc94a; --rouge: #c8102e; --doux: #7a7264; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { display: grid; place-items: center; background: #000 url(/neofond19.webp) center / cover; font: 500 14px 'Rajdhani', sans-serif; color: var(--encre); }
+body::before { content: ''; position: fixed; inset: 0; background: #000a; backdrop-filter: blur(2px); }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+.pnl { position: relative; width: 380px; max-width: calc(100vw - 24px); background: var(--papier); border: 3px solid var(--encre); border-radius: 12px; box-shadow: 0 20px 60px #000c; overflow: hidden; }
+
+/* En-tête */
+.tete { display: flex; align-items: center; gap: 12px; padding: 16px 16px 12px; }
+.ava { --t: 56px; position: relative; width: var(--t); height: var(--t); flex: none; }
+.ava > img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2.5px var(--encre); }
+.id { min-width: 0; flex: 1; }
+.nom { font: 400 26px/1 'Bebas Neue'; letter-spacing: .05em; }
+.titre { font: 800 13px/1.2 'Shippori Mincho'; color: var(--rouge); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.niv { display: flex; align-items: center; gap: 8px; margin-top: 6px; font: 700 10px 'Rajdhani'; letter-spacing: .14em; color: var(--doux); }
+.niv i { flex: 1; height: 5px; border-radius: 3px; background: #0001; overflow: hidden; }
+.niv i::after { content: ''; display: block; width: 64%; height: 100%; background: var(--or); }
+.x { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; font: 700 14px 'Rajdhani'; color: var(--doux); }
+.x:hover { background: #0001; color: var(--encre); }
+
+/* Onglets : six kanji, un trait sous l'actif */
+.ong { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 2px solid var(--encre); border-bottom: 2px solid var(--encre); background: #fff; }
+.ong button { position: relative; display: grid; justify-items: center; gap: 2px; padding: 8px 0 7px; }
+.ong i { font: 800 18px/1 'Shippori Mincho'; font-style: normal; color: #0005; transition: color .15s, transform .15s; }
+.ong b { font: 700 9px/1 'Rajdhani'; letter-spacing: .12em; text-transform: uppercase; color: var(--doux); }
+.ong button:hover i { color: var(--encre); transform: translateY(-1px); }
+.ong button.on i { color: var(--rouge); }
+.ong button.on b { color: var(--encre); }
+.ong button.on::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: -2px; height: 3px; border-radius: 2px; background: var(--rouge); }
+
+/* La grille : ce qu'on possède, rien d'autre */
+.corps { height: 250px; overflow-y: auto; padding: 12px 14px 14px; }
+.grille { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.grille.f { grid-template-columns: repeat(2, 1fr); }
+.c { position: relative; display: grid; place-items: center; gap: 4px; aspect-ratio: 1; padding: 6px 4px 5px; background: #fff; border: 2px solid transparent; border-radius: 8px; transition: border-color .12s, transform .12s; }
+.c:hover { transform: translateY(-2px); border-color: #0002; }
+.c.on { border-color: var(--rouge); }
+.c.on::after { content: ''; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--rouge); }
+.c small { font: 700 10px/1 'Rajdhani'; letter-spacing: .06em; color: var(--doux); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.c.on small { color: var(--encre); }
+.f .c { aspect-ratio: auto; padding: 5px 5px 6px; }
+.c.plus { background: transparent; border: 2px dashed #0002; color: var(--doux); font: 700 10px 'Rajdhani'; letter-spacing: .08em; }
+.c.plus i { font: 800 18px 'Shippori Mincho'; font-style: normal; color: var(--rouge); }
+.av { aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 2px solid transparent; padding: 0; }
+.av img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+.av.on { border-color: var(--rouge); box-shadow: 0 0 0 2px var(--papier) inset; }
+.grille.a { grid-template-columns: repeat(6, 1fr); gap: 7px; }
+/* Titres : deux colonnes de mots */
+.titres { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.titres h4 { font: 700 10px 'Rajdhani'; letter-spacing: .16em; color: var(--doux); margin-bottom: 5px; }
+.titres .l { display: flex; flex-direction: column; gap: 4px; }
+.titres button { text-align: left; padding: 7px 9px; border-radius: 6px; background: #fff; font: 800 13px/1 'Shippori Mincho'; border: 2px solid transparent; }
+.titres button:hover { border-color: #0002; }
+.titres button.on { border-color: var(--rouge); color: var(--rouge); }
+.titres button.vide { font: 700 11px 'Rajdhani'; color: var(--doux); }
+
+/* Les objets, en petit */
+.bb { --t: 26px; --encre-b: #111; --ombre-b: #111; --reflet: #f2ece0; --corde: #c9a46a; --fl1: #f2b42c; --fl2: #c8102e; --bombe: #111; position: relative; width: var(--t); height: calc(var(--t) * 1.418); }
+.bb svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bb .b-col { fill: var(--bombe); stroke: var(--encre-b); stroke-width: 3; } .bb .b-ombre { fill: var(--ombre-b); }
+.bb .b-cercle { fill: none; stroke: var(--encre-b); stroke-width: 3.2; } .bb .b-reflet { fill: none; stroke: var(--reflet); stroke-width: 5; stroke-linecap: round; }
+.bb .b-point { fill: var(--reflet); } .bb .m1 { fill: none; stroke: var(--encre-b); stroke-width: 10; stroke-linecap: round; }
+.bb .m2 { fill: none; stroke: var(--corde); stroke-width: 5.6; stroke-linecap: round; } .bb .m3 { display: none; }
+.bb .fl1 { fill: var(--fl1); stroke: var(--encre-b); stroke-width: 2.2; } .bb .fl2 { fill: var(--fl2); }
+.bb .coeur { position: absolute; left: 15.4545%; top: 44.8718%; width: 69.0909%; height: 48.7179%; }
+.bb .corps { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: var(--bombe); } .bb .deco { position: absolute; inset: 0; }
+.bt { width: 100%; height: 42px; } .bt img { width: 100%; height: 100%; object-fit: contain; }
+.fd { width: 100%; aspect-ratio: 16/9; border-radius: 5px; background: #2a2620 center / cover; display: grid; place-items: center; color: #f2ece0; font: 800 18px 'Shippori Mincho'; }
+.c .ava { --t: 40px; } .c .ava > img { box-shadow: none; }
+
+/* Pied : quatre icônes */
+.pied { display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px; padding: 10px 12px; border-top: 2px solid var(--encre); }
+.pied button { display: flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 12px; border-radius: 8px; background: #fff; font: 400 15px/1 'Bebas Neue'; letter-spacing: .1em; }
+.pied button:hover { background: var(--or); }
+.pied i { font: 800 14px 'Shippori Mincho'; font-style: normal; color: var(--rouge); }
+.pied em { font: 700 11px 'Rajdhani'; font-style: normal; color: var(--doux); display: flex; align-items: center; gap: 3px; }
+.pied em img { width: 12px; }
+.pied .sortie { width: 36px; padding: 0; background: var(--rouge); } .pied .sortie i { color: #fff; }
+</style>
+</head>
+<body>
+<div class="pnl" id="p"></div>
+<script>
+const C = window.Cosmetiques;
+const nomT = (id) => (TITRES_CATALOGUE.find((t) => t.id === id) || {}).nom || '';
+const AVATARS = 'aizen asuna bakugo bocchi cc deku denji dio edward eren erina erza fern fran giorno gojo goku hinata ichigo joker killua kurapika lelouch levi light lucy luffy makima makise mikasa mitsuri nagi2 nagumo nami naruto natsu nino onizuka power rei rem rengoku reze rikka rin robin rukia sakamoto sanji sasuke satoko shoto sinon soma sukuna tanjiro thorfinn trunks tsuna vegeta yoru yugi yuki zoro'.split(' ').map((a) => 'avatarpic/' + a + '.webp');
+const A_MOI = {
+    prefixe: ['vagabond', 'capitaine', 'shinigami', 'ninja', 'idiot', 'demon'], suffixe: ['delaube', 'delombre', 'cool', 'rouge', 'supreme'],
+    cadres: ['flamme', 'sakura', 'or'], bombes: ['classique', 'daruma', 'givre', 'sakura'], bateaux: ['sunny', 'merry', 'bigmom'], fonds: C.FONDS.map((f) => f.id),
+};
+const e = { onglet: 'avatar', avatar: AVATARS[0], prefixe: 'capitaine', suffixe: 'delaube', cadres: null, bombes: 'daruma', bateaux: 'merry', fonds: null };
+const ONG = [['avatar', '顔', 'Avatar'], ['titres', '称', 'Titre'], ['cadres', '環', 'Cadre'], ['bombes', '爆', 'Bombe'], ['bateaux', '船', 'Bateau'], ['fonds', '景', 'Fond']];
+
+const MECHE = 'M0 0 C 4.5 -12, -4.5 -25, 0 -33 S 3 -44, 0 -46';
+const E1 = '0,-13 2.3,-5.5 9.2,-9.2 5.5,-2.3 13,0 5.5,2.3 9.2,9.2 2.3,5.5 0,13 -2.3,5.5 -9.2,9.2 -5.5,2.3 -13,0 -5.5,-2.3 -9.2,-9.2 -2.3,-5.5';
+const bombe = (id) => '<div class="bb" style="' + C.styleBombe(id) + '"><svg viewBox="-55 -108 110 156"><rect class="b-col" x="-10" y="-48" width="20" height="13" rx="2"/><g transform="translate(0 -46)"><path class="m1" d="' + MECHE + '"/><path class="m2" d="' + MECHE + '"/><g transform="translate(0 -46)"><polygon class="fl1" points="' + E1 + '"/></g></g><circle class="b-ombre" cx="5" cy="6" r="38"/></svg><div class="coeur"><div class="corps cz-peau peau-' + id + '"><div class="deco"></div></div></div><svg viewBox="-55 -108 110 156"><circle class="b-cercle" r="38"/><path class="b-reflet" d="M-26 -9 A 27 27 0 0 1 -9 -26"/></svg></div>';
+const cadreH = (id) => id ? '<span class="cz-cadre c-' + id + '"><span class="halo"></span><span class="bague"></span><span class="fx"></span></span>' : '';
+const ava = (cadre) => `<div class="ava"><img src="/${e.avatar}" alt="">${cadreH(cadre)}</div>`;
+function vis(r, id) {
+    if (r === 'cadres') return ava(id);
+    if (r === 'bombes') return bombe(id);
+    if (r === 'bateaux') return `<div class="bt"><img src="${C.objetCosmetique(r, id).img}" alt=""></div>`;
+    if (r === 'fonds') return id ? `<div class="fd" style="background-image:url(/${C.objetCosmetique(r, id).mini})"></div>` : '<div class="fd">乱</div>';
+}
+const nomDe = (r, id) => id ? C.objetCosmetique(r, id).nom : r === 'cadres' ? 'Aucun' : 'Aléatoire';
+
+function corps() {
+    const r = e.onglet;
+    if (r === 'avatar') return `<div class="grille a">${AVATARS.map((a) => `<button class="av${e.avatar === a ? ' on' : ''}" data-av="${a}"><img src="/${a}" alt="" loading="lazy"></button>`).join('')}</div>`;
+    if (r === 'titres') return '<div class="titres">' + ['prefixe', 'suffixe'].map((p) => `<div><h4>${p === 'prefixe' ? 'PRÉFIXE' : 'SUFFIXE'}</h4><div class="l">`
+        + `<button class="vide${!e[p] ? ' on' : ''}" data-t="${p}:">— Aucun</button>` + A_MOI[p].map((id) => `<button class="${e[p] === id ? 'on' : ''}" data-t="${p}:${id}">${nomT(id)}</button>`).join('') + '</div></div>').join('') + '</div>';
+    const ids = (r === 'cadres' || r === 'fonds' ? [null] : []).concat(A_MOI[r]);
+    return `<div class="grille${r === 'fonds' ? ' f' : ''}">` + ids.map((id) => `<button class="c${e[r] === id ? ' on' : ''}" data-p="${r}:${id || ''}">${vis(r, id)}<small>${nomDe(r, id)}</small></button>`).join('')
+        + `<button class="c plus"><i>店</i>BOUTIQUE</button></div>`;
+}
+function rendre() {
+    const t = [nomT(e.prefixe), nomT(e.suffixe)].filter(Boolean).join(' ');
+    document.getElementById('p').innerHTML = `<button class="x">✕</button>
+        <div class="tete">${ava(e.cadres)}<div class="id"><div class="nom">Adem</div><div class="titre">${t || '&nbsp;'}</div><div class="niv">VÉTÉRAN · NIV. 9<i></i></div></div></div>
+        <div class="ong">${ONG.map(([id, k, n]) => `<button class="${e.onglet === id ? 'on' : ''}" data-o="${id}"><i>${k}</i><b>${n}</b></button>`).join('')}</div>
+        <div class="corps">${corps()}</div>
+        <div class="pied"><button><i>店</i>Boutique<em><img src="/smoney.webp" alt="">18 900</em></button><button><i>音</i></button><button><i>設</i></button><button class="sortie" title="Déconnexion"><i>出</i></button></div>`;
+}
+rendre();
+document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-o],[data-av],[data-p],[data-t]'); if (!b) return;
+    const d = b.dataset, sc = document.querySelector('.corps').scrollTop;
+    if (d.o) e.onglet = d.o;
+    else if (d.av) e.avatar = d.av;
+    else { const [r, id] = (d.p || d.t).split(':'); e[r] = id || null; }
+    rendre();
+    if (!d.o) document.querySelector('.corps').scrollTop = sc;
+});
+</script>
+</body>
+</html>

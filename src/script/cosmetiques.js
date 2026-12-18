@@ -36,20 +36,26 @@
     ].map((o) => ({ ...o, prix: prixDe(o.rarete, 2) }));
 
     // ── Fonds d accueil ── l id est la TEINTE du decor (voir DECORS, app.js).
-    // 🎁 Boutique refermee le 13 dec. 2026 : les quatre fonds payants redeviennent
-    // GRATUITS (on ne vend pas ce qu on ne peut pas acheter).
+    // 💎 Depuis le 18 dec. 2026, seuls Naruto et Giyu sont offerts : les huit autres s achetent
+    // (prix par rarete). Un fond non possede ne sort plus au tirage de l accueil (fondsLibres, app.js).
     const FONDS = [
-        { id: 'a-lavis',   nom: 'Fang Yuan', serie: 'Reverend Insanity',      mini: 'minifond13.webp', rarete: 'legendaire', gratuit: true },
-        { id: 'a-saber',   nom: 'Saber',     serie: 'Fate',                   mini: 'minifond14.webp', rarete: 'epique', gratuit: true },
-        { id: 'a-sinbad',  nom: 'Sinbad',    serie: 'Magi',                   mini: 'minifond12.webp', rarete: 'epique', gratuit: true },
-        { id: 'a-atelier', nom: 'Coco',      serie: 'L’Atelier des Sorciers', mini: 'minifond15.webp', rarete: 'rare', gratuit: true },
-        { id: 'a-fma',     nom: 'Edward',    serie: 'Fullmetal Alchemist',    mini: 'minifond17.webp', rarete: 'rare', gratuit: true },
+        { id: 'a-lavis',   nom: 'Fang Yuan', serie: 'Reverend Insanity',      mini: 'minifond13.webp', rarete: 'legendaire', prix: 40000 },
+        { id: 'a-saber',   nom: 'Saber',     serie: 'Fate',                   mini: 'minifond14.webp', rarete: 'epique', prix: 30000 },
+        { id: 'a-sinbad',  nom: 'Sinbad',    serie: 'Magi',                   mini: 'minifond12.webp', rarete: 'epique', prix: 75000 },
+        { id: 'a-atelier', nom: 'Coco',      serie: 'L’Atelier des Sorciers', mini: 'minifond15.webp', rarete: 'rare', prix: 15000 },
+        { id: 'a-fma',     nom: 'Edward',    serie: 'Fullmetal Alchemist',    mini: 'minifond17.webp', rarete: 'rare', prix: 7500 },
         { id: 'a-naruto',  nom: 'Naruto',    serie: 'Naruto',                 mini: 'minifond19.webp', rarete: 'rare', gratuit: true },
-        { id: 'a-itachi',  nom: 'Itachi',    serie: 'Naruto',                 mini: 'minifond7.webp',  rarete: 'commun', gratuit: true },
+        { id: 'a-itachi',  nom: 'Itachi',    serie: 'Naruto',                 mini: 'minifond7.webp',  rarete: 'commun', prix: 25000 },
         { id: 'a-giyu',    nom: 'Giyû',      serie: 'Demon Slayer',           mini: 'minifond8.webp',  rarete: 'commun', gratuit: true },
-        { id: 'a-toga',    nom: 'Toga',      serie: 'My Hero Academia',       mini: 'minifond6.webp',  rarete: 'commun', gratuit: true },
-        { id: 'a-rem',     nom: 'Rem',       serie: 'Re:Zero',                mini: 'minifond9.webp',  rarete: 'commun', gratuit: true },
-    ].map((o) => ({ ...o, desc: o.serie, prix: o.gratuit ? 0 : prixDe(o.rarete) }));
+        { id: 'a-toga',    nom: 'Toga',      serie: 'My Hero Academia',       mini: 'minifond6.webp',  rarete: 'commun', prix: 18000 },
+        { id: 'a-rem',     nom: 'Rem',       serie: 'Re:Zero',                mini: 'minifond9.webp',  rarete: 'commun', prix: 50000 },
+        // 📱 Les fonds du FIL MOBILE (portrait, `mobile: true`) : meme rayon, meme achat, mais la boutique ne
+        // les montre que sur telephone et l accueil ne les tire que la (FONDS_MOBILE, app.js). Erza est offerte,
+        // Rem s achete (Adem, 18 dec. 2026). `grand` = l image pleine, pour l apercu.
+        { id: 'm-erza',    nom: 'Erza',      serie: 'Fairy Tail',             mini: 'minifondmob.webp',  grand: 'mobilefond3.webp', mobile: true, rarete: 'rare', gratuit: true },
+        { id: 'm-rem',     nom: 'Rem',       serie: 'Re:Zero',                mini: 'minifondmob5.webp', grand: 'mobilefond5.webp', mobile: true, rarete: 'commun', prix: 10000 },
+    // ⚠️ Prix POSES A LA MAIN (Adem, 18 dec. 2026) : ils priment sur celui de la rarete.
+    ].map((o) => ({ ...o, desc: o.serie, prix: o.gratuit ? 0 : (o.prix != null ? o.prix : prixDe(o.rarete)) }));
 
     // ── Bombes de BombAnime ── une peau ne change que le REMPLISSAGE du corps,
     // la couleur de la corde et de l etincelle, plus un motif dessine DANS le
@@ -57,35 +63,89 @@
     // silhouette reste celle qu on reconnait en partie.
     const BOMBES = [
         { id: 'classique', nom: 'Classique',  rarete: 'commun',     gratuit: true, desc: 'La bombe de toujours.' },
-        { id: 'lune',      nom: 'Lune noire', rarete: 'mythique',   desc: 'Une galaxie dans le corps, et l’anneau d’or qui l’entoure.',
-          c: { bombe: '#2a1660', corde: '#ffd700' } },
-        { id: 'lave',      nom: 'Lave',       rarete: 'legendaire', desc: 'Les fissures rougeoient à chaque battement.',
-          c: { bombe: '#2a120c', corde: '#d9a066', fl1: '#ffb02a' } },
-        { id: 'neon',      nom: 'Néon',       rarete: 'epique',     desc: 'Un contour cyan, une mèche magenta.',
-          c: { bombe: '#120f18', corde: '#ff2bd6', fl1: '#ff8ff0', fl2: '#27f3ff' } },
+        { id: 'carbone', nom: 'Carbone', rarete: 'commun', desc: 'Fibre tissée sous vernis.',
+          c: { bombe: '#131416', corde: '#8b8f96', ch: ['#ffe39a', '#f28c28', '#0c0d0f'], cr: ['#ff9a6a', '#e0301e', '#2a0402'] } },
+        { id: 'jade', nom: 'Jade', rarete: 'epique', desc: 'La lumière la traverse.',
+          c: { bombe: '#16704a', corde: '#c9a24a', fl1: '#9cf0c4', fl2: '#16704a', ch: ['#e8fff2', '#3ff0a0', '#063a22'], cr: ['#a8ffd8', '#0fd47e', '#04402a'] } },
+        { id: 'damas', nom: 'Damas', rarete: 'epique', desc: 'Acier plié cent fois.',
+          c: { bombe: '#515862', corde: '#c3c9d0', fl1: '#9fc3ff', fl2: '#2c3137', ch: ['#fff4c8', '#d8a44a', '#2c3137'], cr: ['#9aa2ae', '#2e333a', '#0b0c0e'] } },
+        { id: 'perle', nom: 'Perle noire', rarete: 'legendaire', prix: 30000, desc: 'Noire au centre, irisée au bord.',
+          c: { bombe: '#262a40', corde: '#c9b8e8', fl1: '#e8c76a', fl2: '#5fd3b8', ch: ['#f4e6ff', '#b57bff', '#15172c'], cr: ['#a8fff0', '#10c8a8', '#0a2a4a'] } },
+        { id: 'obsidienne', nom: 'Obsidienne', rarete: 'mythique', prix: 60000, desc: 'Taillée dans le verre du volcan.',
+          c: { bombe: '#17121f', corde: '#9d7fe8', fl1: '#c3a7ff', fl2: '#6845b0', ch: ['#f0e6ff', '#9d7fe8', '#0d0916'], cr: ['#d8b8ff', '#8a3cff', '#1a0b45'] } },
+        { id: 'rubis', nom: 'Rubis', rarete: 'mythique', prix: 50000, desc: 'Taillée comme une gemme, et le feu dedans.',
+          c: { bombe: '#6a0918', corde: '#ffc2cc', fl1: '#ff9aac', fl2: '#ff2a4a', ch: ['#ffd0d8', '#ff4a66', '#4c0511'], cr: ['#ff9aac', '#ff0a3a', '#5c0614'] } },
         { id: 'or',        nom: 'Lingot',     rarete: 'epique',     desc: 'De l’or massif, qui accroche la lumière.',
-          c: { bombe: '#e0a92a', corde: '#f2d27a' } },
+          c: { bombe: '#e0a92a', corde: '#f2d27a', ch: ['#fffbe8', '#ffc93a', '#8a5a0a'], cr: ['#fff6b0', '#ff9a1f', '#b3260b'] } },
         { id: 'daruma',    nom: 'Daruma',     rarete: 'rare',       desc: 'Il te regarde pendant que tu cherches un nom.',
-          c: { bombe: '#c8102e' } },
+          c: { bombe: '#c8102e', ch: ['#fff0c4', '#ffb02a', '#7a0618'], cr: ['#fff8e0', '#ffd23c', '#e0301e'] } },
         { id: 'givre',     nom: 'Givre',      rarete: 'rare',       desc: 'Glacée, et pourtant elle explose quand même.',
-          c: { bombe: '#9fdcf5', corde: '#e6f6ff', fl1: '#bff1ff', fl2: '#2a9fd6' } },
+          c: { bombe: '#9fdcf5', corde: '#e6f6ff', fl1: '#bff1ff', fl2: '#2a9fd6', ch: ['#ffffff', '#3fb6ff', '#0b4f8a'], cr: ['#e9fbff', '#18d4ff', '#0a3fa0'] } },
         { id: 'sakura',    nom: 'Sakura',     rarete: 'commun',     desc: 'Rose, avec sa fleur qui tourne.',
-          c: { bombe: '#ff9cbf' } },
-    ].map((o) => ({ ...o, prix: o.gratuit ? 0 : prixDe(o.rarete) }));
+          c: { bombe: '#ff9cbf', ch: ['#ffe1ee', '#ff4f9a', '#8a1446'], cr: ['#ffd0e0', '#ff1a5e', '#5c0626'] } },
+    ].map((o) => ({ ...o, prix: o.gratuit ? 0 : (o.prix != null ? o.prix : prixDe(o.rarete)) }));
 
     // ── Bateaux de Dive ── ×2 comme les cadres : la flotte se voit de tous.
     const BATEAUX = [
-        { id: 'sunny',    nom: 'Sunny Go',          rarete: 'commun',     img: '/sunny.webp',    gratuit: true, desc: 'Le bateau de toujours.' },
-        { id: 'maxim',    nom: 'Ark Maxim',         rarete: 'mythique',   img: '/maxim.webp',    desc: 'L’arche céleste. Visible par tous les plongeurs.' },
-        { id: 'merry',    nom: 'Vogue Merry',       rarete: 'legendaire', img: '/merry.webp',    desc: 'Le premier navire. Visible par tous les plongeurs.' },
-        { id: 'dutchman', nom: 'Hollandais Volant', rarete: 'epique',     img: '/dutchman.webp', desc: 'Le vaisseau fantôme. Visible par tous les plongeurs.' },
-    ].map((o) => ({ ...o, prix: o.gratuit ? 0 : prixDe(o.rarete, 2) }));
+        { id: 'maxim',    nom: 'Ark Maxim',         rarete: 'mythique',   prix: 50000,   img: '/bateau/maxim.webp',    desc: 'L’arche céleste. Visible par tous les plongeurs.' },
+        // ⛵ Le Merry est le bateau de TOUS depuis le 18 dec. 2026 (Adem) ; le Sunny s achete.
+        { id: 'merry',    nom: 'Vogue Merry',       rarete: 'commun',     img: '/bateau/merry.webp',    gratuit: true, desc: 'Le premier navire, celui de tout le monde.' },
+        { id: 'sunny',    nom: 'Thousand Sunny',    rarete: 'rare',       prix: 7000, img: '/bateau/sunny.webp',    desc: 'Le navire de Franky. Visible par tous les plongeurs.' },
+        { id: 'dutchman', nom: 'Hollandais Volant', rarete: 'epique',     prix: 15000,     img: '/bateau/dutchman.webp', desc: 'Le vaisseau fantôme. Visible par tous les plongeurs.' },
+        { id: 'bigmom',   nom: 'Queen Mama',         rarete: 'epique',     prix: 20000,     img: '/bateau/bigmom.webp',   desc: 'Le navire de Big Mom. Visible par tous les plongeurs.' },
+        { id: 'flamingo', nom: 'Numancia Flamingo', rarete: 'epique', prix: 30000,     img: '/bateau/flamingo.webp', desc: 'Le navire de Doflamingo. Visible par tous les plongeurs.' },
+    ].map((o) => ({ ...o, prix: o.gratuit ? 0 : (o.prix != null ? o.prix : prixDe(o.rarete, 2)) }));
 
-    const RAYONS_COSMETIQUES = { cadres: CADRES, fonds: FONDS, bombes: BOMBES, bateaux: BATEAUX };
+    // ── Les decors de Dive (18 dec. 2026, Adem) : ils etaient un REGLAGE DU SALON, ils deviennent des
+    // articles. Chacun plonge dans le sien : ecrans differents, memes profondeurs et memes paliers.
+    // `g` : le degrade des sept strates (relu sur DECORS de dive-monde.js), `s` : leurs couleurs.
+    // L Ocean est a tout le monde. ⚠️ Les ids sont ceux de dive-monde.js : ne pas les traduire.
+    const DECORS_DIVE = [
+        { id: 'ocean',   nom: 'Océan',   rarete: 'commun',     gratuit: true, desc: 'Du soleil de la surface au Challenger Deep.',
+          img: '/decors/dive-ocean.webp', g: ['#0e4a64', '#0a3454', '#071e3c', '#040e26', '#030818', '#02040d', '#010207'], s: ['#7fe3ff', '#3fd6c0', '#3fa9ff', '#6b7bff', '#a46bff', '#ff5fa2', '#f2b705'] },
+        { id: 'gouffre', nom: 'Gouffre', rarete: 'rare',       prix: 12000, desc: 'Des galeries jusqu’au noyau de la Terre.',
+          img: '/decors/dive-gouffre.webp', g: ['#2e2418', '#201912', '#12161c', '#160e26', '#1e0c16', '#300c06', '#4a1604'], s: ['#e8c27a', '#c9a36b', '#45b8d6', '#b07bff', '#ff7a3d', '#ff4d2e', '#ffd34d'] },
+        { id: 'abime',   nom: 'Abîme',   rarete: 'epique',     prix: 18000, desc: 'La lumière s’éteint, puis plus personne ne te suit.',
+          img: '/decors/dive-abime.webp', g: ['#261b09', '#22130a', '#240c10', '#1c0a20', '#0e0b26', '#060714', '#030a12'], s: ['#f2b705', '#f0a23a', '#ff6a4a', '#e0508f', '#a46bff', '#6f7bff', '#45d0ff'] },
+        { id: 'cosmos',  nom: 'Cosmos',  rarete: 'legendaire', prix: 25000, desc: 'De l’atmosphère jusqu’au trou noir.',
+          img: '/decors/dive-cosmos.webp', g: ['#1c285c', '#0e1436', '#090a20', '#0c081e', '#10061e', '#05040e', '#020206'], s: ['#8fc7ff', '#45d0ff', '#c9d2e0', '#e0a46b', '#ff6fb5', '#a46bff', '#f2b705'] },
+    ].map((o) => ({ ...o, prix: o.gratuit ? 0 : o.prix }));
+
+    // ── Les bulles de BombAnime (18 dec. 2026, Adem) : la reponse en cours, sous le portrait.
+    // ⚠️ VISIBLES PAR TOUS, contrairement a la bombe : chacun porte la sienne et le salon la
+    // voit se remplir lettre par lettre. Retenues au banc /prototypes/bomb-bulles.
+    // `fx` : la particule lachee a chaque lettre (et `nb` combien), `tic` : la bulle reagit
+    // elle-meme, `anim: 'decode'` : la lettre se decode (Terminal). Styles dans cosmetiques.css.
+    const BULLES = [
+        { id: 'papier',   nom: 'Papier',           rarete: 'commun',     gratuit: true, desc: 'La bulle de toujours.' },
+        { id: 'ecrire',   nom: 'Machine à écrire', rarete: 'commun',     prix: 4000,  tic: true, desc: 'Chaque lettre frappe la feuille.' },
+        { id: 'origami',  nom: 'Origami',          rarete: 'commun',     prix: 4000,  desc: 'Chaque lettre se déplie.' },
+        { id: 'craie',    nom: 'Craie',            rarete: 'commun',     prix: 5000,  fx: 'poudre', nb: 2, desc: 'Au tableau, et la poussière vole.' },
+        { id: 'sable',    nom: 'Sable',            rarete: 'rare',       prix: 8000,  fx: 'grain', nb: 4, desc: 'Les lettres se forment de grains.' },
+        { id: 'encre',    nom: 'Encre',            rarete: 'rare',       prix: 9000,  fx: 'goutte', nb: 3, desc: 'Chaque lettre tombe et éclabousse.' },
+        { id: 'aqua',     nom: 'Aqua',             rarete: 'rare',       prix: 10000, fx: 'bulle', nb: 2, desc: 'Une bulle d’air monte à chaque lettre.' },
+        { id: 'amour',    nom: 'Amour',            rarete: 'rare',       prix: 10000, fx: 'coeur', nb: 1, desc: 'Un cœur saute à chaque lettre.' },
+        { id: 'sakura',   nom: 'Sakura',           rarete: 'rare',       prix: 12000, fx: 'petale', nb: 1, desc: 'Un pétale tombe à chaque lettre.' },
+        { id: 'givre',    nom: 'Givre',            rarete: 'epique',     prix: 15000, fx: 'cristal', nb: 1, desc: 'Les lettres cristallisent.' },
+        { id: 'brasier',  nom: 'Brasier',          rarete: 'epique',     prix: 15000, fx: 'braise', nb: 2, desc: 'Chaque lettre lâche une braise.' },
+        { id: 'slime',    nom: 'Slime',            rarete: 'epique',     prix: 16000, fx: 'bave', nb: 1, desc: 'Une goutte coule à chaque lettre.' },
+        { id: 'pixel',    nom: 'Pixel',            rarete: 'epique',     prix: 18000, fx: 'pix', nb: 3, desc: '8 bits, et les pixels giclent.' },
+        { id: 'terminal', nom: 'Terminal',         rarete: 'epique',     prix: 20000, anim: 'decode', desc: 'Chaque lettre se décode.' },
+        { id: 'glitch',   nom: 'Glitch',           rarete: 'legendaire', prix: 25000, tic: true, desc: 'L’écran se casse à chaque lettre.' },
+        { id: 'galaxie',  nom: 'Galaxie',          rarete: 'legendaire', prix: 30000, fx: 'etoile', nb: 2, desc: 'Une étoile scintille à chaque lettre.' },
+        // 18 dec. 2026, second tour du banc : Fantome, Diamant, Vortex, Chewing-gum.
+        { id: 'gum',      nom: 'Chewing-gum',      rarete: 'rare',       prix: 10000, tic: true, desc: 'La bulle se gonfle à chaque lettre.' },
+        { id: 'fantome',  nom: 'Fantôme',          rarete: 'epique',     prix: 15000, fx: 'follet', nb: 1, desc: 'Un feu follet s’échappe à chaque lettre.' },
+        { id: 'diamant',  nom: 'Diamant',          rarete: 'epique',     prix: 20000, fx: 'prisme', nb: 3, desc: 'Un éclat de prisme à chaque lettre.' },
+        { id: 'vortex',   nom: 'Vortex',           rarete: 'legendaire', prix: 35000, fx: 'aspire', nb: 5, desc: 'Chaque lettre aspire la lumière.' },
+        { id: 'ombre',    nom: 'Ombre',            rarete: 'mythique',   prix: 40000, fx: 'fumee', nb: 1, desc: 'Les lettres sortent de la brume.' },
+    ].map((o) => ({ ...o, prix: o.gratuit ? 0 : o.prix }));
+
+    const RAYONS_COSMETIQUES = { cadres: CADRES, fonds: FONDS, bombes: BOMBES, bateaux: BATEAUX, decors: DECORS_DIVE, bulles: BULLES };
     // Le nom de l emplacement equipe, par rayon (une seule piece portee a la fois).
-    const EMPLACEMENT = { cadres: 'cadre', fonds: 'fond', bombes: 'bombe', bateaux: 'bateau' };
+    const EMPLACEMENT = { cadres: 'cadre', fonds: 'fond', bombes: 'bombe', bateaux: 'bateau', decors: 'decor', bulles: 'bulle' };
     // Ce que porte quelqu un qui n a rien choisi. `fond: null` = l accueil tire au hasard.
-    const COSMETIQUES_DEFAUT = { cadre: null, fond: null, bombe: 'classique', bateau: 'sunny' };
+    const COSMETIQUES_DEFAUT = { cadre: null, fond: null, bombe: 'classique', bateau: 'merry', decor: 'ocean', bulle: 'papier' };
 
     const PAR_ID = {};
     for (const [r, l] of Object.entries(RAYONS_COSMETIQUES)) { PAR_ID[r] = {}; for (const o of l) PAR_ID[r][o.id] = o; }
@@ -102,7 +162,7 @@
         const e = (c && c.equipe) || {};
         for (const [r, slot] of Object.entries(EMPLACEMENT)) {
             const id = e[slot];
-            if (id === null && slot !== 'bombe' && slot !== 'bateau') equipe[slot] = null;
+            if (id === null && slot !== 'bombe' && slot !== 'bateau' && slot !== 'decor' && slot !== 'bulle') equipe[slot] = null;
             else if (id && objetCosmetique(r, id) && (objetCosmetique(r, id).gratuit || possede[r].includes(id))) equipe[slot] = id;
         }
         return { possede, equipe };
@@ -121,11 +181,15 @@
         if (c.corde) v.push('--corde:' + c.corde);
         if (c.fl1) v.push('--or:' + c.fl1, '--fl1:' + c.fl1);
         if (c.fl2) v.push('--accent:' + c.fl2, '--fl2:' + c.fl2);
+        // 🔥 La chauffe PROPRE a la peau (18 dec. 2026) : une bombe verte ne
+        // vire pas a l orange. Lue par le jeu, la boutique et le banc.
+        if (c.ch) v.push('--ch1:' + c.ch[0], '--ch:' + c.ch[1], '--ch3:' + c.ch[2]);
+        if (c.cr) v.push('--cr1:' + c.cr[0], '--cr:' + c.cr[1], '--cr3:' + c.cr[2]);
         return v.join(';');
     }
 
     const api = {
-        CADRES, FONDS, BOMBES, BATEAUX, RAYONS_COSMETIQUES, EMPLACEMENT, COSMETIQUES_DEFAUT,
+        CADRES, FONDS, BOMBES, BATEAUX, DECORS_DIVE, BULLES, RAYONS_COSMETIQUES, EMPLACEMENT, COSMETIQUES_DEFAUT,
         objetCosmetique, normaliserCosmetiques, possedeCosmetique, styleBombe,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

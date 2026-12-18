@@ -37,7 +37,7 @@
     --or: #fbbf24;
     --rose: #f472b6;
     --rouge: #fb7185;
-    --rail: 15rem;
+    --rail: 16.5rem;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { height: 100%; }
@@ -99,6 +99,11 @@ button { font-family: inherit; color: inherit; }
     margin-left: auto; font-size: .72rem; font-weight: 600;
     color: var(--tres-doux); font-variant-numeric: tabular-nums;
 }
+/* ↕ Onglets agrandis (18 dec. 2026) : on les vise d un coup d oeil, pas en plissant les yeux. */
+.onglet, .rail-lien { padding: .85rem 1.4rem; gap: .85rem; font-size: 1rem; }
+.onglet svg, .rail-lien svg { width: 19px; height: 19px; flex: 0 0 auto; }
+.onglet .compte { font-size: .8rem; }
+.rail-titre { font-size: .72rem; padding: 0 1.4rem .75rem; }
 .rail-bas { margin-top: auto; }
 .rail-lien.danger:hover { color: var(--rouge); background: rgba(251,113,133,.07); }
 
@@ -588,6 +593,31 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
 .sg-rep.bonne { background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.45); color: #6ee7b7; font-weight: 600; }
 .sg-absente { font-size: .8rem; color: var(--rouge); margin: 0 0 .6rem; }
 
+/* ── 🧾 Les achats de la boutique (17 déc. 2026) ── */
+.ac-ligne { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) minmax(0, 1.4fr) 6rem 6.5rem; gap: .8rem; align-items: center;
+    padding: .8rem 1rem; border-bottom: 1px solid rgba(255,255,255,.05); font-size: .9rem; }
+/* 🖼️ L avatar devant le pseudo (18 dec. 2026). */
+.ac-qui { display: flex; align-items: center; gap: .6rem; }
+.ac-qui span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-av { flex: none; width: 2.1rem; height: 2.1rem; border-radius: 50%; object-fit: cover; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
+.ac-compte-tete .ac-av { align-self: center; }
+.ac-ligne.tete { position: sticky; top: 0; background: var(--fond-carte, #16141c); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--tres-doux); z-index: 1; }
+.ac-quand { color: var(--doux, #8b8699); font-size: .8rem; }
+.ac-qui { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-obj { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+.ac-obj span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-rar { flex: none; width: .6rem; height: .6rem; border-radius: 50%; background: #9a9aa2; }
+.ac-rar.r-rare { background: #4ea8ff; } .ac-rar.r-epique { background: #b56cff; } .ac-rar.r-legendaire { background: #ffa500; } .ac-rar.r-mythique { background: #ff3d71; }
+.ac-rayon { font-size: .74rem; color: var(--doux, #8b8699); }
+.ac-prix { text-align: right; font-variant-numeric: tabular-nums; color: #f0c75e; font-weight: 600; }
+.ac-compte { padding: .75rem 1rem; border-bottom: 1px solid rgba(255,255,255,.05); }
+.ac-compte-tete { display: flex; align-items: center; gap: .7rem; margin-bottom: .45rem; }
+.ac-compte-tete b { font-size: .95rem; } .ac-compte-tete small { color: var(--doux, #8b8699); font-size: .76rem; }
+.ac-compte-tete .ac-prix { margin-left: auto; }
+.ac-puces { display: flex; flex-wrap: wrap; gap: .3rem; }
+.ac-puce { display: inline-flex; align-items: center; gap: .35rem; font-size: .76rem; padding: .15rem .55rem; border-radius: 99px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+.ac-note { padding: .7rem 1rem; font-size: .8rem; color: var(--accent-clair, #f0c75e); border-bottom: 1px solid rgba(255,255,255,.05); }
+
 .etat {
     color: var(--tres-doux); text-align: center; padding: 2.2rem 1rem;
     font-size: .88rem;
@@ -712,6 +742,14 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
     display: flex; align-items: center; gap: 1.15rem;
     padding: 1.25rem 1.4rem; border-bottom: 1px solid rgba(255,255,255,.04);
 }
+/* ↕ Lignes agrandies (18 dec. 2026) et barre de tri. */
+.cp { padding: 1.7rem 1.6rem; gap: 1.35rem; }
+.cp .cp-av { width: 62px; height: 62px; }
+.cp-tri { margin-left: auto; display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+.cp-tri button { padding: .38rem .8rem; border-radius: 6px; background: none; border: 0; color: var(--doux); font: inherit; font-size: .8rem; cursor: pointer; transition: background .15s, color .15s; }
+.cp-tri button:hover { color: var(--txt, #fff); }
+.cp-tri button.on { background: var(--accent); color: #fff; }
+.cp-tri + .cp-rech { margin-left: .7rem; }
 .cp:hover { background: rgba(255,255,255,.022); }
 .cp-av { width: 50px; height: 50px; border-radius: 50%; flex: 0 0 auto; object-fit: cover; }
 /* Le logo du fournisseur, posé sur le bord de l'avatar comme une pastille.
@@ -1420,6 +1458,12 @@ body:not(.entre) { overflow: hidden; }
             Signalements
             <span class="compte pastille" id="compte-sig" hidden>0</span>
         </button>
+        <!-- 🧾 Tout ce qui s est acheté à la boutique, par qui (17 déc. 2026). -->
+        <button class="onglet" data-vue="achats" aria-selected="false">
+            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-rubis"/></svg>
+            Achats
+            <span class="compte" id="compte-achats"></span>
+        </button>
         <button class="onglet" data-vue="choice" aria-selected="false">
             <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-balance"/></svg>
             Vrai / Faux
@@ -1562,6 +1606,13 @@ body:not(.entre) { overflow: hidden; }
                      native au champ `search`, qui ne se style pas et jure
                      avec le reste de la page. On filtre à la frappe, il n'y a
                      donc rien à soumettre — d'où l'absence de bouton. -->
+                <!-- ↕ Le tri (18 dec. 2026) : niveau = XP, donc un seul critere pour les deux. -->
+                <span class="cp-tri" id="cp-tri">
+                    <button type="button" data-tri="vu" class="on">Connexion</button>
+                    <button type="button" data-tri="neuf">Plus récents</button>
+                    <button type="button" data-tri="xp-desc">Niveau ↓</button>
+                    <button type="button" data-tri="xp-asc">Niveau ↑</button>
+                </span>
                 <span class="cp-rech">
                     <!-- ⚠️ `viewBox` même quand la taille vient du CSS : il ne
                          décide pas de la taille affichée mais du système de
@@ -1710,6 +1761,23 @@ body:not(.entre) { overflow: hidden; }
                 </span>
             </div>
             <div class="defile" id="sg-liste">
+                <div class="etat">Lecture…</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 🧾 LES ACHATS DE LA BOUTIQUE -->
+    <section class="vue vue-pleine" data-vue="achats">
+        <div class="carte">
+            <div class="carte-tete">
+                <svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-rubis"/></svg>
+                Achats de la boutique <small id="ac-note"></small>
+                <span class="filtres" id="ac-filtres">
+                    <button class="filtre" data-a="journal" aria-pressed="true">Journal</button>
+                    <button class="filtre" data-a="joueurs" aria-pressed="false">Par joueur</button>
+                </span>
+            </div>
+            <div class="defile" id="ac-liste">
                 <div class="etat">Lecture…</div>
             </div>
         </div>
@@ -2175,6 +2243,7 @@ const TITRES = {
     refus: ['Noms refusés', 'BombAnime : les noms inconnus refusés au moins deux fois'],
     retours: ['Retours', 'Bugs, idées et remarques envoyés depuis /signaler'],
     signalements: ['Signalements', 'Les questions du Classique signalées au drapeau par les hôtes'],
+    achats: ['Achats', 'Tout ce que les joueurs ont acheté à la boutique'],
 };
 // Chaque section ne va chercher ses données qu'à sa première ouverture :
 // tout charger au départ ferait trois requêtes dont deux inutiles.
@@ -2206,8 +2275,72 @@ document.querySelectorAll('.onglet').forEach(o => {
         if (v === 'refus' && !CHARGE.refus) { CHARGE.refus = true; lireRefus(); }
         if (v === 'retours' && !CHARGE.retours) { CHARGE.retours = true; lireRetours(); }
         if (v === 'signalements' && !CHARGE.signalements) { CHARGE.signalements = true; lireSignalements(); }
+        if (v === 'achats' && !CHARGE.achats) { CHARGE.achats = true; lireAchats(); }
     };
 });
+
+// ════════════════════════════════════════════════════════════════
+// 🧾 LES ACHATS DE LA BOUTIQUE
+// ════════════════════════════════════════════════════════════════
+// Deux vues : le JOURNAL (une ligne datée par achat, depuis le 17 déc. 2026)
+// et PAR JOUEUR (ce que chaque compte possède d'acheté — la seule trace des
+// achats d'avant le journal, sans date). Noms et prix viennent du serveur.
+let AC_VUE = 'journal';
+let AC = { journal: null, possessions: [] };
+const AC_RAYON = { titres: 'Titre', fonds: 'Fond', bombes: 'Bombe', bateaux: 'Bateau', decors: 'Décor Dive', bulles: 'Bulle', cadres: 'Cadre' };
+const acFmt = (n) => Math.round(Number(n) || 0).toLocaleString('fr-FR');
+document.querySelectorAll('#ac-filtres .filtre').forEach((b) => {
+    b.onclick = () => {
+        AC_VUE = b.dataset.a;
+        document.querySelectorAll('#ac-filtres .filtre').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        rendreAchats();
+    };
+});
+async function lireAchats() {
+    const zone = $('ac-liste');
+    zone.innerHTML = '<div class="etat">Lecture…</div>';
+    try {
+        const r = await appel('/admin/site/achats');
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || ('Erreur ' + r.status));
+        AC = { journal: d.journal, possessions: d.possessions || [] };
+        $('compte-achats').textContent = AC.journal ? AC.journal.length : '';
+        rendreAchats();
+    } catch (e) {
+        zone.innerHTML = '<div class="etat">' + ech(e.message) + '</div>';
+    }
+}
+const acAv = (src) => src ? '<img class="ac-av" src="' + ech(src) + '" alt="" loading="lazy">' : '<span class="ac-av"></span>';
+const acObjet = (o) => '<span class="ac-obj"><i class="ac-rar r-' + ech(o.rarete || 'commun') + '"></i><span>' + ech(o.nom) + '</span></span>';
+function rendreAchats() {
+    const zone = $('ac-liste');
+    if (AC_VUE === 'journal') {
+        if (AC.journal === null) {
+            $('ac-note').textContent = '';
+            zone.innerHTML = '<div class="etat">Le journal n’existe pas encore : passe <b>docs/achats.sql</b> dans Supabase.<br>En attendant, « Par joueur » montre ce que chacun possède.</div>';
+            return;
+        }
+        const total = AC.journal.reduce((s, l) => s + (l.prix || 0), 0);
+        $('ac-note').textContent = AC.journal.length ? AC.journal.length + ' achats · ' + acFmt(total) + ' rubis' : '';
+        if (!AC.journal.length) { zone.innerHTML = '<div class="etat">Aucun achat depuis l’ouverture du journal.</div>'; return; }
+        zone.innerHTML = '<div class="ac-ligne tete"><span>Quand</span><span>Joueur</span><span>Objet</span><span>Rayon</span><span class="ac-prix">Prix</span></div>'
+            + AC.journal.map((l) => '<div class="ac-ligne">'
+                + '<span class="ac-quand">' + new Date(l.le).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span>'
+                + '<span class="ac-qui">' + acAv(l.avatar) + '<span>' + ech(l.pseudo || '—') + '</span></span>' + acObjet(l)
+                + '<span class="ac-rayon">' + ech(AC_RAYON[l.rayon] || l.rayon) + '</span>'
+                + '<span class="ac-prix">' + acFmt(l.prix) + '</span></div>').join('');
+        return;
+    }
+    const P = AC.possessions;
+    const total = P.reduce((s, p) => s + p.total, 0), n = P.reduce((s, p) => s + p.objets.length, 0);
+    $('ac-note').textContent = P.length ? P.length + ' joueurs · ' + n + ' objets · ' + acFmt(total) + ' rubis (prix actuels)' : '';
+    if (!P.length) { zone.innerHTML = '<div class="etat">Personne n’a encore rien acheté.</div>'; return; }
+    zone.innerHTML = '<div class="ac-note">Ce que chaque compte possède d’acheté, au prix du catalogue d’aujourd’hui — sans date : les achats d’avant le journal ne sont notés nulle part ailleurs.</div>'
+        + P.map((p) => '<div class="ac-compte"><div class="ac-compte-tete">' + acAv(p.avatar) + '<b>' + ech(p.pseudo || '—') + '</b><small>' + p.objets.length + ' objet' + (p.objets.length > 1 ? 's' : '') + ' · solde ' + acFmt(p.rubis) + '</small>'
+            + '<span class="ac-prix">' + acFmt(p.total) + '</span></div><div class="ac-puces">'
+            + p.objets.map((o) => '<span class="ac-puce" title="' + ech(AC_RAYON[o.rayon] || o.rayon) + ' · ' + acFmt(o.prix) + '">' + acObjet(o) + '</span>').join('')
+            + '</div></div>').join('');
+}
 
 // ════════════════════════════════════════════════════════════════
 // 🚩 LES SIGNALEMENTS DE QUESTIONS
@@ -3902,9 +4035,9 @@ function peindreComptes() {
     // 🔍 Le filtre cherche dans les DEUX pseudos : on peut chercher quelqu'un
     // par le nom qu'il s'est donné même quand un autre lui est imposé.
     const q = ($('cp-rech').value || '').toLowerCase().trim();
-    const vus = q
+    const vus = (q
         ? COMPTES.filter(c => (c.pseudo || '').toLowerCase().includes(q))
-        : COMPTES;
+        : COMPTES).slice().sort(TRIS_COMPTES[CP_TRI] || TRIS_COMPTES.vu);
 
     if (!vus.length) {
         zone.innerHTML = '<div class="cp-vide">Aucun pseudo ne correspond à « ' + ech(q) + ' ».</div>';
@@ -3992,6 +4125,23 @@ function peindreComptes() {
 // comptes sont déjà tous en mémoire, interroger le serveur à chaque touche
 // serait une requête par lettre pour un tri qu'on sait faire ici.
 $('cp-rech').oninput = () => peindreComptes();
+// ↕ Le tri des comptes. ⚠️ Le niveau se deduit de l XP : trier sur l XP trie aussi sur le niveau,
+// et departage deux joueurs du meme niveau. La date manquante tombe en dernier.
+const tDate = (d) => (d ? Date.parse(d) || 0 : 0);
+const TRIS_COMPTES = {
+    vu:        (a, b) => tDate(b.vu_le) - tDate(a.vu_le),
+    neuf:      (a, b) => tDate(b.cree_le) - tDate(a.cree_le),
+    'xp-desc': (a, b) => (b.xp || 0) - (a.xp || 0),
+    'xp-asc':  (a, b) => (a.xp || 0) - (b.xp || 0),
+};
+let CP_TRI = 'vu';
+$('cp-tri').onclick = (e) => {
+    const b = e.target.closest('[data-tri]'); if (!b) return;
+    CP_TRI = b.dataset.tri;
+    $('cp-tri').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    peindreComptes();
+    $('cp-liste').scrollTop = 0;
+};
 
 // Un clic change le nombre en champ. Entrée valide, Échap annule, perdre le
 // focus valide aussi — on clique souvent à côté après avoir tapé. Même
@@ -4239,6 +4389,7 @@ $('b-relire').onclick = async () => {
             CHARGE.suggestions ? lireSuggestions() : null,
             CHARGE.refus ? lireRefus() : null,
             CHARGE.retours ? lireRetours() : null,
+            CHARGE.achats ? lireAchats() : null,
             lireSignalements(),   // toujours : sa pastille est lue dès l'entrée
         ].filter(Boolean));
     } catch (e) { /* chaque lecture affiche déjà son propre échec */ }

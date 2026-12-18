@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc · Bulles BombAnime</title>
+<link rel="icon" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Bebas+Neue&family=Dela+Gothic+One&family=Bangers&family=Yuji+Syuku&family=Press+Start+2P&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cosmetiques.css">
+<!--
+  🫧 BANC — LES BULLES DE BOMBANIME (18 dec. 2026), deuxieme tour.
+  · Tuile 0 : Papier, la bulle par defaut du jeu.
+  · Les seize EN JEU : rien n est recopie ici — classes, couleurs et effets viennent du
+    VRAI catalogue (/cosmetiques.js) et du VRAI CSS (/cosmetiques.css). Ce que le banc
+    montre est donc exactement ce que le salon voit.
+  · Puis dix NOUVELLES pistes, ecrites ici avec la meme convention (`.bu.bu-<id>`, `.bu-fx.<fx>`) :
+    celles qu on retient se portent telles quelles dans cosmetiques.css et BULLES.
+  Une seule couleur par bulle, frappe et validee (la regle du jeu depuis le 18 dec.).
+  Entree = reponse validee, Echap = refus.
+-->
+<style>
+:root { --fond: #cbbd9f; --trame: #2a1c1016; --carte: #f1ebdd; --encre: #111; --ombre: #111; --sur-encre: #f2ece0; --or: #f2b42c; --accent: #c8102e; --doux: #6f675c; --fb: 19px; }
+body.nuit { --fond: #15130f; --trame: #ffffff0e; --carte: #221e18; --encre: #ece4d2; --ombre: #c9a24a; --sur-encre: #15130f; --or: #f2c14e; --doux: #9a917f; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--fond); background-image: radial-gradient(var(--trame) 1px, transparent 1.4px); background-size: 7px 7px; color: var(--encre); font-family: 'Rajdhani', sans-serif; transition: background .3s; }
+header { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; padding: 16px 28px; background: var(--fond); border-bottom: 3px solid var(--encre); }
+header h1 { margin: 0; font: 400 34px/1 'Bebas Neue'; letter-spacing: .06em; }
+header h1 small { display: block; font: 600 13px/1.3 'Rajdhani'; letter-spacing: .04em; color: var(--doux); }
+.saisie { flex: 1 1 320px; display: flex; gap: 10px; }
+.saisie input { flex: 1; font: 700 20px 'Rajdhani'; letter-spacing: .08em; text-transform: uppercase; padding: 10px 14px; background: var(--carte); color: var(--encre); border: 3px solid var(--encre); box-shadow: 4px 4px 0 var(--ombre); outline: none; }
+.btn { font: 400 18px/1 'Bebas Neue'; letter-spacing: .1em; padding: 11px 16px 9px; background: var(--carte); color: var(--encre); border: 3px solid var(--encre); box-shadow: 4px 4px 0 var(--ombre); cursor: pointer; }
+.btn:hover { background: var(--or); color: #111; }
+.btn.on { background: var(--encre); color: var(--sur-encre); }
+.aide { width: 100%; font: 600 13px 'Rajdhani'; color: var(--doux); }
+.aide kbd { font: 700 12px 'Rajdhani'; padding: 0 5px; border: 1.5px solid currentColor; border-radius: 3px; }
+main { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 26px; padding: 30px 28px 80px; }
+.sep { grid-column: 1 / -1; margin: 18px 0 -6px; font: 400 30px/1 'Bebas Neue'; letter-spacing: .08em; display: flex; align-items: baseline; gap: 14px; border-bottom: 3px solid var(--encre); padding-bottom: 6px; }
+.sep:first-child { margin-top: 0; }
+.sep small { font: 600 14px 'Rajdhani'; letter-spacing: .04em; color: var(--doux); }
+.tuile { position: relative; height: 280px; background: color-mix(in srgb, var(--carte) 45%, transparent); border: 2px dashed color-mix(in srgb, var(--encre) 30%, transparent); display: flex; flex-direction: column; align-items: center; padding-top: 26px; overflow: hidden; }
+.tuile.neuve { border-style: solid; border-color: var(--accent); }
+.tuile .lettre-t { position: absolute; left: 12px; top: 10px; font: 400 22px/1 'Bebas Neue'; letter-spacing: .06em; }
+.tuile .lettre-t i { font-style: normal; color: var(--accent); margin-right: 6px; }
+.tuile .prix { position: absolute; right: 12px; top: 12px; font: 700 12px/1 'Rajdhani'; letter-spacing: .08em; text-transform: uppercase; color: var(--doux); }
+.tuile .prix b { color: var(--encre); }
+.tuile .desc { position: absolute; left: 12px; right: 12px; bottom: 10px; font: 600 12.5px/1.3 'Rajdhani'; color: var(--doux); text-align: center; }
+.joueur { position: relative; display: flex; flex-direction: column; align-items: center; margin-top: 12px; }
+.nom { background: var(--encre); color: var(--sur-encre); font: 700 13px/1.3 'Rajdhani'; letter-spacing: .08em; text-transform: uppercase; padding: 1px 8px; margin-bottom: 8px; }
+.av { width: 84px; height: 84px; background: var(--carte) center/cover; border: 3px solid var(--encre); box-shadow: 5px 5px 0 var(--ombre); transform: rotate(-2deg); }
+.slot { position: relative; width: 300px; height: 56px; margin-top: 20px; }
+
+/* ── La bulle du jeu (home-bombanime-papier.css, recopiee pour le banc) ── */
+.b { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: max-content; max-width: 290px; text-align: center; font-family: 'Dela Gothic One', sans-serif; font-size: var(--fb); line-height: 1.3;
+     background: var(--carte); color: var(--encre); border: 3px solid var(--encre); padding: 4px 12px; border-radius: 14px; box-shadow: 3px 3px 0 var(--ombre); animation: b-in .42s cubic-bezier(.2,1.4,.4,1); }
+.b::before { content: ''; position: absolute; left: 50%; top: -9px; width: 11px; height: 11px; background: inherit; border-left: 3px solid var(--encre); border-top: 3px solid var(--encre); transform: translateX(-50%) rotate(45deg); }
+.b.frappe { background: var(--or); color: #111; }
+.b.vide { min-width: 34px; min-height: 31px; }
+@keyframes b-in { from { transform: translateX(-50%) translateY(-6px) scale(.7); opacity: 0; } }
+.b .bw { white-space: nowrap; }
+.b.refus { animation: b-refus .4s; }
+@keyframes b-refus { 20%, 60% { translate: -7px 0; } 40%, 80% { translate: 7px 0; } }
+
+/* ════════════════════════════════════════════════════════════════
+   LES DIX NOUVELLES — meme convention que cosmetiques.css
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── 1 · Chakra : orbe bleue, les lettres naissent en spirale, un anneau tourbillonne ── */
+.bu.bu-chakra, .bu.bu-chakra.frappe { background: radial-gradient(circle at 50% 40%, #e6fbff, #7fd8ff 45%, #1d6fd1); color: #061a3a; border-color: #0b2f6b; box-shadow: 3px 3px 0 #0b2f6b, 0 0 16px #5ec8ff99; border-radius: 20px; }
+.bu.bu-chakra::before { background: #c9f1ff; border-color: #0b2f6b; }
+.bu.bu-chakra.frappe .bl { animation: bu-chakra .22s cubic-bezier(.3,1.5,.5,1); }
+@keyframes bu-chakra { from { transform: rotate(-200deg) scale(.2); opacity: 0; } }
+.bu-fx.spire { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #5ec8ff; border-right-color: transparent; border-bottom-color: transparent; animation: bu-spire .55s ease-out forwards; }
+@keyframes bu-spire { from { scale: .3; rotate: 0deg; } to { scale: 1.6; rotate: 540deg; opacity: 0; } }
+
+/* ── 2 · Shuriken : bulle d ombre de ninja, une etoile file a chaque lettre ── */
+.bu.bu-shuriken, .bu.bu-shuriken.frappe { background: #1b1d22; color: #e8ecf2; border-color: #0a0b0d; box-shadow: 3px 3px 0 #b3141c; border-radius: 3px; }
+.bu.bu-shuriken::before { background: #1b1d22; border-color: #0a0b0d; }
+.bu.bu-shuriken .bu-t { letter-spacing: .04em; }
+.bu.bu-shuriken.frappe .bl { animation: bu-shuri .14s ease-out; }
+@keyframes bu-shuri { from { transform: translateX(-12px) skewX(-20deg); opacity: 0; } }
+.bu-fx.shuri { width: 14px; height: 14px; background: #cfd6e0; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); filter: drop-shadow(0 0 1px #000); animation: bu-shurif .5s linear forwards; }
+@keyframes bu-shurif { to { translate: var(--dx) -30px; rotate: 900deg; opacity: 0; } }
+
+
+/* ── 4 · Aurore : voile boreal qui ondule en continu, lettres qui scintillent ── */
+.bu.bu-aurore, .bu.bu-aurore.frappe { background: linear-gradient(115deg, #0c1a3a, #1b6b6a 30%, #4fe0a0 50%, #6a4fd8 72%, #0c1a3a); background-size: 260% 100%; color: #eafff6; border-color: #081025; box-shadow: 3px 3px 0 #081025, 0 0 14px #4fe0a066; text-shadow: 0 0 6px #4fe0a0; animation: b-in .42s cubic-bezier(.2,1.4,.4,1), bu-aurore 5s linear infinite; }
+.bu.bu-aurore::before { background: #1b6b6a; border-color: #081025; }
+.bu.bu-aurore.frappe .bl { animation: bu-aurore-l .35s ease-out; }
+@keyframes bu-aurore { to { background-position: 260% 0; } }
+@keyframes bu-aurore-l { from { color: #fff; text-shadow: 0 0 12px #fff, 0 0 20px #4fe0a0; transform: translateY(-4px); } }
+
+
+/* ── 6 · Vitrail : plomb noir et verres colores, chaque lettre allume son verre ── */
+.bu.bu-vitrail, .bu.bu-vitrail.frappe { background:
+        linear-gradient(115deg, transparent 31%, #1a1410 31% 33%, transparent 33% 64%, #1a1410 64% 66%, transparent 66%),
+        linear-gradient(0deg, #c8102e 0 33%, #1d5fb8 33% 66%, #e0a91c 66%); color: #fff8e6; border: 3px solid #1a1410; box-shadow: 3px 3px 0 #1a1410; border-radius: 18px 18px 4px 4px; text-shadow: 1px 1px 0 #1a1410, -1px -1px 0 #1a1410, 1px -1px 0 #1a1410, -1px 1px 0 #1a1410; }
+.bu.bu-vitrail::before { background: #e0a91c; border-color: #1a1410; }
+.bu.bu-vitrail.frappe .bl { animation: bu-vitrail .3s ease-out; }
+@keyframes bu-vitrail { from { color: #ffe94a; text-shadow: 0 0 10px #ffe94a, 0 0 18px #fff; } }
+.bu.bu-vitrail.tic { animation: bu-vitrail-b .3s; }
+@keyframes bu-vitrail-b { 50% { filter: brightness(1.35); } }
+
+/* ── 7 · Circuit : carte electronique, une impulsion court sur la bordure ── */
+.bu.bu-circuit, .bu.bu-circuit.frappe { background: #0f4a2c repeating-linear-gradient(90deg, transparent 0 14px, #e0b04a33 14px 15px); color: #e9ffe0; border: 2px solid #e0b04a; box-shadow: 3px 3px 0 #06200f; border-radius: 2px; font-family: 'Bebas Neue'; letter-spacing: .1em; padding: 1px 14px; }
+.bu.bu-circuit .bu-t { font-size: 1.3em; line-height: 1.1; }
+.bu.bu-circuit::before { background: #0f4a2c; border-color: #e0b04a; border-width: 2px; top: -8px; }
+.bu.bu-circuit.frappe .bl { animation: bu-circuit .2s steps(2); }
+@keyframes bu-circuit { from { color: #ffe94a; text-shadow: 0 0 8px #ffe94a; } }
+.bu.bu-circuit.tic { animation: bu-circuit-b .25s; }
+@keyframes bu-circuit-b { 50% { box-shadow: 3px 3px 0 #06200f, 0 0 0 2px #ffe94a, 0 0 14px #ffe94a; } }
+.bu-fx.etin { width: 3px; height: 3px; background: #ffe94a; box-shadow: 0 0 4px #ffe94a; animation: bu-etin .35s ease-out forwards; }
+@keyframes bu-etin { to { translate: var(--dx) var(--dy); opacity: 0; } }
+
+
+/* ── 9 · Danger : rubans d avertissement, la bulle clignote a chaque lettre ── */
+.bu.bu-danger, .bu.bu-danger.frappe { background: #ffd21f; color: #111; border: 4px solid transparent; border-image: repeating-linear-gradient(45deg, #111 0 7px, #ffd21f 7px 14px) 4; box-shadow: 3px 3px 0 #111; border-radius: 0; padding: 1px 12px; }
+.bu.bu-danger .bu-t { font-family: 'Bebas Neue'; letter-spacing: .1em; font-size: 1.3em; line-height: 1.1; }
+.bu.bu-danger::before { background: #111; border: 0; width: 13px; height: 10px; top: -13px; transform: translateX(-50%); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.bu.bu-danger.frappe .bl { animation: bu-danger .18s steps(2); }
+@keyframes bu-danger { from { color: #c8102e; } }
+.bu.bu-danger.tic { animation: bu-danger-b .2s steps(2); }
+@keyframes bu-danger-b { 50% { background: #ff7a1a; } }
+
+
+@media (max-width: 600px) { header { padding: 12px 14px; } main { padding: 18px 12px 60px; grid-template-columns: 1fr; } .slot { width: 100%; } }
+</style>
+</head>
+<body>
+<header>
+    <h1>Bulles · BombAnime<small>Les seize en jeu, rendues par le vrai CSS — puis dix nouvelles pistes</small></h1>
+    <div class="saisie">
+        <input id="champ" placeholder="Tape un nom…" autocomplete="off" spellcheck="false" maxlength="24">
+        <button class="btn" id="auto">Démo auto</button>
+        <button class="btn" id="theme">Nuit</button>
+    </div>
+    <div class="aide">Tape dans le champ : toutes les tuiles reçoivent tes lettres en même temps. <kbd>Entrée</kbd> réponse validée · <kbd>Échap</kbd> refus.</div>
+</header>
+<main id="grille"></main>
+
+<script src="/titres.js"></script>
+<script src="/cosmetiques.js"></script>
+<script>
+// Les dix nouvelles : meme forme qu une entree de BULLES (cosmetiques.js), pour se porter telles quelles.
+const NOUVELLES = [
+    { id: 'chakra',   nom: 'Chakra',      fx: 'spire',  nb: 1, desc: 'Orbe bleue : chaque lettre nait en spirale, un anneau tourbillonne.' },
+    { id: 'shuriken', nom: 'Shuriken',    fx: 'shuri',  nb: 1, desc: 'Ombre de ninja a lisere rouge, une etoile file a chaque lettre.' },
+    { id: 'aurore',   nom: 'Aurore',                            desc: 'Voile boreal qui ondule sans cesse, lettres qui scintillent.' },
+    { id: 'vitrail',  nom: 'Vitrail',     tic: 1,               desc: 'Plomb et verres colores, la bulle s eclaire a chaque lettre.' },
+    { id: 'circuit',  nom: 'Circuit',     fx: 'etin', nb: 4, tic: 1, desc: 'Carte electronique : une impulsion sur la bordure, des etincelles.' },
+    { id: 'danger',   nom: 'Danger',      tic: 1,               desc: 'Rubans d avertissement, la bulle clignote orange a chaque lettre.' },
+];
+const ENJEU = Cosmetiques.BULLES.filter((o) => o.id !== 'papier');
+const PISTES = [{ id: 'papier', nom: 'Papier', desc: 'La bulle par defaut : or pendant la frappe, papier une fois validee.' }]
+    .concat(ENJEU.map((o) => ({ ...o, enJeu: true })), NOUVELLES.map((o) => ({ ...o, neuve: true })));
+
+const AV = ['naruto', 'luffy', 'gojo', 'zoro', 'aizen', 'asuna', 'bakugo', 'bocchi', 'sasuke', 'levi', 'killua', 'rem', 'makima', 'denji', 'lelouch', 'nami', 'giorno', 'rin', 'goku', 'erza', 'light', 'mitsuri', 'power', 'rengoku', 'sanji', 'tanjiro', 'eren', 'hinata', 'ichigo', 'mikasa', 'shoto', 'sukuna'];
+const grille = document.getElementById('grille');
+const tuile = (p, i) => `<div class="tuile${p.neuve ? ' neuve' : ''}" data-i="${i}">
+    <div class="lettre-t"><i>${i}</i>${p.nom}</div>
+    ${p.enJeu ? `<div class="prix">${p.rarete} · <b>${(p.prix || 0).toLocaleString('fr-FR')}</b></div>` : p.neuve ? '<div class="prix"><b>Nouvelle</b></div>' : ''}
+    <div class="joueur"><div class="nom">Joueur ${i + 1}</div><div class="av" style="background-image:url('/avatarpic/${AV[i % AV.length]}.webp')"></div></div>
+    <div class="slot"><div class="b frappe vide"></div></div>
+    <div class="desc">${p.desc || ''}</div></div>`;
+grille.innerHTML = '<h2 class="sep">En jeu<small>Papier + les seize de la boutique</small></h2>'
+    + PISTES.map((p, i) => (p.neuve && !PISTES[i - 1].neuve ? '<h2 class="sep">Nouvelles pistes<small>dix, a retenir ou non</small></h2>' : '') + tuile(p, i)).join('');
+
+let texte = '';
+const esc = (c) => c === '<' ? '&lt;' : c === '&' ? '&amp;' : c;
+// Le texte en mots de lettres, comme `bulleMots` dans app.js.
+function corps(p, etat, neuf) {
+    if (p.id === 'papier') return [...texte].map(esc).join('');
+    const n = texte.length; let rang = 0;
+    return '<span class="bu-t">' + texte.split(' ').map((m, mi) => {
+        if (mi) rang++;
+        return (mi ? ' ' : '') + '<span class="bw">' + [...m].map((c) => {
+            // Seule la lettre qui arrive rejoue son entree : en jeu, les autres gardent leur noeud.
+            const st = etat === 'frappe' && !(neuf && rang === n - 1) ? ' style="animation:none"' : '';
+            rang++;
+            return `<span class="bl"${st}>${esc(c)}</span>`;
+        }).join('') + '</span>';
+    }).join('') + '</span>';
+}
+// L effet d une lettre ajoutee — le meme calcul que `bulleFrappe` dans app.js.
+function effet(p, b) {
+    if (!p.fx && !p.tic && !p.anim) return;
+    const lettres = b.querySelectorAll('.bl'), last = lettres[lettres.length - 1];
+    if (p.tic) { b.classList.remove('tic'); void b.offsetWidth; b.classList.add('tic'); }
+    if (p.anim === 'decode' && last) {
+        const vrai = last.textContent, S = '#$%&@*01<>/?'; let k = 0;
+        const it = setInterval(() => { if (++k > 5 || !last.isConnected) { clearInterval(it); if (last.isConnected) last.textContent = vrai; return; } last.textContent = S[Math.floor(Math.random() * S.length)]; }, 28);
+    }
+    if (!p.fx) return;
+    const slot = b.parentNode, sr = slot.getBoundingClientRect(), br = b.getBoundingClientRect();
+    const lr = last ? last.getBoundingClientRect() : br;
+    const x0 = lr.left + lr.width / 2 - sr.left, y0 = br.top + br.height / 2 - sr.top;
+    for (let k = 0; k < Math.min(5, p.nb || 1); k++) {
+        const f = document.createElement('div'); f.className = 'bu-fx ' + p.fx;
+        const a = Math.random() * Math.PI * 2;
+        let x = x0 - 4, y = y0 - 4;
+        if (['braise', 'fumee', 'bulle', 'follet', 'shuri'].includes(p.fx)) y = br.top - sr.top;
+        if (p.fx === 'petale' || p.fx === 'cristal') y = br.top - sr.top + br.height * Math.random();
+        if (p.fx === 'bave') { y = br.bottom - sr.top - 4; x = x0 - 3; }
+        if (p.fx === 'grain') { y = br.top - sr.top - 18; x = x0 - 6 + Math.random() * 12; }
+        if (p.fx === 'spire') { x = x0 - 11; y = y0 - 11; }
+        if (p.fx === 'etin') { x = br.left - sr.left + Math.random() * br.width; y = Math.random() < .5 ? br.top - sr.top : br.bottom - sr.top; }
+        f.style.left = x + 'px'; f.style.top = y + 'px';
+        f.style.setProperty('--dx', (Math.cos(a) * (14 + Math.random() * 16)).toFixed(1) + 'px');
+        f.style.setProperty('--dy', (Math.sin(a) * (12 + Math.random() * 12)).toFixed(1) + 'px');
+        f.style.setProperty('--r', ((Math.random() - .5) * 40).toFixed(0) + 'deg');
+        slot.appendChild(f); setTimeout(() => f.remove(), 1500);
+    }
+}
+function rendre(neuf, etat) {
+    document.querySelectorAll('.tuile').forEach((t) => {
+        const p = PISTES[+t.dataset.i], slot = t.querySelector('.slot'), ancien = slot.querySelector('.b');
+        let b = ancien;
+        if (etat === 'valide' || !ancien || etat === 'neuve') {
+            b = document.createElement('div'); if (ancien) ancien.remove(); slot.appendChild(b);
+        }
+        b.className = 'b' + (p.id !== 'papier' ? ' bu bu-' + p.id : '') + (etat !== 'valide' ? ' frappe' : '') + (texte ? '' : ' vide');
+        b.innerHTML = corps(p, etat, neuf);
+        if (neuf) effet(p, b);
+    });
+}
+function refus() {
+    document.querySelectorAll('.tuile .b').forEach((b) => { b.classList.remove('refus'); void b.offsetWidth; b.classList.add('refus'); });
+}
+const champ = document.getElementById('champ');
+champ.addEventListener('input', () => {
+    const v = champ.value.toUpperCase(), ajout = v.length > texte.length;
+    texte = v; rendre(ajout, 'frappe');
+});
+champ.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && texte) { rendre(false, 'valide'); champ.value = ''; setTimeout(() => { texte = ''; }, 0); }
+    if (e.key === 'Escape') refus();
+});
+let autoT = null;
+const NOMS = ['ITACHI', 'ROCK LEE', 'KAKASHI', 'SAKURA', 'GAARA'];
+document.getElementById('auto').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    if (autoT) { clearTimeout(autoT); autoT = null; btn.classList.remove('on'); return; }
+    btn.classList.add('on'); let n = 0;
+    const jouer = () => {
+        const nom = NOMS[n++ % NOMS.length]; let i = 0; texte = ''; rendre(false, 'neuve');
+        const pas = () => {
+            if (!autoT) return;
+            if (i < nom.length) { texte = nom.slice(0, ++i); rendre(true, 'frappe'); autoT = setTimeout(pas, 110 + Math.random() * 120); }
+            else if (n % 3 === 0) { refus(); autoT = setTimeout(jouer, 1300); }
+            else { rendre(false, 'valide'); autoT = setTimeout(jouer, 1600); }
+        };
+        autoT = setTimeout(pas, 500);
+    };
+    autoT = setTimeout(jouer, 0);
+});
+document.getElementById('theme').addEventListener('click', (e) => {
+    const nuit = document.body.classList.toggle('nuit'); e.currentTarget.textContent = nuit ? 'Papier' : 'Nuit';
+});
+champ.focus();
+if (location.hash === '#auto') document.getElementById('auto').click();
+if (location.hash.startsWith('#t=')) { texte = decodeURIComponent(location.hash.slice(3)).toUpperCase(); rendre(false, location.search.includes('ok') ? 'valide' : 'frappe'); }
+</script>
+</body>
+</html>

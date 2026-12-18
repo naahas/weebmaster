@@ -426,16 +426,15 @@ async function identifier(jeton, { pseudo, avatar, nettoyer } = {}) {
 // allaient de 500 a 260 000. Les mettre a la meme echelle aurait rendu la
 // boutique inatteignable ou l xp absurde.
 const XP_MODES = {
-    // ⚠️ 500 + 1500 = 2000. Adem a ecrit « +3000 si gagnee (donc 2000
-    // cumulees) » — les deux ne peuvent pas etre vraies ensemble, et c est
-    // la somme qu il a donnee qui decide : 3500 aurait fait du Classique le
-    // double de Codanime, qui culmine a 1700.
-    classic:   { partie: 100, victoire: 300, seuil: 8, duree: 60, rubis: 500, rubisVictoire: 1500 },
+    // ⚠️ 1000 + 2500 = 3500 depuis le 16 dec. 2026 (Adem : « 3500 pour une
+    // partie gagnee »). Il valait 2000 : le Classique pese ainsi le double de
+    // Codanime (1700), et c est voulu — huit joueurs pour ouvrir le bonus.
+    classic:   { partie: 100, victoire: 300, seuil: 8, duree: 60, rubis: 1000, rubisVictoire: 2500 },
     // ⚠️ `rivalry` n est pas un mode, c est le reglage Format du quiz. Meme
     // bareme, forcement : un ecart rendrait un camp plus payant qu un solo
     // sur exactement les memes questions, et l hote choisirait le Format
     // pour l xp plutot que pour la partie.
-    rivalry:   { partie: 100, victoire: 300, seuil: 8, duree: 60, rubis: 500, rubisVictoire: 1500 },
+    rivalry:   { partie: 100, victoire: 300, seuil: 8, duree: 60, rubis: 1000, rubisVictoire: 2500 },
     // ⏱️ 25 s et pas davantage : la manche la plus courte que le salon
     // propose vaut 30 s. Monter le plancher au-dessus éteindrait un réglage
     // parfaitement normal.
@@ -572,6 +571,14 @@ const SANS_CREDIT = new Set([]);
 // ⚠️ Pure A INTERRUPTEUR ETEINT, ce qui est le cas de la suite : elle ne pose
 // jamais `XP_SANS_LIMITES`. Le jour ou elle voudrait l eprouver, il faudra
 // relancer le processus — un `const` lu au chargement ne se change pas.
+// ⚡ LE RUSH SEUL PAIE 150 RUBIS ET NON 300 (Adem, 18 dec. 2026). Il se joue seul, une manche
+// dure une minute : a 300 c etait le robinet de toute la boutique (~13 000 rubis l heure).
+// ⚠️ « Seul » = un seul HUMAIN distinct, le compte que `crediterXpDeLaPartie` passe deja.
+// L XP n est pas touchee.
+const RUBIS_RUSH_SOLO = 150;
+function rubisDeBase(mode, b, joueurs) {
+    return mode === 'rush' && joueurs <= 1 ? Math.min(b.rubis, RUBIS_RUSH_SOLO) : b.rubis;
+}
 function xpDeLaPartie(mode, { gagnant = false, joueurs = 0 } = {}) {
     const b = XP_MODES[mode] || XP_DEFAUT;
     const victoire = !!gagnant && (SANS_LIMITES || joueurs >= b.seuil);
@@ -580,7 +587,7 @@ function xpDeLaPartie(mode, { gagnant = false, joueurs = 0 } = {}) {
         // 💎 La monnaie suit EXACTEMENT les memes regles : meme seuil de
         // joueurs, meme duree minimale, meme bonus qui s AJOUTE. Un joueur ne
         // doit jamais avoir a retenir deux jeux de conditions.
-        rubis: b.rubis + (victoire ? b.rubisVictoire : 0),
+        rubis: rubisDeBase(mode, b, joueurs) + (victoire ? b.rubisVictoire : 0),
         // ⚠️ Le compteur « Victoires » du profil suit LE BONUS, pas le
         // classement : une victoire a deux ne rapporte rien, donc elle ne
         // s affiche pas non plus. Les deux ensemble disent la meme chose ;
@@ -970,9 +977,7 @@ async function acheterObjet(id, rayon, idObjet) {
     if (lu.rubis < o.prix) return { ok: false, raison: 'trop_cher', solde: lu.rubis, prix: o.prix };
 
     const cos = { possede: { ...lu.cos.possede, [rayon]: [...lu.cos.possede[rayon], idObjet] }, equipe: lu.cos.equipe };
-    // ⚠️ Un achat EQUIPE aussitot : un objet paye qui ne se voit nulle part
-    // donne l impression que le clic n a rien fait (meme regle que les titres).
-    cos.equipe[COS.EMPLACEMENT[rayon]] = idObjet;
+    // ⚠️ Un achat N EQUIPE PLUS (Adem, 18 dec. 2026) : on s equipe soi-meme, depuis la boutique ou les preferences.
     const { data, error } = await supabase.from('comptes')
         .update({ rubis: lu.rubis - o.prix, cosmetiques: cos })
         .eq('id', id).eq('rubis', lu.rubis)
@@ -980,6 +985,102 @@ async function acheterObjet(id, rayon, idObjet) {
     if (error) return { ok: false, raison: 'ecriture', message: error.message };
     if (!data) return { ok: false, raison: 'collision' };
     return { ok: true, rubis: data.rubis, cos: COS.normaliserCosmetiques(data.cosmetiques), depense: o.prix };
+}
+
+// ════════════════════════════════════════════════════════════════
+// 🧾 LE JOURNAL DES ACHATS (docs/achats.sql, 17 déc. 2026)
+// ════════════════════════════════════════════════════════════════
+// Une ligne par achat REUSSI, pour l onglet « Achats » du panneau.
+// ⚠️ Il n entre JAMAIS dans le chemin de l achat : il s ecrit APRES, et son
+// echec ne fait rien echouer — le joueur a paye, il a son objet. Table absente
+// (SQL pas passe) : on le retient et on se tait.
+// ⚠️ Les achats d avant le journal n y sont pas : le panneau les reconstitue
+// depuis ce que chaque compte POSSEDE (`inventaires`), sans date.
+// ⚠️ « Absente » n est retenu qu UNE MINUTE : la table se cree pendant que le serveur
+// tourne (docs/achats.sql), et un refus retenu pour toujours exigeait un redemarrage.
+let tableAchatsOk = null, achatsAbsenteA = 0;
+const achatsAbsente = () => tableAchatsOk === false && Date.now() - achatsAbsenteA < 60000;
+async function noterAchat(idCompte, rayon, idObjet, prix) {
+    if (!ACTIF || achatsAbsente() || !idCompte) return;
+    try {
+        const { data: c } = await supabase.from('comptes').select('pseudo').eq('id', idCompte).maybeSingle();
+        const { error } = await supabase.from('achats').insert({
+            compte_id: idCompte, pseudo: (c && c.pseudo) || null, rayon, objet: idObjet, prix: prix || 0,
+        });
+        if (error) {
+            if (error.code === '42P01' || /achats/.test(error.message || '')) {
+                tableAchatsOk = false; achatsAbsenteA = Date.now();
+                console.error('🚨 Table « achats » absente — passe docs/achats.sql pour journaliser les achats.');
+            } else console.error('Journal des achats :', error.message);
+        } else tableAchatsOk = true;
+    } catch (e) { /* le journal ne casse jamais un achat */ }
+}
+// « Tout rendre » efface aussi les lignes du journal de ce compte (18 dec. 2026) : rembourse,
+// l achat n a plus lieu d etre dans l onglet Achats du panneau. Son echec ne fait rien echouer.
+async function effacerAchats(idCompte) {
+    if (!ACTIF || achatsAbsente() || !idCompte) return;
+    try {
+        const { error } = await supabase.from('achats').delete().eq('compte_id', idCompte);
+        if (error) console.error('Journal des achats (effacement) :', error.message);
+    } catch (e) { /* idem noterAchat */ }
+}
+// Le journal, du plus recent au plus ancien. `null` si la table manque.
+async function listerAchats(max = 1000) {
+    if (!ACTIF || achatsAbsente()) return null;
+    const { data, error } = await supabase.from('achats')
+        .select('id, compte_id, pseudo, rayon, objet, prix, cree_le')
+        .order('cree_le', { ascending: false }).limit(Math.min(1000, max));
+    if (error) { if (error.code === '42P01') { tableAchatsOk = false; achatsAbsenteA = Date.now(); } return null; }
+    tableAchatsOk = true;
+    return data || [];
+}
+// Ce que chaque compte possede : titres de la boutique et cosmetiques payants.
+// ⚠️ Pagine (plafond de mille lignes de PostgREST) ; et si la colonne
+// `cosmetiques` manque, on retombe sur les seuls titres.
+async function inventaires() {
+    if (!ACTIF || !tableComptesOk) return [];
+    const res = [];
+    for (let de = 0; de < 20000; de += 1000) {
+        let { data, error } = await supabase.from('comptes').select('id, pseudo, avatar, rubis, titres, cosmetiques').range(de, de + 999);
+        if (error && error.code === '42703') ({ data, error } = await supabase.from('comptes').select('id, pseudo, avatar, rubis, titres').range(de, de + 999));
+        if (error || !data) break;
+        res.push(...data);
+        if (data.length < 1000) break;
+    }
+    return res;
+}
+
+// 🧪 RENDRE TOUS SES ACHATS (mise au point, 17 déc. 2026) — retire de la
+// collection tout ce qui s ACHETE (titres de la boutique, cosmetiques payants),
+// rembourse leur prix au catalogue d aujourd hui et remet les emplacements
+// sur leur defaut. Les titres gagnes ou de depart restent. ⚠️ La route qui
+// l appelle est fermee en production.
+async function rendreAchats(id) {
+    if (!ACTIF || !tableComptesOk || !id) return { ok: false, raison: 'eteint' };
+    const { TITRES_PAR_ID } = require('./src/script/titres');
+    let { data: c, error } = await supabase.from('comptes').select('rubis, titres, titre_prefixe, titre_suffixe, cosmetiques').eq('id', id).maybeSingle();
+    if (error || !c) return { ok: false, raison: 'introuvable' };
+    let rembourse = 0, n = 0;
+    const titres = (Array.isArray(c.titres) ? c.titres : []).filter((t) => {
+        const x = TITRES_PAR_ID[t];
+        if (x && x.source === 'boutique') { rembourse += x.prix || 0; n++; return false; }
+        return true;
+    });
+    const cos = COS.normaliserCosmetiques(c.cosmetiques);
+    for (const r of Object.keys(cos.possede)) {
+        for (const oid of cos.possede[r]) { const o = COS.objetCosmetique(r, oid); if (o && !o.gratuit) { rembourse += o.prix || 0; n++; } }
+        cos.possede[r] = [];
+    }
+    const neuf = COS.normaliserCosmetiques({ possede: cos.possede, equipe: {} });
+    const valeurs = {
+        rubis: (c.rubis || 0) + rembourse, titres, cosmetiques: neuf,
+        titre_prefixe: c.titre_prefixe && titres.includes(c.titre_prefixe) ? c.titre_prefixe : TITRE_DEPART.prefixe,
+        titre_suffixe: c.titre_suffixe && titres.includes(c.titre_suffixe) ? c.titre_suffixe : TITRE_DEPART.suffixe,
+    };
+    const maj = await supabase.from('comptes').update(valeurs).eq('id', id).eq('rubis', c.rubis || 0).select('rubis').maybeSingle();
+    if (maj.error) return { ok: false, raison: 'ecriture' };
+    if (!maj.data) return { ok: false, raison: 'collision' };
+    return { ok: true, rendus: n, rembourse, rubis: maj.data.rubis, titres, prefixe: valeurs.titre_prefixe, suffixe: valeurs.titre_suffixe, cos: neuf };
 }
 
 // Equiper (ou retirer, `idObjet` null — seulement cadre et fond).
@@ -1148,6 +1249,7 @@ module.exports = {
     listerComptes, lireCompte, majCompte, supprimerCompte, colonnesPanneauPretes,
     // 💎 La boutique.
     acheterTitre, lireCosmetiques, equipementsDe, acheterObjet, equiperObjet,
+    noterAchat, effacerAchats, listerAchats, inventaires, rendreAchats,
     // 📜 L historique des questions, lie au compte (docs/questions-vues.sql).
     lireQuestionsVues, enregistrerQuestionsVues,
     // Exportes pour `npm run test:comptes` : ce sont les decisions qui se

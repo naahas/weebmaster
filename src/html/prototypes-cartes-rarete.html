@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartes par rareté — banc</title>
+<link rel="icon" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&family=Shippori+Mincho:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* Banc : six facons de dire la rarete d une carte de la boutique (18 dec. 2026).
+   La carte garde la forme du jeu (nom, filet, prix) ; seul l habillage change. */
+:root { --choc: 'Dela Gothic One', sans-serif; --bebas: 'Bebas Neue', sans-serif; --ui: 'Rajdhani', sans-serif; --mincho: 'Shippori Mincho', serif;
+    --papier: #ece3d2; --carte: #e3d8c4; --encre: #141210; --or: #e0a91c; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--papier); color: var(--encre); font-family: var(--ui); padding: 34px clamp(16px, 4vw, 56px) 80px; }
+h1 { font: 400 40px/1 var(--choc); } h1 i { color: var(--or); font-style: normal; }
+.intro { margin: 10px 0 30px; max-width: 70ch; font-size: 16px; color: #141210aa; }
+section { margin-bottom: 46px; }
+h2 { display: flex; align-items: baseline; gap: 12px; font: 400 30px/1 var(--bebas); letter-spacing: .1em; }
+h2 b { display: grid; place-items: center; width: 34px; height: 34px; background: var(--encre); color: var(--papier); font: 400 22px/1 var(--bebas); }
+h2 small { font: 600 15px/1.3 var(--ui); letter-spacing: 0; color: #14121099; }
+.rang { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+@media (max-width: 1100px) { .rang { grid-template-columns: repeat(2, 1fr); } }
+
+/* ── La carte de base (celle du jeu) ── */
+.c { --c: #9a9aa2; position: relative; height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px;
+    background: var(--carte); border-radius: 8px; overflow: hidden; cursor: pointer; isolation: isolate;
+    transition: translate .18s, box-shadow .18s; }
+.c:hover { translate: 0 -3px; }
+.c .tt { position: relative; z-index: 2; font: 400 22px/1 var(--choc); text-transform: uppercase; color: #141210aa; text-align: center; padding: 0 10px; }
+.c .sep { position: relative; z-index: 2; width: 90px; height: 1px; background: currentColor; color: #14121040; }
+.c .sep::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; translate: -50% -50%; rotate: 45deg; background: var(--carte); border: 1px solid currentColor; }
+.c .p { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 7px; font: 400 26px/1 var(--bebas); letter-spacing: .05em; color: var(--encre); }
+.c .p img { height: 24px; }
+.c .rar { position: absolute; z-index: 3; }
+.r-commun { --c: #9a9aa2; } .r-rare { --c: #4ea8ff; } .r-epique { --c: #b56cff; } .r-legendaire { --c: #f0a020; } .r-mythique { --c: #ff3d71; --c2: #FFD700; }
+
+/* ═══ A · LE LISERE — le plus sobre : une bande de couleur en tete, le mot en tout petit ═══ */
+.A .c::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: var(--c); }
+.A .c .rar { top: 12px; right: 12px; font: 700 10px/1 var(--ui); letter-spacing: .22em; text-transform: uppercase; color: var(--c); }
+.A .c.r-commun .rar { color: #14121066; }
+.A .c.r-legendaire, .A .c.r-mythique { box-shadow: inset 0 0 0 2px var(--c); }
+.A .c.r-mythique::before { background: linear-gradient(90deg, var(--c), var(--c2), var(--c)); background-size: 200% 100%; animation: glisse 2.4s linear infinite; }
+.A .c.r-mythique .rar { background: linear-gradient(90deg, var(--c), var(--c2)); -webkit-background-clip: text; color: transparent; }
+
+/* ═══ B · LE SCEAU — un hanko a la couleur de la rarete, tamponne dans le coin ═══ */
+.B .c .rar { top: 10px; right: 10px; width: 34px; height: 34px; display: grid; place-items: center; border: 2.5px solid var(--c); border-radius: 5px;
+    color: var(--c); font: 800 19px/1 var(--mincho); rotate: 8deg; opacity: .85; background: color-mix(in srgb, var(--c) 8%, transparent); }
+.B .c { background: color-mix(in srgb, var(--c) 7%, var(--carte)); }
+.B .c.r-commun .rar { opacity: .45; }
+.B .c.r-epique .rar, .B .c.r-legendaire .rar { background: var(--c); color: #fff; }
+.B .c.r-legendaire { box-shadow: inset 0 0 0 2px var(--c); }
+.B .c.r-mythique { background: #17120e; }
+.B .c.r-mythique .tt { color: var(--c2); } .B .c.r-mythique .p { color: #f2ece0; } .B .c.r-mythique .sep { color: #ffd70066; }
+.B .c.r-mythique .sep::after { background: #17120e; }
+.B .c.r-mythique .rar { background: var(--c); border-color: var(--c2); color: var(--c2); width: 38px; height: 38px; }
+
+/* ═══ C · L ENCRE QUI MONTE — plus c est rare, plus la carte noircit ═══ */
+.C .c .rar { bottom: 9px; left: 50%; translate: -50% 0; font: 700 9px/1 var(--ui); letter-spacing: .3em; text-transform: uppercase; color: var(--c); opacity: .9; }
+.C .c .p { margin-bottom: 8px; }
+.C .c.r-rare { background: linear-gradient(160deg, #dbe6f0, #c9d7e6); }
+.C .c.r-epique { background: linear-gradient(160deg, #3a2a52, #22182f); }
+.C .c.r-legendaire { background: linear-gradient(160deg, #2a2216, #120e08); box-shadow: inset 0 0 0 2px #f0a02099; }
+.C .c.r-mythique { background: #0c0a09; box-shadow: inset 0 0 0 2px var(--c2); }
+.C .c.r-epique .tt, .C .c.r-legendaire .tt { color: #f2ece0; }
+.C .c.r-epique .p, .C .c.r-legendaire .p, .C .c.r-mythique .p { color: #f2ece0; }
+.C .c.r-epique .sep, .C .c.r-legendaire .sep, .C .c.r-mythique .sep { color: #f2ece044; }
+.C .c.r-epique .sep::after { background: #2c2040; } .C .c.r-legendaire .sep::after { background: #1d170e; } .C .c.r-mythique .sep::after { background: #0c0a09; }
+.C .c.r-legendaire .tt { color: #f0a020; }
+.C .c.r-mythique .tt { background: linear-gradient(90deg, var(--c), var(--c2), var(--c)); background-size: 200% 100%; -webkit-background-clip: text; color: transparent; animation: glisse 3s linear infinite; }
+.C .c.r-mythique::after { content: ''; position: absolute; inset: -40%; z-index: 0; background: conic-gradient(from 0deg, transparent, #ff3d7130, transparent 30%, #ffd70030, transparent 60%); animation: tourne 6s linear infinite; }
+
+/* ═══ D · LE FOIL — carte a collectionner : le reflet suit la souris, plus fort a chaque cran ═══ */
+.D .c { --mx: 50%; --my: 50%; --f: 0; }
+.D .c::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: var(--f); mix-blend-mode: soft-light;
+    background: radial-gradient(circle at var(--mx) var(--my), #fff 0, transparent 45%),
+                linear-gradient(115deg, transparent 20%, var(--c) 35%, transparent 50%, var(--c2, var(--c)) 65%, transparent 80%);
+    background-size: 100% 100%, 250% 250%; background-position: 0 0, var(--mx) var(--my); }
+.D .c.r-rare { --f: .35; } .D .c.r-epique { --f: .6; } .D .c.r-legendaire { --f: .9; } .D .c.r-mythique { --f: 1; }
+.D .c.r-epique, .D .c.r-legendaire, .D .c.r-mythique { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 70%, transparent); }
+.D .c.r-mythique { background: linear-gradient(135deg, #f7d9e2, #f6eccb); }
+.D .c .rar { top: 10px; left: 12px; display: flex; gap: 3px; }
+.D .c .rar i { width: 7px; height: 7px; rotate: 45deg; background: var(--c); }
+.D .c.r-mythique .rar i:nth-child(even) { background: var(--c2); }
+.D .c.r-commun .rar i { background: #14121040; }
+
+/* ═══ E · LE CADRE GRAVE — des coins d ornement : un de plus a chaque rarete ═══ */
+.E .c { background: var(--carte); }
+.E .c .rar { inset: 7px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-radius: 4px; pointer-events: none; }
+.E .c.r-commun .rar { border-color: #14121022; }
+.E .c .rar b { position: absolute; width: 14px; height: 14px; border: 0 solid var(--c); }
+.E .c .rar b:nth-child(1) { top: -3px; left: -3px; border-width: 3px 0 0 3px; }
+.E .c .rar b:nth-child(2) { top: -3px; right: -3px; border-width: 3px 3px 0 0; }
+.E .c .rar b:nth-child(3) { bottom: -3px; right: -3px; border-width: 0 3px 3px 0; }
+.E .c .rar b:nth-child(4) { bottom: -3px; left: -3px; border-width: 0 0 3px 3px; }
+.E .c.r-commun .rar b, .E .c.r-rare .rar b:nth-child(n+2), .E .c.r-epique .rar b:nth-child(n+3) { display: none; }
+.E .c.r-legendaire { background: radial-gradient(ellipse at 50% 0%, #f6e3b4, var(--carte) 70%); }
+.E .c.r-mythique { background: radial-gradient(ellipse at 50% 0%, #ffd6e0, #f3e3b8 60%, var(--carte)); }
+.E .c.r-mythique .rar { border: 0; padding: 1.5px; overflow: visible; }
+.E .c.r-mythique .rar::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: linear-gradient(90deg, var(--c), var(--c2), var(--c)); background-size: 200% 100%; animation: glisse 2.4s linear infinite;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.E .c.r-mythique .rar b { border-color: var(--c2); width: 18px; height: 18px; }
+.E .c.r-legendaire .tt { color: #b87400; }
+.E .c.r-mythique .tt { color: var(--c); }
+
+/* ═══ F · LA TRANCHE — un pave de papier : sa tranche prend la couleur, et s epaissit ═══ */
+.F .rang { gap: 18px; }
+.F .c { border-radius: 4px; box-shadow: 4px 4px 0 var(--c); border: 2px solid var(--encre); }
+.F .c.r-commun { box-shadow: 3px 3px 0 #14121040; border-color: #14121040; }
+.F .c.r-rare { box-shadow: 4px 4px 0 var(--c); }
+.F .c.r-epique { box-shadow: 5px 5px 0 var(--c), 5px 5px 0 2px var(--encre); }
+.F .c.r-legendaire { box-shadow: 6px 6px 0 var(--c), 6px 6px 0 2px var(--encre); background: linear-gradient(180deg, #f3e2b6, var(--carte)); }
+.F .c.r-mythique { box-shadow: 4px 4px 0 var(--c2), 8px 8px 0 var(--c), 8px 8px 0 2px var(--encre); background: var(--encre); }
+.F .c.r-mythique .tt { color: var(--c2); } .F .c.r-mythique .p { color: #f2ece0; } .F .c.r-mythique .sep { color: #f2ece044; } .F .c.r-mythique .sep::after { background: var(--encre); }
+.F .c:hover { translate: -2px -2px; }
+.F .c .rar { top: 0; right: 0; padding: 5px 9px 4px; background: var(--c); color: #fff; font: 400 13px/1 var(--bebas); letter-spacing: .16em; border-bottom-left-radius: 4px; }
+.F .c.r-commun .rar { background: #14121018; color: #14121088; }
+.F .c.r-legendaire .rar { color: var(--encre); }
+.F .c.r-mythique .rar { background: linear-gradient(90deg, var(--c), var(--c2)); color: var(--encre); }
+
+/* ═══ 0 · LA CARTE DE BASE — huit styles ═══ */
+.rb { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 34px; }
+@media (max-width: 1100px) { .rb { grid-template-columns: repeat(2, 1fr); } }
+.cb { display: flex; flex-direction: column; gap: 9px; } .cb > small { font: 700 11px/1.3 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: #14121088; }
+.cb > small b { color: var(--encre); margin-right: 6px; }
+/* 2 · le pave a tranche */
+.b2 .c { border: 2px solid var(--encre); border-radius: 3px; background: #efe6d4; box-shadow: 5px 5px 0 var(--encre); }
+.b2 .c:hover { translate: -2px -2px; box-shadow: 7px 7px 0 var(--encre); } .b2 .c .tt { color: var(--encre); } .b2 .c .sep::after { background: #efe6d4; }
+/* 3 · le papier coupe : un coin tranche, une trame de points */
+.b3 .c { border-radius: 0; clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); background: radial-gradient(#14121014 1px, transparent 1.3px) 0 0 / 7px 7px, #e8dcc6; }
+.b3 .c::before { content: ''; position: absolute; top: 0; right: 0; width: 22px; height: 22px; background: linear-gradient(225deg, transparent 50%, #c9b99c 50%); }
+.b3 .c .tt { color: var(--encre); } .b3 .c .sep::after { background: #e8dcc6; }
+/* 4 · le ticket : encoches sur les cotes, separateur pointille */
+.b4 .c { border-radius: 10px; background: #f1e8d6; -webkit-mask: radial-gradient(circle 9px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat; }
+.b4 .c .sep { height: 0; background: none; border-top: 2px dashed #14121040; width: 70%; } .b4 .c .sep::after { display: none; }
+.b4 .c .tt { color: var(--encre); }
+/* 5 · le filet double, comme un menu */
+.b5 .c { background: #efe6d4; border-radius: 2px; box-shadow: inset 0 0 0 1px #14121055, inset 0 0 0 5px #efe6d4, inset 0 0 0 6px #14121033; }
+.b5 .c .tt { color: var(--encre); letter-spacing: .04em; } .b5 .c .sep::after { background: #efe6d4; }
+/* 6 · l encre pleine */
+.b6 .c { background: var(--encre); border-radius: 6px; } .b6 .c .tt { color: #f2ece0; } .b6 .c .p { color: #e0a91c; }
+.b6 .c .sep { color: #f2ece030; } .b6 .c .sep::after { background: var(--encre); }
+.b6 .c:hover { box-shadow: 0 10px 24px -10px #000a; }
+/* 7 · la trame manga : un degrade de points depuis un coin */
+.b7 .c { background: #efe6d4; border: 2px solid var(--encre); border-radius: 0; }
+.b7 .c::before { content: ''; position: absolute; inset: 0; z-index: 0; background: radial-gradient(#141210 1.1px, transparent 1.4px) 0 0 / 6px 6px;
+    -webkit-mask: radial-gradient(circle at 100% 0, #000 0, transparent 60%); opacity: .35; }
+.b7 .c .tt { color: var(--encre); } .b7 .c .sep::after { background: #efe6d4; }
+/* 8 · l etiquette : le prix sur une bande d encre en bas */
+.b8 .c { justify-content: flex-start; padding-top: 26px; gap: 0; border-radius: 6px; background: #efe6d4; box-shadow: inset 0 0 0 2px #14121022; }
+.b8 .c .sep { display: none; } .b8 .c .tt { color: var(--encre); }
+.b8 .c .p { position: absolute; left: 0; right: 0; bottom: 0; justify-content: center; padding: 8px 0 6px; background: var(--encre); color: #f2ece0; }
+.b8 .c .p img { height: 20px; }
+
+@keyframes glisse { to { background-position: -200% 0; } }
+@keyframes tourne { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style></head><body>
+<h1>Cartes par rareté<i>.</i></h1>
+<p class="intro">D’abord la carte de BASE, seule, en huit styles. Puis six habillages par rareté (sans la rareté écrite). Chaque rangée va de commun à mythique, avec un vrai titre de la boutique à son prix. Passe la souris sur les cartes : la piste D suit le curseur.</p>
+<section class="base"><h2><b>0</b>La carte de base<small>Le style de toutes les cartes, avant toute rareté. La première est celle d’aujourd’hui.</small></h2><div class="rang rb" id="base"></div></section>
+<main id="main"></main>
+<script>
+const CARTES = [['Ermite', 'commun', 2000], ['Gladiateur', 'rare', 6000], ['Stratège', 'epique', 15000], ['Seigneur', 'legendaire', 30000], ['Empereur', 'mythique', 50000]];
+const KANJI = { commun: '常', rare: '稀', epique: '極', legendaire: '伝', mythique: '神' };
+const NOMS = { commun: 'Commun', rare: 'Rare', epique: 'Épique', legendaire: 'Légendaire', mythique: 'Mythique' };
+const N = { commun: 1, rare: 2, epique: 3, legendaire: 4, mythique: 5 };
+const fmt = (n) => n.toLocaleString('fr-FR').replace(/\s/g, ' ');
+const PISTES = [
+    ['A', 'Le liseré', 'Le plus sobre : une bande de couleur en tête. Le mythique fait couler ses deux couleurs.', () => ''],
+    ['B', 'Le sceau', 'Un hanko à la couleur de la rareté dans le coin (常 稀 極 伝 神), la carte teintée d’un rien. Le mythique passe à l’encre.', (r) => `<span class="rar">${KANJI[r]}</span>`],
+    ['C', 'L’encre qui monte', 'Plus c’est rare, plus la carte noircit : papier, acier, nuit violette, nuit dorée, puis une aura qui tourne.', () => ''],
+    ['D', 'Le foil', 'Carte à collectionner : un reflet holographique qui suit la souris, de plus en plus fort. Des losanges comptent la rareté.', (r) => `<span class="rar">${'<i></i>'.repeat(N[r])}</span>`],
+    ['E', 'Le cadre gravé', 'Un cadre fin et des coins d’ornement : un de plus à chaque cran, les quatre au légendaire, et le mythique en dégradé qui coule.', (r) => `<span class="rar"><b></b><b></b><b></b><b></b></span>`],
+    ['F', 'La tranche', 'Dans la DA de la page : un pavé de papier dont la tranche prend la couleur et s’épaissit, sans étiquette : la couleur suffit.', () => ''],
+];
+const BASES = [['1', 'Aujourd’hui', ''], ['2', 'Le pavé à tranche', 'b2'], ['3', 'Le papier coupé', 'b3'], ['4', 'Le ticket', 'b4'],
+    ['5', 'Le filet double', 'b5'], ['6', 'L’encre pleine', 'b6'], ['7', 'La trame manga', 'b7'], ['8', 'L’étiquette', 'b8']];
+document.getElementById('base').innerHTML = BASES.map(([n, nom, k]) => `<div class="cb ${k}"><small><b>${n}</b>${nom}</small><div class="c r-commun"><span class="tt">Ermite</span><span class="sep"></span><span class="p"><img src="/smoney.webp" alt="">2 000</span></div></div>`).join('');
+document.getElementById('main').innerHTML = PISTES.map(([k, nom, desc, rar]) => `<section class="${k}"><h2><b>${k}</b>${nom}<small>${desc}</small></h2><div class="rang">`
+    + CARTES.map(([t, r, p]) => `<div class="c r-${r}">${rar(r)}<span class="tt">${t}</span><span class="sep"></span><span class="p"><img src="/smoney.webp" alt="">${fmt(p)}</span></div>`).join('')
+    + '</div></section>').join('');
+// Le reflet de D suit la souris.
+document.addEventListener('pointermove', (e) => {
+    const c = e.target.closest('.D .c'); if (!c) return;
+    const b = c.getBoundingClientRect();
+    c.style.setProperty('--mx', ((e.clientX - b.left) / b.width * 100) + '%');
+    c.style.setProperty('--my', ((e.clientY - b.top) / b.height * 100) + '%');
+});
+</script>
+</body></html>

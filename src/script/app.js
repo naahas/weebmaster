@@ -217,13 +217,23 @@ const FOND_MOBILE_CLEF = 'sm-fond-mob';
 function fondMobilePrefere() {
     try { return localStorage.getItem(FOND_MOBILE_CLEF) || 'auto'; } catch (e) { return 'auto'; }
 }
+// 💎 Rem s achete depuis le 18 dec. 2026 (10 000) : seuls les fonds mobiles offerts ou possedes sortent
+// au tirage et dans les preferences — le catalogue (`mobile: true`) vit dans cosmetiques.js.
+function fondsMobileLibres() {
+    const C = (typeof Cosmetiques !== 'undefined') ? Cosmetiques : null;
+    if (!C) return FONDS_MOBILE.slice();
+    const a = fondsPossedes();
+    const l = FONDS_MOBILE.filter((f) => { const o = C.objetCosmetique('fonds', f.teinte); return !o || o.gratuit || a.includes(f.teinte); });
+    return l.length ? l : FONDS_MOBILE.slice(0, 1);
+}
 function fondMobileAuHasard(sauf) {
-    const choix = sauf ? FONDS_MOBILE.filter((f) => f !== sauf) : FONDS_MOBILE;
+    const libres = fondsMobileLibres();
+    const choix = (sauf && libres.length > 1) ? libres.filter((f) => f !== sauf) : libres;
     return choix[Math.floor(Math.random() * choix.length)];
 }
 function fondMobileInitial() {
     const c = fondMobilePrefere();
-    return FONDS_MOBILE.find((f) => f.teinte === c) || fondMobileAuHasard();
+    return fondsMobileLibres().find((f) => f.teinte === c) || fondMobileAuHasard();
 }
 
 function fondPrefere() {
@@ -703,7 +713,7 @@ const RUSH_PALIERS = Object.freeze([
 // retenue sous `sm-annonce`. Pour la prochaine, changer CE chiffre ET le
 // contenu du gabarit — l'un sans l'autre remontrerait l'ancienne annonce, ou
 // cacherait la nouvelle à tous ceux qui ont vu la précédente.
-const ANNONCE_VERSION = '1.6';
+const ANNONCE_VERSION = '1.7';
 const ANNONCE_CLEF = 'sm-annonce';
 
 // ════════════════════════════════════════════════════════════════
@@ -2215,6 +2225,8 @@ createApp({
             // 📰 Pas encore vue ? Lu ici, une fois. `annoncePrete` attend que
             // l'accueil soit posé : surgir pendant le chargement, c'est
             // couvrir l'écran avant qu'on ait vu ce qu'il y avait dessous.
+            // 🛍️ La bulle du journal 1.7, qui tape des noms en changeant de peau.
+            annBulle: { id: 'galaxie', nom: 'Galaxie', rarete: 'legendaire', av: 'gojo', texte: '' },
             annonceAVoir: (() => { try { return localStorage.getItem(ANNONCE_CLEF) !== ANNONCE_VERSION; } catch (e) { return false; } })(),
             annoncePrete: false,
             // 帰 Le mot d'accueil : un joueur qui REVIENT (pseudo déjà posé),
@@ -2258,9 +2270,16 @@ createApp({
             // 🎨 Ce que je porte (cadre, bombe, bateau), et ce que porte chacun des
             // salons où je suis — `playerId → { cadre, bombe, bateau }`.
             mesCosmetiques: null,
+            // 称 Les titres que je POSSÈDE (identifiants) : lus à l'ouverture des
+            // préférences « Titres », par /api/boutique/moi. null = pas encore lus.
+            mesTitres: null,
+            prefsOccupe: false,
+            // 装 La carte qu'on vient d'équiper (« rayon:id ») : elle joue l'effet un instant.
+            eclatEquipe: null,
             cosJoueurs: {},
             fondChoisi: fondPrefere(),
             fondMobile: fondMobileInitial(),
+            fondsMobile: fondsMobileLibres(),
             fondMobileChoisi: fondMobilePrefere(),
             // ⚠️ UN ÉTAGE, PAS UN BOOLÉEN. `null` = panneau normal,
             // 'menu' = la liste des réglages, 'fond' = le choix du fond.
@@ -2722,6 +2741,13 @@ createApp({
                 this.annonceAVoir = false;
                 this.retourAVoir = true;
                 setTimeout(() => { this.retourPret = true; }, 600);
+            }
+            // 👤 `?profil` : la boutique ouverte SEULE (rechargee, en favori) n a pas
+            // d accueil au-dessus a qui demander le panneau ; elle revient ici avec ce
+            // drapeau, et le panneau s ouvre. On le retire aussitot de la barre.
+            if (q.has('profil')) {
+                history.replaceState(history.state, '', location.pathname);
+                this.$nextTick(() => { if (!this.profilOuvert) this.basculerProfil(); });
             }
         } catch (e) { /* vieux navigateur */ }
         // 🖼️ ⚠️ LES ILLUSTRATIONS DES MODES, TÉLÉCHARGÉES D'AVANCE (5 déc. 2026).
@@ -3296,13 +3322,13 @@ createApp({
         // Ce que la grille montre : les quatre illustrations de bureau, ou
         // celles du fil mobile. Voir FONDS_MOBILE.
         fondsAffiches() {
-            return this.isMobile ? FONDS_MOBILE : this.fonds;
+            return this.isMobile ? this.fondsMobile : this.fonds;
         },
 
         // ⚠️ PAS D'« ALÉATOIRE » QUAND IL N'Y A QU'UNE IMAGE. Tirer au sort
         // parmi un seul élément est un bouton qui ment.
         fondAleatoirePossible() {
-            return this.isMobile ? FONDS_MOBILE.length > 1 : this.fonds.length > 1;
+            return this.isMobile ? this.fondsMobile.length > 1 : this.fonds.length > 1;
         },
 
         // ════════════════════════════════════════════════
@@ -4372,7 +4398,7 @@ createApp({
             const s = this.bombanime && this.bombanime.serie;
             if (s === 'Manganime') return { titre: 'Une œuvre manquait ?', ph: 'Ex. Vinland Saga, Dandadan', mot: 'titre' };
             if (s === 'Studio') return { titre: 'Un studio manquait ?', ph: 'Ex. Studio Trigger, Shaft', mot: 'studio' };
-            const ex = { Naruto: 'Konohamaru, Kurenai', OnePiece: 'Kinemon, Bartolomeo', Dbz: 'Cabba, Zeno' }[s] || 'Kakashi, Itachi';
+            const ex = { Prota: 'Deku (My Hero Academia)', Naruto: 'Konohamaru, Kurenai', OnePiece: 'Kinemon, Bartolomeo', Dbz: 'Cabba, Zeno' }[s] || 'Kakashi, Itachi';
             return { titre: 'Un personnage manquait ?', ph: 'Ex. ' + ex, mot: 'nom' };
         },
 
@@ -5506,10 +5532,18 @@ createApp({
     },
 
     watch: {
+        // 👤 Le panneau refermé au-dessus d'une page interne (la boutique) : elle relit
+        // pseudo, avatar et titres, qui ont pu changer dedans.
+        profilOuvert(v) {
+            if (v) return;
+            document.documentElement.classList.remove('profil-sur-cadre');
+            const c = this.cadreVisible && this.cadreVisible();
+            if (c) try { c.f.contentWindow.postMessage({ sm: 'rafraichir' }, location.origin); } catch (e) { /* rien */ }
+        },
         // 🟪 Le mode Pixel repeint chaque nouveau portrait (lancerPixelRush).
         'rush.portrait'() { this.$nextTick(() => this.lancerPixelRush()); },
         // 🟪 Le journal 1.6 : ses portraits se dépixelisent tant qu'il est ouvert.
-        annonceAffichee(v) { if (v) this.$nextTick(() => this.animerAnnoncePixel()); },
+        annonceAffichee(v) { if (v) this.$nextTick(() => { this.animerAnnoncePixel(); this.animerAnnonceBoutique(); }); },
         // 🪟 De retour sur le hub (après une partie) : on précharge classement
         // et rangs s'ils ne l'ont pas encore été. Voir `prechargerPagesInternes`.
         surHub(v) { if (v) { this.prechargerPagesInternes(); this.clashRetirerSceau(true); } },
@@ -6020,6 +6054,9 @@ createApp({
                     // Le serveur dit s'il tourne hors production : l'outil de
                     // remplissage n'apparaît que dans ce cas.
                     this.estDev = !!this.homeStats.dev;
+                    // 💎 En local la boutique se rouvre (la route et l'achat
+                    // restent fermés en production côté serveur).
+                    if (this.estDev) this.boutiqueOuverte = true;
                 }
             } catch (e) { /* silencieux : l'accueil reste utilisable sans les stats */ }
         },
@@ -8257,6 +8294,7 @@ createApp({
 
         async deconnecterCompte() {
             const sb = this._sb;
+            try { localStorage.removeItem('sm-mon-equipe'); } catch (e) { /* rien */ }
             // Le panneau se referme d abord : le geste doit repondre tout de
             // suite, l anneau de la barre porte la suite.
             this.profilOuvert = false;
@@ -8632,7 +8670,7 @@ createApp({
                 poser(this.rush, 'opComptes', r.rush.opComptes);
             }
             if (r.dive) {
-                poser(this.dive, 'decor', r.dive.decor);
+                this.dive.decor = this.monDecorDive();   // le MIEN, plus celui du salon (18 dec. 2026)
                 poser(this.dive, 'questions', r.dive.questions);
                 poser(this.dive, 'difficulte', r.dive.difficulte);
                 poser(this.dive, 'souffle', r.dive.souffle);
@@ -10633,6 +10671,44 @@ createApp({
             this.fermerAnnonce();
             this.allerPage(e, '/signaler?type=suggestion', '報', 'Proposer un opening');
         },
+        // 🛍️ La 1.7 : la boutique, ouverte par-dessus l accueil — sur un rayon si on en donne un
+        // (message « rayon » a la page du cadre, qui l ecoute). Fermee en production tant que
+        // boutiqueOuverte est faux : le journal se ferme alors sans rien ouvrir.
+        annonceBoutique(rayon) {
+            this.fermerAnnonce();
+            if (!this.boutiqueOuverte) return;
+            this.ouvrirInterne('/boutique');
+            if (rayon) {
+                const c = this.cadreDe('/boutique');
+                c.pret.then(() => { try { c.f.contentWindow.postMessage({ sm: 'rayon', rayon }, location.origin); } catch (e) { /* rien */ } });
+            }
+        },
+        annonceJouer() {
+            this.fermerAnnonce();
+            this.goToModes();
+        },
+        // La bulle du centre : un nom tape lettre a lettre, tenu, puis la peau suivante.
+        // S arrete seule quand la feuille quitte la page.
+        animerAnnonceBoutique() {
+            if (this._annBu || typeof Cosmetiques === 'undefined') return;
+            const PEAUX = ['galaxie', 'sakura', 'glitch', 'vortex', 'brasier', 'aqua', 'terminal', 'ombre'];
+            const NOMS = [['ROCK LEE', 'gojo'], ['ITACHI', 'naruto'], ['MIKASA', 'levi'], ['NAMI', 'luffy'], ['RENGOKU', 'tanjiro'], ['MAKIMA', 'denji'], ['AIZEN', 'ichigo'], ['KILLUA', 'bakugo']];
+            let k = 0;
+            const tour = () => {
+                if (!document.querySelector('.jq7')) { this._annBu = null; return; }
+                const o = Cosmetiques.objetCosmetique('bulles', PEAUX[k % PEAUX.length]) || { id: 'galaxie', nom: 'Galaxie', rarete: 'legendaire' };
+                const [nom, av] = NOMS[k % NOMS.length]; k++;
+                this.annBulle = { id: o.id, nom: o.nom, rarete: o.rarete, av, texte: '' };
+                let i = 0;
+                const lettre = () => {
+                    if (!document.querySelector('.jq7')) { this._annBu = null; return; }
+                    if (i < nom.length) { this.annBulle.texte = nom.slice(0, ++i); this._annBu = setTimeout(lettre, 120 + Math.random() * 90); }
+                    else this._annBu = setTimeout(tour, 1500);
+                };
+                this._annBu = setTimeout(lettre, 380);
+            };
+            this._annBu = setTimeout(tour, 250);
+        },
         annonceJouerClash() {
             this.fermerAnnonce();
             this.selectedMode = 'clash';
@@ -10830,6 +10906,14 @@ createApp({
             });
             window.addEventListener('message', (e) => {
                 if (e.origin === location.origin && e.data && e.data.sm === 'boutique') this.recevoirBoutique(e.data);
+                // 👤 Le coin profil de la boutique ouvre LE panneau de l'accueil, par-dessus le cadre
+                // ⚠️ `.main-container` est un plan d'empilement à z-index 1 : le panneau y restait
+                // SOUS le cadre (870). `profil-sur-cadre` (transition.css) monte tout le conteneur
+                // au-dessus et le rend invisible, sauf le panneau et son voile.
+                if (e.origin === location.origin && e.data && e.data.sm === 'profil' && !this.profilOuvert) {
+                    document.documentElement.classList.add('profil-sur-cadre');
+                    this.basculerProfil();
+                }
             });
             window.addEventListener('message', (e) => {
                 if (e.origin !== location.origin || !e.data || e.data.sm !== 'aller') return;
@@ -11005,7 +11089,107 @@ createApp({
             this.prefsVue = this.prefsVue ? null : 'menu';
         },
 
-        ouvrirPref(nom) { this.prefsVue = nom; },
+        ouvrirPref(nom) {
+            this.prefsVue = nom;
+            // Rechargée à l'entrée des accessoires seulement, pas à chaque étage 3.
+            if (nom === 'titres' || nom === 'accessoires') this.chargerMaCollection();
+        },
+        // ════════════════════════════════════════════════
+        // 称 具 CHANGER SON TITRE ET SES ACCESSOIRES DEPUIS LE PROFIL (17 déc. 2026)
+        // ════════════════════════════════════════════════
+        // ⚠️ Mêmes routes que la boutique (/api/boutique/moi et /equiper) : le
+        // serveur vérifie qu'on POSSÈDE ce qu'on porte, la page ne décide rien.
+        // ⚠️ Le jeton est relu à chaque appel : celui de la session expire au
+        // bout d'une heure, et l'accueil reste ouvert bien plus longtemps.
+        async jetonFrais() {
+            const sb = await this.chargerAuth();
+            if (!sb) return this._jeton;
+            try { const { data } = await sb.auth.getSession(); return (data && data.session && data.session.access_token) || this._jeton; } catch (e) { return this._jeton; }
+        },
+        async appelerBoutique(route, corps) {
+            const jeton = await this.jetonFrais();
+            if (!jeton) throw new Error('non connecté');
+            const r = await fetch(route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton, ...corps }) });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(j.error || 'refusé');
+            return j;
+        },
+        async chargerMaCollection() {
+            try {
+                const p = await this.appelerBoutique('/api/boutique/moi', {});
+                if (!p.connecte) return;
+                this.mesTitres = Array.isArray(p.titres) ? p.titres : [];
+                this.titrePrefixe = p.prefixe || null;
+                this.titreSuffixe = p.suffixe || null;
+                if (p.cosmetiques) this.poserMesCosmetiques(p.cosmetiques);
+            } catch (e) { if (this.mesTitres === null) this.mesTitres = []; }
+        },
+        // Les titres possédés pour un emplacement, dans l'ordre alphabétique.
+        mesTitresDe(place) {
+            const ids = this.mesTitres || [];
+            // Le titre de départ est à tout le monde, même aux comptes d'avant.
+            return TITRES_CATALOGUE.filter((t) => t.type === place && (t.source === 'depart' || ids.includes(t.id)))
+                .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+        },
+        titreEstPorte(place, id) {
+            return (place === 'prefixe' ? this.titrePrefixe : this.titreSuffixe) === id;
+        },
+        // ⚠️ Optimiste : l'écran change tout de suite, et revient si le serveur refuse.
+        // 装 L'effet d'équipement : la classe `eclat` posée un instant sur la
+        // carte, et le son. ⚠️ Effacée AVANT d'être reposée, au `$nextTick` :
+        // deux équipements d'affilée sur la même carte ne rejoueraient rien.
+        marquerEquipe(cle) {
+            clearTimeout(this._eclatEquipe);
+            this.eclatEquipe = null;
+            this.$nextTick(() => {
+                this.eclatEquipe = cle;
+                this._eclatEquipe = setTimeout(() => { this.eclatEquipe = null; }, 450);
+            });
+            try { if (typeof Son !== 'undefined' && Son.equipe) Son.equipe(); } catch (e) {}
+        },
+        async porterTitre(place, id) {
+            if (!id || this.prefsOccupe || this.titreEstPorte(place, id)) return;
+            this.marquerEquipe('titres:' + id);
+            const cle = place === 'prefixe' ? 'titrePrefixe' : 'titreSuffixe', avant = this[cle];
+            this[cle] = id; this.prefsOccupe = true;
+            try {
+                const p = await this.appelerBoutique('/api/boutique/equiper', { rayon: 'titres', id, place });
+                this.titrePrefixe = p.prefixe || null; this.titreSuffixe = p.suffixe || null;
+            } catch (e) { this[cle] = avant; }
+            this.prefsOccupe = false;
+        },
+        // Les accessoires possédés (offerts compris) d'un rayon : 'bombes' ou 'bateaux'.
+        mesAccessoires(rayon) {
+            if (typeof Cosmetiques === 'undefined') return [];
+            const c = this.mesCosmetiques;
+            return (Cosmetiques.RAYONS_COSMETIQUES[rayon] || []).filter((o) => Cosmetiques.possedeCosmetique(c, rayon, o.id));
+        },
+        accessoireEquipe(rayon, id) {
+            if (typeof Cosmetiques === 'undefined') return false;
+            const e = (this.mesCosmetiques && this.mesCosmetiques.equipe) || Cosmetiques.COSMETIQUES_DEFAUT;
+            return e[Cosmetiques.EMPLACEMENT[rayon]] === id;
+        },
+        async equiperAccessoire(rayon, id) {
+            if (this.prefsOccupe || this.accessoireEquipe(rayon, id)) return;
+            this.marquerEquipe(rayon + ':' + id);
+            const avant = this.mesCosmetiques;
+            if (avant) this.mesCosmetiques = { ...avant, equipe: { ...avant.equipe, [Cosmetiques.EMPLACEMENT[rayon]]: id } };
+            this.prefsOccupe = true;
+            try {
+                const p = await this.appelerBoutique('/api/boutique/equiper', { rayon, id });
+                if (p.cosmetiques) this.poserMesCosmetiques(p.cosmetiques);
+            } catch (e) { this.mesCosmetiques = avant; }
+            this.prefsOccupe = false;
+        },
+        // Le nom de l'accessoire porté dans un rayon (la valeur à droite des lignes).
+        nomAccessoire(rayon) {
+            if (typeof Cosmetiques === 'undefined') return '';
+            const e = (this.mesCosmetiques && this.mesCosmetiques.equipe) || Cosmetiques.COSMETIQUES_DEFAUT;
+            const o = Cosmetiques.objetCosmetique(rayon, e[Cosmetiques.EMPLACEMENT[rayon]]);
+            return o ? o.nom : '';
+        },
+        // La pastille d'une bombe : la couleur de son corps.
+        couleurBombe(o) { return (o && o.c && o.c.bombe) || '#141210'; },
         retourPrefs() { this.prefsVue = 'menu'; },
 
         // ⚠️ ON ÉCHANGE LA CLASSE DE <body>, ON NE L'AJOUTE PAS. Les teintes
@@ -11028,15 +11212,33 @@ createApp({
             this.mesCosmetiques = c;
             try { localStorage.setItem(FONDS_POSSEDES_CLEF, JSON.stringify(c.possede.fonds)); } catch (e) { /* navigation privée */ }
             this.fonds = fondsLibres();
+            this.fondsMobile = fondsMobileLibres();
             // ⚠️ Moi aussi, dans la table des joueurs : c'est elle que lit le
             // gabarit, et le serveur ne me renvoie mon équipement qu'en salon.
             const moi = this.playerId || (this.currentUser && this.currentUser.playerId);
-            if (moi) this.cosJoueurs = { ...this.cosJoueurs, [moi]: { cadre: c.equipe.cadre, bombe: c.equipe.bombe, bateau: c.equipe.bateau } };
+            if (moi) this.cosJoueurs = { ...this.cosJoueurs, [moi]: { cadre: c.equipe.cadre, bombe: c.equipe.bombe, bateau: c.equipe.bateau, bulle: c.equipe.bulle } };
+            // 💾 Gardé sur l'appareil : après un rechargement, le serveur ne le
+            // renvoie qu'une seconde plus tard, et l'on voyait le Sunny et la
+            // bombe classique pendant ce temps (17 déc. 2026).
+            try { localStorage.setItem('sm-mon-equipe', JSON.stringify({ cadre: c.equipe.cadre, bombe: c.equipe.bombe, bateau: c.equipe.bateau, decor: c.equipe.decor, bulle: c.equipe.bulle })); } catch (e) { /* navigation privée */ }
         },
         // Ce que porte un joueur, par son `playerId` (défauts pour un invité).
         cosDe(playerId) {
             const e = playerId && this.cosJoueurs[playerId];
-            return e || { cadre: null, bombe: 'classique', bateau: 'sunny' };
+            if (e) return e;
+            // Moi, avant que le serveur ait répondu : ce que l'appareil a retenu.
+            // ⚠️ Sans attendre `estConnecte` : la session se restaure elle aussi en différé.
+            if (playerId && playerId === this.playerId) {
+                try { const m = JSON.parse(localStorage.getItem('sm-mon-equipe') || 'null'); if (m) return m; } catch (err) { /* illisible */ }
+            }
+            return { cadre: null, bombe: 'classique', bateau: 'merry', bulle: 'papier' };
+        },
+        // 🌊 Le décor de Dive que JE porte (18 déc. 2026) : un article, plus un réglage de salon.
+        // Chacun plonge dans le sien — mêmes profondeurs, mêmes paliers, seul l'habillage change.
+        monDecorDive() {
+            let d = this.mesCosmetiques && this.mesCosmetiques.equipe && this.mesCosmetiques.equipe.decor;
+            if (!d) { try { const m = JSON.parse(localStorage.getItem('sm-mon-equipe') || 'null'); d = m && m.decor; } catch (e) { /* illisible */ } }
+            return ['ocean', 'gouffre', 'cosmos', 'abime'].includes(d) ? d : 'ocean';
         },
         cadreJoueur(playerId) { return this.cosDe(playerId).cadre; },
         // Le nombre d'éclats que dessine un cadre (son calque `.fx`).
@@ -11044,9 +11246,90 @@ createApp({
         cadreDouble(id) { return id === 'foudre' || id === 'neon'; },
         // La peau de bombe de celui qui la TIENT : couleur en ligne (elle doit
         // l'emporter sur l'état chaud/critique, qui ne repeint que la classique).
+        // ⚠️ Pendant l'intro (et entre deux manches) PERSONNE ne la tient :
+        // `currentPlayerId` est vide, et la bombe retombait sur la classique.
+        // On montre alors la MIENNE — c'est celle que j'ai choisie (17 déc. 2026).
         peauBombe() {
-            const id = this.cosDe(this.bombanime && this.bombanime.currentPlayerId).bombe;
-            return id && id !== 'classique' ? id : null;
+            // ⚠️ Et un BOT n'a pas de bombe à lui : il répond en 400 ms, et la
+            // classique clignotait à chaque passage. Il prend la mienne.
+            let tient = this.bombanime && this.bombanime.currentPlayerId;
+            if (tient && (this.lobbyPlayers || []).some((p) => p.playerId === tient && p.estBot)) tient = null;
+            // ⚠️ Un porteur SANS peau ne remet pas la Classique sur l'écran de qui
+            // en a une (18 déc. 2026) : on montre la peau du porteur s'il en a une,
+            // sinon LA SIENNE. Sinon la bombe redevenait noire à chaque passage.
+            const moi = this.playerId || (this.currentUser && this.currentUser.playerId);
+            const peau = (pid) => { const x = pid && this.cosDe(pid).bombe; return x && x !== 'classique' ? x : null; };
+            // ⚠️ CHACUN VOIT SA BOMBE (Adem, 18 déc. 2026) : qui n'a pas de peau voit la
+            // Classique, même quand l'autre tient la bombe. `tient` ne sert plus qu'au bot.
+            void tient;
+            return peau(moi);
+        },
+        // La mini-bombe d une tuile de preferences : les couleurs de SA peau.
+        styleMiniBombe(id) { return typeof Cosmetiques !== 'undefined' ? Cosmetiques.styleBombe(id) : ''; },
+        // 🫧 LES BULLES DE BOMBANIME (18 dec. 2026) — VISIBLES PAR TOUS, contrairement a la
+        // bombe : celle de chaque joueur se dessine chez chacun (cosmetiques.css, `.bu-<id>`).
+        bulleDe(playerId) {
+            const id = this.cosDe(playerId).bulle;
+            return id && typeof Cosmetiques !== 'undefined' && Cosmetiques.objetCosmetique('bulles', id) ? id : 'papier';
+        },
+        bulleClasse(playerId) {
+            const id = this.bulleDe(playerId);
+            return id === 'papier' ? '' : 'bu bu-' + id;
+        },
+        // Le texte en mots, chaque lettre avec son rang dans la reponse : c est sa clef, donc
+        // une lettre deja la garde son noeud (et ne rejoue pas son entree) quand une autre arrive.
+        bulleMots(t) {
+            const mots = []; let cur = [], i = 0;
+            for (const c of String(t || '')) {
+                if (c === ' ') { if (cur.length) mots.push(cur); cur = []; }
+                else cur.push({ c, i });
+                i++;
+            }
+            if (cur.length) mots.push(cur);
+            return mots;
+        },
+        // L effet d une lettre ajoutee : particules, sursaut de la bulle, decodage. Joue chez
+        // TOUS (appele a la frappe locale comme a la reception de `bombanime-typing`).
+        // ⚠️ Plafonne : quinze joueurs, mais une seule bulle tape a la fois — et au plus
+        // cinq particules par lettre, nettoyees par leur propre minuteur.
+        bulleFrappe(playerId, avant, apres) {
+            if (!apres || String(apres).length <= String(avant || '').length) return;
+            const id = this.bulleDe(playerId);
+            if (id === 'papier' || typeof Cosmetiques === 'undefined') return;
+            const o = Cosmetiques.objetCosmetique('bulles', id);
+            if (!o || (!o.fx && !o.tic && !o.anim)) return;
+            if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            this.$nextTick(() => {
+                const b = document.querySelector(`.bp-bulle[data-bulle="${CSS.escape(playerId)}"]`);
+                if (!b) return;
+                const lettres = b.querySelectorAll('.bl'), last = lettres[lettres.length - 1];
+                if (o.tic) { b.classList.remove('tic'); void b.offsetWidth; b.classList.add('tic'); }
+                if (o.anim === 'decode' && last) {
+                    const vrai = last.textContent, S = '#$%&@*01<>/?'; let k = 0;
+                    const it = setInterval(() => {
+                        if (++k > 5 || !last.isConnected) { clearInterval(it); if (last.isConnected) last.textContent = vrai; return; }
+                        last.textContent = S[Math.floor(Math.random() * S.length)];
+                    }, 28);
+                }
+                if (!o.fx) return;
+                const slot = b.parentNode; if (!slot) return;
+                const sr = slot.getBoundingClientRect(), br = b.getBoundingClientRect();
+                const lr = last ? last.getBoundingClientRect() : br;
+                const x0 = lr.left + lr.width / 2 - sr.left, y0 = br.top + br.height / 2 - sr.top;
+                for (let k = 0; k < Math.min(5, o.nb || 1); k++) {
+                    const f = document.createElement('div'); f.className = 'bu-fx ' + o.fx;
+                    const a = Math.random() * Math.PI * 2;
+                    let x = x0 - 4, y = y0 - 4;
+                    if (o.fx === 'braise' || o.fx === 'fumee' || o.fx === 'bulle' || o.fx === 'follet') y = br.top - sr.top;
+                    if (o.fx === 'petale' || o.fx === 'cristal') y = br.top - sr.top + br.height * Math.random();
+                    if (o.fx === 'bave') { y = br.bottom - sr.top - 4; x = x0 - 3; }
+                    if (o.fx === 'grain') { y = br.top - sr.top - 18; x = x0 - 6 + Math.random() * 12; }
+                    f.style.left = x + 'px'; f.style.top = y + 'px';
+                    f.style.setProperty('--dx', (Math.cos(a) * (14 + Math.random() * 16)).toFixed(1) + 'px');
+                    f.style.setProperty('--dy', (Math.sin(a) * (12 + Math.random() * 12)).toFixed(1) + 'px');
+                    slot.appendChild(f); setTimeout(() => f.remove(), 1500);
+                }
+            });
         },
         stylePeauBombe() {
             const id = this.peauBombe();
@@ -11060,6 +11343,7 @@ createApp({
                 this.fondChoisi = d.fond;
                 this.appliquerDecor(DECORS.find((x) => x.teinte === d.fond));
             }
+            if (d.fondMob) this.choisirFondMobile(d.fondMob);   // 📱 fond du fil, pose depuis la boutique
         },
 
         appliquerDecor(d) {
@@ -11073,6 +11357,8 @@ createApp({
         // `id` vaut « auto » ou la teinte d'un décor — voir le commentaire
         // de DECORS sur le choix de cet identifiant.
         choisirFond(id) {
+            if (id !== 'auto' && this.fondEstChoisi(id)) return;
+            this.marquerEquipe('fond:' + id);
             if (this.isMobile) return this.choisirFondMobile(id);
             this.fondChoisi = id;
             try { localStorage.setItem(FOND_CLEF, id); } catch (e) { /* navigation privée */ }
@@ -11088,7 +11374,7 @@ createApp({
         choisirFondMobile(id) {
             this.fondMobileChoisi = id;
             try { localStorage.setItem(FOND_MOBILE_CLEF, id); } catch (e) { /* navigation privée */ }
-            const f = id === 'auto' ? fondMobileAuHasard(this.fondMobile) : FONDS_MOBILE.find((x) => x.teinte === id);
+            const f = id === 'auto' ? fondMobileAuHasard(this.fondMobile) : this.fondsMobile.find((x) => x.teinte === id);
             if (!f || f === this.fondMobile) return;
             document.body.classList.remove(this.fondMobile.teinte);
             this.fondMobile = f;
@@ -16455,6 +16741,7 @@ createApp({
                 // Mettre à jour le currentTyping du joueur
                 const player = this.bombanime.playersData.find(p => p.playerId === data.playerId);
                 if (player) {
+                    this.bulleFrappe(data.playerId, player.currentTyping, data.text);
                     player.currentTyping = data.text;
                     this.$forceUpdate();
                 }
@@ -17446,7 +17733,7 @@ createApp({
 
             this.socket.on('dive-game-started', (d) => {
                 Object.assign(this.dive, {
-                    decor: d.decor, questions: d.questions,
+                    decor: this.monDecorDive(), questions: d.questions,
                     difficulte: d.difficulte, souffle: d.souffle,
                     // Le rythme arrive avec le décor : l'écran doit savoir
                     // s'il y a quelqu'un à attendre avant la 1re question.
@@ -17720,7 +18007,7 @@ createApp({
                     profondeur: d.profondeur,
                     record: Math.max(this.dive.record || 0, d.record || 0),
                     aRepondu: !!d.aRepondu, maRep: d.maRep || '',
-                    decor: d.decor, plongeurs: d.classement || [],
+                    decor: this.monDecorDive(), plongeurs: d.classement || [],
                     finA: surQuestion && d.reste ? Date.now() + d.reste * 1000 : 0,
                     reste: surQuestion ? (d.reste || 0) : 0,
                     saisie: '', fb: '', fbType: '', secoue: false, jattends: false,
@@ -20381,6 +20668,7 @@ createApp({
             // Mettre à jour localement aussi pour que le joueur voie sa propre frappe
             const myPlayer = this.bombanime.playersData.find(p => p.playerId === this.playerId);
             if (myPlayer) {
+                this.bulleFrappe(this.playerId, myPlayer.currentTyping, this.bombanime.inputValue.toUpperCase());
                 myPlayer.currentTyping = this.bombanime.inputValue.toUpperCase();
                 this.$forceUpdate();
             }

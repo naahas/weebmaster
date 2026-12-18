@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<!-- /prototypes-profil-pied.html — six façons de dessiner le pied du panneau de profil
+     (Boutique, Son, Préférences, Se déconnecter), posées sur le vrai papier du panneau. -->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototypes — Pied du profil</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&family=Shippori+Mincho:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root { --encre: #111; --papier: #f2ece0; --or: #ffc94a; --rouge: #c8102e; --doux: #6f675a; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #15130f; color: #eee; font: 500 14px 'Rajdhani', sans-serif; padding: 32px; }
+h1 { font: 400 30px 'Bebas Neue'; letter-spacing: .12em; margin-bottom: 6px; color: var(--or); }
+p.int { color: #aaa; margin-bottom: 28px; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 34px 28px; }
+.piste h2 { font: 400 22px 'Bebas Neue'; letter-spacing: .1em; margin-bottom: 4px; }
+.piste h2 b { color: var(--or); margin-right: 8px; }
+.piste small { display: block; color: #999; margin-bottom: 12px; min-height: 2.4em; }
+/* Le bas du vrai panneau : du papier tramé, le pied en dessous */
+.pnl { width: 414px; background: var(--papier) radial-gradient(rgba(0,0,0,.08) 1.2px, transparent 1.4px) 0 0 / 7px 7px;
+    border: 3px solid var(--encre); border-radius: 10px; box-shadow: 0 0 0 6px #0b0c10, 0 0 0 7px rgba(255,201,74,.4); overflow: hidden; color: var(--encre); }
+.pnl .faux { height: 70px; display: flex; gap: 8px; padding: 14px; }
+.pnl .faux i { flex: 1; border-radius: 6px; border: 2px solid #2b2822; background: #ddd5c4; }
+.pied { display: flex; }
+.pied button { flex: 1; border: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: inherit; background: none; font: inherit; }
+.pied em { font-style: normal; }
+.pied span { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.pied b { font-weight: inherit; }
+.F .pied span { display: contents; } .D .pied span { align-items: flex-start; }
+.pied img { width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; }
+
+/* A — Aujourd'hui (ce qui est en jeu) */
+.A .pied { gap: 3px; background: var(--encre); border-top: 3px solid var(--encre); }
+.A .pied button { gap: 5px; padding: 11px 4px; background: var(--papier); font: 400 15px/1 'Bebas Neue'; letter-spacing: .1em; }
+.A .pied button:hover { background: var(--or); }
+.A .pied i { font: 400 19px/1 'Dela Gothic One'; font-style: normal; }
+.A .pied em { font: 700 11px/1 'Rajdhani'; letter-spacing: .12em; color: var(--rouge); }
+.A .pied .sortie, .A .pied .sortie i { color: var(--rouge); }
+
+/* B — Pastilles d'encre : le kanji dans un rond noir, sans cloisons */
+.B .pied { padding: 12px 10px 14px; gap: 6px; border-top: 2px dashed #0003; }
+.B .pied button { gap: 7px; padding: 6px 2px; border-radius: 8px; font: 700 12px/1 'Rajdhani'; letter-spacing: .16em; text-transform: uppercase; transition: background .1s; }
+.B .pied button:hover { background: #0000000d; }
+.B .pied i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--encre); color: var(--papier); font: 800 18px/1 'Shippori Mincho'; font-style: normal; transition: transform .2s cubic-bezier(.34,1.56,.64,1), background .1s; }
+.B .pied button:hover i { transform: scale(1.1) rotate(-6deg); background: var(--rouge); }
+.B .pied em { font: 700 10px/1 'Rajdhani'; letter-spacing: .12em; color: var(--doux); }
+.B .pied .sortie i { background: var(--rouge); } .B .pied .sortie { color: var(--rouge); }
+
+/* C — Bandeau d'encre : une barre noire, texte clair, pas de kanji */
+.C .pied { background: var(--encre); padding: 0; }
+.C .pied button { padding: 15px 4px 13px; gap: 5px; color: var(--papier); font: 400 17px/1 'Bebas Neue'; letter-spacing: .12em; border-left: 1px solid #ffffff1a; }
+.C .pied button:first-child { border-left: 0; }
+.C .pied button:hover { background: var(--or); color: var(--encre); }
+.C .pied i { display: none; }
+.C .pied em { font: 700 11px/1 'Rajdhani'; letter-spacing: .1em; color: var(--or); }
+.C .pied button:hover em { color: var(--encre); }
+.C .pied .sortie { color: #ff6b7f; }
+
+/* D — Tampons : chaque bouton est un petit pavé à tranche, kanji à gauche */
+.D .pied { padding: 12px; gap: 8px; flex-wrap: wrap; border-top: 3px solid var(--encre); }
+.D .pied button { flex: 1 1 40%; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 9px 12px; background: #fff; border: 2px solid var(--encre); border-radius: 4px; box-shadow: 3px 3px 0 var(--encre);
+    font: 400 17px/1 'Bebas Neue'; letter-spacing: .1em; text-align: left; transition: transform .1s, box-shadow .1s; }
+.D .pied button:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--encre); background: var(--or); }
+.D .pied button:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--encre); }
+.D .pied i { font: 400 18px/1 'Dela Gothic One'; font-style: normal; color: var(--rouge); }
+.D .pied span { display: flex; flex-direction: column; gap: 3px; }
+.D .pied em { font: 700 10px/1 'Rajdhani'; letter-spacing: .12em; color: var(--doux); }
+.D .pied .sortie { background: var(--rouge); color: #fff; } .D .pied .sortie i { color: #fff; }
+
+/* E — Onglets de classeur : papier plus foncé, kanji en contour géant derrière */
+.E .pied { gap: 0; border-top: 3px solid var(--encre); background: #e4dccb; }
+.E .pied button { position: relative; overflow: hidden; padding: 16px 4px 14px; gap: 4px; font: 400 16px/1 'Bebas Neue'; letter-spacing: .12em; border-left: 2px solid var(--encre); }
+.E .pied button:first-child { border-left: 0; }
+.E .pied i { position: absolute; inset: 0; display: grid; place-items: center; font: 400 42px/1 'Dela Gothic One'; font-style: normal; color: transparent; -webkit-text-stroke: 1.2px #0000002e; transition: -webkit-text-stroke-color .15s, transform .2s; }
+.E .pied button:hover { background: var(--papier); } .E .pied button:hover i { -webkit-text-stroke-color: var(--rouge); transform: scale(1.08); }
+.E .pied b, .E .pied em { position: relative; font-weight: 400; }
+.E .pied em { font: 700 11px/1 'Rajdhani'; letter-spacing: .1em; color: var(--rouge); }
+.E .pied .sortie b { color: var(--rouge); }
+
+/* F — Liste : quatre lignes pleine largeur, comme un menu */
+.F .pied { flex-direction: column; border-top: 3px solid var(--encre); }
+.F .pied button { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 11px 16px; border-top: 1px solid #0000001f; font: 400 18px/1 'Bebas Neue'; letter-spacing: .1em; }
+.F .pied button:first-child { border-top: 0; }
+.F .pied button:hover { background: var(--or); padding-left: 20px; }
+.F .pied i { width: 26px; font: 400 17px/1 'Dela Gothic One'; font-style: normal; color: var(--rouge); }
+.F .pied em { margin-left: auto; font: 700 12px/1 'Rajdhani'; letter-spacing: .12em; color: var(--doux); }
+.F .pied .sortie { color: var(--rouge); }
+</style>
+</head>
+<body>
+<h1>Le pied du profil</h1>
+<p class="int">Six dessins pour les quatre boutons du bas du panneau, sur le vrai papier. A est ce qui est en jeu aujourd'hui.</p>
+<div class="grille" id="g"></div>
+<script>
+const PISTES = [
+    ['A', 'Aujourd\'hui', 'Cloisons noires, kanji Dela Gothic, libellé Bebas.'],
+    ['B', 'Pastilles d\'encre', 'Le kanji dans un rond noir qui vire au rouge, pas de cloisons.'],
+    ['C', 'Bandeau d\'encre', 'Une barre noire, texte clair, sans kanji. Le plus sobre.'],
+    ['D', 'Tampons', 'Quatre petits pavés à tranche en deux rangées, kanji rouge à gauche.'],
+    ['E', 'Classeur', 'Le kanji en contour géant derrière le mot, rougit au survol.'],
+    ['F', 'Liste', 'Quatre lignes pleine largeur, la valeur à droite. Plus haut, mais le plus lisible.'],
+];
+const BOUTONS = [
+    ['店', 'Boutique', '<img src="/smoney.webp" alt="">18 900'],
+    ['音', 'Son', 'Activé'],
+    ['設', 'Préférences', ''],
+    ['出', 'Se déconnecter', '', 'sortie'],
+];
+document.getElementById('g').innerHTML = PISTES.map(([k, nom, d]) => `<div class="piste ${k}"><h2><b>${k}</b>${nom}</h2><small>${d}</small>
+    <div class="pnl"><div class="faux"><i></i><i></i><i></i><i></i></div><div class="pied">${BOUTONS.map(([kj, l, v, c]) =>
+    `<button class="${c || ''}"><i>${kj}</i><span><b>${l}</b>${v ? `<em>${v}</em>` : ''}</span></button>`).join('')}</div></div></div>`).join('');
+</script>
+</body>
+</html>

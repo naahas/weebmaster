@@ -105,6 +105,63 @@ const TITRES_CATALOGUE = [
     { id: 'leplusgrand',  nom: 'Le plus grand', type: 'prefixe', source: 'boutique', prix: null },
     { id: 'heros',        nom: 'Héros',         type: 'prefixe', source: 'boutique', prix: null },
     { id: 'ange',         nom: 'Ange',          type: 'prefixe', source: 'boutique', prix: null },
+    // ── Les 27 prefixes choisis le 18 dec. 2026 (/prototypes/titres-candidats) ──
+    { id: 'archer',        nom: 'Archer',        type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'dresseur',      nom: 'Dresseur',      type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'sbire',         nom: 'Sbire',         type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'shinobi',       nom: 'Shinobi',       type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'sorcier',       nom: 'Sorcier',       type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'mercenaire',    nom: 'Mercenaire',    type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'moine',         nom: 'Moine',         type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'detective',     nom: 'Détective',     type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'rival',         nom: 'Rival',         type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'invocateur',    nom: 'Invocateur',    type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'epeiste',       nom: 'Épéiste',       type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'commandant',    nom: 'Commandant',    type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'pilote',        nom: 'Pilote',        type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'lieutenant',    nom: 'Lieutenant',    type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'amiral',        nom: 'Amiral',        type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'titan',         nom: 'Titan',         type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'prodige',       nom: 'Prodige',       type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'vampire',       nom: 'Vampire',       type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'protagoniste',  nom: 'Protagoniste',  type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'necromancien',  nom: 'Nécromancien',  type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'pilier',        nom: 'Pilier',        type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'assassin',      nom: 'Assassin',      type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'elu',           nom: 'Élu',           type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'sage',          nom: 'Sage',          type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'roi',           nom: 'Roi',           type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'shogun',        nom: 'Shogun',        type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'dragon',        nom: 'Dragon',        type: 'prefixe', source: 'boutique', prix: null },
+    // ── 2e tournee, 18 dec. 2026 : 28 prefixes SANS vocabulaire anime (/prototypes/titres-candidats) ──
+    { id: 'ermite',      nom: 'Ermite',     type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'nomade',      nom: 'Nomade',     type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'voyageur',    nom: 'Voyageur',   type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'reveur',      nom: 'Rêveur',     type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'poete',       nom: 'Poète',      type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'stagiaire',   nom: 'Stagiaire',  type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'touriste',    nom: 'Touriste',   type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'clown',       nom: 'Clown',      type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'loup',        nom: 'Loup',       type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'lion',        nom: 'Lion',       type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'serpent',     nom: 'Serpent',    type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'golem',       nom: 'Golem',      type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'baron',       nom: 'Baron',      type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'comte',       nom: 'Comte',      type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'champion',    nom: 'Champion',   type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'gladiateur',  nom: 'Gladiateur', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'brigand',     nom: 'Brigand',    type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'corsaire',    nom: 'Corsaire',   type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'spectre',     nom: 'Spectre',    type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'duc',         nom: 'Duc',        type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'prince',      nom: 'Prince',     type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'stratege',    nom: 'Stratège',   type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'oracle',      nom: 'Oracle',     type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'bourreau',    nom: 'Bourreau',   type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'prophete',    nom: 'Prophète',   type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'tyran',       nom: 'Tyran',      type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'seigneur',    nom: 'Seigneur',   type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'hydre',       nom: 'Hydre',      type: 'prefixe', source: 'boutique', prix: null },
 
     // ── Le suffixe de depart ──────────────────────────────────────
     // Son pendant : « Vagabond de l'aube », le titre de tout arrivant.
@@ -161,6 +218,80 @@ const TITRES_CATALOGUE = [
     { id: 'divin',        nom: 'divin',         type: 'suffixe', source: 'boutique', prix: null },
     { id: 'blanc',        nom: 'blanc',         type: 'suffixe', source: 'boutique', prix: null },
     { id: 'noir',         nom: 'noir',          type: 'suffixe', source: 'boutique', prix: null },
+    // ── Les 48 suffixes choisis le 18 dec. 2026 (/prototypes/titres-candidats) ──
+    { id: 'enretard',      nom: 'en retard',     type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'dudimanche',    nom: 'du dimanche',   type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'affame',        nom: 'affamé',        type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'endormi',       nom: 'endormi',       type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'desecondezone', nom: 'de seconde zone', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'aubandeau',     nom: 'au bandeau',    type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'delafeuille',   nom: 'de la Feuille', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'dusable',       nom: 'du Sable',      type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'delabrume',     nom: 'de la Brume',   type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'delaroche',     nom: 'de la Roche',   type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'desmurs',       nom: 'des Murs',      type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'duciel',        nom: 'du Ciel',       type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'dacier',        nom: "d'acier",       type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'dejade',        nom: 'de jade',       type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'desmarees',     nom: 'des marées',    type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'descimes',      nom: 'des Cimes',     type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'sansvisage',    nom: 'sans visage',   type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'oublie',        nom: 'oublié',        type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'borgne',        nom: 'borgne',        type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'decendre',      nom: 'de cendre',     type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'masque',        nom: 'masqué',        type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'decristal',     nom: 'de cristal',    type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'deglace',       nom: 'de glace',      type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'delafoudre',    nom: 'de la foudre',  type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'auxyeuxrouges', nom: 'aux yeux rouges', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'ecarlate',      nom: 'écarlate',      type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'sanguinaire',   nom: 'sanguinaire',   type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'dechu',         nom: 'déchu',         type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'reincarne',     nom: 'réincarné',     type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'eneveil',       nom: 'en éveil',      type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'libere',        nom: 'libéré',        type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'desmillelames', nom: 'des mille lames', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'dusang',        nom: 'du sang',       type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'delalune',      nom: 'de la Lune',    type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'desenfers',     nom: 'des Enfers',    type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'delorage',      nom: "de l'orage",    type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'duvent',        nom: 'du vent',       type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'errant',        nom: 'errant',        type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'sansnom',       nom: 'sans nom',      type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'enpls',         nom: 'en PLS',        type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'desflammesnoires', nom: 'des flammes noires', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'dessixchemins', nom: 'des six chemins', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'delapocalypse', nom: "de l'apocalypse", type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'duneant',       nom: 'du Néant',      type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'immortel',      nom: 'immortel',      type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'absolu',        nom: 'absolu',        type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'invaincu',      nom: 'invaincu',      type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'interdit',      nom: 'interdit',      type: 'suffixe', source: 'boutique', prix: null },
+    // ── 2e tournee, 18 dec. 2026 : 24 suffixes SANS vocabulaire anime ──
+    { id: 'fier',        nom: 'fier',       type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'envacances',  nom: 'en vacances', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'alaretraite', nom: 'à la retraite', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'doccasion',   nom: "d'occasion", type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'duquartier',  nom: 'du quartier', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'enpyjama',    nom: 'en pyjama',  type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'debonnehumeur', nom: 'de bonne humeur', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'dudesert',    nom: 'du désert',  type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'silencieux',  nom: 'silencieux', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'melancolique', nom: 'mélancolique', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'fidele',      nom: 'fidèle',     type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'ruse',        nom: 'rusé',       type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'delete',      nom: "de l'été",   type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'ducrepuscule', nom: 'du crépuscule', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'destempetes', nom: 'des tempêtes', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'duboutdumonde', nom: 'du bout du monde', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'desbasfonds', nom: 'des bas-fonds', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'ensursis',    nom: 'en sursis',  type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'aucoeurpur',  nom: 'au cœur pur', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'vengeur',     nom: 'vengeur',    type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'sanspeur',    nom: 'sans peur',  type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'sanspitie',   nom: 'sans pitié', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'couronne',    nom: 'couronné',   type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'implacable',  nom: 'implacable', type: 'suffixe', source: 'boutique', prix: null },
 ];
 
 // ════════════════════════════════════════════════════════════════
@@ -226,18 +357,34 @@ const RARETE_DES_TITRES = {
         // Suffixes — les couleurs simples et les traits de caractere.
         'cool', 'delaplebe', 'triste', 'paisible_s', 'constant', 'capillaire',
         'bipolaire', 'chauve', 'gris', 'rose', 'vert', 'jaune', 'detous', 'adorable',
+        // 18 dec. 2026
+        'archer', 'dresseur', 'sbire', 'enretard', 'dudimanche', 'affame', 'endormi', 'desecondezone', 'aubandeau', 'enpls',
+        // 18 dec. 2026, 2e tournee
+        'ermite', 'nomade', 'voyageur', 'reveur', 'poete', 'stagiaire', 'touriste', 'clown', 'fier', 'envacances', 'alaretraite', 'doccasion', 'duquartier', 'enpyjama', 'debonnehumeur',
     ],
     rare: [
         'expert', 'renegat', 'clan', 'espace', 'symbole', 'flingue', 'paisible',
         'renegat_s', 'duclan', 'riche', 'delapaix', 'noir', 'blanc', 'rouge', 'bleu', 'violet',
+        // 18 dec. 2026
+        'shinobi', 'sorcier', 'mercenaire', 'moine', 'detective', 'rival', 'invocateur', 'epeiste', 'commandant', 'pilote', 'lieutenant', 'delafeuille', 'dusable', 'delabrume', 'delaroche', 'desmurs', 'duciel', 'dacier', 'dejade', 'desmarees', 'descimes', 'sansvisage', 'oublie', 'borgne', 'decendre', 'masque', 'decristal', 'errant', 'sansnom',
+        // 18 dec. 2026, 2e tournee
+        'loup', 'lion', 'serpent', 'golem', 'baron', 'comte', 'champion', 'gladiateur', 'brigand', 'corsaire', 'dudesert', 'silencieux', 'melancolique', 'fidele', 'ruse', 'delete',
     ],
     epique: [
         'sensei', 'sauveur', 'purificateur', 'magicien', 'etoile', 'fantome', 'requin',
         'maudit', 'defeu', 'delombre', 'dufutur', 'deloyaute', 'etoile_s', 'delavie',
+        // 18 dec. 2026
+        'amiral', 'titan', 'prodige', 'vampire', 'protagoniste', 'necromancien', 'pilier', 'assassin', 'deglace', 'delafoudre', 'auxyeuxrouges', 'ecarlate', 'sanguinaire', 'dechu', 'reincarne', 'eneveil', 'libere', 'desmillelames', 'dusang', 'delalune', 'desenfers', 'delorage', 'duvent',
+        // 18 dec. 2026, 2e tournee
+        'spectre', 'duc', 'prince', 'stratege', 'oracle', 'bourreau', 'ducrepuscule', 'destempetes', 'duboutdumonde', 'desbasfonds', 'ensursis', 'aucoeurpur', 'vengeur', 'sanspeur',
     ],
     legendaire: [
         'demon', 'ange', 'heros', 'genie', 'ultime_p',
         'supreme', 'ultime_s', 'celeste', 'delamort', 'desabysses',
+        // 18 dec. 2026
+        'elu', 'sage', 'roi', 'shogun', 'dragon', 'desflammesnoires', 'dessixchemins', 'delapocalypse', 'duneant', 'immortel', 'absolu', 'invaincu', 'interdit',
+        // 18 dec. 2026, 2e tournee
+        'prophete', 'tyran', 'seigneur', 'hydre', 'sanspitie', 'couronne', 'implacable',
     ],
     mythique: [
         // ⚠️ QUATRE, ET PAS UN DE PLUS. Le sommet d une echelle cesse d etre un
@@ -252,6 +399,10 @@ const RARETE_DES_TITRES = {
 // ⚠️ ON N ECRIT QUE SUR LES TITRES DE LA BOUTIQUE. Un titre qui se GAGNE n a
 // pas de prix : lui en poser un le mettrait en vente par accident, et la
 // recompense d un exploit s acheterait au comptant.
+// 💎 L ECHELLE DES TITRES, A PART (Adem, 18 dec. 2026) : « le plus cher doit valoir 50 000 ».
+// Celle de RARETES (2 500 → 150 000) reste celle des cosmetiques, qui la lisent aussi : la baisser la-bas
+// aurait baisse les cadres en meme temps. Un titre se lit sous un pseudo, il vaut moins qu un objet.
+const PRIX_TITRE = { commun: 2000, rare: 6000, epique: 15000, legendaire: 30000, mythique: 50000 };
 const TITRES_SANS_RARETE = [];   // ceux de la boutique qu on a oublies
 const RARETES_INCONNUES = [];    // les identifiants de la table qui n existent pas
 
@@ -264,8 +415,16 @@ for (const [idRarete, ids] of Object.entries(RARETE_DES_TITRES)) {
         if (!t) { RARETES_INCONNUES.push(id); continue; }
         if (t.source !== 'boutique') { RARETES_INCONNUES.push(id + ' (n est pas en boutique)'); continue; }
         t.rarete = idRarete;
-        t.prix = RARETES_PAR_ID[idRarete].prix;
+        t.prix = PRIX_TITRE[idRarete] != null ? PRIX_TITRE[idRarete] : RARETES_PAR_ID[idRarete].prix;
     }
+}
+
+// 💎 PRIX POSES A LA MAIN — ils priment sur celui de la rarete (Adem, 18 dec. 2026).
+// La rarete reste la sienne (sa couleur, son rang dans le tri) ; seul le prix change.
+const PRIX_FIXES = { heros: 50000, leplusgrand: 11000 };   // 90 000 le temps d un apres-midi, ramene au plafond de 50 000
+for (const [id, prix] of Object.entries(PRIX_FIXES)) {
+    const t = TITRES_CATALOGUE.find((x) => x.id === id);
+    if (t && t.source === 'boutique') t.prix = prix; else RARETES_INCONNUES.push(id + ' (prix fixe sans titre)');
 }
 
 for (const t of TITRES_CATALOGUE) {

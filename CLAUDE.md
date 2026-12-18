@@ -370,6 +370,22 @@ Trois choses à connaître :
 
 Réglé au banc `/prototypes/bomb-cadenas3`, qui recrache le CSS exact.
 
+🫧 **Les bulles de BombAnime** (boutique, 18 déc. 2026). La bulle de réponse sous le portrait est un
+article (`BULLES` dans `cosmetiques.js`, rayon « Bulles » à côté des Bombes, 16 au catalogue plus
+« Papier », gratuite et par défaut). ⚠️ **VISIBLES PAR TOUS, contrairement à la bombe** (que chacun
+voit à sa peau) : la bulle de chaque joueur se dessine chez tout le salon, via `cosmetiques-salon`
+(`equipePublic` porte `bulle`). Retenues au banc `/prototypes/bomb-bulles`.
+· Styles dans `cosmetiques.css` sous `.bu.bu-<id>` : la base vaut pour les deux états,
+  `:not(.frappe)` est la bulle validée. Les lettres sont des `.bl` groupées par mot (`.bw`, sans
+  quoi des inline-block casseraient un nom au milieu), dans `.bu-t` — ⚠️ pas `.bt`, déjà pris par
+  les bateaux de la boutique.
+· ⚠️ Une lettre s'anime **à son montage**, et seulement en `.frappe` : sa clef est son rang dans la
+  réponse (`bulleMots`), donc les lettres déjà là ne rejouent rien.
+· Les particules (`fx`, `nb`), le sursaut (`tic`) et le décodage (`anim`) sont dans le catalogue et
+  joués par `bulleFrappe`, appelée à la frappe locale (`emitTyping`) ET à la réception de
+  `bombanime-typing` : c'est ce qui les fait voir aux autres.
+· Les polices Press Start 2P (Pixel, Terminal) sont chargées par home.html et la boutique.
+
 🚩 **« Signaler un oubli »** (podium de BombAnime, 9 déc. 2026). Au-dessus de Rejouer/Retour,
 pour **tous** les joueurs, une fois par partie (`bombanime.suggestionUsed`). Il remplace le
 petit bouton de suggestion de la v2, réservé à l'hôte, que personne ne cliquait. Modal papier
@@ -2782,7 +2798,7 @@ Inutile de chercher la raison dans le code, elle est dans le salon.
 (`server-comptes.js`) garde **huit**. Les deux ont été le même chiffre jusqu'au 25 novembre, et
 cette page disait « ils se changent ensemble ou pas du tout » : la boutique les a séparés. Le
 plancher invite à **essayer** le mode ; le seuil décide quand une victoire **paye**. À cinq, une
-partie gagnée rapporterait 1500 rubis en soixante secondes, là où le titre le plus cher en vaut
+partie gagnée rapporterait 2500 rubis de bonus en soixante secondes, là où le titre le plus cher en vaut
 150 000 — cinq onglets suffiraient. Une porte et un robinet ne s'ouvrent pas du même cran.
 
 ⚠️ **Conséquence à connaître, ce n'est pas un bug** : un Classique à 5–7 joueurs **se lance**, et
@@ -2998,7 +3014,7 @@ une partie, et il n'est **jamais requis pour jouer**.
 
 | mode | XP partie | + victoire | 💎 partie | + victoire | seuil du bonus | durée mini |
 |---|---|---|---|---|---|---|
-| Classique / Rivalité | 100 | 300 | 500 | 1 500 | **8** | 60 s |
+| Classique / Rivalité | 100 | 300 | 1 000 | 2 500 | **8** | 60 s |
 | Ascension | 100 | 225 | 400 | 1 000 | 4 | 60 s |
 | Collect | 100 | 200 | 300 | 700 | **3** | 50 s |
 | Rush | 80 | 150 | 300 | 800 | 4 | **25 s** |

@@ -295,7 +295,7 @@ function rc(l) { return '--rc:' + rangDe(l.xp).couleur; }
 function rangHtml(l, cls) {
     var r = rangDe(l.xp), t = titreDe(l);
     return '<span class="c-rang' + (cls ? ' ' + cls : '') + '">' + echappe(r.nom)
-        + (t ? ' <em>· ' + echappe(t) + '</em>' : '') + '</span>';
+        + (t ? ' <em><i>· </i>' + echappe(t) + '</em>' : '') + '</span>';
 }
 
 function avatar(l) {

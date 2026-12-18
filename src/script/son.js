@@ -327,6 +327,35 @@ const Son = (() => {
         src.connect(bp); bp.connect(g2); g2.connect(c.destination);
         src.start(t); src.stop(t + duree);
     }
+    // 装 ÉQUIPER (17 déc. 2026) — un objet qu'on enfile dans les préférences :
+    // un coup sourd (le tampon), un claquement métallique, puis deux notes
+    // claires qui montent. Composé : il se rejoue EN ENTIER, jamais par morceaux.
+    function equipe() {
+        if (!actif) return;
+        const c = pret(equipe);
+        if (!c) return;
+        clic({ gain: 0.2, couleur: 4200, poids: 150, duree: 0.05 });
+        const t0 = c.currentTime;
+        const o = c.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(160, t0);
+        o.frequency.exponentialRampToValueAtTime(55, t0 + 0.16);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.32, t0);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+        o.connect(g); g.connect(c.destination);
+        o.start(t0); o.stop(t0 + 0.22);
+        [[1318, 0.06, 0.35, 0.05, 'triangle'], [1760, 0.13, 0.5, 0.045, 'sine'],
+         [2637, 0.13, 0.4, 0.018, 'sine']].forEach(([f, dans, duree, gain, type]) => {
+            const t = t0 + dans;
+            const x = c.createOscillator(); x.type = type; x.frequency.setValueAtTime(f, t);
+            const gx = c.createGain();
+            gx.gain.setValueAtTime(0, t);
+            gx.gain.linearRampToValueAtTime(gain, t + 0.006);
+            gx.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+            x.connect(gx); gx.connect(c.destination);
+            x.start(t); x.stop(t + duree + 0.02);
+        });
+    }
     function bois() {
         if (!actif) return;
         // ⚠️ PAS DE `pret(bois)` : un survol qui arrive avant le contexte
@@ -420,7 +449,7 @@ const Son = (() => {
     }
 
     return {
-        clic, frappe, souffle, tour, indice, casse, pop, bois,
+        clic, frappe, souffle, tour, indice, casse, pop, bois, equipe,
         rushFrappe, rushPalier, rushTic, codDebut,
         estActif: () => actif,
         // 🌊 ⚠️ OUVERT POUR DIVE, ET C'EST UN PARTAGE VOLONTAIRE. Le mode

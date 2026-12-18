@@ -173,7 +173,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Archivo:wght@300;400;500;600&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=Bebas+Neue&family=Russo+One&family=Space+Grotesk:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Yuji+Syuku&family=Dela+Gothic+One&family=Bangers&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Archivo:wght@300;400;500;600&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=Bebas+Neue&family=Russo+One&family=Space+Grotesk:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Yuji+Syuku&family=Dela+Gothic+One&family=Bangers&family=Press+Start+2P&family=Zen+Maru+Gothic:wght@700&display=swap"
         rel="stylesheet">
 
     <!-- ── L icone du site ──
@@ -1068,13 +1068,135 @@
                          ce sont les mêmes objets — un libellé, une valeur à
                          droite — et deux écritures pour la même chose dans
                          un panneau de dix centimètres se voit. -->
-                    <div class="sm-pnl-prefs" style="--i:3" v-if="prefsVue === 'menu'">
+                    <div class="sm-pnl-prefs" :class="{ serre: estConnecte }" style="--i:3" v-if="prefsVue === 'menu'">
                         <div class="sm-pnl-inter">PRÉFÉRENCES</div>
                         <div class="sm-reglages">
                             <button class="sm-pnl-l" @click="ouvrirPref('fond')">
                                 <i aria-hidden="true">景</i> FOND D'ÉCRAN
                                 <em>{{ nomDuFond }} <b aria-hidden="true">›</b></em>
                             </button>
+                            <!-- 称 具 Titres et accessoires : il faut un compte, c'est lui qui possède. -->
+                            <button class="sm-pnl-l" v-if="estConnecte" @click="ouvrirPref('titres')">
+                                <i aria-hidden="true">称</i> TITRES
+                                <em>{{ titrePorte }} <b aria-hidden="true">›</b></em>
+                            </button>
+                            <button class="sm-pnl-l" v-if="estConnecte" @click="ouvrirPref('accessoires')">
+                                <i aria-hidden="true">具</i> ACCESSOIRES
+                                <em>BOMBANIME · DIVE <b aria-hidden="true">›</b></em>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ── ÉTAGE 2 : le titre porté, en deux pièces (17 déc. 2026) ──
+                         Le préfixe et le suffixe se choisissent séparément ;
+                         pas d'« Aucun » : on porte toujours un titre, Vagabond
+                         de l'aube par défaut (17 déc. 2026). On ne montre que ce
+                         qu'on possède : le reste s'achète à la boutique. -->
+                    <div class="sm-pnl-prefs" :class="{ serre: estConnecte }" style="--i:3" v-if="prefsVue === 'titres'">
+                        <button class="sm-pnl-dos" @click="retourPrefs">
+                            <i aria-hidden="true">‹</i> TITRES
+                        </button>
+                        <div class="sm-titre-apercu" :class="{ eclat: eclatEquipe && eclatEquipe.startsWith('titres:') }">{{ titrePorte }}</div>
+                        <p class="sm-coll-vide" v-if="mesTitres === null">Chargement…</p>
+                        <template v-else>
+                            <div class="sm-coll" v-for="place in ['prefixe', 'suffixe']" :key="place">
+                                <div class="sm-pnl-inter">{{ place === 'prefixe' ? 'PRÉFIXE' : 'SUFFIXE' }}</div>
+                                <div class="sm-puces">
+                                    <button v-for="t in mesTitresDe(place)" :key="t.id" class="sm-puce"
+                                            :class="['r-' + (t.rarete || 'gagne'), { on: titreEstPorte(place, t.id), eclat: eclatEquipe === 'titres:' + t.id }]"
+                                            :disabled="prefsOccupe" @click="porterTitre(place, t.id)">{{ t.nom }}</button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- ── ÉTAGE 2 : les accessoires, rangés PAR MODE (17 déc. 2026) ──
+                         Un mode qui vendra un second accessoire ajoute une
+                         ligne à son étage 3, pas une ligne ici. -->
+                    <div class="sm-pnl-prefs" :class="{ serre: estConnecte }" style="--i:3" v-if="prefsVue === 'accessoires'">
+                        <button class="sm-pnl-dos" @click="retourPrefs">
+                            <i aria-hidden="true">‹</i> ACCESSOIRES
+                        </button>
+                        <div class="sm-reglages">
+                            <button class="sm-pnl-l" @click="ouvrirPref('acc-bombes')">
+                                <i aria-hidden="true">爆</i> BOMBANIME
+                                <em>{{ nomAccessoire('bombes') }} <b aria-hidden="true">›</b></em>
+                            </button>
+                            <button class="sm-pnl-l" @click="ouvrirPref('acc-bateaux')">
+                                <i aria-hidden="true">潜</i> DIVE
+                                <em>{{ nomAccessoire('bateaux') }} <b aria-hidden="true">›</b></em>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ── ÉTAGE 3 : la bombe de BombAnime ── -->
+                    <div class="sm-pnl-prefs" :class="{ serre: estConnecte }" style="--i:3" v-if="prefsVue === 'acc-bombes'">
+                        <button class="sm-pnl-dos" @click="ouvrirPref('accessoires')">
+                            <i aria-hidden="true">‹</i> BOMBANIME
+                        </button>
+                        <div class="sm-coll">
+                            <div class="sm-pnl-inter">BOMBE</div>
+                            <div class="sm-objets">
+                                <button v-for="o in mesAccessoires('bombes')" :key="o.id" class="sm-objet"
+                                        :class="{ on: accessoireEquipe('bombes', o.id), eclat: eclatEquipe === 'bombes:' + o.id }"
+                                        :disabled="prefsOccupe" @click="equiperAccessoire('bombes', o.id)">
+                                    <span class="sm-objet-vue"><span class="sm-mb" :style="styleMiniBombe(o.id)">
+                                        <!-- 💣 La vraie bombe en petit (18 dec. 2026) : meche, peau, trait et reflet — la pastille plate ne disait pas le skin. -->
+                                        <svg viewBox="-55 -108 110 156" aria-hidden="true"><rect class="mb-col" x="-10" y="-48" width="20" height="13" rx="2"/><path class="mb-m1" d="M0 -46 C 4.5 -58, -4.5 -71, 0 -79 S 3 -90, 0 -92"/><path class="mb-m2" d="M0 -46 C 4.5 -58, -4.5 -71, 0 -79 S 3 -90, 0 -92"/><polygon class="mb-fl" transform="translate(0 -92)" points="0,-13 2.3,-5.5 9.2,-9.2 5.5,-2.3 13,0 5.5,2.3 9.2,9.2 2.3,5.5 0,13 -2.3,5.5 -9.2,9.2 -5.5,2.3 -13,0 -5.5,-2.3 -9.2,-9.2 -2.3,-5.5"/><circle class="mb-ombre" cx="5" cy="6" r="38"/></svg>
+                                        <span class="cz-peau mb-corps" :class="'peau-' + o.id"><span class="deco"></span></span>
+                                        <svg viewBox="-55 -108 110 156" aria-hidden="true"><circle class="mb-cercle" r="38"/><path class="mb-reflet" d="M-26 -9 A 27 27 0 0 1 -9 -26"/></svg>
+                                    </span></span>
+                                    <b>{{ o.nom }}</b>
+                                    <s class="sm-equ" aria-hidden="true">装</s>
+                                </button>
+                            </div>
+                        </div>
+                        <!-- 🫧 La bulle (18 déc. 2026) : vue de TOUT le salon, contrairement à la bombe. -->
+                        <div class="sm-coll">
+                            <div class="sm-pnl-inter">BULLE</div>
+                            <div class="sm-objets">
+                                <button v-for="o in mesAccessoires('bulles')" :key="o.id" class="sm-objet"
+                                        :class="{ on: accessoireEquipe('bulles', o.id), eclat: eclatEquipe === 'bulles:' + o.id }"
+                                        :disabled="prefsOccupe" @click="equiperAccessoire('bulles', o.id)">
+                                    <span class="sm-objet-vue sm-bu"><span class="bu-vitrine frappe" :class="o.id !== 'papier' ? 'bu bu-' + o.id : ''"><span class="bu-t">LEE</span></span></span>
+                                    <b>{{ o.nom }}</b>
+                                    <s class="sm-equ" aria-hidden="true">装</s>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── ÉTAGE 3 : le bateau de Dive ── -->
+                    <div class="sm-pnl-prefs" :class="{ serre: estConnecte }" style="--i:3" v-if="prefsVue === 'acc-bateaux'">
+                        <button class="sm-pnl-dos" @click="ouvrirPref('accessoires')">
+                            <i aria-hidden="true">‹</i> DIVE
+                        </button>
+                        <div class="sm-coll">
+                            <div class="sm-pnl-inter">BATEAU</div>
+                            <div class="sm-objets">
+                                <button v-for="o in mesAccessoires('bateaux')" :key="o.id" class="sm-objet"
+                                        :class="{ on: accessoireEquipe('bateaux', o.id), eclat: eclatEquipe === 'bateaux:' + o.id }"
+                                        :disabled="prefsOccupe" @click="equiperAccessoire('bateaux', o.id)">
+                                    <span class="sm-objet-vue"><img :src="o.img" alt="" draggable="false" loading="lazy"></span>
+                                    <b>{{ o.nom }}</b>
+                                    <s class="sm-equ" aria-hidden="true">装</s>
+                                </button>
+                            </div>
+                        </div>
+                        <!-- 🌊 Le décor de la plongée (18 déc. 2026) : un article, chacun le sien. -->
+                        <div class="sm-coll">
+                            <div class="sm-pnl-inter">DÉCOR</div>
+                            <div class="sm-objets">
+                                <button v-for="o in mesAccessoires('decors')" :key="o.id" class="sm-objet"
+                                        :class="{ on: accessoireEquipe('decors', o.id), eclat: eclatEquipe === 'decors:' + o.id }"
+                                        :disabled="prefsOccupe" @click="equiperAccessoire('decors', o.id)">
+                                    <span class="sm-objet-vue sm-dv" :style="{ background: 'linear-gradient(180deg,' + o.g.join(',') + ')' }">
+                                        <img :src="o.img" alt="" loading="lazy">
+                                    </span>
+                                    <b>{{ o.nom }}</b>
+                                    <s class="sm-equ" aria-hidden="true">装</s>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -1090,7 +1212,7 @@
                          pas les quatre de bureau. L'accueil mobile ne charge
                          aucune des quatre : lui en proposer une serait lui
                          offrir un réglage qui ne fait rien. -->
-                    <div class="sm-pnl-prefs" style="--i:3" v-if="prefsVue === 'fond'">
+                    <div class="sm-pnl-prefs" :class="{ serre: estConnecte }" style="--i:3" v-if="prefsVue === 'fond'">
                         <!-- ⚠️ LE RETOUR EST DANS LE TITRE, pas en bouton à
                              part : c'est le titre qu'on lit pour savoir où
                              l'on est, et c'est donc lui qui doit dire d'où
@@ -1105,7 +1227,7 @@
                                  quatre, et pas un pictogramme de dés : elle
                                  montre ce qu'on tire, pas l'idée de tirer. -->
                             <button class="sm-fond hasard" v-if="fondAleatoirePossible"
-                                    :class="{ on: fondEstChoisi('auto') }"
+                                    :class="{ on: fondEstChoisi('auto'), eclat: eclatEquipe === 'fond:auto' }"
                                     @click="choisirFond('auto')">
                                 <span class="sm-fond-vue">
                                     <i v-for="f in fondsAffiches" :key="f.teinte"
@@ -1122,7 +1244,7 @@
                                  dessus se lit comme une panne. -->
                             <button v-for="f in fondsAffiches" :key="f.teinte"
                                     class="sm-fond"
-                                    :class="{ on: fondEstChoisi(f.teinte) }"
+                                    :class="{ on: fondEstChoisi(f.teinte), eclat: eclatEquipe === 'fond:' + f.teinte }"
                                     @click="choisirFond(f.teinte)">
                                 <span class="sm-fond-vue">
                                     <img :src="f.mini" alt="" draggable="false"
@@ -1153,26 +1275,7 @@
                          faire du bruit doit pouvoir se taire quelque part
                          qu on trouve. La préférence survit au rechargement. -->
                     <div class="sm-pnl-pied" style="--i:4">
-                        <!-- 🔒 Fermée en production, grisée comme le lien du
-                             bandeau — même mécanique, `href` retiré compris.
-                             ⚠️ ET C'EST « BIENTÔT » QUI PREND LA PLACE DU SOLDE,
-                             pas un nombre éteint. Cette ligne a une valeur à
-                             droite ; y laisser un compte de rubis qu'on ne peut
-                             pas dépenser aurait grisé la ligne sans jamais dire
-                             pourquoi. Le mot le dit, et il est déjà celui du
-                             « Prochain mode ». -->
-                        <a class="sm-pnl-l" :class="{ inactif: !boutiqueOuverte }"
-                           :href="boutiqueOuverte ? '/boutique' : null"
-                           :aria-disabled="boutiqueOuverte ? null : 'true'"
-                           @click="boutiqueOuverte || $event.preventDefault()">
-                            <i aria-hidden="true">店</i> BOUTIQUE
-                            <em v-if="boutiqueOuverte"><img src="smoney.webp" alt="Rubis" draggable="false">{{ compteRubis.toLocaleString('fr-FR') }}</em>
-                            <em v-else>BIENTÔT</em>
-                        </a>
-                        <button class="sm-pnl-l" @click="basculerSon">
-                            <i aria-hidden="true">音</i> SON
-                            <em>{{ sonActif ? 'ACTIVÉ' : 'COUPÉ' }}</em>
-                        </button>
+                        <!-- 店 La boutique a quitté ce pied le 17 déc. 2026 (Adem) : elle reste dans le bandeau de l accueil. -->
                         <!-- ⚙️ ⚠️ LA MÊME LIGNE OUVRE ET REFERME, et elle
                              reste à sa place dans le pied pendant que le
                              corps change : c'est ce qui dit où l'on est et
@@ -1182,6 +1285,10 @@
                         <button class="sm-pnl-l" :class="{ ouvert: prefsVue }" @click="basculerPrefs">
                             <i aria-hidden="true">設</i> PRÉFÉRENCES
                             <em>{{ prefsVue ? 'FERMER' : '' }}</em>
+                        </button>
+                        <button class="sm-pnl-l" @click="basculerSon">
+                            <i aria-hidden="true">音</i> SON
+                            <em>{{ sonActif ? 'ACTIVÉ' : 'COUPÉ' }}</em>
                         </button>
                         <!-- ⚠️ IL NE ROUGIT QU AU SURVOL. Rouge au repos, il
                              devenait l objet le plus voyant d un panneau qui
@@ -1490,7 +1597,8 @@
                                 <small>{{ modeAVenir.nouveau ? 'Nouveau mode' : 'Prochain mode' }}</small>
                                 <b>{{ modeAVenir.name }}</b>
                             </span>
-                            <span class="pv-badge">{{ modeAVenir.nouveau ? 'Nouveau' : 'Bientôt' }}</span>
+                            <!-- « Nouveau » retiré du pavé vedette le 18 déc. 2026 (Adem) : seul « Bientôt » reste. -->
+                            <span class="pv-badge" v-if="!modeAVenir.nouveau">Bientôt</span>
                             <!-- ⚠️ L'ANCIEN CONTENU DE LA BANDELETTE EST GARDÉ, MASQUÉ
                                  (`hidden`) : ses commentaires racontent des décisions
                                  qui valent encore pour le pavé. À retirer au
@@ -1572,6 +1680,8 @@
                             <span class="pv-face"><span class="pv-kj" aria-hidden="true">店</span>
                                 <span class="pv-txt"><b>Boutique</b><small>{{ boutiqueOuverte ? 'Ouvrir' : 'Bientôt' }}</small></span>
                                 <span class="pv-fl" aria-hidden="true" v-if="boutiqueOuverte">▸</span></span>
+                            <!-- 🆕 La bandelette de la 1.7 (18 déc. 2026), celle du pavé vedette. -->
+                            <span class="pv-badge pv-badge-bout" v-if="boutiqueOuverte">Nouveau</span>
                         </a>
                         </div>
                     </div></div>
@@ -3159,22 +3269,9 @@
 
                             <!-- 🌊 Dive -->
                             <template v-else-if="lobbyMode === 'dive'">
-                                <!-- ⚠️ LE DÉCOR EST UN RÉGLAGE DE SALON, PAS UNE PRÉFÉRENCE DE
-                                     JOUEUR — contrairement au fond d'écran de l'accueil. Tout le
-                                     monde descend dans le même monde, sinon « regarde où j'en
-                                     suis » ne veut plus rien dire d'un écran à l'autre. Les
-                                     quatre partagent les mêmes profondeurs et les mêmes paliers :
-                                     seuls le fond, les strates et leurs noms changent. -->
-                                <div class="v2-set">
-                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M3 10c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0"/><path d="M3 16c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0"/></svg>
-                                    <span class="v2-set-label">Décor</span>
-                                    <span class="v2-set-value">{{ nomDecorDive }}</span>
-                                    <span class="v2-set-opts">
-                                        <button v-for="d in decorsDive" :key="d.id"
-                                                class="v2-set-opt" :class="{ on: dive.decor === d.id }"
-                                                @click="applySetting('/admin/dive/set-decor', { decor: d.id }, () => dive.decor = d.id)">{{ d.nom }}</button>
-                                    </span>
-                                </div>
+                                <!-- 🌊 PLUS DE RÉGLAGE « DÉCOR » (Adem, 18 déc. 2026) : les décors
+                                     deviennent des articles de la boutique. Le salon plonge dans
+                                     l'Océan (défaut d'etatNeuf) ; la route set-decor reste côté serveur. -->
 
                                 <!-- ⚠️ UN CURSEUR, ET PLUS TROIS BOUTONS, demandé le
                                      4 décembre 2026 : de 10 à 30, par pas de 1, 15 par
@@ -6877,8 +6974,11 @@
                                     <!-- La clef change avec la réponse : un nœud neuf rejoue l arrivée -->
                                     <div class="bp-bulle" v-if="reponseJoueur(player)"
                                          :key="bpTape(player) ? 'tape' : 'r-' + reponseJoueur(player)"
-                                         :class="{ frappe: bpTape(player) }"
-                                         :style="bpStyleBulle(reponseJoueur(player), index)">{{ bpTexteBulle(reponseJoueur(player)) }}</div>
+                                         :class="[{ frappe: bpTape(player) }, bulleClasse(player.playerId)]"
+                                         :data-bulle="player.playerId"
+                                         :style="bpStyleBulle(reponseJoueur(player), index)"><!-- 🫧 Une bulle de boutique (cosmetiques.css) : lettre par lettre, pour
+                                         que chacune s anime a son arrivee. Groupees par MOT : des lettres en
+                                         inline-block casseraient la ligne au milieu d un nom. --><span class="bu-t" v-if="bulleDe(player.playerId) !== 'papier'"><template v-for="(m, mi) in bulleMots(bpTexteBulle(reponseJoueur(player)))" :key="'m' + mi">{{ mi ? ' ' : '' }}<span class="bw"><span class="bl" v-for="c in m" :key="c.i">{{ c.c }}</span></span></template></span><template v-else>{{ bpTexteBulle(reponseJoueur(player)) }}</template></div>
                                 </div>
                             </div>
 
@@ -8295,7 +8395,7 @@
                 </div>
                 <!-- UNE seule ligne : plusieurs noms se séparent par une virgule.
                      Ajouter des lignes une à une faisait un formulaire, pas un signalement. -->
-                <p class="oubli-info">Écris-le tel qu'on le tape en jeu. Plusieurs ? <b>Sépare-les par une virgule.</b></p>
+                <p class="oubli-info">Écris-le tel qu'on le tape en jeu. Plusieurs ? <b>Sépare-les par une virgule.</b><template v-if="bombanime.serie === 'Prota'"> Merci d'indiquer l'anime ou le manga concerné.</template></p>
                 <div class="oubli-champ">
                     <input type="text" v-model="bombanime.suggestionLines[0]" :placeholder="oubliGenre.ph"
                            maxlength="240" autocomplete="off" spellcheck="false"
@@ -8387,53 +8487,75 @@
             <!-- 🟪 LA 1.6 (13 déc. 2026) — le MODE PIXEL en affiche, sur la même feuille :
                  les cinq portraits de l'éventail sont des canevas qui se dépixelisent en
                  boucle, décalés (animerAnnoncePixel, app.js). La 1.5 est dans git. -->
-            <div class="jq jq5 jq6" role="dialog" aria-labelledby="jq5-titre">
+            <!-- 🛍️ LA 1.7 (18 déc. 2026) — LA BOUTIQUE en affiche, sur la même feuille de nuit.
+                 L'éventail montre de VRAIES pièces du catalogue, une par rayon, cernées à la
+                 couleur de leur rareté : un fond, un bateau, une bulle au centre qui tape des
+                 noms en changeant de peau (animerAnnonceBoutique, app.js), un titre, un décor.
+                 Des rubis flottent autour. En bas : gagner des rubis, et « vu de tous » (bulles
+                 et bateaux). Clash a quitté le journal. La 1.6 (mode Pixel) est dans git. -->
+            <div class="jq jq5 jq7" role="dialog" aria-labelledby="jq5-titre">
                 <button class="jq-croix" @click="fermerAnnonce()" aria-label="Fermer">✕</button>
 
                 <section class="jq5-affiche">
                     <div class="jq5-gauche">
-                        <p class="jq5-haut"><span class="jq5-pastille">Mise à jour 1.6</span><span>13 · 12 · 2026</span></p>
-                        <small class="jq5-kicker">Nouveau dans <b class="jq5-mode">Rush</b></small>
-                        <h2 id="jq5-titre" class="jq5-titre">Mode <span>Pixel</span></h2>
-                        <p class="jq5-desc">Le portrait arrive en gros pixels et se dévoile petit à petit. Reconnais-le
-                            avant qu'il ne soit net pour garder ta série. Ça marche avec tous les filtres, et il a son
-                            propre classement. Dans le salon, réglage <b>Mode → Pixel</b>.</p>
+                        <p class="jq5-haut"><span class="jq5-pastille">Mise à jour 1.7</span><span>18 · 12 · 2026</span></p>
+                        <small class="jq5-kicker">Nouveau sur <b class="jq5-mode">Shonen Master</b></small>
+                        <h2 id="jq5-titre" class="jq5-titre">La <span>Boutique</span></h2>
+                        <p class="jq5-desc">Tes parties te rapportent des <b>rubis</b>. Dépense-les en fonds d'accueil,
+                            en titres, et en accessoires pour <b>BombAnime</b> et <b>Dive</b> : bombes, bulles,
+                            bateaux et décors.</p>
                         <div class="jq5-actions">
-                            <button type="button" class="jq5-jouer" @click="annonceJouerRush()">Jouer au Rush <i aria-hidden="true">→</i></button>
+                            <button type="button" class="jq5-jouer" @click="annonceBoutique()">Ouvrir la boutique <i aria-hidden="true">→</i></button>
                             <button type="button" class="jq5-tard" @click="fermerAnnonce()">Plus tard</button>
                         </div>
                     </div>
-                    <div class="jq5-eventail" aria-hidden="true">
-                        <canvas class="jq5-pc" width="150" height="233" data-src="/rushpic/luffy.webp"></canvas>
-                        <canvas class="jq5-pc" width="150" height="233" data-src="/rushpic/gojo.webp"></canvas>
-                        <canvas class="jq5-pc" width="150" height="233" data-src="/rushpic/goku.webp"></canvas>
-                        <canvas class="jq5-pc" width="150" height="233" data-src="/rushpic/tanjiro.webp"></canvas>
-                        <canvas class="jq5-pc" width="150" height="233" data-src="/rushpic/naruto.webp"></canvas>
-                        <span class="jq6-blocs"><i v-for="n in 7" :key="n"></i></span>
+                    <div class="jq7-vitrine" aria-hidden="true">
+                        <div class="jq7-p r-legendaire"><img src="/decors/dive-abime.webp" alt="" draggable="false"><small>Décor</small></div>
+                        <div class="jq7-p r-epique jq7-mer"><img src="/bateau/dutchman.webp" alt="" draggable="false"><small>Bateau</small></div>
+                        <div class="jq7-p jq7-centre" :class="'r-' + annBulle.rarete">
+                            <div class="jq7-scene">
+                                <img class="jq7-av" :src="'/avatarpic/' + annBulle.av + '.webp'" alt="" draggable="false">
+                                <span class="bu-vitrine frappe" :class="'bu bu-' + annBulle.id" :key="annBulle.id"><span class="bu-t"><template v-for="(m, mi) in bulleMots(annBulle.texte)" :key="'m' + mi">{{ mi ? ' ' : '' }}<span class="bw"><span class="bl" v-for="c in m" :key="c.i">{{ c.c }}</span></span></template></span></span>
+                            </div>
+                            <small>Bulle · {{ annBulle.nom }}</small>
+                        </div>
+                        <div class="jq7-p r-rare jq7-titrep"><b>Shinigami</b><i>des ombres</i><small>Titre</small></div>
+                        <div class="jq7-p r-mythique"><img src="/decors/dive-cosmos.webp" alt="" draggable="false"><small>Décor</small></div>
+                        <!-- 💣 Trois peaux collées, posées devant l éventail (le dessin du panneau de profil, .sm-mb). -->
+                        <span class="jq7-trio">
+                            <span v-for="b in ['jade', 'rubis', 'daruma']" :key="b" class="sm-mb" :style="styleMiniBombe(b)">
+                                <svg viewBox="-55 -108 110 156" aria-hidden="true"><rect class="mb-col" x="-10" y="-48" width="20" height="13" rx="2"/><path class="mb-m1" d="M0 -46 C 4.5 -58, -4.5 -71, 0 -79 S 3 -90, 0 -92"/><path class="mb-m2" d="M0 -46 C 4.5 -58, -4.5 -71, 0 -79 S 3 -90, 0 -92"/><polygon class="mb-fl" transform="translate(0 -92)" points="0,-13 2.3,-5.5 9.2,-9.2 5.5,-2.3 13,0 5.5,2.3 9.2,9.2 2.3,5.5 0,13 -2.3,5.5 -9.2,9.2 -5.5,2.3 -13,0 -5.5,-2.3 -9.2,-9.2 -2.3,-5.5"/><circle class="mb-ombre" cx="5" cy="6" r="38"/></svg>
+                                <span class="cz-peau mb-corps" :class="'peau-' + b"><span class="deco"></span></span>
+                                <svg viewBox="-55 -108 110 156" aria-hidden="true"><circle class="mb-cercle" r="38"/><path class="mb-reflet" d="M-26 -9 A 27 27 0 0 1 -9 -26"/></svg>
+                            </span>
+                        </span>
+                        <span class="jq7-rubis"><img v-for="n in 6" :key="n" src="/smoney.webp" alt="" draggable="false"></span>
                     </div>
                 </section>
 
                 <div class="jq5-ruban" aria-hidden="true">
                     <div class="jq5-ruban-pis">
-                        <span v-for="n in 2" :key="n">Mode Pixel ✦ Rush ✦ Tous les filtres ✦ Son propre classement ✦ Mode Pixel ✦ Rush ✦ Tous les filtres ✦ Son propre classement ✦&nbsp;</span>
+                        <span v-for="n in 2" :key="n">La Boutique ✦ Rubis ✦ Bulles ✦ Bateaux ✦ Bombes ✦ Décors ✦ Fonds ✦ Titres ✦ La Boutique ✦ Rubis ✦ Bulles ✦ Bateaux ✦ Bombes ✦ Décors ✦ Fonds ✦ Titres ✦&nbsp;</span>
                     </div>
                 </div>
 
                 <div class="jq5-bas">
-                    <a class="jq5-carte jq5-propose" href="/signaler?type=suggestion" @click="annonceProposer($event)">
+                    <button type="button" class="jq5-carte jq5-propose" @click="annonceJouer()">
                         <span class="jq5-num">01</span>
-                        <small>Suggestions</small>
-                        <b>Propose ton opening</b>
-                        <span>Un opening ou un ending que tu adores ? Envoie-le en suggestion : une fois ajouté, tout le monde pourra le jouer dans le Rush.</span>
-                        <em>Proposer <i aria-hidden="true">→</i></em>
-                    </a>
-                    <button type="button" class="jq5-carte jq5-clash" @click="annonceJouerClash()">
-                        <img src="/levi.webp" alt="" aria-hidden="true" draggable="false">
-                        <span class="jq5-num">02</span>
-                        <small><b class="jq5-mode">Clash</b></small>
-                        <b>Nouveau</b>
-                        <span>Le thème Tomes arrive, avec de nouveaux persos en Popularité.</span>
+                        <small>Rubis</small>
+                        <b>Joue, gagne, dépense</b>
+                        <span>Chaque partie t'en rapporte, une victoire bien plus. Connecte-toi pour les garder d'un appareil à l'autre.</span>
                         <em>Jouer <i aria-hidden="true">→</i></em>
+                        <!-- 💎 Un gros rubis, et les gains qui en jaillissent l un après l autre. -->
+                        <span class="jq7-gains" aria-hidden="true"><img src="/smoney.webp" alt="" draggable="false"><span>+300</span><span>+2 500</span><span>+800</span></span>
+                    </button>
+                    <button type="button" class="jq5-carte jq7-tous" @click="annonceBoutique('bulles')">
+                        <!-- ⛵ Quatre bateaux qui croisent sur la mer, à des hauteurs et des allures différentes. -->
+                        <span class="jq7-flotte" aria-hidden="true"><img v-for="b in ['sunny', 'merry', 'dutchman', 'maxim']" :key="b" :src="'/bateau/' + b + '.webp'" alt="" draggable="false"></span>
+                        <small><b class="jq5-mode">Vu de tous</b></small>
+                        <b>Ta bulle, ton bateau</b>
+                        <span>Dans BombAnime et Dive, tout le salon voit ce que tu portes.</span>
+                        <em>Voir les bulles <i aria-hidden="true">→</i></em>
                     </button>
                 </div>
             </div>

@@ -82,9 +82,12 @@
        Le 78 = les quatre gouttières (72) + les 6 px ajoutés : (100% − 78px)
        retombe sur la place d'avant, et les quatre autres rangées gardent
        leur hauteur au pixel. */
-    height: calc(clamp(25rem, 60vh, 33rem) + 6px);
+    /* ⚠️ +10 px sur BOUTIQUE (18 dec. 2026), meme montage : elle passe en
+       pourcentage a sa part d'avant (1,15 sur 5,55) plus 10 px, la grille grandit
+       de 10, et le 88 (72 + 6 + 10) laisse les trois autres rangees au pixel. */
+    height: calc(clamp(25rem, 60vh, 33rem) + 16px);
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    grid-template-rows: calc((100% - 78px) * 1.35 / 5.55 + 6px) 1.05fr 1fr 1fr 1.15fr;
+    grid-template-rows: calc((100% - 88px) * 1.35 / 5.55 + 6px) 1.05fr 1fr 1fr calc((100% - 88px) * 1.15 / 5.55 + 10px);
     grid-template-areas:
         "creer creer creer creer creer creer creer"
         "code  code  code  code  code  code  code"
@@ -95,7 +98,7 @@
 /* Sans mode vedette, Classement et Rangs se partagent la rangée. */
 .pv-grille.sans-vedette {
     /* même calcul, trois gouttières (54) + 6 px, total 4,55 */
-    grid-template-rows: calc((100% - 60px) * 1.35 / 4.55 + 6px) 1.05fr 1fr 1.15fr;
+    grid-template-rows: calc((100% - 70px) * 1.35 / 4.55 + 6px) 1.05fr 1fr calc((100% - 70px) * 1.15 / 4.55 + 10px);
     grid-template-areas:
         "creer creer creer creer creer creer creer"
         "code  code  code  code  code  code  code"
@@ -609,25 +612,82 @@ div.pv-vedette .pv-face { transform: none !important; }
 .v2-home .sm-pnl-cnx:active { transform: translateY(3px); box-shadow: none; }
 /* les avatars */
 .v2-home .sm-pnl-inter { color: #6b6458; }
+/* Les préférences : le même retrait haut que la barre d'XP (le portrait déborde du bandeau sur
+   ~2,5 rem), et chaque réglage en TAMPON, comme les boutons du pied (16 déc. 2026, Adem). */
+.v2-home .sm-pnl-prefs { padding: 52px 18px 14px; }
+/* Connecte, les stats sont deja au-dessus et ont absorbe le debord du portrait : le retrait n a plus lieu d etre (17 dec. 2026). */
+.v2-home .sm-pnl-prefs.serre { padding-top: 6px; }
+.v2-home .sm-reglages { margin: 10px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.v2-home .sm-reglages .sm-pnl-l {
+    width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 14px; background: #fff; color: var(--pv-encre);
+    border: 2px solid var(--pv-encre); border-radius: 4px; box-shadow: 3px 3px 0 var(--pv-encre);
+    font: 400 17px/1 'Bebas Neue', var(--pv-ui); letter-spacing: .1em; text-transform: uppercase;
+    transition: transform .1s, box-shadow .1s, background .1s;
+}
+.v2-home .sm-reglages .sm-pnl-l:hover { background: var(--pv-or); padding-left: 14px; transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--pv-encre); }
+.v2-home .sm-reglages .sm-pnl-l:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--pv-encre); }
+.v2-home .sm-reglages .sm-pnl-l i { width: auto; font: 400 18px/1 var(--pv-choc); font-style: normal; color: var(--pv-rouge); }
+.v2-home .sm-reglages .sm-pnl-l em { margin-left: auto; font: 700 12px/1 var(--pv-ui); font-style: normal; letter-spacing: .12em; color: #6f675a; }
+.v2-home .sm-reglages .sm-pnl-l em b { color: var(--pv-encre); margin-left: 4px; }
+/* 称 具 Titres et accessoires, choisis depuis le profil (17 déc. 2026) */
+.v2-home .sm-reglages .sm-pnl-l em { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2-home .sm-titre-apercu { margin: 10px 0 4px; padding: 10px 12px; text-align: center; background: var(--pv-encre); color: #f0c75e;
+    border-radius: 4px; font: 400 18px/1.1 'Bebas Neue', var(--pv-ui); letter-spacing: .12em; text-transform: uppercase; }
+.v2-home .sm-coll { margin-top: 12px; }
+.v2-home .sm-coll-vide { margin: 14px 0; font: 600 12px var(--pv-ui); color: #6f675a; text-align: center; }
+.v2-home .sm-puces { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 150px; overflow-y: auto; overflow-x: hidden; padding: 2px 4px 4px 2px; scrollbar-color: rgba(0, 0, 0, .45) transparent; }
+.v2-home .sm-puce { --rc: #2b2822; padding: 6px 10px 5px; background: #fff; color: var(--pv-encre); border: 2px solid var(--pv-encre); border-left: 5px solid var(--rc);
+    border-radius: 4px; font: 400 15px/1 'Bebas Neue', var(--pv-ui); letter-spacing: .08em; text-transform: uppercase; cursor: pointer;
+    box-shadow: 2px 2px 0 var(--pv-encre); transition: transform .1s, box-shadow .1s, background .1s; }
+.v2-home .sm-puce:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--pv-encre); background: #fff8e0; }
+.v2-home .sm-puce.on { background: #e0a91c; color: #141210; }
+.v2-home .sm-puce:disabled { cursor: wait; }
+.v2-home .sm-puce.r-commun { --rc: #9a9aa2; } .v2-home .sm-puce.r-rare { --rc: #4ea8ff; } .v2-home .sm-puce.r-epique { --rc: #b56cff; }
+.v2-home .sm-puce.r-legendaire { --rc: #ffa500; } .v2-home .sm-puce.r-mythique { --rc: #ff3d71; } .v2-home .sm-puce.r-gagne { --rc: var(--pv-rouge); }
+.v2-home .sm-objets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.v2-home .sm-objet { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px 7px; background: #fff; color: var(--pv-encre);
+    border: 2px solid var(--pv-encre); border-radius: 4px; box-shadow: 2px 2px 0 var(--pv-encre); cursor: pointer; transition: transform .1s, box-shadow .1s, background .1s; }
+.v2-home .sm-objet:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--pv-encre); background: #fff8e0; }
+.v2-home .sm-objet.on { background: #e0a91c; }
+.v2-home .sm-objet:disabled { cursor: wait; }
+.v2-home .sm-objet b { font: 400 13px/1.05 'Bebas Neue', var(--pv-ui); letter-spacing: .06em; text-transform: uppercase; text-align: center; }
+.v2-home .sm-objet-vue { position: relative; width: 100%; height: 44px; display: grid; place-items: center; }
+.v2-home .sm-objet-vue img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.v2-home .sm-bombe-pt { display: block; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #141210; box-shadow: inset -5px -6px 0 #0004, inset 4px 4px 0 #fff4; }
 /* un filet sombre autour de chaque portrait (5 déc. 2026, demandé par Adem) */
 .v2-home .sm-pnl-vig { clip-path: none; border-radius: 6px; border: 2px solid #2b2822; background: #fff; opacity: .8; }
 .v2-home .sm-pnl-vig:hover { opacity: 1; transform: scale(1.06); }
 .v2-home .sm-pnl-vig.on { opacity: 1; border-color: var(--pv-rouge); box-shadow: 0 0 0 2px var(--pv-papier), 0 0 0 4px var(--pv-rouge); }
 .v2-home .sm-pnl-grille { scrollbar-color: rgba(0, 0, 0, .45) transparent; padding: 4px; }
-/* le menu du bas, en onglets */
+/* le menu du bas — « TAMPONS » (16 déc. 2026, retenu par Adem au banc /prototypes-profil-pied.html,
+   piste D). Quatre pavés blancs à tranche en deux rangées, kanji rouge en Dela Gothic à gauche,
+   libellé en Bebas, la valeur en dessous. Il remplace les onglets à cloisons, dont le Rajdhani
+   à 11 px se lisait comme un trait de crayon.
+   ⚠️ Le bouton est une GRILLE et non un flex : le libellé est un nœud de texte nu, qu'on ne peut
+   pas envelopper. Le kanji prend la colonne 1 sur deux rangées, le texte tombe seul en (1,2),
+   la valeur en (2,2) ; une valeur vide disparaît et le libellé se centre. */
 .v2-home .sm-pnl-pied {
-    display: flex; gap: 3px; padding: 0; margin-top: 6px;
-    background: var(--pv-encre); border-top: 3px solid var(--pv-encre); border-radius: 0 0 7px 7px; overflow: hidden;
+    display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; margin-top: 6px;
+    background: none; border-top: 3px solid var(--pv-encre); border-radius: 0 0 7px 7px;
 }
 .v2-home .sm-pnl-pied .sm-pnl-l {
-    flex: 1; flex-direction: column; justify-content: center; gap: 5px; padding: 11px 4px; text-align: center;
-    background: var(--pv-papier); color: var(--pv-encre); font: 700 11px var(--pv-ui); letter-spacing: .12em; text-transform: uppercase;
-    transition: background 80ms;
+    flex: 1 1 40%; width: auto; display: grid; grid-template-columns: auto 1fr; align-content: center; align-items: center; column-gap: 10px; row-gap: 3px;
+    padding: 9px 12px; text-align: left; background: #fff; color: var(--pv-encre);
+    border: 2px solid var(--pv-encre); border-radius: 4px; box-shadow: 3px 3px 0 var(--pv-encre);
+    font: 400 17px/1 'Bebas Neue', var(--pv-ui); letter-spacing: .1em; text-transform: uppercase;
+    transition: transform .1s, box-shadow .1s, background .1s;
 }
-.v2-home .sm-pnl-pied .sm-pnl-l:hover { background: var(--pv-or); padding-left: 4px; }
-.v2-home .sm-pnl-pied .sm-pnl-l em { margin: 0; color: var(--pv-rouge); }
+.v2-home .sm-pnl-pied .sm-pnl-l:hover { background: var(--pv-or); padding-left: 12px; transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--pv-encre); }
+.v2-home .sm-pnl-pied .sm-pnl-l:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--pv-encre); }
+.v2-home .sm-pnl-pied .sm-pnl-l i { grid-column: 1; grid-row: 1 / 3; width: auto; font: 400 18px/1 var(--pv-choc); font-style: normal; color: var(--pv-rouge); }
+.v2-home .sm-pnl-pied .sm-pnl-l em { grid-column: 2; grid-row: 2; margin: 0; font: 700 10px/1 var(--pv-ui); font-style: normal; letter-spacing: .12em; color: #6f675a; }
+.v2-home .sm-pnl-pied .sm-pnl-l em:empty { display: none; }
 .v2-home .sm-pnl-pied .sm-pnl-l.ouvert { background: #fff3c4; }
-.v2-home .sm-pnl-pied .sm-pnl-l.sortie { color: var(--pv-rouge); }
+.v2-home .sm-pnl-pied .sm-pnl-l.sortie { background: var(--pv-rouge); color: #fff; }
+.v2-home .sm-pnl-pied .sm-pnl-l.sortie i { color: #fff; }
+.v2-home .sm-pnl-pied .sm-pnl-l.sortie:hover { background: #a50d25; }
+.v2-home .sm-pnl-pied .sm-pnl-l.inactif { opacity: .55; box-shadow: none; }
+.v2-home .sm-pnl-pied .sm-pnl-l.inactif:hover { background: #fff; transform: none; box-shadow: none; padding-left: 12px; }
 
 /* ════════════════════════════════════════════════════════════════
    📱 LE MENU LATÉRAL DU TÉLÉPHONE — « LAQUE D'OR » (5 décembre 2026)
@@ -890,13 +950,15 @@ body.m-rem { --acc: #5ea8f0; --plinthe: #0e2440; }
     .pv-tampon { right: 8.4rem; bottom: -3.2rem; width: 4rem; height: 4rem; font-size: 1.42rem; }
     .pv-tampon small { bottom: .5rem; font-size: .46rem; }
     .v2-home .sm-pnl-xp { padding: 3.3rem 1.15rem .4rem; }
+    .v2-home .sm-pnl-prefs { padding: 3.3rem 1.15rem .8rem; }
     .v2-home .sm-pnl-appel { padding-top: 3.45rem; }
     .v2-home .sm-pnl-barre { height: .65rem; }
     .v2-home .sm-pnl-stats { padding: .75rem 1.15rem .9rem; gap: .65rem; }
     .v2-home .sm-rel { padding: .6rem .4rem; }
     .v2-home .sm-rel span { font-size: .72rem; }
     .v2-home .sm-rel b { font-size: 1.25rem; }
-    .v2-home .sm-pnl-pied .sm-pnl-l { padding: .7rem .25rem; font-size: .8rem; }
+    .v2-home .sm-pnl-pied { padding: 10px; gap: 7px; }
+    .v2-home .sm-pnl-pied .sm-pnl-l { padding: 8px 10px; font-size: 15px; }
     .v2-home .sm-pnl-nom input { font-size: 1.5rem; }
     .v2-home .sm-pnl-lig b { font-size: .68rem; }
     .v2-home .sm-pnl-xp-l span { font-size: .62rem; }
@@ -927,3 +989,110 @@ body.m-rem { --acc: #5ea8f0; --plinthe: #0e2440; }
     /* Le bouton est en pixels : il restait à sa taille de 1080p. */
     .v2-home .sm-lancer { padding: 22px 36px; font-size: 26px; }
 }
+
+/* ── Préférences : des vignettes plus grandes et plus lisibles (17 déc. 2026, Adem) ──
+   Les fonds passent en une colonne (on reconnaît enfin la scène), ne sont plus
+   délavés au repos, et le kanji 乱 de la tuile Aléatoire est retiré : il
+   masquait la mosaïque. Bombes et bateaux : deux par rangée, plus hauts. */
+.v2-home .sm-fonds { grid-template-columns: 1fr; gap: .8rem; max-height: min(26rem, 42vh); padding-right: 4px; }
+.v2-home .sm-fond { opacity: .9; }
+.v2-home .sm-fond:hover, .v2-home .sm-fond.on { opacity: 1; }
+.v2-home .sm-fond.hasard .sm-fond-vue em { display: none; }
+.v2-home .sm-objets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.v2-home .sm-objet-vue { height: 72px; }
+.v2-home .sm-bombe-pt { width: 56px; height: 56px; border-width: 3px; }
+.v2-home .sm-objet b { font-size: 15px; }
+
+/* ── Le panneau GARDE SA TAILLE quand on ouvre les préférences (17 déc. 2026, Adem) ──
+   Connecté, le bloc des préférences prend la hauteur exacte du bloc des avatars
+   qu'il remplace (titre 1,3 rem + grille 13 rem + son retrait + pied 1,2 rem) et
+   défile DEDANS. Le titre de retour reste collé en haut. Les défilements
+   intérieurs (fonds, titres) sont levés : un seul ascenseur, pas deux emboîtés. */
+.v2-home .sm-pnl-prefs.serre { height: 16rem; overflow-y: auto; overflow-x: hidden; padding-top: 0; scrollbar-width: thin; scrollbar-color: rgba(0, 0, 0, .45) transparent; }
+.v2-home .sm-pnl-prefs.serre > .sm-pnl-dos,
+.v2-home .sm-pnl-prefs.serre > .sm-pnl-inter { position: sticky; top: 0; z-index: 2; margin-top: 0; padding-top: 6px; padding-bottom: 6px; background: var(--pv-papier, #e9e2d3); }
+.v2-home .sm-pnl-prefs.serre .sm-fonds,
+.v2-home .sm-pnl-prefs.serre .sm-puces { max-height: none; overflow: visible; }
+
+/* ── Le titre porté, sous le pseudo de l'accueil : enfin lisible (17 déc. 2026, Adem) ──
+   Il était en #3a4553 sur la nuit, c'est-à-dire presque invisible. Crème franc,
+   un cran plus gros que le rang, avec une ombre pour tenir sur les fonds clairs. */
+.v2-home .sm-titre { color: #f2ece0; font-size: .7rem; letter-spacing: .14em; border-left-color: rgba(242, 236, 224, .35); text-shadow: 0 1px 4px rgba(0, 0, 0, .85); }
+.v2-home .sm-bloc.pv .sm-titre { font-size: .76rem; }
+@media (max-width: 600px) { .v2-home .smm-rg u { color: #f2ece0; font-weight: 700; } }
+
+/* ═══ 装 L'EFFET « ÉQUIPÉ » (17 déc. 2026) ═══
+   Choisir un objet dans les préférences ne faisait que changer le fond de la
+   carte : ça se lisait comme une case cochée, pas comme un objet qu'on enfile.
+   La classe `eclat` est posée ~1 s par `marquerEquipe` (app.js), avec Son.equipe :
+   la carte est TAMPONNÉE (écrasée puis rebondit), un reflet la balaie, une onde
+   dorée en sort, et le sceau 装 claque dans son coin — il y reste tant que
+   l'objet est porté. */
+.v2-home .sm-objet { position: relative; }
+.v2-home .sm-objet.on { background: #e0a91c; box-shadow: 3px 3px 0 var(--pv-encre), 0 0 0 2px #e0a91c; }
+.v2-home .sm-objet .sm-equ { position: absolute; top: -9px; right: -9px; width: 26px; height: 26px; display: grid; place-items: center;
+    background: var(--pv-rouge, #c8102e); color: #fff; border: 2px solid var(--pv-encre); border-radius: 50%; text-decoration: none;
+    font: 700 13px/1 'Noto Serif JP', serif; box-shadow: 2px 2px 0 var(--pv-encre); transform: rotate(-12deg) scale(0); opacity: 0;
+    transition: transform .15s, opacity .15s; pointer-events: none; z-index: 2; }
+.v2-home .sm-objet.on .sm-equ { transform: rotate(-12deg) scale(1); opacity: 1; }
+.v2-home .sm-objet.eclat .sm-equ { animation: sm-equ-sceau .25s cubic-bezier(.2, 1.5, .4, 1) .03s both; }
+
+.v2-home .sm-objet.eclat, .v2-home .sm-puce.eclat { animation: sm-equ-tampon .28s cubic-bezier(.2, 1.4, .4, 1); z-index: 1; }
+.v2-home .sm-fond.eclat { animation: sm-equ-tampon .28s cubic-bezier(.2, 1.4, .4, 1); }
+.v2-home .sm-objet.eclat .sm-objet-vue > * { animation: sm-equ-saut .3s cubic-bezier(.2, 1.6, .4, 1); }
+
+/* Le reflet qui balaie, puis l'onde. */
+.v2-home .sm-puce { position: relative; overflow: hidden; }
+.v2-home .sm-objet.eclat::before, .v2-home .sm-puce.eclat::before, .v2-home .sm-fond.eclat .sm-fond-vue::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .95) 48%, rgba(255, 246, 200, .7) 54%, transparent 70%);
+    background-size: 260% 100%; background-repeat: no-repeat; animation: sm-equ-reflet .3s ease-out .02s both; }
+.v2-home .sm-objet.eclat::after { content: ''; position: absolute; inset: -2px; border: 3px solid #e0a91c; border-radius: 6px;
+    pointer-events: none; animation: sm-equ-onde .32s ease-out both; }
+.v2-home .sm-titre-apercu.eclat { animation: sm-equ-titre .3s cubic-bezier(.2, 1.4, .4, 1); }
+
+@keyframes sm-equ-tampon {
+    0% { transform: scale(1); } 18% { transform: scale(.9) rotate(-1.5deg); filter: brightness(1.35); }
+    48% { transform: scale(1.07) rotate(.8deg); } 72% { transform: scale(.98); } 100% { transform: scale(1); } }
+@keyframes sm-equ-saut { 0% { transform: translateY(0) scale(1); } 30% { transform: translateY(-7px) scale(1.14); } 100% { transform: none; } }
+@keyframes sm-equ-reflet { from { background-position: 130% 0; opacity: 1; } to { background-position: -40% 0; opacity: .2; } }
+@keyframes sm-equ-onde { 0% { transform: scale(.96); opacity: 1; } 100% { transform: scale(1.14, 1.2); opacity: 0; } }
+@keyframes sm-equ-sceau { 0% { transform: rotate(-40deg) scale(2.6); opacity: 0; } 60% { transform: rotate(-8deg) scale(.88); opacity: 1; }
+    100% { transform: rotate(-12deg) scale(1); opacity: 1; } }
+@keyframes sm-equ-titre { 0% { transform: scale(1); } 25% { transform: scale(.94); color: #e0a91c; } 60% { transform: scale(1.05); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+    .v2-home .sm-objet.eclat, .v2-home .sm-puce.eclat, .v2-home .sm-fond.eclat, .v2-home .sm-objet.eclat .sm-objet-vue > *,
+    .v2-home .sm-titre-apercu.eclat { animation: none; }
+}
+
+/* 💣 La mini-bombe des preferences (18 dec. 2026) — le meme montage que la boutique, en petit. */
+.v2-home .sm-objet-vue:has(.sm-mb) { height: 66px; }
+.v2-home .sm-mb { position: relative; display: block; height: 100%; aspect-ratio: 110 / 156; --bombe: #141210; --corde: #c9a46a; --fl1: #f2b42c; }
+.v2-home .sm-mb svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.v2-home .sm-mb .mb-col { fill: var(--bombe); stroke: #141210; stroke-width: 4; }
+.v2-home .sm-mb .mb-m1 { fill: none; stroke: #141210; stroke-width: 11; stroke-linecap: round; }
+.v2-home .sm-mb .mb-m2 { fill: none; stroke: var(--corde); stroke-width: 6; stroke-linecap: round; }
+.v2-home .sm-mb .mb-fl { fill: var(--fl1); stroke: #141210; stroke-width: 2.6; stroke-linejoin: round; }
+.v2-home .sm-mb .mb-ombre { fill: #141210; }
+.v2-home .sm-mb .mb-corps { left: 15.4545%; top: 44.8718%; width: 69.0909%; height: 48.7179%; }
+.v2-home .sm-mb .mb-cercle { fill: none; stroke: #141210; stroke-width: 4.2; }
+.v2-home .sm-mb .mb-reflet { fill: none; stroke: #f2ece0; stroke-width: 6; stroke-linecap: round; opacity: .85; }
+.v2-home .sm-objet:hover .sm-mb { animation: sm-mb-bal .5s ease-in-out; transform-origin: 50% 90%; }
+@keyframes sm-mb-bal { 30% { rotate: -7deg; } 65% { rotate: 5deg; } }
+@media (max-width: 600px) { .v2-home .sm-objet-vue:has(.sm-mb) { height: 84px; } }
+
+/* 🌊 Le décor de Dive en vignette (18 déc. 2026) : le dégradé des sept strates, et leurs couleurs
+   en pastilles à droite, de la surface au fond. */
+.v2-home .sm-objet-vue.sm-dv { position: relative; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.v2-home .sm-objet-vue.sm-dv img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.v2-home .sm-objet.eclat .sm-objet-vue.sm-dv > * { animation: none; }
+/* 🫧 La bulle de BombAnime en vignette (18 dec. 2026) : le vrai dessin (cosmetiques.css), en petit. */
+.v2-home .sm-objet-vue.sm-bu { display: grid; place-items: center; padding-top: 6px; overflow: visible; }
+.v2-home .sm-objet-vue.sm-bu .bu-vitrine { font-size: 11px; animation: none; }
+/* 🆕 « Nouveau » sur le pavé Boutique (1.7) : la bandelette du vedette, plus petite. */
+/* Au milieu du pavé : left/right 0 et top/bottom 0 avec une taille au contenu et des marges auto, parce que
+   l animation du badge écrit `transform` et mangerait un translate(-50%, -50%). */
+.pv-badge-bout { inset: 0; left: 120px; width: max-content; height: max-content; margin: auto; padding: 5px 14px; font-size: 14px; }
+/* ⌨️ Le champ du code et Rejoindre, 4 px plus hauts (18 déc. 2026) : pris sur les gouttières
+   de part et d autre (2 + 2), pour que les autres pavés ne bougent pas d un pixel. */
+.pv-grille .pv-code { margin: -2px 0; }

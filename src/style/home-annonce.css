@@ -609,3 +609,150 @@
 .jq6 .jq5-titre span { text-shadow: 4px 4px 0 #000, 0 0 0 transparent; letter-spacing: .04em; }
 @media (prefers-reduced-motion: reduce) { .jq6-blocs i { animation: none; } }
 @media (max-width: 700px) { .jq6-blocs { gap: 3px; bottom: -4px; } .jq6-blocs i { width: calc(3px + var(--k) * 2px); } }
+
+
+/* ── 🛍️ La 1.7 : la Boutique ───────────────────────────────────── */
+/* L éventail de la 1.5/1.6 (mêmes places, même flottement), mais en VRAIES pièces
+   du catalogue, cernées à la couleur de leur rareté (--rc). Au centre, une scène
+   de BombAnime en miniature : un portrait et sa bulle qui tape (cosmetiques.css). */
+.jq7 .r-commun { --rc: #b8b0a0; } .jq7 .r-rare { --rc: #4aa3ff; } .jq7 .r-epique { --rc: #b56bff; }
+.jq7 .r-legendaire { --rc: #ffc94a; } .jq7 .r-mythique { --rc: #ff4a5e; }
+.jq7-vitrine { position: relative; height: 300px; }
+.jq7-p {
+    position: absolute; top: 50%; left: 41%; width: 138px; aspect-ratio: 225 / 330; overflow: hidden;
+    background: #15120d; border: 3px solid #000;
+    box-shadow: 0 0 0 2px var(--rc), 8px 10px 0 #000;
+    transform: translate(-50%, -50%) translateX(var(--x)) rotate(var(--r)); filter: brightness(.72) saturate(.9);
+    animation: jq5-flotte 5s ease-in-out infinite; animation-delay: var(--d);
+    transition: box-shadow .4s, filter .3s;
+}
+.jq7-p:nth-child(1) { --x: -132px; --r: -16deg; --d: -1s; }
+.jq7-p:nth-child(2) { --x: -68px;  --r: -8deg;  --d: -2s; z-index: 2; }
+.jq7-p:nth-child(4) { --x: 68px;   --r: 8deg;   --d: -3s; z-index: 2; }
+.jq7-p:nth-child(5) { --x: 132px;  --r: 16deg;  --d: -4s; }
+.jq7-p:nth-child(3) {
+    --x: 0px; --r: -1deg; --d: 0s; z-index: 3; width: 190px; filter: none;
+    box-shadow: 0 0 0 3px var(--rc), 0 0 44px color-mix(in srgb, var(--rc) 50%, transparent), 10px 12px 0 #000;
+}
+.jq7-p img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.jq7-p small {
+    position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 14px 6px 6px; text-align: center;
+    background: linear-gradient(transparent, #000d 55%); color: var(--rc);
+    font: 700 10px/1 var(--jq-ui); letter-spacing: .2em; text-transform: uppercase;
+}
+.jq7-p:nth-child(3) small { font-size: 11px; color: #fff; }
+.jq7-mer { background: radial-gradient(120% 70% at 50% 100%, #2a6a9a, #0b1d33 70%); }
+.jq7-mer img { inset: auto; top: 16%; left: 6%; width: 88%; height: 60%; object-fit: contain; filter: drop-shadow(0 6px 6px #0008); }
+.jq7-titrep { display: grid; place-content: center; gap: 4px; text-align: center; background: radial-gradient(circle at 50% 42%, #2c2516, #0f0d09 72%); }
+.jq7-titrep b { font: 400 21px/1 var(--jq-choc); color: #fff; text-transform: uppercase; }
+.jq7-titrep i { font: 700 11px/1 var(--jq-ui); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--rc); }
+.jq7-centre { background:
+    radial-gradient(rgba(255, 255, 255, .06) 1px, transparent 1.4px) 0 0 / 7px 7px,
+    radial-gradient(circle at 50% 34%, #3a2f1c, #0f0d09 72%); }
+.jq7-scene { position: absolute; inset: 0 0 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.jq7-av { width: 78px; height: 78px; object-fit: cover; border: 3px solid #000; box-shadow: 4px 4px 0 #000, 0 0 0 2px #f2ece0; transform: rotate(-3deg); }
+.jq7-scene .bu-vitrine { font-size: 15px; min-width: 32px; min-height: 30px; }
+/* Les rubis qui flottent autour de l éventail. */
+.jq7-rubis { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.jq7-rubis img { position: absolute; width: 26px; filter: drop-shadow(0 0 8px #ff4a5e88) drop-shadow(2px 3px 0 #000); animation: jq7-rubis 4.4s ease-in-out infinite; }
+.jq7-rubis img:nth-child(1) { left: 2%;  top: 12%; --a: -14deg; animation-delay: 0s; }
+.jq7-rubis img:nth-child(2) { left: 74%; top: 4%;  --a: 12deg;  animation-delay: -1.2s; width: 32px; }
+.jq7-rubis img:nth-child(3) { left: 82%; top: 70%; --a: -8deg;  animation-delay: -2.1s; width: 22px; }
+.jq7-rubis img:nth-child(4) { left: 6%;  top: 78%; --a: 16deg;  animation-delay: -3s; }
+.jq7-rubis img:nth-child(5) { left: 30%; top: -2%; --a: 6deg;   animation-delay: -.6s; width: 20px; }
+.jq7-rubis img:nth-child(6) { left: 52%; top: 90%; --a: -18deg; animation-delay: -2.7s; width: 24px; }
+@keyframes jq7-rubis { 0%, 100% { transform: translateY(0) rotate(var(--a)); } 50% { transform: translateY(-12px) rotate(calc(var(--a) * -1)); } }
+/* « Vu de tous » : le Sunny à droite, sur la mer, comme Levi sur l encart Clash. */
+.jq7-tous { background: linear-gradient(115deg, var(--papier5) 55%, #a9c9e2 55%); }
+.jq7-tous small .jq5-mode { color: #7fc0ef; }
+@media (prefers-reduced-motion: reduce) { .jq7-p, .jq7-rubis img, .jq7-trio { animation: none; } }
+@media (max-width: 700px) {
+    .jq7-vitrine { order: -1; height: 196px; margin: 8px 0 6px; }
+    .jq7-p { width: 88px; }
+    .jq7-p:nth-child(3) { width: 124px; }
+    .jq7-p:nth-child(1) { --x: -104px; } .jq7-p:nth-child(2) { --x: -56px; }
+    .jq7-p:nth-child(4) { --x: 56px; }   .jq7-p:nth-child(5) { --x: 104px; }
+    .jq7-p small { font-size: 8px; letter-spacing: .14em; padding-bottom: 4px; }
+    .jq7-p:nth-child(3) small { font-size: 9px; }
+    .jq7-titrep b { font-size: 14px; } .jq7-titrep i { font-size: 8px; }
+    .jq7-scene { gap: 10px; inset: 0 0 18px; }
+    .jq7-scene .bu-vitrine { font-size: 11px; }
+    .jq7-rubis img { width: 18px !important; }
+}
+/* ⛵ La flotte : un bateau à la fois, en grand, au bas de la partie bleue. Il entre par la
+   droite, tangue deux secondes, puis file à gauche et laisse la place au suivant — sans fin. */
+.jq7-tous > span:not(.jq5-num):not(.jq7-flotte) { max-width: 56%; }
+.jq5-bas .jq7-tous > span.jq7-flotte {
+    position: absolute; z-index: 0; top: 0; right: 0; bottom: 0; width: 46%; max-width: none; overflow: hidden; pointer-events: none;
+    clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%);
+}
+.jq7-flotte img {
+    position: absolute; left: 20%; bottom: 10px; height: 92px; width: auto; filter: drop-shadow(3px 4px 0 #0006);
+    opacity: 0; animation: jq7-cingle 10s ease-in-out infinite both;
+}
+.jq7-flotte img:nth-child(2) { animation-delay: 2.5s; }
+.jq7-flotte img:nth-child(3) { animation-delay: 5s; }
+.jq7-flotte img:nth-child(4) { animation-delay: 7.5s; }
+@keyframes jq7-cingle {
+    0%   { opacity: 0; transform: translateX(150px) rotate(4deg); }
+    5%   { opacity: 1; transform: translateX(0) rotate(-2deg); }
+    10%  { transform: translateX(0) translateY(-4px) rotate(2deg); }
+    15%  { transform: translateX(0) translateY(0) rotate(-2deg); }
+    20%  { opacity: 1; transform: translateX(0) translateY(-3px) rotate(1deg); }
+    25%  { opacity: 0; transform: translateX(-170px) rotate(-5deg); }
+    100% { opacity: 0; transform: translateX(-170px); }
+}
+/* 💎 La caisse : un gros rubis, et ce qu une partie rapporte qui en jaillit, gain après gain. */
+.jq5-propose > span:not(.jq5-num):not(.jq7-gains) { max-width: 58%; }
+.jq5-bas .jq5-propose > span.jq7-gains { position: absolute; z-index: 0; right: 26px; bottom: 18px; width: 120px; height: 120px; max-width: none; pointer-events: none; }
+.jq7-gains img {
+    position: absolute; left: 50%; bottom: 0; width: 84px; translate: -50% 0;
+    filter: drop-shadow(0 0 14px #ff4a5e99) drop-shadow(4px 5px 0 #000); animation: jq7-caisse 2.5s ease-in-out infinite;
+}
+.jq7-gains span {
+    position: absolute; left: 50%; bottom: 62px; padding: 3px 9px; white-space: nowrap;
+    background: #111; color: #ffd76a; border: 2px solid #000; box-shadow: 3px 3px 0 #000;
+    font: 400 17px/1 var(--jq-choc); opacity: 0; animation: jq7-gain 3.6s ease-out infinite both;
+}
+.jq7-gains span:nth-of-type(2) { animation-delay: 1.2s; background: #c8102e; color: #fff; }
+.jq7-gains span:nth-of-type(3) { animation-delay: 2.4s; }
+@keyframes jq7-caisse { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-6px) rotate(4deg); } }
+@keyframes jq7-gain {
+    0%   { opacity: 0; transform: translate(-50%, 10px) scale(.6) rotate(-6deg); }
+    8%   { opacity: 1; transform: translate(-50%, -6px) scale(1.12) rotate(4deg); }
+    14%  { transform: translate(-50%, -10px) scale(1) rotate(-3deg); }
+    30%  { opacity: 1; transform: translate(-50%, -34px) scale(1) rotate(-3deg); }
+    38%  { opacity: 0; transform: translate(-50%, -44px) scale(.9) rotate(-3deg); }
+    100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .jq7-gains img, .jq7-gains span { animation: none; } .jq7-gains span:first-of-type { opacity: 1; transform: translate(-50%, -20px); } }
+/* 💣 Trois peaux collées, posées devant le pied de l éventail. */
+/* (la première carte portait les bombes : elles sont sorties de l éventail) */
+.jq7-trio { position: absolute; z-index: 4; left: 0; bottom: -10px; display: flex; align-items: flex-end; filter: drop-shadow(4px 5px 0 #000); animation: jq7-trio 4.6s ease-in-out infinite; }
+@keyframes jq7-trio { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(1deg); } }
+.jq7-trio .sm-mb {
+    position: relative; display: block; height: 90px; aspect-ratio: 110 / 156; margin: 0 -13px;
+    --bombe: #141210; --corde: #c9a46a; --fl1: #f2b42c;
+}
+.jq7-trio .sm-mb:nth-child(2) { height: 108px; z-index: 1; margin-top: -14px; }
+.jq7-trio .sm-mb:nth-child(1) { transform: rotate(-12deg); } .jq7-trio .sm-mb:nth-child(3) { transform: rotate(11deg); }
+.jq7-trio .sm-mb svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.jq7-trio .mb-col { fill: var(--bombe); stroke: #141210; stroke-width: 4; }
+.jq7-trio .mb-m1 { fill: none; stroke: #141210; stroke-width: 11; stroke-linecap: round; }
+.jq7-trio .mb-m2 { fill: none; stroke: var(--corde); stroke-width: 6; stroke-linecap: round; }
+.jq7-trio .mb-fl { fill: var(--fl1); stroke: #141210; stroke-width: 2.6; stroke-linejoin: round; }
+.jq7-trio .mb-ombre { fill: #141210; }
+.jq7-trio .mb-corps { position: absolute; left: 15.4545%; top: 44.8718%; width: 69.0909%; height: 48.7179%; border-radius: 50%; }
+.jq7-trio .mb-cercle { fill: none; stroke: #141210; stroke-width: 4.2; }
+.jq7-trio .mb-reflet { fill: none; stroke: #f2ece0; stroke-width: 6; stroke-linecap: round; opacity: .85; }
+/* Le portrait de la scène centrale : la règle des images pleine carte ne doit pas l étirer. */
+.jq7-p img.jq7-av { position: static; inset: auto; width: 78px; height: 78px; flex: none; }
+@media (prefers-reduced-motion: reduce) { .jq7-flotte img { animation: none; left: auto; right: 10%; } }
+@media (max-width: 700px) {
+    .jq7-p img.jq7-av { width: 48px; height: 48px; }
+    .jq7-trio .sm-mb { height: 50px; margin: 0 -8px; } .jq7-trio .sm-mb:nth-child(2) { height: 60px; margin-top: -8px; }
+    .jq7-trio { left: -4px; bottom: -6px; }
+    .jq7-flotte img { height: 64px; }
+    .jq5-bas .jq5-propose > span.jq7-gains { width: 90px; height: 90px; right: 14px; }
+    .jq7-gains img { width: 58px; } .jq7-gains span { bottom: 44px; font-size: 14px; }
+}

@@ -230,6 +230,8 @@ const RACCOURCIS = {
     // aux suivantes), et rien au webcomic de 2009. Demandé par Adem le
     // 6 déc. 2026.
     opm: 'One-Punch Man',
+    // Personne ne tape « Serial Experiments » : la serie s appelle Lain (Adem, 18 dec. 2026).
+    lain: 'Serial Experiments Lain',
 };
 
 // ── Le titre qu'on AFFICHE ──────────────────────────────────────────

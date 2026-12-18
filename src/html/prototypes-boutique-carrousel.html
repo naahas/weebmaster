@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="fr">
+<!-- ════════════════════════════════════════════════════════════
+     /prototypes/boutique-carrousel — cinq boutiques autour d'un carrousel
+     ════════════════════════════════════════════════════════════
+     F Défilé · G Roue · H Paquet · I Pellicule · J Plein cadre.
+     Aucune rareté à l'écran : rayons, solde, l'objet en grand, son nom,
+     son prix, le bouton. Flèches du clavier, molette, glisser au doigt,
+     ou clic sur un voisin. Touches 1 à 5 pour changer de piste.
+     Rien n'est acheté pour de vrai.
+     ════════════════════════════════════════════════════════════ -->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototypes — Boutique carrousel</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&family=Shippori+Mincho:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cosmetiques.css">
+<script src="/titres.js"></script>
+<script src="/cosmetiques.js"></script>
+<style>
+:root {
+    --encre: #141210; --papier: #f2ece0; --or: #d9a93a; --rouge: #c8102e; --vermillon: #c23a22;
+    --choc: 'Dela Gothic One', 'Arial Black', sans-serif;
+    --ui: 'Rajdhani', system-ui, sans-serif;
+    --bebas: 'Bebas Neue', 'Arial Narrow', sans-serif;
+    --mincho: 'Shippori Mincho', serif;
+    --courbe: cubic-bezier(.2, .9, .25, 1);
+    --ressort: cubic-bezier(.34, 1.56, .64, 1);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --fibres: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .09' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .2 0 0 0 .22 -.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; font: 500 16px/1.35 var(--ui); color: var(--encre); background: #ddd5c4; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button:disabled { cursor: default; }
+img { display: block; }
+@property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes rot { to { transform: rotate(360deg); } }
+
+/* ── Le sélecteur de piste (outil du banc, pas la boutique) ── */
+.pistes { position: fixed; z-index: 9000; top: 8px; left: 50%; translate: -50% 0; display: flex; gap: 2px; padding: 3px;
+    background: #141210e6; border-radius: 99px; box-shadow: 0 6px 20px #0005; backdrop-filter: blur(6px); }
+.pistes button { padding: 4px 12px; border-radius: 99px; font: 600 12px var(--ui); letter-spacing: .06em; text-transform: uppercase; color: #cfc6b4; }
+.pistes button b { font-weight: 700; color: #fff; margin-right: 5px; }
+.pistes button.on { background: #f2ece0; color: #141210; }
+.pistes button.on b { color: var(--rouge); }
+@media (max-width: 600px) { .pistes button { padding: 4px 11px; font-size: 0; } .pistes button b { font-size: 13px; margin: 0; } }
+
+/* ── Briques communes ── */
+.rb { display: inline-flex; align-items: center; gap: .28em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rb img { width: 1em; height: 1em; object-fit: contain; }
+.av { --t: 96px; position: relative; width: var(--t); height: var(--t); flex: none; }
+.av > img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #222; }
+.av.nu > img { box-shadow: 0 0 0 3px var(--encre); }
+.bt { --t: 140px; position: relative; width: var(--t); height: calc(var(--t) * .8); flex: none; }
+.bt img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; animation: roulis 3.4s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes roulis { 0%,100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg) translateY(-4%); } }
+.fd { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #2a2620; }
+.fd img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tt { font: 400 calc(var(--tt-f, 1.15rem) * min(1, 9 / var(--n, 9)))/1.05 var(--choc); text-transform: uppercase; text-align: center; letter-spacing: .01em; overflow-wrap: anywhere; }
+.tt.mythique, .grad { background: linear-gradient(90deg, #ff3d71, #e3a800, #ff3d71); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; animation: holo 3s linear infinite; }
+@keyframes holo { to { background-position: 200% 0; } }
+.essai { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.essai .av { margin-bottom: calc(var(--t) * .12); }
+.essai .qui { text-align: center; }
+.essai .qui b { display: block; font: 400 1.6rem/1 var(--bebas); letter-spacing: .04em; }
+.essai .qui i { display: block; font: 700 .95rem var(--ui); font-style: normal; letter-spacing: .04em; opacity: .7; }
+.essai .qui i em { font-style: normal; opacity: 1; color: var(--rouge); }
+/* Le tampon de l'achat */
+.tampon { position: absolute; z-index: 20; left: 50%; top: 50%; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%;
+    display: grid; place-items: center; border: 5px solid var(--rouge); color: var(--rouge); font: 800 64px/1 var(--mincho);
+    box-shadow: inset 0 0 0 3px #f2ece0, inset 0 0 0 6px var(--rouge); background: #f2ece0d0; pointer-events: none;
+    opacity: 0; transform: rotate(-14deg) scale(2.4); animation: tampon .5s cubic-bezier(.3,1.4,.5,1) forwards, tamponPart .5s ease-in 1.3s forwards; }
+@keyframes tampon { to { opacity: 1; transform: rotate(-14deg) scale(1); } }
+@keyframes tamponPart { to { opacity: 0; transform: rotate(-14deg) scale(.9); } }
+
+.bb { --t: 96px; --encre-b: #111; --ombre-b: #111; --reflet: #f2ece0; --corde: #c9a46a; --fl1: #f2b42c; --fl2: #c8102e; --bombe: #111; --h: #f28c28;
+    position: relative; width: var(--t); height: calc(var(--t) * 1.418); flex: none; }
+.bb svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bb .b-col { fill: var(--bombe); stroke: var(--encre-b); stroke-width: 3; transition: fill .35s; }
+.bb .b-ombre { fill: var(--ombre-b); }
+.bb .b-cercle { fill: none; stroke: var(--encre-b); stroke-width: 3.2; }
+.bb .b-reflet { fill: none; stroke: var(--reflet); stroke-width: 5; stroke-linecap: round; }
+.bb .b-point { fill: var(--reflet); }
+.bb .m1 { fill: none; stroke: var(--encre-b); stroke-width: 10; stroke-linecap: round; }
+.bb .m2 { fill: none; stroke: var(--corde); stroke-width: 5.6; stroke-linecap: round; }
+.bb .m3 { fill: none; stroke: var(--encre-b); stroke-width: 5.6; stroke-dasharray: 2 3.4; opacity: .5; }
+.bb .fl1 { fill: var(--fl1); stroke: var(--encre-b); stroke-width: 2.2; stroke-linejoin: round; }
+.bb .fl2 { fill: var(--fl2); }
+.bb .fl-in { animation: bFlamme .14s infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes bFlamme { to { transform: scale(1.3) rotate(18deg); } }
+/* Le corps est un disque HTML posé exactement sous le cercle d'encre : c'est lui qui porte la peau */
+.bb .coeur { position: absolute; left: 15.4545%; top: 44.8718%; width: 69.0909%; height: 48.7179%; }
+.bb .corps { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: var(--bombe); transition: background-color .35s; }
+.bb .deco { position: absolute; inset: 0; }
+.bb .halo { position: absolute; inset: -23.7%; border-radius: 50%; opacity: 0; background: radial-gradient(circle, var(--h) 0, transparent 70%); transition: opacity .3s; }
+.bb .etinc { position: absolute; inset: 0; pointer-events: none; }
+.bb .etinc i { position: absolute; left: 50%; top: 50%; width: 34%; height: 34%; margin: -17% 0 0 -17%; opacity: 0; background: var(--fl1);
+    clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+.bb .etinc i:nth-child(3n) { background: var(--encre-b); } .bb .etinc i:nth-child(3n+1) { background: var(--fl2); }
+/* Les trois états du jeu (bpEtatBombe) : noire, puis orange à 5 s, rouge à 2 s.
+   Une peau garde son corps ; seuls le halo, le tremblement et les étincelles le disent. */
+.bb.chaud { --h: #f28c28; animation: bTremA .34s ease-in-out infinite; }
+.bb.critique { --h: #e0301e; animation: bTremB .12s linear infinite; }
+.b-classique.chaud { --bombe: #a4561a; } .b-classique.critique { --bombe: #ad1f19; }
+.bb.chaud .halo { opacity: .35; animation: bHalo 1.2s ease-in-out infinite; }
+.bb.critique .halo { opacity: .6; animation: bHalo .45s ease-in-out infinite; }
+.bb.critique .etinc i { animation: bEtinc .62s cubic-bezier(.2,.7,.4,1) infinite; animation-delay: var(--d); }
+@keyframes bHalo { 50% { transform: scale(1.25); opacity: .25; } }
+@keyframes bTremA { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: -.6px .4px; rotate: -.5deg; } 75% { translate: .6px -.4px; rotate: .5deg; } }
+@keyframes bTremB { 0%, 100% { translate: 0 0; } 25% { translate: -1.3px .7px; } 50% { translate: 1px -1px; } 75% { translate: -.7px -.6px; } }
+@keyframes bEtinc { 0% { transform: rotate(var(--a)) translateY(var(--r)) scale(.2) rotate(0); opacity: 0; } 20% { opacity: 1; }
+    100% { transform: rotate(var(--a)) translateY(calc(var(--r) - 120%)) scale(.9) rotate(90deg); opacity: 0; } }
+
+/* ── Bateaux ── l'image, et un léger roulis. */
+.bt { --t: 120px; position: relative; width: var(--t); height: calc(var(--t) * .8); flex: none; display: grid; place-items: end center; }
+.bt img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; animation: roulis 3.4s ease-in-out infinite; transform-origin: 50% 90%; }
+.bt.ombre img { filter: brightness(0) opacity(.28); animation: none; }
+.bt .bientot { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--t) * .28) var(--choc); color: #ffffff30; }
+@keyframes roulis { 0%,100% { transform: rotate(-2.5deg) translateY(0); } 50% { transform: rotate(2.5deg) translateY(-4%); } }
+
+/* ── Briques du carrousel ── */
+html, body { height: 100%; overflow: hidden; }
+.it { position: absolute; left: 50%; top: 50%; width: var(--cw); height: var(--ch); margin: calc(var(--ch) / -2) 0 0 calc(var(--cw) / -2); cursor: pointer; }
+.it.centre { cursor: default; }
+.it.loin { opacity: 0 !important; pointer-events: none; }
+.carte { position: relative; width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden; }
+.carte .fd { position: absolute; inset: 0; aspect-ratio: auto; height: 100%; }
+.carte .tt { --tt-f: 2.1rem; padding: 0 24px; }
+.sceau { position: absolute; z-index: 5; right: 12px; top: 10px; font: 800 26px var(--mincho); color: var(--rouge); transform: rotate(-10deg); }
+.fl { position: absolute; z-index: 300; top: 50%; translate: 0 -50%; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; transition: transform .15s, background .2s, color .2s; }
+.fl svg { width: 24px; height: 24px; }
+.fl:hover { transform: scale(1.08); }
+.fl:active { transform: scale(.94); }
+.fl.g { left: clamp(10px, 4vw, 70px); } .fl.d { right: clamp(10px, 4vw, 70px); }
+.fl:disabled { opacity: .25; transform: none; cursor: default; }
+.ico { width: 1em; height: 1em; }
+.piste { touch-action: pan-y; user-select: none; }
+
+/* ════════════════════════════════════════════════════════════════
+   F · DÉFILÉ — papier, les cartes défilent et rapetissent de côté
+   ════════════════════════════════════════════════════════════════ */
+.sF { --cw: 330px; --ch: 410px; height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--grain), #efe7d6; overflow: hidden; }
+.sF.r-fonds { --cw: min(660px, 64vw); --ch: calc(var(--cw) * 9 / 16); }
+.sF.r-bateaux { --cw: 400px; --ch: 340px; }
+.sF .tete { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 56px clamp(16px, 4vw, 64px) 0; }
+.sF .marque { display: flex; align-items: center; gap: 12px; font: 400 26px/1 var(--bebas); letter-spacing: .22em; }
+.sF .marque i { width: 36px; height: 36px; display: grid; place-items: center; background: var(--rouge); color: #f2ece0; font: 800 20px var(--mincho); font-style: normal; border-radius: 3px; }
+.sF .centre-t { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.sF nav { display: flex; gap: 4px; padding: 4px; border: 2px solid var(--encre); border-radius: 99px; background: #fbf8f1; }
+.sF nav button { padding: 8px 18px 6px; border-radius: 99px; font: 400 20px/1 var(--bebas); letter-spacing: .1em; color: #7d7364; transition: color .2s, background .2s; }
+.sF nav button:hover { color: var(--encre); }
+.sF nav button.on { background: var(--encre); color: #f2ece0; }
+.sF .seg { display: flex; gap: 14px; } .sF .seg button { font: 700 12px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: #8a7f6e; padding-bottom: 2px; border-bottom: 2px solid transparent; }
+.sF .seg button.on { color: var(--encre); border-color: var(--rouge); }
+.sF .solde { justify-self: end; font: 400 28px/1 var(--bebas); letter-spacing: .03em; }
+.sF .piste { position: relative; overflow: hidden; }
+.sF .piste::before { content: attr(data-k); position: absolute; left: 50%; top: 50%; translate: -50% -50%; font: 800 min(62vh, 44vw)/1 var(--mincho); color: transparent; -webkit-text-stroke: 2px #1412100d; pointer-events: none; }
+.sF .it { transform: translateX(calc(var(--o) * var(--cw) * .74)) scale(calc(1 - var(--a) * .18)); opacity: calc(1 - var(--a) * .3);
+    transition: transform .6s var(--courbe), opacity .5s; z-index: calc(100 - var(--a)); }
+.sF .carte { background: #fbf8f1; border: 2.5px solid var(--encre); box-shadow: 9px 9px 0 var(--encre); transition: box-shadow .4s; }
+.sF .carte::after { content: ''; position: absolute; inset: 0; background: #efe7d6; opacity: calc(var(--a) * .22); pointer-events: none; transition: opacity .5s; }
+.sF .it.centre .carte { box-shadow: 13px 13px 0 var(--rouge); }
+.sF .fl { border: 2.5px solid var(--encre); background: #fbf8f1; color: var(--encre); box-shadow: 4px 4px 0 var(--encre); }
+.sF .fl:hover:not(:disabled) { background: var(--encre); color: #f2ece0; }
+.sF .bas { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 8px 16px 44px; }
+.sF .bas h1 { font: 400 clamp(30px, 3.6vw, 50px)/1 var(--choc); text-transform: uppercase; text-align: center; animation: monte .45s var(--courbe); }
+.sF .bas .ligne { display: flex; align-items: center; gap: 22px; animation: monte .45s .05s var(--courbe) backwards; }
+.sF .bas .prix { font: 400 36px/1 var(--bebas); }
+.sF .acheter { position: relative; overflow: hidden; height: 54px; min-width: 220px; padding: 0 28px; background: var(--encre); color: #f2ece0; font: 400 24px/1 var(--bebas); letter-spacing: .14em; }
+.sF .acheter::before { content: ''; position: absolute; inset: 0; background: var(--rouge); clip-path: polygon(0 0, 0 0, -20% 100%, 0 100%); transition: clip-path .45s var(--courbe); }
+.sF .acheter:hover:not(:disabled)::before { clip-path: polygon(0 0, 120% 0, 100% 100%, 0 100%); }
+.sF .acheter > * { position: relative; }
+.sF .acheter:disabled { background: #ddd5c4; color: #7d7364; font-size: 20px; }
+.sF .acheter.achete { background: transparent; color: var(--rouge); box-shadow: inset 0 0 0 2.5px var(--rouge); }
+@keyframes monte { from { opacity: 0; transform: translateY(10px); } }
+
+/* ════════════════════════════════════════════════════════════════
+   G · ROUE — la nuit, un manège en 3D, reflets au sol
+   ════════════════════════════════════════════════════════════════ */
+.sG { --or: #d6ac52; --cw: 300px; --ch: 380px; --r: 620px; height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; color: #ece4d2; overflow: hidden;
+    background: radial-gradient(ellipse 55% 45% at 50% 46%, #2c2416, transparent 72%), var(--grain), #0e0c09; }
+.sG.r-fonds { --cw: min(540px, 60vw); --ch: calc(var(--cw) * 9 / 16); --r: 900px; }
+.sG.r-bateaux { --cw: 340px; --ch: 300px; }
+.sG .tete { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 54px 0 0; }
+.sG nav { display: flex; gap: clamp(14px, 3vw, 40px); }
+.sG nav button { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #6f6656; transition: color .25s; }
+.sG nav button i { font: 700 30px/1 var(--mincho); font-style: normal; }
+.sG nav button span { font: 600 10px var(--ui); letter-spacing: .32em; text-transform: uppercase; }
+.sG nav button:hover { color: #c9bfab; }
+.sG nav button.on { color: #ece4d2; } .sG nav button.on i { color: var(--or); }
+.sG .seg { display: flex; border: 1px solid #ece4d22e; } .sG .seg button { padding: 5px 12px; font: 600 10.5px var(--ui); letter-spacing: .22em; text-transform: uppercase; color: #9c917e; }
+.sG .seg button.on { background: var(--or); color: #0e0c09; }
+.sG .solde { position: absolute; right: clamp(16px, 4vw, 60px); top: 58px; font: 400 28px/1 var(--bebas); color: var(--or); }
+.sG .piste { position: relative; perspective: 1700px; perspective-origin: 50% 40%; }
+.sG .roue { position: absolute; inset: 0; transform-style: preserve-3d; }
+.sG .it { transform: translateZ(calc(var(--r) * -1)) rotateY(calc(var(--o) * 26deg)) translateZ(var(--r)); opacity: calc(1 - var(--a) * .26);
+    transition: transform .8s var(--courbe), opacity .6s; backface-visibility: hidden; }
+.sG .carte { background: linear-gradient(170deg, #221d15, #15120e); border: 1px solid #d6ac5233; -webkit-box-reflect: below 10px linear-gradient(transparent 62%, #ffffff1c); transition: border-color .5s, box-shadow .5s; }
+.sG .carte::after { content: ''; position: absolute; inset: 0; background: #0e0c09; opacity: calc(var(--a) * .3); pointer-events: none; transition: opacity .6s; }
+.sG .it.centre .carte { border-color: var(--or); box-shadow: 0 0 0 1px var(--or), 0 0 60px #d6ac5230; }
+.sG .carte .tt { color: #ece4d2; } .sG .carte .tt.mythique { color: transparent; }
+.sG .bb { --encre-b: #ece4d2; --ombre-b: #000; }
+.sG .fl { border: 1px solid #d6ac5266; color: var(--or); }
+.sG .fl:hover:not(:disabled) { background: var(--or); color: #0e0c09; }
+.sG .bas { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 16px 46px; }
+.sG .bas h1 { font: 700 clamp(32px, 3.6vw, 52px)/1.05 var(--mincho); text-align: center; animation: monte .5s var(--courbe); }
+.sG .bas .prix { font: 400 30px/1 var(--bebas); color: #b3a68e; animation: monte .5s .05s var(--courbe) backwards; }
+.sG .acheter { position: relative; overflow: hidden; margin-top: 8px; width: 280px; height: 54px; border: 1.5px solid var(--or); color: var(--or); font: 600 14px var(--ui); letter-spacing: .32em; text-transform: uppercase; transition: color .35s; }
+.sG .acheter::before { content: ''; position: absolute; inset: 0; background: var(--or); clip-path: polygon(0 0, 0 0, -20% 100%, 0 100%); transition: clip-path .5s var(--courbe); }
+.sG .acheter:hover:not(:disabled) { color: #0e0c09; }
+.sG .acheter:hover:not(:disabled)::before { clip-path: polygon(0 0, 120% 0, 100% 100%, 0 100%); }
+.sG .acheter > * { position: relative; }
+.sG .acheter:disabled { border-color: #ece4d222; color: #8a806e; letter-spacing: .12em; }
+.sG .tampon { border-color: var(--or); color: var(--or); background: #0e0c09d0; box-shadow: inset 0 0 0 3px #0e0c09, inset 0 0 0 6px var(--or); }
+
+/* ════════════════════════════════════════════════════════════════
+   H · PAQUET — un jeu de cartes qu'on effeuille, la fiche à côté
+   ════════════════════════════════════════════════════════════════ */
+.sH { --cw: 340px; --ch: 440px; height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--grain), #f3ede1; overflow: hidden; }
+.sH.r-fonds { --cw: min(560px, 42vw); --ch: calc(var(--cw) * 9 / 16); }
+.sH.r-bateaux { --cw: 380px; --ch: 360px; }
+.sH .tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 56px clamp(16px, 5vw, 80px) 0; }
+.sH nav { display: flex; gap: clamp(14px, 2.6vw, 38px); }
+.sH nav button { position: relative; font: 400 24px/1 var(--bebas); letter-spacing: .08em; color: #9b9080; padding-bottom: 6px; transition: color .2s; }
+.sH nav button::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--rouge); transform: scaleX(0); transform-origin: left; transition: transform .35s var(--courbe); }
+.sH nav button:hover { color: var(--encre); }
+.sH nav button.on { color: var(--encre); } .sH nav button.on::after { transform: scaleX(1); }
+.sH .solde { font: 400 28px/1 var(--bebas); }
+.sH .corps { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; min-height: 0; padding: 0 clamp(16px, 5vw, 80px); }
+.sH .piste { position: relative; height: 100%; }
+.sH .it { transform: translate(calc(var(--o) * 24px), calc(var(--o) * -12px)) rotate(calc(var(--o) * 3deg)) scale(calc(1 - var(--o) * .045));
+    opacity: calc(1 - var(--o) * .12); transition: transform .55s var(--courbe), opacity .45s; z-index: calc(100 - var(--a)); }
+.sH .it.avant { transform: translate(-115%, 30px) rotate(-16deg); opacity: 0; pointer-events: none; }
+.sH .carte { background: #fffdf8; border: 2.5px solid var(--encre); box-shadow: 6px 6px 0 var(--encre); }
+.sH .it:not(.centre) .carte { box-shadow: 3px 3px 0 var(--encre); }
+.sH .it:not(.centre) .carte > :not(.sceau) { opacity: .0; }
+.sH .cote { display: flex; flex-direction: column; gap: 22px; max-width: 520px; }
+.sH .num { font: 400 22px/1 var(--bebas); letter-spacing: .12em; color: #9b9080; }
+.sH .num b { color: var(--encre); font-weight: 400; }
+.sH h1 { font: 400 clamp(36px, 4.2vw, 62px)/.95 var(--choc); text-transform: uppercase; overflow-wrap: anywhere; animation: monte .45s var(--courbe); }
+.sH .prix { font: 400 44px/1 var(--bebas); animation: monte .45s .05s var(--courbe) backwards; }
+.sH .actions { display: flex; align-items: center; gap: 14px; }
+.sH .acheter { flex: 1; height: 60px; background: var(--rouge); color: #fff; font: 400 26px/1 var(--bebas); letter-spacing: .14em; border: 2.5px solid var(--encre); box-shadow: 5px 5px 0 var(--encre); transition: transform .12s, box-shadow .12s; }
+.sH .acheter:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--encre); }
+.sH .acheter:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--encre); }
+.sH .acheter:disabled { background: #e6dfd0; color: #7d7364; box-shadow: none; font-size: 21px; }
+.sH .acheter.achete { background: #fffdf8; color: var(--rouge); }
+.sH .fls { display: flex; gap: 10px; }
+.sH .fls button { width: 60px; height: 60px; display: grid; place-items: center; border: 2.5px solid var(--encre); background: #fffdf8; box-shadow: 4px 4px 0 var(--encre); transition: background .15s, color .15s; }
+.sH .fls button svg { width: 24px; height: 24px; }
+.sH .fls button:hover:not(:disabled) { background: var(--encre); color: #f3ede1; }
+.sH .fls button:disabled { opacity: .3; box-shadow: none; cursor: default; }
+.sH .seg { display: flex; gap: 8px; } .sH .seg button { padding: 6px 14px; border: 2px solid var(--encre); font: 700 12px var(--ui); letter-spacing: .16em; text-transform: uppercase; }
+.sH .seg button.on { background: var(--encre); color: #f3ede1; }
+
+/* ════════════════════════════════════════════════════════════════
+   I · PELLICULE — l'objet seul, le nom en géant derrière, la bande en bas
+   ════════════════════════════════════════════════════════════════ */
+.sI { --cw: 520px; --ch: 460px; position: relative; height: 100vh; overflow: hidden; background: var(--grain), #f6f2ea; }
+.sI.r-fonds { --cw: min(900px, 70vw); --ch: calc(var(--cw) * 9 / 16); }
+.sI.r-bateaux { --cw: 600px; --ch: 460px; }
+.sI .nomfond { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -58%; text-align: center; white-space: nowrap; font: 400 min(20vw, 30vh)/1 var(--choc); text-transform: uppercase;
+    color: transparent; -webkit-text-stroke: 2px #14121016; pointer-events: none; animation: glisse .7s var(--courbe); }
+@keyframes glisse { from { opacity: 0; transform: translateX(6%); } }
+.sI .rayons { position: absolute; z-index: 400; left: clamp(16px, 4vw, 60px); top: 64px; display: flex; flex-direction: column; gap: 6px; }
+.sI .rayons button { display: flex; align-items: center; gap: 10px; font: 400 21px/1.1 var(--bebas); letter-spacing: .1em; color: #a49a89; text-align: left; transition: color .2s; }
+.sI .rayons button::before { content: ''; width: 0; height: 2px; background: var(--rouge); transition: width .3s var(--courbe); }
+.sI .rayons button:hover { color: var(--encre); }
+.sI .rayons button.on { color: var(--encre); } .sI .rayons button.on::before { width: 22px; }
+.sI .seg { margin: 10px 0 0 32px; display: flex; flex-direction: column; gap: 4px; } .sI .seg button { font: 700 11px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: #a49a89; text-align: left; }
+.sI .seg button.on { color: var(--rouge); }
+.sI .solde { position: absolute; z-index: 400; right: clamp(16px, 4vw, 60px); top: 62px; font: 400 28px/1 var(--bebas); }
+.sI .piste { position: absolute; inset: 0 0 130px; }
+.sI .it { transform: translateX(calc(var(--o) * 18%)) scale(calc(1 - var(--a) * .06)); opacity: calc(1 - var(--a)); transition: transform .7s var(--courbe), opacity .45s; z-index: calc(100 - var(--a)); }
+.sI .carte { overflow: visible; }
+.sI.r-fonds .carte { box-shadow: 0 30px 60px -20px #14121066; overflow: hidden; }
+.sI .carte .tt { --tt-f: 4rem; }
+.sI .carte > .av, .sI .carte > .bb, .sI .carte > .bt { filter: drop-shadow(0 26px 22px #14121033); }
+.sI .film { position: absolute; z-index: 400; left: 0; right: 0; bottom: 34px; height: 76px; overflow: hidden; -webkit-mask: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); mask: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); }
+.sI .bande { position: absolute; left: calc(50% - 34px); top: 4px; display: flex; gap: 10px; transform: translateX(calc(var(--i) * -78px)); transition: transform .6s var(--courbe); }
+.sI .vig { position: relative; width: 68px; height: 68px; flex: none; display: grid; place-items: center; overflow: hidden; background: #fffdf8; border: 1.5px solid #14121022; transition: border-color .25s, transform .25s; }
+.sI .vig.centre { border: 2px solid var(--encre); transform: translateY(-3px); }
+.sI .vig .av { --t: 46px !important; } .sI .vig .bb { --t: 34px !important; } .sI .vig .bt { --t: 60px !important; }
+.sI .vig .fd { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
+.sI .vig .tt { --tt-f: .58rem; padding: 0 3px; }
+.sI .vig .sceau { font-size: 13px; right: 3px; top: 1px; }
+.sI .achat { position: absolute; z-index: 400; right: clamp(16px, 4vw, 60px); bottom: 150px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.sI .achat .prix { font: 400 40px/1 var(--bebas); animation: monte .45s var(--courbe); }
+.sI .acheter { height: 52px; padding: 0 34px; background: var(--encre); color: #f6f2ea; font: 400 22px/1 var(--bebas); letter-spacing: .16em; transition: background .2s; }
+.sI .acheter:hover:not(:disabled) { background: var(--rouge); }
+.sI .acheter:disabled { background: transparent; color: #8a7f6e; box-shadow: inset 0 0 0 1.5px #14121033; font-size: 19px; }
+.sI .acheter.achete { color: var(--rouge); box-shadow: inset 0 0 0 2px var(--rouge); }
+.sI .fl { color: var(--encre); }
+.sI .fl:hover:not(:disabled) { background: #14121010; }
+
+/* ════════════════════════════════════════════════════════════════
+   J · PLEIN CADRE — un aplat par rayon, un médaillon de papier au centre
+   ════════════════════════════════════════════════════════════════ */
+.sJ { --plaque: #b8322a; --cw: 360px; --ch: 400px; height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; color: #fbf4e6;
+    background: var(--grain), radial-gradient(ellipse 70% 60% at 50% 42%, #ffffff1c, transparent 70%), var(--plaque); transition: background-color .6s; }
+.sJ.r-titres { --plaque: #b8322a; } .sJ.r-cadres { --plaque: #22305a; } .sJ.r-fonds { --plaque: #2f4a35; --cw: min(820px, 62vw); --ch: calc(var(--cw) * 9 / 16); }
+.sJ.r-bombes { --plaque: #2a211a; } .sJ.r-bateaux { --plaque: #1d5675; --cw: 460px; --ch: 380px; }
+.sJ .tete { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 54px clamp(16px, 4vw, 64px) 0; }
+.sJ .marque { font: 400 24px/1 var(--bebas); letter-spacing: .3em; opacity: .85; }
+.sJ nav { display: flex; gap: clamp(12px, 2.4vw, 34px); }
+.sJ nav button { font: 400 22px/1 var(--bebas); letter-spacing: .1em; color: #fbf4e680; padding-bottom: 5px; border-bottom: 2px solid transparent; transition: color .2s; }
+.sJ nav button:hover { color: #fbf4e6; } .sJ nav button.on { color: #fbf4e6; border-color: #fbf4e6; }
+.sJ .solde { justify-self: end; font: 400 28px/1 var(--bebas); }
+.sJ .piste { position: relative; overflow: hidden; }
+.sJ .medaillon { position: absolute; left: 50%; top: 50%; width: min(64vh, 56vw); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: var(--grain), #f6efe0; box-shadow: 0 0 0 14px #ffffff10, 0 0 0 30px #ffffff08, 0 40px 80px #0005; }
+.sJ.r-fonds .medaillon { display: none; }
+.sJ .it { transform: translateX(calc(var(--o) * 46vw)) scale(calc(1 - var(--a) * .35)); opacity: calc(1 - var(--a) * .55); transition: transform .7s var(--courbe), opacity .5s; z-index: calc(100 - var(--a)); }
+.sJ .carte { overflow: visible; color: var(--encre); }
+.sJ.r-fonds .carte { overflow: hidden; border: 6px solid #f6efe0; box-shadow: 0 40px 80px #0006; }
+.sJ .it:not(.centre) .carte { filter: brightness(.9); }
+.sJ .carte .tt { --tt-f: 3rem; }
+.sJ .fl { color: #fbf4e6; border: 2px solid #fbf4e655; }
+.sJ .fl:hover:not(:disabled) { background: #fbf4e6; color: var(--plaque); }
+.sJ .bande { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin: 0 clamp(16px, 4vw, 64px) 40px; padding: 22px 28px; background: var(--grain), #f6efe0; color: var(--encre); box-shadow: 0 20px 40px #0004; }
+.sJ .bande h1 { font: 400 clamp(28px, 3.2vw, 46px)/1 var(--choc); text-transform: uppercase; overflow-wrap: anywhere; animation: monte .45s var(--courbe); }
+.sJ .bande .d { display: flex; align-items: center; gap: 22px; }
+.sJ .bande .prix { font: 400 38px/1 var(--bebas); }
+.sJ .acheter { height: 56px; padding: 0 36px; background: var(--plaque); color: #fbf4e6; font: 400 24px/1 var(--bebas); letter-spacing: .14em; transition: filter .2s, transform .12s; }
+.sJ .acheter:hover:not(:disabled) { filter: brightness(1.2); }
+.sJ .acheter:active:not(:disabled) { transform: scale(.97); }
+.sJ .acheter:disabled { background: #e2d9c6; color: #7d7364; font-size: 20px; }
+.sJ .acheter.achete { background: transparent; color: var(--plaque); box-shadow: inset 0 0 0 2.5px var(--plaque); }
+.sJ .seg { display: flex; gap: 6px; justify-content: center; margin-top: 10px; } .sJ .seg button { padding: 4px 12px; border-radius: 99px; font: 700 11px var(--ui); letter-spacing: .18em; text-transform: uppercase; color: #fbf4e6aa; border: 1px solid #fbf4e644; }
+.sJ .seg button.on { background: #fbf4e6; color: var(--plaque); }
+
+/* ── Téléphone ── */
+@media (max-width: 760px) {
+    .sF, .sG, .sH, .sJ { --cw: 230px; --ch: 290px; } .sI { --cw: 300px; --ch: 330px; }
+    .sF.r-fonds, .sG.r-fonds, .sH.r-fonds, .sJ.r-fonds, .sI.r-fonds { --cw: 82vw; --ch: calc(82vw * 9 / 16); }
+    .sF.r-bateaux, .sG.r-bateaux, .sH.r-bateaux, .sJ.r-bateaux, .sI.r-bateaux { --cw: 260px; --ch: 230px; }
+    .carte .tt { --tt-f: 1.8rem; }
+    .carte .av { --t: 150px !important; } .carte .bb { --t: 110px !important; } .carte .bt { --t: 230px !important; }
+    .fl { width: 42px; height: 42px; } .fl svg { width: 18px; height: 18px; }
+    .sF .tete, .sJ .tete { grid-template-columns: 1fr auto; gap: 12px 0; padding-top: 50px; }
+    .sF .centre-t, .sJ nav { grid-column: 1 / -1; order: 3; } .sF nav button { padding: 7px 10px 5px; font-size: 16px; }
+    .sJ nav { justify-content: space-between; } .sJ nav button { font-size: 17px; }
+    .sF .bas { padding-bottom: 28px; } .sF .bas .ligne { flex-direction: column; gap: 12px; }
+    .sG nav button i { font-size: 22px; } .sG nav button span { font-size: 8.5px; letter-spacing: .2em; } .sG .solde { position: static; } .sG .tete { gap: 10px; }
+    .sG { --r: 380px; } .sG.r-fonds { --r: 600px; } .sG .acheter { width: 100%; }
+    .sH .tete { flex-direction: column-reverse; align-items: flex-start; gap: 14px; } .sH nav { width: 100%; justify-content: space-between; } .sH nav button { font-size: 18px; }
+    .sH .corps { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; padding-bottom: 26px; } .sH .cote { gap: 12px; } .sH .num { display: none; }
+    .sH .prix { font-size: 32px; } .sH .acheter, .sH .fls button { height: 52px; } .sH .fls button { width: 52px; }
+    .sI .rayons { top: 50px; flex-direction: row; flex-wrap: wrap; gap: 4px 14px; right: 16px; } .sI .rayons button { font-size: 17px; } .sI .rayons button::before { display: none; } .sI .rayons button.on { color: var(--rouge); }
+    .sI .seg { flex-direction: row; margin: 0; gap: 12px; width: 100%; } .sI .solde { top: auto; bottom: 168px; left: 16px; right: auto; font-size: 24px; }
+    .sI .achat { bottom: 120px; } .sI .piste { bottom: 200px; top: 90px; } .sI .film { bottom: 22px; } .sI .achat .prix { font-size: 30px; }
+    .sJ .bande { flex-direction: column; align-items: stretch; gap: 14px; margin-bottom: 20px; padding: 16px; } .sJ .bande .d { justify-content: space-between; } .sJ .acheter { flex: 1; padding: 0 12px; }
+}
+</style>
+</head>
+<body>
+<div class="pistes" id="pistes"></div>
+<div id="scene"></div>
+<script>
+const C = window.Cosmetiques;
+const RAR = RARETES_PAR_ID;
+const ORDRE = ['mythique', 'legendaire', 'epique', 'rare', 'commun'];
+const KANJI_RAR = { commun: '凡', rare: '稀', epique: '極', legendaire: '伝', mythique: '神' };
+const RAYONS = [
+    { id: 'titres', nom: 'Titres', k: '称' },
+    { id: 'cadres', nom: 'Cadres', k: '枠' },
+    { id: 'fonds', nom: 'Fonds', k: '景' },
+    { id: 'bombes', nom: 'Bombes', k: '爆' },
+    { id: 'bateaux', nom: 'Bateaux', k: '船' },
+];
+const PISTES = [['F', 'Défilé'], ['G', 'Roue'], ['H', 'Paquet'], ['I', 'Pellicule'], ['J', 'Plein cadre']];
+const tri = (l) => l.slice().sort((a, b) => ORDRE.indexOf(a.rarete) - ORDRE.indexOf(b.rarete) || b.prix - a.prix || a.nom.localeCompare(b.nom));
+const LISTES = {
+    titres: tri(TITRES_CATALOGUE.filter((t) => t.source === 'boutique' && t.prix && t.rarete)
+        .map((t) => ({ id: t.id, nom: t.nom, rarete: t.rarete, prix: t.prix, slot: t.type }))),
+    cadres: tri(C.CADRES),
+    fonds: tri(C.FONDS.map((f) => ({ ...f, prix: RAR[f.rarete].prix }))),
+    bombes: tri(C.BOMBES.filter((b) => !b.gratuit)),
+    bateaux: tri(C.BATEAUX.filter((b) => !b.gratuit)),
+};
+const TITRE_NOM = Object.fromEntries(TITRES_CATALOGUE.map((t) => [t.id, t.nom]));
+
+const etat = {
+    piste: (location.hash.match(/^#([F-J])$/) || [])[1] || 'F',
+    rayon: new URLSearchParams(location.search).get('rayon') || 'cadres', slot: 'prefixe', sel: {},
+    rubis: 96400, possede: new Set(['cadres:or', 'titres:requin', 'bombes:sakura']),
+    porte: { prefixe: 'requin', suffixe: null, cadre: 'or' },
+    pseudo: 'Kaito', avatar: 'gojo.webp', flash: null,
+};
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
+const rb = (n) => `<span class="rb"><img src="/smoney.webp" alt="">${fmt(n)}</span>`;
+const coul = (r) => RAR[r].couleur;
+const rarNom = (r) => RAR[r].nom;
+const cle = () => etat.rayon === 'titres' ? 'titres-' + etat.slot : etat.rayon;
+const liste = () => etat.rayon === 'titres' ? LISTES.titres.filter((t) => t.slot === etat.slot) : LISTES[etat.rayon];
+const objet = () => liste().find((o) => o.id === etat.sel[cle()]) || liste()[0];
+const possede = (o) => etat.possede.has(etat.rayon + ':' + o.id);
+const larges = () => etat.rayon === 'fonds';
+const rayon = () => RAYONS.find((r) => r.id === etat.rayon);
+
+// ── Le dessin des objets (repris de la boutique) ──
+function cadre(id, t) {
+    if (!id) return `<div class="av nu" style="--t:${t}px"><img src="/${etat.avatar}" alt=""></div>`;
+    const fx = { abysse: 3, sakura: 6, flamme: 5, divin: 5 }[id] || 0;
+    const deux = id === 'foudre' || id === 'neon';
+    return `<div class="av" style="--t:${t}px"><img src="/${etat.avatar}" alt="">`
+        + `<span class="cz-cadre c-${id}"><span class="halo"></span><span class="bague"></span>${deux ? '<span class="bague2"></span>' : ''}`
+        + `<span class="fx">${'<i></i>'.repeat(fx)}</span></span></div>`;
+}
+let nMeche = 0;
+const MECHE = 'M0 0 C 4.5 -12, -4.5 -25, 0 -33 S 3 -44, 0 -46';
+const ETOILE1 = '0,-13 2.3,-5.5 9.2,-9.2 5.5,-2.3 13,0 5.5,2.3 9.2,9.2 2.3,5.5 0,13 -2.3,5.5 -9.2,9.2 -5.5,2.3 -13,0 -5.5,-2.3 -9.2,-9.2 -2.3,-5.5';
+const ETOILE2 = '0,-6 1.1,-2.6 4.2,-4.2 2.6,-1.1 6,0 2.6,1.1 4.2,4.2 1.1,2.6 0,6 -1.1,2.6 -4.2,4.2 -2.6,1.1 -6,0 -2.6,-1.1 -4.2,-4.2 -1.1,-2.6';
+function bombe(id, t, brule) {
+    const m = 'bm' + (++nMeche);
+    const etinc = brule ? '<div class="etinc">' + Array.from({ length: 9 }, (_, i) => { const k = i + 1;
+        return '<i style="--a:' + (k * 40 + (k % 3) * 13) + 'deg;--d:' + ((k * 0.37) % 0.6).toFixed(2) + 's;--r:' + (k % 2 ? -205 : -240) + '%"></i>'; }).join('') + '</div>' : '';
+    const fils = '<path class="m1" d="' + MECHE + '"/><path class="m2" d="' + MECHE + '"/><path class="m3" d="' + MECHE + '"/>';
+    return '<div class="bb b-' + id + '" style="--t:' + t + 'px;' + C.styleBombe(id) + '"><svg viewBox="-55 -108 110 156">'
+        + (brule ? '<defs><mask id="' + m + '" maskUnits="userSpaceOnUse" x="-100" y="-160" width="200" height="200"><path class="mm" d="' + MECHE + '" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="butt"/></mask></defs>' : '')
+        + '<rect class="b-col" x="-10" y="-48" width="20" height="13" rx="2"/><g transform="translate(0 -46)">'
+        + (brule ? '<g mask="url(#' + m + ')">' + fils + '</g>' : fils)
+        + '<g class="flamme" transform="translate(0 -46)"><g class="fl-in"><polygon class="fl1" points="' + ETOILE1 + '"/><polygon class="fl2" points="' + ETOILE2 + '"/></g></g></g>'
+        + '<circle class="b-ombre" cx="5" cy="6" r="38"/></svg>'
+        + '<div class="coeur"><div class="halo"></div>' + etinc + '<div class="corps cz-peau peau-' + id + '"><div class="deco"></div></div></div>'
+        + '<svg viewBox="-55 -108 110 156"><circle class="b-cercle" r="38"/><path class="b-reflet" d="M-26 -9 A 27 27 0 0 1 -9 -26"/><circle class="b-point" cx="-27.5" cy="1" r="2.6"/></svg></div>';
+}
+const bateau = (o, t) => `<div class="bt" style="--t:${t}px"><img src="${o.img}" alt=""></div>`;
+const fond = (o, grand) => `<div class="fd"><img src="/${grand ? o.mini.replace('minifond', 'neofond') : o.mini}" alt=""></div>`;
+const titre = (o) => `<div class="tt ${o.rarete}" style="--n:${Math.max(9, Math.max(...o.nom.split(' ').map((m) => m.length)))}">${esc(o.nom)}</div>`;
+
+function vis(o, t) {
+    switch (etat.rayon) {
+        case 'cadres': return cadre(o.id, t);
+        case 'bombes': return bombe(o.id, t * .72);
+        case 'bateaux': return bateau(o, t * 1.55);
+        case 'fonds': return fond(o);
+        default: return titre(o);
+    }
+}
+// L'essayage : un cadre ou un titre se juge porté, sur soi.
+function titreEssaye(o) {
+    const p = etat.rayon === 'titres' && o.slot === 'prefixe' ? `<em>${esc(o.nom)}</em>` : esc(TITRE_NOM[etat.porte.prefixe] || '');
+    const s = etat.rayon === 'titres' && o.slot === 'suffixe' ? `<em>${esc(o.nom)}</em>` : esc(TITRE_NOM[etat.porte.suffixe] || '');
+    return [p, s].filter(Boolean).join(' ');
+}
+function scene(o, t) {
+    const qui = `<div class="qui"><b>${esc(etat.pseudo)}</b><i>${titreEssaye(o)}</i></div>`;
+    switch (etat.rayon) {
+        case 'cadres': return `<div class="essai">${cadre(o.id, t)}${qui}</div>`;
+        case 'titres': return `<div class="essai">${cadre(etat.porte.cadre, t * .72)}${qui}</div>`;
+        case 'bombes': return bombe(o.id, t * .8, true);
+        case 'bateaux': return bateau(o, t * 2);
+        default: return fond(o, true);
+    }
+}
+function bouton(o, cls = 'acheter') {
+    if (possede(o)) return `<button class="${cls} achete" disabled><span>Acquis</span></button>`;
+    if (etat.rubis >= o.prix) return `<button class="${cls}" data-acheter="${o.id}"><span>Acheter</span></button>`;
+    return `<button class="${cls}" disabled><span>Il manque ${rb(o.prix - etat.rubis)}</span></button>`;
+}
+const tampon = (o, k = '済') => etat.flash === cle() + ':' + o.id ? `<div class="tampon">${k}</div>` : '';
+const seg = () => etat.rayon !== 'titres' ? '' :
+    `<div class="seg"><button data-slot="prefixe" class="${etat.slot === 'prefixe' ? 'on' : ''}">Préfixe</button><button data-slot="suffixe" class="${etat.slot === 'suffixe' ? 'on' : ''}">Suffixe</button></div>`;
+const sty = (o) => `--rc:${coul(o.rarete)}`;
+
+// ════════════════════════════════════════════════════════════════
+// LE CARROUSEL — commun aux cinq pistes
+// ════════════════════════════════════════════════════════════════
+etat.idx = {};
+const TAILLE = { F: 210, G: 190, H: 230, I: 300, J: 250 };
+const pad = (n) => String(n).padStart(2, '0');
+// On part du milieu : un carrousel collé à gauche a l'air vide d'un côté. Le paquet, lui, s'ouvre sur sa première carte.
+const idx = () => { const n = liste().length, d = etat.piste === 'H' ? 0 : Math.floor((n - 1) / 2); return Math.max(0, Math.min(n - 1, etat.idx[cle()] ?? d)); };
+const actuel = () => liste()[idx()];
+const visC = (o) => etat.rayon === 'fonds' ? fond(o, true) : vis(o, TAILLE[etat.piste]);
+const CHEV_G = '<svg viewBox="0 0 24 24" class="ico"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHEV_D = '<svg viewBox="0 0 24 24" class="ico"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const fleches = () => `<button class="fl g" data-nav="-1" aria-label="Précédent">${CHEV_G}</button><button class="fl d" data-nav="1" aria-label="Suivant">${CHEV_D}</button>`;
+const cartes = () => liste().map((x, i) => `<div class="it" data-i="${i}"><div class="carte">${visC(x)}${possede(x) ? '<span class="sceau">済</span>' : ''}</div></div>`).join('');
+const onglets = (f) => RAYONS.map((r) => `<button data-rayon="${r.id}" class="${r.id === etat.rayon ? 'on' : ''}">${f ? f(r) : r.nom}</button>`).join('');
+const soldeH = () => `<div class="solde">${rb(etat.rubis)}</div>`;
+
+const PISTES_C = {
+    F: {
+        page: () => `<div class="sF r-${etat.rayon}">
+            <header class="tete"><div class="marque"><i>店</i>Boutique</div><div class="centre-t"><nav>${onglets()}</nav>${seg()}</div>${soldeH()}</header>
+            <main class="piste" data-k="${rayon().k}">${cartes()}${fleches()}</main>
+            <footer class="bas" data-infos></footer></div>`,
+        infos: (o) => `<h1>${esc(o.nom)}</h1><div class="ligne"><span class="prix">${rb(o.prix)}</span>${bouton(o)}</div>`,
+    },
+    G: {
+        page: () => `<div class="sG r-${etat.rayon}">
+            <header class="tete"><nav>${onglets((r) => `<i>${r.k}</i><span>${r.nom}</span>`)}</nav>${seg()}${soldeH()}</header>
+            <main class="piste"><div class="roue">${cartes()}</div>${fleches()}</main>
+            <footer class="bas" data-infos></footer></div>`,
+        infos: (o) => `<h1>${esc(o.nom)}</h1><div class="prix">${rb(o.prix)}</div>${bouton(o)}`,
+    },
+    H: {
+        page: () => `<div class="sH r-${etat.rayon}">
+            <header class="tete"><nav>${onglets()}</nav>${soldeH()}</header>
+            <main class="corps"><div class="piste">${cartes()}</div><div class="cote" data-infos></div></main></div>`,
+        infos: (o) => `${seg()}<div class="num"><b>${pad(idx() + 1)}</b> / ${pad(liste().length)}</div><h1>${esc(o.nom)}</h1><div class="prix">${rb(o.prix)}</div>
+            <div class="actions">${bouton(o)}<div class="fls"><button data-nav="-1" aria-label="Précédent"${idx() === 0 ? ' disabled' : ''}>${CHEV_G}</button><button data-nav="1" aria-label="Suivant"${idx() === liste().length - 1 ? ' disabled' : ''}>${CHEV_D}</button></div></div>`,
+    },
+    I: {
+        page: () => `<div class="sI r-${etat.rayon}">
+            <div class="nomfond" data-nom></div>
+            <nav class="rayons">${onglets()}${seg()}</nav>${soldeH()}
+            <main class="piste">${cartes()}${fleches()}</main>
+            <div class="film"><div class="bande">${liste().map((x, i) => `<button class="vig" data-i="${i}">${etat.rayon === 'fonds' ? fond(x) : vis(x, 46)}${possede(x) ? '<span class="sceau">済</span>' : ''}</button>`).join('')}</div></div>
+            <div class="achat" data-infos></div></div>`,
+        infos: (o) => `<div class="prix">${rb(o.prix)}</div>${bouton(o)}`,
+    },
+    J: {
+        page: () => `<div class="sJ r-${etat.rayon}">
+            <header class="tete"><div class="marque">Boutique</div><div><nav>${onglets()}</nav>${seg()}</div>${soldeH()}</header>
+            <main class="piste"><div class="medaillon"></div>${cartes()}${fleches()}</main>
+            <footer class="bande" data-infos></footer></div>`,
+        infos: (o) => `<h1>${esc(o.nom)}</h1><div class="d"><span class="prix">${rb(o.prix)}</span>${bouton(o)}</div>`,
+    },
+};
+
+const racine = document.getElementById('scene');
+function placer() {
+    const i = idx(), n = liste().length, o = actuel();
+    const fond_ = racine.firstElementChild;
+    fond_.style.setProperty('--i', i);
+    racine.querySelectorAll('[data-i]').forEach((el) => {
+        const d = +el.dataset.i - i, a = Math.abs(d);
+        el.style.setProperty('--o', d); el.style.setProperty('--a', a);
+        el.classList.toggle('centre', d === 0);
+        el.classList.toggle('loin', el.classList.contains('it') && a > (etat.piste === 'H' ? 4 : 3));
+        el.classList.toggle('avant', d < 0);
+    });
+    racine.querySelectorAll('[data-infos]').forEach((el) => { el.innerHTML = PISTES_C[etat.piste].infos(o); });
+    racine.querySelectorAll('[data-nom]').forEach((el) => { el.textContent = o.nom; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
+    racine.querySelectorAll('.fl.g').forEach((b) => { b.disabled = i === 0; });
+    racine.querySelectorAll('.fl.d').forEach((b) => { b.disabled = i === n - 1; });
+}
+function rendre() {
+    document.getElementById('pistes').innerHTML = PISTES.map(([k, nom]) => `<button data-piste="${k}" class="${k === etat.piste ? 'on' : ''}"><b>${k}</b>${nom}</button>`).join('');
+    racine.innerHTML = PISTES_C[etat.piste].page();
+    placer();
+}
+function aller(i) {
+    const n = liste().length; i = Math.max(0, Math.min(n - 1, i));
+    if (i === idx()) return;
+    etat.idx[cle()] = i; placer();
+}
+function animerSolde(de, a) {
+    const t0 = performance.now();
+    const pas = (t) => {
+        const k = Math.min(1, (t - t0) / 700), v = de + (a - de) * (1 - Math.pow(1 - k, 3));
+        document.querySelectorAll('.solde .rb').forEach((el) => { el.lastChild.textContent = fmt(v); });
+        if (k < 1) requestAnimationFrame(pas);
+    };
+    requestAnimationFrame(pas);
+}
+document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-piste],[data-rayon],[data-slot],[data-nav],[data-acheter],[data-i]');
+    if (!b || b.disabled || (b.dataset.i && performance.now() < glisse)) return;
+    if (b.dataset.piste) { etat.piste = b.dataset.piste; history.replaceState(null, '', '#' + etat.piste); rendre(); }
+    else if (b.dataset.rayon) { etat.rayon = b.dataset.rayon; rendre(); }
+    else if (b.dataset.slot) { etat.slot = b.dataset.slot; rendre(); }
+    else if (b.dataset.nav) aller(idx() + +b.dataset.nav);
+    else if (b.dataset.acheter) {
+        const o = actuel(); if (possede(o) || etat.rubis < o.prix) return;
+        const avant = etat.rubis; etat.rubis -= o.prix; etat.possede.add(etat.rayon + ':' + o.id);
+        placer(); animerSolde(avant, etat.rubis);
+        const c = racine.querySelector('.it.centre .carte');
+        if (c) { c.insertAdjacentHTML('beforeend', '<div class="tampon">済</div><span class="sceau">済</span>'); setTimeout(() => c.querySelector('.tampon')?.remove(), 1900); }
+        racine.querySelectorAll('.vig.centre').forEach((v) => v.insertAdjacentHTML('beforeend', '<span class="sceau">済</span>'));
+    }
+    else if (b.dataset.i) aller(+b.dataset.i);
+});
+addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') aller(idx() - 1);
+    else if (e.key === 'ArrowRight') aller(idx() + 1);
+    else { const k = 'FGHIJ'['12345'.indexOf(e.key)]; if (k) { etat.piste = k; history.replaceState(null, '', '#' + k); rendre(); } }
+});
+let roueBloquee = 0;
+addEventListener('wheel', (e) => {
+    if (!e.target.closest('.piste,.film')) return;
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (Math.abs(d) < 8 || performance.now() < roueBloquee) return;
+    roueBloquee = performance.now() + 320; aller(idx() + (d > 0 ? 1 : -1));
+}, { passive: true });
+let x0 = null, glisse = 0;
+addEventListener('pointerdown', (e) => { x0 = e.target.closest('.piste') ? e.clientX : null; });
+addEventListener('pointerup', (e) => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40) { aller(idx() + (dx < 0 ? 1 : -1)); glisse = performance.now() + 300; } });
+rendre();
+</script>
+</body>
+</html>
