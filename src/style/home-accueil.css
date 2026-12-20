@@ -1096,3 +1096,574 @@ body.m-rem { --acc: #5ea8f0; --plinthe: #0e2440; }
 /* ⌨️ Le champ du code et Rejoindre, 4 px plus hauts (18 déc. 2026) : pris sur les gouttières
    de part et d autre (2 + 2), pour que les autres pavés ne bougent pas d un pixel. */
 .pv-grille .pv-code { margin: -2px 0; }
+
+
+/* ════════════════════════════════════════════════════════════════
+   🌐 PUBLIC / PRIVÉ ET « TROUVER PARTIES » (19 déc. 2026)
+   ════════════════════════════════════════════════════════════════
+   Porté du banc /prototypes/salons-publics, piste M. Le code et
+   « Rejoindre » ont quitté l'accueil : « Créer salon » et « Trouver
+   parties » se partagent la première rangée, plus haute, et le bloc
+   s'élargit (Adem : « les boutons ont une width un peu trop basse »). */
+.sm-bloc.pv:has(.pv-grille.avec-portes) { width: min(42rem, 52vw); }
+.pv-grille.avec-portes {
+    margin-top: 26px;   /* l'étiquette des salons ouverts déborde au-dessus de Trouver */
+    grid-template-rows: 1.4fr 1fr 1fr 1.1fr;
+    grid-template-areas:
+        "creer creer creer creer tro tro tro"
+        "ved   ved   ved   ved   clas clas clas"
+        "ved   ved   ved   ved   rang rang rang"
+        "bout  bout  bout  bout  bout bout bout";
+}
+.pv-grille.avec-portes.sans-vedette {
+    grid-template-rows: 1.4fr 1fr 1.1fr;
+    grid-template-areas:
+        "creer creer creer creer tro tro tro"
+        "clas  clas  clas  clas  rang rang rang"
+        "bout  bout  bout  bout  bout bout bout";
+}
+.pv-trouver { grid-area: tro; }
+
+/* ── Créer salon : la porte se lit sur le pavé ── */
+.avec-portes .pv-creer .pv-face { align-items: flex-end; padding-bottom: 18px; }
+.avec-portes .pv-creer .pv-txt b { font-size: 28px; line-height: 1; }
+.pv-voile {
+    position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+    background: linear-gradient(160deg, #9af5bd, #36b56a); transition: opacity .28s ease;
+}
+.pv-creer.public .pv-face { --c: #1c6b3c; }
+.pv-creer.public .pv-voile { opacity: 1; }
+.pv-creer.public .pv-kj, .pv-creer.public:hover .pv-kj { color: #1c6b3c; }
+.pv-porte-etat { display: flex !important; align-items: center; gap: 6px; opacity: 1 !important; white-space: nowrap;
+    animation: pv-porte-in .3s var(--pv-courbe); }
+.pv-porte-etat svg { width: 13px; height: 13px; flex: none; }
+@keyframes pv-porte-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* Les deux sceaux, HORS de la face (qui coupe ce qui dépasse). */
+.pv-portes { position: absolute; z-index: 3; top: -22px; right: 14px; display: flex; gap: 10px; }
+.pv-sceau { position: relative; display: grid; justify-items: center; cursor: pointer;
+    transition: transform .22s var(--pv-ressort), filter .22s, opacity .22s; }
+.pv-sceau i { display: grid; place-items: center; width: 48px; height: 48px; border: 3px solid var(--pv-encre); border-radius: 50%;
+    box-shadow: 4px 4px 0 var(--pv-encre), 6px 8px 12px rgba(0, 0, 0, .5); }
+.pv-sceau svg { width: 21px; height: 21px; }
+.pv-sceau em { margin-top: -8px; padding: 1px 6px; border: 2px solid var(--pv-encre); font: 700 9px var(--pv-ui);
+    font-style: normal; letter-spacing: .16em; text-transform: uppercase; }
+.pv-sceau.prive i { background: radial-gradient(circle at 35% 30%, #3a332b, #141210); color: var(--pv-or); }
+.pv-sceau.prive em { background: var(--pv-or); color: var(--pv-encre); }
+.pv-sceau.public i { background: radial-gradient(circle at 35% 30%, #7af0a6, #2e9e5b); color: var(--pv-encre); }
+.pv-sceau.public em { background: var(--pv-encre); color: #7af0a6; }
+/* Le choisi : droit, plus grand, cerclé ; l'autre recule. */
+.pv-sceau:not(.on) { filter: grayscale(.85) brightness(.85); opacity: .75; }
+.pv-sceau.prive:not(.on) { transform: rotate(-12deg) scale(.82) translateY(6px); }
+.pv-sceau.public:not(.on) { transform: rotate(10deg) scale(.82) translateY(10px); }
+.pv-sceau.on { transform: scale(1.12) translateY(-4px); }
+.pv-sceau.on i { box-shadow: 0 0 0 4px var(--pv-papier), 0 0 0 7px var(--pv-encre), 5px 7px 0 3px var(--pv-encre), 8px 12px 16px rgba(0, 0, 0, .55); }
+.pv-sceau:not(.on):hover { filter: none; opacity: 1; transform: scale(.95); }
+.pv-sceau.on:hover { transform: scale(1.16) translateY(-6px); }
+.pv-sceau:active { transform: scale(.9); transition-duration: 50ms; }
+.pv-sceau:focus-visible { outline: none; }
+.pv-sceau:focus-visible i { outline: 3px solid var(--pv-or); outline-offset: 3px; }
+
+/* ── Trouver parties : le pavé d'encre ── */
+.pv-trouver .pv-face {
+    --c: #000; background: #151311; color: var(--pv-papier);
+    flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 6px; padding-bottom: 18px;
+}
+.pv-trouver .pv-face::after { background: radial-gradient(rgba(255, 255, 255, .07) 1.2px, transparent 1.4px) 0 0 / 7px 7px; opacity: 1; }
+.pv-trouver .pv-face::before { background: repeating-conic-gradient(from 0deg at 82% 50%, rgba(255, 201, 74, .12) 0 2deg, transparent 2deg 9deg); }
+.pv-trouver .pv-kj { font-size: 38px; color: var(--pv-or); margin: 2px 0 auto; }
+.pv-trouver .pv-txt b { font-size: 24px; line-height: 1; }
+.pv-trouver .pv-txt small { color: #cfc6b6; white-space: nowrap; }
+.pv-trouver .pv-fl { position: absolute; right: 18px; bottom: 18px; color: var(--pv-or); }
+.pv-pastille { display: inline-flex; align-items: center; gap: 6px; }
+.pv-pastille i { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, .25);
+    animation: pv-pouls 1.6s ease-in-out infinite; }
+.pv-pastille.vide i { background: #6b6458; box-shadow: none; animation: none; }
+@keyframes pv-pouls { 50% { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); } }
+
+/* ── L'écran des modes : la porte rappelée au-dessus de « Créer un salon » ── */
+/* Les deux sceaux de l'accueil, déménagés ici (20 déc. 2026) : mêmes
+   classes `.pv-sceau`, en vrais boutons — d'où la remise à zéro. */
+/* ⚠️ Elle remonte avec le reste du texte au changement de mode (`sm-monte`,
+   home.css), juste après les faits — sinon elle restait figée pendant que
+   tout le reste repoussait. */
+.sm-porte { display: flex; align-items: center; gap: 14px; margin: 6px 0 18px 4px;
+    animation: sm-monte 0.5s 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sm-porte .pv-sceau { padding: 0; border: 0; background: none; font: inherit; color: inherit;
+    transition: transform .22s var(--pv-ressort, cubic-bezier(.34,1.56,.64,1)), filter .2s, opacity .2s; }
+.sm-porte .pv-sceau i { width: 52px; height: 52px; }
+.sm-porte .pv-sceau svg { width: 22px; height: 22px; }
+.sm-porte .pv-sceau em { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; font-style: normal; }
+.sm-porte .pv-sceau.on { transform: scale(1.08); }
+.sm-porte .pv-sceau.prive:not(.on),
+.sm-porte .pv-sceau.public:not(.on) { transform: scale(.82); }
+.sm-porte .pv-sceau:not(.on):hover { transform: scale(.9); }
+.sm-porte .pv-sceau.on:hover { transform: scale(1.1); }
+.sm-porte .pv-sceau:active { transform: scale(.94); }
+
+/* ════════════════════════════════════════════════════════════════
+   🌐 LA PAGE « PARTIES PUBLIQUES »
+   ════════════════════════════════════════════════════════════════ */
+.pp {
+    --encre: #111; --papier: #f2ece0; --or: #ffc94a; --rouge: #c8102e;
+    --choc: 'Dela Gothic One', 'Arial Black', sans-serif; --ui: 'Rajdhani', 'Arial Narrow', sans-serif;
+    --courbe: cubic-bezier(.2, .9, .25, 1); --ressort: cubic-bezier(.34, 1.56, .64, 1);
+    /* ⚠️ PAS DE z-index : il ferait de la page un contexte d empilement, et
+       son voile (fixe, à −1) passerait alors PAR-DESSUS la barre du haut. */
+    position: relative; flex: 1 0 auto; width: 100%; max-width: 86rem; margin: 0 auto;
+    padding: 1.2rem 1rem 3rem; color: var(--papier);
+}
+.pp::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(90% 70% at 85% 100%, rgba(255, 201, 74, .08), transparent 60%), rgba(11, 10, 9, .94); }
+.pp-fond { position: fixed; z-index: -1; right: -2vw; bottom: -8vw; font: 400 38vw/1 var(--choc); color: transparent;
+    -webkit-text-stroke: 2px rgba(255, 201, 74, .1); pointer-events: none; user-select: none; }
+.pp-tete { display: flex; align-items: flex-end; gap: 1.6rem; margin-bottom: 1.6rem; }
+.pp-retour { flex: none; margin-bottom: .4rem; border: 3px solid var(--papier); background: transparent; color: var(--papier);
+    font: 700 .85rem var(--ui); letter-spacing: .16em; text-transform: uppercase; padding: .5rem .9rem; cursor: pointer;
+    transition: background .15s, color .15s; }
+.pp-retour:hover { background: var(--papier); color: var(--encre); }
+.pp-titre small { font: 700 .8rem var(--ui); letter-spacing: .16em; text-transform: uppercase; color: #cfc6b6; }
+.pp-titre h2 { margin: .3rem 0 0; font: 400 clamp(2.2rem, 4.2vw, 3.6rem)/1 var(--choc); text-transform: uppercase; color: var(--papier); text-shadow: 4px 4px 0 #000; }
+
+.pp-code { display: flex; max-width: 34rem; height: 4.6rem; margin-bottom: 1.6rem; background: var(--papier);
+    border: 3px solid var(--encre); box-shadow: 8px 8px 0 var(--or); }
+.pp-code.ko { animation: pv-secoue .36s cubic-bezier(.36, .07, .19, .97); }
+.pp-champ { position: relative; flex: 1; min-width: 0; display: flex; cursor: text; }
+.pp-champ span { position: absolute; left: 18px; top: 8px; font: 700 .72rem var(--ui); letter-spacing: .18em; text-transform: uppercase; color: #6b6458; pointer-events: none; }
+.pp-champ.ko span { color: var(--rouge); }
+.pp-champ input { width: 100%; min-width: 0; height: 100%; padding: 18px 18px 0; border: 0; outline: none; background: transparent;
+    color: var(--encre); font: 700 26px var(--ui); letter-spacing: .5em; text-transform: uppercase; }
+.pp-champ input::placeholder { color: rgba(0, 0, 0, .28); }
+.pp-rej { flex: none; padding: 0 30px; border: 0; border-left: 3px solid var(--encre); background: var(--encre); color: var(--papier);
+    font: 400 19px var(--choc); text-transform: uppercase; cursor: pointer; transition: background 90ms, color 90ms; }
+.pp-rej:hover { background: #ffd76a; color: var(--encre); }
+
+.pp-filtres { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.3rem; }
+.pp-filtres button { display: flex; align-items: center; gap: .45rem; padding: .42rem .8rem; border: 2px solid #3a342d; background: #17141a;
+    color: #cfc6b6; cursor: pointer; font: 700 .8rem var(--ui); letter-spacing: .12em; text-transform: uppercase;
+    transition: border-color .15s, background .15s, color .15s; }
+.pp-filtres i { font: 400 .85rem var(--choc); font-style: normal; color: var(--mc); }
+.pp-filtres button:hover { border-color: var(--mc, var(--or)); }
+.pp-filtres button.on { background: var(--papier); color: var(--encre); border-color: var(--papier); }
+.pp-filtres button.on i { color: var(--encre); }
+
+/* ── La carte : verticale, le personnage en haut coupé en biais ──
+   (variante « Carte » du banc). Le visage est cadré par object-view-box
+   à partir de --fx/--fy (VISAGES_MODES) ; sans le support (Safari,
+   Firefox), l'image retombe en cover classique. */
+.pp-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 24px; }
+.pp-carte {
+    /* Le bouton est poussé au pied (rangée 1fr) : une carte qui porte « Il manque… »
+       ne décale plus son Rejoindre par rapport à ses voisines. */
+    position: relative; display: grid; grid-template-rows: 12.5rem auto auto auto 1fr auto;
+    grid-template-areas: 'img' 'haut' 'hote' 'places' 'manque' 'entrer';
+    align-content: start; gap: .55rem; padding: 0 1rem 1rem 1.4rem; text-align: left; cursor: pointer;
+    color: var(--encre); background: transparent; border: 3px solid var(--encre); box-shadow: 6px 6px 0 #000; font: inherit;
+    transition: transform .14s var(--courbe), box-shadow .14s var(--courbe);
+    animation: pp-carte-in .32s var(--courbe) both; animation-delay: calc(var(--i, 0) * 45ms);
+}
+@keyframes pp-carte-in { from { opacity: 0; transform: translateY(18px) rotate(-1deg); } }
+.pp-carte::before { content: ""; position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: 8px; background: var(--mc); border-right: 3px solid var(--encre); }
+.pp-carte:hover { transform: translate(-4px, -4px); box-shadow: 10px 10px 0 var(--mc), 10px 10px 0 3px #000; }
+.pp-carte:focus-visible { outline: 3px solid var(--or); outline-offset: 4px; }
+.pp-clip { position: absolute; inset: 0; z-index: -2; overflow: hidden;
+    background: radial-gradient(circle at 82% 70%, color-mix(in srgb, var(--mc) 38%, transparent), transparent 58%),
+                radial-gradient(rgba(0, 0, 0, .12) 1.2px, transparent 1.4px) 0 0 / 7px 7px, var(--papier); }
+.pp-kj { position: absolute; right: -.6rem; bottom: -1.2rem; font: 400 8rem/1 var(--choc); color: transparent;
+    -webkit-text-stroke: 2px rgba(0, 0, 0, .1); transition: transform .3s var(--ressort); }
+.pp-carte:hover .pp-kj { transform: rotate(8deg) scale(1.08); }
+.pp-perso {
+    --z: var(--z-mode, 52%);
+    --l: clamp(0%, calc(var(--fx) - var(--z) / 2), calc(100% - var(--z)));
+    --t: clamp(0%, calc(var(--fy) - var(--z) * .32), calc(100% - var(--z)));
+    grid-area: img; position: relative; z-index: 0; display: block;
+    width: calc(100% + 2.4rem); height: 12.5rem; margin-left: -1.4rem; pointer-events: none;
+    object-fit: cover; object-position: 50% 14%;
+    object-view-box: inset(var(--t) calc(100% - var(--l) - var(--z)) calc(100% - var(--t) - var(--z)) var(--l));
+    clip-path: polygon(0 0, 100% 0, 100% 84%, 0 100%);
+    background: color-mix(in srgb, var(--mc) 40%, #16131a); transition: filter .2s;
+}
+@supports (object-view-box: inset(0)) { .pp-perso { object-position: 50% 50%; } }
+.pp-carte:hover .pp-perso { filter: brightness(1.08) saturate(1.1); }
+.pp-haut { grid-area: haut; margin-top: -1.6rem; position: relative; z-index: 2; }
+.pp-mode { display: block; font: 400 1.45rem/1 var(--choc); text-transform: uppercase;
+    text-shadow: 2px 2px 0 var(--papier), -2px 2px 0 var(--papier); }
+.pp-sous { display: inline-block; margin-top: .45rem; padding: .15rem .5rem; background: var(--encre); color: var(--papier);
+    font: 700 .7rem var(--ui); letter-spacing: .14em; text-transform: uppercase; }
+.pp-hote { grid-area: hote; display: flex; align-items: center; gap: .5rem; min-width: 0; font: 600 .85rem var(--ui); color: #4a443c; letter-spacing: .04em; }
+.pp-hote img { flex: none; width: 1.8rem; height: 1.8rem; object-fit: cover; border: 2px solid var(--encre); border-radius: 50%; background: #ddd; }
+.pp-hote b { color: var(--encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-places { grid-area: places; display: flex; align-items: center; gap: .8rem; }
+.pp-barre { flex: 1; height: 10px; border: 2px solid var(--encre); background: #e2d9c8; }
+.pp-barre span { display: block; height: 100%; background: var(--mc); border-right: 2px solid var(--encre); }
+.pp-places b { font: 700 1.15rem var(--ui); white-space: nowrap; }
+.pp-places small { font-size: .8rem; color: #6b6458; }
+.pp-manque { grid-area: manque; align-self: start; font: 700 .72rem var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--rouge); }
+.pp-entrer { grid-area: entrer; margin-top: .35rem; padding: .8rem 1rem; text-align: center; background: var(--encre); color: var(--papier);
+    font: 400 1.15rem var(--choc); text-transform: uppercase; box-shadow: 5px 5px 0 var(--mc); transition: background .14s, color .14s; }
+.pp-carte:hover .pp-entrer { background: #ffc94a; color: var(--encre); } /* or pour tous, plus la couleur du mode (Adem, 20 déc. 2026) */
+
+.pp-vide { grid-column: 1 / -1; display: grid; justify-items: center; text-align: center; gap: .6rem; padding: 3rem 1rem;
+    border: 3px dashed #3a342d; background: rgba(20, 18, 16, .8); }
+.pp-vide span { font: 400 5rem/1 var(--choc); color: transparent; -webkit-text-stroke: 2px rgba(255, 201, 74, .35); }
+.pp-vide b { font: 400 1.4rem var(--choc); text-transform: uppercase; }
+.pp-vide p { margin: 0; font: 600 .95rem var(--ui); color: #bdb5a6; max-width: 26rem; }
+.pp-vide button { display: flex; align-items: center; gap: .5rem; margin-top: .6rem; padding: .8rem 1.2rem; border: 3px solid var(--encre);
+    background: linear-gradient(160deg, #9af5bd, #36b56a); color: var(--encre); font: 400 1rem var(--choc); text-transform: uppercase;
+    cursor: pointer; box-shadow: 6px 6px 0 #000; transition: transform 90ms; }
+.pp-vide button:hover { transform: translate(-2px, -2px); }
+.pp-vide button svg { width: 18px; height: 18px; }
+.pp-vide.petit { padding: 1.6rem; }
+.pp-vide.petit b { font-size: 1.1rem; }
+
+/* ── Téléphone ── */
+@media (max-width: 768px) {
+    .pp { padding: .6rem 0 2rem; }
+    .pp-fond { font-size: 22rem; bottom: -3rem; }
+    .pp-tete { flex-direction: column; align-items: flex-start; gap: .7rem; margin-bottom: 1.1rem; }
+    .pp-titre h2 { font-size: 1.9rem; }
+    .pp-code { height: 3.9rem; box-shadow: 5px 5px 0 var(--or); }
+    .pp-champ input { font-size: 20px; }
+    .pp-rej { font-size: 14px; padding: 0 14px; }
+    .pp-filtres { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+    .pp-filtres button { flex: none; }
+    .pp-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .pp-carte { grid-template-rows: 9rem auto auto auto 1fr auto; padding: 0 .7rem .8rem 1.1rem; }
+    .pp-perso { height: 9rem; width: calc(100% + 1.8rem); margin-left: -1.1rem; }
+    .pp-mode { font-size: 1rem; }
+    .pp-entrer { font-size: .82rem; padding: .6rem .3rem; white-space: nowrap; }
+    .pp-hote { font-size: .78rem; }
+
+    /* L'accueil du fil : les sceaux sur Créer, Trouver en encre. */
+    .v2-home .smm-actes .smm-gros.creer { position: relative; overflow: visible; }
+    .v2-home .smm-actes .smm-gros.creer > u { display: none; }
+    .v2-home .smm-actes .smm-gros.creer.public {
+        --c: #1c6b3c;
+        background: radial-gradient(rgba(0, 0, 0, .12) 1.2px, transparent 1.4px) 0 0 / 7px 7px, linear-gradient(160deg, #9af5bd, #36b56a);
+    }
+    .v2-home .smm-actes .smm-gros.creer.public > i { color: #1c6b3c; }
+    /* Au-dessus du pavé, sans étiquette : à 390 px elles tombaient sur « Créer salon ». */
+    .v2-home .smm-actes { margin-top: 30px; }
+    .smm-gros .pv-portes { top: -30px; right: 12px; gap: 6px; }
+    .smm-gros .pv-sceau i { width: 42px; height: 42px; font-size: 0; }
+    .smm-gros .pv-sceau svg { width: 18px; height: 18px; }
+    .smm-gros .pv-sceau em { display: none; }
+    .smm-gros .pv-sceau.on { transform: scale(1.08) translateY(-2px); }
+    .v2-home .smm-actes .smm-gros.trouver {
+        --c: #000; color: var(--pv-papier);
+        background: #151311 radial-gradient(rgba(255, 255, 255, .07) 1.2px, transparent 1.4px) 0 0 / 7px 7px;
+    }
+    .v2-home .smm-actes .smm-gros.trouver > i { color: var(--pv-or); }
+    .v2-home .smm-actes .smm-gros.trouver b { font-size: 1.02rem; }
+    /* Le compte en pastille sur le coin : dans la ligne, il tronquait le libellé. */
+    .v2-home .smm-actes .smm-gros.trouver { position: relative; overflow: visible; }
+    .smm-pub { position: absolute; top: -9px; right: -9px; display: grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 .35rem; border: 2px solid #111;
+        border-radius: 1rem; background: #4ade80; color: #111; font: 700 .8rem var(--pv-ui); }
+}
+@media (max-width: 380px) {
+    .pp-grille { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pp-carte, .pv-porte-etat, .pv-pastille i { animation: none; }
+}
+
+/* ── Trouver parties : éteint sans salon, « en direct » avec (19 déc. 2026) ──
+   ⚠️ Éteint n'est PAS désactivé : la page porte le champ du code. */
+.pv-trouver.eteint .pv-face { background: #2a2724; color: #8d857a; }
+.pv-trouver.eteint .pv-face::after { opacity: .4; }
+.pv-trouver.eteint .pv-kj, .pv-trouver.eteint .pv-fl { color: #6b6458; }
+.pv-trouver.eteint .pv-txt small { color: #6b6458; }
+/* Désactivé : ni survol, ni enfoncement, ni lignes de vitesse. */
+.pv-trouver.eteint { cursor: not-allowed; }
+.pv-trouver.eteint .pv-face, .pv-trouver.eteint:hover .pv-face, .pv-trouver.eteint:active .pv-face { transform: none; }
+.pv-trouver.eteint:hover .pv-face::before { opacity: 0; }
+.pv-trouver.eteint:hover .pv-kj { color: #6b6458; text-shadow: none; transform: rotate(-8deg); }
+.pv-trouver.eteint:hover .pv-fl { transform: none; }
+
+.pv-direct {
+    position: absolute; z-index: 3; top: -15px; right: 12px; display: flex; align-items: baseline; gap: 6px;
+    padding: 5px 11px 4px 9px; background: #4ade80; color: var(--pv-encre); border: 3px solid var(--pv-encre);
+    box-shadow: 4px 4px 0 var(--pv-encre); transform: rotate(3deg);
+    font: 700 11px var(--pv-ui); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap;
+    animation: pv-direct-in .35s var(--pv-ressort);
+}
+.pv-direct b { font: 400 19px/1 var(--pv-choc); letter-spacing: 0; }
+.pv-direct i { align-self: center; width: 9px; height: 9px; border-radius: 50%; background: var(--pv-encre);
+    box-shadow: 0 0 0 0 rgba(17, 17, 17, .5); animation: pv-direct-pouls 1.4s ease-out infinite; }
+.pv-trouver:hover .pv-direct { transform: rotate(0) translateY(-3px); transition: transform .2s var(--pv-ressort); }
+@keyframes pv-direct-in { from { opacity: 0; transform: rotate(3deg) scale(.5); } }
+@keyframes pv-direct-pouls { 70% { box-shadow: 0 0 0 7px rgba(17, 17, 17, 0); } 100% { box-shadow: 0 0 0 0 rgba(17, 17, 17, 0); } }
+
+@media (max-width: 768px) {
+    .v2-home .smm-actes .smm-gros.trouver.eteint { background: #2a2724; color: #8d857a; cursor: not-allowed; }
+    .v2-home .smm-actes .smm-gros.trouver.eteint:active { transform: none; }
+    .v2-home .smm-actes .smm-gros.trouver.eteint > i { color: #6b6458; }
+    .smm-pub { display: flex !important; align-items: center; gap: 5px; top: -12px; right: 10px; height: auto; padding: 3px 8px;
+        border-radius: 0 !important; border-width: 2px; transform: rotate(3deg); font-size: .72rem !important;
+        letter-spacing: .12em; text-transform: uppercase; box-shadow: 3px 3px 0 #111; }
+    .smm-pub i { width: 7px; height: 7px; border-radius: 50%; background: #111; animation: pv-direct-pouls 1.4s ease-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .pv-direct, .pv-direct i, .smm-pub i { animation: none; } }
+
+/* ══ 🔒 SALONS PRIVÉS DANS « TROUVER PARTIES » (20 déc. 2026) ══════════
+   Un salon privé est listé, sans son code. La carte porte un sceau de
+   porte (cadenas rouge / globe vert) au coin du portrait ; cliquée, elle
+   s'assombrit et un champ de code paraît en son milieu. */
+.pp-porte { position: absolute; z-index: 3; top: .7rem; left: 1.3rem; display: flex; align-items: center; gap: .4rem;
+    padding: .22rem .6rem .22rem .25rem; border: 2px solid var(--encre); box-shadow: 3px 3px 0 var(--encre);
+    font: 700 .66rem var(--ui); letter-spacing: .16em; text-transform: uppercase; transform: rotate(-3deg); }
+.pp-porte i { display: grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; border: 2px solid var(--encre); }
+.pp-porte svg { width: .85rem; height: .85rem; }
+.pp-porte.pub { background: #4ade80; color: var(--encre); }
+.pp-porte.pub i { background: var(--papier); }
+.pp-porte.prive { background: var(--encre); color: var(--papier); }
+.pp-porte.prive i { background: var(--rouge); color: var(--papier); border-color: var(--papier); }
+.pp-carte:hover .pp-porte { transform: rotate(0) scale(1.05); transition: transform .2s var(--ressort); }
+.pp-carte.prive .pp-entrer { box-shadow: 5px 5px 0 var(--rouge); }
+.pp-carte.ouvert, .pp-carte.ouvert:hover { transform: none; box-shadow: 6px 6px 0 var(--rouge), 6px 6px 0 3px #000; cursor: default; }
+
+.pp-verrou { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: .55rem;
+    padding: 1rem; text-align: center; cursor: default; color: var(--papier);
+    background: radial-gradient(circle at 50% 42%, rgba(24, 19, 16, .95), rgba(8, 6, 5, .985) 72%); }
+/* plus de backdrop-filter (20 déc. 2026) : invisible sous un voile à 95 %, et son animation faisait ramer l ouverture */
+.pp-verrou > i { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%;
+    background: var(--rouge); border: 3px solid var(--papier); box-shadow: 4px 4px 0 #000; animation: pp-verrou-cad .22s var(--ressort) both; }
+.pp-verrou > i svg { width: 1.45rem; height: 1.45rem; }
+.pp-verrou b { font: 400 1.5rem/1 var(--choc); text-transform: uppercase; letter-spacing: .02em; }
+.pp-verrou small { min-height: 1.1em; font: 600 .78rem var(--ui); letter-spacing: .06em; color: #cfc6b6; }
+.pp-verrou small.ko { color: #ff8a8a; }
+.pp-verrou input { width: 9.6rem; max-width: 100%; padding: .45rem 0 .4rem; margin-top: .2rem; text-align: center; text-transform: uppercase;
+    font: 400 2rem/1 var(--choc); letter-spacing: .22em; text-indent: .22em; color: var(--encre);
+    background: var(--papier); border: 3px solid var(--encre); box-shadow: 5px 5px 0 var(--rouge); outline: none; }
+.pp-verrou input::placeholder { color: rgba(17, 17, 17, .22); }
+.pp-verrou input:focus { box-shadow: 5px 5px 0 var(--or); }
+.pp-verrou.ko input { animation: pp-verrou-ko .45s; box-shadow: 5px 5px 0 var(--rouge); }
+.pp-verrou-x { position: absolute; top: .5rem; right: .6rem; width: 2rem; height: 2rem; display: grid; place-items: center;
+    background: transparent; border: 2px solid rgba(242, 236, 224, .4); color: var(--papier); font: 400 1.4rem/1 var(--ui); cursor: pointer;
+    transition: background .12s, border-color .12s; }
+.pp-verrou-x:hover { background: var(--rouge); border-color: var(--papier); }
+.pp-verrou-enter-active { transition: opacity .1s linear; }
+.pp-verrou-leave-active { transition: opacity .1s ease-in; }
+.pp-verrou-enter-from, .pp-verrou-leave-to { opacity: 0; }
+.pp-verrou-enter-active b, .pp-verrou-enter-active small, .pp-verrou-enter-active input { animation: pp-verrou-monte .16s var(--courbe) both; }
+.pp-verrou-enter-active small { animation-delay: .02s; }
+.pp-verrou-enter-active input { animation-delay: .04s; }
+@keyframes pp-verrou-monte { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pp-verrou-cad { from { opacity: 0; transform: scale(.4) rotate(-25deg); } }
+@keyframes pp-verrou-ko { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+
+    border-radius: 50%; background: var(--pv-or, #ffc94a); color: var(--pv-encre, #111); border: 3px solid var(--pv-encre, #111);
+    box-shadow: 3px 3px 0 var(--pv-encre, #111); cursor: pointer; transition: transform .2s var(--pv-ressort, ease); }
+@media (max-width: 768px) {
+        box-shadow: 2px 2px 0 #111; border-width: 2px; }
+    .pp-porte { top: .5rem; left: 1.1rem; font-size: .58rem; padding-right: .45rem; }
+    .pp-verrou b { font-size: 1.2rem; }
+    .pp-verrou small { font-size: .68rem; }
+    .pp-verrou input { width: 7.4rem; font-size: 1.4rem; letter-spacing: .14em; text-indent: .14em; }
+    .pp-verrou > i { width: 2.5rem; height: 2.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .pp-verrou > i, .pp-verrou-enter-active * { animation: none !important; } }
+@media (max-width: 768px) { .pp-long { display: none; } }
+
+/* ══ 🃏 CARTES DE SALON, PLUS BASSES (20 déc. 2026) ═══════════════════
+   Plus de jauge : le nombre de joueurs est un sceau au coin haut-droit du
+   portrait (en face de Public / Privé). Le portrait perd deux rem. */
+.pp-carte { --img-h: 10.5rem; grid-template-rows: var(--img-h) auto auto 1fr auto; grid-template-areas: 'img' 'haut' 'hote' 'manque' 'entrer'; }
+.pp-perso { height: var(--img-h); }
+.pp-places { position: absolute; grid-area: auto; z-index: 3; top: .6rem; right: .7rem; display: flex; align-items: center; gap: .4rem;
+    padding: .25rem .65rem .25rem .55rem; background: var(--encre); color: var(--papier); border: 2px solid var(--papier);
+    box-shadow: 3px 3px 0 var(--mc), 3px 3px 0 2px var(--encre); transform: rotate(2deg); }
+.pp-places svg { width: 1.15rem; height: .95rem; color: var(--mc); }
+.pp-places b { font: 400 1.45rem/1 var(--choc); color: var(--papier); }
+.pp-places small { margin-left: -.15rem; font: 700 .8rem var(--ui); color: #8d857a; }
+.pp-carte:hover .pp-places { transform: rotate(0) scale(1.06); transition: transform .2s var(--ressort); }
+.pp-manque { margin-top: .1rem; }
+@media (max-width: 768px) {
+    .pp-carte { --img-h: 8rem; grid-template-rows: var(--img-h) auto auto 1fr auto; }
+    .pp-places { top: .45rem; right: .45rem; padding: .15rem .45rem; }
+    .pp-places b { font-size: 1.1rem; }
+    .pp-places svg { width: .95rem; }
+    .pp-porte { padding-right: .35rem; }
+    .pp-porte { font-size: 0; gap: 0; padding: .15rem; }
+}
+
+/* 🏷️ Les réglages du salon en étiquettes (20 déc. 2026) : la première
+   (le réglage qui compte le plus) en encre pleine, les suivantes au trait. */
+.pp-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .45rem; }
+.pp-tags .pp-sous { margin-top: 0; padding: .14rem .45rem; font-size: .64rem; letter-spacing: .1em; }
+.pp-tags .pp-sous + .pp-sous { background: transparent; color: var(--encre); box-shadow: inset 0 0 0 1.5px var(--encre); }
+@media (max-width: 768px) { .pp-tags .pp-sous { font-size: .56rem; padding: .1rem .32rem; letter-spacing: .06em; } }
+
+/* ── 📡 Le compteur « B » (banc /prototypes/salons-compteur, 20 déc. 2026) :
+   dans la ligne sous le titre, un point vert qui bat, le nombre, et rien
+   qui déborde du pavé. Le `:key` sur le nombre rejoue l'entrée à chaque
+   changement poussé par le serveur. */
+.pv-trouver .pv-txt small.pv-compte { display: flex; align-items: center; gap: 7px; color: #e9e2d4; animation: pv-porte-in .3s var(--pv-courbe) both; }
+.pv-compte i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #4ade80; color: rgba(74, 222, 128, .6);
+    animation: pv-compte-pouls 1.4s ease-out infinite; }
+.pv-compte b { font: 400 14px/1 var(--pv-choc); color: #4ade80; letter-spacing: 0; }
+@keyframes pv-compte-pouls { 0% { box-shadow: 0 0 0 0 currentColor; } 100% { box-shadow: 0 0 0 8px transparent; } }
+@media (max-width: 768px) {
+    /* Sur téléphone, le même point et le nombre, en ligne avant la flèche. */
+    .v2-home .smm-actes .smm-gros.trouver .smm-pub { position: static; display: flex !important; align-items: center; gap: 6px; margin-left: auto;
+        padding: 0; background: none; border: 0; box-shadow: none; transform: none; color: #4ade80; font: 400 1rem/1 var(--pv-choc); }
+    .v2-home .smm-actes .smm-gros.trouver .smm-pub i { width: 8px; height: 8px; background: #4ade80; color: rgba(74, 222, 128, .6); animation: pv-compte-pouls 1.4s ease-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .pv-compte i { animation: none; } }
+
+/* « 0 salons ouverts » plutôt que « Aucune pour l'instant » (Adem, 20 déc. 2026) :
+   la même ligne à zéro, le point éteint et immobile. */
+.pv-trouver .pv-txt small.pv-compte.vide { color: #6b6458; }
+.pv-compte.vide i { background: #6b6458; animation: none; }
+.pv-compte.vide b { color: #8d857a; }
+@media (max-width: 768px) {
+    .v2-home .smm-actes .smm-gros.trouver .smm-pub.vide { color: #8d857a; }
+    .v2-home .smm-actes .smm-gros.trouver .smm-pub.vide i { background: #6b6458; animation: none; }
+}
+
+
+
+/* 🔒 / 🌐 Le filtre de porte de « Salons ouverts » : un groupe soudé, poussé à droite
+   de la rangée des modes. Le choisi prend la couleur de sa porte. */
+.pp-portes-f { display: flex; flex: none; order: -1; margin-right: 1rem; } /* tout à gauche, avant les modes (20 déc. 2026) */
+.pp-filtres .pp-portes-f button { gap: .35rem; }
+.pp-filtres .pp-portes-f button + button { margin-left: -2px; }
+.pp-portes-f svg { width: .95rem; height: .95rem; }
+.pp-filtres .pp-portes-f button.pub.on { background: #4ade80; border-color: #4ade80; color: var(--encre); }
+.pp-filtres .pp-portes-f button.prive.on { background: var(--rouge); border-color: var(--rouge); color: var(--papier); }
+@media (max-width: 768px) { .pp-portes-f { margin-right: .5rem; } .pp-portes-f button { font-size: .7rem; } }
+
+/* ══ 🃏 NOM ET PORTE DE LA CARTE — retenus au banc /prototypes/salons-cartes
+   (Adem, 20 déc. 2026) : T2 + P7 sans texte.
+   · Le nom passe SOUS le biais : il débordait sur le portrait et s'y confondait.
+   · La porte est un cachet rond, à cheval sur la coupe, à droite ; la couleur
+     (vert globe / rouge cadenas) suffit, le texte est retiré. ══ */
+.pp-haut { margin-top: .1rem; }
+.pp-mode { text-shadow: none; }
+.pp-porte, .pp-carte:hover .pp-porte { top: calc(var(--img-h) - 2.6rem); left: auto; right: .7rem; padding: 0; gap: 0; border: 0;
+    background: none; box-shadow: none; font-size: 0; transform: rotate(-8deg); transition: transform .2s var(--ressort); }
+.pp-carte:hover .pp-porte { transform: rotate(0) scale(1.08); }
+.pp-porte i { width: 2.7rem; height: 2.7rem; border: 3px solid var(--encre); box-shadow: 3px 3px 0 var(--encre); }
+.pp-porte svg { width: 1.3rem; height: 1.3rem; }
+.pp-porte.pub, .pp-porte.prive { background: none; }
+.pp-porte.pub i { background: #4ade80; color: var(--encre); }
+.pp-porte.prive i { background: var(--rouge); color: var(--papier); border-color: var(--encre); }
+@media (max-width: 768px) {
+    .pp-porte, .pp-carte:hover .pp-porte { top: calc(var(--img-h) - 2.2rem); right: .45rem; padding: 0; }
+    .pp-porte i { width: 2.2rem; height: 2.2rem; }
+    .pp-porte svg { width: 1.05rem; height: 1.05rem; }
+}
+
+/* ══ « TROUVER PARTIES », LES MOTS DÉCALÉS (20 déc. 2026) ══════════════
+   Le kanji est retiré : « Trouver » plein, penché, et « parties » glissé
+   vers la droite, en contour d'or, posé sur une barre d'or qui part de
+   sous le premier mot. Au survol les deux mots s'écartent d'un cran. */
+.pv-trouver .pv-face { justify-content: flex-end; }
+.pv-trouver .pv-txt b.pv-decale { display: grid; justify-items: start; font-size: 26px; line-height: .92; }
+.pv-decale span { display: block; transition: transform .28s var(--pv-ressort); }
+.pv-decale span:first-child { color: var(--pv-papier); transform: skewX(-8deg); text-shadow: 3px 3px 0 #000; }
+.pv-decale span:last-child { position: relative; margin: 1px 0 0 1.15em; color: transparent; -webkit-text-stroke: 1.4px var(--pv-or);
+    transform: skewX(-8deg) rotate(-2deg); }
+.pv-decale span:last-child::before { content: ""; position: absolute; z-index: -1; left: -1.15em; right: -.2em; bottom: .14em; height: .3em;
+    background: color-mix(in srgb, var(--pv-or) 28%, transparent); transform: skewX(-20deg); transition: transform .28s var(--pv-ressort); transform-origin: left; }
+.pv-trouver:not(.eteint):hover .pv-decale span:first-child { transform: skewX(-8deg) translateX(-4px); }
+.pv-trouver:not(.eteint):hover .pv-decale span:last-child { transform: skewX(-8deg) rotate(-2deg) translateX(8px); color: var(--pv-or); }
+.pv-trouver:not(.eteint):hover .pv-decale span:last-child::before { transform: skewX(-20deg) scaleX(1.08); }
+.pv-trouver .pv-decale + small { margin-top: 10px; }
+/* Un poil plus d'air entre le titre et son sous-texte, sur les deux pavés (Adem, 20 déc. 2026). */
+.avec-portes .pv-creer .pv-txt small { margin-top: 10px; }
+/* Éteint : les mêmes mots, sans or ni ombre. */
+.pv-trouver.eteint .pv-decale span:first-child { color: #8d857a; text-shadow: 2px 2px 0 #000; }
+.pv-trouver.eteint .pv-decale span:last-child { -webkit-text-stroke-color: #6b6458; }
+.pv-trouver.eteint .pv-decale span:last-child::before { background: rgba(255, 255, 255, .06); }
+
+/* ══ « CRÉER SALON », L'ÉCHO (banc /prototypes/creer-salon, 20 déc. 2026) ══
+   Le miroir de « Trouver parties » sur l'or : « Créer » plein, « salon » glissé
+   à droite en contour d'encre sur une barre sombre ; au survol les mots
+   s'écartent et « salon » se remplit. Les règles communes de `.pv-decale`
+   (grille, décalage, barre) sont celles de Trouver ; ici, les couleurs. */
+.pv-creer .pv-txt b.pv-decale { display: grid; justify-items: start; font-size: 28px; line-height: .92; }
+.pv-creer .pv-decale span:first-child { color: var(--pv-encre); text-shadow: 3px 3px 0 rgba(255, 255, 255, .4); }
+.pv-creer .pv-decale span:last-child { -webkit-text-stroke: 1.5px var(--pv-encre); }
+.pv-creer .pv-decale span:last-child::before { background: rgba(0, 0, 0, .16); }
+.pv-creer:hover .pv-decale span:first-child { transform: skewX(-8deg) translateX(-4px); }
+.pv-creer:hover .pv-decale span:last-child { transform: skewX(-8deg) rotate(-2deg) translateX(8px); color: var(--pv-encre); }
+.pv-creer:hover .pv-decale span:last-child::before { transform: skewX(-20deg) scaleX(1.08); }
+.avec-portes .pv-creer .pv-decale + small { margin-top: 10px; }
+
+/* ══ L'ÉCHO SUR LES AUTRES PAVÉS (20 déc. 2026) ══════════════════════
+   Créer et Trouver ont leurs mots décalés ; Classement, Rangs, Boutique et la
+   vedette n'ont qu'un mot. Le même geste s'y fait avec le mot LUI-MÊME : penché
+   comme les autres, une copie en contour d'encre glisse en bas à droite derrière
+   lui, sur la même barre sombre. Au survol l'écho s'écarte d'un cran. */
+.pv-echo { position: relative; display: inline-block !important; isolation: isolate; transform: skewX(-8deg); transition: transform .28s var(--pv-ressort); }
+.pv-echo::after { content: attr(data-t); position: absolute; left: 0; top: 0; z-index: -1; white-space: nowrap; pointer-events: none;
+    color: transparent; -webkit-text-stroke: 1.2px currentColor; opacity: .38; transform: translate(5px, 4px); transition: transform .28s var(--pv-ressort), opacity .2s; }
+.pv-echo::before { content: ""; position: absolute; z-index: -2; left: .5em; right: -.45em; bottom: .02em; height: .3em;
+    background: rgba(0, 0, 0, .12); transform: skewX(-20deg); transform-origin: left; transition: transform .28s var(--pv-ressort); }
+.pv-carte:hover .pv-echo { transform: skewX(-8deg) translateX(-3px); }
+.pv-carte:hover .pv-echo::after { transform: translate(10px, 6px); opacity: .6; }
+.pv-carte:hover .pv-echo::before { transform: skewX(-20deg) scaleX(1.1); }
+.pv-bout.inactif .pv-echo::after, .pv-bout.inactif .pv-echo::before { display: none; }
+
+/* Titres un cran plus grands (Adem, 20 déc. 2026 : « un peu trop petits » avec
+   l'écho), et un écho plus lisible. Bureau seulement : le téléphone a ses tailles. */
+@media (min-width: 769px) {
+    .pv-creer .pv-txt b.pv-decale { font-size: 32px; }
+    .pv-trouver .pv-txt b.pv-decale { font-size: 30px; }
+    .pv-txt b.pv-echo { font-size: 23px; }
+    .pv-vedette b.pv-echo { font-size: 40px; }
+}
+.pv-echo::after { opacity: .5; transform: translate(6px, 5px); -webkit-text-stroke-width: 1.4px; }
+.pv-carte:hover .pv-echo::after { transform: translate(11px, 8px); opacity: .7; }
+
+/* ══ 位 段 店 比 — LE KANJI EN FILIGRANE (20 déc. 2026) ══════════════════
+   Piste B du banc /prototypes/kanji-paves. Le petit kanji penché en coin
+   gênait (Adem) : il sort du flux et passe DERRIÈRE le texte, géant et pâle,
+   coupé par le bord droit. Tailles en rem : le 2K grandit avec la racine.
+   ⚠️ Sur la vedette il va dans le coin HAUT-GAUCHE (là où était le petit) :
+   la droite y porte l'illustration du mode. */
+.pv-grille .pv-kj { position: absolute; z-index: -1; right: -.1em; top: 50%; margin: 0;
+    font-size: 7.6rem; color: var(--c); opacity: .15; text-shadow: none; pointer-events: none;
+    transform: translateY(-50%) rotate(-8deg); transition: transform .3s var(--pv-ressort), opacity .2s; }
+.pv-grille .pv-bout .pv-kj { font-size: 7rem; }
+.pv-grille .pv-carte:hover .pv-kj { color: var(--c); text-shadow: none; opacity: .26; transform: translateY(-50%) rotate(0) scale(1.06); }
+.pv-grille .pv-vedette .pv-kj { right: auto; left: -.06em; top: -.18em; font-size: 10.5rem; transform: rotate(-8deg); }
+.pv-grille .pv-vedette:hover .pv-kj { transform: rotate(0) scale(1.06); }
+.pv-grille .pv-txt { position: relative; z-index: 1; }
+.pv-grille .pv-clas .pv-face, .pv-grille .pv-rang .pv-face { justify-content: flex-end; }
+
+/* 🖥️ 2K : les titres des pavés étaient en PIXELS (bloc min-width 769px), donc
+   restés à leur taille de 1080p pendant que tout le reste — en rem — grandissait
+   avec la racine (Adem, 20 déc. 2026). Mêmes valeurs, écrites en rem : identiques
+   en 1080p (racine 16 px), +31 % en 2560. */
+@media (min-width: 2000px) {
+    .pv-creer .pv-txt b.pv-decale { font-size: 2rem; }
+    .pv-trouver .pv-txt b.pv-decale { font-size: 1.875rem; }
+    .pv-txt b.pv-echo { font-size: 1.44rem; }
+    .pv-vedette b.pv-echo { font-size: 2.5rem; }
+    .pv-txt small.pv-compte { font-size: .74rem; }
+    .pv-compte b { font-size: .9rem; }
+    .pv-trouver .pv-decale + small, .avec-portes .pv-creer .pv-decale + small { margin-top: .65rem; }
+}
+
+/* 🚫 La carte d'un salon dont on vient d'être exclu (15 s) : grisée, incliquable,
+   sans message (Adem, 20 déc. 2026). `pointer-events` coupe aussi le survol. */
+.pp-carte.exclu { filter: grayscale(1) brightness(.55); pointer-events: none; cursor: default; animation: none; }
+
+/* 創 探 Sur téléphone aussi, les kanji des deux pavés passent en FILIGRANE, comme au
+   bureau (Adem, 20 déc. 2026) : géants, pâles, derrière le texte, coupés par le bord
+   droit. `overflow: hidden` ne rogne pas l'ombre en tranche (box-shadow), seulement
+   le contenu. Le compte de Trouver est dans la ligne depuis le 19 déc. : plus rien ne
+   déborde. */
+.v2-home .smm-actes .smm-gros.creer,
+.v2-home .smm-actes .smm-gros.trouver { position: relative; overflow: hidden; isolation: isolate; }
+.v2-home .smm-actes .smm-gros > i {
+    position: absolute; z-index: -1; right: -.08em; top: 50%; margin: 0;
+    font-size: 5.4rem; opacity: .2; pointer-events: none;
+    transform: translateY(-50%) rotate(-8deg);
+}
+.v2-home .smm-actes .smm-gros.trouver > i { opacity: .16; }
+.v2-home .smm-actes .smm-gros > b,
+.v2-home .smm-actes .smm-gros > small,
+.v2-home .smm-actes .smm-gros > u { position: relative; z-index: 1; }

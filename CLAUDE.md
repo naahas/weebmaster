@@ -542,6 +542,71 @@ teinte 353°, saturation 0,64). « Créer » prend le cramoisi, « Rejoindre » 
 trente centimètres, deux aplats clairs pleine largeur devenaient la seule chose lisible de la
 page, devant le pseudo qui en est le sujet.
 
+## 🌐 Salons publics et « Trouver parties » (19 déc. 2026)
+
+Porté du banc `/prototypes/salons-publics` (piste M, cartes « Carte »). Le code et « Rejoindre » ont
+**quitté l'accueil** : la première rangée porte « Créer salon » et « Trouver parties ».
+· **Deux sceaux** (cadenas Privé, globe Public, `.pv-sceau`) choisissent la porte. Ils débordaient du pavé
+  Créer de l'accueil ; depuis le 20 déc. 2026 ils vivent **sur l'écran des modes seulement**, au-dessus de
+  « Créer un salon » (`.sm-porte`), et le pavé Créer est redevenu « Choisis ton mode ». La porte vit dans
+  `porteSalon` (`localStorage` `sm-porte`) et part dans `toggle-game` (`public`). ⚠️ **Public par défaut** côté
+  client (seul `'prive'` est lu) ; le serveur garde `public: false` dans `etatNeuf` pour qui ne l'envoie pas.
+  Les sceaux n'ont **ni texte à côté ni rotation** (seule l'échelle dit lequel est pris), et vivent DANS
+  `.sm-panneau` (keyé sur le mode) : ils rejouent `sm-monte` avec le reste à chaque changement de mode.
+· Les cartes de salon n'ont **plus de jauge** : le nombre de joueurs est un sceau au coin haut-droit du
+  portrait (`.pp-places`), et le bouton dit toujours « Rejoindre », privé ou non.
+· « Trouver parties » n'a plus de kanji : son titre est en **mots décalés** (`.pv-decale` — « Trouver » plein,
+  « parties » glissé à droite en contour d'or sur une barre ; ils s'écartent au survol). Première rangée à 1,4fr.
+  « Créer salon » a suivi (« L'écho », banc `/prototypes/creer-salon`) : même `.pv-decale`, en ENCRE sur l'or
+  (« salon » en contour noir sur une barre sombre), plus de kanji 創. Sous-texte à 10 px des deux titres.
+  Les autres pavés (Classement, Rangs, Boutique, la vedette) n'ont qu'un mot : ils portent **`.pv-echo`**
+  (`data-t` = le mot) — le mot penché et sa copie en contour qui glisse derrière, sur la même barre. Titres agrandis
+  au bureau (32/30 px en haut, 23 px, 40 px pour la vedette). ⚠️ En px : un bloc 2K en fin de `home-accueil.css` les redit
+  en rem, sinon elles ne grandissent pas avec la racine.
+· Dans le lobby de l'hôte, **plus de réglage « Salon »** : la porte se change à gauche de « Fermer le salon »,
+  par un interrupteur à deux icônes (`.v2-room-porte`, globe | cadenas, `choisirPublicSalon`). Un curseur vert ou
+  rouge glisse sous le côté choisi, qui seul affiche son mot. ⚠️ La géométrie du curseur suppose que le côté NON
+  choisi n'est qu'une icône (1,9 rem) : y remettre du texte la casse.
+· La page « Salons ouverts » filtre aussi par porte
+  (`ppPorte`, Tous / Publics / Privés, tout à gauche, avant les modes — `order: -1`). Sur la carte, retenu au banc `/prototypes/salons-cartes`
+  (T2 + P7 sans texte) : le nom du mode **sous** le biais du portrait (il débordait et s'y confondait), et la porte
+  en **cachet rond sans texte** à cheval sur la coupe, à droite (vert globe / rouge cadenas). Couche en fin de
+  `home-accueil.css`.
+· Le compteur est la piste **B** du banc `/prototypes/salons-compteur` : point vert qui pulse + nombre dans
+  la ligne du pavé (`.pv-compte`) — à zéro, « 0 salons ouverts » éteint (`.vide`), plus de « Aucune pour l'instant » ; sur téléphone, point et nombre seuls (`.smm-pub`).
+· **Serveur** : `public` dans `etatNeuf` (faux par défaut) et `reglagesDuSalon`, `/admin/set-public` (interrupteur
+  « Public » du salon de l'hôte), et **`GET /api/salons-publics`** : ni salon en partie, ni salon plein, ni salon
+  dont l'hôte est parti. Il n'envoie que le code, le mode, les réglages en étiquettes (`tagsSalon`, ordre de priorité choisi
+  par Adem le 20 déc. 2026 ; la série de BombAnime part en identifiant, le client la nomme), le pseudo et l'avatar
+  de l'hôte, le compte — jamais de jeton ni de playerId. Être listé ne donne aucun droit : on entre par `join-lobby`.
+· **La page** est un `homeScreen` (`'parties'`), ouverte avec la coupe. Le champ du code y porte `ref="codeHub"`
+  (sur téléphone aussi). Une carte pose le code et appelle `joinRoom`. Le visage est cadré par `object-view-box`
+  depuis `VISAGES_MODES` (tête d'app.js ; Dive et Codanime y sont à vue de nez).
+· 📡 **La liste est POUSSÉE par le serveur, pas sondée** (20 déc. 2026). Le client entre dans le groupe
+  socket `suivi-salons` (`suivre-salons` vrai/faux, `suivrePublics`) sur l'accueil et la page des salons, jamais
+  en salon. Toutes les 1,5 s le serveur refait `listeSalonsOuverts()` et n'émet `salons-ouverts` au groupe
+  **que si le JSON a changé** — rien ne part quand rien ne bouge, et rien n'est calculé sans abonné.
+  Un sondage à 3 s aurait coûté vingt requêtes par minute et par visiteur. ⚠️ `io.to(groupe)`, jamais `io.emit`.
+  ⚠️ L'abonnement ne se note qu'une socket CONNECTÉE (sinon il se croyait envoyé) ; `connect` le refait.
+· **Les kanji des pavés (位 段 店 比) sont en FILIGRANE** (20 déc. 2026, piste B du banc `/prototypes/kanji-paves`) :
+  géants, pâles, derrière le texte, coupés par le bord droit — sur la vedette, dans le coin haut-gauche (la droite porte
+  l'illustration). Couche en fin de `home-accueil.css`, tailles en rem.
+· Cartes de salon : le bouton Rejoindre passe à l'**or `#ffc94a` au survol, quel que soit le mode** (Adem). Un troisième
+  chiffre de `VISAGES_MODES` resserre le cadrage d'un mode (`--z-mode`, 52 % par défaut ; le Classique est à 40).
+  Le champ du code fait 34 rem au plus.
+· Sur téléphone, « Rejoindre salon » est devenu « Trouver parties » ; les sceaux y sont sans étiquette.
+· 🔒 **Les salons PRIVÉS sont listés aussi** (20 déc. 2026), et comptent dans « x salons ouverts ».
+  ⚠️ **Leur code ne part jamais** : `code: null`, `prive: true`, et la carte est désignée par `id`
+  (`g.idAnnonce`, tiré une fois par salon). Cliquée, elle s'assombrit et montre un champ (`.pp-verrou`,
+  `ppOuvert`, `saisirCodePrive`) : le code tapé part par `joinRoom`, la porte reste celle du serveur.
+  ⚠️ La carte est une **`div role="button"`**, plus un `<button>` : un `<input>` dans un bouton n'est pas du HTML.
+  Sceau de porte `.pp-porte` (voir plus haut). La page s'appelle « Salons ouverts ».
+· Le bouton ↻ d'actualisation a été **retiré** avec la poussée.
+· 🧪 **Alt + Maj + S** ajoute (ou retire) 21 salons FACTICES, pour juger la page pleine : purement visuel, chez soi
+  seul (`basculerSalonsFactices`, recollés à chaque poussée par `recevoirSalons`). Les rejoindre répond « code invalide ».
+  ⚠️ Le pavé éteint n'est donc **plus `disabled`** — un bouton désactivé avale les clics de ses enfants :
+  il porte `aria-disabled`, et `ouvrirParties` refuse à vide. Les sons sautent aussi `.eteint`.
+
 ## 🌙 Le salon — à la couleur du mode (7 déc. 2026)
 
 **Côté joueur**, la carte « Salon rejoint » est l'**affiche de nuit** retenue au banc
@@ -2748,6 +2813,14 @@ dernier bloc de `npm run test:codanime-salon`. Les deux le **disent** au lieu d'
 et le second **se saute** plutôt que de retomber sur une vieille partie codanime de la base,
 ce qui aurait fait un faux vert. C'est `/admin/site/stats` qui porte le drapeau
 (`ecritLHistorique`), toujours vrai en ligne.
+
+`EXCLUSION_MS` (15 000) : un joueur exclu par l hote est refuse par `join-lobby` pendant ce delai, sur son
+`playerId` (`gameState.exclus`) — recharger `/XXXX` ou retaper le code n y change rien. Choisi court par Adem
+(20 dec. 2026) : il couvre l erreur de clic sans liste a gerer. Seul un nouveau playerId (navigation privee) passe.
+Cote client, RIEN NE S AFFICHE : `kicked` porte `exclusion { code, id, ms }`, et la carte du salon reste grisee et
+incliquable (`exclusion`, `poserExclusion`, `localStorage` `sm-exclu`, survit au rechargement) ; le lien `/XXXX` recharge
+ne tente meme pas d entrer. `joinRoom` ne lance qu UNE tentative a la fois (`_joinEnVol`), et toute erreur recue depuis
+l envoi (`_dernierRefus`) annule l entree : le spam de clics faisait sinon jouer « Salon rejoint ».
 
 `GRACE_LOBBY_MS` (60 000) est le sursis d un joueur qui se deconnecte DU SALON — jamais
 en cours de partie, ou il est conserve quoi qu il arrive. Il valait cinq secondes, ce qui ne

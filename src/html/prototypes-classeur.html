@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc · Classeur de cartes</title>
+<link rel="icon" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@600;800&family=Noto+Serif+JP:wght@700;900&family=Orbitron:wght@600;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/proto-cartes.css">
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   BANC — LE CLASSEUR DE LA COLLECTION
+   Trois pistes sur la même collection (8 sets × 18 cartes) :
+   A le classeur à pochettes, B les sets et leur progression,
+   C la vitrine. Les cartes sont celles de /prototypes/cartes.
+   ═══════════════════════════════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--w:15.5rem;--com:#a3a9b3;--rare:#4fa3ff;--epi:#c06bff;--leg:#ffc845}
+html{background:#07060a;color:#eee;font-family:Inter,system-ui,sans-serif}
+body{min-height:100vh;background:radial-gradient(60rem 40rem at 50% -20%,#2a1a4a55,transparent 60%),#07060a;overflow-x:hidden}
+button{font:600 .85rem Inter;background:#16131d;color:#eee;border:1px solid #3a3346;border-radius:.5rem;padding:.55rem .8rem;cursor:pointer}
+button:hover{filter:brightness(1.15)}
+
+header{max-width:84rem;margin:auto;padding:1.8rem 2rem .8rem;display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:end;justify-content:space-between}
+h1{font-family:'Bebas Neue';font-size:3rem;letter-spacing:.04em;line-height:.9}
+h1 small{display:block;font:600 .8rem Inter;letter-spacing:.25em;color:#c9a55a;text-transform:uppercase;margin-bottom:.4rem}
+.onglets{display:flex;gap:.3rem;background:#120f18;border:1px solid #2a2433;border-radius:.7rem;padding:.3rem}
+.onglets button{border:0;background:none;color:#8d8799;padding:.55rem 1rem}
+.onglets button b{color:#c9a55a;margin-right:.35rem}
+.onglets button.on{background:#231d2c;color:#fff;box-shadow:inset 0 0 0 1px #3a3346}
+.total{font:600 .75rem Inter;letter-spacing:.12em;text-transform:uppercase;color:#8d8799;text-align:right}
+.total b{display:block;font:400 2rem 'Bebas Neue';letter-spacing:.04em;color:#fff}
+.total b i{font-style:normal;color:#c9a55a}
+.vue{display:none;max-width:84rem;margin:auto;padding:1rem 2rem 4rem}
+.vue.on{display:block}
+.note{font-size:.8rem;color:#8d8799;margin-bottom:1.2rem;max-width:60ch;line-height:1.5}
+
+/* Rareté : une couleur, un nom */
+.r-com{--r:var(--com)}.r-rare{--r:var(--rare)}.r-epi{--r:var(--epi)}.r-leg{--r:var(--leg)}
+.pastille{display:inline-flex;align-items:center;gap:.35rem;font:800 .6rem Inter;letter-spacing:.16em;text-transform:uppercase;color:var(--r)}
+.pastille::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--r);box-shadow:0 0 .5rem var(--r)}
+
+/* Une carte réduite dans une case : zoom, pas une seconde écriture des styles */
+@property --ombre{syntax:'<number>';inherits:true;initial-value:0}
+.mini{position:relative;aspect-ratio:63/88;width:100%}
+.mini .carte{position:absolute;left:0;top:0;zoom:var(--z,.42)}
+.mini.vide{border-radius:.5rem;overflow:hidden;background:#0d0c12;box-shadow:inset 0 0 0 1px #ffffff12;display:grid;place-items:center;cursor:pointer}
+.mini.vide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;filter:grayscale(1) blur(5px) brightness(.28);transform:scale(1.15)}
+.mini.vide span{position:relative;font:400 2rem 'Bebas Neue';color:#ffffff30}
+.mini.vide small{position:absolute;bottom:.35rem;left:0;right:0;text-align:center;font:700 .55rem Inter;letter-spacing:.12em;color:#ffffff40}
+
+/* ═══ A · LE CLASSEUR ═════════════════════════════════════════ */
+.etabli{display:flex;justify-content:center;padding:1rem 0 2rem}
+.livre{--pw:23rem;position:relative;width:calc(var(--pw) * 2 + 3.4rem);padding:1.4rem 1.7rem;border-radius:1.1rem;perspective:2600px;
+  background:#2b1a10 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .06 0 0 0 0 .03 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
+  box-shadow:0 3rem 5rem -1.5rem #000,inset 0 0 0 1px #ffffff10,inset 0 0 4rem #0008}
+.livre::before{content:"";position:absolute;inset:.55rem;border:1.5px dashed #c9a55a44;border-radius:.8rem;pointer-events:none}
+.plan{position:relative;display:flex;gap:0;height:calc(var(--pw) * 1.42)}
+.page{position:relative;width:var(--pw);height:100%;background:#141218;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.7rem;
+  box-shadow:inset 0 0 0 1px #ffffff0c}
+.page.g{border-radius:.5rem 0 0 .5rem;background:linear-gradient(90deg,#141218 85%,#0a090d)}
+.page.d{border-radius:0 .5rem .5rem 0;background:linear-gradient(270deg,#141218 85%,#0a090d)}
+.page .tete{display:flex;align-items:center;gap:.7rem;height:2.2rem}
+.page .tete .kj{font:900 1.7rem 'Noto Serif JP';color:var(--sc);text-shadow:0 0 1rem var(--sc)}
+.page .tete h3{font:400 1.45rem 'Bebas Neue';letter-spacing:.05em;line-height:1}
+.page .tete h3 small{display:block;font:700 .55rem Inter;letter-spacing:.2em;color:#8d8799}
+.page .tete .prog{margin-left:auto;text-align:right;font:400 1.1rem 'Bebas Neue';color:#fff}
+.page .tete .prog i{display:block;width:5rem;height:.25rem;background:#ffffff14;border-radius:1rem;margin-top:.2rem;overflow:hidden}
+.page .tete .prog i::after{content:"";display:block;height:100%;width:var(--p);background:var(--sc)}
+.page .tete .pied{margin-left:auto;font:700 .55rem Inter;letter-spacing:.2em;color:#ffffff40;text-transform:uppercase}
+.poches{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:.55rem}
+.poche{position:relative;border-radius:.45rem;background:#0b0a0e;display:grid;place-items:center;padding:.22rem;box-shadow:inset 0 .1rem .3rem #000a}
+.poche .mini{width:100%;--z:.42}
+/* la pochette plastique : un voile qui brille, la lèvre du haut */
+.poche::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;
+  background:linear-gradient(118deg,transparent 30%,#ffffff12 42%,#ffffff05 50%,transparent 58%),linear-gradient(#ffffff1a,#ffffff1a) 0 14%/100% 1px no-repeat;
+  box-shadow:inset 0 0 0 1px #ffffff1c}
+.poche:hover .carte{filter:brightness(1.08)}
+.poche .mini:not(.vide){cursor:zoom-in}
+/* les anneaux, au milieu */
+.anneaux{position:absolute;left:50%;top:0;bottom:0;width:3.4rem;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;justify-content:space-around;align-items:center;pointer-events:none}
+.anneaux i{width:3.2rem;height:1.05rem;border-radius:1rem;background:linear-gradient(180deg,#f4f4f8,#9599a8 45%,#5b5f6e 55%,#d9dbe3);box-shadow:0 .25rem .4rem #000a,inset 0 0 0 1px #0004}
+.dos-livre{position:absolute;left:50%;top:0;bottom:0;width:3.4rem;transform:translateX(-50%);background:linear-gradient(90deg,#00000066,#0000 30%,#0000 70%,#00000066);pointer-events:none;z-index:1}
+.plan .gouttiere{width:3.4rem;flex:none}
+/* les onglets d'index, qui dépassent à droite */
+.index{position:absolute;right:-2.1rem;top:2rem;display:flex;flex-direction:column;gap:.3rem;z-index:0}
+.index button{width:2.6rem;height:2.4rem;padding:0 .3rem 0 0;border:0;border-radius:0 .5rem .5rem 0;background:var(--sc);color:#0b0a0e;font:900 .95rem 'Noto Serif JP';text-align:right;filter:brightness(.7) saturate(.8);box-shadow:inset .6rem 0 .6rem -.3rem #0008;transition:transform .2s,filter .2s}
+.index button.on,.index button:hover{transform:translateX(.35rem);filter:none}
+.commandes{display:flex;justify-content:center;align-items:center;gap:1rem;margin-top:1.2rem;color:#8d8799;font-size:.8rem}
+.commandes b{color:#fff;font:400 1.2rem 'Bebas Neue';letter-spacing:.06em;min-width:7rem;text-align:center}
+/* la feuille qui tourne */
+.feuille{position:absolute;top:0;height:100%;width:var(--pw);transform-style:preserve-3d;z-index:20}
+.feuille .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.feuille .face .page{width:100%}
+.feuille .face.verso{transform:rotateY(180deg)}
+.feuille .face::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0000,#0007);opacity:var(--ombre,0);border-radius:inherit}
+.feuille .carte .c-foil,.feuille .carte .c-glare{display:none}
+
+/* ═══ B · LES SETS ════════════════════════════════════════════ */
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.8rem,1fr));gap:.7rem;margin-bottom:1.6rem}
+.set{position:relative;display:flex;align-items:center;gap:.7rem;padding:.7rem;border-radius:.8rem;background:#120f18;border:1px solid #2a2433;cursor:pointer;text-align:left;overflow:hidden}
+.set.on{border-color:var(--sc);box-shadow:0 0 1.5rem -.4rem var(--sc)}
+.set.fini::after{content:"完";position:absolute;right:-.2rem;bottom:-.9rem;font:900 3.4rem 'Noto Serif JP';color:var(--sc);opacity:.13}
+.anneau{--p:0;flex:none;width:3rem;height:3rem;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--sc) calc(var(--p) * 1%),#ffffff12 0)}
+.anneau span{width:2.4rem;height:2.4rem;border-radius:50%;background:#120f18;display:grid;place-items:center;font:900 1rem 'Noto Serif JP';color:var(--sc)}
+.set b{display:block;font:400 1.05rem 'Bebas Neue';letter-spacing:.04em;line-height:1.05}
+.set small{font:600 .65rem Inter;color:#8d8799}
+.detail{display:grid;grid-template-columns:16rem 1fr;gap:2rem;align-items:start}
+.fiche{position:sticky;top:1rem;padding:1.4rem;border-radius:1rem;background:linear-gradient(160deg,color-mix(in srgb,var(--sc) 22%,#120f18),#120f18 60%);border:1px solid #2a2433;overflow:hidden}
+.fiche .kj{position:absolute;right:-1rem;top:-1.5rem;font:900 9rem 'Noto Serif JP';color:var(--sc);opacity:.12}
+.fiche h2{position:relative;font:400 2.3rem 'Bebas Neue';letter-spacing:.04em;line-height:1}
+.fiche .grand{font:400 3.2rem 'Bebas Neue';margin-top:.8rem;line-height:1}
+.fiche .grand i{font-style:normal;color:#8d8799;font-size:1.6rem}
+.fiche .barre{height:.4rem;border-radius:1rem;background:#ffffff12;margin:.6rem 0 1.1rem;overflow:hidden}
+.fiche .barre i{display:block;height:100%;width:var(--p);background:linear-gradient(90deg,var(--sc),#fff);box-shadow:0 0 1rem var(--sc)}
+.fiche ul{list-style:none;display:grid;gap:.45rem}
+.fiche li{display:flex;justify-content:space-between;font:600 .8rem Inter;color:#cfc9da}
+.fiche .recompense{margin-top:1.2rem;padding:.8rem;border-radius:.6rem;border:1px dashed #c9a55a66;font-size:.75rem;color:#c9a55a;line-height:1.45}
+.fiche .recompense b{display:block;color:#fff;font:400 1.1rem 'Bebas Neue';letter-spacing:.05em}
+.filtres{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1rem}
+.filtres button{border-radius:2rem;padding:.4rem .8rem;font-size:.75rem}
+.filtres button.on{background:#fff;color:#0b0a0e;border-color:#fff}
+.filtres button i{font-style:normal;opacity:.55;margin-left:.3rem}
+.cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.2rem,1fr));gap:1rem .8rem}
+.case{display:flex;flex-direction:column;gap:.35rem;animation:entre .35s backwards}
+.case .mini{--z:.53}
+.case .mini:not(.vide){cursor:zoom-in}
+.case .pastille{justify-content:center}
+@keyframes entre{from{opacity:0;transform:translateY(.6rem)}}
+
+/* ═══ C · LA VITRINE ══════════════════════════════════════════ */
+.scene3d{position:relative;height:34rem;perspective:1500px;overflow:hidden;border-radius:1.2rem;
+  background:radial-gradient(28rem 22rem at 50% 42%,color-mix(in srgb,var(--r,#c9a55a) 30%,transparent),transparent 70%),
+  linear-gradient(#0b0a10 72%,#15121b 72.2%,#07060a);transition:background .5s}
+.scene3d::after{content:"";position:absolute;left:0;right:0;top:72%;height:28%;background:radial-gradient(40rem 8rem at 50% 0,#ffffff0c,transparent 70%);pointer-events:none}
+.rail{position:absolute;left:50%;top:6%;transform-style:preserve-3d}
+.vit{position:absolute;left:0;top:0;transform-origin:50% 50%;transition:transform .55s cubic-bezier(.2,.8,.2,1),filter .55s,opacity .55s;cursor:pointer;
+  -webkit-box-reflect:below .6rem linear-gradient(transparent 72%,#fff3)}
+.vit .carte{margin-left:calc(var(--w) / -2)}
+.legende{text-align:center;margin-top:1.2rem;min-height:4.5rem}
+.legende h3{font:400 2.4rem 'Bebas Neue';letter-spacing:.05em;line-height:1;margin-top:.4rem}
+.legende p{font:600 .75rem Inter;color:#8d8799;letter-spacing:.12em;text-transform:uppercase;margin-top:.3rem}
+.fleches{position:absolute;top:40%;left:1rem;right:1rem;display:flex;justify-content:space-between;pointer-events:none;z-index:50}
+.fleches button{pointer-events:auto;width:3rem;height:3rem;border-radius:50%;font-size:1.2rem;background:#0008;backdrop-filter:blur(6px)}
+
+/* ═══ Le gros plan ═══════════════════════════════════════════ */
+.zoom{position:fixed;inset:0;z-index:200;background:#000c;backdrop-filter:blur(8px);display:none;place-items:center;align-content:center;gap:1.2rem}
+.zoom.on{display:grid;animation:fond .25s}
+.zoom .carte{--w:19rem}
+.zoom .infos{text-align:center}
+.zoom .infos h3{font:400 2rem 'Bebas Neue';letter-spacing:.05em}
+.zoom .infos p{font:600 .7rem Inter;letter-spacing:.14em;color:#8d8799;text-transform:uppercase;margin-top:.2rem}
+.zoom .porte{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.6) translateY(2rem);opacity:0}}
+@keyframes fond{from{opacity:0}}
+.zoom .manque{width:19rem;aspect-ratio:63/88;border-radius:.9rem;position:relative;overflow:hidden;display:grid;place-items:center;box-shadow:inset 0 0 0 1px #ffffff22}
+.zoom .manque img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) blur(10px) brightness(.3);transform:scale(1.2)}
+.zoom .manque span{position:relative;font:400 6rem 'Bebas Neue';color:#ffffff30}
+
+@media (max-width:820px){
+  header{padding:1.2rem 1rem .5rem}h1{font-size:2.3rem}.vue{padding:1rem 1rem 3rem}
+  .livre{--pw:min(19rem,calc(100vw - 4.5rem));width:calc(var(--pw) + 2.4rem);padding:1rem 1.2rem}
+  .livre .page.g,.livre .gouttiere,.livre .anneaux,.dos-livre{display:none}
+  .livre .page.d{border-radius:.5rem}
+  .index{display:none}
+  .detail{grid-template-columns:1fr}.fiche{position:relative}
+  .cases{grid-template-columns:repeat(3,1fr);gap:.8rem .5rem}
+  .scene3d{height:27rem}.vit .carte{--w:12rem}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><small>Banc · collection</small>Le classeur</h1>
+  <nav class="onglets" id="onglets">
+    <button data-v="a" class="on"><b>A</b>Classeur</button>
+    <button data-v="b"><b>B</b>Sets</button>
+    <button data-v="c"><b>C</b>Vitrine</button>
+  </nav>
+  <div class="total" id="total"></div>
+</header>
+
+<!-- A · LE CLASSEUR -->
+<section class="vue on" id="v-a">
+  <p class="note">Un vrai classeur : un set par double page, neuf pochettes par page. Les cartes manquantes sont floutées dans leur pochette. Flèches du clavier, clic sur les côtés ou glisser du doigt pour tourner ; les onglets à droite sautent d'un set à l'autre.</p>
+  <div class="etabli">
+    <div class="livre" id="livre">
+      <div class="dos-livre"></div>
+      <div class="plan" id="plan"></div>
+      <div class="anneaux"><i></i><i></i><i></i><i></i></div>
+      <div class="index" id="index"></div>
+    </div>
+  </div>
+  <div class="commandes"><button id="prec">←</button><b id="ou"></b><button id="suiv">→</button></div>
+</section>
+
+<!-- B · LES SETS -->
+<section class="vue" id="v-b">
+  <p class="note">Façon encyclopédie : chaque set montre sa progression en anneau, la fiche à gauche dit ce qu'il manque par rareté et ce que la complétion débloquerait.</p>
+  <div class="sets" id="sets"></div>
+  <div class="detail">
+    <aside class="fiche" id="fiche"></aside>
+    <div><div class="filtres" id="filtres"></div><div class="cases" id="cases"></div></div>
+  </div>
+</section>
+
+<!-- C · LA VITRINE -->
+<section class="vue" id="v-c">
+  <p class="note">Les plus belles d'abord : un carrousel de tout ce qu'on possède, trié par rareté, posé sur un sol qui reflète. Molette, flèches ou clic sur une carte de côté.</p>
+  <div class="filtres" id="vfiltres"></div>
+  <div class="scene3d" id="scene3d">
+    <div class="rail" id="rail"></div>
+    <div class="fleches"><button id="vprec">‹</button><button id="vsuiv">›</button></div>
+  </div>
+  <div class="legende" id="legende"></div>
+</section>
+
+<div class="zoom" id="zoom"></div>
+
+<script src="/proto-cartes.js"></script>
+<script>
+// ═══ La collection : 8 sets de 18 portraits du Rush ═══
+const SETS = [{"nom":"One Piece","kanji":"海","c":"#ff5a4e","titre":"Roi des pirates","cartes":[["luffy","Luffy"],["zoro","Zoro"],["sanji","Sanji"],["nami","Nami"],["robin","Robin"],["ace","Ace"],["shanks","Shanks"],["mihawk","Mihawk"],["law","Law"],["kaido","Kaido"],["doflamingo","Doflamingo"],["boa_hancock","Boa Hancock"],["chopper","Chopper"],["sabo","Sabo"],["baggy","Baggy"],["vivi","Vivi"],["teach","Teach"],["newgate","Newgate"]]},{"nom":"Naruto","kanji":"忍","c":"#ff9a2e","titre":"Hokage","cartes":[["naruto","Naruto"],["sasuke","Sasuke"],["sakura","Sakura"],["kakashi","Kakashi"],["itachi","Itachi"],["madara","Madara"],["hashirama","Hashirama"],["minato","Minato"],["kisame","Kisame"],["kushina","Kushina"],["hinata","Hinata"],["gaara","Gaara"],["jiraiya","Jiraiya"],["orochimaru","Orochimaru"],["rock_lee","Rock Lee"],["obito","Obito"],["tsunade","Tsunade"],["boruto","Boruto"]]},{"nom":"Dragon Ball","kanji":"龍","c":"#ffd23f","titre":"Saiyan","cartes":[["goku","Goku"],["vegeta","Vegeta"],["gohan","Gohan"],["frieza","Freezer"],["cell","Cell"],["buu","Buu"],["piccolo","Piccolo"],["trunks","Trunks"],["krillin","Krilin"],["broly","Broly"],["C-18","C-18"],["Goten","Goten"],["whis","Whis"],["ginyu","Ginyu"],["bulma","Bulma"],["yamcha","Yamcha"],["pan","Pan"],["nappa","Nappa"]]},{"nom":"Bleach","kanji":"死","c":"#9fb4ff","titre":"Capitaine du Gotei","cartes":[["ichigo","Ichigo"],["rukia","Rukia"],["aizen","Aizen"],["byakuya","Byakuya"],["toshiro","Toshiro"],["grimmjow","Grimmjow"],["ulquiorra","Ulquiorra"],["renji","Renji"],["zaraki","Zaraki"],["urahara","Urahara"],["Gin","Gin"],["orihime","Orihime"],["halibel","Halibel"],["unohana","Unohana"],["hirako","Hirako"],["kyoraku2","Kyoraku"],["ishida","Ishida"],["stark","Stark"]]},{"nom":"Hunter × Hunter","kanji":"狩","c":"#5fe08a","titre":"Hunter","cartes":[["gon","Gon"],["killua","Killua"],["kurapika","Kurapika"],["hisoka","Hisoka"],["meruem","Meruem"],["netero","Netero"],["leorio","Leorio"],["chrollo","Chrollo"],["feitan","Feitan"],["illumi","Illumi"],["nobunaga","Nobunaga"],["ging","Ging"],["zushi","Zushi"],["silva","Silva"],["komugi","Komugi"],["biscuit","Biscuit"],["machi","Machi"],["kite","Kite"]]},{"nom":"Attack on Titan","kanji":"巨","c":"#c9a27a","titre":"Bataillon d'exploration","cartes":[["eren","Eren"],["mikasa","Mikasa"],["armin","Armin"],["levi","Levi"],["erwin","Erwin"],["reiner","Reiner"],["annie","Annie"],["jean","Jean"],["sasha","Sasha"],["ymir","Ymir"],["krista","Krista"],["hange","Hange"],["zeke","Zeke"],["pieck","Pieck"],["falco","Falco"],["bertolt","Bertolt"],["connie","Connie"],["pixis","Pixis"]]},{"nom":"Demon Slayer","kanji":"鬼","c":"#ff6fa8","titre":"Pilier","cartes":[["tanjiro","Tanjiro"],["nezuko","Nezuko"],["zenitsu","Zenitsu"],["inosuke","Inosuke"],["rengoku","Rengoku"],["muzan","Muzan"],["akaza","Akaza"],["giyu","Giyu"],["shinobu","Shinobu"],["tokito","Tokito"],["gyomei","Gyomei"],["sanemi","Sanemi"],["doma","Doma"],["obanai","Obanai"],["mitsuri","Mitsuri"],["gyutaro","Gyutaro"],["tengen","Tengen"],["daki","Daki"]]},{"nom":"Jujutsu Kaisen","kanji":"呪","c":"#8a7dff","titre":"Exorciste de classe S","cartes":[["gojo","Gojo"],["itadori","Itadori"],["sukuna","Sukuna"],["megumi","Megumi"],["nobara","Nobara"],["todo","Todo"],["nanami","Nanami"],["toji","Toji"],["mahito","Mahito"],["choso","Choso"],["yuta","Yuta"],["geto","Geto"],["toge","Toge"],["jogo","Jogo"],["maki","Maki"],["yuki","Yuki"],["kirara","Kirara"],["naoya","Naoya"]]}];
+
+// Rareté : quatre paliers, chacun porté par deux styles du banc des cartes.
+const PALIERS = [
+  { k: 'leg', nom: 'Légendaire', styles: ['or', 'sang'], poids: 8 },
+  { k: 'epi', nom: 'Épique', styles: ['prisme', 'cosmos'], poids: 17 },
+  { k: 'rare', nom: 'Rare', styles: ['cristal', 'neon'], poids: 30 },
+  { k: 'com', nom: 'Commune', styles: ['washi', 'encre'], poids: 45 },
+];
+const PAL = Object.fromEntries(PALIERS.map((p) => [p.k, p]));
+// Un hasard grainé : la même collection à chaque chargement.
+let graine = 20261218;
+const alea = () => { graine |= 0; graine = graine + 0x6D2B79F5 | 0; let t = Math.imul(graine ^ graine >>> 15, 1 | graine); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const TOTAL = SETS.reduce((n, s) => n + s.cartes.length, 0);
+let num = 0;
+const CARTES = [];
+SETS.forEach((s, si) => {
+  s.taux = [.95, .8, .62, .55, .45, .7, .35, .5][si % 8];  // un set presque fini, d'autres à peine entamés
+  s.liste = s.cartes.map(([img, nom]) => {
+    let x = alea() * 100, pal = PALIERS[3];
+    for (const p of PALIERS) { if (x < p.poids) { pal = p; break; } x -= p.poids; }
+    const c = { si, set: s, img, nom, n: ++num, pal: pal.k, style: pal.styles[alea() < .5 ? 0 : 1], a: alea() < s.taux };
+    CARTES.push(c);
+    return c;
+  });
+});
+const possedees = (l) => l.filter((c) => c.a).length;
+const pct = (l) => Math.round(possedees(l) / l.length * 100);
+const carteDe = (c) => carteHTML(c.style, [c.img, c.nom, c.set.nom, c.set.kanji], c.n, c.pal === 'leg', TOTAL);
+const miniHTML = (c) => c.a
+  ? `<div class="mini" data-n="${c.n}">${carteDe(c)}</div>`
+  : `<div class="mini vide" data-n="${c.n}"><img src="/rushpic/${c.img}.webp" alt=""><span>?</span><small>№ ${String(c.n).padStart(3, '0')}</small></div>`;
+// La carte garde sa taille d'origine (15,5 rem) et se réduit par zoom à la largeur de sa case.
+const caler = (racine) => racine.querySelectorAll('.mini, .vit').forEach((m) => {
+  const c = m.querySelector('.carte'); if (!c || !m.offsetWidth || m.classList.contains('vit')) return;
+  m.style.setProperty('--z', (m.offsetWidth / (15.5 * parseFloat(getComputedStyle(document.documentElement).fontSize))).toFixed(4));
+});
+const vivifier = (racine) => { caler(racine); racine.querySelectorAll('.mini .carte').forEach((el) => animer(el, { repos: false, clic: false })); ajuster(racine); };
+
+$('#total').innerHTML = `Collection<b>${possedees(CARTES)} <i>/ ${TOTAL}</i></b>`;
+
+// ═══ Onglets ═══
+$('#onglets').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#onglets button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.vue').forEach((v) => v.classList.toggle('on', v.id === 'v-' + b.dataset.v));
+  if (b.dataset.v === 'b') rendreSets();
+  if (b.dataset.v === 'c') vitrine();
+  location.hash = b.dataset.v;
+});
+
+// ═══ Le gros plan, commun aux trois pistes ═══
+document.addEventListener('click', (e) => {
+  const m = e.target.closest('.mini, .vit.centre'); if (!m || e.target.closest('.zoom')) return;
+  const c = CARTES[+m.dataset.n - 1];
+  const z = $('#zoom');
+  z.innerHTML = `<div class="porte">${c.a ? carteDe(c) : `<div class="manque"><img src="/rushpic/${c.img}.webp" alt=""><span>?</span></div>`}</div>
+    <div class="infos"><span class="pastille r-${c.pal}">${c.a ? PAL[c.pal].nom : 'Pas encore obtenue'}</span><h3>${c.a ? esc(c.nom) : '???'}</h3><p>${esc(c.set.nom)} · № ${String(c.n).padStart(3, '0')}/${TOTAL}</p></div>`;
+  z.classList.add('on');
+  z.querySelectorAll('.carte').forEach((el) => animer(el)); ajuster(z);
+});
+$('#zoom').addEventListener('click', (e) => { if (!e.target.closest('.carte')) $('#zoom').classList.remove('on'); });
+
+// ═══ A · LE CLASSEUR ═══
+// Les pages en file : deux par set. Au bureau on voit une double page
+// (set entier), au téléphone une seule page.
+const PAGES = SETS.flatMap((s) => [{ s, m: 0 }, { s, m: 1 }]);
+const seul = () => matchMedia('(max-width:820px)').matches;
+let pg = 0;   // indice de la page de gauche (bureau) ou de la page affichée (téléphone)
+function pageHTML(i, cote) {
+  const P = PAGES[i];
+  if (!P) return `<div class="page ${cote}"></div>`;
+  const l = P.s.liste.slice(P.m * 9, P.m * 9 + 9);
+  const tete = P.m === 0
+    ? `<span class="kj">${P.s.kanji}</span><h3>${esc(P.s.nom)}<small>SET ${String(SETS.indexOf(P.s) + 1).padStart(2, '0')}</small></h3><span class="prog">${possedees(P.s.liste)} / ${P.s.liste.length}<i style="--p:${pct(P.s.liste)}%"></i></span>`
+    : `<span class="kj">${P.s.kanji}</span><h3>${esc(P.s.nom)}<small>suite</small></h3><span class="pied">page ${i + 1}</span>`;
+  return `<div class="page ${cote}" style="--sc:${P.s.c}"><div class="tete">${tete}</div><div class="poches">${l.map((c) => `<div class="poche">${miniHTML(c)}</div>`).join('')}</div></div>`;
+}
+function poser() {
+  const plan = $('#plan');
+  plan.innerHTML = seul() ? pageHTML(pg, 'd') : pageHTML(pg, 'g') + '<div class="gouttiere"></div>' + pageHTML(pg + 1, 'd');
+  vivifier(plan);
+  const s = PAGES[pg].s;
+  $('#ou').textContent = seul() ? `Page ${pg + 1} / ${PAGES.length}` : `${s.nom}`;
+  document.querySelectorAll('#index button').forEach((b, i) => b.classList.toggle('on', SETS[i] === s));
+}
+$('#index').innerHTML = SETS.map((s, i) => `<button style="--sc:${s.c}" title="${esc(s.nom)}" data-i="${i}">${s.kanji}</button>`).join('');
+$('#index').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { const cible = +b.dataset.i * 2; tourner(Math.sign(cible - pg), cible); } });
+
+let enCours = false;
+function tourner(dir, cible) {
+  const pas = seul() ? 1 : 2;
+  if (!dir || enCours) return;
+  const suite = cible ?? pg + dir * pas;
+  if (suite < 0 || suite > PAGES.length - (seul() ? 1 : 2)) return;
+  enCours = true;
+  const plan = $('#plan');
+  const f = document.createElement('div');
+  f.className = 'feuille';
+  const pw = getComputedStyle($('#livre')).getPropertyValue('--pw');
+  let de, a, recto, verso;
+  if (seul()) {
+    // une page : elle se soulève par la gauche et découvre la suivante
+    f.style.left = '0'; f.style.transformOrigin = dir > 0 ? 'left center' : 'left center';
+    recto = pageHTML(dir > 0 ? pg : suite, 'd'); verso = '<div class="page d"></div>';
+    if (dir > 0) { de = 0; a = -180; plan.innerHTML = pageHTML(suite, 'd'); } else { de = -180; a = 0; }
+  } else if (dir > 0) {
+    f.style.left = `calc(${pw} + 3.4rem)`; f.style.transformOrigin = '-1.7rem center';
+    recto = pageHTML(pg + 1, 'd'); verso = pageHTML(suite, 'g'); de = 0; a = -180;
+    plan.lastElementChild.outerHTML = pageHTML(suite + 1, 'd');
+  } else {
+    f.style.left = '0'; f.style.transformOrigin = `calc(100% + 1.7rem) center`;
+    recto = pageHTML(pg, 'g'); verso = pageHTML(suite + 1, 'd'); de = 0; a = 180;
+    plan.firstElementChild.outerHTML = pageHTML(suite, 'g');
+  }
+  f.innerHTML = `<div class="face">${recto}</div><div class="face verso">${verso}</div>`;
+  plan.appendChild(f);
+  vivifier(plan); ajuster(f);
+  const anim = f.animate([{ transform: `rotateY(${de}deg)` }, { transform: `rotateY(${a}deg)` }], { duration: 850, easing: 'cubic-bezier(.45,.05,.3,1)' });
+  f.querySelectorAll('.face').forEach((x) => x.animate([{ '--ombre': 0 }, { '--ombre': 1, offset: .5 }, { '--ombre': 0 }], { duration: 850 }));
+  // ?figer : la feuille s'arrête à mi-course, pour régler le tour au calme.
+  if (/figer/.test(location.search)) { f.getAnimations({ subtree: true }).forEach((x) => { x.pause(); x.currentTime = 360; }); return; }
+  anim.finished.then(() => { pg = suite; poser(); enCours = false; });
+}
+$('#prec').onclick = () => tourner(-1);
+$('#suiv').onclick = () => tourner(1);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') $('#zoom').classList.remove('on');
+  if ($('#zoom').classList.contains('on')) return;
+  const v = document.querySelector('.vue.on').id;
+  if (v === 'v-a' && e.key === 'ArrowRight') tourner(1);
+  if (v === 'v-a' && e.key === 'ArrowLeft') tourner(-1);
+  if (v === 'v-c' && e.key === 'ArrowRight') vaA(vi + 1);
+  if (v === 'v-c' && e.key === 'ArrowLeft') vaA(vi - 1);
+});
+let x0 = null;
+$('#livre').addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+$('#livre').addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 50) tourner(e.clientX < x0 ? 1 : -1); x0 = null; });
+let etaitSeul = seul();
+addEventListener('resize', () => { caler(document); if (seul() !== etaitSeul) { etaitSeul = seul(); if (!seul()) pg -= pg % 2; poser(); } });
+
+// ═══ B · LES SETS ═══
+let setB = 0, filtre = 'tout';
+function rendreSets() {
+  $('#sets').innerHTML = SETS.map((s, i) => `<button class="set${i === setB ? ' on' : ''}${pct(s.liste) === 100 ? ' fini' : ''}" style="--sc:${s.c}" data-i="${i}">
+    <span class="anneau" style="--p:${pct(s.liste)}"><span>${s.kanji}</span></span><span><b>${esc(s.nom)}</b><small>${possedees(s.liste)} / ${s.liste.length} · ${pct(s.liste)} %</small></span></button>`).join('');
+  const s = SETS[setB], l = s.liste;
+  const par = (k) => l.filter((c) => c.pal === k);
+  $('#fiche').style.setProperty('--sc', s.c);
+  $('#fiche').innerHTML = `<span class="kj">${s.kanji}</span><h2>${esc(s.nom)}</h2>
+    <div class="grand">${possedees(l)}<i> / ${l.length}</i></div><div class="barre"><i style="--p:${pct(l)}%"></i></div>
+    <ul>${PALIERS.map((p) => `<li><span class="pastille r-${p.k}">${p.nom}</span><span>${possedees(par(p.k))} / ${par(p.k).length}</span></li>`).join('')}</ul>
+    <div class="recompense"><b>Set complet</b>Débloque le titre « ${esc(s.titre)} » et le dos de carte ${s.kanji}.</div>`;
+  const F = [['tout', 'Toutes', l.length], ...PALIERS.map((p) => [p.k, p.nom, par(p.k).length]), ['manque', 'Manquantes', l.length - possedees(l)]];
+  $('#filtres').innerHTML = F.map(([k, n, c]) => `<button class="${k === filtre ? 'on' : ''}" data-f="${k}">${n}<i>${c}</i></button>`).join('');
+  const vis = l.filter((c) => filtre === 'tout' || (filtre === 'manque' ? !c.a : c.pal === filtre));
+  $('#cases').innerHTML = vis.map((c, i) => `<div class="case" style="animation-delay:${i * 25}ms">${miniHTML(c)}<span class="pastille r-${c.pal}">${c.a ? PAL[c.pal].nom : '—'}</span></div>`).join('');
+  vivifier($('#cases'));
+}
+$('#sets').addEventListener('click', (e) => { const b = e.target.closest('.set'); if (b) { setB = +b.dataset.i; filtre = 'tout'; rendreSets(); } });
+$('#filtres').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { filtre = b.dataset.f; rendreSets(); } });
+
+// ═══ C · LA VITRINE ═══
+let vi = 0, vfiltre = 'tout';
+const ORDRE = { leg: 0, epi: 1, rare: 2, com: 3 };
+const vliste = () => CARTES.filter((c) => c.a && (vfiltre === 'tout' || c.pal === vfiltre)).sort((a, b) => ORDRE[a.pal] - ORDRE[b.pal] || a.n - b.n);
+function vitrine() {
+  const tout = CARTES.filter((c) => c.a);
+  $('#vfiltres').innerHTML = [['tout', 'Toutes', tout.length], ...PALIERS.map((p) => [p.k, p.nom, tout.filter((c) => c.pal === p.k).length])]
+    .map(([k, n, c]) => `<button class="${k === vfiltre ? 'on' : ''}" data-f="${k}">${n}<i>${c}</i></button>`).join('');
+  const l = vliste();
+  $('#rail').innerHTML = l.map((c, i) => `<div class="vit" data-n="${c.n}" data-i="${i}">${carteDe(c)}</div>`).join('');
+  $('#rail').querySelectorAll('.carte').forEach((el) => animer(el, { clic: false }));
+  ajuster($('#rail'));
+  vaA(Math.min(vi, l.length - 1));
+}
+function vaA(i) {
+  const els = [...$('#rail').children];
+  if (!els.length) return;
+  vi = Math.max(0, Math.min(els.length - 1, i));
+  const etroit = seul();
+  const ecart = etroit ? 6.5 : 10, prof = etroit ? 5 : 7;
+  els.forEach((el, j) => {
+    const d = j - vi, ad = Math.abs(d);
+    el.classList.toggle('centre', d === 0);
+    el.style.display = ad > 6 ? 'none' : '';
+    el.style.zIndex = 100 - ad;
+    el.style.transform = d === 0
+      ? `translateZ(4rem) scale(1.05)`
+      : `translateX(${Math.sign(d) * (ecart + (ad - 1) * ecart * .45)}rem) translateZ(${-ad * prof}rem) rotateY(${-Math.sign(d) * 48}deg)`;
+    el.style.filter = d === 0 ? '' : `brightness(${Math.max(.25, .75 - ad * .1)})`;
+  });
+  const c = CARTES[+els[vi].dataset.n - 1];
+  $('#scene3d').style.setProperty('--r', `var(--${c.pal === 'com' ? 'com' : c.pal})`);
+  $('#legende').innerHTML = `<span class="pastille r-${c.pal}">${PAL[c.pal].nom}</span><h3>${esc(c.nom)}</h3><p>${esc(c.set.nom)} · № ${String(c.n).padStart(3, '0')}/${TOTAL} · ${vi + 1} sur ${els.length}</p>`;
+}
+$('#rail').addEventListener('click', (e) => { const v = e.target.closest('.vit'); if (v && !v.classList.contains('centre')) { e.stopPropagation(); vaA(+v.dataset.i); } }, true);
+$('#vprec').onclick = () => vaA(vi - 1);
+$('#vsuiv').onclick = () => vaA(vi + 1);
+$('#vfiltres').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { vfiltre = b.dataset.f; vi = 0; vitrine(); } });
+let vx0 = null;
+$('#scene3d').addEventListener('pointerdown', (e) => { vx0 = e.clientX; });
+$('#scene3d').addEventListener('pointerup', (e) => { if (vx0 !== null && Math.abs(e.clientX - vx0) > 40) vaA(vi + (e.clientX < vx0 ? 1 : -1)); vx0 = null; });
+let roue = 0;
+$('#scene3d').addEventListener('wheel', (e) => { e.preventDefault(); const t = Date.now(); if (t - roue < 160) return; roue = t; vaA(vi + Math.sign(e.deltaY || e.deltaX)); }, { passive: false });
+
+// ═══ Départ ═══
+poser();
+rendreSets();
+if (/figer/.test(location.search)) setTimeout(() => tourner(/arriere/.test(location.search) ? -1 : 1, /arriere/.test(location.search) ? 0 : undefined), 300);
+const h = location.hash.slice(1);
+if (['b', 'c'].includes(h)) document.querySelector(`#onglets [data-v="${h}"]`).click();
+</script>
+</body>
+</html>

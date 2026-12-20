@@ -399,7 +399,7 @@
                          eux — il n'est pas une destination, il ne le mérite pas.
                          ⚠️ Il ne paraît QUE sur l'écran des modes : ailleurs il
                          n'y a nulle part où remonter. -->
-                    <button class="v2-nav-lien v2-nav-retour" v-if="homeScreen === 'modes'"
+                    <button class="v2-nav-lien v2-nav-retour" v-if="homeScreen === 'modes' || homeScreen === 'parties'"
                             @click="retourAccueil">
                         <i aria-hidden="true">◂</i> Retour
                     </button>
@@ -1332,6 +1332,122 @@
                      qu on refuse de prendre sur ce projet. -->
                 <div class="v2-profil-voile" v-if="profilOuvert" @click="fermerProfil"></div>
 
+                <!-- ════════════════════════════════════════════════════════
+                     🌐 LA PAGE « PARTIES PUBLIQUES » (19 déc. 2026)
+                     ════════════════════════════════════════════════════════
+                     Ouverte par « Trouver parties », avec la coupe du site
+                     (`allerEcran`). Le code d'un ami en tête — c'est ici que
+                     vit désormais la saisie qui était sur l'accueil —, puis
+                     les salons publics en attente, en cartes (variante
+                     « Carte » du banc /prototypes/salons-publics).
+                     ⚠️ La liste se relit toutes les 4 s tant que la page est
+                     ouverte (`suivrePublics`), et plus jamais ensuite.
+                     ⚠️ Une carte ne fait que poser le code et appeler
+                     `joinRoom` : la porte reste celle du serveur. -->
+                <section class="pp" v-if="homeScreen === 'parties'">
+                    <div class="pp-fond" aria-hidden="true">探</div>
+                    <header class="pp-tete">
+                        <!-- Le retour est dans la barre du haut, comme sur l'écran des modes. -->
+                        <div class="pp-titre">
+                            <small><span class="pv-pastille" :class="{ vide: !salonsPublics.length }"><i></i>{{ resumePublics }}</span></small>
+                            <h2>Salons ouverts</h2>
+                        </div>
+                    </header>
+
+                    <div class="pp-code" :class="{ ko: joinShake && !ppOuvert }">
+                        <label class="pp-champ" :class="{ ko: joinError && !ppOuvert }"
+                               @click="$refs.codeHub && $refs.codeHub.focus()">
+                            <span>{{ (!ppOuvert && joinError) || "Tu as le code d'un ami ?" }}</span>
+                            <input ref="codeHub" :value="joinCode" @input="saisirCode($event.target.value)"
+                                   @keyup.enter="joinRoom()" maxlength="4" autocomplete="off" spellcheck="false"
+                                   autocapitalize="characters" autocorrect="off" placeholder="XXXX"
+                                   aria-label="Code du salon">
+                        </label>
+                        <button class="pp-rej" @click="joinRoom()">Rejoindre</button>
+                    </div>
+
+                    <div class="pp-filtres" v-if="salonsPublics.length">
+                        <button :class="{ on: ppFiltre === 'tous' }" @click="ppFiltre = 'tous'">Tous</button>
+                        <button v-for="m in ppModes" :key="m.id" :class="{ on: ppFiltre === m.id }"
+                                :style="{ '--mc': m.coul }" @click="ppFiltre = m.id">
+                            <i aria-hidden="true">{{ m.kj }}</i>{{ m.name }}
+                        </button>
+                        <!-- 🔒 / 🌐 Filtre de porte, à droite des modes (Adem, 20 déc. 2026). -->
+                        <span class="pp-portes-f" role="group" aria-label="Porte du salon">
+                            <button :class="{ on: ppPorte === 'tous' }" @click="ppPorte = 'tous'">Tous</button>
+                            <button class="pub" :class="{ on: ppPorte === 'public' }" @click="ppPorte = 'public'" title="Salons publics">
+                                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6.4"/><path d="M1.6 8h12.8M8 1.6c2 2 2.5 4.2 2.5 6.4S10 12.4 8 14.4M8 1.6C6 3.6 5.5 5.8 5.5 8S6 12.4 8 14.4"/></svg>Publics
+                            </button>
+                            <button class="prive" :class="{ on: ppPorte === 'prive' }" @click="ppPorte = 'prive'" title="Salons privés">
+                                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="10" height="7.4" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Privés
+                            </button>
+                        </span>
+                    </div>
+
+                    <div class="pp-grille">
+                        <div class="pp-vide" v-if="ppCharge && !salonsPublics.length">
+                            <span aria-hidden="true">無</span>
+                            <b>Aucun salon ouvert pour l'instant</b>
+                            <p>Les salons apparaissent ici tant que leur partie n'a pas commencé.</p>
+                            <button @click="creerPublic">
+                                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><path d="M1.6 8h12.8M8 1.4c2 2 2.6 4.3 2.6 6.6S10 12.6 8 14.6M8 1.4C6 3.4 5.4 5.7 5.4 8S6 12.6 8 14.6"/></svg>
+                                Créer un salon public
+                            </button>
+                        </div>
+                        <div class="pp-vide petit" v-else-if="salonsPublics.length && !ppListe.length">
+                            <b>{{ ppPorte === 'tous' ? 'Aucune partie de ce mode' : (ppPorte === 'prive' ? 'Aucun salon privé ici' : 'Aucun salon public ici') }}</b><p>Essaie « Tous ».</p>
+                        </div>
+                        <!-- ⚠️ UNE DIV ET NON UN BOUTON : la carte privée porte un
+                             champ, et un <input> dans un <button> n'est pas du HTML. -->
+                        <div v-for="(s, i) in ppListe" :key="s.id" class="pp-carte"
+                             :class="{ prive: s.prive, ouvert: ppOuvert === s.id, exclu: s.exclu }" :aria-disabled="s.exclu ? 'true' : null"
+                             role="button" :tabindex="ppOuvert === s.id || s.exclu ? -1 : 0"
+                             :aria-label="s.m.name + (s.prive ? ', salon privé' : ', salon public') + ', hôte ' + s.hote"
+                             :style="{ '--mc': s.m.coul, '--i': i, '--fx': s.m.fx + '%', '--fy': s.m.fy + '%', '--z-mode': s.m.z ? s.m.z + '%' : null }"
+                             @click="rejoindrePublic(s)" @keydown.enter.self="rejoindrePublic(s)" @keydown.space.self.prevent="rejoindrePublic(s)">
+                            <!-- 🔒 / 🌐 La porte du salon : un cachet rond, sans texte, posé sur le biais du portrait
+                                 (piste P7 du banc /prototypes/salons-cartes, 20 déc. 2026). -->
+                            <span class="pp-porte" :class="s.prive ? 'prive' : 'pub'" aria-hidden="true">
+                                <i><svg v-if="s.prive" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="10" height="7.4" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/><circle cx="8" cy="10.6" r=".9" fill="currentColor" stroke="none"/></svg><svg v-else viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6.4"/><path d="M1.6 8h12.8M8 1.6c2 2 2.5 4.2 2.5 6.4S10 12.4 8 14.4M8 1.6C6 3.6 5.5 5.8 5.5 8S6 12.4 8 14.4"/></svg></i>
+                            </span>
+                            <span class="pp-clip" aria-hidden="true"><span class="pp-kj">{{ s.m.kj }}</span></span>
+                            <img class="pp-perso" v-if="s.m.img" :src="'/' + s.m.img" alt="" loading="lazy">
+                            <span class="pp-haut">
+                                <span class="pp-mode">{{ s.m.name }}</span>
+                                <!-- 🏷️ Les réglages du salon, dans l'ordre de priorité du mode (`tagsSalon`, server.js). -->
+                                <span class="pp-tags" v-if="s.tags.length">
+                                    <span class="pp-sous" v-for="(t, k) in s.tags" :key="k">{{ t }}</span>
+                                </span>
+                            </span>
+                            <span class="pp-hote">
+                                <img :src="s.avatar" alt="" @error="$event.target.src = 'novice.png'">
+                                Hôte <b>{{ s.hote }}</b>
+                            </span>
+                            <!-- 👥 Le nombre de joueurs, en sceau sur le portrait (plus de jauge). -->
+                            <span class="pp-places" :aria-label="s.n + ' joueur' + (s.n > 1 ? 's' : '')">
+                                <svg viewBox="0 0 20 16" fill="currentColor" aria-hidden="true"><circle cx="7" cy="4.2" r="3.2"/><path d="M0.8 15.2c0-3.6 2.8-6 6.2-6s6.2 2.4 6.2 6z"/><circle cx="14.6" cy="5" r="2.6"/><path d="M14.2 9.6c3 0 5.2 2.1 5.2 5.6h-4.6c0-2.2-.4-4-1.6-5.5z"/></svg>
+                                <b>{{ s.n }}</b><small v-if="s.max">/{{ s.max }}</small>
+                            </span>
+                            <span class="pp-manque" v-if="!s.invites && !estConnecte">Compte requis</span>
+                            <span class="pp-entrer">Rejoindre ▸</span>
+                            <!-- 🔒 Le code d'un salon privé : la carte s'assombrit et un
+                                 champ paraît en son milieu. Échap ou la croix referment. -->
+                            <transition name="pp-verrou">
+                                <span class="pp-verrou" v-if="ppOuvert === s.id" :class="{ ko: joinShake }" @click.stop>
+                                    <button class="pp-verrou-x" @click.stop="fermerPrive" aria-label="Fermer">×</button>
+                                    <i aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="10" height="7.4" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/><circle cx="8" cy="10.6" r=".9" fill="currentColor" stroke="none"/></svg></i>
+                                    <b>Salon privé</b>
+                                    <small :class="{ ko: joinError }">{{ joinError || 'Entre le code du salon' }}</small>
+                                    <input :value="ppCodePrive" @input="saisirCodePrive($event.target.value)"
+                                           @keydown.esc.stop="fermerPrive" maxlength="4" autocomplete="off" spellcheck="false"
+                                           autocapitalize="characters" autocorrect="off" placeholder="XXXX"
+                                           aria-label="Code du salon privé">
+                                </span>
+                            </transition>
+                        </div>
+                    </div>
+                </section>
+
                 <!-- ── Accueil : titre + créer/rejoindre + stats ── -->
                 <!-- ⚠️ LE GRAND LOGO ET LES TROIS STATISTIQUES SONT PARTIS.
                      Ils occupaient le centre, c'est-à-dire pile l'endroit où
@@ -1480,52 +1596,33 @@
                              montait, il sortait de sous le curseur, retombait,
                              y revenait — et le son de survol rejouait en boucle
                              (vu sur la maquette le 5 décembre 2026). -->
-                        <div class="pv-grille" :class="{ 'sans-vedette': !modeAVenir }">
+                        <div class="pv-grille avec-portes" :class="{ 'sans-vedette': !modeAVenir }">
+                            <!-- 🌐 La porte du salon (privé / public) se choisit sur l'écran
+                                 des modes, au-dessus de « Créer un salon » (20 déc. 2026). -->
                             <button class="pv-carte pv-creer" @click="pressChoice($event, 'create')">
                                 <span class="pv-face">
-                                    <span class="pv-kj" aria-hidden="true">創</span>
-                                    <span class="pv-txt"><b>Créer salon</b><small>Choisis ton mode</small></span>
+                                    <!-- « L'écho » (banc /prototypes/creer-salon, 20 déc. 2026) : le miroir des mots
+                                         décalés de Trouver, en encre sur l'or. Plus de kanji. -->
+                                    <span class="pv-txt"><b class="pv-decale" aria-label="Créer salon"><span aria-hidden="true">Créer</span><span aria-hidden="true">salon</span></b><small>Choisis ton mode</small></span>
                                     <span class="pv-fl" aria-hidden="true">▸</span>
                                 </span>
-                                <span class="pv-onom" aria-hidden="true">ドン!</span>
                             </button>
 
-                        <!-- ── LE CODE, SUR PLACE ─────────────────────
-                             ⚠️ QUATRE CASES ET NON SIX X. La maquette en
-                             montrait six ; les codes du jeu en font quatre,
-                             et le gabarit à cases, son focus et sa secousse
-                             existent déjà sur l'écran dédié. On reprend la
-                             mécanique, pas le dessin de la maquette.
-                             ⚠️ `saisirCode` VALIDE TOUT SEUL au quatrième
-                             caractère : il n'y a rien à confirmer, donc le
-                             bouton n'est là que pour ceux qui le cherchent. -->
-                        <div class="pv-code" :class="{ ko: joinShake }">
-                            <label class="pv-champ" :class="{ ko: joinError }"
-                                   @click="$refs.codeHub && $refs.codeHub.focus()">
-                                <span class="pv-champ-lab">{{ joinError || 'Code' }}</span>
-                                <!-- ⚠️ QUATRE X ET NON SIX. Le serveur fabrique
-                                     des codes de QUATRE caractères
-                                     (`generateRoomCode(length = 4)`), la route
-                                     d'URL n'en accepte que quatre, et
-                                     `saisirCode` tronque à quatre. Six cases
-                                     afficheraient deux trous que rien ne peut
-                                     remplir, et la validation automatique au
-                                     dernier caractère ne partirait jamais.
-                                     ⚠️ ET UN SEUL CHAMP, PLUS DE CASES. La
-                                     maquette montre un champ plat très
-                                     espacé ; les cases venaient de l'écran
-                                     dédié. Le gabarit en X dit « quatre
-                                     caractères, ici » sans ressembler à un
-                                     code valide qu'on hésiterait à effacer. -->
-                                <input ref="codeHub" class="pv-saisie"
-                                       :value="joinCode" @input="saisirCode($event.target.value)"
-                                       @focus="codeFocus = true" @blur="codeFocus = false"
-                                       @keyup.enter="joinRoom()"
-                                       maxlength="4" autocomplete="off" placeholder="XXXX"
-                                       aria-label="Code du salon">
-                            </label>
-                            <button class="pv-rejoindre" @click="joinRoom()">Rejoindre</button>
-                        </div>
+                            <!-- 🔎 TROUVER PARTIES — le code et la ligne « Rejoindre »
+                                 ont quitté l'accueil : ils vivent en tête de la page
+                                 « Parties publiques », avec les salons ouverts. -->
+                            <!-- ⚠️ ÉTEINT SANS SALON (Adem, 19 déc. 2026 : « griser, c'est empêcher le clic ») :
+                                 `ouvrirParties` refuse à vide. La liste arrive d'elle-même (`salons-ouverts`). -->
+                            <button class="pv-carte pv-trouver" :class="{ eteint: !salonsPublics.length }" :aria-disabled="!salonsPublics.length ? 'true' : null" @click="ouvrirParties">
+                                <span class="pv-face">
+                                    <!-- Plus de kanji : le titre décalé porte le pavé (Adem, 20 déc. 2026). -->
+                                    <span class="pv-txt"><b class="pv-decale" aria-label="Trouver parties"><span aria-hidden="true">Trouver</span><span aria-hidden="true">parties</span></b>
+                                        <!-- Compteur « B » du banc /prototypes/salons-compteur : dans la ligne, rien ne déborde. -->
+                                        <small class="pv-compte" :class="{ vide: !salonsPublics.length }" :key="salonsPublics.length"><i aria-hidden="true"></i><b>{{ salonsPublics.length }}</b>{{ salonsPublics.length === 1 ? 'salon ouvert' : 'salons ouverts' }}</small>
+                                    </span>
+                                    <span class="pv-fl" aria-hidden="true">▸</span>
+                                </span>
+                            </button>
 
                         <!-- ── LE PROCHAIN MODE ───────────────────────
                              ⚠️ LE NOM N'EST PAS INVENTÉ, IL EST CACHÉ.
@@ -1595,7 +1692,7 @@
                                      :src="'/' + modeAVenir.img" alt="" aria-hidden="true">
                                 <span class="pv-kj" aria-hidden="true">{{ modeAVenir.kj }}</span>
                                 <small>{{ modeAVenir.nouveau ? 'Nouveau mode' : 'Prochain mode' }}</small>
-                                <b>{{ modeAVenir.name }}</b>
+                                <b class="pv-echo" :data-t="modeAVenir.name">{{ modeAVenir.name }}</b>
                             </span>
                             <!-- « Nouveau » retiré du pavé vedette le 18 déc. 2026 (Adem) : seul « Bientôt » reste. -->
                             <span class="pv-badge" v-if="!modeAVenir.nouveau">Bientôt</span>
@@ -1666,19 +1763,19 @@
                         <a class="pv-carte pv-clas" href="/classement"
                            @click="allerPage($event, '/classement', '位', 'Classement')">
                             <span class="pv-face"><span class="pv-kj" aria-hidden="true">位</span>
-                                <span class="pv-txt"><b>Classement</b><small>Top joueurs</small></span></span>
+                                <span class="pv-txt"><b class="pv-echo" data-t="Classement">Classement</b><small>Top joueurs</small></span></span>
                         </a>
                         <a class="pv-carte pv-rang" href="/rangs"
                            @click="allerPage($event, '/rangs', '段', 'Rangs')">
                             <span class="pv-face"><span class="pv-kj" aria-hidden="true">段</span>
-                                <span class="pv-txt"><b>Rangs</b><small>Les paliers</small></span></span>
+                                <span class="pv-txt"><b class="pv-echo" data-t="Rangs">Rangs</b><small>Les paliers</small></span></span>
                         </a>
                         <a class="pv-carte pv-bout" :class="{ inactif: !boutiqueOuverte }"
                            :href="boutiqueOuverte ? '/boutique' : null"
                            :aria-disabled="boutiqueOuverte ? null : 'true'"
                            @click="boutiqueOuverte ? allerPage($event, '/boutique', '店', 'Boutique') : $event.preventDefault()">
                             <span class="pv-face"><span class="pv-kj" aria-hidden="true">店</span>
-                                <span class="pv-txt"><b>Boutique</b><small>{{ boutiqueOuverte ? 'Ouvrir' : 'Bientôt' }}</small></span>
+                                <span class="pv-txt"><b class="pv-echo" data-t="Boutique">Boutique</b><small>{{ boutiqueOuverte ? 'Ouvrir' : 'Bientôt' }}</small></span>
                                 <span class="pv-fl" aria-hidden="true" v-if="boutiqueOuverte">▸</span></span>
                             <!-- 🆕 La bandelette de la 1.7 (18 déc. 2026), celle du pavé vedette. -->
                             <span class="pv-badge pv-badge-bout" v-if="boutiqueOuverte">Nouveau</span>
@@ -1808,26 +1905,13 @@
                              caractère, il ne servait qu'à ceux qui le
                              cherchaient — et sur téléphone il prenait la
                              moitié de la largeur du champ. -->
-                        <div class="smm-gros rejoindre" :class="{ ouvert: smmCode, ko: joinShake }"
-                             @click="!smmCode && ouvrirCodeMobile()">
-                            <i aria-hidden="true">参</i>
-                            <b class="smm-lib">Rejoindre salon</b>
-                            <!-- ⚠️ `inputmode="text"` ET NON `numeric` : les
-                                 codes du serveur sont alphanumériques
-                                 (ABCDEFGHJKMNPQRSTUVWXYZ23456789), un pavé
-                                 de chiffres rendrait les trois quarts d'entre
-                                 eux impossibles à taper. Ce qu'on peut faire
-                                 pour le clavier, c'est le mettre d'emblée en
-                                 majuscules et couper la correction. -->
-                            <input class="smm-code" ref="codeMob"
-                                   :value="joinCode" @input="saisirCode($event.target.value)"
-                                   @keyup.enter="joinRoom()" @blur="fermerCodeMobile()"
-                                   maxlength="4" autocomplete="off" spellcheck="false"
-                                   autocapitalize="characters" autocorrect="off"
-                                   inputmode="text" placeholder="X X X X"
-                                   aria-label="Code du salon">
-                            <u class="smm-fl" aria-hidden="true">▸</u>
-                        </div>
+                        <!-- 🌐 « Rejoindre salon » est devenu « Trouver parties » (19 déc. 2026) :
+                             le champ du code vit en tête de la page des parties publiques. -->
+                        <button class="smm-gros trouver" :class="{ eteint: !salonsPublics.length }" :aria-disabled="!salonsPublics.length ? 'true' : null" @click="ouvrirParties">
+                            <i aria-hidden="true">探</i><b>Trouver parties</b>
+                            <small class="smm-pub" :class="{ vide: !salonsPublics.length }" :key="salonsPublics.length"><i aria-hidden="true"></i>{{ salonsPublics.length }}</small>
+                            <u aria-hidden="true">▸</u>
+                        </button>
                         <!-- ⚠️ PLUS DE LIGNE D'ERREUR SOUS LES BOUTONS. Elle
                              apparaissait et disparaissait sous eux, donc elle
                              les POUSSAIT vers le haut à chaque code refusé —
@@ -1996,6 +2080,21 @@
                                          plancher au lancement (« MIN_CLASSIQUE » dans
                                          app.js — dix à l'origine, huit le 7 novembre
                                          2026, trois depuis le 25 novembre). -->
+                                    <!-- 🌐 La porte, rappelée ici : on peut arriver sur cet écran
+                                         sans être passé par le pavé (vedette, journal, page vide). -->
+                                    <!-- 🌐 LES DEUX SCEAUX DE LA PORTE (20 déc. 2026) — ceux qui débordaient
+                                         du pavé Créer de l'accueil, posés ici : le choisi se redresse,
+                                         l'autre recule. Sans texte à côté (Adem, 20 déc. 2026). -->
+                                    <div class="sm-porte" role="group" aria-label="Visibilité du salon">
+                                        <button type="button" class="pv-sceau public" :class="{ on: porteSalon === 'public' }" :aria-pressed="porteSalon === 'public'"
+                                                title="Salon public : visible de tous dans « Trouver parties »" @click="choisirPorte('public')">
+                                            <i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><path d="M1.6 8h12.8M8 1.4c2 2 2.6 4.3 2.6 6.6S10 12.6 8 14.6M8 1.4C6 3.4 5.4 5.7 5.4 8S6 12.6 8 14.6"/></svg></i><em>Public</em>
+                                        </button>
+                                        <button type="button" class="pv-sceau prive" :class="{ on: porteSalon === 'prive' }" :aria-pressed="porteSalon === 'prive'"
+                                                title="Salon privé : seuls ceux qui ont le code entrent" @click="choisirPorte('prive')">
+                                            <i><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M3.3 7V4.6a3.7 3.7 0 0 1 7.4 0V7" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="1.1" y="6.8" width="11.8" height="8.4" rx="1.5" fill="currentColor"/></svg></i><em>Privé</em>
+                                        </button>
+                                    </div>
                                     <button class="sm-lancer"
                                             :class="{ attente: !modeVerrouille || currentMode.soon }"
                                             :disabled="creatingRoom || currentMode.soon"
@@ -2333,6 +2432,19 @@
                                  dans la barre du haut. -->
                             <div class="v2-room-code-tete">
                                 <span class="v2-room-code-label">Copie le lien du salon</span>
+                                <!-- 🔒 / 🌐 La porte du salon, toujours visible (Adem, 20 déc. 2026). Plus de
+                                     réglage « Salon » dans le tiroir : la pastille EST l'interrupteur. -->
+                                <span class="v2-room-porte" :class="salonPublic ? 'pub' : 'prive'" role="radiogroup" aria-label="Porte du salon">
+                                    <span class="v2-room-porte-curseur" aria-hidden="true"></span>
+                                    <button type="button" role="radio" :aria-checked="salonPublic" :class="{ on: salonPublic }" :disabled="publicBusy"
+                                            title="Public : visible de tous dans « Trouver parties »" @click="choisirPublicSalon(true)">
+                                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6.4"/><path d="M1.6 8h12.8M8 1.6c2 2 2.5 4.2 2.5 6.4S10 12.4 8 14.4M8 1.6C6 3.6 5.5 5.8 5.5 8S6 12.4 8 14.4"/></svg><em>Public</em>
+                                    </button>
+                                    <button type="button" role="radio" :aria-checked="!salonPublic" :class="{ on: !salonPublic }" :disabled="publicBusy"
+                                            title="Privé : seuls ceux qui ont le code entrent" @click="choisirPublicSalon(false)">
+                                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="10" height="7.4" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg><em>Privé</em>
+                                    </button>
+                                </span>
                                 <button class="v2-room-fermer" @click="askCloseRoom" title="Fermer le salon pour tout le monde">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
                                     Fermer le salon

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — cartes de salon (titre et porte)</title>
+<link rel="icon" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+/* Banc du 20 déc. 2026 : où poser le nom du mode (il débordait sur le biais
+   du portrait et s'y confondait), et où poser le sceau Public / Privé, avec
+   ou sans texte. Le choix s'écrit dans l'adresse (#t=…&p=…&x=…). */
+:root {
+    --encre: #111; --papier: #f2ece0; --or: #ffc94a; --rouge: #c8102e; --vert: #4ade80;
+    --choc: 'Dela Gothic One', 'Arial Black', sans-serif; --ui: 'Rajdhani', 'Arial Narrow', sans-serif;
+    --courbe: cubic-bezier(.2, .9, .25, 1); --ressort: cubic-bezier(.34, 1.56, .64, 1);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #0d0b09; color: var(--papier); font-family: var(--ui); }
+header { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: 1.2rem 2rem; align-items: center;
+    padding: .9rem 2rem; background: #0d0b09ee; border-bottom: 2px solid #2a251f; backdrop-filter: blur(6px); }
+header h1 { margin: 0; font: 400 1.2rem var(--choc); }
+.grp { display: flex; align-items: center; gap: .35rem; }
+.grp > span { font: 700 .72rem var(--ui); letter-spacing: .16em; text-transform: uppercase; color: #8d857a; margin-right: .3rem; }
+.grp button { padding: .35rem .6rem; border: 2px solid #3a342d; background: #17141a; color: #cfc6b6; cursor: pointer;
+    font: 700 .78rem var(--ui); letter-spacing: .08em; }
+.grp button.on { background: var(--papier); color: var(--encre); border-color: var(--papier); }
+#copie { margin-left: auto; padding: .45rem .9rem; border: 2px solid var(--or); background: none; color: var(--or); cursor: pointer; font: 700 .8rem var(--ui); letter-spacing: .1em; }
+main { padding: 1.6rem 2rem 4rem; }
+h2 { margin: 2.4rem 0 .3rem; font: 400 1.35rem var(--choc); }
+h2 + p { margin: 0 0 1.2rem; color: #a59d90; font-size: .95rem; max-width: 60rem; }
+.rang { display: flex; flex-wrap: wrap; gap: 2rem 2.2rem; align-items: flex-start; }
+.piste { display: grid; gap: .8rem; cursor: pointer; }
+.piste > b { font: 700 .85rem var(--ui); letter-spacing: .12em; text-transform: uppercase; color: #cfc6b6; }
+.piste > b small { color: #8d857a; letter-spacing: .05em; text-transform: none; font-weight: 600; }
+.piste.choisie > b { color: var(--or); }
+.piste.choisie > b::before { content: "▸ "; }
+.paire { display: flex; gap: 1.2rem; }
+.tel { width: 390px; padding: 14px; background: #0a0908; border: 2px solid #2a251f; border-radius: 22px; }
+.tel .grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+/* ── La carte (reprise de home-accueil.css, état du 20 déc. 2026) ── */
+.carte { --img-h: 10.5rem; position: relative; width: 15.5rem; display: grid; grid-template-rows: var(--img-h) auto auto 1fr auto;
+    align-content: start; gap: .55rem; padding: 0 1rem 1rem 1.4rem; color: var(--encre); border: 3px solid var(--encre); box-shadow: 6px 6px 0 #000;
+    transition: transform .14s var(--courbe), box-shadow .14s var(--courbe); isolation: isolate; }
+.carte::before { content: ""; position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: 8px; background: var(--mc); border-right: 3px solid var(--encre); }
+.carte:hover { transform: translate(-4px, -4px); box-shadow: 10px 10px 0 var(--mc), 10px 10px 0 3px #000; }
+.clip { position: absolute; inset: 0; z-index: -2; overflow: hidden;
+    background: radial-gradient(circle at 82% 70%, color-mix(in srgb, var(--mc) 38%, transparent), transparent 58%),
+                radial-gradient(rgba(0, 0, 0, .12) 1.2px, transparent 1.4px) 0 0 / 7px 7px, var(--papier); }
+.kj { position: absolute; right: -.6rem; bottom: -1.2rem; font: 400 8rem/1 var(--choc); color: transparent; -webkit-text-stroke: 2px rgba(0, 0, 0, .1); }
+.perso { --z: 52%; --l: clamp(0%, calc(var(--fx) - var(--z) / 2), calc(100% - var(--z))); --t: clamp(0%, calc(var(--fy) - var(--z) * .32), calc(100% - var(--z)));
+    position: relative; z-index: 0; display: block; width: calc(100% + 2.4rem); height: var(--img-h); margin-left: -1.4rem;
+    object-fit: cover; object-position: 50% 14%;
+    object-view-box: inset(var(--t) calc(100% - var(--l) - var(--z)) calc(100% - var(--t) - var(--z)) var(--l));
+    clip-path: polygon(0 0, 100% 0, 100% 84%, 0 100%); background: color-mix(in srgb, var(--mc) 40%, #16131a); }
+@supports (object-view-box: inset(0)) { .perso { object-position: 50% 50%; } }
+.ombre { display: none; }
+.haut { position: relative; z-index: 2; }
+.mode { display: block; font: 400 1.45rem/1 var(--choc); text-transform: uppercase; }
+.tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .45rem; }
+.tags span { padding: .14rem .45rem; background: var(--encre); color: var(--papier); font: 700 .64rem var(--ui); letter-spacing: .1em; text-transform: uppercase; }
+.tags span + span { background: transparent; color: var(--encre); box-shadow: inset 0 0 0 1.5px var(--encre); }
+.hote { display: flex; align-items: center; gap: .5rem; min-width: 0; font: 600 .85rem var(--ui); color: #4a443c; }
+.hote img { flex: none; width: 1.8rem; height: 1.8rem; object-fit: cover; border: 2px solid var(--encre); border-radius: 50%; background: #ddd; }
+.hote b { color: var(--encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entrer { display: flex; align-items: center; justify-content: center; gap: .45rem; padding: .8rem 1rem; background: var(--encre); color: var(--papier);
+    font: 400 1rem var(--choc); text-transform: uppercase; box-shadow: 5px 5px 0 var(--mc); }
+.carte.prive .entrer { box-shadow: 5px 5px 0 var(--rouge); }
+.places { position: absolute; z-index: 3; top: .6rem; right: .7rem; display: flex; align-items: center; gap: .4rem; padding: .25rem .65rem .25rem .55rem;
+    background: var(--encre); color: var(--papier); border: 2px solid var(--papier); box-shadow: 3px 3px 0 var(--mc), 3px 3px 0 2px var(--encre); transform: rotate(2deg); }
+.places svg { width: 1.15rem; height: .95rem; color: var(--mc); }
+.places b { font: 400 1.45rem/1 var(--choc); }
+.places small { margin-left: -.15rem; font: 700 .8rem var(--ui); color: #8d857a; }
+.coin-d { position: absolute; z-index: 3; top: .6rem; right: .7rem; display: flex; align-items: stretch; gap: .35rem; }
+.coin-d .places { position: static; }
+
+/* ── Le sceau de porte : un seul dessin, des places différentes ── */
+.porte { display: inline-flex; align-items: center; gap: .4rem; font: 700 .66rem var(--ui); letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; }
+.porte i { display: grid; place-items: center; flex: none; width: 1.45rem; height: 1.45rem; border-radius: 50%; border: 2px solid var(--encre); }
+.porte svg { width: .85rem; height: .85rem; }
+.porte.pub i { background: var(--vert); color: var(--encre); }
+.porte.prive i { background: var(--rouge); color: var(--papier); }
+.sans-txt .porte em { display: none; }
+.porte em { font-style: normal; }
+
+/* ════ TITRE ════ */
+/* T1 — actuel : il déborde sur le biais, liseré de papier. */
+.t1 .haut { margin-top: -1.6rem; }
+.t1 .mode { text-shadow: 2px 2px 0 var(--papier), -2px 2px 0 var(--papier); }
+/* T2 — sous le biais : rien ne chevauche, le portrait respire. */
+.t2 .haut { margin-top: .1rem; }
+/* T3 — étiquette d'encre : le nom posé SUR le biais, dans une boîte nette. */
+.t3 .haut { margin-top: -1.9rem; }
+.t3 .mode { display: inline-block; padding: .3rem .6rem .25rem; background: var(--encre); color: var(--papier); font-size: 1.2rem;
+    box-shadow: 4px 4px 0 var(--mc); transform: rotate(-2deg); transform-origin: left; }
+/* T4 — dans l'image : le bas du portrait s'assombrit, le nom y est écrit en clair. */
+.t4 .ombre { display: block; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: var(--img-h); pointer-events: none;
+    background: linear-gradient(transparent 45%, rgba(0,0,0,.82) 92%); clip-path: polygon(0 0, 100% 0, 100% 84%, 0 100%); }
+.t4 .mode { position: absolute; left: 0; bottom: calc(100% + 1.5rem); color: var(--papier); text-shadow: 0 2px 0 #000; }
+.t4 .haut { margin-top: .1rem; }
+/* T5 — bandeau : une bande de la couleur du mode, de bord à bord, entre portrait et corps. */
+.t5 .perso { clip-path: none; }
+.t5 .haut { margin-top: -.55rem; }
+.t5 .mode { margin: 0 -1rem 0 -1.4rem; padding: .4rem 1rem .35rem 1.4rem; background: var(--mc); color: var(--encre); font-size: 1.25rem;
+    border-top: 3px solid var(--encre); border-bottom: 3px solid var(--encre); }
+
+/* ════ PORTE ════ */
+/* P1 — actuel : badge au coin haut-gauche du portrait, penché. */
+.p1 .porte { position: absolute; z-index: 3; top: .7rem; left: 1.3rem; padding: .22rem .6rem .22rem .25rem; border: 2px solid var(--encre);
+    box-shadow: 3px 3px 0 var(--encre); transform: rotate(-3deg); }
+.p1 .porte.pub { background: var(--vert); }
+.p1 .porte.pub i { background: var(--papier); }
+.p1 .porte.prive { background: var(--encre); color: var(--papier); }
+.p1 .porte.prive i { border-color: var(--papier); }
+.p1.sans-txt .porte { padding: .15rem; }
+/* P2 — avec le compteur : le même sceau d'encre, collé au nombre de joueurs. */
+.p2 .porte { padding: .25rem .55rem .25rem .3rem; background: var(--encre); color: var(--papier); border: 2px solid var(--papier);
+    box-shadow: 3px 3px 0 var(--encre); transform: rotate(-2deg); }
+.p2 .porte i { border-color: var(--papier); width: 1.3rem; height: 1.3rem; }
+.p2.sans-txt .porte { padding: .25rem; }
+/* P3 — à côté du titre : un petit sceau rond au bout du nom. */
+.p3 .mode { display: inline; }
+.p3 .titre-l { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.p3 .porte i { width: 1.6rem; height: 1.6rem; box-shadow: 2px 2px 0 var(--encre); }
+.p3 .porte em { font-size: .62rem; color: #4a443c; }
+.t3.p3 .titre-l, .t5.p3 .titre-l { gap: .6rem; }
+.t5.p3 .titre-l { margin: 0 -1rem 0 -1.4rem; padding: .4rem 1rem .35rem 1.4rem; background: var(--mc); border-top: 3px solid var(--encre); border-bottom: 3px solid var(--encre); }
+.t5.p3 .mode { margin: 0; padding: 0; border: 0; background: none; }
+.t4.p3 .titre-l { position: absolute; left: 0; bottom: calc(100% + 1.5rem); }
+.t4.p3 .mode { position: static; }
+.t4.p3 .porte em { color: var(--papier); }
+/* P4 — au bout de la ligne de l'hôte : une pilule, à droite. */
+.p4 .hote .porte { margin-left: auto; padding: .18rem .5rem .18rem .2rem; border: 2px solid var(--encre); border-radius: 99px; }
+.p4 .hote .porte.pub { background: color-mix(in srgb, var(--vert) 35%, var(--papier)); }
+.p4 .hote .porte.prive { background: var(--encre); color: var(--papier); }
+.p4 .hote .porte.prive i { border-color: var(--papier); }
+.p4 .porte i { width: 1.25rem; height: 1.25rem; }
+.p4.sans-txt .hote .porte { padding: .15rem; }
+/* P5 — dans le bouton : « 🔒 Rejoindre » ; le texte s'ajoute en petit dessous. */
+.p5 .entrer .porte i { width: 1.35rem; height: 1.35rem; border-color: var(--papier); }
+.p5 .entrer { flex-wrap: wrap; }
+.p5 .entrer .porte em { display: none; }
+.p5:not(.sans-txt) .entrer::after { content: attr(data-porte); flex-basis: 100%; text-align: center; margin-top: -.15rem; font: 700 .62rem var(--ui); letter-spacing: .2em; color: #8d857a; }
+/* P6 — ruban de coin : une bande en biais au coin haut-gauche. */
+.p6 .ruban { position: absolute; z-index: 4; top: 0; left: 0; width: 6.4rem; height: 6.4rem; overflow: hidden; pointer-events: none; }
+.p6 .ruban .porte { position: absolute; top: 1.15rem; left: -2.35rem; width: 9rem; justify-content: center; padding: .28rem 0; transform: rotate(-45deg);
+    border-top: 2px solid var(--encre); border-bottom: 2px solid var(--encre); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.p6 .ruban .porte.pub { background: var(--vert); }
+.p6 .ruban .porte.prive { background: var(--rouge); color: var(--papier); }
+.p6 .ruban .porte i { width: 1.15rem; height: 1.15rem; background: var(--papier); color: var(--encre); }
+/* P7 — cachet sur le biais : un gros sceau rond posé à cheval sur la coupe du portrait, à droite. */
+.p7 .porte { position: absolute; z-index: 4; right: .7rem; top: calc(var(--img-h) - 2.6rem); flex-direction: column; gap: 0; transform: rotate(-8deg); }
+.p7 .porte i { width: 2.7rem; height: 2.7rem; border-width: 3px; box-shadow: 3px 3px 0 var(--encre); }
+.p7 .porte svg { width: 1.3rem; height: 1.3rem; }
+.p7 .porte em { margin-top: -.35rem; padding: 0 .35rem; border: 2px solid var(--encre); background: var(--papier); font-size: .55rem; }
+.p7 .porte.prive em { background: var(--encre); color: var(--papier); }
+.t4.p7 .porte { top: calc(var(--img-h) - 3.2rem); }
+
+/* ── Téléphone ── */
+.tel .carte { --img-h: 8rem; width: auto; padding: 0 .7rem .8rem 1.1rem; }
+.tel .perso { width: calc(100% + 1.8rem); margin-left: -1.1rem; }
+.tel .mode { font-size: 1rem; }
+.tel .t3 .mode { font-size: .9rem; }
+.tel .t5 .mode, .tel .t5.p3 .titre-l { margin: 0 -.7rem 0 -1.1rem; padding-left: 1.1rem; font-size: .95rem; }
+.tel .t5.p3 .mode { margin: 0; padding: 0; }
+.tel .tags span { font-size: .56rem; padding: .1rem .32rem; letter-spacing: .06em; }
+.tel .entrer { font-size: .82rem; padding: .6rem .3rem; }
+.tel .hote { font-size: .78rem; }
+.tel .places { top: .45rem; right: .45rem; padding: .15rem .45rem; }
+.tel .coin-d { top: .45rem; right: .45rem; }
+.tel .places b { font-size: 1.1rem; }
+.tel .p1 .porte { top: .5rem; left: 1.1rem; font-size: .55rem; }
+.tel .p1 .porte em { display: none; } /* comme en jeu : sur téléphone le texte heurte le compteur */
+.tel .p1 .porte { padding: .15rem; }
+.tel .porte { font-size: .55rem; }
+.tel .p6 .ruban .porte { font-size: .5rem; }
+.tel .p7 .porte i { width: 2.2rem; height: 2.2rem; }
+</style>
+</head>
+<body>
+<header>
+    <h1>Cartes de salon</h1>
+    <div class="grp" id="g-t"><span>Titre</span></div>
+    <div class="grp" id="g-p"><span>Porte</span></div>
+    <div class="grp" id="g-x"><span>Texte</span><button data-x="1">Avec</button><button data-x="0">Sans</button></div>
+    <button id="copie">Copier le choix</button>
+</header>
+<main>
+    <h2>Le choix</h2>
+    <p>La combinaison choisie, sur quatre salons (deux publics, deux privés), puis sur un téléphone de 390 px.</p>
+    <div class="rang">
+        <div class="paire" id="choix"></div>
+        <div class="tel"><div class="grille" id="choix-tel"></div></div>
+    </div>
+
+    <h2>Le nom du mode</h2>
+    <p>Où poser le nom pour qu'il ne déborde plus et ne se confonde plus avec le portrait. Cliquer une piste la choisit.</p>
+    <div class="rang" id="titres"></div>
+
+    <h2>La porte (public / privé)</h2>
+    <p>Sept places pour le sceau, chacune en public et en privé, avec le titre choisi au-dessus. « Texte » ajoute ou retire « Public / Privé ».</p>
+    <div class="rang" id="portes"></div>
+</main>
+<script>
+const TITRES = {
+    1: 'Actuel (débord)', 2: 'Sous le biais', 3: 'Étiquette d’encre', 4: 'Dans l’image', 5: 'Bandeau du mode',
+};
+const PORTES = {
+    1: ['Coin haut-gauche', 'actuel'], 2: ['Avec le compteur', 'en haut à droite'], 3: ['Au bout du titre', ''],
+    4: ['Ligne de l’hôte', 'à droite'], 5: ['Dans le bouton', ''], 6: ['Ruban de coin', ''], 7: ['Cachet sur le biais', ''],
+};
+const SALONS = [
+    { mode: 'Rush', img: 'nagi.webp', mc: '#ffffff', kj: '疾', fx: 48, fy: 23, prive: false, n: 1, max: null, hote: 'slayer', tags: ['60 s', 'Normal', 'Portraits', 'Tout'] },
+    { mode: 'BombAnime', img: 'lambo3.webp', mc: '#4ade80', kj: '爆', fx: 48, fy: 30, prive: true, n: 4, max: 15, hote: 'MissNami', tags: ['Naruto', '2 vies', 'Ordre horaire', 'Mèche par tour'] },
+    { mode: 'Classique', img: 'kenshin2.webp', mc: '#ffd24a', kj: '戦', fx: 47, fy: 14, prive: false, n: 7, max: null, hote: 'LeBoss77', tags: ['Vies', 'Difficulté croissante', 'Toutes séries'] },
+    { mode: 'Codanime', img: 'ranpo3.webp', mc: '#bf8a5f', kj: '密', fx: 50, fy: 22, prive: true, n: 6, max: 8, hote: 'Espion', tags: ['Toutes séries', 'Assassin'] },
+];
+const ICO = {
+    pub: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="8" r="6.4"/><path d="M1.6 8h12.8M8 1.6c2 2 2.5 4.2 2.5 6.4S10 12.4 8 14.4M8 1.6C6 3.6 5.5 5.8 5.5 8S6 12.4 8 14.4"/></svg>',
+    prive: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="10" height="7.4" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/><circle cx="8" cy="10.6" r=".9" fill="currentColor" stroke="none"/></svg>',
+};
+const GENS = '<svg viewBox="0 0 20 16" fill="currentColor"><circle cx="7" cy="4.2" r="3.2"/><path d="M0.8 15.2c0-3.6 2.8-6 6.2-6s6.2 2.4 6.2 6z"/><circle cx="14.6" cy="5" r="2.6"/><path d="M14.2 9.6c3 0 5.2 2.1 5.2 5.6h-4.6c0-2.2-.4-4-1.6-5.5z"/></svg>';
+
+const etat = { t: 2, p: 1, x: 1 };
+(function lire() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    for (const k of ['t', 'p', 'x']) if (h.has(k)) etat[k] = +h.get(k);
+})();
+
+function carte(s, t, p, x) {
+    const porte = `<span class="porte ${s.prive ? 'prive' : 'pub'}"><i>${s.prive ? ICO.prive : ICO.pub}</i><em>${s.prive ? 'Privé' : 'Public'}</em></span>`;
+    const places = `<span class="places">${GENS}<b>${s.n}</b>${s.max ? '<small>/' + s.max + '</small>' : ''}</span>`;
+    const titre = p === 3 ? `<span class="titre-l"><span class="mode">${s.mode}</span>${porte}</span>` : `<span class="mode">${s.mode}</span>`;
+    return `<div class="carte t${t} p${p} ${x ? '' : 'sans-txt'} ${s.prive ? 'prive' : ''}" style="--mc:${s.mc};--fx:${s.fx}%;--fy:${s.fy}%">
+        ${p === 1 || p === 7 ? porte : ''}
+        ${p === 6 ? `<span class="ruban">${porte}</span>` : ''}
+        ${p === 2 ? `<span class="coin-d">${porte}${places}</span>` : places}
+        <span class="clip"><span class="kj">${s.kj}</span></span>
+        <img class="perso" src="/${s.img}" alt="">
+        <span class="ombre"></span>
+        <span class="haut">${titre}<span class="tags">${s.tags.map((x) => `<span>${x}</span>`).join('')}</span></span>
+        <span class="hote"><img src="/novice.png" alt="">Hôte <b>${s.hote}</b>${p === 4 ? porte : ''}</span>
+        <span class="entrer" data-porte="${s.prive ? 'SALON PRIVÉ' : 'SALON PUBLIC'}">${p === 5 ? porte : ''}Rejoindre ▸</span>
+    </div>`;
+}
+
+function rendre() {
+    const { t, p, x } = etat;
+    document.getElementById('choix').innerHTML = SALONS.map((s) => carte(s, t, p, x)).join('');
+    document.getElementById('choix-tel').innerHTML = SALONS.map((s) => carte(s, t, p, x)).join('');
+    document.getElementById('titres').innerHTML = Object.entries(TITRES).map(([k, n]) =>
+        `<div class="piste ${+k === t ? 'choisie' : ''}" data-t="${k}"><b>T${k} · ${n}</b>${carte(SALONS[0], +k, p, x)}</div>`).join('');
+    document.getElementById('portes').innerHTML = Object.entries(PORTES).map(([k, [n, d]]) =>
+        `<div class="piste ${+k === p ? 'choisie' : ''}" data-p="${k}"><b>P${k} · ${n} ${d ? '<small>— ' + d + '</small>' : ''}</b>
+         <div class="paire">${carte(SALONS[0], t, +k, x)}${carte(SALONS[1], t, +k, x)}</div></div>`).join('');
+    for (const [id, cle, table] of [['g-t', 't', TITRES], ['g-p', 'p', PORTES]]) {
+        const g = document.getElementById(id);
+        g.querySelectorAll('button').forEach((b) => b.remove());
+        for (const k of Object.keys(table)) {
+            const b = document.createElement('button');
+            b.textContent = cle.toUpperCase() + k; b.className = +k === etat[cle] ? 'on' : ''; b.title = [].concat(table[k])[0];
+            b.onclick = () => { etat[cle] = +k; maj(); };
+            g.appendChild(b);
+        }
+    }
+    document.querySelectorAll('#g-x button').forEach((b) => b.classList.toggle('on', +b.dataset.x === x));
+}
+function maj() { history.replaceState(null, '', '#t=' + etat.t + '&p=' + etat.p + '&x=' + etat.x); rendre(); }
+document.addEventListener('click', (e) => {
+    const pt = e.target.closest('.piste');
+    if (pt) { if (pt.dataset.t) etat.t = +pt.dataset.t; if (pt.dataset.p) etat.p = +pt.dataset.p; maj(); }
+    const bx = e.target.closest('#g-x button');
+    if (bx) { etat.x = +bx.dataset.x; maj(); }
+});
+document.getElementById('copie').onclick = () => {
+    const txt = `Titre T${etat.t} (${TITRES[etat.t]}), porte P${etat.p} (${PORTES[etat.p][0]}), ${etat.x ? 'avec' : 'sans'} texte`;
+    navigator.clipboard.writeText(txt).then(() => { document.getElementById('copie').textContent = 'Copié ✓'; setTimeout(() => document.getElementById('copie').textContent = 'Copier le choix', 1200); });
+};
+rendre();
+</script>
+</body>
+</html>

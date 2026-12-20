@@ -219,6 +219,8 @@ button { font-family: inherit; color: inherit; }
 .direct.actif .direct-rond { background: rgba(52,211,153,.14); color: var(--vert); }
 .direct-texte b { font-size: .92rem; font-weight: 600; }
 .direct-texte p { color: var(--doux); font-size: .81rem; }
+.direct-texte p.langues { margin-top: .25rem; font-size: .76rem; }
+.direct-texte p.langues b { color: var(--texte, inherit); font-weight: 600; }
 .salons {
     margin-left: auto; display: flex; gap: .5rem;
     overflow-x: auto; max-width: 62%; padding-bottom: 2px;
@@ -1535,6 +1537,7 @@ body:not(.entre) { overflow: hidden; }
             <div class="direct-texte">
                 <b id="direct-titre">En ce moment</b>
                 <p id="direct-doux">Lecture…</p>
+                <p class="langues" id="langues" title="Langue du navigateur des visiteurs distincts, par jour, sur 14 jours"></p>
             </div>
             <div class="salons" id="salons"></div>
         </div>
@@ -2676,6 +2679,27 @@ function remplirGens(code) {
         '<span>' + ech(p.nom) + '</span>' +
         (p.bot ? '<span class="marque-bot">bot</span>' : '') +
         '</div>').join('');
+}
+
+// ── 🌍 La langue des visiteurs (14 jours) ───────────────────────────
+// Une ligne sous « En ce moment » : la page ne défile pas, une carte de plus
+// n'y tiendrait pas. Les cinq premières langues, en part du total.
+const NOMS_LANGUES = { fr: 'français', en: 'anglais', es: 'espagnol', pt: 'portugais', de: 'allemand', it: 'italien',
+    ar: 'arabe', nl: 'néerlandais', ja: 'japonais', ru: 'russe', pl: 'polonais', tr: 'turc', inconnu: 'inconnue' };
+async function lireLangues() {
+    const p = $('langues');
+    try {
+        const r = await appel('/admin/site/langues');
+        if (!r.ok) throw new Error('Erreur ' + r.status);
+        const d = await r.json();
+        const tot = Object.values(d.total || {}).reduce((a, b) => a + b, 0);
+        if (!tot) { p.textContent = 'Langues : aucun visiteur relevé pour l’instant.'; return; }
+        const rangs = Object.entries(d.total).sort((a, b) => b[1] - a[1]);
+        const tete = rangs.slice(0, 5).map(([l, n]) => '<b>' + ech(NOMS_LANGUES[l] || l) + '</b> ' + Math.round(n * 100 / tot) + ' %').join(' · ');
+        const reste = rangs.length > 5 ? ' · autres ' + Math.round(rangs.slice(5).reduce((a, x) => a + x[1], 0) * 100 / tot) + ' %' : '';
+        p.innerHTML = 'Langues (' + d.jours.length + ' j, ' + tot + ' visiteurs) : ' + tete + reste +
+            (d.enBase ? '' : ' <span title="Table langues_visiteurs absente : comptes en mémoire, perdus au redémarrage">· en mémoire</span>');
+    } catch (e) { p.textContent = 'Langues : ' + e.message; }
 }
 
 // ── L'historique ────────────────────────────────────────────────────
@@ -4383,6 +4407,7 @@ $('b-relire').onclick = async () => {
         await Promise.all([
             lireStats(),
             lireDirect(),
+            lireLangues(),
             CHARGE.comptes ? lireComptes() : null,
             CHARGE.questions ? lireQuestions() : null,
             CHARGE.choice ? lireChoice() : null,
@@ -4464,6 +4489,7 @@ function entrer(code, retenir) {
     if (PORTE.parentNode) PORTE.remove();
     lireStats();
     lireDirect();
+    lireLangues();
     // 🚩 La pastille des signalements dès l entrée : une alerte qu il faut
     // ouvrir l onglet pour voir n alerte personne.
     lireSignalements();

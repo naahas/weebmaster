@@ -516,6 +516,8 @@ const AUTO_DELAI_MS = parseInt(process.env.AUTO_DELAI_MS, 10) || 5000;
 // — un fantôme dans la liste — est bénin : l'hôte peut l'exclure, et rien
 // n'attend un joueur absent au démarrage.
 const DELAI_RETRAIT_JOUEUR_MS = parseInt(process.env.GRACE_LOBBY_MS, 10) || 60000;
+// 🚫 Un joueur exclu par l hote ne peut pas revenir dans le salon avant ce delai (voir join-lobby).
+const EXCLUSION_MS = parseInt(process.env.EXCLUSION_MS, 10) || 15000;
 
 // ── Deux seuils, deux questions ──
 // Le compteur de l'accueil et la liste qui l'accompagne ne disent pas la même
@@ -928,6 +930,7 @@ function reglagesDuSalon(gameState) {
         // `porteOuverteAuxInvites`. L'interrupteur doit montrer ce que le
         // salon fait, sinon il annonce une restriction qui n'existe pas.
         invitesAutorises: porteOuverteAuxInvites(gameState),
+        public: !!gameState.public,
 
         bombanime: {
             serie: gameState.bombanime.serie,
@@ -1215,6 +1218,65 @@ function reglagesDeLaPartie(gameState) {
 const SANS_HISTORIQUE = process.env.NODE_ENV !== 'production'
     && process.env.HISTORIQUE_LOCAL !== '1';
 const HOTES_SANS_HISTORIQUE = new Set(['naahas', 'nahass', 'slayer']);
+
+// ═══ 🌍 LA LANGUE DES VISITEURS (20 déc. 2026) ═══════════════════════════
+// Une mesure, pas une fonction : savoir quelle part du trafic est anglophone
+// AVANT de traduire quoi que ce soit. La langue vient de l'en-tête
+// `Accept-Language` de la connexion socket — rien à changer côté client.
+// · Un visiteur compte UNE fois par jour (clef : IP + langue, en mémoire,
+//   vidée au changement de jour). Les opérateurs mobiles mettent plusieurs
+//   abonnés derrière une IP : on sous-compte un peu, on ne gonfle jamais.
+// · Les comptes partent en base toutes les 5 min dans `langues_visiteurs`
+//   (docs/langues-visiteurs.sql), en INCRÉMENTS : le dyno est recyclé chaque
+//   jour, un total écrasé repartirait de zéro.
+// · ⚠️ Table absente (SQL pas encore joué) : on le retient au premier refus et
+//   l'on garde les comptes en mémoire — la mesure vit alors jusqu'au prochain
+//   redémarrage, et le panneau le dit.
+// · Hors production rien n'est écrit, comme l'historique (SANS_HISTORIQUE).
+const LANGUES = { vus: new Set(), jourVus: '', jours: new Map(), enAttente: new Map(), tableOk: true };
+function jourUTC() { return new Date().toISOString().slice(0, 10); }
+function langueDeLEntete(h) {
+    const t = String(h || '').split(',')[0].trim().split(/[-_;]/)[0].toLowerCase();
+    return /^[a-z]{2,3}$/.test(t) ? t : 'inconnu';
+}
+function noterLangue(ip, entete) {
+    const jour = jourUTC();
+    if (LANGUES.jourVus !== jour) { LANGUES.vus.clear(); LANGUES.jourVus = jour; }
+    const langue = langueDeLEntete(entete);
+    const clef = ip + '|' + langue;
+    if (LANGUES.vus.has(clef)) return;
+    LANGUES.vus.add(clef);
+    for (const table of [LANGUES.jours, LANGUES.enAttente]) {
+        if (!table.has(jour)) table.set(jour, new Map());
+        const m = table.get(jour);
+        m.set(langue, (m.get(langue) || 0) + 1);
+    }
+    // La mémoire ne garde que quinze jours.
+    if (LANGUES.jours.size > 15) LANGUES.jours.delete([...LANGUES.jours.keys()].sort()[0]);
+}
+async function viderLangues() {
+    if (!LANGUES.enAttente.size || !LANGUES.tableOk || SANS_HISTORIQUE) return;
+    const lot = LANGUES.enAttente;
+    LANGUES.enAttente = new Map();
+    for (const [jour, m] of lot) for (const [langue, delta] of m) {
+        try {
+            const { data, error } = await supabase.from('langues_visiteurs').select('n').eq('jour', jour).eq('langue', langue).maybeSingle();
+            if (error) throw error;
+            const { error: e2 } = await supabase.from('langues_visiteurs').upsert({ jour, langue, n: ((data && data.n) || 0) + delta });
+            if (e2) throw e2;
+        } catch (e) {
+            if (e && (e.code === '42P01' || e.code === 'PGRST205' || /does not exist|Could not find the table/i.test(e.message || ''))) {
+                LANGUES.tableOk = false;
+                console.log('🌍 Table langues_visiteurs absente — langues gardées en mémoire (jouer docs/langues-visiteurs.sql)');
+                return;
+            }
+            // Échec passager : on remet le delta, il repartira au prochain tour.
+            if (!LANGUES.enAttente.has(jour)) LANGUES.enAttente.set(jour, new Map());
+            const r = LANGUES.enAttente.get(jour); r.set(langue, (r.get(langue) || 0) + delta);
+        }
+    }
+}
+setInterval(() => { viderLangues().catch(() => {}); }, 5 * 60 * 1000).unref();
 
 // ⚠️ `gagnants` est une liste de **playerId**, jamais de pseudos. Deux
 // joueurs peuvent porter le meme pseudo dans un salon — rien ne l interdit —
@@ -2044,6 +2106,137 @@ function emitBombanimeGameEnded(gameState, payload) {
 }
 
 // Stats affichées sur la page d'accueil — toutes réelles.
+// ============================================
+// 🌐 LES PARTIES PUBLIQUES (19 déc. 2026)
+// ============================================
+// Les salons ouverts, publics ET privés (le code des privés ne part pas),
+// tant que la partie n'a pas commencé. ⚠️ ON NE LISTE PAS UN SALON EN PARTIE : on ne peut pas y
+// entrer (pas d'arrivée en cours de partie), et le montrer ferait cliquer
+// pour rien. ⚠️ Ni un salon plein, ni un salon dont l'hôte n'est plus là :
+// personne ne pourrait le lancer.
+// Ce qui part : de quoi dessiner la carte et le code pour entrer — jamais
+// le jeton, jamais les playerId.
+// 🏷️ LES RÉGLAGES MONTRÉS SUR LA CARTE (20 déc. 2026, choisis par Adem,
+// dans cet ordre de priorité). Des libellés prêts à afficher, sauf la série
+// de BombAnime qui part en identifiant : ses noms vivent côté client
+// (`bombanimeSeries`), et les recopier ici les ferait diverger.
+// ⚠️ Rien de secret : ce sont les réglages que l'hôte voit dans son tiroir.
+function tagsSalon(g) {
+    const t = [];
+    switch (g.lobbyMode) {
+        case 'classic':
+        case 'rivalry': {
+            if (g.lobbyMode === 'rivalry') t.push('Équipes');
+            t.push(g.mode === 'points' ? 'Points' : 'Vies');
+            t.push(g.difficultyMode === 'aleatoire' ? 'Difficulté aléatoire' : 'Difficulté croissante');
+            const f = SERIES_FILTERS[g.serieFilter];
+            t.push(f ? (f.name === 'Overall' ? 'Toutes séries' : f.name) : 'Toutes séries');
+            break;
+        }
+        case 'bombanime': {
+            const b = g.bombanime;
+            t.push(b.serie || '');
+            t.push((b.lives || 2) + (b.lives === 1 ? ' vie' : ' vies'));
+            t.push(b.ordre === 'aleatoire' ? 'Ordre aléatoire' : 'Ordre horaire');
+            t.push(b.meche === 'continue' ? 'Mèche continue' : 'Mèche par tour');
+            break;
+        }
+        case 'rush': {
+            const r = g.rush;
+            t.push((r.duree || 60) + ' s');
+            const sons = r.contenu === 'openings';
+            if (!sons) t.push(r.rendu === 'pixel' ? 'Pixel' : 'Normal');
+            t.push(sons ? 'Openings' : 'Portraits');
+            if (sons) t.push(r.opType === 'OP' || r.opType === 'ED' ? r.opType : 'OP & ED');
+            else { const f = RUSH_FILTRES[r.filtre]; t.push(f ? f.label : 'Tout'); }
+            break;
+        }
+        case 'codanime': {
+            const c = g.codanime;
+            const ser = Array.isArray(c.series) ? c.series : [];
+            t.push(!ser.length ? 'Toutes séries' : ser[0] + (ser.length > 1 ? ' +' + (ser.length - 1) : ''));
+            t.push(c.piege === false ? 'Sans assassin' : 'Assassin');
+            break;
+        }
+        case 'dive': {
+            const d = g.dive;
+            // ⚠️ En sans fond il n'y a pas de nombre de questions : on n'en
+            // affiche pas, et le rythme y vaut toujours « Mêlée ».
+            t.push(d.sansFond ? 'Sans fond' : (d.questions || 10) + ' questions');
+            t.push(d.sansFond || d.tourParTour === false ? 'Mêlée' : 'Tour par tour');
+            break;
+        }
+        case 'clash': {
+            const m = reglagesModeClash(g);
+            t.push(m.mode === 'survie' ? 'Survie' : 'Marathon' + (m.nbDuels ? ' · ' + m.nbDuels : ' ∞'));
+            const th = clashMoteur.themeDe(g.clash);
+            const T = clashMoteur.themesDisponibles().find(x => x.id === th);
+            if (T) t.push(T.nom);
+            const F = clashMoteur.filtresDisponibles(th).find(x => x.id === (g.clash.filtre || 'tout'));
+            if (F) t.push(F.nom);
+            break;
+        }
+    }
+    return t.filter(Boolean).map(String);
+}
+function listeSalonsOuverts() {
+    const liste = [];
+    for (const g of rooms.values()) {
+        if (!g.isActive || g.inProgress) continue;
+        const gens = humainsDuSalon(g).filter(p => !p.pendingRemoval && !p.parti);
+        const h = g.hostPlayerId ? gens.find(p => p.playerId === g.hostPlayerId) : null;
+        if (!h || h.disconnectedAt) continue;
+        const max = plafondDuSalon(g);
+        const n = new Set(gens.map(p => p.playerId)).size;
+        if (n >= max) continue;
+        // ⚠️ Un salon PRIVÉ est listé aussi (demandé le 20 déc. 2026 : « un
+        // salon ouvert est un salon ouvert »), mais SANS SON CODE — il part
+        // sous un identifiant opaque, tiré une fois par salon, et le joueur
+        // tape le code que son ami lui a donné. Le code n'est jamais déductible
+        // de ce qui voyage ici.
+        if (!g.idAnnonce) g.idAnnonce = randomUUID().slice(0, 12);
+        liste.push({
+            id: g.idAnnonce,
+            prive: !g.public,
+            code: g.public ? g.roomCode : null,
+            mode: g.lobbyMode === 'rivalry' ? 'classic' : g.lobbyMode,
+            tags: tagsSalon(g),
+            hote: h.username || 'Hôte',
+            avatar: srcAvatarServeur(h.avatarUrl),
+            n,
+            max: Number.isFinite(max) ? max : null,
+            invites: porteOuverteAuxInvites(g),
+        });
+    }
+    liste.sort((a, b) => b.n - a.n);
+    return liste.slice(0, 60);
+}
+app.get('/api/salons-publics', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ salons: listeSalonsOuverts() });
+});
+
+// 📡 LA LISTE EST POUSSÉE, PAS RELEVÉE (20 déc. 2026). Le client de l'accueil
+// et de la page des salons rejoint le groupe socket `SUIVI_SALONS`
+// (`suivre-salons`) ; toutes les 1,5 s le serveur refait la liste — une
+// boucle sur au plus cinquante salons, rien — et ne l'envoie QUE si elle a
+// changé. Une requête toutes les trois secondes par visiteur aurait coûté
+// vingt allers-retours par minute et par personne pour une liste qui ne bouge
+// presque jamais. ⚠️ `io.to(groupe)`, jamais `io.emit` : seuls ceux qui
+// suivent reçoivent, et personne en partie.
+const SUIVI_SALONS = 'suivi-salons';
+let dernierEnvoiSalons = '';
+setInterval(() => {
+    if (!io) return;
+    const g = io.sockets.adapter.rooms.get(SUIVI_SALONS);
+    if (!g || !g.size) { dernierEnvoiSalons = ''; return; }
+    const salons = listeSalonsOuverts();
+    const json = JSON.stringify(salons);
+    if (json === dernierEnvoiSalons) return;
+    dernierEnvoiSalons = json;
+    io.to(SUIVI_SALONS).emit('salons-ouverts', { salons });
+}, 1500).unref();
+
 app.get('/api/home-stats', async (req, res) => {
     res.json({
         playersOnline: io ? io.engine.clientsCount : 0,
@@ -2271,6 +2464,11 @@ app.get('/game/state', (req, res) => {
         lobbyMode: gameState.lobbyMode,
         teamNames: gameState.teamNames,
         teamCounts: gameState.teamCounts,
+        // 🌐 La porte et les invités : sans eux un rafraîchissement remettait
+        // l'interrupteur de l'hôte sur « Privé » (20 déc. 2026). Rien de secret,
+        // la liste des salons dit déjà la porte.
+        public: !!gameState.public,
+        invitesAutorises: porteOuverteAuxInvites(gameState),
         teamScores: gameState.lobbyMode === 'rivalry' ? gameState.teamScores : null, // 🆕 Scores d'équipe
         // 💣 BombAnime - Lobby plein
         maxPlayers: maxPlayers,
@@ -2742,6 +2940,12 @@ function etatNeuf() {
     // quoi qu'on en fasse ensuite — sinon un hôte viderait son salon d'un
     // clic, sans rien pour annuler. Voir le contrôle dans `join-lobby`.
     invitesAutorises: true,
+
+    // 🌐 SALON PUBLIC (19 déc. 2026) — listé sur la page « Parties publiques »
+    // tant que sa partie n'a pas commencé. Privé par défaut : un salon ne
+    // s'affiche jamais chez des inconnus sans que l'hôte l'ait choisi.
+    // Le code reste la seule clef d'entrée : être listé ne donne aucun droit.
+    public: false,
 
     liveAnswers: new Map(),
 
@@ -3725,6 +3929,34 @@ app.get('/prototypes/cartes-rarete', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-cartes-rarete.html');
 });
 // 🫧 Les bulles de BombAnime, visibles par tous, et l effet de frappe (18 dec. 2026).
+// 🃏 Cartes de collection : huit DA de cartes premium et un booster.
+app.get('/prototypes/cartes', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-cartes.html');
+});
+// 📒 Le classeur de la collection : classeur a pochettes, sets, vitrine.
+app.get('/prototypes/classeur', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-classeur.html');
+});
+// 🌐 Salons publics : ou choisir prive / public sur l accueil, et ou vit « Partie rapide ».
+app.get('/prototypes/salons-publics', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-salons-publics.html');
+});
+// Banc du compteur « x salons ouverts » et du bouton d'actualisation (20 déc. 2026).
+app.get('/prototypes/salons-compteur', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-salons-compteur.html');
+});
+// Banc du pavé « Créer salon », dans l'esprit des mots décalés de Trouver (20 déc. 2026).
+app.get('/prototypes/creer-salon', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-creer-salon.html');
+});
+// Banc des kanji des pavés de l'accueil, incrustés en grand (20 déc. 2026).
+app.get('/prototypes/kanji-paves', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-kanji-paves.html');
+});
+// Banc des cartes de salon : place du nom du mode et du sceau de porte (20 déc. 2026).
+app.get('/prototypes/salons-cartes', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-salons-cartes.html');
+});
 app.get('/prototypes/bomb-bulles', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-bomb-bulles.html');
 });
@@ -6558,6 +6790,9 @@ app.post('/admin/toggle-game', async (req, res) => {
     // Le jeton ne part qu'ici, dans la réponse à celui qui vient d'ouvrir
     gameState.hostPlayerId = (req.body && typeof req.body.playerId === 'string')
         ? req.body.playerId : null;
+    // 🌐 La porte choisie sur le pavé « Créer salon ». `=== true` : tout
+    // autre chose (absent, "true", 1) laisse le salon privé.
+    gameState.public = !!(req.body && req.body.public === true);
 
     res.json({
         isActive: true,
@@ -8342,6 +8577,15 @@ app.post('/admin/set-speed-bonus', (req, res) => {
 // bloquerait personne : le réglage mentirait, allumé mais inerte. Mieux vaut
 // refuser franchement, c'est aussi la seule fois où le jeu explique à quoi
 // sert un compte.
+// 🌐 PUBLIC / PRIVÉ — l'hôte peut changer d'avis depuis son salon.
+app.post('/admin/set-public', (req, res) => {
+    const gameState = req.room;
+    gameState.public = req.body && req.body.public === true;
+    console.log(`🌐 Salon ${gameState.roomCode} : ${gameState.public ? 'public' : 'privé'}`);
+    diffuser(gameState, 'lobby-settings', { public: gameState.public });
+    res.json({ success: true, public: gameState.public });
+});
+
 app.post('/admin/set-invites', (req, res) => {
     const gameState = req.room;   // posée par le garde-fou d'hôte
 
@@ -10863,6 +11107,33 @@ app.get('/admin/site/direct', (req, res) => {
 // L historique complet, sans aucun seuil. Le tri et les totaux se font ici :
 // renvoyer 2 000 lignes au navigateur pour qu il les additionne serait
 // inutilement lourd sur un téléphone.
+// 🌍 Les langues des visiteurs, sur quatorze jours (voir LANGUES).
+app.get('/admin/site/langues', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    const depuis = new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10);
+    const parJour = new Map();
+    const ajouter = (jour, langue, n) => {
+        if (jour < depuis) return;
+        if (!parJour.has(jour)) parJour.set(jour, {});
+        const o = parJour.get(jour); o[langue] = (o[langue] || 0) + n;
+    };
+    let enBase = false;
+    if (LANGUES.tableOk && !SANS_HISTORIQUE) {
+        await viderLangues().catch(() => {});
+        try {
+            const { data, error } = await supabase.from('langues_visiteurs').select('jour,langue,n').gte('jour', depuis);
+            if (error) throw error;
+            for (const l of data || []) ajouter(l.jour, l.langue, l.n);
+            enBase = LANGUES.tableOk;
+        } catch (e) { enBase = false; }
+    }
+    // Sans base (table absente ou hors production), la mémoire du processus.
+    if (!enBase) for (const [jour, m] of LANGUES.jours) for (const [langue, n] of m) ajouter(jour, langue, n);
+    const total = {};
+    for (const o of parJour.values()) for (const [l, n] of Object.entries(o)) total[l] = (total[l] || 0) + n;
+    res.json({ enBase, total, jours: [...parJour].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([jour, langues]) => ({ jour, langues })) });
+});
+
 app.get('/admin/site/stats', async (req, res) => {
     if (!gardePanneau(req, res)) return;
     try {
@@ -14844,6 +15115,17 @@ io.on('connection', (socket) => {
     }
 
     connectionsByIP.set(ip, currentConnections + 1);
+    noterLangue(ip, socket.handshake.headers['accept-language']);
+
+    // 📡 Suivre (ou cesser de suivre) la liste des salons ouverts. En
+    // entrant, on reçoit tout de suite l'état actuel : le minuteur, lui,
+    // n'envoie qu'aux changements.
+    socket.on('suivre-salons', (oui) => {
+        if (oui) {
+            socket.join(SUIVI_SALONS);
+            socket.emit('salons-ouverts', { salons: listeSalonsOuverts() });
+        } else socket.leave(SUIVI_SALONS);
+    });
     console.log(`🔌 Nouveau socket connecté: ${socket.id} (IP: ${ip}, connexions: ${currentConnections + 1})`);
     // ── 🛡️ Le débit d'une socket ──
     //
@@ -15198,6 +15480,21 @@ io.on('connection', (socket) => {
             }
         }
         
+        // 🚫 EXCLU IL Y A MOINS DE 15 S : refusé, quel que soit le chemin (lien
+        // /XXXX rechargé, code retapé). Décidé ICI, côté serveur, sur le
+        // playerId — rafraîchir la page n'y change rien. Au-delà, il peut
+        // revenir : un délai court couvre l'erreur de clic sans rien à gérer
+        // (Adem, 20 déc. 2026). Seul un nouveau playerId (navigation privée)
+        // passe, et il faut alors se refaire un pseudo.
+        const finExclusion = gameState.exclus && gameState.exclus.get(data.playerId);
+        if (finExclusion) {
+            const reste = finExclusion - Date.now();
+            if (reste > 0) {
+                return socket.emit('error', { exclu: true, message: `Tu as été exclu de ce salon. Réessaie dans ${Math.ceil(reste / 1000)} s.` });
+            }
+            gameState.exclus.delete(data.playerId);
+        }
+
         // 🔒 Vérifier si ce joueur est déjà en cours de traitement (anti-spam)
         if (gameState.pendingJoins.has(data.playerId)) {
             console.log(`⏳ ${data.username} déjà en cours de traitement`);
@@ -15831,6 +16128,10 @@ io.on('connection', (socket) => {
                 clash.quitter(gameState, targetPlayer.playerId);
             }
 
+            // 🚫 Quinze secondes avant de pouvoir revenir (voir `join-lobby`).
+            if (!gameState.exclus) gameState.exclus = new Map();
+            gameState.exclus.set(targetPlayer.playerId, Date.now() + EXCLUSION_MS);
+
             // Supprimer le joueur
             gameState.players.delete(targetSocketId);
             gameState.answers.delete(targetSocketId);
@@ -15840,7 +16141,14 @@ io.on('connection', (socket) => {
             // Notifier le joueur qu'il a été kick
             const targetSocket = io.sockets.sockets.get(targetSocketId);
             if (targetSocket) {
-                targetSocket.emit('kicked', { reason: 'Tu as été exclu par le streamer' });
+                // 🚫 Le salon et la DURÉE (pas une échéance : l'horloge du client
+                // n'est pas la nôtre), pour que sa carte reste grisée le temps
+                // de l'exclusion. `id` : la carte d'un salon privé n'a pas de code.
+                if (!gameState.idAnnonce) gameState.idAnnonce = randomUUID().slice(0, 12);
+                targetSocket.emit('kicked', {
+                    reason: 'Tu as été exclu par le streamer',
+                    exclusion: { code: gameState.roomCode, id: gameState.idAnnonce, ms: EXCLUSION_MS },
+                });
                 // 🆕 Ne pas déconnecter le socket pour que le joueur reçoive les événements (game-started, etc.)
             }
 

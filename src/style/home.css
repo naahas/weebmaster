@@ -22677,3 +22677,37 @@ body:has(.v2-room) #particles-js { display: none; }
     background: transparent !important;
     color: inherit !important;
 }
+
+/* 🔒 / 🌐 LA PORTE DU SALON, à gauche de « Fermer le salon » (20 déc. 2026).
+   Plus de réglage « Salon » dans le tiroir : c'est ICI qu'on la change. Un
+   interrupteur à deux icônes (globe | cadenas) ; un curseur teinté glisse sous
+   le côté choisi, qui seul affiche son mot — l'autre reste une icône. */
+.v2-room-porte {
+    position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: auto; align-items: stretch;
+    padding: 2px; border: 1.5px solid #ffffff38; border-radius: 6px; background: #0d0c0a; isolation: isolate;
+    box-shadow: inset 0 1px 0 #ffffff0d;
+}
+.v2-room-porte button {
+    display: inline-flex; align-items: center; gap: 0; padding: 0.24rem 0.5rem 0.18rem; border: 0; background: none; cursor: pointer;
+    font: 700 0.74rem 'Rajdhani', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #8d857a;
+    transition: color .2s ease, gap .3s cubic-bezier(.34, 1.56, .64, 1);
+}
+.v2-room-porte button svg { flex: none; width: 0.9rem; height: 0.9rem; transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.v2-room-porte button em { font-style: normal; max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap;
+    transition: max-width .32s cubic-bezier(.2, .9, .25, 1), opacity .2s ease; }
+.v2-room-porte button.on, .v2-room.hote .v2-room-porte button.on { gap: 0.4rem; color: #111; }
+.v2-room-porte button.on em { max-width: 5rem; opacity: 1; }
+.v2-room-porte button:not(.on):hover { color: #e2dacb; }
+.v2-room-porte button:not(.on):hover svg { transform: scale(1.18) rotate(-8deg); }
+.v2-room-porte button:disabled { cursor: progress; }
+/* Le curseur : il prend la place et la largeur du bouton choisi. Deux boutons seulement,
+   donc deux positions, posées par la classe du groupe. */
+.v2-room-porte-curseur { position: absolute; z-index: -1; top: 2px; bottom: 2px; border-radius: 4px;
+    transition: left .32s cubic-bezier(.34, 1.4, .64, 1), right .32s cubic-bezier(.34, 1.4, .64, 1), background .25s ease, box-shadow .25s ease; }
+/* Le côté NON choisi n'est qu'une icône : 0,9 rem + 1 rem de marges = 1,9 rem. */
+.v2-room-porte.pub .v2-room-porte-curseur { left: 2px; right: calc(2px + 1.9rem); background: #4ade80; box-shadow: 0 0 12px rgba(74, 222, 128, .45); }
+.v2-room-porte.prive .v2-room-porte-curseur { right: 2px; left: calc(2px + 1.9rem); background: #e5484d; box-shadow: 0 0 12px rgba(239, 68, 68, .45); }
+.v2-room-porte.prive button.on, .v2-room.hote .v2-room-porte.prive button.on { color: #fff; }
+.v2-room-porte.pub { border-color: rgba(74, 222, 128, .45); }
+.v2-room-porte.prive { border-color: rgba(239, 68, 68, .45); }
+@media (prefers-reduced-motion: reduce) { .v2-room-porte *, .v2-room-porte-curseur { transition: none !important; } }

@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc · Salons publics</title>
+<link rel="icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Bebas+Neue&family=Rajdhani:wght@500;600;700&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/transition.css">
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   BANC — SALONS PUBLICS SUR L'ACCUEIL
+   Où choisit-on « privé » ou « public », et où trouve-t-on les salons
+   publics des autres ? (« Partie rapide » est écartée pour l'instant :
+   une LISTE est donc le seul chemin vers un salon public.)
+   Cinq pistes posées sur le vrai hub (mêmes pavés de papier, même
+   tranche d'encre). Le réglage « Salons ouverts » change ce que voit
+   le joueur : 0 est le cas COURANT aujourd'hui (6 salons au plus fort,
+   presque tous privés) — c'est lui qu'il faut juger d'abord.
+   ═══════════════════════════════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--encre:#111;--papier:#f2ece0;--or:#ffc94a;--rouge:#c8102e;--vert:#2e9e5b;
+  --choc:'Dela Gothic One','Arial Black',sans-serif;--ui:'Rajdhani','Arial Narrow',sans-serif;
+  --courbe:cubic-bezier(.2,.9,.25,1);--ressort:cubic-bezier(.34,1.56,.64,1)}
+html,body{height:100%;background:#0b0a0d;color:#eee;font-family:Inter,system-ui,sans-serif;overflow:hidden}
+
+/* ─── La barre du banc ─── */
+.banc{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;align-items:center;
+  padding:.6rem 1rem;background:#0b0a0de6;border-bottom:1px solid #2a2530;backdrop-filter:blur(6px)}
+.banc h1{font:400 1rem var(--choc);letter-spacing:.02em}
+.banc h1 small{display:block;font:700 .6rem var(--ui);letter-spacing:.25em;color:#c9a55a;text-transform:uppercase}
+.grp{display:flex;align-items:center;gap:.3rem}
+.grp>span{font:700 .65rem var(--ui);letter-spacing:.18em;text-transform:uppercase;color:#8d8799;margin-right:.3rem}
+.grp button{font:700 .8rem var(--ui);letter-spacing:.06em;background:#17141d;color:#ddd;border:1px solid #3a3346;padding:.35rem .65rem;cursor:pointer}
+.grp button.on{background:var(--or);color:var(--encre);border-color:var(--or)}
+.grp button b{font-family:var(--choc);font-weight:400;margin-right:.3rem}
+
+/* ─── La scène : le décor de Sinbad, le hub à droite ─── */
+.scene{position:absolute;inset:0;padding-top:3.2rem;background:#000 url(/neofond12.webp) 30% 50%/cover}
+.scene::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 35%,#0b0a0dcc 70%);pointer-events:none}
+.hub{position:absolute;z-index:2;right:clamp(3rem,9vw,12rem);top:52%;transform:translateY(-50%) perspective(1200px) rotateY(-10deg) rotateX(3deg);transform-origin:70% 50%;width:min(35.25rem,45vw)}
+.fiche{display:flex;align-items:center;gap:.9rem;margin-bottom:1rem}
+.fiche .av{width:64px;height:64px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--or);display:grid;place-items:center}
+.fiche .av img{width:56px;height:56px;object-fit:cover;clip-path:inherit}
+.fiche b{font:400 1.05rem var(--choc)}
+.fiche small{display:block;font:700 .65rem var(--ui);letter-spacing:.18em;color:#c77dff;text-transform:uppercase}
+
+/* ─── Les pavés (repris de home-accueil.css) ─── */
+.grille{display:grid;gap:18px;grid-template-columns:repeat(7,minmax(0,1fr));height:calc(clamp(25rem,60vh,33rem) + 16px)}
+.pv{position:relative;display:block;width:100%;height:100%;min-width:0;padding:0;border:0;background:none;cursor:pointer;text-align:left;color:var(--encre);font:inherit}
+.face{--c:var(--encre);position:relative;display:flex;align-items:center;gap:12px;height:100%;padding:12px 18px;overflow:hidden;isolation:isolate;
+  background:var(--papier);border:3px solid var(--encre);transition:transform 90ms var(--courbe),box-shadow 90ms var(--courbe);
+  box-shadow:1px 1px 0 var(--c),2px 2px 0 var(--c),3px 3px 0 var(--c),4px 4px 0 var(--c),5px 5px 0 var(--c),6px 6px 0 var(--c),7px 7px 0 var(--c),8px 8px 0 var(--c),9px 9px 0 var(--c),10px 10px 0 var(--encre),14px 16px 18px #0007}
+.face::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.55;pointer-events:none;background:radial-gradient(#00000029 1.2px,transparent 1.4px) 0 0/7px 7px}
+.pv:hover .face{transform:translate(-3px,-3px)}
+.pv:active .face{transform:translate(9px,9px);transition-duration:45ms;box-shadow:1px 1px 0 var(--encre),2px 4px 6px #0006}
+.kj{flex:none;font:400 26px/1 var(--choc);transform:rotate(-8deg);transition:transform 120ms var(--ressort)}
+.pv:hover .kj{transform:rotate(6deg) scale(1.2)}
+.txt{min-width:0}
+.txt b{display:block;font:400 19px/1.05 var(--choc);text-transform:uppercase}
+.txt small{display:block;margin-top:7px;font:700 11px/1.2 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:#3b3b3b}
+.fl{margin-left:auto;font:400 20px var(--choc);transition:transform 100ms var(--courbe)}
+.pv:hover .fl{transform:translateX(6px)}
+.creer .face{--c:#8a6512;background:linear-gradient(160deg,#ffe08a,#f6bd36)}
+.creer .txt b{font-size:24px}
+.creer .txt small{color:inherit;opacity:.72}
+/* Le pavé sombre : les salons publics. Encre, liseré vert « en ligne ». */
+.sombre .face{--c:#000;background:linear-gradient(160deg,#2a2622,#141210);color:var(--papier)}
+.sombre .face::after{background:radial-gradient(#ffffff14 1.2px,transparent 1.4px) 0 0/7px 7px}
+.sombre .txt small{color:#bdb5a6}
+.sombre .kj{color:var(--or)}
+.pastille{display:inline-flex;align-items:center;gap:.35rem}
+.pastille i{width:.5rem;height:.5rem;border-radius:50%;background:#55e08a;box-shadow:0 0 0 0 #55e08a99;animation:pouls 1.6s infinite}
+.pastille.vide i{background:#8d8799;animation:none}
+@keyframes pouls{70%{box-shadow:0 0 0 .45rem #55e08a00}100%{box-shadow:0 0 0 0 #55e08a00}}
+
+.code{--c:var(--encre);position:relative;display:flex;min-width:0;background:var(--papier);border:3px solid var(--encre);
+  box-shadow:1px 1px 0 var(--c),2px 2px 0 var(--c),3px 3px 0 var(--c),4px 4px 0 var(--c),5px 5px 0 var(--c),6px 6px 0 var(--c),7px 7px 0 var(--c),8px 8px 0 var(--c),9px 9px 0 var(--c),10px 10px 0 var(--encre),14px 16px 18px #0007}
+.champ{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.champ>span{position:absolute;left:16px;top:5px;font:700 10px var(--ui);letter-spacing:.18em;text-transform:uppercase;color:#6b6458}
+.champ input{width:100%;height:100%;padding:12px 16px 0;background:transparent;border:0;outline:none;color:var(--encre);font:700 22px var(--ui);letter-spacing:.5em;text-transform:uppercase}
+.champ input::placeholder{color:#0000004d}
+.rej{flex:none;padding:0 22px;border:0;border-left:3px solid var(--encre);cursor:pointer;background:var(--encre);color:var(--papier);font:400 18px var(--choc);text-transform:uppercase;transition:background 90ms,color 90ms;white-space:nowrap}
+.rej:hover{background:#ffd76a;color:var(--encre)}
+.rej.mini{padding:0 16px;font-size:15px;background:#2a2622;border-left-color:var(--encre);display:flex;align-items:center;gap:.4rem}
+.rej.mini:hover{background:var(--or)}
+.rej .zap{font-size:20px}
+
+/* Le sélecteur Privé / Public posé sur le pavé doré */
+.choix{margin-left:auto;display:flex;border:3px solid var(--encre);background:var(--papier);flex:none}
+.choix [data-v]{display:flex;align-items:center;gap:.35rem;padding:.45rem .7rem;border:0;background:none;cursor:pointer;font:700 13px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:#6b6458}
+.choix [data-v]+[data-v]{border-left:3px solid var(--encre)}
+.choix [data-v].on{background:var(--encre);color:var(--papier)}
+.choix svg{width:13px;height:13px}
+
+/* Les pavés de remplissage (classement, rangs, boutique, vedette) */
+.neutre .face{justify-content:flex-start}
+.vedette .face{background:linear-gradient(135deg,#d8e3c4,#f2ece0 60%);align-items:flex-end}
+.vedette .kj{position:absolute;right:14px;top:10px;font-size:54px;color:#839d4d;opacity:.55}
+.vedette small{display:block;font:700 10px var(--ui);letter-spacing:.2em;color:#5a6b33;text-transform:uppercase}
+.vedette b{font:400 30px/1 var(--choc);text-transform:uppercase}
+.bandeau{position:relative;display:flex;align-items:center;gap:.6rem;height:100%;padding:0 18px;cursor:pointer;border:3px solid var(--encre);
+  background:#141210;color:var(--papier);font:700 13px var(--ui);letter-spacing:.14em;text-transform:uppercase;box-shadow:6px 6px 0 #000,10px 12px 14px #0007;transition:transform 90ms}
+.bandeau:hover{transform:translate(-2px,-2px);background:#1f1b17}
+.bandeau b{font:400 15px var(--choc);letter-spacing:.02em;color:var(--or)}
+.bandeau .fl{font-size:16px}
+
+/* Les onglets de la piste E */
+.onglets{display:flex;gap:0;margin-bottom:14px;border:3px solid var(--encre);width:max-content;box-shadow:5px 5px 0 #000}
+.onglets button{padding:.5rem 1.1rem;border:0;cursor:pointer;background:var(--papier);color:#6b6458;font:400 14px var(--choc);text-transform:uppercase}
+.onglets button+button{border-left:3px solid var(--encre)}
+.onglets button.on{background:var(--encre);color:var(--or)}
+.liste{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;overflow:auto;padding:0 12px 12px 0}
+.salon{display:flex;align-items:center;gap:.8rem;padding:.55rem .8rem;background:var(--papier);border:3px solid var(--encre);box-shadow:5px 5px 0 #000;color:var(--encre);cursor:pointer;transition:transform 90ms}
+.salon:hover{transform:translate(-2px,-2px)}
+.salon .mk{width:2.3rem;height:2.3rem;display:grid;place-items:center;background:var(--encre);color:var(--mc);font:400 18px var(--choc);flex:none}
+.salon .info{flex:1;min-width:0}
+.salon .info b{display:block;font:400 14px var(--choc);text-transform:uppercase}
+.salon .info small{font:700 11px var(--ui);letter-spacing:.12em;color:#6b6458;text-transform:uppercase}
+.salon .places{font:700 15px var(--ui);letter-spacing:.06em}
+.salon .places em{font-style:normal;display:block;font-size:10px;letter-spacing:.14em;color:var(--rouge);text-transform:uppercase}
+.vide-msg{grid-column:1/-1;display:grid;place-items:center;text-align:center;padding:1.2rem;background:#141210d9;border:3px dashed #5a5248;color:#cfc6b6;font:600 14px var(--ui);letter-spacing:.06em}
+.vide-msg b{display:block;font:400 17px var(--choc);color:var(--papier);margin-bottom:.4rem;letter-spacing:0}
+
+
+/* La liste déroulée sous la ligne du code (pistes B et C) */
+.deroule{position:absolute;z-index:10;left:-3px;right:-3px;top:calc(100% + 10px);display:none;flex-direction:column;gap:8px;max-height:17rem;overflow:auto;
+  padding:10px;background:#141210f2;border:3px solid var(--encre);box-shadow:8px 8px 0 #000,0 1.2rem 2rem #000a}
+.deroule.on,.code:focus-within .deroule.auto{display:flex}
+.der-tete{font:700 11px var(--ui);letter-spacing:.18em;text-transform:uppercase;color:#c9a55a;padding:0 2px 2px}
+.deroule .salon{box-shadow:3px 3px 0 #000}
+.deroule .vide-msg,.dans-mod .vide-msg{border-color:#5a5248}
+.rej.mini svg{width:16px;height:16px}
+.rej.mini.ouvert{background:var(--or);color:var(--encre)}
+.nb{font-style:normal;display:inline-grid;place-items:center;min-width:1.2rem;height:1.2rem;border-radius:1rem;background:#55e08a;color:var(--encre);font:700 12px var(--ui)}
+.neutre.petit .face{padding:10px 14px}.neutre.petit .txt b{font-size:15px}.neutre.petit .txt small{display:none}
+.creer.empile .choix{margin:8px 0 0;width:max-content}.creer.empile .txt b{font-size:22px}
+.liste.dans-mod{max-height:22rem;padding:0 8px 8px 0}
+.mod .tete .mk svg{width:24px;height:24px}
+.pv:focus-visible .face,.salon:focus-visible{outline:3px solid var(--or);outline-offset:3px}
+
+
+/* ═══ Piste G : le pavé qui se fend ═══
+   La moitié dorée se RESSERRE à gauche (largeur), la moitié d'encre sort
+   de DESSOUS à droite (elle est derrière, décalée et un peu plus petite).
+   Même courbe pour les deux, la seconde part 80 ms après : c'est ce
+   décalage qui donne l'impression qu'elle est poussée hors du pavé. */
+.fend{position:relative;--ecart:9px;--fente:cubic-bezier(.7,0,.2,1)}
+.fend .moitie{position:absolute;top:0;bottom:0;height:auto}
+.fend .g{left:0;width:100%;z-index:2;transition:width .6s var(--fente)}
+.fend .d{right:0;width:calc(50% - var(--ecart));z-index:1;opacity:0;transform:translateX(-38%) scale(.94);pointer-events:none;
+  transition:transform .6s var(--fente) .08s,opacity .3s ease .08s}
+.fend.ouvert .g{width:calc(50% - var(--ecart))}
+.fend.ouvert .d{opacity:1;transform:none;pointer-events:auto}
+.fend .d .kj svg,.fend .g .kj svg{width:24px;height:24px}
+.fend .d .kj{color:#55e08a}
+/* Les deux libellés de la moitié dorée sont EMPILÉS dans la même case :
+   l'un monte en s'effaçant, l'autre arrive d'en dessous. */
+.empil{display:grid}.empil>*{grid-area:1/1;transition:opacity .28s ease,transform .45s var(--fente)}
+.fend .ouvre{opacity:0;transform:translateY(10px)}
+.fend.ouvert .ferme{opacity:0;transform:translateY(-10px)}
+.fend.ouvert .ouvre{opacity:1;transform:none;transition-delay:.22s}
+.fend .txt b{white-space:nowrap}
+.fend .d .txt b,.fend.ouvert .g .txt b{font-size:22px}
+/* Le trait de lame : il traverse au milieu, au moment où l'on coupe. */
+.fend::after{content:"";position:absolute;z-index:5;left:calc(50% - 2px);top:-14px;bottom:-14px;width:4px;pointer-events:none;opacity:0;
+  background:linear-gradient(transparent,#fff 20%,#fff 80%,transparent);box-shadow:0 0 12px #fff,0 0 28px var(--or)}
+.fend.coupe::after{animation:lame .55s cubic-bezier(.2,.9,.25,1)}
+@keyframes lame{0%{opacity:0;transform:scaleY(0) skewX(-14deg)}25%{opacity:1;transform:scaleY(1) skewX(-14deg)}100%{opacity:0;transform:scaleY(1) skewX(-14deg) translateX(0)}}
+@media (prefers-reduced-motion:reduce){.fend .g,.fend .d,.empil>*{transition-duration:.01s}.fend.coupe::after{animation:none}}
+
+
+/* Téléphone : deux moitiés de 170 px, il faut tout serrer. */
+.tel .grille .fend{--ecart:6px;height:78px}
+.tel .grille .fend .moitie{height:auto}
+.tel .fend .fl{display:none}
+.tel .fend .face{gap:10px;padding:0 12px}
+.tel .fend .kj svg{width:20px;height:20px}
+.tel .fend .d .txt b,.tel .fend.ouvert .g .txt b{font-size:18px}
+.tel .fend .moitie small{font-size:10px;white-space:nowrap;letter-spacing:.06em}
+.tel .fend .ouvre small .long{display:none}
+
+/* ═══ Pistes H et I : le gros pavé ═══ */
+.creer.gros .txt b{font-size:34px}
+.creer.gros .txt small{font-size:12px}
+.creer.gros .kj{font-size:40px}
+.gros-pub{margin-left:auto;padding:.35rem .6rem;background:var(--encre);color:var(--papier);font:700 11px var(--ui);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.gros-pub+.fl{margin-left:14px}
+
+/* Le grand écran « Jouer » — en modale (H) ou en page (I) */
+.mod.grand{width:min(66rem,94vw);max-height:88vh;overflow:auto;padding:1.6rem 1.8rem 1.8rem;animation:grandit .35s var(--ressort)}
+@keyframes grandit{from{transform:scale(.94);opacity:0}}
+.ge{display:grid;grid-template-columns:1.4fr 1fr;gap:1.6rem 2.2rem}
+.ge-col{min-width:0}
+.ge h3{display:flex;align-items:center;gap:.6rem;font:400 1.1rem var(--choc);text-transform:uppercase;margin:0 0 .8rem}
+.ge h3>span:first-child{flex:none;width:2rem;height:2rem;display:grid;place-items:center;background:var(--encre);color:var(--or);font-size:1rem}
+.ge h3 .pastille{margin-left:auto;font:700 .72rem var(--ui);letter-spacing:.12em;color:#4a443c}
+.ge-portes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:1.2rem}
+.ge-porte{display:grid;grid-template-columns:auto 1fr;gap:.25rem .7rem;align-items:center;text-align:left;padding:.9rem 1rem;border:3px solid var(--encre);background:#e6dece;color:#7a7266;cursor:pointer;box-shadow:5px 5px 0 #000;transition:transform 90ms,background .25s,color .25s}
+.ge-porte svg{width:22px;height:22px;grid-row:span 2}
+.ge-porte b{font:400 1.3rem var(--choc);text-transform:uppercase}
+.ge-porte small{grid-column:2;font:600 .82rem/1.3 var(--ui)}
+.ge-porte:hover{transform:translate(-2px,-2px)}
+.ge-porte.prive.on{background:linear-gradient(160deg,#ffe08a,#f6bd36);color:var(--encre)}
+.ge-porte.public.on{background:#141210;color:var(--papier)}
+.ge-porte.public.on svg{color:#55e08a}
+.ge-sous{font:700 .7rem var(--ui);letter-spacing:.2em;text-transform:uppercase;color:#6b6458;margin:0 0 .5rem}
+.ge-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.3rem}
+.ge-modes button{display:grid;grid-template-columns:auto 1fr;gap:0 .6rem;align-items:center;text-align:left;padding:.5rem .6rem;border:3px solid var(--encre);background:var(--papier);cursor:pointer;color:var(--encre);transition:transform 90ms,box-shadow 90ms,background .2s}
+.ge-modes .mk{grid-row:span 2;width:2.1rem;height:2.1rem;display:grid;place-items:center;background:var(--encre);color:var(--mc);font:400 16px var(--choc)}
+.ge-modes b{font:400 .8rem var(--choc);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ge-modes small{font:700 .65rem var(--ui);letter-spacing:.12em;color:#6b6458;text-transform:uppercase}
+.ge-modes button:hover{transform:translate(-2px,-2px);box-shadow:3px 3px 0 #000}
+.ge-modes button.on{background:var(--encre);color:var(--papier);box-shadow:4px 4px 0 var(--mc)}
+.ge-modes button.on small{color:#bdb5a6}
+.ge-go{width:100%;padding:1rem;border:3px solid var(--encre);background:linear-gradient(160deg,#ffe08a,#f6bd36);color:var(--encre);font:400 1.2rem var(--choc);text-transform:uppercase;cursor:pointer;box-shadow:7px 7px 0 #000;transition:transform 90ms,background .3s,color .3s}
+.ge-go:hover{transform:translate(-2px,-2px)}
+.ge-go.public{background:#141210;color:var(--papier)}
+.ge-code{height:4.2rem;margin-bottom:1.6rem;box-shadow:6px 6px 0 #000}
+.ge-liste{max-height:20rem}
+
+/* Piste I : la page « Jouer » */
+.page{position:fixed;z-index:40;left:0;right:0;bottom:0;top:3.2rem;overflow:auto;padding:2rem clamp(1.5rem,7vw,8rem) 3rem;color:var(--encre);
+  background:radial-gradient(circle at 88% 8%,#ffc94a40,transparent 38%),var(--papier);
+  transform:translateX(102%);visibility:hidden;transition:transform .6s cubic-bezier(.7,0,.2,1),visibility 0s .6s}
+.page::after{content:"";position:fixed;inset:0;z-index:-1;opacity:.5;pointer-events:none;background:radial-gradient(#00000022 1.2px,transparent 1.4px) 0 0/8px 8px}
+.page.on{transform:none;visibility:visible;transition:transform .6s cubic-bezier(.7,0,.2,1),visibility 0s}
+.page-barre{display:flex;align-items:center;gap:1.4rem;margin-bottom:1.8rem}
+.page-barre button{border:3px solid var(--encre);background:var(--encre);color:var(--papier);font:700 .85rem var(--ui);letter-spacing:.14em;text-transform:uppercase;padding:.55rem .95rem;cursor:pointer;box-shadow:4px 4px 0 var(--or);transition:transform 90ms}
+.page-barre button:hover{transform:translate(-2px,-2px)}
+.page-barre b{display:block;font:400 2.6rem/1 var(--choc);text-transform:uppercase}
+.page-barre small{font:700 .72rem var(--ui);letter-spacing:.2em;color:#6b6458;text-transform:uppercase}
+.page .ge{max-width:78rem}
+.page .ge-liste{max-height:none}
+.hub{transition:transform .6s cubic-bezier(.7,0,.2,1),opacity .45s}
+body.page-ouverte .hub{transform:translateY(-50%) translateX(-18%) perspective(1200px) rotateY(-10deg) rotateX(3deg);opacity:0}
+
+/* ═══ Piste J : le pavé qui se retourne ═══ */
+.flip{perspective:900px}
+.flip-in{position:relative;height:100%;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.5,-0.25,.2,1.3)}
+.flip.retourne .flip-in{transform:rotateX(-180deg)}
+.recto,.verso{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.verso{transform:rotateX(180deg);display:flex;border:3px solid var(--encre);pointer-events:none;
+  box-shadow:1px 1px 0 #000,2px 2px 0 #000,3px 3px 0 #000,4px 4px 0 #000,5px 5px 0 #000,6px 6px 0 #000,7px 7px 0 #000,8px 8px 0 #000,9px 9px 0 #000,10px 10px 0 #000,14px 16px 18px #0007}
+.flip.retourne .verso{pointer-events:auto}.flip.retourne .recto{pointer-events:none}
+.vp{flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:.1rem .7rem;align-content:center;padding:0 16px;border:0;cursor:pointer;text-align:left;transition:filter .15s}
+.vp+.vp{border-left:3px solid var(--encre)}
+.vp:hover{filter:brightness(1.12)}
+.vp svg,.vp .vk{grid-row:span 2;align-self:center;width:24px;height:24px}
+.vp .vk{width:auto;height:auto;font:400 24px var(--choc);color:var(--or)}
+.vp b{font:400 18px var(--choc);text-transform:uppercase}
+.vp small{font:700 10px var(--ui);letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+.vp.prive{flex:1.3;background:linear-gradient(160deg,#ffe08a,#f6bd36);color:var(--encre)}
+.vp.public{background:#1d1a17;color:var(--papier)}.vp.public svg{color:#55e08a}
+.vp.trouver{background:#0f0d0c;color:var(--papier)}
+
+/* ═══ Piste K : le bandeau qui défile ═══ */
+.defile{display:flex;align-items:stretch;min-width:0;border:3px solid var(--encre);background:#141210;box-shadow:6px 6px 0 #000,10px 12px 14px #0007;overflow:hidden}
+.def-tete{flex:none;display:flex;align-items:center;gap:.5rem;padding:0 14px;background:var(--encre);color:var(--or);font:400 14px var(--choc);text-transform:uppercase;border-right:3px solid #2a2622}
+.def-piste{flex:1;min-width:0;display:flex;align-items:center;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 4%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 4%,#000 92%,transparent)}
+.def-rail{display:flex;gap:10px;padding:0 10px;width:max-content}
+.def-rail.roule{animation:defile 16s linear infinite}
+.defile:hover .def-rail{animation-play-state:paused}
+@keyframes defile{to{transform:translateX(-50%)}}
+.def-salon{flex:none;display:flex;align-items:center;gap:.5rem;padding:.3rem .7rem .3rem .3rem;border:2px solid #3a342d;background:#1f1b17;color:var(--papier);cursor:pointer;font:400 13px var(--choc);text-transform:uppercase;white-space:nowrap;transition:border-color .15s,transform 90ms}
+.def-salon:hover{border-color:var(--or);transform:translateY(-2px)}
+.def-salon .mk{width:1.7rem;height:1.7rem;display:grid;place-items:center;background:#000;color:var(--mc);font-size:13px}
+.def-salon i{font:700 13px var(--ui);font-style:normal;color:#bdb5a6;letter-spacing:.06em}
+.def-salon em{font:700 10px var(--ui);font-style:normal;color:#ff6b6b;letter-spacing:.12em}
+.def-vide{padding:0 16px;font:700 12px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:#8d8799}
+
+/* ═══ Piste L : trois portes ═══ */
+.trois{display:grid;grid-template-columns:2.5fr 2fr 2.3fr;gap:18px;min-width:0}
+.trois .kj svg{width:24px;height:24px}
+.trois .creer .txt b{font-size:24px}
+.trois .sombre .txt b{font-size:17px}.trois .sombre .face{padding:12px 14px;gap:10px}
+.trois .pub-v .kj{color:#55e08a}
+.trois .txt small{letter-spacing:.1em}
+
+/* Téléphone */
+.tel .grille .gros{height:96px}
+.tel .creer.gros .txt b{font-size:24px}.tel .creer.gros .kj{font-size:30px}
+.tel .gros-pub{display:none}
+.tel .mod.grand{width:370px;max-height:86vh;padding:1.2rem 1rem}
+.tel .ge,.tel-cadre .ge{grid-template-columns:1fr}
+.tel .ge-modes{grid-template-columns:repeat(2,1fr)}
+.tel .ge-porte{grid-template-columns:auto 1fr;padding:.7rem}
+.tel .ge-porte small{display:none}
+.tel .ge-porte b{font-size:1.05rem}
+.tel-cadre .page{position:absolute;top:0;z-index:5;padding:1.1rem 14px 1.6rem}
+.tel-cadre .page::after{position:absolute}
+.tel-cadre .page-barre{gap:.9rem;margin-bottom:1.1rem}
+.tel-cadre .page-barre b{font-size:1.7rem}
+.tel .grille .flip{height:78px}
+.tel .vp small{display:none}.tel .vp{grid-template-columns:1fr;justify-items:start;gap:4px}.tel .vp{padding:0 10px;gap:.1rem .45rem}.tel .vp b{font-size:15px}.tel .vp small{font-size:9px}.tel .vp svg,.tel .vp .vk{width:18px;height:18px;font-size:18px}
+.tel .grille .defile{height:54px}
+.tel .def-tete{font-size:0;gap:0;padding:0 12px}
+.tel .grille .trois{height:84px;gap:10px;grid-template-columns:1.15fr 1fr 1.05fr}
+.tel .trois .face{flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:8px 8px}
+.tel .trois .txt small,.tel .trois .fl{display:none}
+.tel .trois .txt b,.tel .trois .creer .txt b,.tel .trois .sombre .txt b{font-size:13.5px}
+.tel .trois .kj{font-size:18px}.tel .trois .kj svg{width:18px;height:18px}
+@media (prefers-reduced-motion:reduce){.flip-in,.page,.hub{transition-duration:.01s}.def-rail.roule{animation:none}}
+
+
+/* ═══ Piste M : deux sceaux + Trouver ═══
+   Les sceaux sont HORS de .face : celle-ci coupe ce qui dépasse (overflow). */
+.cb .face{padding-right:18px;align-items:flex-end;padding-bottom:22px}
+.cb .txt b{font-size:30px}
+.cb-ico{position:absolute;z-index:3;top:-26px;right:14px;display:flex;gap:12px}
+.cb-b{position:relative;display:grid;justify-items:center;cursor:pointer;transition:transform .16s var(--ressort)}
+.cb-b i{display:grid;place-items:center;width:58px;height:58px;border:3px solid var(--encre);border-radius:50%;box-shadow:4px 4px 0 var(--encre),6px 8px 12px #0008}
+.cb-b svg{width:26px;height:26px}
+.cb-b em{margin-top:-9px;padding:2px 7px;border:2px solid var(--encre);font:700 10px var(--ui);font-style:normal;letter-spacing:.16em;text-transform:uppercase}
+.cb-b.prive{transform:rotate(-9deg)}
+.cb-b.prive i{background:radial-gradient(circle at 35% 30%,#3a332b,#141210);color:var(--or)}
+.cb-b.prive em{background:var(--or);color:var(--encre)}
+.cb-b.public{transform:rotate(8deg) translateY(6px)}
+.cb-b.public i{background:radial-gradient(circle at 35% 30%,#7af0a6,#2e9e5b);color:var(--encre)}
+.cb-b.public em{background:var(--encre);color:#7af0a6}
+.cb-b:hover{transform:rotate(0) translateY(-5px) scale(1.12)}
+.cb-b:active{transform:scale(.92);transition-duration:50ms}
+.cb-b:focus-visible i{outline:3px solid var(--or);outline-offset:3px}
+/* Le pavé lui-même ne doit pas bouger les sceaux : ils restent posés quand il s'enfonce. */
+.trouver .face{flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:6px;padding-bottom:22px}.trouver .kj{font-size:40px;color:var(--or);margin-bottom:auto;margin-top:4px}.trouver .fl{position:absolute;right:18px;bottom:20px}.trouver .txt small{white-space:nowrap}
+.trouver .txt b{font-size:26px}
+.trouver .txt small{color:#cfc6b6}
+
+/* La modale « Trouver » : tout doit être instantané (≈ 180 ms) */
+.voile.on{animation:voile-in .14s ease-out}
+@keyframes voile-in{from{opacity:0}}
+.mod.trouve{width:min(52rem,94vw);max-height:86vh;overflow:auto;padding:1.5rem 1.6rem 1.7rem;animation:trouve-in .18s cubic-bezier(.2,.9,.25,1)}
+@keyframes trouve-in{from{opacity:0;transform:translateY(16px) scale(.965)}}
+.tr-code{height:5rem;margin:.2rem 0 1.4rem;box-shadow:7px 7px 0 #000}
+.tr-code .champ input{font-size:30px;padding-top:16px}
+.tr-code .rej{font-size:20px;padding:0 30px}
+.tr-sep{display:flex;align-items:center;gap:.7rem;margin:0 0 .8rem;font:700 .75rem var(--ui);letter-spacing:.18em;text-transform:uppercase;color:#6b6458}
+.tr-sep::after{content:"";flex:1;height:3px;background:var(--encre);opacity:.15}
+.tr-sep .pastille{color:#3b362f}
+.tr-liste{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 8px 8px 0}
+.tr-liste .salon{animation:salon-in .2s cubic-bezier(.2,.9,.25,1) both}
+.tr-liste .salon:nth-child(2){animation-delay:30ms}.tr-liste .salon:nth-child(3){animation-delay:60ms}.tr-liste .salon:nth-child(4){animation-delay:90ms}
+@keyframes salon-in{from{opacity:0;transform:translateY(10px)}}
+.tr-liste .vide-msg{grid-column:1/-1;background:#ece4d4;color:#4a443c;border-color:#c9bfae}
+.tr-liste .vide-msg b{color:var(--encre)}
+
+.tel .grille .cb{height:100px;margin-top:22px}
+.tel .grille .trouver{height:70px}
+.tel .cb .txt b{font-size:22px}.tel .cb .face{padding-right:130px;align-items:center;padding-bottom:12px}
+.tel .cb-b i{width:50px;height:50px}.tel .cb-b svg{width:22px;height:22px}
+.tel .trouver .face{flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;padding-bottom:12px}.tel .trouver .kj{margin:0}.tel .trouver .txt b{font-size:20px}.tel .trouver .kj{font-size:26px}
+.tel .mod.trouve{width:370px;padding:1.1rem 1rem 1.3rem}
+.tel .tr-liste{grid-template-columns:1fr}
+.tel .tr-code{height:4.2rem}.tel .tr-code .champ input{font-size:22px}.tel .tr-code .rej{font-size:15px;padding:0 16px}
+@media (prefers-reduced-motion:reduce){.mod.trouve,.tr-liste .salon,.voile.on{animation:none}}
+.mod.trouve .tete .mk{color:var(--or)}
+.code.tremble{animation:tremble .32s}
+@keyframes tremble{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
+
+/* ═══ Piste M, seconde passe : la porte qui bascule ═══ */
+.hub.p-M{width:min(46rem,56vw)}
+.cb .face{transition:transform 90ms var(--courbe),box-shadow .3s ease}
+.cb-voile{position:absolute;inset:0;z-index:-1;opacity:0;pointer-events:none;transition:opacity .28s ease;
+  background:linear-gradient(160deg,#9af5bd,#36b56a)}
+.cb.public .face{--c:#1c6b3c}
+.cb.public .cb-voile{opacity:1}
+.cb-etat{display:flex !important;align-items:center;gap:.4rem;opacity:1 !important;font-size:12px !important}
+.cb-etat svg{width:13px;height:13px;flex:none}
+.cb-etat.change{animation:etat-in .3s var(--courbe)}
+@keyframes etat-in{from{opacity:0;transform:translateY(6px)}}
+/* Le sceau choisi : droit, plus grand, cerclé ; l'autre recule. */
+.cb-b{transition:transform .22s var(--ressort),filter .22s,opacity .22s}
+.cb-b:not(.on){filter:grayscale(.85) brightness(.85);opacity:.75}
+.cb-b.prive:not(.on){transform:rotate(-12deg) scale(.82) translateY(6px)}
+.cb-b.public:not(.on){transform:rotate(10deg) scale(.82) translateY(10px)}
+.cb-b.on{transform:rotate(0) scale(1.14) translateY(-4px)}
+.cb-b.on i{box-shadow:0 0 0 4px var(--papier),0 0 0 7px var(--encre),5px 7px 0 3px var(--encre),8px 12px 16px #0009}
+.cb-b:not(.on):hover{filter:none;opacity:1;transform:scale(.95) translateY(0)}
+.cb-b.on:hover{transform:scale(1.18) translateY(-6px)}
+.trouver .txt b{font-size:26px;line-height:1}
+
+/* ═══ La page « Parties publiques » ═══ */
+.parties{position:fixed;z-index:40;left:0;right:0;bottom:0;top:3.2rem;overflow:auto;display:none;color:var(--papier);
+  padding:1.8rem clamp(1.2rem,6vw,7rem) 3rem;isolation:isolate;
+  background:radial-gradient(ellipse at 85% 0%,#ffc94a2e,transparent 45%),radial-gradient(ellipse at 0% 100%,#55e08a1a,transparent 50%),
+    repeating-linear-gradient(-62deg,#ffffff05 0 2px,transparent 2px 46px),#0d0b0f}
+.parties.on{display:block}
+.pp-fond{position:fixed;z-index:-1;right:-2vw;bottom:-8vw;font:400 38vw/1 var(--choc);color:transparent;-webkit-text-stroke:2px #ffc94a1c;pointer-events:none}
+.pp-tete{display:flex;align-items:flex-end;gap:1.6rem;margin-bottom:1.6rem}
+.pp-retour{flex:none;margin-bottom:.4rem;border:3px solid var(--papier);background:transparent;color:var(--papier);font:700 .85rem var(--ui);letter-spacing:.16em;text-transform:uppercase;padding:.5rem .9rem;cursor:pointer;transition:background .15s,color .15s}
+.pp-retour:hover{background:var(--papier);color:var(--encre)}
+.pp-titre small{font:700 .78rem var(--ui);letter-spacing:.16em;text-transform:uppercase;color:#cfc6b6}
+.pp-titre h2{font:400 clamp(2.2rem,4.2vw,3.6rem)/1 var(--choc);text-transform:uppercase;color:var(--papier);text-shadow:4px 4px 0 #000}
+.pp-code{display:flex;max-width:44rem;height:4.6rem;margin-bottom:1.6rem;background:var(--papier);border:3px solid var(--encre);box-shadow:8px 8px 0 var(--or)}
+.pp-code .champ input{font-size:26px;padding-top:16px}
+.pp-code .rej{font-size:19px;padding:0 28px}
+.pp-filtres{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1.3rem}
+.pp-filtres button{display:flex;align-items:center;gap:.45rem;padding:.42rem .8rem;border:2px solid #3a342d;background:#17141a;color:#cfc6b6;cursor:pointer;font:700 .8rem var(--ui);letter-spacing:.12em;text-transform:uppercase;transition:border-color .15s,background .15s,color .15s}
+.pp-filtres i{font:400 .85rem var(--choc);font-style:normal;color:var(--mc)}
+.pp-filtres button:hover{border-color:var(--mc,var(--or))}
+.pp-filtres button.on{background:var(--papier);color:var(--encre);border-color:var(--papier)}
+.pp-filtres button.on i{color:var(--encre)}
+.pp-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:22px}
+.pp-carte{position:relative;display:grid;grid-template-areas:'haut haut' 'hote hote' 'places places' 'manque manque' 'entrer entrer';gap:.7rem;text-align:left;overflow:hidden;isolation:isolate;
+  padding:1.1rem 1.2rem 1rem 1.5rem;min-height:12.5rem;cursor:pointer;color:var(--encre);background:var(--papier);border:3px solid var(--encre);
+  box-shadow:6px 6px 0 #000;transition:transform .14s var(--courbe),box-shadow .14s var(--courbe);
+  animation:carte-in .32s var(--courbe) both;animation-delay:calc(var(--i) * 45ms)}
+@keyframes carte-in{from{opacity:0;transform:translateY(18px) rotate(-1deg)}}
+.pp-carte::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--mc);border-right:3px solid var(--encre)}
+.pp-carte::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;background:radial-gradient(#0000001f 1.2px,transparent 1.4px) 0 0/7px 7px}
+.pp-carte:hover{transform:translate(-4px,-4px);box-shadow:10px 10px 0 var(--mc),10px 10px 0 3px #000}
+.pp-kj{position:absolute;z-index:-1;right:-.6rem;top:-1.2rem;font:400 8rem/1 var(--choc);color:transparent;-webkit-text-stroke:2px #0000001a;transition:transform .3s var(--ressort)}
+.pp-carte:hover .pp-kj{transform:rotate(8deg) scale(1.08)}
+.pp-haut{grid-area:haut}
+.pp-mode{display:block;font:400 1.6rem/1 var(--choc);text-transform:uppercase}
+.pp-sous{display:inline-block;margin-top:.45rem;padding:.15rem .5rem;background:var(--encre);color:var(--papier);font:700 .7rem var(--ui);letter-spacing:.14em;text-transform:uppercase}
+.pp-hote{grid-area:hote;display:flex;align-items:center;gap:.5rem;font:600 .85rem var(--ui);color:#4a443c;letter-spacing:.04em}
+.pp-hote i{display:grid;place-items:center;width:1.7rem;height:1.7rem;font:400 .8rem var(--choc);font-style:normal;background:var(--encre);color:var(--mc);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.pp-hote b{color:var(--encre)}
+.pp-places{grid-area:places;display:flex;align-items:center;gap:.8rem}
+.pp-barre{flex:1;height:10px;border:2px solid var(--encre);background:#e2d9c8}
+.pp-barre span{display:block;height:100%;background:var(--mc);border-right:2px solid var(--encre)}
+.pp-places b{font:700 1.15rem var(--ui)}.pp-places small{font-size:.8rem;color:#6b6458}
+.pp-manque{grid-area:manque;font:700 .72rem var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--rouge)}
+.pp-entrer{grid-area:entrer;justify-self:end;align-self:end;padding:.45rem .9rem;background:var(--encre);color:var(--papier);font:400 .9rem var(--choc);text-transform:uppercase;transition:background .14s,color .14s}
+.pp-carte:hover .pp-entrer{background:var(--or);color:var(--encre)}
+.pp-vide{grid-column:1/-1;display:grid;justify-items:center;text-align:center;gap:.6rem;padding:3rem 1rem;border:3px dashed #3a342d;background:#141210cc}
+.pp-vide span{font:400 5rem/1 var(--choc);color:transparent;-webkit-text-stroke:2px #ffc94a55}
+.pp-vide b{font:400 1.4rem var(--choc);text-transform:uppercase}
+.pp-vide p{font:600 .95rem var(--ui);color:#bdb5a6;max-width:26rem}
+.pp-vide button{display:flex;align-items:center;gap:.5rem;margin-top:.6rem;padding:.8rem 1.2rem;border:3px solid var(--encre);background:linear-gradient(160deg,#9af5bd,#36b56a);color:var(--encre);font:400 1rem var(--choc);text-transform:uppercase;cursor:pointer;box-shadow:6px 6px 0 #000;transition:transform 90ms}
+.pp-vide button:hover{transform:translate(-2px,-2px)}
+.pp-vide button svg{width:18px;height:18px}
+.pp-vide.petit{padding:1.6rem}.pp-vide.petit b{font-size:1.1rem}
+
+/* Téléphone : la page vit dans le cadre */
+.tel-cadre .parties{position:absolute;top:0;z-index:6;padding:1rem 14px 1.6rem}
+.tel-cadre .pp-fond{position:absolute;font-size:20rem;bottom:-3rem}
+.tel-cadre .pp-tete{flex-direction:column;align-items:flex-start;gap:.7rem;margin-bottom:1.1rem}
+.tel-cadre .pp-titre h2{font-size:1.9rem}
+.tel-cadre .pp-code{height:3.9rem;box-shadow:5px 5px 0 var(--or)}
+.tel-cadre .pp-code .champ input{font-size:20px}.tel-cadre .pp-code .rej{font-size:14px;padding:0 14px}
+.tel-cadre .pp-filtres{flex-wrap:nowrap;overflow-x:auto;margin-right:-14px;padding-bottom:4px}
+.tel-cadre .pp-filtres button{flex:none}
+.tel-cadre .pp-grille{grid-template-columns:1fr;gap:14px}
+.tel-cadre .pp-carte{min-height:0}
+.tel .hub.p-M{width:auto}
+.tel .grille .cb{height:108px}.tel .cb .kj,.tel .cb .fl{display:none}.tel .cb .face{padding:12px 130px 12px 16px !important;align-items:center}
+.tel .cb .txt b{font-size:21px !important}.tel .cb-etat{font-size:10px !important;white-space:nowrap;letter-spacing:.08em !important}
+.tel .trouver .txt b{font-size:19px}
+@media (prefers-reduced-motion:reduce){.pp-carte,.cb-etat.change{animation:none}}
+
+
+/* Le personnage du mode : il SORT de la carte par le haut. La carte ne coupe
+   donc plus rien (overflow visible) ; le kanji et la trame, eux, restent
+   coupés dans .pp-clip. Le bouton passe DEVANT le personnage. */
+.pp-grille{row-gap:4rem;padding-top:3.4rem}
+.pp-carte{overflow:visible;isolation:auto;z-index:0;background:transparent}
+.pp-carte::after{display:none}
+.pp-clip{position:absolute;inset:0;z-index:-2;overflow:hidden;
+  background:radial-gradient(circle at 82% 70%,color-mix(in srgb,var(--mc) 38%,transparent),transparent 58%),radial-gradient(#0000001f 1.2px,transparent 1.4px) 0 0/7px 7px,var(--papier)}
+.pp-clip .pp-kj{z-index:0}
+.pp-perso{position:absolute;z-index:-1;right:3px;bottom:3px;height:124%;width:56%;object-fit:cover;object-position:50% 10%;pointer-events:none;
+  filter:drop-shadow(3px 0 0 var(--encre)) drop-shadow(-3px 0 0 var(--encre)) drop-shadow(0 -3px 0 var(--encre)) drop-shadow(8px 8px 0 #0006);
+  transform-origin:right bottom;transition:transform .3s var(--ressort);-webkit-mask:radial-gradient(ellipse 62% 58% at 58% 46%,#000 62%,transparent 100%);mask:radial-gradient(ellipse 62% 58% at 58% 46%,#000 62%,transparent 100%)}
+.pp-carte:hover .pp-perso{transform:translateY(-.5rem) scale(1.05) rotate(-1.5deg)}
+.pp-haut,.pp-hote,.pp-places,.pp-manque{max-width:52%;position:relative;z-index:1}
+.pp-mode{text-shadow:2px 2px 0 var(--papier),-2px 2px 0 var(--papier)}
+.pp-entrer{position:relative;z-index:1;box-shadow:4px 4px 0 var(--mc)}
+.pp-places b{white-space:nowrap}
+.tel-cadre .pp-grille{row-gap:3.4rem;padding-top:2.6rem}
+.tel-cadre .pp-perso{height:124%;width:50%}
+.tel-cadre .pp-haut,.tel-cadre .pp-hote,.tel-cadre .pp-places,.tel-cadre .pp-manque{max-width:54%}
+
+
+/* ═══ Les cartes de « Parties publiques » : six façons de poser le personnage ═══
+   v0 = l'actuelle (buste qui sort par le haut). Le sélecteur ne vit que sur le banc. */
+.pp-vars{margin-left:auto;align-self:center;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pp-vars>span{font:700 .68rem var(--ui);letter-spacing:.18em;text-transform:uppercase;color:#8d8799;margin-right:4px}
+.pp-vars button{padding:.32rem .6rem;border:2px solid #3a342d;background:#17141a;color:#cfc6b6;cursor:pointer;font:700 .75rem var(--ui);letter-spacing:.08em}
+.pp-vars button.on{background:var(--or);color:var(--encre);border-color:var(--or)}
+.pp-grille{grid-template-columns:repeat(auto-fill,minmax(min(var(--min,19rem),100%),1fr))}
+.pp-grille:not(.v0) .pp-haut,.pp-grille:not(.v0) .pp-hote,.pp-grille:not(.v0) .pp-places,.pp-grille:not(.v0) .pp-manque{max-width:none}
+.pp-grille:not(.v0) .pp-perso{-webkit-mask:none;mask:none;filter:none;max-width:none}
+.pp-grille:not(.v0){padding-top:0;row-gap:24px}
+
+/* v1 — Carte à collectionner : verticale, l'image en haut coupée en biais */
+.pp-grille.v1{--min:15rem}
+.v1 .pp-carte{grid-template-rows:12.5rem;grid-template-areas:'img' 'haut' 'hote' 'places' 'manque' 'entrer';padding:0 1rem 1rem 1.4rem;gap:.55rem}
+.v1 .pp-perso{position:relative;grid-area:img;right:auto;bottom:auto;width:calc(100% + 2.4rem);height:12.5rem;margin-left:-1.4rem;z-index:0;
+  object-fit:cover;object-position:50% 14%;clip-path:polygon(0 0,100% 0,100% 84%,0 100%);background:color-mix(in srgb,var(--mc) 40%,#16131a);transition:transform .35s var(--courbe)}
+.v1 .pp-carte:hover .pp-perso{transform:none;filter:brightness(1.08)}
+.v1 .pp-haut{margin-top:-1.6rem;z-index:2}
+.v1 .pp-mode{font-size:1.45rem}
+
+/* v2 — Bande horizontale : une ligne par partie, l'image en parallélogramme à gauche */
+.pp-grille.v2{--min:34rem}
+.v2 .pp-carte{grid-template-columns:11.5rem 1fr auto;grid-template-areas:'img haut entrer' 'img hote entrer' 'img places entrer' 'img manque entrer';
+  min-height:9.6rem;padding:0 1.3rem 0 0;column-gap:1.3rem;row-gap:.35rem;align-content:center}
+.v2 .pp-carte::before{display:none}
+.v2 .pp-perso{position:relative;grid-area:img;align-self:stretch;right:auto;bottom:auto;width:100%;height:100%;min-height:9.6rem;z-index:0;
+  object-fit:cover;object-position:50% 14%;clip-path:polygon(0 0,100% 0,84% 100%,0 100%);background:color-mix(in srgb,var(--mc) 45%,#16131a);border-right:0}
+.v2 .pp-carte:hover .pp-perso{transform:none;filter:saturate(1.2)}
+.v2 .pp-haut{padding-top:.9rem}.v2 .pp-places{padding-bottom:.9rem}.v2 .pp-manque{margin-top:-.6rem;padding-bottom:.8rem}
+
+.v2 .pp-kj{right:7rem}
+
+/* v3 — Case de manga : l'image dans un cadre d'encre penché, en haut à droite */
+.pp-grille.v3{--min:20rem}
+.v3 .pp-carte{min-height:13.5rem}
+.v3 .pp-haut,.v3 .pp-hote,.v3 .pp-places,.v3 .pp-manque{max-width:55% !important}
+.v3 .pp-perso{right:1rem;top:1rem;bottom:auto;width:40%;height:58%;object-fit:cover;object-position:50% 12%;z-index:0;
+  border:3px solid var(--encre);background:color-mix(in srgb,var(--mc) 45%,#16131a);box-shadow:5px 5px 0 var(--mc),5px 5px 0 3px var(--encre);transform:rotate(3deg)}
+.v3 .pp-carte:hover .pp-perso{transform:rotate(0) scale(1.06)}
+.v3 .pp-clip .pp-kj{opacity:.6}
+
+/* v4 — Affiche : le personnage en plein fond, le texte en clair sur un voile d'encre */
+.pp-grille.v4{--min:20rem}
+.v4 .pp-carte{overflow:hidden;color:var(--papier);min-height:15rem;border-color:var(--encre)}
+.v4 .pp-clip{background:#111}
+.v4 .pp-clip .pp-kj{display:none}
+.v4 .pp-perso{inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 16%;z-index:-1;transform-origin:center}
+.v4 .pp-carte:hover .pp-perso{transform:scale(1.07)}
+.v4 .pp-carte::after{display:block;content:"";position:absolute;inset:0;z-index:-1;opacity:1;
+  background:linear-gradient(90deg,#0d0b0ff5 30%,#0d0b0f80 62%,transparent 90%),linear-gradient(0deg,#0d0b0fd9,transparent 55%)}
+.v4 .pp-mode{text-shadow:3px 3px 0 #000;color:var(--papier)}
+.v4 .pp-sous{background:var(--mc);color:var(--encre)}
+.v4 .pp-hote{color:#cfc6b6}.v4 .pp-hote b{color:var(--papier)}
+.v4 .pp-barre{background:#ffffff1f;border-color:var(--papier)}.v4 .pp-barre span{border-right-color:var(--papier)}
+.v4 .pp-places small{color:#bdb5a6}
+.v4 .pp-manque{color:#ff7b7b}
+.v4 .pp-entrer{background:var(--mc);color:var(--encre);box-shadow:4px 4px 0 #000}
+.v4 .pp-carte:hover{box-shadow:10px 10px 0 var(--mc),10px 10px 0 3px #000}
+
+/* v5 — Médaillon : un portrait hexagonal posé à cheval sur le haut de la carte */
+.pp-grille.v5{--min:18rem;padding-top:3rem;row-gap:4rem}
+.v5 .pp-carte{padding-top:3.8rem}
+.v5 .pp-perso{left:1.3rem;right:auto;top:-3rem;bottom:auto;width:6.2rem;height:6.2rem;padding:4px;box-sizing:border-box;z-index:2;
+  object-fit:cover;object-position:50% 14%;background:var(--encre);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);transform-origin:center}
+.v5 .pp-carte:hover .pp-perso{transform:rotate(-6deg) scale(1.08)}
+.v5 .pp-carte::after{display:block;content:"";position:absolute;z-index:1;left:1.05rem;top:-3.25rem;width:6.7rem;height:6.7rem;opacity:1;background:var(--mc);
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+
+/* Téléphone */
+.tel-cadre .pp-vars{margin-left:0;justify-content:flex-start}
+.tel-cadre .v2 .pp-carte{grid-template-columns:7.5rem 1fr;grid-template-areas:'img haut' 'img hote' 'img places' 'img manque' 'img entrer';column-gap:.9rem}
+.tel-cadre .v2 .pp-entrer{justify-self:start;margin-bottom:.9rem}
+.tel-cadre .v2 .pp-places{padding-bottom:0}
+.tel-cadre .v1 .pp-carte{grid-template-rows:11rem}.tel-cadre .v1 .pp-perso{height:11rem}
+
+
+/* ═══ Le cadrage sur le VISAGE ═══
+   object-view-box découpe l'image source AVANT de la poser : on garde un carré
+   de côté --z autour du visage (--fx, --fy, relevés à la main par image), le
+   visage au tiers haut, borné aux bords de l'image. Puis object-fit: cover. */
+.pp-perso{--z:62%;
+  --l:clamp(0%, calc(var(--fx) - var(--z) / 2), calc(100% - var(--z)));
+  --t:clamp(0%, calc(var(--fy) - var(--z) * .32), calc(100% - var(--z)));
+  object-view-box:inset(var(--t) calc(100% - var(--l) - var(--z)) calc(100% - var(--t) - var(--z)) var(--l));
+  object-fit:cover !important;object-position:50% 50% !important}
+.v1 .pp-perso{--z:52%}
+.v2 .pp-perso{--z:44%}
+.v3 .pp-perso{--z:42%}
+
+.v4 .pp-perso{--z:58%;--l:clamp(0%, calc(var(--fx) - var(--z) * .72), calc(100% - var(--z)));object-position:50% 18% !important}
+.v5 .pp-perso{--z:30%}
+
+
+/* ═══ Seconde passe : Carte (v1) et Bande (v2) ═══
+   Bande : l'image et le bouton sont posés en ABSOLU sur toute la hauteur.
+   En cases de grille, ils ne couvraient que la hauteur des rangées de texte,
+   centrées dans la carte — d'où l'image qui s'arrêtait avant le bas. */
+.pp-grille.v2{--min:40rem}
+.v2 .pp-carte{grid-template-columns:1fr;grid-template-areas:'haut' 'hote' 'places' 'manque';min-height:11rem;padding:1rem 13.2rem 1rem 14rem;row-gap:.45rem;align-content:center}
+.v2 .pp-perso{grid-area:auto;position:absolute;left:0;top:0;bottom:0;width:12.6rem;height:100%;min-height:0;clip-path:polygon(0 0,100% 0,82% 100%,0 100%)}
+.v2 .pp-haut,.v2 .pp-places,.v2 .pp-manque{padding:0;margin:0}
+.v2 .pp-entrer{grid-area:auto;align-self:stretch;justify-self:stretch;position:absolute;right:0;top:0;bottom:0;width:12rem;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:.5rem;
+  border-left:3px solid var(--encre);box-shadow:none;font-size:1.25rem;letter-spacing:.02em;
+  clip-path:polygon(14% 0,100% 0,100% 100%,0 100%);padding-left:1.4rem;transition:background .15s,color .15s,padding .2s var(--courbe)}
+.v2 .pp-carte:hover .pp-entrer{background:var(--mc);color:var(--encre);padding-left:2.2rem}
+.v2 .pp-kj{right:12.5rem}
+.v1 .pp-entrer{justify-self:stretch;text-align:center;padding:.8rem 1rem;margin-top:.35rem;font-size:1.15rem;box-shadow:5px 5px 0 var(--mc)}
+.v1 .pp-carte:hover .pp-entrer{background:var(--mc);color:var(--encre)}
+.tel-cadre .v2 .pp-carte{grid-template-columns:1fr;grid-template-areas:'haut' 'hote' 'places' 'manque' 'entrer';padding:.9rem .9rem .9rem 8.6rem;min-height:0}
+.tel-cadre .v2 .pp-perso{width:7.8rem}
+.tel-cadre .v2 .pp-entrer{position:relative;grid-area:entrer;width:auto;justify-self:stretch;margin:.3rem 0 0;padding:.6rem;font-size:1rem;clip-path:none;border-left:0;justify-content:center}
+.tel-cadre .v2 .pp-carte:hover .pp-entrer{padding-left:.6rem}
+
+/* ─── La note de la piste ─── */
+.note{position:absolute;z-index:3;left:1.4rem;bottom:1.4rem;max-width:30rem;background:var(--papier);color:var(--encre);border:3px solid var(--encre);box-shadow:8px 8px 0 #000;padding:1rem 1.2rem}
+.note h2{font:400 1.25rem var(--choc);text-transform:uppercase;margin-bottom:.35rem}
+.note h2 i{font-style:normal;color:var(--rouge);margin-right:.5rem}
+.note p{font:600 .95rem/1.4 var(--ui);color:#2b2723}
+.note ul{margin-top:.5rem;padding-left:1.1rem;font:600 .88rem/1.4 var(--ui);color:#4a443c}
+.note li.plus::marker{content:"+ ";color:var(--vert)}
+.note li.moins::marker{content:"− ";color:var(--rouge)}
+
+/* ─── La modale (fiche de mode, salon de l'hôte) ─── */
+.voile{position:fixed;inset:0;z-index:60;background:#000b;backdrop-filter:blur(4px);display:none;place-items:center}
+.voile.on{display:grid}
+.mod{width:min(30rem,92vw);background:var(--papier);color:var(--encre);border:3px solid var(--encre);box-shadow:12px 12px 0 #000;padding:1.3rem 1.4rem;position:relative}
+.mod .x{position:absolute;top:.5rem;right:.7rem;border:0;background:none;font:400 1.2rem var(--choc);cursor:pointer}
+.mod .tete{display:flex;align-items:center;gap:.8rem;margin-bottom:.8rem}
+.mod .tete .mk{width:3rem;height:3rem;display:grid;place-items:center;background:var(--encre);color:#4ade80;font:400 26px var(--choc)}
+.mod .tete b{font:400 1.5rem var(--choc);text-transform:uppercase}
+.mod .tete small{display:block;font:700 .7rem var(--ui);letter-spacing:.18em;color:#6b6458;text-transform:uppercase}
+.mod p{font:600 .95rem/1.4 var(--ui);color:#3b362f;margin-bottom:1rem}
+.lancer{display:flex;gap:12px}
+.lancer button{flex:1;padding:.85rem .6rem;border:3px solid var(--encre);cursor:pointer;font:400 15px var(--choc);text-transform:uppercase;box-shadow:5px 5px 0 #000;transition:transform 80ms;display:flex;flex-direction:column;align-items:center;gap:.25rem}
+.lancer button small{font:700 10px var(--ui);letter-spacing:.14em;opacity:.75}
+.lancer button:hover{transform:translate(-2px,-2px)}
+.lancer .prive{background:linear-gradient(160deg,#ffe08a,#f6bd36);color:var(--encre)}
+.lancer .public{background:#141210;color:var(--papier)}
+.lobby-code{display:flex;align-items:stretch;gap:12px;margin:.4rem 0 1rem}
+.lobby-code .cd{flex:1;display:grid;place-items:center;background:var(--encre);color:var(--or);font:400 2.2rem/1 var(--choc);letter-spacing:.25em;padding:.6rem 0}
+.porte{display:flex;flex-direction:column;border:3px solid var(--encre)}
+.porte button{flex:1;display:flex;align-items:center;gap:.4rem;padding:0 .9rem;border:0;cursor:pointer;background:var(--papier);font:700 13px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:#6b6458}
+.porte button+button{border-top:3px solid var(--encre)}
+.porte button.on{background:var(--encre);color:var(--papier)}
+.porte button.on.pub{background:var(--vert)}
+.porte svg{width:14px;height:14px}
+
+.toast{position:fixed;z-index:70;left:50%;bottom:1.6rem;transform:translate(-50%,150%);background:var(--encre);color:var(--papier);border:3px solid var(--or);padding:.7rem 1.1rem;font:700 .95rem var(--ui);letter-spacing:.04em;transition:transform .3s var(--ressort),visibility .3s;visibility:hidden;max-width:min(40rem,90vw);text-align:center}
+.toast.on{transform:translate(-50%,0);visibility:visible}
+
+/* ─── Téléphone : le fil, les deux gros boutons en bas ─── */
+.tel-stage{position:absolute;inset:0;padding-top:3.4rem;display:none;place-items:center;background:radial-gradient(circle at 50% 30%,#221c2a,#0b0a0d 70%)}
+body.tel .tel-stage{display:grid}body.tel .scene{display:none}
+.tel-cadre{width:390px;height:min(780px,calc(100vh - 4.5rem));border-radius:2.2rem;border:10px solid #1d1a22;box-shadow:0 2rem 4rem #000;overflow:hidden;position:relative;
+  background:#000 url(/mobilefond3.webp) 50% 0/cover;display:flex;flex-direction:column;justify-content:flex-end}
+.tel-cadre::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,#0b0a0df2 68%)}
+.tel .pied{position:relative;z-index:1;padding:0 16px 22px;display:flex;flex-direction:column;gap:14px}
+.tel .grille{display:flex;flex-direction:column;height:auto;gap:14px}
+.tel .grille>*{height:64px;flex:none}
+.tel .grille .creer{height:78px}
+.tel .txt b{font-size:17px}.tel .creer .txt b{font-size:20px}
+.tel .neutre,.tel .vedette,.tel .bout{display:none}
+.tel .liste{height:auto;max-height:15rem;padding:0 8px 8px 0}
+.tel .liste .salon{height:auto}
+.tel .vide-msg{height:auto}
+.tel .rej{padding:0 14px;font-size:14px}
+.tel .rej.mini{font-size:0;gap:0;padding:0 14px}.tel .rej.mini .zap{font-size:20px}
+.tel .choix [data-v]{padding:.4rem .5rem;font-size:12px}
+.tel .note-tel{position:relative;z-index:1;margin:0 16px 10px;font:700 .7rem var(--ui);letter-spacing:.14em;text-transform:uppercase;color:#c9a55a}
+@media (max-width:900px){.hub{width:min(35rem,92vw);right:4vw;transform:translateY(-50%)}.note{display:none}}
+</style>
+</head>
+<body>
+<div class="banc">
+  <h1><small>Banc · accueil</small>Salons publics</h1>
+  <div class="grp" id="pistes"><span>Piste</span></div>
+  <div class="grp" id="ouverts"><span>Salons publics ouverts</span></div>
+  <div class="grp" id="ecran"><span>Écran</span><button data-e="bureau" class="on">Bureau</button><button data-e="tel">Téléphone</button></div>
+</div>
+
+<div class="scene">
+  <div class="hub" id="hub"></div>
+  <div class="note" id="note"></div>
+</div>
+<div class="tel-stage"><div class="tel-cadre"><div class="pied" id="pied"></div></div></div>
+
+<div class="voile" id="voile"><div class="mod" id="mod"></div></div>
+<div class="toast" id="toast"></div>
+<div class="page" id="page"></div>
+<div class="parties" id="parties"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+const CADENAS = '<svg viewBox="0 0 14 16"><path d="M3.3 7V4.6a3.7 3.7 0 0 1 7.4 0V7" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="1.1" y="6.8" width="11.8" height="8.4" rx="1.5" fill="currentColor"/></svg>';
+const GLOBE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6.6"/><path d="M1.6 8h12.8M8 1.4c2 2 2.6 4.3 2.6 6.6S10 12.6 8 14.6M8 1.4C6 3.4 5.4 5.7 5.4 8S6 12.6 8 14.6"/></svg>';
+
+// ═══ Les salons publics fictifs : les 4 plus remplis d'abord ═══
+const SALONS = [
+  { mode:'Clash', kj:'比', c:'#839d4d', img:'levi', fx:55, fy:25, hote:'Kazuto', n:9, max:30, sous:'Survie' },
+  { mode:'BombAnime', kj:'爆', c:'#4ade80', img:'lambo3', fx:48, fy:30, hote:'MissNami', n:6, max:15, sous:'Naruto' },
+  { mode:'Classique', kj:'戦', c:'#ffd24a', img:'kenshin2', fx:47, fy:14, hote:'LeBoss77', n:3, max:20, sous:'Points', manque:2 },
+  { mode:'Rush', kj:'疾', c:'#ffffff', img:'nagi', fx:48, fy:23, hote:'shinra', n:2, max:20, sous:'60 s' },
+];
+let ouverts = 0, piste = 'M', visi = 'prive', onglet = 'amis', code = '';
+const pubs = () => SALONS.slice(0, ouverts);
+const joueurs = () => pubs().reduce((t, s) => t + s.n, 0);
+
+function etatPublic() {
+  if (!ouverts) return '<span class="pastille vide"><i></i>Aucun pour l\'instant</span>';
+  return `<span class="pastille"><i></i>${ouverts} salon${ouverts > 1 ? 's' : ''} · ${joueurs()} joueurs</span>`;
+}
+const pave = (cls, kj, b, small, apres = '<span class="fl">▸</span>', act = '', aire = '') =>
+  `<button class="pv ${cls}" data-act="${act}"${aire ? ` style="grid-area:${aire}"` : ''}><span class="face"><span class="kj">${kj}</span><span class="txt"><b>${b}</b><small>${small}</small></span>${apres}</span></button>`;
+const codeLigne = (bouton, apres = '') =>
+  `<div class="code" style="grid-area:code"><label class="champ"><span>Code</span><input id="saisie" maxlength="4" placeholder="XXXX" value="${esc(code)}" autocomplete="off"></label>${bouton}${apres}</div>`;
+const REJ = '<button class="rej" data-act="rejoindre">Rejoindre</button>';
+const REMPLISSAGE = `
+  <button class="pv vedette" style="grid-area:ved"><span class="face"><span class="kj">比</span><span class="txt"><small>Nouveau mode</small><b>Clash</b></span></span></button>
+  ${pave('neutre', '位', 'Classement', 'Top joueurs', '', '', 'clas')}
+  ${pave('neutre', '段', 'Rangs', 'Les paliers', '', '', 'rang')}
+  ${pave('neutre bout', '店', 'Boutique', 'Ouvrir', '<span class="fl">▸</span>', '', 'bout')}`;
+const AIRES5 = "grid-template-rows:1.35fr 1.05fr 1fr 1fr 1.15fr;grid-template-areas:'creer creer creer creer creer creer creer' 'code code code code code code code' 'ved ved ved ved clas clas clas' 'ved ved ved ved rang rang rang' 'bout bout bout bout bout bout bout'";
+
+// La liste des salons publics : la même partout, seul son contenant change.
+function listeHTML(vide = 'Ouvre le premier depuis « Créer salon » : il apparaîtra ici pour les autres.') {
+  if (!ouverts) return `<div class="vide-msg"><div><b>Aucun salon public pour l'instant</b>${vide}</div></div>`;
+  return pubs().map((s) => `<div class="salon" tabindex="0" data-act="entrer" style="--mc:${s.c}"><span class="mk">${s.kj}</span><span class="info"><b>${s.mode} · ${esc(s.sous)}</b><small>Hôte ${esc(s.hote)}</small></span><span class="places">${s.n}/${s.max}${s.manque ? `<em>il manque ${s.manque}</em>` : ''}</span></div>`).join('');
+}
+const ficheLancer = () => ouvrir(`<button class="x" data-ferme>×</button>
+    <div class="tete"><span class="mk">爆</span><div><small>Mode choisi</small><b>BombAnime</b></div></div>
+    <p>La bombe tourne : cite un personnage de la série avant qu'elle t'explose dans les mains. 2 à 15 joueurs.</p>
+    <div class="lancer"><button class="prive" data-act="creer-prive">${CADENAS}Salon privé<small>avec ton code</small></button><button class="public" data-act="creer-public">${GLOBE}Salon public<small>visible de tous</small></button></div>`);
+const modaleListe = () => ouvrir(`<button class="x" data-ferme>×</button>
+    <div class="tete"><span class="mk" style="color:#55e08a">${GLOBE}</span><div><small>En attente de joueurs</small><b>Salons publics</b></div></div>
+    <div class="liste dans-mod">${listeHTML()}</div>`);
+
+// ═══ LES CINQ PISTES ═══
+// Deux questions par piste : OÙ l'on choisit privé ou public en créant,
+// et OÙ l'on trouve les salons publics des autres. Sans « Partie rapide »,
+// une liste est le seul chemin vers un salon public — elle doit donc exister
+// quelque part dans chaque piste.
+const PISTES = {
+  A: { nom: 'Fiche + pavé « Salons publics »',
+    texte: 'Créer : rien ne change sur l\'accueil, le choix se fait sur la fiche du mode — « Créer un salon » devient deux boutons, Privé et Public. Trouver : un pavé d\'encre « Salons publics » à la place de Classement / Rangs, qui ouvre la liste. Classement et Rangs passent dans une seule rangée plus basse.',
+    plus: ['On choisit la porte en sachant déjà à quoi on joue', 'Le pavé dit combien de salons et de joueurs attendent, sans l\'ouvrir'],
+    moins: ['Il faut refaire la grille du bas', 'Vide, le pavé dit « aucun » en permanence'],
+    hub() {
+      return `<div class="grille" style="grid-template-rows:1.35fr 1.05fr 1.1fr .9fr 1.1fr;grid-template-areas:'creer creer creer creer creer creer creer' 'code code code code code code code' 'ved ved ved ved pub pub pub' 'ved ved ved ved clas clas rang' 'bout bout bout bout bout bout bout'">
+        ${pave('creer', '創', 'Créer salon', 'Choisis ton mode', '<span class="fl">▸</span>', 'fiche', 'creer')}
+        ${codeLigne(REJ)}
+        ${pave('sombre', '公', 'Salons publics', etatPublic(), '<span class="fl">▸</span>', 'liste', 'pub')}
+        <button class="pv vedette" style="grid-area:ved"><span class="face"><span class="kj">比</span><span class="txt"><small>Nouveau mode</small><b>Clash</b></span></span></button>
+        ${pave('neutre petit', '位', 'Classement', '', '', '', 'clas')}${pave('neutre petit', '段', 'Rangs', '', '', '', 'rang')}
+        ${pave('neutre bout', '店', 'Boutique', 'Ouvrir', '<span class="fl">▸</span>', '', 'bout')}</div>`;
+    } },
+  B: { nom: 'L\'interrupteur sur Créer',
+    texte: 'Créer : le pavé doré porte son interrupteur Privé / Public, on choisit la porte AVANT le mode. Trouver : un bouton « Publics » au bout de la ligne du code déroule la liste juste dessous — rejoindre par code et rejoindre un inconnu vivent sur la même ligne.',
+    plus: ['Le choix est sous les yeux en permanence', 'Les deux façons d\'entrer chez quelqu\'un sont rangées ensemble'],
+    moins: ['On peut cliquer le pavé en visant l\'interrupteur', 'La liste déroulée recouvre le bas de l\'accueil'],
+    hub() {
+      const ch = `<span class="choix" data-stop><span role="button" data-v="prive" class="${visi === 'prive' ? 'on' : ''}">${CADENAS}Privé</span><span role="button" data-v="public" class="${visi === 'public' ? 'on' : ''}">${GLOBE}Public</span></span>`;
+      const der = deroule ? `<div class="deroule on">${listeHTML()}</div>` : '';
+      return `<div class="grille" style="${AIRES5}">
+        ${pave('creer', '創', 'Créer salon', visi === 'prive' ? 'Privé · avec ton code' : 'Public · visible de tous', ch, 'creer-choix', 'creer')}
+        ${codeLigne(REJ + `<button class="rej mini${deroule ? ' ouvert' : ''}" data-act="derouler">${GLOBE}Publics${ouverts ? ` <i class="nb">${ouverts}</i>` : ''}</button>`, der)}${REMPLISSAGE}</div>`;
+    } },
+  C: { nom: 'La liste sous le code',
+    texte: 'Créer : sur la fiche du mode, deux boutons, Privé et Public. Trouver : on clique dans le champ du code et la liste des salons publics se déroule dessous — « tape un code, ou entre dans un de ceux-là ». L\'accueil ne gagne AUCUN bouton.',
+    plus: ['Composition de l\'accueil inchangée au pixel', 'La liste apparaît là où l\'on vient justement pour rejoindre'],
+    moins: ['Personne ne devine qu\'il y a une liste avant d\'avoir cliqué le champ', 'Sur téléphone, le clavier s\'ouvre en même temps'],
+    hub() {
+      const der = `<div class="deroule auto"><div class="der-tete">ou entre dans un salon public</div>${listeHTML('Ouvre le premier : « Créer salon », puis « Public ».')}</div>`;
+      return `<div class="grille" style="${AIRES5}">
+        ${pave('creer', '創', 'Créer salon', 'Choisis ton mode', '<span class="fl">▸</span>', 'fiche', 'creer')}
+        ${codeLigne(REJ, der)}${REMPLISSAGE}</div>`;
+    } },
+  D: { nom: 'La porte dans le salon',
+    texte: 'Créer : toujours en privé, comme aujourd\'hui ; c\'est l\'HÔTE qui ouvre la porte une fois dans son salon, par un interrupteur à côté du code. Trouver : un bandeau fin sous la ligne du code, qui ouvre la liste.',
+    plus: ['Un salon d\'amis peut s\'ouvrir quand il manque du monde', 'L\'accueil ne pose aucune question à qui crée'],
+    moins: ['Un salon ne naît jamais public : il faut penser à l\'ouvrir', 'Le bandeau prend une rangée'],
+    hub() {
+      return `<div class="grille" style="grid-template-rows:1.2fr .95fr .55fr 1fr 1fr 1.05fr;grid-template-areas:'creer creer creer creer creer creer creer' 'code code code code code code code' 'pub pub pub pub pub pub pub' 'ved ved ved ved clas clas clas' 'ved ved ved ved rang rang rang' 'bout bout bout bout bout bout bout'">
+        ${pave('creer', '創', 'Créer salon', 'Choisis ton mode', '<span class="fl">▸</span>', 'lobby', 'creer')}
+        ${codeLigne(REJ)}
+        <div class="bandeau" style="grid-area:pub" data-act="liste"><b>公 Salons publics</b>${etatPublic()}<span class="fl">▸</span></div>${REMPLISSAGE}</div>`;
+    } },
+  E: { nom: 'Entre amis / En ligne',
+    texte: 'Deux onglets au-dessus des pavés. « Entre amis » est l\'accueil d\'aujourd\'hui, et tout ce qu\'on y crée est privé. « En ligne » montre la liste des salons publics, et en tête un pavé « Créer un salon public ». L\'onglet choisi décide de la porte.',
+    plus: ['Deux mondes bien séparés : on sait toujours où l\'on est', 'La liste a toute la place : mode, hôte, places, « il manque 2 »'],
+    moins: ['Vide la plupart du temps aujourd\'hui : un onglet entier qui dit « personne »', 'Un clic de plus avant de voir les salons'],
+    hub() {
+      const tabs = `<div class="onglets"><button data-o="amis" class="${onglet === 'amis' ? 'on' : ''}">Entre amis</button><button data-o="ligne" class="${onglet === 'ligne' ? 'on' : ''}">En ligne${ouverts ? ' · ' + ouverts : ''}</button></div>`;
+      if (onglet === 'amis') return tabs + `<div class="grille" style="${AIRES5}">
+        ${pave('creer', '創', 'Créer salon', 'Privé · entre amis', '<span class="fl">▸</span>', 'creer-prive', 'creer')}
+        ${codeLigne(REJ)}${REMPLISSAGE}</div>`;
+      return tabs + `<div class="grille" style="grid-template-rows:1fr 3fr;grid-template-areas:'ouv ouv ouv ouv ouv ouv ouv' 'liste liste liste liste liste liste liste'">
+        ${pave('creer', '創', 'Créer un salon public', 'Choisis ton mode', '<span class="fl">▸</span>', 'creer-public', 'ouv')}
+        <div class="liste" style="grid-area:liste">${listeHTML('Crée le premier juste au-dessus : il apparaîtra ici pour les autres.')}</div></div>`;
+    } },
+  F: { nom: 'Deux pavés + interrupteur',
+    texte: 'La première rangée se coupe en deux. À gauche, le pavé doré crée, et porte son interrupteur Privé / Public : on choisit la porte avant le mode. À droite, un pavé d\'encre « Salons publics » ouvre la liste de ceux qui attendent — c\'est l\'option pour rejoindre une partie publique, au même rang que créer.',
+    plus: ['Créer et rejoindre un public sont les deux premières choses qu\'on voit, côte à côte', 'Le pavé d\'encre dit combien de salons et de joueurs attendent, sans l\'ouvrir'],
+    moins: ['Le pavé Créer perd presque la moitié de sa largeur, l\'interrupteur passe sous le titre'],
+    hub() {
+      const ch = `<span class="choix" data-stop><span role="button" data-v="prive" class="${visi === 'prive' ? 'on' : ''}">${CADENAS}Privé</span><span role="button" data-v="public" class="${visi === 'public' ? 'on' : ''}">${GLOBE}Public</span></span>`;
+      return `<div class="grille" style="${AIRES5.replace("'creer creer creer creer creer creer creer'", "'creer creer creer creer pub pub pub'")}">
+        <button class="pv creer empile" data-act="creer-choix" style="grid-area:creer"><span class="face"><span class="kj">創</span><span class="txt"><b>Créer salon</b>${ch}</span><span class="fl">▸</span></span></button>
+        ${pave('sombre', '公', 'Salons publics', etatPublic(), '<span class="fl">▸</span>', 'liste', 'pub')}
+        ${codeLigne(REJ)}${REMPLISSAGE}</div>`;
+    } },
+  G: { nom: 'Le pavé qui se fend',
+    texte: 'L\'accueil d\'aujourd\'hui, au pixel. On clique « Créer salon » : un trait de lame le traverse, le pavé doré se resserre à gauche et devient « Privé », et une moitié d\'encre « Public » sort de dessous à droite. Un clic sur une moitié part vers l\'écran des modes ; Échap ou un clic ailleurs le referme. Les salons publics des autres restent à trouver ailleurs (pavé de F, bandeau de D…).',
+    plus: ['Rien de plus sur l\'accueil tant qu\'on n\'a pas cliqué', 'Le choix arrive au moment exact où l\'on crée, sans écran de plus'],
+    moins: ['Un clic de plus pour créer, même entre amis', 'Ne dit rien des salons publics des autres : il faut le marier à une autre piste'],
+    hub() {
+      return `<div class="grille" style="${AIRES5}">
+        <div class="fend" style="grid-area:creer">
+          <button class="pv creer moitie g" data-fend="prive"><span class="face">
+            <span class="empil kj"><span class="ferme">創</span><span class="ouvre">${CADENAS}</span></span>
+            <span class="empil txt"><span class="ferme"><b>Créer salon</b><small>Choisis ton mode</small></span><span class="ouvre"><b>Privé</b><small>Entre amis<span class="long"> · avec ton code</span></small></span></span>
+            <span class="fl">▸</span></span></button>
+          <button class="pv sombre moitie d" data-fend="public" tabindex="-1"><span class="face">
+            <span class="kj">${GLOBE}</span><span class="txt"><b>Public</b><small>Ouvert à tous</small></span><span class="fl">▸</span></span></button>
+        </div>
+        ${codeLigne(REJ)}${REMPLISSAGE}</div>`;
+    } },
+  H: { nom: 'Gros bouton + grand modal',
+    texte: 'Un seul gros pavé « Créer salon » qui ouvre une GRANDE modale où tout est réuni : à gauche on choisit la porte (Privé / Public) et le mode, puis « Créer le salon » ; à droite, rejoindre avec un code et la liste des salons publics. L\'accueil reste presque celui d\'aujourd\'hui.',
+    plus: ['Tout ce qui sert à jouer est sur un seul écran, rien à deviner', 'Le choix Privé / Public s\'explique en une phrase, à côté du bouton'],
+    moins: ['Le choix du mode quitte l\'écran des modes actuel (grandes cartes illustrées)', 'Une modale de cette taille sur téléphone, c\'est déjà une page'],
+    hub() {
+      return `<div class="grille" style="${AIRES5.replace('1.35fr 1.05fr', '2fr 1fr')}">
+        <button class="pv creer gros" data-act="grand" style="grid-area:creer"><span class="face"><span class="kj">創</span><span class="txt"><b>Créer salon</b><small>Privé ou public · ou rejoindre</small></span><span class="gros-pub">${etatPublic()}</span><span class="fl">▸</span></span></button>
+        ${codeLigne(REJ)}${REMPLISSAGE}</div>`;
+    } },
+  I: { nom: 'Gros bouton + changement de page',
+    texte: 'Même gros pavé, mais il ne s\'ouvre pas par-dessus : l\'accueil glisse et laisse place à une PAGE « Jouer », plein écran, avec le même contenu que H (porte, mode, code, salons publics) et un bouton « ← Accueil ». Sur téléphone c\'est la même page, en une colonne.',
+    plus: ['Toute la place pour la liste des salons publics, même à vingt', 'Se lit comme une vraie étape : on « part jouer »'],
+    moins: ['Un écran de plus entre l\'accueil et le salon', 'Doublonne l\'écran des modes actuel : il faudrait le fondre dedans'],
+    hub() {
+      return `<div class="grille" style="${AIRES5.replace('1.35fr 1.05fr', '2fr 1fr')}">
+        <button class="pv creer gros" data-act="page" style="grid-area:creer"><span class="face"><span class="kj">遊</span><span class="txt"><b>Jouer</b><small>Créer un salon · salons publics</small></span><span class="gros-pub">${etatPublic()}</span><span class="fl">▸</span></span></button>
+        ${codeLigne(REJ)}${REMPLISSAGE}</div>`;
+    } },
+  J: { nom: 'Le pavé qui se retourne',
+    texte: 'On clique « Créer salon » et le pavé bascule sur lui-même comme une carte : au dos, trois portes — Privé, Public, et Trouver (les salons publics des autres). Échap ou un clic ailleurs le remet à l\'endroit.',
+    plus: ['Accueil inchangé au repos', 'Les trois choix sont au même endroit, au même moment'],
+    moins: ['Un clic de plus pour créer entre amis', 'Trouver un salon public demande de savoir qu\'il faut d\'abord cliquer « Créer »'],
+    hub() {
+      return `<div class="grille" style="${AIRES5}">
+        <div class="flip" style="grid-area:creer"><div class="flip-in">
+          <button class="pv creer recto" data-flip><span class="face"><span class="kj">創</span><span class="txt"><b>Créer salon</b><small>Choisis ton mode</small></span><span class="fl">▸</span></span></button>
+          <div class="verso">
+            <button class="vp prive" data-act="creer-prive">${CADENAS}<b>Privé</b><small>Entre amis</small></button>
+            <button class="vp public" data-act="creer-public">${GLOBE}<b>Public</b><small>Ouvert à tous</small></button>
+            <button class="vp trouver" data-act="liste"><span class="vk">公</span><b>Trouver</b><small>${ouverts ? ouverts + ' ouvert' + (ouverts > 1 ? 's' : '') : 'aucun'}</small></button>
+          </div></div></div>
+        ${codeLigne(REJ)}${REMPLISSAGE}</div>`;
+    } },
+  K: { nom: 'Le bandeau qui défile',
+    texte: 'Sous la ligne du code, un bandeau d\'encre fait défiler les salons publics ouverts, comme un fil d\'actualité ; un clic sur l\'un d\'eux y entre, le survol arrête le défilement. Créer : Privé / Public sur la fiche du mode, comme en A.',
+    plus: ['On voit qu\'il se passe quelque chose sans rien ouvrir', 'Entrer dans un salon public : un seul clic depuis l\'accueil'],
+    moins: ['Vide, le bandeau reste une ligne morte', 'Une cible qui bouge est plus dure à cliquer'],
+    hub() {
+      const cartes = pubs().map((s) => `<button class="def-salon" data-act="entrer" style="--mc:${s.c}"><span class="mk">${s.kj}</span>${s.mode}<i>${s.n}/${s.max}</i>${s.manque ? '<em>il manque ' + s.manque + '</em>' : ''}</button>`).join('');
+      const piste = !ouverts ? '<span class="def-vide">Aucun salon public · le tien apparaîtra ici</span>'
+        : `<div class="def-rail${ouverts > 1 ? ' roule' : ''}">${cartes}${ouverts > 1 ? cartes : ''}</div>`;
+      return `<div class="grille" style="grid-template-rows:1.2fr .95fr .65fr 1fr 1fr 1.05fr;grid-template-areas:'creer creer creer creer creer creer creer' 'code code code code code code code' 'pub pub pub pub pub pub pub' 'ved ved ved ved clas clas clas' 'ved ved ved ved rang rang rang' 'bout bout bout bout bout bout bout'">
+        ${pave('creer', '創', 'Créer salon', 'Choisis ton mode', '<span class="fl">▸</span>', 'fiche', 'creer')}
+        ${codeLigne(REJ)}
+        <div class="defile" style="grid-area:pub"><span class="def-tete"><span class="pastille${ouverts ? '' : ' vide'}"><i></i></span>Publics</span><div class="def-piste">${piste}</div></div>${REMPLISSAGE}</div>`;
+    } },
+  L: { nom: 'Trois portes',
+    texte: 'La première rangée se coupe en trois pavés : « Privé » (doré, le plus large : c\'est l\'usage courant), « Public », et « Trouver » qui ouvre la liste des salons publics. Pas d\'interrupteur, pas d\'étape : chaque porte est un bouton.',
+    plus: ['Le plus direct : un clic, et la porte est choisie', 'Créer public et rejoindre public sont côte à côte'],
+    moins: ['« Créer salon » disparaît comme mot : il faut comprendre que Privé et Public créent', 'Trois pavés étroits, les textes doivent maigrir'],
+    hub() {
+      return `<div class="grille" style="${AIRES5}">
+        <div class="trois" style="grid-area:creer">
+          ${pave('creer', CADENAS, 'Privé', 'Entre amis', '<span class="fl">▸</span>', 'creer-prive')}
+          ${pave('sombre pub-v', GLOBE, 'Public', 'Ouvert à tous', '', 'creer-public')}
+          ${pave('sombre', '公', 'Trouver', ouverts ? '<span class="pastille"><i></i>' + ouverts + ' ouvert' + (ouverts > 1 ? 's' : '') + '</span>' : 'Aucun', '', 'liste')}
+        </div>
+        ${codeLigne(REJ)}${REMPLISSAGE}</div>`;
+    } },
+  M: { nom: 'Deux sceaux + Trouver parties',
+    texte: 'Plus de champ ni de « Rejoindre » sur l\'accueil. Le gros pavé « Créer salon » porte deux sceaux qui débordent de son coin : le cadenas et le globe. Ils BASCULENT la porte — le sceau choisi se redresse et grandit, l\'autre s\'efface, et le pavé lui-même passe du doré (Privé) au vert (Public) avec sa légende. Un clic sur le pavé crée avec la porte choisie. « Trouver parties » ouvre, avec la coupe du site, une page à part : le code d\'un ami en haut, les parties publiques en grandes cartes, filtrables par mode.',
+    plus: ['Deux gros boutons, deux intentions : créer ou entrer', 'On voit d\'un coup d\'œil si l\'on s\'apprête à créer en privé ou en public', 'Toute une page pour les parties publiques : de la place quand il y en aura vingt'],
+    moins: ['Rejoindre par code demande un clic de plus qu\'aujourd\'hui', 'Une page de plus à tenir, à côté de celle des modes'],
+    hub() {
+      const pub = visi === 'public';
+      return `<div class="grille" style="grid-template-rows:1.9fr 1fr 1fr 1.15fr;grid-template-areas:'creer creer creer creer tro tro tro' 'ved ved ved ved clas clas clas' 'ved ved ved ved rang rang rang' 'bout bout bout bout bout bout bout'">
+        <button class="pv creer gros cb${pub ? ' public' : ''}" data-act="creer-choix" style="grid-area:creer">
+          <span class="face"><span class="cb-voile"></span><span class="kj">創</span><span class="txt"><b>Créer salon</b><small class="cb-etat">${etatCreer()}</small></span><span class="fl">▸</span></span>
+          <span class="cb-ico">
+            <span role="button" tabindex="0" class="cb-b prive${pub ? '' : ' on'}" data-visi="prive"><i>${CADENAS}</i><em>Privé</em></span>
+            <span role="button" tabindex="0" class="cb-b public${pub ? ' on' : ''}" data-visi="public"><i>${GLOBE}</i><em>Public</em></span>
+          </span>
+        </button>
+        <button class="pv sombre trouver" data-act="parties" style="grid-area:tro"><span class="face">
+          <span class="kj">探</span><span class="txt"><b>Trouver parties</b><small>${etatPublic()}</small></span><span class="fl">▸</span></span></button>
+        ${REMPLISSAGE}</div>`;
+    } },
+};
+let deroule = false;
+
+// ═══ Piste M : la porte du pavé Créer, basculée SUR PLACE ═══
+const etatCreer = () => visi === 'public'
+  ? `${GLOBE}Salon public · visible de tous`
+  : `${CADENAS}Salon privé · avec ton code`;
+function basculerPorte(v) {
+  visi = v;
+  const cb = document.querySelector('.cb'); if (!cb) return;
+  cb.classList.toggle('public', v === 'public');
+  cb.querySelectorAll('[data-visi]').forEach((s) => s.classList.toggle('on', s.dataset.visi === v));
+  const et = cb.querySelector('.cb-etat');
+  et.classList.remove('change'); void et.offsetWidth; et.classList.add('change');
+  et.innerHTML = etatCreer();
+}
+
+// ═══ La coupe du site (transition.css), rejouée ici à l'identique ═══
+// Même balisage que home.html ; l'action tombe au MILIEU (380 ms), quand
+// tout est couvert, et le calque part à la fin (820 ms).
+function couper(kj, nom, coul, auMilieu) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return auMilieu();
+  const d = document.createElement('div');
+  d.className = 'sm-trans'; d.setAttribute('aria-hidden', 'true');
+  d.style.setProperty('--kjc', coul || '#ffd700');
+  d.innerHTML = '<div class="sm-moitie ht"></div><div class="sm-moitie bs"></div><div class="sm-eclair"></div><div class="sm-carton"><div class="sm-trans-kj"></div><div class="sm-trans-nom"></div></div>';
+  d.querySelector('.sm-trans-kj').textContent = kj;
+  d.querySelector('.sm-trans-nom').textContent = nom;
+  document.body.appendChild(d);
+  requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('joue')));
+  setTimeout(auMilieu, 380);
+  setTimeout(() => d.remove(), 860);
+}
+
+// ═══ La page « Parties publiques » ═══
+let ppFiltre = 'tous', ppVar = 1;
+const PP_VARS = ['Buste', 'Carte', 'Bande', 'Case', 'Affiche', 'Médaillon'];
+const ppVars = () => '<div class="pp-vars"><span>Cartes</span>' + PP_VARS.map((n, i) => '<button data-pv="' + i + '" class="' + (i === ppVar ? 'on' : '') + '">' + i + ' · ' + n + '</button>').join('') + '</div>';
+function ppCartes() {
+  const l = pubs().filter((s) => ppFiltre === 'tous' || s.mode === ppFiltre);
+  if (!ouverts) return `<div class="pp-vide"><span>無</span><b>Aucune partie publique pour l'instant</b><p>Les salons publics apparaissent ici tant que leur partie n'a pas commencé.</p><button data-act="pp-creer">${GLOBE}Créer un salon public</button></div>`;
+  if (!l.length) return `<div class="pp-vide petit"><b>Aucune partie de ce mode</b><p>Essaie « Tous ».</p></div>`;
+  return l.map((s, i) => `<button class="pp-carte" data-act="entrer" style="--mc:${s.c};--i:${i};--fx:${s.fx}%;--fy:${s.fy}%">
+      <span class="pp-clip"><span class="pp-kj">${s.kj}</span></span><img class="pp-perso" src="/${s.img}.webp" alt="" loading="lazy">
+      <span class="pp-haut"><span class="pp-mode">${s.mode}</span><span class="pp-sous">${esc(s.sous)}</span></span>
+      <span class="pp-hote"><i>${esc(s.hote[0])}</i>Hôte <b>${esc(s.hote)}</b></span>
+      <span class="pp-places"><span class="pp-barre"><span style="width:${Math.round(100 * s.n / s.max)}%"></span></span><b>${s.n}<small>/${s.max}</small></b></span>
+      ${s.manque ? `<span class="pp-manque">Il manque ${s.manque} joueurs pour lancer</span>` : ''}
+      <span class="pp-entrer">Rejoindre ▸</span>
+    </button>`).join('');
+}
+function ppFiltres() {
+  const modes = [...new Set(pubs().map((s) => s.mode))];
+  return ['tous', ...modes].map((m) => {
+    const s = SALONS.find((x) => x.mode === m);
+    return `<button data-pf="${m}" class="${ppFiltre === m ? 'on' : ''}"${s ? ` style="--mc:${s.c}"` : ''}>${s ? `<i>${s.kj}</i>${m}` : 'Tous'}</button>`;
+  }).join('');
+}
+function ouvrirParties() {
+  couper('探', 'Parties publiques', '#ffd700', () => {
+    const pg = $('#parties');
+    const tel = document.body.classList.contains('tel');
+    (tel ? $('.tel-cadre') : document.body).appendChild(pg);
+    pg.style.top = tel ? '' : $('.banc').offsetHeight + 'px';
+    ppFiltre = 'tous';
+    pg.innerHTML = `<div class="pp-fond">探</div>
+      <header class="pp-tete">
+        <button class="pp-retour" data-act="pp-retour">← Accueil</button>
+        <div class="pp-titre"><small>${etatPublic()}</small><h2>Parties publiques</h2></div>
+        ${ppVars()}
+      </header>
+      <div class="pp-code">
+        <label class="champ"><span>Tu as le code d'un ami ?</span><input class="ge-saisie" maxlength="4" placeholder="XXXX" value="${esc(code)}" autocomplete="off"></label>
+        <button class="rej" data-act="rejoindre">Rejoindre</button>
+      </div>
+      ${ouverts ? `<div class="pp-filtres">${ppFiltres()}</div>` : ''}
+      <div class="pp-grille v${ppVar}">${ppCartes()}</div>`;
+    pg.classList.add('on'); pg.scrollTop = 0;
+  });
+}
+function fermerParties() {
+  couper('結', 'Accueil', '#ffd700', () => $('#parties').classList.remove('on'));
+}
+
+// ═══ Le grand écran « Jouer » (pistes H et I) : le même contenu, en modale ou en page ═══
+// Kanji et couleurs recopiés de modes[] (app.js).
+const MODES = [
+  { id:'rush', nom:'Rush', kj:'疾', c:'#ffffff', j:'1 – ∞' },
+  { id:'bombanime', nom:'BombAnime', kj:'爆', c:'#4ade80', j:'1 – 15' },
+  { id:'clash', nom:'Clash', kj:'比', c:'#839d4d', j:'1 – ∞' },
+  { id:'classic', nom:'Classique', kj:'戦', c:'#ffd24a', j:'5 – ∞' },
+  { id:'dive', nom:'Dive', kj:'深', c:'#22d3ee', j:'1 – 30' },
+  { id:'codanime', nom:'Codanime', kj:'密', c:'#bf8a5f', j:'4 – 8' },
+];
+let gPorte = 'prive', gMode = 'bombanime';
+function grandEcran() {
+  return `<div class="ge">
+    <div class="ge-col">
+      <h3><span>創</span>Créer un salon</h3>
+      <div class="ge-portes">
+        <button data-gp="prive" class="ge-porte prive${gPorte === 'prive' ? ' on' : ''}">${CADENAS}<b>Privé</b><small>Entre amis : seuls ceux qui ont le code entrent.</small></button>
+        <button data-gp="public" class="ge-porte public${gPorte === 'public' ? ' on' : ''}">${GLOBE}<b>Public</b><small>Visible de tous tant que la partie n'a pas commencé.</small></button>
+      </div>
+      <div class="ge-sous">Mode</div>
+      <div class="ge-modes">${MODES.map((m) => `<button data-gm="${m.id}" class="${gMode === m.id ? 'on' : ''}" style="--mc:${m.c}"><span class="mk">${m.kj}</span><b>${m.nom}</b><small>${m.j} joueurs</small></button>`).join('')}</div>
+      <button class="ge-go${gPorte === 'public' ? ' public' : ''}" data-act="creer-grand">Créer le salon <span class="ge-go-p">${gPorte === 'prive' ? 'privé' : 'public'}</span> ▸</button>
+    </div>
+    <div class="ge-col">
+      <h3><span>入</span>Rejoindre avec un code</h3>
+      <div class="code ge-code"><label class="champ"><span>Code</span><input class="ge-saisie" maxlength="4" placeholder="XXXX" value="${esc(code)}" autocomplete="off"></label>${REJ}</div>
+      <h3><span>公</span>Salons publics ${etatPublic()}</h3>
+      <div class="liste ge-liste">${listeHTML('Ouvre le premier : choisis « Public » à gauche.')}</div>
+    </div>
+  </div>`;
+}
+// Porte et mode se choisissent SUR PLACE (classes), sans refaire le gabarit.
+function gereGrand(e) {
+  const p = e.target.closest('[data-gp]');
+  if (p) {
+    gPorte = p.dataset.gp;
+    const ge = p.closest('.ge');
+    ge.querySelectorAll('[data-gp]').forEach((b) => b.classList.toggle('on', b === p));
+    ge.querySelector('.ge-go').classList.toggle('public', gPorte === 'public');
+    ge.querySelector('.ge-go-p').textContent = gPorte === 'prive' ? 'privé' : 'public';
+    return true;
+  }
+  const m = e.target.closest('[data-gm]');
+  if (m) { gMode = m.dataset.gm; m.parentNode.querySelectorAll('[data-gm]').forEach((b) => b.classList.toggle('on', b === m)); return true; }
+  return false;
+}
+function trembler() { const c = $('#parties.on .pp-code') || $('#mod .code'); if (!c) return; c.classList.remove('tremble'); void c.offsetWidth; c.classList.add('tremble'); c.querySelector('.ge-saisie').focus(); }
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !e.target.matches('#mod .ge-saisie, #parties .ge-saisie')) return;
+  if (code.length !== 4) return trembler();
+  voile.classList.remove('on'); agir('rejoindre');
+});
+document.addEventListener('input', (e) => {
+  if (!e.target.matches('.ge-saisie')) return;
+  code = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); e.target.value = code;
+});
+// Piste I : la page « Jouer » qui remplace l'accueil.
+function ouvrirPage() {
+  const pg = $('#page');
+  (document.body.classList.contains('tel') ? $('.tel-cadre') : document.body).appendChild(pg);
+  pg.innerHTML = `<div class="page-barre"><button data-act="page-retour">← Accueil</button><div><small>ShonenMaster</small><b>Jouer</b></div></div>` + grandEcran();
+  pg.style.top = document.body.classList.contains('tel') ? '' : $('.banc').offsetHeight + 'px';
+  pg.scrollTop = 0;
+  requestAnimationFrame(() => requestAnimationFrame(() => { pg.classList.add('on'); document.body.classList.add('page-ouverte'); }));
+}
+function fermerPage() { $('#page').classList.remove('on'); document.body.classList.remove('page-ouverte'); }
+
+
+// ═══ Ce que fait chaque geste ═══
+function agir(act) {
+  if (act === 'creer-prive') return toast('Écran des modes → salon PRIVÉ (comme aujourd\'hui)');
+  if (act === 'creer-public') return toast('Écran des modes → salon PUBLIC : il apparaît dans la liste des autres');
+  if (act === 'creer-choix') return toast(`Écran des modes → salon ${visi === 'prive' ? 'PRIVÉ' : 'PUBLIC'}`);
+  if (act === 'rejoindre') return toast(code.length === 4 ? `Rejoint le salon ${code}` : 'Code incomplet — le champ tremble');
+  if (act === 'entrer') return toast('Tu entres dans ce salon public (lobby seulement, jamais en pleine partie)');
+  if (act === 'liste') return modaleListe();
+  if (act === 'derouler') { deroule = !deroule; return rendre(); }
+  if (act === 'fiche') return ficheLancer();
+  if (act === 'lobby') return ouvrir(lobby());
+  if (act === 'trouver') {
+    ouvrir(`<button class="x" data-ferme>×</button>
+      <div class="tete"><span class="mk">探</span><div><small>Rejoindre une partie</small><b>Trouver un salon</b></div></div>
+      <div class="code tr-code"><label class="champ"><span>Code d'un ami</span><input class="ge-saisie" maxlength="4" placeholder="XXXX" value="${esc(code)}" autocomplete="off"></label>${REJ}</div>
+      <div class="tr-sep">ou entre dans un salon public ${etatPublic()}</div>
+      <div class="liste tr-liste">${listeHTML('Personne n\'attend pour l\'instant. Crée un salon public : il apparaîtra ici.')}</div>`, 'trouve');
+    const i = $('#mod .ge-saisie'); i.focus(); i.select(); return;
+  }
+  if (act === 'parties') return ouvrirParties();
+  if (act === 'pp-retour') return fermerParties();
+  if (act === 'pp-creer') { visi = 'public'; fermerParties(); return setTimeout(() => { rendre(); toast('Écran des modes → salon PUBLIC'); }, 420); }
+  if (act === 'grand') return ouvrir('<button class="x" data-ferme>×</button>' + grandEcran(), 'grand');
+  if (act === 'page') return ouvrirPage();
+  if (act === 'page-retour') return fermerPage();
+  if (act === 'creer-grand') { fermerPage(); return toast(`Salon ${gPorte === 'prive' ? 'PRIVÉ' : 'PUBLIC'} · ${MODES.find((m) => m.id === gMode).nom} → tu entres dans ton salon`); }
+}
+function lobby() {
+  return `<button class="x" data-ferme>×</button>
+    <div class="tete"><span class="mk">爆</span><div><small>Ton salon · BombAnime</small><b>Code</b></div></div>
+    <div class="lobby-code"><span class="cd">K7QF</span><span class="porte">
+      <button data-p="prive" class="${visi === 'prive' ? 'on' : ''}">${CADENAS}Privé</button>
+      <button data-p="public" class="pub ${visi === 'public' ? 'on' : ''}">${GLOBE}Public</button></span></div>
+    <p>${visi === 'prive' ? 'Seuls ceux qui ont le code entrent.' : 'Ton salon apparaît dans la liste des salons publics tant que la partie n\'a pas commencé.'}</p>`;
+}
+const voile = $('#voile');
+function ouvrir(html, cls = '') { $('#mod').className = 'mod ' + cls; $('#mod').innerHTML = html; voile.classList.add('on'); }
+voile.addEventListener('click', (e) => {
+  if (e.target === voile || e.target.closest('[data-ferme]')) return voile.classList.remove('on');
+  if (gereGrand(e)) return;
+  if (e.target.closest('.champ')) return;
+  // Un code incomplet dans une modale : le champ tremble, la modale RESTE.
+  if (e.target.closest('[data-act="rejoindre"]') && code.length !== 4) return trembler();
+  const p = e.target.closest('[data-p]'); if (p) { visi = p.dataset.p; $('#mod').innerHTML = lobby(); return; }
+  const a = e.target.closest('[data-act]'); if (a) { voile.classList.remove('on'); agir(a.dataset.act); }
+});
+let tt;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 3200); }
+
+// ═══ Rendu ═══
+function rendre() {
+  const P = PISTES[piste];
+  const tel = document.body.classList.contains('tel');
+  const h = P.hub();
+  $('#hub').className = 'hub p-' + piste;
+  $('#parties').classList.remove('on');
+  if (tel) { $('#pied').innerHTML = `<div class="note-tel">Piste ${piste} · ${P.nom}</div>` + h; $('#hub').innerHTML = ''; }
+  else {
+    $('#pied').innerHTML = '';
+    $('#hub').innerHTML = `<div class="fiche"><span class="av"><img src="/avatarpic/erza.webp" alt="" onerror="this.remove()"></span><div><b>NAAHAS</b><small>Expert I</small></div></div>` + h;
+  }
+  $('#note').innerHTML = `<h2><i>${piste}</i>${P.nom}</h2><p>${P.texte}</p><ul>${P.plus.map((x) => `<li class="plus">${x}</li>`).join('')}${P.moins.map((x) => `<li class="moins">${x}</li>`).join('')}</ul>`;
+  document.querySelectorAll('#pistes button').forEach((b) => b.classList.toggle('on', b.dataset.p === piste));
+  document.querySelectorAll('#ouverts button').forEach((b) => b.classList.toggle('on', +b.dataset.n === ouverts));
+  const s = document.getElementById('saisie');
+  if (s) s.addEventListener('input', () => {
+    code = s.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); s.value = code;
+  });
+  history.replaceState(null, '', `#${piste}-${ouverts}${tel ? '-tel' : ''}`);
+}
+for (const k of Object.keys(PISTES)) $('#pistes').insertAdjacentHTML('beforeend', `<button data-p="${k}"><b>${k}</b>${PISTES[k].nom}</button>`);
+for (const n of [0, 1, 4]) $('#ouverts').insertAdjacentHTML('beforeend', `<button data-n="${n}">${n}</button>`);
+$('#pistes').onclick = (e) => { const b = e.target.closest('button'); if (b) { piste = b.dataset.p; code = ''; deroule = false; fermerPage(); rendre(); } };
+$('#ouverts').onclick = (e) => { const b = e.target.closest('button'); if (b) { ouverts = +b.dataset.n; rendre(); } };
+$('#ecran').onclick = (e) => { const b = e.target.closest('button'); if (!b) return;
+  document.body.classList.toggle('tel', b.dataset.e === 'tel');
+  document.querySelectorAll('#ecran button').forEach((x) => x.classList.toggle('on', x === b)); fermerPage(); rendre(); };
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.voile,.banc')) return;
+  if (gereGrand(e)) return;
+  // Piste J : le pavé se retourne ; un clic ailleurs le remet à l'endroit.
+  if (e.target.closest('[data-flip]')) { e.target.closest('.flip').classList.add('retourne'); return; }
+  const dejaRetourne = e.target.closest('.flip.retourne');
+  document.querySelectorAll('.flip.retourne').forEach((b) => b.classList.remove('retourne'));
+  if (dejaRetourne && !e.target.closest('[data-act]')) return;
+  // Piste G : premier clic = le pavé se fend ; second clic = on choisit une moitié.
+  const fd = e.target.closest('[data-fend]');
+  if (fd) {
+    const box = fd.closest('.fend');
+    if (!box.classList.contains('ouvert')) { fendre(box, true); return; }
+    fendre(box, false);
+    return agir(fd.dataset.fend === 'prive' ? 'creer-prive' : 'creer-public');
+  }
+  document.querySelectorAll('.fend.ouvert').forEach((b) => fendre(b, false));
+  const sv = e.target.closest('[data-visi]'); if (sv) return basculerPorte(sv.dataset.visi);
+  const pv = e.target.closest('[data-pv]');
+  if (pv) { ppVar = +pv.dataset.pv; $('#parties .pp-vars').outerHTML = ppVars(); const g = $('#parties .pp-grille'); g.className = 'pp-grille v' + ppVar; g.innerHTML = ppCartes(); return; }
+  const pf = e.target.closest('[data-pf]');
+  if (pf) { ppFiltre = pf.dataset.pf; $('#parties .pp-filtres').innerHTML = ppFiltres(); $('#parties .pp-grille').innerHTML = ppCartes(); return; }
+  if (e.target.closest('#parties [data-act="rejoindre"]') && code.length !== 4) return trembler();
+  const o = e.target.closest('[data-o]'); if (o) { onglet = o.dataset.o; return rendre(); }
+  const v = e.target.closest('.choix [data-v]'); if (v) { e.stopPropagation(); visi = v.dataset.v; return rendre(); }
+  if (e.target.closest('[data-stop]')) return;
+  if (e.target.closest('.champ')) return;
+  const a = e.target.closest('[data-act]'); if (a && a.dataset.act) agir(a.dataset.act);
+});
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; voile.classList.remove('on'); document.querySelectorAll('.fend.ouvert').forEach((b) => fendre(b, false)); document.querySelectorAll('.flip.retourne').forEach((b) => b.classList.remove('retourne')); fermerPage(); if ($('#parties').classList.contains('on')) fermerParties(); });
+// ⚠️ On bascule une CLASSE, on ne refait pas le rendu : refaire le gabarit
+// recréerait les deux moitiés et la transition n'aurait rien à animer.
+function fendre(box, ouvrir) {
+  box.classList.toggle('ouvert', ouvrir);
+  box.querySelector('.d').tabIndex = ouvrir ? 0 : -1;
+  if (ouvrir) { box.classList.remove('coupe'); void box.offsetWidth; box.classList.add('coupe'); }
+}
+
+// L'adresse porte la piste : #C-0-tel
+const [hp, hn, ht] = location.hash.slice(1).split('-');
+if (PISTES[hp]) piste = hp;
+if (['0', '1', '4'].includes(hn)) ouverts = +hn;
+if (location.hash.includes('ligne')) onglet = 'ligne';
+if (ht === 'tel') { document.body.classList.add('tel'); document.querySelectorAll('#ecran button').forEach((x) => x.classList.toggle('on', x.dataset.e === 'tel')); }
+rendre();
+</script>
+</body>
+</html>

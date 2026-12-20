@@ -685,6 +685,11 @@ const Meteo = (() => {
 // l'on sent le mode sans avoir à réunir une soirée.
 const MIN_CLASSIQUE = 5;
 
+// 🌐 Où est le VISAGE dans l image de chaque mode, en % (x, y) : les cartes
+// de « Parties publiques » zooment dessus (object-view-box). Relevé à l œil
+// sur les détourages de 1400 px. Un mode absent retombe sur [50, 22].
+const VISAGES_MODES = { clash: [55, 25], bombanime: [48, 30], classic: [47, 9, 40], rivalry: [47, 9, 40], rush: [48, 23], dive: [50, 22], codanime: [50, 22] };
+
 // ⚔️ LES PALIERS DU RUSH (refonte « La Lame », 8 déc. 2026). Neuf noms et
 // un palier zéro muet. Chaque palier se remplit en CINQ crans : 1 réponse =
 // 1 cran jusqu'à En feu (5, 10, 15), puis 2 réponses = 1 cran (+10 à chaque
@@ -823,6 +828,7 @@ const SONNENT = [
     '.v2-marque', '.v2-nav-lien', '.v2-moi-av',                     // la barre du haut
     '.ann-btn', '.ann-plus', '.ann-croix',                          // l annonce de mise a jour
     '.jq-btn', '.jq-plus', '.jq-croix',                             // le journal (1.4) et le mot d accueil
+    '.pp-retour', '.pp-filtres button', '.sm-porte button',        // les parties publiques (19 déc. 2026)
 ].join(', ');
 
 // 🫧 LES PAVÉS DE L'ACCUEIL ONT LEUR PROPRE SON — refonte du 5 décembre
@@ -831,9 +837,11 @@ const SONNENT = [
 // jamais sonner deux fois.
 // ⚠️ ET LES BANDELETTES DE L'ÉCRAN DES MODES, depuis qu'il est passé en
 // « laque d'or » le même jour : même matière, même son.
-const PAVES = '.pv-carte, .pv-rejoindre, .sm-ligne, .sm-lancer';
+const PAVES = '.pv-carte, .pv-rejoindre, .sm-ligne, .sm-lancer, .pp-carte, .pp-rej';
 document.addEventListener('pointerdown', (e) => {
-    if (e.target.closest(PAVES)) Son.pop();
+    // 🌐 Un pavé ÉTEINT (Trouver parties sans salon) ne sonne pas : il ne fait rien.
+    const pav = e.target.closest(PAVES);
+    if (pav) { if (!pav.disabled && !pav.classList.contains('eteint') && !e.target.closest('.pp-verrou')) Son.pop(); }
     else if (e.target.closest(SONNENT)) Son.clic();
 }, true);
 // ⚠️ UN SURVOL, UN SON. On ne rejoue que si l'on passe à un AUTRE pavé, ou
@@ -845,7 +853,7 @@ let pavSurvole = null, pavQuitteA = 0;
 document.addEventListener('pointerover', (e) => {
     if (e.pointerType && e.pointerType !== 'mouse') return;
     const el = e.target.closest(PAVES);
-    if (!el) { if (pavSurvole) pavQuitteA = performance.now(); return; }
+    if (!el || el.disabled || el.classList.contains('eteint')) { if (pavSurvole) pavQuitteA = performance.now(); return; }
     if (el !== pavSurvole || performance.now() - pavQuitteA > 250) Son.bois();
     pavSurvole = el; pavQuitteA = Infinity;
 }, true);
@@ -2221,7 +2229,25 @@ createApp({
                 { id: 'Pokemon', nom: 'Pokémon' },
                 { id: 'Reborn', nom: 'Reborn' },
             ],
-            homeScreen: 'hub',    // hub | modes | join
+            homeScreen: 'hub',    // hub | modes | parties
+            // 🌐 LES SALONS PUBLICS (19 déc. 2026). `porteSalon` est la porte
+            // choisie sur le pavé « Créer salon » (retenue entre deux visites) ;
+            // `salonPublic` est celle du salon OUVERT, telle que le serveur la dit.
+            // ⚠️ PUBLIC PAR DÉFAUT depuis le 20 déc. 2026 (Adem) : seul un « prive » retenu ferme la porte.
+            porteSalon: (() => { try { return localStorage.getItem('sm-porte') === 'prive' ? 'prive' : 'public'; } catch (e) { return 'public'; } })(),
+            salonPublic: false,
+            publicBusy: false,
+            salonsPublics: [],
+            ppCharge: false,
+            // 🔒 La carte privée ouverte sur son champ de code (son `id`
+            // opaque) et ce qu'on y tape.
+            ppOuvert: null,
+            // 🚫 Exclu d'un salon : { code, id, fin }. Sa carte reste grisée et
+            // incliquable jusqu'à `fin` (heure du CLIENT), sans message.
+            exclusion: null,
+            ppCodePrive: '',
+            ppFiltre: 'tous',
+            ppPorte: 'tous',   // 'tous' | 'public' | 'prive' — filtre de porte de « Salons ouverts »
             // 📰 Pas encore vue ? Lu ici, une fois. `annoncePrete` attend que
             // l'accueil soit posé : surgir pendant le chargement, c'est
             // couvrir l'écran avant qu'on ait vu ce qu'il y avait dessous.
@@ -2698,9 +2724,17 @@ createApp({
         // faut alors l ignorer — on ne deplace pas quelqu un qui joue deja.
         const m = String(location.pathname || '').match(/^\/([A-Za-z0-9]{4})\/?$/);
         this._codeUrl = m ? m[1].toUpperCase() : null;
+        // 🚫 Une exclusion en cours survit au rafraîchissement (localStorage).
+        try {
+            const x = JSON.parse(localStorage.getItem('sm-exclu') || 'null');
+            if (x && x.fin > Date.now()) this.poserExclusion(x);
+            else localStorage.removeItem('sm-exclu');
+        } catch (e) { /* rien */ }
     },
 
     async mounted() {
+        // 🌐 Le compte du pavé « Trouver parties » (voir `suivrePublics`).
+        this.suivrePublics();
         this.brancherPagesInternes();
         // 📰 L'annonce attend que l'accueil soit posé (et sa coupe d'arrivée jouée)
         // ⚠️ DEUX PORTES POUR LA REVOIR, demandées par Adem le 6 déc. 2026 :
@@ -2710,10 +2744,14 @@ createApp({
         // comme d'habitude, et personne ne tombe dessus par hasard.
         try { if (new URLSearchParams(location.search).has('annonce')) this.annonceAVoir = true; } catch (e) { /* vieux navigateur */ }
         window.addEventListener('keydown', (e) => {
-            if (!(e.altKey && e.shiftKey && (e.code === 'KeyN' || e.code === 'KeyB'))) return;
+            if (!(e.altKey && e.shiftKey && (e.code === 'KeyN' || e.code === 'KeyB' || e.code === 'KeyS'))) return;
             const t = e.target;
             if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
             e.preventDefault();
+            // 🧪 Alt + Maj + S : ajoute (ou retire) 21 salons FACTICES à la liste,
+            // pour juger la page pleine. Purement visuel, chez soi seul : rien ne
+            // part au serveur, et les rejoindre répond « code invalide ».
+            if (e.code === 'KeyS') { this.basculerSalonsFactices(); return; }
             // 帰 Alt + Maj + B (« bon retour ») rouvre le mot d'accueil.
             if (e.code === 'KeyB') { this.annonceAVoir = false; this.retourAVoir = true; this.retourPret = true; return; }
             this.annonceAVoir = true;
@@ -3372,6 +3410,48 @@ createApp({
 
         surHub() {
             return this.surAccueil && this.homeScreen === 'hub';
+        },
+
+        // 🌐 Les salons publics, prêts à dessiner : chacun reçoit le kanji,
+        // la couleur et l'image de SON mode, lus dans `modes[]` — jamais
+        // recopiés. Le cadrage du visage (`fx`, `fy`, en % de l'image) vit
+        // dans `VISAGES_MODES`, en tête de fichier.
+        ppTous() {
+            return this.salonsPublics.map((s) => {
+                const m = this.modes.find((x) => x.id === s.mode) || { name: s.mode, kj: '遊', coul: '#ffd24a' };
+                const v = VISAGES_MODES[s.mode] || [50, 22];
+                const min = s.mode === 'classic' ? MIN_CLASSIQUE : (s.mode === 'codanime' ? 4 : 0);
+                // La série de BombAnime arrive en identifiant : son nom vit ici.
+                const tags = Array.isArray(s.tags) ? s.tags.slice() : [];
+                if (s.mode === 'bombanime' && tags.length) {
+                    const b = this.bombanimeSeries.find((x) => x.id === tags[0]);
+                    if (b) tags[0] = b.nom;
+                }
+                return Object.assign({}, s, {
+                    tags,
+                    m: { name: m.name, kj: m.kj, coul: m.coul, img: m.img, fx: v[0], fy: v[1], z: v[2] },
+                    exclu: !!(this.exclusion && ((s.code && s.code === this.exclusion.code) || (s.id && s.id === this.exclusion.id))),
+                    manque: Math.max(0, min - s.n),
+                });
+            });
+        },
+        ppListe() {
+            return this.ppTous.filter((s) => (this.ppFiltre === 'tous' || s.mode === this.ppFiltre)
+                && (this.ppPorte === 'tous' || (this.ppPorte === 'prive') === !!s.prive));
+        },
+        ppModes() {
+            const vus = [];
+            for (const s of this.ppTous) if (!vus.some((m) => m.id === s.mode)) vus.push({ id: s.mode, name: s.m.name, kj: s.m.kj, coul: s.m.coul });
+            return vus;
+        },
+        joueursPublics() {
+            return this.salonsPublics.reduce((t, x) => t + x.n, 0);
+        },
+        resumePublics() {
+            const n = this.salonsPublics.length;
+            if (!n) return 'Aucune pour l\'instant';
+            const j = this.salonsPublics.reduce((t, x) => t + x.n, 0);
+            return n + ' salon' + (n > 1 ? 's' : '') + ' · ' + j + ' joueur' + (j > 1 ? 's' : '');
         },
 
         // 🔊 LE BOUTON SON DE BOMBANIME NE VAUT QUE POUR BOMBANIME (11 déc. 2026).
@@ -5681,9 +5761,11 @@ createApp({
         // curseur — et une video continuerait de tourner sur un ecran qui n est
         // plus affiche, en gardant son tampon decode.
         homeScreen(ecran) {
+            this.suivrePublics();
             if (ecran === 'modes') return;
             this.quitterListeModes();
         },
+        isGameActive() { this.suivrePublics(); },
 
         // 🔗 L adresse suit le salon, toujours. Poser le lien a la jointure
         // sans jamais le reprendre laissait un code mort dans la barre : on
@@ -7839,6 +7921,8 @@ createApp({
                         // ⚔️🔒 Le code d'accès anticipé. Envoyé seulement si le
                         // mode en demande un — ailleurs le serveur l'ignore.
                         code: this.currentMode.code ? this.clashCode.trim() : undefined,
+                        // 🌐 La porte choisie sur le pavé « Créer salon ».
+                        public: this.porteSalon === 'public',
                     }),
                 });
                 const data = await res.json();
@@ -8646,6 +8730,7 @@ createApp({
             poser(this, 'bonusEnabled', r.bonusEnabled);
             poser(this, 'teamNames', r.teamNames);
             poser(this, 'invitesAutorises', r.invitesAutorises);
+            poser(this, 'salonPublic', r.public);
 
             if (r.bombanime) {
                 poser(this.bombanime, 'serie', r.bombanime.serie);
@@ -10604,6 +10689,158 @@ createApp({
             setTimeout(() => this.goToModes(), 20);
         },
 
+        // ════════════════════════════════════════════════════════
+        // 🌐 SALONS PUBLICS — la porte, la page, la liste
+        // ════════════════════════════════════════════════════════
+        choisirPorte(v) {
+            if (v !== 'public' && v !== 'prive') return;
+            this.porteSalon = v;
+            try { localStorage.setItem('sm-porte', v); } catch (e) { /* navigation privée */ }
+        },
+        ouvrirParties() {
+            if (!this.salonsPublics.length) return;
+            this.ppFiltre = 'tous';
+            this.ppPorte = 'tous';
+            this.ppOuvert = null;
+            this.joinError = '';
+            this.chargerSalonsPublics();
+            this.allerEcran('parties', '探', 'Salons ouverts');
+        },
+        // Depuis la page vide : la porte passe à « Public » et l'on va
+        // choisir son mode, comme depuis le pavé.
+        creerPublic() {
+            this.choisirPorte('public');
+            this.createError = '';
+            this.allerEcran('modes', '創', 'Modes');
+        },
+        rejoindrePublic(s) {
+            if (!s || s.exclu) return;
+            // 🔒 Salon privé : la carte s'assombrit et demande le code. Il
+            // n'a jamais voyagé jusqu'ici — c'est l'ami qui le donne.
+            if (s.prive) {
+                if (this.ppOuvert === s.id) return;
+                this.ppOuvert = s.id;
+                this.ppCodePrive = '';
+                this.joinError = '';
+                this.$nextTick(() => {
+                    const c = document.querySelector('.pp-verrou input');
+                    if (c) c.focus({ preventScroll: true });
+                });
+                return;
+            }
+            if (!s.code) return;
+            this.ppOuvert = null;
+            this.joinCode = s.code;
+            this.joinRoom();
+        },
+        fermerPrive() {
+            this.ppOuvert = null;
+            this.ppCodePrive = '';
+            this.joinError = '';
+        },
+        saisirCodePrive(brut) {
+            const propre = String(brut || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+            this.ppCodePrive = propre;
+            if (this.joinError) this.joinError = '';
+            if (propre.length === 4) {
+                setTimeout(() => {
+                    if (this.ppCodePrive !== propre) return;
+                    this.joinCode = propre;
+                    this.joinRoom();
+                }, 140);
+            }
+        },
+        async chargerSalonsPublics() {
+            try {
+                const r = await fetch('/api/salons-publics', { cache: 'no-store' });
+                const d = await r.json();
+                this.recevoirSalons(d.salons);
+            } catch (e) { /* on garde la liste d'avant */ }
+        },
+        // 📡 La liste, qu'elle vienne de la requête ou du serveur (`salons-ouverts`).
+        // 🚫 Pose l'exclusion { code, id, fin } et la lève toute seule à l'échéance.
+        poserExclusion(x) {
+            if (!x || !(x.fin > Date.now())) return;
+            this.exclusion = { code: x.code || null, id: x.id || null, fin: x.fin };
+            try { localStorage.setItem('sm-exclu', JSON.stringify(this.exclusion)); } catch (e) { /* rien */ }
+            clearTimeout(this._exclusionMinuteur);
+            this._exclusionMinuteur = setTimeout(() => {
+                this.exclusion = null;
+                try { localStorage.removeItem('sm-exclu'); } catch (e) { /* rien */ }
+            }, x.fin - Date.now() + 50);
+        },
+        basculerSalonsFactices() {
+            if (this._salonsFactices && this._salonsFactices.length) {
+                this._salonsFactices = [];
+            } else {
+                const av = (n) => '/avatarpic/' + n + '.webp';
+                const f = (i, mode, prive, tags, hote, avatar, n, max) =>
+                    ({ id: 'factice-' + i, factice: true, prive, code: prive ? null : 'ZZZ' + i, mode, tags, hote, avatar: av(avatar), n, max, invites: true });
+                // Sept modèles, déclinés trois fois (hôte, avatar, compte et porte
+                // changent à chaque tour) : 21 salons.
+                const modeles = [
+                    ['bombanime', ['One Piece', '2 vies', 'Mèche par tour'], 15],
+                    ['rush', ['90 s', 'Pixel', 'Tout'], null],
+                    ['classic', ['Points', 'Difficulté croissante'], null],
+                    ['clash', ['Survie', 'Popularité', 'Tout'], null],
+                    ['dive', ['15 questions', 'Mêlée'], 30],
+                    ['codanime', ['Toutes séries', 'Assassin'], 8],
+                    ['rush', ['60 s', 'Normal', 'Openings'], null],
+                ];
+                const hotes = ['Zoroland', 'kaiju_fan', 'StreamQuiz', 'Levi_Ackerboss', 'Abysse', 'Espionne', 'mélomane',
+                    'NarutoDu93', 'yuji.itadori', 'MissNami', 'GokuBlack', 'senpai_noir', 'Frierenette', 'Shinra',
+                    'LuffyGear5', 'Makima_fr', 'Tanjiro77', 'ChainsawDad', 'Hinata_h', 'Rengoku', 'Kurapika'];
+                const avatars = ['deku', 'bakugo', 'aizen', 'asuna', 'bocchi', 'denji', 'cc'];
+                this._salonsFactices = hotes.map((h, i) => {
+                    const [mode, tags, max] = modeles[i % 7];
+                    const n = 1 + ((i * 5 + 3) % (max ? Math.min(max - 1, 12) : 12));
+                    return f(i + 1, mode, (i * 3) % 7 < 3, tags, h, avatars[(i + Math.floor(i / 7)) % 7], n, max);
+                });
+            }
+            this.recevoirSalons(this._salonsServeur || this.salonsPublics.filter((s) => !s.factice));
+        },
+        recevoirSalons(liste) {
+            this._salonsServeur = Array.isArray(liste) ? liste : [];
+            // 🧪 Les salons factices (Alt + Maj + S) se rajoutent à chaque poussée.
+            this.salonsPublics = this._salonsServeur.concat(this._salonsFactices || []);
+            this.ppCharge = true;
+            // La carte privée ouverte a disparu (partie lancée, salon fermé) :
+            // son champ ne mène plus nulle part.
+            if (this.ppOuvert && !this.salonsPublics.some((s) => s.id === this.ppOuvert)) this.ppOuvert = null;
+            if (this.ppFiltre !== 'tous' && !this.salonsPublics.some((s) => s.mode === this.ppFiltre)) this.ppFiltre = 'tous';
+        },
+        // 📡 PLUS DE RELEVÉ : LE SERVEUR POUSSE (20 déc. 2026). Sur l'accueil et
+        // la page des salons on SUIT la liste (`suivre-salons`), et elle arrive
+        // d'elle-même à chaque changement, pour tout le monde. Partout
+        // ailleurs — en salon, en partie — on ne suit pas. Rappelé à chaque
+        // changement d'écran et à chaque reconnexion (une socket neuve n'est
+        // plus dans le groupe).
+        suivrePublics() {
+            const voulu = !this.isGameActive && (this.homeScreen === 'parties' || this.homeScreen === 'hub');
+            if (!this.socket || !this.socket.connected) return; // la connexion rappellera
+            if (voulu === this._ppSuivi && this._ppSocket === this.socket.id) return;
+            this._ppSuivi = voulu;
+            this._ppSocket = this.socket.id;
+            this.socket.emit('suivre-salons', voulu);
+        },
+        // Depuis le salon : l'hôte change d'avis.
+        async choisirPublicSalon(voulu) {
+            if (this.publicBusy || voulu === this.salonPublic) return;
+            this.publicBusy = true;
+            try {
+                const rep = await this.hostFetch('/admin/set-public', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ public: voulu }),
+                });
+                const r = await rep.json();
+                if (r && r.success) this.salonPublic = !!r.public;
+            } catch (e) {
+                this.direBandeau('Réglage impossible pour le moment.');
+            }
+            this.publicBusy = false;
+        },
+
         goToModes() {
             this.createError = '';
             this.allerEcran('modes', '創', 'Modes');
@@ -11440,8 +11677,13 @@ createApp({
                 // il n'y en a un que si le pavé « Rejoindre » est ouvert en
                 // champ — sinon il n'y a rien à viser, et c'est très bien :
                 // la secousse et le libellé rouge disent déjà le refus.
-                const c = this.isMobile ? (this.smmCode ? this.$refs.codeMob : null)
-                                        : this.$refs.codeHub;
+                // 🌐 Le champ de la page « Parties publiques » porte `codeHub`,
+                // sur ordinateur comme sur téléphone.
+                // 🔒 Le code d'un salon PRIVÉ se tape dans sa carte : c'est
+                // elle qu'on reprend, pas le champ du haut.
+                this.ppCodePrive = '';
+                const c = this.ppOuvert ? document.querySelector('.pp-verrou input')
+                    : (this.isMobile && this.smmCode) ? this.$refs.codeMob : this.$refs.codeHub;
                 if (c) c.focus();
             });
 
@@ -11484,6 +11726,15 @@ createApp({
             }
             // En v2 on entre sans camp : c'est l'hôte qui répartit ensuite.
 
+            // 🔒 UNE SEULE TENTATIVE À LA FOIS (20 déc. 2026). Spammer la carte
+            // lançait une tentative par clic, chacune avec sa frappe à 450 ms :
+            // le refus de l'une remettait `pendingJoinCode` à null, le clic
+            // suivant le reposait, et sa frappe jouait « Salon rejoint » dans un
+            // salon qui venait de refuser. Les clics pendant le vol sont ignorés.
+            if (this._joinEnVol) return;
+            this._joinEnVol = true;
+            const emisA = Date.now();
+
             if (team) this.selectedTeam = team;
             sessionStorage.removeItem('wasKicked');
             this.joinError = '';
@@ -11507,6 +11758,10 @@ createApp({
             // avoir annonce un salon. On attend, PUIS on tranche — et le
             // changement se fait sous la couverture, comme partout ailleurs.
             setTimeout(() => {
+                this._joinEnVol = false;
+                // Toute erreur reçue depuis l'envoi annule l'entrée : c'est le
+                // serveur qui dit oui, pas le chronomètre.
+                if ((this._dernierRefus || 0) >= emisA) return;
                 if (this.pendingJoinCode !== code || this.joinError) return;
                 this.frapper('参', 'Salon', () => {
                     this.hasJoined = true;
@@ -15034,6 +15289,9 @@ createApp({
                 if (state.teamNames) {
                     this.teamNames = state.teamNames;
                 }
+                // 🌐 Sans ça, l'interrupteur de l'hôte repartait sur « Privé » au rafraîchissement.
+                if (state.public !== undefined) this.salonPublic = !!state.public;
+                if (state.invitesAutorises !== undefined) this.invitesAutorises = !!state.invitesAutorises;
                 if (state.teamCounts) {
                     this.teamCounts = state.teamCounts;
                 }
@@ -15251,7 +15509,13 @@ createApp({
                 if (d && d.roomCode && d.jeton) this.retenirSiege(d.roomCode, d.jeton);
             });
 
+            this.socket.on('salons-ouverts', (d) => this.recevoirSalons(d && d.salons));
+
             this.socket.on('connect', () => {
+
+                // 📡 Une socket neuve n'est plus dans le groupe des salons suivis.
+                this._ppSocket = null;
+                this.suivrePublics();
 
                 // 🕰️ On mesure l'écart entre notre horloge et celle du serveur,
                 // à chaque connexion. Voir « maintenant() » plus bas.
@@ -15260,6 +15524,16 @@ createApp({
                 // 🔗 Le code venu de l adresse n est consomme qu UNE fois, et
                 // jamais si l on est deja dans une partie : une reconnexion en
                 // plein jeu ne doit pas nous renvoyer a la porte du salon.
+                // 🚫 Exclu de ce salon il y a moins de 15 s : le lien rechargé
+                // ne tente même pas d'entrer, et ne dit rien.
+                if (this._codeUrl && this.exclusion && this.exclusion.code === this._codeUrl) {
+                    this._codeUrl = null;
+                    try { history.replaceState(null, '', '/'); } catch (e) { /* rien */ }
+                    // ⚠️ `restoreGameState` a lu l'état de CE salon et posé
+                    // `isGameActive` : sans ce retour, la page se croyait en salon,
+                    // ne suivait plus la liste et affichait « 0 salons ouverts ».
+                    if (!this.hasJoined) this.isGameActive = false;
+                }
                 if (this._codeUrl && !this.hasJoined && !this.gameInProgress) {
                     const code = this._codeUrl;
                     this._codeUrl = null;
@@ -16025,6 +16299,9 @@ createApp({
                 });
 
             this.socket.on('error', (data) => {
+                // Lu par la frappe de `joinRoom` : une erreur arrivée pendant
+                // une tentative d'entrée l'annule, quelle qu'elle soit.
+                this._dernierRefus = Date.now();
                 // 🔐 Salon réservé aux inscrits. On le dit en bandeau sobre
                 // et on RAMÈNE à l'accueil : laisser l'écran du salon à
                 // quelqu'un qui n'y est pas entré est la pire des réponses —
@@ -16038,6 +16315,30 @@ createApp({
                         localStorage.removeItem('hasJoinedLobby');
                         localStorage.removeItem('lobbyPlayerId');
                     } catch (e) {}
+                    return;
+                }
+                // 🚫 Exclu il y a moins de 15 s : on N'ENTRE PAS. Sans cette
+                // branche, le refus tombait dans le bandeau générique, et la
+                // frappe programmée par `joinRoom` (450 ms) jouait quand même la
+                // coupe et la carte « Salon rejoint » d'un salon où l'on n'est pas.
+                if (data.exclu) {
+                    this.pendingJoinCode = null;
+                    this.hasJoined = false;
+                    try {
+                        localStorage.removeItem('hasJoinedLobby');
+                        localStorage.removeItem('lobbyPlayerId');
+                    } catch (e) { /* rien */ }
+                    // Pas de message (Adem) : c'est un délai à attendre, pas une
+                    // saisie à corriger, et la carte grisée le dit. `pendingJoinCode`
+                    // remis à null suffit à annuler la frappe de `joinRoom`.
+                    this.joinCode = '';
+                    this.ppCodePrive = '';
+                    // ⚠️ Rechargé sur /XXXX, `restoreGameState` a lu l'état DE CE
+                    // SALON et posé `isGameActive` : le client se croyait en salon,
+                    // ne suivait plus la liste (`suivrePublics`) et affichait
+                    // « 0 salons ouverts » pendant toute l'exclusion. Il n'y est pas.
+                    if (!this.hasJoined) this.isGameActive = false;
+                    // Rien à l'écran (Adem) : la carte grisée dit déjà le délai.
                     return;
                 }
                 // 🆕 v2 : code de salon refusé → on reste sur la modale
@@ -16137,10 +16438,17 @@ createApp({
                 
                 // Marquer comme kick pour empêcher le rejoin auto
                 sessionStorage.setItem('wasKicked', 'true');
-                
+                if (data && data.exclusion) {
+                    const e = data.exclusion;
+                    this.poserExclusion({ code: e.code, id: e.id, fin: Date.now() + (e.ms || 15000) });
+                }
+
                 // 🆕 Clear le localStorage pour reset l'état "dans la partie"
                 localStorage.removeItem('hasJoinedLobby');
                 localStorage.removeItem('lobbyPlayerId');
+                // Et le salon retenu : rechargée, la page relisait son état, se croyait
+                // dedans et cessait de suivre la liste des salons (« 0 salons ouverts »).
+                localStorage.removeItem('roomCode');
                 
                 // Afficher une notification discrète en bas
                 this.showKickNotification();

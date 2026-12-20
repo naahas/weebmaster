@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — les kanji des pavés de l'accueil</title>
+<link rel="icon" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+/* Banc du 20 déc. 2026 : le petit kanji penché en coin (位 段 店 比) gêne.
+   Chaque piste l'incruste autrement, EN GRAND, dans le pavé lui-même —
+   coupé par le bord, en filigrane, en contour, en trame, en tampon…
+   Les quatre pavés sont repris aux couleurs de l'accueil, titres en « écho ».
+   Le choix s'écrit dans l'adresse (#k=…). */
+:root {
+    --pv-encre: #111111; --pv-papier: #f2ece0; --pv-or: #ffc94a; --pv-rouge: #c8102e;
+    --pv-choc: 'Dela Gothic One', 'Arial Black', sans-serif; --pv-ui: 'Rajdhani', 'Arial Narrow', sans-serif;
+    --pv-courbe: cubic-bezier(.2, .9, .25, 1); --pv-ressort: cubic-bezier(.34, 1.56, .64, 1);
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--pv-papier); font-family: var(--pv-ui);
+    background: radial-gradient(circle at 20% 0%, #1d2a22, transparent 60%), radial-gradient(rgba(255,255,255,.05) 1px, transparent 1.3px) 0 0 / 9px 9px, #0d0d0f; }
+header { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center;
+    padding: .9rem 2rem; background: #0d0b09ee; border-bottom: 2px solid #2a251f; backdrop-filter: blur(6px); }
+header h1 { margin: 0; font: 400 1.2rem var(--pv-choc); }
+header p { margin: 0; color: #8d857a; font-weight: 600; }
+.grp { display: flex; align-items: center; gap: .35rem; }
+.grp > span { font: 700 .72rem var(--pv-ui); letter-spacing: .16em; text-transform: uppercase; color: #8d857a; margin-right: .3rem; }
+.grp button { padding: .35rem .6rem; border: 2px solid #3a342d; background: #17141a; color: #cfc6b6; cursor: pointer; font: 700 .78rem var(--pv-ui); letter-spacing: .08em; }
+.grp button.on { background: var(--pv-papier); color: var(--pv-encre); border-color: var(--pv-papier); }
+main { padding: 1.4rem 2rem 5rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(470px, 1fr)); gap: 2.8rem 3rem; }
+.piste { display: grid; gap: .9rem; align-content: start; }
+.piste > b { font: 700 .88rem var(--pv-ui); letter-spacing: .12em; text-transform: uppercase; color: #cfc6b6; cursor: pointer; }
+.piste > b small { color: #8d857a; letter-spacing: .04em; text-transform: none; font-weight: 600; }
+.piste.choisie > b { color: var(--pv-or); }
+.piste.choisie > b::before { content: "▸ "; }
+
+/* La grille : la vedette en haut, Classement et Rangs côte à côte, la Boutique en bas. */
+.grille { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 170px 128px 104px; gap: 20px; width: 440px; padding: 0 14px 14px 0; }
+.ved { grid-column: 1 / -1; } .bout { grid-column: 1 / -1; }
+
+/* ══ Le pavé (repris de home-accueil.css) ══ */
+.pv { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; color: var(--pv-encre); font: inherit; }
+.face { --c: #7d7462;
+    --ep: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--c),
+          6px 6px 0 var(--c), 7px 7px 0 var(--c), 8px 8px 0 var(--c), 9px 9px 0 var(--c), 10px 10px 0 var(--pv-encre), 14px 16px 18px rgba(0, 0, 0, .45);
+    position: relative; display: flex; align-items: flex-end; gap: 12px; height: 100%; padding: 12px 18px 16px; overflow: hidden; isolation: isolate;
+    background: var(--pv-papier); border: 3px solid var(--pv-encre); box-shadow: var(--ep); transition: transform 90ms var(--pv-courbe); }
+.face::after { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; opacity: .55; background: radial-gradient(rgba(0, 0, 0, .16) 1.2px, transparent 1.4px) 0 0 / 7px 7px; }
+.face::before { content: ""; position: absolute; inset: -40%; z-index: -2; pointer-events: none; opacity: 0; transform: scale(.6);
+    background: repeating-conic-gradient(from 0deg at 82% 50%, rgba(0, 0, 0, .17) 0 2deg, transparent 2deg 9deg); transition: transform 140ms var(--pv-courbe), opacity 90ms; }
+:is(.pv:hover, .sv .pv) .face { transform: translate(-3px, -3px); }
+:is(.pv:hover, .sv .pv) .face::before { opacity: 1; transform: scale(1); }
+.pv:active .face { transform: translate(9px, 9px); transition-duration: 45ms; box-shadow: 1px 1px 0 var(--pv-encre), 2px 4px 6px rgba(0, 0, 0, .35); }
+.txt { position: relative; z-index: 1; min-width: 0; }
+.txt small { display: block; margin-top: 8px; font: 700 11px/1.2 var(--pv-ui); letter-spacing: .14em; text-transform: uppercase; opacity: .72; }
+.fl { position: relative; z-index: 1; margin-left: auto; font: 400 20px var(--pv-choc); transition: transform 100ms var(--pv-courbe); }
+:is(.pv:hover, .sv .pv) .fl { transform: translateX(6px); }
+.clas .face, .rang .face { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 4px; padding: 12px 14px; }
+.ved .face { --tc: #e5484d; --c: color-mix(in srgb, var(--tc) 45%, #000);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--tc) 12%, #fff), color-mix(in srgb, var(--tc) 40%, #f2ece0));
+    flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 2px; padding: 16px 18px; }
+.ved small { position: relative; z-index: 1; margin: 0 0 6px; font: 700 11px/1.2 var(--pv-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--c); }
+
+/* L'écho, tel qu'en jeu */
+.echo { position: relative; display: inline-block; isolation: isolate; font: 400 23px/1.05 var(--pv-choc); text-transform: uppercase; transform: skewX(-8deg); transition: transform .28s var(--pv-ressort); }
+.ved .echo { font-size: 40px; }
+.echo::after { content: attr(data-t); position: absolute; left: 0; top: 0; z-index: -1; white-space: nowrap; pointer-events: none;
+    color: transparent; -webkit-text-stroke: 1.4px currentColor; opacity: .5; transform: translate(6px, 5px); transition: transform .28s var(--pv-ressort), opacity .2s; }
+.echo::before { content: ""; position: absolute; z-index: -2; left: .5em; right: -.45em; bottom: .02em; height: .3em;
+    background: rgba(0, 0, 0, .12); transform: skewX(-20deg); transform-origin: left; transition: transform .28s var(--pv-ressort); }
+:is(.pv:hover, .sv .pv) .echo { transform: skewX(-8deg) translateX(-3px); }
+:is(.pv:hover, .sv .pv) .echo::after { transform: translate(11px, 8px); opacity: .7; }
+
+/* ════════════ LE KANJI ════════════
+   --kg : sa taille « géante », proportionnelle à la hauteur du pavé. */
+.clas, .rang { --kg: 128px; } .bout { --kg: 118px; } .ved { --kg: 190px; }
+.kj { flex: none; font: 400 26px/1 var(--pv-choc); color: var(--c); transform: rotate(-8deg); transition: transform .3s var(--pv-ressort), opacity .2s, color .2s, text-shadow .2s, background-position .6s; }
+
+/* A · Actuel (référence) */
+.p-A .kj { position: relative; z-index: 1; }
+.p-A .ved .kj { position: absolute; left: 16px; top: 14px; font-size: 40px; }
+.p-A .pv:hover .kj, .sv.p-A .kj { transform: rotate(6deg) scale(1.25); color: var(--pv-rouge); }
+
+/* Toutes les autres : le kanji sort du flux et passe derrière le texte */
+.piste:not(.p-A) .kj { position: absolute; z-index: -1; font-size: var(--kg); pointer-events: none; }
+
+.piste:not(.p-A) :is(.clas, .rang) .face { justify-content: flex-end; }
+
+/* B · Filigrane : géant, pâle, calé à droite et coupé par le bord */
+.p-B .kj { right: -.1em; top: 50%; opacity: .15; transform: translateY(-50%) rotate(-8deg); }
+.p-B :is(.pv:hover) .kj, .sv.p-B .kj { opacity: .26; transform: translateY(-50%) rotate(0) scale(1.06); }
+
+/* C · Contour : le trait seul, à l'encre du pavé, qui déborde en bas à droite */
+.p-C .kj { right: -.14em; bottom: -.26em; color: transparent; -webkit-text-stroke: 2px var(--c); opacity: .6; transform: rotate(-8deg); }
+.p-C :is(.pv:hover) .kj, .sv.p-C .kj { opacity: .9; transform: rotate(-2deg) translate(-.06em, -.08em); }
+
+/* D · Qui monte du bas : plein, teinté, coupé à mi-hauteur par l'arête */
+.p-D .kj { right: .04em; bottom: -.42em; color: color-mix(in srgb, var(--c) 30%, transparent); transform: none; }
+.p-D :is(.pv:hover) .kj, .sv.p-D .kj { transform: translateY(-.14em); color: color-mix(in srgb, var(--c) 42%, transparent); }
+
+/* E · Trame : le caractère rempli de la même trame de points que le pavé, cerné */
+.p-E .kj { right: -.08em; top: 50%; color: transparent; -webkit-text-stroke: 1.6px var(--c);
+    background: radial-gradient(var(--c) 1.7px, transparent 2px) 0 0 / 6px 6px; -webkit-background-clip: text; background-clip: text;
+    opacity: .55; transform: translateY(-50%) rotate(-8deg); }
+.p-E :is(.pv:hover) .kj, .sv.p-E .kj { opacity: .85; background-position: 3px 3px; transform: translateY(-50%) rotate(-3deg) scale(1.04); }
+
+/* F · Relief : papier sur papier, détaché par une ombre d'encre franche */
+.p-F .kj { right: -.12em; bottom: -.22em; color: color-mix(in srgb, var(--pv-papier) 70%, #fff); text-shadow: 4px 4px 0 var(--c); opacity: .9; transform: rotate(-8deg); }
+.p-F .ved .kj { color: color-mix(in srgb, var(--tc) 18%, #fff); }
+.p-F :is(.pv:hover) .kj, .sv.p-F .kj { text-shadow: 8px 8px 0 var(--c); transform: rotate(-8deg) translate(-4px, -4px); }
+
+/* G · Tampon : un sceau rouge, à cheval sur le coin haut-droit */
+.piste.p-G .kj { --s: 54px; right: 10px; top: 10px; z-index: 1; display: grid; place-items: center; width: var(--s); height: var(--s);
+    font-size: calc(var(--s) * .62); color: var(--pv-rouge); border: 3px solid var(--pv-rouge); outline: 1.5px solid var(--pv-rouge); outline-offset: 2px;
+    border-radius: 6px; opacity: .85; mix-blend-mode: multiply; transform: rotate(9deg); }
+.piste.p-G .ved .kj { --s: 74px; }
+.p-G .bout .kj { right: 46px; }
+.p-G :is(.pv:hover) .kj, .sv.p-G .kj { transform: rotate(-4deg) scale(1.14); opacity: 1; }
+
+/* H · Au survol : invisible au repos, le contour géant glisse depuis la droite */
+.p-H .kj { right: -.12em; top: 50%; color: transparent; -webkit-text-stroke: 2px var(--c); opacity: 0; transform: translate(40%, -50%) rotate(-14deg); }
+.p-H :is(.pv:hover) .kj, .sv.p-H .kj { opacity: .7; transform: translate(0, -50%) rotate(-6deg); }
+
+/* I · Aucun */
+.p-I .kj { display: none; }
+</style>
+</head>
+<body>
+<header>
+    <h1>Les kanji des pavés</h1>
+    <p>位 段 店 比 — incrustés en grand. Clic sur un titre pour retenir.</p>
+    <div class="grp"><span>Survol</span><button id="sv">Forcer</button></div>
+</header>
+<main id="m"></main>
+<script>
+const PISTES = [
+    ['A', 'Actuel', 'référence : petit kanji penché en coin'],
+    ['B', 'Filigrane', 'géant, pâle, coupé par le bord droit'],
+    ['C', 'Contour', 'le trait seul, qui déborde en bas à droite'],
+    ['D', 'Qui monte', 'plein et teinté, coupé à mi-hauteur par l’arête du bas'],
+    ['E', 'Trame', 'rempli de la trame de points du pavé, cerné'],
+    ['F', 'Relief', 'papier sur papier, détaché par une ombre d’encre'],
+    ['G', 'Tampon', 'un sceau rouge au coin haut-droit'],
+    ['H', 'Au survol', 'invisible au repos, glisse en grand au survol'],
+    ['I', 'Aucun', 'plus de kanji du tout'],
+];
+const grille = () => `
+<div class="grille">
+  <button class="pv ved"><span class="face"><span class="kj">比</span><small>Nouveau mode</small><b class="echo" data-t="Clash">Clash</b></span></button>
+  <button class="pv clas"><span class="face"><span class="kj">位</span><span class="txt"><b class="echo" data-t="Classement">Classement</b><small>Top joueurs</small></span></span></button>
+  <button class="pv rang"><span class="face"><span class="kj">段</span><span class="txt"><b class="echo" data-t="Rangs">Rangs</b><small>Les paliers</small></span></span></button>
+  <button class="pv bout"><span class="face"><span class="kj">店</span><span class="txt"><b class="echo" data-t="Boutique">Boutique</b><small>Ouvrir</small></span><span class="fl">▸</span></span></button>
+</div>`;
+const m = document.getElementById('m');
+m.innerHTML = PISTES.map(([k, nom, d]) =>
+    `<section class="piste p-${k}" data-k="${k}"><b>${k} · ${nom} <small>— ${d}</small></b>${grille()}</section>`).join('');
+const lire = () => (location.hash.match(/k=([A-I])/) || [])[1];
+const marquer = () => document.querySelectorAll('.piste').forEach(p => p.classList.toggle('choisie', p.dataset.k === lire()));
+m.addEventListener('click', e => { const b = e.target.closest('.piste > b'); if (b) { location.hash = 'k=' + b.parentNode.dataset.k; marquer(); } });
+document.getElementById('sv').onclick = e => { e.target.classList.toggle('on'); document.querySelectorAll('.piste').forEach(p => p.classList.toggle('sv', e.target.classList.contains('on'))); };
+marquer();
+</script>
+</body>
+</html>

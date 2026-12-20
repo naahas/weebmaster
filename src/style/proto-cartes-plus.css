@@ -1,0 +1,347 @@
+/* Cartes de collection — les VINGT pistes de plus du banc /prototypes/cartes.
+   Même mécanique que proto-cartes.css (qu'il faut charger avant) : chaque
+   style ne fait que peindre .c-in, .c-art, .c-cadre et les quatre textes.
+   Trois éléments génériques, cachés par défaut, servent à qui en a besoin :
+   .deco, .deco2 et .kj (le kanji du perso). --img porte le portrait. */
+.deco,.deco2,.kj{display:none;position:absolute;pointer-events:none}
+
+/* ═══ 09 · VITRAIL — verre au plomb, arche gothique ═════════════ */
+.s-vitrail{--aura:#c77dff77}
+.s-vitrail .c-in{background:#140b1f}
+.s-vitrail .c-in::before{content:"";position:absolute;inset:0;z-index:0;background:
+  repeating-linear-gradient(0deg,#0c0612 0 2px,transparent 2px 1.3rem),
+  repeating-linear-gradient(90deg,#0c0612 0 2px,transparent 2px 1.3rem),
+  conic-gradient(#7d1f45 0 25%,#1f467d 0 50%,#b8892a 0 75%,#2a7356 0) 0 0/2.6rem 2.6rem}
+.s-vitrail .c-art{inset:.9rem .9rem 4.1rem;border-radius:50% 50% .3rem .3rem/28% 28% .3rem .3rem;overflow:hidden;box-shadow:0 0 0 3px #0c0612,0 0 0 5px #c9a55a}
+.s-vitrail .c-art::before{content:"";position:absolute;inset:0;z-index:2;opacity:.5;background:repeating-conic-gradient(from -90deg at 50% 108%,#0c0612 0 .7deg,transparent .7deg 18deg)}
+.s-vitrail .c-art::after{content:"";position:absolute;inset:0;z-index:1;opacity:.5;mix-blend-mode:overlay;background:conic-gradient(from -90deg at 50% 108%,#ff3d6e,#ffd166 36deg,#06d6a0 72deg,#3a86ff 108deg,#8338ec 144deg,#ff3d6e 180deg)}
+.s-vitrail .deco{display:block;z-index:3;left:.9rem;right:.9rem;bottom:.8rem;height:2.8rem;background:#0c0612;border:1.5px solid #c9a55a;border-radius:.3rem}
+.s-vitrail .nom{left:0;right:0;margin:auto;max-width:calc(100% - 2.6rem);text-align:center;bottom:1.75rem;font:800 1.15rem Cinzel;color:#fff;text-shadow:0 0 .6rem #c77dff}
+.s-vitrail .serie{left:0;right:0;text-align:center;bottom:1.18rem;font:600 .5rem Cinzel;color:#c9a55a;letter-spacing:.25em;text-transform:uppercase}
+.s-vitrail .num{left:0;right:0;text-align:center;bottom:.2rem;font:600 .45rem Inter;color:#c9a55a99;letter-spacing:.2em}
+.s-vitrail .rar{right:.95rem;top:.85rem;font:900 1rem 'Noto Serif JP';color:#ffd166;text-shadow:0 0 .6rem #ffd166}
+.s-vitrail .c-foil{mix-blend-mode:color-dodge;background:radial-gradient(circle at var(--mx) var(--my),#fff9 0,#ffd16644 18%,transparent 45%)}
+
+/* ═══ 10 · UKIYO-E — vagues seigaiha, indigo et crème ══════════ */
+.s-ukiyo{--aura:#4a7bb766;--ind:#1d3557;--cr:#efe3c6}
+.s-ukiyo .c-in{border-radius:.3rem;background-color:var(--ind);background-size:2.2rem 1.1rem;background-image:
+  radial-gradient(circle at 100% 150%,var(--ind) 24%,var(--cr) 24% 28%,var(--ind) 28% 36%,var(--cr) 36% 40%,transparent 40%),
+  radial-gradient(circle at 0 150%,var(--ind) 24%,var(--cr) 24% 28%,var(--ind) 28% 36%,var(--cr) 36% 40%,transparent 40%),
+  radial-gradient(circle at 50% 100%,var(--cr) 10%,var(--ind) 10% 23%,var(--cr) 23% 30%,var(--ind) 30% 43%,var(--cr) 43% 50%,var(--ind) 50% 63%,var(--cr) 63% 71%,transparent 71%),
+  radial-gradient(circle at 100% 50%,var(--cr) 5%,var(--ind) 5% 15%,var(--cr) 15% 20%,var(--ind) 20% 29%,var(--cr) 29% 34%,var(--ind) 34% 44%,var(--cr) 44% 49%,transparent 49%),
+  radial-gradient(circle at 0 50%,var(--cr) 5%,var(--ind) 5% 15%,var(--cr) 15% 20%,var(--ind) 20% 29%,var(--cr) 29% 34%,var(--ind) 34% 44%,var(--cr) 44% 49%,transparent 49%)}
+.s-ukiyo .c-art{inset:.75rem 2.95rem 3.95rem .75rem;border:2px solid var(--cr);box-shadow:0 0 0 2px var(--ind)}
+.s-ukiyo .c-art img{filter:sepia(.3) saturate(.85) contrast(1.05)}
+.s-ukiyo .kj{display:block;z-index:5;right:.7rem;top:.75rem;bottom:3.95rem;width:1.9rem;background:#b3262c;color:var(--cr);writing-mode:vertical-rl;text-align:center;padding-top:.45rem;letter-spacing:.25em;font:900 1.15rem 'Noto Serif JP';box-shadow:inset 0 0 0 2px var(--cr),0 0 0 2px var(--ind)}
+.s-ukiyo .deco{display:block;z-index:3;left:.75rem;right:.75rem;bottom:.6rem;height:3rem;background:var(--cr);border:2px solid var(--ind)}
+.s-ukiyo .nom{left:1.2rem;bottom:1.45rem;max-width:calc(100% - 4.6rem);font:900 1.35rem 'Noto Serif JP';color:var(--ind)}
+.s-ukiyo .serie{left:1.22rem;bottom:.95rem;font:700 .5rem Inter;color:#6b5a3e;letter-spacing:.16em;text-transform:uppercase}
+.s-ukiyo .num{right:1.2rem;bottom:.95rem;font:700 .5rem Inter;color:#6b5a3e}
+.s-ukiyo .rar{right:1.15rem;bottom:1.5rem;font:900 .95rem 'Noto Serif JP';color:#b3262c}
+.s-ukiyo .c-foil{mix-blend-mode:multiply;background:linear-gradient(115deg,transparent 38%,#d9a94455 50%,transparent 62%);background-size:250% 250%;background-position:var(--px) var(--py)}
+.s-ukiyo .c-glare{mix-blend-mode:soft-light}
+
+/* ═══ 11 · PIXEL — cadre 16 bits, boîte de dialogue, barre de PV ═ */
+.s-pixel{--aura:#41a6f666}
+.s-pixel .c-in{border-radius:0;background:#1a1c2c;clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
+.s-pixel .c-cadre{box-shadow:inset 0 0 0 4px #f4f4f4,inset 0 0 0 8px #1a1c2c,inset 0 0 0 12px #3b5dc9}
+.s-pixel .c-art{inset:1.15rem 1.15rem 5.3rem;box-shadow:0 0 0 4px #f4f4f4}
+.s-pixel .c-art img{filter:contrast(1.25) saturate(1.4)}
+.s-pixel .c-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0003 1px,transparent 1px) 0 0/4px 4px,linear-gradient(#0003 1px,transparent 1px) 0 0/4px 4px}
+.s-pixel .deco{display:block;z-index:3;left:1.15rem;right:1.15rem;bottom:1.15rem;height:3.45rem;background:#29366f;box-shadow:0 0 0 4px #f4f4f4,inset 0 0 0 2px #1a1c2c}
+.s-pixel .deco2{display:block;z-index:4;left:1.6rem;right:1.6rem;bottom:1.6rem;height:.5rem;box-shadow:0 0 0 2px #f4f4f4;background:repeating-linear-gradient(90deg,transparent 0 6px,#1a1c2c 6px 8px),linear-gradient(90deg,#a7f070 0 82%,#333c57 82%)}
+.s-pixel .nom{left:1.6rem;bottom:3.2rem;max-width:calc(100% - 6.4rem);font:400 .72rem 'Press Start 2P';color:#fff;line-height:1.3}
+.s-pixel .serie{left:1.6rem;bottom:2.5rem;font:400 .4rem 'Press Start 2P';color:#73eff7}
+.s-pixel .num{right:1.6rem;bottom:2.5rem;font:400 .4rem 'Press Start 2P';color:#94b0c2}
+.s-pixel .rar{right:1.6rem;bottom:3.2rem;font:400 .55rem 'Press Start 2P';color:#ffcd75}
+.s-pixel .c-foil{mix-blend-mode:screen;background:linear-gradient(transparent calc(var(--my) - 4%),#ffffff33 var(--my),transparent calc(var(--my) + 4%))}
+.s-pixel .c-glare{display:none}
+
+/* ═══ 12 · CHROME — métal liquide, an 2000 ══════════════════════ */
+.s-chrome{--aura:#c9d6ff77}
+.s-chrome .c-in{border-radius:1.4rem;background:linear-gradient(170deg,#f4f7fb,#9aa3b2 30%,#fff 46%,#4e5664 62%,#b9c2cf 80%,#eef2f7)}
+.s-chrome .c-art{inset:.75rem .75rem 4.1rem;border-radius:1.05rem;overflow:hidden;box-shadow:0 .2rem .4rem #0006,0 0 0 2px #39404c}
+.s-chrome .c-art::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 1.2rem #0007;background:linear-gradient(transparent 70%,#0004)}
+.s-chrome .deco{display:block;z-index:5;left:1.3rem;top:1.05rem;width:3.4rem;height:1.2rem;border-radius:2rem;background:linear-gradient(#fffd,#fff0);transform:rotate(-8deg)}
+.s-chrome .nom{left:0;right:0;margin:auto;text-align:center;max-width:calc(100% - 2rem);bottom:1.75rem;font:800 1.25rem Orbitron;text-transform:uppercase;
+  background:linear-gradient(180deg,#fff 0,#dfe5ee 45%,#3a414d 50%,#9aa4b4 70%,#fff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #000a) drop-shadow(0 0 1px #000)}
+.s-chrome .serie{left:0;right:0;text-align:center;bottom:1.1rem;font:800 .55rem Inter;color:#2b313b;letter-spacing:.25em;text-transform:uppercase}
+.s-chrome .num{left:0;right:0;text-align:center;bottom:.5rem;font:700 .48rem Inter;color:#3e4552}
+.s-chrome .rar{right:1.3rem;top:1.15rem;font:900 .62rem Orbitron;color:#fff;background:linear-gradient(#ff6ad5,#8c52ff);padding:.2rem .5rem;border-radius:2rem;box-shadow:inset 0 1px 0 #fff8,0 0 .6rem #ff6ad5aa}
+.s-chrome .c-foil{mix-blend-mode:color-dodge;opacity:calc(var(--o) * .55);background:conic-gradient(from calc(var(--ry) * 8) at var(--mx) var(--my),#ff8ad8,#8ad8ff,#b8ff8a,#ffe08a,#ff8ad8)}
+
+/* ═══ 13 · POLAROID — l'instantané, scotch et marqueur ══════════ */
+.s-polaroid{--aura:#ffffff44}
+.s-polaroid .c-in{border-radius:.25rem;background:#f7f5ef}
+.s-polaroid .c-art{inset:.85rem .85rem 4.7rem;background:#111}
+.s-polaroid .c-art img{filter:saturate(.85) contrast(1.08) sepia(.14) brightness(1.04)}
+.s-polaroid .c-art::before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(circle at 105% -5%,#ff8a3d99,transparent 45%);mix-blend-mode:screen}
+.s-polaroid .c-art::after{content:"";position:absolute;inset:0;z-index:1;box-shadow:inset 0 0 2rem #0007}
+.s-polaroid .deco{display:block;z-index:7;left:50%;top:.15rem;width:4.6rem;height:1.3rem;transform:translateX(-50%) rotate(-4deg);background:#f3e7b8c0;box-shadow:0 1px 2px #0002;clip-path:polygon(3% 0,97% 4%,100% 50%,96% 100%,2% 96%,0 50%)}
+.s-polaroid .nom{left:1.1rem;bottom:1.7rem;max-width:calc(100% - 4rem);font:400 1.45rem 'Permanent Marker';color:#23201c;transform:rotate(-2deg);transform-origin:left}
+.s-polaroid .serie{left:1.15rem;bottom:.85rem;font:400 .72rem 'Permanent Marker';color:#7a7266}
+.s-polaroid .num{right:1.1rem;bottom:.9rem;font:400 .6rem 'Share Tech Mono';color:#e46a2a;letter-spacing:.05em}
+.s-polaroid .rar{right:1.1rem;bottom:1.75rem;font:400 1.4rem 'Permanent Marker';color:#d6336c;transform:rotate(8deg)}
+.s-polaroid .c-foil{mix-blend-mode:soft-light;background:linear-gradient(115deg,transparent 35%,#fff 50%,transparent 65%);background-size:250% 250%;background-position:var(--px) var(--py)}
+.s-polaroid .c-glare{mix-blend-mode:soft-light}
+
+/* ═══ 14 · AVIS DE RECHERCHE — parchemin, sépia, tampon ═════════ */
+.s-avis{--aura:#d9a85b55}
+.s-avis .c-in{border-radius:.2rem;background:#dcc59a;box-shadow:0 1.4rem 2.5rem -1rem #000c,inset 0 0 2.5rem #6b4423cc,inset 0 0 .6rem #3b2412}
+.s-avis .c-in::before{content:"";position:absolute;inset:0;z-index:0;opacity:.6;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05' numOctaves='4'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .15 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E")}
+.s-avis .deco{display:block;z-index:5;left:0;right:0;top:.5rem;text-align:center;font:400 2.05rem/1 Rye;color:#3b2412;letter-spacing:.06em}
+.s-avis .deco::before{content:"WANTED"}
+.s-avis .deco2{display:block;z-index:5;left:0;right:0;top:2.7rem;text-align:center;font:800 .5rem Inter;color:#3b2412;letter-spacing:.4em}
+.s-avis .deco2::before{content:"MORT OU VIF"}
+.s-avis .c-art{inset:3.55rem 1.1rem 4.85rem;border:2px solid #3b2412}
+.s-avis .c-art img{filter:sepia(.75) contrast(1.15) brightness(.95) saturate(.8)}
+.s-avis .c-art::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 1.5rem #3b241288}
+.s-avis .nom{left:0;right:0;margin:auto;text-align:center;max-width:calc(100% - 2rem);bottom:2.55rem;font:400 1.15rem Rye;color:#3b2412}
+.s-avis .serie{left:0;right:0;text-align:center;bottom:2rem;font:800 .5rem Inter;color:#5a3a1e;letter-spacing:.2em;text-transform:uppercase}
+.s-avis .num{left:0;right:0;text-align:center;bottom:.75rem;font:400 1rem Rye;color:#3b2412}
+.s-avis .rar{right:1.35rem;top:3.85rem;width:2.3rem;height:2.3rem;border-radius:50%;border:2px solid #a3201a;color:#a3201a;display:grid;place-items:center;transform:rotate(14deg);font:900 1rem 'Noto Serif JP';background:#dcc59acc;box-shadow:inset 0 0 0 2px #dcc59a,inset 0 0 0 3px #a3201a}
+.s-avis .c-foil{mix-blend-mode:multiply;background:linear-gradient(115deg,transparent 38%,#a3201a22 50%,transparent 62%);background-size:250% 250%;background-position:var(--px) var(--py)}
+.s-avis .c-glare{mix-blend-mode:soft-light}
+
+/* ═══ 15 · GIVRE — glace, bords gelés, éclats ═══════════════════ */
+.s-givre{--aura:#a8e4ff88}
+.s-givre .c-in{background:linear-gradient(160deg,#eefaff,#9fd3f0 55%,#5c9cc8)}
+.s-givre .c-art{inset:.65rem .65rem 3.95rem;border-radius:.55rem;overflow:hidden;box-shadow:0 0 0 1px #fffa,0 0 1rem #fff8}
+.s-givre .c-art img{filter:saturate(.65) brightness(1.06) hue-rotate(-12deg) contrast(1.05)}
+.s-givre .c-art::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 52%,#e8f7ffe6 100%)}
+.s-givre .c-cadre{opacity:.85;-webkit-mask:radial-gradient(ellipse at 50% 38%,transparent 45%,#000 80%);mask:radial-gradient(ellipse at 50% 38%,transparent 45%,#000 80%);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.08 .9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.6 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")}
+.s-givre .deco{display:block;z-index:5;right:.85rem;top:.7rem;font-size:1.35rem;color:#fff;text-shadow:0 0 .6rem #5cb8ff}
+.s-givre .deco::before{content:"❄"}
+.s-givre .nom{left:1rem;bottom:1.5rem;max-width:calc(100% - 4rem);font:800 1.25rem Cinzel;color:#0d3a5c;text-shadow:0 0 .5rem #fff,0 0 1rem #fff}
+.s-givre .serie{left:1.05rem;bottom:.9rem;font:700 .52rem Inter;color:#24618d;letter-spacing:.2em;text-transform:uppercase}
+.s-givre .num{right:1rem;bottom:.9rem;font:700 .52rem Inter;color:#24618d}
+.s-givre .rar{right:.95rem;bottom:1.45rem;font:900 1.1rem 'Noto Serif JP';color:#fff;text-shadow:0 0 .6rem #5cb8ff,0 0 .2rem #24618d}
+.s-givre .c-foil{mix-blend-mode:screen;background:linear-gradient(115deg,transparent 40%,#ffffffaa 50%,transparent 60%) var(--px) var(--py)/250% 250%,
+  radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent) calc(var(--px) * -1) 0/3rem 3rem,radial-gradient(1px 1px at 70% 70%,#fff,transparent) var(--px) var(--py)/2.4rem 2.4rem}
+
+/* ═══ 16 · MAGMA — obsidienne fendue, lave qui respire ══════════ */
+.s-magma{--aura:#ff5a1f77}
+.s-magma .c-in{background:#110604}
+.s-magma .c-art{inset:0}
+.s-magma .c-art img{filter:brightness(.8) contrast(1.2) saturate(1.1)}
+.s-magma .c-art::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,#110604 85%),radial-gradient(circle at 50% 125%,#ff4d0099,transparent 60%)}
+.s-magma .c-cadre{box-shadow:inset 0 0 0 1px #ff6a0055;border-radius:.9rem}
+.s-magma .deco{display:block;z-index:2;inset:0;animation:lave 2.8s ease-in-out infinite;filter:drop-shadow(0 0 2px #ff6a00);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 63 88' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23ffb347' stroke-width='.55' stroke-linejoin='round'%3E%3Cpath d='M0 62 L6 59 L9 65 L15 63 L18 70 L25 69 L28 76 L35 74 L40 81 L47 79 L52 85 L63 83'/%3E%3Cpath d='M63 28 L58 32 L60 39 L55 44 L57 51'/%3E%3Cpath d='M0 10 L5 14 L4 21 L9 26'/%3E%3Cpath d='M9 88 L12 81 L10 76'/%3E%3Cpath d='M63 61 L57 65 L59 71 L54 75'/%3E%3Cpath d='M28 76 L27 82 L31 88'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100%}
+.s-magma .deco2{display:block;z-index:4;inset:0;mix-blend-mode:screen;animation:braise 5s linear infinite;
+  background:radial-gradient(2px 2px at 20% 30%,#ffb347,transparent),radial-gradient(1.5px 1.5px at 70% 60%,#ff6a00,transparent),radial-gradient(1.5px 1.5px at 45% 80%,#ffd27a,transparent);
+  background-size:4rem 5rem,3.2rem 6rem,5rem 7rem}
+@keyframes lave{50%{filter:drop-shadow(0 0 3px #ff6a00) drop-shadow(0 0 9px #ff3d00) brightness(1.4)}}
+@keyframes braise{to{background-position:0 -5rem,1rem -6rem,-1rem -7rem}}
+.s-magma .nom{left:1rem;bottom:1.55rem;max-width:calc(100% - 2rem);font:400 2.2rem/.85 'Bebas Neue';background:linear-gradient(0deg,#ff3d00,#ffb300 55%,#fff3b0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 .5rem #ff4d00aa)}
+.s-magma .serie{left:1.05rem;bottom:.95rem;font:800 .55rem Inter;color:#ff8a3d;letter-spacing:.22em;text-transform:uppercase}
+.s-magma .num{right:1rem;bottom:.95rem;font:700 .55rem Inter;color:#ffffff66}
+.s-magma .rar{left:1rem;top:.85rem;font:900 1.3rem 'Noto Serif JP';color:#ffb300;text-shadow:0 0 .8rem #ff4d00}
+.s-magma .c-foil{mix-blend-mode:color-dodge;background:linear-gradient(115deg,transparent 35%,#ff6a0077 48%,#ffd27a 50%,#ff6a0077 52%,transparent 65%);background-size:250% 250%;background-position:var(--px) var(--py)}
+
+/* ═══ 17 · SAKURA — rose poudré, pétales qui tombent ════════════ */
+.s-sakura{--aura:#ff9bb877}
+.s-sakura .c-in{background:linear-gradient(170deg,#fff0f4,#ffc4d6 70%,#ff9bb8)}
+.s-sakura .c-art{inset:.7rem .7rem 3.95rem;border-radius:1.2rem 1.2rem .5rem .5rem;overflow:hidden;box-shadow:0 0 0 3px #fff,0 .4rem 1rem #c2185b33}
+.s-sakura .c-art img{filter:saturate(1.05) brightness(1.03)}
+.s-sakura .deco{display:block;z-index:4;inset:0;opacity:.9;animation:petales 7s linear infinite;
+  background-image:radial-gradient(.38rem .22rem at 30% 20%,#ff9ebb 60%,transparent 70%),radial-gradient(.3rem .18rem at 60% 40%,#ffd0de 60%,transparent 70%),radial-gradient(.34rem .2rem at 20% 70%,#ff7aa2 60%,transparent 70%);
+  background-size:5rem 6rem,3.5rem 7rem,4.2rem 5.5rem}
+@keyframes petales{to{background-position:5rem 6rem,-3.5rem 7rem,4.2rem 11rem}}
+.s-sakura .nom{left:1rem;bottom:1.45rem;max-width:calc(100% - 4.4rem);font:900 1.35rem 'Noto Serif JP';color:#7a1f3d}
+.s-sakura .serie{left:1.05rem;bottom:.85rem;font:700 .52rem Inter;color:#b34a6c;letter-spacing:.18em;text-transform:uppercase}
+.s-sakura .num{right:1rem;bottom:.85rem;font:700 .52rem Inter;color:#b34a6c}
+.s-sakura .rar{right:.9rem;bottom:1.35rem;width:2.1rem;height:2.1rem;border-radius:50%;background:#fff;color:#e0467c;display:grid;place-items:center;font:900 1rem 'Noto Serif JP';box-shadow:0 0 0 2px #e0467c}
+.s-sakura .c-foil{mix-blend-mode:screen;background:linear-gradient(115deg,transparent 40%,#fff7 50%,transparent 60%);background-size:250% 250%;background-position:var(--px) var(--py)}
+
+/* ═══ 18 · TAROT — l'arcane, arche dorée, chiffre romain ════════ */
+.s-tarot{--aura:#e7c77366}
+.s-tarot .c-in{background:radial-gradient(circle at 50% 30%,#2a2116,#15110c 70%)}
+.s-tarot .c-cadre{box-shadow:inset 0 0 0 .45rem #15110c,inset 0 0 0 .55rem #c9a55a,inset 0 0 0 .75rem #15110c,inset 0 0 0 .8rem #c9a55a88;border-radius:.9rem}
+.s-tarot .c-art{inset:2.2rem 1.25rem 4.6rem;border-radius:50% 50% 0 0/30% 30% 0 0;overflow:hidden;box-shadow:0 0 0 2px #c9a55a,0 0 0 5px #15110c,0 0 0 6px #c9a55a66}
+.s-tarot .c-art img{filter:sepia(.25) contrast(1.05)}
+.s-tarot .deco,.s-tarot .deco2{display:block;z-index:5;top:1rem;color:#e7c773;font-size:.8rem}
+.s-tarot .deco{left:1.45rem}.s-tarot .deco2{right:1.45rem}
+.s-tarot .deco::before,.s-tarot .deco2::before{content:"✧"}
+.s-tarot .rar{left:0;right:0;text-align:center;top:1rem;font:italic 700 1rem 'Playfair Display';color:#e7c773;letter-spacing:.2em}
+.s-tarot .nom{left:0;right:0;margin:auto;text-align:center;max-width:calc(100% - 2.6rem);bottom:1.85rem;font:italic 700 1.3rem 'Playfair Display';color:#f3e6c4}
+.s-tarot .serie{left:0;right:0;text-align:center;bottom:1.3rem;font:600 .5rem Cinzel;color:#a8894d;letter-spacing:.3em;text-transform:uppercase}
+.s-tarot .num{left:0;right:0;text-align:center;bottom:.9rem;font:600 .42rem Inter;color:#6d5a33;letter-spacing:.2em}
+.s-tarot .c-foil{mix-blend-mode:color-dodge;background:linear-gradient(115deg,transparent 30%,#ffd98a66 45%,#fff6d9 50%,#ffd98a66 55%,transparent 70%);background-size:250% 250%;background-position:var(--px) var(--py)}
+
+/* ═══ 19 · PLAN — calque bleu, cotes, cartouche ═════════════════ */
+.s-plan{--aura:#6fb1ff66}
+.s-plan .c-in{border-radius:.4rem;background:
+  linear-gradient(#ffffff14 1px,transparent 1px) 0 0/.65rem .65rem,linear-gradient(90deg,#ffffff14 1px,transparent 1px) 0 0/.65rem .65rem,
+  linear-gradient(#ffffff2e 1px,transparent 1px) 0 0/3.25rem 3.25rem,linear-gradient(90deg,#ffffff2e 1px,transparent 1px) 0 0/3.25rem 3.25rem,#0f3d7a}
+.s-plan .c-art{inset:1.5rem 1.5rem 5.5rem;outline:1.5px dashed #ffffffaa;outline-offset:.3rem;mix-blend-mode:screen}
+.s-plan .c-art img{filter:grayscale(1) contrast(1.5) brightness(1.1);opacity:.92}
+.s-plan .deco{display:block;z-index:3;left:1.5rem;right:1.5rem;bottom:4.55rem;height:.6rem;border-left:1px solid #fffa;border-right:1px solid #fffa;background:linear-gradient(#fffa,#fffa) center/100% 1px no-repeat}
+.s-plan .deco::before{content:"63 mm";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0f3d7a;padding:0 .3rem;font:400 .45rem 'Share Tech Mono';color:#fff}
+.s-plan .deco2{display:block;z-index:3;left:.5rem;top:1.5rem;bottom:5.5rem;width:.6rem;border-top:1px solid #fffa;border-bottom:1px solid #fffa;background:linear-gradient(#fffa,#fffa) center/1px 100% no-repeat}
+.s-plan .deco2::before{content:"88 mm";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg);background:#0f3d7a;padding:0 .3rem;font:400 .45rem 'Share Tech Mono';color:#fff;white-space:nowrap}
+.s-plan .c-cadre::after{content:"";position:absolute;left:.8rem;right:.8rem;bottom:.8rem;height:3.3rem;border:1px solid #ffffffaa;
+  background:linear-gradient(90deg,transparent calc(70% - .5px),#ffffffaa calc(70% - .5px) calc(70% + .5px),transparent calc(70% + .5px))}
+.s-plan .nom{left:1.15rem;bottom:2.25rem;max-width:calc(70% - 1.2rem);font:400 .95rem 'Share Tech Mono';color:#fff;text-transform:uppercase;letter-spacing:.05em}
+.s-plan .serie{left:1.15rem;bottom:1.65rem;font:400 .5rem 'Share Tech Mono';color:#bcd6ff;text-transform:uppercase}
+.s-plan .num{left:1.15rem;bottom:1.1rem;font:400 .45rem 'Share Tech Mono';color:#bcd6ff}
+.s-plan .num::before{content:"REF. "}
+.s-plan .rar{right:1.1rem;bottom:1.75rem;width:calc(30% - 1.3rem);text-align:center;font:400 .55rem 'Share Tech Mono';color:#fff;border:1px solid #fff;padding:.15rem 0}
+.s-plan .c-foil{mix-blend-mode:soft-light;background:linear-gradient(115deg,transparent 40%,#fff 50%,transparent 60%);background-size:250% 250%;background-position:var(--px) var(--py)}
+
+/* ═══ 20 · POP — comics, trame rouge, explosion ════════════════ */
+.s-pop{--aura:#ffd60a77}
+.s-pop .c-in{border-radius:.5rem;background:radial-gradient(#ff2d55 28%,transparent 31%) 0 0/.55rem .55rem,#ffd60a}
+.s-pop .c-art{inset:.7rem .7rem 4.2rem;border:3px solid #111;box-shadow:.3rem .3rem 0 #111}
+.s-pop .c-art img{filter:saturate(1.6) contrast(1.25)}
+.s-pop .c-art::after{content:"";position:absolute;inset:0;opacity:.55;mix-blend-mode:multiply;background:radial-gradient(#00b4d8 30%,transparent 34%) 0 0/5px 5px;
+  -webkit-mask:linear-gradient(135deg,transparent 55%,#000);mask:linear-gradient(135deg,transparent 55%,#000)}
+.s-pop .rar{right:.25rem;top:.25rem;width:3.7rem;height:3.7rem;background:#e5383b;display:grid;place-items:center;font:400 .95rem Bangers;color:#fff;letter-spacing:.04em;transform:rotate(-12deg);text-shadow:1px 1px 0 #111;
+  clip-path:polygon(50% 0,61% 18%,80% 8%,78% 30%,100% 30%,85% 47%,100% 65%,78% 68%,82% 92%,61% 80%,50% 100%,39% 80%,18% 92%,22% 68%,0 65%,15% 47%,0 30%,22% 30%,20% 8%,39% 18%)}
+.s-pop .nom{left:1rem;bottom:1.55rem;max-width:calc(100% - 2rem);font:400 1.9rem Bangers;color:#fff;letter-spacing:.03em;-webkit-text-stroke:2px #111;paint-order:stroke fill;text-shadow:.15rem .15rem 0 #111}
+.s-pop .serie{left:1rem;bottom:.8rem;background:#111;color:#ffd60a;padding:.12rem .4rem;font:800 .52rem Inter;text-transform:uppercase;letter-spacing:.14em}
+.s-pop .num{right:1rem;bottom:.8rem;font:400 .85rem Bangers;color:#111;letter-spacing:.05em}
+.s-pop .c-foil{mix-blend-mode:overlay;background:linear-gradient(115deg,transparent 38%,#fff 50%,transparent 62%);background-size:250% 250%;background-position:var(--px) var(--py)}
+
+/* ═══ 21 · MARBRE — veines grises, or, frise grecque ════════════ */
+.s-marbre{--aura:#e8d9b077}
+.s-marbre .c-in{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='420'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .018' numOctaves='5' seed='4'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0' intercept='.3'/%3E%3CfeFuncG type='linear' slope='0' intercept='.28'/%3E%3CfeFuncB type='linear' slope='0' intercept='.25'/%3E%3CfeFuncA type='table' tableValues='0 0 0 0 .7 0 0 0 0'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E") 0 0/cover,linear-gradient(160deg,#fbf9f4,#e9e4da)}
+.s-marbre .c-art{inset:1rem 1rem 4.5rem;border:2px solid #b8862e;box-shadow:0 0 0 4px #f3efe7,0 0 0 5px #b8862e88}
+.s-marbre .c-art img{filter:contrast(1.05)}
+.s-marbre .deco{display:block;z-index:3;left:1rem;right:1rem;bottom:3.7rem;height:.6rem;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M0 11 H12 M11 11 V1 H3 V8 H8 V4 H6' fill='none' stroke='%23b8862e' stroke-width='1.3'/%3E%3C/svg%3E") 0 0/.6rem .6rem repeat-x}
+.s-marbre .nom{left:0;right:0;margin:auto;text-align:center;max-width:calc(100% - 2.6rem);bottom:1.75rem;font:800 1.2rem Cinzel;color:#3a2e1c;letter-spacing:.1em;text-transform:uppercase}
+.s-marbre .serie{left:0;right:0;text-align:center;bottom:1.18rem;font:600 .5rem Cinzel;color:#8c6420;letter-spacing:.3em;text-transform:uppercase}
+.s-marbre .num{left:0;right:0;text-align:center;bottom:.6rem;font:600 .45rem Inter;color:#8c6420aa;letter-spacing:.2em}
+.s-marbre .rar{right:1.4rem;top:1.4rem;width:1.8rem;height:1.8rem;border-radius:50%;display:grid;place-items:center;background:#f3efe7;color:#b8862e;box-shadow:0 0 0 1.5px #b8862e;font:800 1rem Cinzel}
+.s-marbre .c-foil{mix-blend-mode:overlay;background:linear-gradient(115deg,transparent 35%,#ffd98a 50%,transparent 65%);background-size:250% 250%;background-position:var(--px) var(--py)}
+
+/* ═══ 22 · ÉCLIPSE — le noir, une couronne, la lampe torche ═════ */
+.s-eclipse{--aura:#ffb34766}
+.s-eclipse .c-in{background:#000}
+.s-eclipse .c-art{inset:0}
+.s-eclipse .c-art img{filter:brightness(.3) contrast(1.35) saturate(.5)}
+.s-eclipse .deco{display:block;z-index:2;left:50%;top:1.6rem;width:8.5rem;aspect-ratio:1;margin-left:-4.25rem;border-radius:50%;mix-blend-mode:screen;
+  background:radial-gradient(circle,#000 62%,transparent 63%);animation:couronne 4s ease-in-out infinite;
+  box-shadow:0 0 0 1.5px #fff6e0,0 0 1.2rem .3rem #ffb347,0 0 3.5rem 1rem #ff7b0055,inset 0 0 1.2rem #ffb347aa}
+@keyframes couronne{50%{box-shadow:0 0 0 1.5px #fff6e0,0 0 1.6rem .5rem #ffb347,0 0 4.5rem 1.4rem #ff7b0077,inset 0 0 1.6rem #ffb347cc}}
+/* La lampe : le portrait net, révélé autour du curseur. */
+.s-eclipse .deco2{display:block;z-index:2;inset:0;opacity:var(--o);background:var(--img) 50% 20%/cover;
+  -webkit-mask:radial-gradient(circle 5rem at var(--mx) var(--my),#000 15%,transparent 75%);mask:radial-gradient(circle 5rem at var(--mx) var(--my),#000 15%,transparent 75%)}
+.s-eclipse .c-art::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,#000 90%)}
+.s-eclipse .nom{left:0;right:0;margin:auto;text-align:center;max-width:calc(100% - 2rem);bottom:1.5rem;font:800 1.2rem Cinzel;color:#fff6e0;letter-spacing:.22em;text-transform:uppercase;text-shadow:0 0 1rem #ffb347}
+.s-eclipse .serie{left:0;right:0;text-align:center;bottom:.95rem;font:600 .5rem Inter;color:#ffb347aa;letter-spacing:.4em;text-transform:uppercase}
+.s-eclipse .num{left:1rem;top:1rem;font:600 .5rem Inter;color:#ffffff55}
+.s-eclipse .rar{right:1rem;top:.85rem;font:900 1rem 'Noto Serif JP';color:#ffb347;text-shadow:0 0 .6rem #ffb347}
+.s-eclipse .c-foil{mix-blend-mode:screen;background:radial-gradient(circle 7rem at var(--mx) var(--my),#ffb34722,transparent 70%)}
+.s-eclipse .c-glare{opacity:calc(var(--o) * .35)}
+
+/* ═══ 23 · JADE — pierre sculptée, sceau d'or ═══════════════════ */
+.s-jade{--aura:#5fe0a077}
+.s-jade .c-in{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='j'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.025' numOctaves='4' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 1 0 0 0 0 .85 0 0 0 .9 -.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23j)'/%3E%3C/svg%3E") 0 0/cover,radial-gradient(circle at 30% 20%,#7fe0b0,#1f8a5b 45%,#0b4a30 85%)}
+.s-jade .c-cadre{border-radius:.9rem;box-shadow:inset 2px 2px 0 #c8ffe0aa,inset -2px -2px 0 #04291aaa}
+.s-jade .c-cadre::before{content:"";position:absolute;inset:.7rem .7rem 4rem;border-radius:.7rem;box-shadow:inset 1px 1px 0 #04291a,1px 1px 0 #c8ffe066}
+.s-jade .c-art{inset:1rem 1rem 4.3rem;border-radius:.5rem;overflow:hidden;box-shadow:0 0 0 2px #d4af37,0 0 0 4px #0b4a30}
+.s-jade .c-art img{filter:saturate(.9) contrast(1.05)}
+.s-jade .nom{left:1.1rem;bottom:1.55rem;max-width:calc(100% - 4.4rem);font:900 1.35rem 'Noto Serif JP';color:#eafff3;text-shadow:0 1px 0 #04291a,0 -1px 0 #9ff0c6}
+.s-jade .serie{left:1.12rem;bottom:.95rem;font:700 .52rem Inter;color:#c8ffe0cc;letter-spacing:.18em;text-transform:uppercase}
+.s-jade .num{right:1.1rem;bottom:.95rem;font:700 .52rem Inter;color:#c8ffe0aa}
+.s-jade .rar{right:1rem;bottom:1.45rem;width:2rem;height:2rem;border-radius:.35rem;display:grid;place-items:center;background:linear-gradient(#f3d48a,#b8862e);color:#0b4a30;font:900 1.05rem 'Noto Serif JP';box-shadow:inset 0 1px 0 #fff8,0 .15rem .3rem #0006}
+.s-jade .c-foil{mix-blend-mode:screen;opacity:calc(var(--o) * .5);background:radial-gradient(circle at var(--mx) var(--my),#d6ffe9aa,transparent 50%)}
+
+/* ═══ 24 · CIRCUIT — carte mère, pistes qui s'allument ══════════ */
+.s-circuit{--aura:#1fdc8a66;--pcb:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 63 88' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%231fdc8a' stroke-width='.45'%3E%3Cpath d='M2 10 H6 V20 H2 M61 14 H57 V30 H61 M2 48 H5 V64 H2 M61 54 H58 V70 H61 M10 2 V5 H25 V2 M38 2 V6 H55 V2 M2 86 H12 V80 H20 M61 86 H48 V82 M4 30 H7 V40 M59 38 H56 V46'/%3E%3C/g%3E%3Cg fill='%231fdc8a'%3E%3Ccircle cx='2' cy='20' r='.9'/%3E%3Ccircle cx='61' cy='30' r='.9'/%3E%3Ccircle cx='2' cy='64' r='.9'/%3E%3Ccircle cx='25' cy='2' r='.9'/%3E%3Ccircle cx='20' cy='80' r='.9'/%3E%3Ccircle cx='48' cy='82' r='.9'/%3E%3Ccircle cx='7' cy='40' r='.9'/%3E%3Ccircle cx='56' cy='46' r='.9'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100%}
+.s-circuit .c-in{background:radial-gradient(circle at 50% 40%,#0a2a1b,#04150e 75%)}
+.s-circuit .deco{display:block;inset:0;opacity:.45;background:var(--pcb)}
+.s-circuit .deco2{display:block;z-index:2;inset:0;background:var(--pcb);filter:brightness(1.6) drop-shadow(0 0 2px #1fdc8a);animation:flux 3s linear infinite;
+  -webkit-mask:linear-gradient(transparent 0 40%,#000 50%,transparent 60%) 0 0/100% 300%;mask:linear-gradient(transparent 0 40%,#000 50%,transparent 60%) 0 0/100% 300%}
+@keyframes flux{from{-webkit-mask-position:0 100%;mask-position:0 100%}to{-webkit-mask-position:0 0;mask-position:0 0}}
+.s-circuit .c-art{inset:1.1rem 1.1rem 4.7rem;clip-path:polygon(0 .8rem,.8rem 0,100% 0,100% calc(100% - .8rem),calc(100% - .8rem) 100%,0 100%)}
+.s-circuit .c-art img{filter:saturate(1.1) contrast(1.1)}
+.s-circuit .c-art::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 2px,#04150e33 2px 3px),linear-gradient(transparent 65%,#04150ecc)}
+.s-circuit .c-cadre::before{content:"";position:absolute;left:1.4rem;right:1.4rem;bottom:4.05rem;height:.35rem;background:repeating-linear-gradient(90deg,#c9a55a 0 .25rem,transparent .25rem .55rem)}
+.s-circuit .c-cadre::after{content:"";position:absolute;left:1rem;right:1rem;bottom:.8rem;height:3.25rem;background:linear-gradient(#141414,#0a0a0a);border-radius:.2rem;box-shadow:0 0 0 1px #2a2a2a,inset 0 1px 0 #ffffff14}
+.s-circuit .nom{left:1.4rem;bottom:2.15rem;max-width:calc(100% - 5.6rem);font:400 1.05rem 'Share Tech Mono';color:#6dffb9;text-shadow:0 0 .5rem #1fdc8a88;text-transform:uppercase}
+.s-circuit .serie{left:1.42rem;bottom:1.45rem;font:400 .5rem 'Share Tech Mono';color:#9adfc0;text-transform:uppercase}
+.s-circuit .num{right:1.4rem;bottom:1.45rem;font:400 .5rem 'Share Tech Mono';color:#9adfc0}
+.s-circuit .rar{right:1.4rem;bottom:2.25rem;font:400 .6rem 'Share Tech Mono';color:#04150e;background:#6dffb9;padding:.08rem .3rem}
+.s-circuit .c-foil{mix-blend-mode:screen;background:linear-gradient(90deg,transparent calc(var(--mx) - 6%),#6dffb933 var(--mx),transparent calc(var(--mx) + 6%))}
+
+/* ═══ 25 · AQUARELLE — papier, bords qui bavent, coup de pinceau ═ */
+.s-aqua{--aura:#f7a1c455}
+.s-aqua .c-in{background:#fbf8f1;border-radius:.4rem}
+.s-aqua .c-in::before{content:"";position:absolute;inset:-1rem;z-index:0;filter:blur(8px);background:
+  radial-gradient(circle at 20% 25%,#7ec8e3aa,transparent 40%),radial-gradient(circle at 82% 30%,#f7a1c4aa,transparent 40%),radial-gradient(circle at 55% 72%,#ffd59aaa,transparent 45%)}
+.s-aqua .c-art{inset:.9rem .9rem 4rem;mix-blend-mode:multiply;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='f' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05' numOctaves='4' seed='7'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='12'/%3E%3C/filter%3E%3Crect x='7' y='5' width='86' height='90' rx='5' filter='url(%23f)'/%3E%3C/svg%3E") 0 0/100% 100%;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='f' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05' numOctaves='4' seed='7'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='12'/%3E%3C/filter%3E%3Crect x='7' y='5' width='86' height='90' rx='5' filter='url(%23f)'/%3E%3C/svg%3E") 0 0/100% 100%}
+.s-aqua .c-art img{filter:saturate(1.15) contrast(1.05)}
+.s-aqua .deco{display:block;z-index:3;left:.6rem;bottom:1.3rem;width:72%;height:1.7rem;background:linear-gradient(90deg,#f7a1c499,#7ec8e399);filter:blur(1.5px);border-radius:50% 40% 60% 45%/60% 50% 40% 55%;transform:rotate(-2deg)}
+.s-aqua .nom{left:1.1rem;bottom:1.45rem;max-width:calc(100% - 4rem);font:italic 700 1.4rem 'Playfair Display';color:#2d3a4a}
+.s-aqua .serie{left:1.15rem;bottom:.85rem;font:600 .52rem Inter;color:#7b8794;letter-spacing:.18em;text-transform:uppercase}
+.s-aqua .num{right:1.1rem;bottom:.85rem;font:600 .52rem Inter;color:#7b8794}
+.s-aqua .rar{right:1rem;bottom:1.4rem;font:900 1.25rem 'Noto Serif JP';color:#e05a8a;opacity:.85;transform:rotate(-8deg)}
+.s-aqua .c-foil{mix-blend-mode:soft-light;background:linear-gradient(115deg,transparent 35%,#f7a1c4 45%,#7ec8e3 55%,transparent 65%);background-size:250% 250%;background-position:var(--px) var(--py)}
+.s-aqua .c-glare{mix-blend-mode:soft-light}
+
+/* ═══ 26 · VELOURS — pourpre royal, coins d'or, couronne ════════ */
+.s-velours{--aura:#c77dff66;--g:#d4af37}
+.s-velours .c-in{background:radial-gradient(circle at 50% 30%,#6a1f80,#2a0838 70%,#14031c)}
+.s-velours .c-in::before{content:"";position:absolute;inset:0;z-index:0;opacity:.3;mix-blend-mode:soft-light;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.s-velours .c-art{inset:1.2rem 1.2rem 4.5rem;border:3px double var(--g);border-radius:.3rem;overflow:hidden;box-shadow:0 0 1.2rem #000a}
+.s-velours .c-cadre{background:
+  linear-gradient(var(--g),var(--g)) left .45rem top .45rem/1.6rem 2px no-repeat,linear-gradient(var(--g),var(--g)) left .45rem top .45rem/2px 1.6rem no-repeat,
+  linear-gradient(var(--g),var(--g)) right .45rem top .45rem/1.6rem 2px no-repeat,linear-gradient(var(--g),var(--g)) right .45rem top .45rem/2px 1.6rem no-repeat,
+  linear-gradient(var(--g),var(--g)) left .45rem bottom .45rem/1.6rem 2px no-repeat,linear-gradient(var(--g),var(--g)) left .45rem bottom .45rem/2px 1.6rem no-repeat,
+  linear-gradient(var(--g),var(--g)) right .45rem bottom .45rem/1.6rem 2px no-repeat,linear-gradient(var(--g),var(--g)) right .45rem bottom .45rem/2px 1.6rem no-repeat}
+.s-velours .deco{display:block;z-index:5;left:0;right:0;top:.1rem;text-align:center;font-size:.95rem;color:var(--g);text-shadow:0 0 .5rem #d4af3799}
+.s-velours .deco::before{content:"♛"}
+.s-velours .nom{left:0;right:0;margin:auto;text-align:center;max-width:calc(100% - 2.6rem);bottom:1.8rem;font:italic 700 1.35rem 'Playfair Display';
+  background:linear-gradient(180deg,#fff3c4,#e4bb5c 50%,#a07523);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #000)}
+.s-velours .serie{left:0;right:0;text-align:center;bottom:1.22rem;font:600 .5rem Cinzel;color:#d4af37aa;letter-spacing:.3em;text-transform:uppercase}
+.s-velours .num{left:0;right:0;text-align:center;bottom:.65rem;font:600 .45rem Inter;color:#d4af3788;letter-spacing:.2em}
+.s-velours .rar{left:1.6rem;top:1.6rem;width:1.7rem;height:1.7rem;border-radius:50%;display:grid;place-items:center;background:var(--g);color:#2a0838;font:900 .9rem 'Noto Serif JP';box-shadow:0 0 .6rem #d4af37aa}
+.s-velours .c-foil{mix-blend-mode:color-dodge;background:linear-gradient(115deg,transparent 35%,#ff6ad566 48%,#ffd0f0 50%,#ff6ad566 52%,transparent 65%);background-size:250% 250%;background-position:var(--px) var(--py)}
+
+/* ═══ 27 · HOLOGRAMME — projection cyan, balayage, vacillement ══ */
+.s-holo{--aura:#00e5ff77}
+.s-holo .c-in{background:radial-gradient(ellipse at 50% 100%,#0b3a4a,#02070c 70%)}
+.s-holo .c-cadre{background:
+  linear-gradient(#00e5ff,#00e5ff) left .5rem top .5rem/1.1rem 2px no-repeat,linear-gradient(#00e5ff,#00e5ff) left .5rem top .5rem/2px 1.1rem no-repeat,
+  linear-gradient(#00e5ff,#00e5ff) right .5rem top .5rem/1.1rem 2px no-repeat,linear-gradient(#00e5ff,#00e5ff) right .5rem top .5rem/2px 1.1rem no-repeat}
+.s-holo .c-art{inset:.95rem .95rem 5rem;mix-blend-mode:screen;animation:vacille 3.5s steps(1) infinite;
+  -webkit-mask:linear-gradient(#000 65%,transparent);mask:linear-gradient(#000 65%,transparent)}
+.s-holo .c-art img{filter:grayscale(1) contrast(1.3) brightness(1.1) sepia(1) hue-rotate(140deg) saturate(4);opacity:.85}
+.s-holo .c-art::after{content:"";position:absolute;inset:0;animation:balaye 2.8s linear infinite;
+  background:repeating-linear-gradient(#0000 0 2px,#00e5ff2a 2px 3px),linear-gradient(transparent,#7ff6ff66,transparent) 0 -6rem/100% 4rem no-repeat}
+@keyframes balaye{to{background-position:0 0,0 18rem}}
+@keyframes vacille{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.45;transform:translateX(2px)}49%{opacity:1;transform:none}83%{opacity:1}84%{opacity:.6}85%{opacity:1}}
+.s-holo .deco{display:block;z-index:2;left:50%;bottom:1.05rem;width:7rem;height:1.3rem;margin-left:-3.5rem;border-radius:50%;background:radial-gradient(ellipse,#bffcff,#00b8d4 40%,transparent 70%)}
+.s-holo .deco2{display:block;z-index:2;left:50%;bottom:1.6rem;width:12rem;height:16rem;margin-left:-6rem;mix-blend-mode:screen;background:linear-gradient(0deg,#00e5ff55,transparent 85%);clip-path:polygon(42% 100%,58% 100%,100% 0,0 0)}
+.s-holo .nom{left:0;right:0;margin:auto;text-align:center;max-width:calc(100% - 2rem);bottom:3.05rem;font:800 1.05rem Orbitron;color:#b8faff;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 .5rem #00e5ff,0 0 1.2rem #00e5ff}
+.s-holo .serie{left:0;right:0;text-align:center;bottom:2.55rem;font:600 .45rem Orbitron;color:#00e5ffaa;letter-spacing:.25em;text-transform:uppercase}
+.s-holo .num{left:1rem;bottom:.55rem;font:600 .45rem Orbitron;color:#00e5ff77}
+.s-holo .rar{right:1rem;top:.9rem;font:800 .55rem Orbitron;color:#02070c;background:#00e5ff;padding:.15rem .4rem;box-shadow:0 0 .8rem #00e5ff}
+.s-holo .c-foil{mix-blend-mode:screen;background:linear-gradient(115deg,transparent 40%,#00e5ff44 50%,transparent 60%);background-size:250% 250%;background-position:var(--px) var(--py)}
+
+/* ═══ 28 · VAPEUR — coucher de soleil rayé, grille au néon ══════ */
+.s-vapeur{--aura:#ff4fd877}
+.s-vapeur .c-in{background:linear-gradient(180deg,#1b0b3a 0%,#5b1a7a 35%,#d63c8f 62%,#ff9a5a 78%,#170828 78.4%)}
+.s-vapeur .deco{display:block;left:50%;bottom:22%;width:8.5rem;height:4.25rem;margin-left:-4.25rem;border-radius:4.25rem 4.25rem 0 0;background:linear-gradient(#ffe36e,#ff6ec7);
+  -webkit-mask:linear-gradient(#000 0 0) top/100% 45% no-repeat,repeating-linear-gradient(0deg,transparent 0 .3rem,#000 .3rem .75rem);mask:linear-gradient(#000 0 0) top/100% 45% no-repeat,repeating-linear-gradient(0deg,transparent 0 .3rem,#000 .3rem .75rem)}
+.s-vapeur .deco2{display:block;left:-50%;right:-50%;bottom:0;height:22%;transform:perspective(5rem) rotateX(50deg);transform-origin:top;opacity:.7;animation:defile-grille 1.2s linear infinite;
+  background:linear-gradient(#ff4fd8 1px,transparent 1px) 0 0/100% .7rem,linear-gradient(90deg,#ff4fd8 1px,transparent 1px) 0 0/1.2rem 100%}
+@keyframes defile-grille{to{background-position:0 .7rem,0 0}}
+.s-vapeur .c-art{inset:.9rem 1.5rem 7.8rem;border:2px solid #fff;box-shadow:.3rem .3rem 0 #00e5ffaa}
+.s-vapeur .c-art img{filter:saturate(1.3) hue-rotate(-10deg) contrast(1.05)}
+.s-vapeur .c-art::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,#d63c8f66);mix-blend-mode:screen}
+.s-vapeur .nom{left:0;right:0;margin:auto;text-align:center;max-width:calc(100% - 2rem);bottom:2.2rem;font:italic 800 1.15rem Orbitron;color:#fff;letter-spacing:.08em;text-transform:uppercase;text-shadow:.12rem .12rem 0 #ff4fd8,-.12rem -.12rem 0 #00e5ff}
+.s-vapeur .serie{left:0;right:0;text-align:center;bottom:1.5rem;font:800 .5rem Inter;color:#ffd1f2;letter-spacing:.3em;text-transform:uppercase}
+.s-vapeur .num{left:0;right:0;text-align:center;bottom:.75rem;font:700 .45rem Inter;color:#ffffff99}
+.s-vapeur .rar{right:1.85rem;top:1.3rem;font:900 .95rem 'Noto Serif JP';color:#fff;text-shadow:0 0 .5rem #ff4fd8,0 0 1rem #ff4fd8}
+.s-vapeur .c-foil{mix-blend-mode:color-dodge;background:linear-gradient(115deg,transparent 35%,#ff4fd866 46%,#00e5ff66 54%,transparent 65%);background-size:250% 250%;background-position:var(--px) var(--py)}
+
+@media (prefers-reduced-motion:reduce){.s-magma .deco,.s-magma .deco2,.s-sakura .deco,.s-eclipse .deco,.s-circuit .deco2,.s-holo .c-art,.s-holo .c-art::after,.s-vapeur .deco2{animation:none}}

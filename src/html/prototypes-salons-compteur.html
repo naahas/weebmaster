@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc · Compteur des salons et actualiser</title>
+<link rel="icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   BANC — « x salons ouverts » et « actualiser » sur le pavé Trouver
+   Deux questions séparées : comment DIRE qu'il y a des salons, et où
+   poser le geste qui relit l'état. Chaque piste est posée sur la vraie
+   paire Créer / Trouver de l'accueil (mêmes pavés, même tranche).
+   En haut : le nombre de salons (0 est le cas fréquent) et une
+   combinaison libre des deux, qui s'écrit dans l'adresse (#c=…&r=…).
+   ═══════════════════════════════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--encre:#111;--papier:#f2ece0;--or:#ffc94a;--rouge:#c8102e;--vert:#4ade80;
+  --choc:'Dela Gothic One','Arial Black',sans-serif;--ui:'Rajdhani','Arial Narrow',sans-serif;
+  --courbe:cubic-bezier(.2,.9,.25,1);--ressort:cubic-bezier(.34,1.56,.64,1)}
+html,body{min-height:100%;background:#0b0a0d;color:#eee;font-family:Inter,system-ui,sans-serif}
+body{background:radial-gradient(circle at 80% 0%,#1d1a24,#0b0a0d 60%) fixed}
+
+.banc{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;align-items:center;
+  padding:.7rem 1.2rem;background:#0b0a0dee;border-bottom:1px solid #2a2530;backdrop-filter:blur(6px)}
+.banc h1{font:400 1rem var(--choc);letter-spacing:.02em;color:var(--or)}
+.banc label{font:700 .75rem var(--ui);letter-spacing:.16em;text-transform:uppercase;color:#a79f92;display:flex;gap:.5rem;align-items:center}
+.banc button,.banc select{font:700 .78rem var(--ui);letter-spacing:.12em;text-transform:uppercase;padding:.3rem .7rem;
+  background:#16141a;color:#ddd;border:1px solid #3a3440;cursor:pointer}
+.banc button.on{background:var(--or);color:var(--encre);border-color:var(--or)}
+.banc .note{font:500 .8rem var(--ui);color:#8d857a;margin-left:auto}
+
+main{padding:1.6rem 1.4rem 5rem;max-width:1500px;margin:0 auto}
+h2{font:400 1.4rem var(--choc);margin:2.2rem 0 .3rem;color:var(--papier)}
+h2 small{font:600 .85rem var(--ui);letter-spacing:.14em;text-transform:uppercase;color:#8d857a;margin-left:.8rem}
+.intro{font:500 .95rem/1.45 var(--ui);color:#a79f92;max-width:60rem;margin-bottom:1.2rem}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(31rem,1fr));gap:2.4rem 2rem}
+.piste{display:grid;gap:.6rem}
+.piste header{display:flex;align-items:baseline;gap:.6rem}
+.piste header b{font:400 1.05rem var(--choc);color:var(--or)}
+.piste header span{font:600 .9rem var(--ui);letter-spacing:.05em;color:#cfc6b6}
+.piste p{font:500 .85rem/1.4 var(--ui);color:#8d857a}
+.scene{padding:34px 26px 30px 18px;background:#121016;border:1px solid #241f28}
+.combo{max-width:40rem}
+
+/* ═══ La paire de pavés (copie de l'accueil) ═══ */
+.paire{display:grid;grid-template-columns:4fr 3fr;gap:14px;height:150px}
+.pv{position:relative;display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer;text-align:left;color:var(--encre);font:inherit}
+.face{--c:var(--encre);position:relative;display:flex;align-items:flex-end;gap:12px;height:100%;padding:12px 18px 18px;overflow:hidden;isolation:isolate;
+  background:var(--papier);border:3px solid var(--encre);
+  box-shadow:1px 1px 0 var(--c),2px 2px 0 var(--c),3px 3px 0 var(--c),4px 4px 0 var(--c),5px 5px 0 var(--c),6px 6px 0 var(--c),7px 7px 0 var(--c),8px 8px 0 var(--c),9px 9px 0 var(--c),10px 10px 0 var(--encre),14px 16px 18px rgba(0,0,0,.45);
+  transition:transform 90ms var(--courbe)}
+.face::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.55;background:radial-gradient(rgba(0,0,0,.16) 1.2px,transparent 1.4px) 0 0/7px 7px}
+.pv:hover .face{transform:translate(-3px,-3px)}
+.pv:active .face{transform:translate(9px,9px)}
+.kj{flex:none;font:400 26px/1 var(--choc);transform:rotate(-8deg)}
+.txt{min-width:0;position:relative;z-index:1}
+.txt b{display:block;font:400 24px/1 var(--choc);text-transform:uppercase}
+.txt small{display:block;margin-top:8px;font:700 11px/1.2 var(--ui);letter-spacing:.14em;text-transform:uppercase}
+.fl{margin-left:auto;font:400 20px var(--choc);position:relative;z-index:1}
+.creer .face{--c:#8a6512;background:linear-gradient(160deg,#ffe08a,#f6bd36)}
+.creer .kj{color:#8a6512}.creer .txt b{font-size:28px}.creer .txt small{opacity:.72}
+.trouver .face{flex-direction:column;align-items:flex-start;justify-content:space-between;background:#151311;color:var(--papier)}
+.trouver .face::after{background:radial-gradient(rgba(255,255,255,.07) 1.2px,transparent 1.4px) 0 0/7px 7px;opacity:1}
+.trouver .kj{font-size:38px;color:var(--or);margin:2px 0 auto}
+.trouver .txt{padding-right:30px}.trouver .txt small{color:#cfc6b6;white-space:nowrap}
+.trouver .fl{position:absolute;right:18px;bottom:18px;color:var(--or)}
+.trouver.eteint{cursor:not-allowed}
+.trouver.eteint .face{background:#2a2724;color:#8d857a;transform:none!important}
+.trouver.eteint .kj,.trouver.eteint .fl,.trouver.eteint .txt small{color:#6b6458}
+
+@keyframes pouls{0%{box-shadow:0 0 0 0 currentColor}100%{box-shadow:0 0 0 9px transparent}}
+@keyframes tour{to{transform:rotate(360deg)}}
+@keyframes entre{from{opacity:0;transform:translateY(6px)}}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--vert);color:rgba(74,222,128,.6);animation:pouls 1.4s ease-out infinite;vertical-align:middle}
+
+/* ═══ COMPTEURS ═══ */
+/* A — l'actuel : étiquette verte qui déborde */
+.cA{position:absolute;z-index:3;top:-15px;right:12px;display:flex;align-items:baseline;gap:6px;padding:5px 11px 4px 9px;background:var(--vert);color:var(--encre);
+  border:3px solid var(--encre);box-shadow:4px 4px 0 var(--encre);transform:rotate(3deg);font:700 11px var(--ui);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.cA b{font:400 19px/1 var(--choc)}.cA i{align-self:center;width:9px;height:9px;border-radius:50%;background:var(--encre)}
+/* B — dans la ligne : le point vert remplace « joueurs en attente » */
+.cB{display:flex!important;align-items:center;gap:7px;color:#e9e2d4!important}
+.cB b{font:400 14px/1 var(--choc);color:var(--vert);letter-spacing:0}
+.cB em{font-style:normal;color:#8d857a}
+/* C — le grand chiffre en filigrane, à droite */
+.cC{position:absolute;right:-6px;top:-18px;z-index:0;font:400 132px/1 var(--choc);color:transparent;-webkit-text-stroke:2px rgba(255,201,74,.28);pointer-events:none;transition:transform .3s var(--ressort)}
+.pv:hover .cC{transform:rotate(-4deg) scale(1.04)}
+.cC-l{position:absolute;right:16px;top:14px;z-index:1;display:flex;align-items:center;gap:6px;font:700 10px var(--ui);letter-spacing:.18em;text-transform:uppercase;color:var(--vert)}
+/* D — sonar autour du kanji */
+.cD{position:absolute;left:16px;top:10px;width:50px;height:50px;z-index:0}
+.cD i{position:absolute;inset:0;border:2px solid rgba(74,222,128,.55);border-radius:50%;animation:sonar 2.4s ease-out infinite}
+.cD i:nth-child(2){animation-delay:.8s}.cD i:nth-child(3){animation-delay:1.6s}
+@keyframes sonar{from{transform:scale(.5);opacity:1}to{transform:scale(2.6);opacity:0}}
+.cD-n{position:absolute;left:52px;top:8px;z-index:2;display:grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;
+  background:var(--vert);color:var(--encre);border:2px solid var(--encre);font:400 13px/1 var(--choc)}
+/* E — bandeau qui défile au pied */
+.trouver .face.avecE{padding-bottom:34px}
+.cE{position:absolute;left:0;right:0;bottom:0;height:22px;z-index:1;overflow:hidden;background:var(--vert);color:var(--encre);border-top:3px solid var(--encre);display:flex;align-items:center}
+.cE span{display:inline-flex;gap:22px;white-space:nowrap;padding-left:100%;animation:defile 11s linear infinite;font:700 11px var(--ui);letter-spacing:.16em;text-transform:uppercase}
+.cE b{font-family:var(--choc);font-weight:400;letter-spacing:.02em}
+@keyframes defile{to{transform:translateX(-100%)}}
+.trouver.avecE .fl{bottom:32px}
+/* F — jetons des modes en pile */
+.cF{position:absolute;right:14px;top:12px;z-index:2;display:flex;align-items:center}
+.cF i{display:grid;place-items:center;width:30px;height:30px;margin-left:-9px;border-radius:50%;border:2px solid var(--encre);background:var(--c);color:var(--encre);
+  font:400 14px/1 var(--choc);font-style:normal;box-shadow:0 0 0 2px #151311;animation:entre .3s var(--ressort) both}
+.cF i:nth-child(2){animation-delay:.05s}.cF i:nth-child(3){animation-delay:.1s}.cF i:nth-child(4){animation-delay:.15s}
+.cF u{margin-left:6px;text-decoration:none;font:700 12px var(--ui);letter-spacing:.1em;color:#cfc6b6}
+/* G — languette de classeur, au bord haut */
+.cG{position:absolute;z-index:3;top:-24px;left:18px;display:flex;align-items:center;gap:7px;height:27px;padding:0 14px 3px;background:#2a2622;box-shadow:inset 0 3px 0 #4a443c;color:#e9e2d4;
+  border:3px solid var(--encre);border-bottom:0;clip-path:polygon(0 100%,8px 0,calc(100% - 8px) 0,100% 100%);font:700 10px var(--ui);letter-spacing:.18em;text-transform:uppercase}
+.cG b{font:400 14px/1 var(--choc);color:var(--vert);letter-spacing:0}
+/* H — l'œil de néon : le nombre DANS le kanji */
+.trouver .kj.cH{position:relative}
+.cH-n{position:absolute;left:58px;top:6px;z-index:2;font:400 30px/1 var(--choc);color:var(--vert);text-shadow:0 0 12px rgba(74,222,128,.55),2px 2px 0 var(--encre);transform:rotate(-6deg)}
+.cH-l{position:absolute;left:60px;top:38px;z-index:2;font:700 9px var(--ui);letter-spacing:.2em;text-transform:uppercase;color:#8d857a}
+
+/* ═══ ACTUALISER ═══ */
+.ic{width:15px;height:15px}
+.tourne .ic{animation:tour .6s linear infinite}
+/* 1 — l'actuel : pastille dorée débordante */
+.r1{position:absolute;z-index:4;right:-13px;bottom:-13px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--or);color:var(--encre);border:3px solid var(--encre);box-shadow:3px 3px 0 var(--encre);cursor:pointer}
+/* 2 — discret, au bout de la ligne */
+.r2{display:inline-grid;place-items:center;width:20px;height:20px;margin-left:6px;vertical-align:middle;border-radius:50%;color:#6b6458;cursor:pointer;transition:color .15s,background .15s}
+.r2:hover{color:var(--or);background:rgba(255,201,74,.12)}
+.r2 .ic{width:12px;height:12px}
+/* 3 — fantôme au coin, au survol seulement */
+.r3{position:absolute;z-index:4;right:10px;top:10px;display:grid;place-items:center;width:26px;height:26px;color:#cfc6b6;opacity:0;transition:opacity .15s,color .15s;cursor:pointer}
+.pv:hover .r3,.r3.tourne{opacity:.7}.r3:hover{opacity:1;color:var(--or)}
+.eteint .r3{opacity:.55}
+/* 4 — pavé éteint = le pavé entier actualise */
+.trouver.r4.eteint{cursor:pointer}
+.trouver.r4.eteint .face{background:#221f1c}
+.trouver.r4.eteint:hover .face{background:#2a2622}
+.r4-fl{position:absolute;right:16px;bottom:15px;display:grid;place-items:center;color:#8d857a}
+.trouver.r4.eteint:hover .r4-fl{color:var(--or)}
+.r4-fl .ic{width:18px;height:18px}
+/* 5 — la fine ligne qui se remplit jusqu'au prochain relevé */
+.r5{position:absolute;left:0;right:0;bottom:0;height:5px;z-index:3;background:rgba(255,255,255,.06);cursor:pointer}
+.r5 i{display:block;height:100%;background:var(--or);width:0;animation:remplit 20s linear infinite}
+.r5:hover{height:9px}
+.r5.tourne i{animation:none;width:100%;background:var(--vert)}
+@keyframes remplit{to{width:100%}}
+/* 6 — glissé dans l'étiquette du compteur (B) : le point devient la flèche */
+.r6{display:inline-grid;place-items:center;width:16px;height:16px;cursor:pointer;color:var(--vert)}
+.r6 .dot{transition:opacity .15s}
+.r6 .ic{display:none;width:13px;height:13px}
+.r6:hover .dot,.r6.tourne .dot{display:none}.r6:hover .ic,.r6.tourne .ic{display:block}
+/* 7 — sceau rond collé à l'intérieur du coin haut-droit, papier */
+.r7{position:absolute;z-index:4;right:12px;top:12px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--papier);color:var(--encre);border:2px solid var(--encre);cursor:pointer;transform:rotate(-8deg);transition:transform .2s var(--ressort)}
+.r7:hover{transform:rotate(-40deg) scale(1.08)}
+.r7 .ic{width:13px;height:13px}
+.eteint .r7{background:#8d857a}
+</style>
+</head>
+<body>
+<div class="banc">
+  <h1>Compteur &amp; actualiser</h1>
+  <label>Salons ouverts
+    <button data-n="0">0</button><button data-n="1">1</button><button data-n="5" class="on">5</button>
+  </label>
+  <label>Combinaison <select id="selC"></select> + <select id="selR"></select></label>
+  <span class="note">Cliquer un ↻ relance le relevé (le nombre change au hasard).</span>
+</div>
+<main>
+  <h2>Combinaison <small>libre, retenue dans l'adresse</small></h2>
+  <div class="combo"><div class="scene" id="combo"></div></div>
+
+  <h2>Le compteur <small>« x salons ouverts »</small></h2>
+  <p class="intro">Sans geste d'actualisation, pour juger la seule façon de dire qu'il y a du monde. À 0 le pavé s'éteint dans toutes les pistes.</p>
+  <div class="grille" id="gC"></div>
+
+  <h2>Actualiser <small>où poser le ↻</small></h2>
+  <p class="intro">Toutes avec le compteur B (le plus sobre), pour ne juger que le geste. Passe à 0 salon : c'est là qu'il sert.</p>
+  <div class="grille" id="gR"></div>
+</main>
+<script>
+const MODES=[['比','#7da34a'],['爆','#4ade80'],['戦','#ffc94a'],['疾','#ffffff'],['深','#22d3ee'],['密','#d98b5f']];
+const ICO='<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13.2 6.2A5.4 5.4 0 1 0 13.4 10"/><path d="M13.6 2.6v3.8H9.8"/></svg>';
+let N=5;
+const joueurs=n=>n?n*3+2:0;
+const sal=n=>n+' salon'+(n>1?'s':'');
+
+const COMPTEURS={
+  A:{nom:'L’actuel',dit:'L’étiquette verte qui déborde du coin, en direct.',
+     html:n=>({deh:n?`<span class="cA"><i></i><b>${n}</b>${n>1?'salons ouverts':'salon ouvert'}</span>`:'',ligne:n?`${joueurs(n)} joueurs en attente`:'Aucune pour l’instant'})},
+  B:{nom:'Dans la ligne',dit:'Rien ne déborde : le point vert et le compte remplacent la ligne du dessous.',
+     html:n=>({ligneHtml:n?`<small class="cB"><span class="dot"></span><b>${n}</b>${n>1?'salons ouverts':'salon ouvert'}</small>`:null,ligne:'Aucune pour l’instant'})},
+  C:{nom:'Le chiffre en filigrane',dit:'Un grand nombre détouré à droite, comme les kanji de fond du site.',
+     html:n=>({dans:n?`<span class="cC">${n}</span><span class="cC-l"><span class="dot"></span>En ligne</span>`:'',ligne:n?`${sal(n)} · ${joueurs(n)} joueurs`:'Aucune pour l’instant'})},
+  D:{nom:'Sonar',dit:'Des ondes partent du kanji 探 (chercher) ; une pastille porte le nombre.',
+     html:n=>({dans:n?`<span class="cD"><i></i><i></i><i></i></span><span class="cD-n">${n}</span>`:'',ligne:n?`${sal(n)} ouvert${n>1?'s':''}`:'Aucune pour l’instant'})},
+  E:{nom:'Bandeau',dit:'Une bande qui défile au pied : salons, joueurs, modes en cours.',
+     html:n=>({bande:n?`<span class="cE"><span><b>${n}</b> ${n>1?'salons ouverts':'salon ouvert'}<b>·</b>${joueurs(n)} joueurs<b>·</b>Clash<b>·</b>BombAnime<b>·</b>Rush</span></span>`:'',ligne:n?'':'Aucune pour l’instant'})},
+  F:{nom:'Jetons des modes',dit:'Un jeton par salon, à la couleur de son mode (quatre au plus, puis « +n »).',
+     html:n=>({dans:n?`<span class="cF">${MODES.slice(0,Math.min(n,4)).map(m=>`<i style="--c:${m[1]}">${m[0]}</i>`).join('')}${n>4?`<u>+${n-4}</u>`:''}</span>`:'',ligne:n?`${sal(n)} · ${joueurs(n)} joueurs`:'Aucune pour l’instant'})},
+  G:{nom:'Languette',dit:'Un onglet de classeur sur le bord haut, de la couleur du pavé — plus de vert criard.',
+     html:n=>({deh:n?`<span class="cG"><span class="dot"></span><b>${n}</b>en ligne</span>`:'',ligne:n?`${joueurs(n)} joueurs en attente`:'Aucune pour l’instant'})},
+  H:{nom:'Néon dans le kanji',dit:'Le nombre s’allume en vert à côté du 探, comme une enseigne.',
+     html:n=>({apresKj:n?`<span class="cH-n">${n}</span><span class="cH-l">${n>1?'ouverts':'ouvert'}</span>`:'',ligne:n?`${joueurs(n)} joueurs en attente`:'Aucune pour l’instant'})},
+};
+const ACTUS={
+  1:{nom:'L’actuel',dit:'Pastille dorée qui déborde du coin bas-droit.'},
+  2:{nom:'Au bout de la ligne',dit:'Une petite flèche grise après le texte, dorée au survol.'},
+  3:{nom:'Fantôme',dit:'N’apparaît qu’au survol du pavé (toujours visible s’il est éteint).'},
+  4:{nom:'Le pavé éteint actualise',dit:'Pas de bouton : à 0 salon, la flèche ▸ devient ↻ et tout le pavé relit.'},
+  5:{nom:'Ligne de relevé',dit:'Un filet au pied se remplit en 20 s jusqu’au prochain relevé ; on le clique pour forcer.'},
+  6:{nom:'Le point devient ↻',dit:'Le point vert du compteur se change en flèche au survol, et c’est lui qu’on clique.'},
+  7:{nom:'Sceau papier, dedans',dit:'Petit sceau rond collé dans le coin haut-droit, sans déborder.'},
+};
+
+function pave(c,r,n){
+  const C=COMPTEURS[c].html(n);const eteint=!n;
+  let ligne=C.ligneHtml||`<small>${C.ligne}</small>`;
+  if(r==='2')ligne=ligne.replace(/<\/small>$/,`<span class="r2 js-r">${ICO}</span></small>`);
+  if(r==='6'){ if(c==='B'&&n) ligne=ligne.replace('<span class="dot"></span>',`<span class="r6 js-r"><span class="dot"></span>${ICO}</span>`);
+               else ligne=ligne.replace(/<\/small>$/,`<span class="r6 js-r" style="margin-left:6px"><span class="dot" style="background:#6b6458;animation:none"></span>${ICO}</span></small>`); }
+  let fl=`<span class="fl">▸</span>`;
+  if(r==='4'&&eteint)fl=`<span class="r4-fl">${ICO}</span>`;
+  const extra={1:`<span class="r1 js-r">${ICO}</span>`,3:`<span class="r3 js-r">${ICO}</span>`,5:`<span class="r5 js-r"><i></i></span>`,7:`<span class="r7 js-r">${ICO}</span>`}[r]||'';
+  return `<div class="paire">
+    <button class="pv creer"><span class="face"><span class="kj">創</span><span class="txt"><b>Créer salon</b><small>Choisis ton mode</small></span><span class="fl">▸</span></span></button>
+    <button class="pv trouver ${eteint?'eteint':''} ${r==='4'?'r4':''} ${C.bande?'avecE':''}" ${r==='4'&&eteint?'data-tout="1"':''}>
+      <span class="face ${C.bande?'avecE':''}">${C.dans||''}<span class="kj">探</span>${C.apresKj||''}
+        <span class="txt"><b>Trouver parties</b>${C.bande&&n?'':ligne}</span>${fl}${C.bande||''}${r==='5'||r==='1'||r==='3'||r==='7'?'':''}
+        ${r==='5'?extra:''}
+      </span>
+      ${C.deh||''}${r!=='5'?extra:''}
+    </button></div>`;
+}
+function piste(id,titre,dit,html){return `<section class="piste"><header><b>${id}</b><span>${titre}</span></header><div class="scene">${html}</div><p>${dit}</p></section>`;}
+const etat={c:'B',r:'2'};
+function lireHash(){const h=new URLSearchParams(location.hash.slice(1));if(COMPTEURS[h.get('c')])etat.c=h.get('c');if(ACTUS[h.get('r')])etat.r=h.get('r');}
+function rendre(){
+  document.getElementById('gC').innerHTML=Object.entries(COMPTEURS).map(([k,v])=>piste(k,v.nom,v.dit,pave(k,'0',N))).join('');
+  document.getElementById('gR').innerHTML=Object.entries(ACTUS).map(([k,v])=>piste(k,v.nom,v.dit,pave('B',k,N))).join('');
+  document.getElementById('combo').innerHTML=pave(etat.c,etat.r,N);
+  selC.value=etat.c;selR.value=etat.r;
+}
+selC.innerHTML=Object.entries(COMPTEURS).map(([k,v])=>`<option value="${k}">${k} · ${v.nom}</option>`).join('');
+selR.innerHTML=Object.entries(ACTUS).map(([k,v])=>`<option value="${k}">${k} · ${v.nom}</option>`).join('');
+selC.onchange=()=>{etat.c=selC.value;location.hash=`c=${etat.c}&r=${etat.r}`;rendre();};
+selR.onchange=()=>{etat.r=selR.value;location.hash=`c=${etat.c}&r=${etat.r}`;rendre();};
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{N=+b.dataset.n;document.querySelectorAll('[data-n]').forEach(x=>x.classList.toggle('on',x===b));rendre();});
+// Un ↻ : tourne 600 ms puis tire un nouveau nombre.
+document.addEventListener('click',e=>{
+  const r=e.target.closest('.js-r')||e.target.closest('[data-tout]');
+  if(!r){return;}
+  e.preventDefault();e.stopPropagation();
+  r.classList.add('tourne');
+  setTimeout(()=>{N=[0,1,2,3,5,7][Math.floor(Math.random()*6)];document.querySelectorAll('[data-n]').forEach(x=>x.classList.toggle('on',+x.dataset.n===N));rendre();},600);
+},true);
+lireHash();rendre();
+</script>
+</body>
+</html>

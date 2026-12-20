@@ -1,0 +1,174 @@
+/* Cartes de collection — partagées par les bancs /prototypes/cartes et
+   /prototypes/classeur. Une carte = .carte.s-<style>, largeur var(--w). */
+/* ─── La mécanique commune ──────────────────────────────────── */
+.carte{width:var(--w);aspect-ratio:63/88;perspective:900px;--mx:50%;--my:50%;--rx:0deg;--ry:0deg;--o:0;--px:50%;--py:50%;cursor:pointer;user-select:none;-webkit-user-select:none}
+.c-in{position:relative;width:100%;height:100%;border-radius:.9rem;transform:rotateX(var(--rx)) rotateY(calc(var(--ry) + var(--f,0deg)));transition:box-shadow .3s;overflow:hidden;isolation:isolate;
+  box-shadow:0 1.4rem 2.5rem -1rem #000c,0 0 0 1px #ffffff14}
+.carte:hover .c-in{box-shadow:0 2rem 3.5rem -1rem #000e,0 0 2.5rem -.5rem var(--aura,#fff3)}
+.c-art{position:absolute;inset:0;z-index:1}
+.c-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.c-cadre{position:absolute;inset:0;z-index:3;pointer-events:none}
+.c-foil{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:var(--o)}
+.c-glare{position:absolute;inset:0;z-index:6;pointer-events:none;opacity:calc(var(--o) * .9);
+  background:radial-gradient(farthest-corner circle at var(--mx) var(--my),#ffffffcc 0%,#ffffff33 18%,transparent 55%);mix-blend-mode:overlay}
+.nom,.serie,.num,.rar{position:absolute;z-index:5}
+/* Le nom tient sur une ligne : ajuster() le réduit jusqu'à ce qu'il entre dans sa largeur. */
+.nom{white-space:nowrap;overflow:hidden;max-width:calc(100% - 2rem)}
+.s-prisme .nom,.s-washi .nom,.s-encre .nom{max-width:calc(100% - 4.6rem)}
+.s-cristal .nom{max-width:calc(100% - 6.4rem)}
+.s-or .nom{max-width:calc(100% - 2.4rem);margin:auto}
+
+/* ═══ A · PRISME — le holo arc-en-ciel ═══════════════════════ */
+.s-prisme{--aura:#9ef6ff66}
+.s-prisme .c-in{background:#111;padding:.55rem}
+.s-prisme .c-art{inset:.55rem .55rem 3.6rem;border-radius:.45rem;overflow:hidden}
+.s-prisme .c-cadre{border-radius:.9rem;background:
+  linear-gradient(135deg,#e8e8f0,#8b8fa3 30%,#f5f5ff 50%,#7c8094 70%,#dadbe6);
+  -webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);padding:.55rem .55rem 3.6rem}
+.s-prisme .bas{position:absolute;z-index:3;left:0;right:0;bottom:0;height:3.6rem;background:linear-gradient(135deg,#e8e8f0,#9a9db0 40%,#f3f3fb 60%,#9497aa)}
+.s-prisme .nom{left:.9rem;bottom:1.45rem;font:400 1.75rem 'Bebas Neue';color:#16161d;letter-spacing:.03em}
+.s-prisme .serie{left:.95rem;bottom:.75rem;font:700 .58rem Inter;color:#4b4e60;letter-spacing:.16em;text-transform:uppercase}
+.s-prisme .num{right:.9rem;bottom:.75rem;font:800 .58rem Inter;color:#4b4e60}
+.s-prisme .rar{right:.85rem;bottom:1.6rem;font:900 1rem Inter;color:#16161d;letter-spacing:-.05em}
+.s-prisme .c-foil{mix-blend-mode:color-dodge;background:
+  repeating-linear-gradient(115deg,#ff0080 0%,#ffcc00 5%,#00ff9d 10%,#00c8ff 15%,#b400ff 20%,#ff0080 25%),
+  repeating-linear-gradient(45deg,#0e152e 0 2%,#666 3%,#0e152e 4%);
+  background-size:400% 400%,300% 300%;background-position:var(--px) var(--py),calc(100% - var(--px)) var(--py);
+  background-blend-mode:hue;filter:brightness(.75) contrast(1.6) saturate(1.3)}
+.s-prisme .c-foil::after{content:"";position:absolute;inset:0;mix-blend-mode:screen;opacity:.7;background-image:
+  radial-gradient(1.5px 1.5px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 72% 33%,#fff,transparent),
+  radial-gradient(2px 2px at 40% 62%,#fff,transparent),radial-gradient(1px 1px at 85% 78%,#fff,transparent),
+  radial-gradient(1.5px 1.5px at 25% 88%,#fff,transparent),radial-gradient(1px 1px at 58% 12%,#fff,transparent);
+  background-size:4.2rem 4.2rem;background-position:var(--px) var(--py)}
+
+/* ═══ B · SCEAU D'OR — noir, or gravé, art déco ═════════════ */
+.s-or{--aura:#f3c95c66}
+.s-or .c-in{background:#0b0906}
+.s-or .c-art{inset:1.1rem 1.1rem 4.2rem;clip-path:polygon(0 1.2rem,1.2rem 0,calc(100% - 1.2rem) 0,100% 1.2rem,100% calc(100% - 1.2rem),calc(100% - 1.2rem) 100%,1.2rem 100%,0 calc(100% - 1.2rem))}
+.s-or .c-art img{filter:contrast(1.08) saturate(.9)}
+.s-or .c-cadre{background:
+  linear-gradient(90deg,transparent .45rem,#d9b25e .45rem,#d9b25e .55rem,transparent .55rem,transparent calc(100% - .55rem),#d9b25e calc(100% - .55rem),#d9b25e calc(100% - .45rem),transparent calc(100% - .45rem)),
+  linear-gradient(transparent .45rem,#d9b25e .45rem,#d9b25e .55rem,transparent .55rem,transparent calc(100% - .55rem),#d9b25e calc(100% - .55rem),#d9b25e calc(100% - .45rem),transparent calc(100% - .45rem))}
+.s-or .c-cadre::before{content:"";position:absolute;inset:1.1rem 1.1rem 4.2rem;border:1.5px solid #e7c773;clip-path:inherit;
+  clip-path:polygon(0 1.2rem,1.2rem 0,calc(100% - 1.2rem) 0,100% 1.2rem,100% calc(100% - 1.2rem),calc(100% - 1.2rem) 100%,1.2rem 100%,0 calc(100% - 1.2rem));
+  background:linear-gradient(transparent 60%,#0b0906ee)}
+.s-or .c-cadre::after{content:"◆";position:absolute;left:50%;top:.18rem;transform:translateX(-50%);color:#e7c773;font-size:.75rem;text-shadow:0 0 .5rem #e7c77388}
+.s-or .nom{left:0;right:0;bottom:1.55rem;text-align:center;font:800 1.35rem Cinzel;letter-spacing:.14em;text-transform:uppercase;
+  background:linear-gradient(180deg,#fff3c4,#e4bb5c 45%,#8c6420 55%,#f2d27f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #000)}
+.s-or .serie{left:0;right:0;bottom:.95rem;text-align:center;font:600 .56rem Cinzel;color:#a8894d;letter-spacing:.3em;text-transform:uppercase}
+.s-or .num{left:0;right:0;bottom:.4rem;text-align:center;font:600 .5rem Inter;color:#6d5a33;letter-spacing:.2em}
+.s-or .rar{top:1.5rem;right:1.6rem;font:900 1.4rem 'Noto Serif JP';color:#e7c773;text-shadow:0 0 .8rem #e7c77399;writing-mode:vertical-rl}
+.s-or .c-foil{mix-blend-mode:color-dodge;background:linear-gradient(115deg,transparent 30%,#ffd98a88 45%,#fff6d9 50%,#ffd98a88 55%,transparent 70%);background-size:250% 250%;background-position:var(--px) var(--py)}
+
+/* ═══ C · ENCRE — case de manga, trame, lignes de vitesse ═════ */
+.s-encre{--aura:#ffffff55}
+.s-encre .c-in{background:#f4efe4;border-radius:.35rem}
+.s-encre .c-art{inset:.7rem .7rem 3.8rem;border:3px solid #111;clip-path:polygon(0 0,100% 0,100% 92%,0 100%)}
+.s-encre .c-art img{filter:grayscale(1) contrast(1.35) brightness(1.05)}
+.s-encre .c-art::after{content:"";position:absolute;inset:0;background:radial-gradient(#0008 .9px,transparent 1.1px) 0 0/5px 5px;mix-blend-mode:multiply;
+  -webkit-mask:linear-gradient(180deg,transparent 40%,#000);mask:linear-gradient(180deg,transparent 40%,#000)}
+.s-encre .c-cadre{background:repeating-conic-gradient(from 0deg at 50% 35%,transparent 0 3deg,#0000000d 3deg 4deg);-webkit-mask:radial-gradient(circle at 50% 35%,transparent 40%,#000 75%);mask:radial-gradient(circle at 50% 35%,transparent 40%,#000 75%)}
+.s-encre .nom{left:.8rem;bottom:1.25rem;font:900 1.65rem 'Noto Serif JP';color:#111;letter-spacing:-.02em}
+.s-encre .serie{left:.85rem;bottom:.6rem;font:800 .55rem Inter;color:#111;letter-spacing:.14em;text-transform:uppercase;background:#111;color:#f4efe4;padding:.12rem .35rem}
+.s-encre .rar{right:.7rem;bottom:.6rem;width:2.6rem;height:2.6rem;border-radius:50%;background:#c8281e;color:#f4efe4;display:grid;place-items:center;font:900 1.25rem 'Noto Serif JP';transform:rotate(-12deg);box-shadow:0 0 0 2px #f4efe4,0 0 0 3px #c8281e}
+.s-encre .num{right:.8rem;top:.95rem;font:900 .7rem 'Bebas Neue';letter-spacing:.1em;color:#fff;background:#111;padding:.1rem .4rem;z-index:5}
+.s-encre .c-foil{mix-blend-mode:multiply;background:linear-gradient(115deg,transparent 35%,#c8281e22 48%,#c8281e44 50%,#c8281e22 52%,transparent 65%);background-size:250% 250%;background-position:var(--px) var(--py)}
+.s-encre .c-glare{mix-blend-mode:soft-light}
+
+/* ═══ D · CRISTAL — verre dépoli, réfraction ═════════════════ */
+.s-cristal{--aura:#b9e6ff77}
+.s-cristal .c-in{background:#0d1622}
+.s-cristal .c-art img{filter:saturate(1.1)}
+.s-cristal .c-cadre{border-radius:.9rem;box-shadow:inset 0 0 0 1px #ffffff55,inset 0 0 0 .55rem #ffffff12,inset 0 0 2rem #9fd8ff33}
+.s-cristal .vitre{position:absolute;z-index:3;left:.7rem;right:.7rem;bottom:.7rem;height:4.1rem;border-radius:.6rem;background:#ffffff1c;backdrop-filter:blur(10px) saturate(1.5);-webkit-backdrop-filter:blur(10px) saturate(1.5);box-shadow:inset 0 1px 0 #ffffff66,inset 0 0 0 1px #ffffff2a}
+.s-cristal .nom{left:1.3rem;bottom:2.1rem;font:800 1.4rem Inter;letter-spacing:-.02em;color:#fff;text-shadow:0 1px 1rem #0006}
+.s-cristal .serie{left:1.32rem;bottom:1.35rem;font:600 .6rem Inter;color:#d9efffcc;letter-spacing:.12em;text-transform:uppercase}
+.s-cristal .num{right:1.3rem;bottom:1.35rem;font:600 .6rem Inter;color:#d9efffaa}
+.s-cristal .rar{right:1.2rem;bottom:2.1rem;font:800 .7rem Inter;padding:.25rem .5rem;border-radius:2rem;background:#ffffff2a;color:#fff;letter-spacing:.12em;box-shadow:inset 0 0 0 1px #ffffff55}
+.s-cristal .c-foil{mix-blend-mode:soft-light;background:
+  conic-gradient(from calc(var(--ry) * 6) at var(--mx) var(--my),#ff9ad6,#9ad0ff,#b9ffd8,#fff4a8,#ff9ad6),
+  repeating-linear-gradient(60deg,transparent 0 1.6rem,#ffffff44 1.6rem 1.7rem,transparent 1.7rem 3.2rem);opacity:calc(var(--o) * .9)}
+
+/* ═══ E · NÉON — cyber, lignes de balayage, contour lumineux ═ */
+.s-neon{--aura:#ff2bd677;--n1:#ff2bd6;--n2:#18f0ff}
+.s-neon .c-in{background:#05030c;border-radius:.4rem;clip-path:polygon(0 0,calc(100% - 1.4rem) 0,100% 1.4rem,100% 100%,1.4rem 100%,0 calc(100% - 1.4rem))}
+.s-neon .c-art{inset:.5rem}
+.s-neon .c-art img{filter:saturate(1.3) contrast(1.1) hue-rotate(-8deg)}
+.s-neon .c-art::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 2px,#0006 2px 3px),linear-gradient(transparent 45%,#05030cf2 88%)}
+.s-neon .c-cadre{background:linear-gradient(135deg,var(--n1),var(--n2));clip-path:inherit;
+  -webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);padding:2px;filter:drop-shadow(0 0 6px var(--n1))}
+.s-neon .nom{left:1rem;bottom:1.5rem;font:800 1.35rem Orbitron;color:#fff;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 0 .4rem var(--n1),0 0 1.2rem var(--n1),2px 0 0 var(--n2)}
+.s-neon .serie{left:1.05rem;bottom:.95rem;font:600 .55rem Orbitron;color:var(--n2);letter-spacing:.2em;text-transform:uppercase}
+.s-neon .num{right:1.6rem;bottom:.95rem;font:600 .55rem Orbitron;color:#ffffff88}
+.s-neon .rar{left:1rem;top:1rem;font:800 .62rem Orbitron;color:#05030c;background:var(--n2);padding:.2rem .45rem;letter-spacing:.15em;box-shadow:0 0 .8rem var(--n2)}
+.s-neon .c-foil{mix-blend-mode:screen;background:linear-gradient(transparent calc(var(--my) - 3%),#18f0ff55 var(--my),transparent calc(var(--my) + 3%)),
+  linear-gradient(115deg,transparent 40%,#ff2bd633 50%,transparent 60%);background-size:100% 100%,250% 250%;background-position:0 0,var(--px) var(--py)}
+.s-neon:hover .c-art img{animation:glitch 2.4s steps(1) infinite}
+@keyframes glitch{0%,92%,100%{transform:none;filter:saturate(1.3) contrast(1.1)}93%{transform:translate(-3px,1px);filter:saturate(2) hue-rotate(40deg)}95%{transform:translate(3px,-1px)}97%{transform:translate(-1px,0);filter:saturate(1.3) hue-rotate(-40deg)}}
+
+/* ═══ F · COSMOS — galaxie sous le perso, poussière d'étoiles ═ */
+.s-cosmos{--aura:#8a6bff77}
+.s-cosmos .c-in{background:radial-gradient(circle at 30% 20%,#3b1d6e,#0a0520 60%)}
+.s-cosmos .c-art{inset:.6rem .6rem 3.5rem;border-radius:50% 50% .6rem .6rem / 30% 30% .6rem .6rem;overflow:hidden;box-shadow:0 0 0 1px #c9b8ff66,0 0 1.5rem #7b5cff55}
+.s-cosmos .c-cadre{background:
+  radial-gradient(1px 1px at 10% 90%,#fff,transparent),radial-gradient(1px 1px at 80% 95%,#fff,transparent),radial-gradient(1.5px 1.5px at 50% 97%,#fff,transparent),
+  radial-gradient(1px 1px at 30% 93%,#fffa,transparent),radial-gradient(1px 1px at 92% 88%,#fffa,transparent)}
+.s-cosmos .nom{left:0;right:0;bottom:1.3rem;text-align:center;font:800 1.3rem Cinzel;letter-spacing:.12em;color:#f0ebff;text-shadow:0 0 1rem #9b7bff}
+.s-cosmos .serie{left:0;right:0;bottom:.7rem;text-align:center;font:600 .55rem Inter;letter-spacing:.3em;color:#b7a6ff;text-transform:uppercase}
+.s-cosmos .num{left:.9rem;top:.9rem;font:600 .55rem Inter;color:#ffffffaa;z-index:5}
+.s-cosmos .rar{right:.9rem;top:.75rem;font:900 .9rem Inter;color:#fff;text-shadow:0 0 .6rem #b49bff;z-index:5}
+.s-cosmos .c-foil{mix-blend-mode:color-dodge;background:
+  radial-gradient(circle at var(--mx) var(--my),#6b4bff66,transparent 50%),
+  repeating-radial-gradient(circle at 50% 120%,#ff6ad5 0 2%,#6a8bff 4%,#43ffd9 6%,#ff6ad5 8%);
+  background-blend-mode:screen;opacity:calc(var(--o) * .55)}
+.s-cosmos .c-foil::after{content:"";position:absolute;inset:0;mix-blend-mode:screen;background-image:
+  radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 70% 60%,#fff,transparent),radial-gradient(1px 1px at 40% 80%,#fff,transparent),radial-gradient(1px 1px at 90% 20%,#fff,transparent);
+  background-size:3rem 3rem;background-position:calc(var(--px) * -1) calc(var(--py) * -1);opacity:.9}
+
+/* ═══ G · SANG — noir, rouge, kanji massif, grain ════════════ */
+.s-sang{--aura:#ff2a2a66}
+.s-sang .c-in{background:#0a0606}
+.s-sang .c-art{inset:0}
+.s-sang .c-art img{filter:grayscale(.55) contrast(1.25) brightness(.9)}
+.s-sang .c-art::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,#0a0606 85%),linear-gradient(90deg,#b0101066,transparent 60%);mix-blend-mode:normal}
+.s-sang .kanji{position:absolute;z-index:2;right:-.6rem;top:.2rem;font:900 7rem/1 'Noto Serif JP';color:transparent;-webkit-text-stroke:1.5px #ff3b3b77;writing-mode:vertical-rl;opacity:.9}
+.s-sang .c-cadre{box-shadow:inset 0 0 0 1px #ff3b3b44;border-radius:.9rem;background:linear-gradient(90deg,#d01818 0 .3rem,transparent .3rem)}
+.s-sang .nom{left:1rem;bottom:1.6rem;font:400 2.4rem/.8 'Bebas Neue';color:#fff;letter-spacing:.02em}
+.s-sang .serie{left:1.05rem;bottom:.95rem;font:700 .56rem Inter;color:#ff5a5a;letter-spacing:.22em;text-transform:uppercase}
+.s-sang .num{right:1rem;bottom:.95rem;font:700 .56rem Inter;color:#ffffff66}
+.s-sang .rar{left:1rem;top:.9rem;font:900 .6rem Inter;color:#fff;letter-spacing:.3em;border-bottom:2px solid #d01818;padding-bottom:.15rem}
+.s-sang .c-foil{mix-blend-mode:color-dodge;background:linear-gradient(115deg,transparent 35%,#ff3b3b77 48%,#ffb3b3 50%,#ff3b3b77 52%,transparent 65%);background-size:250% 250%;background-position:var(--px) var(--py)}
+.s-sang .c-in::after{content:"";position:absolute;inset:0;z-index:7;pointer-events:none;opacity:.18;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ═══ H · WASHI — la DA du site : papier, encre, or, tranche ═ */
+.s-washi{--aura:#e9c87a55}
+.s-washi .c-in{background:#efe6d2;border-radius:.3rem;box-shadow:0 .35rem 0 #b9a77f,0 1.4rem 2.5rem -1rem #000c}
+.s-washi .c-in::before{content:"";position:absolute;inset:0;z-index:0;opacity:.5;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.04 .5' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .47 0 0 0 0 .33 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E")}
+.s-washi .c-art{inset:.9rem .9rem 4rem;border:2px solid #1c1712;box-shadow:.3rem .3rem 0 #1c1712}
+.s-washi .c-art img{filter:sepia(.15) contrast(1.05)}
+.s-washi .c-cadre::before{content:"";position:absolute;left:.9rem;right:.9rem;bottom:3.3rem;height:2px;background:linear-gradient(90deg,#b8862e,#f3d48a,#b8862e)}
+.s-washi .nom{left:.95rem;bottom:1.3rem;font:900 1.55rem 'Noto Serif JP';color:#1c1712}
+.s-washi .serie{left:1rem;bottom:.7rem;font:700 .56rem Inter;color:#7a6a4f;letter-spacing:.18em;text-transform:uppercase}
+.s-washi .num{right:1rem;bottom:.7rem;font:700 .56rem Inter;color:#7a6a4f}
+.s-washi .rar{right:.9rem;bottom:1.4rem;font:900 .95rem 'Noto Serif JP';color:#efe6d2;background:#a8231b;width:1.9rem;height:1.9rem;display:grid;place-items:center;border-radius:.2rem;transform:rotate(4deg)}
+.s-washi .c-foil{mix-blend-mode:multiply;background:linear-gradient(115deg,transparent 38%,#d9a94455 50%,transparent 62%);background-size:250% 250%;background-position:var(--px) var(--py)}
+.s-washi .c-glare{mix-blend-mode:soft-light}
+
+/* ─── Rareté : le liseré qui tourne (légendaire seulement) ─── */
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.c-liser{position:absolute;inset:0;z-index:9;pointer-events:none;border-radius:inherit;padding:3px;
+  background:conic-gradient(from var(--a),#ffd76a,#ff5ac8,#5ad7ff,#9dff7a,#ffd76a);animation:tour 3s linear infinite;
+  -webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.carte.leg{--aura:#ffd76a99}
+@keyframes tour{to{--a:360deg}}
+
+/* ─── Le dos ─────────────────────────────────────────────── */
+.c-dos{position:absolute;inset:0;z-index:20;display:none;transform:scaleX(-1);border-radius:.9rem;
+  background:radial-gradient(circle at 50% 50%,#2a1f10,#0b0906 70%);place-items:center;box-shadow:inset 0 0 0 .5rem #0b0906,inset 0 0 0 .6rem #c9a55a,inset 0 0 0 1.2rem #0b0906,inset 0 0 0 1.27rem #c9a55a55}
+.c-dos span{font:900 3.4rem 'Noto Serif JP';background:linear-gradient(180deg,#fff3c4,#c9a55a 50%,#7a5a1e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.c-dos small{position:absolute;bottom:1.4rem;font:600 .55rem Cinzel;letter-spacing:.4em;color:#c9a55a}
+.c-face{position:absolute;inset:0}
+.montre-dos .c-dos{display:grid}.montre-dos .c-face,.montre-dos .c-liser{visibility:hidden}
+

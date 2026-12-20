@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — le pavé « Créer salon »</title>
+<link rel="icon" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+/* Banc du 20 déc. 2026 : un nouveau style pour « Créer salon », dans l'esprit
+   des mots décalés de « Trouver parties » (retenu). Chaque piste est posée À
+   CÔTÉ du vrai Trouver, aux vraies mesures : les deux se lisent ensemble.
+   Le choix s'écrit dans l'adresse (#c=…&k=…). */
+:root {
+    --pv-encre: #111111; --pv-papier: #f2ece0; --pv-or: #ffc94a; --pv-rouge: #c8102e;
+    --pv-choc: 'Dela Gothic One', 'Arial Black', sans-serif; --pv-ui: 'Rajdhani', 'Arial Narrow', sans-serif;
+    --pv-courbe: cubic-bezier(.2, .9, .25, 1); --pv-ressort: cubic-bezier(.34, 1.56, .64, 1);
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--pv-papier); font-family: var(--pv-ui);
+    background: radial-gradient(circle at 20% 0%, #1d2a22, transparent 60%), radial-gradient(rgba(255,255,255,.05) 1px, transparent 1.3px) 0 0 / 9px 9px, #0d0d0f; }
+header { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center;
+    padding: .9rem 2rem; background: #0d0b09ee; border-bottom: 2px solid #2a251f; backdrop-filter: blur(6px); }
+header h1 { margin: 0; font: 400 1.2rem var(--pv-choc); }
+.grp { display: flex; align-items: center; gap: .35rem; }
+.grp > span { font: 700 .72rem var(--pv-ui); letter-spacing: .16em; text-transform: uppercase; color: #8d857a; margin-right: .3rem; }
+.grp button { padding: .35rem .6rem; border: 2px solid #3a342d; background: #17141a; color: #cfc6b6; cursor: pointer; font: 700 .78rem var(--pv-ui); letter-spacing: .08em; }
+.grp button.on { background: var(--pv-papier); color: var(--pv-encre); border-color: var(--pv-papier); }
+#copie { margin-left: auto; padding: .45rem .9rem; border: 2px solid var(--pv-or); background: none; color: var(--pv-or); cursor: pointer; font: 700 .8rem var(--pv-ui); letter-spacing: .1em; }
+main { padding: 1rem 2rem 5rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(640px, 1fr)); gap: 2.6rem 3rem; }
+.piste { display: grid; gap: .9rem; }
+.piste > b { font: 700 .88rem var(--pv-ui); letter-spacing: .12em; text-transform: uppercase; color: #cfc6b6; cursor: pointer; }
+.piste > b small { color: #8d857a; letter-spacing: .04em; text-transform: none; font-weight: 600; }
+.piste.choisie > b { color: var(--pv-or); }
+.piste.choisie > b::before { content: "▸ "; }
+/* La rangée : mêmes proportions que l'accueil (4/7 et 3/7 de 42 rem, rangée de 1,4fr). */
+.rangee { display: grid; grid-template-columns: 4fr 3fr; gap: 22px; height: 150px; width: 640px; padding: 6px 16px 16px 0; }
+
+/* ══ Le pavé (repris de home-accueil.css) ══ */
+.pv { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; color: var(--pv-encre); font: inherit; }
+.face { --c: var(--pv-encre);
+    --ep: 1px 1px 0 var(--c), 2px 2px 0 var(--c), 3px 3px 0 var(--c), 4px 4px 0 var(--c), 5px 5px 0 var(--c),
+          6px 6px 0 var(--c), 7px 7px 0 var(--c), 8px 8px 0 var(--c), 9px 9px 0 var(--c), 10px 10px 0 var(--pv-encre), 14px 16px 18px rgba(0, 0, 0, .45);
+    position: relative; display: flex; align-items: flex-end; gap: 12px; height: 100%; padding: 12px 18px 18px; overflow: hidden; isolation: isolate;
+    background: var(--pv-papier); border: 3px solid var(--pv-encre); box-shadow: var(--ep); transition: transform 90ms var(--pv-courbe), box-shadow 90ms var(--pv-courbe); }
+.face::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .55; background: radial-gradient(rgba(0, 0, 0, .16) 1.2px, transparent 1.4px) 0 0 / 7px 7px; }
+.face::before { content: ""; position: absolute; inset: -40%; z-index: -1; pointer-events: none; opacity: 0; transform: scale(.6);
+    background: repeating-conic-gradient(from 0deg at 82% 50%, rgba(0, 0, 0, .17) 0 2deg, transparent 2deg 9deg); transition: transform 140ms var(--pv-courbe), opacity 90ms; }
+:is(.pv:hover, .sv) .face { transform: translate(-3px, -3px); }
+:is(.pv:hover, .sv) .face::before { opacity: 1; transform: scale(1); }
+.pv:active .face { transform: translate(9px, 9px); transition-duration: 45ms; box-shadow: 1px 1px 0 var(--pv-encre), 2px 4px 6px rgba(0, 0, 0, .35); }
+.kj { flex: none; font: 400 26px/1 var(--pv-choc); transform: rotate(-8deg); transition: transform 120ms var(--pv-ressort); color: #8a6512; }
+:is(.pv:hover, .sv) .kj { transform: rotate(6deg) scale(1.25); }
+.sans-kj .kj { display: none; }
+.txt { min-width: 0; }
+.txt > b { display: block; font: 400 28px/1 var(--pv-choc); text-transform: uppercase; }
+.txt small { display: block; margin-top: 10px; font: 700 11px/1.2 var(--pv-ui); letter-spacing: .14em; text-transform: uppercase; opacity: .72; }
+.fl { margin-left: auto; font: 400 20px var(--pv-choc); transition: transform 100ms var(--pv-courbe); align-self: flex-end; }
+:is(.pv:hover, .sv) .fl { transform: translateX(6px); }
+.creer .face { --c: #8a6512; background: linear-gradient(160deg, #ffe08a, #f6bd36); }
+
+/* ── Trouver parties, tel qu'en jeu (allumé) ── */
+.trouver .face { --c: #000; background: #151311; color: var(--pv-papier); flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 6px; }
+.trouver .face::after { background: radial-gradient(rgba(255, 255, 255, .07) 1.2px, transparent 1.4px) 0 0 / 7px 7px; opacity: 1; }
+.trouver .face::before { background: repeating-conic-gradient(from 0deg at 82% 50%, rgba(255, 201, 74, .12) 0 2deg, transparent 2deg 9deg); }
+.trouver .fl { position: absolute; right: 18px; bottom: 18px; color: var(--pv-or); }
+.decale { display: grid; justify-items: start; font: 400 26px/.92 var(--pv-choc); text-transform: uppercase; }
+.decale span { display: block; transition: transform .28s var(--pv-ressort); }
+.decale span:first-child { color: var(--pv-papier); transform: skewX(-8deg); text-shadow: 3px 3px 0 #000; }
+.decale span:last-child { position: relative; margin: 1px 0 0 1.15em; color: transparent; -webkit-text-stroke: 1.4px var(--pv-or); transform: skewX(-8deg) rotate(-2deg); }
+.decale span:last-child::before { content: ""; position: absolute; z-index: -1; left: -1.15em; right: -.2em; bottom: .14em; height: .3em; background: color-mix(in srgb, var(--pv-or) 28%, transparent); transform: skewX(-20deg); }
+:is(.trouver:hover, .sv) .decale span:first-child { transform: skewX(-8deg) translateX(-4px); }
+:is(.trouver:hover, .sv) .decale span:last-child { transform: skewX(-8deg) rotate(-2deg) translateX(8px); color: var(--pv-or); }
+.txt small.compte { display: flex; opacity: 1; align-items: center; gap: 7px; margin-top: 10px; font: 700 11px var(--pv-ui); letter-spacing: .14em; text-transform: uppercase; color: #e9e2d4; }
+.compte i { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; }
+.compte b { font: 400 14px/1 var(--pv-choc); color: #4ade80; letter-spacing: 0; }
+
+/* ════════════ LES PISTES ════════════ */
+.m { display: block; transition: transform .28s var(--pv-ressort), color .2s, letter-spacing .28s var(--pv-courbe); }
+
+/* B — L'écho : le miroir de Trouver. « Créer » plein, « salon » glissé à droite en contour d'encre sur une barre. */
+.vB .mots { display: grid; justify-items: start; font: 400 28px/.92 var(--pv-choc); text-transform: uppercase; }
+.vB .m1 { transform: skewX(-8deg); text-shadow: 3px 3px 0 #fff6; }
+.vB .m2 { position: relative; margin: 1px 0 0 1.15em; color: transparent; -webkit-text-stroke: 1.5px var(--pv-encre); transform: skewX(-8deg) rotate(-2deg); }
+.vB .m2::before { content: ""; position: absolute; z-index: -1; left: -1.15em; right: -.2em; bottom: .14em; height: .32em; background: rgba(0,0,0,.16); transform: skewX(-20deg); }
+:is(.pv:hover, .sv).vB .m1 { transform: skewX(-8deg) translateX(-4px); }
+:is(.pv:hover, .sv).vB .m2 { transform: skewX(-8deg) rotate(-2deg) translateX(8px); color: var(--pv-encre); }
+
+/* C — L'étiquette : « Créer » en petite étiquette d'encre penchée, « SALON » énorme. */
+.vC .mots { display: grid; justify-items: start; text-transform: uppercase; }
+.vC .m1 { padding: 3px 8px 1px; margin-bottom: -2px; background: var(--pv-encre); color: #ffd76a; font: 700 13px var(--pv-ui); letter-spacing: .3em; transform: rotate(-4deg); transform-origin: left bottom; box-shadow: 3px 3px 0 #8a6512; }
+.vC .m2 { font: 400 42px/.9 var(--pv-choc); letter-spacing: -.01em; }
+:is(.pv:hover, .sv).vC .m1 { transform: rotate(-9deg) translateY(-3px); }
+:is(.pv:hover, .sv).vC .m2 { letter-spacing: .04em; }
+
+/* D — Le tampon : « SALON » plein, « CRÉER » frappé en rouge par-dessus son début, de travers. */
+.vD .mots { position: relative; display: block; padding-top: 24px; text-transform: uppercase; }
+.vD .m2 { font: 400 38px/.9 var(--pv-choc); }
+.vD .m1 { position: absolute; left: -4px; top: -2px; padding: 1px 7px 0; border: 3px solid var(--pv-rouge); color: var(--pv-rouge); background: #ffe08a;
+    font: 400 15px var(--pv-choc); letter-spacing: .1em; transform: rotate(-10deg); mix-blend-mode: multiply; }
+:is(.pv:hover, .sv).vD .m1 { transform: rotate(-4deg) scale(1.15); }
+
+/* E — La double frappe : un décalage d'impression, l'ombre en contour qui glisse au survol. */
+.vE .mots { position: relative; display: block; font: 400 27px/1 var(--pv-choc); text-transform: uppercase; white-space: nowrap; }
+.vE .mots::before { content: attr(data-t); position: absolute; left: 0; top: 0; z-index: -1; color: transparent; -webkit-text-stroke: 1.5px var(--pv-encre);
+    transform: translate(3px, 3px); transition: transform .3s var(--pv-ressort); }
+.vE .mots::after { content: attr(data-t); position: absolute; left: 0; top: 0; z-index: -1; color: var(--pv-rouge); opacity: .0;
+    transform: translate(-3px, -2px); transition: opacity .2s, transform .3s var(--pv-ressort); }
+.vE .m { display: inline; }
+:is(.pv:hover, .sv).vE .mots::before { transform: translate(6px, 5px); }
+:is(.pv:hover, .sv).vE .mots::after { opacity: .35; transform: translate(-3px, -2px); }
+
+/* F — Les ciseaux : les deux mots en biais, qui partent en sens contraires au survol ; un trait de coupe entre eux. */
+.vF .mots { display: grid; justify-items: start; font: 400 27px/.95 var(--pv-choc); text-transform: uppercase; }
+.vF .m1 { transform: skewX(-12deg); }
+.vF .m2 { margin-left: .5em; transform: skewX(-12deg); }
+.vF .coupe { display: block; height: 3px; width: 8.2em; margin: 3px 0 3px -.2em; background: var(--pv-encre); font-size: 27px; transform: rotate(-3deg) scaleX(.2); transform-origin: left; transition: transform .3s var(--pv-courbe); }
+:is(.pv:hover, .sv).vF .m1 { transform: skewX(-12deg) translateX(-8px); }
+:is(.pv:hover, .sv).vF .m2 { transform: skewX(-12deg) translateX(14px); }
+:is(.pv:hover, .sv).vF .coupe { transform: rotate(-3deg) scaleX(1); }
+
+/* G — Le ruban : une bande d'encre en travers, « CRÉER SALON » en or dedans. */
+.vG .face { align-items: center; }
+.vG .mots { position: relative; display: block; margin: 0 -40px 0 -26px; padding: 8px 40px 6px 26px; background: var(--pv-encre); color: #ffd76a;
+    font: 400 26px/1 var(--pv-choc); text-transform: uppercase; white-space: nowrap; transform: rotate(-4deg); box-shadow: 0 4px 0 #8a6512; transition: transform .28s var(--pv-ressort); }
+.vG .m { display: inline; }
+.vG .m2 { color: transparent; -webkit-text-stroke: 1.3px #ffd76a; }
+.vG .txt small { margin-top: 14px; padding-left: 4px; }
+:is(.pv:hover, .sv).vG .mots { transform: rotate(-1deg) translateX(6px); }
+:is(.pv:hover, .sv).vG .m2 { color: #ffd76a; }
+
+/* H — L'escalier : les lettres de « CRÉER » montent une à une, « SALON » en contour dessous, décalé. */
+.vH .mots { display: grid; justify-items: start; text-transform: uppercase; }
+.vH .m1 { display: flex; font: 400 26px/1 var(--pv-choc); }
+.vH .m1 i { font-style: normal; display: inline-block; transition: transform .3s var(--pv-ressort); }
+.vH .m1 i:nth-child(1) { transform: translateY(0); } .vH .m1 i:nth-child(2) { transform: translateY(-2px); }
+.vH .m1 i:nth-child(3) { transform: translateY(-4px); } .vH .m1 i:nth-child(4) { transform: translateY(-6px); } .vH .m1 i:nth-child(5) { transform: translateY(-8px); }
+.vH .m2 { margin-left: 1.6em; font: 400 26px/1 var(--pv-choc); color: transparent; -webkit-text-stroke: 1.5px var(--pv-encre); transform: skewX(-8deg); }
+:is(.pv:hover, .sv).vH .m1 i { transform: translateY(0) rotate(0); }
+:is(.pv:hover, .sv).vH .m1 i:nth-child(odd) { transform: translateY(-5px) rotate(-6deg); }
+:is(.pv:hover, .sv).vH .m2 { color: var(--pv-encre); transform: skewX(-8deg) translateX(6px); }
+
+/* I — Le plus : un énorme « + » d'encre à droite qui pivote, le libellé en deux mots décalés à gauche. */
+.vI .mots { display: grid; justify-items: start; font: 400 27px/.94 var(--pv-choc); text-transform: uppercase; }
+.vI .m2 { margin-left: .9em; }
+.vI .plus { position: absolute; right: 44px; top: 50%; width: 58px; height: 58px; margin-top: -36px; border: 3px solid var(--pv-encre); border-radius: 50%;
+    display: grid; place-items: center; background: #fff3; font: 400 40px/1 var(--pv-choc); transition: transform .35s var(--pv-ressort), background .2s; }
+.vI .plus::before { content: "+"; transform: translateY(-2px); }
+:is(.pv:hover, .sv).vI .plus { transform: rotate(90deg) scale(1.08); background: var(--pv-encre); color: #ffd76a; }
+:is(.pv:hover, .sv).vI .m2 { transform: translateX(6px); }
+</style>
+</head>
+<body>
+<header>
+    <h1>« Créer salon »</h1>
+    <div class="grp" id="g-k"><span>Kanji 創</span><button data-k="1">Avec</button><button data-k="0">Sans</button></div>
+    <div class="grp" id="g-s"><span>Survol</span><button data-s="0">Au passage</button><button data-s="1">Forcé</button></div>
+    <button id="copie">Copier le choix</button>
+</header>
+<main id="pistes"></main>
+<script>
+const PISTES = {
+    A: ['Actuel', 'pour mémoire'],
+    B: ['L’écho', 'le miroir de Trouver : contour d’encre sur une barre'],
+    C: ['L’étiquette', '« créer » en petite étiquette, « salon » énorme'],
+    D: ['Le tampon', '« créer » frappé en rouge sur « salon »'],
+    E: ['La double frappe', 'un décalage d’impression qui s’écarte au survol'],
+    F: ['Les ciseaux', 'les mots partent en sens contraires, un trait de coupe'],
+    G: ['Le ruban', 'une bande d’encre en travers, or dedans'],
+    H: ['L’escalier', 'les lettres montent, « salon » en contour'],
+    I: ['Le plus', 'deux mots décalés et un « + » qui pivote'],
+};
+const etat = { c: 'B', k: 0, s: 0 };
+(function lire() { const h = new URLSearchParams(location.hash.slice(1)); if (h.has('c')) etat.c = h.get('c'); if (h.has('k')) etat.k = +h.get('k'); if (h.has('s')) etat.s = +h.get('s'); })();
+
+function mots(v) {
+    switch (v) {
+        case 'A': return '<b>Créer salon</b>';
+        case 'E': return '<b class="mots" data-t="Créer salon"><span class="m">Créer salon</span></b>';
+        case 'F': return '<b class="mots"><span class="m m1">Créer</span><span class="coupe"></span><span class="m m2">salon</span></b>';
+        case 'G': return '<b class="mots"><span class="m m1">Créer </span><span class="m m2">salon</span></b>';
+        case 'H': return '<b class="mots"><span class="m m1">' + [...'Créer'].map((l) => '<i>' + l + '</i>').join('') + '</span><span class="m m2">salon</span></b>';
+        case 'D': return '<b class="mots"><span class="m m2">Salon</span><span class="m m1">Créer</span></b>';
+        default: return '<b class="mots"><span class="m m1">Créer</span><span class="m m2">salon</span></b>';
+    }
+}
+function creer(v) {
+    return `<button class="pv creer v${v} ${etat.s ? 'sv' : ''} ${etat.k ? '' : 'sans-kj'}"><span class="face">
+        <span class="kj">創</span>
+        ${v === 'I' ? '<span class="plus"></span>' : ''}
+        <span class="txt">${mots(v)}<small>Choisis ton mode</small></span>
+        <span class="fl">▸</span></span></button>`;
+}
+const TROUVER = () => `<button class="pv trouver ${etat.s ? 'sv' : ''}"><span class="face">
+    <span class="txt"><b class="decale"><span>Trouver</span><span>parties</span></b><small class="compte"><i></i><b>6</b>salons ouverts</small></span>
+    <span class="fl">▸</span></span></button>`;
+function rendre() {
+    document.getElementById('pistes').innerHTML = Object.entries(PISTES).map(([v, [n, d]]) =>
+        `<div class="piste ${v === etat.c ? 'choisie' : ''}"><b data-c="${v}">${v} · ${n} <small>— ${d}</small></b>
+         <div class="rangee">${creer(v)}${TROUVER()}</div></div>`).join('');
+    document.querySelectorAll('#g-k button').forEach((b) => b.classList.toggle('on', +b.dataset.k === etat.k));
+    document.querySelectorAll('#g-s button').forEach((b) => b.classList.toggle('on', +b.dataset.s === etat.s));
+}
+function maj() { history.replaceState(null, '', '#c=' + etat.c + '&k=' + etat.k + '&s=' + etat.s); rendre(); }
+document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-c]'); if (t) { etat.c = t.dataset.c; maj(); return; }
+    const pc = e.target.closest('.piste .creer'); if (pc) { etat.c = pc.closest('.piste').querySelector('[data-c]').dataset.c; maj(); return; }
+    const k = e.target.closest('#g-k button'); if (k) { etat.k = +k.dataset.k; maj(); }
+    const s = e.target.closest('#g-s button'); if (s) { etat.s = +s.dataset.s; maj(); }
+});
+document.getElementById('copie').onclick = () => {
+    navigator.clipboard.writeText(`Créer salon : piste ${etat.c} (${PISTES[etat.c][0]}), ${etat.k ? 'avec' : 'sans'} kanji`).then(() => {
+        const b = document.getElementById('copie'); b.textContent = 'Copié ✓'; setTimeout(() => b.textContent = 'Copier le choix', 1200);
+    });
+};
+rendre();
+</script>
+</body>
+</html>
