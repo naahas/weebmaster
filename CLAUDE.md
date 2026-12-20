@@ -55,7 +55,7 @@ en-tête `X-Host-Token`. Le jeton désigne aussi **le salon** : le middleware po
   fois) et les mots suivis d une parenthèse DANS UNE CHAÎNE (« portrait(s) pour… »).
   Puis,
   serveur lancé à côté :
-  `npm run smoke` (cycle de jeu complet), `npm run test:host` (contrôles de l'hôte, camps,
+  `npm run smoke` (cycle de jeu complet, et l arrivant en pleine partie qui entre en tribune), `npm run test:host` (contrôles de l'hôte, camps,
   rafraîchissement), `npm run test:tie` (départage solo et en camps, ~1 min), `npm run test:hote`
   (les routes /admin sont-elles fermées aux visiteurs), `npm run test:rooms` (deux salons
   simultanés, plafond), `npm run test:mixte` (quiz et BombAnime en parallèle),
@@ -375,6 +375,9 @@ article (`BULLES` dans `cosmetiques.js`, rayon « Bulles » à côté des Bombes
 « Papier », gratuite et par défaut). ⚠️ **VISIBLES PAR TOUS, contrairement à la bombe** (que chacun
 voit à sa peau) : la bulle de chaque joueur se dessine chez tout le salon, via `cosmetiques-salon`
 (`equipePublic` porte `bulle`). Retenues au banc `/prototypes/bomb-bulles`.
+· 🤖 **Le bot (Master) en porte une au hasard** parmi les payantes (`habillerBot`, server.js — Adem, 20 déc. 2026 :
+  la vitrine). Tirée à sa création puis à chaque manche, comme son portrait, et rangée dans `cosmetiquesJoueurs`
+  comme celle d'un joueur — la diffusion n'en sait rien. Retirée de la table quand on retire le bot.
 · Styles dans `cosmetiques.css` sous `.bu.bu-<id>` : la base vaut pour les deux états,
   `:not(.frappe)` est la bulle validée. Les lettres sont des `.bl` groupées par mot (`.bw`, sans
   quoi des inline-block casseraient un nom au milieu), dans `.bu-t` — ⚠️ pas `.bt`, déjà pris par
@@ -549,7 +552,8 @@ Porté du banc `/prototypes/salons-publics` (piste M, cartes « Carte »). Le co
 · **Deux sceaux** (cadenas Privé, globe Public, `.pv-sceau`) choisissent la porte. Ils débordaient du pavé
   Créer de l'accueil ; depuis le 20 déc. 2026 ils vivent **sur l'écran des modes seulement**, au-dessus de
   « Créer un salon » (`.sm-porte`), et le pavé Créer est redevenu « Choisis ton mode ». La porte vit dans
-  `porteSalon` (`localStorage` `sm-porte`) et part dans `toggle-game` (`public`). ⚠️ **Public par défaut** côté
+  `porteSalon` et part dans `toggle-game` (`public`). ⚠️ **Elle n'est PLUS retenue** (Adem, 20 déc. 2026) : elle
+  repart en Public à chaque arrivée sur les modes et à chaque sortie de salon — un « Privé » vaut pour une partie. ⚠️ **Public par défaut** côté
   client (seul `'prive'` est lu) ; le serveur garde `public: false` dans `etatNeuf` pour qui ne l'envoie pas.
   Les sceaux n'ont **ni texte à côté ni rotation** (seule l'échelle dit lequel est pris), et vivent DANS
   `.sm-panneau` (keyé sur le mode) : ils rejouent `sm-monte` avec le reste à chaque changement de mode.
@@ -602,6 +606,87 @@ Porté du banc `/prototypes/salons-publics` (piste M, cartes « Carte »). Le co
   ⚠️ La carte est une **`div role="button"`**, plus un `<button>` : un `<input>` dans un bouton n'est pas du HTML.
   Sceau de porte `.pp-porte` (voir plus haut). La page s'appelle « Salons ouverts ».
 · Le bouton ↻ d'actualisation a été **retiré** avec la poussée.
+· 👁 **LA TRIBUNE — regarder une partie en cours** (20 déc. 2026). Dans `MODES_SPECTATEUR` (BombAnime,
+  Classique, Clash, Dive, Rush et Codanime — tous les modes ouverts depuis le 20 déc. 2026), un
+  salon en partie reste listé (un point vert qui pulse à côté de l'hôte, `.pp-live`, et le bouton « Regarder ») et `join-lobby` y fait entrer en spectateur.
+  ⚠️⚠️ **Le spectateur vit dans `gameState.spectateurs` (socketId → playerId, pseudo), JAMAIS dans `players`** :
+  compteurs, révélation anticipée, cercle, XP, podium ne le voient nulle part, sans un filtre à écrire. Sa socket
+  rejoint la room (il entend tout) et chaque geste de jeu le refuse déjà (`players.get(socket.id)` vide).
+  · Client : `spectateur` vrai, `hasJoined` FAUX, zéro vie (donc ni saisie BombAnime ni réponse au quiz —
+    `estSpectateur` et le champ `tribune` d'`etatQuiz`, qui retire les cœurs). Entrée par `entrerSpectateur`
+    (lit `/game/state` comme un rafraîchissement ; BombAnime redemande `bombanime-get-state`).
+  · **Rafraîchi en tribune, on y revient DIRECTEMENT**, sans l'accueil ni la coupe : `sm-tribune` (sessionStorage)
+    est relu dans `created`, `restoreGameState` remonte la partie, et la connexion redemande la place
+    (`_repriseTribune`). Partie finie entre-temps : on retombe sur le lien /XXXX, donc on entre comme joueur.
+  · Au quiz, sans la ligne « Tu es Xe », le panneau Placement se CENTRE sur la question (`.cote-lat.tribune`).
+  · Il voit le podium, puis à `retour-au-salon` (« Rejouer ») `devenirJoueur` le fait entrer comme joueur. Un refus
+    à ce moment (compte requis…) le renvoie à l'accueil (`_conversion`).
+  · 🎟️ **SALON PLEIN = TRIBUNE D'ATTENTE, jamais un refus** (modes de `MODES_SPECTATEUR`, donc BombAnime en pratique —
+    20 déc. 2026). À l'arrivée comme à « Rejouer », `join-lobby` le met spectateur avec `attente: true` et répond
+    `spectateur-ok` + `plein`. Côté client `enAttentePlace` : la carte du salon titrée « Salon plein » + « Tu es
+    spectateur », `hasJoined` FAUX. Un salon plein regardable **reste listé** sur la page des salons.
+    ⚠️ La promotion est un **balayage** (`promouvoirSpectateurs`, 800 ms) et non un appel à chaque départ : une place se
+    libère par six chemins. Le premier arrivé est prévenu (`place-libre`) et sa place lui est **RÉSERVÉE 8 s**
+    (`g.reserves`, comptée par la porte de `join-lobby` pour tous les autres) — sans elle, un inconnu arrivé par la
+    liste la prenait pendant l'aller-retour. `enAttentePlace` ne tombe qu'à un `lobby-update` qui le compte : si la
+    place est reprise quand même, il retombe en attente sans que la carte clignote « rejoint ». Au lancement
+    (`start-game`), l'attente devient une tribune ordinaire et le client bascule sur la partie (`entrerSpectateur`).
+    `test:plafond` le tient (le 16e attend au lieu d'être refusé).
+    ⚠️ **`joinRoom` attend la RÉPONSE du serveur, plus seulement 450 ms** : un oui (`lobby-update` qui nous compte,
+    `_joueurOk`), une tribune (`spectateur-ok`) ou un refus — 6 s au plus. Avec un compte connecté, `join-lobby`
+    attend la vérification du compte AVANT de trancher : « plein » arrivait après la fenêtre, on se croyait joueur,
+    et la réponse tardive relançait les entrées en boucle (puis renvoi à l'accueil au lancement).
+    Rafraîchi en attente, on revient sur la carte (`entrerAttentePlace` dans `restoreGameState`), plus par l'accueil.
+    Et un filet (`veillerTribuneBomb`) redemande l'état de BombAnime tant que le cercle du spectateur est vide.
+  · Le spectateur lit « 👁 N | Spectateur · tu joueras à la prochaine » sur une ÉTIQUETTE NOIRE EN BAS, compteur dedans : au quiz c'est la
+    `.pastille` (qui dit « Tu es spectateur » à l'éliminé), posée en absolu sous la carte pour ne pas la remonter ;
+    en BombAnime `.v2-tribune-bas`, à la place de la saisie.
+  · 🔑 **Le code du salon n'est PLUS affiché en jeu** (retiré le 20 déc. 2026, après un jour) : il voyage dans le lien.
+    Le CSS de `.sm-code` et `.bp-code` reste, sans porteur.
+  · Les joueurs ont le compteur `.v2-regard` en haut au centre, étiquette noire œil + nombre (sur téléphone : à hauteur de l'icône de thème au quiz,
+    dans la barre du haut en BombAnime),
+    **absent à zéro** (fondu à l'apparition et au départ). Le nombre change en **roulette** (piste A du banc
+    `/prototypes/spect-compteur`) : les afficheurs `.sm-chif` n'ont AUCUN enfant dans le gabarit, app.js les remplit
+    (`remplirCompteurs`, depuis `updated()` et après chaque `QuizEcran.maj`) et les fait rouler (`roulerCompteurs`).
+    Événement `spectateurs`, champ `spectateurs` de `lobby-update` et `/game/state`.
+  · 📱 **BombAnime sur téléphone : alphabet et défis dans UNE modale** (« Lettres & défis » : les cases du perso caché, puis la grille des lettres, puis les défis — sans liseré de couleur),
+    ouverte par un seul bouton de la barre — c'est ce qui libère le centre du haut pour le compteur. Les boutons image et
+    thème (`.bp-theme`) sont calés sur UN bouton de barre ; en remettre un second les ferait chevaucher le compteur.
+    Au quiz, l'onglet « Q N » est à gauche des badges sur téléphone aussi, et les défis s'y lisent en lignes.
+  · ⚠️ **`oublierTribune()` à chaque sortie et à chaque entrée comme joueur** (fermeture du salon, entrée « 参 Salon »,
+    `leaveRoom`, `quitterSalonLocalement`). Le drapeau survivait à la fermeture : rejoindre ensuite un salon EN ATTENTE
+    faisait un joueur côté serveur et un spectateur côté client — pas de saisie, l'étiquette « tu joueras à la prochaine »,
+    et la bombe qui virait au rouge sur SON tour faute de pouvoir répondre. Signalé par Adem, reproduit, corrigé le 20 déc.
+  · Plafond `SPECTATEURS_MAX` (50). Un salon en partie n'est pas écarté quand il est plein (on peut regarder).
+  · 🎯 **Rush, Clash, Dive : la tribune SUIT UN JOUEUR** (Adem, 20 déc. 2026), l'hôte par défaut. Chacun y joue sa
+    propre partie, il faut donc choisir laquelle montrer. `suiviDe(g, s)` (server.js) : `s.suit` s'il est encore là,
+    sinon l'hôte, sinon le premier humain. `rushVersJoueur` — le relais par joueur des trois modes — **recopie** à
+    chaque spectateur qui suit ce joueur ; les `*-get-state` passent par `joueurVu` (son joueur, ou celui qu'il suit).
+    ⚠️ `joueurVu` ne sert qu'aux LECTURES : les gestes de jeu gardent `players.get(socket.id)`, donc le refusent.
+    · Au Rush, **cliquer une ligne du classement** change de joueur (`suivre-joueur`, qui renvoie aussitôt sa reprise) ;
+      la ligne suivie prend le liseré « moi », et la liste monte à huit. Le choix est retenu (`sm-suivi`, sessionStorage)
+      et **relu une seule fois, au chargement** (`_suiviAvant`) : la reprise passe deux fois par `entrerSpectateur`, et
+      la réponse du premier passage (l'hôte) écrasait la mémoire avant que le second la lise.
+    · Le serveur dit qui l'on suit (`suivi` { playerId, username }, `annoncerSuivi`) ; l'étiquette lit « Tu suis X »
+      (`tribuneTexte`). ⚠️ **Sauf en Survie de Clash** : le duel y est commun, on ne suit personne — texte général,
+      et la série et les cœurs (ceux de l'hôte) sont retirés du bandeau.
+    · 🌊 Dive : « moi » dans le monde est le joueur suivi (`moiDive`) — sans ça le spectateur avait son propre bateau
+      au centre et l'hôte paraissait deux fois.
+    · L'étiquette prend la **place du champ** au Rush et à Dive (`.v2-tribune-bas.ici`, dans le flux — elle ne peut
+      rien recouvrir) ; à Clash elle est fixe en bas, **au coin bas-droit au bureau** (horde et votants au centre).
+    · Les huit méthodes de jeu (`clashChoisir`, `envoyerDive`, `passerRush`…) sortent d'emblée pour un spectateur.
+  · 🕵️ **Codanime** : la tribune reçoit la **grille de l'espion** — son playerId est mis dans `etat.spectateurs`
+    pour la partie (`diffuserEtat` lui envoie la vue), et noté dans `codanime.tribune` pour qu'à « Rejouer » il entre
+    comme joueur et non avec un badge. ⚠️ **Salon Codanime plein : il ENTRE avec le badge spectateur**, visible dans le
+    lobby de l'hôte (qui peut lui rendre une place) — chaque badge relevant le plafond, c'est borné à `SPECTATEURS_MAX`.
+  · 👁 Le compteur des joueurs (`.v2-regard`) quitte le haut-centre là où il est pris : à gauche du bouton de thème au
+    Rush (sous le cadran sur téléphone), coin haut-droit à Clash, Dive et Codanime (bureau ; Codanime reste centré sur
+    téléphone). Règles en fin de section tribune de `home.css`.
+  · `npm run smoke` le tient (l'arrivant entre en tribune, n'est pas joueur). ⚠️ En passant :
+    `bombanime-typing` partait par `socket.broadcast.emit`, c'est-à-dire à TOUT le site ; il vise la room.
+· 🤖 **Le bot de BombAnime compte pour un sur la carte** (Adem, 20 déc. 2026) : il occupe une vraie place
+  à la porte de `join-lobby`, qui compte `players` en entier. Et la liste retire un salon dès que cette porte
+  le dirait plein (`players` + `pendingJoins` ≥ plafond) — sans quoi la carte promettait une place inexistante.
 · 🧪 **Alt + Maj + S** ajoute (ou retire) 21 salons FACTICES, pour juger la page pleine : purement visuel, chez soi
   seul (`basculerSalonsFactices`, recollés à chaque poussée par `recevoirSalons`). Les rejoindre répond « code invalide ».
   ⚠️ Le pavé éteint n'est donc **plus `disabled`** — un bouton désactivé avale les clics de ses enfants :

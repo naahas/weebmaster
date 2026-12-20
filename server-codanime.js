@@ -1101,6 +1101,14 @@ function creerModule(deps) {
             const socket = io.sockets.sockets.get(sid);
             if (socket) socket.emit('codanime-etat', etatPourLeClient(gameState, p.playerId));
         }
+        // 👁 La tribune (arrivés en pleine partie) : ils sont dans `etat.spectateurs`
+        // (voir `join-lobby`), donc ils reçoivent la vue de l'espion, sans geste.
+        if (gameState.spectateurs) {
+            for (const [sid, s] of gameState.spectateurs) {
+                const socket = io.sockets.sockets.get(sid);
+                if (socket) socket.emit('codanime-etat', etatPourLeClient(gameState, s.playerId));
+            }
+        }
     }
 
     // ── Le déroulé ─────────────────────────────────────────────────

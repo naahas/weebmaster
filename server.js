@@ -800,6 +800,21 @@ function avatarDeBot() {
     return AVATARS_BOT[Math.floor(Math.random() * AVATARS_BOT.length)];
 }
 
+// 🫧 Le partenaire porte une bulle de la BOUTIQUE, tirée au sort (Adem,
+// 20 déc. 2026) : c'est la vitrine — on voit en jeu ce qu'on pourrait acheter.
+// Jamais « Papier », la gratuite : elle ne montrerait rien. Retirée tous les
+// départs de manche, comme le portrait. Posée dans `cosmetiquesJoueurs` comme
+// celle d'un joueur : `cosmetiquesDuSalon` et la diffusion la portent sans rien
+// savoir du bot.
+function habillerBot(playerId) {
+    const COS = require('./src/script/cosmetiques.js');
+    const payantes = (COS.BULLES || []).filter((b) => !b.gratuit);
+    if (!payantes.length) return;
+    const b = payantes[Math.floor(Math.random() * payantes.length)];
+    cosmetiquesJoueurs.set(playerId, { bulle: b.id });
+    diffuserCosmetiques(playerId);
+}
+
 // La liste que le client peint. Elle sort d'ici et de nulle part ailleurs :
 // c'est ce qui supprime le risque d'une liste cliente désynchronisée, où un
 // avatar visible dans le tiroir était refusé une fois en partie.
@@ -2179,16 +2194,145 @@ function tagsSalon(g) {
     }
     return t.filter(Boolean).map(String);
 }
+// 👁 LES SPECTATEURS (20 déc. 2026). Les modes où l'on peut entrer pendant une
+// partie pour la regarder, et le plafond de la tribune. Ils ne sont JAMAIS dans
+// `players` : voir `join-lobby`.
+const MODES_SPECTATEUR = new Set(['bombanime', 'classic', 'rivalry', 'clash', 'dive', 'rush', 'codanime']);
+// 👁 LE JOUEUR SUIVI. Dans les modes où chacun avance à son rythme (Rush, Dive,
+// Clash Marathon), il n'y a pas UNE partie à regarder : le spectateur suit
+// l'HÔTE (Adem, 20 déc. 2026), et au Rush il change en cliquant le classement
+// (`suivre-joueur`). Plutôt que « le meilleur » : il change toutes les secondes.
+// Si celui qu'on suit n'est plus là, on retombe sur l'hôte, puis sur le premier.
+function suiviDe(g, s) {
+    const present = (pid) => {
+        if (!pid) return false;
+        for (const p of g.players.values()) if (p.playerId === pid && !p.estBot) return true;
+        return false;
+    };
+    if (s && present(s.suit)) return s.suit;
+    if (present(g.hostPlayerId)) return g.hostPlayerId;
+    for (const p of g.players.values()) if (!p.estBot) return p.playerId;
+    return null;
+}
+// Le joueur dont une socket lit l'état : elle-même si elle joue, sinon celui
+// que suit le spectateur. ⚠️ POUR LES LECTURES SEULEMENT (`*-get-state`) —
+// jamais dans un gestionnaire qui agit, sinon la tribune jouerait à sa place.
+// 👁 Dit au spectateur QUI il suit (étiquette du bas, ligne du classement).
+function annoncerSuivi(g, socket, pid) {
+    if (!pid || !g.spectateurs || !g.spectateurs.has(socket.id)) return;
+    let nom = '';
+    for (const p of g.players.values()) if (p.playerId === pid) { nom = p.username; break; }
+    socket.emit('suivi', { playerId: pid, username: nom });
+}
+function joueurVu(g, socket) {
+    const j = g.players.get(socket.id);
+    if (j) return j;
+    const s = g.spectateurs && g.spectateurs.get(socket.id);
+    if (!s) return null;
+    const pid = suiviDe(g, s);
+    return pid ? { playerId: pid, spectateur: true } : null;
+}
+const SPECTATEURS_MAX = 50;
+function nbSpectateurs(g) { return g && g.spectateurs ? g.spectateurs.size : 0; }
+function diffuserSpectateurs(g) { diffuser(g, 'spectateurs', { n: nbSpectateurs(g) }); }
+function retirerSpectateur(g, socketId) {
+    if (g && g.spectateurs && g.spectateurs.delete(socketId)) diffuserSpectateurs(g);
+}
+// 👁 Place en tribune. `attente` : il est arrivé (ou revenu à « Rejouer ») dans un
+// salon PLEIN qui n'a pas commencé — il regarde le salon et entre dès qu'une
+// place se libère (`promouvoirSpectateurs`). Sans `attente`, il regarde une
+// partie en cours et entrera à « Rejouer ». Rend faux si la tribune est pleine.
+function ajouterSpectateur(g, socket, data, attente) {
+    if (!g.spectateurs) g.spectateurs = new Map();
+    for (const [sid, s] of g.spectateurs) {
+        if (s.playerId === data.playerId) g.spectateurs.delete(sid);
+    }
+    if (g.spectateurs.size >= SPECTATEURS_MAX) {
+        socket.emit('error', { message: 'Trop de spectateurs pour cette partie' });
+        return false;
+    }
+    g.spectateurs.set(socket.id, { playerId: String(data.playerId || ''), username: String(data.username || '').slice(0, 30), attente: !!attente, suit: null });
+    // 🕵️ Codanime : la tribune lit la grille de l'ESPION, comme le badge. Le
+    // moteur le décide sur `etat.spectateurs` ; on l'y inscrit pour la partie,
+    // et `synchroniser` l'en retire au retour au salon (il n'est pas joueur).
+    if (!attente && g.lobbyMode === 'codanime' && g.codanime && g.codanime.active) {
+        g.codanime.spectateurs = g.codanime.spectateurs || [];
+        if (!g.codanime.spectateurs.includes(String(data.playerId))) g.codanime.spectateurs.push(String(data.playerId));
+        // Noté à part : à « Rejouer », il entre comme JOUEUR, pas avec un badge.
+        g.codanime.tribune = g.codanime.tribune || new Set();
+        g.codanime.tribune.add(String(data.playerId));
+    }
+    socket.join(g.roomCode);
+    socket.data.roomCode = g.roomCode;
+    socket.emit('spectateur-ok', { code: g.roomCode, lobbyMode: g.lobbyMode, plein: !!attente });
+    diffuserSpectateurs(g);
+    return true;
+}
+// 🎟️ LES PLACES PROMISES. Quand une place se libère, le premier spectateur en
+// attente est prévenu (`place-libre`) et son client renvoie `join-lobby` —
+// un aller-retour pendant lequel un inconnu arrivé par la liste des salons
+// prendrait la place. Elle lui est donc RÉSERVÉE huit secondes : la porte de
+// `join-lobby` la compte comme occupée pour tous les autres.
+const RESERVE_PLACE_MS = 8000;
+function reservesDesAutres(g, playerId) {
+    if (!g.reserves || !g.reserves.size) return 0;
+    const now = Date.now();
+    let n = 0;
+    for (const [pid, fin] of g.reserves) {
+        if (fin <= now) g.reserves.delete(pid);
+        else if (pid !== playerId) n++;
+    }
+    return n;
+}
+// Balayé toutes les 800 ms plutôt que branché sur chaque départ : une place se
+// libère par six chemins (quitter, exclusion, sursis expiré, bot retiré…), et
+// un oubli en laisserait un attendre pour rien. Le balayage ne coûte rien —
+// il saute tout salon sans spectateur en attente.
+function promouvoirSpectateurs() {
+    for (const g of rooms.values()) {
+        if (!g.isActive || g.inProgress || !g.spectateurs || !g.spectateurs.size) continue;
+        let attendent = false;
+        for (const s of g.spectateurs.values()) if (s.attente) { attendent = true; break; }
+        if (!attendent) continue;
+        const max = plafondDuSalon(g);
+        let libres = max - g.players.size - (g.pendingJoins ? g.pendingJoins.size : 0) - reservesDesAutres(g, null);
+        for (const [sid, s] of g.spectateurs) {
+            if (libres <= 0) break;
+            if (!s.attente || (g.reserves && g.reserves.has(s.playerId))) continue;
+            const so = io && io.sockets.sockets.get(sid);
+            if (!so) { g.spectateurs.delete(sid); diffuserSpectateurs(g); continue; }
+            if (!g.reserves) g.reserves = new Map();
+            g.reserves.set(s.playerId, Date.now() + RESERVE_PLACE_MS);
+            so.emit('place-libre', { code: g.roomCode });
+            libres--;
+        }
+    }
+}
+setInterval(promouvoirSpectateurs, 800);
 function listeSalonsOuverts() {
     const liste = [];
     for (const g of rooms.values()) {
-        if (!g.isActive || g.inProgress) continue;
+        if (!g.isActive) continue;
+        // 👁 Une partie en cours reste listée là où l'on peut la regarder.
+        const enCours = !!g.inProgress;
+        if (enCours && !MODES_SPECTATEUR.has(g.lobbyMode)) continue;
         const gens = humainsDuSalon(g).filter(p => !p.pendingRemoval && !p.parti);
         const h = g.hostPlayerId ? gens.find(p => p.playerId === g.hostPlayerId) : null;
         if (!h || h.disconnectedAt) continue;
         const max = plafondDuSalon(g);
-        const n = new Set(gens.map(p => p.playerId)).size;
-        if (n >= max) continue;
+        // 🤖 Le bot de BombAnime COMPTE pour un (Adem, 20 déc. 2026) : il occupe
+        // une vraie place à la porte de `join-lobby`, qui compte `players` en
+        // entier. Sans lui la carte annonçait « 14 /15 » d'un salon que la
+        // porte disait déjà plein.
+        const bots = [...g.players.values()].filter(p => p.estBot).length;
+        const n = new Set(gens.map(p => p.playerId)).size + bots;
+        // 👁 Plein mais regardable (BombAnime) : il RESTE listé (Adem, 20 déc.
+        // 2026) — l'arrivant entre en tribune et prend la première place libre.
+        const regardable = MODES_SPECTATEUR.has(g.lobbyMode);
+        if (!enCours && !regardable && n >= max) continue;
+        // Et l'on retire le salon dès que la porte le refuserait, en comptant
+        // comme elle (entrées pas encore nettoyées et arrivées en vol comprises).
+        if (!enCours && !regardable && g.players.size + (g.pendingJoins ? g.pendingJoins.size : 0) >= max) continue;
         // ⚠️ Un salon PRIVÉ est listé aussi (demandé le 20 déc. 2026 : « un
         // salon ouvert est un salon ouvert »), mais SANS SON CODE — il part
         // sous un identifiant opaque, tiré une fois par salon, et le joueur
@@ -2206,9 +2350,12 @@ function listeSalonsOuverts() {
             n,
             max: Number.isFinite(max) ? max : null,
             invites: porteOuverteAuxInvites(g),
+            enCours,
+            regardent: nbSpectateurs(g),
         });
     }
-    liste.sort((a, b) => b.n - a.n);
+    // Les salons qui attendent d'abord : c'est là qu'on joue tout de suite.
+    liste.sort((a, b) => (a.enCours - b.enCours) || (b.n - a.n));
     return liste.slice(0, 60);
 }
 app.get('/api/salons-publics', (req, res) => {
@@ -2434,6 +2581,7 @@ app.get('/game/state', (req, res) => {
         inProgress: gameState.inProgress,
         currentQuestionIndex: gameState.currentQuestionIndex,
         playerCount: gameState.players.size,
+        spectateurs: nbSpectateurs(gameState),
         // La question sans sa reponse. « gameState.currentQuestion » garde
         // « correctAnswer » pour la validation ; cette route est publique — il
         // suffisait du code du salon, lisible a l ecran pendant un direct, pour
@@ -2889,6 +3037,7 @@ function etatNeuf() {
     // partie précise : à plusieurs rooms, elles se seraient marché dessus.
     winnerScreenData: null,     // l'écran de victoire à rejouer pour qui arrive après
     lastGlobalWinner: null,     // le vainqueur de la partie précédente, pour son liseré
+    spectateurs: new Map(),     // 👁 socketId → { playerId, username } : ils regardent une partie en cours
     pendingJoins: new Set(),    // jointures en cours, contre les doubles arrivées
     lastStatsUpdate: 0,         // limitation du débit des stats en direct
     pendingStatsUpdate: false,
@@ -3517,6 +3666,7 @@ function broadcastLobbyUpdate(gameState) {
     
     diffuser(gameState, 'lobby-update', {
         playerCount: gameState.players.size,
+        spectateurs: nbSpectateurs(gameState),
         lives: gameState.lives,
         questionTime: gameState.questionTime,
         // Mode Rivalité
@@ -3942,6 +4092,10 @@ app.get('/prototypes/salons-publics', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-salons-publics.html');
 });
 // Banc du compteur « x salons ouverts » et du bouton d'actualisation (20 déc. 2026).
+// Banc du compteur de spectateurs : l étiquette noire et son animation d incrément (20 déc. 2026).
+app.get('/prototypes/spect-compteur', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-spect-compteur.html');
+});
 app.get('/prototypes/salons-compteur', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-salons-compteur.html');
 });
@@ -7914,6 +8068,9 @@ app.post('/admin/start-game', async (req, res) => {
     if (gameState.inProgress) {
         return res.status(400).json({ error: 'Partie déjà en cours' });
     }
+    // 👁 Ceux qui attendaient une place regardent la partie, et entreront à « Rejouer ».
+    if (gameState.spectateurs) for (const s of gameState.spectateurs.values()) s.attente = false;
+    if (gameState.reserves) gameState.reserves.clear();
 
     const totalPlayers = gameState.players.size;
     if (totalPlayers === 0) {
@@ -14146,6 +14303,7 @@ async function startBombanimeGame(gameState) {
     // sa creation pour que deux parties d'affilee dans le meme salon ne le
     // remontrent pas identique — le salon n'est pas refait entre les manches.
     players.forEach(p => { if (p.estBot) p.avatarUrl = avatarDeBot(); });
+    players.forEach(p => { if (p.estMaster) habillerBot(p.playerId); });
 
     // Initialiser les alphabets ET les vies des joueurs
     players.forEach(player => {
@@ -14625,6 +14783,16 @@ function rushVersJoueur(gameState, playerId, evt, payload) {
         const joueur = gameState.players.get(socketId);
         if (joueur && joueur.playerId === playerId) {
             const sock = io.sockets.sockets.get(socketId);
+            if (sock) sock.emit(evt, payload);
+        }
+    }
+    // 👁 Ce qui part vers un joueur part aussi vers ceux qui le SUIVENT. C'est
+    // le point de passage du Rush, de Dive et de Clash pour l'individuel :
+    // brancher ici couvre les trois sans toucher à leurs moteurs.
+    if (gameState.spectateurs && gameState.spectateurs.size) {
+        for (const [sid, s] of gameState.spectateurs) {
+            if (s.attente || suiviDe(gameState, s) !== playerId) continue;
+            const sock = io.sockets.sockets.get(sid);
             if (sock) sock.emit(evt, payload);
         }
     }
@@ -15455,7 +15623,10 @@ io.on('connection', (socket) => {
             return socket.emit('error', { message: 'Code de salon invalide', badCode: true });
         }
 
-        if (gameState.inProgress) {
+        // 👁 Une partie en cours n'est plus une porte close dans les modes où l'on
+        // peut REGARDER (`MODES_SPECTATEUR`) : l'arrivant y entre en spectateur,
+        // plus bas, après la vérification du code et de l'exclusion.
+        if (gameState.inProgress && !MODES_SPECTATEUR.has(gameState.lobbyMode)) {
             return socket.emit('error', { message: 'Partie déjà en cours' });
         }
         // ⏳ Un salon qui se remplit est vivant, même si l'hôte attend sans
@@ -15493,6 +15664,20 @@ io.on('connection', (socket) => {
                 return socket.emit('error', { exclu: true, message: `Tu as été exclu de ce salon. Réessaie dans ${Math.ceil(reste / 1000)} s.` });
             }
             gameState.exclus.delete(data.playerId);
+        }
+
+        // 👁 SPECTATEUR (20 déc. 2026). Partie en cours : on regarde, on ne joue
+        // pas. Il vit dans `gameState.spectateurs`, JAMAIS dans `players` —
+        // compteurs, révélation anticipée, cercle de BombAnime, XP : rien ne le
+        // voit. Sa socket rejoint la room, donc il entend toutes les diffusions,
+        // et chaque geste de jeu le refuse déjà (`players.get(socket.id)` vide).
+        // À la fin, son client renvoie `join-lobby` et il devient joueur.
+        if (gameState.inProgress) {
+            for (const p of gameState.players.values()) {
+                if (p.playerId === data.playerId) return socket.emit('error', { message: 'Partie déjà en cours' });
+            }
+            ajouterSpectateur(gameState, socket, data, false);
+            return;
         }
 
         // 🔒 Vérifier si ce joueur est déjà en cours de traitement (anti-spam)
@@ -15579,11 +15764,26 @@ io.on('connection', (socket) => {
         // pourquoi. Voir « plafondDuSalon ».
         if (!isReconnection) {
             const maxPlayers = plafondDuSalon(gameState);
-            const currentCount = gameState.players.size + gameState.pendingJoins.size;
-            if (currentCount >= maxPlayers) {
+            // 🎟️ Les places promises à un spectateur comptent comme prises.
+            const currentCount = gameState.players.size + gameState.pendingJoins.size + reservesDesAutres(gameState, data.playerId);
+            // 🕵️ Codanime : il ENTRE, badge spectateur posé (plus bas) — le
+            // plafond du mode monte d'un par badge, et l'hôte le voit dans son
+            // salon, prêt à lui rendre une place (Adem, 20 déc. 2026).
+            // Borné à SPECTATEURS_MAX : chaque badge relevant le plafond, le salon
+            // ne serait sinon jamais plein.
+            if (currentCount >= maxPlayers && gameState.lobbyMode === 'codanime'
+                && (gameState.codanime.spectateurs || []).length < SPECTATEURS_MAX) {
+                data._badgeSpectateur = true;
+            } else if (currentCount >= maxPlayers) {
+                // 👁 Mode regardable : pas de refus, il attend en tribune.
+                if (MODES_SPECTATEUR.has(gameState.lobbyMode)) {
+                    ajouterSpectateur(gameState, socket, data, true);
+                    return;
+                }
                 console.log(`🚫 Salon plein: ${gameState.players.size} joueurs + ${gameState.pendingJoins.size} en attente >= ${maxPlayers}`);
                 return socket.emit('error', { message: `Le salon est plein (maximum ${maxPlayers} joueurs)` });
             }
+            if (gameState.reserves) gameState.reserves.delete(data.playerId);
         }
         
         // En v2 c'est l'hôte qui répartit : on entre sans camp, il l'attribue ensuite.
@@ -15641,6 +15841,14 @@ io.on('connection', (socket) => {
         // Sans ça, la socket n'entendrait aucune diffusion : elles visent la room
         socket.join(gameState.roomCode);
         socket.data.roomCode = gameState.roomCode;
+        // 👁 Le spectateur qui entre comme joueur (partie finie) quitte la tribune.
+        if (gameState.spectateurs && gameState.spectateurs.size) {
+            const avant = gameState.spectateurs.size;
+            for (const [sid, s] of gameState.spectateurs) {
+                if (s.playerId === data.playerId || sid === socket.id) gameState.spectateurs.delete(sid);
+            }
+            if (gameState.spectateurs.size !== avant) diffuserSpectateurs(gameState);
+        }
         // 🎨 Ce que porte chacun ici, pour lui ; et ce qu il porte, pour eux
         // (apres l inscription, qui suit de quelques lignes).
         setImmediate(() => {
@@ -15689,7 +15897,15 @@ io.on('connection', (socket) => {
         // ⚠️ Sans ça, un salon où l'hôte n'a touché à rien ne peut pas
         // démarrer, et rien à l'écran ne dit pourquoi.
         if (gameState.lobbyMode === 'codanime') {
-            codanime.placerAuto(gameState, data.playerId);
+            // 👁 Venu de la tribune : sa place dans `etat.spectateurs` ne valait
+            // que pour regarder la partie finie — il entre comme joueur.
+            const cd = gameState.codanime;
+            if (cd.tribune && cd.tribune.has(String(data.playerId)) && !cd.active) {
+                cd.tribune.delete(String(data.playerId));
+                cd.spectateurs = (cd.spectateurs || []).filter(id => id !== String(data.playerId));
+            }
+            if (data._badgeSpectateur) codanime.basculerSpectateur(gameState, data.playerId, true);
+            else codanime.placerAuto(gameState, data.playerId);
             diffuserReglagesCodanime(gameState);
         }
 
@@ -15731,6 +15947,12 @@ io.on('connection', (socket) => {
         // La socket dit sa room : sans elle, cet événement ne concerne personne
         const gameState = roomDeSocket(socket);
         if (!gameState) return;
+        if (gameState.spectateurs && gameState.spectateurs.has(socket.id)) {
+            retirerSpectateur(gameState, socket.id);
+            socket.leave(gameState.roomCode);
+            socket.data.roomCode = null;
+            return;
+        }
         const player = gameState.players.get(socket.id);
         if (player) {
             // 🚪 IL EST PARTI — marqué AVANT tout le reste.
@@ -15985,10 +16207,12 @@ io.on('connection', (socket) => {
                 // et de l Ascension pour decider qui joue.
                 estMaster: true,
             });
+            habillerBot(id);
             console.log(`🤖 ${nom} rejoint le salon — ${gameState.players.size} joueur(s)`);
         } else {
             if (!existant) return;
             gameState.players.delete(existant[0]);
+            cosmetiquesJoueurs.delete(existant[1].playerId);
             console.log(`🤖 Master retiré — ${gameState.players.size} joueur(s)`);
         }
 
@@ -16531,7 +16755,8 @@ io.on('connection', (socket) => {
     socket.on('codanime-get-state', () => {
         const gameState = roomDeSocket(socket);
         if (!gameState || !gameState.codanime.active) return;
-        const j = gameState.players.get(socket.id);
+        // 👁 La tribune lit SA vue (celle de l'espion), pas celle d'un joueur suivi.
+        const j = gameState.players.get(socket.id) || (gameState.spectateurs && gameState.spectateurs.get(socket.id));
         if (!j) return;
         socket.emit('codanime-etat', codanime.etatPourLeClient(gameState, j.playerId));
     });
@@ -16569,8 +16794,9 @@ io.on('connection', (socket) => {
     socket.on('dive-get-state', () => {
         const gameState = roomDeSocket(socket);
         if (!gameState) return;
-        const joueur = gameState.players.get(socket.id);
+        const joueur = joueurVu(gameState, socket);
         if (!joueur) return;
+        if (joueur.spectateur) annoncerSuivi(gameState, socket, joueur.playerId);
         socket.emit('dive-reprise', dive.etatPour(gameState, joueur.playerId));
     });
 
@@ -16602,8 +16828,9 @@ io.on('connection', (socket) => {
     socket.on('clash-get-state', () => {
         const gameState = roomDeSocket(socket);
         if (!gameState) return;
-        const joueur = gameState.players.get(socket.id);
+        const joueur = joueurVu(gameState, socket);
         if (!joueur) return;
+        if (joueur.spectateur) annoncerSuivi(gameState, socket, joueur.playerId);
         socket.emit('clash-reprise', clash.etatPour(gameState, joueur.playerId));
     });
 
@@ -16648,8 +16875,13 @@ io.on('connection', (socket) => {
     socket.on('rush-get-state', () => {
         const gameState = roomDeSocket(socket);
         if (!gameState) return;
-        const joueur = gameState.players.get(socket.id);
+        const joueur = joueurVu(gameState, socket);
         if (!joueur) return;
+        if (joueur.spectateur) annoncerSuivi(gameState, socket, joueur.playerId);
+        envoyerRepriseRush(socket, gameState, joueur.playerId);
+    });
+    function envoyerRepriseRush(socket, gameState, playerId) {
+        const joueur = { playerId };
 
         if (!gameState.rush.active || !gameState.rush.joueurs.has(joueur.playerId)) {
             return socket.emit('rush-reprise', { enCours: false });
@@ -16685,6 +16917,25 @@ io.on('connection', (socket) => {
         // avec le temps qui lui restait. Le relancer donnait une limite neuve a
         // chaque rechargement — un rafraichissement bien place suffisait a se
         // rallonger un portrait difficile.
+    }
+
+    // 👁 Le spectateur change de joueur suivi (classement du Rush). On lui
+    // renvoie aussitôt l'état du nouveau, sans quoi il garderait le portrait
+    // de l'ancien jusqu'à la prochaine trouvaille.
+    socket.on('suivre-joueur', (data) => {
+        const gameState = roomDeSocket(socket);
+        if (!gameState || !gameState.spectateurs) return;
+        const s = gameState.spectateurs.get(socket.id);
+        if (!s) return;
+        const pid = String((data && data.playerId) || '');
+        let ok = false;
+        for (const p of gameState.players.values()) if (p.playerId === pid && !p.estBot) ok = true;
+        if (!ok) return;
+        s.suit = pid;
+        annoncerSuivi(gameState, socket, pid);
+        if (gameState.lobbyMode === 'rush') envoyerRepriseRush(socket, gameState, pid);
+        else if (gameState.lobbyMode === 'clash') socket.emit('clash-reprise', clash.etatPour(gameState, pid));
+        else if (gameState.lobbyMode === 'dive') socket.emit('dive-reprise', dive.etatPour(gameState, pid));
     });
 
     // Passer volontairement : la série casse, mais on n'attend pas la limite
@@ -16888,8 +17139,9 @@ io.on('connection', (socket) => {
         // Vérifier que c'est bien le tour de ce joueur
         if (player.playerId !== gameState.bombanime.currentPlayerId) return;
         
-        // Broadcaster à tous les autres joueurs
-        socket.broadcast.emit('bombanime-typing', {
+        // Aux autres du SALON. ⚠️ C'était `socket.broadcast.emit` : la frappe
+        // partait à toutes les sockets du site, tous salons confondus.
+        socket.to(gameState.roomCode).emit('bombanime-typing', {
             playerId: player.playerId,
             text: data.text || ''
         });
@@ -17010,6 +17262,7 @@ io.on('connection', (socket) => {
         // Le reste ne concerne que les sockets attachées à un salon
         const gameState = roomDeSocket(socket);
         if (!gameState) return;
+        retirerSpectateur(gameState, socket.id);
 
         const player = gameState.players.get(socket.id);
 

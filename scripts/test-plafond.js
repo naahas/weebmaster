@@ -1,4 +1,4 @@
-// Le plafond de BombAnime : remplissage, refus du joueur de trop, démarrage.
+// Le plafond de BombAnime : remplissage, le joueur de trop mis en tribune, démarrage.
 // Une seule valeur à changer ici quand le plafond bouge.
 const PLAFOND = 15;
 const { io } = require('socket.io-client');
@@ -43,18 +43,20 @@ const check = (l, ok, extra) => { console.log(`${ok ? '✅' : '❌'} ${l}${extra
         e.playerCount + ' joueur(s)');
     check('le salon se déclare plein', e.isLobbyFull === true, 'isLobbyFull=' + e.isLobbyFull);
 
-    // Le joueur de trop doit être refusé
+    // Le joueur de trop n'entre pas : il attend en TRIBUNE (20 déc. 2026) —
+    // ni joueur, ni refusé. Il entrera à la première place libre.
     const tard = io(BASE);
     await new Promise(r => tard.on('connect', r));
-    let refus = '';
+    let refus = '', plein = false;
     tard.on('error', (d) => { refus = d.message || ''; });
+    tard.on('spectateur-ok', (d) => { plein = !!(d && d.plein); });
     tard.emit('register-authenticated', { playerId: 'tardif', username: 'Tardif' });
     await wait(150);
     tard.emit('join-lobby', { playerId: 'tardif', username: 'Tardif', code });
     await wait(600);
     e = await etat();
-    check('le joueur de trop est refusé', e.playerCount === PLAFOND && /plein/i.test(refus),
-        e.playerCount + ' joueur(s), message « ' + refus + ' »');
+    check('le joueur de trop attend en tribune', e.playerCount === PLAFOND && plein && !refus,
+        e.playerCount + ' joueur(s), spectateur-ok plein=' + plein + (refus ? ', refus « ' + refus + ' »' : ''));
 
     const depart = await post('/admin/start-game', {});
     check('la manche démarre au complet', depart.body.success === true, depart.body.error || 'ok');

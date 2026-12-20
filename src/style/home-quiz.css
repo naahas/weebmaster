@@ -1155,6 +1155,8 @@
 .qz:not(.tel) .z-cote { align-self: center; }
 .qz .cote-pile { width: 100%; max-width: 310px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; rotate: .6deg; translate: 3px -5px; }
 .qz .cote-lat { min-height: 440px; display: flex; flex-direction: column; justify-content: flex-end; }
+/* 👁 En tribune, pas de « Tu es Xe » : le panneau, plus court, se centre sur la question au lieu de tomber en bas. */
+.qz .cote-lat.tribune { justify-content: center; }
 .qz .cote-pile .lat { max-width: none; }
 .qz .cote-pile .lat-affiche { rotate: none; }
 .qz .hote-cote { display: flex; gap: 10px; }
@@ -1570,3 +1572,32 @@ html[data-qz-theme="papier"] .qz:empty { background: #cbbd9f; }
 @media (prefers-reduced-motion: reduce) {
     .qz .jk.gagne, .qz .jk.gagne::after, .qz .jk.gagne .n, .qz .jk-plus { animation: none; }
 }
+
+/* 👁 L'étiquette « spectateur » ne prend plus de place dans la colonne : en flux,
+   elle allongeait le bloc centré et REMONTAIT le panneau de la question
+   (Adem, 20 déc. 2026). Posée sous la carte, hors du flux ; ses marges d'écart
+   (14 / 30 / 62 / 70 px selon l'écran) restent celles d'avant. */
+.qz .z-carte > .pastille { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+
+/* 🔑 Le code du salon, en jeu : une étiquette noire à côté du logo, rien d autre */
+.qz .sm-code { font: 700 13px var(--f-txt); letter-spacing: .22em; padding: 4px 9px 4px 11px; background: #111; color: #f3ead6; box-shadow: 2px 2px 0 color-mix(in srgb, var(--encre) 35%, transparent); transform: rotate(-2deg); user-select: all; }
+.qz .sm-code.tel-code { position: absolute; left: 68px; top: 16px; z-index: 5; font-size: 11px; }
+.qz .pastille.tribune { display: inline-flex; align-items: center; gap: 7px; }
+.qz .pastille.tribune svg { width: 14px; height: 14px; flex: none; }
+.qz .pastille.tribune .sep { width: 1px; height: 11px; background: color-mix(in srgb, var(--sur-encre) 30%, transparent); margin: 0 2px; }
+/* 挑 Les défis sur téléphone, en LIGNES (Adem, 20 déc. 2026) : la colonne de cachets centrés
+   laissait la moitié droite du panneau vide et le texte en corps 11. Cachet réduit à gauche,
+   nom et consigne au milieu, gain à droite — chaque défi se lit d'un regard. */
+.qz .qz-df-corps .defis.df-cachets { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+.qz .qz-df-corps .df-cachets .df { width: auto; display: grid; grid-template-columns: 46px 1fr auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; align-items: center; text-align: left; padding: 11px 2px; border-bottom: 1.5px solid color-mix(in srgb, var(--encre) 14%, transparent); }
+.qz .qz-df-corps .df-cachets .df:last-child { border-bottom: 0; }
+.qz .qz-df-corps .df-cachets .sceau { grid-row: 1 / span 2; width: 46px; height: 46px; font-size: 18px; }
+.qz .qz-df-corps .df-cachets .sceau::before { inset: 4px; }
+.qz .qz-df-corps .df-cachets b { font-size: 15px; align-self: end; }
+.qz .qz-df-corps .df-cachets small { grid-column: 2; font-size: 12.5px; align-self: start; }
+.qz .qz-df-corps .df-cachets .gain { grid-column: 3; grid-row: 1 / span 2; font-size: 10px; padding: 4px 7px; white-space: nowrap; }
+/* L'onglet du numéro sur téléphone, au gabarit des onglets voisins */
+.qz.tel .b-onglet .num-tab { padding: 5px 10px; font-size: 11px; letter-spacing: .15em; margin-right: 0; }
+.qz.tel .num-tab i { font-size: 14px; }
+.qz.tel .num-tab b { font-size: 18px; }
+.qz.tel .num-tab em { font-size: 12px; }

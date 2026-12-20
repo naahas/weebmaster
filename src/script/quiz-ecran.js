@@ -202,7 +202,9 @@ const QuizEcran = (() => {
     function htmlBadges() {
         const q = E.q, t = tel();
         const lettre = t && E.equipe && E.camp ? `<span class="camp-lettre" style="--cc:${E.camp.c}">${esc(E.camp.lettre)}</span>` : '';
-        const num = t ? '' : q.departage
+        // Sur téléphone aussi, l'onglet du numéro à gauche des badges, comme au bureau (Adem, 20 déc. 2026) :
+        // le pavé « Question N » centré au-dessus de la carte faisait une ligne de plus pour rien.
+        const num = q.departage
             ? '<span class="num-tab"><i>Départage</i></span>'
             : `<span class="num-tab ${L.arrivee ? 'pop' : ''}"><i>Q</i><b>${q.num}</b>${E.hote && q.total ? `<em>/ ${q.total}</em>` : ''}</span>`;
         return `<div class="badges b-onglet bo-onglet">${lettre}${num}<span class="serie">${esc(q.serie)}</span><span class="diff diff-${q.diff}">${NOM_DIFF[q.diff] || esc(q.diff)}</span></div>`;
@@ -478,6 +480,7 @@ const QuizEcran = (() => {
     function rendre() {
         if (!racine || !E) return;
         const t = tel(), q = E.q;
+        const OEIL_T = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         racine.className = `qz th-${theme} ${CLASSES_FIXES} e-${t ? 'barre' : 'carte'} ${t ? 'tel' : ''} ${revele() ? 'revele' : ''}`;
         const nbDefis = E.defis.filter((d) => d.fait < d.but).length;
         const ongletsHote = E.hote && t ? `<div class="hote-bas" id="cote-hote">${htmlBoutonsHote('tab')}</div>` : '';
@@ -488,7 +491,7 @@ const QuizEcran = (() => {
             <div class="sm-coin">${t ? '' : `<button class="sm-theme" id="qz-theme" title="${theme === 'nuit' ? 'Passer en clair' : 'Passer en sombre'}">${theme === 'nuit' ? SOLEIL : LUNE}</button><div class="sm-profil"><div class="id"><b>${esc(E.moi.pseudo)}</b><small>${E.hote ? '♛ Hôte' : esc(E.moi.ligne)}</small></div><img src="${esc(E.moi.avatar)}" alt=""></div>`}</div>
             ${E.bonus && t ? `<button class="etoile-tel" id="qz-defis-tel" title="Défis">★<i>${nbDefis}</i></button>` : ''}
             ${t ? `<div class="top-tel"><button class="btn sm-theme-tel" id="qz-theme" title="Thème">${theme === 'nuit' ? SOLEIL : LUNE}</button></div>` : ''}
-            <div class="z-hud hud">${t ? `<div class="hud-g"></div>${num}<div class="hud-d"></div>` : ''}</div>
+            <div class="z-hud hud">${t ? `<div class="hud-g"></div><div class="hud-d"></div>` : ''}</div>
             <div class="z-defis"></div>
             <div class="z-carte ${L.arrivee ? 'arrivee' : ''}">
                 ${!t && q.serie ? htmlTome(q) : ''}
@@ -498,16 +501,16 @@ const QuizEcran = (() => {
                     <div class="filigrane">${esc(q.serie)}</div>
                     <div class="chrono c-tranche" id="qz-chrono"><b id="qz-ch-n">${Math.ceil(E.duree)}</b></div>
                     ${htmlBadges()}
-                    ${t ? `<div class="pied pied-tel" id="qz-pied"><div class="pied-g"><div class="jk-bas" id="qz-jk-bas">${htmlJokers()}</div>${ongletsHote}</div><div class="vies-tab" id="qz-vies">${htmlVies()}</div><span id="qz-effet">${htmlEffet()}</span><span id="qz-sauve" class="qz-sauve"></span></div>`
-                        : `<div class="pied" id="qz-pied">${E.equipe && E.camp ? `<div class="camp-bas" style="--cc:${E.camp.c}"><span class="kj">陣</span><b>${esc(E.camp.nom)}</b></div>` : ''}<div class="vies-tab" id="qz-vies">${htmlVies()}</div><span id="qz-effet">${htmlEffet()}</span><span id="qz-sauve" class="qz-sauve"></span></div>`}
+                    ${t ? `<div class="pied pied-tel" id="qz-pied"><div class="pied-g"><div class="jk-bas" id="qz-jk-bas">${htmlJokers()}</div>${ongletsHote}</div>${E.tribune ? '' : `<div class="vies-tab" id="qz-vies">${htmlVies()}</div>`}<span id="qz-effet">${htmlEffet()}</span><span id="qz-sauve" class="qz-sauve"></span></div>`
+                        : `<div class="pied" id="qz-pied">${E.equipe && E.camp ? `<div class="camp-bas" style="--cc:${E.camp.c}"><span class="kj">陣</span><b>${esc(E.camp.nom)}</b></div>` : ''}${E.tribune ? '' : `<div class="vies-tab" id="qz-vies">${htmlVies()}</div>`}<span id="qz-effet">${htmlEffet()}</span><span id="qz-sauve" class="qz-sauve"></span></div>`}
                     <p class="question ${q.texte.length > 95 ? 'q-l2' : q.texte.length > 60 ? 'q-l1' : ''}">${esc(q.texte)}</p>
                     <div class="trait"><i></i></div>
                     ${htmlReponses()}
                     ${coteHote}
                 </div>
-                ${E.spect ? '<div class="pastille">👁 Tu es spectateur</div>' : ''}
+                ${E.spect ? (E.tribune ? `<div class="pastille tribune">${OEIL_T}<span class="sm-chif"></span><i class="sep"></i>Spectateur · tu joueras à la prochaine</div>` : `<div class="pastille">👁 Tu es spectateur</div>`) : ''}
             </div>
-            ${t ? '<div class="z-cote" id="qz-cote"></div>' : `<div class="z-cote"><div class="cote-pile"><div class="cote-lat" id="qz-cote"></div>${E.hote ? `<div class="hote hote-cote"><button class="btn auto-ic ${E.auto ? 'on' : ''}" id="qz-auto" title="Enchaîner les questions automatiquement">${ICONE_AUTO}<em></em></button><button class="btn fort encre" id="qz-suiv"><span>Question suivante ›</span></button></div>` : ''}</div></div>`}
+            ${t ? '<div class="z-cote" id="qz-cote"></div>' : `<div class="z-cote"><div class="cote-pile"><div class="cote-lat ${E.tribune ? 'tribune' : ''}" id="qz-cote"></div>${E.hote ? `<div class="hote hote-cote"><button class="btn auto-ic ${E.auto ? 'on' : ''}" id="qz-auto" title="Enchaîner les questions automatiquement">${ICONE_AUTO}<em></em></button><button class="btn fort encre" id="qz-suiv"><span>Question suivante ›</span></button></div>` : ''}</div></div>`}
             <div class="z-bas bas">
                 <div class="bas-g"><button class="btn" id="qz-quitter">⇠ Quitter</button></div>
                 ${E.hote && t ? '<div class="hote"><button class="btn fort" id="qz-suiv">Suivante ›</button></div>' : '<span></span>'}

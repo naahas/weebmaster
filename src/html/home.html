@@ -285,7 +285,7 @@
                  🆕 v2 — ACCUEIL
                  hub (créer/rejoindre) → modes | join
                  ============================================ -->
-            <div class="v2-home" v-if="!booting && !hasJoined && !(isHost && isGameActive) && !gameInProgress && !gameEnded">
+            <div class="v2-home" v-if="!booting && !hasJoined && !enAttentePlace && !(isHost && isGameActive) && !gameInProgress && !gameEnded">
 
                 <!-- ✨ L'ANNONCE D'UN MODE A VENIR.
                      Elle se nourrit du drapeau « soon » des modes : en ajouter un
@@ -526,12 +526,7 @@
                                         <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 1 1-1.85-2.48V9.77a5.68 5.68 0 1 0 4.94 5.63V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3a4.29 4.29 0 0 1-3.24-1.48z"/>
                                     </svg>
                                 </a>
-                                <a class="v2-reseau x" href="https://x.com/smaster07i"
-                                   target="_blank" rel="noopener noreferrer" title="X — @smaster07i" aria-label="X">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-                                    </svg>
-                                </a>
+                                <!-- X retiré du tiroir mobile (Adem, 20 déc. 2026), comme du pied d ordinateur. -->
                                 <!-- 💬 ⚠️ LE DISCORD EST ICI AUSSI, ET IL LE DOIT :
                                      le pied de page est MASQUE sous 768 px, remplace
                                      par la barre du bas. Ne l ajouter qu en bas
@@ -1422,6 +1417,8 @@
                             <span class="pp-hote">
                                 <img :src="s.avatar" alt="" @error="$event.target.src = 'novice.png'">
                                 Hôte <b>{{ s.hote }}</b>
+                                <!-- 👁 Partie en cours : un point vert qui pulse, rien d'autre (Adem). -->
+                                <i class="pp-live" v-if="s.enCours" title="Partie en cours" aria-label="Partie en cours"></i>
                             </span>
                             <!-- 👥 Le nombre de joueurs, en sceau sur le portrait (plus de jauge). -->
                             <span class="pp-places" :aria-label="s.n + ' joueur' + (s.n > 1 ? 's' : '')">
@@ -1429,7 +1426,7 @@
                                 <b>{{ s.n }}</b><small v-if="s.max">/{{ s.max }}</small>
                             </span>
                             <span class="pp-manque" v-if="!s.invites && !estConnecte">Compte requis</span>
-                            <span class="pp-entrer">Rejoindre ▸</span>
+                            <span class="pp-entrer">{{ s.enCours ? 'Regarder' : 'Rejoindre' }} ▸</span>
                             <!-- 🔒 Le code d'un salon privé : la carte s'assombrit et un
                                  champ paraît en son milieu. Échap ou la croix referment. -->
                             <transition name="pp-verrou">
@@ -2295,7 +2292,7 @@
                  le lobby de l'hôte prend la couleur de son mode, comme la carte
                  « Salon rejoint » du joueur. Voir « LE LOBBY DE L'HÔTE » en fin
                  de home.css. -->
-            <div class="v2-room" v-if="!booting && (hasJoined || isHost) && isGameActive && !gameInProgress && isAuthenticated && !gameEnded"
+            <div class="v2-room" v-if="!booting && (hasJoined || isHost || enAttentePlace) && isGameActive && !gameInProgress && isAuthenticated && !gameEnded"
                  :class="{ hote: isHost }">
 
                 <!-- Le kanji du mode, en très grand, dans le coin bas droit, et
@@ -2579,11 +2576,13 @@
                                 <div class="sm-att-kj" aria-hidden="true">{{ modeDuSalon.kj }}</div>
 
                                 <span class="sm-att-sur">{{ modeLabel }}</span>
-                                <h2 class="sm-att-titre">Salon<span>rejoint</span></h2>
+                                <h2 class="sm-att-titre">Salon<span>{{ enAttentePlace ? 'plein' : 'rejoint' }}</span></h2>
                                 <p class="sm-att-sous">
                                     <span class="sm-att-pouls" aria-hidden="true"></span>
                                     En attente du lancement par l'hôte…
                                 </p>
+                                <!-- 👁 Salon plein : on le regarde, et l'on entre à la première place libre. -->
+                                <p class="sm-att-spect" v-if="enAttentePlace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Tu es spectateur</p>
 
                                 <i class="sm-att-regle" aria-hidden="true"></i>
 
@@ -4498,6 +4497,17 @@
                  même endroit. Dive y a le coin libre, puisque sa profondeur
                  est centrée. Le jour où un autre mode libère son angle, il
                  suffit de l'ajouter ici. -->
+            <!-- 👁 La tribune (20 déc. 2026) : combien regardent, vu de TOUTE la page,
+                 et pour le spectateur lui-même ce qu'il est en train de faire. -->
+            <transition name="v2-regard">
+            <div class="v2-regard" v-if="(gameInProgress || gameEnded) && nbSpectateurs > 0 && !spectateur"
+                 :title="nbSpectateurs + ' spectateur' + (nbSpectateurs > 1 ? 's' : '')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sm-chif"></span>
+            </div>
+            </transition>
+            <!-- 👁 Le spectateur arrivé en cours de BombAnime : une étiquette noire en bas, là où serait sa saisie -->
+            <div class="v2-tribune-bas" :class="'t-' + lobbyMode" v-if="spectateur && gameInProgress && (lobbyMode === 'bombanime' || lobbyMode === 'clash')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sm-chif"></span><i class="sep"></i><span class="v2-tribune-txt">{{ tribuneTexte }}</span></div>
+
             <button class="v2-hoststop"
                     :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive', 'quit-papier': lobbyMode === 'rush', nuit: lobbyMode === 'rush' && rushNuit }, bpQuitClasse]"
                     v-if="!isHost && gameInProgress && !gameEnded && !modeQuiz"
@@ -6317,7 +6327,8 @@
                                         </div>
                                     </div>
                                     <template v-else>
-                                        <form class="dive-form" @submit.prevent="envoyerDive">
+                                        <div class="v2-tribune-bas ici dive-tribune" v-if="spectateur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sm-chif"></span><i class="sep"></i><span class="v2-tribune-txt">{{ tribuneTexte }}</span></div>
+                                        <form class="dive-form" v-if="!spectateur" @submit.prevent="envoyerDive">
                                             <input class="dive-inp" ref="diveInp" v-model="dive.saisie"
                                                    :class="{ rate: dive.secoue }"
                                                    autocomplete="off" spellcheck="false"
@@ -6459,7 +6470,8 @@
                                          chiffre qui tourne dès la première seconde
                                          transformerait l'écran qui APPREND en écran
                                          qui presse. -->
-                                    <div class="dive-pied">
+                                    <div class="v2-tribune-bas ici dive-tribune" v-if="spectateur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sm-chif"></span><i class="sep"></i><span class="v2-tribune-txt">{{ tribuneTexte }}</span></div>
+                                    <div class="dive-pied" v-if="!spectateur">
                                         <span class="dive-astuce" v-if="!dive.jattends">
                                             <kbd>Entrée</kbd> pour continuer
                                             <b class="dive-compte" v-if="dive.resteReveil && dive.resteReveil <= 10">
@@ -6501,7 +6513,7 @@
                      dimensionné sur la carte. -->
                 <template v-if="lobbyMode === 'clash' && !gameEnded">
                     <div class="clash">
-                        <div class="clash-scene" :class="{ jouable: !clash.attend }">
+                        <div class="clash-scene" :class="{ jouable: !clash.attend && !spectateur }">
                             <div v-for="c in ['g', 'd']" :key="c + clash.tour"
                                  class="clash-camp" :class="[c, {
                                      entre: clash.anime[c],
@@ -6587,11 +6599,12 @@
                                  à l'infini, et la rupture n'est plus qu'un trait rouge
                                  d'une seconde sur le compteur. -->
                             <div class="clash-compte" :class="{ rompu: clash.rupture }">
-                                <span class="clash-serie">Série <b :class="{ pop: clash.pulseSerie }">{{ clash.serie }}</b></span>
+                                <span class="clash-serie" v-if="!(spectateur && clash.mode === 'survie')">Série <b :class="{ pop: clash.pulseSerie }">{{ clash.serie }}</b></span>
                                 <!-- ⚔️ En Survie, le record ne dit rien : ce sont les vies
                                      qui comptent, et elles prennent sa place. -->
                                 <span v-if="clash.mode !== 'survie'">Record <b :class="{ 'pop-record': clash.pulseRecord }">{{ clash.record }}</b></span>
-                                <span class="clash-vies" v-else :class="{ mort: clash.elimine }">
+                                <!-- 👁 En Survie, la tribune ne suit personne : ni série ni cœurs à elle. -->
+                                <span class="clash-vies" v-else-if="!spectateur" :class="{ mort: clash.elimine }">
                                     <svg v-for="k in clash.viesDepart" :key="'cv' + k" viewBox="0 0 24 24"
                                          :class="{ perdue: k > clash.mesVies }" aria-hidden="true">
                                         <path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/>
@@ -6753,8 +6766,10 @@
                                  lit la même. -->
                             <!-- Les lignes GLISSENT quand l'ordre change (`rush-rg-move`). -->
                             <transition-group tag="ol" name="rush-rg">
-                                <li v-for="(j, i) in rushClassementVif.slice(0, 5)" :key="j.playerId"
-                                    :class="{ moi: j.playerId === playerId, tete: i === 0, vif: j.serie > 0 }">
+                                <li v-for="(j, i) in rushClassementVif.slice(0, spectateur ? 8 : 5)" :key="j.playerId"
+                                    :class="{ moi: spectateur ? (suivi && j.playerId === suivi.playerId) : j.playerId === playerId, tete: i === 0, vif: j.serie > 0, suivable: spectateur }"
+                                    :title="spectateur ? 'Suivre ' + j.username : null"
+                                    @click="spectateur && ($event.stopPropagation(), suivreJoueur(j.playerId))">
                                     <span class="r">{{ i + 1 }}</span>
                                     <img class="a" :src="srcAvatar(j.avatarUrl)" alt="" draggable="false"
                                          @error="$event.target.remove()">
@@ -6931,7 +6946,8 @@
                              exactement le geste qu'il ne faut pas imposer ici.
                              ⚠️ `.prevent` : sans lui, Entrée dans un champ peut
                              soumettre un formulaire parent et recharger la page. -->
-                        <div class="rush-saisie">
+                        <div class="rush-saisie tribune" v-if="spectateur"><div class="v2-tribune-bas ici"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sm-chif"></span><i class="sep"></i><span class="v2-tribune-txt">{{ tribuneTexte }}</span></div></div>
+                        <div class="rush-saisie" v-else>
                             <input type="text" class="rush-input" id="rushInput"
                                    v-model="rush.texte"
                                    @input="envoyerSaisieRush"
@@ -7015,13 +7031,13 @@
                         
                         <!-- 🖼️ Images des persos cités, oui / non : préférence d écran, comme le thème -->
                         <button class="bp-theme bp-images" v-if="bombPapier" @click="basculerImagesBomb"
-                                :class="{ coupe: !bombImages }"
+                                :class="{ coupe: !bombImages, tribune: spectateur }"
                                 :title="bombImages ? 'Masquer les images des persos' : 'Afficher les images des persos'">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="1"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8.5"/><path v-if="!bombImages" d="M3 3l18 18"/></svg>
                         </button>
 
                         <!-- 🎴 Bascule clair / sombre : une préférence d écran, à chacun la sienne -->
-                        <button class="bp-theme" v-if="bombPapier" @click="basculerThemeBomb"
+                        <button class="bp-theme" v-if="bombPapier" @click="basculerThemeBomb" :class="{ tribune: spectateur }"
                                 :title="bombTheme === 'nuit' ? 'Thème clair' : 'Thème sombre'">
                             <svg v-if="bombTheme === 'nuit'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>
                             <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
@@ -7036,7 +7052,9 @@
                              :style="bpPose ? { '--av': bpPose.av + 'px', '--fn': bpPose.fn + 'px', '--fb': bpPose.fb + 'px' } : null">
                             <div class="bp-decor"></div>
                             <!-- Le filtre de la manche, à côté du son, comme au banc -->
-                            <div class="bp-serie">{{ getFormattedSerieName() }}</div>
+                            <div class="bp-etiquettes">
+                                <div class="bp-serie">{{ getFormattedSerieName() }}</div>
+                            </div>
                             <div class="bp-kanji" v-if="bpPose"
                                  :style="{ left: bpPose.cx + 'px', top: bpPose.cy + 'px', fontSize: bpPose.kanji + 'px' }">爆</div>
                             <div v-for="(player, index) in bombanime.playersData"
@@ -7364,7 +7382,7 @@
                     
                     <!-- Panel Alphabet (EN DEHORS du container flex) -->
                     <!-- Desktop : panel fixe à droite -->
-                    <div class="alphabet-panel" v-if="bombanime.playersData.length > 0 && !isMobile" :class="{ 
+                    <div class="alphabet-panel" v-if="bombanime.playersData.length > 0 && !isMobile && !spectateur" :class="{ 
                         'intro-offscreen': bombanime.introPhase === 'players'
                     }">
                         <!-- ⚠️ Le gros cœur qui se remplissait au-dessus de la grille
@@ -7467,26 +7485,19 @@
                     </div>
                     
                     <!-- 📱 Mobile : Boutons intégrés (2 icônes) -->
-                    <div class="bombanime-mobile-toolbar" v-if="bombanime.playersData.length > 0 && isMobile" :class="{ 'intro-hidden': bombanime.introPhase === 'players' }">
+                    <div class="bombanime-mobile-toolbar" v-if="bombanime.playersData.length > 0 && isMobile && !spectateur" :class="{ 'intro-hidden': bombanime.introPhase === 'players' }">
                         <!-- Proposer un personnage a quitté la partie : c'est désormais
                              l'affaire de l'hôte, sur l'écran de victoire. -->
-                        <!-- Bouton Alphabet -->
-                        <button 
+                        <!-- 🔤🎁 UN SEUL BOUTON pour l'alphabet ET les défis (Adem, 20 déc. 2026) : deux
+                             boutons prenaient la place du compteur de spectateurs dans la barre du haut.
+                             Il pulse quand une lettre tombe et porte le compte des bonus à utiliser. -->
+                        <button
                             class="mobile-toolbar-btn alphabet"
-                            @click="toggleMobileAlphabet"
-                            :class="{ 'letter-added': bombanime.mobileAlphabetPulse }"
+                            @click="toggleBombanimeChallengesModal"
+                            :class="{ 'letter-added': bombanime.mobileAlphabetPulse, 'has-available': hasBombanimeBonuses() && getTotalBombanimeBonuses() > 0 }"
+                            title="Alphabet et défis"
                         >
                             <svg viewBox="0 0 24 24"><path d="M2.5 4v3h5v12h3V7h5V4h-13zm19 5h-9v3h3v7h3v-7h3V9z"/></svg>
-                        </button>
-                        
-                        <!-- Bouton Bonus (fusionné défis + bonus) -->
-                        <button 
-                            class="mobile-toolbar-btn bonus"
-                            v-if="bombanime.challenges.length > 0"
-                            @click="toggleBombanimeChallengesModal"
-                            :class="{ 'has-available': hasBombanimeBonuses() && getTotalBombanimeBonuses() > 0 }"
-                        >
-                            <svg viewBox="0 0 24 24"><path d="M20 6h-2.18c.11-.31.18-.65.18-1a2.996 2.996 0 0 0-5.5-1.65l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-1.8c.5 0 .9.4.9.9s-.4.9-.9.9-.9-.4-.9-.9.4-.9.9-.9zM9 4.2c.5 0 .9.4.9.9s-.4.9-.9.9-.9-.4-.9-.9.4-.9.9-.9zM20 19H4v-2h16v2zm0-5H4V8h5.08L7 10.83 8.62 12 12 7.4l3.38 4.6L17 10.83 14.92 8H20v6z"/></svg>
                             <span class="toolbar-count" v-if="getTotalBombanimeBonuses() > 0">{{ getTotalBombanimeBonuses() }}</span>
                         </button>
                     </div>
@@ -7498,12 +7509,32 @@
                                 <div class="modal-header-icon bonus">
                                     <svg viewBox="0 0 24 24"><path d="M20 6h-2.18c.11-.31.18-.65.18-1a2.996 2.996 0 0 0-5.5-1.65l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-1.8c.5 0 .9.4.9.9s-.4.9-.9.9-.9-.4-.9-.9.4-.9.9-.9zM9 4.2c.5 0 .9.4.9.9s-.4.9-.9.9-.9-.4-.9-.9.4-.9.9-.9zM20 19H4v-2h16v2zm0-5H4V8h5.08L7 10.83 8.62 12 12 7.4l3.38 4.6L17 10.83 14.92 8H20v6z"/></svg>
                                 </div>
-                                <h3>Bonus</h3>
+                                <h3>{{ bombanime.challenges.length ? 'Lettres & défis' : 'Lettres' }}</h3>
                                 <button class="modal-close-btn" @click="toggleBombanimeChallengesModal">
                                     <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                                 </button>
                             </div>
                             <div class="modal-body">
+                                <!-- 🔎 Le perso caché : sur ordinateur il vit au-dessus de la
+                                     grille des lettres, sur téléphone il n était NULLE PART —
+                                     le défi « Secret guess » s affichait sans ses cases. -->
+                                <div class="bomb-cache bomb-cache-modale" v-if="bombanime.cache && bombanime.cache.longueur"
+                                     :class="{ trouve: !!bombanime.cache.nom }">
+                                    <div class="bomb-cache-titre">Secret guess</div>
+                                    <div class="bomb-cache-cases">
+                                        <span v-for="c in cacheCases()" :key="c.i"
+                                              class="bomb-cache-case" :class="{ vide: c.vide }">{{ c.l }}</span>
+                                    </div>
+                                </div>
+                                <!-- 🔤 L'alphabet de la manche, en tête de la même modale -->
+                                <div class="alphabet-grid-mobile bp-carnet-lettres">
+                                    <div
+                                        v-for="letter in lettresAlphabet()"
+                                        :key="letter"
+                                        class="alphabet-letter"
+                                        :class="{ 'used': hasLetter(letter), 'just-added': bombanime.justAddedLetters.includes(letter) }"
+                                    >{{ letter }}</div>
+                                </div>
                                 <div 
                                     v-for="challenge in bombanime.challenges" 
                                     :key="challenge.id"

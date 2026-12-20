@@ -103,16 +103,24 @@ async function scenarioClassic() {
     check('question reçue', !!q, q ? `${q.d.answers?.length} réponses` : 'aucune');
 
     if (q) {
-        // Une partie lancée doit refuser tout nouvel arrivant
+        // 👁 Une partie lancée n'admet plus de JOUEUR, mais un SPECTATEUR
+        // (20 déc. 2026) : il entre en tribune, jamais dans `players`, et
+        // un geste de jeu de sa part ne compte pas.
         const retardataire = io(BASE);
         await new Promise(r => retardataire.on('connect', r));
-        let refus = null;
+        let tribune = null, refus = null;
+        retardataire.on('spectateur-ok', (d) => { tribune = d; });
         retardataire.on('error', (d) => { refus = d && d.message; });
         retardataire.emit('register-authenticated', { playerId: 'late', username: 'Retard' });
         await wait(200);
         retardataire.emit('join-lobby', { playerId: 'late', username: 'Retard', code });
-        for (let i = 0; i < 20 && !refus; i++) await wait(50);
-        check('partie lancée : arrivée refusée', !!refus && /en cours/i.test(refus), refus || 'aucun refus');
+        for (let i = 0; i < 20 && !tribune && !refus; i++) await wait(50);
+        check('partie lancée : l arrivant entre en tribune', !!tribune && !refus, refus || (tribune ? 'tribune' : 'rien'));
+        retardataire.emit('submit-answer', { playerId: 'late', answer: 0 });
+        await wait(300);
+        const vu = await get('/game/state?code=' + roomCode);
+        check('le spectateur n est pas un joueur', !vu.players.some(p => p.playerId === 'late') && vu.spectateurs === 1,
+            vu.players.length + ' joueurs, ' + vu.spectateurs + ' spectateur(s)');
         retardataire.close();
 
         p1.sock.emit('submit-answer', { playerId: p1.id, answer: 1 });

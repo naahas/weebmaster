@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — le compteur de spectateurs</title>
+<link rel="icon" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { background: #1a1712; color: #ece4d2; font: 600 15px 'Rajdhani', sans-serif; padding: 28px; }
+h1 { font: 400 26px 'Dela Gothic One', sans-serif; letter-spacing: .04em; }
+.sous { color: #9a9080; margin: 6px 0 22px; max-width: 70ch; }
+.barre { position: sticky; top: 0; z-index: 10; display: flex; gap: 10px; align-items: center; padding: 10px 0 16px; background: #1a1712; flex-wrap: wrap; }
+.barre button { font: 700 13px 'Rajdhani', sans-serif; letter-spacing: .14em; text-transform: uppercase; padding: 8px 14px; background: #ece4d2; color: #111; border: 0; box-shadow: 3px 3px 0 #c9a24a; cursor: pointer; }
+.barre button.on { background: #c9a24a; box-shadow: 3px 3px 0 #ece4d2; }
+.barre .n { margin-left: 8px; color: #c9a24a; letter-spacing: .1em; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; }
+.piste { position: relative; height: 190px; border: 2px solid #111; box-shadow: 5px 5px 0 #000; overflow: hidden;
+         background: #cbbd9f radial-gradient(#2a1c1016 1px, transparent 1.4px) 0 0 / 9px 9px; }
+.piste.nuit { background: #15130f radial-gradient(#ffffff0e 1px, transparent 1.4px) 0 0 / 9px 9px; }
+.piste .nom { position: absolute; left: 10px; bottom: 8px; font: 700 12px 'Rajdhani'; letter-spacing: .18em; text-transform: uppercase; color: #111; background: #f1ebdd; padding: 3px 8px; border: 2px solid #111; }
+.piste.nuit .nom { background: #221e18; color: #ece4d2; border-color: #ece4d2; }
+.piste .desc { position: absolute; right: 10px; bottom: 10px; max-width: 58%; text-align: right; font-size: 12px; line-height: 1.25; color: #3b3328; }
+.piste.nuit .desc { color: #857c6c; }
+.piste.choisie { outline: 3px solid #c9a24a; outline-offset: 3px; }
+
+/* ════ L'ÉTIQUETTE NOIRE — la base commune (celle du jeu) ════ */
+.etq { position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+       display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px 5px 10px;
+       background: #111; color: #f2ece0; font: 700 13px/1 'Rajdhani', sans-serif; letter-spacing: .16em;
+       box-shadow: 3px 3px 0 rgba(0,0,0,.28); white-space: nowrap; }
+.nuit .etq { box-shadow: 3px 3px 0 #c9a24a55; outline: 1.5px solid #c9a24a66; }
+.etq svg { width: 15px; height: 15px; flex: none; }
+.etq .chif { position: relative; display: inline-block; min-width: .6em; height: 1em; text-align: left; }
+.etq .chif b { display: block; font-weight: 700; }
+
+/* A — Roulette : l'ancien monte, le neuf arrive par le bas */
+.A .chif { overflow: hidden; }
+.A .chif b { position: absolute; left: 0; top: 0; }
+.A .chif b.sort { animation: A-sort .26s cubic-bezier(.4,0,.2,1) forwards; }
+.A .chif b.entre { animation: A-entre .26s cubic-bezier(.2,.8,.2,1) both; }
+.A .chif b.sort.bas { animation-name: A-sort-bas; }
+.A .chif b.entre.bas { animation-name: A-entre-bas; }
+@keyframes A-sort { to { transform: translateY(-110%); opacity: 0; } }
+@keyframes A-entre { from { transform: translateY(110%); opacity: 0; } }
+@keyframes A-sort-bas { to { transform: translateY(110%); opacity: 0; } }
+@keyframes A-entre-bas { from { transform: translateY(-110%); opacity: 0; } }
+
+/* B — Pop : le chiffre grossit en or puis retombe */
+.B .chif b.go { animation: B-pop .32s cubic-bezier(.2,1.6,.4,1); }
+@keyframes B-pop { 0% { transform: scale(1); } 35% { transform: scale(1.55); color: #f2b42c; } 100% { transform: scale(1); } }
+
+/* C — Clin d'œil : l'œil cligne, le chiffre change pendant qu'il est fermé */
+.C svg.go { animation: C-cligne .3s ease-in-out; transform-origin: center; }
+.C .chif b.go { animation: C-fond .3s ease-in-out; }
+@keyframes C-cligne { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(.08); } }
+@keyframes C-fond { 0%, 100% { opacity: 1; } 45% { opacity: 0; } }
+
+/* D — Rebond de l'étiquette + « +1 » qui s'envole */
+.D.go { animation: D-saut .3s cubic-bezier(.2,1.5,.4,1); }
+@keyframes D-saut { 40% { transform: translateX(-50%) translateY(-4px) scale(1.06); } }
+.D .plus { position: absolute; right: -6px; top: 2px; font: 700 12px 'Rajdhani'; color: #f2b42c; pointer-events: none; animation: D-vol .6s ease-out forwards; }
+.D .plus.moins { color: #e3393b; }
+@keyframes D-vol { from { opacity: 1; transform: translate(0, 0); } to { opacity: 0; transform: translate(10px, -18px); } }
+
+/* E — Balayage : un trait d'or traverse l'étiquette, le chiffre glisse */
+.E { overflow: hidden; }
+.E::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, #f2b42c66 50%, transparent 70%); transform: translateX(-120%); pointer-events: none; }
+.E.go::after { animation: E-trait .42s ease-out; }
+@keyframes E-trait { to { transform: translateX(120%); } }
+.E .chif b.go { animation: E-glisse .28s cubic-bezier(.2,.8,.2,1); }
+@keyframes E-glisse { from { transform: translateX(-6px); opacity: 0; } }
+
+/* F — Tampon : le chiffre tombe d'en haut et frappe (écrasement bref) */
+.F .chif b.go { animation: F-tampon .3s cubic-bezier(.3,1.4,.5,1); transform-origin: bottom; }
+@keyframes F-tampon { 0% { transform: translateY(-10px) scale(1.3); opacity: 0; } 60% { transform: translateY(0) scale(1.1, .85); opacity: 1; } 100% { transform: none; } }
+.F.go { animation: F-choc .3s ease-out; }
+@keyframes F-choc { 55% { box-shadow: 3px 3px 0 rgba(0,0,0,.28), 0 0 0 3px #f2b42c55; } }
+
+/* ════ L'étiquette du SPECTATEUR, en bas, compteur dedans ════ */
+.spect { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); top: auto;
+         padding: 6px 12px; font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase; }
+.spect .sep { width: 1px; height: 12px; background: #f2ece044; }
+.spect .moi { color: #f2b42c; }
+h2 { font: 400 18px 'Dela Gothic One'; margin: 34px 0 12px; letter-spacing: .04em; }
+</style>
+</head>
+<body>
+<h1>Le compteur de spectateurs</h1>
+<p class="sous">En haut, pour les joueurs : l'étiquette noire du jeu, et six façons de dire qu'il y a un spectateur de plus (ou de moins).
+En bas, pour le spectateur : le même compteur, rangé DANS son étiquette. Cliquer une case la retient dans l'adresse.</p>
+
+<div class="barre">
+  <button id="plus">+1 spectateur</button>
+  <button id="moins">−1</button>
+  <button id="rafale">Rafale (+3)</button>
+  <button id="auto">Auto</button>
+  <span class="n">Compte : <b id="n">1</b></span>
+</div>
+
+<h2>En haut — ce que voient les joueurs</h2>
+<div class="grille" id="haut"></div>
+
+<h2>En bas — ce que voit le spectateur</h2>
+<div class="grille" id="bas"></div>
+
+<script>
+const OEIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const PISTES = {
+  A: ['Roulette', 'L\'ancien chiffre monte, le neuf arrive par le bas (à l\'envers quand ça baisse).'],
+  B: ['Pop', 'Le chiffre gonfle en or et retombe. Le plus court.'],
+  C: ['Clin d\'œil', 'L\'œil cligne ; le chiffre change pendant qu\'il est fermé.'],
+  D: ['Rebond +1', 'L\'étiquette sursaute et un « +1 » s\'envole à droite.'],
+  E: ['Balayage', 'Un reflet d\'or traverse l\'étiquette, le chiffre glisse en place.'],
+  F: ['Tampon', 'Le chiffre tombe et frappe, l\'étiquette s\'auréole un instant.'],
+};
+let n = 1;
+const cases = [];
+function fabriquer(cont, bas) {
+  for (const [k, [nom, desc]] of Object.entries(PISTES)) {
+    for (const nuit of [false, true]) {
+      const p = document.createElement('div');
+      p.className = 'piste' + (nuit ? ' nuit' : '');
+      p.dataset.k = k;
+      p.innerHTML = `<div class="etq ${k} ${bas ? 'spect' : ''}">${OEIL}<span class="chif"><b>${n}</b></span>${bas ? '<i class="sep"></i><span class="moi">Spectateur</span><span>· tu joueras à la prochaine</span>' : ''}</div>
+        <span class="nom">${k} · ${nom}${nuit ? ' · nuit' : ''}</span><span class="desc">${desc}</span>`;
+      p.onclick = () => { location.hash = k; marquer(); };
+      cont.appendChild(p);
+      cases.push(p);
+    }
+  }
+}
+fabriquer(document.getElementById('haut'), false);
+fabriquer(document.getElementById('bas'), true);
+
+function rejouer(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+function animer(p, avant, apres) {
+  const k = p.dataset.k, etq = p.querySelector('.etq'), chif = etq.querySelector('.chif'), svg = etq.querySelector('svg');
+  const monte = apres > avant;
+  if (k === 'A') {
+    chif.querySelectorAll('b.sort').forEach(b => b.remove());
+    const vieux = chif.querySelector('b');
+    const neuf = document.createElement('b'); neuf.textContent = apres;
+    neuf.className = 'entre' + (monte ? '' : ' bas');
+    if (vieux) { vieux.className = 'sort' + (monte ? '' : ' bas'); setTimeout(() => vieux.remove(), 280); }
+    chif.appendChild(neuf);
+    chif.style.width = (String(apres).length * .6) + 'em';
+    return;
+  }
+  const b = chif.querySelector('b');
+  if (k === 'C') { rejouer(svg, 'go'); rejouer(b, 'go'); setTimeout(() => b.textContent = apres, 135); return; }
+  b.textContent = apres;
+  if (k === 'B' || k === 'E' || k === 'F') rejouer(b, 'go');
+  if (k === 'D' || k === 'E' || k === 'F') rejouer(etq, 'go');
+  if (k === 'D') {
+    const s = document.createElement('span'); s.className = 'plus' + (monte ? '' : ' moins');
+    s.textContent = monte ? '+' + (apres - avant) : '−' + (avant - apres);
+    etq.appendChild(s); setTimeout(() => s.remove(), 650);
+  }
+}
+function poser(v) {
+  v = Math.max(0, v); if (v === n) return;
+  const avant = n; n = v;
+  document.getElementById('n').textContent = n;
+  cases.forEach(p => animer(p, avant, n));
+}
+document.getElementById('plus').onclick = () => poser(n + 1);
+document.getElementById('moins').onclick = () => poser(n - 1);
+document.getElementById('rafale').onclick = () => { poser(n + 1); setTimeout(() => poser(n + 1), 180); setTimeout(() => poser(n + 1), 360); };
+let minuteur = null;
+document.getElementById('auto').onclick = (e) => {
+  e.target.classList.toggle('on');
+  if (minuteur) { clearInterval(minuteur); minuteur = null; return; }
+  minuteur = setInterval(() => poser(n + (Math.random() < .7 || n < 2 ? 1 : -1)), 1100);
+};
+function marquer() { const k = location.hash.slice(1); cases.forEach(p => p.classList.toggle('choisie', p.dataset.k === k)); }
+marquer();
+</script>
+</body>
+</html>

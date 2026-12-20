@@ -277,10 +277,14 @@
 .bp-racine .toolbar-count { background: var(--accent); color: #fff; }
 @media (max-width: 768px) {
     /* La barre du haut rapetisse (7 déc.) : 34 px au lieu de 42. Le thème se
-       range à gauche des deux boutons (2 × 34 + un écart) plus un écart. */
-    .bp-theme { right: calc(1rem + 68px + .5rem + .5rem); top: 1rem; width: 34px; height: 34px; }
+       range à gauche du bouton « Lettres & défis » (un seul depuis le 20 déc. 2026,
+       alphabet et défis fusionnés) plus un écart. */
+    .bp-theme { right: calc(1rem + 34px + .5rem); top: 1rem; width: 34px; height: 34px; }
     .bp-theme svg { width: 15px; height: 15px; }
-    .bp-theme.bp-images { right: calc(1rem + 68px + .5rem + .5rem + 34px + .5rem); }
+    .bp-theme.bp-images { right: calc(1rem + 34px + .5rem + 34px + .5rem); }
+    /* En tribune, pas de barre d outils : les deux boutons reprennent le bord droit. */
+    .bp-theme.tribune { right: 1rem; }
+    .bp-theme.bp-images.tribune { right: calc(1rem + 34px + .5rem); }
     .bp-racine .mobile-toolbar-btn { width: 34px; height: 34px; }
     .bp-racine .mobile-toolbar-btn svg { width: 16px; height: 16px; }
     /* Le son en zoom : top et left se lisent DANS le zoom, d où 16 / .88. */
@@ -301,7 +305,8 @@
    (W < 760), qui choisit le texte dans le gabarit — sinon, entre les deux,
    ni badge ni série. */
 @media (max-width: 759px) { .bp-serie { display: none; } }
-.bp-serie { position: absolute; left: 168px; top: 26px; z-index: 8; transform: rotate(-2deg); background: #111; color: #fff; font: 400 15px 'Dela Gothic One', sans-serif; padding: 4px 14px; letter-spacing: .1em; text-transform: uppercase; box-shadow: 3px 3px 0 var(--ombre); white-space: nowrap; pointer-events: none; }
+.bp-etiquettes { position: absolute; left: 168px; top: 26px; z-index: 8; display: flex; align-items: center; gap: 12px; pointer-events: none; }
+.bp-serie { position: relative; transform: rotate(-2deg); background: #111; color: #fff; font: 400 15px 'Dela Gothic One', sans-serif; padding: 4px 14px; letter-spacing: .1em; text-transform: uppercase; box-shadow: 3px 3px 0 var(--ombre); white-space: nowrap; pointer-events: none; }
 
 /* ── Quitter : un pavé de papier, l icône et le mot. Il vit HORS de
    l enveloppe (commun à tous les modes) et reçoit lui-même le thème. ── */
@@ -343,3 +348,22 @@
 .bp-racine .challenge-item.prenable:active { transform: translate(1px, 1px); box-shadow: 3px 3px 0 var(--ombre-pan, var(--ombre)); }
 .bp-racine .challenge-item.prenable .challenge-bonus-btn { transition: transform .15s; }
 .bp-racine .challenge-item.prenable:hover .challenge-bonus-btn { transform: scale(1.15) rotate(-6deg); }
+
+/* 🔑 Le code du salon, en jeu : à droite de la série, plus petit et sans rien autour */
+.bp-code { background: #111; color: #f3ead6; font: 700 13px 'Rajdhani', 'Segoe UI', sans-serif; letter-spacing: .22em; padding: 3px 9px 3px 11px; transform: rotate(1.5deg); box-shadow: 3px 3px 0 var(--ombre); pointer-events: auto; user-select: all; }
+/* Sur téléphone la série est cachée : le code passe à droite, SOUS la rangée de boutons du haut */
+/* Sur téléphone, pas de code du tout (Adem) : la série y est déjà cachée, la place manque */
+@media (max-width: 759px) { .bp-code { display: none; } }
+/* Le compteur de spectateurs (home.css, .v2-regard) : sur téléphone la rangée de boutons du haut
+   garde la place du second bouton (alphabet et défis sont fusionnés) : il s'y loge, à la même hauteur. */
+@media (max-width: 600px) { body:has(.bp-scene) .v2-regard { top: 22px; } }
+/* La modale « Lettres & défis » : l'alphabet en tête, séparé des défis par un filet */
+.bombanime-modal-content .bp-carnet-lettres { margin: 2px 0 14px; padding-bottom: 14px; border-bottom: 2px solid color-mix(in srgb, currentColor 18%, transparent); }
+
+/* 🔎 Le perso caché DANS la modale mobile « Lettres & défis ».
+   La modale reste sombre alors que la peau papier peint les cases à l encre :
+   vides, elles disparaissaient sur le fond. On reprend l or du panneau d ordinateur. */
+.bp-racine .bombanime-modal-content .bomb-cache-titre { font: 400 12px 'Dela Gothic One', sans-serif; color: rgba(240, 192, 64, .75); letter-spacing: .12em; }
+.bp-racine .bombanime-modal-content .bomb-cache-case { width: 1.5rem; height: 1.9rem; font-size: .95rem; border: 2px solid rgba(240, 192, 64, .5); background: rgba(240, 192, 64, .1); color: #f0c040; }
+.bp-racine .bombanime-modal-content .bomb-cache-case.vide { border-color: rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .04); color: transparent; }
+.bp-racine .bombanime-modal-content .bomb-cache.trouve .bomb-cache-case { background: #f0c040; border-color: #f0c040; color: #111; }
