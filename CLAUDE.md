@@ -638,6 +638,10 @@ Porté du banc `/prototypes/salons-publics` (piste M, cartes « Carte »). Le co
     et la réponse tardive relançait les entrées en boucle (puis renvoi à l'accueil au lancement).
     Rafraîchi en attente, on revient sur la carte (`entrerAttentePlace` dans `restoreGameState`), plus par l'accueil.
     Et un filet (`veillerTribuneBomb`) redemande l'état de BombAnime tant que le cercle du spectateur est vide.
+    ⚠️ **Écran vide en tribune BombAnime (21 déc. 2026)** : `bombanime-game-started` éteignait l'écran de TOUT non-joueur,
+    donc du spectateur arrivé pendant le décompte du départ — il relance désormais `entrerSpectateur`. Et un état
+    « pas de manche » reçu en tribune passe par `tribuneSansManche` : partie finie (arrivé pendant son enregistrement)
+    → `devenirJoueur`. Le filet redemande jusqu'à 60 s.
   · Le spectateur lit « 👁 N | Spectateur · tu joueras à la prochaine » sur une ÉTIQUETTE NOIRE EN BAS, compteur dedans : au quiz c'est la
     `.pastille` (qui dit « Tu es spectateur » à l'éliminé), posée en absolu sous la carte pour ne pas la remonter ;
     en BombAnime `.v2-tribune-bas`, à la place de la saisie.
@@ -657,6 +661,9 @@ Porté du banc `/prototypes/salons-publics` (piste M, cartes « Carte »). Le co
     `leaveRoom`, `quitterSalonLocalement`). Le drapeau survivait à la fermeture : rejoindre ensuite un salon EN ATTENTE
     faisait un joueur côté serveur et un spectateur côté client — pas de saisie, l'étiquette « tu joueras à la prochaine »,
     et la bombe qui virait au rouge sur SON tour faute de pouvoir répondre. Signalé par Adem, reproduit, corrigé le 20 déc.
+  · ⚠️ **`backToHome` prévient le serveur pour un SPECTATEUR aussi** (`leave-lobby`, 21 déc. 2026). Il ne le faisait que
+    si `hasJoined`, toujours faux en tribune : le spectateur parti à l'accueil restait dans la room, et la relance suivante
+    le ramenait dans la partie depuis l'accueil. `retour-au-salon` est en plus ignoré sans `roomCode`.
   · Plafond `SPECTATEURS_MAX` (50). Un salon en partie n'est pas écarté quand il est plein (on peut regarder).
   · 🎯 **Rush, Clash, Dive : la tribune SUIT UN JOUEUR** (Adem, 20 déc. 2026), l'hôte par défaut. Chacun y joue sa
     propre partie, il faut donc choisir laquelle montrer. `suiviDe(g, s)` (server.js) : `s.suit` s'il est encore là,
@@ -667,20 +674,21 @@ Porté du banc `/prototypes/salons-publics` (piste M, cartes « Carte »). Le co
       la ligne suivie prend le liseré « moi », et la liste monte à huit. Le choix est retenu (`sm-suivi`, sessionStorage)
       et **relu une seule fois, au chargement** (`_suiviAvant`) : la reprise passe deux fois par `entrerSpectateur`, et
       la réponse du premier passage (l'hôte) écrasait la mémoire avant que le second la lise.
-    · Le serveur dit qui l'on suit (`suivi` { playerId, username }, `annoncerSuivi`) ; l'étiquette lit « Tu suis X »
-      (`tribuneTexte`). ⚠️ **Sauf en Survie de Clash** : le duel y est commun, on ne suit personne — texte général,
-      et la série et les cœurs (ceux de l'hôte) sont retirés du bandeau.
+    · Le serveur dit qui l'on suit (`suivi` { playerId, username }, `annoncerSuivi`) ; l'étiquette, elle, dit TOUJOURS
+      « Spectateur · tu joueras à la prochaine » (Adem, 21 déc. 2026 — « Tu suis X » retiré ; le suivi se lit au liseré
+      du classement). En Survie de Clash, la série et les cœurs (ceux de l'hôte) sont retirés du bandeau.
     · 🌊 Dive : « moi » dans le monde est le joueur suivi (`moiDive`) — sans ça le spectateur avait son propre bateau
       au centre et l'hôte paraissait deux fois.
-    · L'étiquette prend la **place du champ** au Rush et à Dive (`.v2-tribune-bas.ici`, dans le flux — elle ne peut
-      rien recouvrir) ; à Clash elle est fixe en bas, **au coin bas-droit au bureau** (horde et votants au centre).
+    · L'étiquette est **fixe en bas de l'écran** au Rush, à Dive et à BombAnime (Adem, 21 déc. 2026 — elle avait pris la
+      place du champ un jour) ; à Clash, **en haut à droite au bureau** (horde et votants en bas). Au Rush sur téléphone,
+      elle est **à droite, à la hauteur de « Quitter »** (coin bas-gauche), resserrée pour tenir à côté.
     · Les huit méthodes de jeu (`clashChoisir`, `envoyerDive`, `passerRush`…) sortent d'emblée pour un spectateur.
   · 🕵️ **Codanime** : la tribune reçoit la **grille de l'espion** — son playerId est mis dans `etat.spectateurs`
     pour la partie (`diffuserEtat` lui envoie la vue), et noté dans `codanime.tribune` pour qu'à « Rejouer » il entre
     comme joueur et non avec un badge. ⚠️ **Salon Codanime plein : il ENTRE avec le badge spectateur**, visible dans le
     lobby de l'hôte (qui peut lui rendre une place) — chaque badge relevant le plafond, c'est borné à `SPECTATEURS_MAX`.
   · 👁 Le compteur des joueurs (`.v2-regard`) quitte le haut-centre là où il est pris : à gauche du bouton de thème au
-    Rush (sous le cadran sur téléphone), coin haut-droit à Clash, Dive et Codanime (bureau ; Codanime reste centré sur
+    Rush (en bas à droite sur téléphone, à la hauteur de « Quitter »), coin haut-droit à Clash, Dive et Codanime (bureau ; Codanime reste centré sur
     téléphone). Règles en fin de section tribune de `home.css`.
   · `npm run smoke` le tient (l'arrivant entre en tribune, n'est pas joueur). ⚠️ En passant :
     `bombanime-typing` partait par `socket.broadcast.emit`, c'est-à-dire à TOUT le site ; il vise la room.
@@ -757,6 +765,27 @@ sur téléphone ; banc `/prototypes/retour-perso`, pose F). `?retour` ou **Alt +
 version claire.
 ⏸️ **SUSPENDU depuis le 12 déc. 2026** (Adem) : il ne s'ouvre plus tout seul (`RETOUR_SUSPENDU` en tête
 d'app.js). Tout le code reste ; `?retour` et Alt + Maj + B l'ouvrent encore.
+
+## ⏳ Chargement, coupe et attente (21 déc. 2026)
+
+**L'écran de chargement** (piste G du banc `/prototypes/ecran-chargement`) : au rechargement de l'accueil
+ou en partie, un écran sombre (filigrane 漫, le S qui tombe en tampon avec une onde d'or, une jauge) couvre
+la page qui se monte. ⚠️ **En ligne dans `home.html`** (`#sm-ec`, style dans `<head>`, div en tête de
+`<body>`) : il doit être peint avant toute feuille et avant Vue. Logo à part, `logo-ec.webp` (19 Ko,
+préchargé). Il part par `smFinChargement()`, appelée par app.js après `booting = false` (rendu, polices
+bornées à 1,2 s, deux images) — **aucune durée minimale**, et un filet de 5 s. ⚠️ Arrivée par la coupe :
+`transition-page.js` pose `sm-par-coupe` sur `<html>` et il ne paraît pas (deux chargements à la suite).
+
+**La coupe de page** est « Encre & papier » (banc `/prototypes/transitions`, piste H) : deux bandes inclinées,
+l'une sombre, l'autre papier à filet d'or, en **620 ms**, couverture pleine de 40 à 54 %. Bloc en fin de
+`transition.css` (`sm-ep-ht` / `sm-ep-bs`). ⚠️ `FRAPPE_DUREE`/`FRAPPE_MILIEU` (app.js) et `DUREE`/`MILIEU`
+(transition-page.js) valent 620/290 et vont ensemble.
+
+**L'attente sur les boutons** (banc `/prototypes/chargement`, piste A « Points ») : Démarrer, Rejoindre et les
+cartes de salon montrent trois points pendant l'aller-retour avec le serveur. ⚠️ **Seulement après 150 ms**
+(une réponse rapide ne fait rien clignoter), libellé en `visibility: hidden` (le bouton garde sa taille), et la
+réponse enchaîne aussitôt : l'effet ne retarde rien. `startAttente`, `joinAttente`, `joinParCarte` (data),
+balisage `.sm-lb` / `.sm-pts` en fin de `home.css`.
 
 ## Le premier clic et la première coupe — ce qui se paie une seule fois
 

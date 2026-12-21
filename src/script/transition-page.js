@@ -8,13 +8,13 @@
    faire tout le reste ; il n'y a pas une ligne de dessin ici.
 
    ⚠️ DEUX DOCUMENTS, DEUX MOITIÉS D'UNE SEULE ANIMATION. Sur l'accueil
-   la coupe couvre puis découvre en 820 ms sans quitter la page. D'un
+   la coupe couvre puis découvre en 620 ms sans quitter la page. D'un
    document à l'autre, c'est impossible : la page qui part ne peut pas
-   découvrir celle qui arrive. On la coupe donc en son milieu, à 380 ms
+   découvrir celle qui arrive. On la coupe donc en son milieu, à 290 ms
    — le moment où l'écran est entièrement couvert, et la raison pour
-   laquelle `FRAPPE_MILIEU` vaut 380 dans app.js :
-     · la page qu'on QUITTE joue 0 → 380, puis se fige (`tient`) ;
-     · la page qui ARRIVE la reprend à 380 et joue jusqu'à 820.
+   laquelle `FRAPPE_MILIEU` vaut 290 dans app.js :
+     · la page qu'on QUITTE joue 0 → 290, puis se fige (`tient`) ;
+     · la page qui ARRIVE la reprend à 290 et joue jusqu’à 620.
    Reprendre au milieu se fait avec un `animation-delay` NÉGATIF : une
    animation ainsi retardée démarre déjà avancée d'autant.
 
@@ -31,9 +31,10 @@
     // ⚠️ CES DEUX NOMBRES SONT CEUX D'app.js (`FRAPPE_DUREE`,
     // `FRAPPE_MILIEU`) ET DE transition.css. Les trois doivent bouger
     // ensemble : 380 tombe dans la fenêtre où les deux moitiés se
-    // touchent (40 % à 54 % de 820 ms, soit 328 à 443).
-    var DUREE = 820;
-    var MILIEU = 380;
+    // touchent (40 % à 54 % de 620 ms, soit 248 à 335 — 820 / 380 avant le
+    // 21 déc. 2026).
+    var DUREE = 620;
+    var MILIEU = 290;
 
     // 🪟 DANS LE CADRE DE L'ACCUEIL (11 déc. 2026) : /classement et /rangs
     // s'ouvrent aussi dans un cadre posé sur l'accueil (`ouvrirInterne`,
@@ -152,6 +153,11 @@
         // finir.
         var relais = enPrerendu ? { kj: '結', nom: '' } : prendreRelais();
         if (!relais) return;
+        // ⚠️ L'ÉCRAN DE CHARGEMENT DE L'ACCUEIL (#sm-ec) CÈDE LA PLACE : la
+        // coupe couvre déjà ce moment, et les deux à la suite se liraient
+        // comme deux chargements. Une classe sur <html>, posée ici dans
+        // <head>, avant que <body> ne soit lu : il n'est jamais peint.
+        document.documentElement.classList.add('sm-par-coupe');
         var d = batir(relais.kj || '結', relais.nom || '');
         // On reprend l'animation à son milieu : retard négatif.
         var r = '-' + MILIEU + 'ms';

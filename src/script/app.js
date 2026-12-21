@@ -761,15 +761,15 @@ const APERCUS = {
 // ════════════════════════════════════════════════════════════════
 // ⚔️ LA FRAPPE — LE MINUTAGE DE LA TRANSITION DE PAGE
 // ════════════════════════════════════════════════════════════════
-// ⚠️ 820 ms AU TOTAL, BASCULE A 380. Ce n est pas « un peu avant la
-// moitie » : la couverture complete de l ecran court de 40 % a 54 % de
-// l animation, soit de 328 a 443 ms. 380 tombe dedans, avec de la marge
+// ⚠️ 620 ms AU TOTAL, BASCULE A 290 (« Encre & papier », 21 dec. 2026 ;
+// 820 / 380 avant). La couverture complete de l ecran court de 40 % a 54 %
+// de l animation, soit de 248 a 335 ms. 290 tombe dedans, avec de la marge
 // des deux cotes. Si l on touche a FRAPPE_DUREE, il faut REFAIRE ce
-// calcul a partir des keyframes `sm-frappe-ht` / `sm-frappe-bs`, pas
+// calcul a partir des keyframes `sm-ep-ht` / `sm-ep-bs` (transition.css), pas
 // deviner : echanger l ecran 30 ms trop tot se voit comme un clignement,
 // et c est le genre de defaut qu on sent sans savoir le nommer.
-const FRAPPE_DUREE = 820;
-const FRAPPE_MILIEU = 380;
+const FRAPPE_DUREE = 620;
+const FRAPPE_MILIEU = 290;
 
 // 🪟 Les pages qui s'ouvrent DANS l'accueil, sans rechargement (11 déc. 2026).
 // Voir `ouvrirInterne`. Le kanji et le nom sont ceux du carton de la coupe.
@@ -2350,6 +2350,16 @@ createApp({
             codeCopied: false,
             isHost: localStorage.getItem('isHost') === 'true',
             startingGame: false,
+            // ⏳ L'ATTENTE SUR LES BOUTONS (21 déc. 2026, piste « Points » du banc
+            // /prototypes/chargement). Entre le clic et la réponse du serveur, le
+            // bouton cliqué montre trois points qui sautent — mais seulement passé
+            // 150 ms : une réponse rapide ne fait rien clignoter. À la réponse, la
+            // transition part tout de suite, l'attente ne retarde jamais rien.
+            // `joinAttente` : le code qu'on attend ; `joinParCarte` : cliqué depuis
+            // une carte de salon (les points vont sur la carte, pas sur le champ).
+            startAttente: false,
+            joinAttente: '',
+            joinParCarte: false,
             hostError: '',
 
             clickSound: null,
@@ -2912,6 +2922,17 @@ createApp({
         // L'état du serveur est connu : on peut choisir quel écran montrer.
         // Sans ça, l'accueil apparaissait une fraction de seconde avant la partie.
         this.booting = false;
+        // ⏳ L'écran de chargement (home.html) part quand ce premier écran est
+        // PEINT : le rendu de Vue, puis deux images, et les polices (bornées à
+        // 1,2 s — une police lente ne doit pas tenir la page couverte).
+        this.$nextTick(() => {
+            const polices = (document.fonts && document.fonts.ready) || Promise.resolve();
+            Promise.race([polices, new Promise((r) => setTimeout(r, 1200))]).then(() => {
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    if (window.smFinChargement) window.smFinChargement();
+                }));
+            });
+        });
 
         this.preloadModeArt();
         this.initParticles();
@@ -5540,11 +5561,7 @@ createApp({
             return this.spectateur && this.suivi ? this.suivi.playerId : this.playerId;
         },
         tribuneTexte() {
-            // En Survie le duel est commun à tous : on ne suit personne.
-            const commun = this.lobbyMode === 'clash' && this.clash.mode === 'survie';
-            if (['rush', 'clash', 'dive'].includes(this.lobbyMode) && !commun && this.suivi && this.suivi.username) {
-                return 'Tu suis ' + this.suivi.username;
-            }
+            // Toujours le même texte (Adem, 21 déc. 2026) : le joueur suivi se lit au classement.
             return 'Spectateur · tu joueras à la prochaine';
         },
         rushClassementVif() {
@@ -10504,13 +10521,25 @@ createApp({
             setTimeout(() => { if (this.spectateur && !this.hasJoined) this.entrerSpectateur(); }, 250);
             return true;
         },
+        // 👁 BombAnime sans manche active alors qu'on est en tribune : soit la manche
+        // démarre (le filet la rattrapera), soit la partie vient de FINIR — arrivé
+        // pendant l'enregistrement, on entrait dans un écran vide. Le serveur tranche.
+        async tribuneSansManche() {
+            if (this._tribuneVerif && Date.now() - this._tribuneVerif < 2500) return;
+            this._tribuneVerif = Date.now();
+            let state = null;
+            try { state = await (await this.fetchEtatSalon()).json(); } catch (e) { return; }
+            if (!this.spectateur || this.enAttentePlace) return;
+            if (!state || !state.isActive) { this.quitterSalonLocalement(); return; }
+            if (!state.inProgress) this.devenirJoueur();
+        },
         veillerTribuneBomb() {
             clearInterval(this._veilleTribune);
             let n = 0;
             this._veilleTribune = setInterval(() => {
                 const encore = this.spectateur && this.gameInProgress && this.lobbyMode === 'bombanime'
                     && !(this.bombanime.playersData && this.bombanime.playersData.length);
-                if (!encore || ++n > 15) { clearInterval(this._veilleTribune); return; }
+                if (!encore || ++n > 60) { clearInterval(this._veilleTribune); return; }
                 if (this.socket) this.socket.emit('bombanime-get-state');
             }, 1000);
         },
@@ -10977,6 +11006,7 @@ createApp({
             if (!s.code) return;
             this.ppOuvert = null;
             this.joinCode = s.code;
+            this.joinParCarte = true;
             this.joinRoom();
         },
         fermerPrive() {
@@ -10992,6 +11022,7 @@ createApp({
                 setTimeout(() => {
                     if (this.ppCodePrive !== propre) return;
                     this.joinCode = propre;
+                    this.joinParCarte = true;
                     this.joinRoom();
                 }, 140);
             }
@@ -11980,6 +12011,9 @@ createApp({
             if (this._joinEnVol) return;
             this._joinEnVol = true;
             const emisA = Date.now();
+            clearTimeout(this._tJoinAtt);
+            this._tJoinAtt = setTimeout(() => { if (this._joinEnVol) this.joinAttente = code; }, 150);
+            const finAttente = () => { clearTimeout(this._tJoinAtt); this.joinAttente = ''; this.joinParCarte = false; };
             this._spectOk = null;
             this._joueurOk = null;
 
@@ -12013,10 +12047,11 @@ createApp({
             // donc que sur un oui (`lobby-update` qui nous compte), une tribune
             // (`spectateur-ok`) ou un refus ; au-delà de 6 s, l'ancien pari.
             const decider = () => {
-                if ((this._dernierRefus || 0) >= emisA) { this._joinEnVol = false; return; }
+                if ((this._dernierRefus || 0) >= emisA) { this._joinEnVol = false; finAttente(); return; }
                 const repondu = this._spectOk === code || this._joueurOk === code;
                 if (!repondu && Date.now() - emisA < 6000) { setTimeout(decider, 120); return; }
                 this._joinEnVol = false;
+                finAttente();
                 if (this.pendingJoinCode !== code || this.joinError) return;
                 // 👁 Partie en cours : le serveur nous a mis en tribune.
                 if (this._spectOk === code && this._spectPlein) {
@@ -12116,6 +12151,7 @@ createApp({
             if (this.startingGame) return;
             this.startingGame = true;
             this.hostError = '';
+            const tAtt = setTimeout(() => { if (this.startingGame) this.startAttente = true; }, 150);
             try {
                 const res = await this.hostFetch('/admin/start-game', {
                     method: 'POST',
@@ -12127,7 +12163,9 @@ createApp({
             } catch (e) {
                 this.hostError = 'Erreur de connexion au serveur.';
             } finally {
+                clearTimeout(tAtt);
                 this.startingGame = false;
+                this.startAttente = false;
             }
         },
 
@@ -16166,6 +16204,8 @@ createApp({
             // posé sur le document, et un accueil sans ses lucioles. L'hôte ne
             // voyait rien : lui passe par `hostRejouerDive`, qui démonte.
             this.socket.on('retour-au-salon', () => {
+                // Parti du salon (accueil) : une relance ne nous concerne plus
+                if (!this.roomCode) return;
                 if (this.spectateur) { this.devenirJoueur(); return; }
                 if (this.lobbyMode === 'bombanime') this.revenirAuSalonBomb();
                 else if (this.lobbyMode === 'dive') this.revenirAuSalonDive();
@@ -17021,12 +17061,17 @@ createApp({
                 // 🆕 Si le joueur n'a pas rejoint, ne pas afficher la partie (mode spectateur)
                 if (!this.hasJoined) {
                     console.log('⏳ BombAnime en cours - Vous êtes spectateur');
-                    this.gameInProgress = false;
-                    // 👁 On attendait une place : la manche part sans nous, on la regarde.
-                    if (this.enAttentePlace) {
+                    // 👁 Spectateur (en attente d'une place OU déjà en tribune) : la
+                    // manche part sans nous, on la regarde. ⚠️ Le TRIBUNE aussi
+                    // (21 déc. 2026) : arrivé pendant le décompte du départ, il était
+                    // déjà spectateur côté serveur, et ce signal lui éteignait son
+                    // écran — un écran vide jusqu'au rafraîchissement.
+                    if (this.spectateur) {
                         this.enAttentePlace = false;
                         setTimeout(() => { if (this.spectateur && !this.hasJoined) this.entrerSpectateur(); }, 250);
+                        return;
                     }
+                    this.gameInProgress = false;
                     return;
                 }
                 
@@ -19288,7 +19333,9 @@ createApp({
                     // Partie non active - nettoyer l'état
                     sessionStorage.removeItem('bombanimeInProgress');
                     // 👁 En tribune, le filet redemande : la manche peut être entre deux états.
-                    if (this.spectateur) return;
+                    // Mais si la partie est FINIE (arrivé pendant son enregistrement), on
+                    // ne regarde plus rien : on entre comme joueur (`tribuneSansManche`).
+                    if (this.spectateur) { this.tribuneSansManche(); return; }
                     if (this.lobbyMode === 'bombanime' && this.gameInProgress) {
                         this.gameInProgress = false;
                         this.lobbyMode = 'classic';
@@ -19793,7 +19840,11 @@ createApp({
             // seul a chaque tour de table.
             //
             // L hote, lui, referme son salon plus bas : il n a rien a annoncer.
-            if (!this.isHost && this.hasJoined && this.socket) {
+            // ⚠️ LE SPECTATEUR AUSSI (21 déc. 2026). Il a `hasJoined` FAUX : il ne
+            // prévenait donc personne, restait dans `spectateurs` et dans la room,
+            // et la relance suivante (`retour-au-salon`, `rush-game-started`) le
+            // ramenait dans la partie depuis l'accueil, comme un joueur.
+            if (!this.isHost && (this.hasJoined || this.spectateur || this.enAttentePlace) && this.socket) {
                 this.socket.emit('leave-lobby', { playerId: this.playerId, username: this.username });
             }
             this.gameInProgress = false;

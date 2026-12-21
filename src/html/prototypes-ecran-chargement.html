@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — l'écran de chargement</title>
+<link rel="icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   BANC — L'ÉCRAN DE CHARGEMENT (21 déc. 2026)
+   ───────────────────────────────────────────────────────────────
+   Au rechargement, on voyait la page « à moitié » : le fond nu, puis
+   les blocs qui arrivent un par un. Un écran ShonenMaster couvre ce
+   moment, puis se retire dès que tout est là.
+   Les règles communes à toutes les pistes :
+   · Il est peint DÈS LA PREMIÈRE IMAGE : en jeu il vivra en CSS
+     inline dans <head>, sans attendre home.css ni Vue.
+   · Il ne retarde RIEN : la page prête, il part (la « durée mini »
+     du pupitre n'existe que pour juger — à 0, c'est le vrai réglage).
+   · Que du transform / opacity : il tourne pendant que le fil
+     principal est occupé à monter Vue, une animation qui demande
+     au fil principal y figerait.
+   · Les tailles sont en cqmin ici (la scène est un conteneur) ;
+     en jeu ce seront des vmin.
+   ═══════════════════════════════════════════════════════════════ */
+:root { --or: #ffc94a; --or2: #d4a24a; --encre: #0b0e13; --papier: #f2ece0; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; font-family: 'Rajdhani', sans-serif; color: var(--papier);
+       background: #0a0a0d; padding: 1.2rem 2vw 3rem; }
+h1 { font: 400 2.6rem/1 'Bebas Neue'; letter-spacing: .05em; margin: .2rem 0 .3rem; }
+.sous { color: #b9b1a0; font-weight: 500; margin: 0 0 1rem; max-width: 70rem; }
+.pupitre { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center;
+           background: rgba(10, 10, 13, .95); border: 1px solid #2c2a30; padding: .55rem .8rem; margin-bottom: 1rem; }
+.pupitre label { font: 700 .8rem 'Rajdhani'; letter-spacing: .08em; text-transform: uppercase; display: flex; gap: .4rem; align-items: center; }
+.pupitre select, .pupitre button { font: 700 .8rem 'Rajdhani'; letter-spacing: .06em; color: var(--papier); background: #18171c;
+           border: 1px solid #3a3740; padding: .35rem .7rem; cursor: pointer; text-transform: uppercase; }
+.pupitre button.on { background: var(--or); color: #111; border-color: var(--or); }
+.pupitre .go { background: var(--or); color: #111; border-color: var(--or); }
+.onglets { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .8rem; }
+.onglets button { font: 700 .95rem 'Rajdhani'; letter-spacing: .06em; color: var(--papier); background: #18171c;
+           border: 1px solid #3a3740; padding: .45rem .9rem; cursor: pointer; }
+.onglets button.on { background: var(--or); color: #111; border-color: var(--or); }
+.desc { color: #c9c1b0; font-weight: 500; margin: 0 0 .8rem; min-height: 2.6em; max-width: 70rem; }
+.mesure { color: #8f887a; font-weight: 600; font-size: .85rem; }
+
+.cadre { display: flex; justify-content: center; }
+.scene { position: relative; overflow: hidden; container-type: size; width: min(100%, 72rem); aspect-ratio: 16 / 9;
+         border: 1px solid #2c2a30; background: #07070a; }
+.scene.tel { width: 390px; aspect-ratio: auto; height: 780px; border-radius: 26px; border: 8px solid #1d1c22; }
+
+/* ── La page « derrière » : une maquette de l'accueil ───────────── */
+.page { position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 15%, #2a2112 0, #121015 45%, #08080b 100%); }
+.page .barre { position: absolute; left: 4cqw; right: 4cqw; top: 3cqh; height: 6cqh; display: flex; align-items: center; gap: 2cqw; }
+.page .barre img { height: 100%; }
+.page .barre i { height: 30%; width: 10cqw; background: #2a2730; }
+.page .barre i:last-child { margin-left: auto; width: 14cqw; background: #3b3220; }
+.page .paves { position: absolute; left: 4cqw; right: 4cqw; top: 16cqh; bottom: 6cqh; display: grid;
+               grid-template-columns: 1.4fr 1fr; grid-template-rows: 1fr 1fr; gap: 2cqmin; }
+.page .paves b { background: #f2ece0; box-shadow: .8cqmin .8cqmin 0 #000; display: flex; align-items: flex-end; padding: 2cqmin;
+                 font: 400 6cqmin/1 'Bebas Neue'; color: #111; }
+.page .paves b:first-child { grid-row: span 2; background: linear-gradient(135deg, #ffc94a, #d49a2a); }
+.scene.tel .page .paves { grid-template-columns: 1fr; grid-template-rows: repeat(3, 1fr); }
+.scene.tel .page .paves b:first-child { grid-row: auto; }
+/* Pendant le « chargement », la page n'est pas encore là : on la montre à moitié
+   montée, comme au vrai rechargement (c'est ce qu'on cache). */
+.page.monte .paves b { opacity: 0; transform: translateY(2cqh); }
+.page .paves b { transition: opacity .35s, transform .35s; }
+
+/* ── L'écran de chargement, commun ─────────────────────────────── */
+.ec { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; pointer-events: none; }
+.ec .logo { width: 22cqmin; aspect-ratio: 336 / 348; background: url(/logo-sm.png) center / contain no-repeat; }
+.ec .nom { font: 400 7cqmin/1 'Bebas Neue'; letter-spacing: .32em; color: var(--papier); margin-right: -.32em; }
+.ec .bloc { display: grid; justify-items: center; gap: 3cqmin; position: relative; z-index: 2; }
+
+/* ═══ A · SCEAU DORÉ ═══ — deux arcs d'or qui tournent en sens contraire autour
+   du S, le nom qui s'espace. Sortie : le S grandit et s'efface. */
+.ec.a { background: var(--encre); }
+.ec.a .anneau { position: absolute; width: 38cqmin; aspect-ratio: 1; border-radius: 50%;
+                border: .45cqmin solid transparent; border-top-color: var(--or); border-left-color: rgba(255,201,74,.25);
+                animation: ea-tour 1.1s linear infinite; }
+.ec.a .anneau.b2 { width: 44cqmin; border-width: .25cqmin; border-top-color: transparent; border-bottom-color: rgba(255,201,74,.7);
+                   border-left-color: transparent; border-right-color: rgba(255,201,74,.18); animation-duration: 1.7s; animation-direction: reverse; }
+.ec.a .bloc { gap: 0; }
+.ec.a .logo { animation: ea-entre .55s cubic-bezier(.2,.9,.3,1.2) both; }
+.ec.a .nom { position: absolute; top: calc(100% + 15cqmin); font-size: 4.2cqmin; animation: ea-nom 1.2s cubic-bezier(.2,.8,.2,1) .15s both; white-space: nowrap; }
+@keyframes ea-tour { to { transform: rotate(360deg); } }
+@keyframes ea-entre { from { transform: scale(.6); opacity: 0; } }
+@keyframes ea-nom { from { letter-spacing: .05em; opacity: 0; } to { letter-spacing: .5em; opacity: .9; } }
+.ec.a.part { animation: e-fondu .45s ease .1s both; }
+.ec.a.part .logo { animation: ea-sort .5s cubic-bezier(.6,0,.4,1) both; }
+.ec.a.part .anneau { animation: ea-anneau-sort .4s ease both; }
+@keyframes ea-sort { to { transform: scale(1.6); opacity: 0; } }
+@keyframes ea-anneau-sort { to { transform: scale(2.2); opacity: 0; } }
+@keyframes e-fondu { to { opacity: 0; } }
+
+/* ═══ B · LA LAME ═══ — un trait d'or traverse l'écran en biais, en boucle.
+   Sortie : l'écran se fend sur la diagonale, les deux moitiés s'écartent. */
+.ec.b { background: none; }
+.ec.b .moit { position: absolute; inset: -2px; background: var(--encre); }
+.ec.b .moit.h { clip-path: polygon(0 0, 100% 0, 100% 38%, 0 62%); }
+.ec.b .moit.bs { clip-path: polygon(0 62%, 100% 38%, 100% 100%, 0 100%); background: #0e1118; }
+.ec.b .trait { position: absolute; left: -10%; right: -10%; top: 50%; height: .35cqmin; background: linear-gradient(90deg, transparent, var(--or) 30%, #fff 50%, var(--or) 70%, transparent);
+               transform: rotate(-13.5deg) scaleX(0); transform-origin: 0 50%; box-shadow: 0 0 2cqmin rgba(255,201,74,.6);
+               animation: eb-trait 1.3s cubic-bezier(.7,0,.2,1) infinite; z-index: 3; }
+.scene.tel .ec.b .trait { transform: rotate(-35deg) scaleX(0); }
+@keyframes eb-trait { 0% { transform: rotate(var(--ang, -13.5deg)) scaleX(0); transform-origin: 0 50%; opacity: 1; }
+                      45% { transform: rotate(var(--ang, -13.5deg)) scaleX(1); transform-origin: 0 50%; opacity: 1; }
+                      46% { transform-origin: 100% 50%; }
+                      90%, 100% { transform: rotate(var(--ang, -13.5deg)) scaleX(0); transform-origin: 100% 50%; opacity: 1; } }
+.scene.tel .ec.b { --ang: -35deg; }
+.scene.tel .ec.b .moit.h { clip-path: polygon(0 0, 100% 0, 100% 31%, 0 69%); }
+.scene.tel .ec.b .moit.bs { clip-path: polygon(0 69%, 100% 31%, 100% 100%, 0 100%); }
+.ec.b .logo { animation: ea-entre .5s cubic-bezier(.2,.9,.3,1.2) both; }
+.ec.b .nom { font-size: 5cqmin; animation: e-monte .5s ease .15s both; }
+@keyframes e-monte { from { transform: translateY(2cqmin); opacity: 0; } }
+.ec.b.part .bloc, .ec.b.part .trait { animation: e-fondu .18s ease both; }
+.ec.b.part .moit.h { animation: eb-haut .55s cubic-bezier(.7,0,.25,1) .08s both; }
+.ec.b.part .moit.bs { animation: eb-bas .55s cubic-bezier(.7,0,.25,1) .08s both; }
+.ec.b.part::after { content: ''; position: absolute; left: -10%; right: -10%; top: 50%; height: .5cqmin; background: #fff;
+                    transform: rotate(var(--ang, -13.5deg)); box-shadow: 0 0 3cqmin var(--or); animation: e-fondu .35s ease both; }
+@keyframes eb-haut { to { transform: translate(-6%, -75%); } }
+@keyframes eb-bas { to { transform: translate(6%, 75%); } }
+
+/* ═══ C · ENCRE & PAPIER ═══ — la même famille que la nouvelle coupe : papier
+   tramé, le S frappé à l'encre comme un tampon, un sceau rouge. Sortie : la
+   feuille se fend en deux bandes inclinées qui partent haut et bas. */
+.ec.c { background: none; }
+.ec.c .bande { position: absolute; left: -30%; width: 160%; height: 75%; background: var(--papier);
+               background-image: radial-gradient(rgba(0,0,0,.09) 18%, transparent 20%); background-size: 1.1cqmin 1.1cqmin; }
+.ec.c .bande.h { top: -25%; height: calc(75% + 3px); transform: rotate(-13.5deg); transform-origin: 50% 100%; }
+.ec.c .bande.bs { top: 50%; transform: rotate(-13.5deg); transform-origin: 50% 0; }
+.ec.c.part .bande.bs { border-top: .5cqmin solid var(--or); }
+.scene.tel .ec.c .bande { left: -60%; width: 220%; }
+.ec.c .logo { filter: brightness(0); animation: ec-tampon .45s cubic-bezier(.3,1.4,.5,1) both; }
+.ec.c .tampon { position: absolute; right: -6cqmin; bottom: -1cqmin; width: 9cqmin; aspect-ratio: 1; background: #c8302a; color: var(--papier);
+                display: grid; place-items: center; font: 900 5.4cqmin/1 serif; transform: rotate(8deg);
+                box-shadow: .5cqmin .5cqmin 0 #000; animation: ec-sceau .35s cubic-bezier(.3,1.5,.5,1) .4s both; }
+.ec.c .nom { color: #111; font-size: 5cqmin; background: #111; color: var(--papier); padding: .6cqmin 2.4cqmin .4cqmin 2.4cqmin;
+             margin-right: 0; letter-spacing: .25em; box-shadow: .7cqmin .7cqmin 0 var(--or); animation: e-monte .4s ease .2s both; }
+.ec.c .bloc > .pose { position: relative; }
+@keyframes ec-tampon { from { transform: scale(1.7); opacity: 0; } 60% { opacity: 1; } }
+@keyframes ec-sceau { from { transform: rotate(30deg) scale(2); opacity: 0; } }
+.ec.c.part .bloc { animation: e-fondu .2s ease both; }
+.ec.c.part .bande.h { animation: ec-haut .55s cubic-bezier(.7,0,.25,1) .05s both; }
+.ec.c.part .bande.bs { animation: ec-bas .55s cubic-bezier(.7,0,.25,1) .05s both; }
+@keyframes ec-haut { to { transform: rotate(-13.5deg) translate(-6%, -105%); } }
+@keyframes ec-bas { to { transform: rotate(-13.5deg) translate(6%, 105%); } }
+
+/* ═══ D · FILIGRANE & JAUGE ═══ — un kanji géant pâle derrière, le S et le nom,
+   et une fine jauge où glisse un segment d'or. Sortie : tout monte, le fond
+   s'efface. */
+.ec.d { background: radial-gradient(ellipse at 50% 40%, #1b1710 0, #0b0b0e 70%); }
+.ec.d .kj { position: absolute; font: 900 70cqmin/1 'Yu Mincho', 'Hiragino Mincho ProN', serif; color: rgba(255,201,74,.05);
+            right: -6cqmin; top: 50%; transform: translateY(-50%); animation: ed-kj 4s ease-in-out infinite alternate; }
+@keyframes ed-kj { to { transform: translateY(-53%) scale(1.03); } }
+.ec.d .logo { width: 18cqmin; animation: e-monte .5s ease both; }
+.ec.d .nom { font-size: 6cqmin; animation: e-monte .5s ease .1s both; }
+.ec.d .jauge { width: 30cqmin; height: .35cqmin; background: rgba(255,255,255,.1); overflow: hidden; position: relative;
+               animation: e-monte .5s ease .2s both; }
+.ec.d .jauge::before { content: ''; position: absolute; inset: 0; width: 35%; background: linear-gradient(90deg, transparent, var(--or), transparent);
+                       animation: ed-glisse 1s cubic-bezier(.6,0,.4,1) infinite; }
+@keyframes ed-glisse { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+.ec.d.part { animation: e-fondu .4s ease .12s both; }
+.ec.d.part .bloc { animation: ed-sort .4s cubic-bezier(.6,0,.4,1) both; }
+@keyframes ed-sort { to { transform: translateY(-5cqmin); opacity: 0; } }
+
+/* ═══ E · SOUFFLE ═══ — le plus sobre : le S respire dans une lueur d'or, les
+   trois points des boutons dessous (la même grammaire que l'attente). */
+.ec.e { background: var(--encre); }
+.ec.e .pose { position: relative; display: grid; place-items: center; }
+.ec.e .pose::before { content: ''; position: absolute; width: 60cqmin; aspect-ratio: 1; border-radius: 50%;
+                      background: radial-gradient(circle, rgba(255,201,74,.22), transparent 62%); animation: ee-souffle 1.6s ease-in-out infinite; }
+.ec.e .logo { position: relative; animation: ee-logo 1.6s ease-in-out infinite; }
+@keyframes ee-souffle { 50% { transform: scale(1.18); opacity: .55; } }
+@keyframes ee-logo { 50% { transform: scale(1.04); } }
+.ec.e .pts { display: flex; gap: 1.4cqmin; }
+.ec.e .pts i { width: 1.3cqmin; height: 1.3cqmin; border-radius: 50%; background: var(--or); animation: ee-pt 1s ease-in-out infinite; }
+.ec.e .pts i:nth-child(2) { animation-delay: .15s; } .ec.e .pts i:nth-child(3) { animation-delay: .3s; }
+@keyframes ee-pt { 0%, 60%, 100% { transform: translateY(0); opacity: .35; } 30% { transform: translateY(-1.3cqmin); opacity: 1; } }
+.ec.e.part { animation: e-fondu .35s ease both; }
+.ec.e.part .bloc { animation: ee-sort .35s ease both; }
+@keyframes ee-sort { to { transform: scale(.94); } }
+
+/* ═══ F · LIGNES DE VITESSE ═══ — des lignes de manga qui tournent autour du S,
+   comme une case d'action. Sortie : on plonge dans le S (zoom), et la page est
+   derrière. */
+.ec.f { background: #0b0e13; }
+.ec.f .lignes { position: absolute; width: 180cqmax; aspect-ratio: 1; border-radius: 50%;
+                background: repeating-conic-gradient(from 0deg, rgba(255,201,74,.0) 0deg 4deg, rgba(255,201,74,.16) 4deg 4.6deg, rgba(255,255,255,0) 4.6deg 9deg, rgba(242,236,224,.08) 9deg 9.4deg);
+                -webkit-mask: radial-gradient(circle, transparent 13%, #000 30%); mask: radial-gradient(circle, transparent 13%, #000 30%);
+                animation: ef-tour 14s linear infinite; }
+@keyframes ef-tour { to { transform: rotate(360deg); } }
+.ec.f .logo { width: 24cqmin; animation: ef-entre .6s cubic-bezier(.2,.9,.3,1.3) both; filter: drop-shadow(0 0 3cqmin rgba(255,201,74,.35)); }
+.ec.f .nom { font-size: 5cqmin; letter-spacing: .4em; animation: e-monte .5s ease .2s both; }
+@keyframes ef-entre { from { transform: scale(2.4) rotate(-12deg); opacity: 0; } }
+.ec.f.part { animation: e-fondu .35s ease .2s both; }
+.ec.f.part .logo { animation: ef-plonge .55s cubic-bezier(.7,0,.6,1) both; }
+.ec.f.part .nom { animation: e-fondu .15s ease both; }
+.ec.f.part .lignes { animation: ef-lignes .55s ease-in both; }
+@keyframes ef-plonge { to { transform: scale(9); opacity: 0; } }
+@keyframes ef-lignes { to { transform: scale(1.8) rotate(40deg); opacity: 0; } }
+
+/* ═══ G · LA FUSION ═══ — le fond sombre et le filigrane de D, le S frappé
+   comme un tampon avec son sceau rouge (C), la jauge de D, sans le nom.
+   Sortie de D : tout monte d'un cran, le fond s'efface. */
+.ec.g { background: radial-gradient(ellipse at 50% 42%, #1c1810 0, #0d0d10 55%, #08080a 100%); }
+.ec.g .kj { position: absolute; font: 900 70cqmin/1 'Yu Mincho', 'Hiragino Mincho ProN', serif; color: rgba(255,201,74,.045);
+            right: -6cqmin; top: 50%; transform: translateY(-50%); animation: ed-kj 4s ease-in-out infinite alternate; }
+.scene.tel .ec.g .kj { right: -20cqmin; }
+.ec.g .bloc { gap: 5cqmin; }
+.ec.g .pose { position: relative; }
+.ec.g .logo { width: 19cqmin; animation: eg-tampon .5s cubic-bezier(.3,1.35,.5,1) both; }
+.ec.g .tampon { position: absolute; right: -4.5cqmin; bottom: -.5cqmin; width: 7cqmin; aspect-ratio: 1; background: #c8302a; color: #f2ece0;
+                display: grid; place-items: center; font: 900 4.2cqmin/1 serif; transform: rotate(8deg); border-radius: .4cqmin;
+                box-shadow: 0 .6cqmin 1.6cqmin rgba(0,0,0,.5); animation: ec-sceau .38s cubic-bezier(.3,1.5,.5,1) .42s both; }
+/* L'onde du coup de tampon : un anneau d'or qui part du S et s'efface. */
+.ec.g .pose::after { content: ''; position: absolute; left: 50%; top: 50%; width: 26cqmin; aspect-ratio: 1; border-radius: 50%;
+                     border: .3cqmin solid rgba(255,201,74,.55); transform: translate(-50%, -50%) scale(.5); opacity: 0;
+                     animation: eg-onde .7s cubic-bezier(.2,.7,.3,1) .3s both; }
+@keyframes eg-tampon { from { transform: scale(1.7); opacity: 0; } 55% { opacity: 1; } }
+@keyframes eg-onde { 0% { opacity: .9; } 100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } }
+.ec.g .jauge { width: 26cqmin; height: .3cqmin; border-radius: 1cqmin; background: rgba(255,255,255,.08); overflow: hidden; position: relative;
+               animation: e-monte .5s ease .5s both; }
+.ec.g .jauge::before { content: ''; position: absolute; inset: 0; width: 35%; background: linear-gradient(90deg, transparent, var(--or), transparent);
+                       animation: ed-glisse 1.05s cubic-bezier(.6,0,.4,1) infinite; }
+.ec.g.part { animation: e-fondu .42s ease .1s both; }
+.ec.g.part .bloc { animation: ed-sort .42s cubic-bezier(.6,0,.4,1) both; }
+</style>
+</head>
+<body>
+<h1>L'écran de chargement</h1>
+<p class="sous">Au rechargement (accueil ou en partie), au lieu du fond nu puis des blocs qui arrivent un par un : un écran ShonenMaster, peint dès la première image, qui se retire dès que la page est prête. « Recharger » rejoue un chargement simulé ; « Chargement » règle combien de temps la page met à être prête. La page derrière est une maquette de l'accueil, à moitié montée pendant le chargement — c'est exactement ce qu'on cache.</p>
+
+<div class="pupitre">
+  <button class="go" id="rejouer">↻ Recharger</button>
+  <label>Chargement
+    <select id="charge">
+      <option value="250">250 ms (fibre)</option>
+      <option value="700">700 ms</option>
+      <option value="1500" selected>1,5 s (4G)</option>
+      <option value="3000">3 s (lent)</option>
+      <option value="-1">Infini (figer)</option>
+    </select>
+  </label>
+  <label>Durée mini
+    <select id="mini">
+      <option value="0" selected>0 (réel)</option>
+      <option value="500">500 ms</option>
+      <option value="900">900 ms</option>
+    </select>
+  </label>
+  <label>Écran
+    <button id="pc" class="on">Ordinateur</button><button id="tel">Téléphone</button>
+  </label>
+  <span class="mesure" id="mesure"></span>
+</div>
+
+<div class="onglets" id="onglets"></div>
+<p class="desc" id="desc"></p>
+
+<div class="cadre">
+  <div class="scene" id="scene">
+    <div class="page" id="page">
+      <div class="barre"><img src="/logo-sm.png" alt=""><i></i><i></i><i></i></div>
+      <div class="paves"><b>Créer salon</b><b>Trouver parties</b><b>Classement</b></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PISTES = {
+  a: { nom: 'A · Sceau doré', desc: "Deux arcs d'or tournent en sens contraire autour du S ; le nom s'espace dessous. À la sortie le S grandit et s'efface avec les arcs, le fond fond.",
+       html: '<div class="anneau"></div><div class="anneau b2"></div><div class="bloc"><div class="logo"></div><div class="nom">SHONENMASTER</div></div>' },
+  b: { nom: 'B · La lame', desc: "Un trait d'or traverse l'écran en biais, en boucle. À la sortie l'écran se fend sur cette diagonale et les deux moitiés s'écartent — un coup de sabre qui ouvre la page.",
+       html: '<div class="moit h"></div><div class="moit bs"></div><div class="trait"></div><div class="bloc"><div class="logo"></div><div class="nom">SHONENMASTER</div></div>' },
+  c: { nom: 'C · Encre & papier', desc: "Dans la famille de la nouvelle coupe : papier tramé, le S frappé à l'encre comme un tampon, un sceau rouge 少. À la sortie la feuille se fend en deux bandes inclinées qui partent haut et bas — le même geste que la transition.",
+       html: '<div class="bande h"></div><div class="bande bs"></div><div class="bloc"><div class="pose"><div class="logo"></div><div class="tampon">少</div></div><div class="nom">SHONENMASTER</div></div>' },
+  d: { nom: 'D · Filigrane & jauge', desc: "Un kanji géant pâle derrière (漫), le S, le nom et une fine jauge où glisse un segment d'or. À la sortie tout monte d'un cran et le fond s'efface.",
+       html: '<div class="kj">漫</div><div class="bloc"><div class="logo"></div><div class="nom">SHONENMASTER</div><div class="jauge"></div></div>' },
+  e: { nom: 'E · Souffle', desc: "Le plus sobre et le moins coûteux : le S respire dans une lueur d'or, avec les trois points de l'attente des boutons dessous. Sortie en fondu.",
+       html: '<div class="bloc"><div class="pose"><div class="logo"></div></div><div class="pts"><i></i><i></i><i></i></div></div>' },
+  f: { nom: 'F · Lignes de vitesse', desc: "Des lignes de manga tournent lentement autour du S, comme une case d'action. À la sortie on plonge dans le S (zoom) et la page apparaît derrière.",
+       html: '<div class="lignes"></div><div class="bloc"><div class="logo"></div><div class="nom">SHONENMASTER</div></div>' },
+};
+PISTES.g = { nom: 'G · La fusion', desc: "Le fond sombre et le filigrane 漫 de D, le S qui tombe comme un tampon avec une onde d'or (l'apparition de C), puis la jauge de D. Pas de nom. Sortie de D : le bloc monte d'un cran et le fond s'efface.",
+  html: '<div class="kj">漫</div><div class="bloc"><div class="pose"><div class="logo"></div></div><div class="jauge"></div></div>' };
+const SORTIE = 650;
+let piste = (location.hash.slice(1) || 'g').toLowerCase();
+if (!PISTES[piste]) piste = 'g';
+const $ = (id) => document.getElementById(id);
+const scene = $('scene'), page = $('page');
+let minuteurs = [];
+
+function onglets() {
+  $('onglets').innerHTML = Object.keys(PISTES).map((k) =>
+    `<button data-k="${k}" class="${k === piste ? 'on' : ''}">${PISTES[k].nom}</button>`).join('');
+  $('desc').textContent = PISTES[piste].desc;
+}
+$('onglets').addEventListener('click', (e) => {
+  const k = e.target.dataset && e.target.dataset.k; if (!k) return;
+  piste = k; history.replaceState(null, '', '#' + k); onglets(); jouer();
+});
+
+function jouer() {
+  minuteurs.forEach(clearTimeout); minuteurs = [];
+  scene.querySelectorAll('.ec').forEach((n) => n.remove());
+  page.classList.add('monte');
+  const ec = document.createElement('div');
+  ec.className = 'ec ' + piste;
+  ec.innerHTML = PISTES[piste].html;
+  scene.appendChild(ec);
+  const t0 = performance.now();
+  const charge = +$('charge').value, mini = +$('mini').value;
+  $('mesure').textContent = 'chargement…';
+  if (charge < 0) { $('mesure').textContent = 'figé — choisis une durée pour voir la sortie'; return; }
+  // La page est prête : ses blocs arrivent DESSOUS (on ne les voit pas monter),
+  // puis l'écran part. Il ne retarde rien au-delà de « mini ».
+  minuteurs.push(setTimeout(() => page.classList.remove('monte'), charge));
+  const depart = Math.max(charge + 60, mini);
+  minuteurs.push(setTimeout(() => {
+    ec.classList.add('part');
+    minuteurs.push(setTimeout(() => {
+      ec.remove();
+      $('mesure').textContent = `page prête à ${charge} ms · écran parti à ${Math.round(performance.now() - t0)} ms`;
+    }, SORTIE));
+  }, depart));
+}
+
+$('rejouer').onclick = jouer;
+$('charge').onchange = jouer;
+$('mini').onchange = jouer;
+$('pc').onclick = () => { scene.classList.remove('tel'); $('pc').classList.add('on'); $('tel').classList.remove('on'); jouer(); };
+$('tel').onclick = () => { scene.classList.add('tel'); $('tel').classList.add('on'); $('pc').classList.remove('on'); jouer(); };
+onglets();
+jouer();
+</script>
+</body>
+</html>

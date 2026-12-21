@@ -303,3 +303,69 @@ html body iframe.sm-cadre.vu { visibility: visible; pointer-events: auto; }
 html.profil-sur-cadre body .main-container { z-index: 880; visibility: hidden; }
 html.profil-sur-cadre body .main-container .v2-profil,
 html.profil-sur-cadre body .main-container .v2-profil-voile { visibility: visible; }
+
+/* ════════════════════════════════════════════════════════════════
+   🖋️📜 ENCRE & PAPIER — la coupe allégée (21 déc. 2026)
+   ════════════════════════════════════════════════════════════════
+   Retenue par Adem au banc /prototypes/transitions (piste H, 620 ms) :
+   la coupe d'avant laguait sur son PC. Ses moitiés débordaient de 12 %,
+   découpées au clip-path, avec une trame, seize gouttes d'or en
+   dégradés et une lueur : beaucoup de pixels à repeindre pendant le
+   geste.
+   ⚠️ ICI ON N'ANIME QUE `transform`, SUR DES APLATS. Chaque moitié est
+   un rectangle plein, tourné de −13,5° autour du CENTRE DE L'ÉCRAN
+   (son bord de coupe passe par lui : `transform-origin` sur ce bord),
+   et seul son déplacement change. Le navigateur la peint une fois, la
+   carte graphique la déplace. Mesuré au banc : 60 i/s, aucun à-coup.
+   La moitié du haut est d'encre, celle du bas de papier avec un fil
+   d'or : la page se ferme dans les deux matières de l'accueil.
+   ⚠️ TAILLE DES MOITIÉS : `55vh + 25vw` de haut et 160vw de large
+   couvrent l'écran une fois tourné, du téléphone en portrait (390×844)
+   à l'écran large. Plus grand coûterait de la mémoire graphique pour
+   rien.
+   ⚠️ LE MINUTAGE A CHANGÉ AVEC ELLE : 620 ms, couverture complète de
+   40 % à 54 % (248 à 335 ms), bascule à 290. `FRAPPE_DUREE` /
+   `FRAPPE_MILIEU` (app.js) et `DUREE` / `MILIEU` (transition-page.js)
+   ont suivi. Les trois bougent ensemble.
+   Tout le bloc d'avant reste au-dessus, écrasé ici : le supprimer rend
+   l'ancienne coupe (à 820 ms — remettre aussi les constantes).
+   ════════════════════════════════════════════════════════════════ */
+.sm-trans .sm-moitie {
+    inset: auto;
+    left: -30vw;
+    width: 160vw;
+    height: calc(55vh + 25vw);
+    clip-path: none;
+    background: #0b0e13;
+    will-change: transform;
+}
+.sm-trans .sm-moitie::before,
+.sm-trans .sm-moitie::after { content: none; animation: none; }
+.sm-trans .sm-moitie.ht {
+    top: calc(50vh - 55vh - 25vw);
+    transform-origin: 50% 100%;
+    transform: rotate(-13.5deg) translate(-4%, -102%);
+}
+.sm-trans .sm-moitie.bs {
+    top: 50vh;
+    transform-origin: 50% 0;
+    background: #f2ece0;
+    border-top: 4px solid #ffc94a;
+    transform: rotate(-13.5deg) translate(4%, 102%);
+}
+.sm-trans.joue .sm-moitie.ht { animation: sm-ep-ht 0.62s cubic-bezier(0.68, 0, 0.22, 1) forwards; }
+.sm-trans.joue .sm-moitie.bs { animation: sm-ep-bs 0.62s cubic-bezier(0.68, 0, 0.22, 1) forwards; }
+@keyframes sm-ep-ht {
+    0%       { transform: rotate(-13.5deg) translate(-4%, -102%); }
+    40%, 54% { transform: rotate(-13.5deg) translate(0, 0); }
+    100%     { transform: rotate(-13.5deg) translate(-6%, -102%); }
+}
+@keyframes sm-ep-bs {
+    0%       { transform: rotate(-13.5deg) translate(4%, 102%); }
+    40%, 54% { transform: rotate(-13.5deg) translate(0, 0); }
+    100%     { transform: rotate(-13.5deg) translate(6%, 102%); }
+}
+.sm-trans.joue .sm-carton { animation-duration: 0.62s; }
+/* Le carton du banc : une ombre franche au lieu de quatre empilées */
+.sm-trans .sm-trans-kj { text-shadow: 5px 5px 0 #000; }
+.sm-trans .sm-trans-nom { box-shadow: 5px 5px 0 #000; }

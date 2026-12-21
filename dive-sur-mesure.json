@@ -578,6 +578,7 @@
     "serie:5840",
     "serie:587",
     "serie:589",
+    "serie:59",
     "serie:5946",
     "serie:5998",
     "serie:600",
@@ -1213,11 +1214,6 @@
       "suggestions": [
         "Hijikata"
       ]
-    },
-    {
-      "famille": "persos",
-      "texte": "Cite un membre du club de volley de <em>Nekoma</em> (Haikyu)",
-      "reponses": "Kenma|Kenma Kozume|Kozume:5;Kuroo|Tetsuro Kuroo|Tetsuro|Kuro:5;Lev|Lev Haiba|Haiba:12;Yaku|Morisuke Yaku|Morisuke:15;Taketora|Taketora Yamamoto|Yamamoto:25;Kai|Nobuyuki Kai|Nobuyuki:40;Fukunaga|Shohei Fukunaga|Shohei:45;Inuoka|So Inuoka:50;Shibayama|Yuki Shibayama:55;Nekomata|Yasufumi Nekomata:60;Teshiro|Tamahiko Teshiro:70;Naoi|Manabu Naoi:75"
     },
     {
       "famille": "oeuvres",

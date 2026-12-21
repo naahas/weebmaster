@@ -4103,6 +4103,18 @@ app.get('/prototypes/salons-compteur', (req, res) => {
 app.get('/prototypes/creer-salon', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-creer-salon.html');
 });
+// Banc de l'attente sur les boutons (rejoindre, démarrer) — 21 déc. 2026.
+app.get('/prototypes/chargement', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-chargement.html');
+});
+// Banc des transitions de page, légères (21 déc. 2026) : la coupe actuelle lague.
+app.get('/prototypes/transitions', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-transitions.html');
+});
+// Banc de l'écran de chargement au rechargement de la page (21 déc. 2026).
+app.get('/prototypes/ecran-chargement', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-ecran-chargement.html');
+});
 // Banc des kanji des pavés de l'accueil, incrustés en grand (20 déc. 2026).
 app.get('/prototypes/kanji-paves', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-kanji-paves.html');

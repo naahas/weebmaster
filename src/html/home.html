@@ -231,9 +231,79 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
 
+    <!-- ⏳ L'ÉCRAN DE CHARGEMENT (21 déc. 2026, piste G du banc
+         /prototypes/ecran-chargement). Au rechargement on voyait la page se
+         monter à vue : le fond nu, puis les blocs un par un. Il couvre ce
+         moment et se retire dès que l'application a affiché son premier
+         écran (accueil OU partie reprise) — app.js appelle smFinChargement().
+         ⚠️ EN LIGNE ICI, ET PAS DANS home.css : il doit être peint dès la
+         première image, sans attendre une feuille ni Vue. Le logo a son
+         propre fichier de 19 Ko (logo-ec.webp), préchargé.
+         ⚠️ AUCUNE DURÉE MINIMALE : la page prête, il part. Et un filet le
+         retire au bout de 5 s quoi qu'il arrive (le script juste sous lui) :
+         un calque plein écran oublié bloquerait la page.
+         ⚠️ Que du transform / opacity : il tourne pendant que le fil
+         principal monte Vue, une animation qui demande le fil y figerait.
+         Arrivée par la coupe (depuis /regles…) : il ne paraît pas, voir
+         « sm-par-coupe » dans transition-page.js. -->
+    <link rel="preload" as="image" href="logo-ec.webp">
+    <style>
+        #sm-ec { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; overflow: hidden;
+                 background: radial-gradient(ellipse at 50% 42%, #1c1810 0, #0d0d10 55%, #08080a 100%); }
+        .sm-par-coupe #sm-ec { display: none; }
+        #sm-ec .kj { position: absolute; right: -6vmin; top: 50%; transform: translateY(-50%);
+                     font: 900 70vmin/1 'Yu Mincho', 'Hiragino Mincho ProN', serif; color: rgba(255, 201, 74, .045);
+                     animation: sm-ec-kj 4s ease-in-out infinite alternate; pointer-events: none; }
+        #sm-ec .bloc { display: grid; justify-items: center; gap: 5vmin; }
+        #sm-ec .pose { position: relative; }
+        #sm-ec .logo { display: block; width: max(19vmin, 80px); height: auto; animation: sm-ec-tampon .5s cubic-bezier(.3, 1.35, .5, 1) both; }
+        #sm-ec .pose::after { content: ''; position: absolute; left: 50%; top: 50%; width: 140%; aspect-ratio: 1; border-radius: 50%;
+                              border: max(.3vmin, 1.5px) solid rgba(255, 201, 74, .55); transform: translate(-50%, -50%) scale(.5); opacity: 0;
+                              animation: sm-ec-onde .7s cubic-bezier(.2, .7, .3, 1) .3s both; }
+        #sm-ec .jauge { position: relative; width: max(26vmin, 110px); height: max(.3vmin, 2px); border-radius: 2px; overflow: hidden;
+                        background: rgba(255, 255, 255, .08); animation: sm-ec-monte .5s ease .5s both; }
+        #sm-ec .jauge::before { content: ''; position: absolute; inset: 0; width: 35%;
+                                background: linear-gradient(90deg, transparent, #ffc94a, transparent);
+                                animation: sm-ec-glisse 1.05s cubic-bezier(.6, 0, .4, 1) infinite; }
+        #sm-ec.part { pointer-events: none; animation: sm-ec-fondu .42s ease .1s both; }
+        #sm-ec.part .bloc { animation: sm-ec-sort .42s cubic-bezier(.6, 0, .4, 1) both; }
+        @keyframes sm-ec-kj { to { transform: translateY(-53%) scale(1.03); } }
+        @keyframes sm-ec-tampon { from { transform: scale(1.7); opacity: 0; } 55% { opacity: 1; } }
+        @keyframes sm-ec-onde { 0% { opacity: .9; } 100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } }
+        @keyframes sm-ec-monte { from { transform: translateY(2vmin); opacity: 0; } }
+        @keyframes sm-ec-glisse { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+        @keyframes sm-ec-sort { to { transform: translateY(-5vmin); opacity: 0; } }
+        @keyframes sm-ec-fondu { to { opacity: 0; } }
+        @media (max-width: 600px) { #sm-ec .kj { right: -20vmin; } }
+        @media (prefers-reduced-motion: reduce) {
+            #sm-ec .kj, #sm-ec .logo, #sm-ec .pose::after, #sm-ec .jauge { animation: none; }
+            #sm-ec .pose::after { display: none; }
+        }
+    </style>
+
 </head>
 
 <body>
+    <div id="sm-ec" aria-hidden="true">
+        <div class="kj">漫</div>
+        <div class="bloc"><div class="pose"><img class="logo" src="logo-ec.webp" alt=""></div><div class="jauge"></div></div>
+    </div>
+    <script>
+        // Le retrait de l'écran de chargement. app.js l'appelle quand le premier
+        // écran est rendu ; le filet de 5 s le retire si rien ne vient.
+        (function () {
+            var fait = false;
+            window.smFinChargement = function () {
+                if (fait) return; fait = true;
+                var e = document.getElementById('sm-ec');
+                if (!e) return;
+                if (getComputedStyle(e).display === 'none') { e.remove(); return; }
+                e.classList.add('part');
+                setTimeout(function () { e.remove(); }, 650);
+            };
+            setTimeout(window.smFinChargement, 5000);
+        })();
+    </script>
     <div id="app" v-cloak>
 
         <!-- 🆕 v2 : fond animé (aurore + grille), derrière les particules -->
@@ -1358,7 +1428,7 @@
                                    autocapitalize="characters" autocorrect="off" placeholder="XXXX"
                                    aria-label="Code du salon">
                         </label>
-                        <button class="pp-rej" @click="joinRoom()">Rejoindre</button>
+                        <button class="pp-rej" @click="joinParCarte = false; joinRoom()"><span class="sm-lb" :class="{ attente: joinAttente && !joinParCarte }"><span class="sm-lb-t">Rejoindre</span><i class="sm-pts" aria-hidden="true"><i></i><i></i><i></i></i></span></button>
                     </div>
 
                     <div class="pp-filtres" v-if="salonsPublics.length">
@@ -1426,7 +1496,7 @@
                                 <b>{{ s.n }}</b><small v-if="s.max">/{{ s.max }}</small>
                             </span>
                             <span class="pp-manque" v-if="!s.invites && !estConnecte">Compte requis</span>
-                            <span class="pp-entrer">{{ s.enCours ? 'Regarder' : 'Rejoindre' }} ▸</span>
+                            <span class="pp-entrer"><span class="sm-lb" :class="{ attente: joinAttente && joinParCarte && (s.code === joinAttente || ppOuvert === s.id) }"><span class="sm-lb-t">{{ s.enCours ? 'Regarder' : 'Rejoindre' }} ▸</span><i class="sm-pts" aria-hidden="true"><i></i><i></i><i></i></i></span></span>
                             <!-- 🔒 Le code d'un salon privé : la carte s'assombrit et un
                                  champ paraît en son milieu. Échap ou la croix referment. -->
                             <transition name="pp-verrou">
@@ -2484,11 +2554,11 @@
                                 </button>
 
                                 <button class="v2-start" v-if="isHost"
-                                        :class="{ busy: startingGame }"
+                                        :class="{ busy: startingGame, attente: startAttente }"
                                         @click="hostStartGame" :disabled="startingGame || !canStart"
                                         :title="startTitle">
                                     <svg class="v2-start-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                                    <span class="v2-start-txt">{{ startingGame ? 'Lancement…' : 'Démarrer' }}</span>
+                                    <span class="v2-start-txt"><span class="sm-lb" :class="{ attente: startAttente }"><span class="sm-lb-t">Démarrer</span><i class="sm-pts" aria-hidden="true"><i></i><i></i><i></i></i></span></span>
                                 </button>
 
                                 <!-- 📜 LA MEME PHRASE, EN CLAIR, POUR TELEPHONE.
@@ -4506,7 +4576,7 @@
             </div>
             </transition>
             <!-- 👁 Le spectateur arrivé en cours de BombAnime : une étiquette noire en bas, là où serait sa saisie -->
-            <div class="v2-tribune-bas" :class="'t-' + lobbyMode" v-if="spectateur && gameInProgress && (lobbyMode === 'bombanime' || lobbyMode === 'clash')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sm-chif"></span><i class="sep"></i><span class="v2-tribune-txt">{{ tribuneTexte }}</span></div>
+            <div class="v2-tribune-bas" :class="'t-' + lobbyMode" v-if="spectateur && gameInProgress && ['bombanime', 'clash', 'rush', 'dive'].includes(lobbyMode)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sm-chif"></span><i class="sep"></i><span class="v2-tribune-txt">{{ tribuneTexte }}</span></div>
 
             <button class="v2-hoststop"
                     :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive', 'quit-papier': lobbyMode === 'rush', nuit: lobbyMode === 'rush' && rushNuit }, bpQuitClasse]"
@@ -6327,7 +6397,7 @@
                                         </div>
                                     </div>
                                     <template v-else>
-                                        <div class="v2-tribune-bas ici dive-tribune" v-if="spectateur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sm-chif"></span><i class="sep"></i><span class="v2-tribune-txt">{{ tribuneTexte }}</span></div>
+                                        
                                         <form class="dive-form" v-if="!spectateur" @submit.prevent="envoyerDive">
                                             <input class="dive-inp" ref="diveInp" v-model="dive.saisie"
                                                    :class="{ rate: dive.secoue }"
@@ -6470,7 +6540,7 @@
                                          chiffre qui tourne dès la première seconde
                                          transformerait l'écran qui APPREND en écran
                                          qui presse. -->
-                                    <div class="v2-tribune-bas ici dive-tribune" v-if="spectateur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sm-chif"></span><i class="sep"></i><span class="v2-tribune-txt">{{ tribuneTexte }}</span></div>
+                                    
                                     <div class="dive-pied" v-if="!spectateur">
                                         <span class="dive-astuce" v-if="!dive.jattends">
                                             <kbd>Entrée</kbd> pour continuer
@@ -6946,7 +7016,7 @@
                              exactement le geste qu'il ne faut pas imposer ici.
                              ⚠️ `.prevent` : sans lui, Entrée dans un champ peut
                              soumettre un formulaire parent et recharger la page. -->
-                        <div class="rush-saisie tribune" v-if="spectateur"><div class="v2-tribune-bas ici"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sm-chif"></span><i class="sep"></i><span class="v2-tribune-txt">{{ tribuneTexte }}</span></div></div>
+                        <div class="rush-saisie tribune" v-if="spectateur"></div>
                         <div class="rush-saisie" v-else>
                             <input type="text" class="rush-input" id="rushInput"
                                    v-model="rush.texte"

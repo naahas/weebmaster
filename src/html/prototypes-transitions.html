@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — transitions de page</title>
+<link rel="icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<!-- La coupe actuelle, pour la comparer telle qu'elle est en jeu -->
+<link rel="stylesheet" href="/transition.css">
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   BANC DES TRANSITIONS DE PAGE (21 déc. 2026)
+   ───────────────────────────────────────────────────────────────
+   La coupe actuelle est belle mais lourde : deux moitiés à 124 % de
+   l'écran, découpées en biais (clip-path), avec une trame, seize
+   gouttes d'or en dégradés et une lueur — beaucoup de pixels à
+   peindre pendant le geste.
+   Ici, TOUTES les pistes s'en tiennent à la règle du pas cher :
+   on n'anime QUE transform et opacity, sur des aplats posés une fois.
+   Le navigateur peint chaque calque une seule fois, puis la carte
+   graphique le déplace — rien n'est repeint pendant l'animation.
+   Même minutage que le jeu : la page est entièrement couverte vers
+   46 % de la durée, c'est là qu'on échange l'écran.
+   ═══════════════════════════════════════════════════════════════ */
+:root { --or: #ffc94a; --encre: #0b0e13; --papier: #f2ece0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font-family: 'Rajdhani', sans-serif; color: #f2ece0; background: #090b10; overflow: hidden; }
+
+/* ── Les deux fausses pages qu'on échange ── */
+.page { position: fixed; inset: 0; display: none; padding: 5.5rem 4vw 2rem; }
+.page.vue { display: block; }
+.p-accueil { background: radial-gradient(ellipse at 75% 30%, #3a2a12 0, #14100a 55%, #090b10 100%); }
+.p-modes { background: radial-gradient(ellipse at 25% 70%, #10302a 0, #0b1614 55%, #090b10 100%); }
+.page h1 { font: 400 4.2rem/1 'Bebas Neue'; letter-spacing: .04em; margin: 0 0 1.6rem; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1rem; max-width: 70rem; }
+.pave { height: 8.5rem; background: #f2ece0; color: #111; border: 3px solid #111; box-shadow: 6px 6px 0 #000;
+        display: flex; align-items: flex-end; padding: .8rem; font: 400 1.6rem 'Bebas Neue'; letter-spacing: .05em; }
+.p-modes .pave { background: #1b2a26; color: #e8f2ee; border-color: #e8f2ee; }
+
+/* ── Le pupitre ── */
+.pupitre { position: fixed; top: .8rem; left: 50%; transform: translateX(-50%); z-index: 100;
+           display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; justify-content: center;
+           background: rgba(8, 9, 12, .92); border: 1px solid #2a2d35; padding: .45rem .6rem; max-width: 96vw; }
+.pupitre button, .pupitre select { font: 700 .8rem 'Rajdhani'; letter-spacing: .08em; text-transform: uppercase;
+           color: #f2ece0; background: #16181f; border: 1px solid #343843; padding: .4rem .65rem; cursor: pointer; }
+.pupitre button.on { background: var(--or); color: #111; border-color: var(--or); }
+.pupitre label { font: 600 .78rem 'Rajdhani'; letter-spacing: .06em; display: flex; gap: .3rem; align-items: center; }
+.pupitre .sep { width: 1px; align-self: stretch; background: #343843; margin: 0 .2rem; }
+.mesure { position: fixed; bottom: .8rem; left: 50%; transform: translateX(-50%); z-index: 100;
+          font: 700 .85rem 'Rajdhani'; letter-spacing: .06em; background: rgba(8, 9, 12, .92);
+          border: 1px solid #2a2d35; padding: .45rem .8rem; white-space: nowrap; }
+.mesure b { color: var(--or); }
+.mesure .mal { color: #ff6b6b; }
+.mesure .bien { color: #5fd38d; }
+.note { position: fixed; bottom: 3.4rem; left: 50%; transform: translateX(-50%); z-index: 100; max-width: 44rem;
+        text-align: center; font: 500 .95rem 'Rajdhani'; color: #c9c1b0; text-shadow: 0 1px 2px #000; }
+
+/* ═══════════ LE CALQUE COMMUN ═══════════ */
+.tr { position: fixed; inset: 0; z-index: 300; overflow: hidden; pointer-events: none; --d: 820ms; }
+.tr > *, .tr .rot > * { will-change: transform, opacity; }
+.tr .carton { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+              justify-content: center; gap: 1rem; opacity: 0; z-index: 5; }
+.tr .kj { font: 400 8rem/1 'Dela Gothic One', sans-serif; color: var(--kc); text-shadow: 5px 5px 0 #000; }
+.tr .nom { font: 400 1.4rem 'Dela Gothic One', sans-serif; background: var(--papier); color: #111;
+           border: 3px solid #111; padding: .3rem 1.1rem; box-shadow: 5px 5px 0 #000; }
+.tr.joue .carton { animation: c-carton var(--d) ease forwards; }
+@keyframes c-carton {
+    0%, 30%   { opacity: 0; transform: scale(.94); }
+    44%, 58%  { opacity: 1; transform: scale(1); }
+    72%, 100% { opacity: 0; transform: scale(1.04); }
+}
+
+/* ═══ A · LAME SÈCHE — la coupe d'aujourd'hui, allégée ═══
+   Même geste : deux moitiés qui se rejoignent en biais. Mais ce sont
+   deux rectangles pleins dans un cadre tourné (une rotation FIXE), et
+   seul leur translateY bouge. Le tranchant d'or est un trait de 3 px. */
+.v-a .rot { position: absolute; inset: -40% -30%; transform: rotate(-13.5deg); }
+.v-a .h { position: absolute; left: 0; right: 0; height: 50%; background: var(--encre); }
+.v-a .h.ht { top: 0; } .v-a .h.bs { top: 50%; }
+.v-a .fil { position: absolute; left: 0; right: 0; top: calc(50% - 1.5px); height: 3px; background: var(--or); opacity: 0; transform: scaleX(0); }
+.v-a.joue .h.ht { animation: a-ht var(--d) cubic-bezier(.68, 0, .22, 1) forwards; }
+.v-a.joue .h.bs { animation: a-bs var(--d) cubic-bezier(.68, 0, .22, 1) forwards; }
+.v-a.joue .fil  { animation: a-fil var(--d) ease-out forwards; }
+@keyframes a-ht { 0% { transform: translate(-4%, -101%); } 40%, 54% { transform: translate(0, 0); } 100% { transform: translate(-6%, -101%); } }
+@keyframes a-bs { 0% { transform: translate(4%, 101%); }   40%, 54% { transform: translate(0, 0); } 100% { transform: translate(6%, 101%); } }
+@keyframes a-fil { 0%, 34% { opacity: 0; transform: scaleX(0); } 42% { opacity: 1; transform: scaleX(1); } 56% { opacity: 1; } 66%, 100% { opacity: 0; transform: scaleX(1); } }
+
+/* ═══ B · VOLET D'ENCRE — un seul pan penché qui traverse ═══
+   Un panneau incliné arrive par la droite, s'arrête, repart par la
+   gauche. Liseré d'or sur ses deux bords. Un seul calque. */
+.v-b .p { position: absolute; top: 0; bottom: 0; left: -25%; right: -25%; background: var(--encre);
+          border-left: 6px solid var(--or); border-right: 6px solid var(--or); transform: translateX(130%) skewX(-14deg); }
+.v-b.joue .p { animation: b-p var(--d) cubic-bezier(.7, 0, .25, 1) forwards; }
+@keyframes b-p { 0% { transform: translateX(130%) skewX(-14deg); } 40%, 54% { transform: translateX(0) skewX(-14deg); } 100% { transform: translateX(-130%) skewX(-14deg); } }
+
+/* ═══ C · BANDES — six lames en cascade ═══
+   Six bandes penchées qui entrent l'une après l'autre (25 ms d'écart)
+   et ressortent de l'autre côté. Une seule porte un fil d'or. */
+.v-c .rot { position: absolute; inset: -45% -30%; transform: rotate(-13.5deg); display: flex; flex-direction: column; }
+.v-c .b { flex: 1; background: var(--encre); transform: translateX(-101%); margin-bottom: -1px; }
+.v-c .b:nth-child(even) { background: #10141b; }
+.v-c .b.or { box-shadow: inset 0 3px 0 var(--or); }
+.v-c.joue .b { animation: c-b var(--d) cubic-bezier(.65, 0, .3, 1) forwards; animation-delay: calc(var(--i) * 22ms); }
+@keyframes c-b { 0% { transform: translateX(-101%); } 38%, 52% { transform: translateX(0); } 100% { transform: translateX(101%); } }
+.v-c.joue .carton { animation-delay: 40ms; }
+
+/* ═══ D · SCEAU — un cercle d'encre qui s'ouvre du centre ═══
+   Un disque qui grandit (transform: scale) jusqu'à couvrir, précédé
+   d'un anneau d'or. À la sortie il se referme en point. */
+.v-d .disque, .v-d .anneau { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax;
+          margin: -75vmax 0 0 -75vmax; border-radius: 50%; transform: scale(0); }
+.v-d .disque { background: var(--encre); }
+.v-d .anneau { background: var(--or); }
+.v-d.joue .anneau { animation: d-anneau var(--d) cubic-bezier(.7, 0, .3, 1) forwards; }
+.v-d.joue .disque { animation: d-disque var(--d) cubic-bezier(.7, 0, .3, 1) forwards; }
+@keyframes d-anneau { 0% { transform: scale(0); } 30% { transform: scale(1.02); } 56% { transform: scale(1.02); opacity: 1; } 57%, 100% { opacity: 0; transform: scale(1.02); } }
+@keyframes d-disque { 0%, 7% { transform: scale(0); } 42%, 56% { transform: scale(1); } 100% { transform: scale(0); } }
+
+/* ═══ E · PAPIER — la feuille qui monte ═══
+   Une page de papier (la matière de l'accueil) monte du bas avec un
+   bord d'encre, et repart par le haut. Le kanji y est imprimé à
+   l'encre. La trame est posée UNE fois, elle ne bouge qu'en bloc. */
+.v-e .f { position: absolute; left: 0; right: 0; top: -2%; height: 104%;
+          background: radial-gradient(rgba(0, 0, 0, .09) 1.2px, transparent 1.5px) 0 0 / 10px 10px, var(--papier);
+          border-top: 8px solid #111; border-bottom: 8px solid #111; transform: translateY(105%); }
+.v-e.joue .f { animation: e-f var(--d) cubic-bezier(.7, 0, .25, 1) forwards; }
+@keyframes e-f { 0% { transform: translateY(105%); } 40%, 54% { transform: translateY(0); } 100% { transform: translateY(-105%); } }
+.v-e .kj { color: #111; text-shadow: 5px 5px 0 var(--kc); }
+.v-e .nom { background: #111; color: var(--papier); border-color: #111; box-shadow: 5px 5px 0 var(--kc); }
+
+/* ═══ F · ENCRE — le fondu au noir, avec le sceau ═══
+   La plus simple : un voile noir qui monte en opacité et le kanji qui
+   se pose. Rien ne bouge en travers. C'est le plancher de coût. */
+.v-f .voile { position: absolute; inset: 0; background: var(--encre); opacity: 0; }
+.v-f .trait { position: absolute; left: 50%; top: 50%; width: 46vw; height: 3px; margin: 7.4rem 0 0 -23vw;
+              background: var(--or); transform: scaleX(0); z-index: 6; }
+.v-f.joue .voile { animation: f-v var(--d) ease forwards; }
+.v-f.joue .trait { animation: f-t var(--d) cubic-bezier(.6, 0, .2, 1) forwards; }
+@keyframes f-v { 0% { opacity: 0; } 34%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes f-t { 0%, 32% { transform: scaleX(0); opacity: 1; } 50% { transform: scaleX(1); opacity: 1; } 64%, 100% { transform: scaleX(1); opacity: 0; } }
+
+/* ═══ G · PORTES — deux battants qui se ferment au centre ═══
+   Deux panneaux venus de gauche et de droite, joint d'or au milieu,
+   puis ils se rouvrent. Le classique du « VS ». */
+.v-g .bt { position: absolute; top: 0; bottom: 0; width: 51%; background: var(--encre); }
+.v-g .bt.g { left: 0; transform: translateX(-101%); border-right: 3px solid var(--or); }
+.v-g .bt.d { right: 0; transform: translateX(101%); border-left: 3px solid var(--or); }
+.v-g.joue .bt.g { animation: g-g var(--d) cubic-bezier(.7, 0, .25, 1) forwards; }
+.v-g.joue .bt.d { animation: g-d var(--d) cubic-bezier(.7, 0, .25, 1) forwards; }
+@keyframes g-g { 0% { transform: translateX(-101%); } 40%, 54% { transform: translateX(0); } 100% { transform: translateX(-101%); } }
+@keyframes g-d { 0% { transform: translateX(101%); }  40%, 54% { transform: translateX(0); } 100% { transform: translateX(101%); } }
+
+/* ═══ H · LAME + PAPIER — la coupe A, qui découvre en papier ═══
+   Les moitiés de A, mais la moitié du bas est en papier : la page
+   se ferme en deux matières, encre et papier, comme l'accueil. */
+.v-h .rot { position: absolute; inset: -40% -30%; transform: rotate(-13.5deg); }
+.v-h .h { position: absolute; left: 0; right: 0; height: 50%; }
+.v-h .h.ht { top: 0; background: var(--encre); }
+.v-h .h.bs { top: 50%; background: var(--papier); border-top: 4px solid var(--or); }
+.v-h.joue .h.ht { animation: a-ht var(--d) cubic-bezier(.68, 0, .22, 1) forwards; }
+.v-h.joue .h.bs { animation: a-bs var(--d) cubic-bezier(.68, 0, .22, 1) forwards; }
+.v-h .kj { text-shadow: 5px 5px 0 #000; }
+
+@media (max-width: 600px) {
+    .tr .kj { font-size: 5.5rem; }
+    .tr .nom { font-size: 1.05rem; }
+    .page h1 { font-size: 2.8rem; }
+    .pupitre button, .pupitre select { font-size: .7rem; padding: .35rem .5rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="page p-accueil vue" id="pA">
+    <h1>Accueil</h1>
+    <div class="grille"><div class="pave">Créer salon</div><div class="pave">Trouver parties</div><div class="pave">Classement</div><div class="pave">Boutique</div></div>
+</div>
+<div class="page p-modes" id="pB">
+    <h1>Choisis ton mode</h1>
+    <div class="grille"><div class="pave">BombAnime</div><div class="pave">Rush</div><div class="pave">Clash</div><div class="pave">Dive</div><div class="pave">Classique</div><div class="pave">Codanime</div></div>
+</div>
+
+<div class="pupitre" id="pupitre"></div>
+<div class="note" id="note"></div>
+<div class="mesure" id="mesure">Clique une piste pour la jouer — la mesure s'affiche ici.</div>
+
+<script>
+// ── Les pistes ──────────────────────────────────────────────────
+const PISTES = [
+    { id: 'z', nom: 'Actuelle', note: 'La coupe en jeu aujourd’hui, telle quelle — la référence de coût.' },
+    { id: 'a', nom: 'A · Lame sèche', note: 'Le même geste que la coupe actuelle, en deux rectangles pleins : seuls leurs déplacements bougent. Le tranchant d’or est un trait de 3 px.' },
+    { id: 'b', nom: 'B · Volet', note: 'Un seul pan d’encre penché traverse l’écran de droite à gauche, liseré d’or. Un calque, une animation.' },
+    { id: 'c', nom: 'C · Bandes', note: 'Six lames penchées en cascade, 22 ms d’écart. Plus de mouvement, toujours des aplats.' },
+    { id: 'd', nom: 'D · Sceau', note: 'Un disque d’encre qui s’ouvre du centre derrière un anneau d’or, puis se referme en point.' },
+    { id: 'e', nom: 'E · Papier', note: 'Une feuille de papier monte du bas, bord d’encre, kanji imprimé. La matière de l’accueil.' },
+    { id: 'f', nom: 'F · Encre', note: 'Le fondu au noir et un trait d’or sous le kanji. Le plancher de coût.' },
+    { id: 'g', nom: 'G · Portes', note: 'Deux battants qui se ferment au centre sur un joint d’or, puis se rouvrent.' },
+    { id: 'h', nom: 'H · Encre & papier', note: 'La lame A, mais la moitié du bas est en papier : la page se ferme en deux matières.' },
+];
+const MODES = {
+    site:      { kj: '結', nom: 'ShonenMaster', c: '#ffc94a' },
+    bombanime: { kj: '爆', nom: 'BombAnime', c: '#4ade80' },
+    rush:      { kj: '速', nom: 'Rush', c: '#f2ece0' },
+    clash:     { kj: '比', nom: 'Clash', c: '#ff5a4f' },
+    dive:      { kj: '潜', nom: 'Dive', c: '#5ec8ff' },
+};
+
+const $ = (s) => document.querySelector(s);
+let piste = 'a', mode = 'site', duree = 820, charge = 0, enCours = false;
+
+function bouton(txt, on, fn, cls) {
+    const b = document.createElement('button');
+    b.textContent = txt; if (on) b.classList.add('on'); if (cls) b.dataset.g = cls;
+    b.onclick = fn; return b;
+}
+function construirePupitre() {
+    const p = $('#pupitre'); p.innerHTML = '';
+    for (const x of PISTES) p.appendChild(bouton(x.nom, x.id === piste, () => { piste = x.id; construirePupitre(); jouer(); }, 'p'));
+    const s1 = document.createElement('i'); s1.className = 'sep'; p.appendChild(s1);
+    const sel = document.createElement('select');
+    for (const [k, m] of Object.entries(MODES)) { const o = document.createElement('option'); o.value = k; o.textContent = m.kj + ' ' + m.nom; if (k === mode) o.selected = true; sel.appendChild(o); }
+    sel.onchange = () => { mode = sel.value; ecrireAdresse(); };
+    p.appendChild(sel);
+    const lb = document.createElement('label'); lb.innerHTML = 'Durée <select id="dur"><option>620</option><option>720</option><option>820</option><option>950</option></select> ms';
+    p.appendChild(lb); lb.querySelector('select').value = String(duree);
+    lb.querySelector('select').onchange = (e) => { duree = +e.target.value; ecrireAdresse(); };
+    const lc = document.createElement('label'); lc.title = 'Occupe le processeur à chaque image, pour simuler un PC plus faible';
+    lc.innerHTML = 'PC lent <select id="ch"><option value="0">non</option><option value="6">un peu</option><option value="12">beaucoup</option></select>';
+    p.appendChild(lc); lc.querySelector('select').value = String(charge);
+    lc.querySelector('select').onchange = (e) => { charge = +e.target.value; ecrireAdresse(); };
+    p.appendChild(bouton('▶ Rejouer', false, jouer));
+    $('#note').textContent = (PISTES.find((x) => x.id === piste) || {}).note || '';
+    ecrireAdresse();
+}
+function ecrireAdresse() { history.replaceState(null, '', '#' + [piste, mode, duree, charge].join('-')); }
+function lireAdresse() {
+    const [p, m, d, c] = location.hash.slice(1).split('-');
+    if (PISTES.some((x) => x.id === p)) piste = p;
+    if (MODES[m]) mode = m;
+    if (+d) duree = +d;
+    if (c !== undefined && !isNaN(+c)) charge = +c;
+}
+
+// ── Le calque de chaque piste ──────────────────────────────────
+function carton(m) {
+    return '<div class="carton"><div class="kj"></div><div class="nom"></div></div>';
+}
+function batir(id, m) {
+    const d = document.createElement('div');
+    if (id === 'z') {
+        // La vraie coupe, même balisage que transition-page.js
+        d.className = 'sm-trans';
+        d.style.setProperty('--kjc', m.c);
+        d.innerHTML = '<div class="sm-moitie ht"></div><div class="sm-moitie bs"></div><div class="sm-eclair"></div>' +
+            '<div class="sm-carton"><div class="sm-trans-kj"></div><div class="sm-trans-nom"></div></div>';
+        d.querySelector('.sm-trans-kj').textContent = m.kj;
+        d.querySelector('.sm-trans-nom').textContent = m.nom;
+        return d;
+    }
+    d.className = 'tr v-' + id;
+    d.style.setProperty('--d', duree + 'ms');
+    d.style.setProperty('--kc', m.c);
+    let corps = '';
+    if (id === 'a') corps = '<div class="rot"><div class="h ht"></div><div class="h bs"></div><div class="fil"></div></div>';
+    if (id === 'b') corps = '<div class="p"></div>';
+    if (id === 'c') corps = '<div class="rot">' + [0, 1, 2, 3, 4, 5].map((i) => `<div class="b${i === 3 ? ' or' : ''}" style="--i:${i}"></div>`).join('') + '</div>';
+    if (id === 'd') corps = '<div class="anneau"></div><div class="disque"></div>';
+    if (id === 'e') corps = '<div class="f"></div>';
+    if (id === 'f') corps = '<div class="voile"></div><div class="trait"></div>';
+    if (id === 'g') corps = '<div class="bt g"></div><div class="bt d"></div>';
+    if (id === 'h') corps = '<div class="rot"><div class="h ht"></div><div class="h bs"></div></div>';
+    d.innerHTML = corps + carton(m);
+    d.querySelector('.kj').textContent = m.kj;
+    d.querySelector('.nom').textContent = m.nom;
+    return d;
+}
+
+// ── Jouer et mesurer ───────────────────────────────────────────
+// On relève la durée de chaque image pendant le geste. Une image à 60 i/s
+// dure 16,7 ms ; au-delà de 25 ms l'œil voit un à-coup.
+function jouer() {
+    if (enCours) return;
+    enCours = true;
+    const m = MODES[mode];
+    const d = batir(piste, m);
+    const total = piste === 'z' ? 820 : duree;
+    document.body.appendChild(d);
+    void d.offsetWidth;
+    d.classList.add('joue');
+    const t0 = performance.now();
+    const images = [];
+    let der = t0;
+    const boucle = (t) => {
+        images.push(t - der); der = t;
+        if (charge) { const fin = performance.now() + charge; while (performance.now() < fin) { /* PC lent */ } }
+        if (t - t0 < total) requestAnimationFrame(boucle);
+    };
+    requestAnimationFrame((t) => { der = t; requestAnimationFrame(boucle); });
+    // L'échange de page, à pleine couverture (46 %), comme en jeu
+    setTimeout(() => { $('#pA').classList.toggle('vue'); $('#pB').classList.toggle('vue'); }, Math.round(total * 0.46));
+    setTimeout(() => {
+        d.remove(); enCours = false;
+        const n = images.length;
+        const pire = Math.max(...images);
+        const accrocs = images.filter((x) => x > 25).length;
+        const moy = images.reduce((a, b) => a + b, 0) / Math.max(1, n);
+        const fps = Math.round(1000 / moy);
+        const cl = accrocs === 0 ? 'bien' : accrocs <= 2 ? '' : 'mal';
+        $('#mesure').innerHTML = `<b>${(PISTES.find((x) => x.id === piste) || {}).nom}</b> · ${fps} i/s en moyenne · pire image <b>${Math.round(pire)} ms</b> · <span class="${cl}">${accrocs} à-coup${accrocs > 1 ? 's' : ''}</span> sur ${n} images`;
+    }, total + 60);
+}
+
+lireAdresse();
+construirePupitre();
+document.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); jouer(); }
+    const i = PISTES.findIndex((x) => x.id === piste);
+    if (e.key === 'ArrowRight') { piste = PISTES[(i + 1) % PISTES.length].id; construirePupitre(); jouer(); }
+    if (e.key === 'ArrowLeft') { piste = PISTES[(i - 1 + PISTES.length) % PISTES.length].id; construirePupitre(); jouer(); }
+});
+</script>
+</body>
+</html>

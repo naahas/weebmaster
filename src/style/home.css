@@ -22778,6 +22778,21 @@ body:has(.v2-room) #particles-js { display: none; }
    au bureau l'étiquette part dans le coin bas-droit, libre (« quitter » est à gauche). */
 .v2-tribune-bas.t-clash { outline: 1px solid rgba(201, 162, 74, .35); }
 @media (min-width: 601px) { .v2-tribune-bas.t-clash { left: auto; right: 1.6rem; transform: none; } }
+/* Rush et Dive : l'étiquette est fixe en bas de l'écran (Adem, 21 déc. 2026).
+   Dive : la carte de question et la révélation sont posées en bas, on leur réserve
+   la hauteur de l'étiquette sous leur contenu. Rush téléphone : « Quitter » tient le
+   coin bas-gauche, l'étiquette passe au-dessus. */
+body:has(.v2-tribune-bas.t-dive) .dive-carte,
+body:has(.v2-tribune-bas.t-dive) .dive-reveil { padding-bottom: 3.6rem; }
+/* Rush téléphone (Adem, 21 déc. 2026) : l'étiquette à DROITE, à la hauteur de « Quitter »
+   (coin bas-gauche) ; resserrée pour tenir à côté de lui sur 360 px. */
+@media (max-width: 600px) {
+    .v2-tribune-bas.t-rush { left: auto; right: .9rem; transform: none; bottom: 1.1rem;
+        font-size: .56rem; letter-spacing: .08em; padding-left: .6rem; padding-right: .6rem; gap: .4rem; max-width: calc(100vw - 9.2rem); }
+    .v2-tribune-bas.t-rush svg { width: .8rem; height: .8rem; }
+}
+/* Clash au bureau (Adem, 21 déc. 2026) : en haut à droite, au-dessus de tout. */
+@media (min-width: 601px) { .v2-tribune-bas.t-clash { top: 1.4rem; bottom: auto; } }
 /* 👁 Le compteur des JOUEURS, mode par mode : le haut-centre y est déjà pris (chrono du
    Rush, profondeur de Dive, question de Clash). On le pose dans un coin libre, sans
    translateX — d'où le fondu redit sans lui. */
@@ -22796,8 +22811,26 @@ body:has(.rush) .v2-regard { top: 2.05rem; right: 5.4rem; }
 /* Clash et Dive : le coin haut-droit est vide */
 body:has(.clash) .v2-regard, body:has(.dive) .v2-regard { top: 1.4rem; right: 1.6rem; }
 @media (max-width: 600px) {
-    body:has(.rush) .v2-regard { top: 4.6rem; right: .9rem; }
+    /* En bas à droite, à la hauteur de « Quitter » (Adem, 21 déc. 2026) */
+    body:has(.rush) .v2-regard { top: auto; bottom: 1.1rem; right: .9rem; }
     body:has(.clash) .v2-regard { top: .7rem; right: .9rem; }
     body:has(.dive) .v2-regard { top: 1.1rem; right: .9rem; }
 }
 .rush-top li.suivable:hover .n { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ⏳ L'ATTENTE SUR LES BOUTONS — piste « Points » du banc /prototypes/chargement
+   (21 déc. 2026). Passé 150 ms sans réponse du serveur, le libellé du bouton
+   cliqué cède la place à trois points qui sautent. Il passe en `visibility:
+   hidden` et GARDE SA PLACE : le bouton ne change pas de taille. Les points
+   prennent la couleur du texte (`currentColor`), donc conviennent à tous les
+   boutons. Posé sur « Démarrer » (hôte), « Rejoindre » du champ de code et
+   celui des cartes de salon. */
+.sm-lb { position: relative; display: inline-block; }
+.sm-pts { display: none; }
+.sm-lb.attente .sm-lb-t { visibility: hidden; }
+.sm-lb.attente .sm-pts { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .3em; font-style: normal; }
+.sm-pts i { width: .34em; height: .34em; border-radius: 50%; background: currentColor; animation: sm-pts-saut .9s ease-in-out infinite; }
+.sm-pts i:nth-child(2) { animation-delay: .12s; }
+.sm-pts i:nth-child(3) { animation-delay: .24s; }
+@keyframes sm-pts-saut { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-.32em); opacity: 1; } }
+.v2-start.attente .v2-start-ic { visibility: hidden; }
