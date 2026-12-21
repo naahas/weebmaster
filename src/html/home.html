@@ -256,7 +256,7 @@
                      animation: sm-ec-kj 4s ease-in-out infinite alternate; pointer-events: none; }
         #sm-ec .bloc { display: grid; justify-items: center; gap: 5vmin; }
         #sm-ec .pose { position: relative; }
-        #sm-ec .logo { display: block; width: max(19vmin, 80px); height: auto; animation: sm-ec-tampon .5s cubic-bezier(.3, 1.35, .5, 1) both; }
+        #sm-ec .logo { display: block; width: max(13vmin, 58px); height: auto; animation: sm-ec-tampon .28s cubic-bezier(.2, .8, .2, 1) both; }
         #sm-ec .pose::after { content: ''; position: absolute; left: 50%; top: 50%; width: 140%; aspect-ratio: 1; border-radius: 50%;
                               border: max(.3vmin, 1.5px) solid rgba(255, 201, 74, .55); transform: translate(-50%, -50%) scale(.5); opacity: 0;
                               animation: sm-ec-onde .7s cubic-bezier(.2, .7, .3, 1) .3s both; }
@@ -268,7 +268,7 @@
         #sm-ec.part { pointer-events: none; animation: sm-ec-fondu .42s ease .1s both; }
         #sm-ec.part .bloc { animation: sm-ec-sort .42s cubic-bezier(.6, 0, .4, 1) both; }
         @keyframes sm-ec-kj { to { transform: translateY(-53%) scale(1.03); } }
-        @keyframes sm-ec-tampon { from { transform: scale(1.7); opacity: 0; } 55% { opacity: 1; } }
+        @keyframes sm-ec-tampon { from { transform: translateY(3vmin); opacity: 0; } }
         @keyframes sm-ec-onde { 0% { opacity: .9; } 100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } }
         @keyframes sm-ec-monte { from { transform: translateY(2vmin); opacity: 0; } }
         @keyframes sm-ec-glisse { from { transform: translateX(-100%); } to { transform: translateX(290%); } }

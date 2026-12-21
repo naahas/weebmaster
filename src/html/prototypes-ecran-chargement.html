@@ -212,7 +212,7 @@ h1 { font: 400 2.6rem/1 'Bebas Neue'; letter-spacing: .05em; margin: .2rem 0 .3r
 .scene.tel .ec.g .kj { right: -20cqmin; }
 .ec.g .bloc { gap: 5cqmin; }
 .ec.g .pose { position: relative; }
-.ec.g .logo { width: 19cqmin; animation: eg-tampon .5s cubic-bezier(.3,1.35,.5,1) both; }
+.ec.g .logo { width: 13cqmin; animation: eg-tampon .28s cubic-bezier(.2,.8,.2,1) both; }
 .ec.g .tampon { position: absolute; right: -4.5cqmin; bottom: -.5cqmin; width: 7cqmin; aspect-ratio: 1; background: #c8302a; color: #f2ece0;
                 display: grid; place-items: center; font: 900 4.2cqmin/1 serif; transform: rotate(8deg); border-radius: .4cqmin;
                 box-shadow: 0 .6cqmin 1.6cqmin rgba(0,0,0,.5); animation: ec-sceau .38s cubic-bezier(.3,1.5,.5,1) .42s both; }
@@ -220,7 +220,7 @@ h1 { font: 400 2.6rem/1 'Bebas Neue'; letter-spacing: .05em; margin: .2rem 0 .3r
 .ec.g .pose::after { content: ''; position: absolute; left: 50%; top: 50%; width: 26cqmin; aspect-ratio: 1; border-radius: 50%;
                      border: .3cqmin solid rgba(255,201,74,.55); transform: translate(-50%, -50%) scale(.5); opacity: 0;
                      animation: eg-onde .7s cubic-bezier(.2,.7,.3,1) .3s both; }
-@keyframes eg-tampon { from { transform: scale(1.7); opacity: 0; } 55% { opacity: 1; } }
+@keyframes eg-tampon { from { transform: translateY(3cqmin); opacity: 0; } }
 @keyframes eg-onde { 0% { opacity: .9; } 100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } }
 .ec.g .jauge { width: 26cqmin; height: .3cqmin; border-radius: 1cqmin; background: rgba(255,255,255,.08); overflow: hidden; position: relative;
                animation: e-monte .5s ease .5s both; }
