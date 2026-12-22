@@ -1982,7 +1982,7 @@ async function chargerMoi() {
         }
     } catch (e) { /* CDN injoignable : la boutique reste consultable */ }
     try {
-        const p = await (await fetch('/api/boutique/moi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton: etat.jeton }) })).json();
+        const p = await (await fetch('/api/boutique/moi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton: etat.jeton, visite: true, joueur: lire('playerId'), pseudo: lire('pseudo') }) })).json();
         etat.connecte = !!p.connecte;
         etat.pseudo = p.pseudo || null;
         // Visiteur : Naruto plutot que la silhouette (Adem, 13 dec. 2026).

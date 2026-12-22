@@ -821,7 +821,7 @@ const SONNENT = [
     // liste, et l on cliquait sur un avatar en silence et sur l autre
     // avec un retour, pour le meme geste.
     // Plus les vignettes qu on y choisit, du meme clic.
-    '.sm-av', '.sm-pnl-vig',                                        // le profil
+    '.sm-av', '.sm-pnl-vig', '.sm-onglet',                          // le profil (et ses onglets, 22 déc. 2026)
 
     '.sm-ligne', '.sm-lancer', '.sm-bsc', '.sm-retour', '.sm-oeil', // les modes
     '.sm-att-bouton', '.sm-att-copie',                              // le salon d attente
@@ -2086,7 +2086,7 @@ createApp({
                   // ⚔️ OUVERT À TOUS avec la 1.4 (10 déc. 2026) : plus de `soon`,
                   // plus d'`annonce`, plus de code — et `nouveau`, qui lui donne
                   // la bandelette de l'accueil à la place de Dive.
-                  nouveau: true, img: 'levi.webp',
+                  nouveau: true, img: 'clash-levi.webp',
                   kj: '比', coul: '#839d4d', dx: 'calc(4% + 0.9rem)', dy: '0.9rem', sh: '93%',
                   accroche: 'Deux personnages, un seul chiffre les sépare.',
                   desc: "Deux cartes face à face : laquelle a le plus gros chiffre ? Marathon : la plus longue série gagne. Survie : tout le salon choisit son camp, une erreur coûte une vie, le dernier en lice l'emporte." },
@@ -3080,6 +3080,24 @@ createApp({
         // ⚠️ Sur téléphone il dit toujours le fond du fil, qui ne se choisit
         // pas encore : annoncer « Aléatoire » là où l'image ne change jamais
         // serait faux.
+        // 🗂️ Les onglets du panneau de profil (bureau). Titres et objets
+        // demandent un compte : c'est lui qui possède.
+        ongletsProfil() {
+            const l = [{ id: 'avatar', nom: 'Avatar' }];
+            if (this.estConnecte) l.push({ id: 'titres', nom: 'Titres' }, { id: 'objets', nom: 'Objets' });
+            l.push({ id: 'fond', nom: 'Fond' });
+            return l;
+        },
+        ongletProfil() {
+            const v = this.prefsVue;
+            if (!v) return 'avatar';
+            if (v === 'titres' || v === 'fond') return v;
+            if (v === 'accessoires' || v.startsWith('acc-')) return 'objets';
+            return '';
+        },
+        ongletProfilRang() {
+            return Math.max(0, this.ongletsProfil.findIndex((o) => o.id === this.ongletProfil));
+        },
         nomDuFond() {
             if (this.isMobile) return this.fondMobileChoisi === 'auto' ? 'ALÉATOIRE' : this.fondMobile.nom.toUpperCase();
             if (this.fondChoisi === 'auto') return 'ALÉATOIRE';
@@ -5671,7 +5689,13 @@ createApp({
         // 👤 Le panneau refermé au-dessus d'une page interne (la boutique) : elle relit
         // pseudo, avatar et titres, qui ont pu changer dedans.
         profilOuvert(v) {
-            if (v) return;
+            // ➡️ Le panneau latéral commence juste sous la plaque du joueur
+            // (Adem, 22 déc. 2026) : sa position dépend de la racine (2K), on la mesure.
+            if (v) {
+                const p = document.querySelector('.v2-topbar.site .v2-moi-grp');
+                if (p) document.documentElement.style.setProperty('--pnl-haut', Math.round(p.getBoundingClientRect().bottom + 10) + 'px');
+                return;
+            }
             document.documentElement.classList.remove('profil-sur-cadre');
             const c = this.cadreVisible && this.cadreVisible();
             if (c) try { c.f.contentWindow.postMessage({ sm: 'rafraichir' }, location.origin); } catch (e) { /* rien */ }
@@ -11603,6 +11627,11 @@ createApp({
             this.prefsVue = this.prefsVue ? null : 'menu';
         },
 
+        choisirOngletProfil(id) {
+            if (id === this.ongletProfil && id !== 'objets') return;
+            if (id === 'avatar') this.prefsVue = null;
+            else this.ouvrirPref(id === 'objets' ? 'accessoires' : id);
+        },
         ouvrirPref(nom) {
             this.prefsVue = nom;
             // Rechargée à l'entrée des accessoires seulement, pas à chaque étage 3.

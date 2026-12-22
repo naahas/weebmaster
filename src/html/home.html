@@ -965,9 +965,12 @@
                              couleur du rang. Rien d'inventé — `niveauJoueur` et
                              `rangJoueur.couleur` existent déjà. Seulement connecté :
                              un invité n'a pas de niveau (voir le bloc de la fiche). -->
-                        <span class="pv-tampon" v-if="estConnecte" aria-hidden="true"
-                              :style="{ '--rc': rangJoueur.couleur }">
-                            {{ niveauJoueur }}<small>NIVEAU</small>
+                        <!-- 🔵 Au bureau, son ANNEAU est la jauge d'XP (`--xp`, 0 à 1) :
+                             la barre a quitté le panneau (Adem, 22 déc. 2026). -->
+                        <span class="pv-tampon" v-if="estConnecte"
+                              :title="xpDansNiveau + ' / ' + xpParNiveau + ' XP'"
+                              :style="{ '--rc': rangJoueur.couleur, '--xp': xpPart }">
+                            <small>NIVEAU</small>{{ niveauJoueur }}
                         </span>
                         <!-- ℹ️ PAS DE CROIX. Le panneau se ferme en cliquant a
                              cote — `.v2-profil-voile` couvre tout l ecran et
@@ -1077,6 +1080,15 @@
                          ⚠️ Pas de nom sous les vignettes — le visage suffit à
                          reconnaître le personnage, et l étiquette rapetissait
                          l image d autant. -->
+                    <!-- 🗂️ LES ONGLETS DU PANNEAU (bureau, 22 déc. 2026, Adem : « un système
+                         d'onglets smooth »). Ils remplacent le chemin « Préférences › … » :
+                         chaque vue est à un clic, sans aucune animation (« ultra rapide »).
+                         Masqués sur téléphone, qui garde le menu Préférences. -->
+                    <nav class="sm-onglets" :style="{ '--o': ongletProfilRang, '--n': ongletsProfil.length }">
+                        <button v-for="o in ongletsProfil" :key="o.id" class="sm-onglet"
+                                :class="{ on: o.id === ongletProfil }" @click="choisirOngletProfil(o.id)">{{ o.nom }}</button>
+                        <span class="sm-onglets-barre" aria-hidden="true"></span>
+                    </nav>
                     <div class="sm-pnl-choix" style="--i:3" v-if="!prefsVue">
                         <div class="sm-pnl-inter">AVATAR<em> · {{ avatarsListe.length }} disponibles</em></div>
                         <div class="sm-pnl-grille">
@@ -1157,8 +1169,8 @@
                          pas d'« Aucun » : on porte toujours un titre, Vagabond
                          de l'aube par défaut (17 déc. 2026). On ne montre que ce
                          qu'on possède : le reste s'achète à la boutique. -->
-                    <div class="sm-pnl-prefs" :class="{ serre: estConnecte }" style="--i:3" v-if="prefsVue === 'titres'">
-                        <button class="sm-pnl-dos" @click="retourPrefs">
+                    <div class="sm-pnl-prefs titres" :class="{ serre: estConnecte }" style="--i:3" v-if="prefsVue === 'titres'">
+                        <button class="sm-pnl-dos racine" @click="retourPrefs">
                             <i aria-hidden="true">‹</i> TITRES
                         </button>
                         <div class="sm-titre-apercu" :class="{ eclat: eclatEquipe && eclatEquipe.startsWith('titres:') }">{{ titrePorte }}</div>
@@ -1169,7 +1181,7 @@
                                 <div class="sm-puces">
                                     <button v-for="t in mesTitresDe(place)" :key="t.id" class="sm-puce"
                                             :class="['r-' + (t.rarete || 'gagne'), { on: titreEstPorte(place, t.id), eclat: eclatEquipe === 'titres:' + t.id }]"
-                                            :disabled="prefsOccupe" @click="porterTitre(place, t.id)">{{ t.nom }}</button>
+                                            :disabled="prefsOccupe" @click="porterTitre(place, t.id)">{{ t.nom }}<small>{{ ({ commun: 'Commun', rare: 'Rare', epique: 'Épique', legendaire: 'Légendaire', mythique: 'Mythique' })[t.rarete] || (t.source === 'depart' ? 'Départ' : 'Gagné') }}</small></button>
                                 </div>
                             </div>
                         </template>
@@ -1179,7 +1191,7 @@
                          Un mode qui vendra un second accessoire ajoute une
                          ligne à son étage 3, pas une ligne ici. -->
                     <div class="sm-pnl-prefs" :class="{ serre: estConnecte }" style="--i:3" v-if="prefsVue === 'accessoires'">
-                        <button class="sm-pnl-dos" @click="retourPrefs">
+                        <button class="sm-pnl-dos racine" @click="retourPrefs">
                             <i aria-hidden="true">‹</i> ACCESSOIRES
                         </button>
                         <div class="sm-reglages">
@@ -1282,7 +1294,7 @@
                              part : c'est le titre qu'on lit pour savoir où
                              l'on est, et c'est donc lui qui doit dire d'où
                              l'on vient. -->
-                        <button class="sm-pnl-dos" @click="retourPrefs">
+                        <button class="sm-pnl-dos racine" @click="retourPrefs">
                             <i aria-hidden="true">‹</i> FOND D'ÉCRAN<em
                                 v-if="!isMobile"> · {{ fonds.length + 1 }} choix</em>
                         </button>
@@ -1339,6 +1351,13 @@
                          existe vraiment aujourd hui, et un site qui se met à
                          faire du bruit doit pouvoir se taire quelque part
                          qu on trouve. La préférence survit au rechargement. -->
+                    <!-- 店 LA VITRINE AU PIED DES ONGLETS (bureau, 22 déc. 2026, Adem) : la même
+                         phrase dans tous les onglets, et « Voir » qui mène à la boutique. -->
+                    <a class="sm-pnl-vitrine" v-if="boutiqueOuverte && ongletProfil" href="/boutique"
+                       @click="allerPage($event, '/boutique', '店', 'Boutique')">
+                        <i aria-hidden="true">店</i>
+                        <span>Voir la <b>boutique <em aria-hidden="true">›</em></b></span>
+                    </a>
                     <div class="sm-pnl-pied" style="--i:4">
                         <!-- 店 La boutique a quitté ce pied le 17 déc. 2026 (Adem) : elle reste dans le bandeau de l accueil. -->
                         <!-- ⚙️ ⚠️ LA MÊME LIGNE OUVRE ET REFERME, et elle

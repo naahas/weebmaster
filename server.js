@@ -633,10 +633,7 @@ const AVATARS_AUTORISES = new Set([
     'cc.webp',
     // Bocchi the Rock!
     'bocchi.webp',
-    // Chuunibyou
-    'rikka.webp',
-    // Higurashi
-    'satoko.webp',
+    // (Chuunibyou — Rikka — et Higurashi — Satoko — retirés le 22 déc. 2026, Adem)
     // Yu-Gi-Oh!
     'yugi.webp',
     // A Sign of Affection
@@ -644,7 +641,7 @@ const AVATARS_AUTORISES = new Set([
     // Chainsaw Man
     'denji.webp',
     'makima.webp',
-    'power.webp',
+    // (Power retirée le 22 déc. 2026, Adem)
     'reze.webp',
     // ⚠️ « yoru » est le DÉMON DE LA GUERRE, deuxième partie — la vignette
     //    montre Asa Mitaka avec la cicatrice en travers du visage. Rien dans
@@ -5520,6 +5517,40 @@ app.post('/api/boutique/rendre-tout', async (req, res) => {
     res.json({ success: true, rendus: r.rendus, rembourse: r.rembourse, rubis: r.rubis, titres: r.titres, prefixe: r.prefixe, suffixe: r.suffixe, cosmetiques: r.cos });
 });
 
+// 👁 LES VISITES DE LA BOUTIQUE (22 déc. 2026, docs/visites-boutique.sql)
+// Qui ouvre la boutique, connecté ou non — un seul achat en quatre jours, et
+// rien ne disait si c est l envie ou le chemin qui manque.
+// ⚠️ Seule la PAGE /boutique pose `visite: true` : l accueil appelle aussi
+// /api/boutique/moi (préférences « Titres »), ce ne serait pas une visite.
+// Au plus une ligne par visiteur et par demi-heure (un F5 n est pas une visite).
+// Hors production on n écrit rien, comme l historique (SANS_HISTORIQUE).
+// Table absente : on se tait une minute, puis on réessaie.
+const VISITES_VUES = new Map();
+let visitesAbsenteA = 0;
+function noterVisiteBoutique(corps, compte) {
+    if (!corps || corps.visite !== true || !supabase || SANS_HISTORIQUE) return;
+    if (Date.now() - visitesAbsenteA < 60000) return;
+    const joueur = typeof corps.joueur === 'string' ? corps.joueur.slice(0, 60) : null;
+    const clef = compte ? 'c:' + compte.id : (joueur ? 'j:' + joueur : null);
+    if (!clef) return;
+    const avant = VISITES_VUES.get(clef);
+    if (avant && Date.now() - avant < 30 * 60000) return;
+    VISITES_VUES.set(clef, Date.now());
+    if (VISITES_VUES.size > 5000) VISITES_VUES.delete(VISITES_VUES.keys().next().value);
+    const pseudo = compte ? (compte.pseudo || null)
+        : (typeof corps.pseudo === 'string' ? corps.pseudo.slice(0, 30) : null);
+    supabase.from('visites_boutique').insert({
+        compte_id: compte ? compte.id : null, joueur, pseudo,
+        connecte: !!compte, rubis: compte ? (compte.rubis || 0) : null,
+    }).then(({ error }) => {
+        if (!error) return;
+        if (error.code === '42P01' || /visites_boutique/.test(error.message || '')) {
+            visitesAbsenteA = Date.now();
+            console.error('🚨 Table « visites_boutique » absente — passe docs/visites-boutique.sql.');
+        } else console.error('Visites boutique :', error.message);
+    }, () => {});
+}
+
 // 👤 CE QUE LE JOUEUR POSSEDE ET CE QU IL PORTE, pour la boutique.
 //
 // ⚠️ Elle existe parce que la boutique est une page A PART : elle n a ni la
@@ -5532,9 +5563,13 @@ app.post('/api/boutique/moi', async (req, res) => {
     // ⚠️ PAS une erreur : un visiteur non connecté a le droit de REGARDER la
     // boutique. On rend un profil vide, la page affiche les prix et invite à
     // se connecter au moment d acheter.
-    if (!u) return res.json({ connecte: false, rubis: 0, titres: [], prefixe: null, suffixe: null });
+    if (!u) {
+        noterVisiteBoutique(req.body, null);
+        return res.json({ connecte: false, rubis: 0, titres: [], prefixe: null, suffixe: null });
+    }
 
     const c = await comptes.lireCompte(u.id);
+    noterVisiteBoutique(req.body, c ? { id: u.id, pseudo: c.pseudo, rubis: c.rubis } : null);
     if (!c) return res.json({ connecte: false, rubis: 0, titres: [], prefixe: null, suffixe: null });
     const lu = await comptes.lireCosmetiques(u.id);
     res.json({
@@ -11470,6 +11505,44 @@ app.get('/admin/site/achats', async (req, res) => {
             journal: journal === null ? null : journal.map((l) => ({ ...decrire(l.rayon, l.objet), prix: l.prix, pseudo: l.pseudo, avatar: avatarDe.get(l.compte_id) || null, compte: l.compte_id, le: l.cree_le })),
             possessions,
         });
+    } catch (e) {
+        res.status(500).json({ error: e.message || 'Lecture impossible.' });
+    }
+});
+
+// 👁 Les visites de la boutique, groupées par visiteur (vue « Visites » de l onglet Achats).
+// Les comptes d Adem (HOTES_SANS_HISTORIQUE) sont retirés : la question est « qui d autre ».
+// `table: false` si docs/visites-boutique.sql n a pas été passé.
+app.get('/admin/site/visites-boutique', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    if (!supabase) return res.status(503).json({ error: 'Base indisponible.' });
+    try {
+        const { data, error } = await supabase.from('visites_boutique')
+            .select('compte_id, joueur, pseudo, connecte, rubis, cree_le')
+            .order('cree_le', { ascending: false }).limit(1000);
+        if (error) {
+            if (error.code === '42P01' || /visites_boutique/.test(error.message || '')) return res.json({ table: false });
+            throw error;
+        }
+        const [achatsL, comptesL] = await Promise.all([comptes.listerAchats(), comptes.inventaires()]);
+        const avatarDe = new Map(comptesL.map((c) => [c.id, srcAvatarServeur(c.avatar)]));
+        const achatsDe = new Map();
+        for (const a of (achatsL || [])) if (a.compte_id) achatsDe.set(a.compte_id, (achatsDe.get(a.compte_id) || 0) + 1);
+        const parQui = new Map();
+        for (const v of data || []) {
+            if (v.pseudo && HOTES_SANS_HISTORIQUE.has(String(v.pseudo).trim().toLowerCase())) continue;
+            const clef = v.compte_id ? 'c:' + v.compte_id : 'j:' + (v.joueur || v.pseudo || '?');
+            let g = parQui.get(clef);
+            if (!g) {
+                g = { pseudo: v.pseudo || null, connecte: !!v.connecte, rubis: v.rubis, avatar: v.compte_id ? (avatarDe.get(v.compte_id) || null) : null,
+                    achats: v.compte_id ? (achatsDe.get(v.compte_id) || 0) : 0, visites: 0, derniere: v.cree_le, premiere: v.cree_le };
+                parQui.set(clef, g);
+            }
+            g.visites++;
+            g.premiere = v.cree_le;
+        }
+        const visiteurs = [...parQui.values()];
+        res.json({ table: true, total: visiteurs.reduce((s, g) => s + g.visites, 0), visiteurs });
     } catch (e) {
         res.status(500).json({ error: e.message || 'Lecture impossible.' });
     }

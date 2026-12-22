@@ -1778,6 +1778,7 @@ body:not(.entre) { overflow: hidden; }
                 <span class="filtres" id="ac-filtres">
                     <button class="filtre" data-a="journal" aria-pressed="true">Journal</button>
                     <button class="filtre" data-a="joueurs" aria-pressed="false">Par joueur</button>
+                    <button class="filtre" data-a="visites" aria-pressed="false">Visites</button>
                 </span>
             </div>
             <div class="defile" id="ac-liste">
@@ -2290,6 +2291,21 @@ document.querySelectorAll('.onglet').forEach(o => {
 // achats d'avant le journal, sans date). Noms et prix viennent du serveur.
 let AC_VUE = 'journal';
 let AC = { journal: null, possessions: [] };
+// 👁 Les visites de la boutique (22 déc. 2026) : qui l'ouvre, même sans acheter. Lues au premier clic.
+let AC_VISITES = null;
+async function lireVisitesBoutique() {
+    const zone = $('ac-liste');
+    zone.innerHTML = '<div class="etat">Lecture…</div>';
+    try {
+        const r = await appel('/admin/site/visites-boutique');
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || ('Erreur ' + r.status));
+        AC_VISITES = d;
+        if (AC_VUE === 'visites') rendreAchats();
+    } catch (e) {
+        zone.innerHTML = '<div class="etat">' + ech(e.message) + '</div>';
+    }
+}
 const AC_RAYON = { titres: 'Titre', fonds: 'Fond', bombes: 'Bombe', bateaux: 'Bateau', decors: 'Décor Dive', bulles: 'Bulle', cadres: 'Cadre' };
 const acFmt = (n) => Math.round(Number(n) || 0).toLocaleString('fr-FR');
 document.querySelectorAll('#ac-filtres .filtre').forEach((b) => {
@@ -2317,6 +2333,27 @@ const acAv = (src) => src ? '<img class="ac-av" src="' + ech(src) + '" alt="" lo
 const acObjet = (o) => '<span class="ac-obj"><i class="ac-rar r-' + ech(o.rarete || 'commun') + '"></i><span>' + ech(o.nom) + '</span></span>';
 function rendreAchats() {
     const zone = $('ac-liste');
+    if (AC_VUE === 'visites') {
+        if (!AC_VISITES) { $('ac-note').textContent = ''; lireVisitesBoutique(); return; }
+        if (!AC_VISITES.table) {
+            $('ac-note').textContent = '';
+            zone.innerHTML = '<div class="etat">Le journal des visites n’existe pas encore : passe <b>docs/visites-boutique.sql</b> dans Supabase.</div>';
+            return;
+        }
+        const V = AC_VISITES.visiteurs || [];
+        const nc = V.filter((v) => v.connecte).length;
+        $('ac-note').textContent = V.length ? V.length + ' visiteurs (' + nc + ' connectés, ' + (V.length - nc) + ' invités) · ' + AC_VISITES.total + ' visites' : '';
+        if (!V.length) { zone.innerHTML = '<div class="etat">Personne d’autre que toi n’a encore ouvert la boutique depuis le début du journal.</div>'; return; }
+        const quand = (d) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        zone.innerHTML = '<div class="ac-ligne tete"><span>Dernière</span><span>Visiteur</span><span>Statut</span><span>Visites</span><span class="ac-prix">Solde</span></div>'
+            + V.map((v) => '<div class="ac-ligne">'
+                + '<span class="ac-quand">' + quand(v.derniere) + '</span>'
+                + '<span class="ac-qui">' + acAv(v.avatar) + '<span>' + ech(v.pseudo || '—') + '</span></span>'
+                + '<span>' + (v.connecte ? (v.achats ? v.achats + ' achat' + (v.achats > 1 ? 's' : '') : 'Compte · rien acheté') : 'Invité') + '</span>'
+                + '<span class="ac-rayon">' + v.visites + '</span>'
+                + '<span class="ac-prix">' + (v.connecte ? acFmt(v.rubis) : '—') + '</span></div>').join('');
+        return;
+    }
     if (AC_VUE === 'journal') {
         if (AC.journal === null) {
             $('ac-note').textContent = '';
@@ -4415,6 +4452,7 @@ $('b-relire').onclick = async () => {
             CHARGE.refus ? lireRefus() : null,
             CHARGE.retours ? lireRetours() : null,
             CHARGE.achats ? lireAchats() : null,
+            CHARGE.achats ? (AC_VISITES = null, AC_VUE === 'visites' ? lireVisitesBoutique() : null) : null,
             lireSignalements(),   // toujours : sa pastille est lue dès l'entrée
         ].filter(Boolean));
     } catch (e) { /* chaque lecture affiche déjà son propre échec */ }

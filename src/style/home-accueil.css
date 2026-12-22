@@ -1671,3 +1671,449 @@ body.m-rem { --acc: #5ea8f0; --plinthe: #0e2440; }
 /* 👁 Une partie EN COURS dans la liste : un point vert qui pulse à côté de l'hôte (20 déc. 2026). */
 .pp-live { display: inline-block; flex: none; width: .55rem; height: .55rem; margin-left: .4rem; border-radius: 50%;
     background: #4ade80; color: rgba(74, 222, 128, .6); animation: pv-compte-pouls 1.4s ease-out infinite; vertical-align: middle; }
+
+/* ════════════════════════════════════════════════════════════════
+   🪪 LA CARTE DE JOUEUR, AGRANDIE ET NETTOYÉE (22 déc. 2026, Adem)
+   ════════════════════════════════════════════════════════════════
+   « Le style fait trop crayonné, jemenfoutiste, pas premium. » On garde
+   tout ce qui fait la carte — bandeau d'encre, papier, pavés à tranche,
+   panneau ancré à DROITE sous l'avatar — et l'on change trois choses :
+   · LA TAILLE : 23,5 → 34 rem, la grille passe à six avatars par rangée ;
+   · LA POLICE : celle des pavés de l'accueil (Dela Gothic, `--pv-choc`)
+     pour tout ce qui se lit, Rajdhani pour les petites lignes. Le Bebas
+     des boutons faisait « affiche de chantier » à côté ;
+   · LE CRAYONNÉ : plus de trame de points, plus de cadres en pointillés,
+     la jauge sans graduations, et le niveau n'est plus un tampon de
+     travers en multiply mais une pastille nette dans le bandeau.
+   Bureau seulement : sous 880 px le panneau devient la feuille du téléphone.
+   Supprimer ce bloc rend la carte d'avant. */
+@media all {
+    .v2-home .v2-profil.sm-pnl {
+        width: 34rem; max-width: calc(100vw - 2.5rem);
+        background: var(--pv-papier); border-radius: 12px;
+        box-shadow: 0 0 0 6px #0b0c10, 0 0 0 7px rgba(255, 201, 74, .45), 0 34px 80px rgba(0, 0, 0, .75);
+    }
+    /* — le bandeau — */
+    .v2-home .sm-pnl-tete { padding: 46px 26px 20px; gap: 1.2rem; border-radius: 9px 9px 0 0; }
+    .v2-home .sm-pnl-tete::before { left: 26px; top: 16px; font-size: 11px; letter-spacing: .26em; }
+    .v2-home .sm-pnl-tete::after { display: none; }
+    .v2-home .sm-pnl-av { width: 104px; height: 122px; margin-bottom: -54px; padding: 4px; transform: rotate(-2deg); box-shadow: 5px 5px 0 rgba(0, 0, 0, .35); }
+    .v2-home .sm-pnl-id { padding-right: 76px; }
+    .v2-home .sm-pnl-nom input { font-size: 2rem; line-height: 1.1; }
+    .v2-home .sm-pnl-nom i { font-size: .95rem; position: relative; left: -5px; }
+    .v2-home .sm-pnl-lig { margin-top: .5rem; gap: .7rem; }
+    .v2-home .sm-pnl-lig b { font: 700 14px/1 var(--pv-ui); letter-spacing: .14em; text-transform: uppercase; }
+    .v2-home .sm-pnl-lig em { font: 400 13px/1 var(--pv-choc); letter-spacing: .03em; color: var(--pv-or); padding-left: .7rem; border-left-color: rgba(255, 201, 74, .3); }
+    /* le niveau : une pastille nette, DANS le bandeau, à droite */
+    .v2-home .sm-pnl-tete .pv-tampon {
+        right: 26px; bottom: 22px; width: 60px; height: 60px; transform: none; mix-blend-mode: normal; opacity: 1;
+        background: var(--rc, #c8102e); color: var(--pv-encre); border: 3px solid var(--pv-papier); border-radius: 50%;
+        box-shadow: 0 0 0 3px var(--pv-encre), 4px 4px 0 3px rgba(0, 0, 0, .55);
+        font: 400 24px/1 var(--pv-choc); padding-bottom: 8px;
+    }
+    .v2-home .sm-pnl-tete .pv-tampon small { bottom: 9px; font: 700 8px var(--pv-ui); letter-spacing: .16em; color: rgba(17, 17, 17, .75); }
+
+    /* — l'XP et les chiffres — */
+    .v2-home .sm-pnl-xp { padding: 70px 26px 8px; }
+    .v2-home .sm-pnl-xp-l { margin-bottom: 8px; }
+    .v2-home .sm-pnl-xp-l span { font: 700 13px var(--pv-ui); letter-spacing: .2em; }
+    .v2-home .sm-pnl-xp-l b { font: 400 14px var(--pv-choc); color: var(--pv-rouge); }
+    .v2-home .sm-pnl-barre { height: 14px; border-radius: 8px; background: #fff; }
+    .v2-home .sm-pnl-barre i { background: linear-gradient(90deg, #a50d25, var(--pv-rouge)); }
+    .v2-home .sm-pnl-stats { padding: 18px 26px 20px; gap: 12px; }
+    .v2-home .sm-rel {
+        align-items: flex-start; gap: 6px; padding: 12px 16px 11px;
+        background: #fff; border: 2px solid var(--pv-encre); border-radius: 6px; box-shadow: 4px 4px 0 var(--pv-encre);
+    }
+    .v2-home .sm-rel span { font: 700 12px var(--pv-ui); letter-spacing: .18em; color: #6f675a; }
+    .v2-home .sm-rel b { font: 400 30px/1 var(--pv-choc); }
+
+    /* — les intertitres et la grille d'avatars — */
+    .v2-home .sm-pnl-inter, .v2-home .sm-pnl-dos {
+        display: flex; align-items: baseline; gap: .5rem; margin-bottom: 12px;
+        font: 400 15px/1 var(--pv-choc); letter-spacing: .02em; text-transform: uppercase; color: var(--pv-encre);
+    }
+    .v2-home .sm-pnl-inter em, .v2-home .sm-pnl-dos em { font: 700 13px var(--pv-ui); letter-spacing: .06em; text-transform: none; color: #8a8172; }
+    .v2-home .sm-pnl-dos i { font-size: 1.4rem; color: var(--pv-rouge); }
+    .v2-home .sm-pnl-dos:hover { color: var(--pv-rouge); }
+    .v2-home .sm-pnl-choix { padding: 0 26px 20px; }
+    .v2-home .sm-pnl-grille { grid-template-columns: repeat(6, 1fr); gap: 9px; max-height: clamp(8rem, calc(100vh - 44rem), 18.5rem); padding: 4px 6px 6px 4px; }
+    .v2-home .sm-pnl-vig { border-radius: 8px; opacity: .85; }
+
+    /* — les préférences — */
+    .v2-home .sm-pnl-prefs { padding: 70px 26px 20px; }
+    /* ⚠️ La hauteur suit l écran : sur un portable de 768 px le panneau dépassait par le bas. */
+    .v2-home .sm-pnl-prefs.serre { height: clamp(10rem, calc(100vh - 41rem), 21.5rem); padding-top: 0; }
+    .v2-home .sm-pnl-prefs.serre > .sm-pnl-dos,
+    .v2-home .sm-pnl-prefs.serre > .sm-pnl-inter { padding-top: 10px; padding-bottom: 10px; margin-bottom: 4px; }
+    .v2-home .sm-reglages { gap: 12px; }
+    .v2-home .sm-reglages .sm-pnl-l { padding: 18px 20px; gap: 16px; font: 400 17px/1 var(--pv-choc); letter-spacing: .02em; box-shadow: 4px 4px 0 var(--pv-encre); border-radius: 6px; }
+    .v2-home .sm-reglages .sm-pnl-l:hover { padding-left: 20px; box-shadow: 5px 5px 0 var(--pv-encre); }
+    .v2-home .sm-reglages .sm-pnl-l i { font-size: 24px; }
+    .v2-home .sm-reglages .sm-pnl-l em { font: 700 14px/1 var(--pv-ui); letter-spacing: .1em; }
+    /* le titre : un vrai aperçu, puis des cartes en grille plutôt qu'un nuage de puces */
+    .v2-home .sm-titre-apercu {
+        margin: 6px 0 14px; padding: 18px 14px; border-radius: 6px; box-shadow: 4px 4px 0 var(--pv-rouge);
+        font: 400 24px/1.15 var(--pv-choc); letter-spacing: .02em; color: var(--pv-or);
+    }
+    .v2-home .sm-coll { margin-top: 16px; }
+    .v2-home .sm-puces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 2px 6px 6px 2px; }
+    .v2-home .sm-puce {
+        display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 12px 12px 10px; text-align: left;
+        border-left-width: 6px; border-radius: 6px; box-shadow: 3px 3px 0 var(--pv-encre);
+        font: 400 14px/1.1 var(--pv-choc); letter-spacing: .02em;
+    }
+    .v2-home .sm-puce small { font: 700 11px/1 var(--pv-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--rc); filter: brightness(.8); }
+    .v2-home .sm-puce:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--pv-encre); }
+    .v2-home .sm-puce.on { background: var(--pv-or); box-shadow: 4px 4px 0 var(--pv-encre), inset 0 0 0 2px var(--pv-encre); }
+    .v2-home .sm-puce.on small { color: var(--pv-encre); filter: none; }
+    /* fonds et objets : on a la largeur, on s'en sert */
+    .v2-home .sm-fonds { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .v2-home .sm-fond b { font: 400 15px var(--pv-choc); }
+    .v2-home .sm-objets { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .v2-home .sm-objet { border-radius: 6px; box-shadow: 3px 3px 0 var(--pv-encre); padding: 12px 6px 10px; }
+    .v2-home .sm-objet-vue { height: 80px; }
+    .v2-home .sm-objet b { font: 400 13px/1.1 var(--pv-choc); letter-spacing: .02em; }
+
+    /* — le pied — */
+    .v2-home .sm-pnl-pied { padding: 18px 26px 22px; gap: 12px; margin-top: 8px; }
+    .v2-home .sm-pnl-pied .sm-pnl-l { padding: 14px 18px; column-gap: 14px; border-radius: 6px; box-shadow: 4px 4px 0 var(--pv-encre); font: 400 16px/1 var(--pv-choc); letter-spacing: .02em; }
+    .v2-home .sm-pnl-pied .sm-pnl-l:hover { padding-left: 18px; }
+    .v2-home .sm-pnl-pied .sm-pnl-l i { font-size: 22px; }
+    .v2-home .sm-pnl-pied .sm-pnl-l em { font: 700 11px/1 var(--pv-ui); letter-spacing: .14em; }
+    .v2-home .sm-pnl-pied .sm-pnl-l.inactif:hover { padding-left: 18px; }
+}
+
+/* 💻 Portables (≤ 860 px de haut) : la carte agrandie dépassait par le bas. On resserre
+   les marges et les chiffres plutôt que de rapetisser la grille sous deux rangées. */
+@media (min-width: 881px) and (max-height: 860px) {
+    .v2-home .sm-pnl-tete { padding: 38px 24px 14px; }
+    .v2-home .sm-pnl-av { width: 88px; height: 104px; margin-bottom: -46px; }
+    .v2-home .sm-pnl-xp, .v2-home .sm-pnl-prefs { padding-top: 58px; }
+    .v2-home .sm-pnl-stats { padding: 12px 26px 14px; }
+    .v2-home .sm-rel { padding: 8px 14px 8px; }
+    .v2-home .sm-rel b { font-size: 24px; }
+    .v2-home .sm-pnl-choix { padding-bottom: 12px; }
+    .v2-home .sm-pnl-grille { max-height: clamp(9rem, calc(100vh - 38rem), 18.5rem); }
+    .v2-home .sm-pnl-prefs.serre { height: clamp(10rem, calc(100vh - 35rem), 21.5rem); }
+    .v2-home .sm-pnl-pied { padding: 12px 26px 14px; gap: 10px; margin-top: 4px; }
+    .v2-home .sm-pnl-pied .sm-pnl-l { padding: 11px 16px; }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ➡️ LA CARTE DE JOUEUR EN PANNEAU LATÉRAL (22 déc. 2026, Adem)
+   ════════════════════════════════════════════════════════════════
+   « Un panel à droite qui s'affiche très rapidement, collé au bord droit,
+   qui pop avec une transition smooth très rapide, et un peu plus petit. »
+   Il quitte la bulle sous l'avatar : fixé au bord droit sur toute la
+   hauteur, il glisse depuis la droite en 0,18 s. Le panneau devient une
+   colonne flex — la grille (ou les préférences) prend toute la place
+   entre les chiffres et le pied, qui reste collé en bas.
+   ⚠️ Sélecteur à quatre classes : `.v2-topbar.site .v2-profil.sm-pnl`
+   (0,3,0) le cale sous l'avatar, il faut passer devant.
+   Bureau seulement, comme la couche du dessus. */
+@keyframes sm-tiroir { from { opacity: 0; transform: translateX(36px); } }
+@media all {
+    .v2-home .v2-topbar.site .v2-profil.sm-pnl {
+        position: fixed; top: var(--pnl-haut, 88px); right: 0; bottom: 36px; left: auto;
+        width: 30rem; max-width: 100vw; height: auto;
+        display: flex; flex-direction: column; overflow: hidden;
+        border: 3px solid var(--pv-encre); border-right: 0; border-radius: 0 0 0 8px;
+        box-shadow: -2px 0 0 rgba(255, 201, 74, .55), -30px 0 80px rgba(0, 0, 0, .7);
+        animation: sm-tiroir .09s ease-out both;
+    }
+    .v2-home .v2-topbar.site .v2-profil.sm-pnl::before { display: none; }
+    .v2-home .sm-pnl-tete { flex: none; border-radius: 0; padding: 40px 24px 16px; }
+    /* ⚠️ La grille a ici une hauteur IMPOSÉE (flex) : en CSS grid, la cale en
+       `padding-top: 100%` (et même `aspect-ratio`) compte pour zéro dans le calcul
+       des rangées, et les tuiles tombaient à 24 px de haut, empilées. En flex-wrap,
+       chaque ligne prend la hauteur réelle de ses tuiles : la cale suffit. */
+    .v2-home .sm-pnl-choix .sm-pnl-grille { display: flex; flex-wrap: wrap; align-content: flex-start; }
+    .v2-home .sm-pnl-choix .sm-pnl-grille { gap: 10px; }
+    .v2-home .sm-pnl-choix .sm-pnl-vig { flex: 0 0 calc((100% - 30px) / 4); }
+    .v2-home .sm-pnl-tete::before { left: 24px; top: 15px; }
+    .v2-home .sm-pnl-av { width: 92px; height: 108px; margin-bottom: -48px; }
+    .v2-home .sm-pnl-nom input { font-size: 1.75rem; }
+    /* le rang ne se coupe jamais (« NOVICE / I ») ; un titre long passe à la ligne plutôt qu'en « … » */
+    .v2-home .sm-pnl-lig { flex-wrap: wrap; row-gap: 6px; }
+    .v2-home .sm-pnl-lig b { white-space: nowrap; }
+    .v2-home .sm-pnl-lig em { white-space: normal; overflow: visible; line-height: 1.15; border-left: 0; padding-left: 0; }
+    .v2-home .sm-pnl-tete .pv-tampon { right: 24px; bottom: 18px; width: 54px; height: 54px; font-size: 21px; }
+    .v2-home .sm-pnl-xp { flex: none; padding: 62px 24px 6px; }
+    .v2-home .sm-pnl-stats { flex: none; padding: 16px 24px 18px; gap: 10px; }
+    .v2-home .sm-rel { padding: 10px 14px 9px; }
+    .v2-home .sm-rel b { font-size: 26px; }
+    .v2-home .sm-pnl-appel { flex: none; }
+    /* la grille ou les préférences occupent tout l'espace restant */
+    .v2-home .sm-pnl-choix { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 24px 14px; }
+    .v2-home .sm-pnl-choix .sm-pnl-grille { flex: 1 1 auto; min-height: 0; max-height: none; align-content: start; gap: 8px; }
+    .v2-home .sm-pnl-prefs { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 62px 24px 16px; }
+    .v2-home .sm-pnl-prefs.serre { height: auto; padding-top: 0; }
+    .v2-home .sm-puces { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .v2-home .sm-pnl-pied { flex: none; margin-top: auto; padding: 14px 24px 18px; }
+    .v2-home .sm-pnl-pied .sm-pnl-l { padding: 12px 16px; font-size: 15px; }
+}
+@media (min-width: 881px) and (max-height: 860px) {
+    .v2-home .sm-pnl-tete { padding: 34px 22px 12px; }
+    .v2-home .sm-pnl-av { width: 80px; height: 94px; margin-bottom: -42px; }
+    .v2-home .sm-pnl-xp, .v2-home .sm-pnl-prefs { padding-top: 54px; }
+    .v2-home .sm-pnl-prefs.serre { padding-top: 0; }
+    .v2-home .sm-rel b { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .v2-home .v2-topbar.site .v2-profil.sm-pnl { animation: none; }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   🗂️ LES ONGLETS DU PANNEAU DE PROFIL (22 déc. 2026, Adem)
+   ════════════════════════════════════════════════════════════════
+   « Un système d'onglets smooth. » Avatar · Titres · Objets · Fond, en
+   commande segmentée : un pavé d'encre se pose sous l'onglet pris
+   (`--o` = son rang, `--n` = leur nombre, posés par le gabarit).
+   Ils remplacent, au bureau, le chemin « Préférences › … » : la ligne
+   du pied et les titres-retours de premier étage disparaissent. Le
+   retour d'un étage 3 (« ‹ BOMBANIME ») reste, il ne double rien.
+   Sur téléphone ils n'existent pas : le menu Préférences y reste. */
+.v2-home .sm-onglets { display: none; }
+@media all {
+    .v2-home .sm-onglets {
+        position: relative; flex: none; display: grid;
+        grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+        margin: 4px 24px 14px; padding: 4px;
+        background: #fff; border: 2px solid var(--pv-encre); border-radius: 8px;
+        box-shadow: 4px 4px 0 var(--pv-encre);
+    }
+    .v2-home .sm-onglet {
+        position: relative; z-index: 1; padding: 11px 4px 10px;
+        background: none; border: 0; cursor: pointer;
+        font: 400 14px/1 var(--pv-choc); letter-spacing: .04em; text-transform: uppercase;
+        color: rgba(17, 17, 17, .5);
+    }
+    .v2-home .sm-onglet:hover { color: var(--pv-encre); }
+    .v2-home .sm-onglet.on { color: var(--pv-or); }
+    .v2-home .sm-onglets-barre {
+        position: absolute; top: 4px; bottom: 4px; left: 4px;
+        width: calc((100% - 8px) / var(--n, 4));
+        background: var(--pv-encre); border-radius: 5px;
+        box-shadow: inset 0 -3px 0 var(--pv-rouge);
+        transform: translateX(calc(100% * var(--o, 0)));
+    }
+    /* ⚠️ AUCUNE ANIMATION AU CHANGEMENT D'ONGLET (Adem, même jour : « faut que tout
+       soit ultra rapide, là ça ralentit »). Ni glissement du pavé, ni entrée du
+       contenu — y compris l'entrée en cascade (`--i`) héritée du panneau. */
+    .v2-home .sm-pnl .sm-pnl-choix, .v2-home .sm-pnl .sm-pnl-prefs { animation: none; }
+    /* ce que les onglets disent déjà */
+    .v2-home .sm-pnl-choix > .sm-pnl-inter,
+    .v2-home .sm-pnl-dos.racine,
+    .v2-home .sm-pnl-pied .sm-pnl-l:first-child { display: none; }
+    .v2-home .sm-pnl-prefs, .v2-home .sm-pnl-prefs.serre { padding-top: 0; }
+    .v2-home .sm-pnl-choix { padding-top: 0; }
+    /* invité : rien entre l'en-tête et les onglets, l'avatar déborde dessus */
+    .v2-home .sm-pnl-tete + .sm-onglets { margin-top: 62px; }
+    .v2-home .sm-pnl-pied .sm-pnl-l { flex: 1 1 0; white-space: nowrap; }
+    .v2-home .sm-pnl-pied .sm-pnl-l.sortie { flex-grow: 1.7; }
+}
+
+/* 📊 L'EXPÉRIENCE ET LES CHIFFRES, EN BANDE FINE (22 déc. 2026, Adem : « les stats
+   prennent trop de place, pareil pour la jauge »). La jauge monte dans le creux À
+   DROITE DE L'AVATAR (qui déborde de 48 px sous l'en-tête — ce creux était vide), et
+   les trois chiffres tiennent sur une ligne de texte, sans pavés. ~200 px → ~80. */
+@media all {
+    .v2-home .sm-pnl-xp { padding: 12px 24px 0 136px; }
+    .v2-home .sm-pnl-xp-l { margin-bottom: 6px; }
+    .v2-home .sm-pnl-xp-l span { font: 700 10px/1 var(--pv-ui); letter-spacing: .16em; color: #6f675a; }
+    .v2-home .sm-pnl-xp-l b { font: 400 12px/1 var(--pv-choc); }
+    .v2-home .sm-pnl-barre { height: 7px; border-width: 1.5px; }
+    .v2-home .sm-pnl-stats { display: flex; gap: 0; padding: 16px 24px 14px; }
+    .v2-home .sm-pnl-stats .sm-rel {
+        display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: 6px;
+        padding: 0 14px; background: none; border: 0; border-radius: 0; box-shadow: none;
+    }
+    .v2-home .sm-pnl-stats .sm-rel:first-child { padding-left: 0; }
+    .v2-home .sm-pnl-stats .sm-rel + .sm-rel { border-left: 2px solid rgba(17, 17, 17, .15); }
+    .v2-home .sm-pnl-stats .sm-rel b { font: 400 17px/1 var(--pv-choc); }
+    .v2-home .sm-pnl-stats .sm-rel span { font: 700 10px/1 var(--pv-ui); letter-spacing: .14em; color: #6f675a; margin: 0; }
+}
+
+/* 🔵 LE NIVEAU PORTE LA JAUGE (22 déc. 2026, Adem : « pas de jauge, la jauge sera le
+   border autour du niveau »). L'anneau de la pastille se remplit en or selon `--xp`
+   (posé par le gabarit), le reste en encre ; « NIVEAU » passe au-dessus du chiffre.
+   Le chiffre exact est dans la bulle (`title`). La bande des chiffres prend la place
+   qu'avait la barre, à droite de l'avatar. */
+@media all {
+    .v2-home .sm-pnl-xp { display: none; }
+    .v2-home .sm-pnl-tete .pv-tampon {
+        right: 24px; bottom: 16px; width: 66px; height: 66px; padding: 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+        isolation: isolate; pointer-events: auto; cursor: default;
+        border: 0; box-shadow: 0 0 0 2px var(--pv-encre), 3px 3px 0 2px rgba(0, 0, 0, .55);
+        background: conic-gradient(var(--pv-or) calc(var(--xp, 0) * 360deg), rgba(242, 236, 224, .16) 0);
+        font: 400 24px/1 var(--pv-choc); color: var(--pv-encre);
+    }
+    .v2-home .sm-pnl-tete .pv-tampon::after {
+        content: ''; position: absolute; inset: 6px; z-index: -1; border-radius: 50%;
+        background: var(--rc, #c8102e); box-shadow: 0 0 0 2px var(--pv-encre);
+    }
+    .v2-home .sm-pnl-tete .pv-tampon small {
+        position: static; font: 700 8px/1 var(--pv-ui); letter-spacing: .14em; color: rgba(17, 17, 17, .75);
+    }
+    .v2-home .sm-pnl-stats { padding: 16px 20px 34px 136px; }
+    .v2-home .sm-pnl-stats .sm-rel { flex: none; white-space: nowrap; padding: 0 11px; gap: 5px; }
+    .v2-home .sm-pnl-stats .sm-rel b { white-space: nowrap; }
+}
+
+/* 🖼️ LES FONDS EN GRAND, UN PAR LIGNE (22 déc. 2026, Adem : « agrandis les fonds,
+   quitte à n'en voir qu'un par ligne »). La mosaïque d'« Aléatoire » est calée en
+   rangées \`minmax(0, 1fr)\` : à \`1fr\` seul, ses quatre images décidaient de la
+   hauteur des cases et la tuile sortait en escalier. */
+@media all {
+    .v2-home .sm-pnl-prefs .sm-fonds { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    /* autant de colonnes que de fonds, sur UNE rangée : avec deux ou trois fonds, une
+       grille de 2×2 laissait une moitié vide */
+    .v2-home .sm-fond.hasard .sm-fond-vue { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+    .v2-home .sm-fond.hasard .sm-fond-vue i { min-width: 0; min-height: 0; }
+}
+
+/* 称 LES TITRES EN DEUX COLONNES, PRÉFIXE | SUFFIXE (22 déc. 2026, Adem). Le titre
+   porté reste au-dessus, sur toute la largeur ; chaque colonne empile ses puces. */
+@media all {
+    .v2-home .sm-pnl-prefs.titres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; align-content: start; }
+    .v2-home .sm-pnl-prefs.titres > :not(.sm-coll) { grid-column: 1 / -1; }
+    .v2-home .sm-pnl-prefs.titres .sm-coll { min-width: 0; }
+    .v2-home .sm-pnl-prefs.titres .sm-puces { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 乱 LA TUILE « ALÉATOIRE », DESSINÉE (22 déc. 2026, Adem : « un truc personnalisé
+   stylé » à la place de la mosaïque). Fond d'encre, lueur d'or, rayures obliques, le
+   kanji 乱 en contour géant derrière, et les fonds posés dessus en ÉVENTAIL de cartes
+   battues — c'est un tirage, on montre un paquet. Au survol, l'éventail s'ouvre.
+   Les cartes sont les mêmes \`<i>\` (une par fond affiché) : rien à changer au gabarit. */
+@media all {
+    .v2-home .sm-fond.hasard .sm-fond-vue {
+        display: block; isolation: isolate;
+        background:
+            radial-gradient(ellipse 60% 70% at 50% 55%, rgba(255, 201, 74, .28), transparent 70%),
+            repeating-linear-gradient(115deg, rgba(255, 201, 74, .07) 0 2px, transparent 2px 14px),
+            var(--pv-encre);
+    }
+    .v2-home .sm-fond.hasard .sm-fond-vue em {
+        display: grid; place-items: center start; position: absolute; inset: 0 auto 0 0; z-index: -1; padding-left: 6%;
+        font: 400 12rem/1 var(--pv-choc); font-style: normal; color: transparent;
+        -webkit-text-stroke: 2px rgba(255, 201, 74, .5); transform: rotate(-8deg);
+        background: none; pointer-events: none;
+    }
+    .v2-home .sm-fond.hasard .sm-fond-vue i {
+        position: absolute; top: 50%; left: 50%; width: 42%; aspect-ratio: 16 / 9; height: auto;
+        border: 3px solid var(--pv-papier); border-radius: 4px;
+        box-shadow: 5px 6px 0 rgba(0, 0, 0, .55);
+        background-size: cover; background-position: center;
+        --x: 0%; --r: 0deg;
+        transform: translate(calc(-50% + var(--x)), -50%) rotate(var(--r));
+        transition: transform .22s cubic-bezier(.2, .8, .2, 1);
+    }
+    .v2-home .sm-fond.hasard .sm-fond-vue i { left: 62%; width: 38%; }
+    .v2-home .sm-fond.hasard .sm-fond-vue i:nth-child(1) { --x: -34%; --r: -12deg; z-index: 1; }
+    .v2-home .sm-fond.hasard .sm-fond-vue i:nth-child(2) { --x: 34%; --r: 11deg; z-index: 2; }
+    .v2-home .sm-fond.hasard .sm-fond-vue i:nth-child(3) { --x: 0%; --r: -2deg; z-index: 3; }
+    .v2-home .sm-fond.hasard .sm-fond-vue i:nth-child(4) { --x: 0%; --r: 4deg; z-index: 0; top: 46%; }
+    .v2-home .sm-fond.hasard:hover .sm-fond-vue i:nth-child(1) { --x: -52%; --r: -17deg; }
+    .v2-home .sm-fond.hasard:hover .sm-fond-vue i:nth-child(2) { --x: 52%; --r: 16deg; }
+    .v2-home .sm-fond.hasard:hover .sm-fond-vue i:nth-child(3) { --r: 0deg; transform: translate(-50%, -56%) rotate(0deg) scale(1.06); }
+    /* le point d'interrogation-sceau, au coin : « on ne sait pas lequel ».
+       ⚠️ Sur `::before` : `::after` porte la coche de la tuile choisie. */
+    .v2-home .sm-fond.hasard:not(.eclat) .sm-fond-vue::before {
+        content: '?'; position: absolute; left: 14px; bottom: 12px; z-index: 4;
+        width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%;
+        background: var(--pv-or); color: var(--pv-encre); font: 400 20px/1 var(--pv-choc);
+        box-shadow: 0 0 0 2px var(--pv-encre), 3px 3px 0 2px rgba(0, 0, 0, .5);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .v2-home .sm-fond.hasard .sm-fond-vue i { transition: none; }
+}
+
+/* 店 LA VITRINE AU PIED DES ONGLETS (22 déc. 2026, Adem : « un petit message stylé
+   dans chaque onglet, avec un lien »). Un TICKET de papier (choisi le même jour, au
+   lieu d'une bande noire qui faisait bloc) : bord en pointillés façon coupon, encoches
+   rondes sur les côtés, tampon 店 rouge, « VOIR › » en rouge. Au survol il passe à
+   l'or. Bureau seulement, comme les onglets. */
+.v2-home .sm-pnl-vitrine { display: none; }
+@media all {
+    .v2-home .sm-pnl-vitrine {
+        position: relative; flex: none; display: flex; align-items: center; gap: 12px;
+        margin: 10px 24px 7px; padding: 9px 16px 9px 12px;
+        background: #fff; color: var(--pv-encre); text-decoration: none;
+        border: 2px dashed rgba(17, 17, 17, .45); border-radius: 6px;
+        cursor: pointer; transition: background .12s;
+    }
+    /* les encoches du coupon : deux demi-ronds couleur papier qui mordent les côtés */
+    .v2-home .sm-pnl-vitrine::before, .v2-home .sm-pnl-vitrine::after {
+        content: ''; position: absolute; top: 50%; width: 14px; height: 14px; margin-top: -7px;
+        border-radius: 50%; background: var(--pv-papier); border: 2px dashed rgba(17, 17, 17, .45);
+    }
+    .v2-home .sm-pnl-vitrine::before { left: -9px; clip-path: inset(0 0 0 50%); }
+    .v2-home .sm-pnl-vitrine::after { right: -9px; clip-path: inset(0 50% 0 0); }
+    .v2-home .sm-pnl-vitrine i {
+        flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%;
+        background: var(--pv-rouge); color: #fff; transform: rotate(-10deg);
+        font: 400 15px/1 var(--pv-choc); font-style: normal;
+    }
+    .v2-home .sm-pnl-vitrine span { flex: 1; min-width: 0; font: 400 13px/1 var(--pv-choc); letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .v2-home .sm-pnl-vitrine b { font: 400 13px/1 var(--pv-choc); color: var(--pv-rouge); white-space: nowrap; text-transform: uppercase; }
+    .v2-home .sm-pnl-vitrine b em { display: inline-block; font-style: normal; margin-left: 4px; }
+    .v2-home .sm-pnl-vitrine:hover { background: var(--pv-or); }
+    .v2-home .sm-pnl-vitrine:hover b { color: var(--pv-encre); }
+    .v2-home .sm-pnl-vitrine:hover b em { transform: translateX(3px); }
+}
+
+/* 具 LES OBJETS PLUS GRANDS (22 déc. 2026, Adem) : deux par ligne au lieu de trois
+   dans le panneau latéral. */
+@media all {
+    .v2-home .sm-pnl-prefs .sm-objets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .v2-home .sm-pnl-prefs .sm-objet { padding: 14px 8px 12px; gap: 10px; }
+    .v2-home .sm-pnl-prefs .sm-objet-vue { height: 96px; }
+    .v2-home .sm-pnl-prefs .sm-objet-vue > :not(img) { transform: scale(1.2); }
+    .v2-home .sm-pnl-prefs .sm-objet b { font-size: 17px; }
+}
+
+/* 📱 LE NOUVEAU PANNEAU SUR TÉLÉPHONE (22 déc. 2026, Adem : « adapte le nouveau panel
+   aussi »). Les couches du bureau (onglets, bande des chiffres, anneau de niveau,
+   ticket de la boutique…) valent désormais partout ; ici seulement ce qui change au
+   doigt : le panneau devient une feuille posée sous la barre du haut, à 10 px des
+   bords, l'avatar rapetisse et les chiffres se serrent pour tenir à côté de lui. */
+@media (max-width: 880px) {
+    .v2-home .v2-topbar.site .v2-profil.sm-pnl {
+        top: 64px; left: 10px; right: 10px; bottom: max(64px, 9dvh); width: auto; max-width: none;
+        border: 3px solid var(--pv-encre); border-radius: 10px;
+        animation: sm-feuille .09s ease-out both;
+    }
+    .v2-home .sm-pnl-tete { padding: 30px 16px 12px; }
+    .v2-home .sm-pnl-tete::before { left: 16px; top: 11px; }
+    .v2-home .sm-pnl-av { width: 76px; height: 90px; margin-bottom: -40px; }
+    .v2-home .sm-pnl-nom input { font-size: 1.45rem; }
+    .v2-home .sm-pnl-tete .pv-tampon { right: 16px; bottom: 12px; width: 56px; height: 56px; font-size: 20px; }
+    .v2-home .sm-pnl-stats { padding: 12px 12px 26px 104px; }
+    .v2-home .sm-pnl-stats .sm-rel { padding: 0 clamp(4px, 1.6vw, 7px); gap: 4px; }
+    .v2-home .sm-pnl-stats .sm-rel b { font-size: clamp(13px, 3.9vw, 15px); }
+    .v2-home .sm-pnl-stats .sm-rel span { font-size: clamp(7px, 2.15vw, 8.5px); letter-spacing: .06em; }
+    .v2-home .sm-onglets { margin: 2px 12px 12px; }
+    .v2-home .sm-onglet { font-size: 12px; padding: 10px 2px 9px; }
+    .v2-home .sm-pnl-choix { padding: 0 12px 10px; }
+    .v2-home .sm-pnl-prefs { padding: 0 12px 12px; }
+    .v2-home .sm-pnl-choix .sm-pnl-grille { gap: 8px; }
+    .v2-home .sm-pnl-choix .sm-pnl-vig { flex-basis: calc((100% - 24px) / 4); }
+    .v2-home .sm-pnl-prefs.titres { column-gap: 10px; }
+    .v2-home .sm-pnl-vitrine { margin: 8px 12px 5px; padding: 8px 12px 8px 10px; gap: 9px; }
+    .v2-home .sm-pnl-vitrine { justify-content: center; }
+    .v2-home .sm-pnl-vitrine span { flex: none; font-size: clamp(9px, 2.75vw, 11px); letter-spacing: 0; }
+    .v2-home .sm-pnl-vitrine i { display: none; }
+    .v2-home .sm-pnl-pied { flex-wrap: nowrap; padding: 10px 12px 12px; }
+    .v2-home .sm-pnl-pied .sm-pnl-l { width: auto; min-width: 0; padding: 10px 12px; column-gap: clamp(6px, 2vw, 10px); font-size: clamp(12px, 3.6vw, 14px); }
+    .v2-home .sm-pnl-pied .sm-pnl-l:not(.sortie) { flex: 0 0 auto; }
+    .v2-home .sm-pnl-pied .sm-pnl-l.sortie { flex: 1 1 auto; justify-content: center; letter-spacing: .02em; padding-inline: 8px; }
+    .v2-home .sm-pnl-prefs .sm-objet-vue { height: 72px; }
+    .v2-home .sm-pnl-prefs .sm-objet-vue > :not(img) { transform: none; }
+    .v2-home .sm-pnl-prefs .sm-objet b { font-size: 15px; }
+    .v2-home .sm-fond.hasard .sm-fond-vue em { font-size: 8rem; }
+}
+@keyframes sm-feuille { from { opacity: 0; transform: translateY(8px); } }
