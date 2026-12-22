@@ -729,6 +729,13 @@ vignette survolée resterait de nuit. La supprimer rend l'écran d'avant.
 **❓ Le « ? » à côté du badge du mode** (salon, hôte comme joueurs) ouvre la fiche du mode sur
 `/regles` dans un **nouvel onglet** — quitter la page ferait quitter le salon (`ancreRegles`).
 
+**🎁 Le journal 1.8** (22 déc. 2026, `ANNONCE_VERSION`) — « Merci, Fondateurs » : le cadeau aux comptes inscrits
+avec **au moins cinq parties**, distribué une fois par `node scripts/cadeau-fondateur.js --ecrire` (sans le drapeau :
+essai à blanc ; il AJOUTE, ne remplace ni n'équipe rien). Sept pièces : les titres **Fondateur** / **de la genèse**
+(`source: 'cadeau'` dans titres.js — ni vendus, ni remboursés par « Tout rendre »), la bombe Perle noire, la bulle
+Galaxie, le Hollandais Volant, les fonds Reze et Mikasa. Feuille de la 1.7 (`.jq7.jq8`), titre au centre de
+l'éventail, bulle figée en Galaxie. La bandelette « Nouveau » du pavé Boutique est partie avec elle.
+
 **🟪 Le journal 1.6** (13 déc. 2026, `ANNONCE_VERSION`) — le **mode Pixel** en affiche, sur la feuille de la 1.5
 (`.jq.jq5.jq6`) : l'éventail porte cinq portraits du Rush en **canevas** qui se dépixelisent en boucle, décalés
 (`animerAnnoncePixel`, lancé par un observateur sur `annonceAffichee`, arrêté quand la feuille quitte la page),

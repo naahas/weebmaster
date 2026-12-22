@@ -6846,6 +6846,35 @@ body.game-active:has(.poll-game-container) #particles-js {
             mask-image: linear-gradient(270deg, transparent 0, #000 150px);
 }
 
+/* neofond20 (Mikasa, classe f20) : « dézoome légèrement et décale à gauche »
+   (Adem, 22 déc. 2026). Même geste que Naruto : l'image ne couvre que 86 % de
+   la largeur, calée à gauche, et son bord droit se dissout sous le voile. */
+.sm-plan.f20 img {
+    width: calc(86% + 4px); left: 0; right: auto;
+    object-position: left center;
+    -webkit-mask-image: linear-gradient(270deg, transparent 0, #000 150px);
+            mask-image: linear-gradient(270deg, transparent 0, #000 150px);
+}
+
+/* neofond21 (Asuka, classe f21) : « dézoome un peu » (Adem, 22 déc. 2026).
+   ⚠️ Rétrécir la LARGEUR ne dézoome rien ici : l'image est en 16:9 comme
+   l'écran, `cover` reprend l'échelle sur la hauteur et ne fait que rogner.
+   On réduit donc la boîte des deux côtés, calée en bas à gauche : la bande
+   vide tombe en haut (fondue sous l'en-tête) et à droite (sous le voile). */
+/* Un décalage à droite (2 %) a été essayé puis retiré : le bord gauche de
+   l'image se voyait. Elle reste calée au bord. */
+.sm-plan.f21 img {
+    inset: auto auto 0 0; width: 92%; height: 92%;
+    object-position: left bottom;
+    -webkit-mask-image: linear-gradient(270deg, transparent 0, #000 150px), linear-gradient(180deg, transparent 0, #000 110px);
+    -webkit-mask-composite: source-in;
+            mask-image: linear-gradient(270deg, transparent 0, #000 150px), linear-gradient(180deg, transparent 0, #000 110px);
+            mask-composite: intersect;
+}
+
+/* neofond22 (Reze, classe f22) : « zoome de 1/2 px » (Adem, 22 déc. 2026). */
+.sm-plan.f22 img { inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); }
+
 /* neofond13 (Fang Yuan) : « décale légèrement vers la droite » (Adem, 11 déc.
    2026). Même cas que Sinbad : le fichier fait 1,8:1, son bord gauche colle
    déjà à l'écran et une translation ouvrirait une bande vide. On l'agrandit
@@ -7017,7 +7046,10 @@ body.game-active:has(.poll-game-container) #particles-js {
 .sm-plan.f14::after,
 .sm-plan.f15::after,
 .sm-plan.f17::after,
-.sm-plan.f18::after {
+.sm-plan.f18::after,
+.sm-plan.f20::after,
+.sm-plan.f21::after,
+.sm-plan.f22::after {
     background:
         linear-gradient(265deg,
             rgba(8, 11, 17, 0.96) 30%, rgba(8, 11, 17, 0.88) 46%,
@@ -7376,6 +7408,27 @@ body.a-fma {
     --acc: #d49a3a; --plinthe: #6e4812;
     --btn-a: #f2d08e; --btn-b: #a8701f; --btn-txt: #2a1804;
     --btn-h1: #f8e2b4; --btn-h2: #fdf6e6;
+}
+
+/* ⚔️ ATTACK ON TITAN — le rouge de l'écharpe et du haut de Mikasa, seule
+   touche chaude d'une image en verts de prairie et bleus de ciel. Plus rosé
+   que le bordeaux d'Itachi pour ne pas s'y confondre. */
+/* Reze (f22) : le violet de ses cheveux. */
+body.a-reze {
+    --acc: #8f6ac8; --plinthe: #3a2556;
+    --btn-a: #c6b0ea; --btn-b: #7d5bb4; --btn-txt: #1a0f2a;
+    --btn-h1: #d8c8f2; --btn-h2: #f3eefc;
+}
+/* Asuka (f21) : le rouge de son manteau, assez sombre pour un libellé clair. */
+body.a-asuka {
+    --acc: #c8503c; --plinthe: #5c1e16;
+    --btn-a: #c4503b; --btn-b: #8a2a1e; --btn-txt: #fff1ea;
+    --btn-h1: #d6634c; --btn-h2: #e87a60;
+}
+body.a-snk {
+    --acc: #c0545e; --plinthe: #5e1f26;
+    --btn-a: #eeb0b1; --btn-b: #a63c46; --btn-txt: #2a0a0e;
+    --btn-h1: #f4cacb; --btn-h2: #fdf0f0;
 }
 
 /* 🍥 NARUTO — l'orange de sa tenue, la tache la plus vive de l'image. */

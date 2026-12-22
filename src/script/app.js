@@ -189,6 +189,24 @@ const DECORS = [
     // des feuilles vertes volent déjà dans l'image.
     { src: 'neofond19.webp', cls: 'f18', teinte: 'a-naruto', meteo: 'feuilles', nom: 'Naruto',
       mini: 'minifond19.webp', serie: 'Naruto' },
+    // ⚔️ ATTACK ON TITAN (22 déc. 2026) — Mikasa et le petit Eren assis sous le
+    // grand arbre, la prairie et le ciel ensoleillé derrière. Personnages À GAUCHE ;
+    // le bloc se pose sur la prairie et le ciel clairs de droite : voile renforcé.
+    // Météo « feuilles » : l'arbre domine l'image.
+    { src: 'neofond20.webp', cls: 'f20', teinte: 'a-snk', meteo: 'feuilles', nom: 'Mikasa',
+      mini: 'minifond20.webp', serie: 'Attack on Titan' },
+    // 🧥 EVANGELION (22 déc. 2026) — Asuka en manteau rouge dans une rue de
+    // Londres en automne, pigeons envolés. Elle est déjà à gauche : rien à
+    // recadrer. Le ciel est clair derrière le bloc, d'où le voile renforcé.
+    // Météo « debris » : des éclats noirâtres, comme les pigeons et les feuilles mortes.
+    { src: 'neofond21.webp', cls: 'f21', teinte: 'a-asuka', meteo: 'debris', nom: 'Asuka',
+      mini: 'minifond21.webp', serie: 'Evangelion' },
+    // ☂️ CHAINSAW MAN (22 déc. 2026) — Reze accroupie sous un parapluie
+    // transparent, au bord d'une route mouillée qui descend vers la mer. Elle
+    // est à gauche ; le ciel et la mer clairs de droite passent sous le voile.
+    // Météo « pluie » : il pleut dans l'image.
+    { src: 'neofond22.webp', cls: 'f22', teinte: 'a-reze', meteo: 'pluie', nom: 'Reze',
+      mini: 'minifond22.webp', serie: 'Chainsaw Man' },
 ];
 
 // ⚠️ LE DÉCOR SE CHOISIT AVANT LE PREMIER RENDU, et c'est pour ça que ces
@@ -287,7 +305,7 @@ function decorInitial() {
 // ailleurs.
 const Meteo = (() => {
     let cv = null, cx = null, L = 0, H = 0, mode = 'pluie', actif = false, img = 0;
-    const gouttes = [], petales = [], spores = [], cendres = [], sable = [], neons = [], papillons = [], bulles = [], fer = [], feuilles = [];
+    const gouttes = [], petales = [], spores = [], cendres = [], sable = [], neons = [], papillons = [], bulles = [], fer = [], feuilles = [], debris = [];
 
     function semer() {
         if (gouttes.length) return;
@@ -314,6 +332,16 @@ const Meteo = (() => {
             amp: 18 + Math.random() * 30, rot: Math.random() * Math.PI,
             vr: (Math.random() - 0.5) * 0.022, a: 0.4 + Math.random() * 0.4,
             c: Math.random() < 0.5 ? '96,150,52' : '150,190,78',
+        });
+        // 🖤 LES DÉBRIS (fond Asuka) — la boucle de la feuille, en noirâtre :
+        // le bleu-noir des pigeons et le brun brûlé des feuilles mortes de l'image.
+        for (let i = 0; i < 40; i++) debris.push({
+            x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+            v: 0.5 + Math.random() * 0.8, r: 2.6 + Math.random() * 3.6,
+            ph: Math.random() * Math.PI * 2, vp: 0.012 + Math.random() * 0.016,
+            amp: 16 + Math.random() * 28, rot: Math.random() * Math.PI,
+            vr: (Math.random() - 0.5) * 0.026, a: 0.5 + Math.random() * 0.4,
+            c: Math.random() < 0.6 ? '26,34,38' : '52,38,30',
         });
         // ⚠️ LA CENDRE PARTAGE LA BOUCLE DU PÉTALE, PAS SES RÉGLAGES. Les
         // deux sont des particules plates qui se retournent en tombant :
@@ -593,7 +621,7 @@ const Meteo = (() => {
                 if (p.x > L + 40) p.x = -30;
             }
         } else {
-            for (const p of (mode === 'cendres' ? cendres : mode === 'sable' ? sable : mode === 'feuilles' ? feuilles : petales)) {
+            for (const p of (mode === 'cendres' ? cendres : mode === 'sable' ? sable : mode === 'feuilles' ? feuilles : mode === 'debris' ? debris : petales)) {
                 p.ph += p.vp; p.rot += p.vr;
                 // Le cosinus sert DEUX fois : il déplace le pétale ET écrase
                 // son ellipse. C'est ce couplage qui fait croire à une
@@ -718,7 +746,7 @@ const RUSH_PALIERS = Object.freeze([
 // retenue sous `sm-annonce`. Pour la prochaine, changer CE chiffre ET le
 // contenu du gabarit — l'un sans l'autre remontrerait l'ancienne annonce, ou
 // cacherait la nouvelle à tous ceux qui ont vu la précédente.
-const ANNONCE_VERSION = '1.7';
+const ANNONCE_VERSION = '1.8';
 const ANNONCE_CLEF = 'sm-annonce';
 
 // ════════════════════════════════════════════════════════════════
@@ -11229,7 +11257,8 @@ createApp({
         // S arrete seule quand la feuille quitte la page.
         animerAnnonceBoutique() {
             if (this._annBu || typeof Cosmetiques === 'undefined') return;
-            const PEAUX = ['galaxie', 'sakura', 'glitch', 'vortex', 'brasier', 'aqua', 'terminal', 'ombre'];
+            // 🎁 La 1.8 offre la Galaxie : la bulle du centre ne change plus de peau, seulement de nom.
+            const PEAUX = document.querySelector('.jq8') ? ['galaxie'] : ['galaxie', 'sakura', 'glitch', 'vortex', 'brasier', 'aqua', 'terminal', 'ombre'];
             const NOMS = [['ROCK LEE', 'gojo'], ['ITACHI', 'naruto'], ['MIKASA', 'levi'], ['NAMI', 'luffy'], ['RENGOKU', 'tanjiro'], ['MAKIMA', 'denji'], ['AIZEN', 'ichigo'], ['KILLUA', 'bakugo']];
             let k = 0;
             const tour = () => {

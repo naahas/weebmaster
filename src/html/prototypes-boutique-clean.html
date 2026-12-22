@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — boutique clean & premium</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700;800&family=Rajdhani:wght@600;700&family=Dela+Gothic+One&family=Shippori+Mincho:wght@700;800&family=Press+Start+2P&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cosmetiques.css">
+<script src="/titres.js"></script>
+<script src="/cosmetiques.js"></script>
+<script src="/son.js"></script>
+<script src="/dive-monde.js"></script>
+<!--
+  Banc de la boutique « clean & premium » (22 dec. 2026). Demande d Adem :
+  « donner envie », inspiration Tripo (accroche a gauche, vitrine de pieces
+  vedettes a droite, objets detoures qui flottent sur des cartes sombres).
+  Trois pistes, sur les VRAIS articles et les VRAIS prix :
+    A Galerie — accroche + vitrine 3×3 de vedettes, catalogue en cartes dessous
+    B Ecrin   — une seule piece sur un socle eclaire, rail de vignettes, fiche a droite
+    C Bento   — clair, grille « bento » de vedettes de tailles differentes
+  Rien n est achetable ici. Piste dans l adresse : #A, #B, #C.
+  Les objets sont dessines comme en partie (cosmetiques.css + la bombe recopiee de boutique.html).
+-->
+<style>
+:root {
+    --ui: 'Inter Tight', system-ui, sans-serif; --mincho: 'Shippori Mincho', serif;
+    --or: #e8b54a; --or2: #f6d488;
+    --r-commun: #a3a3ad; --r-rare: #4ea8ff; --r-epique: #b56cff; --r-legendaire: #ffa500; --r-mythique: #ff3d71;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; }
+body { font-family: var(--ui); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.piste { display: none; } .piste.on { display: block; }
+.rb { display: inline-flex; align-items: center; gap: .3em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rb img { width: 1em; height: 1em; object-fit: contain; }
+
+/* ── Les objets (meme dessin qu en partie) ── */
+.bt { --t: 140px; position: relative; width: var(--t); height: calc(var(--t) * .8); flex: none; }
+.bt img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.bb { --t: 96px; --encre-b: #111; --ombre-b: #111; --reflet: #f2ece0; --corde: #c9a46a; --fl1: #f2b42c; --fl2: #c8102e; --bombe: #111; --h: #f28c28;
+    position: relative; width: var(--t); height: calc(var(--t) * 1.418); flex: none; }
+.bb svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bb .b-col { fill: var(--bombe); stroke: var(--encre-b); stroke-width: 3; }
+.bb .b-ombre { fill: var(--ombre-b); }
+.bb .b-cercle { fill: none; stroke: var(--encre-b); stroke-width: 3.2; }
+.bb .b-reflet { fill: none; stroke: var(--reflet); stroke-width: 5; stroke-linecap: round; }
+.bb .b-point { fill: var(--reflet); }
+.bb .m1 { fill: none; stroke: var(--encre-b); stroke-width: 10; stroke-linecap: round; }
+.bb .m2 { fill: none; stroke: var(--corde); stroke-width: 5.6; stroke-linecap: round; }
+.bb .m3 { fill: none; stroke: var(--encre-b); stroke-width: 5.6; stroke-dasharray: 2 3.4; opacity: .5; }
+.bb .fl1 { fill: var(--fl1); stroke: var(--encre-b); stroke-width: 2.2; stroke-linejoin: round; }
+.bb .fl2 { fill: var(--fl2); }
+.bb .fl-in { animation: bFlamme .14s infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes bFlamme { to { transform: scale(1.3) rotate(18deg); } }
+.bb .coeur { position: absolute; left: 15.4545%; top: 44.8718%; width: 69.0909%; height: 48.7179%; }
+.bb .corps { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+.bb .deco { position: absolute; inset: 0; }
+.bb .halo { position: absolute; inset: -23.7%; border-radius: 50%; opacity: 0; background: radial-gradient(circle, var(--h) 0, transparent 70%); transition: opacity .3s; }
+.bvit { position: relative; display: grid; place-items: center; }
+.ti { font-weight: 800; letter-spacing: -.02em; line-height: 1; text-align: center; color: var(--rc); }
+.ti.mythique { background: linear-gradient(90deg, #ff3d71, #ffcf4a, #ff3d71); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: holo 4s linear infinite; }
+.ti small { display: block; font-size: .32em; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: currentColor; opacity: .55; margin-bottom: .55em; -webkit-text-fill-color: initial; }
+.ti.mythique small { color: #ffb0c2; }
+@keyframes holo { to { background-position: 200% 0; } }
+.im { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* L objet flotte, son ombre respire au sol */
+.flotte { position: relative; display: grid; place-items: center; animation: flotte 4.2s ease-in-out infinite; animation-delay: var(--dl, 0s); }
+.ombre-sol { position: absolute; left: 50%; bottom: -14%; width: 62%; height: 9%; translate: -50% 0; border-radius: 50%;
+    background: radial-gradient(closest-side, #000a, transparent); animation: ombre 4.2s ease-in-out infinite; animation-delay: var(--dl, 0s); filter: blur(2px); }
+@keyframes flotte { 50% { transform: translateY(-7%); } }
+@keyframes ombre { 50% { transform: scale(.78); opacity: .55; } }
+
+.rar { display: inline-flex; align-items: center; gap: .45em; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--rc); }
+.rar::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--rc); box-shadow: 0 0 8px var(--rc); }
+
+/* ═══════════════════ A · GALERIE ═══════════════════ */
+#A { background: #09090b; color: #f3f1ec; min-height: 100vh; position: relative; overflow: hidden; }
+#A::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(60rem 40rem at 78% 18%, #e8b54a14, transparent 60%), radial-gradient(40rem 30rem at 8% 90%, #4ea8ff0d, transparent 60%); }
+.a-barre { position: relative; z-index: 2; display: flex; align-items: center; gap: 2rem; padding: 22px 48px; }
+.marque { display: flex; align-items: baseline; gap: .6rem; font-weight: 700; letter-spacing: -.01em; font-size: 15px; }
+.marque i { font-style: normal; font-family: var(--mincho); color: var(--or); font-size: 18px; }
+.marque span { color: #ffffff70; font-weight: 500; }
+.a-nav { display: flex; gap: 4px; margin: 0 auto; padding: 4px; border-radius: 999px; background: #ffffff08; border: 1px solid #ffffff0f; }
+.a-nav button { padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 500; color: #ffffffa0; transition: color .2s, background .2s; }
+.a-nav button:hover { color: #fff; } .a-nav button.on { background: #ffffff14; color: #fff; }
+.solde { display: inline-flex; align-items: center; gap: .55rem; padding: 7px 8px 7px 14px; border-radius: 999px; background: #ffffff0a; border: 1px solid #ffffff12; font-weight: 600; font-size: 14px; }
+.solde img.av { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+
+.a-hero { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 64px; align-items: center;
+    max-width: 1440px; margin: 0 auto; padding: 48px 48px 72px; min-height: calc(100vh - 80px); }
+.a-txt .sur { display: inline-flex; align-items: center; gap: .6rem; padding: 6px 12px 6px 8px; border-radius: 999px; background: #e8b54a12; border: 1px solid #e8b54a30; color: var(--or2); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.a-txt .sur b { background: var(--or); color: #1a1206; border-radius: 999px; padding: 2px 8px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+.a-txt h1 { margin: 28px 0 20px; font-size: clamp(44px, 5vw, 76px); line-height: .98; font-weight: 700; letter-spacing: -.045em; }
+.a-txt h1 em { font-style: normal; background: linear-gradient(100deg, #fff 10%, var(--or2) 55%, var(--or)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.a-txt p { max-width: 30rem; color: #ffffff8c; font-size: 17px; line-height: 1.55; }
+.a-bts { display: flex; gap: 12px; margin-top: 36px; flex-wrap: wrap; }
+.bt-plein { padding: 15px 26px; border-radius: 12px; font-weight: 600; font-size: 15px; color: #1a1206; background: linear-gradient(180deg, var(--or2), var(--or)); box-shadow: 0 10px 30px -10px #e8b54a80, inset 0 1px 0 #fff8; transition: transform .2s, box-shadow .2s; }
+.bt-plein:hover { transform: translateY(-2px); box-shadow: 0 16px 40px -12px #e8b54aa0, inset 0 1px 0 #fff8; }
+.bt-creux { padding: 15px 24px; border-radius: 12px; font-weight: 500; font-size: 15px; border: 1px solid #ffffff22; color: #fff; transition: background .2s, border-color .2s; }
+.bt-creux:hover { background: #ffffff0c; border-color: #ffffff40; }
+.a-chiffres { display: flex; gap: 36px; margin-top: 56px; padding-top: 28px; border-top: 1px solid #ffffff12; max-width: 30rem; }
+.a-chiffres div b { display: block; font-size: 26px; font-weight: 600; letter-spacing: -.03em; }
+.a-chiffres div span { font-size: 12px; color: #ffffff70; }
+
+.a-vitrine { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.carte { container-type: inline-size; position: relative; aspect-ratio: 1; border-radius: 18px; background: linear-gradient(180deg, #17171b, #111114); border: 1px solid #ffffff0d;
+    overflow: hidden; cursor: pointer; transition: transform .35s cubic-bezier(.2,.8,.2,1), border-color .3s, box-shadow .35s; isolation: isolate; text-align: left; }
+.carte::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .4s;
+    background: radial-gradient(70% 60% at 50% 42%, color-mix(in srgb, var(--rc) 30%, transparent), transparent 70%); }
+.carte:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--rc) 45%, transparent); box-shadow: 0 24px 50px -24px color-mix(in srgb, var(--rc) 60%, #000); }
+.carte:hover::before { opacity: 1; }
+.carte.mythique { border-color: transparent; }
+.carte.mythique::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: conic-gradient(from var(--ang), #ff3d71, #ffcf4a, #ff3d71 40%, #ffffff10 50%, #ffffff10 90%, #ff3d71);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: tour 6s linear infinite; }
+@property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes tour { to { --ang: 360deg; } }
+.carte .scene { position: absolute; inset: 0 0 26%; display: grid; place-items: center; }
+.carte .scene.plein { inset: 10px 10px 30%; border-radius: 11px; overflow: hidden; }
+.carte .scene.plein img { transition: scale .6s cubic-bezier(.2,.8,.2,1); }
+.carte:hover .scene.plein img { scale: 1.06; }
+.carte .pied { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; flex-direction: column; gap: 3px; }
+.carte .pied b { font-size: 14px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.carte .pied .bas { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #ffffff80; }
+.carte .pied .bas .rb { color: #fff; font-weight: 600; }
+.carte .genre { position: absolute; top: 12px; left: 12px; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #ffffff55; }
+
+.a-cat { position: relative; z-index: 1; max-width: 1440px; margin: 0 auto; padding: 24px 48px 120px; }
+.a-cat-tete { display: flex; align-items: end; justify-content: space-between; gap: 2rem; margin-bottom: 28px; }
+.a-cat-tete h2 { font-size: 34px; font-weight: 600; letter-spacing: -.035em; }
+.a-cat-tete p { color: #ffffff70; font-size: 14px; margin-top: 6px; }
+.puces { display: flex; gap: 8px; flex-wrap: wrap; }
+.puces button { padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 500; border: 1px solid #ffffff14; color: #ffffffb0; transition: all .2s; }
+.puces button:hover { border-color: #ffffff35; color: #fff; }
+.puces button.on { background: #f3f1ec; color: #0b0b0d; border-color: #f3f1ec; }
+.a-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+/* ── A · Galerie (22 déc. 2026, Adem) : sombre, aucune rareté, le kanji du rayon en filigrane. ── */
+.carte.pav::before { background: radial-gradient(70% 60% at 50% 45%, #e8b54a24, transparent 70%); border-radius: inherit; }
+.carte.pav:hover { border-color: #e8b54a50; box-shadow: 0 24px 50px -24px #e8b54a60; }
+.carte.pav .kj { position: absolute; right: -.08em; bottom: -.18em; z-index: -1; font: 800 62cqi/1 var(--mincho); color: #ffffff07; pointer-events: none; transition: color .4s, transform .6s; }
+.carte.pav:hover .kj { color: #e8b54a16; transform: translateY(-3%); }
+.carte.pav .pied { flex-direction: row; justify-content: space-between; align-items: center; gap: 10px; }
+.carte.pav .pied b { font-size: 15px; font-weight: 600; }
+.carte.pav .pied .rb { font-weight: 600; font-size: 13px; background: #ffffff0d; border: 1px solid #ffffff14; padding: 4px 10px; border-radius: 999px; }
+.carte.pav .scene.plein { inset: 10px 10px 50px; }
+
+/* ══ LE CATALOGUE VIVANT ══ chaque carte respire : un reflet passe, l objet flotte, les fonds
+   glissent ; au survol la pièce se JOUE (la bombe chauffe puis saute, la bulle se réécrit). */
+.a-grille .carte { animation: cat-in .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes cat-in { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+.a-grille .carte .reflet { position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit; overflow: hidden; }
+.a-grille .carte .reflet::before { content: ''; position: absolute; top: -20%; bottom: -20%; width: 40%; left: -60%; rotate: 18deg;
+    background: linear-gradient(90deg, transparent, #ffffff0c 45%, #ffffff16 50%, #ffffff0c 55%, transparent);
+    animation: reflet 7s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.83s); }
+@keyframes reflet { 0%, 62% { left: -60%; } 100% { left: 130%; } }
+.carte .scene.plein img { animation: kb-cat 16s ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * -2.3s); }
+@keyframes kb-cat { from { transform: scale(1.04) translate(-1.5%, .5%); } to { transform: scale(1.14) translate(1.5%, -1%); } }
+.carte:hover .scene.plein img { animation-duration: 6s; }
+.carte .bb .fl-in { animation: fl-cat .14s infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes fl-cat { to { transform: scale(1.3) rotate(18deg); } }
+.carte .bt img { animation: roule-cat 3.4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.6s); transform-origin: 50% 90%; }
+@keyframes roule-cat { 50% { transform: rotate(2deg) translateY(-2%); } }
+.carte .tv-fx { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: visible; }
+.a-grille .carte .scene:not(.plein) { inset: 30px 0 46px; }
+.a-grille .carte[data-r="bombes"] .mini { transform: scale(.74); }
+.a-grille .carte[data-r="bulles"] .mini { transform: scale(.86); }
+
+/* Les titres : le nom bien centré, un trait d or à losange, le prix dessous en plus gros */
+.carte.ct { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 28px 16px 22px; }
+.carte.ct .ct-nom { flex: none; display: grid; place-items: center; width: 100%; }
+.carte.ct .ti { font-size: min(30px, 14cqi) !important; position: relative; }
+.carte.ct .ti::after { content: attr(data-t); position: absolute; inset: 0; color: transparent; pointer-events: none;
+    background: linear-gradient(100deg, transparent 40%, #ffffffb0 50%, transparent 60%) 0 0 / 260% 100%; -webkit-background-clip: text; background-clip: text;
+    animation: luit 5.5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.7s); }
+@keyframes luit { 0%, 55% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+.ct-trait { display: block; position: relative; width: 62%; height: 1px; margin: 20px 0; transition: width .5s cubic-bezier(.2,.8,.2,1);
+    background: linear-gradient(90deg, transparent, #e8b54a 30%, #ffe1a0 50%, #e8b54a 70%, transparent); }
+.ct-trait::after { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; translate: -50% -50%; rotate: 45deg;
+    background: #0f0f12; border: 1px solid #ffd27a; box-shadow: 0 0 10px #e8b54a80; }
+.carte.ct:hover .ct-trait { width: 80%; }
+.ct-prix .rb { font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+.ct-prix .rb img { width: 18px; height: 18px; }
+
+/* ══ LA VITRINE VIVANTE ══ deux ou trois pièces jouées comme en partie, en même temps, sans jauge */
+/* Toutes les variantes sont des BANDEAUX : trois bandes, le nom à gauche, la scène à droite */
+.a-vitrine { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, 1fr); height: min(80vh, 740px); }
+
+.tv { position: relative; border-radius: 20px; overflow: hidden; isolation: isolate; min-height: 0;
+    background: radial-gradient(70% 60% at 50% 44%, #1d1a15, #0e0d0b 74%); border: 1px solid #ffffff10;
+    box-shadow: 0 30px 70px -40px #000, inset 0 1px 0 #ffffff0a; transition: border-color .35s, box-shadow .35s; }
+/* La trame de points du plateau de BombAnime, en filigrane */
+.tv::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(#ffffff0e 1px, transparent 1.4px) 0 0 / 9px 9px;
+    -webkit-mask: radial-gradient(ellipse at 50% 45%, transparent 30%, #000 90%); mask: radial-gradient(ellipse at 50% 45%, transparent 30%, #000 90%); }
+.tv:hover { border-color: #e8b54a55; box-shadow: 0 30px 70px -36px #e8b54a50, inset 0 1px 0 #ffffff0a; }
+.tv-in { position: absolute; inset: 0; animation: tv-in .7s cubic-bezier(.2,.8,.2,1) both; }
+.tv-in.part { animation: tv-out .5s cubic-bezier(.5,0,.75,0) forwards; }
+@keyframes tv-in { from { opacity: 0; filter: blur(8px); transform: scale(.97); } }
+@keyframes tv-out { to { opacity: 0; filter: blur(8px); transform: scale(1.02); } }
+.tv-scene { position: absolute; inset: 0 0 64px; }
+.tv-scene.boum, .carte .scene.boum { animation: secousse-jeu .55s cubic-bezier(.25,.6,.4,1); }
+@keyframes secousse-jeu { 0% { translate: 0 0; scale: 1; } 8% { translate: -14px 6px; scale: 1.025; } 20% { translate: 11px -9px; scale: 1.012; } 34% { translate: -8px 5px; } 48% { translate: 5px -3px; } 64% { translate: -3px 2px; } 82% { translate: 1px -1px; } 100% { translate: 0 0; scale: 1; } }
+.tv-fx { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.tv-voile { position: absolute; inset: -64px 0 -64px; background: radial-gradient(ellipse at center, transparent 42%, #e3393b99 100%); }
+.tv-zone { position: absolute; inset: 0; z-index: 6; }
+.tv-pied { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+    padding: 34px 20px 16px; pointer-events: none; background: linear-gradient(180deg, transparent, #0b0a09f2 55%); }
+.tv-pied small { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #ffffff6a; margin-bottom: 5px; }
+.tv-pied b { display: block; font-size: 22px; font-weight: 700; letter-spacing: -.035em; line-height: 1; }
+.tv-pied .rb { flex: none; font-weight: 600; font-size: 14px; padding: 6px 12px; border-radius: 999px; background: #ffffff0f; border: 1px solid #ffffff1a; }
+
+.sc { position: absolute; inset: 0; display: grid; place-items: center; }
+
+/* La bombe — les états du jeu (chaud, critique), puis « saute » et « revient » comme en partie */
+.sc-b { display: grid; place-items: center; }
+/* ⚠️ Les états sont ceux du JEU (cosmetiques.css, .bp-peau::after) : la peau CHANGE DE COULEUR
+   sous un voile à ses teintes d état (--ch / --cr, posées par styleBombe), elle ne fait pas que luire. */
+.bb { --h: var(--ch, #f28c28); --h1: var(--ch1, #ffe39a); --h3: var(--ch3, #5a0904); }
+.bb .corps .deco { z-index: 1; }
+.bb .corps::after { content: ''; position: absolute; inset: 0; border-radius: 50%; z-index: 0; opacity: 0; pointer-events: none;
+    background: radial-gradient(circle at 38% 34%, var(--h1) 0, var(--h) 28%, var(--h) 70%, var(--h3) 100%); transition: opacity .35s; }
+.bb.chaud { animation: bTremA .34s ease-in-out infinite; }
+.bb.critique { --h: var(--cr, #e0301e); --h1: var(--cr1, #ffe39a); --h3: var(--cr3, #5a0904); animation: bTremB .12s linear infinite; }
+.bb.chaud .corps::after { opacity: .84; }
+.bb.critique .corps::after { opacity: .97; animation: bRougeoie .3s ease-in-out infinite alternate; }
+@keyframes bRougeoie { to { opacity: .8; } }
+.bb .flamme { transform-box: fill-box; transform-origin: center; transition: scale .3s; }
+.bb.critique .flamme { scale: 1.35; }
+.bb.chaud .halo { opacity: .35; animation: bHalo 1.2s ease-in-out infinite; }
+.bb.critique .halo { opacity: .6; animation: bHalo .45s ease-in-out infinite; }
+@keyframes bHalo { 50% { transform: scale(1.25); opacity: .25; } }
+@keyframes bTremA { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: -.8px .5px; rotate: -.6deg; } 75% { translate: .8px -.5px; rotate: .6deg; } }
+@keyframes bTremB { 0%, 100% { translate: 0 0; } 25% { translate: -2px 1px; } 50% { translate: 1.5px -1.5px; } 75% { translate: -1px -1px; } }
+.bb.saute { animation: bSaute .14s ease-in forwards; }
+@keyframes bSaute { 0% { transform: scale(1); } 70% { transform: scale(1.35); filter: brightness(1.6); } 100% { transform: scale(1.5); opacity: 0; } }
+.bb.revient { animation: bRevient .45s cubic-bezier(.3,1.6,.5,1); }
+@keyframes bRevient { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
+
+/* La bulle — le joueur tel qu il est en partie (peau Nuit) : pseudo en bandeau au-dessus,
+   portrait carré cerné, ombre décalée, coeurs en pile, bulle qui pointe sur lui */
+.jp { --av: clamp(84px, 13vh, 118px); --encre: #ece4d2; --ombre: #c9a24a; display: flex; flex-direction: column; align-items: center; font-family: 'Rajdhani', sans-serif; }
+.jp-tete { position: relative; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 100%; transition: transform .3s cubic-bezier(.34,1.56,.64,1); }
+.jp-nom { margin-bottom: 8px; background: var(--encre); color: #15130f; font-weight: 700; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; padding: 1px 9px; line-height: 1.3; }
+.jp-av { width: var(--av); height: var(--av); background: #221e18; border: 3px solid var(--encre); box-shadow: 5px 5px 0 var(--ombre); transform: rotate(-2deg); transition: transform .3s, box-shadow .3s; }
+.jp-av img { display: block; width: 100%; height: 100%; object-fit: cover; filter: brightness(.62) saturate(.75); transition: filter .35s; }
+.jp.actif .jp-tete { transform: scale(1.1); }
+.jp.actif .jp-av { transform: rotate(0); box-shadow: 8px 8px 0 var(--encre); }
+.jp.actif .jp-av img { filter: none; }
+.jp-vies { position: absolute; top: calc(15px * 1.3 + 10px + var(--av) * -.08); right: calc(50% - var(--av) * .72); display: flex; flex-direction: column; }
+.jp-vies i { display: block; width: calc(var(--av) * .3); height: calc(var(--av) * .3); }
+.jp-vies i + i { margin-top: calc(var(--av) * -.1); }
+.jp-vies svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.jp-vies path { fill: #e3393b; stroke: #070605; stroke-width: 2.6; stroke-linejoin: round; }
+.jp-slot { position: relative; min-width: 260px; height: 54px; margin-top: 22px; display: flex; justify-content: center; }
+.jp-slot .bu-vitrine { font-size: clamp(17px, 2.4vh, 22px); align-self: flex-start; transition: transform .25s cubic-bezier(.3,1.6,.5,1), opacity .25s; }
+.jp-slot .bu-vitrine.ok { transform: scale(1.08); }
+.jp-slot .bu-vitrine.vide { opacity: 0; }
+
+/* Le bateau — la plongée */
+.sc-mer { overflow: hidden; display: block; }
+.sc-eau { position: absolute; left: 0; right: 0; top: 0; height: 600%; animation: plonge 6.6s cubic-bezier(.55,0,.25,1) .3s forwards;
+    background: linear-gradient(180deg, #8fd3ef 0, #3a9cc8 5%, #0e4a64 14%, #0a3454 28%, #071e3c 44%, #040e26 60%, #030818 76%, #010207 100%); }
+@keyframes plonge { to { transform: translateY(-83.3%); } }
+.sc-rayons { position: absolute; inset: 0; animation: rayons 3.5s ease-in .3s forwards;
+    background: repeating-conic-gradient(from 170deg at 50% -20%, #ffffff12 0 3deg, transparent 3deg 11deg); mask: linear-gradient(#000, transparent 75%); }
+@keyframes rayons { to { opacity: 0; } }
+.sc-bulles i { position: absolute; bottom: -20px; left: var(--x); width: var(--s); aspect-ratio: 1; border-radius: 50%; border: 1px solid #cdeeff70;
+    background: radial-gradient(circle at 30% 30%, #ffffff40, #ffffff08 60%); animation: monte var(--t) linear var(--dl) infinite; }
+@keyframes monte { to { transform: translate(14px, -900px); } }
+.sc-bat { position: absolute; left: 50%; top: 50%; width: min(62%, 44vh); translate: -50% -50%; animation: bat-arrive 2.4s cubic-bezier(.2,.8,.2,1) both; }
+.sc-bat img { width: 100%; display: block; filter: drop-shadow(0 26px 30px #0009); animation: bat-roule 3.6s ease-in-out infinite; }
+@keyframes bat-arrive { from { transform: translateY(-85%) rotate(-5deg); opacity: 0; } 40% { opacity: 1; } }
+@keyframes bat-roule { 50% { transform: translateY(-3%) rotate(1.6deg); } }
+.sc-prof { display: none !important; position: absolute; top: 16px; right: 18px; z-index: 2; font-size: 12px; font-weight: 600; color: #cdeeffcc; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.sc-prof b { font-size: 20px; font-weight: 600; color: #fff; letter-spacing: -.02em; margin-right: 3px; }
+.tv .sc-mer, .tv .sc-fond { inset: 0 0 -64px; }
+
+/* Le fond — il s ouvre lentement */
+.sc-fond { display: block; overflow: hidden; }
+.sc-fond img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: kb 6.6s cubic-bezier(.2,.6,.3,1) forwards; }
+@keyframes kb { from { transform: scale(1.2) translate(2.5%, 1.5%); } to { transform: scale(1.04); } }
+
+/* ── Le socle commun des bandeaux : le texte en colonne à gauche, la scène à droite ── */
+.a-vitrine .tv-scene { inset: 0 0 0 38%; }
+.a-vitrine .tv-pied { right: auto; top: 0; width: 38%; flex-direction: column; align-items: flex-start; justify-content: center; gap: 14px; padding: 20px 26px; background: none; }
+.a-vitrine .tv-pied b { font-size: 28px; }
+.tv-ligne { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.a-vitrine .tv .sc-mer, .a-vitrine .tv .sc-fond { inset: 0; -webkit-mask: linear-gradient(90deg, transparent, #000 110px); mask: linear-gradient(90deg, transparent, #000 110px); }
+.a-vitrine .sc-bat { width: min(46%, 30vh); }
+.a-vitrine .jp { --av: clamp(60px, 9vh, 84px); }
+.a-vitrine .jp-slot { margin-top: 16px; height: 44px; }
+.a-vitrine .tv .sc-b .bb { --t: clamp(70px, 11vh, 110px) !important; }
+/* Le lien du rayon : « Voir les bombes → » — il ouvre le catalogue sur le rayon */
+.tv-lien { pointer-events: auto; position: relative; display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; letter-spacing: .01em;
+    color: #e8b54a; padding: 3px 0; transition: color .3s, gap .3s; }
+.tv-lien::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: currentColor; opacity: .35; transform-origin: left; transition: opacity .3s; }
+.tv-lien::after { content: '→'; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+.tv-lien:hover { color: #ffd27a; gap: 10px; } .tv-lien:hover::before { opacity: 1; }
+.tv-lien:hover::after { transform: translateX(3px); }
+.tv-kj, .tv-num { display: none; }
+
+
+
+
+@media (max-width: 860px) {
+    .a-vitrine { height: auto; grid-template-rows: none; grid-auto-rows: 230px; gap: 10px; }
+    .a-vitrine .tv-scene { inset: 0 0 0 44%; } .a-vitrine .tv-pied { width: 44%; padding: 16px; gap: 10px; }
+    .a-vitrine .tv-pied b { font-size: 20px; }
+    .tv-ligne { gap: 10px; } .tv-lien { font-size: 11.5px; }
+    .jp-slot { min-width: 0; }
+    .a-vitrine .jp { --av: 58px; } .a-vitrine .tv .sc-b .bb { --t: 80px !important; }
+    .carte.ct .ti { font-size: min(22px, 13cqi) !important; } .ct-prix .rb { font-size: 15px; }
+    .a-grille .carte[data-r="bateaux"] .mini { transform: scale(.85); }
+}
+
+/* ═══════════════════ La fiche (A et C) ═══════════════════ */
+.voile-f { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #0008; backdrop-filter: blur(10px); opacity: 0; pointer-events: none; transition: opacity .3s; }
+.voile-f.on { opacity: 1; pointer-events: auto; }
+.fiche { width: min(880px, 92vw); display: grid; grid-template-columns: 1.1fr 1fr; border-radius: 24px; overflow: hidden; background: #111114; color: #f3f1ec; border: 1px solid #ffffff12;
+    box-shadow: 0 40px 100px -30px #000; transform: translateY(16px) scale(.98); transition: transform .4s cubic-bezier(.2,.8,.2,1); }
+.voile-f.on .fiche { transform: none; }
+.voile-f.clair .fiche { background: #fff; color: #16130e; border-color: transparent; }
+.f-vue { position: relative; min-height: 420px; display: grid; place-items: center; overflow: hidden;
+    background: radial-gradient(60% 55% at 50% 45%, color-mix(in srgb, var(--rc) 26%, transparent), transparent 70%), #0b0b0d; }
+.voile-f.clair .f-vue { background: radial-gradient(60% 55% at 50% 45%, color-mix(in srgb, var(--rc) 22%, transparent), transparent 70%), #f3f0e9; }
+.f-vue .im { position: absolute; inset: 0; }
+.f-txt { padding: 40px 36px 32px; display: flex; flex-direction: column; }
+.f-txt h2 { font-size: 38px; font-weight: 600; letter-spacing: -.04em; margin: 14px 0 6px; line-height: 1; }
+.f-txt .genre { font-size: 13px; opacity: .55; }
+.f-txt p { opacity: .75; line-height: 1.55; margin: 20px 0 auto; font-size: 15px; }
+.f-txt .b-prix { margin: 28px 0 16px; } .voile-f.clair .b-prix { border-color: #16130e14; }
+.f-x { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 50%; background: #0006; color: #fff; font-size: 20px; line-height: 1; z-index: 3; }
+.fiche { position: relative; }
+
+/* ── Téléphone ── */
+@media (max-width: 860px) {
+    .a-barre { padding: 16px 18px; gap: 12px; } .a-nav { display: none; } .marque span { display: none; } .solde { margin-left: auto; }
+    .a-hero { grid-template-columns: 1fr; gap: 36px; padding: 16px 18px 40px; min-height: 0; }
+    .a-txt h1 { margin: 20px 0 14px; } .a-txt p { font-size: 15px; } .a-bts { margin-top: 24px; } .a-bts > * { flex: 1; text-align: center; }
+    .a-chiffres { margin-top: 32px; gap: 24px; } .a-vitrine { gap: 8px; } .carte { border-radius: 14px; }
+    .carte .pied { left: 9px; right: 9px; bottom: 8px; } .carte .pied b { font-size: 11px; } .carte .pied .bas { font-size: 10px; } .carte .pied .bas .rar { display: none; }
+    .carte .genre { display: none; } .carte .scene { inset: 4px 0 30%; } .carte .scene .mini { transform: scale(.5); }
+    .carte.pav .pied .rb { font-size: 11px; padding: 3px 6px; } .carte.pav .pied b { font-size: 12px; }
+    .carte.pav .scene.plein { inset: 8px 8px 40px; }
+    .a-cat { padding: 10px 18px 100px; } .a-cat-tete { flex-direction: column; align-items: start; gap: 14px; } .a-grille { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .puces { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+    .puces button { flex: none; }
+    #B { height: auto; min-height: 100vh; }
+    .b-cadre { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 46vh auto auto; }
+    .b-haut { padding: 16px 18px; }
+    .b-rayons { grid-row: 2; flex-direction: row; overflow-x: auto; padding: 0 18px; gap: 18px; scrollbar-width: none; } .b-rayons small { display: none; }
+    .b-rayons button { flex: none; } .b-rayons button.on { padding-left: 0; } .b-rayons button.on::before { display: none; } .b-rayons button.on { color: var(--or2); }
+    .b-scene { grid-row: 3; } .b-socle { width: 80vw; bottom: 8%; }
+    .b-fiche { grid-row: 5; padding: 18px 18px 90px; } .b-fiche h2 { font-size: 34px; } .b-fiche p { margin: 12px 0 20px; }
+    .b-rail { grid-row: 4; padding: 0 18px; } .b-fl, .b-compte { display: none; } .b-vig { width: 68px; height: 68px; } .b-vig .mini { transform: scale(.34); }
+    .c-barre { padding: 12px 18px; flex-wrap: wrap; gap: 10px; } .c-barre .puces { order: 3; margin: 0; width: 100%; } .c-barre .solde { margin-left: auto; }
+    .c-page { padding: 24px 18px 100px; } .c-titre { flex-direction: column; align-items: start; gap: 10px; } .c-titre p { text-align: left; }
+    .bento { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 170px; gap: 10px; }
+    .bc.h { grid-row: span 1; } .bc.g .une h3 { font-size: 26px; } .bc .scene { inset: 26px 0 64px; } .bc .scene .mini { transform: scale(.58); } .bc.g .scene .mini { transform: scale(.75); }
+    .c-grille { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .fiche { grid-template-columns: 1fr; max-height: 90vh; overflow: auto; } .f-vue { min-height: 280px; } .f-txt { padding: 24px; } .f-txt h2 { font-size: 30px; }
+}
+
+/* ═══════════════════ LE FOND D URAHARA (22 dec. 2026) — quatre poses, #A…-f1 a f4 ═══════════════════
+   L image est en 16:9 : .u-cadre la couvre comme un `cover`, mais en vrai element, pour que les
+   lueurs des lanternes (en % de l image) restent collees a leur lanterne quelle que soit la fenetre. */
+#A > .u-scene { position: absolute; left: 0; right: 0; top: 0; height: 100vh; min-height: 640px; z-index: 0; pointer-events: none;
+    container-type: size; overflow: hidden; -webkit-mask: linear-gradient(#000 78%, transparent); mask: linear-gradient(#000 78%, transparent); }
+.u-cadre { position: absolute; left: 50%; top: 50%; width: max(100cqw, 177.78cqh); height: max(100cqh, 56.25cqw); translate: -50% -50%; }
+.u-img { background: url(/shopfond.webp) center / 100% 100%; }
+.u-voile { position: absolute; inset: 0; }
+.u-flou { position: absolute; inset: 0 0 0 46%; backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+    -webkit-mask: linear-gradient(90deg, transparent, #000 22%); mask: linear-gradient(90deg, transparent, #000 22%); }
+.u-l { position: absolute; width: 13%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; mix-blend-mode: screen;
+    background: radial-gradient(circle, #ffc66d66, #ff9a3a1c 38%, transparent 66%); animation: u-vacille 3.4s ease-in-out infinite; }
+.u-l.l1 { left: 60.5%; top: 18%; } .u-l.l2 { left: 91.6%; top: 12%; animation-delay: -1.3s; animation-duration: 4.1s; }
+.u-l.l3 { left: 48.6%; top: 40%; width: 6%; animation-delay: -.6s; animation-duration: 2.7s; }
+.u-l.fl { left: 86%; top: 39%; width: 10%; background: radial-gradient(circle, #5ef0c855, #3fd0ff14 40%, transparent 66%); animation-duration: 2.3s; }
+@keyframes u-vacille { 0%, 100% { opacity: .75; scale: 1; } 30% { opacity: 1; scale: 1.05; } 55% { opacity: .82; scale: .98; } 75% { opacity: .95; scale: 1.03; } }
+#A > .u-scene ~ * { position: relative; z-index: 1; }
+#A::before { display: none; }
+
+/* F4 · Ambiance — la mise en page d avant, la boutique en filigrane derriere, lanternes comprises */
+#A.f4 .u-img { opacity: .3; filter: blur(2px) saturate(.85); }
+#A.f4 .u-l { opacity: .5; }
+/* ⚠️ Le flou d arriere-plan se recalculait a CHAQUE image (les lanternes bougent dessous) : retire,
+   l image est deja floutee une fois pour toutes par son filtre. */
+#A.f4 .u-flou { display: none; }
+#A.f4 .u-voile { background: radial-gradient(70% 80% at 30% 40%, transparent, #09090bcc 80%), linear-gradient(0deg, #09090b, transparent 40%); }
+
+@media (max-width: 860px) {
+    #A > .u-scene { height: 62vh; min-height: 0; }
+    .u-cadre { left: 0; translate: -9% -50%; }
+    .u-flou { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .u-l { animation: none; } }
+
+/* ═══════════════════ L ENSEIGNE (22 dec. 2026) — le titre de gauche, trois ecritures : -t1 a -t3 ═══════════════════ */
+.a-titre { margin: 26px 0 0; }
+.a-titre h1 { margin: 0; }
+.a-titre .t-sous { margin-top: 14px; font-size: 15px; font-weight: 600; letter-spacing: .28em; text-transform: uppercase; color: #ffffffa8; text-shadow: 0 2px 14px #000; }
+.a-titre .t-sous b { color: var(--or2); font-weight: 600; }
+/* T3 · Echo — l ecriture des paves de l accueil : le mot penche, sa copie en contour qui glisse derriere */
+.t3 h1 { position: relative; display: inline-block; font: 400 clamp(42px, 4vw, 74px)/.95 'Dela Gothic One', sans-serif; color: #fff4dc;
+    transform: skewX(-8deg); text-shadow: 0 6px 30px #000c; }
+.t3 h1::before { content: attr(data-t); position: absolute; left: .09em; top: .09em; z-index: -1; color: transparent; -webkit-text-stroke: 2px var(--or);
+    animation: t-echo 5s ease-in-out infinite; }
+@keyframes t-echo { 50% { translate: .05em .02em; } }
+.a-titre.t3 .t-sous { margin-top: 18px; display: inline-block; padding: 7px 14px; background: var(--or); color: #1a1206; text-shadow: none; letter-spacing: .22em; font-size: 13px; font-weight: 700;
+    transform: skewX(-8deg); }
+
+/* ═══════════════════ LA VITRINE FONDUE DANS LE DECOR — -w : 1 Sans cadre, 2 Etals, 3 Brume ═══════════════════
+   Les bandes d avant etaient des panneaux opaques cernes : un rectangle net posé sur une image peinte.
+   Ici aucune bordure : les pieces tiennent dans la lumiere de la boutique. */
+.a-vitrine.w1 .tv, .a-vitrine.w2 .tv, .a-vitrine.w3 .tv { background: none; border: 0; box-shadow: none; overflow: visible; }
+.a-vitrine.w1 .tv::before, .a-vitrine.w2 .tv::before, .a-vitrine.w3 .tv::before { display: none; }
+/* La mer du bateau n est plus un rectangle bleu : elle se fond en tache */
+.a-vitrine.w1 .tv .sc-mer, .a-vitrine.w3 .tv .sc-mer { -webkit-mask: radial-gradient(ellipse 46% 56% at 50% 50%, #000 35%, transparent 100%); mask: radial-gradient(ellipse 46% 56% at 50% 50%, #000 35%, transparent 100%); }
+.a-vitrine .tv-pied b { text-shadow: 0 3px 18px #000; }
+
+/* W3 · Brume — un voile sombre sans bord, qui se dissout dans l image : on lit le texte, on ne voit pas de panneau */
+.w3 .tv > .tv-brume { content: ''; position: absolute; inset: -18px -24px; z-index: -1; pointer-events: none;
+    background: #0a0807d8;
+    -webkit-mask: radial-gradient(ellipse 62% 58% at 50% 50%, #000 45%, transparent 100%); mask: radial-gradient(ellipse 62% 58% at 50% 50%, #000 45%, transparent 100%); }
+.w3 .tv-scene::before { content: ''; position: absolute; inset: 15% 20%; z-index: -1; pointer-events: none; background: radial-gradient(ellipse, #ffb45a1f, transparent 70%); }
+
+/* ═══════════════════ LA DA PAPIER DE L ACCUEIL, SUR LA GALERIE (22 dec. 2026) ═══════════════════
+   Les memes polices que les paves (Dela Gothic One pour les noms, Rajdhani pour tout le reste),
+   et les etiquettes de papier a ombre franche : papier #f2ece0, encre #111, or #ffc94a, tranche #7a5a12. */
+#A { --pp: #f2ece0; --pe: #111; --po: #ffc94a; --pt: #7a5a12; font-family: 'Rajdhani', 'Arial Narrow', sans-serif; }
+#A .marque { font: 400 17px/1 'Dela Gothic One', sans-serif; letter-spacing: .02em; }
+#A .marque span { font-family: 'Rajdhani', sans-serif; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; font-size: 12px; }
+#A .a-nav button { font-weight: 700; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; }
+#A .solde { font-weight: 700; font-size: 16px; }
+/* L etiquette « Nouveau » : un ruban de papier penche */
+#A .a-txt .sur { background: var(--pp); color: var(--pe); border: 0; border-radius: 2px; padding: 5px 12px 5px 6px; font-weight: 700; font-size: 13px; letter-spacing: .04em;
+    box-shadow: 4px 4px 0 #000a; transform: rotate(-1.5deg); }
+#A .a-txt .sur b { background: #c8102e; color: #fff; border-radius: 2px; font-size: 11px; letter-spacing: .14em; }
+#A .a-titre .t-sous { font-weight: 700; font-size: 16px; }
+#A .a-titre.t3 .t-sous { color: #1a1206; text-shadow: none; font-size: 13px; }
+/* Les deux boutons : l or a tranche et le papier, comme « Creer salon » et « Trouver parties » */
+#A .bt-plein { border-radius: 4px; font: 400 16px/1 'Dela Gothic One', sans-serif; letter-spacing: .02em; color: var(--pe); background: var(--po);
+    box-shadow: 0 6px 0 var(--pt), 0 16px 30px -12px #000; padding: 16px 26px; }
+#A .bt-plein:hover { transform: translateY(-2px); box-shadow: 0 8px 0 var(--pt), 0 20px 34px -12px #000; }
+#A .bt-plein:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--pt); }
+#A .bt-creux { border-radius: 4px; font: 400 16px/1 'Dela Gothic One', sans-serif; letter-spacing: .02em; color: var(--pe); background: var(--pp); border: 0;
+    box-shadow: 0 6px 0 #9c9282, 0 16px 30px -12px #000; padding: 16px 24px; }
+#A .bt-creux:hover { background: #fff; transform: translateY(-2px); }
+#A .a-chiffres div b { font: 400 28px/1.1 'Dela Gothic One', sans-serif; }
+#A .a-chiffres div span { font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; }
+/* La vitrine : le genre en etiquette de papier, le nom en Dela Gothic, le prix en pastille encre et or */
+#A .a-vitrine .tv-pied small { display: inline-block; background: var(--pp); color: var(--pe); padding: 3px 8px; border-radius: 2px; font-weight: 700; font-size: 11px;
+    letter-spacing: .14em; box-shadow: 3px 3px 0 #000b; transform: rotate(-2deg); margin-bottom: 10px; }
+#A .a-vitrine .tv-pied b { font: 400 30px/1 'Dela Gothic One', sans-serif; letter-spacing: .01em; }
+#A .a-vitrine .tv-ligne .rb { background: var(--pe); color: var(--po); border: 2px solid var(--po); border-radius: 3px; font-weight: 700; font-size: 16px; padding: 4px 11px; box-shadow: 3px 3px 0 var(--pt); }
+#A .w2 .tv-ligne .rb { background: var(--pp); color: var(--pe); border: 0; box-shadow: 0 8px 18px -8px #000; }
+#A .tv-lien { font-weight: 700; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--po); }
+#A .a-cat-tete h2 { font: 400 34px/1 'Dela Gothic One', sans-serif; }
+@media (max-width: 860px) { #A .a-vitrine .tv-pied b { font-size: 20px; } #A .a-vitrine .tv-pied small { font-size: 9.5px; } }
+
+/* ═══════════════════ LE DEFILEMENT ET LE SURVOL DE LA VITRINE (22 dec. 2026) ═══════════════════
+   ⚠️ Rien que transform et opacity : un flou anime (filter) ou un flou d arriere-plan se recalculent a
+   chaque image, et les lanternes du decor bougent en permanence derriere — c est ce qui saccadait. */
+#A .a-vitrine .tv-in { animation: none; }
+#A .a-vitrine .tv-in .tv-scene, #A .a-vitrine .tv-in .tv-pied > div, #A .a-vitrine .tv-in .tv-ligne { will-change: transform, opacity; }
+#A .a-vitrine .tv-in.sort { pointer-events: none; }
+#A .a-vitrine .tv-in.sort .tv-scene { animation: vt-sc-out .6s cubic-bezier(.55,0,.75,.2) forwards; }
+#A .a-vitrine .tv-in.sort .tv-pied > div { animation: vt-tx-out .45s cubic-bezier(.55,0,.75,.2) forwards; }
+#A .a-vitrine .tv-in.sort .tv-ligne { animation: vt-tx-out .45s cubic-bezier(.55,0,.75,.2) .06s forwards; }
+#A .a-vitrine .tv-in.entre .tv-scene { animation: vt-sc-in .9s cubic-bezier(.16,1,.3,1) .32s both; }
+#A .a-vitrine .tv-in.entre .tv-pied small { animation: vt-tx-in .7s cubic-bezier(.16,1,.3,1) .34s both; }
+#A .a-vitrine .tv-in.entre .tv-pied b { animation: vt-nom .8s cubic-bezier(.16,1,.3,1) .42s both; }
+#A .a-vitrine .tv-in.entre .tv-ligne { animation: vt-tx-in .7s cubic-bezier(.16,1,.3,1) .5s both; }
+@keyframes vt-sc-out { to { opacity: 0; transform: translateX(-70px) scale(.86); } }
+@keyframes vt-sc-in { from { opacity: 0; transform: translateX(80px) scale(.86); } }
+@keyframes vt-tx-out { to { opacity: 0; transform: translateY(-22px); } }
+@keyframes vt-tx-in { from { opacity: 0; transform: translateY(22px); } }
+/* Le nom se devoile de gauche a droite, comme une encre qui coule */
+@keyframes vt-nom { from { opacity: 0; transform: translateY(14px); clip-path: inset(0 100% 0 0); } 40% { opacity: 1; } to { clip-path: inset(0 0 0 0); } }
+
+/* La brume ne defile pas : elle reste derriere la bande (un seul voile, jamais deux qui se croisent) */
+#A .w3 .tv > .tv-brume { z-index: 0; }
+
+/* Le survol : la piece se souleve, la lumiere monte, l etiquette se redresse, le prix decolle */
+#A .a-vitrine .tv-zone { cursor: pointer; }
+#A .a-vitrine .sc-b, #A .a-vitrine .jp, #A .a-vitrine .sc-bat { transition: filter .12s ease-out; }
+#A .a-vitrine .tv:hover .sc-b, #A .a-vitrine .tv:hover .jp, #A .a-vitrine .tv:hover .sc-bat { filter: brightness(1.28) saturate(1.1); }
+#A .w3 .tv-scene::before { inset: 5% 15%; background: radial-gradient(ellipse, #ffb45a2e, transparent 68%); transition: opacity .1s ease-out, transform .1s ease-out; opacity: .55; will-change: transform, opacity; }
+#A .w3 .tv:hover .tv-scene::before { opacity: 1; }
+#A .a-vitrine .tv-pied small, #A .a-vitrine .tv-pied b, #A .a-vitrine .tv-ligne .rb { transition: transform .1s cubic-bezier(.2,.9,.3,1.2), box-shadow .1s ease-out, color .1s ease-out; }
+#A .a-vitrine .tv:hover .tv-pied b { color: #fff3d6; }
+#A .a-vitrine .tv-ligne .rb { font-size: 18px; padding: 5px 13px; }
+#A .a-vitrine .jp-slot { margin-top: 24px; }
+
+/* ═══════════════════ LE REPERE DE CHAQUE ARTICLE — -r1 a -r4 ═══════════════════ */
+#A .tv-rep { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+#A .tv-rep > * { display: none; }
+@keyframes rp-barre { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* R1 · Rail — un fil d or relie les trois articles, un point par article qui bat quand il change, le rang en contour */
+#A .rp1 { position: relative; }
+#A .rp1::before { content: ''; position: absolute; left: -26px; top: 8%; bottom: 8%; width: 2px; background: linear-gradient(180deg, transparent, #e8b54a88 15%, #e8b54a88 85%, transparent); }
+#A .rp1 .rp-point { display: block; position: absolute; left: -32px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: #111; border: 2px solid var(--po); box-shadow: 0 0 0 4px #09090b; }
+#A .rp1 .rp-point::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--po); }
+#A .rp1 .rp-point.bat { animation: rp-bat .7s cubic-bezier(.34,1.56,.64,1); }
+@keyframes rp-bat { 0% { transform: scale(1); box-shadow: 0 0 0 4px #09090b, 0 0 0 4px #ffc94a88; } 40% { transform: scale(1.35); } 100% { transform: scale(1); box-shadow: 0 0 0 4px #09090b, 0 0 0 18px #ffc94a00; } }
+#A .rp1 .rp-num { display: none; position: absolute; right: -12%; top: 50%; translate: 0 -50%; font: 400 92px/1 'Dela Gothic One', sans-serif; color: transparent; -webkit-text-stroke: 1.5px #e8b54a40; }
+/* ═══════════════════ LA VITRINE EN DEUX COLONNES DE TROIS (22 dec. 2026) ═══════════════════
+   La piece est rapprochee de son texte : la scene ne prend plus que la moitie droite de la bande. */
+#A .a-hero { grid-template-columns: minmax(0, .85fr) minmax(0, 1.6fr); gap: 48px; }
+#A .a-vitrine { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, 1fr); grid-auto-flow: column; height: min(72vh, 660px); column-gap: 28px; translate: 60px -14px; }
+#A .a-txt { translate: -100px 0; }
+#A .a-vitrine .tv-scene { inset: 0 0 0 52%; }
+#A .a-vitrine .tv-pied { width: 54%; padding: 16px 10px 16px 18px; gap: 10px; }
+#A .a-vitrine .tv-pied b { font-size: 28px; white-space: nowrap; }
+#A .a-vitrine .tv-pied small { font-size: 12px; padding: 4px 9px; }
+#A .a-vitrine .tv-ligne { gap: 9px; } #A .a-vitrine .tv-ligne .rb { font-size: 18px; padding: 5px 13px; } #A .tv-lien { font-size: 14px; }
+#A .a-vitrine .tv .sc-b .bb { --t: clamp(76px, 11.5vh, 116px) !important; }
+#A .a-vitrine .jp { --av: clamp(62px, 9vh, 86px); }
+#A .a-vitrine .sc-bat { width: min(88%, 30vh); }
+#A .a-vitrine .tv .sc-mer { -webkit-mask: radial-gradient(ellipse 60% 70% at 50% 50%, #000 55%, transparent); mask: radial-gradient(ellipse 60% 70% at 50% 50%, #000 55%, transparent); }
+#A .tv-fond { left: 52%; right: 0; }
+#A .tv-bande { inset: 3% 0 3% 0; }
+/* Le fond et le decor : une vignette encadree de papier, qui s ouvre lentement */
+#A .sc-cadre { display: grid; place-items: center; }
+#A .sc-cadre .fc { width: 92%; aspect-ratio: 16 / 9; overflow: hidden; border: 2px solid var(--pp); box-shadow: 5px 5px 0 #000a, 0 18px 30px -14px #000; rotate: -1.5deg; }
+#A .sc-cadre .fc.dc { width: auto; height: 74%; aspect-ratio: 3 / 4; rotate: 1.5deg; }
+#A .sc-cadre .fc img { width: 100%; height: 100%; object-fit: cover; display: block; animation: kb 6.6s cubic-bezier(.2,.6,.3,1) forwards; }
+#A .a-vitrine .tv:hover .sc-cadre .fc, #A .a-vitrine .tv:hover .sc-titre .ti { filter: brightness(1.28) saturate(1.1); }
+#A .sc-cadre .fc, #A .sc-titre .ti { transition: filter .12s ease-out; }
+/* Le titre : le nom seul, en grand, qui luit */
+#A .sc-titre { display: grid; place-items: center; }
+#A .sc-titre .ti { font-size: 30px !important; }
+@media (max-width: 860px) { #A .a-vitrine { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; } }
+
+/* Le bateau sans son ocean : ni eau ni rayons derriere lui, il flotte sur la bande (Adem, 22 dec. 2026) */
+#A .a-vitrine .sc-eau, #A .a-vitrine .sc-rayons { display: none; }
+
+/* ═══════════════════ LE KANJI — derriere chaque piece, toujours ═══════════════════ */
+#A .tv-fond { position: absolute; top: 4%; bottom: 4%; left: 40%; right: 0; z-index: 0; pointer-events: none; display: grid; place-items: center; overflow: hidden; }
+#A .tv-fond::before { content: attr(data-kj); font: 800 clamp(120px, 16vh, 190px)/1 var(--mincho); color: #e8b54a06; -webkit-text-stroke: 1px #e8b54a18; }
+
+/* ═══════════════════ LA BANDE DE CHAQUE ARTICLE — -f1 a -f5 ═══════════════════
+   Elle couvre tout l article, du titre a la piece. Elle ne defile pas : le contenu passe devant. */
+#A .tv-bande { position: absolute; inset: 3% 0 3% 0; z-index: 0; pointer-events: none; display: none; }
+/* F2 · Encre — un aplat d encre qui s efface a droite, filet d or en haut */
+#A .fd2 .tv-bande { display: block; background: linear-gradient(90deg, #0d0b09f0 0, #0d0b09d8 55%, #0d0b0900 100%);
+    box-shadow: inset 0 1px 0 #e8b54a40; -webkit-mask: linear-gradient(90deg, #000 70%, transparent); mask: linear-gradient(90deg, #000 70%, transparent); }
+/* F3 · Papier — une planche sombre coupee en biais, trame de points, tranche d or */
+#A .fd3 .tv-bande { display: block; right: 3%; background: radial-gradient(#ffffff0d 1px, transparent 1.4px) 0 0 / 8px 8px, linear-gradient(100deg, #1c1813f2, #110f0bf2);
+    clip-path: polygon(0 0, 100% 0, 97% 100%, 0 100%); box-shadow: inset 0 2px 0 #e8b54a50, inset 4px 0 0 #e8b54a; }
+/* F4 · Lueur — la couleur du rayon monte de la gauche et s eteint vers la piece */
+#A .fd4 .tv-bande { display: block; background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 22%, #0b0a09e8) 0, #0b0a09c0 45%, transparent 100%);
+    border-left: 2px solid var(--pc); }
+/* F5 · Cadre — un filet d or tres pale, coins marques */
+#A .fd5 .tv-bande { display: block; right: 3%; border: 1px solid #e8b54a1c; background: #0b0a09a0;
+    background-image: linear-gradient(#e8b54a, #e8b54a), linear-gradient(#e8b54a, #e8b54a), linear-gradient(#e8b54a, #e8b54a), linear-gradient(#e8b54a, #e8b54a),
+        linear-gradient(#e8b54a, #e8b54a), linear-gradient(#e8b54a, #e8b54a), linear-gradient(#e8b54a, #e8b54a), linear-gradient(#e8b54a, #e8b54a);
+    background-size: 14px 1px, 1px 14px, 14px 1px, 1px 14px, 14px 1px, 1px 14px, 14px 1px, 1px 14px; background-repeat: no-repeat;
+    background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%; }
+
+/* ═══════════════════ LA SEPARATION ENTRE LES BANDES — -l1 a -l4 ═══════════════════ */
+#A .a-vitrine .tv:not(:last-child)::after { content: ''; position: absolute; left: 0; right: 4%; bottom: -8px; height: 1px; pointer-events: none; display: none; }
+/* L2 · Losange — le filet des cartes de titre : or au centre, fondu aux deux bouts, un losange au milieu */
+#A .sp2 .tv:not(:last-child)::after { display: block; background: linear-gradient(90deg, transparent, #e8b54a80 30%, #e8b54a80 70%, transparent); }
+#A .sp2 .tv:not(:last-child)::before { content: ''; display: block; position: absolute; inset: auto auto -12px 48%; -webkit-mask: none; mask: none; width: 7px; height: 7px; rotate: 45deg; z-index: 2;
+    background: #09090b; border: 1px solid #e8b54acc; }
+/* L3 · Trame — une ligne de points, comme la trame du plateau */
+#A .sp3 .tv:not(:last-child)::after { display: block; height: 2px; background: radial-gradient(circle, #e8b54a66 1px, transparent 1.3px) 0 0 / 7px 2px;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); mask: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); }
+/* L4 · Pinceau — un trait d encre or irregulier, epais au milieu, effile aux bouts */
+#A .sp4 .tv:not(:last-child)::after { display: block; height: 4px; bottom: -9px; left: 6%; right: 10%; border-radius: 50%;
+    background: linear-gradient(90deg, transparent, #e8b54a44 12%, #e8b54aaa 48%, #e8b54a66 70%, transparent);
+    clip-path: polygon(0 50%, 8% 30%, 30% 20%, 55% 0, 75% 30%, 92% 45%, 100% 50%, 92% 60%, 70% 75%, 50% 100%, 25% 80%, 8% 70%); }
+#A .a-vitrine.sp1 .tv::before, #A .a-vitrine.sp3 .tv::before, #A .a-vitrine.sp4 .tv::before { display: none; }
+
+/* ═══════════════════ LE CATALOGUE — le survol eclaire, il ne bouge plus ═══════════════════ */
+#A .a-grille .carte:hover { transform: none; }
+#A .a-grille .carte .scene > *, #A .a-grille .carte .scene.plein img { transition: filter .12s ease-out; }
+#A .a-grille .carte:hover .scene > *, #A .a-grille .carte:hover .scene.plein img { scale: 1; filter: brightness(1.28) saturate(1.1); }
+#A .a-grille .carte.ct:hover .ct-trait { width: 62%; }
+#A .a-grille .carte.ct:hover .ct-nom { filter: brightness(1.3); }
+#A .a-grille .carte.ct .ct-nom { transition: filter .12s ease-out; }
+
+/* Les images pleines (fonds, decors) ne bougent plus : ni lent zoom, ni zoom au survol (Adem, 22 dec. 2026) */
+#A .a-grille .carte .scene.plein img { animation: none; transform: none; scale: 1; }
+
+/* ═══════════════════ LE CATALOGUE AU REPOS (22 dec. 2026) ═══════════════════
+   Deux cent quarante cartes jouaient chacune quatre ou cinq animations sans fin (reflet, flottement,
+   ombre floutee, flamme, lueur du titre) : c est ce qui faisait saccader toute la page. Au repos,
+   rien ne bouge ; la carte ne s anime qu au SURVOL. Et une carte hors de l ecran n est pas dessinee. */
+#A .a-grille .carte { content-visibility: auto; contain-intrinsic-size: auto 260px; }
+#A .a-grille .carte .reflet { display: none; }
+#A .a-grille .carte .flotte, #A .a-grille .carte .ombre-sol, #A .a-grille .carte .bb .fl-in, #A .a-grille .carte .bt img,
+#A .a-grille .carte .ti::after, #A .a-grille .carte .ti.mythique { animation-play-state: paused; }
+#A .a-grille .carte:hover .flotte, #A .a-grille .carte:hover .ombre-sol, #A .a-grille .carte:hover .bb .fl-in, #A .a-grille .carte:hover .bt img,
+#A .a-grille .carte:hover .ti::after, #A .a-grille .carte:hover .ti.mythique { animation-play-state: running; }
+#A .a-grille .carte .ti::after { display: none; } #A .a-grille .carte:hover .ti::after { display: block; }
+#A .a-grille .carte .ombre-sol { filter: none; }
+#A .a-grille .carte.mythique::after { animation: none; }
+/* Les bulles d eau du bateau de la vitrine partent aussi : quatorze elements de plus pour rien */
+#A .a-vitrine .sc-bulles { display: none; }
+
+/* ═══════════════════ LE CATALOGUE EN FILETS — chaque article a la taille de son type ═══════════════════
+   (Adem, 22 dec. 2026) Six colonnes, des rangees de 130 px, et le placement dense bouche les trous :
+   les fonds sont geants (4 x 4), les decors grands (2 x 3), les bateaux assez grands (2 x 2),
+   bombes et bulles moyennes (1 x 2), les titres petits (1 x 1). */
+#A .a-cat { max-width: 1640px; }
+#A .g3 { grid-template-columns: repeat(6, 1fr); grid-auto-rows: 150px; grid-auto-flow: dense; gap: 1px; background: #e8b54a2e; border: 1px solid #e8b54a2e; }
+#A .g3 .carte { aspect-ratio: auto; border-radius: 0; border: 0; background: #0c0b09; box-shadow: none; }
+#A .g3 .carte[data-r="fonds"] { grid-column: span 4; grid-row: span 4; }
+#A .g3 .carte[data-r="decors"] { grid-column: span 2; grid-row: span 3; }
+#A .g3 .carte[data-r="bateaux"] { grid-column: span 2; grid-row: span 2; }
+#A .g3 .carte[data-r="bombes"], #A .g3 .carte[data-r="bulles"] { grid-row: span 2; }
+#A .g3 .carte::before { border-radius: 0; }
+#A .g3 .carte .scene.plein { border-radius: 0; inset: 14px 14px 52px; }
+#A .g3 .carte .pied b { font: 400 14px/1.1 'Dela Gothic One', sans-serif; }
+#A .g3 .carte[data-r="fonds"] .pied b, #A .g3 .carte[data-r="decors"] .pied b { font-size: 20px; }
+#A .g3 .carte .pied .rb { background: none; border: 0; padding: 0; color: var(--po); }
+#A .g3 .carte:hover { background: #13110d; }
+/* ⚠️ Pas de scale() pour grandir le bateau : il tangue (animation), donc il est trame a sa taille de mise en page
+   puis etire — c est ce qui le rendait flou. On lui donne directement sa taille, l image de 600 px suit. */
+#A .g3 .carte[data-r="bateaux"] .mini { transform: none !important; }
+#A .g3 .carte[data-r="bateaux"] .bt { --t: 200px !important; }
+#A .g3 .carte[data-r="bombes"] .mini { transform: scale(.8) !important; }
+/* Les titres, petits : le nom, un trait court, le prix */
+#A .g3 .carte.ct { padding: 10px 10px 8px; }
+#A .g3 .carte.ct .genre { top: 8px; left: 10px; font-size: 9px; }
+#A .g3 .carte.ct .ti { font-size: min(22px, 12cqi) !important; }
+#A .g3 .carte.ct .ct-trait { margin: 13px 0; width: 54%; }
+#A .g3 .carte.ct .ct-prix .rb { font-size: 16px; } #A .g3 .carte.ct .ct-prix .rb img { width: 16px; height: 16px; }
+#A .g3 .carte.ct .kj { font-size: 48cqi; }
+@media (max-width: 860px) {
+    #A .g3 { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 120px; }
+    #A .g3 .carte[data-r="fonds"], #A .g3 .carte[data-r="decors"] { grid-column: 1 / -1; grid-row: span 2; }
+    #A .g3 .carte[data-r="bateaux"] { grid-column: span 2; grid-row: span 2; }
+}
+
+/* ═══════════════════ LES CHIFFRES DE GAUCHE — -s1 a -s4 ═══════════════════ */
+#A .a-stats { margin-top: 52px; padding-top: 26px; border-top: 1px solid #ffffff14; max-width: 31rem; }
+#A .a-stats b small { font: 700 15px 'Rajdhani', sans-serif; color: #ffffff60; }
+#A .cj { height: 6px; background: #ffffff12; border-radius: 1px; overflow: hidden; }
+#A .cj i { display: block; height: 100%; width: var(--k); background: linear-gradient(90deg, #b8862a, var(--po)); animation: cj-monte 1.2s cubic-bezier(.16,1,.3,1) .3s both; transform-origin: left; }
+@keyframes cj-monte { from { transform: scaleX(0); } }
+/* S1 · Jauge — le compte, et vingt crans d or qui se remplissent un par un */
+#A .s1 .s-ligne { display: flex; align-items: baseline; justify-content: space-between; }
+#A .s1 .s-ligne span { font-weight: 700; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: #ffffff80; }
+#A .s1 .s-ligne b { font: 400 30px/1 'Dela Gothic One', sans-serif; }
+#A .s1 .s-seg { display: grid; grid-template-columns: repeat(20, 1fr); gap: 4px; margin: 14px 0 12px; }
+#A .s1 .s-seg i { height: 12px; background: #ffffff12; transform: skewX(-14deg); }
+#A .s1 .s-seg i.on { background: var(--po); box-shadow: 0 0 10px #ffc94a55; animation: seg .4s cubic-bezier(.34,1.56,.64,1) both; animation-delay: calc(.3s + var(--i) * 45ms); }
+@keyframes seg { from { opacity: 0; transform: skewX(-14deg) scaleY(.2); } }
+#A .s1 .s-pied { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: #ffffff80; }
+#A .s1 .s-pied b { color: var(--po); }
+/* S2 · Rayons — une ligne par rayon, son kanji, sa jauge, son compte */
+#A .s2 .s-tete { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+#A .s2 .s-tete b { font: 400 30px/1 'Dela Gothic One', sans-serif; }
+#A .s2 .s-tete span { font-weight: 700; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: #ffffff80; }
+#A .s2 .s-rayons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 26px; }
+#A .s2 .s-ray { display: grid; grid-template-columns: 20px 62px 1fr 34px; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #ffffffa0; }
+#A .s2 .s-ray i:first-child { font: 800 15px/1 var(--mincho); color: var(--po); font-style: normal; }
+#A .s2 .s-ray em { font-style: normal; text-align: right; color: #ffffff70; }
+/* S3 · Anneau — le pourcentage dans un anneau, trois chiffres qui parlent a cote */
+#A .s3 { display: flex; align-items: center; gap: 28px; }
+#A .s-anneau { position: relative; width: 118px; height: 118px; flex: none; }
+#A .s-anneau svg { width: 100%; height: 100%; rotate: -90deg; }
+#A .s-anneau circle { fill: none; stroke: #ffffff14; stroke-width: 9; }
+#A .s-anneau circle.v { stroke: var(--po); stroke-linecap: round; stroke-dasharray: calc(var(--k) * 1) 100; animation: anneau 1.3s cubic-bezier(.16,1,.3,1) .3s both; filter: drop-shadow(0 0 6px #ffc94a66); }
+@keyframes anneau { from { stroke-dasharray: 0 100; } }
+#A .s-anneau div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+#A .s-anneau b { font: 400 26px/1 'Dela Gothic One', sans-serif; }
+#A .s-anneau span { font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #ffffff80; margin-top: 4px; }
+#A .s3 .s-cotes { display: grid; gap: 10px; }
+#A .s3 .s-cotes div { display: flex; align-items: baseline; gap: 10px; }
+#A .s3 .s-cotes b { font: 400 20px/1 'Dela Gothic One', sans-serif; color: var(--po); min-width: 2.4em; }
+#A .s3 .s-cotes span { font-size: 13px; font-weight: 600; color: #ffffffa0; }
+/* S4 · Chiffres — trois colonnes, la premiere porte sa jauge */
+#A .s4 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 28px; }
+#A .s4 .s-col b { display: block; font: 400 28px/1.1 'Dela Gothic One', sans-serif; }
+#A .s4 .s-col span { display: block; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; color: #ffffff80; margin: 2px 0 10px; }
+
+/* Les deux selecteurs du banc */
+.choix-r, .choix-l, .choix-s { position: fixed; left: 18px; z-index: 60; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: #1a1a1ee8; border: 1px solid #ffffff1a; }
+.choix-r { bottom: 110px; } .choix-l { bottom: 64px; } .choix-s { bottom: 18px; }
+.choix-l button { padding: 7px 13px; border-radius: 999px; color: #ffffffa0; font-size: 12px; font-weight: 500; }
+.choix-l button b { color: #ffc94a; margin-right: 5px; } .choix-l button.on { background: #ffc94a; color: #111; } .choix-l button.on b { color: #111; }
+.choix-r button, .choix-s button { padding: 7px 13px; border-radius: 999px; color: #ffffffa0; font-size: 12px; font-weight: 500; }
+.choix-r button b { color: #7fd6c0; margin-right: 5px; } .choix-r button.on { background: #7fd6c0; color: #111; } .choix-r button.on b { color: #111; }
+.choix-s button b { color: #ff8a8a; margin-right: 5px; } .choix-s button.on { background: #ff8a8a; color: #111; } .choix-s button.on b { color: #111; }
+@media (max-width: 860px) {
+    .choix-r, .choix-s { left: 10px; right: 10px; overflow-x: auto; scrollbar-width: none; } .choix-r button, .choix-s button { white-space: nowrap; flex: none; }
+    #A .rp1 .rp-num { display: none; }
+    #A .s2 .s-rayons { grid-template-columns: 1fr; } #A .s4 { gap: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { #A .a-vitrine .tv-in * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+
+/* ═══════════════════ 22 dec. 2026 — en-tete, filtres collants, achat ═══════════════════ */
+#A { overflow: clip; }
+#A .a-barre { align-items: flex-start; z-index: 45; }
+#A .a-marque { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+#A .a-retour { display: inline-flex; align-items: center; gap: 7px; height: 29px; padding: 0 12px 0 8px; font: 700 11.5px/1 'Rajdhani', sans-serif; letter-spacing: .16em;
+    text-transform: uppercase; color: #141210; background: #f2ece0; box-shadow: 4px 4px 0 var(--or); text-decoration: none; transition: translate .15s, box-shadow .15s, background .15s; }
+#A .a-retour svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; transition: translate .2s; }
+#A .a-retour:hover { background: var(--or); box-shadow: 6px 6px 0 #f2ece0; translate: -2px -2px; } #A .a-retour:hover svg { translate: -3px 0; }
+#A .a-retour:active { translate: 2px 2px; box-shadow: 1px 1px 0 #f2ece0; }
+/* Le solde du joueur, un cran plus grand */
+#A .a-barre .solde { font-size: 20px; padding: 8px 9px 8px 18px; gap: .7rem; }
+#A .a-barre .solde .rb img { width: 22px; height: 22px; }
+#A .a-barre .solde img.av { width: 34px; height: 34px; }
+/* Fixe en haut a droite : on voit son solde en parcourant le catalogue */
+#A .a-barre .solde { position: fixed; top: 18px; right: 28px; z-index: 40; background: #121110ee; border-color: #e8b54a33; box-shadow: 0 10px 30px -10px #000; }
+
+/* ── Le coin haut-gauche, cinq pistes ── */
+/* M2 Decale : « Shonen » plein et penche, « Master » en contour d or sur une barre, decale a droite (le titre « Trouver parties » de l accueil) */
+#A .mq2 { gap: 14px; }
+#A .mq-dec { display: grid; justify-items: start; font: 400 24px/.92 'Dela Gothic One', sans-serif; }
+#A .mq-dec span { display: block; transition: transform .28s cubic-bezier(.3,1.5,.5,1); }
+#A .mq-dec span:first-child { color: #fff4dc; transform: skewX(-8deg); text-shadow: 3px 3px 0 #000; }
+#A .mq-dec span:last-child { position: relative; margin: 2px 0 0 1.1em; color: transparent; -webkit-text-stroke: 1.3px var(--or); transform: skewX(-8deg); }
+#A .mq-dec span:last-child::before { content: ''; position: absolute; z-index: -1; left: -1.1em; right: -.25em; bottom: .14em; height: .32em; background: #e8b54a2e; transform: skewX(-20deg); transition: transform .28s; }
+#A .mq2:hover .mq-dec span:first-child { transform: skewX(-8deg) translateX(-4px); }
+#A .mq2:hover .mq-dec span:last-child { transform: skewX(-8deg) rotate(-2deg) translateX(8px); color: var(--or); }
+/* M3 Pave : un seul pave de papier a tranche, le nom en echo, et le retour en bande d encre accrochee dessous */
+/* ── L invite : on lui dit, sans le bloquer, qu il faut un compte pour acheter ── */
+#A .solde.invite { padding: 6px; text-decoration: none; color: #fff; border-color: #e8b54a55; background: #121110ee;
+    transition: border-color .2s, background .2s, translate .2s; }
+#A .solde.invite svg, .am-invite svg, #A .s-invite svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--or2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#A .solde.invite span { display: flex; flex-direction: column; gap: 3px; line-height: 1; }
+#A .solde.invite b { font: 700 15px/1 'Rajdhani', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--or2); }
+#A .solde.invite small { font-size: 11px; color: #ffffff80; font-weight: 500; }
+#A .solde.invite:hover { border-color: var(--or); background: #1c1810ee; translate: 0 -1px; }
+#A .solde.invite:hover svg { animation: cadenas .5s ease; }
+@keyframes cadenas { 30% { rotate: -12deg; } 60% { rotate: 8deg; } }
+#A .s-invite { display: flex; align-items: flex-start; gap: 14px; max-width: 30rem; padding: 16px 18px; border: 1px solid #e8b54a2e; background: #e8b54a0a; }
+#A .s-invite svg { margin-top: 2px; }
+#A .s-invite p { font-size: 14px; line-height: 1.5; color: #ffffffa8; } #A .s-invite b { color: #fff; }
+.am .am-invite { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 14px auto 0; text-align: center; font-size: 13px; line-height: 1.45; color: #ffffffa0; }
+.am a.am-oui { display: grid; place-items: center; text-decoration: none; }
+/* ── La barre du haut, cinq pistes ── */
+#A .a-nav { position: absolute; left: 50%; top: 24px; translate: -50% 0; margin: 0; }
+#A .a-nav[class*="nv"] { background: none; border: 0; border-radius: 0; padding: 0; gap: 0; margin-top: 6px; }
+#A .a-nav[class*="nv"] button { position: relative; border-radius: 0; background: none; }
+#A .a-nav .nk, #A .a-nav .nc, #A .a-nav .ng { display: none; }
+/* N3 Encre : les mots en gras d affiche, separes par des losanges d or */
+#A .nv3 button { padding: 8px 18px; font: 400 15px/1 'Dela Gothic One', sans-serif; letter-spacing: .03em; color: #ffffffb8; transition: color .2s, translate .2s; }
+#A .nv3 button + button::before { content: ''; position: absolute; left: -3px; top: 50%; width: 6px; height: 6px; margin-top: -3px; rotate: 45deg; background: var(--or); opacity: .55; }
+#A .nv3 button:hover { color: var(--or2); translate: 0 -2px; }
+/* Les filtres restent en haut quand on descend */
+#A .a-cat-tete { margin-bottom: 14px; }
+#A .a-filtres { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 22px; padding: 14px 0;
+    background: #09090bf4; border-bottom: 1px solid #e8b54a1f; box-shadow: 0 0 0 100vmax #09090bf4; clip-path: inset(0 -100vmax); }
+#A .a-filtres .puces button { font-weight: 600; }
+#A .a-filtres .sep { width: 1px; height: 22px; background: #ffffff1c; margin: 0 4px; }
+#A .a-filtres .opt { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; border: 1px solid #ffffff14; color: #ffffffb0; transition: all .2s; }
+#A .a-filtres .opt:hover { border-color: #ffffff35; color: #fff; }
+#A .a-filtres .opt.on { border-color: var(--or); color: var(--or2); background: #e8b54a14; }
+#A .a-filtres .opt .cc { width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid currentColor; display: grid; place-items: center; font-size: 10px; line-height: 1; }
+#A .a-filtres .opt.on .cc::before { content: '✓'; }
+#A .a-filtres .raz { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: #ffffff90; border: 1px solid #ffffff1c; transition: color .2s, border-color .2s, rotate .35s; }
+#A .a-filtres .raz svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#A .a-filtres .raz:hover { color: var(--or2); border-color: var(--or); rotate: -180deg; }
+#A .a-filtres .opt .fl { font-size: 15px; line-height: 1; }
+#A .a-filtres .raz[hidden] { display: none; }
+/* La recherche : une loupe, un champ qui s allonge au focus, un trait d or qui se remplit */
+#A .a-cherche { position: relative; display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 12px 0 14px; width: 250px; cursor: text;
+    border: 1px solid #ffffff1c; border-radius: 999px; background: #ffffff06; transition: width .35s cubic-bezier(.2,.9,.3,1), border-color .2s, background .2s; }
+#A .a-cherche::after { content: ''; position: absolute; left: 18px; right: 18px; bottom: -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--or), transparent);
+    transform: scaleX(0); transition: transform .35s cubic-bezier(.2,.9,.3,1); }
+#A .a-cherche:focus-within { width: 250px; border-color: #e8b54a66; background: #e8b54a0a; }
+#A .a-cherche:focus-within::after { transform: scaleX(1); }
+#A .a-cherche svg { flex: none; width: 17px; height: 17px; fill: none; stroke: #ffffff80; stroke-width: 2.2; stroke-linecap: round; transition: stroke .2s, rotate .3s; }
+#A .a-cherche:focus-within svg { stroke: var(--or2); rotate: -12deg; }
+#A .a-cherche input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: #fff; font: 600 14px/1 'Rajdhani', sans-serif; letter-spacing: .04em; }
+#A .a-cherche input::placeholder { color: #ffffff55; }
+#A .a-cherche input::-webkit-search-cancel-button { display: none; }
+#A .a-cherche kbd { flex: none; min-width: 20px; height: 20px; display: grid; place-items: center; border-radius: 5px; border: 1px solid #ffffff26; color: #ffffff70; font: 600 11px/1 'Rajdhani', sans-serif; }
+#A .a-cherche .q-x { display: none; flex: none; width: 22px; height: 22px; border-radius: 50%; background: #ffffff14; color: #fff; font-size: 15px; line-height: 1; }
+#A .a-cherche .q-x:hover { background: var(--or); color: #141210; }
+#A .a-cherche.plein kbd { display: none; } #A .a-cherche.plein .q-x { display: grid; place-items: center; }
+#A .a-cherche.plein { border-color: #e8b54a55; }
+/* Les cartes un peu plus grandes, le prix aussi ; les titres sans trait, le prix en bas a droite */
+#A .g3 { grid-auto-rows: 168px; background: transparent; border: 0; }
+#A .g3 .carte { outline: 1px solid #e8b54a2e; }
+#A .g3 .carte .pied .rb { font-size: 17px; font-weight: 700; } #A .g3 .carte .pied .rb img { width: 17px; height: 17px; }
+#A .g3 .carte .pied b { font-size: 15px; }
+#A .g3 .carte[data-r="fonds"] .pied b, #A .g3 .carte[data-r="decors"] .pied b { font-size: 22px; }
+#A .g3 .carte .poss-b { font-size: 13px; }
+#A .g3 .carte.ct { padding: 10px 14px 46px; }
+#A .g3 .carte.ct .ti { font-size: min(24px, 13cqi) !important; }
+#A .g3 .carte.ct .ct-trait { margin: 20px 0 0; width: 58%; }
+/* 立 LE RELIEF (22 dec. 2026) — les cartes deviennent des paves, comme ceux de l accueil, en plus discret :
+   une tranche doree de six pixels, et la meme inclinaison que .pv-plan (rotateY -10, rotateX 3) divisee par trois.
+   ⚠️ Inclinees UNE PAR UNE et non la grille entiere : sur un catalogue de plusieurs ecrans de haut, la
+   perspective d un seul bloc ecraserait le bas. Il faut donc des gouttieres, sinon les tranches se recouvrent. */
+#A .g3 { gap: 16px; }
+#A .g3 .carte { outline: 0; border: 1px solid #e8b54a30; background: #0e0d0a;
+    --tr: #4a3a14;
+    box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr), 5px 5px 0 var(--tr), 6px 6px 0 #2a2008, 10px 14px 22px -6px #000c;
+    transform: perspective(1100px) rotateY(-3deg) rotateX(1.2deg); transform-origin: 70% 50%;
+    transition: transform .12s cubic-bezier(.2,.8,.3,1), box-shadow .12s cubic-bezier(.2,.8,.3,1), background .15s; }
+#A .g3 .carte:hover { --tr: #8a6a1c; background: #13110c;
+    transform: perspective(1100px) rotateY(-3deg) rotateX(1.2deg) translate(-3px, -3px);
+    box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr), 5px 5px 0 var(--tr), 6px 6px 0 var(--tr), 7px 7px 0 var(--tr), 8px 8px 0 var(--tr), 9px 9px 0 #2a2008, 14px 18px 26px -6px #000d; }
+#A .g3 .carte:active { transform: perspective(1100px) rotateY(-3deg) rotateX(1.2deg) translate(4px, 4px); box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 #2a2008, 4px 6px 10px -4px #000c; transition-duration: .05s; }
+#A .g3 .carte.poss { --tr: #2c2a24; border-color: #ffffff14; }
+#A .g3 .carte.poss:hover { transform: perspective(1100px) rotateY(-3deg) rotateX(1.2deg); --tr: #2c2a24; }
+@media (prefers-reduced-motion: reduce) { #A .g3 .carte, #A .g3 .carte:hover { transform: none; } }
+#A .a-vide { padding: 80px 0; text-align: center; color: #ffffff70; font-size: 15px; }
+
+/* Ce qu on possede deja */
+#A .carte.poss { cursor: default; }
+#A .carte.poss .scene, #A .carte.poss .ct-nom { opacity: .45; }
+#A .poss-b { font: 700 12px/1 'Rajdhani', sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #8fe3a8; }
+#A .a-vitrine .tv-ligne .poss-b { font-size: 15px; }
+
+/* Les images pleines (fonds, decors) laissent la place au type au-dessus */
+#A .g3 .carte .scene.plein { inset: 36px 14px 52px; }
+#A .g3 .carte .genre { z-index: 5; }
+
+/* L oeil des fonds : toujours la */
+.oeil { position: absolute; top: 10px; right: 10px; z-index: 6; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
+    background: #141210d0; color: #f2ece0; box-shadow: 0 0 0 1.5px #f2ece040, 0 4px 12px #0007; transition: background .15s, color .15s, transform .2s; }
+.oeil svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.oeil:hover { background: var(--or); color: #141210; transform: scale(1.1); }
+#A .sc-cadre .fc { position: relative; }
+.fond-zoom { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: #000; cursor: pointer; opacity: 0; transition: opacity .3s ease; }
+.fond-zoom img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.06); transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.fond-zoom.ouvert { opacity: 1; } .fond-zoom.ouvert img { transform: none; }
+.fond-zoom.part { opacity: 0; }
+.fond-zoom .fz-aide { position: relative; padding: 12px 26px 10px; font: 700 18px/1 'Rajdhani', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #fbf4e6;
+    background: #0009; border: 1px solid #ffffff30; border-radius: 40px; opacity: 0; pointer-events: none; }
+.fond-zoom.ouvert .fz-aide { animation: fzAide 2.2s ease-in-out infinite; }
+@keyframes fzAide { 0%, 100% { opacity: .95; } 50% { opacity: .35; } }
+
+/* Les decors de Dive : le vrai monde, dessine a la taille de la case, et qui plonge au survol */
+#A .carte .scene.plein canvas.dv-c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* ── Le modal d achat : petit, centre, sans image ni description ── */
+.am-voile { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; background: #000c; opacity: 0; pointer-events: none; transition: opacity .22s; }
+.am-voile.on { opacity: 1; pointer-events: auto; }
+.am { position: relative; width: min(360px, 90vw); padding: 30px 28px 24px; text-align: center; overflow: hidden; isolation: isolate;
+    background: linear-gradient(180deg, #16140f, #0e0d0b); border: 1px solid #e8b54a40; box-shadow: 0 30px 80px -20px #000, inset 0 1px 0 #e8b54a30;
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+    transform: translateY(12px) scale(.96); transition: transform .3s cubic-bezier(.2,1.3,.4,1); }
+.am-voile.on .am { transform: none; }
+.am::before { content: ''; position: absolute; left: 50%; top: 0; width: 60px; height: 3px; margin-left: -30px; background: var(--or); }
+.am .am-kj { position: absolute; inset: 0; z-index: -1; display: grid; place-items: center; font: 800 190px/1 var(--mincho); color: transparent; -webkit-text-stroke: 1px #e8b54a14; pointer-events: none; }
+.am .am-type { font: 700 12px/1 'Rajdhani', sans-serif; letter-spacing: .26em; text-transform: uppercase; color: #ffffff70; }
+.am h3 { margin: 14px 0 0; font: 400 24px/1.15 'Dela Gothic One', sans-serif; color: #fff; }
+.am h3 small { display: block; margin-bottom: 8px; font: 700 12px/1 'Rajdhani', sans-serif; letter-spacing: .26em; text-transform: uppercase; color: var(--or2); }
+.am .am-prix { display: flex; justify-content: center; margin-top: 14px; }
+.am .am-prix .rb { font-size: 26px; font-weight: 700; color: var(--or2); } .am .am-prix .rb img { width: 24px; height: 24px; }
+.am .am-manque { margin-top: 8px; font-size: 13px; color: #ff8f8f; }
+.am .am-bts { display: flex; gap: 10px; justify-content: center; margin-top: 24px; }
+.am .am-bts > * { flex: 1; padding: 12px 0; font: 700 14px/1 'Rajdhani', sans-serif; letter-spacing: .16em; text-transform: uppercase; transition: background .15s, color .15s, translate .15s, box-shadow .15s; }
+.am .am-non { color: #ffffffb0; border: 1px solid #ffffff22; } .am .am-non:hover { color: #fff; border-color: #ffffff50; }
+.am .am-oui { color: #141210; background: var(--or); box-shadow: 4px 4px 0 #f2ece0; } .am .am-oui:hover { background: var(--or2); translate: -2px -2px; box-shadow: 6px 6px 0 #f2ece0; }
+.am .am-oui:disabled { background: #3a352a; color: #ffffff60; box-shadow: none; translate: none; cursor: default; }
+
+/* ── L achat : le tampon (retenu le 22 dec. 2026, parmi quatre) ── */
+.choix-c { bottom: 248px !important; } .choix-o { bottom: 202px !important; }
+.choix-a { position: fixed; left: 18px; bottom: 156px; z-index: 60; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: #1a1a1ee8; border: 1px solid #ffffff1a; }
+.choix-a button { padding: 7px 13px; border-radius: 999px; color: #ffffffa0; font-size: 12px; font-weight: 500; }
+.choix-a button b { color: #ffc94a; margin-right: 5px; } .choix-a button.on { background: #ffc94a; color: #111; } .choix-a button.on b { color: #111; }
+.achat-fx { z-index: 5; animation: fxPop .6s cubic-bezier(.3,1.5,.5,1); }
+@keyframes fxPop { 0% { transform: scale(1); } 14% { transform: scale(.93); } 40% { transform: scale(1.06); } 100% { transform: none; } }
+.fx-flash { position: absolute; inset: 0; z-index: 6; pointer-events: none; mix-blend-mode: screen;
+    background: linear-gradient(105deg, transparent 32%, #fff6 44%, #ffd76ad0 50%, #fff6 56%, transparent 68%) no-repeat; background-size: 260% 100%; animation: fxFlash .75s ease-out .14s both; }
+@keyframes fxFlash { from { background-position: 130% 0; } to { background-position: -40% 0; } }
+.fx-sceau { position: absolute; left: 50%; top: 44%; z-index: 7; width: 112px; height: 112px; margin: -56px 0 0 -56px; pointer-events: none;
+    display: grid; place-items: center; border-radius: 50%; border: 5px solid #c8102e; box-shadow: inset 0 0 0 3px #fbf4e6, inset 0 0 0 6px #c8102e, 0 6px 18px #0006;
+    background: #fbf4e6e6; opacity: 0; animation: fxSceau 1.7s cubic-bezier(.3,1.4,.5,1) forwards; }
+.fx-sceau b { font: 900 60px/1 var(--mincho); color: #c8102e; }
+@keyframes fxSceau { 0% { opacity: 0; transform: rotate(-16deg) scale(2.8); } 9% { opacity: 1; transform: rotate(-12deg) scale(.9); }
+    16% { transform: rotate(-12deg) scale(1.04); } 22%, 72% { opacity: 1; transform: rotate(-12deg) scale(1); } 100% { opacity: 0; transform: rotate(-12deg) scale(.6) translateY(30px); } }
+.fx-pieces { position: fixed; z-index: 950; width: 0; height: 0; pointer-events: none; }
+.fx-pieces i { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; background: #f0c75e; box-shadow: 0 0 8px #ffd76acc;
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); animation: fxPiece 1s cubic-bezier(.12,.75,.3,1) var(--dl, .13s) both; }
+.fx-pieces i.r { background: #e0314b; } .fx-pieces i.b { background: #fbf4e6; }
+@keyframes fxPiece { 0% { transform: translate(0, 0) scale(.3); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s)); opacity: 0; } }
+.fx-pieces .onde { position: absolute; left: -45px; top: -45px; width: 90px; height: 90px; border-radius: 50%; border: 3px solid #f0c75e; animation: fxOnde .38s cubic-bezier(.2,.7,.3,1) var(--dl, .12s) both; }
+.fx-pieces .onde.o2 { border-color: #c8102e; border-width: 2px; --dl: .17s; }
+@keyframes fxOnde { from { transform: scale(.3); opacity: 1; } 60% { opacity: .35; } to { transform: scale(3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fx-pieces { display: none; } }
+@media (max-width: 860px) {
+    #A .a-filtres { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #A .a-filtres > * { flex: none; }
+    .choix-a { left: 10px; right: 10px; overflow-x: auto; }
+}
+
+
+/* ═══════════════════ LE TELEPHONE (22 dec. 2026) ═══════════════════
+   Une seule colonne, les quatre pieces en bandes, la barre des filtres en deux etages (la recherche,
+   puis les puces qui defilent). Le solde n est plus fixe : la barre collante passerait dessus. */
+#A .f-defile { display: contents; }
+.banc-bt { display: none; }
+@media (max-width: 860px) {
+    #A .a-barre { padding: 14px 16px 0; }
+    #A .a-marque { gap: 9px; }
+    #A .mq-dec { font-size: 19px; }
+    #A .a-retour { height: 26px; padding: 0 10px 0 7px; font-size: 10.5px; box-shadow: 3px 3px 0 var(--or); }
+    #A .a-nav { display: none; }
+    #A .a-barre .solde { position: absolute; top: 14px; right: 14px; font-size: 15px; padding: 5px 6px 5px 12px; gap: .5rem; }
+    #A .a-barre .solde img.av { width: 28px; height: 28px; } #A .a-barre .solde .rb img { width: 17px; height: 17px; }
+    #A .a-hero { grid-template-columns: 1fr !important; gap: 30px; padding: 30px 16px 34px; min-height: 0; }
+    #A .a-txt { translate: 0 !important; }
+    #A .a-txt .sur { font-size: 11.5px; max-width: 100%; }
+    #A .t3 h1, #A .a-txt h1 { font-size: clamp(38px, 12.4vw, 58px); }
+    #A .a-bts { gap: 10px; } #A .a-bts > * { padding-left: 10px; padding-right: 10px; font-size: 14px; white-space: nowrap; }
+    #A .a-chiffres { max-width: none; }
+    #A .a-vitrine { translate: 0 !important; height: auto; grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; grid-auto-rows: 150px; gap: 16px; padding-right: 8px; }
+    #A .a-vitrine .tv-pied b { font-size: 22px; }
+    #A .a-vitrine .tv-ligne .rb { font-size: 15px; padding: 4px 10px; } #A .tv-lien { font-size: 11px; }
+    #A .a-vitrine .tv .sc-b .bb { --t: 74px !important; } #A .a-vitrine .jp { --av: 60px; } #A .a-vitrine .sc-bat { width: 86%; }
+    #A .sc-titre .ti { font-size: 20px !important; }
+    #A .a-cat { padding: 10px 14px 110px; }
+    #A .a-cat-tete h2 { font-size: 28px; }
+    #A .a-filtres { flex-wrap: wrap; overflow: visible; gap: 10px; padding: 10px 0; background: #09090b; box-shadow: 0 0 0 100vmax #09090b; }
+    #A .a-filtres > .a-cherche { flex: 1 1 100%; width: auto; }
+    #A .f-defile { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 2px 14px; }
+    #A .f-defile::-webkit-scrollbar { display: none; }
+    #A .f-defile > *, #A .f-defile .puces > * { flex: none; }
+    #A .f-defile .puces { display: flex; gap: 6px; flex-wrap: nowrap; }
+    #A .f-defile > .sep:first-child { display: none; }
+    #A .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 118px; gap: 14px 12px; }
+    #A .g3 .carte[data-r="fonds"] { grid-column: 1 / -1; grid-row: span 2; }
+    #A .g3 .carte[data-r="decors"] { grid-column: span 1; grid-row: span 3; }
+    #A .g3 .carte[data-r="bateaux"] { grid-column: 1 / -1; grid-row: span 2; }
+    #A .g3 .carte[data-r="bombes"], #A .g3 .carte[data-r="bulles"] { grid-column: span 1; grid-row: span 2; }
+    #A .g3 .carte, #A .g3 .carte.poss:hover { transform: perspective(800px) rotateY(-2deg) rotateX(1deg); }
+    #A .g3 .carte .pied b { font-size: 13px; } #A .g3 .carte .pied .rb { font-size: 14px; } #A .g3 .carte .pied .rb img { width: 14px; height: 14px; }
+    #A .g3 .carte[data-r="fonds"] .pied b, #A .g3 .carte[data-r="decors"] .pied b { font-size: 17px; }
+    #A .g3 .carte.ct { padding: 8px 10px 38px; } #A .g3 .carte.ct .ti { font-size: min(18px, 12cqi) !important; } #A .g3 .carte.ct .ct-trait { margin-top: 12px; }
+    #A .g3 .carte .scene.plein { inset: 30px 10px 42px; }
+    #A .g3 .carte .poss-b { font-size: 11px; }
+    .am { width: min(360px, calc(100vw - 32px)); }
+    /* Le banc : replie derriere un bouton, sinon les selecteurs couvrent la moitie de l ecran */
+    .banc-bt { display: block; position: fixed; left: 12px; bottom: 12px; z-index: 9001; padding: 8px 12px; border-radius: 999px; background: #1a1712; color: #ffc94a; border: 1px solid #e8b54a55; font: 700 12px/1 system-ui; }
+    body:not(.banc) .choix-a, body:not(.banc) .choix-o, body:not(.banc) .choix-r, body:not(.banc) .choix-l, body:not(.banc) .choix-s { display: none !important; }
+    body.banc .choix-a, body.banc .choix-r, body.banc .choix-l, body.banc .choix-s { left: 12px !important; right: 12px; overflow-x: auto; }
+    .choix-c { bottom: 294px !important; } .choix-o { bottom: 248px !important; } .choix-r { bottom: 156px !important; } .choix-l { bottom: 110px !important; } .choix-s { bottom: 64px !important; }
+}
+
+/* ═══════════════════ LE 2K (22 dec. 2026) ═══════════════════
+   Le seuil du site (2000 px, celui de home.css). Tout est en px ici : un zoom d un bloc grandit la page,
+   la modale et l animation d achat ensemble, sans reecrire chaque mesure. */
+/* ⚠️ Le zoom multiplie AUSSI les vh : 100vh sous zoom 1,3 font 130 % de l ecran, le haut de page debordait et son
+   contenu, centre dedans, tombait trop bas. Chaque hauteur en vh de la scene du haut est donc divisee par le zoom. */
+@media (min-width: 2000px) { #A, .am, .achat-fx, .fond-zoom .fz-aide { zoom: 1.5; }
+    #A { min-height: calc(100vh / 1.5); } #A > .u-scene { height: calc(100vh / 1.5); }
+    #A .a-hero { min-height: calc(100vh / 1.5 - 170px); padding-bottom: 16px; }
+    #A .a-vitrine { height: min(calc(72vh / 1.5), 660px); } }
+@media (min-width: 3000px) { #A, .am, .achat-fx, .fond-zoom .fz-aide { zoom: 1.75; }
+    #A { min-height: calc(100vh / 1.75); } #A > .u-scene { height: calc(100vh / 1.75); }
+    #A .a-hero { min-height: calc(100vh / 1.75 - 170px); padding-bottom: 16px; }
+    #A .a-vitrine { height: min(calc(72vh / 1.75), 660px); } }
+
+/* ═══════════════════ LE COIN HAUT-DROIT : LE SOLDE (22 dec. 2026) ═══════════════════ */
+#A .a-coin { position: fixed; top: 18px; right: 28px; z-index: 40; display: flex; align-items: center; gap: 10px; }
+#A .a-barre .a-coin .solde { position: static; }
+@media (max-width: 860px) { #A .a-coin { position: absolute; top: 14px; right: 14px; gap: 8px; } }
+
+
+/* La vitrine : plus d air autour des pieces. La piece se cale dans une zone retiree des bords (30 px a droite),
+   et la bulle du Master, qui deborde de son portrait, est reduite pour tenir dedans */
+#A .a-vitrine.w3 .tv .tv-scene { inset: 18px 22px 18px 57%; }
+#A .a-vitrine .tv-pied b { margin-bottom: 8px; }
+#A .a-vitrine.w3 .tv .tv-pied { padding-left: 28px; }
+#A .a-vitrine .sc-bulle .jp-slot { margin-top: 18px; }
+#A .a-vitrine .sc-bulle .bu-vitrine { scale: .78; transform-origin: 50% 0; max-width: 125%; }
+@media (max-width: 860px) { #A .a-vitrine.w3 .tv .tv-scene { inset: 10px 18px 10px 50%; } #A .a-vitrine.w3 .tv .tv-pied { padding-left: 16px; } #A .a-vitrine .sc-bulle .bu-vitrine { scale: .62; } }
+
+/* ═══════════════════ 装 EQUIPER (22 dec. 2026) ═══════════════════
+   Le cintre au coin haut droit d une carte possedee : le meme rond que l oeil, le meme survol (or, 1.1).
+   Il reste a pleine intensite sur une carte possedee, que le reste grise. */
+#A .equ-ic { position: absolute; top: 8px; right: 8px; z-index: 9; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
+    background: #141210d0; color: #f2ece0; box-shadow: 0 0 0 1.5px #f2ece040, 0 4px 12px #0007; transition: background .15s, color .15s, transform .2s; }
+#A .equ-ic svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#A .equ-ic:hover { background: var(--or); color: #141210; transform: scale(1.1); }
+#A .equ-ic:active { transform: scale(.94); }
+/* Sur un fond, l oeil descend sous le cintre */
+#A .g3 .carte[data-r="fonds"].poss:not(.equ) .scene .oeil { top: 40px; }
+/* Equipe : le badge dore, la carte reprend sa couleur, un filet d or */
+#A .equ-b { display: inline-flex; align-items: center; gap: 6px; color: var(--po); }
+#A .equ-b i { font: 800 14px/1 var(--mincho); font-style: normal; }
+#A .equ-b.pop { animation: equ-pop .38s cubic-bezier(.2,1.6,.4,1); }
+@keyframes equ-pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); } }
+#A .g3 .carte.poss.equ { --tr: #8a6a1c; border-color: #e8b54a80; box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 var(--tr), 5px 5px 0 var(--tr), 6px 6px 0 #2a2008, 0 0 0 1px #e8b54a40, 10px 14px 22px -6px #000c; }
+@media (max-width: 860px) { #A .equ-ic { width: 30px; height: 30px; top: 6px; right: 6px; } #A .equ-ic svg { width: 16px; height: 16px; } }
+
+/* Equipee, la carte reprend sa couleur : seul le « Possede » est grise */
+#A .carte.poss.equ .scene, #A .carte.poss.equ .ct-nom { opacity: 1; }
+
+/* Sur telephone, pas de vitrine (Adem, 22 dec. 2026) : on arrive sur le titre et la collection, puis le catalogue */
+@media (max-width: 860px) { #A .a-vitrine { display: none !important; } #A .a-hero { padding-bottom: 20px; } }
+
+/* ═══════════════════ LES FILTRES SUR TELEPHONE (22 dec. 2026) ═══════════════════
+   Ils defilaient de cote sans que rien ne le dise : Bateaux, Decors et le tri restaient caches.
+   Maintenant : la recherche et un bouton de reglages ; les sept rayons passent a la ligne ; le tri et les
+   cases s ouvrent sous le bouton. Au bureau, rien ne change (enveloppes en display: contents). */
+#A .f-opts { display: contents; }
+#A .f-plus { display: none; }
+@media (max-width: 860px) {
+    #A .a-filtres > .a-cherche { flex: 1 1 0; min-width: 0; }
+    #A .f-plus { display: grid; place-items: center; position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #ffffff1c; color: #ffffffb0; transition: background .15s, color .15s, border-color .15s; }
+    #A .f-plus svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+    #A .f-plus.on { background: #f3f1ec; color: #0b0b0d; border-color: #f3f1ec; }
+    #A .f-plus.actif::after { content: ''; position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--po); box-shadow: 0 0 0 2px #09090b; }
+    #A .f-defile { display: flex; flex-direction: column; align-items: stretch; gap: 10px; overflow: visible; margin: 0; padding: 0; }
+    #A .f-defile > .sep:first-child { display: none; }
+    #A .f-defile .puces { display: flex; flex-wrap: wrap; gap: 6px; }
+    #A .f-defile .puces button { padding: 7px 12px; font-size: 12.5px; }
+    #A .f-opts { display: none; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 10px; border-top: 1px solid #ffffff12; }
+    #A .f-opts.ouvert { display: flex; animation: f-ouvre .22s cubic-bezier(.2,.9,.3,1); }
+    #A .f-opts .sep { display: none; }
+    #A .f-opts { gap: 5px; } #A .f-opts .opt { padding: 7px 9px; font-size: 12px; gap: 5px; } #A .f-opts .opt .cc { width: 12px; height: 12px; }
+    #A .f-opts .raz { width: 32px; height: 32px; margin-left: auto; }
+}
+@keyframes f-ouvre { from { opacity: 0; transform: translateY(-6px); } }
+
+/* Le rayon Decors seul, sur telephone : un par ligne, en grand — a deux colonnes, la scene tenait dans 150 px
+   et son texte (« −300 m ORBITE ») debordait */
+@media (max-width: 860px) {
+    #A .g3.r-decors { grid-template-columns: 1fr; }
+    #A .g3.r-decors .carte[data-r="decors"] { grid-column: 1 / -1; grid-row: span 4; }
+}
+
+/* Sur telephone, le titre et son bandeau sont centres */
+@media (max-width: 860px) { #A .a-titre { text-align: center; } #A .a-titre .t-sous { margin-left: auto; margin-right: auto; } }
+</style>
+</head>
+<body>
+<section class="piste" id="A"></section>
+<div class="am-voile" id="am"><div class="am" role="dialog" aria-modal="true" id="am-in"></div></div>
+<div class="voile-f" id="voile"><div class="fiche" id="fiche"></div></div>
+<button class="banc-bt" onclick="document.body.classList.toggle('banc')">Banc</button>
+<nav class="choix-a choix-o" id="choix-o">
+    <button data-so="1"><b>1</b>Boutique</button><button data-so="2"><b>2</b>Note</button><button data-so="3"><b>3</b>Goutte</button><button data-so="4"><b>4</b>Clochette</button><button data-so="5"><b>5</b>Bois</button><button data-so="6"><b>6</b>Bulle</button><button data-so="7"><b>7</b>Papier</button><button data-so="8"><b>8</b>Kalimba</button><button data-so="9"><b>9</b>Tic</button><button data-so="10"><b>10</b>Cristal</button>
+</nav>
+<nav class="choix-a choix-c" id="choix-c">
+    <button data-cc="1"><b>C</b>Connecté</button><button data-cc="2"><b>C</b>Invité</button>
+</nav>
+<nav class="choix-r" id="choix-r">
+    <button data-rr="1"><b>F</b>Aucune</button><button data-rr="2"><b>F</b>Encre</button><button data-rr="3"><b>F</b>Papier</button><button data-rr="4"><b>F</b>Lueur</button><button data-rr="5"><b>F</b>Cadre</button>
+</nav>
+<nav class="choix-l" id="choix-l">
+    <button data-ll="1"><b>L</b>Aucune</button><button data-ll="2"><b>L</b>Losange</button><button data-ll="3"><b>L</b>Trame</button><button data-ll="4"><b>L</b>Pinceau</button>
+</nav>
+<nav class="choix-s" id="choix-s">
+    <button data-ss="1"><b>S</b>Jauge</button><button data-ss="2"><b>S</b>Rayons</button><button data-ss="3"><b>S</b>Anneau</button><button data-ss="4"><b>S</b>Chiffres</button>
+</nav>
+<script>
+// ════════════════════════════════════════════════════════════════
+// LES DONNEES — les vrais articles en vente (titres.js, cosmetiques.js)
+// ════════════════════════════════════════════════════════════════
+const C = window.Cosmetiques;
+const RAR = RARETES_PAR_ID;
+const ORDRE = ['mythique', 'legendaire', 'epique', 'rare', 'commun'];
+const GENRE = { titres: 'Titre', fonds: 'Fond d’accueil', bombes: 'Bombe · BombAnime', bulles: 'Bulle · BombAnime', bateaux: 'Bateau · Dive', decors: 'Décor · Dive' };
+const MODE_DE = { bombes: 'BombAnime', bulles: 'BombAnime', bateaux: 'Dive', decors: 'Dive' };
+const COURT = { titres: 'Titre', fonds: 'Fond', bombes: 'Bombe', bulles: 'Bulle', bateaux: 'Bateau', decors: 'Décor' };
+const RAYONS = [
+    { id: 'tout', nom: 'Tout' }, { id: 'titres', nom: 'Titres' }, { id: 'fonds', nom: 'Fonds' },
+    { id: 'bombes', nom: 'Bombes' }, { id: 'bulles', nom: 'Bulles' }, { id: 'bateaux', nom: 'Bateaux' }, { id: 'decors', nom: 'Décors' },
+];
+const vend = (r, l) => l.filter((o) => !o.gratuit && o.prix && !o.mobile).map((o) => ({ ...o, r }));
+const TOUT = [
+    ...TITRES_CATALOGUE.filter((t) => t.source === 'boutique' && t.prix && t.rarete).map((t) => ({ id: t.id, nom: t.nom, rarete: t.rarete, prix: t.prix, r: 'titres', slot: t.type,
+        desc: t.type === 'prefixe' ? 'Se place avant ton pseudo, sous ton nom, partout où tu joues.' : 'Se place après ton pseudo, sous ton nom, partout où tu joues.' })),
+    ...vend('fonds', C.FONDS), ...vend('bombes', C.BOMBES), ...vend('bulles', C.BULLES), ...vend('bateaux', C.BATEAUX), ...vend('decors', C.DECORS_DIVE),
+].sort((a, b) => ORDRE.indexOf(a.rarete) - ORDRE.indexOf(b.rarete) || b.prix - a.prix);
+const trouve = (r, id) => TOUT.find((o) => o.r === r && o.id === id);
+const VEDETTES = [['bombes', 'obsidienne'], ['bateaux', 'maxim'], ['fonds', 'a-lavis'], ['bulles', 'vortex'], ['titres', 'empereur'],
+    ['decors', 'cosmos'], ['bombes', 'rubis'], ['bateaux', 'dutchman'], ['fonds', 'a-sinbad']].map(([r, id]) => trouve(r, id)).filter(Boolean);
+// Un joueur fictif, pour voir le solde et la collection
+const MOI = { rubis: 42600, avatar: '/avatarpic/aizen.webp', pc: 34 };
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('fr-FR').replace(/\s/g, '\u2009');
+const rb = (n) => `<span class="rb"><img src="/smoney.webp" alt="">${fmt(n)}</span>`;
+const rc = (o) => `--rc:var(--r-${o.rarete})`;
+const rar = (o) => `<span class="rar" style="${rc(o)}">${RAR[o.rarete] ? RAR[o.rarete].nom : o.rarete}</span>`;
+
+// ── Le dessin (recopie de boutique.html : la bombe est celle du jeu) ──
+const MECHE = 'M0 0 C 4.5 -12, -4.5 -25, 0 -33 S 3 -44, 0 -46';
+const ETOILE1 = '0,-13 2.3,-5.5 9.2,-9.2 5.5,-2.3 13,0 5.5,2.3 9.2,9.2 2.3,5.5 0,13 -2.3,5.5 -9.2,9.2 -5.5,2.3 -13,0 -5.5,-2.3 -9.2,-9.2 -2.3,-5.5';
+const ETOILE2 = '0,-6 1.1,-2.6 4.2,-4.2 2.6,-1.1 6,0 2.6,1.1 4.2,4.2 1.1,2.6 0,6 -1.1,2.6 -4.2,4.2 -2.6,1.1 -6,0 -2.6,-1.1 -4.2,-4.2 -1.1,-2.6';
+function bombe(id, t) {
+    const fils = '<path class="m1" d="' + MECHE + '"/><path class="m2" d="' + MECHE + '"/><path class="m3" d="' + MECHE + '"/>';
+    return '<div class="bb b-' + id + '" style="--t:' + t + 'px;' + C.styleBombe(id) + '"><svg viewBox="-55 -108 110 156">'
+        + '<rect class="b-col" x="-10" y="-48" width="20" height="13" rx="2"/><g transform="translate(0 -46)">' + fils
+        + '<g class="flamme" transform="translate(0 -46)"><g class="fl-in"><polygon class="fl1" points="' + ETOILE1 + '"/><polygon class="fl2" points="' + ETOILE2 + '"/></g></g></g>'
+        + '<circle class="b-ombre" cx="5" cy="6" r="38"/></svg>'
+        + '<div class="coeur"><div class="halo"></div><div class="corps cz-peau peau-' + id + '"><div class="deco"></div></div></div>'
+        + '<svg viewBox="-55 -108 110 156"><circle class="b-cercle" r="38"/><path class="b-reflet" d="M-26 -9 A 27 27 0 0 1 -9 -26"/><circle class="b-point" cx="-27.5" cy="1" r="2.6"/></svg></div>';
+}
+const lettres = (t) => t.split(' ').map((m, mi) => (mi ? ' ' : '') + '<span class="bw">' + [...m].map((c) => '<span class="bl">' + c + '</span>').join('') + '</span>').join('');
+const bulle = (o, k) => `<div class="bvit" style="transform:scale(${k})"><div class="bu-vitrine bu bu-${o.id}"><span class="bu-t">${lettres('ROCK LEE')}</span></div></div>`;
+const titre = (o, px) => `<div class="ti ${o.rarete}" data-t="${esc(o.nom)}" style="${rc(o)};font-size:min(${px}px, 15cqi)">${esc(o.nom)}</div>`;
+// Un objet a taille donnee (t = l echelle de base, en px). Les fonds et decors sont des IMAGES pleines.
+const nomPied = (o) => o.r === 'titres' ? (o.slot === 'prefixe' ? 'Préfixe' : 'Suffixe') : esc(o.nom);
+const plein = (o) => o.r === 'fonds' || o.r === 'decors';
+function objet(o, t, dl = 0) {
+    // Les fonds en 960 px (midfondN) : la vignette de 400 px etait floue sur une case de 670 px
+    if (o.r === 'fonds') return `<img class="im" src="/${o.mini.replace('minifond', 'midfond')}" alt="" loading="lazy">`;
+    if (o.r === 'decors') return `<img class="im" src="${o.img}" alt="" loading="lazy">`;
+    let h;
+    if (o.r === 'bombes') h = bombe(o.id, t * .8);
+    else if (o.r === 'bateaux') h = `<div class="bt" style="--t:${t * 1.05}px"><img src="${o.img}" alt=""></div>`;
+    else if (o.r === 'bulles') h = bulle(o, t / (t < 80 ? 150 : 120));
+    else h = titre(o, Math.max(16, t * .3 * Math.min(1, 8 / Math.max(6, o.nom.length))));
+    return `<div class="flotte" style="--dl:-${dl}s">${h}${o.r === 'titres' ? '' : '<span class="ombre-sol"></span>'}</div>`;
+}
+const nb = (r) => r === 'tout' ? TOUT.length : TOUT.filter((o) => o.r === r).length;
+const filtre = (r) => r === 'tout' ? TOUT : TOUT.filter((o) => o.r === r);
+const cle = (o) => o.r + ':' + o.id;
+const parCle = (k) => { const [r, id] = k.split(':'); return trouve(r, id); };
+
+// ════════════════════════════════════════════════════════════════
+// A · GALERIE
+// ════════════════════════════════════════════════════════════════
+// 22 dec. 2026 (Adem) : sombre, sans rarete, pas de titre en vitrine, et la vitrine JOUE :
+// deux ou trois pieces vivantes a la fois, montrees comme en partie, sans jauge ni compteur.
+// Retenus le 22 dec. 2026 : titre Echo, vitrine Brume, fond Ambiance. Restent a choisir :
+// Le rail d or est retenu ; etA.fd = le fond derriere chaque piece (1 a 5), etA.sp = la separation entre les bandes (1 a 4), etA.st = les chiffres de gauche (1 a 4).
+const etA = { r: 'tout', fd: 1, sp: 1, st: 1, an: 1, cx: 1, nm: false, ab: false, tri: '' };
+const hashA = (o = {}) => { const e = { ...etA, ...o }; return 'A-f' + e.fd + '-l' + e.sp + '-s' + e.st + '-a' + e.an  + '-c' + e.cx ; };
+function titreA() {
+    return `<div class="a-titre t3"><h1 data-t="BOUTIQUE">BOUTIQUE</h1><br><p class="t-sous">Personnalise ton style en partie</p></div>`;
+}
+// Une collection fictive pour le banc : un article sur trois environ, toujours les memes
+const hache = (t) => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const POSSEDE = new Set(TOUT.filter((o) => hache(o.r + o.id) % 100 < 34).map(cle));
+const aMoi = (o) => !INVITE() && POSSEDE.has(cle(o));
+// Le banc joue un invite avec le selecteur C (C1 connecte, C2 invite)
+const INVITE = () => etA.cx === 2;
+const CADENAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const PORTEE = TOUT.filter((o) => !aMoi(o) && o.prix <= MOI.rubis).length;
+const NOUVEAUX = TOUT.filter((o) => o.r === 'bulles').length;
+const KJ_RAYON = { titres: '称', fonds: '景', bombes: '爆', bulles: '吹', bateaux: '船', decors: '淵' };
+function chiffresA() {
+    const n = INVITE() ? 0 : POSSEDE.size, tot = TOUT.length, pc = Math.round(n / tot * 100);
+    const jauge = (k) => `<div class="cj"><i style="--k:${k}%"></i></div>`;
+    if (etA.st === 2) return `<div class="a-stats s2"><div class="s-tete"><b>${n}<small> / ${tot}</small></b><span>objets débloqués</span></div>
+        <div class="s-rayons">${RAYONS.slice(1).map((r) => { const l = filtre(r.id), m = l.filter(aMoi).length;
+            return `<div class="s-ray"><i>${KJ_RAYON[r.id]}</i><span>${r.nom}</span>${jauge(Math.round(m / l.length * 100))}<em>${m}/${l.length}</em></div>`; }).join('')}</div></div>`;
+    if (etA.st === 3) return `<div class="a-stats s3"><div class="s-anneau" style="--k:${pc}"><svg viewBox="0 0 120 120"><circle r="52" cx="60" cy="60"/><circle class="v" r="52" cx="60" cy="60" pathLength="100"/></svg>
+            <div><b>${pc}%</b><span>complété</span></div></div>
+        <div class="s-cotes"><div><b>${n}</b><span>objets débloqués sur ${tot}</span></div><div><b>${PORTEE}</b><span>à ta portée avec tes rubis</span></div><div><b>${NOUVEAUX}</b><span>nouveautés cette semaine</span></div></div></div>`;
+    if (etA.st === 4) return `<div class="a-stats s4"><div class="s-col"><b>${n}</b><span>débloqués</span>${jauge(pc)}</div><div class="s-col"><b>${PORTEE}</b><span>à ta portée</span></div><div class="s-col"><b>${NOUVEAUX}</b><span>nouveautés</span></div></div>`;
+    return `<div class="a-stats s1"><div class="s-ligne"><span>Ta collection</span><b>${pc}<small>%</small></b></div>
+        <div class="s-seg">${Array.from({ length: 20 }, (_, i) => `<i class="${i < Math.round(pc / 5) ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</div>
+    </div>`;
+}
+// Le fond d Urahara : etA.f = 1 (Scene) ou 4 (Ambiance). L adresse : #A2-f4-t3…
+const SCENE_U = `<div class="u-scene" aria-hidden="true"><div class="u-cadre u-img"></div><div class="u-flou"></div><div class="u-voile"></div><div class="u-cadre"><i class="u-l l1"></i><i class="u-l l2"></i><i class="u-l l3"></i><i class="u-l fl"></i></div></div>`;
+const OEIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3.2"/></svg>';
+const oeil = (o) => `<span class="oeil" role="button" tabindex="0" data-oeil="${cle(o)}" aria-label="Voir en fond d’écran">${OEIL}</span>`;
+const POSS_B = '<span class="poss-b">✓ Possédé</span>';
+// 装 EQUIPER (22 dec. 2026) — une piece equipee par emplacement (les titres en ont deux : prefixe et suffixe).
+// Au banc : la premiere piece possedee de chaque emplacement part equipee.
+const place = (o) => o.r === 'titres' ? 'titre-' + o.slot : o.r;
+const EQUIPE = {};
+TOUT.forEach((o) => { if (POSSEDE.has(cle(o)) && !EQUIPE[place(o)]) EQUIPE[place(o)] = cle(o); });
+const estEquipe = (o) => aMoi(o) && EQUIPE[place(o)] === cle(o);
+// Le cintre de la vraie boutique : on endosse l objet
+const ICONE_EQUIPER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.2a2.1 2.1 0 1 1 2.1-2.1c0 1.3-2.1 1.6-2.1 3.1M12 8.2 3 14.6c-.9.6-.5 2 .6 2h16.8c1.1 0 1.5-1.4.6-2L12 8.2z"/></svg>';
+const equIc = (o) => aMoi(o) && !estEquipe(o) ? `<span class="equ-ic" role="button" tabindex="0" data-equ="${cle(o)}" title="Équiper" aria-label="Équiper ${o.nom}">${ICONE_EQUIPER}</span>` : '';
+const EQU_B = '<span class="poss-b equ-b"><i>装</i>Équipé</span>';
+const prixOu = (o) => estEquipe(o) ? EQU_B : aMoi(o) ? POSS_B : rb(o.prix);
+const etatCarte = (o) => estEquipe(o) ? ' poss equ' : aMoi(o) ? ' poss' : '';
+const KANJI = { titres: '称', fonds: '景', bombes: '爆', bulles: '吹', bateaux: '船', decors: '淵' };
+// Une carte du catalogue. Les titres ont la leur : le nom centre, un trait d or, le prix dessous.
+const carteA = (o, i, t = 150) => o.r === 'titres'
+    ? `<button class="carte pav ct${etatCarte(o)}" data-k="${cle(o)}" style="--i:${i % 12}"><span class="kj" aria-hidden="true">${KANJI[o.r]}</span>${equIc(o)}
+        <span class="genre">${o.slot === 'prefixe' ? 'Préfixe' : 'Suffixe'}</span>
+        <div class="ct-nom">${titre(o, 30)}</div><i class="ct-trait" aria-hidden="true"></i><div class="pied"><b></b>${prixOu(o)}</div><span class="reflet"></span></button>`
+    : `<button class="carte pav${etatCarte(o)}" data-k="${cle(o)}" data-r="${o.r}" style="--i:${i % 12}">${equIc(o)}
+        <span class="kj" aria-hidden="true">${KANJI[o.r]}</span>
+        <span class="genre">${COURT[o.r]}${MODE_DE[o.r] ? ` · ${MODE_DE[o.r]}` : ''}</span>
+        <div class="scene${plein(o) ? ' plein' : ''}">${plein(o) ? objet(o) + (o.r === 'decors' ? `<canvas class="dv-c" data-dv="${o.id}"></canvas>` : '') + (o.r === 'fonds' ? oeil(o) : '') : `<div class="mini">${objet(o, t, i * .45)}</div>`}</div>
+        <div class="tv-fx"></div><span class="reflet"></span>
+        <div class="pied"><b>${nomPied(o)}</b>${prixOu(o)}</div></button>`;
+
+// Au survol, la piece du catalogue se JOUE : la bombe chauffe puis saute comme en partie,
+// la bulle se reecrit lettre par lettre avec ses particules. Une seule fois par survol.
+document.addEventListener('mouseover', (e) => {
+    const c = e.target.closest('.a-grille .carte[data-r]');
+    if (!c || c._joue || c.contains(e.relatedTarget)) return;
+    if (c.dataset.r === 'bombes') {
+        const bb = c.querySelector('.bb'); if (!bb) return;
+        c._joue = true;
+        bb.classList.add('chaud');
+        setTimeout(() => { bb.classList.remove('chaud'); bb.classList.add('critique'); }, 550);
+        setTimeout(() => exploser(c, setTimeout), 1200);
+        setTimeout(() => { c._joue = false; }, 2700);
+    } else if (c.dataset.r === 'bulles') {
+        const b = c.querySelector('.bu-vitrine'), t = b && b.querySelector('.bu-t'), slot = c.querySelector('.bvit'), o = parCle(c.dataset.k);
+        if (!t) return;
+        c._joue = true;
+        const mot = 'ROCK LEE';
+        b.classList.add('frappe'); t.innerHTML = '';
+        let ms = 80;
+        for (let n = 1; n <= mot.length; n++) {
+            ms += mot[n - 1] === ' ' ? 60 : 95;
+            setTimeout(() => {
+                t.innerHTML = lettres(mot.slice(0, n));
+                t.querySelectorAll('.bl').forEach((x, j, a) => { if (j < a.length - 1) x.style.animation = 'none'; });
+                if (mot[n - 1] !== ' ') fxBulle(o, b, slot);
+            }, ms);
+        }
+        setTimeout(() => { b.classList.remove('frappe'); c._joue = false; }, ms + 300);
+    }
+});
+
+// ── Les pieces jouees, et ou on les voit en partie ──
+const PIECES = {
+    bombe: { o: trouve('bombes', 'obsidienne'), ou: 'Bombe · BombAnime', r: 'bombes', lien: 'Voir les bombes', kj: '爆' },
+    bulle: { o: trouve('bulles', 'vortex'), ou: 'Bulle · BombAnime', r: 'bulles', lien: 'Voir les bulles', kj: '吹' },
+    mer: { o: trouve('bateaux', 'maxim'), ou: 'Bateau · Dive', r: 'bateaux', lien: 'Voir les bateaux', kj: '船' },
+    fond: { o: trouve('fonds', 'a-lavis'), ou: 'Fond · Accueil', r: 'fonds', lien: 'Voir les fonds', kj: '景' },
+    titre: { o: trouve('titres', 'empereur'), ou: 'Titre · Profil', r: 'titres', lien: 'Voir les titres', kj: '称' },
+    decor: { o: trouve('decors', 'cosmos'), ou: 'Décor · Dive', r: 'decors', lien: 'Voir les décors', kj: '淵' },
+};
+for (const k of Object.keys(PIECES)) if (!PIECES[k].o) PIECES[k].o = TOUT.find((o) => o.r === PIECES[k].r);
+// Un joueur connecte ne voit en vitrine QUE ce qu il n a pas encore : la vedette si elle lui manque,
+// sinon la plus precieuse de ce rayon qui lui manque (TOUT est trie par rarete puis par prix).
+for (const k of Object.keys(PIECES)) { const p = PIECES[k]; if (p.o && aMoi(p.o)) p.o = TOUT.find((o) => o.r === p.r && !aMoi(o)) || p.o; }
+// Chaque bande fait defiler les articles de SON rayon : la vedette d abord, puis les plus rares.
+const LISTES = {};
+for (const k of Object.keys(PIECES)) {
+    const p = PIECES[k];
+    LISTES[k] = [p.o, ...TOUT.filter((o) => o.r === p.r && o.id !== p.o.id)].slice(0, 6);
+}
+const courant = (tv, k) => LISTES[k][(tv._idx || 0) % LISTES[k].length];
+// Les trois bandes, dans l ordre ; toutes les variantes sont des bandeaux
+// Quatre articles en deux colonnes (Adem, 22 dec. 2026) : la bombe et le bateau, le fond et la bulle
+const DISPOS = [['bombe'], ['mer'], ['fond'], ['bulle']];
+const NOMS_BULLE = ['ROCK LEE', 'KAKASHI', 'ZORO', 'LIGHT YAGAMI'];
+const alea = (a, b) => a + Math.random() * (b - a);
+const COEUR = '<svg viewBox="0 0 24 24"><path d="M12 21.5 3.2 12.9A5.3 5.3 0 0 1 12 5.6a5.3 5.3 0 0 1 8.8 7.3Z"/></svg>';
+
+function vitrineA() {
+    return `<div class="a-vitrine w3 fd${etA.fd} sp${etA.sp}">${DISPOS.map((l, i) => `<div class="tv tv-${i}" data-tv="${i}" style="--pc:${TEINTE[l[0]]}"><i class="tv-brume"></i><i class="tv-bande"></i>${repere(l[0], i)}${tuile(l[0], i)}</div>`).join('')}</div>`;
+}
+// Le repere d une bande : il ne defile pas avec l article, il en suit le rang
+// Le repere : le point du rail, qui bat quand l article change. Rien a droite (Adem, 22 dec. 2026).
+const TEINTE = { bombe: '#e0533a', bulle: '#8b5cf6', mer: '#2f8fd6', fond: '#4fae7a', titre: '#e8b54a', decor: '#2fb3a8' };
+function repere(k, i) {
+    return `<i class="tv-fond" data-kj="${PIECES[k].kj}"></i><div class="tv-rep"><i class="rp-point"></i></div>`;
+}
+function majRepere(tv) {
+    const pt = tv.querySelector('.rp-point'); pt.classList.remove('bat'); void pt.offsetWidth; pt.classList.add('bat');
+}
+// Une bande : la scene, la zone qui ouvre la fiche, et le texte (ou, nom, prix, lien du rayon)
+function tuile(k, i, o = PIECES[k].o, cls = '') {
+    const p = PIECES[k];
+    return `<div class="tv-in${cls}" data-piece="${k}"><span class="tv-kj" aria-hidden="true">${p.kj}</span><span class="tv-num">0${i + 1}</span>
+        <div class="tv-scene">${sceneHTML(k, o)}<div class="tv-fx"></div></div>
+        <button class="tv-zone" data-k="${cle(o)}" aria-label="Voir ${esc(o.nom)}"></button>
+        <div class="tv-pied"><span class="tv-num">0${i + 1}</span><div><small>${p.ou}</small><b>${esc(o.nom)}</b></div>
+            <div class="tv-ligne">${prixOu(o)}<button class="tv-lien" data-ra="${p.r}">${p.lien}</button></div></div></div>`;
+}
+function sceneHTML(k, o = PIECES[k].o) {
+    if (k === 'bombe') return `<div class="sc sc-bombe"><div class="sc-b">${bombe(o.id, 150)}</div></div>`;
+    // Le joueur, tel qu il est en partie (peau Nuit de BombAnime) : pseudo au-dessus, portrait carre
+    // cerne, ombre decalee, deux coeurs, et la bulle qui pointe sur lui.
+    if (k === 'bulle') return `<div class="sc sc-bulle"><div class="jp"><div class="jp-tete"><div class="jp-nom">Master</div>
+        <div class="jp-av"><img src="/avatarpic/gojo.webp" alt=""></div></div>
+        <div class="jp-slot"><div class="bu-vitrine bu bu-${o.id} vide"><span class="bu-t"></span></div></div></div></div>`;
+    if (k === 'mer') {
+        let bu = ''; for (let j = 0; j < 14; j++) bu += `<i style="--x:${alea(4, 96).toFixed(0)}%;--s:${alea(4, 13).toFixed(0)}px;--t:${alea(3.5, 7).toFixed(1)}s;--dl:-${alea(0, 6).toFixed(1)}s"></i>`;
+        return `<div class="sc sc-mer"><div class="sc-eau"></div><div class="sc-rayons"></div><div class="sc-bulles">${bu}</div>
+            <div class="sc-bat"><img src="${o.img}" alt=""></div><div class="sc-prof"><b>0</b>m</div></div>`;
+    }
+    if (k === 'titre') return `<div class="sc sc-titre">${titre(o, 30)}</div>`;
+    if (k === 'decor') return `<div class="sc sc-cadre"><div class="fc dc"><img src="${o.img}" alt=""></div></div>`;
+    if (k === 'fond') return `<div class="sc sc-cadre"><div class="fc"><img src="/${o.mini}" alt="">${oeil(o)}</div></div>`;
+    return `<div class="sc sc-fond"><img src="/${o.mini.replace('minifond', 'neofond')}" alt=""></div>`;
+}
+
+// ── Les minuteurs : un jeton, et tout ce qui est en attente se tait quand la vitrine change ──
+let jeton = 0, minuteurs = [];
+function arreterVitrine() { jeton++; minuteurs.forEach(clearTimeout); minuteurs = []; }
+function plusTard(fn, ms) { const j = jeton; minuteurs.push(setTimeout(() => { if (j === jeton) fn(); }, ms)); }
+
+// Joue UN cycle de la piece posee dans la tuile, puis appelle fin()
+function jouer(tv, k, fin) {
+    const sc = tv.querySelector('.sc');
+    if (k === 'bombe') {
+        majRepere(tv);
+        const bb = sc.querySelector('.bb');
+        // Les etats du jeu, sans explosion (Adem, 22 dec. 2026) : calme, chaud, critique, et ca repart
+        plusTard(() => bb.classList.add('chaud'), 1200);
+        plusTard(() => { bb.classList.remove('chaud'); bb.classList.add('critique'); }, 2500);
+        plusTard(() => bb.classList.remove('critique'), 3800);
+        plusTard(fin, 4600);
+    } else if (k === 'bulle') {
+        const b = sc.querySelector('.bu-vitrine'), t = b.querySelector('.bu-t'), slot = sc.querySelector('.jp-slot'), jp = sc.querySelector('.jp');
+        const mot = NOMS_BULLE[(tv._n = ((tv._n ?? -1) + 1) % NOMS_BULLE.length)];
+        let ms = 500;
+        plusTard(() => { jp.classList.add('actif'); b.classList.add('frappe'); }, ms - 200);
+        for (let n = 1; n <= mot.length; n++) {
+            ms += mot[n - 1] === ' ' ? 90 : alea(110, 175);
+            plusTard(() => {
+                b.classList.remove('vide'); t.innerHTML = lettres(mot.slice(0, n));
+                t.querySelectorAll('.bl').forEach((x, j, a) => { if (j < a.length - 1) x.style.animation = 'none'; });
+                if (mot[n - 1] !== ' ') fxBulle(courant(tv, 'bulle'), b, slot);
+            }, ms);
+        }
+        majRepere(tv);
+        plusTard(() => { b.classList.remove('frappe'); b.classList.add('ok'); jp.classList.remove('actif'); }, ms + 350);
+        plusTard(() => b.classList.remove('ok'), ms + 620);
+        plusTard(() => b.classList.add('vide'), ms + 2000);
+        plusTard(fin, ms + 2350);
+    } else if (k === 'mer') {
+        majRepere(tv);
+        const p = sc.querySelector('.sc-prof b'), t0 = performance.now() + 300, dur = 6600, j = jeton;
+        const pas = (t) => { if (j !== jeton || !p.isConnected) return; const x = Math.min(1, Math.max(0, (t - t0) / dur));
+            const e = x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+            p.textContent = fmt(Math.round(e * 420) * 10); if (x < 1) requestAnimationFrame(pas); };
+        requestAnimationFrame(pas);
+        plusTard(fin, 7600);
+    } else plusTard(fin, 6400);
+}
+// Une bande tourne seule, sa piece en boucle
+// Une bande tourne seule : un cycle de son article, puis l article suivant du rayon glisse a sa
+// place — scene, genre, nom, prix et lien changent ENSEMBLE, l ancien sort pendant que le neuf entre.
+// Plus de defilement (Adem, 22 dec. 2026) : chaque bande garde SON article et le rejoue en boucle.
+function boucle(tv, k, i) {
+    jouer(tv, k, () => plusTard(() => boucle(tv, k, i), 400));
+}
+function boucleDefilante(tv, k, i) {
+    jouer(tv, k, () => {
+        const vieux = tv.querySelector('.tv-in');
+        tv._idx = (tv._idx || 0) + 1;
+        tv.insertAdjacentHTML('beforeend', tuile(k, i, courant(tv, k), ' entre'));
+        vieux.classList.add('sort');
+        plusTard(() => vieux.remove(), 700);
+        plusTard(() => { tv.querySelector('.tv-in').classList.remove('entre'); boucle(tv, k, i); }, 1150);
+    });
+}
+function lancerVitrine() {
+    arreterVitrine();
+    document.querySelectorAll('#A .tv').forEach((tv, i) => {
+        // Decalees : jamais deux pieces au meme temps fort
+        plusTard(() => boucle(tv, DISPOS[i][0], i), i * 900);
+    });
+}
+
+// 💥 L explosion, celle du jeu (bpExploser, peau Nuit) : la bombe saute, un disque d or, trente-quatre
+// grains d encre, de rouge et d or, la scene qui encaisse, le voile rouge ; la bombe revient a 820 ms.
+function exploser(tv, tard = plusTard) {
+    const scene = tv.querySelector('.tv-scene, .scene'), fx = tv.querySelector('.tv-fx'), bb = tv.querySelector('.bb');
+    if (!scene || !bb) return;
+    const r = fx.getBoundingClientRect(), br = bb.querySelector('.coeur').getBoundingClientRect();
+    const cx = br.left + br.width / 2 - r.left, cy = br.top + br.height / 2 - r.top, t = br.width;
+    bb.classList.remove('chaud', 'critique'); bb.classList.add('saute');
+    const poser = (st) => { const d = document.createElement('i'); Object.assign(d.style, { position: 'absolute', left: cx + 'px', top: cy + 'px' }, st); fx.appendChild(d); return d; };
+    tard(() => {
+        scene.classList.remove('boum'); void scene.offsetWidth; scene.classList.add('boum');
+        tard(() => scene.classList.remove('boum'), 600);
+        const f = poser({ width: t * 2.2 + 'px', height: t * 2.2 + 'px', borderRadius: '50%', background: '#f2c14e' });
+        f.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: .8 }, { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 0 }], { duration: 260, easing: 'ease-out' }).onfinish = () => f.remove();
+        const C = ['#ece4d2', '#e3393b', '#f2c14e', '#ece4d2'];
+        for (let k = 0; k < 34; k++) {
+            const a = k / 34 * Math.PI * 2 + (Math.random() - .5) * .44, d = (.6 + Math.random() * 1.1) * t;
+            const g = poser({ width: t * (.05 + Math.random() * .07) + 'px', height: t * (.03 + Math.random() * .03) + 'px', background: C[k % 4] });
+            g.animate([{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 },
+                { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) rotate(${(Math.random() - .5) * 840}deg)`, opacity: 0 }],
+                { duration: 300 + Math.random() * 100, easing: 'cubic-bezier(.1,.8,.3,1)' }).onfinish = () => g.remove();
+        }
+        const v = document.createElement('i'); v.className = 'tv-voile'; fx.appendChild(v);
+        v.animate([{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 0 }], { duration: 520, easing: 'ease-out' }).onfinish = () => v.remove();
+    }, 70);
+    tard(() => { bb.classList.remove('saute'); bb.classList.add('revient'); }, 820);
+    tard(() => bb.classList.remove('revient'), 1320);
+}
+// Recopie de boutique.html : les particules de la bulle, lettre par lettre
+function fxBulle(o, b, slot) {
+    const last = [...b.querySelectorAll('.bl')].pop();
+    if (o.tic) { b.classList.remove('tic'); void b.offsetWidth; b.classList.add('tic'); }
+    if (!o.fx) return;
+    const sr = slot.getBoundingClientRect(), br = b.getBoundingClientRect(), lr = last ? last.getBoundingClientRect() : br;
+    const x0 = lr.left + lr.width / 2 - sr.left, y0 = br.top + br.height / 2 - sr.top;
+    for (let k = 0; k < (o.nb || 1); k++) {
+        const f = document.createElement('div'); f.className = 'bu-fx ' + o.fx;
+        const a = Math.random() * Math.PI * 2;
+        f.style.left = (x0 - 4) + 'px'; f.style.top = (y0 - 4) + 'px';
+        f.style.setProperty('--dx', (Math.cos(a) * (14 + Math.random() * 16)).toFixed(1) + 'px');
+        f.style.setProperty('--dy', (Math.sin(a) * (12 + Math.random() * 12)).toFixed(1) + 'px');
+        slot.appendChild(f); setTimeout(() => f.remove(), 1500);
+    }
+}
+function rendreA() {
+    document.getElementById('A').innerHTML = `${SCENE_U}
+    <header class="a-barre">${marqueA()}
+        ${navA()}
+        <div class="a-coin">${INVITE() ? `<div class="solde invite"><img class="av" src="/avatarpic/naruto.webp" alt=""></div>` : `<div class="solde">${rb(MOI.rubis)}<img class="av" src="${MOI.avatar}" alt=""></div>`}</div></header>
+    <div class="a-hero">
+        <div class="a-txt">
+            ${titreA()}
+            <div class="a-bts"><button class="bt-plein" data-aller>Explorer la boutique</button><button class="bt-creux">Ma collection</button></div>
+            ${chiffresA()}
+        </div>
+        ${vitrineA()}
+    </div>
+    <div class="a-cat" id="a-cat"><div class="a-cat-tete"><div><h2>Tout le catalogue</h2><p>Des pièces les plus précieuses aux plus simples.</p></div>
+        </div>
+        <div class="a-filtres" id="a-filtres">${filtresA()}</div>
+        <div id="a-grille-in">${grilleA()}</div></div>`;
+    requestAnimationFrame(lancerVitrine);
+    requestAnimationFrame(dvPhotos);
+}
+
+
+// ════════════════════════════════════════════════════════════════
+// LES FILTRES DU CATALOGUE — rayon, pas encore a moi, abordables, prix croissant / decroissant
+// ════════════════════════════════════════════════════════════════
+const sansAcc = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+let cherche = '';
+const filtresDefaut = () => etA.r === 'tout' && !etA.nm && !etA.ab && !etA.tri && !cherche;
+// Le coin haut-gauche : Shonen Master et le retour au jeu, cinq pistes (M1 a M5), papier et echo
+const FLECHE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
+function marqueA() {
+    return '<div class="a-marque mq2"><div class="mq-dec"><span>Shonen</span><span>Master</span></div><a class="a-retour" href="/">' + FLECHE + 'Retour au jeu</a></div>';
+}
+// La barre du haut : N3 Encre, retenue le 22 dec. 2026 (les mots en Dela Gothic, des losanges d or entre eux)
+function navA() {
+    return '<nav class="a-nav nv3">' + RAYONS.slice(1).map((r) => {
+        const l = filtre(r.id), m = l.filter(aMoi).length;
+        return '<button data-ra="' + r.id + '"><i class="nk">' + KANJI[r.id] + '</i><span class="nn">' + r.nom + '</span>'
+            + '<small class="nc">' + m + '/' + l.length + '</small><em class="ng"><i style="--k:' + Math.round(m / l.length * 100) + '%"></i></em></button>';
+    }).join('') + '</nav>';
+}
+let filtresOuverts = false;
+function filtresA() {
+    const o = (k, on, txt, box) => '<button class="opt' + (on ? ' on' : '') + '" data-opt="' + k + '">' + (box ? '<i class="cc"></i>' : '') + txt + '</button>';
+    return '<label class="a-cherche' + (cherche ? ' plein' : '') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>'
+        + '<input id="a-q" type="search" placeholder="Rechercher un article" autocomplete="off" spellcheck="false" value="' + esc(cherche) + '">'
+        + '<button class="q-x" data-qx aria-label="Effacer">×</button></label>'
+        // Le bouton des reglages : sur telephone seulement, il ouvre la rangee du tri et des cases
+        + '<button class="f-plus' + (filtresOuverts ? ' on' : '') + (etA.nm || etA.ab || etA.tri ? ' actif' : '') + '" data-fplus aria-label="Trier et filtrer" aria-expanded="' + filtresOuverts + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>'
+        + '<div class="f-defile"><i class="sep"></i><div class="puces">' + RAYONS.map((r) => '<button data-ra="' + r.id + '" class="' + (r.id === etA.r ? 'on' : '') + '">' + r.nom + '</button>').join('') + '</div><div class="f-opts' + (filtresOuverts ? ' ouvert' : '') + '">'
+        + (INVITE() ? '' : '<i class="sep"></i>' + o('nm', etA.nm, 'Non possédés', true) + o('ab', etA.ab, 'Abordables', true))
+        + '<i class="sep"></i>' + o('asc', etA.tri === 'asc', 'Prix <b class="fl">↑</b>') + o('desc', etA.tri === 'desc', 'Prix <b class="fl">↓</b>')
+        + '<button class="raz" data-raz title="Réinitialiser" aria-label="Réinitialiser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button></div></div>';
+}
+function listeA() {
+    let l = filtre(etA.r);
+    if (etA.nm && !INVITE()) l = l.filter((o) => !aMoi(o));
+    if (etA.ab && !INVITE()) l = l.filter((o) => !aMoi(o) && o.prix <= MOI.rubis);
+    if (cherche) { const q = sansAcc(cherche).trim(); l = l.filter((o) => sansAcc(o.nom + ' ' + COURT[o.r] + ' ' + (MODE_DE[o.r] || '') + ' ' + (o.serie || '') + ' ' + (o.slot === 'prefixe' ? 'prefixe' : o.slot ? 'suffixe' : '')).includes(q)); }
+    if (etA.tri) l = [...l].sort((a, b) => etA.tri === 'asc' ? a.prix - b.prix : b.prix - a.prix);
+    return l;
+}
+function grilleA() {
+    const l = listeA();
+    return l.length ? '<div class="a-grille g3 r-' + etA.r + '">' + l.map((o, i) => carteA(o, i, 140)).join('') + '</div>' : '<p class="a-vide">' + (cherche ? 'Aucun article pour « ' + esc(cherche) + ' »' : 'Rien ici pour l’instant.') + '</p>';
+}
+document.addEventListener('input', (e) => {
+    if (e.target.id !== 'a-q') return;
+    cherche = e.target.value; dvArreter();
+    e.target.closest('.a-cherche').classList.toggle('plein', !!cherche);
+    document.getElementById('a-grille-in').innerHTML = grilleA();
+    requestAnimationFrame(dvPhotos);
+});
+addEventListener('keydown', (e) => {
+    const q = document.getElementById('a-q'); if (!q) return;
+    if ((e.key === '/' || (e.key === 'k' && (e.ctrlKey || e.metaKey))) && document.activeElement !== q && !am.classList.contains('on')) {
+        e.preventDefault(); const f = document.getElementById('a-filtres');
+        if (f.getBoundingClientRect().top > 1) document.getElementById('a-cat').scrollIntoView({ behavior: 'smooth' });
+        q.focus(); q.select();
+    } else if (e.key === 'Escape' && document.activeElement === q) { if (q.value) { q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); } else q.blur(); }
+}, true);
+function majCatalogue() {
+    dvArreter();
+    document.getElementById('a-filtres').innerHTML = filtresA();
+    document.getElementById('a-grille-in').innerHTML = grilleA();
+    const f = document.getElementById('a-filtres'), cat = document.getElementById('a-cat');
+    if (f.getBoundingClientRect().top <= 1) scrollTo({ top: cat.getBoundingClientRect().top + scrollY + 60, behavior: 'smooth' });
+    requestAnimationFrame(dvPhotos);
+}
+
+// ════════════════════════════════════════════════════════════════
+// LES DECORS DE DIVE — le vrai monde a la taille de la case ; au survol, il plonge
+// ════════════════════════════════════════════════════════════════
+// Les vignettes de 640 px etaient floues sur une case de 500. On dessine donc chaque decor
+// avec DiveMonde lui-meme (un seul a la fois : c est un moteur unique), puis on l arrete :
+// le canevas garde sa derniere image, nette, a la densite de l ecran.
+let dvCarte = null, dvT = null, dvPhotoJeton = 0;
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+async function dvPhotos() {
+    if (!window.DiveMonde) return;
+    const j = ++dvPhotoJeton;
+    DiveMonde.bateau('merry');
+    await attendre(450);
+    for (const cv of document.querySelectorAll('#a-grille-in canvas.dv-c')) {
+        if (j !== dvPhotoJeton || dvCarte) return;
+        DiveMonde.demarrer(cv, { decor: cv.dataset.dv, profondeur: 0 });
+        await attendre(160);
+        if (dvCarte) return;
+        DiveMonde.arreter();
+    }
+}
+function dvLancer(c) {
+    const cv = c.querySelector('canvas.dv-c'); if (!cv || !window.DiveMonde) return;
+    dvPhotoJeton++; dvArreter(); dvCarte = c;
+    DiveMonde.demarrer(cv, { decor: cv.dataset.dv, profondeur: 0 });
+    const P = DiveMonde.PROFONDEURS; let i = 0;
+    const pas = () => { i = (i + 1) % P.length; const d = DiveMonde.aller(P[i]); dvT = setTimeout(pas, d + (i === 0 ? 900 : 650)); };
+    dvT = setTimeout(pas, 450);
+}
+function dvArreter() {
+    clearTimeout(dvT); dvT = null;
+    if (dvCarte && window.DiveMonde) {
+        // On ramene la case a la surface avant d arreter, pour qu elle ne reste pas figee au fond
+        const c = dvCarte; dvCarte = null; DiveMonde.aller(0);
+        setTimeout(() => { if (!dvCarte) DiveMonde.arreter(); }, 380);
+        void c;
+    }
+}
+document.addEventListener('mouseover', (e) => {
+    const c = e.target.closest('.a-grille .carte[data-r="decors"]');
+    if (!c || c === dvCarte || c.contains(e.relatedTarget)) return;
+    dvLancer(c);
+});
+// Un tic a chaque carte qu on rejoint, jamais deux fois la meme, jamais plus d un toutes les 45 ms
+let survolee = null, survolT = 0;
+let sonSurvol = +(localStorage.getItem('banc-son-survol') || 1);
+const marquerSon = () => document.querySelectorAll('#choix-o button').forEach((b) => b.classList.toggle('on', +b.dataset.so === sonSurvol));
+marquerSon();
+document.addEventListener('mouseover', (e) => {
+    const c = e.target.closest('#A .a-grille .carte, #A .a-vitrine .tv');
+    if (!c) { if (!e.target.closest('#A .a-grille, #A .a-vitrine')) survolee = null; return; }
+    if (c === survolee) return;
+    survolee = c; const n = performance.now(); if (n - survolT < 45) return; survolT = n; SonA.survol();
+});
+document.addEventListener('mouseout', (e) => {
+    const c = e.target.closest('.a-grille .carte[data-r="decors"]');
+    if (!c || c !== dvCarte || c.contains(e.relatedTarget)) return;
+    dvArreter();
+});
+
+// ════════════════════════════════════════════════════════════════
+// L OEIL — le fond en plein ecran ; un clic n importe ou le referme
+// ════════════════════════════════════════════════════════════════
+function ouvrirZoom(o) {
+    if (!o) return; SonA.article();
+    const z = document.createElement('div'); z.className = 'fond-zoom';
+    z.innerHTML = '<img src="/' + (o.grand || o.mini.replace('minifond', 'neofond')) + '" alt=""><span class="fz-aide">Clique n’importe où</span>';
+    document.body.appendChild(z); requestAnimationFrame(() => z.classList.add('ouvert'));
+}
+function fermerZoom(z) { z.classList.remove('ouvert'); z.classList.add('part'); setTimeout(() => z.remove(), 320); }
+
+// ════════════════════════════════════════════════════════════════
+// LES SONS — synthetises dans le contexte de son.js (meme sourdine que le site)
+// ════════════════════════════════════════════════════════════════
+const SonA = (() => {
+    const ctx = (rejouer) => (typeof Son === 'undefined' || !Son.estActif()) ? null : (Son.contexte() || Son.ouvrirContexte(rejouer));
+    function bruit(c, t, dur, freq, q, gain) {
+        const n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+        const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+        src.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = gain;
+        src.connect(f); f.connect(g); g.connect(c.destination); src.start(t);
+    }
+    function ton(c, t, type, f0, f1, dur, gain) {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+    }
+    const piece = (c, t) => { [0, 0.07].forEach((d, i) => { ton(c, t + d, 'sine', i ? 1975 : 1318, 0, 0.7, 0.12); ton(c, t + d, 'sine', (i ? 1975 : 1318) * 2.76, 0, 0.25, 0.03); }); };
+    const pluie = (c, t) => [2637, 3136, 3520, 4186, 3951].forEach((fq, i) => ton(c, t + i * 0.045, 'sine', fq, 0, 0.32, 0.05 - i * 0.006));
+    return {
+        // Le survol, dans la DA papier/encre : la boutique jouait un bip sinus ; ici une feuille qu on effleure
+        // (un souffle filtre tres court) et un coup d encre grave, a peine audible. La hauteur varie un peu
+        // d une carte a l autre, sinon promener la souris devient un metronome.
+        // Le survol : DIX sons au banc (22 dec. 2026), Adem choisit. 1 = celui de la boutique en production.
+        survol(n) {
+            const c = ctx(); if (!c || c.state !== 'running') return; const t = c.currentTime;
+            const note = (fq, f2, att, dur, gain, type = 'sine', dt = 0) => { const o = c.createOscillator(), g = c.createGain(); o.type = type;
+                o.frequency.setValueAtTime(fq, t + dt); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dt + dur * .7);
+                g.gain.setValueAtTime(0.0001, t + dt); g.gain.exponentialRampToValueAtTime(gain, t + dt + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dt + dur);
+                o.connect(g); g.connect(c.destination); o.start(t + dt); o.stop(t + dt + dur + .02); };
+            const souffle = (dur, freq, gain) => { const m = Math.floor(c.sampleRate * dur), bf = c.createBuffer(1, m, c.sampleRate), d = bf.getChannelData(0);
+                for (let i = 0; i < m; i++) { const k = i / m; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * k) * (1 - k); }
+                const src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); src.buffer = bf; fl.type = 'lowpass'; fl.frequency.value = freq; g.gain.value = gain;
+                src.connect(fl); fl.connect(g); g.connect(c.destination); src.start(t); };
+            const PENTA = [1568, 1760, 2093, 2349, 2637], v = 0.97 + Math.random() * 0.06;
+            switch (n || sonSurvol) {
+                case 1: note(1900, 1700, .004, .03, .025); break;                                       // Boutique (production)
+                case 2: { let k; do { k = Math.floor(Math.random() * 5); } while (k === SonA._der); SonA._der = k;
+                    note(PENTA[k], PENTA[k] * 1.03, .008, .09, .028); note(PENTA[k] * 2, 0, .006, .05, .006); break; }   // Note pentatonique
+                case 3: note(700 * v, 1700 * v, .006, .06, .04); break;                                  // Goutte : une note qui monte vite
+                case 4: note(2637, 0, .003, .16, .014, 'triangle'); note(3951, 0, .003, .1, .006); break; // Clochette
+                case 5: note(900 * v, 0, .002, .022, .035, 'triangle'); break;                          // Bois (le survol des paves de l accueil)
+                case 6: note(380, 1250, .004, .07, .05); break;                                          // Bulle (le pop de l accueil, adouci)
+                case 7: souffle(.06, 1400 * v, .045); break;                                             // Papier
+                case 8: note(1046 * v, 0, .004, .14, .03); note(2093 * v, 0, .002, .05, .008); break;    // Kalimba
+                case 9: note(3000, 0, .001, .012, .02, 'triangle'); break;                               // Tic
+                case 10: note(2093, 0, .012, .18, .011); note(2637 * 1.003, 0, .012, .18, .009); break;  // Cristal
+            }
+        },
+        article() { const c = ctx(); if (!c) return; const t = c.currentTime; ton(c, t, 'sine', 1500, 1100, 0.06, 0.06); bruit(c, t, 0.05, 3200, 1, 0.08); },
+        ouvrir() { const c = ctx(() => SonA.ouvrir()); if (!c) return; const t = c.currentTime; bruit(c, t, 0.08, 2400, 0.9, 0.16); ton(c, t + 0.02, 'triangle', 520, 380, 0.08, 0.06); },
+        annuler() { const c = ctx(); if (!c) return; const t = c.currentTime; ton(c, t, 'triangle', 380, 260, 0.08, 0.05); },
+        // A1 : celui de la boutique — le tampon, la piece, le ka-ching, la pluie de rubis
+        tampon() {
+            const c = ctx(() => SonA.tampon()); if (!c) return; const t = c.currentTime;
+            ton(c, t, 'sine', 150, 55, 0.18, 0.5); bruit(c, t, 0.06, 900, 0.7, 0.35); piece(c, t + 0.14);
+            bruit(c, t + 0.12, 0.05, 5200, 2.5, 0.22); bruit(c, t + 0.2, 0.07, 6400, 2.5, 0.2); pluie(c, t + 0.3);
+        },
+    };
+})();
+
+// ════════════════════════════════════════════════════════════════
+// L ACHAT — un petit modal (le type, le nom, le prix), puis la fete
+// ════════════════════════════════════════════════════════════════
+const am = document.getElementById('am');
+let achatO = null, achatEl = null;
+function ouvrirAchat(o, el) {
+    if (!o || aMoi(o)) return;
+    achatO = o; achatEl = el;
+    const manque = INVITE() ? 0 : o.prix - MOI.rubis;
+    document.getElementById('am-in').innerHTML = '<span class="am-kj" aria-hidden="true">' + KANJI[o.r] + '</span>'
+        + '<div class="am-type">' + (o.r === 'titres' ? 'Titre · ' + (o.slot === 'prefixe' ? 'Préfixe' : 'Suffixe') : GENRE[o.r]) + '</div>'
+        + '<h3><small>Acheter</small>' + esc(o.nom) + '</h3>'
+        + '<div class="am-prix">' + rb(o.prix) + '</div>'
+        + (manque > 0 ? '<p class="am-manque">Il te manque ' + fmt(manque) + '</p>' : '')
+        + (INVITE()
+            ? '<p class="am-invite">' + CADENAS + 'Connecte-toi pour acheter</p>'
+              + '<div class="am-bts"><button class="am-non" data-am-non>Annuler</button><button class="am-oui" disabled>Acheter</button></div>'
+            : '<div class="am-bts"><button class="am-non" data-am-non>Annuler</button><button class="am-oui" data-am-oui' + (manque > 0 ? ' disabled' : '') + '>Acheter</button></div>');
+    am.classList.add('on'); SonA.ouvrir();
+    setTimeout(() => am.querySelector(manque > 0 ? '.am-non' : '.am-oui')?.focus(), 40);
+}
+const fermerAchat = (son) => { if (!am.classList.contains('on')) return; am.classList.remove('on'); if (son) SonA.annuler(); };
+function confirmerAchat() {
+    if (INVITE()) return;
+    const o = achatO, el = achatEl; if (!o || aMoi(o) || o.prix > MOI.rubis) return;
+    fermerAchat(false);
+    const avant = MOI.rubis; MOI.rubis -= o.prix; POSSEDE.add(cle(o));
+    const duree = feteTampon(el, avant);
+    setTimeout(() => marquerPossede(o), duree);
+}
+// Le solde descend, il ne saute pas
+function deroulerSolde(avant, apres, ms = 700) {
+    const t0 = performance.now();
+    const pas = (t) => { const k = Math.min(1, (t - t0) / ms), v = avant + (apres - avant) * (1 - Math.pow(1 - k, 3));
+        document.querySelectorAll('.solde .rb').forEach((x) => { x.lastChild.textContent = fmt(v); }); if (k < 1) requestAnimationFrame(pas); };
+    requestAnimationFrame(pas);
+}
+function marquerPossede(o) {
+    const k = cle(o);
+    document.querySelectorAll('.a-grille [data-k="' + k + '"]').forEach((c) => {
+        c.querySelectorAll('.pied .rb').forEach((x) => { x.outerHTML = POSS_B; }); c.classList.add('poss');
+        if (!c.querySelector('.equ-ic')) c.insertAdjacentHTML('afterbegin', equIc(o));
+    });
+    document.querySelectorAll('.tv-zone[data-k="' + k + '"]').forEach((z) => { const r = z.closest('.tv-in')?.querySelector('.tv-ligne .rb'); if (r) r.outerHTML = POSS_B; });
+}
+// Equiper : la carte equipee de l emplacement redevient « Possede » (son cintre revient), la nouvelle prend le badge
+// dore avec un pop, et le son est celui des preferences du profil (Son.equipe) — equiper est un seul geste sur le site.
+function equiperA(o) {
+    if (!o || !aMoi(o)) return;
+    const avant = EQUIPE[place(o)]; EQUIPE[place(o)] = cle(o);
+    const refaire = (k) => { const x = parCle(k); if (!x) return; document.querySelectorAll('.a-grille [data-k="' + k + '"]').forEach((c) => {
+        c.classList.toggle('equ', estEquipe(x)); c.querySelector('.equ-ic')?.remove(); c.insertAdjacentHTML('afterbegin', equIc(x));
+        const b = c.querySelector('.pied .poss-b'); if (b) b.outerHTML = prixOu(x); }); };
+    if (avant) refaire(avant); refaire(cle(o));
+    document.querySelectorAll('.a-grille [data-k="' + cle(o) + '"] .equ-b').forEach((b) => b.classList.add('pop'));
+    if (typeof Son !== 'undefined' && Son.equipe) Son.equipe(); else SonA.article();
+}
+const centre = (el, dy = .44) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * dy]; };
+function eclats(x, y, n, rayon, dl = .13) {
+    const fx = document.createElement('div'); fx.className = 'fx-pieces'; fx.style.left = x + 'px'; fx.style.top = y + 'px'; fx.style.setProperty('--dl', dl + 's');
+    let h = '<b class="onde"></b><b class="onde o2"></b>';
+    for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2 + Math.random() * .3, d = rayon * (.75 + Math.random() * .7);
+        h += '<i class="' + (k % 4 === 0 ? 'r' : k % 3 === 0 ? 'b' : '') + '" style="--x:' + (Math.cos(a) * d).toFixed(0) + 'px;--y:' + (Math.sin(a) * d * .8 + 40).toFixed(0)
+            + 'px;--r:' + (180 + Math.random() * 540).toFixed(0) + 'deg;--s:' + (.6 + Math.random() * .8).toFixed(2) + '"></i>';
+    }
+    fx.innerHTML = h; document.body.appendChild(fx); setTimeout(() => fx.remove(), 1600);
+}
+const cible = (el) => el.classList.contains('carte') ? el : (el.closest('.tv-in') || el);
+// A1 Tampon : la boutique d aujourd hui
+function feteTampon(el, avant) {
+    const c = cible(el); SonA.tampon(); deroulerSolde(avant, MOI.rubis);
+    c.classList.add('achat-fx'); c.insertAdjacentHTML('beforeend', '<span class="fx-flash"></span><span class="fx-sceau"><b>済</b></span>');
+    const [x, y] = centre(c); eclats(x, y, 26, 140);
+    setTimeout(() => { c.classList.remove('achat-fx'); c.querySelectorAll('.fx-flash,.fx-sceau').forEach((e) => e.remove()); }, 2000);
+    return 1150;
+}
+
+// ════════════════════════════════════════════════════════════════
+// LA FICHE (A et C)
+// ════════════════════════════════════════════════════════════════
+const voile = document.getElementById('voile');
+function ouvrirFiche(o) {
+        document.getElementById('fiche').innerHTML = `<button class="f-x" data-fermer aria-label="Fermer">×</button>
+        <div class="f-vue" style="${rc(o)}">${piste === 'A' ? `<span class="kj" aria-hidden="true">${KANJI[o.r]}</span>` : ''}${plein(o) ? objet(o) : objet(o, innerWidth < 860 ? 180 : 260)}</div>
+        <div class="f-txt">${piste === 'A' ? '' : rar(o)}<h2>${esc(o.nom)}</h2><div class="genre">${GENRE[o.r]}</div><p>${esc(o.desc || '')}</p>
+            <div class="b-prix"><span>Prix</span>${rb(o.prix)}</div>
+            <button class="bt-plein">${MOI.rubis >= o.prix ? 'Acheter' : 'Il te manque ' + fmt(o.prix - MOI.rubis)}</button></div>`;
+    voile.classList.add('on');
+}
+const fermerFiche = () => voile.classList.remove('on');
+
+// ════════════════════════════════════════════════════════════════
+// LES PISTES ET LES CLICS
+// ════════════════════════════════════════════════════════════════
+let piste = 'A';
+// L adresse : #A (Sans cadre), #A2 (Etals), #A3 (Brume), suivie de -f4 (Ambiance) et -t2 / -t3 (titre) ; #B, #C
+function aller(h) {
+    const cx = +((h || '').match(/-c(\d)/) || [])[1];
+    etA.cx = cx === 2 ? 2 : 1;
+    document.querySelectorAll('#choix-c button').forEach((b) => b.classList.toggle('on', +b.dataset.cc === etA.cx));
+    const an = +((h || '').match(/-a(\d)/) || [])[1];
+    etA.an = an >= 1 && an <= 4 ? an : 1;
+    document.querySelectorAll('#choix-a button').forEach((b) => b.classList.toggle('on', +b.dataset.aa === etA.an));
+    const fd = +((h || '').match(/-f(\d)/) || [])[1], sp = +((h || '').match(/-l(\d)/) || [])[1], st = +((h || '').match(/-s(\d)/) || [])[1];
+    arreterVitrine();
+    etA.fd = fd >= 1 && fd <= 5 ? fd : 1;
+    etA.sp = sp >= 1 && sp <= 4 ? sp : 1;
+    etA.st = st >= 1 && st <= 4 ? st : 1;
+    const sa = document.getElementById('A'); sa.classList.add('on', 'f4');
+    document.querySelectorAll('#choix-r button').forEach((b) => b.classList.toggle('on', +b.dataset.rr === etA.fd));
+    document.querySelectorAll('#choix-l button').forEach((b) => b.classList.toggle('on', +b.dataset.ll === etA.sp));
+    document.querySelectorAll('#choix-s button').forEach((b) => b.classList.toggle('on', +b.dataset.ss === etA.st));
+    rendreA();
+    const voulu = '#' + hashA();
+    if (location.hash !== voulu) history.replaceState(null, '', voulu);
+    scrollTo(0, 0);
+}
+document.addEventListener('click', (e) => {
+    const z = document.querySelector('.fond-zoom.ouvert'); if (z) { fermerZoom(z); return; }
+    const oe = e.target.closest('[data-oeil]'); if (oe) { ouvrirZoom(parCle(oe.dataset.oeil)); return; }
+    const eq = e.target.closest('[data-equ]'); if (eq) { equiperA(parCle(eq.dataset.equ)); return; }
+    if (e.target === am) return fermerAchat(true);
+    const t = e.target.closest('button'); if (!t) { if (e.target === voile) fermerFiche(); return; }
+    if (t.dataset.so) { sonSurvol = +t.dataset.so; try { localStorage.setItem('banc-son-survol', sonSurvol); } catch {} marquerSon(); SonA.survol(); return; }
+    if (t.dataset.cc) return aller(hashA({ cx: +t.dataset.cc }));
+    if (t.dataset.amNon !== undefined) return fermerAchat(true);
+    if (t.dataset.amOui !== undefined) return confirmerAchat();
+    if (t.dataset.opt) { const k = t.dataset.opt; if (k === 'nm' || k === 'ab') etA[k] = !etA[k]; else etA.tri = etA.tri === k ? '' : k; return majCatalogue(); }
+    if (t.dataset.qx !== undefined) { e.preventDefault(); cherche = ''; majCatalogue(); document.getElementById('a-q').focus(); return; }
+    if (t.dataset.fplus !== undefined) { filtresOuverts = !filtresOuverts; SonA.article(); return majCatalogue(); }
+    if (t.dataset.raz !== undefined) { cherche = ''; etA.r = 'tout'; etA.nm = etA.ab = false; etA.tri = ''; return majCatalogue(); }
+    if (t.dataset.rr) return aller(hashA({ fd: +t.dataset.rr }));
+    if (t.dataset.ll) return aller(hashA({ sp: +t.dataset.ll }));
+    if (t.dataset.ss) return aller(hashA({ st: +t.dataset.ss }));
+    if (t.dataset.fermer !== undefined) return fermerFiche();
+    if (t.dataset.k) return ouvrirAchat(parCle(t.dataset.k), t);
+    if (t.dataset.aller !== undefined) return document.getElementById('a-cat').scrollIntoView({ behavior: 'smooth' });
+    if (t.dataset.ra) { etA.r = t.dataset.ra; if (t.closest('.a-filtres')) return majCatalogue(); majCatalogue(); document.getElementById('a-cat').scrollIntoView({ behavior: 'smooth' }); return; }
+});
+addEventListener('keydown', (e) => {
+    const z = document.querySelector('.fond-zoom.ouvert'); if (z && e.key === 'Escape') return fermerZoom(z);
+    if (am.classList.contains('on')) { if (e.key === 'Escape') fermerAchat(true); else if (e.key === 'Enter') { e.preventDefault(); document.activeElement?.dataset.amNon !== undefined ? fermerAchat(true) : confirmerAchat(); } return; }
+    if (e.key === 'Escape') fermerFiche();
+});
+addEventListener('hashchange', () => aller(location.hash.slice(1)));
+aller(location.hash.slice(1));
+</script>
+</body>
+</html>

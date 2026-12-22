@@ -292,6 +292,43 @@ const TITRES_CATALOGUE = [
     { id: 'sanspitie',   nom: 'sans pitié', type: 'suffixe', source: 'boutique', prix: null },
     { id: 'couronne',    nom: 'couronné',   type: 'suffixe', source: 'boutique', prix: null },
     { id: 'implacable',  nom: 'implacable', type: 'suffixe', source: 'boutique', prix: null },
+    // 22 dec. 2026, 3e tournee (choisis par Adem sur /prototypes-titres-candidats.html, aucun lie a une serie)
+    { id: 'paladin',      nom: 'Paladin', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'druide',       nom: 'Druide', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'sentinelle',   nom: 'Sentinelle', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'heraut',       nom: 'Héraut', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'fleau',        nom: 'Fléau', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'colosse',      nom: 'Colosse', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'phenix',       nom: 'Phénix', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'tigre',        nom: 'Tigre', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'faucon',       nom: 'Faucon', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'chimere',      nom: 'Chimère', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'forgeron',     nom: 'Forgeron', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'navigateur',   nom: 'Navigateur', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'pelerin',      nom: 'Pèlerin', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'duelliste',    nom: 'Duelliste', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'otaku',        nom: 'Otaku', type: 'prefixe', source: 'boutique', prix: null },
+    { id: 'duzenith',     nom: 'du zénith', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'dargent',      nom: "d'argent", type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'dor',          nom: "d'or", type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'desneiges',    nom: 'des neiges', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'delaurore',    nom: "de l'aurore", type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'ausommet',     nom: 'au sommet', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'enmission',    nom: 'en mission', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'sanslimite',   nom: 'sans limite', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'imprevisible', nom: 'imprévisible', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'inarretable',  nom: 'inarrêtable', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'entranse',     nom: 'en transe', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'aukatana',     nom: 'au katana', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'alacape',      nom: 'à la cape', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'dumultivers',  nom: 'du Multivers', type: 'suffixe', source: 'boutique', prix: null },
+    { id: 'delarene',     nom: "de l'arène", type: 'suffixe', source: 'boutique', prix: null },
+
+    // 🎁 LES TITRES DU CADEAU DE LA 1.8 (Adem, 22 dec. 2026) — offerts aux joueurs inscrits avec au moins
+    // cinq parties, par scripts/cadeau-fondateur.js. ⚠️ source: 'cadeau' : ni vendus (la boutique ne prend que
+    // 'boutique'), ni rembourses par « Tout rendre ». Ils ne se gagneront plus : c est ce qui leur donne leur prix.
+    { id: 'fondateur',    nom: 'Fondateur',     type: 'prefixe', source: 'cadeau', prix: null },
+    { id: 'delagenese',   nom: 'de la genèse',  type: 'suffixe', source: 'cadeau', prix: null },
 ];
 
 // ════════════════════════════════════════════════════════════════
@@ -361,6 +398,8 @@ const RARETE_DES_TITRES = {
         'archer', 'dresseur', 'sbire', 'enretard', 'dudimanche', 'affame', 'endormi', 'desecondezone', 'aubandeau', 'enpls',
         // 18 dec. 2026, 2e tournee
         'ermite', 'nomade', 'voyageur', 'reveur', 'poete', 'stagiaire', 'touriste', 'clown', 'fier', 'envacances', 'alaretraite', 'doccasion', 'duquartier', 'enpyjama', 'debonnehumeur',
+        // 22 dec. 2026, 3e tournee
+        'otaku', 'pelerin', 'forgeron', 'enmission', 'desneiges', 'ausommet',
     ],
     rare: [
         'expert', 'renegat', 'clan', 'espace', 'symbole', 'flingue', 'paisible',
@@ -369,6 +408,8 @@ const RARETE_DES_TITRES = {
         'shinobi', 'sorcier', 'mercenaire', 'moine', 'detective', 'rival', 'invocateur', 'epeiste', 'commandant', 'pilote', 'lieutenant', 'delafeuille', 'dusable', 'delabrume', 'delaroche', 'desmurs', 'duciel', 'dacier', 'dejade', 'desmarees', 'descimes', 'sansvisage', 'oublie', 'borgne', 'decendre', 'masque', 'decristal', 'errant', 'sansnom',
         // 18 dec. 2026, 2e tournee
         'loup', 'lion', 'serpent', 'golem', 'baron', 'comte', 'champion', 'gladiateur', 'brigand', 'corsaire', 'dudesert', 'silencieux', 'melancolique', 'fidele', 'ruse', 'delete',
+        // 22 dec. 2026, 3e tournee — l argent en rare, l or un cran au-dessus
+        'tigre', 'faucon', 'navigateur', 'duelliste', 'sentinelle', 'dargent', 'alacape', 'aukatana', 'entranse', 'delarene',
     ],
     epique: [
         'sensei', 'sauveur', 'purificateur', 'magicien', 'etoile', 'fantome', 'requin',
@@ -377,6 +418,8 @@ const RARETE_DES_TITRES = {
         'amiral', 'titan', 'prodige', 'vampire', 'protagoniste', 'necromancien', 'pilier', 'assassin', 'deglace', 'delafoudre', 'auxyeuxrouges', 'ecarlate', 'sanguinaire', 'dechu', 'reincarne', 'eneveil', 'libere', 'desmillelames', 'dusang', 'delalune', 'desenfers', 'delorage', 'duvent',
         // 18 dec. 2026, 2e tournee
         'spectre', 'duc', 'prince', 'stratege', 'oracle', 'bourreau', 'ducrepuscule', 'destempetes', 'duboutdumonde', 'desbasfonds', 'ensursis', 'aucoeurpur', 'vengeur', 'sanspeur',
+        // 22 dec. 2026, 3e tournee
+        'paladin', 'druide', 'heraut', 'colosse', 'chimere', 'dor', 'delaurore', 'duzenith', 'imprevisible',
     ],
     legendaire: [
         'demon', 'ange', 'heros', 'genie', 'ultime_p',
@@ -385,6 +428,8 @@ const RARETE_DES_TITRES = {
         'elu', 'sage', 'roi', 'shogun', 'dragon', 'desflammesnoires', 'dessixchemins', 'delapocalypse', 'duneant', 'immortel', 'absolu', 'invaincu', 'interdit',
         // 18 dec. 2026, 2e tournee
         'prophete', 'tyran', 'seigneur', 'hydre', 'sanspitie', 'couronne', 'implacable',
+        // 22 dec. 2026, 3e tournee
+        'phenix', 'fleau', 'sanslimite', 'inarretable', 'dumultivers',
     ],
     mythique: [
         // ⚠️ QUATRE, ET PAS UN DE PLUS. Le sommet d une echelle cesse d etre un

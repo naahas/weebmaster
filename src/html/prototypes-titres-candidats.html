@@ -1,134 +1,85 @@
 <!DOCTYPE html>
-<!-- 🧪 Les titres candidats (18 dec. 2026) — Adem coche, copie, colle la selection dans la conversation.
-     Rien n est ecrit nulle part : la page ne fait que lire titres.js (pour ecarter ce qui existe deja
-     et composer avec) et retenir les coches dans localStorage. -->
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Titres candidats — ShonenMaster</title>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Titres candidats — sélection</title>
 <link rel="icon" href="/favicon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&family=Shippori+Mincho:wght@800&display=swap" rel="stylesheet">
-<script src="/titres.js"></script>
+<!-- Page de travail (22 dec. 2026), verifiee contre TITRES_CATALOGUE (aucun doublon ni quasi-doublon) : Adem coche les nouveaux titres a ajouter, puis copie la liste.
+     La selection tient dans localStorage, on peut s y reprendre en deux fois. -->
 <style>
-:root { --fond: #efe7d6; --encre: #141210; --or: #e0a91c; --doux: #14121077; }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--fond); color: var(--encre); font: 500 15px/1.4 Rajdhani, sans-serif; }
-header { position: sticky; top: 0; z-index: 10; background: #141210; color: #f2ece0; padding: 16px 28px; display: flex; align-items: center; gap: 24px; box-shadow: 0 5px 0 var(--or); }
-header h1 { margin: 0; font: 400 30px/1 'Dela Gothic One'; } header h1 i { font-style: normal; color: var(--or); }
-.apercu { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.apercu small { font: 700 10px/1 Rajdhani; letter-spacing: .26em; text-transform: uppercase; color: #f2ece077; }
-.apercu b { font: 400 30px/1 'Bebas Neue'; letter-spacing: .08em; color: var(--or); min-height: 30px; }
-.apercu button { margin-top: 2px; background: none; border: 1px solid #f2ece033; color: #f2ece0aa; font: 600 12px Rajdhani; padding: 3px 10px; border-radius: 4px; cursor: pointer; }
-.compte { text-align: right; font: 600 13px Rajdhani; color: #f2ece0aa; } .compte b { font: 400 34px/1 'Bebas Neue'; color: #f2ece0; display: block; }
-.copier { background: var(--or); color: var(--encre); border: 0; font: 400 20px/1 'Bebas Neue'; letter-spacing: .14em; padding: 12px 20px; cursor: pointer; box-shadow: 4px 4px 0 #f2ece0; }
-.copier:active { translate: 2px 2px; box-shadow: 2px 2px 0 #f2ece0; }
-.vider { background: none; border: 0; color: #f2ece066; font: 600 12px Rajdhani; cursor: pointer; text-decoration: underline; }
-main { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; padding: 26px 28px 80px; }
-h2 { margin: 0 0 4px; font: 400 34px/1 'Bebas Neue'; letter-spacing: .16em; }
-h2 + p { margin: 0 0 18px; color: var(--doux); }
-h3 { margin: 22px 0 10px; display: flex; align-items: center; gap: 10px; font: 700 12px/1 Rajdhani; letter-spacing: .24em; text-transform: uppercase; }
-h3 span { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
-h3 em { font-style: normal; color: var(--doux); letter-spacing: .1em; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #0e0c09; color: #f2ece0; font: 500 15px/1.4 system-ui, sans-serif; padding: 28px 20px 120px; }
+h1 { font-size: 22px; margin-bottom: 4px; }
+p.aide { color: #ffffff80; font-size: 13px; margin-bottom: 22px; }
+h2 { font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: #ffc94a; margin: 26px 0 10px; }
+h2 small { color: #ffffff60; letter-spacing: .08em; margin-left: 8px; }
 .grille { display: flex; flex-wrap: wrap; gap: 8px; }
-.t { position: relative; padding: 9px 14px 7px; background: #fffdf8; border: 2px solid #14121018; border-radius: 6px; cursor: pointer; font: 400 21px/1 'Bebas Neue'; letter-spacing: .07em; color: var(--encre);
-     transition: transform .12s, background .12s, border-color .12s, box-shadow .12s; }
-.t:hover { transform: translateY(-2px); border-color: var(--c); }
-.t.on { background: var(--encre); color: #f2ece0; border-color: var(--encre); box-shadow: 3px 3px 0 var(--c); }
-.t.on::after { content: '✓'; position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--or); color: var(--encre); font: 700 12px Rajdhani; }
-.t small { display: block; margin-top: 3px; font: 600 10px/1 Rajdhani; letter-spacing: .06em; color: var(--doux); text-transform: none; }
-.t.on small { color: #f2ece088; }
-.existants { margin-top: 30px; padding-top: 16px; border-top: 1px dashed #14121033; color: var(--doux); font-size: 13px; }
-.existants b { color: var(--encre); }
-.toast { position: fixed; bottom: 22px; left: 50%; translate: -50% 0; background: var(--encre); color: #f2ece0; padding: 10px 18px; font: 600 14px Rajdhani; border-radius: 6px; opacity: 0; transition: opacity .2s; pointer-events: none; }
-.toast.vu { opacity: 1; }
-@media (max-width: 900px) { main { grid-template-columns: 1fr; } header { flex-wrap: wrap; } }
-</style></head><body>
-<header>
-    <h1>Titres<i>.</i></h1>
-    <div class="apercu"><small>Aperçu — un préfixe et un suffixe au hasard parmi tes coches</small><b id="ap">—</b><button id="tirer" type="button">Autre combinaison</button></div>
-    <div class="compte"><b id="nb">0</b>cochés</div>
-    <div><button class="copier" id="copier" type="button">Copier la sélection</button><br><button class="vider" id="vider" type="button">tout décocher</button></div>
-</header>
-<main id="main"></main>
-<div class="toast" id="toast"></div>
+.grille button { padding: 9px 14px; border-radius: 6px; border: 2px solid #ffffff22; background: #1a1712; color: #f2ece0; font: inherit; cursor: pointer; transition: transform .08s; }
+.grille button:hover { border-color: #ffc94a88; }
+.grille button:active { transform: scale(.96); }
+.grille button.on { background: #ffc94a; color: #141210; border-color: #ffc94a; font-weight: 700; }
+.grille button.on::before { content: '✓ '; }
+.barre { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; align-items: center; padding: 14px 20px; background: #15120dee; border-top: 1px solid #ffc94a44; backdrop-filter: blur(6px); }
+.barre b { color: #ffc94a; }
+.barre span { flex: 1; }
+.barre button { padding: 10px 16px; border-radius: 6px; border: 0; font: 700 14px/1 system-ui, sans-serif; cursor: pointer; }
+.copier { background: #ffc94a; color: #141210; }
+.vider { background: #ffffff14; color: #f2ece0; }
+.ok { color: #7fd6c0; font-weight: 700; opacity: 0; transition: opacity .2s; }
+.ok.on { opacity: 1; }
+</style>
+</head>
+<body>
+<h1>Nouveaux titres</h1>
+<p class="aide">Clique pour sélectionner, reclique pour retirer. Ta sélection est gardée si tu recharges. « Copier » met la liste dans le presse-papiers : colle-la-moi.</p>
+
+<h2>Préfixes <small id="np"></small></h2>
+<div class="grille" id="pre"></div>
+<h2>Suffixes <small id="ns"></small></h2>
+<div class="grille" id="suf"></div>
+
+<div class="barre">
+    <span><b id="total">0</b> sélectionné(s)</span>
+    <em class="ok" id="ok">Copié !</em>
+    <button class="vider" id="vider">Tout retirer</button>
+    <button class="copier" id="copier">Copier la sélection</button>
+</div>
+
 <script>
-// La rarete proposee, pour situer le prix (echelle des titres : 2 000 / 6 000 / 15 000 / 30 000).
-const R = { commun: ['Commun', '#9a9aa2'], rare: ['Rare', '#4ea8ff'], epique: ['Épique', '#b56cff'], legendaire: ['Légendaire', '#FFA500'] };
-// [nom, rarete, note]
-// 2e tournee (18 dec. 2026) : RIEN qui vienne de l anime ou du manga (ni grade ninja, ni lieu, ni jargon
-// weeb) — des mots de tous les jours, de l epique et du drole.
-const PREFIXES = [
-    // ── Les betes et les mythes ──
-    ['Loup', 'rare'], ['Corbeau', 'rare'], ['Lion', 'rare'], ['Serpent', 'rare'], ['Phénix', 'legendaire'], ['Griffon', 'epique'],
-    ['Spectre', 'epique'], ['Colosse', 'epique'], ['Golem', 'rare'], ['Hydre', 'legendaire'],
-    // ── Les rangs et le pouvoir ──
-    ['Baron', 'rare'], ['Comte', 'rare'], ['Duc', 'epique'], ['Seigneur', 'legendaire'], ['Tyran', 'legendaire'], ['Prince', 'epique'],
-    ['Champion', 'rare'], ['Gladiateur', 'rare'], ['Stratège', 'epique'], ['Oracle', 'epique'], ['Prophète', 'legendaire'], ['Fléau', 'legendaire'],
-    ['Bourreau', 'epique'], ['Brigand', 'rare'], ['Corsaire', 'rare'],
-    // ── Les solitaires ──
-    ['Ermite', 'commun'], ['Pèlerin', 'commun'], ['Nomade', 'commun'], ['Voyageur', 'commun'], ['Rêveur', 'commun'], ['Poète', 'commun'],
-    // ── Les droles ──
-    ['Stagiaire', 'commun'], ['Touriste', 'commun'], ['Pigeon', 'commun'], ['Clown', 'commun'], ['Gourmand', 'commun'], ['Boulanger', 'commun'],
-];
-const SUFFIXES = [
-    // ── Le temps et le climat ──
-    ['de minuit', 'rare'], ['du crépuscule', 'epique'], ['de l’hiver', 'rare'], ['de l’été', 'rare'], ['des tempêtes', 'epique'],
-    ['du désert', 'rare'], ['des neiges', 'rare'], ['du bout du monde', 'epique'], ['des bas-fonds', 'epique'], ['de la dernière heure', 'epique'],
-    // ── Le caractere ──
-    ['silencieux', 'rare'], ['mélancolique', 'rare'], ['sans peur', 'epique'], ['sans pitié', 'legendaire'], ['sans maître', 'legendaire'],
-    ['couronné', 'legendaire'], ['implacable', 'legendaire'], ['aux mille visages', 'legendaire'], ['en sursis', 'epique'], ['au cœur pur', 'epique'],
-    ['fier', 'commun'], ['rusé', 'rare'], ['fidèle', 'rare'], ['vengeur', 'epique'],
-    // ── Les droles ──
-    ['en vacances', 'commun'], ['du lundi matin', 'commun'], ['sous caféine', 'commun'], ['à la retraite', 'commun'], ['d’occasion', 'commun'],
-    ['en pyjama', 'commun'], ['de bonne humeur', 'commun'], ['en promo', 'commun'], ['sans wifi', 'commun'], ['du quartier', 'commun'],
-];
+const PRE = ['Paladin', 'Berserker', 'Druide', 'Barde', 'Templier', 'Sentinelle', 'Héraut', 'Fléau', 'Colosse', 'Phénix',
+    'Corbeau', 'Renard', 'Tigre', 'Faucon', 'Kraken', 'Chimère', 'Sphinx', 'Inquisiteur', 'Chroniqueur', 'Forgeron',
+    'Navigateur', 'Explorateur', 'Pèlerin', 'Veilleur', 'Duelliste', 'Chamane', 'Rebelle', 'Otaku', 'Senpai', 'Tsundere'];
+const SUF = ['du zénith', 'de minuit', "d'argent", "d'or", 'du grand large', 'des neiges', "de l'aurore", 'au sommet',
+    'en mission', 'sans limite', 'insaisissable', 'imprévisible', 'inarrêtable', 'en transe', 'de la dernière chance',
+    'aux mains nues', 'au katana', 'à la cape', 'aux pieds légers', 'du dojo', 'du tournoi', 'du Multivers',
+    "de l'arène", 'du premier rang', 'en power-up', 'du dernier arc', 'en saison 2', 'du filler', 'sans spoiler', 'sans plot armor'];
+const CLE = 'titres-candidats-sel';
+let sel;
+try { sel = new Set(JSON.parse(localStorage.getItem(CLE) || '[]')); } catch (e) { sel = new Set(); }
 
-// On ecarte ce qui existe deja (par le nom, sans casse ni accent).
-const plat = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, '\'').trim();
-const EXIST = new Set((typeof TITRES_CATALOGUE !== 'undefined' ? TITRES_CATALOGUE : []).map((t) => t.type + ':' + plat(t.nom)));
-const CLEF = 'sm-titres-candidats-2';   // nouvelle tournee : on repart d une selection vide
-let coches = new Set(JSON.parse(localStorage.getItem(CLEF) || '[]'));
-const sauver = () => localStorage.setItem(CLEF, JSON.stringify([...coches]));
-
-function bloc(type, titre, desc, liste) {
-    const vrais = liste.filter(([n]) => !EXIST.has(type + ':' + plat(n)));
-    let h = `<section><h2>${titre}</h2><p>${desc} · ${vrais.length} candidats</p>`;
-    for (const r of Object.keys(R)) {
-        const l = vrais.filter((x) => x[1] === r); if (!l.length) continue;
-        h += `<h3 style="--c:${R[r][1]}"><span></span>${R[r][0]} <em>· ${l.length}</em></h3><div class="grille">`
-            + l.map(([n, , note]) => { const k = type + ':' + n; return `<button class="t${coches.has(k) ? ' on' : ''}" style="--c:${R[r][1]}" data-k="${k}" type="button">${n}${note ? `<small>${note}</small>` : ''}</button>`; }).join('')
-            + '</div>';
-    }
-    return h + '</section>';
-}
-function existants() {
-    if (typeof TITRES_CATALOGUE === 'undefined') return '';
-    const g = (t) => TITRES_CATALOGUE.filter((x) => x.type === t).map((x) => x.nom).join(', ');
-    return `<div class="existants"><b>Déjà sur le site</b> (écartés d’ici) — préfixes : ${g('prefixe')}.<br>Suffixes : ${g('suffixe')}.</div>`;
-}
 function peindre() {
-    document.getElementById('main').innerHTML = bloc('prefixe', 'Préfixes', 'Le premier mot du titre', PREFIXES)
-        + bloc('suffixe', 'Suffixes', 'Ce qui vient après', SUFFIXES).replace('</section>', existants() + '</section>');
-    document.getElementById('nb').textContent = coches.size;
-    tirer();
-}
-function tirer() {
-    const p = [...coches].filter((k) => k.startsWith('prefixe:')).map((k) => k.slice(8));
-    const s = [...coches].filter((k) => k.startsWith('suffixe:')).map((k) => k.slice(8));
-    const h = (l) => l[Math.floor(Math.random() * l.length)];
-    document.getElementById('ap').textContent = p.length || s.length ? [p.length ? h(p) : '…', s.length ? h(s) : '…'].join(' ') : '—';
+    const g = (id, l, t) => { document.getElementById(id).innerHTML = l.map((n) => `<button data-k="${t}:${n}" class="${sel.has(t + ':' + n) ? 'on' : ''}">${n}</button>`).join(''); };
+    g('pre', PRE, 'P'); g('suf', SUF, 'S');
+    const np = PRE.filter((n) => sel.has('P:' + n)).length, ns = SUF.filter((n) => sel.has('S:' + n)).length;
+    document.getElementById('np').textContent = np + ' / ' + PRE.length;
+    document.getElementById('ns').textContent = ns + ' / ' + SUF.length;
+    document.getElementById('total').textContent = np + ns;
+    localStorage.setItem(CLE, JSON.stringify([...sel]));
 }
 document.addEventListener('click', (e) => {
-    const t = e.target.closest('.t');
-    if (t) { const k = t.dataset.k; coches.has(k) ? coches.delete(k) : coches.add(k); sauver(); t.classList.toggle('on'); document.getElementById('nb').textContent = coches.size; tirer(); }
+    const b = e.target.closest('.grille button'); if (!b) return;
+    const k = b.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); peindre();
 });
-document.getElementById('tirer').onclick = tirer;
-document.getElementById('vider').onclick = () => { if (confirm('Tout décocher ?')) { coches.clear(); sauver(); peindre(); } };
+document.getElementById('vider').onclick = () => { if (confirm('Tout retirer ?')) { sel.clear(); peindre(); } };
 document.getElementById('copier').onclick = async () => {
-    const p = [...coches].filter((k) => k.startsWith('prefixe:')).map((k) => k.slice(8));
-    const s = [...coches].filter((k) => k.startsWith('suffixe:')).map((k) => k.slice(8));
-    const txt = `Titres retenus (${coches.size})\nPréfixes : ${p.join(', ') || '—'}\nSuffixes : ${s.join(', ') || '—'}`;
-    try { await navigator.clipboard.writeText(txt); toast('Copié — colle-le dans la conversation'); } catch (e) { prompt('Copie ce texte :', txt); }
+    const p = PRE.filter((n) => sel.has('P:' + n)), s = SUF.filter((n) => sel.has('S:' + n));
+    const txt = 'Préfixes : ' + (p.join(', ') || '—') + '\nSuffixes : ' + (s.join(', ') || '—');
+    try { await navigator.clipboard.writeText(txt); }
+    catch (e) { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+    const ok = document.getElementById('ok'); ok.classList.add('on'); setTimeout(() => ok.classList.remove('on'), 1500);
 };
-function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('vu'); setTimeout(() => t.classList.remove('vu'), 1800); }
 peindre();
 </script>
-</body></html>
+</body>
+</html>

@@ -4062,6 +4062,10 @@ app.get('/prototypes/boutique-affiches', (req, res) => {
 app.get('/prototypes/boutique-vitrine', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-boutique-vitrine.html');
 });
+// ✨ Clean & premium (22 dec. 2026) : trois pistes (Galerie, Ecrin, Bento), vrais articles, rien d achetable.
+app.get('/prototypes/boutique-clean', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-boutique-clean.html');
+});
 // La meme page, sans apercu : une grille geante sous les intercalaires.
 app.get('/prototypes/boutique-grille', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-boutique-affiches.html');

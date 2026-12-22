@@ -256,7 +256,7 @@
                      animation: sm-ec-kj 4s ease-in-out infinite alternate; pointer-events: none; }
         #sm-ec .bloc { display: grid; justify-items: center; gap: 5vmin; }
         #sm-ec .pose { position: relative; }
-        #sm-ec .logo { display: block; width: max(13vmin, 58px); height: auto; animation: sm-ec-tampon .28s cubic-bezier(.2, .8, .2, 1) both; }
+        #sm-ec .logo { display: block; width: calc(max(13vmin, 58px) - 4px); height: auto; animation: sm-ec-tampon .28s cubic-bezier(.2, .8, .2, 1) both; }
         #sm-ec .pose::after { content: ''; position: absolute; left: 50%; top: 50%; width: 140%; aspect-ratio: 1; border-radius: 50%;
                               border: max(.3vmin, 1.5px) solid rgba(255, 201, 74, .55); transform: translate(-50%, -50%) scale(.5); opacity: 0;
                               animation: sm-ec-onde .7s cubic-bezier(.2, .7, .3, 1) .3s both; }
@@ -418,8 +418,9 @@
                          MASTER. -->
                     <button class="v2-marque" @click="reloadHome"
                             title="Accueil" aria-label="ShonenMaster — retour à l'accueil">
-                        <i class="v2-marque-sceau" aria-hidden="true">結</i>
-                        <span class="v2-marque-mot">SHONEN<b>MASTER</b></span>
+                        <!-- ✒️ Le logo « décalé » (22 déc. 2026, repris de la boutique) :
+                             « Shonen » plein, « Master » glissé à droite en contour d'or sur une barre. -->
+                        <span class="v2-marque-dec" aria-hidden="true"><span>Shonen</span><span>Master</span></span>
                     </button>
 
                     <!-- 🧭 LA NAVIGATION DU SITE.
@@ -1863,8 +1864,7 @@
                             <span class="pv-face"><span class="pv-kj" aria-hidden="true">店</span>
                                 <span class="pv-txt"><b class="pv-echo" data-t="Boutique">Boutique</b><small>{{ boutiqueOuverte ? 'Ouvrir' : 'Bientôt' }}</small></span>
                                 <span class="pv-fl" aria-hidden="true" v-if="boutiqueOuverte">▸</span></span>
-                            <!-- 🆕 La bandelette de la 1.7 (18 déc. 2026), celle du pavé vedette. -->
-                            <span class="pv-badge pv-badge-bout" v-if="boutiqueOuverte">Nouveau</span>
+                            <!-- La bandelette « Nouveau » de la 1.7 est retirée avec la 1.8 (22 déc. 2026). -->
                         </a>
                         </div>
                     </div></div>
@@ -8725,69 +8725,72 @@
                  noms en changeant de peau (animerAnnonceBoutique, app.js), un titre, un décor.
                  Des rubis flottent autour. En bas : gagner des rubis, et « vu de tous » (bulles
                  et bateaux). Clash a quitté le journal. La 1.6 (mode Pixel) est dans git. -->
-            <div class="jq jq5 jq7" role="dialog" aria-labelledby="jq5-titre">
+            <!-- 🎁 LA 1.8 (22 déc. 2026) — LE CADEAU AUX PREMIERS JOUEURS, sur la feuille de la 1.7.
+                 Les comptes inscrits avec au moins cinq parties reçoivent sept pièces (scripts/cadeau-fondateur.js) :
+                 les titres exclusifs Fondateur / de la genèse, la bombe Perle noire, la bulle Galaxie, le Hollandais
+                 Volant, les fonds Reze et Mikasa. L'éventail les montre ; la bulle du centre reste en Galaxie
+                 (animerAnnonceBoutique lit .jq8). La 1.7 (la Boutique) est dans git. -->
+            <div class="jq jq5 jq7 jq8" role="dialog" aria-labelledby="jq5-titre">
                 <button class="jq-croix" @click="fermerAnnonce()" aria-label="Fermer">✕</button>
 
                 <section class="jq5-affiche">
                     <div class="jq5-gauche">
-                        <p class="jq5-haut"><span class="jq5-pastille">Mise à jour 1.7</span><span>18 · 12 · 2026</span></p>
-                        <small class="jq5-kicker">Nouveau sur <b class="jq5-mode">Shonen Master</b></small>
-                        <h2 id="jq5-titre" class="jq5-titre">La <span>Boutique</span></h2>
-                        <p class="jq5-desc">Tes parties te rapportent des <b>rubis</b>. Dépense-les en fonds d'accueil,
-                            en titres, et en accessoires pour <b>BombAnime</b> et <b>Dive</b> : bombes, bulles,
-                            bateaux et décors.</p>
+                        <p class="jq5-haut"><span class="jq5-pastille">Mise à jour 1.8</span><span>22 · 12 · 2026</span></p>
+                        <small class="jq5-kicker">Un cadeau de <b class="jq5-mode">Shonen Master</b></small>
+                        <h2 id="jq5-titre" class="jq5-titre">Merci, <span>Fondateurs</span></h2>
+                        <p class="jq5-desc">Tous les joueurs inscrits avec <b>au moins cinq parties</b> reçoivent sept cadeaux :
+                            les titres exclusifs <b>Fondateur</b> et <b>de la genèse</b>, introuvables en boutique, la bombe
+                            <b>Perle noire</b>, la bulle <b>Galaxie</b>, le <b>Hollandais Volant</b> pour Dive, et les fonds
+                            <b>Reze</b> et <b>Mikasa</b>.</p>
                         <div class="jq5-actions">
-                            <button type="button" class="jq5-jouer" @click="annonceBoutique()">Ouvrir la boutique <i aria-hidden="true">→</i></button>
+                            <button type="button" class="jq5-jouer" @click="annonceBoutique()">Voir ma collection <i aria-hidden="true">→</i></button>
                             <button type="button" class="jq5-tard" @click="fermerAnnonce()">Plus tard</button>
                         </div>
                     </div>
                     <div class="jq7-vitrine" aria-hidden="true">
-                        <div class="jq7-p r-legendaire"><img src="/decors/dive-abime.webp" alt="" draggable="false"><small>Décor</small></div>
+                        <div class="jq7-p r-legendaire"><img src="/minifond22.webp" alt="" draggable="false"><small>Fond · Reze</small></div>
                         <div class="jq7-p r-epique jq7-mer"><img src="/bateau/dutchman.webp" alt="" draggable="false"><small>Bateau</small></div>
-                        <div class="jq7-p jq7-centre" :class="'r-' + annBulle.rarete">
+                        <div class="jq7-p r-exclusif jq7-titrep"><b>Fondateur</b><i>de la genèse</i><small>Titre exclusif</small></div>
+                        <div class="jq7-p jq7-centre r-legendaire">
                             <div class="jq7-scene">
                                 <img class="jq7-av" :src="'/avatarpic/' + annBulle.av + '.webp'" alt="" draggable="false">
-                                <span class="bu-vitrine frappe" :class="'bu bu-' + annBulle.id" :key="annBulle.id"><span class="bu-t"><template v-for="(m, mi) in bulleMots(annBulle.texte)" :key="'m' + mi">{{ mi ? ' ' : '' }}<span class="bw"><span class="bl" v-for="c in m" :key="c.i">{{ c.c }}</span></span></template></span></span>
+                                <span class="bu-vitrine frappe bu bu-galaxie"><span class="bu-t"><template v-for="(m, mi) in bulleMots(annBulle.texte)" :key="'m' + mi">{{ mi ? ' ' : '' }}<span class="bw"><span class="bl" v-for="c in m" :key="c.i">{{ c.c }}</span></span></template></span></span>
                             </div>
-                            <small>Bulle · {{ annBulle.nom }}</small>
+                            <small>Bulle · Galaxie</small>
                         </div>
-                        <div class="jq7-p r-rare jq7-titrep"><b>Shinigami</b><i>des ombres</i><small>Titre</small></div>
-                        <div class="jq7-p r-mythique"><img src="/decors/dive-cosmos.webp" alt="" draggable="false"><small>Décor</small></div>
-                        <!-- 💣 Trois peaux collées, posées devant l éventail (le dessin du panneau de profil, .sm-mb). -->
-                        <span class="jq7-trio">
-                            <span v-for="b in ['jade', 'rubis', 'daruma']" :key="b" class="sm-mb" :style="styleMiniBombe(b)">
+                        <div class="jq7-p r-legendaire"><img src="/minifond20.webp" alt="" draggable="false"><small>Fond · Mikasa</small></div>
+                        <!-- 💣 La Perle noire, seule, posée devant l éventail. -->
+                        <span class="jq7-trio jq8-perle">
+                            <span class="sm-mb" :style="styleMiniBombe('perle')">
                                 <svg viewBox="-55 -108 110 156" aria-hidden="true"><rect class="mb-col" x="-10" y="-48" width="20" height="13" rx="2"/><path class="mb-m1" d="M0 -46 C 4.5 -58, -4.5 -71, 0 -79 S 3 -90, 0 -92"/><path class="mb-m2" d="M0 -46 C 4.5 -58, -4.5 -71, 0 -79 S 3 -90, 0 -92"/><polygon class="mb-fl" transform="translate(0 -92)" points="0,-13 2.3,-5.5 9.2,-9.2 5.5,-2.3 13,0 5.5,2.3 9.2,9.2 2.3,5.5 0,13 -2.3,5.5 -9.2,9.2 -5.5,2.3 -13,0 -5.5,-2.3 -9.2,-9.2 -2.3,-5.5"/><circle class="mb-ombre" cx="5" cy="6" r="38"/></svg>
-                                <span class="cz-peau mb-corps" :class="'peau-' + b"><span class="deco"></span></span>
+                                <span class="cz-peau mb-corps peau-perle"><span class="deco"></span></span>
                                 <svg viewBox="-55 -108 110 156" aria-hidden="true"><circle class="mb-cercle" r="38"/><path class="mb-reflet" d="M-26 -9 A 27 27 0 0 1 -9 -26"/></svg>
                             </span>
                         </span>
-                        <span class="jq7-rubis"><img v-for="n in 6" :key="n" src="/smoney.webp" alt="" draggable="false"></span>
+                        <span class="jq7-rubis jq8-eclats"><i v-for="n in 6" :key="n"></i></span>
                     </div>
                 </section>
 
                 <div class="jq5-ruban" aria-hidden="true">
                     <div class="jq5-ruban-pis">
-                        <span v-for="n in 2" :key="n">La Boutique ✦ Rubis ✦ Bulles ✦ Bateaux ✦ Bombes ✦ Décors ✦ Fonds ✦ Titres ✦ La Boutique ✦ Rubis ✦ Bulles ✦ Bateaux ✦ Bombes ✦ Décors ✦ Fonds ✦ Titres ✦&nbsp;</span>
+                        <span v-for="n in 2" :key="n">Merci ✦ Fondateur de la genèse ✦ Perle noire ✦ Galaxie ✦ Hollandais Volant ✦ Reze ✦ Mikasa ✦ Merci ✦ Fondateur de la genèse ✦ Perle noire ✦ Galaxie ✦ Hollandais Volant ✦ Reze ✦ Mikasa ✦&nbsp;</span>
                     </div>
                 </div>
 
                 <div class="jq5-bas">
-                    <button type="button" class="jq5-carte jq5-propose" @click="annonceJouer()">
+                    <button type="button" class="jq5-carte jq5-propose" @click="annonceBoutique()">
                         <span class="jq5-num">01</span>
-                        <small>Rubis</small>
-                        <b>Joue, gagne, dépense</b>
-                        <span>Chaque partie t'en rapporte, une victoire bien plus. Connecte-toi pour les garder d'un appareil à l'autre.</span>
-                        <em>Jouer <i aria-hidden="true">→</i></em>
-                        <!-- 💎 Un gros rubis, et les gains qui en jaillissent l un après l autre. -->
-                        <span class="jq7-gains" aria-hidden="true"><img src="/smoney.webp" alt="" draggable="false"><span>+300</span><span>+2 500</span><span>+800</span></span>
+                        <small>Déjà à toi</small>
+                        <b>Équipe tes cadeaux</b>
+                        <span>Ils t'attendent dans ta collection : un clic sur le cintre, et ils sont portés.</span>
+                        <em>Ma collection <i aria-hidden="true">→</i></em>
                     </button>
-                    <button type="button" class="jq5-carte jq7-tous" @click="annonceBoutique('bulles')">
-                        <!-- ⛵ Quatre bateaux qui croisent sur la mer, à des hauteurs et des allures différentes. -->
-                        <span class="jq7-flotte" aria-hidden="true"><img v-for="b in ['sunny', 'merry', 'dutchman', 'maxim']" :key="b" :src="'/bateau/' + b + '.webp'" alt="" draggable="false"></span>
+                    <button type="button" class="jq5-carte jq7-tous" @click="annonceJouer()">
+                        <span class="jq7-flotte" aria-hidden="true"><img v-for="n in 4" :key="n" src="/bateau/dutchman.webp" alt="" draggable="false"></span>
                         <small><b class="jq5-mode">Vu de tous</b></small>
-                        <b>Ta bulle, ton bateau</b>
-                        <span>Dans BombAnime et Dive, tout le salon voit ce que tu portes.</span>
-                        <em>Voir les bulles <i aria-hidden="true">→</i></em>
+                        <b>Montre-les en partie</b>
+                        <span>Ta bulle dans BombAnime, ton bateau dans Dive : tout le salon les voit.</span>
+                        <em>Jouer <i aria-hidden="true">→</i></em>
                     </button>
                 </div>
             </div>

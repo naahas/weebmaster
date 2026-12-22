@@ -1092,7 +1092,7 @@ body.m-rem { --acc: #5ea8f0; --plinthe: #0e2440; }
 /* 🆕 « Nouveau » sur le pavé Boutique (1.7) : la bandelette du vedette, plus petite. */
 /* Au milieu du pavé : left/right 0 et top/bottom 0 avec une taille au contenu et des marges auto, parce que
    l animation du badge écrit `transform` et mangerait un translate(-50%, -50%). */
-.pv-badge-bout { inset: 0; left: 120px; width: max-content; height: max-content; margin: auto; padding: 5px 14px; font-size: 14px; }
+.pv-badge-bout { inset: 0; left: 240px; width: max-content; height: max-content; margin: auto; padding: 5px 14px; font-size: 14px; }
 /* ⌨️ Le champ du code et Rejoindre, 4 px plus hauts (18 déc. 2026) : pris sur les gouttières
    de part et d autre (2 + 2), pour que les autres pavés ne bougent pas d un pixel. */
 .pv-grille .pv-code { margin: -2px 0; }
@@ -1105,8 +1105,10 @@ body.m-rem { --acc: #5ea8f0; --plinthe: #0e2440; }
    « Rejoindre » ont quitté l'accueil : « Créer salon » et « Trouver
    parties » se partagent la première rangée, plus haute, et le bloc
    s'élargit (Adem : « les boutons ont une width un peu trop basse »). */
-.sm-bloc.pv:has(.pv-grille.avec-portes) { width: min(42rem, 52vw); }
+/* Deux crans plus petit le 22 déc. 2026 (Adem) : 42 → 40 rem de large, et 24 px de moins en hauteur. */
+.sm-bloc.pv:has(.pv-grille.avec-portes) { width: min(40rem, 50vw); }
 .pv-grille.avec-portes {
+    height: calc(clamp(25rem, 60vh, 33rem) - 8px);
     margin-top: 26px;   /* l'étiquette des salons ouverts déborde au-dessus de Trouver */
     grid-template-rows: 1.4fr 1fr 1fr 1.1fr;
     grid-template-areas:
@@ -1374,7 +1376,7 @@ body.m-rem { --acc: #5ea8f0; --plinthe: #0e2440; }
 .pv-trouver.eteint .pv-kj, .pv-trouver.eteint .pv-fl { color: #6b6458; }
 .pv-trouver.eteint .pv-txt small { color: #6b6458; }
 /* Désactivé : ni survol, ni enfoncement, ni lignes de vitesse. */
-.pv-trouver.eteint { cursor: not-allowed; }
+.pv-trouver.eteint { cursor: default; }
 .pv-trouver.eteint .pv-face, .pv-trouver.eteint:hover .pv-face, .pv-trouver.eteint:active .pv-face { transform: none; }
 .pv-trouver.eteint:hover .pv-face::before { opacity: 0; }
 .pv-trouver.eteint:hover .pv-kj { color: #6b6458; text-shadow: none; transform: rotate(-8deg); }
@@ -1395,7 +1397,7 @@ body.m-rem { --acc: #5ea8f0; --plinthe: #0e2440; }
 @keyframes pv-direct-pouls { 70% { box-shadow: 0 0 0 7px rgba(17, 17, 17, 0); } 100% { box-shadow: 0 0 0 0 rgba(17, 17, 17, 0); } }
 
 @media (max-width: 768px) {
-    .v2-home .smm-actes .smm-gros.trouver.eteint { background: #2a2724; color: #8d857a; cursor: not-allowed; }
+    .v2-home .smm-actes .smm-gros.trouver.eteint { background: #2a2724; color: #8d857a; cursor: default; }
     .v2-home .smm-actes .smm-gros.trouver.eteint:active { transform: none; }
     .v2-home .smm-actes .smm-gros.trouver.eteint > i { color: #6b6458; }
     .smm-pub { display: flex !important; align-items: center; gap: 5px; top: -12px; right: 10px; height: auto; padding: 3px 8px;
@@ -2117,3 +2119,31 @@ body.m-rem { --acc: #5ea8f0; --plinthe: #0e2440; }
     .v2-home .sm-fond.hasard .sm-fond-vue em { font-size: 8rem; }
 }
 @keyframes sm-feuille { from { opacity: 0; transform: translateY(8px); } }
+
+/* ════════════════════════════════════════════════════════════════
+   ✒️ LE LOGO « DÉCALÉ » (22 déc. 2026, Adem) — celui de la boutique
+   ════════════════════════════════════════════════════════════════
+   Remplace le sceau 結 et le mot d'une ligne. « Shonen » plein et penché,
+   « Master » glissé d'1,1 em à droite, en contour d'or sur une barre ; au
+   survol les deux mots s'écartent. ⚠️ Les tailles sont en rem : le 2K
+   grandit avec la racine, sans bloc à part. */
+.v2-home .v2-marque-dec { display: grid; justify-items: start; font: 400 1.35rem/.92 var(--pv-choc); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.v2-home .v2-marque-dec span { display: block; transform: skewX(-8deg); transition: transform .28s cubic-bezier(.3, 1.5, .5, 1), color .2s; }
+.v2-home .v2-marque-dec span:first-child { color: var(--pv-papier); text-shadow: 3px 3px 0 #000; }
+.v2-home .v2-marque-dec span:last-child { position: relative; z-index: 0; margin: 2px 0 0 1.1em; color: transparent; -webkit-text-stroke: 1.3px var(--pv-or); }
+.v2-home .v2-marque-dec span:last-child::before { content: ''; position: absolute; z-index: -1; left: -1.1em; right: -.25em; bottom: .14em; height: .32em; background: #e8b54a2e; transform: skewX(-20deg); }
+.v2-home .v2-marque:hover .v2-marque-dec span:first-child { transform: skewX(-8deg) translateX(-4px); }
+.v2-home .v2-marque:hover .v2-marque-dec span:last-child { transform: skewX(-8deg) rotate(-2deg) translateX(8px); color: var(--pv-or); }
+@media (max-width: 768px) {
+    .v2-home .v2-marque-dec { font-size: 1rem; }
+    .v2-home .v2-marque-dec span:first-child { text-shadow: 2px 2px 0 #000; }
+    .v2-home .v2-marque-dec span:last-child { -webkit-text-stroke-width: 1px; }
+}
+@media (max-width: 360px) { .v2-home .v2-marque-dec { font-size: .9rem; } }
+@media (prefers-reduced-motion: reduce) { .v2-home .v2-marque-dec span { transition: none; } }
+/* 2K : le logo et les deux liens du coin haut-gauche un cran plus grands (Adem, 22 dec. 2026).
+   Le logo est en rem (deja +31 % par la racine) ; les liens sont en px et ne grandissaient pas. */
+@media (min-width: 2000px) {
+    .v2-home .v2-marque-dec { font-size: 1.55rem; }
+    .v2-home .v2-nav:not(.tiroir) .v2-nav-lien { padding: 8px 16px; font-size: 15px; }
+}

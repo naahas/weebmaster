@@ -756,3 +756,39 @@
     .jq5-bas .jq5-propose > span.jq7-gains { width: 90px; height: 90px; right: 14px; }
     .jq7-gains img { width: 58px; } .jq7-gains span { bottom: 44px; font-size: 14px; }
 }
+
+
+/* ── 🎁 La 1.8 : le cadeau aux premiers joueurs ─────────────────── */
+/* La feuille de la 1.7, ses pièces remplacées par les sept cadeaux. Le titre exclusif a sa propre teinte,
+   blanc nacré et or : ni une rareté de la boutique, ni à vendre. */
+.jq8 .r-exclusif { --rc: #f3e7c4; }
+.jq8 .jq7-titrep { background: radial-gradient(circle at 50% 40%, #3b3220, #0f0d09 72%); }
+.jq8 .jq7-titrep b { font-size: 20px; background: linear-gradient(90deg, #fff6dc, #ffc94a, #fff6dc); background-size: 200% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; animation: jq8-nacre 3.2s linear infinite; }
+.jq8 .jq7-titrep i { color: #ffc94a; font-size: 13px; }
+/* Le titre exclusif au centre de l eventail ; la bulle passe en 4e place, plus petite */
+.jq8 .jq7-p:nth-child(3) { box-shadow: 0 0 0 3px var(--rc), 0 0 54px #ffc94a66, 10px 12px 0 #000; }
+.jq8 .jq7-p:nth-child(4) .jq7-av { width: 54px; height: 54px; } .jq8 .jq7-p:nth-child(4) .bu-vitrine { font-size: 11px; }
+.jq8 .jq7-p:nth-child(4) .jq7-scene { gap: 10px; }
+@keyframes jq8-nacre { to { background-position: -200% 0; } }
+.jq8 .jq7-p img { object-position: 30% center; }
+.jq8 .jq7-mer img { object-position: center; }
+/* La Perle noire, seule et plus grande */
+.jq8-perle .sm-mb, .jq8-perle .sm-mb:nth-child(1) { height: 112px; margin: 0; transform: rotate(-8deg); }
+/* Des éclats d or à la place des rubis */
+.jq8-eclats i { position: absolute; width: 14px; aspect-ratio: 1; background: #ffd76a; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    filter: drop-shadow(0 0 6px #ffc94a); animation: jq8-eclat 2.6s ease-in-out infinite; }
+.jq8-eclats i:nth-child(1) { left: 4%;  top: 10%; animation-delay: 0s; }
+.jq8-eclats i:nth-child(2) { left: 76%; top: 2%;  animation-delay: -.8s; width: 18px; }
+.jq8-eclats i:nth-child(3) { left: 86%; top: 66%; animation-delay: -1.5s; }
+.jq8-eclats i:nth-child(4) { left: 14%; top: 70%; animation-delay: -2.1s; width: 10px; }
+.jq8-eclats i:nth-child(5) { left: 34%; top: -3%; animation-delay: -.4s; width: 11px; }
+.jq8-eclats i:nth-child(6) { left: 58%; top: 92%; animation-delay: -1.9s; }
+@keyframes jq8-eclat { 0%, 100% { transform: scale(.4) rotate(0); opacity: .2; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .jq8 .jq7-titrep b, .jq8-eclats i { animation: none; } }
+@media (max-width: 700px) {
+    .jq8 .jq7-titrep b { font-size: 13px; } .jq8 .jq7-titrep i { font-size: 9px; }
+    .jq8 .jq7-p:nth-child(4) .jq7-av { width: 34px; height: 34px; } .jq8 .jq7-p:nth-child(4) .bu-vitrine { font-size: 8px; }
+    .jq8-perle .sm-mb, .jq8-perle .sm-mb:nth-child(1) { height: 62px; }
+    .jq8-eclats i { width: 9px !important; }
+}
