@@ -2,23 +2,23 @@
   "_": "Produit par npm run bomb:compter — ne pas éditer à la main",
   "series": {
     "Naruto": {
-      "noms": 474,
-      "persos": 340
+      "noms": 485,
+      "persos": 347
     },
     "Dbz": {
-      "noms": 431,
+      "noms": 434,
       "persos": 320
     },
     "OnePiece": {
-      "noms": 932,
+      "noms": 933,
       "persos": 691
     },
     "Hxh": {
-      "noms": 437,
+      "noms": 441,
       "persos": 262
     },
     "Snk": {
-      "noms": 222,
+      "noms": 224,
       "persos": 109
     },
     "BlackClover": {
@@ -30,8 +30,8 @@
       "persos": 1234
     },
     "Bleach": {
-      "noms": 454,
-      "persos": 247
+      "noms": 462,
+      "persos": 249
     },
     "DemonSlayer": {
       "noms": 163,
@@ -46,11 +46,11 @@
       "persos": 46
     },
     "FairyTail": {
-      "noms": 369,
+      "noms": 372,
       "persos": 250
     },
     "JujutsuKaisen": {
-      "noms": 187,
+      "noms": 189,
       "persos": 108
     },
     "ChainsawMan": {
@@ -62,27 +62,27 @@
       "persos": 126
     },
     "Manganime": {
-      "noms": 1349,
-      "persos": 970
+      "noms": 1351,
+      "persos": 972
     },
     "Studio": {
       "noms": 232,
       "persos": 171
     },
     "Prota": {
-      "noms": 503,
-      "persos": 433
+      "noms": 508,
+      "persos": 434
     },
     "Fma": {
       "noms": 196,
       "persos": 108
     },
     "Mha": {
-      "noms": 711,
+      "noms": 714,
       "persos": 386
     },
     "Jojo": {
-      "noms": 412,
+      "noms": 413,
       "persos": 263
     }
   }

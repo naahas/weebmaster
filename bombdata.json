@@ -474,7 +474,18 @@
    "CHOMEI",
    "GYUKI",
    "KURAMA",
-   "BIWAKO"
+   "BIWAKO",
+   "LEE",
+   "SORA",
+   "ATSUI",
+   "HANA",
+   "HANA INUZUKA",
+   "BUNPUKU",
+   "AMEYURI",
+   "RINGO",
+   "AMEYURI RINGO",
+   "KATASUKE",
+   "MURASAME"
   ],
   "Dbz": [
    "GOKU",
@@ -907,7 +918,10 @@
    "CUKATAIL",
    "CONIC",
    "CIDRA",
-   "MOHITO"
+   "MOHITO",
+   "MASTER ROSHI",
+   "TORTUE GENIALE",
+   "KAME SENNIN"
   ],
   "OnePiece": [
    "LUFFY",
@@ -1841,7 +1855,8 @@
    "YLVA",
    "NEWGATE",
    "DOJI",
-   "Saint Shepherd Ju Peter"
+   "Saint Shepherd Ju Peter",
+   "BASIL"
   ],
   "Hxh": [
    "GON",
@@ -2280,7 +2295,11 @@
    "BIZEFF",
    "MORENA",
    "MORENA PRUDO",
-   "HUI GUO ROU"
+   "HUI GUO ROU",
+   "BOOMER",
+   "SATOTSU",
+   "MELODY",
+   "LEOR"
   ],
   "Snk": [
    "EREN",
@@ -2504,7 +2523,9 @@
    "DINAH FRITZ",
    "WIM",
    "HOLGER",
-   "NAMBIA"
+   "NAMBIA",
+   "NESS",
+   "DAZ"
   ],
   "BlackClover": [
    "ASTA",
@@ -4455,7 +4476,15 @@
    "UCHIDA",
    "SUN SUN",
    "SAJIN KONAMURA",
-   "KONAMURA"
+   "KONAMURA",
+   "TESLA",
+   "TESRA",
+   "TESLA LINDOCRUZ",
+   "AARONIERO",
+   "AARONIERO ARRURUERIE",
+   "PERNIDA",
+   "PERNIDA PARNKGJAS",
+   "MOMO"
   ],
   "DemonSlayer": [
    "KAGAYA UBUYASHIKI",
@@ -5309,7 +5338,10 @@
    "PISCES",
    "CRUX",
    "POLARIS",
-   "DENEB"
+   "DENEB",
+   "LEON",
+   "OUL",
+   "LILY"
   ],
   "JujutsuKaisen": [
    "MASAMICHI YAGA",
@@ -5498,7 +5530,9 @@
    "CYRUS",
    "GARRY K. JOHNSON",
    "JOHNSON",
-   "KASUMA MIWA"
+   "KASUMA MIWA",
+   "MECHAMARU",
+   "HIGURUMA"
   ],
   "ChainsawMan": [
    "FURUNO",
@@ -7165,7 +7199,9 @@
    "CITRUS",
    "SHONAN SEVEN",
    "FAMILY COMPO",
-   "F COMPO"
+   "F COMPO",
+   "BIBLE BLACK",
+   "NIPPON SANGOKU"
   ],
   "Studio": [
    "A1 PICTURES",
@@ -7904,7 +7940,12 @@
    "RISA",
    "SAM",
    "LANA",
-   "SARAH"
+   "SARAH",
+   "ANOS",
+   "ANOS VOLDIGOAD",
+   "KANAME",
+   "MADOKA KANAME",
+   "KANAME MADOKA"
   ],
   "Fma": [
    "EDWARD ELRIC",
@@ -8815,7 +8856,10 @@
    "RIN",
    "RIN YARITEZAWA",
    "SHOKO HAIMAWARI",
-   "SHOKO"
+   "SHOKO",
+   "JIRO",
+   "KYOUKA",
+   "KYOUKA JIROU"
   ],
   "Jojo": [
    "JONATHAN JOESTAR",
@@ -9229,7 +9273,8 @@
    "MERYL",
    "BARBARA ANN JOESTAR",
    "BARBARA",
-   "YOSHITERU"
+   "YOSHITERU",
+   "BUCCIARATI"
   ]
  }
 }

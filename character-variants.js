@@ -47,7 +47,7 @@ const CHARACTER_VARIANTS = {
         //     donc le citer le bloque. Seul un renommage de l entrée le
         //     règlerait.
         ["GOKU BLACK", "BLACK GOKU", "BLACK"],
-        ["TORTUE GENIAL", "MUTEN ROSHI", "ROSHI"],
+        ["TORTUE GENIAL", "TORTUE GENIALE", "MUTEN ROSHI", "ROSHI", "MASTER ROSHI", "KAME SENNIN"],
         ["GOHAN", "SON GOHAN", "SONGOHAN"],
         ["GOTEN", "SON GOTEN", "SONGOTEN"],
         ["FREEZER", "FRIEZA"],
@@ -131,6 +131,11 @@ const CHARACTER_VARIANTS = {
     // NARUTO
     // ============================================
     "Naruto": [
+        // « LEE » seul vise Rock Lee, jamais son fils Metal Lee : le lien
+        // passe par ce groupe, et SEULEMENT_EXACT coupe le mot entier vers
+        // METAL LEE (Adem, 22 déc. 2026).
+        ["ROCK LEE", "LEE"],
+        ["AMEYURI", "RINGO", "AMEYURI RINGO"],
         // Tobi EST Obito : deux noms pour un personnage, et la règle du mot
         // entier ne les relie pas — aucun n apparaît dans l autre.
         // ⚠️ « TOBIRAMA » et « SARUTOBI » contiennent bien TOBI, mais pas en
@@ -286,13 +291,15 @@ const CHARACTER_VARIANTS = {
         ["MOREL", "MOREL MCCARNATHY", "MORAU", "MORAU MCCARNATHY", "MOREL MACKERNASEY"],
         ["PAM", "PAM SHIBERIA", "PAMU", "PAMU SHIBERIA", "PALM", "PALM SIBERIA"],
         ["SPIN", "SPIN CRO", "SPINNER", "SPINNER CLOW"],
-        ["LEORU", "LEOL", "HAGYA"],
+        ["LEORU", "LEOL", "LEOR", "HAGYA"],
+        ["SATOTZ", "SATOTSU"],
+        ["SENRITSU", "MELODY"],
         ["HIRIN", "HINA"],
         ["KORUTO", "COLT", "KURT"],
         ["PIYON", "PYON"],
         ["GOTO", "GOTOH", "GOTTO", "GOTOU"],
         ["BISCUIT", "BISCUIT KRUGER", "BISKY", "BISCUIT KRUEGER"],
-        ["GENSURU", "GENTHRU", "BOMBER"],
+        ["GENSURU", "GENTHRU", "BOMBER", "BOOMER"],
         ["GERETA", "GERETTA"],
         ["RIPPO", "LIPPO"],
         ["ZEBULO", "ZEBRO"],
@@ -329,6 +336,9 @@ const CHARACTER_VARIANTS = {
     // ATTAQUE DES TITANS
     // ============================================
     "Snk": [
+        // Dita Ness et Dieter Ness sont la même personne (deux transcriptions) :
+        // ils partagent « NESS » sans que l un contienne l autre.
+        ["DITA NESS", "DIETER NESS", "DITA", "NESS"],
         ["EREN JAGER", "EREN YEAGER", "EREN JAEGER"],
         ["CARLA JAGER", "CARLA YEAGER", "CARLA JAEGER"],
         ["GRISHA JAGER", "GRISHA YEAGER", "GRISHA JAEGER"],
@@ -363,6 +373,10 @@ const CHARACTER_VARIANTS = {
     // BLEACH
     // ============================================
     "Bleach": [
+        ["TESLA", "TESRA", "TESLA LINDOCRUZ"],
+        ["AARONEIRO", "AARONEIRO ARRUERIE", "AARONIERO", "AARONIERO ARRURUERIE"],
+        ["PERNIDA", "PERNIDA PARNKGJAS"],
+        ["HINAMORI MOMO", "HINAMORI", "MOMO"],
         ["KUROSAKI ICHIGO", "ICHIGO KUROSAKI"],
         ["KUROSAKI ISSHIN", "ISSHIN KUROSAKI"],
         ["RENJI ABARAI", "ABARAI RENJI"],
@@ -748,6 +762,8 @@ const CHARACTER_VARIANTS = {
     // PROTAGONIST
     // ============================================
     "Protagonist": [
+        ["MADOKA", "KANAME", "MADOKA KANAME", "KANAME MADOKA"],
+        ["ANOS", "ANOS VOLDIGOAD"],
         // ⚠️ UN GROUPE EST INDISPENSABLE ICI, et c est le cas d ecole : la
         // regle du mot complet relie deux noms qui PARTAGENT un mot, et
         // « ZERO TWO » et « 002 » n en partagent aucun. Sans ce groupe, les
@@ -906,6 +922,9 @@ const CHARACTER_VARIANTS = {
     // FAIRY TAIL
     // ============================================
     "FairyTail": [
+        ["LYON", "LYON VASTIA", "LEON"],
+        ["UL", "OUL"],
+        ["PANTHER LILY", "LILY"],
         ["LAXUS", "LAXUS DREYAR", "LUXUS", "LUXUS DREYAR"],
         ["GREY", "GREY FULLBUSTER", "GRAY", "GRAY FULLBUSTER"],
         ["CANA", "CANA ALBERONA", "KANNA", "KANNA ALBERONA", "KANA", "KANA ALBERONA"],
@@ -934,6 +953,9 @@ const CHARACTER_VARIANTS = {
     // JUJUTSU KAISEN
     // ============================================
     "JujutsuKaisen": [
+        // Mechamaru est la marionnette de Kokichi Muta : un seul personnage.
+        ["KOKICHI MUTA", "KOKICHI", "MECHAMARU"],
+        ["HIROMI HIGURUMA", "HIROMI", "HIGURUMA"],
         ["YUJI", "YUJI ITADORI", "ITADORI", "ITADORI YUJI"],
         ["TOGE", "INUMAKI"],
         ["JUNPEI", "JUMPEI", "JUMPEI YOSHINO"],
@@ -974,7 +996,7 @@ const CHARACTER_VARIANTS = {
         ["SUGARMAN", "RIKIDO SATO", "RIKIDO"],
         ["HIMIKO TOGA", "HIMIKO", "TOGA"],
         ["TENTACOLE", "MEZO SHOJI", "SHOJI"],
-        ["EARPHONE JACK", "KYOKA JIRO", "KYOKA"],
+        ["EARPHONE JACK", "KYOKA JIRO", "KYOKA", "JIRO", "KYOUKA", "KYOUKA JIROU"],
         ["CELLOPHANE", "HANTA SERO", "HANTA", "SERO"],
         ["TSUKUYOMI", "FUMIKAGE TOKOYAMI", "FUMIKAGE"],
         ["INVISIBLE GIRL", "TORU HAGAKURE", "TORU"],
@@ -1181,6 +1203,8 @@ const SEULEMENT_EXACT = {
     // ARMSTRONG (Alex), BRADLEY (King Bradley, pas Selim), et les deux
     // TRINGHAM / LECOULTE n ont pas de forme seule dans la liste.
     "FullmetalAlchemist": ["HUGHES", "ARMSTRONG", "BRADLEY"],
+    // « LEE » est Rock Lee (groupe d alias), pas Metal Lee.
+    "Naruto": ["LEE"],
 };
 
 function seulementExact(theme) {
