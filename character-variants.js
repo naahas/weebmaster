@@ -17,6 +17,28 @@ const CHARACTER_VARIANTS = {
         // ENTIER le reliait déjà à GOKU, l entrée ne servait à rien.
         ["GOKU", "SON GOKU", "SONGOKU", "KAKAROT"],
 
+        // Jaga Bada (Bio-Broly) : AniList l ecrit « Jagar Butta ». « JAGA » n est pas
+        // un mot entier de « JAGAR », la regle du mot entier ne les relie pas.
+        ["JAGA", "JAGAR", "JAGAR BUTTA"],
+
+        // Amond, de l equipe de Turles : « Almond » chez AniList.
+        ["AMONDO", "ALMOND"],
+
+        // Ajouts AniList du 24 dec. 2026 (banc /prototypes-dbz-candidats.html).
+        // Goku Jr et Vegeta Jr sont leurs DESCENDANTS de la fin de GT, pas eux :
+        // NE_PAS_LIER coupe le mot entier qui les reliait a GOKU et VEGETA.
+        ["GOKU JR", "GOKU JUNIOR"],
+        ["VEGETA JR", "VEGETA JUNIOR"],
+        ["CHAPA-O", "CHAPA", "ROI CHAPA"],
+        // Minosha (Bio-Broly, chez AniList) est le Minotia deja en jeu.
+        ["MINOTIA", "MINOSHA"],
+        // L ami de Bardock, sous ses deux graphies.
+        ["TOTEPPO", "TOTAPPO"],
+        ["MME BRIEF", "MADAME BRIEF"],
+        // Le Roi Piccolo (le pere), sous tous ses noms. PICCOLO, le fils, en est
+        // separe dans NE_PAS_LIER.
+        ["ROI PICCOLO", "PICCOLO DAIMAO", "ROI DEMON PICCOLO", "DEMON PICCOLO"],
+
         // Le dragon à une étoile de GT, sous ses trois noms : « LI SHENRON »
         // et « I SHENRON » sont deux translittérations du même (Yi Xing Long),
         // et c est lui qui devient « OMEGA SHENRON » en absorbant les boules.
@@ -1164,6 +1186,25 @@ const NE_PAS_LIER = {
         // « GOKU » comme mot entier : il faut donc les deux paires.
         ["GOKU", "GOKU BLACK"],
         ["GOKU", "BLACK GOKU"],
+
+        // Les descendants de la fin de GT, et la copie de Vegeta (Super) : trois
+        // autres personnages, que le mot entier condamnait au premier GOKU ou
+        // VEGETA cite — et inversement.
+        ["GOKU", "GOKU JR"], ["GOKU", "GOKU JUNIOR"],
+        ["VEGETA", "VEGETA JR"], ["VEGETA", "VEGETA JUNIOR"],
+        ["VEGETA", "COPY VEGETA"],
+        // Son pere : le mot entier les reliait depuis toujours.
+        ["VEGETA", "ROI VEGETA"],
+        // La mere de Bulma n est pas Dr Brief, que « BRIEF » seul designe.
+        ["BRIEF", "MME BRIEF"], ["BRIEF", "MADAME BRIEF"],
+        // Le nom court designait un AUTRE personnage : le fils, le pere, la copie,
+        // la version amelioree.
+        ["PICCOLO", "ROI PICCOLO"], ["PICCOLO", "PICCOLO DAIMAO"],
+        ["PICCOLO", "ROI DEMON PICCOLO"], ["PICCOLO", "DEMON PICCOLO"],
+        ["GARLIC", "GARLIC JR"],
+        ["CELL", "CELL JR"], ["CELL", "CELL MAX"],
+        ["BROLY", "BIO BROLY"],
+        ["COOLER", "METAL COOLER"],
     ],
 };
 
