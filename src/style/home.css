@@ -22887,3 +22887,81 @@ body:has(.clash) .v2-regard, body:has(.dive) .v2-regard { top: 1.4rem; right: 1.
 .sm-pts i:nth-child(3) { animation-delay: .24s; }
 @keyframes sm-pts-saut { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-.32em); opacity: 1; } }
 .v2-start.attente .v2-start-ic { visibility: hidden; }
+
+/* ⇠ QUITTER, le même dans tous les modes (Adem, 23 déc. 2026) : la pastille
+   « papier » du Classique et du Rush (`.quit-papier`, home-rush.css) est posée
+   partout sauf sur BombAnime, qui a la sienne (`.bp-quitter`). Ces deux règles
+   défont les tailles de rond que Dive (`.en-haut`, téléphone) et Clash (2K)
+   imposaient au bouton : sans elles le texte tiendrait dans un cercle de 2 rem. */
+.v2-hoststop.quit-papier.en-haut,
+.v2-hoststop.quit-papier.en-haut.rangee,
+body:has(.clash) .v2-hoststop.quit-papier { width: auto; height: auto; }
+
+/* ══════════════════════════════════════════════════════════════
+   💬 LE CHAT EN PARTIE (23 déc. 2026) — piste « Verre » du banc /prototypes/chat
+   Collé au coin bas-droit, sans coin arrondi, verre sombre presque opaque.
+   Haut des deux tiers de l'écran au plus. Téléporté sous <body>, z-index 8000 :
+   par-dessus TOUT le jeu (Adem). Les modales s'ouvrent d'un clic ailleurs, qui
+   le replie de toute façon.
+   ══════════════════════════════════════════════════════════════ */
+.sm-chat { position: fixed; right: 0; bottom: 0; z-index: 8000; font-family: 'Rajdhani', sans-serif; }
+.sm-chat * { border-radius: 0; }
+.sm-chat-ferme { position: relative; display: flex; align-items: center; gap: 8px; padding: 9px 16px; background: #141210c4; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #fff; font: 700 15px 'Rajdhani', sans-serif; letter-spacing: .06em; border: 1px solid #ffffff30; cursor: pointer; }
+.sm-chat-ferme svg { width: 17px; height: 17px; }
+.sm-chat-pastille { position: absolute; top: -8px; left: -8px; min-width: 20px; height: 20px; padding: 0 5px; background: #e0314b; color: #fff; font: 700 12px/20px 'Rajdhani', sans-serif; text-align: center; }
+.sm-chat-corps { width: 340px; height: 65vh; display: flex; flex-direction: column; background: #0d0c0ad8; backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); border: 1px solid #ffffff2a; color: #fff; box-shadow: 0 20px 50px #0004; }
+.sm-chat-tete { display: flex; justify-content: space-between; align-items: center; padding: 11px 16px 4px; font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #ffffffb0; }
+.sm-chat-tete button { color: #ffffffb0; font-size: 15px; background: none; border: 0; cursor: pointer; padding: 2px 4px; }
+.sm-chat-tete button:hover { color: #fff; }
+.sm-chat-fil { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 16px; display: flex; flex-direction: column; gap: 9px; scrollbar-color: auto; }
+.sm-chat-fil::-webkit-scrollbar { width: 3px; }
+.sm-chat-fil::-webkit-scrollbar-track { background: transparent; }
+.sm-chat-fil::-webkit-scrollbar-thumb { background: #8885; }
+.sm-chat-fil:hover::-webkit-scrollbar-thumb { background: #888a; }
+@supports not selector(::-webkit-scrollbar) { .sm-chat-fil { scrollbar-width: thin; scrollbar-color: #8885 transparent; } }
+.sm-chat-msg { display: flex; gap: 9px; align-items: flex-start; font-size: 17.5px; line-height: 1.32; overflow-wrap: anywhere; text-shadow: 0 1px 2px #0006; }
+.sm-chat-msg b { display: block; font-size: 13px; font-weight: 700; }
+.sm-chat-msg.spect b { color: #ffffff90; font-weight: 600; }
+.sm-chat-msg.spect .sm-chat-av { opacity: .6; }
+.sm-chat-msg.sys { justify-content: center; text-align: center; font-size: 14px; font-style: italic; opacity: .6; }
+.sm-chat-av { flex: none; width: 26px; height: 26px; object-fit: cover; border: 1px solid #ffffff50; background: #ffffff20; margin-top: 2px; }
+.sm-chat-champ { padding: 10px 12px 12px; }
+.sm-chat-champ input { width: 100%; padding: 9px 14px; background: #ffffff1c; border: 1px solid #ffffff26; color: #fff; font: 600 16px 'Rajdhani', sans-serif; outline: none; }
+.sm-chat-champ input:focus { border-color: #ffffff55; }
+.sm-chat-champ input::placeholder { color: #ffffff90; }
+.sm-chat-champ input.refus::placeholder { color: #ff8fa3; }
+/* ── Téléphone (Adem, 23 déc. 2026) ──
+   · REPLIÉ : une icône, À LA HAUTEUR des boutons du haut de chaque mode — tout
+     au bord droit, les boutons du mode glissant d'un cran vers la gauche ; au Rush
+     à gauche du bouton de thème ; à Codanime et Clash en bas à droite.
+   · OUVERT : un panneau à droite, sur TOUTE la hauteur de l'écran.
+   Le conteneur s'efface (static) : l'icône et le panneau se placent chacun seul. */
+@media (max-width: 600px) {
+    .sm-chat { position: static; }
+    .sm-chat-ferme { position: fixed; z-index: 8000; top: 1rem; right: 1rem; width: 34px; height: 34px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+    .sm-chat-ferme svg { width: 16px; height: 16px; }
+    .sm-chat-pastille { top: auto; bottom: -7px; left: -7px; }
+    .sm-chat-corps { position: fixed; z-index: 8000; top: 0; bottom: 0; right: 0; width: min(320px, 86vw); height: auto; border-top: 0; border-bottom: 0; border-right: 0; }
+    .sm-chat-msg { font-size: 16px; }
+
+    /* 💣 BombAnime : l icône au bord, la barre (Lettres & défis), le thème et les images d un cran à gauche */
+    body:has(.sm-chat) .bombanime-mobile-toolbar { right: calc(1rem + 34px + .5rem); }
+    body:has(.sm-chat) .bp-theme { right: calc(1rem + 2 * (34px + .5rem)); }
+    body:has(.sm-chat) .bp-theme.bp-images { right: calc(1rem + 3 * (34px + .5rem)); }
+    body:has(.sm-chat) .bp-theme.tribune { right: calc(1rem + 34px + .5rem); }
+    body:has(.sm-chat) .bp-theme.bp-images.tribune { right: calc(1rem + 2 * (34px + .5rem)); }
+
+    /* 📝 Classique : à la place du thème, qui recule d un cran */
+    .sm-chat.c-classic .sm-chat-ferme { top: 10px; right: 14px; width: 40px; height: 40px; }
+    body:has(.sm-chat) .qz .top-tel { right: calc(14px + 40px + 8px); }
+
+    /* ⚡ Rush : à gauche du bouton de thème (lui-même à gauche du cadran) */
+    .sm-chat.c-rush .sm-chat-ferme { top: 1.15rem; right: calc(0.8rem + 3.3rem + 0.55rem + 2.2rem + 0.55rem); width: 2.2rem; height: 2.2rem; }
+
+    /* 🌊 Dive : le coin haut-droit est libre, à la hauteur de « Quitter » */
+    .sm-chat.c-dive .sm-chat-ferme { top: clamp(0.7rem, 2.4vw, 1.1rem); right: clamp(0.7rem, 2.4vw, 1.1rem); }
+
+    /* 🕵️ Codanime et ⚔️ Clash : en bas à droite, à la hauteur de « Quitter » */
+    .sm-chat.c-codanime .sm-chat-ferme,
+    .sm-chat.c-clash .sm-chat-ferme { top: auto; bottom: 0.9rem; right: 0.9rem; }
+}

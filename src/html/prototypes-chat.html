@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — le chat en partie</title>
+<link rel="icon" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Bebas+Neue&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+/* ═══ Banc du chat en partie (23 dec. 2026) — dix pistes sobres, en bas a droite, repliables ═══
+   La scene derriere est une manche de BombAnime en papier, pour juger le chat la ou il vivra. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+button, input { font: inherit; color: inherit; background: none; border: 0; }
+body { min-height: 100vh; background: #1b1915; font-family: 'Rajdhani', sans-serif; color: #f2ece0; overflow: hidden; }
+
+/* La barre du banc */
+.banc { position: fixed; z-index: 50; top: 12px; left: 50%; translate: -50% 0; display: flex; gap: 6px; align-items: center; padding: 6px; background: #0d0c0aee; border: 1px solid #ffffff1a; border-radius: 999px; }
+.banc button { padding: 7px 11px; white-space: nowrap; border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: .04em; color: #ffffffa0; cursor: pointer; }
+.banc button.on { background: #ffc94a; color: #141210; }
+.banc i { width: 1px; height: 18px; background: #ffffff22; margin: 0 4px; }
+.note { position: fixed; z-index: 50; top: 60px; left: 50%; translate: -50% 0; font-size: 13px; color: #ffffff90; background: #0d0c0acc; padding: 5px 12px; border-radius: 6px; white-space: nowrap; }
+
+/* La scene : une manche de BombAnime, peau papier */
+.scene { position: fixed; inset: 0; background: radial-gradient(#00000012 1px, transparent 1.4px) 0 0 / 9px 9px, #d8c9a8; color: #141210; }
+body.tel .scene { inset: 50% auto auto 50%; width: 390px; height: 780px; translate: -50% -46%; border: 3px solid #000; border-radius: 26px; overflow: hidden; box-shadow: 0 30px 80px #000c; }
+.cercle { position: absolute; left: 50%; top: 50%; width: min(64vh, 560px); aspect-ratio: 1; translate: -50% -50%; }
+body.tel .cercle { width: 330px; top: 44%; }
+.j { position: absolute; width: 18%; translate: -50% -50%; text-align: center; }
+.j img { width: 100%; aspect-ratio: 1; object-fit: cover; border: 3px solid #141210; box-shadow: 4px 4px 0 #141210; background: #fff; }
+.j b { display: inline-block; margin-bottom: 6px; padding: 2px 7px; background: #141210; color: #f2ece0; font-size: 12px; letter-spacing: .08em; }
+.bombe { position: absolute; left: 50%; top: 50%; width: 15%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #555, #141210 60%); box-shadow: 4px 5px 0 #0004; }
+.saisie { position: absolute; left: 50%; bottom: 28px; translate: -50% 0; width: min(420px, 80%); padding: 12px 16px; background: #f2ece0; border: 3px solid #141210; box-shadow: 4px 4px 0 #141210; font-weight: 700; color: #14121080; }
+
+/* ─── Le chat : ce qui est commun aux pistes ─── */
+.chat { position: absolute; right: 0; bottom: 0; z-index: 10; }
+body.tel .chat { right: 0; bottom: 86px; }
+.ch-msg { font-size: 17.5px; line-height: 1.32; overflow-wrap: anywhere; }
+.ch-msg b { font-weight: 700; margin-right: 6px; }
+.ch-msg.sys { opacity: .6; font-style: italic; }
+.ch-oeil { width: 15px; height: 15px; vertical-align: -2px; margin-right: 4px; opacity: .55; }
+.ch-msg.spect b { opacity: .6; font-weight: 600; }
+.ch-champ { display: flex; gap: 6px; }
+.ch-champ input { flex: 1; min-width: 0; outline: none; }
+.ch-bt { cursor: pointer; }
+.ch-pastille { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #e0314b; color: #fff; font: 700 11px/18px 'Rajdhani'; text-align: center; }
+.ch-pastille:empty { display: none; }
+.chat[data-ouvert="0"] .ch-corps { display: none; }
+.chat[data-ouvert="1"] .ch-ferme { display: none; }
+
+/* A · La pastille — un rond qui s ouvre en carte sombre */
+.pA .ch-ferme { position: relative; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: #141210; color: #f2ece0; box-shadow: 0 6px 18px #0006; }
+.pA .ch-ferme svg { width: 22px; }
+.pA .ch-corps { width: 350px; height: 65vh; display: flex; flex-direction: column; background: #141210f2; border-radius: 14px; box-shadow: 0 16px 40px #0007; overflow: hidden; color: #f2ece0; }
+body.tel .pA .ch-corps { width: 310px; height: 300px; }
+.pA .ch-tete { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #ffffff14; font-weight: 700; letter-spacing: .08em; font-size: 12px; text-transform: uppercase; color: #ffffff90; }
+.pA .ch-fil { flex: 1; overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; scrollbar-width: thin; }
+.pA .ch-champ { padding: 10px; border-top: 1px solid #ffffff14; }
+.pA .ch-champ input { padding: 8px 12px; border-radius: 8px; background: #ffffff0f; }
+
+/* B · Le fil fantome — pas de cadre : les messages montent et s effacent ; Entree ouvre le champ */
+.pB { width: 340px; }
+body.tel .pB { width: 290px; }
+.pB .ch-fil { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.pB .ch-msg { max-width: 100%; padding: 6px 10px; border-radius: 10px; background: #141210d0; color: #f2ece0; animation: pB-vit 7s forwards; }
+@keyframes pB-vit { 0% { opacity: 0; transform: translateY(8px); } 6%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.pB.tout .ch-msg { animation: none; opacity: 1; }
+.pB .ch-champ { margin-top: 8px; }
+.pB .ch-champ input { padding: 8px 12px; border-radius: 10px; background: #141210e6; color: #f2ece0; }
+.pB .ch-pied { display: flex; justify-content: flex-end; margin-top: 6px; }
+.pB .ch-ferme, .pB .ch-repli { padding: 5px 10px; border-radius: 999px; background: #141210cc; color: #f2ece0b0; font-size: 12px; font-weight: 700; letter-spacing: .06em; position: relative; }
+
+/* C · Le papier — une feuille du jeu, rabattable par un onglet */
+.pC .ch-ferme { position: relative; padding: 8px 14px; background: #f2ece0; color: #141210; border: 2.5px solid #141210; box-shadow: 4px 4px 0 #141210; font: 400 15px 'Dela Gothic One'; }
+.pC .ch-corps { width: 340px; height: 65vh; display: flex; flex-direction: column; background: #f2ece0; color: #141210; border: 2.5px solid #141210; box-shadow: 5px 5px 0 #141210; }
+body.tel .pC .ch-corps { width: 300px; height: 290px; }
+.pC .ch-tete { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #141210; color: #f2ece0; font: 400 14px 'Dela Gothic One'; }
+.pC .ch-fil { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.pC .ch-msg b { color: #a8241a; }
+.pC .ch-champ { padding: 8px; border-top: 2px solid #141210; }
+.pC .ch-champ input { padding: 7px 10px; background: #fff; border: 2px solid #141210; }
+
+/* D · La bande — quatre lignes a l air libre, sans fond ; repliee, une pilule « Chat · 3 » */
+.pD .ch-corps { width: 330px; }
+body.tel .pD .ch-corps { width: 290px; }
+.pD .ch-fil { display: flex; flex-direction: column; gap: 3px; max-height: calc(65vh - 50px); overflow: hidden; justify-content: flex-end; -webkit-mask-image: linear-gradient(transparent, #000 30%); mask-image: linear-gradient(transparent, #000 30%); }
+.pD .ch-msg { font-weight: 600; text-shadow: 0 1px 0 #f2ece0, 0 0 6px #f2ece0; color: #141210; }
+.pD .ch-champ { margin-top: 6px; align-items: center; }
+.pD .ch-champ input { padding: 6px 0; border-bottom: 2px solid #141210; color: #141210; font-weight: 600; }
+.pD .ch-repli { font-size: 12px; font-weight: 700; opacity: .55; }
+.pD .ch-ferme { position: relative; padding: 6px 12px; border-radius: 999px; background: #141210; color: #f2ece0; font-weight: 700; font-size: 13px; }
+
+/* E · L encre — carte noire a filet d or, entete avec le nombre en ligne */
+.pE .ch-ferme { position: relative; width: 46px; height: 46px; display: grid; place-items: center; background: #141210; border: 1.5px solid #e8b54a; color: #ffc94a; transform: rotate(-3deg); box-shadow: 4px 4px 0 #000; }
+.pE .ch-ferme svg { width: 20px; }
+.pE .ch-corps { width: 340px; height: 65vh; display: flex; flex-direction: column; background: #141210; border: 1.5px solid #e8b54a; box-shadow: 6px 6px 0 #000; color: #f2ece0; }
+body.tel .pE .ch-corps { width: 300px; height: 290px; }
+.pE .ch-tete { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-bottom: 1px solid #e8b54a40; }
+.pE .ch-tete span { font: 400 18px 'Bebas Neue'; letter-spacing: .08em; color: #ffc94a; }
+.pE .ch-tete small { font-size: 12px; color: #ffffff70; font-weight: 600; margin-left: 8px; }
+.pE .ch-fil { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; scrollbar-width: thin; }
+.pE .ch-msg b { color: #ffc94a; }
+.pE .ch-champ { padding: 8px; border-top: 1px solid #e8b54a40; }
+.pE .ch-champ input { padding: 7px 10px; background: #ffffff0c; border: 1px solid #ffffff1a; }
+.pE .ch-repli { color: #ffffff70; font-size: 18px; line-height: 1; }
+
+/* ─── Les pistes F a J (23 dec. 2026) ─── */
+.ch-av { flex: none; width: 28px; height: 28px; object-fit: cover; }
+/* L avatar dans les pistes en ligne : une petite vignette carree devant le nom */
+p.ch-msg > .ch-av { display: inline-block; width: 22px; height: 22px; vertical-align: -5px; margin-right: 7px; border: 1.5px solid currentColor; }
+.ch-av.sp { opacity: .6; }
+.pH p.ch-msg > .ch-av { width: 18px; height: 18px; vertical-align: -4px; border-width: 1px; }
+.ch-av.vide { display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+
+/* F · Bulles — un visage et une bulle de manga par message, sur papier */
+.pF .ch-ferme { position: relative; width: 52px; height: 52px; display: grid; place-items: center; background: #fff; color: #141210; border: 2.5px solid #141210; border-radius: 50% 50% 50% 8px; box-shadow: 3px 3px 0 #141210; }
+.pF .ch-ferme svg { width: 22px; }
+.pF .ch-corps { width: 340px; display: flex; flex-direction: column; gap: 8px; }
+body.tel .pF .ch-corps { width: 290px; }
+.pF .ch-fil { max-height: calc(65vh - 60px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; scrollbar-width: none; -webkit-mask-image: linear-gradient(transparent, #000 18%); mask-image: linear-gradient(transparent, #000 18%); padding-top: 30px; }
+body.tel .pF .ch-fil { max-height: 230px; }
+.pF .ch-msg { display: flex; align-items: flex-end; gap: 8px; }
+.pF .ch-msg .ch-av { border: 2px solid #141210; border-radius: 50%; background: #f2ece0; }
+.pF .ch-bulle { position: relative; padding: 6px 11px; background: #fff; color: #141210; border: 2px solid #141210; border-radius: 14px 14px 14px 3px; box-shadow: 2px 2px 0 #141210; }
+.pF .ch-bulle b { display: block; font-size: 12px; letter-spacing: .06em; margin: 0 0 1px; }
+.pF .ch-msg.spect .ch-bulle { background: #ece5d6; border-style: dashed; box-shadow: none; }
+.pF .ch-msg.sys { justify-content: center; font-size: 13px; color: #141210; }
+.pF .ch-msg.moi { flex-direction: row-reverse; }
+.pF .ch-msg.moi .ch-bulle { background: #141210; color: #f2ece0; border-radius: 14px 14px 3px 14px; }
+.pF .ch-champ input { padding: 9px 14px; background: #fff; color: #141210; border: 2.5px solid #141210; border-radius: 999px; box-shadow: 3px 3px 0 #141210; font-weight: 600; }
+.pF .ch-champ .ch-bt { width: 40px; border-radius: 50%; background: #141210; color: #f2ece0; font-size: 16px; }
+
+/* G · Verre — un pan flou et translucide, a peine pose sur la scene */
+.pG .ch-ferme { position: relative; padding: 9px 16px; border-radius: 999px; background: #141210c4; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #fff; font-weight: 700; letter-spacing: .06em; border: 1px solid #ffffff30; display: flex; gap: 8px; align-items: center; }
+.pG .ch-ferme svg { width: 17px; }
+.pG .ch-corps { width: 340px; height: 65vh; display: flex; flex-direction: column; background: #0d0c0ad8; backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); border: 1px solid #ffffff2a; border-radius: 18px; color: #fff; overflow: hidden; box-shadow: 0 20px 50px #0004; }
+body.tel .pG .ch-corps { width: 300px; height: 290px; }
+.pG .ch-tete { display: flex; justify-content: space-between; align-items: center; padding: 11px 16px 4px; font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #ffffffb0; }
+.pG .ch-fil { flex: 1; overflow-y: auto; padding: 8px 16px; display: flex; flex-direction: column; gap: 9px; scrollbar-width: none; }
+.pG .ch-msg { display: flex; gap: 9px; align-items: flex-start; text-shadow: 0 1px 2px #0006; }
+.pG .ch-msg .ch-av { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #ffffff50; background: #ffffff20; }
+.pG .ch-msg > div b { display: block; font-size: 13px; margin: 0; }
+.pG .ch-msg.sys { justify-content: center; font-size: 13px; }
+.pG .ch-champ { padding: 10px 12px 12px; }
+.pG .ch-champ input { padding: 9px 14px; border-radius: 999px; background: #ffffff1c; border: 1px solid #ffffff26; color: #fff; }
+.pG .ch-champ input::placeholder { color: #ffffff90; }
+
+/* H · Journal — une ligne par message, l heure en marge, chiffres a chasse fixe */
+.pH .ch-ferme { position: relative; padding: 8px 14px; background: #0d0c0a; color: #9fe39a; font: 600 14px ui-monospace, Consolas, monospace; border-left: 3px solid #9fe39a; }
+.pH .ch-corps { width: 360px; height: 65vh; display: flex; flex-direction: column; background: #0d0c0ae6; color: #e8e2d4; border-left: 3px solid #9fe39a; font-family: ui-monospace, Consolas, monospace; }
+body.tel .pH .ch-corps { width: 310px; height: 260px; }
+.pH .ch-tete { display: flex; justify-content: space-between; padding: 7px 12px; font-size: 12px; color: #9fe39a; letter-spacing: .08em; }
+.pH .ch-fil { flex: 1; overflow-y: auto; padding: 4px 12px; display: flex; flex-direction: column; gap: 3px; scrollbar-width: thin; }
+.pH .ch-msg { font-size: 15.5px; line-height: 1.4; }
+.pH .ch-msg time { color: #ffffff45; margin-right: 8px; }
+.pH .ch-msg b { font-weight: 700; }
+.pH .ch-msg b::after { content: ' ›'; color: #ffffff40; }
+.pH .ch-msg.sys { font-style: normal; color: #9fe39a; opacity: .7; }
+.pH .ch-champ { padding: 8px 12px; border-top: 1px solid #ffffff14; align-items: center; }
+.pH .ch-champ::before { content: '>'; color: #9fe39a; font-weight: 700; }
+.pH .ch-champ input { padding: 4px 2px; color: #fff; caret-color: #9fe39a; }
+
+/* I · Tiroir — un volet colle au bord droit ; replie, une languette verticale */
+.pI { right: 0 !important; bottom: 120px; }
+body.tel .pI { bottom: 140px; }
+.pI .ch-ferme { position: relative; writing-mode: vertical-rl; padding: 14px 8px; background: #141210; color: #f2ece0; font: 400 15px 'Dela Gothic One'; letter-spacing: .14em; border-radius: 10px 0 0 10px; box-shadow: -3px 3px 0 #0005; }
+.pI .ch-ferme .ch-pastille { left: -7px; right: auto; writing-mode: horizontal-tb; }
+.pI .ch-corps { width: 330px; height: 65vh; display: flex; flex-direction: column; background: #f2ece0; color: #141210; border: 2.5px solid #141210; border-right: 0; border-radius: 14px 0 0 14px; box-shadow: -5px 5px 0 #141210; animation: pI-entre .22s cubic-bezier(.2,.9,.25,1); }
+body.tel .pI .ch-corps { width: 290px; height: 320px; }
+@keyframes pI-entre { from { transform: translateX(100%); } }
+.pI .ch-tete { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 2px solid #141210; font: 400 15px 'Dela Gothic One'; }
+.pI .ch-tete small { font: 600 12px 'Rajdhani'; opacity: .6; margin-left: 6px; }
+.pI .ch-fil { flex: 1; overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 7px; }
+.pI .ch-msg b { color: #a8241a; }
+.pI .ch-champ { padding: 10px; border-top: 2px solid #141210; }
+.pI .ch-champ input { padding: 8px 10px; background: #fff; border: 2px solid #141210; border-radius: 8px; }
+
+/* J · Etiquettes — chaque message est un cartouche noir, comme les noms autour de la bombe */
+.pJ .ch-ferme { position: relative; padding: 6px 12px; background: #141210; color: #f2ece0; font-weight: 700; letter-spacing: .1em; font-size: 13px; transform: rotate(-2deg); box-shadow: 3px 3px 0 #a8241a; }
+.pJ .ch-corps { width: 340px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+body.tel .pJ .ch-corps { width: 290px; }
+.pJ .ch-fil { max-height: calc(65vh - 60px); overflow: hidden; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: 5px; -webkit-mask-image: linear-gradient(transparent, #000 25%); mask-image: linear-gradient(transparent, #000 25%); }
+.pJ .ch-msg { max-width: 100%; padding: 4px 10px; background: #141210; color: #f2ece0; font-size: 16.5px; box-shadow: 3px 3px 0 #14121040; animation: pJ-pose .18s ease-out; }
+.pJ .ch-msg:nth-child(odd) { transform: rotate(-.6deg); }
+.pJ .ch-msg:nth-child(even) { transform: rotate(.5deg); }
+@keyframes pJ-pose { from { opacity: 0; translate: 14px 0; } }
+.pJ .ch-msg b { letter-spacing: .06em; }
+.pJ .ch-msg.spect { background: #f2ece0; color: #141210; border: 1.5px dashed #141210; box-shadow: none; }
+.pJ .ch-msg.sys { background: none; color: #141210; box-shadow: none; font-size: 13px; }
+.pJ .ch-msg.moi { background: #a8241a; }
+.pJ .ch-champ { width: 100%; align-items: center; }
+.pJ .ch-champ input { padding: 8px 12px; background: #f2ece0; color: #141210; border: 2.5px solid #141210; box-shadow: 3px 3px 0 #141210; font-weight: 600; }
+.pJ .ch-repli { font-size: 12px; font-weight: 700; color: #141210; opacity: .6; padding: 0 4px; }
+/* Colle aux bords : aucun coin arrondi, sur aucune piste (Adem, 23 dec. 2026) */
+.chat, .chat * { border-radius: 0 !important; }
+/* Une barre de defilement fine, presque invisible tant qu on ne survole pas */
+/* Chrome ignore ::-webkit-scrollbar des que scrollbar-width / -color sont poses : on les laisse a auto chez lui, Firefox a les siens */
+.chat:not(.pF):not(.pG) .ch-fil { scrollbar-width: auto !important; scrollbar-color: auto !important; }
+@supports not selector(::-webkit-scrollbar) { .chat:not(.pF):not(.pG) .ch-fil { scrollbar-width: thin !important; scrollbar-color: #8885 transparent !important; } }
+.chat .ch-fil::-webkit-scrollbar { width: 3px; }
+.chat .ch-fil::-webkit-scrollbar-track { background: transparent; }
+.chat .ch-fil::-webkit-scrollbar-thumb { background: #8885; }
+.chat .ch-fil:hover::-webkit-scrollbar-thumb { background: #888a; }
+</style>
+</head>
+<body>
+<div class="banc" id="banc"></div>
+<div class="note" id="note"></div>
+
+<div class="scene">
+    <div class="cercle" id="cercle"><div class="bombe"></div></div>
+    <div class="saisie">Tape un personnage…</div>
+    <div class="chat" id="chat" data-ouvert="1"></div>
+</div>
+
+<script>
+const PISTES = {
+    A: { nom: 'A · Pastille', note: 'Un rond en bas a droite, une carte sombre a l ouverture. Pastille rouge des messages non lus.' },
+    B: { nom: 'B · Fantôme', note: 'Aucun cadre : les messages montent et s effacent apres 7 s. Entree ouvre le champ, « Tout voir » fige le fil.' },
+    C: { nom: 'C · Papier', note: 'Une feuille du jeu, cernee d encre ; repliee, un onglet « Chat ».' },
+    D: { nom: 'D · Bande', note: 'Quatre lignes a l air libre, sans fond, qui se fondent par le haut. Repliee, une pilule avec le compte.' },
+    E: { nom: 'E · Encre', note: 'Carte noire a filet d or, le nombre de joueurs dans l entete. Repliee, un carre penche.' },
+    F: { nom: 'F · Bulles', note: 'Un visage et une bulle de manga par message, sans cadre autour. Les tiens a droite, en noir.' },
+    G: { nom: 'G · Verre', note: 'Un pan flou et translucide, la scene reste visible a travers. Avatars ronds, nom au-dessus du message.' },
+    H: { nom: 'H · Journal', note: 'Une ligne par message, l heure en marge, police a chasse fixe. Le plus dense.' },
+    I: { nom: 'I · Tiroir', note: 'Un volet colle au bord droit qui glisse. Replie, une languette verticale « CHAT ».' },
+    J: { nom: 'J · Étiquettes', note: 'Chaque message est un cartouche noir legerement penche, comme les noms autour de la bombe. Spectateurs en pointilles.' },
+};
+const JOUEURS = [['KANKI', 'eren'], ['FRAN', 'aizen'], ['PROSPERIUS', 'denji'], ['LISAN', 'gojo'], ['ERYDO', 'deku'], ['GUEST-4693', 'bakugo']];
+// 👁 Les spectateurs ecrivent dans le MEME fil que les joueurs, marques d un oeil et d un nom plus pale.
+const SPECT = ['MINO', 'TETRIX', 'C LA'];
+const OEIL = '<svg class="ch-oeil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const AV = Object.fromEntries(JOUEURS); AV.TOI = 'naruto'; AV.MINO = 'luffy'; AV.TETRIX = 'levi'; AV['C LA'] = 'makima';
+const heure = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const COUL = ['#e0533a', '#4aa3ff', '#2fae6a', '#b56bff', '#d99a1c', '#e0314b'];
+const PHRASES = ['gg', 'jsp un perso de bleach', 'mdrr', 'la bombe a failli me peter dessus', 'qui a dit kenpachi ??', 'ez', 'attends je reflechis', 'nan mais 8s c court', 'bien joue', 'rematch ?', 'yoruichi quelqu un', 'trop fort', 'ptdr la reponse', 'ahhh', 'shunsui !!'];
+const ICONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+
+let piste = (location.hash.match(/p=([A-J])/) || [])[1] || 'A', ouvert = true, nonLus = 0, tout = false;
+const fil = [];
+const chat = document.getElementById('chat');
+
+// La scene
+const cercle = document.getElementById('cercle');
+JOUEURS.forEach(([n, a], i) => {
+    const ang = i / JOUEURS.length * Math.PI * 2 - Math.PI / 2;
+    cercle.insertAdjacentHTML('beforeend', `<div class="j" style="left:${50 + Math.cos(ang) * 40}%;top:${50 + Math.sin(ang) * 40}%"><b>${n}</b><img src="/avatarpic/${a}.webp" alt=""></div>`);
+});
+
+const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const visage = (m) => AV[m.n] ? `<img class="ch-av${m.s ? ' sp' : ''}" src="/avatarpic/${AV[m.n]}.webp" alt="">` : `<span class="ch-av vide">${OEIL}</span>`;
+const msgHTML = (m) => {
+    const cl = 'ch-msg' + (m.s ? ' spect' : '') + (m.n === 'TOI' ? ' moi' : '');
+    if (!m.sys && piste === 'F') return `<div class="${cl}">${visage(m)}<div class="ch-bulle"><b>${esc(m.n)}</b>${esc(m.t)}</div></div>`;
+    if (!m.sys && piste === 'G') return `<div class="${cl}">${visage(m)}<div><b style="color:${m.s ? '#ffffffa0' : m.c}">${esc(m.n)}</b>${esc(m.t)}</div></div>`;
+    if (piste === 'H') return m.sys ? `<p class="ch-msg sys"><time>${m.h}</time>* ${esc(m.t)}</p>` : `<p class="${cl}"><time>${m.h}</time>${visage(m)}<b style="color:${m.s ? '#ffffff90' : m.c}">${esc(m.n)}</b> ${esc(m.t)}</p>`;
+    if (!m.sys && piste === 'J') return `<p class="${cl}">${visage(m)}<b>${esc(m.n)}</b>${esc(m.t)}</p>`;
+    return msgHTML0(m);
+};
+const msgHTML0 = (m) => m.sys ? `<p class="ch-msg sys">${esc(m.t)}</p>` : `<p class="ch-msg${m.s ? ' spect' : ''}">${visage(m)}<b style="color:${m.s || piste === 'D' || piste === 'C' || piste === 'I' ? '' : m.c}">${esc(m.n)}</b>${esc(m.t)}</p>`;
+
+function rendre() {
+    chat.className = 'chat p' + piste + (tout ? ' tout' : '');
+    chat.dataset.ouvert = ouvert ? '1' : '0';
+    const fils = fil.slice(piste === 'B' ? -6 : piste === 'J' ? -16 : -40).map(msgHTML).join('');
+    const champ = `<form class="ch-champ" id="form"><input id="q" maxlength="120" placeholder="Écrire…" autocomplete="off"></form>`;
+    const p = `<span class="ch-pastille">${nonLus || ''}</span>`;
+    const H = {
+        A: `<button class="ch-bt ch-ferme" data-t aria-label="Ouvrir le chat">${ICONE}${p}</button>
+            <div class="ch-corps"><div class="ch-tete">Chat du salon <button class="ch-bt" data-t aria-label="Replier">✕</button></div><div class="ch-fil" id="fil">${fils}</div>${champ}</div>`,
+        B: `<div class="ch-corps"><div class="ch-fil" id="fil">${fils}</div>${champ}<div class="ch-pied"><button class="ch-bt ch-repli" data-tout>${tout ? 'Effacer' : 'Tout voir'}</button>&nbsp;<button class="ch-bt ch-repli" data-t>Masquer</button></div></div>
+            <button class="ch-bt ch-ferme" data-t>Chat${p}</button>`,
+        C: `<button class="ch-bt ch-ferme" data-t>Chat${p}</button>
+            <div class="ch-corps"><div class="ch-tete">Chat <button class="ch-bt" data-t aria-label="Replier">▾</button></div><div class="ch-fil" id="fil">${fils}</div>${champ}</div>`,
+        D: `<div class="ch-corps"><div class="ch-fil" id="fil">${fils}</div><div class="ch-champ">${champ.replace('class="ch-champ"', 'style="flex:1;display:flex"')}<button class="ch-bt ch-repli" data-t>Masquer</button></div></div>
+            <button class="ch-bt ch-ferme" data-t>Chat · ${nonLus}</button>`,
+        E: `<button class="ch-bt ch-ferme" data-t aria-label="Ouvrir le chat">${ICONE}${p}</button>
+            <div class="ch-corps"><div class="ch-tete"><div><span>Chat</span><small>${JOUEURS.length} joueurs · ${SPECT.length} spectateurs</small></div><button class="ch-bt ch-repli" data-t aria-label="Replier">—</button></div><div class="ch-fil" id="fil">${fils}</div>${champ}</div>`,
+        F: `<button class="ch-bt ch-ferme" data-t aria-label="Ouvrir le chat">${ICONE}${p}</button>
+            <div class="ch-corps"><div class="ch-fil" id="fil">${fils}</div><form class="ch-champ" id="form"><input id="q" maxlength="120" placeholder="Écrire…" autocomplete="off"><button type="button" class="ch-bt" data-t aria-label="Replier">✕</button></form></div>`,
+        G: `<button class="ch-bt ch-ferme" data-t>${ICONE}Chat${p}</button>
+            <div class="ch-corps"><div class="ch-tete">Salon · ${JOUEURS.length + SPECT.length} <button class="ch-bt" data-t aria-label="Replier">✕</button></div><div class="ch-fil" id="fil">${fils}</div>${champ}</div>`,
+        H: `<button class="ch-bt ch-ferme" data-t>chat_${p}</button>
+            <div class="ch-corps"><div class="ch-tete"><span>#salon</span><button class="ch-bt" data-t aria-label="Replier">[–]</button></div><div class="ch-fil" id="fil">${fils}</div>${champ}</div>`,
+        I: `<button class="ch-bt ch-ferme" data-t>CHAT${p}</button>
+            <div class="ch-corps"><div class="ch-tete"><div>Chat<small>${JOUEURS.length} joueurs · ${SPECT.length} spect.</small></div><button class="ch-bt" data-t aria-label="Replier">›</button></div><div class="ch-fil" id="fil">${fils}</div>${champ}</div>`,
+        J: `<button class="ch-bt ch-ferme" data-t>CHAT · ${nonLus}</button>
+            <div class="ch-corps"><div class="ch-fil" id="fil">${fils}</div><div class="ch-champ">${champ.replace('class="ch-champ"', 'style="flex:1;display:flex"')}<button class="ch-bt ch-repli" data-t>Masquer</button></div></div>`,
+    };
+    chat.innerHTML = H[piste];
+    const f = document.getElementById('fil'); if (f) f.scrollTop = f.scrollHeight;
+    document.getElementById('banc').innerHTML = Object.entries(PISTES).map(([k, v]) => `<button data-p="${k}" class="${k === piste ? 'on' : ''}">${v.nom}</button>`).join('')
+        + `<i></i><button data-tel class="${document.body.classList.contains('tel') ? 'on' : ''}">Téléphone</button>`;
+    document.getElementById('note').textContent = PISTES[piste].note + '  —  T replie, Entrée écrit.';
+}
+
+function ajouter(m) {
+    m.h = heure();
+    fil.push(m); if (fil.length > 80) fil.shift();
+    if (!ouvert) nonLus++;
+    const f = document.getElementById('fil'), q = document.getElementById('q');
+    const garde = q && document.activeElement === q ? q.value : null;
+    if (f && ouvert) { f.insertAdjacentHTML('beforeend', msgHTML(m)); if (piste === 'B' || piste === 'J') while (f.children.length > (piste === 'J' ? 16 : 6)) f.firstChild.remove(); f.scrollTop = f.scrollHeight; }
+    else { rendre(); if (garde !== null) { const n = document.getElementById('q'); n.value = garde; n.focus(); } }
+}
+
+// Des messages arrivent tout seuls, comme dans un vrai salon
+fil.push({ sys: true, t: 'MINO regarde la partie', h: heure() });
+(function bavarder() {
+    const phrase = PHRASES[Math.floor(Math.random() * PHRASES.length)];
+    // 📣 Les allees et venues s ecrivent dans le fil : qui arrive en pleine partie la REGARDE, qui part a QUITTE
+    const r = Math.random();
+    if (r < .06) { ajouter({ sys: true, t: SPECT[Math.floor(Math.random() * SPECT.length)] + ' regarde la partie' }); return setTimeout(bavarder, 1800 + Math.random() * 2800); }
+    if (r < .1) { ajouter({ sys: true, t: JOUEURS[Math.floor(Math.random() * JOUEURS.length)][0] + ' a quitté la partie' }); return setTimeout(bavarder, 1800 + Math.random() * 2800); }
+    if (Math.random() < .3) ajouter({ n: SPECT[Math.floor(Math.random() * SPECT.length)], s: true, t: phrase });
+    else { const k = Math.floor(Math.random() * JOUEURS.length); ajouter({ n: JOUEURS[k][0], c: COUL[k], t: phrase }); }
+    setTimeout(bavarder, 1800 + Math.random() * 2800);
+})();
+
+// Un clic n importe ou dans le chat (hors bouton) met le curseur dans le champ
+const focusChamp = () => { const q = document.getElementById('q'); if (q) q.focus({ preventScroll: true }); };
+document.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) { if (e.target.closest('.chat') && !getSelection().toString()) focusChamp(); return; }
+    if (b.dataset.p) { piste = b.dataset.p; location.hash = 'p=' + piste; tout = false; return rendre(); }
+    if (b.dataset.tel !== undefined) { document.body.classList.toggle('tel'); return rendre(); }
+    if (b.dataset.t !== undefined) { ouvert = !ouvert; if (ouvert) nonLus = 0; rendre(); if (ouvert) focusChamp(); return; }
+    if (b.dataset.tout !== undefined) { tout = !tout; return rendre(); }
+});
+document.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = document.getElementById('q'), t = q.value.trim(); if (!t) return;
+    q.value = '';
+    ajouter({ n: 'TOI', c: '#ffc94a', t });
+    document.getElementById('q').focus();
+});
+document.addEventListener('keydown', (e) => {
+    const q = document.getElementById('q');
+    if (document.activeElement === q) { if (e.key === 'Escape') q.blur(); return; }
+    if (e.key === 't' || e.key === 'T') { ouvert = !ouvert; if (ouvert) nonLus = 0; rendre(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (!ouvert) { ouvert = true; nonLus = 0; rendre(); } document.getElementById('q').focus(); }
+});
+rendre();
+</script>
+</body>
+</html>

@@ -729,6 +729,14 @@ vignette survolée resterait de nuit. La supprimer rend l'écran d'avant.
 **❓ Le « ? » à côté du badge du mode** (salon, hôte comme joueurs) ouvre la fiche du mode sur
 `/regles` dans un **nouvel onglet** — quitter la page ferait quitter le salon (`ancreRegles`).
 
+**💬 Le chat en partie** (23 déc. 2026, piste « Verre » du banc `/prototypes/chat`) — joueurs ET tribune dans un seul
+fil, collé au coin bas-droit (`.sm-chat`, fin de `home.css`), visible en partie et sur le podium (`chatVisible`), état
+retenu sous `sm-chat` (REPLIÉ par défaut, partout). Serveur : `chat-envoyer` / `chat-message` / `chat-historique`
+/ `chat-refus`, section « LE CHAT EN PARTIE » de server.js. ⚠️ Pseudo et avatar viennent de l'ENTRÉE du salon, jamais du
+message ; texte rendu en `{{ }}`. En mémoire seulement (40 messages), vidé à chaque `start-game`. Une ligne grise
+« X regarde la partie » (une fois par personne et par partie) et « X a quitté la partie » (Quitter, ou onglet fermé depuis
+20 s). Réglage **Chat** dans le tiroir de l hôte, tous les modes (`chatActif`, oui par défaut, `/admin/set-chat`) : coupé, le serveur refuse tout. Un clic hors du chat le replie. 0,7 s entre deux messages, 140 caractères, la liste PARTOUT des pseudos interdits refuse. `npm run test:chat`.
+
 **🎁 Le journal 1.8** (22 déc. 2026, `ANNONCE_VERSION`) — « Merci, Fondateurs » : le cadeau aux comptes inscrits
 avec **au moins cinq parties**, distribué une fois par `node scripts/cadeau-fondateur.js --ecrire` (sans le drapeau :
 essai à blanc ; il AJOUTE, ne remplace ni n'équipe rien). Sept pièces : les titres **Fondateur** / **de la genèse**

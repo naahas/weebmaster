@@ -943,6 +943,7 @@ function reglagesDuSalon(gameState) {
         // salon fait, sinon il annonce une restriction qui n'existe pas.
         invitesAutorises: porteOuverteAuxInvites(gameState),
         public: !!gameState.public,
+        chatActif: gameState.chatActif !== false,   // 💬 le réglage « Chat »
 
         bombanime: {
             serie: gameState.bombanime.serie,
@@ -1054,7 +1055,7 @@ function reglagesDeLaPartie(gameState) {
     // posant ici, les sept le recoivent d un coup et aucune branche ne peut
     // l oublier.
     // ⚠️ L etat REEL de la porte, pas le drapeau — `porteOuverteAuxInvites`.
-    const avec = x => Object.assign({ hote, invites: porteOuverteAuxInvites(g) }, x);
+    const avec = x => Object.assign({ hote, invites: porteOuverteAuxInvites(g), chat: g.chatActif !== false }, x);
 
     switch (g.lobbyMode) {
         case 'bombanime': {
@@ -2248,7 +2249,9 @@ function ajouterSpectateur(g, socket, data, attente) {
         socket.emit('error', { message: 'Trop de spectateurs pour cette partie' });
         return false;
     }
-    g.spectateurs.set(socket.id, { playerId: String(data.playerId || ''), username: String(data.username || '').slice(0, 30), attente: !!attente, suit: null });
+    g.spectateurs.set(socket.id, { playerId: String(data.playerId || ''), username: String(data.username || '').slice(0, 30), avatar: avatarPropre(data.avatar), attente: !!attente, suit: null });
+    // 💬 « X regarde la partie » — seulement pendant une partie, pas dans l attente d une place
+    if (!attente) chatAnnoncer(g, 'r:' + data.playerId, String(data.username || 'Quelqu un').slice(0, 30) + ' regarde la partie');
     // 🕵️ Codanime : la tribune lit la grille de l'ESPION, comme le badge. Le
     // moteur le décide sur `etat.spectateurs` ; on l'y inscrit pour la partie,
     // et `synchroniser` l'en retire au retour au salon (il n'est pas joueur).
@@ -2261,10 +2264,54 @@ function ajouterSpectateur(g, socket, data, attente) {
     }
     socket.join(g.roomCode);
     socket.data.roomCode = g.roomCode;
-    socket.emit('spectateur-ok', { code: g.roomCode, lobbyMode: g.lobbyMode, plein: !!attente });
+    socket.emit('spectateur-ok', { code: g.roomCode, lobbyMode: g.lobbyMode, plein: !!attente, hote: g.hostPlayerId || null });   // hote : la tribune montre SA bombe
     diffuserSpectateurs(g);
+    // 🎨 Ce que porte chaque joueur (bulles, bombes, bateaux, cadres) : la table ne partait qu au `join-lobby`
+    // d un JOUEUR, le spectateur voyait donc tout le monde avec les peaux par defaut (22 dec. 2026).
+    socket.emit('cosmetiques-salon', cosmetiquesDuSalon(g));
     return true;
 }
+// ══════════════════════════════════════════════════════════════
+// 💬 LE CHAT EN PARTIE (23 dec. 2026) — piste « Verre » du banc /prototypes/chat
+// ══════════════════════════════════════════════════════════════
+// Joueurs ET spectateurs dans UN SEUL fil, par salon. Il vit en mémoire avec le
+// salon (jamais en base) et repart vide à chaque partie (`/admin/start-game`).
+// ⚠️ Le pseudo et l avatar viennent de l ENTRÉE du salon (players / spectateurs),
+// jamais du message : un client bricolé ne peut pas écrire au nom d un autre.
+// ⚠️ Le texte part brut : le client le rend en {{ }}, jamais en HTML.
+const CHAT_GARDE = 40;           // messages rejoués à qui arrive
+const CHAT_LONGUEUR = 140;
+const CHAT_INTERVALLE_MS = 700;  // un message toutes les 0,7 s au plus, par socket
+const CHAT_DEPART_MS = 20 * 1000;   // un onglet fermé ne « quitte » qu après ce délai (un rafraîchissement revient avant)
+// Seule la liste PARTOUT des pseudos interdits : ENTIERS refuserait « con », qui
+// est de la ponctuation dans un chat français.
+const CHAT_INTERDITS = interdits.PARTOUT.map(t => interdits.reduire(t)).filter(n => n && n.length >= 4);
+function chatPousser(g, m) {
+    if (!g.chat) g.chat = [];
+    g.chatId = (g.chatId || 0) + 1;
+    m.id = g.chatId;
+    m.t = Date.now();
+    g.chat.push(m);
+    if (g.chat.length > CHAT_GARDE) g.chat.shift();
+    diffuser(g, 'chat-message', m);
+}
+// Les allées et venues : une seule fois par personne et par partie, sans quoi
+// chaque rafraîchissement d un spectateur redirait « X regarde la partie ».
+function chatAnnoncer(g, cle, texte) {
+    if (!g || !g.inProgress || g.chatActif === false) return;
+    if (!g.chatAnnonces) g.chatAnnonces = new Set();
+    if (g.chatAnnonces.has(cle)) return;
+    g.chatAnnonces.add(cle);
+    chatPousser(g, { sys: true, texte });
+}
+function chatAuteur(g, socket) {
+    const p = g.players.get(socket.id);
+    if (p && !p.estBot) return { playerId: p.playerId, pseudo: p.username, avatar: srcAvatarServeur(p.avatarUrl), spect: false };
+    const s = g.spectateurs && g.spectateurs.get(socket.id);
+    if (s) return { playerId: s.playerId, pseudo: s.username, avatar: srcAvatarServeur(s.avatar), spect: true };
+    return null;
+}
+
 // 🎟️ LES PLACES PROMISES. Quand une place se libère, le premier spectateur en
 // attente est prévenu (`place-libre`) et son client renvoie `join-lobby` —
 // un aller-retour pendant lequel un inconnu arrivé par la liste des salons
@@ -2579,6 +2626,7 @@ app.get('/game/state', (req, res) => {
         currentQuestionIndex: gameState.currentQuestionIndex,
         playerCount: gameState.players.size,
         spectateurs: nbSpectateurs(gameState),
+        chatActif: gameState.chatActif !== false,
         // La question sans sa reponse. « gameState.currentQuestion » garde
         // « correctAnswer » pour la validation ; cette route est publique — il
         // suffisait du code du salon, lisible a l ecran pendant un direct, pour
@@ -2613,6 +2661,7 @@ app.get('/game/state', (req, res) => {
         // l'interrupteur de l'hôte sur « Privé » (20 déc. 2026). Rien de secret,
         // la liste des salons dit déjà la porte.
         public: !!gameState.public,
+        chatActif: gameState.chatActif !== false,   // 💬 le réglage « Chat »
         invitesAutorises: porteOuverteAuxInvites(gameState),
         teamScores: gameState.lobbyMode === 'rivalry' ? gameState.teamScores : null, // 🆕 Scores d'équipe
         // 💣 BombAnime - Lobby plein
@@ -3034,6 +3083,7 @@ function etatNeuf() {
     // partie précise : à plusieurs rooms, elles se seraient marché dessus.
     winnerScreenData: null,     // l'écran de victoire à rejouer pour qui arrive après
     lastGlobalWinner: null,     // le vainqueur de la partie précédente, pour son liseré
+    chatActif: true,            // 💬 réglage « Chat » du salon (tous les modes), oui par défaut
     spectateurs: new Map(),     // 👁 socketId → { playerId, username } : ils regardent une partie en cours
     pendingJoins: new Set(),    // jointures en cours, contre les doubles arrivées
     lastStatsUpdate: 0,         // limitation du débit des stats en direct
@@ -3664,6 +3714,7 @@ function broadcastLobbyUpdate(gameState) {
     diffuser(gameState, 'lobby-update', {
         playerCount: gameState.players.size,
         spectateurs: nbSpectateurs(gameState),
+        chatActif: gameState.chatActif !== false,
         lives: gameState.lives,
         questionTime: gameState.questionTime,
         // Mode Rivalité
@@ -4063,6 +4114,10 @@ app.get('/prototypes/boutique-vitrine', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-boutique-vitrine.html');
 });
 // ✨ Clean & premium (22 dec. 2026) : trois pistes (Galerie, Ecrin, Bento), vrais articles, rien d achetable.
+// 💬 Le chat en partie (23 dec. 2026) : cinq pistes sobres, en bas a droite, repliables.
+app.get('/prototypes/chat', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-chat.html');
+});
 app.get('/prototypes/boutique-clean', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-boutique-clean.html');
 });
@@ -8122,6 +8177,10 @@ app.post('/admin/start-game', async (req, res) => {
     // 👁 Ceux qui attendaient une place regardent la partie, et entreront à « Rejouer ».
     if (gameState.spectateurs) for (const s of gameState.spectateurs.values()) s.attente = false;
     if (gameState.reserves) gameState.reserves.clear();
+    // 💬 Un fil neuf par partie
+    gameState.chat = [];
+    gameState.chatAnnonces = new Set();
+    diffuser(gameState, 'chat-historique', []);
 
     const totalPlayers = gameState.players.size;
     if (totalPlayers === 0) {
@@ -8786,6 +8845,15 @@ app.post('/admin/set-speed-bonus', (req, res) => {
 // refuser franchement, c'est aussi la seule fois où le jeu explique à quoi
 // sert un compte.
 // 🌐 PUBLIC / PRIVÉ — l'hôte peut changer d'avis depuis son salon.
+// 💬 Réglage « Chat » (tous les modes). Coupé, le serveur refuse tout message et
+// n'annonce plus les allées et venues : le cacher côté client ne suffirait pas.
+app.post('/admin/set-chat', (req, res) => {
+    const gameState = req.room;
+    gameState.chatActif = req.body && req.body.actif === true;
+    diffuser(gameState, 'chat-actif', { actif: gameState.chatActif });
+    res.json({ success: true, actif: gameState.chatActif });
+});
+
 app.post('/admin/set-public', (req, res) => {
     const gameState = req.room;
     gameState.public = req.body && req.body.public === true;
@@ -16032,6 +16100,27 @@ io.on('connection', (socket) => {
         }
     });
     
+    // 💬 Le chat en partie (voir `chatPousser`)
+    socket.on('chat-envoyer', (data) => {
+        const g = roomDeSocket(socket);
+        if (!g) return;
+        if (g.chatActif === false) return;
+        const auteur = chatAuteur(g, socket);
+        if (!auteur) return;
+        const texte = String((data && data.texte) || '').replace(/\s+/g, ' ').trim().slice(0, CHAT_LONGUEUR);
+        if (!texte) return;
+        const maintenant = Date.now();
+        if (socket.data.chatDernier && maintenant - socket.data.chatDernier < CHAT_INTERVALLE_MS) return socket.emit('chat-refus', { raison: 'vite' });
+        const nu = interdits.reduire(texte);
+        if (nu && CHAT_INTERDITS.some(t => nu.includes(t))) return socket.emit('chat-refus', { raison: 'interdit' });
+        socket.data.chatDernier = maintenant;
+        chatPousser(g, { ...auteur, texte });
+    });
+    socket.on('chat-historique', () => {
+        const g = roomDeSocket(socket);
+        if (g) socket.emit('chat-historique', g.chat || []);
+    });
+
     socket.on('leave-lobby', (data) => {
         // La socket dit sa room : sans elle, cet événement ne concerne personne
         const gameState = roomDeSocket(socket);
@@ -16061,6 +16150,7 @@ io.on('connection', (socket) => {
             // L INTÉRIEUR de ces appels, et le drapeau doit déjà y être.
             // Le poser après aurait payé le dernier partant.
             player.parti = true;
+            if (gameState.inProgress) chatAnnoncer(gameState, 'q:' + player.playerId, player.username + ' a quitté la partie');
 
             // En pleine partie de BombAnime, le retirer redistribuerait les
             // places du cercle au milieu d'un tour et la mèche pointerait à
@@ -17370,6 +17460,12 @@ io.on('connection', (socket) => {
                 console.log(`⏳ ${player.username} marqué comme déconnecté (reste dans la partie)`);
                 player.disconnectedAt = Date.now();
                 player.disconnectedSocketId = socket.id;
+                // 💬 Toujours absent après 20 s : il a quitté. Un rafraîchissement revient avant
+                // et efface `disconnectedAt` — rien ne s écrit alors dans le fil.
+                const marque = player.disconnectedAt;
+                setTimeout(() => {
+                    if (player.disconnectedAt === marque && !player.estBot) chatAnnoncer(gameState, 'q:' + player.playerId, player.username + ' a quitté la partie');
+                }, CHAT_DEPART_MS);
                 // 🆕 On ne supprime plus automatiquement - l'admin peut kick manuellement si besoin
                 // ⚔️ Clash : on ne l'attend plus pour révéler un duel commun,
                 // ni pour clore un Marathon où tout le monde a fini.

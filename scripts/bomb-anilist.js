@@ -198,10 +198,31 @@ function variantes(t) {
     // franchises, et des paquets de quarante fiches se formaient.
     // ⚠️ Sauf pour un film ou une OVA dont un titre CONTIENT celui de la
     // série : « The Last: Naruto the Movie » ne commence pas par « Naruto ».
+    // ⚠️ JOJO : UNE PARTIE EST UNE ŒUVRE (23 déc. 2026). AniList déclare l anime
+    // Steel Ball Run comme la SUITE de Stone Ocean, et la règle des suites les
+    // fondait : « SBR » validait Stone Ocean, et Steel Ball Run restait citable
+    // à côté. Deux fiches qui nomment deux parties différentes ne s unissent
+    // jamais ; et une fiche qui nomme une partie rejoint l œuvre de TON entrée (4d).
+    const PARTIES_JOJO = ['PHANTOM BLOOD', 'BATTLE TENDENCY', 'STARDUST CRUSADERS', 'DIAMOND IS UNBREAKABLE', 'GOLDEN WIND', 'STONE OCEAN', 'STEEL BALL RUN', 'JOJOLION', 'JOJOLANDS'];
+    const partieDe = (md) => {
+        // ⚠️ Seulement une fiche JoJo : « Golden Wind » ou « Stone Ocean » peuvent titrer autre chose
+        if (!md.souples.some(x => x.includes('jojo'))) return null;
+        for (const p of PARTIES_JOJO) { const k = cleSouple(p); if (md.souples.some(x => x.includes(k))) return p; }
+        return null;
+    };
+    // ⚠️ AVANT les suites : chaque partie est déjà soudée à ton entrée, donc GELÉE à
+    // son groupe — une chaîne de suites (romans, mangas parties 3→8) ne peut plus
+    // en souder deux, `unir` refuse.
+    for (const p of PARTIES_JOJO) {
+        if (!choisi.has(p)) continue;
+        for (const md of medias.values()) if (partieDe(md) === p) unir(choisi.get(p), md.id, 'partie de JoJo');
+    }
     const ordre = [...medias.values()].sort((x, y) => y.pop - x.pop);
     for (const m of ordre) for (const p of m.prequels) {
         const q = medias.get(p);
         if (!q || !q.tete) continue;
+        const pm = partieDe(m), pq = partieDe(q);
+        if (pm && pq && pm !== pq) continue;
         if (q.tete === m.tete) { unir(p, m.id, 'suite'); continue; }
         if (ANNEXES.has(m.format) && q.rac.length >= 5 && m.souples.some(s => s.includes(q.rac))) unir(p, m.id, 'film de la série');
     }

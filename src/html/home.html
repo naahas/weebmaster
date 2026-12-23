@@ -4289,6 +4289,19 @@
                                  `test:ordre`, `test:plafond` et `test:tour-reprise` s en
                                  servent par socket sans passer par cet écran.
                                  `estDev` vient de `/api/home-stats`. -->
+                            <!-- 💬 Le chat en partie, commun à TOUS les modes (23 déc. 2026). Coupé, le
+                                 serveur refuse les messages : ce n est pas qu une question d affichage. -->
+                            <div class="v2-set">
+                                <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
+                                <span class="v2-set-label">Chat</span>
+                                <span class="v2-set-value">{{ chatActif ? 'Oui' : 'Non' }}</span>
+                                <span class="v2-set-opts">
+                                    <button v-for="o in [{ v: false, t: 'Non' }, { v: true, t: 'Oui' }]" :key="o.t"
+                                            class="v2-set-opt" :class="{ on: chatActif === o.v }"
+                                            @click="applySetting('/admin/set-chat', { actif: o.v }, () => chatActif = o.v)">{{ o.t }}</button>
+                                </span>
+                            </div>
+
                             <div class="v2-set" v-if="estDev">
                                 <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9"/></svg>
                                 <span class="v2-set-label">Test</span>
@@ -4594,11 +4607,40 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sm-chif"></span>
             </div>
             </transition>
+            <!-- 💬 LE CHAT EN PARTIE (23 déc. 2026), piste « Verre » du banc /prototypes/chat :
+                 joueurs et tribune dans un seul fil, collé au coin bas-droit, repliable.
+                 ⚠️ Le texte est rendu en {{ }}, jamais en v-html. @keydown.stop : la frappe
+                 ne doit pas atteindre les raccourcis du jeu (Entrée = joker au Rush…). -->
+            <!-- ⚠️ TÉLÉPORTÉ SOUS <body> : posé ici, il héritait de l empilement de son conteneur
+                 et le panneau des lettres de BombAnime passait par-dessus. -->
+            <teleport to="body">
+            <div class="sm-chat" v-if="chatVisible" :class="['c-' + (lobbyMode === 'rivalry' ? 'classic' : lobbyMode), { ouvert: chat.ouvert, tribune: spectateur }]" @click="chatClic">
+                <button class="sm-chat-ferme" v-if="!chat.ouvert" @click.stop="basculerChat" aria-label="Ouvrir le chat">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat<span class="sm-chat-pastille" v-if="chat.nonLus">{{ chat.nonLus > 99 ? '99+' : chat.nonLus }}</span>
+                </button>
+                <div class="sm-chat-corps" v-else>
+                    <div class="sm-chat-tete"><span>Chat</span><button @click.stop="basculerChat" aria-label="Replier le chat">✕</button></div>
+                    <div class="sm-chat-fil" ref="chatFil">
+                        <div class="sm-chat-msg" v-for="m in chat.messages" :key="m.id" :class="{ sys: m.sys, spect: m.spect }">
+                            <template v-if="m.sys">{{ m.texte }}</template>
+                            <template v-else>
+                                <img class="sm-chat-av" :src="m.avatar" alt="">
+                                <div><b :style="{ color: m.spect ? '' : chatCouleur(m.playerId) }">{{ m.pseudo }}</b>{{ m.texte }}</div>
+                            </template>
+                        </div>
+                    </div>
+                    <form class="sm-chat-champ" @submit.prevent="envoyerChat">
+                        <input ref="chatQ" v-model="chat.texte" maxlength="140" :placeholder="chat.refus || 'Écrire…'" :class="{ refus: chat.refus }"
+                               autocomplete="off" spellcheck="false" @keydown.stop @keyup.stop @keydown.esc="$event.target.blur()">
+                    </form>
+                </div>
+            </div>
+            </teleport>
             <!-- 👁 Le spectateur arrivé en cours de BombAnime : une étiquette noire en bas, là où serait sa saisie -->
             <div class="v2-tribune-bas" :class="'t-' + lobbyMode" v-if="spectateur && gameInProgress && ['bombanime', 'clash', 'rush', 'dive'].includes(lobbyMode)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sm-chif"></span><i class="sep"></i><span class="v2-tribune-txt">{{ tribuneTexte }}</span></div>
 
             <button class="v2-hoststop"
-                    :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive', 'quit-papier': lobbyMode === 'rush', nuit: lobbyMode === 'rush' && rushNuit }, bpQuitClasse]"
+                    :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive', 'quit-papier': !(lobbyMode === 'bombanime' && bombPapier), nuit: lobbyMode === 'rush' && rushNuit }, bpQuitClasse]"
                     v-if="!isHost && gameInProgress && !gameEnded && !modeQuiz"
                     @click="askLeaveRoom" title="Quitter la partie" aria-label="Quitter la partie">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -4609,7 +4651,7 @@
             </button>
 
             <button class="v2-hoststop"
-                    :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive', 'quit-papier': lobbyMode === 'rush', nuit: lobbyMode === 'rush' && rushNuit }, bpQuitClasse]"
+                    :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive', 'quit-papier': !(lobbyMode === 'bombanime' && bombPapier), nuit: lobbyMode === 'rush' && rushNuit }, bpQuitClasse]"
                     v-if="isHost && gameInProgress && !gameEnded && !modeQuiz"
                     @click="askCloseRoom" title="Arrêter la partie" aria-label="Arrêter la partie">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">

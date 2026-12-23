@@ -2275,12 +2275,17 @@ createApp({
             exclusion: null,
             // 👁 On regarde une partie en cours (20 déc. 2026) : jamais joueur, jamais `hasJoined`.
             spectateur: false,
+            hoteTribune: null,   // le playerId de l hote, recu en entrant en tribune : on y voit SA bombe
             // 👁 En tribune d'un salon PLEIN qui n'a pas commencé : la carte dit
             // « Salon plein », et le serveur nous fait entrer à la première place libre.
             enAttentePlace: false,
             // 👁 Rush, Clash, Dive : le joueur que la tribune regarde { playerId, username }.
             suivi: null,
             nbSpectateurs: 0,
+            chatActif: true,   // 💬 le réglage « Chat » du salon (l hôte le coupe)
+            // 💬 Le chat en partie (23 dec. 2026). REPLIÉ par défaut, partout (Adem) ;
+            // le choix est retenu (`sm-chat` : '1' ou '0').
+            chat: { ouvert: (() => { try { const v = localStorage.getItem('sm-chat'); return v === '1'; } catch (e) { return false; } })(), messages: [], nonLus: 0, texte: '', refus: '' },
             ppCodePrive: '',
             ppFiltre: 'tous',
             ppPorte: 'tous',   // 'tous' | 'public' | 'prive' — filtre de porte de « Salons ouverts »
@@ -2795,6 +2800,8 @@ createApp({
     },
 
     async mounted() {
+        // 💬 Un clic hors du chat le replie (en capture : un jeu qui arrête la propagation ne l empêche pas)
+        document.addEventListener('pointerdown', (e) => this.chatClicDehors(e), true);
         // 🌐 Le compte du pavé « Trouver parties » (voir `suivrePublics`).
         this.suivrePublics();
         this.brancherPagesInternes();
@@ -3074,6 +3081,10 @@ createApp({
         },
         // Le bouton « quitter » vit HORS de l enveloppe Papier (il est commun à
         // tous les modes) : il reçoit donc lui-même le thème, pour ses variables.
+        // 💬 Le chat se montre en partie et sur le podium, aux joueurs comme à la tribune
+        chatVisible() {
+            return this.chatActif && !!this.roomCode && (this.gameInProgress || this.gameEnded) && (this.hasJoined || this.spectateur);
+        },
         bpQuitClasse() {
             return this.lobbyMode === 'bombanime' && this.bombPapier
                 ? ['bp-racine', 'bp-quitter', 'th-' + this.bombTheme] : '';
@@ -5754,6 +5765,10 @@ createApp({
         },
 
         // 👁 La roulette du compteur de spectateurs (banc /prototypes/spect-compteur, piste A)
+        chatVisible(oui) {
+            if (oui && this.socket) this.socket.emit('chat-historique');
+            if (!oui) { this.chat.messages = []; this.chat.nonLus = 0; this.chat.texte = ''; }
+        },
         nbSpectateurs(apres, avant) {
             this.$nextTick(() => this.roulerCompteurs(avant, apres));
         },
@@ -8848,6 +8863,7 @@ createApp({
             poser(this, 'teamNames', r.teamNames);
             poser(this, 'invitesAutorises', r.invitesAutorises);
             poser(this, 'salonPublic', r.public);
+            poser(this, 'chatActif', r.chatActif);
 
             if (r.bombanime) {
                 poser(this.bombanime, 'serie', r.bombanime.serie);
@@ -11834,6 +11850,8 @@ createApp({
             // ⚠️ CHACUN VOIT SA BOMBE (Adem, 18 déc. 2026) : qui n'a pas de peau voit la
             // Classique, même quand l'autre tient la bombe. `tient` ne sert plus qu'au bot.
             void tient;
+            // 👁 En tribune, on voit la bombe de l'HÔTE (Adem, 22 déc. 2026), Classique s'il n'en a pas.
+            if (this.spectateur && this.hoteTribune) return peau(this.hoteTribune);
             return peau(moi);
         },
         // La mini-bombe d une tuile de preferences : les couleurs de SA peau.
@@ -15347,6 +15365,57 @@ createApp({
         askCloseRoom() { this.confirmAction = 'close'; },
         askLeaveRoom() { this.confirmAction = 'leave'; },
 
+        // ═══ 💬 LE CHAT EN PARTIE ═══
+        basculerChat() {
+            this.chat.ouvert = !this.chat.ouvert;
+            if (this.chat.ouvert) this.chat.nonLus = 0;
+            try { localStorage.setItem('sm-chat', this.chat.ouvert ? '1' : '0'); } catch (e) { /* rien */ }
+            if (this.chat.ouvert) this.$nextTick(() => { this.chatEnBas(true); this.chatFocus(); });
+        },
+        // Un clic hors du chat le replie (Adem) — écouteur posé sur le document au montage
+        chatClicDehors(e) {
+            if (!this.chat.ouvert || !this.chatVisible) return;
+            if (e.target && e.target.closest && e.target.closest('.sm-chat')) return;
+            // Les champs de saisie du jeu (Rush, BombAnime, Dive, Codanime…) ne le replient pas :
+            // on tape sa réponse et on garde un œil sur le fil (Adem, 23 déc. 2026)
+            if (e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) return;
+            this.chat.ouvert = false;
+            try { localStorage.setItem('sm-chat', '0'); } catch (err) { /* rien */ }
+        },
+        chatFocus() { const q = this.$refs.chatQ; if (q) q.focus({ preventScroll: true }); },
+        // Un clic n importe où dans le chat (hors bouton, hors sélection de texte) met le curseur dans le champ
+        chatClic(e) {
+            if (e.target.closest('button, input')) return;
+            if (window.getSelection && String(window.getSelection())) return;
+            this.chatFocus();
+        },
+        chatEnBas(force) {
+            const f = this.$refs.chatFil;
+            if (!f) return;
+            // On ne ramène en bas que si l on y était déjà : relire plus haut ne doit pas sauter
+            if (force || f.scrollHeight - f.scrollTop - f.clientHeight < 80) f.scrollTop = f.scrollHeight;
+        },
+        envoyerChat() {
+            const t = (this.chat.texte || '').trim();
+            if (!t || !this.socket) return;
+            this.socket.emit('chat-envoyer', { texte: t });
+            this.chat.texte = '';
+        },
+        recevoirChat(m) {
+            if (!m) return;
+            this.chat.messages.push(m);
+            if (this.chat.messages.length > 60) this.chat.messages.shift();
+            if (!this.chat.ouvert && !m.sys) this.chat.nonLus++;
+            this.$nextTick(() => this.chatEnBas(m.playerId === this.playerId));
+        },
+        // Une couleur par joueur, tirée de son identifiant : la même sur tous les écrans
+        chatCouleur(pid) {
+            const C = ['#ff9a80', '#86c5ff', '#6fdc9f', '#d5a6ff', '#f5c95a', '#ff8fa3', '#6fe3da', '#ffb16e'];
+            let h = 0;
+            for (const c of String(pid || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+            return C[h % C.length];
+        },
+
         confirmProceed() {
             const action = this.confirmAction;
             this.confirmAction = null;
@@ -15676,6 +15745,7 @@ createApp({
                 }
                 // 🌐 Sans ça, l'interrupteur de l'hôte repartait sur « Privé » au rafraîchissement.
                 if (state.public !== undefined) this.salonPublic = !!state.public;
+                if (state.chatActif !== undefined) this.chatActif = !!state.chatActif;
                 if (state.invitesAutorises !== undefined) this.invitesAutorises = !!state.invitesAutorises;
                 if (state.teamCounts) {
                     this.teamCounts = state.teamCounts;
@@ -15916,6 +15986,7 @@ createApp({
             });
             this.socket.on('spectateur-ok', (d) => {
                 this._spectOk = d && d.code;
+                this.hoteTribune = (d && d.hote) || null;
                 this._spectPlein = !!(d && d.plein);
                 if (this._repriseTribune && this._repriseTribune === this._spectOk) {
                     this._repriseTribune = null;
@@ -15943,12 +16014,26 @@ createApp({
                 }
             });
             this.socket.on('spectateurs', (d) => { this.nbSpectateurs = (d && d.n) || 0; });
+            // 💬 Le chat
+            this.socket.on('chat-message', (m) => { if (this.chatVisible) this.recevoirChat(m); });
+            this.socket.on('chat-historique', (liste) => {
+                this.chat.messages = Array.isArray(liste) ? liste.slice(-60) : [];
+                this.$nextTick(() => this.chatEnBas(true));
+            });
+            this.socket.on('chat-actif', (d) => { this.chatActif = !!(d && d.actif); });
+            this.socket.on('chat-refus', (d) => {
+                this.chat.refus = d && d.raison === 'interdit' ? 'Message refusé' : 'Doucement…';
+                clearTimeout(this._chatRefus);
+                this._chatRefus = setTimeout(() => { this.chat.refus = ''; }, 1800);
+            });
             // 🎟️ Une place s'est libérée et nous est réservée quelques secondes.
             this.socket.on('place-libre', (d) => {
                 if (this.enAttentePlace && d && d.code === this.roomCode) this.devenirJoueur();
             });
 
             this.socket.on('connect', () => {
+                // 💬 Après une coupure, le fil a pu avancer : on le redemande une fois rentré dans le salon
+                if (this.chatVisible) setTimeout(() => { if (this.chatVisible && this.socket) this.socket.emit('chat-historique'); }, 1500);
                 // 👁 Reprise de la tribune après un rafraîchissement.
                 if (this._tribuneReprise && this.spectateur) {
                     const code = this._tribuneReprise;
@@ -16548,6 +16633,7 @@ createApp({
 
             this.socket.on('lobby-update', (data) => {
                 this.playerCount = data.playerCount;
+                if (data.chatActif !== undefined) this.chatActif = !!data.chatActif;
                 // ✅ Le oui que `joinRoom` attend.
                 if (this.pendingJoinCode && Array.isArray(data.players)
                     && data.players.some(p => p.playerId === this.playerId)) {

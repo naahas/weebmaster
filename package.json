@@ -92,7 +92,8 @@
     "bomb:images:pokemon": "node scripts/bomb-images-pokemon.js",
     "clash:tomes": "node scripts/clash-page-tomes.js",
     "test:rush-opening": "node scripts/test-rush-opening.js",
-    "rush:opening": "node scripts/rush-opening-releve.js"
+    "rush:opening": "node scripts/rush-opening-releve.js",
+    "test:chat": "node scripts/test-chat.js"
   },
   "keywords": [
     "quiz",
