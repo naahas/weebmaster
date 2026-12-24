@@ -153,6 +153,32 @@ const CHARACTER_VARIANTS = {
     // NARUTO
     // ============================================
     "Naruto": [
+        // Juzo Biwa, l ancien partenaire d Itachi (absent de l export AniList).
+        ["JUZO BIWA", "JUZO", "JUUZOU BIWA", "JUUZOU", "JUUZO BIWA", "JUUZO"],
+        ["FUGUKI SUIKAZAN", "FUGUKI"],
+        // Ajouts AniList du 24 dec. 2026 (bancs prototypes-*-candidats).
+        ["FUUKA", "FUKA"],
+        ["RYUUZETSU", "RYUZETSU"],
+        ["OUGA", "OGA"],
+        ["RYOUGI", "RYOGI"],
+        ["GENZOU", "GENZO"],
+        ["KOUSUKE", "KOSUKE"],
+        ["YUUSUKE", "YUSUKE"],
+        ["GENYUUMARU", "GENYUMARU"],
+        ["GOUZU", "GOZU"],
+        ["KOU HYUUGA", "KO HYUGA", "KOU HYUGA"],
+        ["SHINNOU", "SHINNO"],
+        ["NANGOU", "NANGO"],
+        ["HOHETO HYUUGA", "HOHETO HYUGA"],
+        ["HASHIRAMA", "HASHIRAMA SENJU", "1ER HOKAGE", "1E HOKAGE", "PREMIER HOKAGE", "FIRST HOKAGE", "SHODAIME HOKAGE"],
+        ["TOBIRAMA", "TOBIRAMA SENJU", "2EME HOKAGE", "2E HOKAGE", "DEUXIEME HOKAGE", "SECOND HOKAGE", "NIDAIME HOKAGE"],
+        ["HIRUZEN", "HIRUZEN SARUTOBI", "3EME HOKAGE", "3E HOKAGE", "TROISIEME HOKAGE", "THIRD HOKAGE", "SANDAIME HOKAGE"],
+        ["MINATO", "MINATO NAMIKAZE", "4EME HOKAGE", "4E HOKAGE", "QUATRIEME HOKAGE", "FOURTH HOKAGE", "YONDAIME HOKAGE"],
+        ["TSUNADE", "TSUNADE SENJU", "5EME HOKAGE", "5E HOKAGE", "CINQUIEME HOKAGE", "FIFTH HOKAGE", "GODAIME HOKAGE"],
+        ["KAKASHI", "KAKASHI HATAKE", "6EME HOKAGE", "6E HOKAGE", "SIXIEME HOKAGE", "SIXTH HOKAGE", "ROKUDAIME HOKAGE"],
+        ["NARUTO", "NARUTO UZUMAKI", "7EME HOKAGE", "7E HOKAGE", "SEPTIEME HOKAGE", "SEVENTH HOKAGE", "NANADAIME HOKAGE"],
+        ["SHIKAMARU", "SHIKAMARU NARA", "8EME HOKAGE", "8E HOKAGE", "HUITIEME HOKAGE", "EIGHTH HOKAGE", "HACHIDAIME HOKAGE"],
+        ["THIRD RAIKAGE", "3EME RAIKAGE", "3E RAIKAGE", "TROISIEME RAIKAGE", "SANDAIME RAIKAGE"],
         // « LEE » seul vise Rock Lee, jamais son fils Metal Lee : le lien
         // passe par ce groupe, et SEULEMENT_EXACT coupe le mot entier vers
         // METAL LEE (Adem, 22 déc. 2026).
@@ -196,6 +222,10 @@ const CHARACTER_VARIANTS = {
     // ONE PIECE
     // ============================================
     "OnePiece": [
+        // Ajouts AniList du 24 dec. 2026 (bancs prototypes-*-candidats).
+        ["RINDOU", "RINDO"],
+        ["TOUMA", "TOMA"],
+        ["SHIRLEY", "SHYARLY"],
         ["LUFFY", "MONKEY D LUFFY", "MONKEY D. LUFFY"],
         ["ZORO", "ZORO RORONOA"],
         ["SANJI", "SANJI VINSMOKE"],
@@ -395,6 +425,8 @@ const CHARACTER_VARIANTS = {
     // BLEACH
     // ============================================
     "Bleach": [
+        // Ajouts AniList du 24 dec. 2026 (bancs prototypes-*-candidats).
+        ["KARIYA JIN", "KARIYA", "JIN"],
         ["TESLA", "TESRA", "TESLA LINDOCRUZ"],
         ["AARONEIRO", "AARONEIRO ARRUERIE", "AARONIERO", "AARONIERO ARRURUERIE"],
         ["PERNIDA", "PERNIDA PARNKGJAS"],
@@ -944,6 +976,10 @@ const CHARACTER_VARIANTS = {
     // FAIRY TAIL
     // ============================================
     "FairyTail": [
+        // Ajouts AniList du 24 dec. 2026 (bancs prototypes-*-candidats).
+        ["ELIGOAL", "ERIGOR"],
+        ["NULLPUDING", "NALPUDDING"],
+        ["ROI DES ESPRITS", "CELESTIAL SPIRIT KING"],
         ["LYON", "LYON VASTIA", "LEON"],
         ["UL", "OUL"],
         ["PANTHER LILY", "LILY"],
@@ -975,6 +1011,11 @@ const CHARACTER_VARIANTS = {
     // JUJUTSU KAISEN
     // ============================================
     "JujutsuKaisen": [
+        // Ajouts AniList du 24 dec. 2026 (bancs prototypes-*-candidats).
+        ["MAHORAGA", "MAKORA"],
+        ["YUUKA OKKOTSU", "YUKA OKKOTSU", "YUUKA", "YUKA"],
+        ["YUU HAIBARA", "YU HAIBARA", "HAIBARA", "YUU", "YU"],
+        ["TSURUGI OKKOTSU", "TSURUGI"],
         // Mechamaru est la marionnette de Kokichi Muta : un seul personnage.
         ["KOKICHI MUTA", "KOKICHI", "MECHAMARU"],
         ["HIROMI HIGURUMA", "HIROMI", "HIGURUMA"],
@@ -1181,6 +1222,15 @@ const THEME_MAPPING = {
 // À n'utiliser que pour de vrais homonymes. Ce n'est pas un moyen de rattraper
 // une entrée mal nommée : là, c'est l'entrée qu'il faut renommer.
 const NE_PAS_LIER = {
+    "OnePiece": [
+        ["MERRY", "MISS MERRY CHRISTMAS"],
+        // Deux personnages differents.
+        ["ANN", "BEE ANN"],
+    ],
+    "FairyTail": [
+        // Belserion n est pas Irene Belserion.
+        ["BELSERION", "IRENE BELSERION"], ["BELSERION", "EILEEN BELSERION"],
+    ],
     "Dbz": [
         // Goku Black s'écrit dans les deux ordres, et les deux contiennent
         // « GOKU » comme mot entier : il faut donc les deux paires.

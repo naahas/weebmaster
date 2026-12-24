@@ -2,16 +2,16 @@
   "_": "Produit par npm run bomb:compter — ne pas éditer à la main",
   "series": {
     "Naruto": {
-      "noms": 485,
-      "persos": 347
+      "noms": 670,
+      "persos": 468
     },
     "Dbz": {
       "noms": 523,
       "persos": 403
     },
     "OnePiece": {
-      "noms": 933,
-      "persos": 691
+      "noms": 1003,
+      "persos": 758
     },
     "Hxh": {
       "noms": 441,
@@ -30,7 +30,7 @@
       "persos": 1234
     },
     "Bleach": {
-      "noms": 567,
+      "noms": 568,
       "persos": 354
     },
     "DemonSlayer": {
@@ -46,12 +46,12 @@
       "persos": 46
     },
     "FairyTail": {
-      "noms": 372,
-      "persos": 250
+      "noms": 430,
+      "persos": 305
     },
     "JujutsuKaisen": {
-      "noms": 189,
-      "persos": 108
+      "noms": 204,
+      "persos": 114
     },
     "ChainsawMan": {
       "noms": 105,
