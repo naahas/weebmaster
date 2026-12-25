@@ -367,3 +367,36 @@
 .bp-racine .bombanime-modal-content .bomb-cache-case { width: 1.5rem; height: 1.9rem; font-size: .95rem; border: 2px solid rgba(240, 192, 64, .5); background: rgba(240, 192, 64, .1); color: #f0c040; }
 .bp-racine .bombanime-modal-content .bomb-cache-case.vide { border-color: rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .04); color: transparent; }
 .bp-racine .bombanime-modal-content .bomb-cache.trouve .bomb-cache-case { background: #f0c040; border-color: #f0c040; color: #111; }
+
+/* ══════════════════════════════════════════════════════════════
+   🔤 SHIRITORI (24 déc. 2026) — banc /prototypes/bomb-shiritori
+   ══════════════════════════════════════════════════════════════
+   Retenu par Adem : bloc rouge dans la bulle, sans pulsation, lettre
+   sur un BANDEAU noué autour de la bombe, indice gris dans le champ, pas de vol.
+   ⚠️ `rotate` et non `transform` : les lettres des bulles de boutique
+   (`.bl`) animent leur propre `transform` à l arrivée. */
+.bp-racine .bp-shiri-l { display: inline-block; background: var(--accent); color: #fff; padding: 0 .16em; margin-left: .06em; rotate: -4deg; box-shadow: 2px 2px 0 var(--encre); -webkit-text-fill-color: #fff; }
+/* Le double de la bulle (voir home.html) : seule la lettre s y voit, sans l assombrissement. */
+.bp-racine .bp-pl .bp-bulle.bp-bulle-claire { visibility: hidden; filter: none; pointer-events: none; }
+.bp-racine .bp-bulle-claire .bp-shiri-l { visibility: visible; }
+/* Le bandeau (banc /prototypes/bomb-bandeau) : un ruban courbe coupé par le
+   disque du corps (38 % de la boîte), noué sur le côté opposé à la mèche.
+   Tout suit la bombe (`--sh-t`, sa largeur en px, calculée en JS). */
+.bp-racine .bp-shiri { position: absolute; inset: 0; z-index: 5; pointer-events: none; rotate: -8deg; }
+.bp-ruban { position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; overflow: hidden; display: grid; place-items: center; animation: bp-deroule .32s cubic-bezier(.2,.9,.3,1); }
+.bp-ruban svg { position: absolute; inset: 0; clip-path: circle(47.5%); } /* rogné sous le trait : sans ça, un filet clair au bord */
+.bp-ruban path { fill: #f2ece0; stroke: #111; stroke-width: 2.6; }
+/* Le trait de la bombe, redessiné par-dessus le ruban */
+.bp-ruban::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: calc(var(--sh-t) * .016) solid var(--encre); }
+.bp-shiri-c { position: relative; top: .14em; color: #111; font: 400 calc(var(--sh-t, 120px) * .118) 'Dela Gothic One', sans-serif; line-height: 1; animation: bp-shiri-in .3s cubic-bezier(.2,1.2,.4,1); }
+@keyframes bp-shiri-in { from { transform: translateX(-2.6em); } }
+@keyframes bp-deroule { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.bp-noeud { position: absolute; inset: 0; animation: bp-noeud-in .35s .12s cubic-bezier(.3,1.5,.5,1) backwards; }
+@keyframes bp-noeud-in { from { opacity: 0; scale: .6; } }
+.bp-noeud path { fill: #f2ece0; stroke: #111; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.bp-noeud .pli { fill: none; stroke-width: 1.5; opacity: .55; }
+.bp-noeud .bp-noeud-cote.droite { transform: scaleX(-1); }
+.bp-pan { transform-origin: -38px 0; animation: bp-pan 1.5s ease-in-out infinite alternate; }
+.bp-pan.deux { animation-duration: 1.9s; animation-delay: -.7s; }
+@keyframes bp-pan { from { transform: rotate(-6deg); } to { transform: rotate(7deg); } }
+@media (prefers-reduced-motion: reduce) { .bp-pan { animation: none; } }

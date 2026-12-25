@@ -4134,6 +4134,20 @@
                                     </span>
                                 </div>
 
+                                <!-- 🔤 SHIRITORI (24 dec. 2026, banc /prototypes/bomb-shiritori) : le
+                                     perso doit commencer par la derniere lettre du precedent. -->
+                                <div class="v2-set" data-info="bomb-shiritori">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M4 18 8 6l4 12M5.5 14h5"/><path d="M14 12h6m-3-3 3 3-3 3"/></svg>
+                                    <span class="v2-set-label">Shiritori</span>
+                                    <span class="v2-set-value">{{ bombanime.shiritori ? 'Oui' : 'Non' }}</span>
+                                    <span class="v2-set-opts">
+                                        <button class="v2-set-opt" :class="{ on: bombanime.shiritori }"
+                                                @click="applySetting('/admin/bombanime/set-shiritori', { shiritori: true }, () => bombanime.shiritori = true)">Oui</button>
+                                        <button class="v2-set-opt" :class="{ on: !bombanime.shiritori }"
+                                                @click="applySetting('/admin/bombanime/set-shiritori', { shiritori: false }, () => bombanime.shiritori = false)">Non</button>
+                                    </span>
+                                </div>
+
                                 <!-- 🧨 La mèche. « Par tour » est le mode de toujours : le
                                      minuteur repart à zéro dès qu on répond. « Continue »
                                      laisse UNE mèche brûler pour toute la manche et exploser
@@ -4435,6 +4449,9 @@
                     <!-- ⚠️ Une phrase chacune, pas plus. La première version disait aussi
                          la règle du tour et la limite à deux joueurs : la bulle débordait
                          sur le salon, et on ne lit pas un paragraphe pour un réglage. -->
+                    <span class="v2-set-info" data-pour="bomb-shiritori" tabindex="0">!
+                        <span class="v2-set-bulle">Chaque réponse doit commencer par la dernière lettre de la précédente.</span>
+                    </span>
                     <span class="v2-set-info" data-pour="bomb-ordre" tabindex="0">!
                         <span class="v2-set-bulle"><b>Horaire</b> : la bombe tourne dans l ordre,
                             de droite à gauche.<br><b>Aléatoire</b> : la bombe désigne les joueurs
@@ -4630,7 +4647,7 @@
                         </div>
                     </div>
                     <form class="sm-chat-champ" @submit.prevent="envoyerChat">
-                        <input ref="chatQ" v-model="chat.texte" maxlength="140" :placeholder="chat.refus || 'Écrire…'" :class="{ refus: chat.refus }"
+                        <input ref="chatQ" v-model="chat.texte" maxlength="140" :placeholder="chat.refus || (chatEntreSpect ? 'Écrire aux spectateurs…' : 'Écrire…')" :class="{ refus: chat.refus }"
                                autocomplete="off" spellcheck="false" @keydown.stop @keyup.stop @keydown.esc="$event.target.blur()">
                     </form>
                 </div>
@@ -7239,7 +7256,14 @@
                                          :data-bulle="player.playerId"
                                          :style="bpStyleBulle(reponseJoueur(player), index)"><!-- 🫧 Une bulle de boutique (cosmetiques.css) : lettre par lettre, pour
                                          que chacune s anime a son arrivee. Groupees par MOT : des lettres en
-                                         inline-block casseraient la ligne au milieu d un nom. --><span class="bu-t" v-if="bulleDe(player.playerId) !== 'papier'"><template v-for="(m, mi) in bulleMots(bpTexteBulle(reponseJoueur(player)))" :key="'m' + mi">{{ mi ? ' ' : '' }}<span class="bw"><span class="bl" v-for="c in m" :key="c.i">{{ c.c }}</span></span></template></span><template v-else>{{ bpTexteBulle(reponseJoueur(player)) }}</template></div>
+                                         inline-block casseraient la ligne au milieu d un nom. --><span class="bu-t" v-if="bulleDe(player.playerId) !== 'papier'"><template v-for="(m, mi) in bulleMots(bpTexteBulle(reponseJoueur(player)))" :key="'m' + mi">{{ mi ? ' ' : '' }}<span class="bw"><span class="bl" v-for="c in m" :key="c.i" :class="{ 'bp-shiri-l': c.i === shiriIdx(player) }">{{ c.c }}</span></span></template></span><template v-else-if="shiriParts(player)">{{ shiriParts(player)[0] }}<span class="bp-shiri-l">{{ shiriParts(player)[1] }}</span>{{ shiriParts(player)[2] }}</template><template v-else>{{ bpTexteBulle(reponseJoueur(player)) }}</template></div>
+                                    <!-- 🔗 Shiritori : hors de son tour, la bulle est assombrie par un `filter`,
+                                         qu un enfant ne peut pas annuler. Ce double, non filtre et invisible sauf
+                                         sa lettre rouge, se pose dessus : elle seule reste vive. -->
+                                    <div class="bp-bulle bp-bulle-claire" v-if="reponseJoueur(player) && shiriIdx(player) >= 0" aria-hidden="true"
+                                         :key="bpTape(player) ? 'tape-c' : 'c-' + reponseJoueur(player)"
+                                         :class="[{ frappe: bpTape(player) }, bulleClasse(player.playerId)]"
+                                         :style="bpStyleBulle(reponseJoueur(player), index)"><span class="bu-t" v-if="bulleDe(player.playerId) !== 'papier'"><template v-for="(m, mi) in bulleMots(bpTexteBulle(reponseJoueur(player)))" :key="'m' + mi">{{ mi ? ' ' : '' }}<span class="bw"><span class="bl" v-for="c in m" :key="c.i" :class="{ 'bp-shiri-l': c.i === shiriIdx(player) }">{{ c.c }}</span></span></template></span><template v-else-if="shiriParts(player)">{{ shiriParts(player)[0] }}<span class="bp-shiri-l">{{ shiriParts(player)[1] }}</span>{{ shiriParts(player)[2] }}</template><template v-else>{{ bpTexteBulle(reponseJoueur(player)) }}</template></div>
                                 </div>
                             </div>
 
@@ -7287,6 +7311,21 @@
                                         <circle class="bp-b-point" cx="-27.5" cy="1" r="2.6"/>
                                     </svg>
                                 </template>
+                                <!-- 🔤 Shiritori : la lettre imposee sur un BANDEAU courbe, noue sur le
+                                     cote (banc /prototypes/bomb-bandeau, « Courbe » + « Noue »). Le noeud
+                                     passe toujours du cote OPPOSE a la meche. Le bandeau reste d un tour
+                                     a l autre, seule la lettre (sa clef) est neuve et glisse dessus. -->
+                                <div class="bp-shiri" v-if="bombanime.shiritori && bombanime.lettreImposee && !bombanime.bombPointingUp" :style="{ '--sh-t': bpPose.tB + 'px' }">
+                                    <svg class="bp-noeud" viewBox="-100 -100 200 200" aria-hidden="true"><g class="bp-noeud-cote" :class="{ droite: Math.sin(bpAngle * Math.PI / 180) < -.05 }">
+                                        <g class="bp-pan un"><path d="M-37 -2 C -47 -13 -56 -1 -66 -9 C -70 -12 -74 -13 -79 -12 L -75 -6 L -80 0 C -71 1 -66 5 -58 5 C -50 5 -45 3 -37 4 Z"/><path class="pli" d="M-44 -2 C -52 -3 -57 2 -65 -2"/></g>
+                                        <g class="bp-pan deux"><path d="M-37 -1 C -43 9 -51 9 -56 18 C -58 22 -61 25 -66 27 L -59 29 L -58 36 C -51 32 -48 27 -46 21 C -43 14 -37 12 -34 6 Z"/><path class="pli" d="M-41 7 C -46 11 -49 14 -51 20"/></g>
+                                        <path class="bp-noeud-boule" d="M-35 -9 C -41 -11 -46 -7 -46 0 C -46 8 -41 11 -35 9 Z"/><path class="pli" d="M-43 -3 C -40 -2 -38 -2 -36 -4 M-43 3 C -40 2 -38 3 -36 5"/>
+                                    </g></svg>
+                                    <div class="bp-ruban">
+                                        <svg viewBox="-38 -38 76 76" aria-hidden="true"><path d="M-44 -16 Q 0 -2 44 -16 V 11 Q 0 25 -44 11 Z"/></svg>
+                                        <span class="bp-shiri-c" :key="'sh-' + bombanime.lettreImposee">{{ bombanime.lettreImposee }}</span>
+                                    </div>
+                                </div>
                             </div>
                             <div class="bp-fx"></div>
                         </div>
@@ -7483,7 +7522,7 @@
                                 @focus="focusHorsTour"
                                 @paste.prevent
                                 @drop.prevent
-                                :placeholder="bombPapier && !(bpPose && bpPose.etroit) ? 'Ta réponse…' : getFormattedSerieName()"
+                                :placeholder="bombanime.shiritori && bombanime.lettreImposee ? shiriIndice : (bombPapier && !(bpPose && bpPose.etroit) ? 'Ta réponse…' : getFormattedSerieName())"
                                 autocomplete="off"
                                 autocorrect="off"
                                 spellcheck="false"

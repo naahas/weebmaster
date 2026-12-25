@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — BombAnime Shiritori</title>
+<link rel="icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cosmetiques.css">
+<style>
+/* Banc du réglage « Shiritori » de BombAnime : le perso doit commencer par la
+   DERNIÈRE lettre de celui d avant. La question du banc : comment montrer cette
+   lettre pour qu on la voie sans la chercher. Quatre ingrédients, qui se
+   combinent librement (rail de gauche), sur le papier de la vraie peau. */
+:root { --fond: #cbbd9f; --trame: #2a1c1016; --carte: #f1ebdd; --encre: #111; --ombre: #111; --sur-encre: #f2ece0; --accent: #c8102e; --or: #f2b42c; --doux: #8b8276; }
+body.nuit { --fond: #15130f; --trame: #ffffff0e; --carte: #221e18; --encre: #ece4d2; --ombre: #c9a24a; --sur-encre: #15130f; --accent: #e3393b; --or: #f2c14e; --doux: #857c6c; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: var(--fond); color: var(--encre); font-family: 'Rajdhani', sans-serif; transition: background .3s; }
+.trame { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(var(--trame) 1px, transparent 1.4px) 0 0 / 9px 9px; }
+
+/* ── Le rail ── */
+.rail { position: fixed; left: 14px; top: 14px; bottom: 14px; width: 250px; background: var(--carte); border: 3px solid var(--encre); box-shadow: 5px 5px 0 var(--ombre); padding: 14px; overflow-y: auto; z-index: 20; }
+.rail h1 { font-family: 'Dela Gothic One', sans-serif; font-size: 17px; margin: 0 0 4px; }
+.rail p.sous { margin: 0 0 12px; font-size: 13px; color: var(--doux); line-height: 1.3; }
+.grp { margin-bottom: 14px; }
+.grp b { display: block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
+.opts { display: flex; flex-wrap: wrap; gap: 5px; }
+.opts button { font: 600 13px 'Rajdhani', sans-serif; padding: 4px 9px; background: transparent; color: var(--encre); border: 2px solid var(--encre); cursor: pointer; }
+.opts button.on { background: var(--encre); color: var(--sur-encre); }
+.preset { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.preset button { font: 700 13px 'Rajdhani', sans-serif; padding: 6px; background: var(--or); color: #111; border: 2px solid var(--encre); box-shadow: 3px 3px 0 var(--ombre); cursor: pointer; }
+.journal { font-size: 13px; line-height: 1.45; border-top: 2px dashed var(--doux); padding-top: 8px; max-height: 190px; overflow-y: auto; }
+.journal div span { color: var(--accent); font-weight: 700; }
+
+/* ── La scène ── */
+.scene { position: fixed; left: 280px; right: 0; top: 0; bottom: 0; }
+.pl { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; transition: opacity .3s; }
+.pl.mort { opacity: .35; filter: grayscale(1); }
+.nom { font: 700 14px 'Rajdhani', sans-serif; letter-spacing: .08em; line-height: 1.3; background: var(--encre); color: var(--sur-encre); padding: 1px 7px; margin-bottom: 5px; text-transform: uppercase; }
+.pl.actif .nom { background: var(--or); color: #111; }
+.av { width: 86px; height: 86px; background: var(--carte); border: 3px solid var(--encre); box-shadow: 5px 5px 0 var(--ombre); display: grid; place-items: center; font: 34px 'Dela Gothic One', sans-serif; transform: rotate(-2deg); transition: transform .3s cubic-bezier(.34,1.56,.64,1); }
+.pl.actif .av { transform: rotate(-2deg) scale(1.1); }
+.vies { position: absolute; top: 18px; right: -14px; font-size: 16px; color: var(--accent); line-height: 1; }
+.bulle { margin-top: 12px; min-width: 60px; padding: 4px 12px; background: var(--carte); border: 3px solid var(--encre); border-radius: 14px; box-shadow: 3px 3px 0 var(--ombre); font: 400 17px 'Dela Gothic One', sans-serif; line-height: 1.3; white-space: nowrap; position: relative; }
+.bulle:empty { visibility: hidden; }
+.bulle::before { content: ''; position: absolute; left: 50%; top: -9px; width: 11px; height: 11px; background: inherit; border-left: 3px solid var(--encre); border-top: 3px solid var(--encre); transform: translateX(-50%) rotate(45deg); }
+.bulle .l { display: inline-block; }
+
+/* La dernière lettre, quand elle est LA consigne du joueur suivant. Elle ne
+   porte la marque que sur la bulle du dernier à avoir répondu. */
+.m-couleur .bulle.dernier .l.der { color: var(--accent); font-size: 1.35em; }
+.m-bloc .bulle.dernier .l.der { background: var(--accent); color: #fff; padding: 0 4px; margin-left: 2px; transform: rotate(-4deg); box-shadow: 2px 2px 0 var(--encre); }
+.m-souligne .bulle.dernier .l.der { color: var(--accent); border-bottom: 4px solid var(--accent); }
+.pulse .bulle.dernier .l.der { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { scale: 1.25; } }
+
+/* ── La bombe ── */
+.bombe { position: absolute; left: 50%; top: 50%; width: 118px; height: 118px; transform: translate(-50%, -50%); }
+.bombe { --bombe: #111; --corde: #c9a46a; }
+.bombe .ombre-b { position: absolute; inset: 0; border-radius: 50%; translate: 7px 7px; background: var(--ombre); }
+.bombe .cz-peau { inset: 0; }
+.bombe .trait { position: absolute; inset: 0; border-radius: 50%; border: 4px solid var(--encre); pointer-events: none; }
+.bombe .reflet { position: absolute; left: 16%; top: 14%; width: 30%; height: 30%; border-radius: 50%; border-top: 5px solid #ffffffb0; border-left: 5px solid transparent; rotate: -20deg; pointer-events: none; z-index: 2; }
+.bombe .corps { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; }
+.bombe .fleche { position: absolute; left: 50%; top: 50%; width: 92px; height: 0; transform-origin: 0 0; transition: rotate .35s cubic-bezier(.34,1.4,.64,1); }
+.bombe .fleche::after { content: ''; position: absolute; left: 62px; top: -9px; border: 9px solid transparent; border-left: 16px solid var(--encre); }
+.bombe .lettre { font: 60px 'Dela Gothic One', sans-serif; color: var(--or); line-height: 1; -webkit-text-stroke: 2px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; visibility: hidden; }
+.l-blanche .bombe .lettre { color: #fff; }
+.l-encre .bombe .lettre { color: #111; -webkit-text-stroke: 0; text-shadow: 0 0 0 transparent; background: #f2ece0; border: 3px solid #111; padding: 2px 10px 6px; font-size: 44px; transform: rotate(-4deg); }
+.c-bombe .bombe .lettre { visibility: visible; }
+.bombe .lettre.libre { font-size: 18px; font-family: 'Rajdhani', sans-serif; font-weight: 700; letter-spacing: .1em; color: var(--sur-encre); }
+.bombe .lettre.frappe { animation: frappe .35s cubic-bezier(.3,1.6,.5,1); }
+@keyframes frappe { 0% { scale: 1.8; opacity: 0; } 100% { scale: 1; opacity: 1; } }
+.meche { position: absolute; left: 50%; top: -18px; width: 6px; height: 22px; background: var(--corde); translate: -50% 0; }
+.chrono { position: absolute; left: 50%; bottom: -26px; translate: -50% 0; width: 90px; height: 6px; background: color-mix(in srgb, var(--encre) 20%, transparent); }
+.chrono i { display: block; height: 100%; background: var(--accent); }
+
+/* Le tampon sous la bombe : « → O » */
+.tampon { position: absolute; left: 50%; top: calc(50% + 100px); translate: -50% 0; padding: 4px 16px 6px; background: var(--accent); color: #fff; border: 3px solid var(--encre); box-shadow: 4px 4px 0 var(--encre); transform: rotate(-3deg); font: 700 14px 'Rajdhani', sans-serif; letter-spacing: .1em; text-transform: uppercase; display: none; white-space: nowrap; }
+.tampon big { font: 34px 'Dela Gothic One', sans-serif; letter-spacing: 0; vertical-align: -6px; margin-left: 6px; }
+.c-tampon .tampon { display: block; }
+.tampon.frappe { animation: tamp .4s cubic-bezier(.3,1.6,.5,1); }
+@keyframes tamp { 0% { scale: 2; opacity: 0; } 100% { scale: 1; opacity: 1; } }
+
+/* ── La saisie ── */
+.saisie { position: absolute; left: 50%; bottom: 28px; translate: -50% 0; display: flex; align-items: stretch; background: var(--carte); border: 3px solid var(--encre); box-shadow: 6px 6px 0 var(--ombre); width: min(520px, 80%); }
+.saisie .verrou { display: none; place-items: center; min-width: 56px; background: var(--accent); color: #fff; font: 30px 'Dela Gothic One', sans-serif; border-right: 3px solid var(--encre); }
+.s-verrou .saisie .verrou { display: grid; }
+.saisie input { flex: 1; border: 0; outline: 0; background: transparent; font: 400 24px 'Dela Gothic One', sans-serif; letter-spacing: .02em; color: var(--encre); padding: 10px 16px; text-transform: uppercase; min-width: 0; }
+.saisie input:disabled { opacity: .5; }
+.saisie.refus { animation: refus .3s; }
+@keyframes refus { 25% { translate: calc(-50% - 8px) 0; } 75% { translate: calc(-50% + 8px) 0; } }
+.msg { position: absolute; left: 50%; bottom: 100px; translate: -50% 0; font-weight: 700; color: var(--accent); min-height: 20px; }
+
+/* La lettre qui vole de la bulle vers sa cible */
+.vol { position: fixed; z-index: 30; font: 30px 'Dela Gothic One', sans-serif; color: #fff; background: var(--accent); padding: 0 6px; border: 2px solid var(--encre); pointer-events: none; }
+.boum { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font: 64px 'Bangers', sans-serif; color: var(--accent); text-shadow: 4px 4px 0 var(--encre); pointer-events: none; animation: boum .7s forwards; }
+@keyframes boum { 0% { scale: .3; opacity: 1; } 70% { scale: 1.4; opacity: 1; } 100% { scale: 1.6; opacity: 0; } }
+</style>
+</head>
+<body class="m-bloc c-bombe s-verrou vol-on">
+<div class="trame"></div>
+
+<aside class="rail">
+  <h1>Shiritori</h1>
+  <p class="sous">Le perso doit commencer par la dernière lettre du précédent. Tu es « TOI », tape quand la bombe te vise.</p>
+
+  <div class="grp"><b>Pistes toutes faites</b>
+    <div class="preset">
+      <button data-p="A">A · Sobre</button>
+      <button data-p="B">B · Bombe</button>
+      <button data-p="C">C · Tampon</button>
+      <button data-p="D">D · Tout</button>
+    </div>
+  </div>
+  <div class="grp"><b>Dans la bulle</b><div class="opts" data-g="m">
+    <button data-v="couleur">Couleur</button><button data-v="bloc">Bloc rouge</button><button data-v="souligne">Souligné</button><button data-v="rien">Rien</button>
+  </div></div>
+  <div class="grp"><b>Pulsation</b><div class="opts" data-g="pulse">
+    <button data-v="on">Oui</button><button data-v="off">Non</button>
+  </div></div>
+  <div class="grp"><b>Au centre</b><div class="opts" data-g="c">
+    <button data-v="bombe">Sur la bombe</button><button data-v="tampon">Tampon</button><button data-v="rien">Rien</button>
+  </div></div>
+  <div class="grp"><b>Bombe (boutique)</b><div class="opts" id="bombes"></div></div>
+  <div class="grp"><b>Lettre sur la bombe</b><div class="opts" data-g="l">
+    <button data-v="flamme">Flamme</button><button data-v="blanche">Blanche</button><button data-v="encre">Étiquette</button>
+  </div></div>
+  <div class="grp"><b>Dans le champ</b><div class="opts" data-g="s">
+    <button data-v="verrou">Lettre posée</button><button data-v="indice">Indice gris</button>
+  </div></div>
+  <div class="grp"><b>La lettre vole</b><div class="opts" data-g="vol">
+    <button data-v="on">Oui</button><button data-v="off">Non</button>
+  </div></div>
+  <div class="grp"><b>Partie</b><div class="opts">
+    <button id="relancer">Relancer</button><button id="theme">Papier / nuit</button>
+  </div></div>
+  <div class="journal" id="journal"></div>
+</aside>
+
+<main class="scene" id="scene">
+  <div class="bombe" id="bombe"><div class="meche"></div><div class="fleche" id="fleche"></div><div class="ombre-b"></div><div class="cz-peau" id="peau"><div class="deco"></div></div><div class="trait"></div><div class="reflet"></div><div class="corps"><span class="lettre" id="lettreBombe"></span></div><div class="chrono"><i id="chrono"></i></div></div>
+  <div class="tampon" id="tampon">Commence par<big id="lettreTampon"></big></div>
+  <div class="msg" id="msg"></div>
+  <form class="saisie" id="saisie" autocomplete="off"><span class="verrou" id="verrou"></span><input id="champ" maxlength="30" spellcheck="false"></form>
+</main>
+
+<script src="/cosmetiques.js"></script>
+<script>
+// Une petite banque Naruto, assez large pour que la chaine ne casse pas toute seule.
+const BANQUE = `NARUTO SASUKE SAKURA KAKASHI ITACHI MADARA OBITO HASHIRAMA TOBIRAMA HIRUZEN MINATO TSUNADE JIRAIYA OROCHIMARU KABUTO GAARA TEMARI KANKURO SHIKAMARU CHOJI INO HINATA NEJI ROCK LEE TENTEN KIBA SHINO AKAMARU GAI ASUMA KURENAI YAMATO SAI KARIN SUIGETSU JUGO NAGATO KONAN YAHIKO PAIN KISAME DEIDARA SASORI HIDAN KAKUZU ZETSU TOBI HAKU ZABUZA KUSHINA MIGHT DUY IRUKA KONOHAMARU UDON MOEGI EBISU ANKO GENMA RAIDO AOBA HAYATE IBIKI DANZO SHISUI FUGAKU MIKOTO INDRA ASHURA KAGUYA HAGOROMO HAMURA KILLER BEE A ONOKI MEI CHOJURO AO DARUI CYEE OMOI KARUI KURAMA SHUKAKU MATATABI ISOBU SON GOKU KOKUO SAIKEN CHOMEI GYUKI KIMIMARO TAYUYA SAKON UKON KIDOMARU JIROBO TOKA KAMATARI OCHOBO UTAKATA YUGITO FUU ROSHI HAN YAGURA ROUSHI NEKOBAA TONERI HANABI HIASHI HIZASHI BORUTO SARADA MITSUKI HIMAWARI INOJIN SHIKADAI CHOCHO KAWAKI ISSHIKI MOMOSHIKI KINSHIKI URASHIKI JIGEN AMADO EIDA DAEMON KASHIN KOJI CODE DELTA BORO SHIN ENDOU REN UNA DAN NAWAKI ORIHIME RIN SAKUMO YURA YUKIMARU GURUKO HOTARU ISARIBI KARURA HANARE AMARU SHION KOYUKI TEMUJIN KAGUYA UTATANE KOHARU HOMURA MIZUKI TSUME HANA SHIBI MUBI GOZU MEIZU KAIZA TAZUNA INARI TSUNAMI GATO OBORO OKISUKE KIN ZAKU DOSU YOROI MISUMI TSURUGI AKADO BAKI YASHAMARU ROSA ENMA MANDA GAMABUNTA GAMAKICHI KATSUYU PAKKUN NAMIDA TOKUMA YAKUMO KURENAI MIRAI ROKUSHO TOROI FUGUKI JINPACHI KUSHIMARU AMEYURI JININ MANGETSU JUZO`.split(/\s+/).filter(Boolean);
+const NOMS = [...new Set(BANQUE)];
+const der = n => { const m = n.replace(/[^A-Z]/g, ''); return m[m.length - 1]; };
+
+const JOUEURS = [
+  { nom: 'TOI', moi: true }, { nom: 'Kaka' }, { nom: 'Hina' }, { nom: 'Master' }, { nom: 'Ryo' }, { nom: 'Mei' },
+];
+const TEMPS = 9000;
+const $ = id => document.getElementById(id);
+let etat;
+
+// ── Les ingrédients du rail ──
+const reglage = { m: 'bloc', pulse: 'off', c: 'bombe', s: 'verrou', vol: 'on', l: 'flamme', bombe: 'classique' };
+// Les vraies peaux de la boutique (cosmetiques.js / cosmetiques.css), montées comme en jeu.
+function poserBombe(id) {
+  reglage.bombe = id;
+  const p = $('peau'); p.className = 'cz-peau' + (id !== 'classique' ? ' peau-' + id : '');
+  $('bombe').setAttribute('style', Cosmetiques.styleBombe(id) || '');
+  document.querySelectorAll('#bombes button').forEach(x => x.classList.toggle('on', x.dataset.id === id));
+}
+Cosmetiques.BOMBES.forEach(b => { const x = document.createElement('button'); x.textContent = b.nom; x.dataset.id = b.id; x.onclick = () => poserBombe(b.id); $('bombes').appendChild(x); });
+const PRESETS = {
+  A: { m: 'couleur', pulse: 'off', c: 'rien', s: 'indice', vol: 'off' },
+  B: { m: 'bloc', pulse: 'off', c: 'bombe', s: 'verrou', vol: 'on' },
+  C: { m: 'souligne', pulse: 'off', c: 'tampon', s: 'verrou', vol: 'on' },
+  D: { m: 'bloc', pulse: 'on', c: 'bombe', s: 'verrou', vol: 'on' },
+};
+function appliquerReglage() {
+  const b = document.body; const nuit = b.classList.contains('nuit');
+  b.className = (nuit ? 'nuit ' : '') + `m-${reglage.m} c-${reglage.c} s-${reglage.s} l-${reglage.l}` + (reglage.pulse === 'on' ? ' pulse' : '') + (reglage.vol === 'on' ? ' vol-on' : '');
+  document.querySelectorAll('.opts[data-g]').forEach(g => g.querySelectorAll('button').forEach(x => x.classList.toggle('on', reglage[g.dataset.g] === x.dataset.v)));
+  majChamp();
+}
+document.querySelectorAll('.opts[data-g] button').forEach(x => x.onclick = () => { reglage[x.parentElement.dataset.g] = x.dataset.v; appliquerReglage(); });
+document.querySelectorAll('.preset button').forEach(x => x.onclick = () => { Object.assign(reglage, PRESETS[x.dataset.p]); appliquerReglage(); });
+$('theme').onclick = () => document.body.classList.toggle('nuit');
+$('relancer').onclick = () => demarrer();
+
+// ── Le cercle ──
+function placer() {
+  const sc = $('scene').getBoundingClientRect();
+  const rx = sc.width * 0.34, ry = sc.height * 0.30, cx = sc.width / 2, cy = sc.height * 0.44;
+  etat.joueurs.forEach((j, i) => {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / etat.joueurs.length;
+    j.angle = a; j.el.style.left = (cx + rx * Math.cos(a)) + 'px'; j.el.style.top = (cy + ry * Math.sin(a)) + 'px';
+  });
+  document.querySelector('.bombe').style.top = cy + 'px';
+  $('tampon').style.top = (cy + 100) + 'px';
+}
+function dessinerBulle(j, nom) {
+  const b = j.el.querySelector('.bulle'); b.innerHTML = '';
+  const lettres = [...nom]; let dernier = -1;
+  lettres.forEach((c, i) => { if (/[A-Z]/.test(c)) dernier = i; });
+  lettres.forEach((c, i) => { const s = document.createElement('span'); s.className = 'l' + (i === dernier ? ' der' : ''); s.textContent = c === ' ' ? '\u00a0' : c; b.appendChild(s); });
+}
+
+function demarrer() {
+  clearTimeout(etat?.minuteur); clearTimeout(etat?.botT); cancelAnimationFrame(etat?.raf);
+  $('scene').querySelectorAll('.pl, .boum').forEach(e => e.remove());
+  etat = { joueurs: JOUEURS.map(j => ({ ...j, vies: 2 })), cites: new Set(), lettre: null, tour: 0, dernier: null };
+  etat.joueurs.forEach(j => {
+    const el = document.createElement('div'); el.className = 'pl';
+    el.innerHTML = `<div class="nom">${j.nom}</div><div class="av">${j.nom[0]}<span class="vies"></span></div><div class="bulle"></div>`;
+    $('scene').appendChild(el); j.el = el;
+  });
+  $('journal').innerHTML = '';
+  placer(); majVies();
+  etat.tour = 1 + Math.floor(Math.random() * (etat.joueurs.length - 1));
+  donnerLettre(null);
+  tour();
+}
+function majVies() { etat.joueurs.forEach(j => { j.el.querySelector('.vies').textContent = '♥'.repeat(j.vies); j.el.classList.toggle('mort', j.vies <= 0); }); }
+function vivants() { return etat.joueurs.filter(j => j.vies > 0); }
+
+// La lettre imposée. `null` = lettre libre (début, ou après une explosion, ou
+// lettre sans suite dans la banque : c est le repli à prévoir dans le vrai jeu).
+function jouables(l) { return NOMS.filter(n => !etat.cites.has(n) && (!l || n[0] === l)); }
+function donnerLettre(l) {
+  if (l && !jouables(l).length) { journal(`Plus aucun perso en <span>${l}</span> : lettre libre`); l = null; }
+  etat.lettre = l;
+  const lb = $('lettreBombe'); lb.textContent = l || 'LIBRE'; lb.classList.toggle('libre', !l);
+  lb.classList.remove('frappe'); void lb.offsetWidth; lb.classList.add('frappe');
+  $('lettreTampon').textContent = l || '—';
+  const t = $('tampon'); t.classList.remove('frappe'); void t.offsetWidth; t.classList.add('frappe');
+  majChamp();
+}
+function majChamp() {
+  if (!etat) return;
+  const l = etat.lettre; const champ = $('champ');
+  $('verrou').textContent = l || '★';
+  champ.placeholder = reglage.s === 'indice' ? (l ? l + '…' : 'Lettre libre') : (l ? '' : 'Lettre libre');
+}
+
+function tour() {
+  const vs = vivants();
+  if (vs.length <= 1) { $('msg').textContent = (vs[0]?.nom || 'Personne') + ' gagne — Relancer'; return; }
+  while (etat.joueurs[etat.tour].vies <= 0) etat.tour = (etat.tour + 1) % etat.joueurs.length;
+  const j = etat.joueurs[etat.tour];
+  etat.joueurs.forEach(x => x.el.classList.toggle('actif', x === j));
+  $('fleche').style.rotate = (j.angle * 180 / Math.PI) + 'deg';
+  const champ = $('champ'); champ.value = ''; champ.disabled = !j.moi; $('msg').textContent = '';
+  if (j.moi) champ.focus();
+  const fin = performance.now() + TEMPS;
+  const anim = () => { const r = Math.max(0, fin - performance.now()); $('chrono').style.width = (r / TEMPS * 100) + '%'; if (r > 0) etat.raf = requestAnimationFrame(anim); };
+  cancelAnimationFrame(etat.raf); anim();
+  etat.minuteur = setTimeout(() => exploser(j), TEMPS);
+  if (!j.moi) etat.botT = setTimeout(() => {
+    const choix = jouables(etat.lettre);
+    if (choix.length && Math.random() > 0.06) repondre(j, choix[Math.floor(Math.random() * choix.length)]);
+  }, 1100 + Math.random() * 2200);
+}
+
+function repondre(j, nom) {
+  clearTimeout(etat.minuteur); clearTimeout(etat.botT);
+  etat.cites.add(nom);
+  if (etat.dernier) etat.dernier.el.querySelector('.bulle').classList.remove('dernier');
+  dessinerBulle(j, nom);
+  const bulle = j.el.querySelector('.bulle'); bulle.classList.add('dernier');
+  etat.dernier = j;
+  const l = der(nom);
+  journal(`${j.nom} : ${nom.slice(0, -1)}<span>${nom.slice(-1)}</span>`);
+  voler(bulle.querySelector('.l.der'), l);
+  donnerLettre(l);
+  etat.tour = (etat.tour + 1) % etat.joueurs.length;
+  tour();
+}
+
+// La lettre quitte la bulle et rejoint ce qui la montre au centre (bombe,
+// tampon) ou le champ si rien d autre ne la porte.
+function voler(depuis, l) {
+  if (reglage.vol !== 'on' || !depuis) return;
+  const a = depuis.getBoundingClientRect();
+  const cible = reglage.c === 'bombe' ? $('lettreBombe') : reglage.c === 'tampon' ? $('lettreTampon') : $('verrou');
+  const visible = cible.offsetParent ? cible : $('champ');
+  const b = visible.getBoundingClientRect();
+  const v = document.createElement('div'); v.className = 'vol'; v.textContent = l; document.body.appendChild(v);
+  const w = v.offsetWidth, h = v.offsetHeight;
+  v.animate([
+    { left: (a.left + a.width / 2 - w / 2) + 'px', top: (a.top + a.height / 2 - h / 2) + 'px', scale: 1, rotate: '0deg' },
+    { scale: 1.5, rotate: '-12deg', offset: .4 },
+    { left: (b.left + b.width / 2 - w / 2) + 'px', top: (b.top + b.height / 2 - h / 2) + 'px', scale: .8, rotate: '0deg' },
+  ], { duration: 480, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' }).onfinish = () => v.remove();
+}
+
+function exploser(j) {
+  clearTimeout(etat.botT);
+  j.vies--; majVies();
+  const b = document.createElement('div'); b.className = 'boum'; b.textContent = 'BOUM'; b.style.top = document.querySelector('.bombe').style.top; $('scene').appendChild(b); setTimeout(() => b.remove(), 800);
+  journal(`💥 ${j.nom} explose`);
+  if (etat.dernier) etat.dernier.el.querySelector('.bulle').classList.remove('dernier');
+  // Après une explosion, la chaîne repart libre : celui qui hérite de la
+  // bombe ne paie pas la lettre impossible de quelqu un d autre.
+  donnerLettre(null);
+  etat.tour = (etat.tour + 1) % etat.joueurs.length;
+  setTimeout(tour, 700);
+}
+
+$('saisie').onsubmit = e => {
+  e.preventDefault();
+  const j = etat.joueurs[etat.tour]; if (!j.moi) return;
+  let v = $('champ').value.toUpperCase().replace(/\s+/g, ' ').trim();
+  // Lettre posée : le joueur tape la suite, la lettre fait partie du nom.
+  if (reglage.s === 'verrou' && etat.lettre && v[0] !== etat.lettre) v = etat.lettre + v;
+  const refus = t => { $('msg').textContent = t; const s = $('saisie'); s.classList.remove('refus'); void s.offsetWidth; s.classList.add('refus'); };
+  if (etat.lettre && v[0] !== etat.lettre) return refus(`Doit commencer par ${etat.lettre}`);
+  if (etat.cites.has(v)) return refus('Déjà cité');
+  if (!NOMS.includes(v)) return refus('Pas dans la banque du banc');
+  repondre(j, v);
+};
+function journal(h) { const d = document.createElement('div'); d.innerHTML = h; $('journal').prepend(d); }
+addEventListener('resize', () => etat && placer());
+
+etat = null; appliquerReglage(); poserBombe('perle'); demarrer();
+</script>
+</body>
+</html>

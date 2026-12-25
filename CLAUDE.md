@@ -309,6 +309,12 @@ ces deux règles.
 presque tout le temps et qui explose. Assumé — le partenaire sert à s'entraîner à trouver
 des noms, pas à être battu.
 
+🔤 **Shiritori** (24 déc. 2026, réglage, non par défaut) : la réponse doit commencer par la dernière lettre de la
+précédente. La lettre s'affiche sur la bombe, dans un bandeau courbe à nœud (`.bp-shiri`) ; libre au départ, après une
+explosion, et quand plus aucun personnage disponible ne commence par elle. Mauvaise lettre (`wrong_letter`) = même son et
+même secousse qu'un nom inconnu. Étiquette dans `/admin` (direct et historique). `npm run test:shiritori`.
+⚠️ Les **syllabes imposées** ont été étudiées puis écartées (banc `/prototypes/bomb-syllabe`) : trop dur, même à 20 réponses.
+
 **Le correcteur** (ℹ️ ce n'est plus un réglage du salon depuis le 13 déc. 2026 : il est toujours actif ; ce qui suit sur « éteint » décrit l'ancien réglage). Une lettre fausse, une en moins ou une en plus —
 « zorro » vaut ZORO — **à condition qu'un SEUL personnage soit à cette distance**. Mesuré sur
 les 8 975 entrées des 21 filtres : 85 % des fautes de frappe rattrapées. Allumé c'est le
@@ -735,7 +741,7 @@ retenu sous `sm-chat` (REPLIÉ par défaut, partout). Serveur : `chat-envoyer` /
 / `chat-refus`, section « LE CHAT EN PARTIE » de server.js. ⚠️ Pseudo et avatar viennent de l'ENTRÉE du salon, jamais du
 message ; texte rendu en `{{ }}`. En mémoire seulement (40 messages), vidé à chaque `start-game`. Une ligne grise
 « X regarde la partie » (une fois par personne et par partie) et « X a quitté la partie » (Quitter, ou onglet fermé depuis
-20 s). Réglage **Chat** dans le tiroir de l hôte, tous les modes (`chatActif`, oui par défaut, `/admin/set-chat`) : coupé, le serveur refuse tout. Un clic hors du chat le replie. 0,7 s entre deux messages, 140 caractères, la liste PARTOUT des pseudos interdits refuse. `npm run test:chat`.
+20 s). Réglage **Chat** dans le tiroir de l hôte, tous les modes (`chatActif`, oui par défaut, `/admin/set-chat`) : coupé, le serveur refuse tout. Un clic hors du chat le replie. ⚠️ En Codanime, les messages des spectateurs (tribune ET badge) ne partent qu'aux spectateurs pendant la partie, historique compris : ils voient la grille de l'espion (`chatVoitLesSpect`, `npm run test:codanime-chat`). 0,7 s entre deux messages, 140 caractères, la liste PARTOUT des pseudos interdits refuse. `npm run test:chat`.
 
 **🎁 Le journal 1.8** (22 déc. 2026, `ANNONCE_VERSION`) — « Merci, Fondateurs » : le cadeau aux comptes inscrits
 avec **au moins cinq parties**, distribué une fois par `node scripts/cadeau-fondateur.js --ecrire` (sans le drapeau :

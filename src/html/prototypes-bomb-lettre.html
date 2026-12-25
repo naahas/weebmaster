@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — la lettre sur la bombe</title>
+<link rel="icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&family=Bangers&family=Press+Start+2P&family=Yuji+Syuku&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/home-bombanime-papier.css">
+<link rel="stylesheet" href="/cosmetiques.css">
+<style>
+/* Banc : comment montrer la lettre imposée (Shiritori) sur la bombe.
+   La bombe est celle du jeu : même SVG, mêmes feuilles, mêmes peaux.
+   Tout ce qui est propre à une piste est en `em`, donc suit la bombe. */
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+#racine { position: static; min-height: 100vh; background: var(--fond); color: var(--encre); font-family: 'Rajdhani', sans-serif; }
+.barre { position: sticky; top: 0; z-index: 50; background: var(--carte); border-bottom: 3px solid var(--encre); padding: 10px 18px; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.barre h1 { font: 400 17px 'Dela Gothic One', sans-serif; margin: 0; }
+.g { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.g > b { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; margin-right: 3px; }
+.g button { font: 600 13px 'Rajdhani', sans-serif; padding: 4px 9px; background: transparent; color: var(--encre); border: 2px solid var(--encre); cursor: pointer; }
+.g button.on { background: var(--encre); color: var(--sur-encre); }
+.g input[type=range] { width: 120px; accent-color: var(--accent); }
+.g output { font-weight: 700; font-size: 13px; min-width: 42px; }
+
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; padding: 22px; max-width: 1500px; margin: 0 auto; }
+.carte { position: relative; border: 3px solid transparent; cursor: pointer; padding: 10px 10px 14px; text-align: center; background: color-mix(in srgb, var(--carte) 35%, transparent); }
+.carte:hover { border-color: color-mix(in srgb, var(--encre) 35%, transparent); }
+.carte.on { border-color: var(--encre); background: var(--carte); box-shadow: 5px 5px 0 var(--ombre); }
+.carte .zone { position: relative; height: 190px; }
+.carte h2 { font: 400 15px 'Dela Gothic One', sans-serif; margin: 0 0 3px; }
+.carte p { margin: 0; font-size: 14px; line-height: 1.25; opacity: .75; }
+
+.pied { max-width: 1500px; margin: 0 auto; padding: 0 22px 40px; }
+.pied h3 { font: 400 15px 'Dela Gothic One', sans-serif; margin: 6px 0 10px; }
+.tailles { display: flex; flex-wrap: wrap; gap: 18px; }
+.tailles div.t { flex: 1 1 220px; text-align: center; font-weight: 700; background: color-mix(in srgb, var(--carte) 35%, transparent); padding: 8px; }
+.tailles .zone { position: relative; height: 210px; }
+
+.zone .bp-bombe { left: 50%; top: 50%; }
+
+/* ── Le socle commun ── */
+.lt { position: absolute; left: 50%; top: 50%; z-index: 5; translate: -50% -50%; pointer-events: none; font-size: calc(var(--sh-t) * var(--f) * var(--m, 1)); font-family: 'Dela Gothic One', sans-serif; line-height: 1; white-space: nowrap; }
+.lt > span { display: block; }
+
+/* 1 · Étiquette (en jeu) */
+.p-etiquette { --f: .109; }
+.p-etiquette > span { background: #f2ece0; color: #111; border: max(1.5px, .085em) solid #111; box-shadow: .085em .085em 0 #111; padding: .08em .3em .14em; rotate: -4deg; }
+
+/* 2 · Bille : le rond blanc d une bille de billard */
+.p-bille { --f: .112; }
+.p-bille > span { width: 1.75em; height: 1.75em; border-radius: 50%; display: grid; place-items: center; padding-bottom: .08em; background: #f2ece0; color: #111; border: max(1.5px, .085em) solid #111; }
+
+/* 3 · Lettre nue : pas de cadre, donc bien plus grande */
+.p-nue { --f: .185; }
+.p-nue > span { color: #f2ece0; -webkit-text-stroke: .16em #111; paint-order: stroke fill; rotate: -4deg; }
+
+/* 4 · Sceau : le tampon rouge japonais */
+.p-sceau { --f: .108; }
+.p-sceau > span { width: 1.6em; height: 1.6em; display: grid; place-items: center; padding-bottom: .06em; background: #c8102e; color: #fff; border-radius: .22em; border: max(1.5px, .085em) solid #111; box-shadow: inset 0 0 0 .07em #fff; rotate: 4deg; }
+
+/* 5 · Talisman : une bande de papier collée de haut en bas, qui dépasse */
+.p-talisman { --f: .1; }
+.p-talisman > span { position: relative; width: 1.5em; height: 4.7em; display: grid; place-items: center; background: #f4e9c6; color: #111; border: max(1.5px, .085em) solid #111; rotate: 7deg; box-shadow: .1em .1em 0 #0006; }
+.p-talisman > span::before, .p-talisman > span::after { content: '封'; position: absolute; left: 0; right: 0; text-align: center; font: 400 .62em 'Yuji Syuku', serif; color: #c8102e; }
+.p-talisman > span::before { top: .28em; } .p-talisman > span::after { content: '印'; bottom: .28em; }
+
+/* 6 · Bandeau : un ruban qui fait le tour du corps */
+.p-bandeau { --f: .118; width: calc(var(--sh-t) * .38); height: calc(var(--sh-t) * .38); border-radius: 50%; overflow: hidden; }
+.p-bandeau > span { position: absolute; left: -10%; right: -10%; top: 50%; translate: 0 -50%; rotate: -8deg; text-align: center; background: #f2ece0; color: #111; border: solid #111; border-width: max(1.5px, .085em) 0; padding: .1em 0 .2em; }
+.p-bandeau::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: calc(var(--sh-t) * .016) solid var(--encre); }
+
+/* 7 · Braise : la lettre chauffée à blanc dans le métal */
+.p-braise { --f: .17; }
+.p-braise > span { color: #fff3c4; -webkit-text-stroke: .1em #5a1400; paint-order: stroke fill; text-shadow: 0 0 .12em #ffd34d, 0 0 .3em #ff7a18, 0 0 .55em #e0301e; }
+
+/* 8 · Écran : le minuteur d une vraie bombe */
+.p-ecran { --f: .092; }
+.p-ecran > span { font-family: 'Press Start 2P', monospace; color: #ff3b30; background: #160304; border: max(1.5px, .11em) solid #111; outline: max(1px, .08em) solid #f2ece0; border-radius: .16em; padding: .42em .5em .34em .6em; text-shadow: 0 0 .35em #ff3b30; }
+
+/* 9 · Anonyme : la lettre découpée dans un journal */
+.p-journal { --f: .125; }
+.p-journal > span { background: #f2b42c; color: #111; padding: .1em .32em .18em; rotate: -8deg; clip-path: polygon(3% 8%, 38% 0, 71% 6%, 100% 2%, 95% 45%, 99% 94%, 60% 100%, 29% 95%, 2% 100%, 6% 52%); }
+.p-journal { filter: drop-shadow(.07em .07em 0 #111); }
+
+/* 10 · Pochoir : peinte à même la bombe */
+.p-pochoir { --f: .19; }
+.p-pochoir { filter: drop-shadow(0 0 .03em #111) drop-shadow(.04em .04em 0 #111a); }
+.p-pochoir > span { color: #f2ece0; rotate: -6deg; -webkit-mask: linear-gradient(90deg, #000 46%, transparent 46% 53%, #000 53%); mask: linear-gradient(90deg, #000 46%, transparent 46% 53%, #000 53%); }
+
+/* 11 · Volet : le panneau de gare, qui bascule */
+.p-volet { --f: .125; }
+.p-volet > span { position: relative; width: 1.35em; text-align: center; background: linear-gradient(#2a2724 49%, #000 49% 52%, #1b1917 52%); color: #f2ece0; border: max(1.5px, .08em) solid #111; outline: max(1px, .06em) solid #f2ece0; border-radius: .12em; padding: .14em 0 .22em; }
+.p-volet > span::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: max(1px, .05em); background: #000; }
+
+/* 12 · Or : lettre dorée, liseré, sans fond (la plus « boutique ») */
+.p-or { --f: .175; }
+.p-or > span { color: #f2b42c; -webkit-text-stroke: .15em #111; paint-order: stroke fill; filter: drop-shadow(.06em .06em 0 #111); }
+
+/* ── Arrivées ── */
+.a-pop > span { animation: a-pop .35s cubic-bezier(.3,1.6,.5,1); }
+@keyframes a-pop { from { scale: 1.8; opacity: 0; } }
+.a-tampon > span { animation: a-tampon .22s cubic-bezier(.6,0,1,.6); }
+@keyframes a-tampon { 0% { scale: 3; opacity: 0; } 75% { scale: .88; opacity: 1; } 100% { scale: 1; } }
+.a-bascule > span { animation: a-bascule .32s ease-out; }
+@keyframes a-bascule { 0% { transform: perspective(6em) rotateX(90deg); } 65% { transform: perspective(6em) rotateX(-18deg); } 100% { transform: none; } }
+.a-monte > span { animation: a-monte .28s cubic-bezier(.2,1.3,.5,1); }
+@keyframes a-monte { from { transform: translateY(.7em); opacity: 0; } }
+@media (max-width: 600px) { .grille { grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; } .carte p { font-size: 13px; } .barre { position: static; } }
+</style>
+</head>
+<body>
+<div id="racine" class="bp-racine th-papier">
+  <div class="barre">
+    <h1>La lettre sur la bombe</h1>
+    <div class="g" id="g-lettre"><b>Lettre</b></div>
+    <div class="g" id="g-bombe"><b>Bombe</b></div>
+    <div class="g" id="g-etat"><b>État</b></div>
+    <div class="g" id="g-arrivee"><b>Arrivée</b></div>
+    <div class="g" id="g-ecran"><b>Écran</b></div>
+    <div class="g"><b>Taille</b><input type="range" id="taille" min="60" max="150" step="5"><output id="tailleV"></output></div>
+    <div class="g" id="g-theme"><b>Fond</b></div>
+  </div>
+  <div class="grille" id="grille"></div>
+  <div class="pied"><h3 id="choisi"></h3><div class="tailles" id="tailles"></div></div>
+</div>
+<script src="/cosmetiques.js"></script>
+<script>
+const PISTES = [
+  ['etiquette', 'Étiquette', 'Celle en jeu maintenant.'],
+  ['bille', 'Bille', 'Le rond blanc d’une bille de billard.'],
+  ['nue', 'Lettre nue', 'Sans cadre, donc bien plus grande.'],
+  ['sceau', 'Sceau rouge', 'Rappelle le bloc rouge de la bulle.'],
+  ['talisman', 'Talisman', 'Papier collé qui dépasse de la bombe.'],
+  ['bandeau', 'Bandeau', 'Un ruban qui fait le tour du corps.'],
+  ['braise', 'Braise', 'Le métal chauffé, la lettre luit.'],
+  ['ecran', 'Écran', 'L’afficheur d’une bombe à retardement.'],
+  ['journal', 'Lettre anonyme', 'Découpée dans un journal.'],
+  ['pochoir', 'Pochoir', 'Peinte à même la bombe.'],
+  ['volet', 'Volet', 'Panneau de gare.'],
+  ['or', 'Lettre d’or', 'Or cerné de noir, sans fond.'],
+];
+// Largeur de la boîte de la bombe, relevée en jeu à 3 joueurs (le corps en fait 38 %).
+const ECRANS = { pc: ['PC', 240], '2k': ['2K', 324], mobile: ['Mobile', 131] };
+const E = { p: 'etiquette', lettre: 'auto', bombe: 'tour', etat: 'calme', arrivee: 'pop', ecran: 'pc', theme: 'papier', taille: 100 };
+new URLSearchParams(location.hash.slice(1)).forEach((v, k) => { if (k in E) E[k] = k === 'taille' ? Math.min(150, Math.max(60, +v || 100)) : v; });
+if (!PISTES.some(x => x[0] === E.p)) E.p = 'etiquette';
+if (!ECRANS[E.ecran]) E.ecran = 'pc';
+const $ = id => document.getElementById(id);
+const LETTRES = ['E', 'A', 'O', 'I', 'N', 'M', 'W', 'K', 'U', 'Q'];
+let rang = 0;
+const D = 'M0 0 C 4.5 -12, -4.5 -25, 0 -33 S 3 -44, 0 -46';
+const lettre = () => E.lettre === 'auto' ? LETTRES[rang % LETTRES.length] : E.lettre;
+const peau = i => E.bombe === 'tour' ? Cosmetiques.BOMBES[(i + rang) % Cosmetiques.BOMBES.length].id : E.bombe;
+
+function bombe(p, i, t) {
+  const id = peau(i), nue = id === 'classique';
+  const st = nue ? '' : (Cosmetiques.styleBombe(id) || '');
+  const trait = '<path class="bp-b-reflet" d="M-26 -9 A 27 27 0 0 1 -9 -26"/><circle class="bp-b-point" cx="-27.5" cy="1" r="2.6"/>';
+  return `<div class="bp-bombe ${E.etat === 'calme' ? '' : E.etat}" style="${st};width:${t}px;height:${t}px;--sh-t:${t}px;--m:${E.taille / 100}">
+    <div class="bp-halo"></div>
+    <svg viewBox="-100 -100 200 200"><g class="bp-rot" style="transform:rotate(${(i % 5) * 45 - 90}deg)"><rect class="bp-b-col" x="-10" y="-48" width="20" height="13" rx="2"/>
+      <g transform="translate(0 -46)"><path class="bp-m1" d="${D}"/><path class="bp-m2" d="${D}"/><path class="bp-m3" d="${D}"/>
+      <g transform="translate(0 -46)"><g class="bp-fl-in"><polygon class="bp-fl1" points="0,-13 2.3,-5.5 9.2,-9.2 5.5,-2.3 13,0 5.5,2.3 9.2,9.2 2.3,5.5 0,13 -2.3,5.5 -9.2,9.2 -5.5,2.3 -13,0 -5.5,-2.3 -9.2,-9.2 -2.3,-5.5"/><polygon class="bp-fl2" points="0,-6 1.1,-2.6 4.2,-4.2 2.6,-1.1 6,0 2.6,1.1 4.2,4.2 1.1,2.6 0,6 -1.1,2.6 -4.2,4.2 -2.6,1.1 -6,0 -2.6,-1.1 -4.2,-4.2 -1.1,-2.6"/></g></g></g></g>
+      <circle class="bp-b-ombre" cx="5" cy="6" r="38"/><circle class="bp-b-corps" r="38"/>${trait}</svg>
+    ${nue ? '' : `<div class="cz-peau bp-peau peau-${id}"><div class="deco"></div></div><svg class="bp-peau-trait" viewBox="-100 -100 200 200"><circle class="bp-peau-cercle" r="38"/>${trait}</svg>`}
+    <div class="lt p-${p} a-${E.arrivee}"><span>${lettre()}</span></div></div>`;
+}
+function rendre() {
+  $('racine').className = 'bp-racine th-' + (E.theme === 'nuit' ? 'nuit' : 'papier');
+  $('grille').innerHTML = PISTES.map(([p, n, d], i) => `<div class="carte ${p === E.p ? 'on' : ''}" data-p="${p}"><div class="zone">${bombe(p, i, ECRANS[E.ecran][1])}</div><h2>${i + 1} · ${n}</h2><p>${d}</p></div>`).join('');
+  document.querySelectorAll('.carte').forEach(c => c.onclick = () => { E.p = c.dataset.p; rendre(); });
+  const i = PISTES.findIndex(x => x[0] === E.p);
+  $('choisi').textContent = PISTES[i][1] + ', sur les trois écrans';
+  $('tailles').innerHTML = Object.values(ECRANS).map(([n, t]) => `<div class="t"><div class="zone">${bombe(E.p, i, t)}</div>${n}</div>`).join('');
+  document.querySelectorAll('.g button[data-k]').forEach(b => b.classList.toggle('on', E[b.dataset.k] === b.dataset.v));
+  $('taille').value = E.taille; $('tailleV').textContent = E.taille + ' %';
+  history.replaceState(null, '', '#' + new URLSearchParams(E));
+}
+function groupe(k, opts) { for (const [v, n] of opts) { const b = document.createElement('button'); b.textContent = n; b.dataset.k = k; b.dataset.v = v; b.onclick = () => { E[k] = v; rendre(); }; $('g-' + k).appendChild(b); } }
+groupe('lettre', [['auto', 'Défilent'], ['E', 'E'], ['I', 'I'], ['O', 'O'], ['M', 'M'], ['W', 'W']]);
+groupe('bombe', [['tour', 'Toutes'], ...Cosmetiques.BOMBES.map(b => [b.id, b.nom])]);
+groupe('etat', [['calme', 'Calme'], ['chaud', 'Chaude'], ['critique', 'Critique']]);
+groupe('arrivee', [['pop', 'Pop (en jeu)'], ['tampon', 'Tampon'], ['bascule', 'Bascule'], ['monte', 'Monte'], ['rien', 'Aucune']]);
+groupe('ecran', Object.entries(ECRANS).map(([k, v]) => [k, v[0]]));
+groupe('theme', [['papier', 'Papier'], ['nuit', 'Nuit']]);
+$('taille').oninput = e => { E.taille = +e.target.value; rendre(); };
+rendre();
+// Une nouvelle lettre toutes les 2,6 s : c est l arrivée qu on juge autant que la pose.
+setInterval(() => { if (E.lettre === 'auto' || E.bombe === 'tour') { rang++; rendre(); } }, 2600);
+</script>
+</body>
+</html>

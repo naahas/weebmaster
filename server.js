@@ -953,6 +953,7 @@ function reglagesDuSalon(gameState) {
             mecheVisuelle: gameState.bombanime.mecheVisuelle,
             ordre: gameState.bombanime.ordre,
             correcteur: gameState.bombanime.correcteur,
+            shiritori: !!gameState.bombanime.shiritori,
         },
         rush: {
             duree: gameState.rush.duree,
@@ -1071,6 +1072,7 @@ function reglagesDeLaPartie(gameState) {
                 // vaut `g.bombanime || {}`, donc un champ absent doit se lire
                 // comme le DÉFAUT du réglage, et non comme « non ».
                 correcteur: b.correcteur !== false,
+                shiritori: !!b.shiritori,
                 // Le bot ne se lit pas dans un réglage : il EST un joueur.
                 bot: [...g.players.values()].some(p => p.estBot),
             });
@@ -2152,6 +2154,7 @@ function tagsSalon(g) {
             t.push((b.lives || 2) + (b.lives === 1 ? ' vie' : ' vies'));
             t.push(b.ordre === 'aleatoire' ? 'Ordre aléatoire' : 'Ordre horaire');
             t.push(b.meche === 'continue' ? 'Mèche continue' : 'Mèche par tour');
+            if (b.shiritori) t.push('Shiritori');
             break;
         }
         case 'rush': {
@@ -2293,7 +2296,20 @@ function chatPousser(g, m) {
     m.t = Date.now();
     g.chat.push(m);
     if (g.chat.length > CHAT_GARDE) g.chat.shift();
-    diffuser(g, 'chat-message', m);
+    if (!m.entreSpect) return diffuser(g, 'chat-message', m);
+    // Socket par socket : le message ne doit même pas ATTEINDRE un joueur.
+    for (const sid of [...g.players.keys(), ...(g.spectateurs ? g.spectateurs.keys() : [])]) {
+        if (chatVoitLesSpect(g, sid)) io.to(sid).emit('chat-message', m);
+    }
+}
+// 🕵️ CODANIME : les spectateurs voient la grille de l espion, un mot de leur part
+// livrerait la partie. Leurs messages restent donc ENTRE EUX tant qu elle dure ;
+// eux lisent tout. Deux sortes : la tribune (`g.spectateurs`) et le badge posé
+// par l hôte, qui vit dans `players` (`codanime.spectateurs`).
+function chatVoitLesSpect(g, sid) {
+    if (g.spectateurs && g.spectateurs.has(sid)) return true;
+    const p = g.players.get(sid);
+    return !!p && g.lobbyMode === 'codanime' && !!g.codanime && (g.codanime.spectateurs || []).includes(p.playerId);
 }
 // Les allées et venues : une seule fois par personne et par partie, sans quoi
 // chaque rafraîchissement d un spectateur redirait « X regarde la partie ».
@@ -2787,6 +2803,9 @@ app.get('/game/state', (req, res) => {
             ordre: gameState.bombanime.ordre,
             meche: gameState.bombanime.meche,
             mecheVisuelle: gameState.bombanime.mecheVisuelle,
+            shiritori: !!gameState.bombanime.shiritori,
+            lettreImposee: gameState.bombanime.shiritori ? gameState.bombanime.lettreImposee : null,
+            lettreDe: gameState.bombanime.lettreDe,
             mecheTotal: gameState.bombanime.mecheTotal,
             // ⚠️ Passe par mecheRestante() : en continue le temps ne se déduit
             // pas du début du tour, la mèche ne repart pas avec lui.
@@ -3287,6 +3306,14 @@ function etatNeuf() {
         // rattrape 85 % des fautes de frappe. Éteint, il faut écrire juste.
         // Ce qu'il rattrape et ce qu'il refuse : `bombCorrigerUneLettre`.
         correcteur: true,
+        // 🔤 SHIRITORI (24 dec. 2026, banc /prototypes/bomb-shiritori) : le perso
+        // doit commencer par la DERNIERE lettre du precedent. Non par defaut.
+        // `lettreImposee` vaut null quand la lettre est libre : debut de manche,
+        // apres une explosion, ou quand plus AUCUN perso de la serie ne commence
+        // par elle (une lettre rare reste imposee tant qu il en reste un).
+        shiritori: false,
+        lettreImposee: null,
+        lettreDe: null,             // le playerId dont la bulle porte la lettre
         playersOrder: [],           // Ordre des joueurs (playerIds) dans le cercle
         ordre: 'horaire',           // 'horaire' ou 'aleatoire' — voir prochainAuHasard()
         tourJoues: [],              // qui a déjà reçu la bombe dans le tour en cours
@@ -4178,6 +4205,22 @@ app.get('/prototypes/kanji-paves', (req, res) => {
 // Banc des cartes de salon : place du nom du mode et du sceau de porte (20 déc. 2026).
 app.get('/prototypes/salons-cartes', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-salons-cartes.html');
+});
+app.get('/prototypes/bomb-syllabe', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-bomb-syllabe.html');
+});
+// La vraie banque d'une série, pour tirer des syllabes jouables au banc.
+app.get('/prototypes/bomb-syllabe/noms', (req, res) => {
+    res.json(BOMBANIME_CHARACTERS[req.query.serie] || []);
+});
+app.get('/prototypes/bomb-lettre', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-bomb-lettre.html');
+});
+app.get('/prototypes/bomb-bandeau', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-bomb-bandeau.html');
+});
+app.get('/prototypes/bomb-shiritori', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-bomb-shiritori.html');
 });
 app.get('/prototypes/bomb-bulles', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-bomb-bulles.html');
@@ -7693,6 +7736,19 @@ app.post('/admin/bombanime/set-correcteur', (req, res) => {
         correcteur: gameState.bombanime.correcteur,
     });
     res.json({ success: true, correcteur: gameState.bombanime.correcteur });
+});
+
+// 🔤 SHIRITORI — le perso doit commencer par la derniere lettre du precedent.
+// Tout se decide ici, cote serveur (`validateBombanimeCharacter`), comme le
+// correcteur : c est le serveur qui remplit `usedNames`.
+app.post('/admin/bombanime/set-shiritori', (req, res) => {
+    const gameState = req.room;
+    if (gameState.inProgress) return res.status(400).json({ error: 'Partie en cours' });
+
+    gameState.bombanime.shiritori = req.body && req.body.shiritori === true;
+    console.log(`🔤 Shiritori BombAnime : ${gameState.bombanime.shiritori ? 'oui' : 'non'}`);
+    diffuser(gameState, 'bombanime-config-updated', { shiritori: gameState.bombanime.shiritori });
+    res.json({ success: true, shiritori: gameState.bombanime.shiritori });
 });
 
 // ════════════════════════════════════════════
@@ -11343,6 +11399,7 @@ app.get('/admin/site/direct', (req, res) => {
             code,
             mode: g.lobbyMode,
             modeLabel: MODE_LABELS[g.lobbyMode] || g.lobbyMode,
+            shiritori: g.lobbyMode === 'bombanime' && !!(g.bombanime && g.bombanime.shiritori),
             joueurs: g.players.size,
             ouvert: !!g.isActive,
             enPartie: !!g.inProgress,
@@ -13107,8 +13164,38 @@ function bombNomsABloquer(nom, characters, serie, oeuvre) {
 }
 
 // Valider un nom de personnage
+// 🔤 SHIRITORI — premiere et derniere LETTRE d un nom : accents retires,
+// chiffres, espaces et ponctuation ignores (« C17 » finit par C).
+function lettresSeules(n) {
+    return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
+}
+function premiereLettre(n) { return lettresSeules(n)[0] || null; }
+function derniereLettre(n) { const s = lettresSeules(n); return s[s.length - 1] || null; }
+// ⚠️ PAS DE LETTRE IMPOSSIBLE : une lettre n est imposee que s il reste au
+// moins UN perso de la serie qui commence par elle et n est pas encore bloque.
+// Une lettre rare (X, Z…) reste donc imposee — c est de la strategie —, et
+// seule une lettre SANS AUCUNE reponse redevient libre.
+function lettreJouable(gameState, l) {
+    const noms = BOMBANIME_CHARACTERS[gameState.bombanime.serie] || [];
+    const pris = gameState.bombanime.usedNames;
+    return noms.some(c => premiereLettre(c) === l && !pris.has(c.toUpperCase()));
+}
+// La lettre que le PROCHAIN joueur devra suivre. A appeler APRES avoir bloque
+// le nom cite : ses variantes ne doivent pas compter comme jouables.
+function prochaineLettreShiritori(gameState, nom) {
+    if (!gameState.bombanime.shiritori) return null;
+    const l = derniereLettre(nom);
+    return l && lettreJouable(gameState, l) ? l : null;
+}
+function lettreImposeeDe(gameState) {
+    return gameState.bombanime.shiritori ? gameState.bombanime.lettreImposee : null;
+}
+
 function validateBombanimeCharacter(gameState, name, serie) {
     if (!name || !serie) return { valid: false, reason: 'invalid_input' };
+    // 🔤 Shiritori : verifie sur le nom RETENU (celui qu on affiche), pas sur
+    // la frappe — la correction d une lettre ne change pas la premiere.
+    const lettre = lettreImposeeDe(gameState);
     
     const characters = BOMBANIME_CHARACTERS[serie];
     if (!characters) return { valid: false, reason: 'serie_not_found' };
@@ -13154,6 +13241,7 @@ function validateBombanimeCharacter(gameState, name, serie) {
             // tapé « Maou ». ⚠️ Mais le blocage, lui, se fait par l'ŒUVRE —
             // `bombNomsABloquer`, avec son jeton et tes entrées.
             const affiche = saisi.replace(/\s+/g, ' ').slice(0, 60);
+            if (lettre && premiereLettre(affiche) !== lettre) return { valid: false, reason: 'wrong_letter' };
             const pris = gameState.bombanime.usedNames;
             if (pris.has(bombAnilist.jeton(w)) || pris.has(affiche)
                 || bombAnilist.manuelsDe(w).some(e => pris.has(e))) {
@@ -13174,6 +13262,8 @@ function validateBombanimeCharacter(gameState, name, serie) {
     // Il sert aussi de clé à `usedNames` et c'est lui qu'on affiche — « Spy x
     // Family » plutôt que la graphie tassée de celui qui a répondu vite.
     const normalizedName = canonique.toUpperCase();
+
+    if (lettre && premiereLettre(normalizedName) !== lettre) return { valid: false, reason: 'wrong_letter' };
 
     // Vérifier si le nom a déjà été utilisé
     if (gameState.bombanime.usedNames.has(normalizedName)) {
@@ -13760,8 +13850,11 @@ function getRandomUnusedCharacter(gameState, serie) {
     if (!characters) return null;
     
     // Filtrer les personnages non utilisés
+    // 🔤 Shiritori : le perso offert respecte la lettre imposee.
+    const lettre = lettreImposeeDe(gameState);
     const unusedCharacters = characters.filter(char => 
         !gameState.bombanime.usedNames.has(char.toUpperCase())
+        && (!lettre || premiereLettre(char) === lettre)
     );
     
     if (unusedCharacters.length === 0) return null;
@@ -14005,7 +14098,10 @@ function startBombanimeTurn(gameState, playerId) {
         meche: gameState.bombanime.meche,
         mecheVisuelle: gameState.bombanime.mecheVisuelle,
         mecheTotal: gameState.bombanime.mecheTotal,
-        timeRemaining: restant
+        timeRemaining: restant,
+        shiritori: !!gameState.bombanime.shiritori,
+        lettreImposee: lettreImposeeDe(gameState),
+        lettreDe: gameState.bombanime.lettreDe,
     });
     
     // ⚠️ En continue, PAS de minuteur de tour. C est la mèche de la manche qui
@@ -14050,6 +14146,10 @@ function bombExplode(gameState, playerId) {
     
     // Retirer une vie
     player.lives--;
+
+    // 🔤 Shiritori : la chaine repart LIBRE. Celui qui herite de la bombe ne
+    // paie pas une lettre qu on lui a laissee.
+    gameState.bombanime.lettreImposee = null;
 
     // ⚠️ Et casser sa série : la bombe lui a explosé dessus, « d affilée »
     // s arrête là. C est l autre moitié du garde-fou, avec le nom refusé.
@@ -14233,6 +14333,9 @@ function submitBombanimeName(gameState, socketId, name) {
     console.log(`🔒 Noms bloqués: ${allVariants.join(', ')}`);
     
     gameState.bombanime.lastValidName = normalizedName;
+    // 🔤 La lettre du suivant — APRES le blocage des variantes, juste au-dessus.
+    gameState.bombanime.lettreImposee = prochaineLettreShiritori(gameState, normalizedName);
+    gameState.bombanime.lettreDe = player.playerId;
     
     // Ajouter TOUTES les lettres du nom à l'alphabet du joueur
     const allLetters = getAllLetters(normalizedName);
@@ -14345,6 +14448,7 @@ function submitBombanimeName(gameState, socketId, name) {
         alphabet: Array.from(gameState.bombanime.playerAlphabets.get(player.playerId) || []),
         playersData: getBombanimePlayersData(gameState),
         nextPlayerId: nextPlayerId,  // Pour rotation immédiate de la bombe
+        lettreImposee: lettreImposeeDe(gameState),
         // 🎯 Défis et bonus
         challenges: playerChallengesState,
         bonuses: playerBonuses,
@@ -14448,6 +14552,7 @@ async function startBombanimeGame(gameState) {
     gameState.bombanime.eliminatedPlayers = [];
     gameState.bombanime.bombDirection = 1;
     gameState.bombanime.lastValidName = null;
+    gameState.bombanime.lettreImposee = null;
     
     gameState.bombanime.turnId = 0; // Reset l'identifiant de tour
     
@@ -15413,6 +15518,7 @@ function resetBombanimeState(gameState) {
     gameState.bombanime.turnId = 0;
     gameState.bombanime.turnStartTime = null;
     gameState.bombanime.lastValidName = null;
+    gameState.bombanime.lettreImposee = null;
     gameState.bombanime.bombDirection = 1;
     gameState.bombanime.isPaused = false;
     gameState.bombanime.eliminatedPlayers = [];
@@ -16114,11 +16220,17 @@ io.on('connection', (socket) => {
         const nu = interdits.reduire(texte);
         if (nu && CHAT_INTERDITS.some(t => nu.includes(t))) return socket.emit('chat-refus', { raison: 'interdit' });
         socket.data.chatDernier = maintenant;
+        if (g.lobbyMode === 'codanime' && chatVoitLesSpect(g, socket.id)) {
+            auteur.spect = true;
+            if (g.inProgress) auteur.entreSpect = true;
+        }
         chatPousser(g, { ...auteur, texte });
     });
     socket.on('chat-historique', () => {
         const g = roomDeSocket(socket);
-        if (g) socket.emit('chat-historique', g.chat || []);
+        if (!g) return;
+        const tout = chatVoitLesSpect(g, socket.id);
+        socket.emit('chat-historique', (g.chat || []).filter(m => tout || !m.entreSpect));
     });
 
     socket.on('leave-lobby', (data) => {
@@ -17411,6 +17523,9 @@ io.on('connection', (socket) => {
             ordre: gameState.bombanime.ordre,
             meche: gameState.bombanime.meche,
             mecheVisuelle: gameState.bombanime.mecheVisuelle,
+            shiritori: !!gameState.bombanime.shiritori,
+            lettreImposee: gameState.bombanime.shiritori ? gameState.bombanime.lettreImposee : null,
+            lettreDe: gameState.bombanime.lettreDe,
             mecheTotal: gameState.bombanime.mecheTotal,
             // ⚠️ Passe par mecheRestante() : en continue le temps ne se déduit
             // pas du début du tour, la mèche ne repart pas avec lui.

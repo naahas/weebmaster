@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — le bandeau de la bombe</title>
+<link rel="icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&family=Bangers&family=Press+Start+2P&family=Yuji+Syuku&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/home-bombanime-papier.css">
+<link rel="stylesheet" href="/cosmetiques.css">
+<style>
+/* Banc : les variantes du BANDEAU, retenu au banc /prototypes/bomb-lettre.
+   La bombe est celle du jeu : même SVG, mêmes feuilles, mêmes peaux.
+   Tout ce qui est propre à une piste est en `em`, donc suit la bombe. */
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+#racine { position: static; min-height: 100vh; background: var(--fond); color: var(--encre); font-family: 'Rajdhani', sans-serif; }
+.barre { position: sticky; top: 0; z-index: 50; background: var(--carte); border-bottom: 3px solid var(--encre); padding: 10px 18px; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.barre h1 { font: 400 17px 'Dela Gothic One', sans-serif; margin: 0; }
+.g { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.g > b { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; margin-right: 3px; }
+.g button { font: 600 13px 'Rajdhani', sans-serif; padding: 4px 9px; background: transparent; color: var(--encre); border: 2px solid var(--encre); cursor: pointer; }
+.g button.on { background: var(--encre); color: var(--sur-encre); }
+.g input[type=range] { width: 120px; accent-color: var(--accent); }
+.g output { font-weight: 700; font-size: 13px; min-width: 42px; }
+
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; padding: 22px; max-width: 1500px; margin: 0 auto; }
+.carte { position: relative; border: 3px solid transparent; cursor: pointer; padding: 10px 10px 14px; text-align: center; background: color-mix(in srgb, var(--carte) 35%, transparent); }
+.carte:hover { border-color: color-mix(in srgb, var(--encre) 35%, transparent); }
+.carte.on { border-color: var(--encre); background: var(--carte); box-shadow: 5px 5px 0 var(--ombre); }
+.carte .zone { position: relative; height: 190px; }
+.carte h2 { font: 400 15px 'Dela Gothic One', sans-serif; margin: 0 0 3px; }
+.carte p { margin: 0; font-size: 14px; line-height: 1.25; opacity: .75; }
+
+.pied { max-width: 1500px; margin: 0 auto; padding: 0 22px 40px; }
+.pied h3 { font: 400 15px 'Dela Gothic One', sans-serif; margin: 6px 0 10px; }
+.tailles { display: flex; flex-wrap: wrap; gap: 18px; }
+.tailles div.t { flex: 1 1 220px; text-align: center; font-weight: 700; background: color-mix(in srgb, var(--carte) 35%, transparent); padding: 8px; }
+.tailles .zone { position: relative; height: 210px; }
+
+.zone .bp-bombe { left: 50%; top: 50%; }
+
+/* ── Le socle : un disque calé sur le corps, qui coupe le ruban ── */
+.bd { --d: calc(var(--sh-t) * .38); position: absolute; left: 50%; top: 50%; z-index: 5; width: var(--d); height: var(--d); translate: -50% -50%; pointer-events: none; border-radius: 50%; overflow: hidden; font: 400 calc(var(--sh-t) * var(--f, .118) * var(--m, 1)) 'Dela Gothic One', sans-serif; line-height: 1; }
+/* Le trait de la bombe, redessiné par-dessus le ruban. */
+.bd::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: calc(var(--sh-t) * .016) solid var(--encre); z-index: 4; }
+.b { position: absolute; left: -12%; right: -12%; top: 50%; translate: 0 -50%; rotate: var(--rot); text-align: center; background: var(--rb, #f2ece0); color: var(--rc, #111); border: solid var(--rt, #111); border-width: max(1.5px, .085em) 0; padding: .1em 0 .2em; }
+.c { display: inline-block; position: relative; z-index: 2; }
+.reflet { position: absolute; inset: 0; z-index: 6; }
+.ext { position: absolute !important; inset: 0; z-index: 4; rotate: var(--rot); }
+
+/* 2 Rouge · 3 Encre · 4 Or */
+.p-rouge { --rb: #c8102e; --rc: #fff; }
+.p-encre { --rb: #111; --rc: #f2ece0; --rt: #f2ece0; }
+.p-or .b { background: linear-gradient(#ffe08a, #f2b42c 45%, #c98a12); }
+
+/* 5 · Double liseré : le ruban de cadeau */
+.p-lisere .b { background: linear-gradient(#c8102e 0 13%, #f2ece0 13% 87%, #c8102e 87%); padding: .24em 0 .34em; }
+
+/* 6 · Chantier */
+.p-chantier { --f: .104; }
+.p-chantier .b { background: linear-gradient(#f2b42c, #f2b42c) center / 100% 1.12em no-repeat, repeating-linear-gradient(-45deg, #111 0 .3em, #f2b42c .3em .6em); padding: .38em 0 .46em; }
+
+/* 7 · Soleil : le hachimaki, un disque rouge derrière la lettre */
+.p-soleil { --rc: #fff; --f: .112; }
+.p-soleil .b { padding: .2em 0 .3em; }
+.p-soleil .c::before { content: ''; position: absolute; left: 50%; top: 54%; width: 1.5em; height: 1.5em; translate: -50% -50%; border-radius: 50%; background: #c8102e; z-index: -1; }
+
+/* 8 · Plaque : tissu sombre, plaque de métal rivetée */
+.p-plaque { --rb: #23304a; --f: .104; }
+.p-plaque .b { padding: .26em 0 .34em; }
+.p-plaque .c { background: linear-gradient(160deg, #eef1f4, #a9b1ba 60%, #d5dade); color: #111; border: max(1px, .07em) solid #111; border-radius: .14em; padding: .08em .62em .14em; text-shadow: 0 .05em 0 #fff9; }
+.p-plaque .c::before, .p-plaque .c::after { content: ''; position: absolute; top: 50%; width: .16em; height: .16em; margin-top: -.08em; border-radius: 50%; background: #3c444d; }
+.p-plaque .c::before { left: .2em; } .p-plaque .c::after { right: .2em; }
+
+/* 9 · Courbe : le ruban suit la rondeur */
+.p-courbe .b { background: none; border: 0; left: 0; right: 0; top: 0; bottom: 0; translate: none; padding: 0; display: grid; place-items: center; }
+.p-courbe .b svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.p-courbe .c { top: .14em; }
+
+/* 10 · Noué : les pans dépassent */
+.ext svg { overflow: visible; }
+.ext .pan { transform-box: view-box; transform-origin: -36px 0; animation: pan 1.6s ease-in-out infinite alternate; }
+.ext .pan.deux { animation-duration: 2.1s; animation-delay: -.7s; }
+@keyframes pan { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
+
+/* 11 · Scotch : déchiré, il dépasse et ne fait pas le tour */
+.p-scotch.bd { overflow: visible; border-radius: 0; }
+.p-scotch::after { display: none; }
+.p-scotch .b { left: -7%; right: -7%; border: 0; background: #f4e3a8ee; padding: .14em 0 .24em; clip-path: polygon(0 0, 100% 0, 97% 14%, 100% 28%, 97% 43%, 100% 57%, 97% 71%, 100% 86%, 97% 100%, 0 100%, 3% 86%, 0 71%, 3% 57%, 0 43%, 3% 28%, 0 14%); }
+.p-scotch { filter: drop-shadow(0 0 max(1px, .05em) #111) drop-shadow(.05em .05em 0 #111); }
+
+/* 12 · Croisé : deux rubans et un rond au nœud */
+.p-croise { --f: .108; }
+.p-croise .b { padding: 0; height: .85em; border-width: max(1.5px, .07em) 0; }
+.p-croise .b.x { rotate: calc(var(--rot) + 90deg); }
+.p-croise .c { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 1.7em; height: 1.7em; border-radius: 50%; display: grid; place-items: center; padding-bottom: .08em; background: #c8102e; color: #fff; border: max(1.5px, .085em) solid #111; z-index: 3; }
+
+/* 13 · Rubalise : la lettre défile en petit de chaque côté */
+.p-rubalise .b { display: flex; justify-content: center; align-items: center; gap: .32em; white-space: nowrap; }
+.p-rubalise .b i { font-style: normal; font-size: .5em; opacity: .5; padding-top: .16em; }
+
+/* ── Arrivées : le ruban reste, seule la lettre change (sauf « Déroule » et « Glisse ») ── */
+.a-pop .c { animation: a-pop .35s cubic-bezier(.3,1.6,.5,1); }
+@keyframes a-pop { from { scale: 1.8; opacity: 0; } }
+.a-tampon .c { animation: a-tampon .22s cubic-bezier(.6,0,1,.6); }
+@keyframes a-tampon { 0% { scale: 3; opacity: 0; } 75% { scale: .88; opacity: 1; } 100% { scale: 1; } }
+.a-defile .c { animation: a-defile .3s cubic-bezier(.2,1.2,.4,1); }
+@keyframes a-defile { from { transform: translateX(-2.6em); } }
+.a-glisse .b { animation: a-glisse .32s cubic-bezier(.2,1.1,.4,1); }
+@keyframes a-glisse { from { transform: translateX(-120%); } }
+.a-deroule .b { transform-origin: 0 50%; animation: a-deroule .3s cubic-bezier(.2,.9,.3,1); }
+@keyframes a-deroule { from { transform: scaleX(0); } }
+@media (max-width: 600px) { .grille { grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; } .carte p { font-size: 13px; } .barre { position: static; } }
+</style>
+</head>
+<body>
+<div id="racine" class="bp-racine th-papier">
+  <div class="barre">
+    <h1>Le bandeau</h1>
+    <div class="g" id="g-lettre"><b>Lettre</b></div>
+    <div class="g" id="g-bombe"><b>Bombe</b></div>
+    <div class="g" id="g-etat"><b>État</b></div>
+    <div class="g" id="g-arrivee"><b>Arrivée</b></div>
+    <div class="g" id="g-ecran"><b>Écran</b></div>
+    <div class="g"><b>Taille</b><input type="range" id="taille" min="60" max="150" step="5"><output id="tailleV"></output></div>
+    <div class="g"><b>Pente</b><input type="range" id="rot" min="-45" max="45" step="1"><output id="rotV"></output></div>
+    <div class="g" id="g-reflet"><b>Reflet</b></div>
+    <div class="g" id="g-theme"><b>Fond</b></div>
+  </div>
+  <div class="grille" id="grille"></div>
+  <div class="pied"><h3 id="choisi"></h3><div class="tailles" id="tailles"></div></div>
+</div>
+<script src="/cosmetiques.js"></script>
+<script>
+const PISTES = [
+  ['papier', 'Papier', 'Celui que tu as choisi.'],
+  ['rouge', 'Rouge', 'Le rouge du bloc dans la bulle.'],
+  ['encre', 'Encre', 'Noir, liseré clair.'],
+  ['or', 'Or', 'Ruban doré.'],
+  ['lisere', 'Liseré rouge', 'Papier bordé de rouge.'],
+  ['chantier', 'Chantier', 'Rayures jaunes et noires.'],
+  ['soleil', 'Hachimaki', 'Disque rouge derrière la lettre.'],
+  ['plaque', 'Plaque de métal', 'Tissu sombre et plaque rivetée.'],
+  ['courbe', 'Courbe', 'Suit la rondeur de la bombe.'],
+  ['noue', 'Noué', 'Deux pans flottent sur le côté.'],
+  ['scotch', 'Scotch', 'Déchiré, dépasse un peu.'],
+  ['croise', 'Croisé', 'Deux rubans, la lettre au nœud.'],
+  ['rubalise', 'Répété', 'La lettre en petit de chaque côté.'],
+];
+// Largeur de la boîte de la bombe, relevée en jeu à 3 joueurs (le corps en fait 38 %).
+const ECRANS = { pc: ['PC', 240], '2k': ['2K', 324], mobile: ['Mobile', 131] };
+const E = { p: 'papier', rot: -8, reflet: 'dessous', lettre: 'auto', bombe: 'tour', etat: 'calme', arrivee: 'defile', ecran: 'pc', theme: 'papier', taille: 100 };
+new URLSearchParams(location.hash.slice(1)).forEach((v, k) => { if (k === 'rot') E.rot = Math.min(45, Math.max(-45, +v || 0)); else if (k in E) E[k] = k === 'taille' ? Math.min(150, Math.max(60, +v || 100)) : v; });
+if (!PISTES.some(x => x[0] === E.p)) E.p = 'papier';
+if (!ECRANS[E.ecran]) E.ecran = 'pc';
+const $ = id => document.getElementById(id);
+const LETTRES = ['E', 'A', 'O', 'I', 'N', 'M', 'W', 'K', 'U', 'Q'];
+let rang = 0;
+const D = 'M0 0 C 4.5 -12, -4.5 -25, 0 -33 S 3 -44, 0 -46';
+const lettre = () => E.lettre === 'auto' ? LETTRES[rang % LETTRES.length] : E.lettre;
+const peau = i => E.bombe === 'tour' ? Cosmetiques.BOMBES[(i + rang) % Cosmetiques.BOMBES.length].id : E.bombe;
+
+function bombe(p, i, t) {
+  const id = peau(i), nue = id === 'classique';
+  const st = nue ? '' : (Cosmetiques.styleBombe(id) || '');
+  const trait = '<path class="bp-b-reflet" d="M-26 -9 A 27 27 0 0 1 -9 -26"/><circle class="bp-b-point" cx="-27.5" cy="1" r="2.6"/>';
+  return `<div class="bp-bombe ${E.etat === 'calme' ? '' : E.etat}" style="${st};width:${t}px;height:${t}px;--sh-t:${t}px;--m:${E.taille / 100};--rot:${E.rot}deg">
+    <div class="bp-halo"></div>
+    <svg viewBox="-100 -100 200 200"><g class="bp-rot" style="transform:rotate(${(i % 5) * 45 - 90}deg)"><rect class="bp-b-col" x="-10" y="-48" width="20" height="13" rx="2"/>
+      <g transform="translate(0 -46)"><path class="bp-m1" d="${D}"/><path class="bp-m2" d="${D}"/><path class="bp-m3" d="${D}"/>
+      <g transform="translate(0 -46)"><g class="bp-fl-in"><polygon class="bp-fl1" points="0,-13 2.3,-5.5 9.2,-9.2 5.5,-2.3 13,0 5.5,2.3 9.2,9.2 2.3,5.5 0,13 -2.3,5.5 -9.2,9.2 -5.5,2.3 -13,0 -5.5,-2.3 -9.2,-9.2 -2.3,-5.5"/><polygon class="bp-fl2" points="0,-6 1.1,-2.6 4.2,-4.2 2.6,-1.1 6,0 2.6,1.1 4.2,4.2 1.1,2.6 0,6 -1.1,2.6 -4.2,4.2 -2.6,1.1 -6,0 -2.6,-1.1 -4.2,-4.2 -1.1,-2.6"/></g></g></g></g>
+      <circle class="bp-b-ombre" cx="5" cy="6" r="38"/><circle class="bp-b-corps" r="38"/>${trait}</svg>
+    ${nue ? '' : `<div class="cz-peau bp-peau peau-${id}"><div class="deco"></div></div><svg class="bp-peau-trait" viewBox="-100 -100 200 200"><circle class="bp-peau-cercle" r="38"/>${trait}</svg>`}
+    ${bandeau(p)}${E.reflet === 'dessus' ? `<svg class="reflet" viewBox="-100 -100 200 200">${trait}</svg>` : ''}</div>`;
+}
+function bandeau(p) {
+  const l = lettre(), c = '<span class="c">' + l + '</span>';
+  let dedans = '<div class="b">' + c + '</div>', ext = '';
+  if (p === 'courbe') dedans = '<div class="b"><svg viewBox="-38 -38 76 76"><path d="M-44 -16 Q 0 -2 44 -16 V 11 Q 0 25 -44 11 Z" fill="#f2ece0" stroke="#111" stroke-width="2.6"/></svg>' + c + '</div>';
+  if (p === 'croise') dedans = '<div class="b x"></div><div class="b"></div>' + c;
+  if (p === 'rubalise') dedans = '<div class="b"><i>' + l + '</i><i>' + l + '</i>' + c + '<i>' + l + '</i><i>' + l + '</i></div>';
+  if (p === 'noue') ext = '<svg class="ext" viewBox="-100 -100 200 200"><g fill="#f2ece0" stroke="#111" stroke-width="2.6" stroke-linejoin="round"><path class="pan" d="M-36 -3 C -46 -14 -56 -4 -68 -13 L -65 -4 L -71 1 C -58 5 -48 -2 -36 4 Z"/><path class="pan deux" d="M-36 -2 C -45 6 -52 8 -62 19 L -56 20 L -55 27 C -46 18 -42 10 -34 5 Z"/></g></svg>';
+  return ext + '<div class="bd p-' + p + ' a-' + E.arrivee + '">' + dedans + '</div>';
+}
+function rendre() {
+  $('racine').className = 'bp-racine th-' + (E.theme === 'nuit' ? 'nuit' : 'papier');
+  $('grille').innerHTML = PISTES.map(([p, n, d], i) => `<div class="carte ${p === E.p ? 'on' : ''}" data-p="${p}"><div class="zone">${bombe(p, i, ECRANS[E.ecran][1])}</div><h2>${i + 1} · ${n}</h2><p>${d}</p></div>`).join('');
+  document.querySelectorAll('.carte').forEach(c => c.onclick = () => { E.p = c.dataset.p; rendre(); });
+  const i = PISTES.findIndex(x => x[0] === E.p);
+  $('choisi').textContent = PISTES[i][1] + ', sur les trois écrans';
+  $('tailles').innerHTML = Object.values(ECRANS).map(([n, t]) => `<div class="t"><div class="zone">${bombe(E.p, i, t)}</div>${n}</div>`).join('');
+  document.querySelectorAll('.g button[data-k]').forEach(b => b.classList.toggle('on', E[b.dataset.k] === b.dataset.v));
+  $('rot').value = E.rot; $('rotV').textContent = E.rot + '°'; $('taille').value = E.taille; $('tailleV').textContent = E.taille + ' %';
+  history.replaceState(null, '', '#' + new URLSearchParams(E));
+}
+function groupe(k, opts) { for (const [v, n] of opts) { const b = document.createElement('button'); b.textContent = n; b.dataset.k = k; b.dataset.v = v; b.onclick = () => { E[k] = v; rendre(); }; $('g-' + k).appendChild(b); } }
+groupe('lettre', [['auto', 'Défilent'], ['E', 'E'], ['I', 'I'], ['O', 'O'], ['M', 'M'], ['W', 'W']]);
+groupe('bombe', [['tour', 'Toutes'], ...Cosmetiques.BOMBES.map(b => [b.id, b.nom])]);
+groupe('etat', [['calme', 'Calme'], ['chaud', 'Chaude'], ['critique', 'Critique']]);
+groupe('arrivee', [['defile', 'La lettre glisse'], ['pop', 'Pop'], ['tampon', 'Tampon'], ['glisse', 'Le ruban glisse'], ['deroule', 'Se déroule'], ['rien', 'Aucune']]);
+groupe('ecran', Object.entries(ECRANS).map(([k, v]) => [k, v[0]]));
+groupe('theme', [['papier', 'Papier'], ['nuit', 'Nuit']]);
+groupe('reflet', [['dessous', 'Dessous'], ['dessus', 'Dessus']]);
+$('rot').oninput = e => { E.rot = +e.target.value; rendre(); };
+$('taille').oninput = e => { E.taille = +e.target.value; rendre(); };
+rendre();
+// Une nouvelle lettre toutes les 2,6 s : c est l arrivée qu on juge autant que la pose.
+setInterval(() => { if (E.lettre === 'auto' || E.bombe === 'tour') { rang++; rendre(); } }, 2600);
+</script>
+</body>
+</html>

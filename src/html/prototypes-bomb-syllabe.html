@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc — BombAnime Syllabe</title>
+<link rel="icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cosmetiques.css">
+<style>
+/* Banc du réglage « Syllabe » de BombAnime : à chaque tour la bombe porte 2 ou
+   3 lettres, et le perso cité doit les CONTENIR (n importe où dans le nom).
+   Les syllabes sont tirées dans la VRAIE banque de la série (route du banc),
+   et seulement parmi celles qui ont assez de réponses possibles. */
+:root { --fond: #cbbd9f; --trame: #2a1c1016; --carte: #f1ebdd; --encre: #111; --ombre: #111; --sur-encre: #f2ece0; --accent: #c8102e; --or: #f2b42c; --doux: #8b8276; }
+body.nuit { --fond: #15130f; --trame: #ffffff0e; --carte: #221e18; --encre: #ece4d2; --ombre: #c9a24a; --sur-encre: #15130f; --accent: #e3393b; --or: #f2c14e; --doux: #857c6c; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: var(--fond); color: var(--encre); font-family: 'Rajdhani', sans-serif; transition: background .3s; }
+.trame { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(var(--trame) 1px, transparent 1.4px) 0 0 / 9px 9px; }
+
+.rail { position: fixed; left: 14px; top: 14px; bottom: 14px; width: 260px; background: var(--carte); border: 3px solid var(--encre); box-shadow: 5px 5px 0 var(--ombre); padding: 14px; overflow-y: auto; z-index: 20; }
+.rail h1 { font-family: 'Dela Gothic One', sans-serif; font-size: 17px; margin: 0 0 4px; }
+.rail p.sous { margin: 0 0 12px; font-size: 13px; color: var(--doux); line-height: 1.3; }
+.grp { margin-bottom: 13px; }
+.grp b { display: block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
+.grp small { display: block; font-size: 12px; color: var(--doux); margin-top: 4px; line-height: 1.3; }
+.opts { display: flex; flex-wrap: wrap; gap: 5px; }
+.opts button { font: 600 13px 'Rajdhani', sans-serif; padding: 4px 9px; background: transparent; color: var(--encre); border: 2px solid var(--encre); cursor: pointer; }
+.opts button.on { background: var(--encre); color: var(--sur-encre); }
+.journal { font-size: 13px; line-height: 1.45; border-top: 2px dashed var(--doux); padding-top: 8px; max-height: 170px; overflow-y: auto; }
+.journal div span { color: var(--accent); font-weight: 700; }
+
+.scene { position: fixed; left: 290px; right: 0; top: 0; bottom: 0; }
+.pl { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; transition: opacity .3s; }
+.pl.mort { opacity: .35; filter: grayscale(1); }
+.nom { font: 700 14px 'Rajdhani', sans-serif; letter-spacing: .08em; line-height: 1.3; background: var(--encre); color: var(--sur-encre); padding: 1px 7px; margin-bottom: 5px; text-transform: uppercase; }
+.pl.actif .nom { background: var(--or); color: #111; }
+.av { width: 86px; height: 86px; background: var(--carte); border: 3px solid var(--encre); box-shadow: 5px 5px 0 var(--ombre); display: grid; place-items: center; font: 34px 'Dela Gothic One', sans-serif; transform: rotate(-2deg); transition: transform .3s cubic-bezier(.34,1.56,.64,1); }
+.pl.actif .av { transform: rotate(-2deg) scale(1.1); }
+.vies { position: absolute; top: 18px; right: -14px; font-size: 16px; color: var(--accent); line-height: 1; }
+.bulle { margin-top: 12px; min-width: 60px; padding: 4px 12px; background: var(--carte); border: 3px solid var(--encre); border-radius: 14px; box-shadow: 3px 3px 0 var(--ombre); font: 400 17px 'Dela Gothic One', sans-serif; line-height: 1.3; white-space: nowrap; position: relative; }
+.bulle:empty { visibility: hidden; }
+.bulle::before { content: ''; position: absolute; left: 50%; top: -9px; width: 11px; height: 11px; background: inherit; border-left: 3px solid var(--encre); border-top: 3px solid var(--encre); transform: translateX(-50%) rotate(45deg); }
+/* La syllabe trouvée dans la réponse */
+.h-bloc .bulle .syl { background: var(--accent); color: #fff; padding: 0 3px; box-shadow: 2px 2px 0 var(--encre); display: inline-block; rotate: -3deg; }
+.h-couleur .bulle .syl { color: var(--accent); }
+.h-souligne .bulle .syl { border-bottom: 4px solid var(--accent); }
+
+/* La bombe — peaux de boutique */
+.bombe { position: absolute; left: 50%; width: 130px; height: 130px; transform: translate(-50%, -50%); --bombe: #111; --corde: #c9a46a; }
+.bombe .ombre-b { position: absolute; inset: 0; border-radius: 50%; translate: 7px 7px; background: var(--ombre); }
+.bombe .cz-peau { inset: 0; }
+.bombe .trait { position: absolute; inset: 0; border-radius: 50%; border: 4px solid var(--encre); pointer-events: none; }
+.bombe .reflet { position: absolute; left: 16%; top: 14%; width: 30%; height: 30%; border-radius: 50%; border-top: 5px solid #ffffffb0; border-left: 5px solid transparent; rotate: -20deg; pointer-events: none; z-index: 2; }
+.bombe .corps { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; }
+.bombe .fleche { position: absolute; left: 50%; top: 50%; width: 100px; height: 0; transform-origin: 0 0; transition: rotate .35s cubic-bezier(.34,1.4,.64,1); }
+.bombe .fleche::after { content: ''; position: absolute; left: 70px; top: -9px; border: 9px solid transparent; border-left: 16px solid var(--encre); }
+.meche { position: absolute; left: 50%; top: -18px; width: 6px; height: 22px; background: var(--corde); translate: -50% 0; }
+.chrono { position: absolute; left: 50%; bottom: -26px; translate: -50% 0; width: 90px; height: 6px; background: color-mix(in srgb, var(--encre) 20%, transparent); }
+.chrono i { display: block; height: 100%; background: var(--accent); }
+
+/* La syllabe sur la bombe : trois rendus */
+.syl-b { line-height: 1; white-space: nowrap; }
+.syl-b.frappe { animation: frappe .35s cubic-bezier(.3,1.6,.5,1); }
+@keyframes frappe { 0% { scale: 1.8; opacity: 0; } 100% { scale: 1; opacity: 1; } }
+.r-etiquette .syl-b { background: #f2ece0; color: #111; border: 3px solid #111; box-shadow: 3px 3px 0 #111; padding: 3px 10px 6px; rotate: -4deg; font: 34px 'Dela Gothic One', sans-serif; }
+.r-etiquette.l3 .syl-b { font-size: 28px; padding: 3px 8px 6px; }
+.r-flamme .syl-b { font: 40px 'Dela Gothic One', sans-serif; color: var(--or); -webkit-text-stroke: 2px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
+.r-flamme.l3 .syl-b { font-size: 32px; }
+.r-tampon .syl-b { font: 34px 'Dela Gothic One', sans-serif; color: #fff; background: var(--accent); border: 3px solid #111; box-shadow: 3px 3px 0 #111; padding: 3px 10px 6px; rotate: 4deg; }
+.r-tampon.l3 .syl-b { font-size: 28px; padding: 3px 8px 6px; }
+.r-cases .syl-b { display: flex; gap: 3px; }
+.r-cases .syl-b i { font: normal 30px 'Dela Gothic One', sans-serif; width: 36px; height: 42px; display: grid; place-items: center; background: #f2ece0; color: #111; border: 3px solid #111; box-shadow: 2px 2px 0 #111; }
+.r-cases.l3 .syl-b i { width: 30px; height: 38px; font-size: 24px; }
+.r-cases .syl-b i:nth-child(2) { rotate: 3deg; } .r-cases .syl-b i:nth-child(1) { rotate: -3deg; }
+
+.info { position: absolute; left: 50%; translate: -50% 0; font: 700 13px 'Rajdhani', sans-serif; color: var(--doux); letter-spacing: .08em; text-transform: uppercase; }
+
+.saisie { position: absolute; left: 50%; bottom: 28px; translate: -50% 0; display: flex; background: var(--carte); border: 3px solid var(--encre); box-shadow: 6px 6px 0 var(--ombre); width: min(520px, 80%); }
+.saisie input { flex: 1; border: 0; outline: 0; background: transparent; font: 400 24px 'Dela Gothic One', sans-serif; letter-spacing: .02em; color: var(--encre); padding: 10px 16px; text-transform: uppercase; min-width: 0; }
+.saisie input::placeholder { color: color-mix(in srgb, var(--encre) 35%, transparent); }
+.saisie.refus { animation: refus .3s; }
+@keyframes refus { 25% { translate: calc(-50% - 8px) 0; } 75% { translate: calc(-50% + 8px) 0; } }
+.msg { position: absolute; left: 50%; bottom: 100px; translate: -50% 0; font-weight: 700; color: var(--accent); min-height: 20px; }
+.boum { position: absolute; left: 50%; translate: -50% -50%; font: 64px 'Dela Gothic One', sans-serif; color: var(--accent); text-shadow: 4px 4px 0 var(--encre); pointer-events: none; animation: boum .7s forwards; }
+@keyframes boum { 0% { scale: .3; opacity: 1; } 70% { scale: 1.4; opacity: 1; } 100% { scale: 1.6; opacity: 0; } }
+</style>
+</head>
+<body class="h-bloc r-etiquette">
+<div class="trame"></div>
+<aside class="rail">
+  <h1>Syllabe</h1>
+  <p class="sous">La bombe porte 2 ou 3 lettres : le perso doit les contenir, n'importe où. Tu es « TOI ».</p>
+  <div class="grp"><b>Série (vraie banque)</b><div class="opts" id="series"></div></div>
+  <div class="grp"><b>Longueur</b><div class="opts" data-g="lg">
+    <button data-v="2">2 lettres</button><button data-v="3">3 lettres</button><button data-v="23">2 ou 3</button>
+  </div></div>
+  <div class="grp"><b>Réponses possibles, au moins</b><div class="opts" data-g="min">
+    <button data-v="3">3</button><button data-v="8">8</button><button data-v="15">15</button><button data-v="30">30</button>
+  </div><small>Une syllabe n'est tirée que si au moins ce nombre de persos de la série la contiennent (hors déjà cités).</small></div>
+  <div class="grp"><b>Nouvelle syllabe</b><div class="opts" data-g="renouv">
+    <button data-v="tour">À chaque tour</button><button data-v="trouve">Quand trouvée</button>
+  </div><small>« Quand trouvée » : elle reste tant que personne ne répond (elle passe au suivant).</small></div>
+  <div class="grp"><b>Sur la bombe</b><div class="opts" data-g="r">
+    <button data-v="etiquette">Étiquette</button><button data-v="cases">Cases</button><button data-v="flamme">Flamme</button><button data-v="tampon">Tampon rouge</button>
+  </div></div>
+  <div class="grp"><b>Dans la bulle</b><div class="opts" data-g="h">
+    <button data-v="bloc">Bloc rouge</button><button data-v="couleur">Couleur</button><button data-v="souligne">Souligné</button><button data-v="rien">Rien</button>
+  </div></div>
+  <div class="grp"><b>Compte des réponses</b><div class="opts" data-g="cpt">
+    <button data-v="on">Affiché</button><button data-v="off">Caché</button>
+  </div><small>Sous la bombe, pour régler : combien de persos la syllabe laisse.</small></div>
+  <div class="grp"><b>Bombe (boutique)</b><div class="opts" id="bombes"></div></div>
+  <div class="grp"><b>Partie</b><div class="opts"><button id="relancer">Relancer</button><button id="theme">Papier / nuit</button></div></div>
+  <div class="journal" id="journal"></div>
+</aside>
+
+<main class="scene" id="scene">
+  <div class="bombe" id="bombe"><div class="meche"></div><div class="fleche" id="fleche"></div><div class="ombre-b"></div><div class="cz-peau" id="peau"><div class="deco"></div></div><div class="trait"></div><div class="reflet"></div><div class="corps"><span class="syl-b" id="sylB"></span></div><div class="chrono"><i id="chrono"></i></div></div>
+  <div class="info" id="info"></div>
+  <div class="msg" id="msg"></div>
+  <form class="saisie" id="saisie" autocomplete="off"><input id="champ" maxlength="40" spellcheck="false"></form>
+</main>
+
+<script src="/cosmetiques.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const lettres = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
+const JOUEURS = [{ nom: 'TOI', moi: true }, { nom: 'Kaka' }, { nom: 'Hina' }, { nom: 'Master' }, { nom: 'Ryo' }, { nom: 'Mei' }];
+const TEMPS = 9000;
+const reglage = { lg: '23', min: '8', renouv: 'tour', r: 'etiquette', h: 'bloc', cpt: 'on', serie: 'Naruto' };
+let NOMS = [], etat = null;
+
+// ── Le rail ──
+function appliquer() {
+  const nuit = document.body.classList.contains('nuit');
+  document.body.className = (nuit ? 'nuit ' : '') + `h-${reglage.h} r-${reglage.r}` + (etat && etat.syl && etat.syl.length === 3 ? ' l3' : '');
+  document.querySelectorAll('.opts[data-g]').forEach(g => g.querySelectorAll('button').forEach(x => x.classList.toggle('on', reglage[g.dataset.g] === x.dataset.v)));
+  $('info').style.display = reglage.cpt === 'on' ? '' : 'none';
+  if (etat) dessinerSyllabe(false);
+}
+document.querySelectorAll('.opts[data-g] button').forEach(x => x.onclick = () => { reglage[x.parentElement.dataset.g] = x.dataset.v; appliquer(); });
+$('theme').onclick = () => document.body.classList.toggle('nuit');
+$('relancer').onclick = () => demarrer();
+
+function poserBombe(id) {
+  $('peau').className = 'cz-peau' + (id !== 'classique' ? ' peau-' + id : '');
+  $('bombe').setAttribute('style', Cosmetiques.styleBombe(id) || '');
+  document.querySelectorAll('#bombes button').forEach(x => x.classList.toggle('on', x.dataset.id === id));
+  placer();
+}
+Cosmetiques.BOMBES.forEach(b => { const x = document.createElement('button'); x.textContent = b.nom; x.dataset.id = b.id; x.onclick = () => poserBombe(b.id); $('bombes').appendChild(x); });
+['Naruto', 'OnePiece', 'Dbz', 'Bleach', 'Mha', 'Pokemon'].forEach(s => { const x = document.createElement('button'); x.textContent = s; x.dataset.s = s; x.onclick = () => chargerSerie(s); $('series').appendChild(x); });
+
+async function chargerSerie(s) {
+  reglage.serie = s;
+  document.querySelectorAll('#series button').forEach(x => x.classList.toggle('on', x.dataset.s === s));
+  NOMS = await fetch('/prototypes/bomb-syllabe/noms?serie=' + s).then(r => r.json());
+  demarrer();
+}
+
+// ── Les syllabes ──
+// Toutes les suites de 2 ou 3 LETTRES consécutives d un nom (espaces et
+// ponctuation retirés : « ROCK LEE » donne aussi « KL »… qu on écarte : une
+// syllabe ne doit pas enjamber deux mots). On compte par nom, pas par occurrence.
+function sylDe(nom, n) {
+  const s = new Set();
+  for (const mot of String(nom).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z]+/)) {
+    for (let i = 0; i + n <= mot.length; i++) s.add(mot.slice(i, i + n));
+  }
+  return s;
+}
+function contient(nom, syl) { return [...sylDe(nom, syl.length)].includes(syl); }
+function restants(syl) { return NOMS.filter(n => !etat.cites.has(n) && contient(n, syl)).length; }
+function tirerSyllabe() {
+  const tailles = reglage.lg === '23' ? [2, 3] : [+reglage.lg];
+  const n = tailles[Math.floor(Math.random() * tailles.length)];
+  const compte = new Map();
+  for (const nom of NOMS) if (!etat.cites.has(nom)) for (const s of sylDe(nom, n)) compte.set(s, (compte.get(s) || 0) + 1);
+  let ok = [...compte].filter(([, c]) => c >= +reglage.min);
+  if (!ok.length) ok = [...compte].sort((a, b) => b[1] - a[1]).slice(0, 20);
+  return ok[Math.floor(Math.random() * ok.length)][0];
+}
+function dessinerSyllabe(anim) {
+  const el = $('sylB');
+  el.innerHTML = reglage.r === 'cases' ? [...etat.syl].map(c => `<i>${c}</i>`).join('') : etat.syl;
+  document.body.classList.toggle('l3', etat.syl.length === 3);
+  if (anim) { el.classList.remove('frappe'); void el.offsetWidth; el.classList.add('frappe'); }
+  $('info').textContent = restants(etat.syl) + ' réponses possibles';
+  $('champ').placeholder = 'Contient ' + etat.syl + '…';
+}
+function nouvelleSyllabe() { etat.syl = tirerSyllabe(); dessinerSyllabe(true); }
+
+// ── Le cercle ──
+function placer() {
+  if (!etat) return;
+  const sc = $('scene').getBoundingClientRect();
+  const rx = sc.width * 0.34, ry = sc.height * 0.30, cx = sc.width / 2, cy = sc.height * 0.44;
+  etat.joueurs.forEach((j, i) => {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / etat.joueurs.length;
+    j.angle = a; j.el.style.left = (cx + rx * Math.cos(a)) + 'px'; j.el.style.top = (cy + ry * Math.sin(a)) + 'px';
+  });
+  $('bombe').style.top = cy + 'px';
+  $('info').style.top = (cy + 100) + 'px';
+}
+function dessinerBulle(j, nom, syl) {
+  const b = j.el.querySelector('.bulle');
+  // Surligne la PREMIÈRE occurrence de la syllabe (sans accents, dans un mot).
+  const plat = nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const i = plat.indexOf(syl);
+  b.innerHTML = '';
+  const t = document.createTextNode.bind(document);
+  if (i < 0) { b.textContent = nom; return; }
+  b.append(t(nom.slice(0, i)));
+  const s = document.createElement('span'); s.className = 'syl'; s.textContent = nom.slice(i, i + syl.length); b.append(s);
+  b.append(t(nom.slice(i + syl.length)));
+}
+
+function demarrer() {
+  clearTimeout(etat?.minuteur); clearTimeout(etat?.botT); cancelAnimationFrame(etat?.raf);
+  $('scene').querySelectorAll('.pl, .boum').forEach(e => e.remove());
+  etat = { joueurs: JOUEURS.map(j => ({ ...j, vies: 2 })), cites: new Set(), syl: '', tour: 1 + Math.floor(Math.random() * (JOUEURS.length - 1)) };
+  etat.joueurs.forEach(j => {
+    const el = document.createElement('div'); el.className = 'pl';
+    el.innerHTML = `<div class="nom">${j.nom}</div><div class="av">${j.nom[0]}<span class="vies"></span></div><div class="bulle"></div>`;
+    $('scene').appendChild(el); j.el = el;
+  });
+  $('journal').innerHTML = ''; $('msg').textContent = '';
+  placer(); majVies(); nouvelleSyllabe(); tour();
+}
+function majVies() { etat.joueurs.forEach(j => { j.el.querySelector('.vies').textContent = '♥'.repeat(Math.max(0, j.vies)); j.el.classList.toggle('mort', j.vies <= 0); }); }
+function vivants() { return etat.joueurs.filter(j => j.vies > 0); }
+
+function tour() {
+  const vs = vivants();
+  if (vs.length <= 1) { $('msg').textContent = (vs[0]?.nom || 'Personne') + ' gagne — Relancer'; return; }
+  while (etat.joueurs[etat.tour].vies <= 0) etat.tour = (etat.tour + 1) % etat.joueurs.length;
+  const j = etat.joueurs[etat.tour];
+  etat.joueurs.forEach(x => x.el.classList.toggle('actif', x === j));
+  $('fleche').style.rotate = (j.angle * 180 / Math.PI) + 'deg';
+  const champ = $('champ'); champ.value = ''; champ.disabled = !j.moi; $('msg').textContent = '';
+  if (j.moi) champ.focus();
+  const fin = performance.now() + TEMPS;
+  const anim = () => { const r = Math.max(0, fin - performance.now()); $('chrono').style.width = (r / TEMPS * 100) + '%'; if (r > 0) etat.raf = requestAnimationFrame(anim); };
+  cancelAnimationFrame(etat.raf); anim();
+  etat.minuteur = setTimeout(() => exploser(j), TEMPS);
+  if (!j.moi) etat.botT = setTimeout(() => {
+    const choix = NOMS.filter(n => !etat.cites.has(n) && contient(n, etat.syl));
+    if (choix.length && Math.random() > 0.1) repondre(j, choix[Math.floor(Math.random() * choix.length)]);
+  }, 1200 + Math.random() * 2600);
+}
+function repondre(j, nom) {
+  clearTimeout(etat.minuteur); clearTimeout(etat.botT);
+  etat.cites.add(nom);
+  dessinerBulle(j, nom, etat.syl);
+  journal(`${j.nom} : ${nom} <span>(${etat.syl})</span>`);
+  etat.tour = (etat.tour + 1) % etat.joueurs.length;
+  nouvelleSyllabe();
+  tour();
+}
+function exploser(j) {
+  clearTimeout(etat.botT);
+  j.vies--; majVies();
+  const b = document.createElement('div'); b.className = 'boum'; b.textContent = 'BOUM'; b.style.top = $('bombe').style.top; $('scene').appendChild(b); setTimeout(() => b.remove(), 800);
+  journal(`💥 ${j.nom} explose sur <span>${etat.syl}</span>`);
+  etat.tour = (etat.tour + 1) % etat.joueurs.length;
+  if (reglage.renouv === 'tour') nouvelleSyllabe();
+  setTimeout(tour, 700);
+}
+$('saisie').onsubmit = e => {
+  e.preventDefault();
+  const j = etat.joueurs[etat.tour]; if (!j.moi) return;
+  const v = $('champ').value.toUpperCase().replace(/\s+/g, ' ').trim();
+  const refus = t => { $('msg').textContent = t; const s = $('saisie'); s.classList.remove('refus'); void s.offsetWidth; s.classList.add('refus'); };
+  const nom = NOMS.find(n => lettres(n) === lettres(v));
+  if (!nom) return refus('Pas dans la banque');
+  if (etat.cites.has(nom)) return refus('Déjà cité');
+  if (!contient(nom, etat.syl)) return refus('Doit contenir ' + etat.syl);
+  repondre(j, nom);
+};
+function journal(h) { const d = document.createElement('div'); d.innerHTML = h; $('journal').prepend(d); }
+addEventListener('resize', placer);
+
+appliquer(); poserBombe('perle'); chargerSerie('Naruto');
+</script>
+</body>
+</html>

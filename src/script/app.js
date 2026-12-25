@@ -2693,6 +2693,12 @@ createApp({
                 // La mèche : 'tour' (le minuteur repart à chaque réponse) ou
                 // 'continue' (une seule mèche pour toute la manche).
                 ordre: 'horaire',     // 'horaire' ou 'aleatoire' — l ordre de passage
+                // 🔤 Shiritori (24 dec. 2026) : le perso commence par la derniere lettre
+                // du precedent. `lettreImposee` null = lettre libre ; `lettreDe` = le
+                // joueur dont la bulle porte la lettre en bloc rouge. Tout vient du serveur.
+                shiritori: false,
+                lettreImposee: null,
+                lettreDe: null,
                 meche: 'tour',
                 mecheB: 3.5,          // secondes de mèche par joueur — plus réglable
                 mecheVisuelle: true,  // la mèche se consume-t-elle À L ÉCRAN
@@ -3084,6 +3090,10 @@ createApp({
         // 💬 Le chat se montre en partie et sur le podium, aux joueurs comme à la tribune
         chatVisible() {
             return this.chatActif && !!this.roomCode && (this.gameInProgress || this.gameEnded) && (this.hasJoined || this.spectateur);
+        },
+        // 🕵️ Codanime : le serveur garde les messages des spectateurs entre eux.
+        chatEntreSpect() {
+            return this.lobbyMode === 'codanime' && this.gameInProgress && (this.spectateur || this.cod.jeSuisSpectateur);
         },
         bpQuitClasse() {
             return this.lobbyMode === 'bombanime' && this.bombPapier
@@ -4578,6 +4588,12 @@ createApp({
             if (s === 'Studio') return { un: 'studio', des: 'studios', gratuit: 'Studio gratuit' };
             return { un: 'perso', des: 'persos', gratuit: 'Perso gratuit' };
         },
+        // 🔗 Shiritori : l'indice du champ, « Personnage en O… »
+        shiriIndice() {
+            const mot = { Manganime: 'Anime', Studio: 'Studio' }[this.bombanime.serie] || 'Personnage';
+            return mot + ' en ' + this.bombanime.lettreImposee + '…';
+        },
+
         oubliGenre() {
             const s = this.bombanime && this.bombanime.serie;
             if (s === 'Manganime') return { titre: 'Une œuvre manquait ?', ph: 'Ex. Vinland Saga, Dandadan', mot: 'titre' };
@@ -8873,6 +8889,7 @@ createApp({
                 poser(this.bombanime, 'mecheVisuelle', r.bombanime.mecheVisuelle);
                 poser(this.bombanime, 'ordre', r.bombanime.ordre);
                 poser(this.bombanime, 'correcteur', r.bombanime.correcteur);
+                poser(this.bombanime, 'shiritori', r.bombanime.shiritori);
             }
             if (r.rush) {
                 poser(this.rush, 'duree', r.rush.duree);
@@ -11868,6 +11885,34 @@ createApp({
         },
         // Le texte en mots, chaque lettre avec son rang dans la reponse : c est sa clef, donc
         // une lettre deja la garde son noeud (et ne rejoue pas son entree) quand une autre arrive.
+        // 🔤 SHIRITORI — ce que le serveur annonce (tour, reponse acceptee, reprise).
+        // `undefined` = message qui ne parle pas du reglage : on n y touche pas.
+        recevoirShiritori(d) {
+            if (!d) return;
+            if (d.shiritori !== undefined) this.bombanime.shiritori = !!d.shiritori;
+            if (d.lettreImposee !== undefined) this.bombanime.lettreImposee = d.lettreImposee || null;
+            if (d.lettreDe !== undefined) this.bombanime.lettreDe = d.lettreDe || null;
+        },
+        // La lettre en BLOC ROUGE dans la bulle : la derniere LETTRE (accents
+        // retires, chiffres et ponctuation sautes) de la bulle du dernier a avoir
+        // repondu, et seulement tant qu elle est la consigne du suivant. -1 sinon.
+        shiriIdx(player) {
+            const b = this.bombanime;
+            if (!b.shiritori || !b.lettreImposee || !player || player.playerId !== b.lettreDe) return -1;
+            if (player.playerId === b.currentPlayerId && player.currentTyping) return -1;
+            const t = this.bpTexteBulle(this.reponseJoueur(player));
+            for (let i = t.length - 1; i >= 0; i--) {
+                const c = t[i].normalize('NFD')[0].toUpperCase();
+                if (c >= 'A' && c <= 'Z') return i;
+            }
+            return -1;
+        },
+        shiriParts(player) {
+            const i = this.shiriIdx(player);
+            if (i < 0) return null;
+            const t = this.bpTexteBulle(this.reponseJoueur(player));
+            return [t.slice(0, i), t[i], t.slice(i + 1)];
+        },
         bulleMots(t) {
             const mots = []; let cur = [], i = 0;
             for (const c of String(t || '')) {
@@ -16366,6 +16411,7 @@ createApp({
                 // serveur, et la mèche serait restée visible malgré le réglage.
                 if (data.mecheVisuelle !== undefined) this.bombanime.mecheVisuelle = data.mecheVisuelle;
                 if (data.correcteur !== undefined) this.bombanime.correcteur = data.correcteur;
+                if (data.shiritori !== undefined) this.bombanime.shiritori = data.shiritori;
             });
 
             this.socket.on('game-deactivated', (d) => {
@@ -17343,6 +17389,7 @@ createApp({
                 // n existe pas dans les anciennes annonces, d où le repli.
                 if (data.meche) this.bombanime.meche = data.meche;
                 if (data.mecheTotal) this.bombanime.mecheTotal = data.mecheTotal;
+                this.recevoirShiritori(data);
                 if (data.mecheVisuelle !== undefined) this.bombanime.mecheVisuelle = data.mecheVisuelle;
                 this.bombanime.timeRemaining = (data.timeRemaining !== undefined && data.timeRemaining !== null)
                     ? data.timeRemaining
@@ -17433,6 +17480,7 @@ createApp({
             
             this.socket.on('bombanime-name-accepted', (data) => {
                 console.log('✅ Nom accepté:', data.name);
+                this.recevoirShiritori({ ...data, lettreDe: data.playerId });
                 
                 // 🖼️ Afficher l'image du personnage
                 if (data.characterImage && this.bombanime.showCharacterImages !== false && this.bombImages) {
@@ -17591,7 +17639,9 @@ createApp({
                     if (data.playerId === this.playerId) {
                         this.bombanime.inputValue = '';
                     }
-                } else if (data.reason === 'character_not_found') {
+                } else if (data.reason === 'character_not_found' || data.reason === 'wrong_letter') {
+                    // 🔗 Shiritori : la mauvaise lettre se traite comme un nom inconnu
+                    // (son, secousse, champ vidé), sans message — la bombe la dit déjà.
                     // 🔊 Son "personnage inconnu"
                     this.playSound(this.sounds.bombanimeWrong);
                     
@@ -19416,6 +19466,9 @@ createApp({
                     if (data.meche) this.bombanime.meche = data.meche;
                     if (data.mecheTotal) this.bombanime.mecheTotal = data.mecheTotal;
                     if (data.mecheVisuelle !== undefined) this.bombanime.mecheVisuelle = data.mecheVisuelle;
+                    // 🔤 Shiritori : la lettre imposee et la bulle qui la porte reviennent
+                    // avec le rafraichissement, sinon on repartait sur une lettre libre.
+                    this.recevoirShiritori(data);
                     // Elle repart d'ici, pour exactement le temps qu'il reste.
                     this.bombanime.mecheDepart = this.bombanime.timeRemaining;
                     this.bombanime.mecheCle++;

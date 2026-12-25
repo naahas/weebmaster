@@ -25,6 +25,7 @@
     "test:bomb": "node scripts/test-bombanime.js",
     "test:bomb-anilist": "node scripts/test-bomb-anilist.js",
     "test:bot": "node scripts/test-bot.js",
+    "test:shiritori": "node scripts/test-shiritori.js",
     "test:meche": "node scripts/test-meche.js",
     "test:plafond": "node scripts/test-plafond.js",
     "test:depart": "node scripts/test-depart-bomb.js",
@@ -93,7 +94,8 @@
     "clash:tomes": "node scripts/clash-page-tomes.js",
     "test:rush-opening": "node scripts/test-rush-opening.js",
     "rush:opening": "node scripts/rush-opening-releve.js",
-    "test:chat": "node scripts/test-chat.js"
+    "test:chat": "node scripts/test-chat.js",
+    "test:codanime-chat": "node scripts/test-codanime-chat.js"
   },
   "keywords": [
     "quiz",

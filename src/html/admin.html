@@ -439,6 +439,7 @@ tbody tr.part { opacity: 0; transition: opacity .2s; }
 .sous-mode[data-b="survie"]   { color: #ff7a85; border-color: rgba(255,122,133,.35); }
 .sous-mode[data-b="marathon"] { color: #7dd3fc; border-color: rgba(125,211,252,.35); }
 .sous-mode[data-b="openings"]  { color: #c4b5fd; border-color: rgba(196,181,253,.35); }
+.sous-mode[data-b="shiritori"] { color: #ff7a85; border-color: rgba(255,122,133,.35); }
 .sous-mode[data-b="pixel"]     { color: #f472b6; border-color: rgba(244,114,182,.4); }
 .etiq[data-m="bombanime"] { background: rgba(251,191,36,.13); color: var(--or); }
 .etiq[data-m="rush"]      { background: rgba(52,211,153,.13); color: var(--vert); }
@@ -2655,7 +2656,7 @@ async function lireDirect() {
         '<div class="salon-haut"><span class="salon-code">' + ech(s.code) + '</span>' +
         '<span class="jauge ' + (s.enPartie ? 'joue' : 'attend') + '">' +
         (s.enPartie ? 'en jeu' : 'salon') + '</span></div>' +
-        '<div class="salon-bas">' + ech(s.modeLabel) + ' · ' + s.joueurs + ' joueur' +
+        '<div class="salon-bas">' + ech(s.modeLabel) + (s.shiritori ? ' · Shiritori' : '') + ' · ' + s.joueurs + ' joueur' +
         (s.joueurs > 1 ? 's' : '') +
         (s.enPartie && s.depuis ? ' · ' + duree(s.depuis / 1000) : '') + '</div>' +
         '<div class="salon-hote">' +
@@ -2913,6 +2914,7 @@ function lignesReglages(p) {
         met('Mouvement', g.mecheVisuelle, oui);
         met('Ordre', g.ordre, v => ORDRES[v] || v);
         met('Correcteur', g.correcteur, oui);
+        met('Shiritori', g.shiritori, oui);
         met('Bot', g.bot, oui);
     } else if (k === 'rush') {
         // 🎵 Contenu (12 déc. 2026). En sons, le filtre et la limite par portrait
@@ -3034,6 +3036,9 @@ function sousMode(p, k) {
             : (pixel ? 'Pixel' : 'Normal') + ' · ' + (FILTRES[g.filtre] || g.filtre || 'Tout');
         return '<span class="sous-mode" data-b="' + ech(pixel ? 'pixel' : g.contenu) + '">' + ech(t) + '</span>';
     }
+    // 🔤 BombAnime : l'étiquette seulement quand Shiritori est allumé, le cas
+    // courant ne s'écrit pas (la bulle, elle, dit oui ou non).
+    if (k === 'bombanime' && g && g.shiritori) return '<span class="sous-mode" data-b="shiritori">Shiritori</span>';
     if (k !== 'classic' || !g) return '';
     const morceaux = [];
     if (g.bareme) morceaux.push(BAREMES[g.bareme] || g.bareme);
