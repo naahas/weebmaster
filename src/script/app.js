@@ -2235,8 +2235,8 @@ createApp({
             // masque donc dans le tiroir, mais ne la REFUSE pas à qui forgerait
             // la requête à la main.
             bombanimeSeries: [
-                { id: 'Prota', nom: 'Protagonistes' },
                 { id: 'Manganime', nom: 'Manganime' },
+                { id: 'Prota', nom: 'Protagonistes' },
                 { id: 'Studio', nom: 'Studios' },
                 { id: 'Naruto', nom: 'Naruto' },
                 { id: 'OnePiece', nom: 'One Piece' },
@@ -20853,6 +20853,8 @@ createApp({
                 const dedans = !c || (r.top >= c.top - 2 && r.bottom <= c.bottom + 2);
 
                 icone.style.visibility = dedans ? 'visible' : 'hidden';
+                // L aide s ouvre au survol de sa BARRE : il n y a plus de « ! » à viser.
+                icone.classList.toggle('vu', ligne.matches(':hover'));
                 // Coordonnées relatives au salon, et non à la fenêtre : c'est lui
                 // qui défile, donc l'icône suit son contenu d'elle-même.
                 icone.style.top = (r.top - s.top + salon.scrollTop + r.height / 2) + 'px';

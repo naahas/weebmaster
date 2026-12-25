@@ -416,7 +416,7 @@ const BOMBANIME_CONFIG = {
     DEFAULT_LIVES: 2,
     DEFAULT_TIMER: 8,
     MIN_TIMER: 5,
-    MAX_TIMER: 10,
+    MAX_TIMER: 12,
     ALPHABET_BONUS_LIVES: 1,
     // Combien de lettres sont demandées — LE MÊME NOMBRE POUR TOUTES LES
     // SÉRIES. C est la plus pauvre qui fixe le chiffre : Demon Slayer ne
@@ -5194,6 +5194,10 @@ app.get('/prototypes/salon-attente', (req, res) => {
 });
 // 🎴 Le meme ecran, passe a la DA de l accueil (papier, encre, or) : cinq
 // pistes, avec mode, nombre de joueurs et vue telephone au banc.
+// Banc des réglages du salon : planche, marque-pages, touches (25 déc. 2026).
+app.get('/prototypes/salon-reglages', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-salon-reglages.html');
+});
 app.get('/prototypes/salon-hote', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-salon-hote.html');
 });

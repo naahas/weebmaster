@@ -212,7 +212,7 @@ src/img/               avatars, questionpic
   Un ECHANGE, lui, se fait SUR PLACE : chacune prend la place de l autre et rien d autre ne bouge
   (faire glisser la rangee pour un troc la rendait illisible). Les deux ne se croisent jamais :
   un echange ne renouvelle pas le marche. Reglages : **main** (3, 4 ou 5 — l objectif suit tout seul : 3 paires, 2 sets de 3, ou 3 sets de 3) et **animes** (8/10/12) |
-| `bombanime` | BombAnime | Bombe tournante : citer un perso d'une série, alphabet à compléter, défis + bonus. Réglages du salon : **série** (21 au choix), **temps du tour** (5–10 s, 8 par défaut), **vies** (1 ou 2, 2 par défaut), **bot** (non par défaut — un seul partenaire, qui joue vraiment), **mèche** (*Par tour* par défaut, ou *Continue*), **mouvement** (oui par défaut — la mèche se consume-t-elle à l écran), **ordre** (*Horaire* par défaut, ou *Aléatoire* — voir plus bas) ; le **correcteur** (une lettre de tolérance, voir plus bas) est toujours actif ; quinze joueurs au plus |
+| `bombanime` | BombAnime | Bombe tournante : citer un perso d'une série, alphabet à compléter, défis + bonus. Réglages du salon : **série** (21 au choix), **temps du tour** (5–12 s, 8 par défaut), **vies** (1 ou 2, 2 par défaut), **bot** (non par défaut — un seul partenaire, qui joue vraiment), **mèche** (*Par tour* par défaut, ou *Continue*), **mouvement** (oui par défaut — la mèche se consume-t-elle à l écran), **ordre** (*Horaire* par défaut, ou *Aléatoire* — voir plus bas) ; le **correcteur** (une lettre de tolérance, voir plus bas) est toujours actif ; quinze joueurs au plus |
 | `codanime`  | Codanime  | Codenames aux portraits, 4 à 8 joueurs. Deux camps, chacun un **espion** et ses **agents**, une grille de 5×5 portraits. L'espion voit les camps et annonce **un mot et un nombre** ; ses agents désignent les cartes. Réglages : **séries** (une liste ; vide = tout le vivier), **chrono** (oui par défaut), **temps par tour** (90 s par défaut, par pas de 15), **temps d'indice**, **noms** (affichés par défaut) et **piège** (oui par défaut — voir plus bas). Données dans `codanimedata.json`, portraits dans `src/img/rushpic/` sous jeton |
 | `clash`     | Clash     | Deux cartes face à face, laquelle a le plus gros chiffre ? Le perdant est remplacé. Deux modes, **Marathon** (série, ∞ ou 20–50 duels) et **Survie** (vies, dernier en lice) — voir plus bas. Réglages : **thème** (Popularité ou Épisodes — l'axe comparé, voir plus bas), **sous-thème** (le filtre DANS l'axe : Tout ou Protagonistes sur Popularité, Anime sur Épisodes — voir plus bas), **nouvelles cartes** (oui par défaut — deux visages neufs à chaque duel, voir plus bas) et **montée** (oui par défaut — l'écart se resserre avec la série). Données dans `clash-favoris.json` et `clash-episodes.json`, images dans `src/img/rushpic/` et `src/img/animepic/`. Podium et XP depuis le 10 déc. 2026, sauf Marathon ∞ |
 
@@ -731,6 +731,14 @@ La carte du joueur reste **à droite, centrée en hauteur** — un essai en bas 
 `.v2-room-player.kickable:hover` : le rouge de l'exclusion y est donc **redit**, sans quoi la
 vignette survolée resterait de nuit. La supprimer rend l'écran d'avant.
 ℹ️ La carte du joueur s'ouvre aussi au survol de la pile de visages côté joueur.
+
+🎚️ **Les réglages de l'hôte sont des BARRES** (26 déc. 2026, piste J5 du banc `/prototypes/salon-reglages`), collées au bord gauche :
+couche « LES RÉGLAGES EN BARRES » en fin de `home.css`. La forme se déduit de ce que porte la ligne `.v2-set` : `.v2-switch` = Oui / Non
+(il couvre la barre, un clic bascule, le texte vient du CSS), `.v2-set-opts` = peu de choix, à la place du contenu au survol, `.v2-range` =
+curseur au survol. ⚠️ Un nouveau réglage Oui / Non s'écrit donc en `.v2-switch`, pas en deux boutons. L'aide (`.v2-set-info`) s'ouvre au survol
+de la barre. Le **bot n'est plus un réglage** : le dormeur à côté du compte et la place « Ajouter bot » sont le même bouton (`data-bot`) ;
+cliquer sa pastille le retire. Couleurs **de nuit** (un essai en papier a été écarté : moins agréable à l'œil), valeurs en or, ombre dorée en veille qui s'allume au survol, « Non » gris et en
+retrait mais lisible, points de conduite du nom à la valeur (`.v2-set-label::after`), titre au bout d'une ligne à losange.
 
 **❓ Le « ? » à côté du badge du mode** (salon, hôte comme joueurs) ouvre la fiche du mode sur
 `/regles` dans un **nouvel onglet** — quitter la page ferait quitter le salon (`ancreRegles`).

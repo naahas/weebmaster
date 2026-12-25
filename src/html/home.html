@@ -2742,6 +2742,12 @@
                                     atteint, il n'apprend plus rien.
                                --><span class="v2-room-min" v-if="joueursManquants"> · {{ minPourDemarrer }} minimum</span>
                                 </span>
+                                <!-- 🤖 LE BOT : le dormeur ici et la place vide au bout de la liste
+                                     sont UN SEUL bouton en deux endroits — survoler l un éveille l autre
+                                     (`data-bot`, home.css). `masterPossible` vient du serveur. -->
+                                <button class="v2-bot-dort" v-if="masterPossible" data-bot :class="{ on: masterPresent }"
+                                        :title="masterPresent ? 'Retirer le bot' : 'Ajouter un bot'" :aria-label="masterPresent ? 'Retirer le bot' : 'Ajouter un bot'"
+                                        @click="basculerMaster(!masterPresent)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle class="oeil" cx="9" cy="14" r=".9"/><circle class="oeil" cx="15" cy="14" r=".9"/></svg><i v-if="!masterPresent" aria-hidden="true">z</i></button>
                                 <span class="v2-camps-compte" v-if="lobbyMode === 'rivalry'">
                                     <span v-for="c in campsDuSalon" :key="c.team" :class="'team-' + c.team" :title="c.nom">
                                         <i></i><b>{{ c.n }}</b>
@@ -2805,11 +2811,11 @@
                                               kickable: isHost && p.playerId !== playerId,
                                               arme: kickArme === p.playerId }]"
                                      :title="isHost && p.playerId !== playerId
-                                             ? (kickArme === p.playerId ? 'Clique encore pour exclure ' + p.username : 'Exclure ' + p.username)
+                                             ? (p.estMaster ? 'Retirer le bot' : kickArme === p.playerId ? 'Clique encore pour exclure ' + p.username : 'Exclure ' + p.username)
                                              : null"
                                      @mouseenter="survolerCarte(p)"
                                      @mouseleave="quitterCarte"
-                                     @click.stop="isHost && p.playerId !== playerId ? armerKick(p.playerId) : null">
+                                     @click.stop="!isHost || p.playerId === playerId ? null : p.estMaster ? basculerMaster(false) : armerKick(p.playerId)">
                                     <!-- ⚠️ La mèche est un « ::after » DU NOM, pas un élément
                                          de la vignette : elle fait ainsi exactement la largeur
                                          du pseudo, sans toucher les bords. Posée sur la
@@ -2962,6 +2968,8 @@
                                 </span>
                                 </span>
                                 </template>
+                                <button class="v2-bot-place" v-if="masterPossible && !masterPresent" data-bot
+                                        @click="basculerMaster(true)"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle class="oeil" cx="9" cy="14" r=".9"/><circle class="oeil" cx="15" cy="14" r=".9"/></svg></span>Ajouter bot</button>
                             </div>
                             <div class="v2-room-empty" v-else>
                                 Partage le code pour que tes joueurs te rejoignent
@@ -3275,23 +3283,10 @@
                                 <div class="v2-set" v-if="estConnecte" data-info="hist-vider">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>
                                     <span class="v2-set-label">Historique</span>
-                                    <!-- ⚠️ RIEN A DROITE AU REPOS, et c est voulu. Les
-                                         autres lignes y montrent leur VALEUR ; celle-ci
-                                         n en a pas — « vider » est un geste, pas un etat.
-                                         Une pastille grise y avait ete posee pour annoncer
-                                         le tiroir : elle doublait le bouton qui la
-                                         recouvrait une demi-seconde plus tard, et deux
-                                         fois le meme mot a la meme place, c est un de
-                                         trop. Le survol suffit, comme partout ici.
-                                         ⚠️ `.v2-set-opts` ET `.v2-set-opt`, les classes des
-                                         autres reglages, et pas un bouton a part : c est la
-                                         seule facon que le tiroir ait exactement le meme
-                                         fond, le meme lisere, la meme ouverture et la meme
-                                         hauteur que ses voisins. Un style recopie aurait
-                                         diverge au premier ajustement de l un des deux. -->
+                                    <span class="v2-set-value">Vider</span>
                                     <span class="v2-set-opts">
                                         <button class="v2-set-opt danger" :disabled="histBusy"
-                                                @click="ouvrirVidageHistorique">{{ histBusy ? 'Un instant…' : 'Vider l\'historique' }}</button>
+                                                @click="ouvrirVidageHistorique">{{ histBusy ? 'Un instant…' : 'Vider' }}</button>
                                     </span>
                                 </div>
                             </template>
@@ -3432,12 +3427,8 @@
                                 <div class="v2-set" data-info="rush-multiplicateur">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>
                                     <span class="v2-set-label">Multiplicateur</span>
-                                    <span class="v2-set-value">{{ rush.multiplicateur ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button v-for="o in [{ v: false, t: 'Non' }, { v: true, t: 'Oui' }]" :key="o.t"
-                                                class="v2-set-opt" :class="{ on: rush.multiplicateur === o.v }"
-                                                @click="applySetting('/admin/rush/set-multiplicateur', { actif: o.v }, () => rush.multiplicateur = o.v)">{{ o.t }}</button>
-                                    </span>
+                                    <button class="v2-switch" :class="{ on: rush.multiplicateur }" aria-label="Multiplicateur" :aria-pressed="String(!!(rush.multiplicateur))"
+                                            @click="applySetting('/admin/rush/set-multiplicateur', { actif: !rush.multiplicateur }, () => rush.multiplicateur = !rush.multiplicateur)"><span></span></button>
                                 </div>
 
                                 <!-- Deux jokers par manche : passer un portrait sans casser sa
@@ -3445,12 +3436,8 @@
                                 <div class="v2-set" data-info="rush-jokers">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
                                     <span class="v2-set-label">Jokers</span>
-                                    <span class="v2-set-value">{{ rush.jokers ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button v-for="o in [{ v: false, t: 'Non' }, { v: true, t: 'Oui' }]" :key="o.t"
-                                                class="v2-set-opt" :class="{ on: rush.jokers === o.v }"
-                                                @click="applySetting('/admin/rush/set-jokers', { actif: o.v }, () => rush.jokers = o.v)">{{ o.t }}</button>
-                                    </span>
+                                    <button class="v2-switch" :class="{ on: rush.jokers }" aria-label="Jokers" :aria-pressed="String(!!(rush.jokers))"
+                                            @click="applySetting('/admin/rush/set-jokers', { actif: !rush.jokers }, () => rush.jokers = !rush.jokers)"><span></span></button>
                                 </div>
 
                                 <!-- Chacun avance à son rythme : avec une séquence commune, celui
@@ -3512,12 +3499,8 @@
                                 <div class="v2-set" data-info="dive-sansfond">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M7 8l5-5 5 5"/><path d="M7 16l5 5 5-5"/></svg>
                                     <span class="v2-set-label">Sans fond</span>
-                                    <span class="v2-set-value">{{ dive.sansFond ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button v-for="o in [{ v: false, t: 'Non' }, { v: true, t: 'Oui' }]" :key="o.t"
-                                                class="v2-set-opt" :class="{ on: dive.sansFond === o.v }"
-                                                @click="applySetting('/admin/dive/set-sansfond', { sansFond: o.v }, () => dive.sansFond = o.v)">{{ o.t }}</button>
-                                    </span>
+                                    <button class="v2-switch" :class="{ on: dive.sansFond }" aria-label="Sans fond" :aria-pressed="String(!!(dive.sansFond))"
+                                            @click="applySetting('/admin/dive/set-sansfond', { sansFond: !dive.sansFond }, () => dive.sansFond = !dive.sansFond)"><span></span></button>
                                 </div>
 
                                 <!-- ⚠️ LE SEUL RÉGLAGE QUI CHANGE LA RÈGLE, pas le
@@ -3555,13 +3538,8 @@
                                      :class="{ eteint: dive.sansFond || dive.tourParTour }">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>
                                     <span class="v2-set-label">Finale</span>
-                                    <span class="v2-set-value">{{ dive.finale ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button v-for="o in [{ v: true, t: 'Oui' }, { v: false, t: 'Non' }]" :key="o.t"
-                                                class="v2-set-opt" :class="{ on: dive.finale === o.v }"
-                                                :disabled="dive.sansFond || dive.tourParTour"
-                                                @click="applySetting('/admin/dive/set-finale', { finale: o.v }, () => dive.finale = o.v)">{{ o.t }}</button>
-                                    </span>
+                                    <button class="v2-switch" :class="{ on: dive.finale }" aria-label="Finale" :aria-pressed="String(!!(dive.finale))" :disabled="dive.sansFond || dive.tourParTour"
+                                            @click="applySetting('/admin/dive/set-finale', { finale: !dive.finale }, () => dive.finale = !dive.finale)"><span></span></button>
                                 </div>
 
                                 <!-- 🔁 LES RÉPONSES DÉJÀ DITES (7 déc. 2026). Oui : on peut
@@ -3571,12 +3549,8 @@
                                 <div class="v2-set" data-info="dive-redites">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
                                     <span class="v2-set-label">Doublons</span>
-                                    <span class="v2-set-value">{{ dive.redites ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button v-for="o in [{ v: true, t: 'Oui' }, { v: false, t: 'Non' }]" :key="o.t"
-                                                class="v2-set-opt" :class="{ on: dive.redites === o.v }"
-                                                @click="applySetting('/admin/dive/set-redites', { redites: o.v }, () => dive.redites = o.v)">{{ o.t }}</button>
-                                    </span>
+                                    <button class="v2-switch" :class="{ on: dive.redites }" aria-label="Doublons" :aria-pressed="String(!!(dive.redites))"
+                                            @click="applySetting('/admin/dive/set-redites', { redites: !dive.redites }, () => dive.redites = !dive.redites)"><span></span></button>
                                 </div>
 
                                 <!-- Le départ seulement : le souffle se réduit à chaque palier
@@ -3713,13 +3687,8 @@
                                 <div class="v2-set" data-info="choice-mouvement">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
                                     <span class="v2-set-label">Mouvement</span>
-                                    <span class="v2-set-value">{{ ch.voirLesAutres ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button class="v2-set-opt" :class="{ on: ch.voirLesAutres }"
-                                                @click="applySetting('/admin/choice/set-voir', { voir: true }, () => ch.voirLesAutres = true)">Oui</button>
-                                        <button class="v2-set-opt" :class="{ on: !ch.voirLesAutres }"
-                                                @click="applySetting('/admin/choice/set-voir', { voir: false }, () => ch.voirLesAutres = false)">Non</button>
-                                    </span>
+                                    <button class="v2-switch" :class="{ on: ch.voirLesAutres }" aria-label="Mouvement" :aria-pressed="String(!!(ch.voirLesAutres))"
+                                            @click="applySetting('/admin/choice/set-voir', { voir: !ch.voirLesAutres }, () => ch.voirLesAutres = !ch.voirLesAutres)"><span></span></button>
                                 </div>
 
                                 <!-- ⚠️ NI filtre de série, NI réglage de spoil ici, et ce
@@ -3844,13 +3813,8 @@
                                 <div class="v2-set" data-info="cod-assassin">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M12 3l8 4.5v5c0 4.3-3.1 7.9-8 8.5-4.9-.6-8-4.2-8-8.5v-5L12 3z"/><path d="M12 9v4M12 16h.01"/></svg>
                                     <span class="v2-set-label">Assassin</span>
-                                    <span class="v2-set-value">{{ cod.piege ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button class="v2-set-opt" :class="{ on: cod.piege }"
-                                                @click="applySetting('/admin/codanime/set-piege', { piege: true }, () => cod.piege = true)">Oui</button>
-                                        <button class="v2-set-opt" :class="{ on: !cod.piege }"
-                                                @click="applySetting('/admin/codanime/set-piege', { piege: false }, () => cod.piege = false)">Non</button>
-                                    </span>
+                                    <button class="v2-switch" :class="{ on: cod.piege }" aria-label="Assassin" :aria-pressed="String(!!(cod.piege))"
+                                            @click="applySetting('/admin/codanime/set-piege', { piege: !cod.piege }, () => cod.piege = !cod.piege)"><span></span></button>
                                 </div>
 
                                 <!-- ⚠️ « NOMS » DÉCIDE D'UNE RÈGLE, PAS D'UN
@@ -3874,13 +3838,8 @@
                                 <div class="v2-set">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M4 7V5h16v2"/><path d="M9 19h6"/><path d="M12 5v14"/></svg>
                                     <span class="v2-set-label">Noms</span>
-                                    <span class="v2-set-value">{{ cod.noms ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button class="v2-set-opt" :class="{ on: cod.noms }"
-                                                @click="applySetting('/admin/codanime/set-noms', { noms: true }, () => cod.noms = true)">Oui</button>
-                                        <button class="v2-set-opt" :class="{ on: !cod.noms }"
-                                                @click="applySetting('/admin/codanime/set-noms', { noms: false }, () => cod.noms = false)">Non</button>
-                                    </span>
+                                    <button class="v2-switch" :class="{ on: cod.noms }" aria-label="Noms" :aria-pressed="String(!!(cod.noms))"
+                                            @click="applySetting('/admin/codanime/set-noms', { noms: !cod.noms }, () => cod.noms = !cod.noms)"><span></span></button>
                                 </div>
 
                                 <!-- La composition. ⚠️ Elle n'est PAS un réglage comme les
@@ -4017,26 +3976,16 @@
                                     <div class="v2-set" data-info="clash-mouvement">
                                         <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="M4 22l4-7 3 2v5"/><path d="M8 15l2-6 4 2 3 3h3"/><path d="M10 9l-3 1-2 3"/></svg>
                                         <span class="v2-set-label">Mouvement</span>
-                                        <span class="v2-set-value">{{ clash.mouvement ? 'Oui' : 'Non' }}</span>
-                                        <span class="v2-set-opts">
-                                            <button class="v2-set-opt" :class="{ on: clash.mouvement }"
-                                                    @click="clashPoser('mouvement', true)">Oui</button>
-                                            <button class="v2-set-opt" :class="{ on: !clash.mouvement }"
-                                                    @click="clashPoser('mouvement', false)">Non</button>
-                                        </span>
+                                        <button class="v2-switch" :class="{ on: clash.mouvement }" aria-label="Mouvement" :aria-pressed="String(!!(clash.mouvement))"
+                                                @click="clashPoser('mouvement', !clash.mouvement)"><span></span></button>
                                     </div>
                                 </template>
                                 <!-- ⏱️ Pas de ligne Chrono en Survie : il y est toujours (avecChrono, server-clash.js). -->
                                 <div class="v2-set" data-info="clash-chrono" v-if="clash.mode !== 'survie'">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>
                                     <span class="v2-set-label">Chrono</span>
-                                    <span class="v2-set-value">{{ clash.chrono ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button class="v2-set-opt" :class="{ on: clash.chrono }"
-                                                @click="clashPoser('chrono', true)">Oui</button>
-                                        <button class="v2-set-opt" :class="{ on: !clash.chrono }"
-                                                @click="clashPoser('chrono', false)">Non</button>
-                                    </span>
+                                    <button class="v2-switch" :class="{ on: clash.chrono }" aria-label="Chrono" :aria-pressed="String(!!(clash.chrono))"
+                                            @click="clashPoser('chrono', !clash.chrono)"><span></span></button>
                                 </div>
                                 <!-- ⚠️ UNE PROPOSITION, PAS DEUX NOMS. La ligne disait
                                      « Enchaînement : Gagnant reste », et il fallait avoir
@@ -4045,13 +3994,8 @@
                                 <div class="v2-set" data-info="clash-cartes" v-if="clash.mode !== 'survie'">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h7v10H4zM13 7h7v10h-7z"/></svg>
                                     <span class="v2-set-label">Nouvelles cartes</span>
-                                    <span class="v2-set-value">{{ clash.sousMode === 'nouveaux' ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button class="v2-set-opt" :class="{ on: clash.sousMode === 'nouveaux' }"
-                                                @click="applySetting('/admin/clash/set-sous-mode', { sousMode: 'nouveaux' }, () => clash.sousMode = 'nouveaux')">Oui</button>
-                                        <button class="v2-set-opt" :class="{ on: clash.sousMode === 'reste' }"
-                                                @click="applySetting('/admin/clash/set-sous-mode', { sousMode: 'reste' }, () => clash.sousMode = 'reste')">Non</button>
-                                    </span>
+                                    <button class="v2-switch" :class="{ on: clash.sousMode === 'nouveaux' }" aria-label="Nouvelles cartes" :aria-pressed="String(!!(clash.sousMode === 'nouveaux'))"
+                                            @click="applySetting('/admin/clash/set-sous-mode', { sousMode: clash.sousMode === 'nouveaux' ? 'reste' : 'nouveaux' }, () => clash.sousMode = clash.sousMode === 'nouveaux' ? 'reste' : 'nouveaux')"><span></span></button>
                                 </div>
                                 <!-- ⚠️ « MONTÉE », ET PAS « DIFFICULTÉ ». Le réglage ne
                                      dit pas si c'est dur, il dit si ça DEVIENT dur :
@@ -4059,13 +4003,8 @@
                                 <div class="v2-set" data-info="clash-montee" v-if="clash.mode !== 'survie'">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19l5-6 4 4 4-7 5 5"/></svg>
                                     <span class="v2-set-label">Montée</span>
-                                    <span class="v2-set-value">{{ clash.montee ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button class="v2-set-opt" :class="{ on: clash.montee }"
-                                                @click="applySetting('/admin/clash/set-montee', { montee: true }, () => clash.montee = true)">Oui</button>
-                                        <button class="v2-set-opt" :class="{ on: !clash.montee }"
-                                                @click="applySetting('/admin/clash/set-montee', { montee: false }, () => clash.montee = false)">Non</button>
-                                    </span>
+                                    <button class="v2-switch" :class="{ on: clash.montee }" aria-label="Montée" :aria-pressed="String(!!(clash.montee))"
+                                            @click="applySetting('/admin/clash/set-montee', { montee: !clash.montee }, () => clash.montee = !clash.montee)"><span></span></button>
                                 </div>
                                 <!-- 🔍 LA LIGNE « FILTRE » A ÉTÉ SUPPRIMÉE le 7 déc. 2026,
                                      repliée dans celle du thème ci-dessus. Les filtres
@@ -4112,6 +4051,24 @@
                                     </span>
                                 </div>
 
+                                <!-- ⚠️ Pas de réglage de durée en « continue » : elle se calcule
+                                     sur le nombre de joueurs, avec sa part de hasard. Un curseur
+                                     y avait été posé, en secondes PAR JOUEUR — mais à deux ou
+                                     trois le plancher de douze secondes mangeait toute sa course,
+                                     l estimation affichait « ≈ 12s » d un bout à l autre, et le
+                                     réglage avait l air cassé. Un réglage qui ne change rien la
+                                     moitié du temps vaut moins qu un calcul qu on n a pas à
+                                     comprendre. -->
+                                <div class="v2-set" v-if="bombanime.meche !== 'continue'">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                                    <span class="v2-set-label">Temps</span>
+                                    <input class="v2-range" type="range" min="5" max="12" step="1"
+                                           :value="bombanime.timer"
+                                           @input="bombanime.timer = parseInt($event.target.value)"
+                                           @change="applySetting('/admin/bombanime/set-timer', { timer: bombanime.timer }, () => {})">
+                                    <span class="v2-set-value num">{{ bombanime.timer }}s</span>
+                                </div>
+
                                 <!-- 🎯 L ordre de passage. « Horaire » est l ordre de toujours :
                                      la bombe tourne dans le cercle, chacun voit son tour venir
                                      et prépare. « Aléatoire » la fait désigner au hasard parmi
@@ -4139,13 +4096,8 @@
                                 <div class="v2-set" data-info="bomb-shiritori">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M4 18 8 6l4 12M5.5 14h5"/><path d="M14 12h6m-3-3 3 3-3 3"/></svg>
                                     <span class="v2-set-label">Shiritori</span>
-                                    <span class="v2-set-value">{{ bombanime.shiritori ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button class="v2-set-opt" :class="{ on: bombanime.shiritori }"
-                                                @click="applySetting('/admin/bombanime/set-shiritori', { shiritori: true }, () => bombanime.shiritori = true)">Oui</button>
-                                        <button class="v2-set-opt" :class="{ on: !bombanime.shiritori }"
-                                                @click="applySetting('/admin/bombanime/set-shiritori', { shiritori: false }, () => bombanime.shiritori = false)">Non</button>
-                                    </span>
+                                    <button class="v2-switch" :class="{ on: bombanime.shiritori }" aria-label="Shiritori" :aria-pressed="String(!!(bombanime.shiritori))"
+                                            @click="applySetting('/admin/bombanime/set-shiritori', { shiritori: !bombanime.shiritori }, () => bombanime.shiritori = !bombanime.shiritori)"><span></span></button>
                                 </div>
 
                                 <!-- 🧨 La mèche. « Par tour » est le mode de toujours : le
@@ -4176,33 +4128,9 @@
                                 <div class="v2-set" data-info="bomb-mouvement">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
                                     <span class="v2-set-label">Mouvement</span>
-                                    <span class="v2-set-value">{{ bombanime.mecheVisuelle ? 'Oui' : 'Non' }}</span>
-                                    <span class="v2-set-opts">
-                                        <button class="v2-set-opt" :class="{ on: bombanime.mecheVisuelle }"
-                                                @click="applySetting('/admin/bombanime/set-meche-visuelle', { visuelle: true }, () => bombanime.mecheVisuelle = true)">Oui</button>
-                                        <button class="v2-set-opt" :class="{ on: !bombanime.mecheVisuelle }"
-                                                @click="applySetting('/admin/bombanime/set-meche-visuelle', { visuelle: false }, () => bombanime.mecheVisuelle = false)">Non</button>
-                                    </span>
+                                    <button class="v2-switch" :class="{ on: bombanime.mecheVisuelle }" aria-label="Mouvement" :aria-pressed="String(!!(bombanime.mecheVisuelle))"
+                                            @click="applySetting('/admin/bombanime/set-meche-visuelle', { visuelle: !bombanime.mecheVisuelle }, () => bombanime.mecheVisuelle = !bombanime.mecheVisuelle)"><span></span></button>
                                 </div>
-
-                                <!-- ⚠️ Pas de réglage de durée en « continue » : elle se calcule
-                                     sur le nombre de joueurs, avec sa part de hasard. Un curseur
-                                     y avait été posé, en secondes PAR JOUEUR — mais à deux ou
-                                     trois le plancher de douze secondes mangeait toute sa course,
-                                     l estimation affichait « ≈ 12s » d un bout à l autre, et le
-                                     réglage avait l air cassé. Un réglage qui ne change rien la
-                                     moitié du temps vaut moins qu un calcul qu on n a pas à
-                                     comprendre. -->
-                                <div class="v2-set" v-if="bombanime.meche !== 'continue'">
-                                    <svg class="v2-set-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                                    <span class="v2-set-label">Temps</span>
-                                    <input class="v2-range" type="range" min="5" max="10" step="1"
-                                           :value="bombanime.timer"
-                                           @input="bombanime.timer = parseInt($event.target.value)"
-                                           @change="applySetting('/admin/bombanime/set-timer', { timer: bombanime.timer }, () => {})">
-                                    <span class="v2-set-value num">{{ bombanime.timer }}s</span>
-                                </div>
-
 
                                 <!-- 🎁 Les bonus : défis et perso caché.
                                      ⚠️ C est la MÊME route et le MÊME champ que le quiz
@@ -4222,34 +4150,9 @@
 
                             </template>
 
-                            <!-- 🤖 LE MASTER — un adversaire, un seul, et il joue.
-                                 ⚠️ HORS des blocs par mode, comme « Invités » : il
-                                 vaut pour BombAnime, le Rush et l'Ascension, et le
-                                 recopier dans les trois <template> aurait fait trois
-                                 endroits à tenir d'accord.
-                                 Ce qu'il fait change avec le mode : à BombAnime il
-                                 répond en 300 ms et fait tourner la bombe, il n'est
-                                 pas là pour être battu ; au Rush et à l'Ascension il
-                                 est exactement l'inverse — il est là pour ça.
-                                 ⚠️ `masterPossible` vient du SERVEUR (lobby-update),
-                                 pas d'une liste de modes écrite ici : c'est lui qui
-                                 accepte ou refuse la bascule. -->
-                            <div class="v2-set" v-if="masterPossible">
-                                <svg class="v2-set-ic" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 14h.01M15 14h.01"/></svg>
-                                <!-- ⚠️ « Bot » A L ECRAN, `master` dans le code, et ce
-                                     n'est pas un oubli : le joueur voit un bot, le
-                                     code doit distinguer CE bot-là des bots de mise
-                                     au point, qui sont passifs. Renommer l'un ne
-                                     renomme pas l'autre. -->
-                                <span class="v2-set-label">Bot</span>
-                                <span class="v2-set-value">{{ masterPresent ? 'Oui' : 'Non' }}</span>
-                                <span class="v2-set-opts">
-                                    <button class="v2-set-opt" :class="{ on: !masterPresent }"
-                                            @click="basculerMaster(false)">Non</button>
-                                    <button class="v2-set-opt" :class="{ on: masterPresent }"
-                                            @click="basculerMaster(true)">Oui</button>
-                                </span>
-                            </div>
+                            <!-- 🤖 LE BOT N EST PLUS ICI (26 déc. 2026) : on l ajoute depuis
+                                 la liste des joueurs, par le dormeur à côté du compte ou
+                                 la place vide. -->
 
                             <!-- 🔐 QUI PEUT REJOINDRE — commun aux sept modes, donc
                                  hors des blocs par mode. EN BAS, et c est un choix :
@@ -4308,12 +4211,8 @@
                             <div class="v2-set">
                                 <svg class="v2-set-ic" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
                                 <span class="v2-set-label">Chat</span>
-                                <span class="v2-set-value">{{ chatActif ? 'Oui' : 'Non' }}</span>
-                                <span class="v2-set-opts">
-                                    <button v-for="o in [{ v: false, t: 'Non' }, { v: true, t: 'Oui' }]" :key="o.t"
-                                            class="v2-set-opt" :class="{ on: chatActif === o.v }"
-                                            @click="applySetting('/admin/set-chat', { actif: o.v }, () => chatActif = o.v)">{{ o.t }}</button>
-                                </span>
+                                <button class="v2-switch" :class="{ on: chatActif }" aria-label="Chat" :aria-pressed="String(!!(chatActif))"
+                                        @click="applySetting('/admin/set-chat', { actif: !chatActif }, () => chatActif = !chatActif)"><span></span></button>
                             </div>
 
                             <div class="v2-set" v-if="estDev">

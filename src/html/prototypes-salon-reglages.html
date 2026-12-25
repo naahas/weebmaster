@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc : les réglages du salon</title>
+<link rel="icon" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Bebas+Neue&family=Dela+Gothic+One&family=Bangers&family=Yuji+Syuku&family=Cormorant+Garamond:ital,wght@1,600&display=swap" rel="stylesheet">
+<style>
+/* Banc des réglages (25 déc. 2026) : quatre variantes de la planche, des
+   marque-pages et des touches, COLLÉES au bord gauche. Aucune ne dépasse 28rem,
+   pour que le salon reste au milieu de l'écran. */
+:root { --mc: #ffd24a; --tr: #7a6524; --papier: #f2ece0; --encre: #111; --doux: #a39b8c; --rouge: #c8281e; }
+html { font-size: clamp(16px, .83vw, 26px); }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; overflow: hidden; color: var(--papier); font: 600 1rem Rajdhani, sans-serif;
+  background: radial-gradient(60% 70% at 85% 50%, #ffd24a22, transparent 70%), #0a0909; }
+body::before { content: ''; position: fixed; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(105deg, transparent 0 26px, #ffffff07 26px 28px, transparent 28px 61px, #ffffff04 61px 62px); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+svg.ic { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.dela { font-family: 'Dela Gothic One', sans-serif; font-weight: 400; }
+
+/* ── Le banc ── */
+#barre { position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; display: flex; gap: .4rem; align-items: center; justify-content: center; flex-wrap: wrap;
+  padding: .5rem 1rem; background: #000d; border-top: 1px solid #ffffff1c; font-size: .9rem; }
+#barre button { padding: .25rem .65rem; border: 1px solid #ffffff2b; border-radius: 4px; }
+#barre button.on { background: var(--papier); color: #111; }
+#barre i { width: 1px; height: 1.2rem; background: #ffffff33; margin: 0 .4rem; }
+
+/* ── Le salon, tel quel ── */
+#salon { position: fixed; top: 7rem; width: 36rem; }
+#logo { position: fixed; left: 1.8rem; top: .6rem; height: 3.3rem; }
+#salon { left: max(35vw, 31.5rem); }
+.tete { display: flex; gap: 1rem; margin-bottom: 1.6rem; }
+.tampon { padding: .2rem .6rem .1rem; font-size: .74rem; font-weight: 700; letter-spacing: .22em; color: #111; background: var(--mc); border: 2px solid #000; border-radius: 3px; }
+.sortie { padding: .24rem .6rem .16rem; font-size: .74rem; font-weight: 700; letter-spacing: .16em; border: 1.5px solid #ffffff4d; border-radius: 4px; color: #e2dacb; }
+.code { display: flex; gap: .7rem; align-items: center; }
+.code b { width: 3.5rem; height: 4rem; display: grid; place-items: center; font: 400 2.3rem/1 'Dela Gothic One'; color: #111; background: var(--papier); border: 2.5px solid #000; border-radius: 6px; box-shadow: 5px 5px 0 var(--tr), 6px 6px 0 #000; rotate: -1.5deg; }
+.code b:nth-child(even) { rotate: 1.5deg; }
+.dem { margin-left: 1.6rem; height: 3.9rem; padding: 0 1.7rem; font: 400 1.1rem/3.6rem 'Dela Gothic One'; color: #111; background: var(--mc); border: 2.5px solid #000; border-radius: 6px; box-shadow: 5px 5px 0 var(--tr), 6px 6px 0 #000; }
+.nb { display: flex; align-items: center; gap: .8rem; margin: 3.2rem 0 1.4rem; color: var(--doux); font-size: .86rem; font-weight: 700; letter-spacing: .16em; }
+.nb b { font: 400 2.6rem/1 'Dela Gothic One'; color: var(--papier); }
+.gens { display: flex; flex-wrap: wrap; gap: 1rem; }
+.gens > span { display: flex; align-items: center; gap: .75rem; padding: .42rem 1.4rem .42rem .42rem; font-size: 1.24rem; font-weight: 700; background: #1c1a16; border: 2.5px solid #000; border-radius: 3rem; box-shadow: 4px 4px 0 #6b581f; }
+.gens > span:first-child { background: var(--mc); color: #111; }
+.gens img { width: 2.85rem; height: 2.85rem; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid #000; }
+
+/* ── Le bot : six boutons à côté du compte ── */
+.bot { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; letter-spacing: .04em; font-size: 1rem; transition: .16s; }
+.bot svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bot .oeil { transition: .2s; } .bot .plus { font-weight: 700; }
+/* Le dormeur (à côté du compte) et la place vide (parmi les joueurs) sont UN SEUL
+   bouton en deux endroits : survoler l'un entrouvre les yeux de l'autre. */
+.b3 { color: #8c8474; } .b3 svg { width: 2.3rem; height: 2.3rem; stroke-width: 1.6; }
+.b3 .oeil { transform: scaleY(.12); transform-box: fill-box; transform-origin: center; fill: currentColor; stroke-width: 1; } .b3 .z { position: absolute; right: -.7rem; top: -.55rem; font-size: .95rem; font-weight: 700; animation: z 2.4s infinite; }
+@keyframes z { 0% { opacity: 0; translate: -4px 5px; } 40% { opacity: 1; } 100% { opacity: 0; translate: 5px -6px; } }
+#salon:has([data-bot]:hover) .b3:not(.on) { color: #fff; } #salon:has([data-bot]:hover) .b3:not(.on) .oeil { transform: scaleY(.6); } #salon:has([data-bot]:hover) .b3 .z { opacity: 0; animation: none; } .b3.on { color: var(--mc); filter: drop-shadow(0 0 .5rem #ffd24a80); } .b3.on .oeil { transform: none; } .b3.on .z { display: none; }
+/* 6 — la place vide, parmi les joueurs */
+.b6 { padding: .42rem 1.3rem .42rem .42rem; font-size: 1.15rem; font-weight: 700; letter-spacing: .02em; color: #8c8474; border: 2.5px dashed #ffffff38; border-radius: 3rem; }
+.b6 { gap: .85rem; }
+.b6 .rond { width: 2.85rem; height: 2.85rem; display: grid; place-items: center; border-radius: 50%; color: #111; background: var(--mc); border: 2px solid #000; }
+.b6 .rond svg { width: 1.5rem; height: 1.5rem; display: block; } #salon:has([data-bot]:hover) .b6 { color: #fff; border-color: var(--mc); }
+.gens .robot { position: relative; animation: arrive .35s cubic-bezier(.2,1.5,.4,1); } @keyframes arrive { from { scale: .5; opacity: 0; } }
+.gens .robot button { margin: 0 -.5rem 0 -.1rem; font-size: 1.1rem; opacity: .45; } .gens .robot button:hover { opacity: 1; color: #ff8a8a; }
+.nb .cpt { min-width: 2.2rem; }
+
+/* ── La zone des réglages ── */
+#zone { position: fixed; top: 4.6rem; bottom: 5rem; left: 0; display: flex; align-items: center; }
+#zone > * { flex: none; }
+[data-k] { cursor: pointer; }
+.pop .val { animation: pop .28s cubic-bezier(.2,1.6,.4,1); }
+@keyframes pop { from { transform: scale(.7); } }
+/* La liste commune, pour les réglages à plus de deux choix */
+#liste { position: fixed; z-index: 40; display: none; grid-template-columns: repeat(var(--cols, 1), auto); gap: 4px; padding: 6px; background: #12110e; border: 2px solid #000; border-radius: 6px; box-shadow: 0 0 0 1px #ffd24a73, 0 .8rem 1.8rem #000a; }
+#liste button { padding: .45rem .9rem; font-weight: 700; border-radius: 4px; text-align: left; }
+#liste button:hover { background: #ffffff1c; } #liste button.on { background: var(--mc); color: #111; }
+#bulle { position: fixed; z-index: 45; max-width: 17rem; padding: .5rem .8rem; background: var(--papier); color: #111; border: 2px solid #000; border-radius: 4px; box-shadow: 3px 3px 0 var(--tr); pointer-events: none; opacity: 0; transition: opacity .15s; line-height: 1.25; }
+#bulle.vu { opacity: 1; }
+
+
+/* ═══ E — LA PLANCHE ═══ */
+.pE { align-self: stretch; display: flex; flex-direction: column; gap: .45rem; padding: 0; background: #000; }
+.pE .rang { display: flex; gap: .5rem; flex: 1 1 0; max-height: 13rem; min-height: 0; }
+.pE [data-k] { position: relative; flex: var(--f, 1) 1 0; min-width: 0; overflow: hidden; background: var(--papier); color: #111; transition: flex .3s cubic-bezier(.2,.8,.2,1), background .15s, color .15s; }
+.pE [data-k]::before { content: ''; position: absolute; inset: 0; background: radial-gradient(#111 24%, transparent 26%) 0 0/8px 8px; -webkit-mask: linear-gradient(150deg, transparent 45%, #0009); mask: linear-gradient(150deg, transparent 45%, #0009); }
+.pE .rai::before { background: repeating-conic-gradient(from 0deg at 50% 60%, #1112 0 2deg, transparent 2deg 7deg); -webkit-mask: none; mask: none; }
+.pE .in { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
+.pE .lab { position: absolute; top: .45rem; left: .8rem; padding: .05rem .5rem; font-size: .85rem; font-weight: 700; background: #111; color: #fff; white-space: nowrap; }
+.pE .val { font: 400 2.3rem/1 Bangers; letter-spacing: .03em; padding-top: .9rem; white-space: nowrap; -webkit-text-stroke: 7px var(--papier); paint-order: stroke fill; }
+.pE .non { background: #1b1915; color: #f2ece0; } .pE .non .val { -webkit-text-stroke-color: #1b1915; } .pE .non::before { filter: invert(1); opacity: .35; }
+.pE [data-k]:hover { background: var(--mc); color: #111; } .pE [data-k]:hover .val { -webkit-text-stroke-color: var(--mc); }
+/* E1 pleine page : du haut en bas, le bord droit coupé en biais */
+.pE1 { width: 27.5rem; padding: 0 .5rem 0 0; clip-path: polygon(0 0, 100% 0, calc(100% - 2.2rem) 100%, 0 100%); }
+.pE1 .rang { margin-right: -.5rem; } .pE1 [data-k] { transform: skewX(-7deg); } .pE1 .in { transform: skewX(7deg); }
+.pE1 [data-k]:first-child { margin-left: -1.6rem; } .pE1 [data-k]:first-child .in { padding-left: 1.6rem; } .pE1 [data-k]:first-child .lab { left: 2.6rem; }
+.pE1 [data-k]:last-child { margin-right: -1.4rem; } .pE1 [data-k]:last-child .in { padding-right: 2rem; } .pE1 [data-k]:hover { flex-grow: 1.5; }
+/* E2 yonkoma : une colonne, des coupes en biais */
+.pE2 { width: 19rem; background: none; gap: 0; } .pE2 .rang { flex: 1 1 0; margin-top: -.75rem; transition: translate .2s; } .pE2 .rang:first-child { margin-top: 0; }
+.pE2 [data-k], .pE4 [data-k] { flex-grow: 1; }
+.pE2 [data-k] { margin-left: -.8rem; padding-left: .8rem; clip-path: polygon(0 1.15rem, 100% 0, 100% calc(100% - 1.15rem), 0 100%); }
+.pE2 .in { display: flex; align-items: center; justify-content: space-between; padding: 0 1.3rem 0 1rem; } .pE2 .lab { position: static; } .pE2 .val { padding: 0; font-size: 1.9rem; }
+.pE2 .rang:hover { translate: .8rem 0; }
+/* E3 nuit : la planche en négatif, l'or pour ce qui est allumé */
+.pE3 { width: 26rem; padding: 0; background: none; gap: .4rem; } .pE3 .rang { gap: .4rem; }
+.pE3 [data-k] { --papier: #15130f; background: #15130f; color: #f2ece0; box-shadow: inset 0 0 0 2px #f2ece055; transform: skewX(-7deg); } .pE3 .in { transform: skewX(7deg); }
+.pE3 [data-k]::before { filter: invert(1); opacity: .4; } .pE3 .lab { background: #f2ece0; color: #111; }
+.pE3 [data-k]:first-child { margin-left: -1.6rem; } .pE3 [data-k]:first-child .in { padding-left: 1.6rem; } .pE3 [data-k]:first-child .lab { left: 2.6rem; }
+.pE3 .oui { --papier: var(--mc); background: var(--mc); color: #111; box-shadow: none; } .pE3 .oui::before { filter: none; opacity: .8; } .pE3 .non { color: #8c8474; box-shadow: inset 0 0 0 2px #f2ece022; } .pE3 .non .val { -webkit-text-stroke-color: #15130f; }
+.pE3 .oui .lab { background: #111; color: #fff; } .pE3 [data-k]:hover { background: #fff; color: #111; } .pE3 [data-k]:hover .val { -webkit-text-stroke-color: #fff; }
+/* E4 éclatée : chaque case sort du bord, plus ou moins loin */
+.pE4 { background: none; align-self: center; gap: .55rem; height: min(100%, 46rem); width: 27rem; } .pE4 .rang { width: var(--w); transition: width .25s cubic-bezier(.2,.9,.3,1.1); }
+.pE4 .rang { filter: drop-shadow(5px 5px 0 var(--tr)); } .pE4 [data-k] { clip-path: polygon(0 0, 100% 0, calc(100% - 1.6rem) 100%, 0 100%); }
+.pE4 .in { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 2.6rem 0 1rem; } .pE4 .lab { position: static; } .pE4 .val { padding: 0; font-size: 2.1rem; }
+.pE4 .rang:hover { width: calc(var(--w) + 1.6rem); }
+
+/* ═══ F — LES MARQUE-PAGES ═══ */
+.pF { display: grid; gap: .5rem; justify-items: start; }
+.pF [data-k] { position: relative; display: flex; align-items: center; height: 3.4rem; padding: 0 1.1rem; gap: .8rem; color: #111; background: var(--papier); border: 2.5px solid #000; border-left: 0; border-radius: 0 8px 8px 0; box-shadow: 4px 4px 0 var(--tr); transition: background .15s, padding .22s cubic-bezier(.2,.8,.2,1), translate .22s cubic-bezier(.2,.8,.2,1); }
+.pF .oui { background: var(--mc); } .pF .non { background: #24211b; color: #a39b8c; }
+.pF .lab { font-weight: 700; font-size: 1.02rem; white-space: nowrap; } .pF .val { font: 400 1.08rem/1 'Dela Gothic One'; white-space: nowrap; }
+.pF [data-k]:hover { background: #fff; color: #111; }
+/* F1 les noms toujours lisibles */
+.pF1 .lab { opacity: .65; } .pF1 [data-k]:hover { padding-left: 2.2rem; }
+/* F2 rubans : la pointe entaillée */
+.pF2 { gap: .55rem; } .pF2 [data-k] { border: 0; border-radius: 0; box-shadow: none; padding: 0 2.6rem 0 1.1rem; clip-path: polygon(0 0, 100% 0, calc(100% - 1.3rem) 50%, 100% 100%, 0 100%); }
+.pF2 [data-k]::after { content: ''; position: absolute; left: 0; right: 0; top: .3rem; bottom: .3rem; border: solid currentColor; border-width: 1.5px 0; opacity: .3; pointer-events: none; }
+.pF2 [data-k]:nth-child(3n+2) { padding-right: 3.6rem; } .pF2 [data-k]:nth-child(3n) { padding-right: 2.2rem; } .pF2 .lab { opacity: .65; } .pF2 [data-k]:hover { padding-left: 2.2rem; }
+/* F3 biseau : tous de la même longueur, la valeur au bout */
+.pF3 { gap: .4rem; } .pF3 [data-k] { width: 20rem; justify-content: space-between; border: 0; border-radius: 0; box-shadow: none; padding: 0 0 0 1.1rem; background: #1c1a15; color: #e9e2d4; clip-path: polygon(0 0, 100% 0, calc(100% - 1rem) 100%, 0 100%); }
+.pF3 .ic { color: var(--mc); } .pF3 .lab { flex: 1; text-align: left; } .pF3 .val { align-self: stretch; min-width: 7.6rem; display: grid; place-items: center; padding: 0 1.5rem 0 1.6rem; color: #111; background: var(--papier); clip-path: polygon(1rem 0, 100% 0, 100% 100%, 0 100%); }
+.pF3 .oui .val { background: var(--mc); } .pF3 .non .val { background: #3a362d; color: #a39b8c; } .pF3 [data-k]:hover { translate: 0; width: 21.4rem; color: #111; } .pF3 [data-k] { transition: width .2s cubic-bezier(.2,.8,.2,1), background .15s; } .pF3 [data-k]:hover .ic { color: #111; } .pF3 [data-k]:hover .val { background: var(--mc); color: #111; }
+/* F4 tiroirs : au survol la languette sort et montre tous les choix */
+.pF4 .tous { display: flex; gap: .3rem; max-width: 0; overflow: hidden; transition: max-width .3s cubic-bezier(.2,.8,.2,1); margin-left: -.8rem; }
+.pF4 .tous span { padding: .3rem .65rem .24rem; font: 400 .95rem/1.2 'Dela Gothic One'; white-space: nowrap; border: 2px solid #111; border-radius: 4px; } .pF4 .tous .la { background: var(--mc); }
+.pF4 .lab { max-width: 0; overflow: hidden; margin-left: -.8rem; transition: max-width .25s; }
+.pF4 [data-k]:hover .lab { max-width: 9rem; margin: 0; } .pF4 [data-k]:hover .tous { max-width: 19rem; margin: 0; } .pF4 [data-k]:has(.tous):hover .val { display: none; }
+
+/* ═══ J — LES TOUCHES ═══ */
+.pJ [data-k] { position: relative; color: #111; background: var(--papier); border: 2.5px solid #000; border-radius: 8px; box-shadow: 5px 5px 0 #8d8572, 6px 6px 0 #000; transition: transform .1s, box-shadow .1s, background .15s; }
+.pJ .val { font: 400 1.35rem/1.05 'Dela Gothic One'; white-space: nowrap; } .pJ .lab { font-weight: 700; font-size: .98rem; white-space: nowrap; }
+.pJ .oui { background: var(--mc); box-shadow: 5px 5px 0 var(--tr), 6px 6px 0 #000; }
+.pJ .non { transform: translate(4px, 4px); background: #24211b; color: #a39b8c; box-shadow: 1px 1px 0 #4a4436, 2px 2px 0 #000; }
+.pJ [data-k]:not(.non):hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--tr), 8px 8px 0 #000; } .pJ .non:hover { color: #fff; } .pJ [data-k]:active { transform: translate(5px, 5px) !important; box-shadow: 1px 1px 0 #000 !important; }
+/* J1 deux colonnes, calées sur le bord */
+.pJ1 { width: 26rem; margin-left: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: .95rem .9rem; }
+.pJ1 [data-k] { height: 6.6rem; padding: .75rem .85rem; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; } .pJ1 .lab { position: absolute; right: .85rem; top: .8rem; opacity: .7; } .pJ1 .ic { width: 1.5rem; height: 1.5rem; } .pJ1 .large { grid-column: span 2; } .pJ1 .large .val { font-size: 1.9rem; }
+/* J2 barres : une colonne qui sort du bord */
+.pJ2 { width: 20.5rem; display: grid; gap: .72rem; } .pJ2 [data-k] { height: 3.42rem; display: flex; align-items: center; gap: .8rem; padding: 0 1.1rem 0 1.4rem; border-left: 0; border-radius: 0 8px 8px 0; } .pJ2 .lab { flex: 1; text-align: left; opacity: .75; } .pJ2 .val { font-size: 1.07rem; }
+.pJ2 .non { transform: translate(-.9rem, 3px); } .pJ2 .non .ic { margin-left: .9rem; }
+/* J3 clavier : de vraies touches, le dessin en grand */
+.pJ3 { width: 27rem; margin-left: 1rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
+.pJ3 [data-k] { height: 8.1rem; padding: 0 .3rem .45rem; display: grid; align-content: center; justify-items: center; gap: .3rem; border-radius: 12px; background: #d5cdbb; box-shadow: 0 5px 0 #6f6856, 0 7px 0 #000; }
+.pJ3 [data-k]::before { content: ''; position: absolute; inset: .28rem .5rem .85rem; background: var(--papier); border-radius: 9px; box-shadow: inset 0 -3px 5px #0001, 0 1px 0 #fff; } .pJ3 [data-k] > * { position: relative; top: -.25rem; } .pJ3 .ic { width: 1.8rem; height: 1.8rem; } .pJ3 .val { font-size: 1.05rem; } .pJ3 .lab { font-size: .88rem; opacity: .7; }
+.pJ3 .oui { background: #d9a72b; box-shadow: 0 5px 0 var(--tr), 0 7px 0 #000; } .pJ3 .oui::before { background: var(--mc); box-shadow: 0 1px 0 #fff3c4; }
+.pJ3 .non { transform: translateY(5px); background: #1a1813; box-shadow: 0 1px 0 #3a3529, 0 2px 0 #000; } .pJ3 .non::before { background: #2a261f; box-shadow: none; }
+.pJ3 [data-k]:not(.non):hover { transform: translateY(-3px); box-shadow: 0 8px 0 var(--tr), 0 10px 0 #000; } .pJ3 [data-k]:active { transform: translateY(6px) !important; box-shadow: 0 1px 0 #000 !important; } .pJ3 .large { grid-column: span 2; } .pJ3 .large .val { font-size: 1.6rem; }
+/* J4 tous les choix sous les yeux : on enfonce celui qu'on veut */
+.pJ4 { width: 26rem; margin-left: 1rem; display: grid; gap: .8rem; } .pJ4 [data-k], .pJ4 [data-k]:hover, .pJ4 [data-k]:active { display: grid; grid-template-columns: 8.4rem 1fr; align-items: center; height: 3.3rem; background: none !important; border: 0; box-shadow: none !important; transform: none !important; color: #e2dacb; }
+.pJ4 .nom { display: flex; align-items: center; gap: .55rem; } .pJ4 .nom .ic { color: var(--mc); }
+.pJ4 .tous { display: flex; gap: .45rem; height: 100%; } .pJ4 .tous span, .pJ4 .seul { flex: 1; display: grid; place-items: center; font: 400 .98rem/1 'Dela Gothic One'; color: #111; background: var(--papier); border: 2.5px solid #000; border-radius: 7px; box-shadow: 4px 4px 0 #8d8572; white-space: nowrap; transition: .1s; cursor: pointer; } .pJ4 .seul { height: 100%; }
+.pJ4 .tous .la { transform: translate(3px, 3px); background: var(--mc); box-shadow: 1px 1px 0 var(--tr); } .pJ4 .tous span:not(.la) { background: #2a261f; color: #a39b8c; box-shadow: 4px 4px 0 #000, 4px 4px 0 1px #4a4436; } .pJ4 .tous span:hover { color: #fff; } .pJ4 .tous .la:hover { color: #111; } .pJ4 .seul:hover { background: var(--mc); }
+/* Les valeurs longues (« My Hero Academia ») d'un cran plus petites */
+.pE1 .long .val, .pE3 .long .val { font-size: 1.65rem; } .pJ3 .long .val { font-size: 1.05rem; } .pJ1 .long .val { font-size: 1.2rem; } .pJ1 .large.long .val { font-size: 1.6rem; }
+/* Le titre « Réglages », au-dessus des barres et des marque-pages */
+.titre { width: max-content; display: flex; align-items: center; gap: .6rem; margin-bottom: .9rem; padding: .5rem 1.3rem .5rem 1.4rem; font: 400 1.12rem/1 'Dela Gothic One'; color: #111; background: var(--mc); border: 2.5px solid #000; border-left: 0; border-radius: 0 8px 8px 0; }
+.titre .ic { width: 1.2rem; height: 1.2rem; } .titre.dec { margin-left: 1rem; border-left: 2.5px solid #000; border-radius: 8px; }
+/* Plus de onze réglages (Classique) : des barres plus basses, mais un texte à sa taille */
+.pJ2:has([data-k]:nth-child(12)) { gap: .42rem; } .pJ2:has([data-k]:nth-child(12)) [data-k] { height: 2.6rem; }
+.pJ6 .plein:hover > :not(.sur) { opacity: 0 !important; } .pJ6 .plein .sur { left: 0; padding-left: 5px; }
+/* Les barres SOMBRES : quatre dosages d'or sur la même nuit que l'ancien panneau */
+.nuit .pJ2 [data-k] { color: #cfc7b8; background: linear-gradient(175deg, #1d1b16, #131210); box-shadow: 4px 4px 0 var(--tr), 5px 5px 0 #000; }
+.nuit .pJ2 [data-k]:hover { background: #24211a !important; box-shadow: 6px 6px 0 var(--tr), 7px 7px 0 #000; }
+.nuit .pJ2 .ic { color: var(--mc); } .nuit .pJ2 .val, .nuit .pJ2 .sv { color: var(--mc); } .nuit .pJ2 .lab { opacity: 1; }
+.nuit .pJ2 .non { color: #b3ab9c; background: linear-gradient(175deg, #1a1814, #121110); box-shadow: 2px 2px 0 #5c5545, 3px 3px 0 #000; } .nuit .pJ2 .non :is(.ic, .val) { color: #a89f8f; }
+.nuit .pJ5 .sur span[data-set] { color: #a39b8c; } .nuit .pJ5 .sur span[data-set]:hover { color: #fff; background: #ffffff14; }
+.nuit .pJ5 .sur .la, .nuit .pJ5 .sur .la:hover { color: #111 !important; background: var(--mc) !important; }
+.nuit .pJ5 .sur input { accent-color: var(--mc); } .nuit .pJ5 .li::after { border-color: var(--mc); }
+.n2 .pJ2 .val { padding: .12rem .6rem .16rem; font: 700 1.05rem/1.2 'Rajdhani', sans-serif; background: #ffd24a24; border: 1.5px solid #ffd24a80; border-radius: 4px; } .n2 .pJ2 .non .val { background: none; border-color: #ffffff1f; }
+.n3 .pJ2 [data-k] { box-shadow: 4px 4px 0 #3a362c, 5px 5px 0 #000; } .n3 .pJ2 .val, .n3 .pJ2 .sv { color: var(--papier); } .n3 .pJ2 .ic { color: #8c8474; }
+.n3 .pJ2 .oui { box-shadow: 4px 4px 0 var(--tr), 5px 5px 0 #000; } .n3 .pJ2 .oui :is(.val, .ic) { color: var(--mc); }
+.n4 .pJ2 .oui { color: #111; background: linear-gradient(175deg, #e3b640, #c99a2a); } .n4 .pJ2 .oui:hover { background: #e9bf4c !important; } .n4 .pJ2 .oui :is(.val, .ic) { color: #111; }
+/* Le titre au bout d'une ligne qui part du bord de l'écran (dessin d'Adem) : quatre lignes */
+.titre.t1, .titre.t2, .titre.t3, .titre.t4 { width: 20.5rem; padding: 0; gap: .55rem; font: 700 .9rem/1.3 'Rajdhani', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #cfc7b8; background: none; border: 0 !important; margin-left: 0 !important; }
+.titre.dec { width: 27rem !important; }
+/* Poids de l'or au repos : tout se rallume au survol */
+#zone[class*=' o'] .pJ2 [data-k] { transition: transform .1s, box-shadow .15s, background .15s; }
+#zone[class*=' o'] .pJ2 [data-k]:hover { box-shadow: 6px 6px 0 #c79a2c, 7px 7px 0 #000; }
+#zone.o1 .pJ2 [data-k]:not(.non):not(:hover) { box-shadow: 4px 4px 0 #453a1c, 5px 5px 0 #000; }
+#zone:is(.o2, .o4) .pJ2 [data-k]:not(.non):not(:hover) { box-shadow: 4px 4px 0 #2f2b23, 5px 5px 0 #000; }
+#zone.o3 .pJ2 [data-k]:not(.non):not(:hover) { box-shadow: 4px 0 0 #8a6d25, 5px 0 0 #000; }
+#zone.o4 .pJ2 [data-k]:not(.non):not(:hover) .val { color: #ece5d6; }
+/* Police du mot « Réglages » : que des polices deja chargees par le jeu */
+.titre.f1 { font: 400 1.2rem/1.2 'Bebas Neue'; letter-spacing: .14em; }
+.titre.f2 { font: 400 .92rem/1.3 'Dela Gothic One'; letter-spacing: .02em; }
+.titre.f3 { font: 400 1.05rem/1.3 'Dela Gothic One'; letter-spacing: .04em; color: transparent; -webkit-text-stroke: 1px #ffd24a; }
+.titre.f4 { font: 400 1.25rem/1.2 'Bangers'; letter-spacing: .07em; }
+.titre.f5 { font: 400 1.15rem/1.2 'Yuji Syuku'; letter-spacing: .04em; }
+.titre.f6 { font: italic 600 1.35rem/1 'Cormorant Garamond'; letter-spacing: .03em; }
+.titre.f7 { font: 400 .92rem/1.3 'Dela Gothic One'; letter-spacing: .02em; color: var(--mc); }
+.titre[class*=' t'] .ic { display: none; }
+.titre::before { content: ''; flex: 1; margin-right: .35rem; }
+/* 1 — Lame : fine au bord, elle s'épaissit et finit en pointe */
+.t1::before { height: 6px; background: linear-gradient(90deg, #ffd24a30, var(--mc)); clip-path: polygon(0 42%, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 58%); }
+/* 2 — Vitesse : trois traits décalés */
+.t2::before { height: 11px; background: linear-gradient(90deg, transparent, var(--mc)) 0 0 / 72% 2px no-repeat, linear-gradient(90deg, #ffd24a40, var(--mc)) 0 50% / 100% 2.5px no-repeat, linear-gradient(90deg, transparent, #ffd24aa0) 0 100% / 48% 2px no-repeat; }
+/* 3 — Losange : un trait net fermé par un losange */
+.t3::before { height: 9px; background: conic-gradient(from 45deg at 50% 50%, var(--mc) 0 100%) 100% 50% / 9px 9px no-repeat, linear-gradient(90deg, #ffd24a30, #ffd24ab0) 0 50% / calc(100% - 8px) 2px no-repeat; clip-path: polygon(0 0, calc(100% - 9px) 0, calc(100% - 9px) 38%, calc(100% - 4.5px) 0, 100% 50%, calc(100% - 4.5px) 100%, calc(100% - 9px) 62%, calc(100% - 9px) 100%, 0 100%); }
+/* 4 — Tranche : le même double trait que le bord des barres */
+.t4::before { height: 5px; background: var(--mc); border-radius: 0 3px 3px 0; box-shadow: 2px 2px 0 var(--tr); }
+/* Entre le nom et la valeur : quatre séparations. Elles suivent la couleur de la barre. */
+#zone[class*=' d'] .pJ2 .lab { display: flex; align-items: center; gap: .85rem; } #zone[class*=' d'] .pJ2 .lab::after { content: ''; flex: 1; color: var(--mc); } #zone[class*=' d'] .pJ2 .non .lab::after { color: #a89f8f; } .n4 .pJ2 .oui .lab::after { color: #111 !important; }
+.d1 .pJ2 .lab::after { height: 1.5px; background: linear-gradient(90deg, transparent, currentColor); opacity: .45; }
+.d2 .pJ2 .lab::after { height: 2.5px; background: radial-gradient(circle, currentColor 1.25px, transparent 1.4px) 100% 50% / 8px 2.5px repeat-x; opacity: .45; }
+#zone.d3 .pJ2 .lab::after { flex: none; width: 2px; height: 1.5rem; margin-left: auto; background: currentColor; transform: skewX(-18deg); opacity: .4; }
+.d4 .pJ2 .lab::after { height: 7px; background: currentColor; clip-path: polygon(0 45%, calc(100% - 7px) 45%, calc(100% - 3.5px) 0, 100% 50%, calc(100% - 3.5px) 100%, calc(100% - 7px) 55%, 0 55%); opacity: .5; -webkit-mask: linear-gradient(90deg, transparent, #000 60%); mask: linear-gradient(90deg, transparent, #000 60%); }
+/* J5 / J6 : au survol, les choix paraissent dans la barre */
+.pJ5 [data-k] { overflow: visible; } .pJ5 .sur { position: absolute; display: flex; align-items: stretch; gap: 4px; padding: 5px; opacity: 0; pointer-events: none; transform: translateX(-.5rem); transition: opacity .12s, transform .16s; }
+.pJ5 .sur { inset: 0; } .pJ6 .ch:not(.plein) .sur { inset: 0 0 0 auto; padding-left: 0; }
+.pJ5 .ch:hover .sur { opacity: 1; pointer-events: auto; transform: none; }
+.pJ5 .ch > :not(.sur) { transition: opacity .1s; } .pJ5:not(.pJ6) .ch:hover > :not(.sur), .pJ6 .ch:hover > .val { opacity: 0; }
+.pJ5 .sur span[data-set] { flex: 1 1 auto; min-width: 2.3rem; display: grid; place-items: center; padding: 0 .45rem; font: 400 1rem/1 'Dela Gothic One'; white-space: nowrap; border-radius: 5px; color: #4b453a; transition: background .1s; }
+.pJ5 .sur span[data-set]:hover { background: #0000001c; color: #111; } .pJ5 .sur .la, .pJ5 .sur .la:hover { background: #111 !important; color: var(--mc) !important; }
+.pJ6 .sur span[data-set] { font-size: .92rem; min-width: 2rem; padding: 0 .4rem; }
+.pJ5 .sur.gl { align-items: center; gap: .8rem; padding: 0 1.1rem 0 1.4rem; } .pJ6 .sur.gl { width: 12rem; padding-left: 0; } .pJ5 .sur input { flex: 1; min-width: 0; accent-color: #111; cursor: pointer; } .pJ5 .sv { min-width: 3.2rem; text-align: right; font: 400 1.15rem/1 'Dela Gothic One'; white-space: nowrap; }
+.pJ5 .li::after { content: ''; width: .5rem; height: .5rem; margin-left: -.1rem; border: solid #111; border-width: 2.5px 2.5px 0 0; rotate: 45deg; opacity: .55; }
+@media (max-height: 800px) { #zone > * { zoom: .77; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body class="droite">
+<img id="logo" src="/logo-ec.webp" alt="">
+<div id="salon">
+  <div class="tete"><span class="tampon">COPIE LE LIEN DU SALON</span><span class="sortie">✕ FERMER LE SALON</span></div>
+  <div class="code"><b>5</b><b>G</b><b>F</b><b>N</b><span class="dem">▶ DÉMARRER</span></div>
+  <div class="nb"><b class="cpt" id="cpt">5</b>JOUEURS DANS LE SALON<span id="botici"></span></div>
+  <div class="gens" id="gens"></div>
+</div>
+<div id="zone"></div>
+<div id="liste"></div><div id="bulle"></div>
+<div id="barre"></div>
+<script>
+const IC = {
+  serie: '<circle cx="12" cy="14" r="7"/><path d="M16 5l2-2M14 6l1.5-3"/>', vies: '<path d="M12 21l-8-8a5.5 5.5 0 0 1 8-7.5A5.5 5.5 0 0 1 20 13z"/>',
+  ordre: '<circle cx="12" cy="12" r="9"/><path d="M12 3v3M21 12h-3M12 21v-3M3 12h3"/>', lettre: '<path d="M4 18 8 6l4 12M5.5 14h5"/><path d="M14 12h6m-3-3 3 3-3 3"/>',
+  meche: '<circle cx="11" cy="16" r="5"/><path d="M14.5 12.5 18 9"/>', oeil: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+  temps: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', eclair: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 14h.01M15 14h.01"/>',
+  porte: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', chat: '<path d="M4 5h16v11H9l-5 4z"/>', image: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 17 6-6 5 5 3-3 4 4"/>',
+  pile: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>', monte: '<path d="M3 19l5-6 4 4 4-7 5 5"/>', x: '<path d="M5 5l14 14M19 5 5 19"/>', ampoule: '<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 2H9s0-1-1-2z"/>',
+};
+const ON = ['Non', 'Oui'], O2 = ['Oui', 'Non'];
+const SERIES = ['Naruto','One Piece','Dragon Ball','Bleach','Hunter x Hunter','My Hero Academia','Demon Slayer','Jujutsu Kaisen','SNK','Fairy Tail','Black Clover','JoJo','Gintama','Pokémon','Manganime','Studio','Prota','Reborn','FMA','Death Note','Chainsaw Man'];
+const s = (k, lab, ic, opts, v, info) => ({ k, lab, ic, opts, v, info });
+const T = n => [5,6,7,8,9,10].map(x => x + ' s');
+const COMMUNS = () => [s('invites','Invités','porte',ON,'Oui','Les joueurs sans compte peuvent entrer.'), s('chat','Chat','chat',O2,'Oui')];
+const N = (a, b, p, u = '') => Array.from({ length: (b - a) / p + 1 }, (_, i) => a + i * p + u);
+const MODES = {
+  // Le pire cas du site : quatorze réglages en Équipe + Points. `si` les fait paraître comme en jeu.
+  Classique: { reg: [ s('format','Format','porte',['Solo','Équipe'],'Équipe'), { ...s('camps','Mélanger','monte',['2 camps','3 camps','4 camps','5 camps'],'2 camps'), si: v => v('format') === 'Équipe' },
+    s('mode','Mode','image',['Vies','Points'],'Points'), { ...s('vies','Vies','vies',['1','2','3'],'3'), si: v => v('mode') === 'Vies' },
+    { ...s('questions','Questions','pile',N(15, 50, 5),'20'), si: v => v('mode') === 'Points' }, s('temps','Temps','temps',N(5, 20, 1, ' s'),'10 s'),
+    s('reponses','Réponses','lettre',['4','6'],'4'), s('diff','Difficulté','x',['Croissante','Aléatoire'],'Croissante'), s('serie','Série','serie',['Overall','Mainstream','Big 3'],'Overall'),
+    s('spoil','Anti-spoil','oeil',ON,'Non','Retire les questions qui racontent la suite.'), { ...s('vitesse','Bonus vitesse','eclair',O2,'Oui'), si: v => v('mode') === 'Points' },
+    s('bonus','Bonus & défis','ampoule',O2,'Oui'), s('histo','Historique','ordre',['Vider'],'Vider','Oublie les questions que tu as déjà vues.'), ...COMMUNS() ] },
+  BombAnime: { reg: [ s('serie','Série','serie',SERIES,'Manganime'), s('vies','Vies','vies',['1','2'],'2'),
+    s('ordre','Ordre','ordre',['Horaire','Aléatoire'],'Horaire','Horaire : la bombe tourne dans l’ordre. Aléatoire : elle désigne au hasard.'),
+    s('shiritori','Shiritori','lettre',ON,'Non','Chaque réponse doit commencer par la dernière lettre de la précédente.'),
+    s('meche','Mèche','meche',['Par tour','Continue'],'Par tour','Par tour : elle repart à chaque bonne réponse. Continue : une seule mèche pour toute la manche.'),
+    s('mouvement','Mouvement','oeil',O2,'Oui','La mèche se consume-t-elle à l’écran ?'), s('temps','Temps','temps',T(),'8 s'),
+    s('bonus','Bonus','eclair',ON,'Oui'), ...COMMUNS() ],
+    phrase: 'On cite des persos de {serie}, {vies:1=avec une seule vie|2=avec deux vies} et {temps} par tour. La bombe tourne {ordre:Horaire=dans l’ordre|Aléatoire=au hasard}, avec {meche:Par tour=une mèche par tour|Continue=une mèche continue} {mouvement:Oui=visible|Non=invisible}, {shiritori:Oui=en Shiritori|Non=sans Shiritori} et {bonus:Oui=avec les bonus|Non=sans bonus}. {invites:Oui=Les invités peuvent entrer|Non=Les invités restent dehors} et {chat:Oui=le chat est ouvert|Non=le chat est coupé}.' },
+  Rush: { reg: [ s('mode','Mode','image',['Normal','Pixel'],'Normal'), s('contenu','Contenu','pile',['Portraits','Sons'],'Portraits'), s('filtre','Filtre','serie',['Tout','Mainstream','Big 3','Romance','Sport'],'Tout'),
+    s('duree','Durée','temps',['60 s','90 s','120 s'],'60 s'), s('timer','Timer','temps',['5 s','8 s','10 s','12 s','Aucun'],'8 s','Temps par portrait. Dépassé, la série casse.'),
+    s('sequence','Séquence','ordre',['Commune','Propre'],'Commune','Commune : les mêmes portraits pour tous.'), s('mult','Multiplicateur','x',ON,'Non'), s('jokers','Jokers','ampoule',O2,'Oui'), ...COMMUNS() ],
+    phrase: 'Des {contenu:Portraits=portraits|Sons=sons} en {mode:Normal=mode normal|Pixel=mode pixel}, filtre {filtre}, pendant {duree}. Pour chacun : {timer}. La séquence est {sequence:Commune=la même pour tous|Propre=propre à chacun}, {mult:Oui=avec multiplicateur|Non=sans multiplicateur} et {jokers:Oui=avec deux jokers|Non=sans joker}. {invites:Oui=Les invités peuvent entrer|Non=Les invités restent dehors} et {chat:Oui=le chat est ouvert|Non=le chat est coupé}.' },
+  Clash: { reg: [ s('mode','Mode','eclair',['Marathon','Survie'],'Survie','Survie : on joue jusqu’à ne plus avoir de vie.'), s('theme','Thème','pile',['Popularité','Épisodes','Tomes'],'Popularité'), s('sous','Sous-thème','serie',['Tout','Protagonistes'],'Tout'),
+    s('vies','Vies','vies',['1','2','3'],'2'), s('mouvement','Mouvement','oeil',O2,'Oui'), ...COMMUNS() ],
+    phrase: 'On joue en {mode}, sur {theme:Popularité=la popularité|Épisodes=les épisodes|Tomes=les tomes}, avec {sous:Tout=tout le monde|Protagonistes=les héros seulement} et {vies:1=une seule vie|2=deux vies|3=trois vies}. {mouvement:Oui=Les votes se voient|Non=Les votes sont cachés}, {invites:Oui=les invités peuvent entrer|Non=les invités restent dehors} et {chat:Oui=le chat est ouvert|Non=le chat est coupé}.' },
+};
+const ic = x => '<svg class="ic" viewBox="0 0 24 24">' + IC[x.ic] + '</svg>';
+const bool = x => x.opts.length === 2 && x.opts.includes('Oui');
+const val = x => '<span class="val">' + x.v + '</span>', lab = x => '<span class="lab">' + x.lab + '</span>';
+const bt = (x, dedans, st = '', cl = '') => `<button data-k="${x.k}" class="${cl}" style="${st}">${dedans}</button>`;
+const boite = (x, dedans) => `<div data-k="${x.k}">${dedans}</div>`;
+const tous = x => '<span class="tous">' + x.opts.map(o => `<span role="button" data-set="${o}">${o}</span>`).join('') + '</span>';
+const court = x => x.opts.length <= 3 && x.opts.join('').length < 24;
+const cases = (R, cl, par) => { const L = [], r = [...R]; if (R.length % 2 && par === 2) L.push(r.splice(0, 1)); while (r.length) L.push(r.splice(0, par));
+  return `<div class="pE ${cl}">${L.map((l, j) => `<div class="rang" style="--w:${[24, 19.5, 22, 18, 21][j % 5]}rem">${l.map((x, i) => bt(x, `<div class="in">${lab(x)}${val(x)}</div>`, `--f:${(i + j) % 2 ? .88 : 1.12}`, (i + j) % 2 ? 'rai' : '')).join('')}</div>`).join('')}</div>`; };
+const large = (x, i, n, c) => { const m = n % c; return m && (i === 0 || (i === n - 1 && c - m === 2)) ? 'large' : ''; };
+// Oui/Non : un clic bascule. Peu de choix : ils paraissent au survol. Une plage de nombres : un curseur. Une longue liste : elle s'ouvre au clic.
+const surv = x => {
+  const n = x.opts.map(o => o.replace(/ (s|camps)$/, '')), fin = ic(x) + lab(x) + val(x);
+  const type = bool(x) ? '' : x.opts.length <= 6 && n.join('').length < 26 ? 'ch' : x.opts.every(o => parseInt(o)) ? 'gl' : 'li';
+  const sur = type === 'ch' ? '<span class="sur">' + x.opts.map((o, i) => `<span role="button" data-set="${o}">${n[i]}</span>`).join('') + '</span>'
+    : type === 'gl' ? `<span class="sur gl"><input type="range" aria-label="${x.lab}" min="0" max="${x.opts.length - 1}"><b class="sv"></b></span>` : '';
+  return `<div data-k="${x.k}" class="${type === 'gl' ? 'ch' : type}${type === 'ch' && n.join('').length > 15 ? ' plein' : ''}">${fin}${sur}</div>`;
+};
+const PISTES = {
+  E1: ['Pleine page', R => cases(R, 'pE1', 2)], E2: ['Yonkoma', R => cases(R, 'pE2', 1)], E3: ['Nuit', R => cases(R, 'pE3', 2)], E4: ['Éclatée', R => cases(R, 'pE4', 1)],
+  F1: ['Avec les noms', R => `<div class="pF pF1">${R.map(x => bt(x, ic(x) + lab(x) + val(x))).join('')}</div>`],
+  F2: ['Rubans', R => `<div class="pF pF2">${R.map(x => bt(x, ic(x) + lab(x) + val(x))).join('')}</div>`],
+  F3: ['Biseau', R => `<div class="pF pF3">${R.map(x => bt(x, ic(x) + lab(x) + val(x))).join('')}</div>`],
+  F4: ['Tiroirs', R => `<div class="pF pF4">${R.map(x => boite(x, ic(x) + lab(x) + val(x) + (court(x) ? tous(x) : ''))).join('')}</div>`],
+  J1: ['Deux colonnes', R => `<div class="pJ pJ1">${R.map((x, i) => bt(x, ic(x) + lab(x) + val(x), '', large(x, i, R.length, 2))).join('')}</div>`],
+  J2: ['Barres', R => `<div class="pJ pJ2">${R.map(x => bt(x, ic(x) + lab(x) + val(x))).join('')}</div>`],
+  J5: ['Barres, choix au survol', R => `<div class="pJ pJ2 pJ5">${R.map(surv).join('')}</div>`],
+  J6: ['Barres, nom gardé', R => `<div class="pJ pJ2 pJ5 pJ6">${R.map(surv).join('')}</div>`],
+  J3: ['Clavier', R => `<div class="pJ pJ3">${R.map((x, i) => bt(x, ic(x) + val(x) + lab(x), '', large(x, i, R.length, 3))).join('')}</div>`],
+  J4: ['Tous les choix', R => `<div class="pJ pJ4">${R.map(x => boite(x, '<span class="nom">' + ic(x) + lab(x) + '</span>' + (court(x) ? tous(x) + '<span class="val" hidden></span>' : '<span class="seul">' + val(x) + '</span>'))).join('')}</div>`],
+};
+function $(q) { return document.querySelector(q); } const _ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
+let [p, mode] = (location.hash.slice(1) || 'E1-BombAnime').split('-'), bot = false, ti = 3, co = 1, de = 2, po = 2, om = 1; const cote = 'gauche';
+const TETE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle class="oeil" cx="9" cy="14" r=".9"/><circle class="oeil" cx="15" cy="14" r=".9"/></svg>';
+const GENS = [['kokoro','rem'],['Aizen','aizen'],['Mika','asuna'],['Luffy94','goku'],['Hina','hinata']];
+function salon() {
+  // Clash et Classique n'ont pas de bot : rien ne s'affiche.
+  const oui = ['BombAnime', 'Rush'].includes(mode), on = bot && oui, t = on ? 'Retirer le bot' : 'Ajouter un bot';
+  const b = (n, d) => '<button class="bot b' + n + (on ? ' on' : '') + '" data-bot aria-label="' + t + '" title="' + t + '">' + d + '</button>';
+  $('#botici').innerHTML = oui ? b(3, TETE + '<span class="z">z</span>') : '';
+  $('#cpt').textContent = GENS.length + on;
+  $('#gens').innerHTML = GENS.map(([n, i]) => '<span><img src="/avatarpic/' + i + '.webp" onerror="this.src=\'/' + i + '.webp\'">' + n + '</span>').join('')
+    + (on ? '<span class="robot" data-bot title="Retirer le bot" style="cursor:pointer"><img src="/bot/antispiral.webp">Master' + '</span>' : oui ? b(6, '<span class="rond">' + TETE + '</span>Ajouter bot') : '');
+}
+if (!PISTES[p]) p = 'E1'; if (!MODES[mode]) mode = 'BombAnime';
+const reg = () => MODES[mode].reg.filter(x => !x.si || x.si(k => MODES[mode].reg.find(y => y.k === k).v)), trouve = k => reg().find(x => x.k === k);
+
+function maj(k, anime) {
+  const x = trouve(k);
+  for (const el of $$(`#zone [data-k="${k}"]`)) {
+    el.classList.toggle('oui', x.v === 'Oui'); el.classList.toggle('non', x.v === 'Non');
+    el.classList.toggle('long', x.v.length > 11);
+    el.style.setProperty('--p', x.opts.indexOf(x.v) / (x.opts.length - 1));
+    const alt = (el.dataset.t || '').split('|').map(a => a.split('=')).find(a => a[0] === x.v);
+    el.querySelector('.val').textContent = alt ? alt[1] : x.v;
+    el.querySelectorAll('[data-set]').forEach(o => o.classList.toggle('la', o.dataset.set === x.v));
+    const g = el.querySelector('input'); if (g) { g.value = x.opts.indexOf(x.v); el.querySelector('.sv').textContent = x.v; }
+    if (anime) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  }
+}
+function poser(k, v) { const n = () => reg().map(x => x.k).join(), a = n(); trouve(k).v = v; if (n() !== a) rendre(); maj(k, true); }
+function pas(k, d) { const x = trouve(k), n = x.opts.length; poser(k, x.opts[(x.opts.indexOf(x.v) + d + n) % n]); }
+function rendre() {
+  document.body.className = cote;
+  const corps = PISTES[p][1](reg());
+  // Les planches occupent toute la hauteur : elles gardent leur forme, sans titre.
+  $('#zone').className = (co ? 'nuit n' + co : 'papier') + (de ? ' d' + de : '') + (om ? ' o' + om : '');
+  $('#zone').innerHTML = p[0] === 'E' ? corps : '<div><div class="titre t' + ti + ' f' + po + (/J[134]/.test(p) ? ' dec' : '') + '"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Réglages</div>' + corps + '</div>';
+  salon(); reg().forEach(x => maj(x.k)); caler(); fermer(); $('#bulle').classList.remove('vu');
+  location.replace('#' + [p, mode].join('-'));
+  $('#barre').innerHTML = Object.entries(PISTES).filter(([k]) => /J[56]/.test(k)).map(([k, v]) => (k[1] === '1' ? (k === 'E1' ? '' : '<i></i>') + { E: 'Planche', F: 'Marque-pages', J: 'Boutons' }[k[0]] : '') + ` <button data-p="${k}" class="${k === p ? 'on' : ''}">${k} ${v[0]}</button>`).join('') + '<i></i>'
+    + Object.keys(MODES).map(m => `<button data-m="${m}" class="${m === mode ? 'on' : ''}">${m}</button>`).join('')
+    + '<i></i>Couleurs' + ['Papier (en jeu)', 'Nuit', 'Nuit + étiquettes', 'Nuit sobre', 'Nuit, Oui doré'].map((n, i) => ` <button data-co="${i}" class="${co === i ? 'on' : ''}">${n}</button>`).join('') + '<i></i>Ombre' + ['Actuelle (en jeu)', 'Adoucie', 'Grise', 'Tranche', 'Grise + valeurs claires'].map((n, i) => ` <button data-om="${i}" class="${om === i ? 'on' : ''}">${n}</button>`).join('') + '<i></i>Séparation' + ['Aucune', 'Filet', 'Points', 'Barre oblique', 'Filet + losange'].map((n, i) => ` <button data-de="${i}" class="${de === i ? 'on' : ''}">${n}</button>`).join('') + '<i></i>Police' + ['Actuelle', 'Bebas', 'Démarrer', 'Démarrer contour', 'Bangers', 'Pinceau', 'Italique', 'Démarrer doré'].map((n, i) => ` <button data-po="${i}" class="${po === i ? 'on' : ''}">${n}</button>`).join('') + '<i></i>Ligne' + ['Lame', 'Vitesse', 'Losange', 'Tranche'].map((n, i) => ` <button data-ti="${i + 1}" class="${ti === i + 1 ? 'on' : ''}">${n}</button>`).join('');
+}
+// Trop de réglages pour la hauteur : on réduit d'un bloc plutôt que de faire défiler.
+function caler() {
+  const z = $('#zone'), c = z.firstElementChild; c.style.zoom = '';
+  const h = c.getBoundingClientRect().height, H = z.clientHeight - 12;
+  if (h > H) c.style.zoom = (+getComputedStyle(c).zoom || 1) * H / h;
+}
+addEventListener('resize', caler);
+function fermer() { $('#liste').style.display = 'none'; }
+function ouvrir(el, x) {
+  const L = $('#liste'); L.style.setProperty('--cols', x.opts.length > 8 ? 3 : 1);
+  L.innerHTML = x.opts.map(o => `<button data-o="${o}" class="${o === x.v ? 'on' : ''}">${o}</button>`).join('');
+  L.dataset.pour = x.k; L.style.display = 'grid';
+  const r = el.getBoundingClientRect(), w = L.offsetWidth, h = L.offsetHeight;
+  let g = cote === 'droite' ? r.left - w - 12 : r.right + 12;
+  if (g < 8 || g + w > innerWidth - 8) g = Math.max(8, Math.min(innerWidth - w - 8, r.left));
+  L.style.left = g + 'px'; L.style.top = Math.max(8, Math.min(innerHeight - h - 60, r.top + r.height / 2 - h / 2)) + 'px';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#barre button');
+  if (b) { if (b.dataset.p) p = b.dataset.p; if (b.dataset.m) mode = b.dataset.m; if (b.dataset.de) de = +b.dataset.de; if (b.dataset.co) { co = +b.dataset.co; if (!/J[256]/.test(p)) p = 'J5'; } if (b.dataset.om) om = +b.dataset.om; if (b.dataset.po) po = +b.dataset.po; if (b.dataset.ti) ti = +b.dataset.ti; return rendre(); }
+  if (e.target.closest('[data-bot]')) { bot = !bot; return salon(); }
+  const o = e.target.closest('[data-o]'); if (o) { poser($('#liste').dataset.pour, o.dataset.o); return fermer(); }
+  const el = e.target.closest('#zone [data-k]'); if (!el) return fermer();
+  const f = e.target.closest('[data-pas]'); if (f) { fermer(); return pas(el.dataset.k, +f.dataset.pas); }
+  const c = e.target.closest('[data-set]'); if (c) { fermer(); return poser(el.dataset.k, c.dataset.set); }
+  if (e.target.matches('input')) return;
+  const x = trouve(el.dataset.k);
+  if (x.opts.length <= 3) { fermer(); pas(x.k, 1); } else ouvrir(el, x);
+});
+document.addEventListener('input', e => { const k = e.target.closest('#zone [data-k]').dataset.k; poser(k, trouve(k).opts[e.target.value]); });
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest('#zone [data-k]'), B = $('#bulle'); if (!el) return B.classList.remove('vu');
+  const x = trouve(el.dataset.k); if (!x.info) return B.classList.remove('vu');
+  B.textContent = x.info; const r = el.getBoundingClientRect(), w = B.offsetWidth, h = B.offsetHeight;
+  let g = cote === 'droite' ? r.left - w - 16 : r.right + 16, t = r.top + r.height / 2 - h / 2;
+  B.style.left = Math.max(8, Math.min(innerWidth - w - 8, g)) + 'px'; B.style.top = Math.min(innerHeight - h - 60, t) + 'px'; B.classList.add('vu');
+});
+document.addEventListener('keydown', e => { const K = Object.keys(PISTES), i = K.indexOf(p);
+  if (e.key === 'Escape') fermer();
+  if (e.key === 'ArrowRight') { p = K[(i + 1) % K.length]; rendre(); } if (e.key === 'ArrowLeft') { p = K[(i + K.length - 1) % K.length]; rendre(); } });
+rendre();
+</script>
+</body>
+</html>
