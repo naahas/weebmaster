@@ -10,7 +10,7 @@
       "persos": 403
     },
     "OnePiece": {
-      "noms": 1003,
+      "noms": 1004,
       "persos": 758
     },
     "Hxh": {
@@ -22,8 +22,8 @@
       "persos": 151
     },
     "BlackClover": {
-      "noms": 246,
-      "persos": 147
+      "noms": 396,
+      "persos": 184
     },
     "Pokemon": {
       "noms": 1245,
@@ -34,8 +34,8 @@
       "persos": 354
     },
     "DemonSlayer": {
-      "noms": 163,
-      "persos": 97
+      "noms": 237,
+      "persos": 121
     },
     "Reborn": {
       "noms": 226,
@@ -78,11 +78,11 @@
       "persos": 108
     },
     "Mha": {
-      "noms": 714,
-      "persos": 386
+      "noms": 959,
+      "persos": 392
     },
     "Jojo": {
-      "noms": 605,
+      "noms": 606,
       "persos": 290
     }
   }

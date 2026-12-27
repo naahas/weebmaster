@@ -21,7 +21,8 @@ const PATCH_NOTES = [
         ['Boutique', '1 fond, 1 bombe et 3 bulles de Noël'],
         ['Boutique', 'Fond Violet Evergarden'],
         ['Rush', '100 openings et endings de plus'],
-        ['BombAnime', 'JoJo complété, recherche dans la liste des séries'],
+        ['BombAnime', 'JoJo, Demon Slayer, Black Clover et My Hero Academia complétés'],
+        ['BombAnime', 'Recherche dans la liste des séries'],
     ] },
     { v: '1.7.1', le: '2026-12-27', titre: 'Shiritori et chat', neuf: [
         ['BombAnime', 'Mode Shiritori'],

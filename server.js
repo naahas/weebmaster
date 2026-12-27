@@ -12088,7 +12088,13 @@ app.get('/admin/site/refus', async (req, res) => {
             if (error.code === '42P01' || error.code === 'PGRST205') return res.json({ absente: true, refus: [] });
             throw error;
         }
-        res.json({ refus: data || [] });
+        // ⚠️ Un nom ajouté à la banque DEPUIS son refus n'est plus un oubli : on
+        // ne le montre plus (la ligne reste en base, elle ne gêne personne).
+        const vierge = { bombanime: { usedNames: new Set() } };
+        res.json({
+            refus: (data || []).filter((r) =>
+                !validateBombanimeCharacter(vierge, r.nom, r.serie).valid),
+        });
     } catch (e) {
         res.status(500).json({ error: e.message });
     }
