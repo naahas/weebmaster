@@ -16301,6 +16301,41 @@ body.v2-sheet-open .v2-hoststop {
 
 .v2-bserie-opt .nom { flex: 1; min-width: 0; }
 
+/* La recherche en haut du tiroir (BombAnime). Collante : elle reste sous les
+   yeux quand la liste défile. ⚠️ Hauteur FIXE, sinon le tiroir ouvert vers le
+   haut se décollerait de sa ligne à mesure que la liste raccourcit. */
+.v2-bserie.cherche { height: 17.5rem; padding-top: 0; }
+.v2-bserie-q {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 -0.35rem 0.35rem;
+    padding: 0.65rem 1.05rem;
+    background: #18150f;
+    border-bottom: 0.06rem solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.4);
+}
+.v2-bserie-q:focus-within { color: var(--neon-primary, #ffd700); }
+.v2-bserie-q svg { flex: none; width: 1rem; height: 1rem; }
+.v2-bserie-q input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    font-family: inherit;
+    font-size: 1rem;           /* sous 16 px, Safari iOS zoome la page */
+    font-weight: 600;
+    color: #fff;
+    background: none;
+    border: 0;
+    outline: 0;
+    box-shadow: none;
+}
+.v2-bserie-q input::placeholder { color: rgba(255, 255, 255, 0.35); }
+.v2-bserie-vide { margin: 1.2rem 0; text-align: center; font-size: 0.9rem; color: rgba(255, 255, 255, 0.45); }
+
 /* Le volume, arrondi vers le bas. Il ne décide pas à la place de l hôte, mais
    il sépare Fullmetal Alchemist de Pokémon d un coup d œil — et c est ce qui
    change une soirée. */

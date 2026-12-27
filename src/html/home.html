@@ -8994,10 +8994,18 @@
              n appartient plus à ce qui défile. -->
         <div class="v2-bserie-sortie" v-if="seriesBombOuvertes"
              @click="seriesBombOuvertes = false"></div>
-        <div class="v2-bserie" v-if="seriesBombOuvertes"
+        <div class="v2-bserie cherche" v-if="seriesBombOuvertes"
              :style="{ top: seriesBombPos.top + 'px', left: seriesBombPos.left + 'px',
                        width: seriesBombPos.width + 'px' }">
-            <button v-for="s in bombanimeSeries" :key="s.id"
+            <div class="v2-bserie-q">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+                <input ref="rechercheSerie" v-model="rechercheSerie" type="text" placeholder="Rechercher"
+                       aria-label="Rechercher une série" autocomplete="off" spellcheck="false" maxlength="30"
+                       @keydown.enter.prevent="rechercheSerie.trim() && seriesBombFiltrees.length && choisirSerieBomb(seriesBombFiltrees[0].id)"
+                       @keydown.esc="seriesBombOuvertes = false">
+            </div>
+            <p class="v2-bserie-vide" v-if="!seriesBombFiltrees.length">Aucune série</p>
+            <button v-for="s in seriesBombFiltrees" :key="s.id"
                     class="v2-bserie-opt" :class="{ on: bombanime.serie === s.id }"
                     @click="choisirSerieBomb(s.id)">
                 <span class="nom">{{ s.nom }}</span>

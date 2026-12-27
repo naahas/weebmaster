@@ -2289,6 +2289,7 @@ createApp({
             // serveur la ferme aussi en production (route et achat).
             boutiqueOuverte: true, // 🛍️ ouverte en production le 18 déc. 2026 (1.7)
             seriesBombOuvertes: false,
+            rechercheSerie: '',        // ce qu'on tape en haut du tiroir des séries
             // Le tiroir des séries de Codanime. ⚠️ Sa liste est VIDE au départ
             // et se remplit depuis `/api/codanime-series` : elle se calcule
             // sur les données, une série y entre le jour où elle atteint
@@ -2317,9 +2318,9 @@ createApp({
             // Douze seulement étaient proposées : les neuf autres existaient en
             // données sans que personne puisse les choisir.
             //
-            // ⏳ MESURE TEMPORAIRE : trois séries sont retirées du choix, le
+            // ⏳ MESURE TEMPORAIRE : quatre séries sont retirées du choix, le
             // temps d'étoffer leurs listes de personnages — Chainsaw Man,
-            // Death Note et Gintama. Elles sont ici, en commentaire : les
+            // Death Note, Gintama et Reborn. Elles sont ici, en commentaire : les
             // remettre, c'est retirer les barres.
             //
             // « Studios » est RENDUE le 9 octobre 2026 : 232 entrées, c'est
@@ -2332,27 +2333,27 @@ createApp({
             // masque donc dans le tiroir, mais ne la REFUSE pas à qui forgerait
             // la requête à la main.
             bombanimeSeries: [
-                { id: 'Manganime', nom: 'Manganime' },
+                { id: 'Manganime', nom: 'Manganime', aussi: 'tout anime manga' },
                 { id: 'Prota', nom: 'Protagonistes' },
                 { id: 'Studio', nom: 'Studios' },
                 { id: 'Naruto', nom: 'Naruto' },
-                { id: 'OnePiece', nom: 'One Piece' },
-                { id: 'Dbz', nom: 'Dragon Ball' },
+                { id: 'OnePiece', nom: 'One Piece', aussi: 'op' },
+                { id: 'Dbz', nom: 'Dragon Ball', aussi: 'dragonball db dbz super' },
                 { id: 'Bleach', nom: 'Bleach' },
-                { id: 'Hxh', nom: 'Hunter x Hunter' },
-                { id: 'Snk', nom: 'Shingeki no Kyojin' },
-                { id: 'DemonSlayer', nom: 'Demon Slayer' },
-                { id: 'JujutsuKaisen', nom: 'Jujutsu Kaisen' },
-                { id: 'FairyTail', nom: 'Fairy Tail' },
-                { id: 'Mha', nom: 'My Hero Academia' },
-                { id: 'BlackClover', nom: 'Black Clover' },
-                { id: 'Jojo', nom: 'JoJo' },
+                { id: 'Hxh', nom: 'Hunter x Hunter', aussi: 'hxh hunter hunter' },
+                { id: 'Snk', nom: 'Shingeki no Kyojin', aussi: 'attaque des titans attack on titan aot' },
+                { id: 'DemonSlayer', nom: 'Demon Slayer', aussi: 'kimetsu no yaiba kny ds' },
+                { id: 'JujutsuKaisen', nom: 'Jujutsu Kaisen', aussi: 'jjk' },
+                { id: 'FairyTail', nom: 'Fairy Tail', aussi: 'ft' },
+                { id: 'Mha', nom: 'My Hero Academia', aussi: 'boku no hero bnha' },
+                { id: 'BlackClover', nom: 'Black Clover', aussi: 'bc' },
+                { id: 'Jojo', nom: 'JoJo', aussi: 'bizarre adventure' },
                 // { id: 'ChainsawMan', nom: 'Chainsaw Man' },   ⏳ suspendue
                 // { id: 'DeathNote', nom: 'Death Note' },       ⏳ suspendue
-                { id: 'Fma', nom: 'Fullmetal Alchemist' },
+                { id: 'Fma', nom: 'Fullmetal Alchemist', aussi: 'fma brotherhood' },
                 // { id: 'Gintama', nom: 'Gintama' },            ⏳ suspendue
                 { id: 'Pokemon', nom: 'Pokémon' },
-                { id: 'Reborn', nom: 'Reborn' },
+                // { id: 'Reborn', nom: 'Reborn' },              ⏳ suspendue (27 déc. 2026)
             ],
             homeScreen: 'hub',    // hub | modes | parties
             // 🌐 LES SALONS PUBLICS (19 déc. 2026). `porteSalon` est la porte
@@ -3169,6 +3170,19 @@ createApp({
     },
 
     computed: {
+        // La recherche du tiroir des séries : sans accents ni ponctuation, et les
+        // sigles comptent (« snk », « jjk », « aot » — le champ `aussi`).
+        seriesBombFiltrees() {
+            const net = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const q = net(this.rechercheSerie);
+            if (!q) return this.bombanimeSeries;
+            const debut = (s) => net(s.nom).startsWith(q);
+            return this.bombanimeSeries
+                .filter((s) => net(s.nom).includes(q) || net(s.id).includes(q)
+                    || (s.aussi || '').split(' ').some((m) => m.startsWith(q)) || net(s.aussi).includes(q))
+                .sort((x, y) => debut(y) - debut(x));
+        },
+
 
         // 🎴 BombAnime Papier — la mèche-corde, presque droite (un serpent à
         // peine marqué : deux inflexions de 4 unités, la pointe dans l axe),
@@ -8735,8 +8749,14 @@ createApp({
         ouvrirSeriesBomb(e) {
             if (this.seriesBombOuvertes) { this.seriesBombOuvertes = false; return; }
             this.placerSeriesBomb(e.currentTarget);
+            this.rechercheSerie = '';
             this.seriesBombOuvertes = true;
             this.chargerVolumesSeries();
+            // On tape tout de suite, mais pas au doigt : le clavier y
+            // recouvrirait la liste avant qu'on l'ait vue.
+            if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+                this.$nextTick(() => this.$refs.rechercheSerie?.focus({ preventScroll: true }));
+            }
         },
 
         placerSeriesBomb(ligne) {
