@@ -1358,7 +1358,7 @@ function sceneHTML(k, o = PIECES[k].o) {
     if (k === 'titre') return `<div class="sc sc-titre">${titre(o, 30)}</div>`;
     if (k === 'decor') return `<div class="sc sc-cadre"><div class="fc dc"><img src="${o.img}" alt=""></div></div>`;
     if (k === 'fond') return `<div class="sc sc-cadre"><div class="fc"><img src="/${o.mini}" alt="">${oeil(o)}</div></div>`;
-    return `<div class="sc sc-fond"><img src="/${o.mini.replace('minifond', 'neofond')}" alt=""></div>`;
+    return `<div class="sc sc-fond"><img src="/${o.grand || o.mini.replace('minifond', 'neofond')}" alt=""></div>`;
 }
 
 // ── Les minuteurs : un jeton, et tout ce qui est en attente se tait quand la vitrine change ──

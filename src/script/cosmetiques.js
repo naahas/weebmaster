@@ -40,6 +40,7 @@
     // (prix par rarete). Un fond non possede ne sort plus au tirage de l accueil (fondsLibres, app.js).
     const FONDS = [
         { id: 'a-lavis',   nom: 'Fang Yuan', serie: 'Reverend Insanity',      mini: 'minifond13.webp', rarete: 'legendaire', prix: 40000 },
+        { id: 'a-violet',  nom: 'Violet',    serie: 'Violet Evergarden',      mini: 'minifond27.webp', grand: 'neofond27g.webp', rarete: 'epique', prix: 30000 },
         { id: 'a-saber',   nom: 'Saber',     serie: 'Fate',                   mini: 'minifond14.webp', rarete: 'epique', prix: 30000 },
         { id: 'a-sinbad',  nom: 'Sinbad',    serie: 'Magi',                   mini: 'minifond12.webp', rarete: 'epique', prix: 75000 },
         { id: 'a-atelier', nom: 'Coco',      serie: 'L’Atelier des Sorciers', mini: 'minifond15.webp', rarete: 'rare', prix: 15000 },

@@ -1274,7 +1274,10 @@ En Openings le libellé devient « Extraits trouvés d'affilée ».
 ligne. Six extraits absents aux États-Unis ont été remplacés ; vérifier `available_countries` (US) avant d'en ajouter un.
 Un extrait sans lien est marqué `muette` et sort du tirage jusqu'au redémarrage.
 
-ℹ️ **514 extraits sur 153 séries** (351 OP, 163 ED) depuis la troisième sélection d'Adem, le
+ℹ️ **626 extraits (432 OP, 194 ED) sur 196 œuvres** depuis le 27 déc. 2026 (+100, page
+`/prototypes/rush-opening-candidats` : `rush-opening-verif.json` dit le son vérifié, `doute: 'pays'` =
+absent aux États-Unis). Le nom de la SAISON vaut réponse aussi (`w2`, `cleSaison` : Boruto, Tokyo Ghoul:re,
+Nisemonogatari étaient refusés). Avant : **514 extraits sur 153 séries** (351 OP, 163 ED) depuis la troisième sélection d'Adem, le
 12 déc. 2026 (516 retenus, deux hors jeu : One Piece « Crazy Rainbow » et Monster « Grain »).
 
 🍎 **Le secours Apple (12 déc. 2026).** Deezer n'a pas tout le catalogue japonais (Lantis,
@@ -2198,6 +2201,10 @@ ne sont pas des places. « Ta place » le dit au lieu d'annoncer un « 31e ».
 
 La règle s'affiche sous les onglets (« Dès 5 parties à 3 joueurs ») ; le chiffre vient du serveur
 (`minParties`), jamais écrit dans la page.
+
+⚠️ **« TOI » se décide par le COMPTE, jamais par le pseudo** (27 déc. 2026) : deux joueurs peuvent porter le même, et les deux
+lignes s'allumaient. Chaque ligne porte `cle` (empreinte de l'identifiant, `cleDeCompte`), la page compare la sienne ; « Ta place »
+et `/rangs` demandent `/api/classement/joueur?id=`. `?pseudo=` ne sert plus qu'à la recherche.
 
 **Les parties récentes** (`/api/classement/recentes`) : les parties à trois joueurs ou plus, cinq
 à l'écran — mais les chiffres du bloc du dessus (« Dernières 24 h », vainqueur le plus fréquent)

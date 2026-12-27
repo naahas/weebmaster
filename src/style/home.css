@@ -6794,6 +6794,10 @@ body.game-active:has(.poll-game-container) #particles-js {
    l'image, on rogne surtout le ciel pour qu'il reste au-dessus du pied. */
 .sm-plan.f26 img { object-position: center 80%; }
 
+/* neofond27 (Violet) : cadrage au milieu — ombrelle entière, un peu de ciel ; sur un écran plus large que
+   l'image, on rogne autant en haut qu'en bas. */
+.sm-plan.f27 img { object-position: center 45%; }
+
 /* neofond12 (Sinbad) : il est allongé dans le BAS de l'image, et sur un
    écran plus large que le fichier (1,8:1) le `cover` centré rognait
    autant en bas qu'en haut — il tombait au ras de l'écran (Adem, 10 déc.
@@ -7053,7 +7057,8 @@ body.game-active:has(.poll-game-container) #particles-js {
 .sm-plan.f18::after,
 .sm-plan.f20::after,
 .sm-plan.f21::after,
-.sm-plan.f22::after {
+.sm-plan.f22::after,
+.sm-plan.f27::after {
     background:
         linear-gradient(265deg,
             rgba(8, 11, 17, 0.96) 30%, rgba(8, 11, 17, 0.88) 46%,
@@ -7422,6 +7427,12 @@ body.a-reze {
     --acc: #8f6ac8; --plinthe: #3a2556;
     --btn-a: #c6b0ea; --btn-b: #7d5bb4; --btn-txt: #1a0f2a;
     --btn-h1: #d8c8f2; --btn-h2: #f3eefc;
+}
+/* Violet (f27) : le prune des campanules, au premier plan. */
+body.a-violet {
+    --acc: #8a5f9e; --plinthe: #3d2347;
+    --btn-a: #d3b4dc; --btn-b: #7d5089; --btn-txt: #220f29;
+    --btn-h1: #e2cde9; --btn-h2: #f7f0f9;
 }
 /* Asuka (f21) : le rouge de son manteau, assez sombre pour un libellé clair. */
 body.a-asuka {

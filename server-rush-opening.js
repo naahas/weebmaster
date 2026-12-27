@@ -55,7 +55,7 @@ const POPULAIRES = 1500;
 // Des clés AniList qui ne désignent rien : sous-titres de films, mots seuls.
 const CLES_VIDES = new Set(['the', 'lefilm', 'movie', 'film', 'special', 'specials', 'ova', 'season', 'saison', 'final', 'part']);
 // Une série que la recherche AniList ne retrouve pas sous notre nom.
-const MANUEL = { 'Baka to Test': 'Baka to Test to Shoukanjuu' };
+const MANUEL = { 'Baka to Test': 'Baka to Test to Shoukanjuu', 'Grisaia': 'Grisaia no Kajitsu' };
 
 let A = null;                 // bomb-anilist.js
 let J = null;                 // jetons-images.js
@@ -86,7 +86,10 @@ function charger({ anilist, jetons, fichier }) {
         if (!e.deezerId && !e.itunesId) continue;
         const w = oeuvre(e.serie, [e.saison]);
         if (w === null) { orphelines.push(e.serie); continue; }
-        const c = { ...e, id: 'op:' + e.id, w };
+        // 🎯 LA SAISON VAUT AUSSI RÉPONSE quand AniList en fait une autre œuvre (27 déc. 2026) :
+        // sur un opening de Boruto, Tokyo Ghoul:re ou Nisemonogatari, taper le vrai nom était refusé.
+        const s = e.saison && e.saison !== e.serie ? A.chercher(e.saison) : null;
+        const c = { ...e, id: 'op:' + e.id, w, w2: s !== null && s !== w ? s : null, cleSaison: A.cleSouple(e.saison || '') };
         CHANSONS.push(c);
         parId.set(c.id, c);
         const jeton = crypto.createHash('sha256').update(SEL + ':son:' + (e.deezerId || 'it' + e.itunesId)).digest('hex').slice(0, 20);
@@ -98,6 +101,7 @@ function charger({ anilist, jetons, fichier }) {
     // dirait qu'il n'y a que six réponses possibles) et toutes celles du vivier.
     const garde = new Map(); // w → nom affiché
     if (A && A.estPret()) for (const w of A.populaires(POPULAIRES)) garde.set(w, A.titreDe(w));
+    for (const c of CHANSONS) if (c.w2 !== null && !garde.has(c.w2)) garde.set(c.w2, A.titreDe(c.w2));
     const nosNoms = new Map();
     for (const c of CHANSONS) {
         if (!nosNoms.has(c.w)) nosNoms.set(c.w, new Set());
@@ -151,11 +155,12 @@ function valideTexte(id, texte) {
     const c = chanson(id);
     if (!c || !A) return false;
     const k = A.cleSouple(texte);
-    return k.length >= 2 && !CLES_VIDES.has(k) && (clesDe.get(c.w) || new Set()).has(k);
+    if (k.length < 2 || CLES_VIDES.has(k)) return false;
+    return k === c.cleSaison || [c.w, c.w2].some(w => w !== null && (clesDe.get(w) || new Set()).has(k));
 }
 function valideOeuvre(id, w) {
     const c = chanson(id);
-    return !!c && Number(w) === c.w;
+    return !!c && (Number(w) === c.w || (c.w2 !== null && Number(w) === c.w2));
 }
 
 // Cinq suggestions : d'abord les œuvres dont une clé COMMENCE par la saisie,

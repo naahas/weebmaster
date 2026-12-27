@@ -251,13 +251,22 @@ var etat = { type: 'rang', mode: null, periode: 'all', seau: 'tous', second: nul
 // en production : ici on ne fait que transmettre.
 var DEMO = /(\?|&)demo\b/.test(location.search) ? '&demo=1' : '';
 
-// 👤 QUI REGARDE. ⚠️ Lu dans `localStorage`, où le jeu range le pseudo.
-// Ce n'est pas une preuve d'identité et ça n'a pas à en être une — on ne
-// fait que SURLIGNER une ligne et montrer une place, deux choses publiques.
-var monPseudo = (function () {
-    try { return (localStorage.getItem('pseudo') || '').trim(); }
-    catch (e) { return ''; }
-})();
+// 👤 QUI REGARDE. ⚠️ Par l'identifiant du COMPTE (`playerId` d'un joueur connecté),
+// jamais par le pseudo : deux joueurs peuvent porter le même, et la page disait
+// « TOI » aux deux. L'identifiant d'un invité ne correspond à aucun compte : rien
+// ne s'allume. Le serveur n'envoie qu'une empreinte (`cle`), on compare la nôtre.
+// Relu à chaque chargement : le cadre de l'accueil survit à une connexion.
+var monId = '', maCle = '';
+async function lireQuiJeSuis() {
+    var id = '';
+    try { id = localStorage.getItem('playerId') || ''; } catch (e) { /* navigation privée */ }
+    if (id === monId) return;
+    monId = id; maCle = '';
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !window.crypto || !crypto.subtle) return;
+    var h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id));
+    var cle = Array.from(new Uint8Array(h)).map(function (o) { return o.toString(16).padStart(2, '0'); }).join('').slice(0, 16);
+    if (id === monId) maCle = cle;
+}
 var maPlaceEnCours = 0;
 var seauxConnus = { nom: null, unite: '', liste: [] };
 // 🎵 Le second filtre d'un record (le Contenu du Rush), décrit par le serveur.
@@ -275,8 +284,8 @@ function echappe(s) {
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
 }
-function estMoi(pseudo) {
-    return !!(monPseudo && pseudo && pseudo.toLowerCase() === monPseudo.toLowerCase());
+function estMoi(l) {
+    return !!(maCle && l && l.cle === maCle);
 }
 
 // Le rang d'un joueur, depuis son xp. ⚠️ Calculé ICI : les deux côtés
@@ -400,12 +409,12 @@ function statsPodium(l, def) {
 // `::after` porte déjà la trame en pointillés (`.trame`), et les pavés sont
 // en `overflow: hidden` — une étiquette qui déborde du bord y serait rognée.
 function toi(l) {
-    return estMoi(l.pseudo) ? '<span class="c-toi">TOI</span>' : '';
+    return estMoi(l) ? '<span class="c-toi">TOI</span>' : '';
 }
 
 function pave(l, place, def) {
     if (!l) return '<div></div>';
-    return '<div class="c-pod p' + place + ' ep teinte trame vitesse pop' + (place === 1 ? ' reflet' : '') + (estMoi(l.pseudo) ? ' moi' : '') + '" '
+    return '<div class="c-pod p' + place + ' ep teinte trame vitesse pop' + (place === 1 ? ' reflet' : '') + (estMoi(l) ? ' moi' : '') + '" '
         + 'style="' + rc(l) + ';--i:' + (place === 1 ? 0 : place - 1) + '">'
         + cheminee(PARTICULES[place])
         + '<span class="c-place" aria-label="' + place + 'e place">' + place + '</span>'
@@ -421,7 +430,7 @@ function pave(l, place, def) {
 function ligne(l, place, def) {
     var appoint = def.appoint ? def.appoint(l)
         : (l.le ? 'le ' + new Date(l.le).toLocaleDateString('fr-FR') : '');
-    return '<li class="c-ligne ep-fine teinte trame surgit' + (estMoi(l.pseudo) ? ' moi' : '') + '" '
+    return '<li class="c-ligne ep-fine teinte trame surgit' + (estMoi(l) ? ' moi' : '') + '" '
         + 'style="' + rc(l) + ';--i:' + (place - 4) + '">'
         + '<span class="c-num">' + place + '</span>'
         + avatar(l)
@@ -514,6 +523,8 @@ async function charger() {
                 'Le classement suit les comptes, et il n’y en a pas sur ce serveur.');
         }
 
+        await lireQuiJeSuis();
+        if (monTour !== requeteEnCours) return;
         var lignes = data.lignes || [];
         lignes.forEach(function (l) {
             if (l.pseudo) connus[l.pseudo.toLowerCase()] = { avatar: l.avatar, xp: l.xp };
@@ -594,12 +605,12 @@ async function maPlace(lignes, def) {
     var demande = ++maPlaceEnCours;
     // ⚠️ Pas de fiche sur les records : ils classent des PARTIES, et un
     // même joueur peut y figurer plusieurs fois.
-    if (!monPseudo || etat.type === 'records') { boite.hidden = true; return; }
-    var i = lignes ? lignes.findIndex(function (l) { return estMoi(l.pseudo); }) : -1;
+    if (!maCle || etat.type === 'records') { boite.hidden = true; return; }
+    var i = lignes ? lignes.findIndex(function (l) { return estMoi(l); }) : -1;
     if (i >= 0) return peindreFiche(lignes[i], i + 1, lignes.length, lignes[i - 1], def);
 
     try {
-        var rep = await fetch('/api/classement/joueur?pseudo=' + encodeURIComponent(monPseudo)
+        var rep = await fetch('/api/classement/joueur?id=' + encodeURIComponent(monId)
             + '&type=' + encodeURIComponent(etat.type)
             + (etat.mode ? '&mode=' + encodeURIComponent(etat.mode) : '') + DEMO);
         var d = await rep.json();

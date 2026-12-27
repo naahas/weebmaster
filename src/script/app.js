@@ -217,6 +217,13 @@ const DECORS = [
     // autour (c'est la limite, le décor se dédouble au-delà). Offert par le courrier.
     { src: 'neofond26.webp', cls: 'f26', teinte: 'a-pikachu', meteo: 'neige', nom: 'Pikachu de Noël',
       mini: 'minifond26.webp', serie: 'Pokémon' },
+    // 💌 VIOLET EVERGARDEN (27 déc. 2026, image d'Adem) — Violet sous son ombrelle,
+    // dans une prairie en fleurs. Elle est à gauche ; le ciel clair de droite passe
+    // sous le voile renforcé. Météo « petales-blancs » (Adem).
+    // « Dézoome un peu » (Adem) : ciel et prairie prolongés dans le fichier, la droite
+    // est un miroir — l'aperçu de la boutique montre donc l'original (`grand`).
+    { src: 'neofond27.webp', cls: 'f27', teinte: 'a-violet', meteo: 'petales-blancs', nom: 'Violet',
+      mini: 'minifond27.webp', serie: 'Violet Evergarden' },
 ];
 
 // ⚠️ LE DÉCOR SE CHOISIT AVANT LE PREMIER RENDU, et c'est pour ça que ces
@@ -333,6 +340,9 @@ const Meteo = (() => {
             // Deux roses : le vif des fleurs du premier plan, le pâle de
             // celles qui s'éloignent. Une seule teinte ferait des confettis.
             c: Math.random() < 0.45 ? '255,160,190' : '255,205,220',
+            // La même chute en BLANC (« petales-blancs », fond Violet) : un ivoire
+            // et un blanc froid, pour la même raison.
+            cb: Math.random() < 0.45 ? '255,246,232' : '250,252,255',
         });
         // 🍃 LA FEUILLE AUSSI — même boucle que le pétale, plus grande et plus
         // lente, en deux verts pris dans le feuillage (fond Naruto).
@@ -674,10 +684,27 @@ const Meteo = (() => {
                 cx.save();
                 cx.translate(p.x + osc * p.amp, p.y);
                 cx.rotate(p.rot + osc * 0.5);
-                cx.fillStyle = `rgba(${p.c}, ${p.a})`;
-                cx.beginPath();
-                cx.ellipse(0, 0, p.r, p.r * (0.3 + Math.abs(osc) * 0.62), 0, 0, Math.PI * 2);
-                cx.fill();
+                if (mode === 'petales-blancs') {
+                    // ⚠️ Un ovale blanc se lit comme un FLOCON : le blanc demande une vraie
+                    // forme — pointe d'un côté, bout échancré de l'autre, une nervure grise.
+                    // La hauteur sert d'unité (2K), et l'opacité est plus franche sur ciel clair.
+                    const u = p.r * 1.9 * Math.max(0.8, H / 1000), e = u * (0.22 + Math.abs(osc) * 0.5);
+                    cx.fillStyle = `rgba(${p.cb}, ${Math.min(0.92, p.a + 0.25)})`;
+                    cx.beginPath();
+                    cx.moveTo(-u, 0);
+                    cx.bezierCurveTo(-u * 0.4, -e * 1.1, u * 0.55, -e * 1.25, u, -e * 0.35);
+                    cx.lineTo(u * 0.78, 0);
+                    cx.lineTo(u, e * 0.35);
+                    cx.bezierCurveTo(u * 0.55, e * 1.25, -u * 0.4, e * 1.1, -u, 0);
+                    cx.fill();
+                    cx.strokeStyle = `rgba(150, 140, 170, ${p.a * 0.6})`; cx.lineWidth = u * 0.09;
+                    cx.beginPath(); cx.moveTo(-u * 0.8, 0); cx.lineTo(u * 0.4, 0); cx.stroke();
+                } else {
+                    cx.fillStyle = `rgba(${p.c}, ${p.a})`;
+                    cx.beginPath();
+                    cx.ellipse(0, 0, p.r, p.r * (0.3 + Math.abs(osc) * 0.62), 0, 0, Math.PI * 2);
+                    cx.fill();
+                }
                 cx.restore();
                 p.y += p.v; p.x -= p.v * 0.22;
                 if (p.y > H + 12) { p.y = -14; p.x = Math.random() * (L + 160); }

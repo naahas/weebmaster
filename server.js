@@ -6098,8 +6098,16 @@ function avecFiltresDuRecord(q, def) {
 
 // Ce qu'on renvoie d'un compte. ⚠️ Pas l'identifiant : il n'a rien à faire
 // dans une page publique, et le pseudo suffit à afficher une ligne.
+// 🔑 QUI EST QUI AU CLASSEMENT : le COMPTE, jamais le pseudo — deux joueurs peuvent
+// porter le même (« Kaitos » et « kaitos », 27 déc. 2026 : la page disait « TOI » aux
+// deux). La page compare cette empreinte à celle de son propre identifiant ;
+// l'identifiant lui-même ne sort pas, c'est lui qui désigne un joueur au moteur.
+function cleDeCompte(id) {
+    return id ? require('crypto').createHash('sha256').update(String(id)).digest('hex').slice(0, 16) : null;
+}
 function ligneDeClassement(r, valeur) {
     return {
+        cle: cleDeCompte(r.compte_id),
         pseudo: r.pseudo,
         avatar: r.avatar || null,
         xp: r.xp || 0,
@@ -6218,7 +6226,7 @@ app.get('/api/classement', async (req, res) => {
             if (!def) return res.json({ lignes: [], seaux: [] });
 
             let q = supabase.from('parties_jouees')
-                .select('score, reglages, cree_le, comptes!inner(pseudo, avatar, titre_prefixe, titre_suffixe, xp, parties)')
+                .select('compte_id, score, reglages, cree_le, comptes!inner(pseudo, avatar, titre_prefixe, titre_suffixe, xp, parties)')
                 .eq('mode', m)
                 .eq('avec_bots', false)
                 .not('score', 'is', null)
@@ -6261,10 +6269,10 @@ app.get('/api/classement', async (req, res) => {
             const lignes = [];
             for (const r of data || []) {
                 const c = r.comptes || {};
-                if (!c.pseudo || vus.has(c.pseudo)) continue;
-                vus.add(c.pseudo);
+                if (!c.pseudo || vus.has(r.compte_id)) continue;
+                vus.add(r.compte_id);
                 lignes.push(Object.assign(
-                    ligneDeClassement({ pseudo: c.pseudo, avatar: c.avatar, xp: c.xp,
+                    ligneDeClassement({ compte_id: r.compte_id, pseudo: c.pseudo, avatar: c.avatar, xp: c.xp,
                                         titre_prefixe: c.titre_prefixe, titre_suffixe: c.titre_suffixe },
                                        Number(r.score)),
                     { le: r.cree_le, reglages: r.reglages || {} }));
@@ -6375,7 +6383,9 @@ app.get('/api/classement', async (req, res) => {
 // partagé exactement ce calcul.
 app.get('/api/classement/joueur', async (req, res) => {
     const pseudo = String(req.query.pseudo || '').trim();
-    if (!pseudo) return res.json({ trouve: false });
+    // `id` : « ta place », demandée par l'identifiant du compte. `pseudo` : la recherche.
+    const id = /^[0-9a-f-]{36}$/i.test(String(req.query.id || '')) ? String(req.query.id) : null;
+    if (!pseudo && !id) return res.json({ trouve: false });
 
     const type = String(req.query.type || 'rang');
     const mode = CLASSEMENT_MODES.includes(String(req.query.mode)) ? String(req.query.mode) : null;
@@ -6401,7 +6411,8 @@ app.get('/api/classement/joueur', async (req, res) => {
 
     try {
         // ⚠️ `ilike` et non `eq` : on cherche « Nahass » comme « nahass ».
-        let q = supabase.from(vue).select('*').ilike('pseudo', pseudo).limit(1);
+        let q = supabase.from(vue).select('*').limit(1);
+        q = id ? q.eq('compte_id', id) : q.ilike('pseudo', pseudo);
         if (mode) q = q.eq('mode', mode);
         const { data, error } = await q;
         if (error) throw error;

@@ -436,10 +436,10 @@
             montrer(haut[0].nom);
 
             // ── 📍 OU EN EST LE JOUEUR CONNECTE ──
-            // ⚠️ SEULEMENT S IL A UNE SESSION. La page est statique, elle lit
-            // le pseudo dans `localStorage` comme le classement ; mais un
-            // INVITE a un pseudo aussi, et s il porte celui d un inscrit on
-            // lui montrerait le rang d un autre. La cle de session que range
+            // ⚠️ SEULEMENT S IL A UNE SESSION, et par l IDENTIFIANT DU COMPTE
+            // (`playerId` d un joueur connecte), jamais par le pseudo : deux
+            // joueurs peuvent porter le meme, et on montrait le rang de
+            // l autre (« Kaitos » et « kaitos », 27 dec. 2026). La cle de session que range
             // Supabase (`sb-…-auth-token`, le meme test que `sessionPossible`
             // dans app.js) dit qu il est connecte. Ce n est pas une preuve
             // d identite et ca n a pas a en etre une : on ne fait que montrer
@@ -456,9 +456,9 @@
                 } catch (e) {}
                 return false;
             })();
-            const pseudo = (() => { try { return (localStorage.getItem('pseudo') || '').trim(); } catch (e) { return ''; } })();
-            if (session && pseudo) {
-                fetch('/api/classement/joueur?type=rang&pseudo=' + encodeURIComponent(pseudo))
+            const idCompte = (() => { try { return localStorage.getItem('playerId') || ''; } catch (e) { return ''; } })();
+            if (session && idCompte) {
+                fetch('/api/classement/joueur?type=rang&id=' + encodeURIComponent(idCompte))
                     .then((r) => r.json())
                     .then((d) => {
                         if (!d || !d.trouve || !d.ligne) return;
