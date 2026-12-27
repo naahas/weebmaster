@@ -207,6 +207,16 @@ const DECORS = [
     // Météo « pluie » : il pleut dans l'image.
     { src: 'neofond22.webp', cls: 'f22', teinte: 'a-reze', meteo: 'pluie', nom: 'Reze',
       mini: 'minifond22.webp', serie: 'Chainsaw Man' },
+    // 🎅 NOËL (27 déc. 2026, image d'Adem) — Goku en père Noël sur son nuage, la
+    // pleine lune, Kame au loin sous la neige. Nuit : la droite s'éteint toute
+    // seule. Météo « neige », à elle. En boutique.
+    { src: 'neofond23.webp', cls: 'f23', teinte: 'a-noel', meteo: 'neige', nom: 'Goku de Noël',
+      mini: 'minifond23.webp', serie: 'Dragon Ball' },
+    // ⚡ NOËL (27 déc. 2026, image d'Adem) — Pikachu, son bonhomme de neige et le
+    // sapin. L'original cadrait trop serré : le ciel et la neige ont été prolongés
+    // autour (c'est la limite, le décor se dédouble au-delà). Offert par le courrier.
+    { src: 'neofond26.webp', cls: 'f26', teinte: 'a-pikachu', meteo: 'neige', nom: 'Pikachu de Noël',
+      mini: 'minifond26.webp', serie: 'Pokémon' },
 ];
 
 // ⚠️ LE DÉCOR SE CHOISIT AVANT LE PREMIER RENDU, et c'est pour ça que ces
@@ -305,7 +315,8 @@ function decorInitial() {
 // ailleurs.
 const Meteo = (() => {
     let cv = null, cx = null, L = 0, H = 0, mode = 'pluie', actif = false, img = 0;
-    const gouttes = [], petales = [], spores = [], cendres = [], sable = [], neons = [], papillons = [], bulles = [], fer = [], feuilles = [], debris = [];
+    const gouttes = [], petales = [], spores = [], cendres = [], sable = [], neons = [], papillons = [], bulles = [], fer = [], feuilles = [], debris = [], neige = [];
+    let flocon = null;
 
     function semer() {
         if (gouttes.length) return;
@@ -372,6 +383,19 @@ const Meteo = (() => {
             vr: (Math.random() - 0.5) * 0.05, a: 0.45 + Math.random() * 0.35,
             c: Math.random() < 0.55 ? '150,160,174' : '196,204,216',
         });
+        // ❄️ LA NEIGE (Goku de Noël) — la PROFONDEUR fait tout : `z` règle ensemble la
+        // taille, la vitesse et la netteté. Beaucoup de points au loin, une poignée de
+        // gros flocons flous tout près. Un seul tirage au carré, donc le près est rare.
+        // Le flocon est un dégradé peint UNE fois dans un petit canevas puis recopié.
+        for (let i = 0; i < 170; i++) {
+            const z = Math.pow(Math.random(), 2.6);
+            neige.push({
+                x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+                v: 0.35 + z * 1.5 + Math.random() * 0.25, r: 1.3 + z * 6.2,
+                ph: Math.random() * Math.PI * 2, vp: 0.006 + Math.random() * 0.012,
+                amp: 8 + z * 26, a: (0.55 + Math.random() * 0.4) * (1 - z * 0.45),
+            });
+        }
         // 🌴 LE SABLE (Sinbad, 10 déc. 2026) — la poussière de l'oasis dans
         // les trouées de soleil. Même mécanique que les cendres, mais DEUX
         // FOIS PLUS de grains et pris dans la lumière : une moitié d'or
@@ -599,6 +623,25 @@ const Meteo = (() => {
                 b.y -= b.v;
                 if (b.y < -12) { b.y = H + 12; b.x = Math.random() * (L + 60); }
             }
+        } else if (mode === 'neige') {
+            if (!flocon) {
+                flocon = document.createElement('canvas'); flocon.width = flocon.height = 32;
+                const c = flocon.getContext('2d'), g = c.createRadialGradient(16, 16, 0, 16, 16, 16);
+                g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(244,249,255,.85)'); g.addColorStop(1, 'rgba(220,234,255,0)');
+                c.fillStyle = g; c.fillRect(0, 0, 32, 32);
+            }
+            // La hauteur sert d'unité : sur un écran 2K les flocons suivent le reste.
+            const k = Math.max(0.8, H / 1000);
+            for (const p of neige) {
+                p.ph += p.vp;
+                const r = p.r * k * 1.5;
+                cx.globalAlpha = p.a;
+                cx.drawImage(flocon, p.x + Math.cos(p.ph) * p.amp - r, p.y - r, r * 2, r * 2);
+                p.y += p.v * k; p.x -= p.v * 0.16;
+                if (p.y > H + 16) { p.y = -16; p.x = Math.random() * (L + 120); }
+                if (p.x < -50) p.x = L + 40;
+            }
+            cx.globalAlpha = 1;
         } else if (mode === 'fer') {
             for (const p of fer) {
                 p.ph += p.vp; p.rot += p.vr;
@@ -746,8 +789,14 @@ const RUSH_PALIERS = Object.freeze([
 // retenue sous `sm-annonce`. Pour la prochaine, changer CE chiffre ET le
 // contenu du gabarit — l'un sans l'autre remontrerait l'ancienne annonce, ou
 // cacherait la nouvelle à tous ceux qui ont vu la précédente.
+// ⚠️ C'est une CLEF, plus le numéro affiché : l'affiche de cette clef est devenue la
+// 1.7 (27 déc. 2026). La prochaine 1.8 doit donc s'écrire autrement ('1.8-rumble'),
+// sinon ceux qui ont fermé celle-ci ne la verraient jamais.
 const ANNONCE_VERSION = '1.8';
 const ANNONCE_CLEF = 'sm-annonce';
+// 📣 La dernière version des patch notes (patch-notes.js) que ce navigateur a ouverte.
+const NOTES_CLEF = 'sm-notes';
+const NOTES = typeof PATCH_NOTES !== 'undefined' ? PATCH_NOTES : [];
 
 // ════════════════════════════════════════════════════════════════
 // 🎬 LES APERCUS VIDEO DE L ECRAN DES MODES
@@ -849,6 +898,7 @@ const SONNENT = [
 
     '.sm-ligne', '.sm-lancer', '.sm-bsc', '.sm-retour', '.sm-oeil', // les modes
     '.sm-att-bouton', '.sm-att-copie',                              // le salon d attente
+    '.zp-ic', '.zp .v2-moi-log', '.cou-l', '.cou-pr', '.cou-tout',  // la plaque et le courrier (27 déc. 2026)
     '.v2-marque', '.v2-nav-lien', '.v2-moi-av',                     // la barre du haut
     '.ann-btn', '.ann-plus', '.ann-croix',                          // l annonce de mise a jour
     '.jq-btn', '.jq-plus', '.jq-croix',                             // le journal (1.4) et le mot d accueil
@@ -1047,6 +1097,12 @@ createApp({
             // minimale, meme bonus de victoire — et s en distingue par son
             // echelle : environ cinq fois, parce qu elle achete des titres.
             compteRubis: 0,
+            // ✉️ Le courrier (27 déc. 2026) : la liste du serveur, le message déplié,
+            // celui dont la récompense est en route, celui dont la prise a échoué.
+            // 📣 Les patch notes, derrière le mégaphone. `notesVue` = la version dépliée.
+            notes: Object.freeze(NOTES), notesOuvert: false, notesVue: null,
+            notesNeuves: (() => { try { return !!NOTES.length && localStorage.getItem(NOTES_CLEF) !== NOTES[0].v; } catch (e) { return false; } })(),
+            courrier: [], courrierOuvert: false, courrierVu: null, courrierErreur: null,
             // 🎖️ Les deux emplacements du titre porte, par leur IDENTIFIANT
             // de catalogue — jamais leur nom : corriger un nom ne doit pas
             // faire perdre son titre a un joueur. `composerTitre` les
@@ -3540,6 +3596,8 @@ createApp({
             return this.retourAVoir && this.retourPret && this.surHub && !this.annonceAVoir;
         },
 
+        courrierNonLus() { return this.courrier.filter((m) => !m.lu).length; },
+        courrierAPrendre() { return this.courrier.filter((m) => m.lot && !m.pris); },
         surHub() {
             return this.surAccueil && this.homeScreen === 'hub';
         },
@@ -5808,6 +5866,8 @@ createApp({
             const c = this.cadreVisible && this.cadreVisible();
             if (c) try { c.f.contentWindow.postMessage({ sm: 'rafraichir' }, location.origin); } catch (e) { /* rien */ }
         },
+        // ✉️ La boîte suit le compte : lue à la connexion, vidée à la déconnexion.
+        estConnecte(v) { if (v) this.chargerCourrier(); else { this.courrier = []; this.courrierOuvert = false; } },
         // 🟪 Le mode Pixel repeint chaque nouveau portrait (lancerPixelRush).
         'rush.portrait'() { this.$nextTick(() => this.lancerPixelRush()); },
         // 🟪 Le journal 1.6 : ses portraits se dépixelisent tant qu'il est ouvert.
@@ -11297,7 +11357,7 @@ createApp({
             this.annonceAVoir = false;
             try { localStorage.setItem(ANNONCE_CLEF, ANNONCE_VERSION); } catch (e) { /* navigation privée */ }
         },
-        // 📰 Le point info de la barre du haut : rouvre le journal, même déjà vu.
+        // 📰 « Revoir l'affiche », dans les patch notes : rouvre le journal, même déjà vu.
         // `annoncePrete` est forcé — au tout premier chargement il attend 1,1 s,
         // et un clic dans ce délai ne doit pas tomber dans le vide.
         ouvrirAnnonce() {
@@ -11786,6 +11846,175 @@ createApp({
             if (!sb) return this._jeton;
             try { const { data } = await sb.auth.getSession(); return (data && data.session && data.session.access_token) || this._jeton; } catch (e) { return this._jeton; }
         },
+        // ════════════════════════════════════════════════════════
+        // ✉️ LE COURRIER (27 déc. 2026) — server-courrier.js
+        // ════════════════════════════════════════════════════════
+        // Le serveur dit ce qu'il y a dans la boîte et décide des récompenses ; la
+        // page ne fait qu'afficher et demander.
+        async appelerCourrier(route, corps) {
+            const jeton = await this.jetonFrais();
+            const r = await fetch('/api/courrier' + route, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...corps, jeton }),
+            });
+            if (!r.ok) throw new Error('courrier ' + r.status);
+            return r.json();
+        },
+        async chargerCourrier() {
+            try {
+                const d = await this.appelerCourrier('', {});
+                if (this.estConnecte && Array.isArray(d.messages)) this.courrier = d.messages;
+            } catch (e) { /* la boîte reste comme elle est : jamais une gêne pour jouer */ }
+        },
+        // 🖱️ Qui ouvre le mégaphone et le courrier : lu dans /admin. Ne fait jamais rien attendre.
+        async noterClic(icone) {
+            try {
+                const jeton = this.estConnecte ? await this.jetonFrais() : null;
+                await fetch('/api/clic', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ icone, jeton, joueur: this.playerId || localStorage.getItem('playerId') || '', pseudo: this.username || localStorage.getItem('pseudo') || '' }) });
+            } catch (e) { /* tant pis */ }
+        },
+        basculerCourrier() {
+            this.notesOuvert = false;
+            this.courrierOuvert = !this.courrierOuvert;
+            if (!this.courrierOuvert) return;
+            this.noterClic('courrier');
+            this.courrierVu = null; this.courrierErreur = null;
+            this.placerVolet();
+            this.chargerCourrier();
+        },
+        // 📣 Le mégaphone. L'ouvrir vaut lecture : le point rouge s'en va.
+        basculerNotes() {
+            this.courrierOuvert = false;
+            this.notesOuvert = !this.notesOuvert;
+            if (!this.notesOuvert) return;
+            this.noterClic('notes');
+            this.notesVue = this.notes.length ? this.notes[0].v : null;
+            this.notesNeuves = false;
+            try { localStorage.setItem(NOTES_CLEF, this.notesVue || ''); } catch (e) { /* navigation privée */ }
+            this.placerVolet();
+        },
+        // Sous la plaque, et à son bord droit : mesuré, la racine grandit en 2K.
+        placerVolet() {
+            const p = document.querySelector('.v2-topbar.site .v2-moi-grp'), r = p && p.getBoundingClientRect();
+            if (r) {
+                const s = document.documentElement.style;
+                s.setProperty('--cou-haut', Math.round(r.bottom + 10) + 'px');
+                s.setProperty('--cou-droite', Math.max(10, Math.round(document.documentElement.clientWidth - r.right)) + 'px');
+            }
+        },
+        voirCourrier(m) {
+            this.courrierVu = this.courrierVu === m.id ? null : m.id;
+            if (m.lu) return;
+            m.lu = true;
+            this.appelerCourrier('/lu', { ids: [m.id] }).catch(() => { /* il sera juste encore « neuf » la prochaine fois */ });
+        },
+        // Rend `true` si la récompense est bien arrivée. L'effet part AU CLIC, sans attendre
+        // le serveur (Adem : « ya un ptit délai ») ; s'il refuse, le bouton revient avec l'erreur.
+        async prendreCourrier(m) {
+            if (!m.lot || m.pris) return false;
+            this.courrierErreur = null;
+            m.pris = m.lu = true;
+            this.envolerCourrier(m);   // après : son $nextTick doit tomber sur le « ✓ Récupéré »
+            // La liste a pu être relue entre-temps : on marque celui qui est affiché.
+            const ici = () => this.courrier.find((x) => x.id === m.id) || m;
+            try {
+                const d = await this.appelerCourrier('/prendre', { id: m.id });
+                ici().pris = ici().lu = true;
+                if (typeof d.rubis === 'number') this.monterRubis(d.rubis);
+                return true;
+            } catch (e) { ici().pris = false; this.courrierErreur = m.id; this.courrierVu = m.id; return false; }
+        },
+        async toutPrendreCourrier() {
+            for (const m of [...this.courrierAPrendre]) if (!(await this.prendreCourrier(m))) break;
+        },
+        // L'objet part de la ligne et rejoint le solde (rubis) ou l'avatar (le reste).
+        envolerCourrier(m) {
+            if (m.lot.objets) return this.eclaterPaquet(m);
+            const de = document.querySelector('.cou-m[data-cou="' + m.id + '"] .cou-vi');
+            const vers = [...document.querySelectorAll(m.lot.rubis ? '.zp-rubis img' : '.zp .v2-moi-av')].find((e) => e.offsetParent)
+                || document.querySelector('.zp .v2-moi-av');
+            const img = this.courrierImage(m);
+            const arrive = () => {
+                if (typeof Son !== 'undefined') Son.pop();
+                if (vers) vers.animate([{ scale: 1 }, { scale: 1.22 }, { scale: 1 }], { duration: 380, easing: 'ease-out' });
+            };
+            if (!de || !vers || !img || matchMedia('(prefers-reduced-motion: reduce)').matches) { arrive(); return; }
+            const a = de.getBoundingClientRect(), z = vers.getBoundingClientRect(), nb = m.lot.rubis ? 9 : 1, t = m.lot.rubis ? 26 : 84;
+            for (let i = 0; i < nb; i++) {
+                const g = new Image(); g.src = img; g.className = 'cou-vole';
+                g.style.cssText = 'width:' + t + 'px;height:' + t + 'px;left:' + (a.left + a.width / 2 - t / 2) + 'px;top:' + (a.top + a.height / 2 - t / 2) + 'px';
+                document.body.append(g);
+                const dx = z.left + z.width / 2 - a.left - a.width / 2, dy = z.top + z.height / 2 - a.top - a.height / 2;
+                const ex = (Math.random() - 0.5) * (nb > 1 ? 170 : 40), ey = nb > 1 ? 30 + Math.random() * 80 : -30;
+                const fin = () => { g.remove(); if (!i) arrive(); };
+                const an = g.animate([
+                    { transform: 'scale(.3)', opacity: 0 },
+                    { transform: 'translate(' + ex + 'px,' + ey + 'px) scale(1.1)', opacity: 1, offset: 0.35, easing: 'cubic-bezier(.6,0,.9,.6)' },
+                    { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.35)', opacity: 1 },
+                ], { duration: 760, delay: i * 45, fill: 'both', easing: 'cubic-bezier(.2,.9,.3,1)' });
+                an.onfinish = fin; an.oncancel = fin;
+            }
+        },
+        // 🎁 Un paquet : des étincelles partent du bouton, la liste passe à l'or puis s'éteint.
+        // ⚠️ Appelée AVANT que Vue ne retire le bouton : c'est de lui qu'on lit la place.
+        eclaterPaquet(m) {
+            if (typeof Son !== 'undefined') Son.pop();
+            const art = document.querySelector('.cou-m[data-cou="' + m.id + '"]');
+            if (!art || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const r = art.querySelector(art.classList.contains('ouv') ? '.cou-pr' : '.cou-l').getBoundingClientRect();
+            const u = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+            for (let i = 0; i < 22; i++) {
+                const g = document.createElement('i'), t = (3 + Math.random() * 5) * u;
+                g.className = 'cou-eclat';
+                g.style.cssText = 'width:' + t + 'px;height:' + t + 'px;left:' + (r.left + Math.random() * r.width) + 'px;top:' + (r.top + r.height / 2) + 'px;background:' + ['#ffc94a', '#fff3cf', '#ffe08c'][i % 3];
+                document.body.append(g);
+                const x = (Math.random() - 0.5) * 130 * u, y = (-40 - Math.random() * 120) * u;
+                g.animate([
+                    { transform: 'none', opacity: 1 },
+                    { transform: 'translate(' + x + 'px,' + y + 'px)', opacity: 1, offset: 0.55, easing: 'ease-in' },
+                    { transform: 'translate(' + x * 1.25 + 'px,' + (y + 50 * u) + 'px) scale(.2)', opacity: 0 },
+                ], { duration: 650 + Math.random() * 350, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'both' }).onfinish = () => g.remove();
+            }
+            this.$nextTick(() => {
+                art.querySelectorAll('.cou-piece').forEach((l) => l.animate([{ color: '#ffc94a' }, {}], 600));
+                const p = art.querySelector('.cou-pris');
+                if (p) p.animate([{ opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1.1, offset: 0.6 }, { opacity: 1, scale: 1 }], { duration: 260, easing: 'ease-out' });
+            });
+        },
+        // Le solde grimpe jusqu'au total du SERVEUR, en 0,7 s. ⚠️ La dernière image pose ce
+        // total tel quel : le compteur ne peut pas finir sur une valeur calculée ici.
+        monterRubis(total) {
+            const de = this.compteRubis, t0 = performance.now(), n = (this._monteRubis = (this._monteRubis || 0) + 1);
+            const pas = (t) => {
+                if (n !== this._monteRubis) return;
+                const p = Math.min(1, Math.max(0, (t - t0) / 700));
+                this.compteRubis = p < 1 ? Math.round(de + (total - de) * (1 - (1 - p) ** 3)) : total;
+                if (p < 1) requestAnimationFrame(pas);
+            };
+            requestAnimationFrame(pas);
+        },
+        courrierGenre(x) {
+            return { fonds: 'Fond', bombes: 'Bombe', bulles: 'Bulle', bateaux: 'Bateau', decors: 'Décor', titres: 'Titre' }[x.rayon] || '';
+        },
+        courrierImage(m) {
+            const l = m.lot;
+            if (!l || l.objets) return null;
+            if (l.rubis) return '/smoney.webp';
+            const o = typeof Cosmetiques !== 'undefined' ? Cosmetiques.objetCosmetique(l.rayon, l.id) : null;
+            const f = o && (o.mini || o.img);
+            return f ? (f[0] === '/' ? f : '/' + f) : null;
+        },
+        courrierKanji(m) {
+            const l = m.lot;
+            if (l) return { titres: '称', bombes: '爆', bulles: '泡' }[l.rayon] || '贈';
+            return { cadeau: '贈', rang: '段', reponse: '返' }[m.sorte] || '報';
+        },
+        courrierDate(m) {
+            const d = new Date(m.le), jour = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+            const n = Math.round((jour(new Date()) - jour(d)) / 86400000);
+            return n <= 0 ? 'Aujourd’hui' : n === 1 ? 'Hier' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+        },
         async appelerBoutique(route, corps) {
             const jeton = await this.jetonFrais();
             if (!jeton) throw new Error('non connecté');
@@ -12034,6 +12263,10 @@ createApp({
                     if (o.fx === 'petale' || o.fx === 'cristal') y = br.top - sr.top + br.height * Math.random();
                     if (o.fx === 'bave') { y = br.bottom - sr.top - 4; x = x0 - 3; }
                     if (o.fx === 'grain') { y = br.top - sr.top - 18; x = x0 - 6 + Math.random() * 12; }
+                    // 🎄 Noel : les flocons et le ruban partent du haut, les miettes du bas.
+                    if (o.fx === 'flocon') { y = br.top - sr.top - 8; x = x0 - 4 + (Math.random() - .5) * 26; }
+                    if (o.fx === 'bolduc') y = br.top - sr.top;
+                    if (o.fx === 'miette') y = br.bottom - sr.top - 4;
                     f.style.left = x + 'px'; f.style.top = y + 'px';
                     f.style.setProperty('--dx', (Math.cos(a) * (14 + Math.random() * 16)).toFixed(1) + 'px');
                     f.style.setProperty('--dy', (Math.sin(a) * (12 + Math.random() * 12)).toFixed(1) + 'px');
@@ -12511,6 +12744,8 @@ createApp({
 
             const calques = [
                 ['confirmAction', null],
+                ['courrierOuvert', false],
+                ['notesOuvert', false],
                 ['seriesBombOuvertes', false],
                 // ⚠️ Le jumeau de Codanime a sa propre ligne : Échap ne
                 // referme QUE le premier calque trouvé, et sauter celui-ci
@@ -16743,6 +16978,9 @@ createApp({
             // je possède et ce que je porte. Et ceux de chaque joueur des salons
             // où je suis — le serveur ne les met dans AUCUNE liste de joueurs,
             // on les lit ici par `playerId` (voir `cosDe`).
+            // ✉️ Un message vient de partir du panneau. ⚠️ Étalé sur 4 s : un envoi à tous
+            // ferait sinon relire la base par tous les connectés au même instant.
+            this.socket.on('courrier-neuf', () => { setTimeout(() => { if (this.estConnecte) this.chargerCourrier(); }, Math.random() * 4000); });
             this.socket.on('compte-cosmetiques', (cos) => this.poserMesCosmetiques(cos));
             this.socket.on('cosmetiques-salon', (t) => {
                 if (t && typeof t === 'object') this.cosJoueurs = { ...this.cosJoueurs, ...t };

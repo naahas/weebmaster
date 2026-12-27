@@ -778,12 +778,41 @@ et « Plus tard » vit dans l'affiche. ⚠️ L'éventail est centré à 41 % : 
 La 1.4 (Clash, papier) est dans git ; `.jq` reste la feuille du mot « Bon retour ».
 Pour le revoir : `?annonce` ou Alt + Maj + N.
 
-**📣 Le mégaphone de l'accueil** (`.v2-info-maj`, à gauche du solde) **rouvre le journal de mise
-à jour** (`ouvrirAnnonce`), qui ne s'ouvrait qu'une fois par version. Retenu parmi douze au banc
-`/prototypes/journal-icone`. Tant que la version n'est pas vue (`annonceAVoir`), il secoue la tête
-et porte un point rouge ; ensuite il ne garde qu'une onde lente. ⚠️ Il prend le `margin-left: auto`
-du coin — le solde (ou le groupe d'un invité) passe à une marge fixe. ⚠️ **Sur téléphone il vit dans le TIROIR** (« Nouveautés »,
-sous Boutique) : dans la barre, le logo centré tombait dessus. Sur le hub seulement, comme le journal.
+**📣 Le mégaphone de l'accueil** (`.zp-meg`, première case de la plaque de profil) **ouvre les patch notes** (27 déc. 2026,
+`basculerNotes`), dans le même volet que le courrier : une ligne par version, dépliée en une seule liste « Nouveau », très courte (pas de description).
+📏 **1.x = grosse mise à jour, 1.x.y = petite.** ⚠️ Renumérotées ce jour-là : ce que ce fichier appelle 1.5 / 1.6 / 1.7 / 1.8
+est pour les joueurs 1.4.1 / 1.5 / 1.6 / 1.7. `ANNONCE_VERSION` reste une clef (`'1.8'`) : la prochaine affiche doit en prendre
+une AUTRE, sinon elle ne s'ouvrira pas.
+Le texte vit dans **`src/script/patch-notes.js`**, la plus récente en premier, et rien d'autre n'est à toucher. ⚠️ **À chaque mise
+en ligne qui change quelque chose pour les joueurs, y ajouter ses lignes** (une ligne = une chose, dite au joueur). Point rouge
+tant que la première version de la liste n'a pas été ouverte (`sm-notes`). Le grand journal (l'affiche) s'ouvre toujours seul
+une fois par version ; ensuite on le retrouve par une petite icône, sur la note qui porte `affiche: true`. Il n'est PAS dans le
+courrier : un invité n'a pas d'enveloppe, et celle-ci doit rester cadeaux et messages. Un nouveau mode s'y met par `mode: true` (étiquette).
+Sur téléphone, il vit dans le tiroir (« Notes »).
+
+**🧩 La plaque de profil « D'une pièce »** (27 déc. 2026, piste 6 du banc `/prototypes/messagerie`). Mégaphone | courrier |
+rubis (mène à la boutique) | pseudo, avatar : une seule plaque, coin haut-droit de l'accueil (`.v2-moi-grp.zp`, fin de `home-accueil.css`). ⚠️ Tout
+y est en `--u` (1 rem, 1,18 en 2K). Le survol est par case. Invité : pas d'enveloppe, « Non connecté » à la place du solde. ⚠️ Rien sous le pseudo (Adem) : il reste seul, au milieu.
+Téléphone : l'enveloppe et l'avatar seulement, sans plaque.
+
+**✉️ La messagerie** (même jour, fenêtre « Volet »). Seul Adem écrit, depuis l'onglet **Courrier** de `/admin` : à tous (dès N
+parties) ou à un compte, avec ou sans récompense (rubis, objet de la boutique, titre). Les joueurs lisent et récupèrent.
+`server-courrier.js`, routes `/api/courrier*` et `/admin/site/courrier*`, tables `courrier` et `courrier_etat`
+([docs/courrier.sql](docs/courrier.sql), à passer à la main ; sans elles la boîte est vide et le serveur le dit au journal).
+⚠️ Un message à tous ne va qu'aux comptes créés AVANT lui. ⚠️ La récompense se marque prise d'abord, se donne ensuite (et se
+rend si le don échoue) : deux clics au même instant n'en paient qu'un.
+🎁 **Une récompense est une pièce OU un paquet** (`lot: { objets: [...] }`, 12 au plus), récupéré d'un seul clic et écrit en une
+fois : c'est ce que reprendront les défis. Un cosmétique `exclusif: true` (cosmetiques.js) se donne et ne se vend JAMAIS
+(`prix: null`) : absent de la boutique, refusé à l'achat, gardé par « Tout rendre », jamais porté par le bot. Premier paquet : Noël
+2026 (fond `a-pikachu`, bombes Boule à neige et Sapin, bulles Papier cadeau et Guirlande, deux titres). ⚠️ Envoyer un paquet AVANT
+d'avoir déployé son catalogue donnerait une boîte vide en ligne : la base est la même. `npm run test:courrier`.
+✨ L'effet de récupération (étincelles, `eclaterPaquet`) part AU CLIC, avant la réponse ; refusé, le bouton revient avec l'erreur. Un message lu et sans
+cadeau en attente s'éteint (`.cou-m.lu`). Page d'essai sans rien envoyer : `/prototypes/cadeau`.
+🖱️ Onglet Courrier du panneau : cliquer « N lus » donne les NOMS (récupéré, ouvert, pas encore ouvert) ; la vue « Clics » dit qui ouvre le mégaphone et
+l'enveloppe (`/api/clic`, table `clics_accueil`, [docs/clics-accueil.sql](docs/clics-accueil.sql) à passer à la main).
+⚠️ « Parties déjà jouées au moins » se juge À L'ENVOI : les comptes sont figés dans `lot.pour` (jamais envoyé au client). Atteindre
+le seuil plus tard ne donne rien (Adem : « faut que ça reste exclusif »).
+❄️ La météo « neige » est au fond de Noël : un flocon peint une fois puis recopié, la profondeur règle taille et vitesse.
 
 **帰 Le mot d'accueil « Bon retour »** (11 déc. 2026) — même papier que le journal (`.jq.jq-retour`) :
 idées, avatars, fonds d'écran à proposer, deux astuces, et « Proposer une idée » vers

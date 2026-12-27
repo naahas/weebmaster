@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc : la messagerie</title>
+<link rel="icon" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Bebas+Neue&family=Dela+Gothic+One&family=Bangers&family=Yuji+Syuku&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* ✉️ Banc de la messagerie (27 déc. 2026). Deux choix INDÉPENDANTS : le bouton, à côté
+   du profil, et la fenêtre qu'il ouvre. Le mélange s'écrit dans l'adresse (#b=1&f=a…).
+   Le décor est une capture du vrai accueil : seul le coin haut-droit est refait ici, aux
+   mesures du jeu. Tout est en rem, donc le 2K grandit d'un bloc. */
+:root { --papier: #f2ece0; --encre: #111; --or: #ffc94a; --tr: #7a5a12; --rouge: #c8102e; --doux: #8b97a8; --nuit: #0b0f16;
+  --choc: 'Dela Gothic One', 'Arial Black', sans-serif; --ui: Rajdhani, sans-serif; --ressort: cubic-bezier(.34, 1.56, .64, 1); --net: cubic-bezier(.2, .9, .25, 1); }
+html { font-size: clamp(16px, .83vw, 26px); }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; overflow: hidden; background: #07090d; color: #e9eef5; font: 600 1rem var(--ui); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--or); outline-offset: 3px; }
+#decor { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top right; }
+
+/* ── La barre du banc ── */
+#barre { position: fixed; z-index: 90; inset: auto 0 0 0; display: flex; flex-wrap: wrap; gap: .35rem .4rem; align-items: center; justify-content: center;
+  padding: .5rem 1rem; background: #000e; border-top: 1px solid #ffffff1c; font-size: .92rem; }
+#barre button { padding: .22rem .65rem; border: 1px solid #ffffff2b; border-radius: 4px; }
+#barre button:hover { border-color: #fff8; }
+#barre button.on { background: var(--papier); color: #111; }
+#barre span { color: var(--or); margin: 0 .15rem 0 .9rem; } #barre span:first-child { margin-left: 0; }
+
+/* ── Le coin haut-droit, aux mesures du jeu ── */
+#coin { position: fixed; z-index: 40; top: 1.5rem; right: 2.4rem; height: 3.3rem; display: flex; align-items: center; gap: 1.1rem; }
+.solde { display: flex; align-items: center; gap: .55rem; font: 700 .95rem Poppins; color: #ffdf8a; font-variant-numeric: tabular-nums; }
+.solde img { height: 1.15rem; }
+.solde.recoit { animation: recoit .5s var(--ressort); } @keyframes recoit { 40% { scale: 1.28; color: #fff; } }
+.plaque { position: relative; display: flex; align-items: center; gap: 1rem; height: 3.3rem; padding: 0 1.35rem 0 .75rem; }
+.plaque::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(190, 215, 255, .05); border: 1px solid rgba(190, 215, 255, .12);
+  clip-path: polygon(0 10px, 10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
+.plaque .av { width: 2.6rem; height: 2.6rem; padding: .22rem; border-radius: 50%; background: conic-gradient(#ffd700 0 38%, #ffffff1f 0); }
+.plaque .av img { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; border: 2px solid var(--nuit); }
+.plaque .qui { display: flex; flex-direction: column; gap: 3px; line-height: 1; } .plaque .qui b { font: 400 1.05rem/1 'Bebas Neue'; letter-spacing: .05em; }
+.plaque .qui i { font: 700 .58rem/1 Poppins; letter-spacing: .12em; color: #ffd700; } .plaque .solde { display: none; font-size: .72rem; gap: .3rem; } .plaque .solde img { height: .85rem; }
+.rub-plaque #coin > .solde { display: none; } .rub-plaque .plaque .solde { display: flex; } .rub-plaque .plaque .qui i { display: none; }
+
+/* ── Les cinq boutons ── */
+.bt { position: relative; flex: none; display: grid; place-items: center; }
+.bt .n { position: absolute; z-index: 3; top: -.4rem; right: -.45rem; min-width: 1.15rem; height: 1.15rem; padding: 0 .28rem; display: grid; place-items: center;
+  font: 700 .74rem/1 var(--ui); color: #fff; background: var(--rouge); border: 2px solid #000; border-radius: 1rem; }
+.bt:not(.neuf) .n { display: none; }
+.bt svg { display: block; overflow: visible; }
+
+/* 1 · l'enveloppe : le rabat s'ouvre, la lettre sort */
+.b1 { width: 2.9rem; height: 2.3rem; background: var(--papier); border: 2px solid #000; border-radius: 4px; box-shadow: 1px 1px 0 #7d7462, 2px 2px 0 #7d7462, 3px 3px 0 #7d7462, 4px 4px 0 #000; transition: translate .15s var(--net), box-shadow .15s; }
+.b1.neuf { background: var(--or); box-shadow: 1px 1px 0 var(--tr), 2px 2px 0 var(--tr), 3px 3px 0 var(--tr), 4px 4px 0 #000; }
+.b1:active { translate: 3px 3px; box-shadow: 1px 1px 0 #000; }
+.b1 svg { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); }
+.b1 .rab { transform-origin: 50% 4%; transition: transform .28s var(--net); } .b1 .let { transition: transform .32s var(--ressort) .06s; }
+.b1:hover .rab, .b1.ouv .rab { transform: scaleY(-.72); } .b1:hover .let, .b1.ouv .let { transform: translateY(-11px); }
+.b1.neuf:not(.ouv) { animation: gigote 3.4s ease-in-out infinite; } @keyframes gigote { 0%, 78%, 100% { rotate: 0deg; } 82% { rotate: -7deg; } 86% { rotate: 6deg; } 90% { rotate: -4deg; } 94% { rotate: 2deg; } }
+
+/* 2 · soudé à la plaque : un volet de la même capsule */
+.b2 { width: 3.3rem; height: 3.3rem; margin-right: -1.1rem; color: #aab6c6; transition: color .15s; }
+.b2::before { content: ''; position: absolute; inset: 0; background: rgba(190, 215, 255, .05); border: 1px solid rgba(190, 215, 255, .12); border-right: 0; clip-path: polygon(0 10px, 10px 0, 100% 0, 100% 100%, 0 100%); transition: .15s; }
+.b2 svg { position: relative; width: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.b2:hover, .b2.neuf, .b2.ouv { color: #ffd700; } .b2:hover::before, .b2.ouv::before { background: #ffd7001c; border-color: #ffd70059; }
+.b2 .n { top: .42rem; right: .42rem; border-color: var(--nuit); } .avec-b2 .plaque::before { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
+.b2.neuf svg { animation: sursaut 2.6s infinite; } @keyframes sursaut { 0%, 70%, 100% { translate: 0; } 78% { translate: 0 -4px; } 86% { translate: 0; } 91% { translate: 0 -2px; } }
+
+/* 3 · le sceau de cire */
+.b3 { width: 2.9rem; height: 2.9rem; color: #ffdcd2; font: 400 1.35rem/1 'Yuji Syuku'; transition: scale .18s var(--ressort); }
+.b3 svg { position: absolute; inset: 0; width: 100%; } .b3 em { position: relative; font-style: normal; text-shadow: 0 -1px 0 #5d0513, 0 1px 0 #ff8c84; }
+.b3:hover { scale: 1.1; } .b3:active { scale: .93; } .b3:not(.neuf) { filter: saturate(.35) brightness(.72); } .b3:not(.neuf):hover, .b3.ouv { filter: none; }
+.b3 .lueur { position: absolute; inset: -.5rem; border-radius: 50%; background: radial-gradient(circle, #ff3b3b80, transparent 68%); animation: bat 2s ease-in-out infinite; will-change: opacity; } .b3:not(.neuf) .lueur { display: none; }
+@keyframes bat { 50% { opacity: .25; } }
+
+/* 4 · la boîte aux lettres rouge du Japon */
+.b4 { width: 2.4rem; height: 3.3rem; } .b4 svg { height: 3.5rem; transition: transform .2s var(--ressort); transform-origin: 50% 100%; }
+.b4 .pli { transform: translateY(8px); opacity: 0; transition: .3s var(--ressort); } .b4.neuf .pli { transform: none; opacity: 1; }
+.b4:hover svg { transform: scale(1.08) rotate(-3deg); } .b4.neuf:not(.ouv) svg { animation: tousse 3s infinite; } @keyframes tousse { 0%, 74%, 100% { transform: none; } 79% { transform: scale(1.1, .92); } 84% { transform: scale(.94, 1.09); } 89% { transform: none; } }
+.b4 .n { top: -.35rem; right: -.4rem; }
+
+/* 5 · le corbeau messager */
+.b5 { width: 4rem; height: 3.3rem; } .b5 svg { width: 4.1rem; }
+.b5 .corps { transform-origin: 32px 44px; animation: respire 3.2s ease-in-out infinite; } @keyframes respire { 50% { transform: translateY(-.8px) rotate(-1deg); } }
+.b5 .tete { transform-origin: 26px 20px; animation: guette 5s infinite; } @keyframes guette { 0%, 42%, 100% { transform: none; } 46%, 60% { transform: rotate(-11deg); } 64%, 78% { transform: rotate(7deg); } 82% { transform: none; } }
+.b5 .oeil { animation: cligne 4.1s infinite; transform-origin: 20.5px 15px; } @keyframes cligne { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+.b5 .aile { transform-origin: 31px 20px; transition: transform .2s; } .b5:hover .aile { animation: bats .26s ease-in-out 4 alternate; } @keyframes bats { to { transform: rotate(-52deg) scaleY(1.15); } }
+.b5 .pli { transition: opacity .2s; } .b5:not(.neuf) .pli { opacity: 0; } .b5 .n { top: -.2rem; right: .1rem; }
+
+/* ══ LA ZONE DE PROFIL (28 déc. 2026) — le bouton soudé, les rubis dans le profil et le
+   volet sont retenus ; il reste à choisir l'allure de l'ensemble. Un seul balisage pour
+   toutes les pistes : mégaphone, courrier, avatar, pseudo, rubis. Le CSS fait le reste. ══ */
+.zone { position: relative; display: flex; align-items: center; height: 3.3rem; --xp: 38%; }
+.zone .solde { display: flex; } .zone button { position: relative; flex: none; }
+.zone .meg svg { width: 1.35rem; fill: currentColor; display: block; } .zone .mail svg { width: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; }
+.zone .ic { display: grid; place-items: center; transition: color .15s, background-color .15s, translate .15s var(--net), box-shadow .15s; }
+.zone .mail.neuf svg { animation: sursaut 2.6s infinite; }
+.zone .av { position: relative; flex: none; display: block; } .zone .av img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.zone .nom { font: 400 1.05rem/1 'Bebas Neue'; letter-spacing: .05em; white-space: nowrap; } .zone .solde b { font-weight: 700; }
+.zone .pl { display: flex; align-items: center; text-align: left; } .zone .qui { display: flex; flex-direction: column; gap: 4px; }
+
+/* 0 · ta photo */
+.z0 { gap: 1.1rem; } .z0 .meg { width: 2rem; height: 2rem; color: #111; background: radial-gradient(circle at 35% 30%, #ffe9a3, #ffc94a 55%, #d99a1c); border: 2px solid #000; border-radius: 50%; box-shadow: 1px 1px 0 #7a5a12, 2px 2px 0 #7a5a12, 3px 3px 0 #000; }
+.z0 .meg:hover { translate: -1px -1px; }
+
+/* 1 · l'épuré : plus aucune boîte */
+.z1 { gap: 1.4rem; } .z1 .ic { color: #fffc; } .z1 .meg svg { width: 1.35rem; } .z1 .mail svg { width: 1.55rem; stroke-width: 1.7; } .z1 .ic:hover, .z1 .mail.ouv { color: #ffd700; } .z1 .n { top: -.55rem; right: -.6rem; border-color: #0b0f16; }
+.z1 .pl { flex-direction: row-reverse; gap: .9rem; padding-left: 1.4rem; } .z1 .pl::before { content: ''; position: absolute; left: 0; top: 18%; bottom: 18%; width: 1px; background: #ffffff38; } .z1 .qui { align-items: flex-end; gap: 5px; text-shadow: 0 1px 4px #000; } .z1 .nom { font-size: 1.35rem; } .z1 .solde { font-size: .84rem; line-height: 1; gap: .35rem; } .z1 .av { width: 3.1rem; height: 3.1rem; padding: 3px; border-radius: 50%; background: conic-gradient(#ffd700 0 var(--xp), #ffffff2b 0); } .z1 .av img { border-radius: 50%; background: #0b0f16; border: 3px solid #0b0f16; }
+
+/* Commun aux cinq suivantes, dans la famille des deux retenues : nuit, traits fins, or rare. */
+.z2 .solde, .z3 .solde, .z4 .solde, .z5 .solde, .z6 .solde { font-size: .84rem; line-height: 1; gap: .35rem; } :is(.z2, .z3, .z4, .z5, .z6) .solde img { height: .95rem; } :is(.z2, .z3, .z4, .z5, .z6) .ic { color: #b4bfce; } :is(.z2, .z3, .z4, .z5, .z6) .ic:hover, :is(.z2, .z3, .z4, .z5, .z6) .mail:is(.neuf, .ouv) { color: #ffd700; }
+
+/* 2 · le filet : pas de boîte, un seul trait sous l'ensemble, et c'est la barre d'XP */
+.z2 { gap: 1.35rem; padding: 0 .1rem .3rem; } .z2::before, .z2::after { content: ''; position: absolute; left: 0; bottom: -.25rem; height: 2px; } .z2::before { right: 0; background: #ffffff26; } .z2::after { width: var(--xp); background: linear-gradient(90deg, #ffd70000, #ffd700 40%); box-shadow: 0 0 .5rem #ffd70066; }
+.z2 .n { top: -.6rem; right: -.6rem; border-color: #0b0f16; } .z2 .pl { gap: .8rem; margin-left: .3rem; } .z2 .av { width: 2.7rem; height: 2.7rem; background: #151c28; clip-path: polygon(0 8px, 8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); } .z2 .nom { font-size: 1.3rem; }
+
+/* 3 · le portrait fondu : l'avatar remplit le bout de la plaque et se perd dans la nuit */
+.z3 { gap: 1.2rem; } .z3 .n { top: -.6rem; right: -.6rem; border-color: #0b0f16; } .z3 .pl { height: 3.4rem; padding: 0 5.6rem 0 1.4rem; margin-left: .2rem; } .z3 .pl::before { content: ''; position: absolute; inset: 0; background: #111824; border: 1px solid #bed7ff2b; clip-path: polygon(0 10px, 10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); transition: .15s; } .z3 .pl:hover::before { border-color: #ffd70080; }
+.z3 .av { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 5.2rem; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); } .z3 .av img { object-position: 50% 22%; -webkit-mask: linear-gradient(90deg, transparent, #000 58%); mask: linear-gradient(90deg, transparent, #000 58%); } .z3 .av::after { content: ''; position: absolute; right: 0; bottom: 0; left: 0; height: 2px; }
+.z3 .qui { position: relative; z-index: 1; } .z3 .nom { font-size: 1.25rem; } .z3 .pl::after { content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: var(--xp); background: #ffd700; }
+
+/* 4 · au bord : une ombre qui vient du bord de l'écran, sans contour */
+.z4 { gap: 1.3rem; height: 3.5rem; } .z4::before { content: ''; position: absolute; inset: 0 -2.4rem 0 -4.5rem; background: linear-gradient(90deg, transparent, #1c2536 62%); border: solid; border-width: 1px 0; border-image: linear-gradient(90deg, transparent 10%, #bed7ff4d) 1; }
+.z4 .n { top: -.6rem; right: -.6rem; border-color: #151c29; } .z4 .pl { flex-direction: row-reverse; gap: .9rem; margin-left: .4rem; } .z4 .qui { align-items: flex-end; } .z4 .nom { font-size: 1.3rem; } .z4 .av { width: 2.8rem; height: 2.8rem; padding: 3px; border-radius: 50%; background: conic-gradient(#ffd700 0 var(--xp), #ffffff2b 0); } .z4 .av img { border-radius: 50%; background: #0b0f16; border: 2px solid #131a26; }
+
+/* 5 · les crochets : quatre coins autour du profil, qui se resserrent au survol */
+.z5 { gap: 1.3rem; } .z5 .n { top: -.6rem; right: -.6rem; border-color: #0b0f16; } .z5 .pl { height: 3.5rem; gap: .85rem; padding: 0 1rem 0 .6rem; margin-left: .3rem; --k: #ffd700; } .z5 .pl::before { content: ''; position: absolute; inset: 0; transition: inset .18s var(--net);
+  background: linear-gradient(var(--k) 0 0) 0 0 / .75rem 2px, linear-gradient(var(--k) 0 0) 0 0 / 2px .75rem, linear-gradient(var(--k) 0 0) 100% 0 / .75rem 2px, linear-gradient(var(--k) 0 0) 100% 0 / 2px .75rem, linear-gradient(var(--k) 0 0) 0 100% / .75rem 2px, linear-gradient(var(--k) 0 0) 0 100% / 2px .75rem, linear-gradient(var(--k) 0 0) 100% 100% / .75rem 2px, linear-gradient(var(--k) 0 0) 100% 100% / 2px .75rem; background-repeat: no-repeat; } .z5 .pl:hover::before { inset: .22rem; }
+.z5 .av { width: 2.6rem; height: 2.6rem; background: #151c28; } .z5 .av::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--xp); background: #ffd700; } .z5 .nom { font-size: 1.25rem; }
+
+/* 6 · d'une pièce : ta photo, mais le mégaphone y entre aussi et l'avatar ferme la plaque */
+.z6::before { content: ''; position: absolute; inset: 0; background: #bed7ff0d; border: 1px solid #bed7ff2b; clip-path: polygon(0 10px, 10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); } .z6 .ic { width: 3.1rem; height: 100%; } .z6 .ic::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 1px; background: #bed7ff24; } .z6 .ic:hover { background: #ffd70012; } .z6 .n { top: .4rem; right: .35rem; border-color: #0d121b; }
+.z6 .pl { height: 100%; flex-direction: row-reverse; gap: .95rem; padding: 0 .75rem 0 1.3rem; } .z6 .qui { align-items: flex-end; } .z6 .nom { font-size: 1.15rem; } .z6 .av { width: 2.6rem; height: 2.6rem; padding: 3px; border-radius: 50%; background: conic-gradient(#ffd700 0 var(--xp), #ffffff26 0); } .z6 .av img { border-radius: 50%; background: #0b0f16; border: 2px solid #0b0f16; }
+
+/* Non connecté : ni courrier ni rubis (rien ne se garde sans compte), l'état en gris comme sur le site. */
+.zone.inv { --xp: 0% !important; } .zone .hors { font: 700 .62rem/1.5 Poppins; font-style: normal; letter-spacing: .05em; color: #8b97a8; white-space: nowrap; } .zone.inv .av::before { filter: none; }
+.z0.inv .plaque .av { background: #ffffff1f; } .z0.inv .plaque::before { clip-path: polygon(0 10px, 10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); } .z0.inv .plaque .qui i { display: block; font-size: .62rem; letter-spacing: .05em; color: #8b97a8; }
+.z5.inv .pl { --k: #8b97a8; } .z5.inv .pl:hover { --k: #ffd700; }
+#toutes .duo { display: flex; align-items: center; justify-content: space-around; width: 100%; padding: 1.2rem 1.5rem 0; }
+
+/* Toutes d'un coup */
+#toutes { position: fixed; inset: 0 0 3rem; z-index: 60; display: grid; grid-template-columns: 1fr 1fr; background: #0a0e15; } #toutes[hidden] { display: none; }
+#toutes > div { position: relative; display: grid; place-items: center; border: 1px solid #ffffff0f; cursor: pointer; } #toutes > div:hover { background: #ffffff0a; } #toutes h3 { position: absolute; left: 1.4rem; top: 1rem; margin: 0; font: 700 1.05rem var(--ui); color: #93a0b3; } #toutes .zone { zoom: 1.12; pointer-events: none; }
+
+/* ── Commun aux fenêtres ── */
+#voile { position: fixed; inset: 0; z-index: 30; background: #04060ab8; opacity: 0; pointer-events: none; transition: opacity .18s; } #voile.on { opacity: 1; pointer-events: auto; }
+#fen { position: fixed; z-index: 50; } #fen[hidden] { display: none; }
+.defile { overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #8886 transparent; }
+.vole { position: fixed; z-index: 80; pointer-events: none; object-fit: contain; filter: drop-shadow(0 0 .6rem #ffd24a); }
+.prix { display: inline-flex; align-items: center; gap: .4rem; } .prix img { height: 1.1em; }
+
+/* A · le volet, dans la nuit du panneau de profil */
+.fa { width: 26rem; max-height: calc(100vh - 10rem); display: flex; flex-direction: column; background: linear-gradient(165deg, #141b26fb, #0a0e14fb); border: 1px solid #bed7ff24;
+  clip-path: polygon(0 18px, 18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%); animation: tombe .16s var(--net); }
+@keyframes tombe { from { opacity: 0; translate: 0 -.6rem; } }
+.fa header { display: flex; align-items: center; justify-content: space-between; padding: 1.1rem 1.3rem .9rem; } .fa h2 { margin: 0; font: 400 1.15rem var(--choc); }
+.fa .tout { padding: .3rem .8rem; font-weight: 700; color: #111; background: var(--or); clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); } .fa .tout:hover { background: #ffe08c; }
+.fa .m { position: relative; border-top: 1px solid #bed7ff14; } .fa .m::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--or); scale: 1 0; transition: scale .25s var(--net); } .fa .m.neuf::before { scale: 1 1; }
+.fa .tetiere { width: 100%; display: grid; grid-template-columns: 3.1rem 1fr auto; gap: .9rem; align-items: center; padding: .8rem 1.3rem; text-align: left; } .fa .tetiere:hover { background: #bed7ff0d; }
+.fa .vi { width: 3.1rem; height: 3.1rem; display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--c) 24%, #0b0f16); clip-path: polygon(0 7px, 7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%); font: 400 1.5rem 'Yuji Syuku'; color: var(--c); }
+.fa .vi img { width: 100%; height: 100%; object-fit: cover; } .fa .vi img.c { object-fit: contain; padding: .3rem; }
+.fa .ti { font-size: 1.1rem; font-weight: 700; color: #aeb9c8; } .fa .neuf .ti { color: #fff; } .fa .da { color: #66738a; font-size: .86rem; }
+.fa .plus { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .22s var(--net); } .fa .m.ouv .plus { grid-template-rows: 1fr; } .fa .plus > div { overflow: hidden; }
+.fa .plus p { margin: 0; padding: 0 1.3rem 1rem 5.3rem; line-height: 1.35; color: #c8d1dd; font-size: 1.04rem; }
+.fa .lot { display: flex; align-items: center; gap: .8rem; margin: 0 1.3rem 1.1rem 5.3rem; padding: .6rem .7rem; background: #ffffff0a; } .fa .lot img { width: 2.6rem; height: 2.6rem; object-fit: contain; } .fa .lot b { flex: 1; font-size: 1.05rem; }
+.fa .pr { padding: .4rem 1rem; font-weight: 700; color: #111; background: var(--or); } .fa .pr:hover { background: #ffe08c; } .fa .pris { color: #6fdc9a; font-weight: 700; }
+
+/* B · le rouleau */
+.fb { width: 27rem; filter: drop-shadow(0 1.4rem 1.6rem #000c); }
+.fb .baton { position: relative; z-index: 2; height: 1.15rem; margin: 0 -.9rem; border: 2px solid #000; border-radius: .5rem; background: linear-gradient(#8a4a2a, #5a2a15 45%, #2f1409); }
+.fb .baton::before, .fb .baton::after { content: ''; position: absolute; top: -.28rem; width: .75rem; height: 1.45rem; border: 2px solid #000; border-radius: 3px; background: linear-gradient(#ffe39a, #d99a1c 55%, #7a5a12); } .fb .baton::before { left: -.5rem; } .fb .baton::after { right: -.5rem; }
+.fb .feuille { height: var(--h); max-height: calc(100vh - 12.5rem); margin: -3px 0; color: #1c1712; background: linear-gradient(#0003, transparent 1.4rem calc(100% - 1.4rem), #0003), repeating-linear-gradient(92deg, #0000 0 7px, #6b4a1a0a 7px 8px), #efe5cf; border: solid #000; border-width: 0 2px; animation: deroule .52s cubic-bezier(.3, .9, .3, 1); }
+@keyframes deroule { from { height: 0; } }
+.fb .m { display: grid; grid-template-columns: 2.5rem 1fr; gap: 0 1rem; padding: 1.2rem 1.5rem 1.15rem; border-bottom: 2px solid #1c171222; } .fb .m:last-child { border: 0; }
+.fb .ha { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; font: 400 1.45rem/1 'Yuji Syuku'; color: #efe5cf; background: var(--rouge); border-radius: 5px; rotate: -4deg; } .fb .m:not(.neuf) .ha { background: none; color: #1c171277; border: 2px solid #1c171244; }
+.fb h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font: 400 1.05rem/1.2 var(--choc); } .fb h3 small { font: 700 .84rem var(--ui); color: #1c171288; white-space: nowrap; }
+.fb p { margin: .3rem 0 0; font-size: 1.06rem; line-height: 1.32; color: #3a3127; }
+.fb .lot { position: relative; grid-column: 2; display: flex; align-items: center; gap: .9rem; margin-top: .75rem; } .fb .lot .ob { height: 3.6rem; max-width: 6.4rem; object-fit: contain; } .fb .lot b { flex: 1; font-size: 1.1rem; }
+.fb .tamp { width: 4.1rem; height: 4.1rem; display: grid; place-items: center; font: 700 .84rem/1.1 var(--ui); color: var(--rouge); border: 2px dashed #c8102e99; border-radius: 6px; transition: .15s; } .fb .tamp:hover { background: #c8102e1c; border-style: solid; }
+.fb .recu { width: 4.1rem; height: 4.1rem; display: grid; place-items: center; font: 400 2.3rem/1 'Yuji Syuku'; color: var(--rouge); border: 3px solid; border-radius: 6px; rotate: -9deg; opacity: .82; } .fb .recu.frais { animation: frappe .3s cubic-bezier(.5, 0, .9, .4); } @keyframes frappe { from { scale: 2.7; opacity: 0; } 85% { scale: .92; } }
+
+/* C · le bureau : la pile à gauche, la lettre à droite */
+.fc { left: 50%; top: 50%; width: 66rem; height: 39rem; translate: -50% -52%; display: grid; grid-template-columns: 22rem 1fr; gap: 1.8rem; }
+.fc .pile { display: flex; flex-direction: column; gap: .75rem; padding: .6rem 1rem 1rem .3rem; }
+.fc .env { position: relative; flex: none; height: 5.4rem; padding: .85rem 5rem .7rem 1.1rem; text-align: left; color: #111; background: linear-gradient(174deg, transparent 62%, #0000000d 62.5%), #cfc6b3; border: 2.5px solid #000; border-radius: 4px; box-shadow: 4px 4px 0 #6d6552, 5px 5px 0 #000; transition: translate .18s var(--net), background-color .18s; animation: glisse .35s var(--net) backwards; animation-delay: calc(var(--i) * 35ms); }
+@keyframes glisse { from { opacity: 0; translate: -3rem 0; } }
+.fc .env.neuf { background-color: var(--papier); } .fc .env:hover { translate: .4rem 0; } .fc .env.on { translate: 1.1rem 0; background-color: var(--or); box-shadow: 4px 4px 0 var(--tr), 5px 5px 0 #000; }
+.fc .env b { display: block; font: 400 .98rem/1.2 var(--choc); } .fc .env small { font-size: .92rem; font-weight: 700; color: #0009; }
+.fc .timbre { position: absolute; right: .7rem; top: .55rem; width: 3.1rem; height: 3.8rem; padding: 4px; background: radial-gradient(circle, transparent 2px, #fff 2.4px) -4px -4px / 8px 8px; rotate: 3deg; } .fc .timbre i { height: 100%; display: grid; place-items: center; font: 400 1.6rem/1 'Yuji Syuku'; color: #fff; background: var(--c); }
+.fc .lettre { position: relative; padding: 3rem 3.4rem; color: #1c1712; background: repeating-linear-gradient(transparent 0 2.35rem, #1c17120f 2.35rem calc(2.35rem + 1px)), var(--papier); border: 2.5px solid #000; box-shadow: 8px 8px 0 #7d7462, 9px 9px 0 #000; overflow: hidden; animation: pose .34s var(--ressort); }
+@keyframes pose { from { opacity: 0; translate: 2.4rem 1.6rem; rotate: 2.4deg; } }
+.fc .lettre::before { content: attr(data-k); position: absolute; right: -1rem; bottom: -3.4rem; font: 400 22rem/1 'Yuji Syuku'; color: #1c17120d; pointer-events: none; }
+.fc .lettre h2 { margin: 0 0 .3rem; font: 400 2.2rem/1.1 var(--choc); } .fc .lettre time { font-weight: 700; color: #1c171288; } .fc .lettre p { max-width: 30rem; margin: 1.5rem 0 0; font-size: 1.35rem; line-height: 2.35rem; }
+.fc .lettre .art { position: absolute; right: 1rem; bottom: 0; height: 74%; pointer-events: none; }
+.fc .cire { position: absolute; left: 50%; bottom: 2.4rem; width: 12rem; height: 12rem; translate: -50% 0; display: grid; place-items: center; }
+.fc .cire button { position: relative; width: 8.4rem; height: 8.4rem; transition: scale .2s var(--ressort); } .fc .cire button:hover { scale: 1.07; } .fc .cire button:hover .dm { animation: fremit .12s infinite alternate; } @keyframes fremit { to { rotate: 1.4deg; } }
+.fc .dm { position: absolute; inset: 0; } .fc .dm svg { width: 100%; display: block; } .fc .dm.g { clip-path: polygon(0 0, 54% 0, 45% 22%, 57% 44%, 44% 66%, 53% 100%, 0 100%); } .fc .dm.d { clip-path: polygon(54% 0, 100% 0, 100% 100%, 53% 100%, 44% 66%, 57% 44%, 45% 22%); }
+.fc .casse .dm.g { animation: tombeg .62s cubic-bezier(.4, 0, .9, .5) forwards; } .fc .casse .dm.d { animation: tombed .62s cubic-bezier(.4, 0, .9, .5) forwards; }
+@keyframes tombeg { 18% { translate: -.6rem -.5rem; rotate: -7deg; } to { translate: -5rem 12rem; rotate: -60deg; opacity: 0; } } @keyframes tombed { 18% { translate: .6rem -.5rem; rotate: 7deg; } to { translate: 5rem 12rem; rotate: 64deg; opacity: 0; } }
+.fc .butin { display: grid; justify-items: center; gap: .3rem; font-size: 1.3rem; font-weight: 700; } .fc .butin img { height: 8rem; max-width: 15rem; object-fit: contain; filter: drop-shadow(0 .5rem .5rem #0005); } .fc .butin.frais img { animation: jaillit .55s var(--ressort) .12s backwards; } @keyframes jaillit { from { scale: 0; rotate: -24deg; } }
+.fc .butin.frais::before { content: ''; position: absolute; inset: -6rem; z-index: -1; background: repeating-conic-gradient(#ffc94a99 0 7deg, transparent 7deg 20deg); -webkit-mask: radial-gradient(circle, #000 20%, transparent 66%); mask: radial-gradient(circle, #000 20%, transparent 66%); animation: rayons 1.1s ease-out forwards; } @keyframes rayons { from { scale: .2; opacity: 1; } to { scale: 1.1; rotate: 26deg; opacity: 0; } }
+
+/* D · la planche de manga */
+.fd { width: 35rem; height: min(44rem, calc(100vh - 10rem)); background: #fbf8f1; border: 2.5px solid #000; box-shadow: 7px 7px 0 #7d7462, 8px 8px 0 #000; animation: page .3s var(--net); transform-origin: 100% 0; }
+@keyframes page { from { opacity: 0; transform: perspective(60rem) rotateY(-50deg) scale(.92); } }
+.fd .case { position: absolute; padding: 0; background: #000; clip-path: var(--p); transition: filter .16s; animation: case .32s var(--net) backwards; animation-delay: calc(.08s + var(--i) * 55ms); } @keyframes case { from { opacity: 0; scale: .8; } }
+.fd .case > span { position: absolute; inset: 0; clip-path: var(--q); background: radial-gradient(circle at 70% 40%, #fff, color-mix(in srgb, var(--c) 45%, #fff)); overflow: hidden; }
+.fd .case.lu > span { filter: grayscale(1); } .fd .case > span::before { content: ''; position: absolute; inset: 0; background: radial-gradient(#0003 1.1px, transparent 1.4px) 0 0 / 6px 6px; }
+.fd .case.neuf > span::after { content: ''; position: absolute; inset: -60%; background: repeating-conic-gradient(from 0deg at 60% 48%, #0004 0 .8deg, transparent .8deg 6deg); -webkit-mask: radial-gradient(circle at 60% 48%, transparent 22%, #000 48%); mask: radial-gradient(circle at 60% 48%, transparent 22%, #000 48%); }
+.fd .case img { position: absolute; z-index: 1; right: 5%; top: 8%; height: 84%; max-width: 62%; object-fit: contain; transition: scale .25s var(--ressort); } .fd .case:hover img { scale: 1.1; } .fd .case .kj { position: absolute; z-index: 1; right: 8%; top: 50%; translate: 0 -50%; font: 400 7rem/1 'Yuji Syuku'; color: #0000001f; }
+.fd .case b { position: absolute; z-index: 2; left: 1.3rem; bottom: 1.1rem; max-width: 72%; text-align: left; font: 400 1.05rem/1.12 var(--choc); color: #111; text-shadow: 2px 2px 0 #fff, -2px 2px 0 #fff, 2px -2px 0 #fff, -2px -2px 0 #fff, 0 3px 0 #fff, 0 -3px 0 #fff; } .fd .case.gr b { font-size: 2rem; }
+.fd .don { position: absolute; z-index: 2; left: 1.5rem; top: 1.1rem; font: 400 3rem/1 var(--choc); color: var(--rouge); -webkit-text-stroke: 6px #fff; paint-order: stroke fill; rotate: -9deg; }
+.fd .zoom { position: absolute; inset: 0; z-index: 5; overflow: hidden; background: radial-gradient(circle at 50% 62%, #fff, color-mix(in srgb, var(--c) 50%, #fff)); animation: zoome .26s var(--net); } @keyframes zoome { from { clip-path: inset(22% 18%); opacity: .3; } to { clip-path: inset(0); } }
+.fd .zoom::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg at 50% 62%, #0003 0 .7deg, transparent .7deg 5deg); -webkit-mask: radial-gradient(circle at 50% 62%, transparent 32%, #000 70%); mask: radial-gradient(circle at 50% 62%, transparent 32%, #000 70%); }
+.fd .bulle { position: absolute; z-index: 2; left: 2.2rem; right: 2.2rem; top: 2.4rem; padding: 1.7rem 2.2rem; color: #111; background: #fff; border: 3px solid #000; border-radius: 50% / 46%; text-align: center; } .fd .bulle::after { content: ''; position: absolute; left: 56%; bottom: -1.75rem; width: 2.3rem; height: 1.9rem; background: #000; clip-path: polygon(0 0, 100% 0, 78% 100%); } .fd .bulle::before { content: ''; position: absolute; z-index: 1; left: calc(56% + 4px); bottom: -1.28rem; width: calc(2.3rem - 8px); height: 1.6rem; background: #fff; clip-path: polygon(0 0, 100% 0, 78% 100%); }
+.fd .bulle h2 { margin: 0 0 .3rem; font: 400 1.4rem/1.15 var(--choc); } .fd .bulle p { margin: 0; font-size: 1.15rem; line-height: 1.3; }
+.fd .zoom .ob { position: absolute; z-index: 1; left: 50%; top: 62%; translate: -50% -50%; height: 46%; max-width: 78%; object-fit: contain; } .fd .zoom .kj { position: absolute; left: 50%; top: 64%; translate: -50% -50%; font: 400 15rem/1 'Yuji Syuku'; color: #0002; }
+.fd .bas { position: absolute; z-index: 3; left: 0; right: 0; bottom: 1.5rem; display: flex; justify-content: center; gap: 1rem; } .fd .bas > * { padding: .6rem 1.5rem; font: 400 1.05rem var(--choc); color: #111; background: #fff; border: 2.5px solid #000; box-shadow: 4px 4px 0 #000; } .fd .bas button:active { translate: 3px 3px; box-shadow: 1px 1px 0 #000; } .fd .bas .pr { background: var(--or); } .fd .bas .pris { color: #1b7a43; }
+
+/* E · la pile de cartes */
+.fe { width: 23rem; height: 33.5rem; touch-action: pan-y; }
+.fe .carte { position: absolute; inset: 0 0 2.6rem; display: flex; flex-direction: column; color: #111; background: var(--papier); border: 2.5px solid #000; border-radius: 10px; box-shadow: 5px 5px 0 #7d7462, 6px 6px 0 #000; overflow: hidden; transition: transform .3s var(--net), opacity .3s; transform: translate(calc(var(--p) * .55rem), calc(var(--p) * .7rem)) rotate(calc(var(--p) * 2.2deg)) scale(calc(1 - var(--p) * .03)); z-index: calc(10 - var(--p)); user-select: none; }
+.fe .carte.cachee { opacity: 0; pointer-events: none; } .fe .carte.partie { transform: translate(-130%, -2rem) rotate(-22deg); opacity: 0; pointer-events: none; z-index: 20; }
+.fe .haut { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, #fff, color-mix(in srgb, var(--c) 52%, #f2ece0)); border-bottom: 2.5px solid #000; overflow: hidden; } .fe .haut::before { content: attr(data-k); position: absolute; right: -1rem; top: -1.6rem; font: 400 13rem/1 'Yuji Syuku'; color: #0000000f; } .fe .haut img { position: relative; max-width: 84%; max-height: 86%; min-height: 0; object-fit: contain; pointer-events: none; } .fe .haut em { position: relative; font: 400 8rem/1 'Yuji Syuku'; color: color-mix(in srgb, var(--c) 70%, #000); }
+.fe .txt { padding: 1.1rem 1.4rem 1.3rem; } .fe .txt h2 { margin: 0 0 .25rem; font: 400 1.3rem/1.15 var(--choc); } .fe .txt p { margin: 0; min-height: 2.9rem; font-size: 1.1rem; line-height: 1.3; color: #3a3127; }
+.fe .pr, .fe .pris { width: 100%; margin-top: .9rem; height: 3rem; display: grid; place-items: center; font: 400 1.05rem var(--choc); border: 2.5px solid #000; border-radius: 5px; } .fe .pr { background: var(--or); box-shadow: 3px 3px 0 var(--tr), 4px 4px 0 #000; } .fe .pr:active { translate: 3px 3px; box-shadow: none; } .fe .pris { color: #1b7a43; border-color: #1b7a4355; }
+.fe nav { position: absolute; inset: auto 0 0; height: 1.9rem; display: flex; justify-content: center; align-items: center; gap: .5rem; } .fe nav i { width: .55rem; height: .55rem; rotate: 45deg; background: #ffffff40; transition: .2s; } .fe nav i.neuf { background: var(--rouge); } .fe nav i.on { background: var(--or); scale: 1.4; } .fe nav button { padding: .1rem .8rem; font-size: 1.4rem; line-height: 1; } .fe nav button:hover { color: var(--or); }
+
+/* Fermer, sur les fenêtres centrées et au téléphone */
+.croix { position: absolute; z-index: 8; width: 2.3rem; height: 2.3rem; display: none; place-items: center; font: 700 1.3rem/1 var(--ui); color: #111; background: var(--or); border: 2px solid #000; box-shadow: 3px 3px 0 #000; } .fc .croix { display: grid; right: -.9rem; top: -.9rem; }
+
+/* ── Téléphone ── */
+.tel .meg, .tel #barre, .tel .solde, .tel .qui { display: none !important; }
+.tel #coin { top: 1.55rem; right: 1.5rem; height: 3.2rem; gap: .75rem; } .tel .plaque { height: auto; padding: 0; } .tel .plaque::before { display: none; } .tel .plaque .av { width: 2.35rem; height: 2.35rem; }
+.tel .bt { zoom: .84; } .tel .b2 { margin: 0; } .tel .b2::before { display: none; } .tel .b5 { zoom: .72; }
+.tel #fen { inset: 5.4rem .8rem auto !important; width: auto; translate: none; } .tel .croix { display: none; }
+.tel .fa { max-height: calc(100vh - 7rem); } .tel .fa .plus p, .tel .fa .lot { margin-left: 0; padding-left: 1.3rem; } .tel .fa .lot { margin: 0 1.3rem 1.1rem; padding: .6rem; } .tel .fb { margin: 0 .8rem; } .tel .fb .m { padding: 1rem; } .tel .fb .feuille { max-height: calc(100vh - 9rem); }
+.tel .fd { height: 41rem; } .tel .fd .case b { font-size: .84rem; left: .9rem; } .tel .fd .case.gr b { font-size: 1.5rem; } .tel .fd .don { font-size: 2.2rem; } .tel .fd .bulle { left: .9rem; right: .9rem; padding: 1.4rem 1.6rem; } .tel .fd .bas > * { padding: .6rem 1rem; }
+.tel .fc { height: calc(100vh - 7rem); grid-template: auto 1fr / 1fr; gap: 1.1rem; } .tel .fc .pile { flex-direction: row; overflow: auto hidden; padding: .3rem .3rem .8rem; } .tel .fc .env { width: 4.6rem; height: 5rem; padding: 0; } .tel .fc .env b, .tel .fc .env small { display: none; } .tel .fc .env:hover { translate: none; } .tel .fc .env.on { translate: 0 .4rem; } .tel .fc .lettre { padding: 1.6rem 1.4rem; } .tel .fc .lettre h2 { font-size: 1.5rem; } .tel .fc .lettre p { font-size: 1.15rem; margin-top: .9rem; } .tel .fc .lettre .art { height: 52%; right: 0; }
+.tel .fe { height: 34rem; } .tel .fe .carte { inset: 0 1rem 2.6rem .3rem; }
+#cadre { position: fixed; inset: 0 0 2.8rem; z-index: 85; display: none; place-items: center; background: #05070be8; } #cadre.on { display: grid; } #cadre iframe { width: 390px; height: min(844px, calc(100vh - 4.5rem)); border: 0; border-radius: 26px; box-shadow: 0 0 0 9px #15181e, 0 0 0 10px #3a3f48; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
+</style>
+</head>
+<body>
+<img id="decor" alt="">
+<div id="voile"></div>
+<div id="coin"></div>
+<div id="toutes" hidden></div>
+<div id="fen" hidden></div>
+<div id="cadre"></div>
+<div id="barre"></div>
+
+<script src="/son.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const TEL = new URLSearchParams(location.search).has('tel');
+const son = (n, ...a) => { try { if (typeof Son !== 'undefined' && Son[n]) Son[n](...a); } catch (e) { /* tant pis */ } };
+if (TEL) document.body.classList.add('tel');
+$('#decor').src = TEL ? '/banc-accueil-tel.webp' : '/banc-accueil.webp';
+
+// ── Le mélange, dans l'adresse ──
+const CHOIX = {
+  z: { nom: 'Zone', v: { t: 'Toutes', 0: '0 Ta photo', 1: '1 Épuré', 2: '2 Filet', 3: '3 Portrait', 4: '4 Au bord', 5: '5 Crochets', 6: '6 D’une pièce' } },
+  c: { nom: 'Compte', v: { o: 'connecté', i: 'non connecté' } },
+  p: { nom: 'Avatar', v: { e: 'emblème', g: 'perso' } },
+  b: { cache: 1, nom: 'Bouton', v: { 1: '1 Enveloppe', 2: '2 Soudé au profil', 3: '3 Sceau de cire', 4: '4 Boîte rouge', 5: '5 Corbeau' } },
+  f: { cache: 1, nom: 'Fenêtre', v: { a: 'A Volet', b: 'B Rouleau', c: 'C Bureau', d: 'D Planche', e: 'E Pile' } },
+  n: { nom: 'Non lus', v: { 0: '0', 1: '1', 3: '3' } },
+  r: { cache: 1, nom: 'Rubis', v: { c: 'à côté', p: 'dans le profil' } },
+};
+const etat = { z: 't', c: 'o', p: 'e', b: '2', f: 'a', n: '3', r: 'p' };
+function lire() { new URLSearchParams(location.hash.slice(1)).forEach((v, k) => { if (CHOIX[k] && CHOIX[k].v[v]) etat[k] = v; }); }
+lire();
+
+// ── Des messages d'exemple, un de chaque sorte ──
+const SORTES = { cadeau: ['贈', '#e8a21c'], nouvelle: ['報', '#f472b6'], rang: ['段', '#5b8def'], reponse: ['返', '#3fae6a'] };
+let msgs = [], rubis = 12450, ouvert = null, frais = null;
+function remplir() {
+  rubis = 12450;
+  msgs = [
+    { id: 1, s: 'cadeau', ti: 'Merci, Fondateurs', tx: 'Tu étais là dès le début. Ce bateau n’est pas en boutique.', da: 'Aujourd’hui', lot: { nom: 'Hollandais Volant', img: '/bateau/dutchman.webp' } },
+    { id: 2, s: 'nouvelle', ti: 'Rumble arrive', tx: 'Un nouveau mode se prépare. On ne t’en dit pas plus.', da: 'Hier', img: '/rumble-ombre2.webp' },
+    { id: 3, s: 'rang', ti: 'Tu passes Élite II', tx: 'De quoi fêter ça.', da: 'Hier', lot: { nom: '1 500 rubis', img: '/smoney.webp', rubis: 1500 } },
+    { id: 4, s: 'reponse', ti: 'Ta suggestion est en jeu', tx: 'Tu avais proposé Moblit : il est maintenant dans BombAnime.', da: '25 déc.' },
+    { id: 5, s: 'cadeau', ti: 'Joyeux Noël', tx: 'Un fond d’accueil pour les fêtes.', da: '25 déc.', lot: { nom: 'Fond Reze', img: '/minifond22.webp', plein: true }, pris: true },
+    { id: 6, s: 'nouvelle', ti: 'Mise à jour 1.8', tx: 'La boutique a fait peau neuve, et le chat est arrivé en partie.', da: '22 déc.' },
+  ].map((m, i) => ({ ...m, k: SORTES[m.s][0], c: SORTES[m.s][1], lu: i >= +etat.n, pris: m.pris || (m.lot ? i >= +etat.n : false) }));
+}
+const M = (id) => msgs.find((m) => m.id === +id), image = (m) => m.img || (m.lot && m.lot.img), nonLus = () => msgs.filter((m) => !m.lu).length;
+
+// ── Les boutons ──
+const cire = (i) => `<svg viewBox="0 0 60 60"><defs><radialGradient id="ci${i}" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#ff5a55"/><stop offset=".5" stop-color="#c8102e"/><stop offset="1" stop-color="#6d0618"/></radialGradient></defs><path d="M30 1.5c6-.6 9 3 14 5.500s9.500 4.500 11.500 10-.5 8.500 1 14-1 11.500-5 15-6 8-12.500 10.500S28 57 21.500 57 11 51 7 47 1.500 38 2 31.500 3 21 7 15.500 11.500 8 17 5s7.500-3 13-3.500z" fill="url(#ci${i})" stroke="#2c0209" stroke-width="1.8"/><circle cx="30" cy="30" r="19.500" fill="#a50c25" stroke="#7a0619" stroke-width="2.400"/><path d="M13 25a18 18 0 0 1 13-12" fill="none" stroke="#ff9a92" stroke-width="2.400" stroke-linecap="round" opacity=".7"/></svg>`;
+const BOUTONS = {
+  1: '<svg viewBox="0 0 58 46"><g class="let"><rect x="9" y="7" width="40" height="30" fill="#fff" stroke="#111" stroke-width="2.200"/><path d="M15 14h22M15 20h28" stroke="#111" stroke-width="2.200"/></g><path d="M2 10 L29 29 L56 10 V44 H2z" fill="currentColor" class="dev"/><path d="M2 44 L23 25 M56 44 L35 25 M2 10 L29 29 L56 10 V44 H2z" fill="none" stroke="#111" stroke-width="2.400" stroke-linejoin="round"/><path class="rab" d="M2 3 H56 L29 27z" fill="currentColor" stroke="#111" stroke-width="2.400" stroke-linejoin="round"/></svg>',
+  2: '<svg viewBox="0 0 24 24"><rect x="2.500" y="5" width="19" height="14"/><path d="M2.500 6l9.500 7.500L21.500 6"/></svg>',
+  3: `<i class="lueur"></i>${cire(0)}<em>便</em>`,
+  4: '<svg viewBox="0 0 34 50"><rect x="4" y="44" width="26" height="5" rx="1" fill="#3b0510" stroke="#000" stroke-width="1.600"/><g class="pli"><rect x="8" y="1" width="19" height="14" fill="#f2ece0" stroke="#000" stroke-width="1.600" transform="rotate(-7 17 8)"/><path d="M9 3l9 6 8-8" fill="none" stroke="#000" stroke-width="1.300"/></g><path d="M5 45V19c0-7 5-10 12-10s12 3 12 10v26z" fill="#d3172f" stroke="#000" stroke-width="1.800"/><path d="M8 43V20c0-4 2-7 5-8" fill="none" stroke="#ff8a86" stroke-width="2" stroke-linecap="round" opacity=".75"/><path d="M3 19h28" stroke="#000" stroke-width="4.500" stroke-linecap="round"/><path d="M3.500 18.600h27" stroke="#ee3b4c" stroke-width="1.800" stroke-linecap="round"/><rect x="9" y="23" width="16" height="3.600" rx="1" fill="#000"/><path d="M11 31h12M11 34.600h12M17 34.600V41" stroke="#fff" stroke-width="2"/></svg>',
+  5: '<svg viewBox="0 0 66 50"><path d="M12 46.500h46" stroke="#d99a1c" stroke-width="2.600" stroke-linecap="round"/><path d="M31 37l-1.500 9M37 37l.5 9" stroke="#7d8798" stroke-width="2"/><g class="corps"><path d="M22 24c1 8 7 14 15 14 5 0 8-2 10-4l15 9-7-13C49 22 42 13 32 10z" fill="#12151c" stroke="#8a97ad" stroke-width="1.100" stroke-linejoin="round"/><g class="aile"><path d="M29 18c9-1 20 7 31 21-6-1-9-1-12-3l1 4c-6-1-10-4-13-7-4-4-7-9-7-15z" fill="#222836" stroke="#8a97ad" stroke-width="1.100" stroke-linejoin="round"/><path d="M36 24c6 3 11 7 16 12M35 28c5 3 8 6 12 9" fill="none" stroke="#5c687d" stroke-width="1"/></g><g class="tete"><path d="M33 12c-3-5-11-6-15-1l-3 3-10 3 11 3c1 5 6 9 12 8 6-2 8-10 5-16z" fill="#12151c" stroke="#8a97ad" stroke-width="1.100" stroke-linejoin="round"/><path d="M15 14L5 17l11 3 2-3z" fill="#39414f" stroke="#8a97ad" stroke-width="1"/><circle class="oeil" cx="20.500" cy="15" r="1.900" fill="#ffd24a"/><g class="pli"><rect x="-3" y="15" width="15" height="10.500" fill="#f2ece0" stroke="#000" stroke-width="1.300" transform="rotate(-12 5 20)"/><path d="M-1.500 17.500l7 4 5-6.500" fill="none" stroke="#000" stroke-width="1.100"/><circle cx="5" cy="21" r="1.900" fill="#c8102e"/></g></g></g></svg>',
+};
+
+const MEGA = '<svg viewBox="0 0 24 24"><path d="M3 10v4a1 1 0 0 0 1 1h2l1 5h3l-1-5 9 4V5l-9 4H4a1 1 0 0 0-1 1zm18 0v4a2 2 0 0 0 0-4z"/></svg>';
+function zoneHtml(z, inv = etat.c === 'i') {
+  const n = nonLus(), v0 = z === '0', av = etat.p === 'g' ? '/avatarpic/gojo.webp' : '/novice.png';
+  return `<div class="zone z${z}${inv ? ' inv' : ''}"><button class="ic meg" aria-label="Nouveautés">${MEGA}</button>${inv ? '' : `<button class="place bt ${v0 ? 'b2' : 'ic mail'}${n ? ' neuf' : ''}" aria-label="Courrier">${BOUTONS[2]}<span class="n">${n}</span></button>`}<button class="pl${v0 ? ' plaque' : ''}" aria-label="Profil"><span class="av zav"><img src="${av}" alt=""></span><span class="qui"><b class="nom">${inv ? 'Guest-7494' : 'NAAHAS'}</b>${inv ? '<i class="hors">Non connecté</i>' : '<span class="solde"><img src="/smoney.webp" alt="Rubis"><b></b></span>'}</span></button></div>`;
+}
+function dessinerCoin() {
+  const toutes = etat.z === 't' && !TEL, t = $('#toutes');
+  $('#coin').innerHTML = zoneHtml(TEL || toutes ? '0' : etat.z); const pl = $('#coin .place'); if (pl) pl.id = 'place';
+  t.hidden = !toutes; t.innerHTML = toutes ? Object.entries(CHOIX.z.v).filter(([k]) => k !== 't').map(([k, nom]) => `<div data-z="${k}"><h3>${nom}</h3><span class="duo">${zoneHtml(k, false)}${zoneHtml(k, true)}</span></div>`).join('') : '';
+  if (pl) pl.onclick = () => { son('clic'); ouvert ? fermer() : ouvrir(); };
+  document.body.classList.add('avec-b2', 'rub-plaque');
+  $$('.solde b').forEach((b) => { b.textContent = rubis.toLocaleString('fr-FR'); });
+}
+// Sans refaire le bouton : ses animations continuent.
+function majCoin() { const n = nonLus(), b = $('#place'); if (!b) return; b.classList.toggle('neuf', n > 0); b.classList.toggle('ouv', !!ouvert); $('.n', b).textContent = n; }
+
+// ── Les fenêtres ──
+const lotBouton = (m, mot = 'Récupérer') => m.pris ? '<span class="pris">✓ Récupéré</span>' : `<button class="pr" data-prend="${m.id}">${mot}</button>`;
+let vu = null, page = 0;
+const FEN = {
+  a: { html: () => `<header><h2>Courrier</h2>${msgs.some((m) => m.lot && !m.pris) ? '<button class="tout" data-tout>Tout récupérer</button>' : ''}</header><div class="defile">${msgs.map((m) => `
+      <article class="m${m.lu ? '' : ' neuf'}${vu === m.id ? ' ouv' : ''}" data-id="${m.id}" style="--c:${m.c}"><button class="tetiere" data-voir="${m.id}"><span class="vi">${image(m) ? `<img class="${m.lot && !m.lot.plein ? 'c' : ''}" src="${image(m)}" alt="">` : m.k}</span><span class="ti">${m.ti}</span><span class="da">${m.da}</span></button>
+      <div class="plus"><div><p>${m.tx}</p>${m.lot ? `<div class="lot"><img src="${m.lot.img}" alt=""><b>${m.lot.nom}</b>${lotBouton(m)}</div>` : ''}</div></div></article>`).join('')}</div>`,
+    voir(id) { const deja = vu === id; vu = deja ? null : id; M(id).lu = true; $$('.m', $('#fen')).forEach((e) => { e.classList.toggle('ouv', +e.dataset.id === vu); e.classList.toggle('neuf', !M(e.dataset.id).lu); }); } },
+  b: { html: () => `<div class="baton"></div><div class="feuille defile">${msgs.map((m) => `
+      <article class="m${m.neuf ? ' neuf' : ''}"><span class="ha">${m.k}</span><div><h3>${m.ti}<small>${m.da}</small></h3><p>${m.tx}</p></div>${m.lot ? `<div class="lot"><img class="ob" src="${m.lot.img}" alt=""><b>${m.lot.nom}</b>${m.pris ? `<span class="recu${frais === m.id ? ' frais' : ''}">受</span>` : `<button class="tamp" data-prend="${m.id}">Recevoir</button>`}</div>` : ''}</article>`).join('')}</div><div class="baton"></div>`,
+    // Tout est lisible d'un coup d'œil : l'ouvrir, c'est l'avoir lu.
+    avant() { msgs.forEach((m) => { m.neuf = !m.lu; m.lu = true; }); },
+    apres(prem) { const f = $('.feuille'), y = f.scrollTop; f.style.cssText = 'height:auto;max-height:none;animation:none'; const h = f.offsetHeight; f.style.cssText = `--h:${h}px${prem ? '' : ';animation:none'}`; f.scrollTop = y; } },
+  c: { voile: true, html: () => { const m = M(vu); return `<button class="croix" data-ferme aria-label="Fermer">✕</button><div class="pile defile">${msgs.map((x, i) => `<button class="env${x.lu ? '' : ' neuf'}${x === m ? ' on' : ''}" data-voir="${x.id}" style="--c:${x.c};--i:${i}"><b>${x.ti}</b><small>${x.da}</small><span class="timbre"><i>${x.k}</i></span></button>`).join('')}</div>${this.lettre(m)}`; },
+    lettre: (m) => `<section class="lettre" data-k="${m.k}"><h2>${m.ti}</h2><time>${m.da}</time><p>${m.tx}</p>${m.img ? `<img class="art" src="${m.img}" alt="">` : ''}${m.lot ? `<div class="cire">${m.pris ? `<div class="butin${frais === m.id ? ' frais' : ''}"><img src="${m.lot.img}" alt="">${m.lot.nom}</div>` : `<button data-prend="${m.id}" aria-label="Briser le sceau"><span class="dm g">${cire(1)}</span><span class="dm d">${cire(2)}</span></button>`}</div>` : ''}</section>`,
+    avant() { vu = (msgs.find((m) => !m.lu) || msgs[0]).id; M(vu).lu = true; },
+    voir(id) { if (vu === id) return; vu = id; M(id).lu = true; $$('.env').forEach((e) => { e.classList.toggle('on', +e.dataset.voir === id); e.classList.toggle('neuf', !M(e.dataset.voir).lu); }); $('.lettre').outerHTML = this.lettre(M(id)); } },
+  d: { cases: [[2, 2, 96, 42, '0 0,100% 0,100% 88%,0 100%'], [2, 41, 50, 31, '0 14%,100% 0,86% 100%,0 100%'], [47, 38.500, 51, 33.500, '11% 9%,100% 0,100% 100%,0 100%'], [2, 74, 34, 24, '0 0,100% 0,88% 100%,0 100%'], [34, 74, 33, 24, '10% 0,100% 0,90% 100%,0 100%'], [65.500, 74, 32.500, 24, '9% 0,100% 0,100% 100%,0 100%']],
+    html() { return msgs.map((m, i) => { const [x, y, w, h, p] = this.cases[i]; return `<button class="case${i ? '' : ' gr'}${m.lu ? ' lu' : ' neuf'}" data-voir="${m.id}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%;--i:${i};--c:${m.c};--p:polygon(${p})"><span>${image(m) ? `<img src="${image(m)}" alt="">` : `<i class="kj">${m.k}</i>`}${i || m.lu ? '' : '<i class="don">ドン</i>'}<b>${m.ti}</b></span></button>`; }).join('') + (vu ? this.zoom(M(vu)) : ''); },
+    zoom: (m) => `<div class="zoom" style="--c:${m.c}"><div class="bulle"><h2>${m.ti}</h2><p>${m.tx}</p></div>${image(m) ? `<img class="ob" src="${image(m)}" alt="">` : `<i class="kj">${m.k}</i>`}<div class="bas"><button data-retour>Retour</button>${m.lot ? lotBouton(m, 'Prendre !') : ''}</div></div>`,
+    // Le trait noir d'une case : le même polygone, rentré d'autant de pixels de chaque côté.
+    apres() { $$('.case').forEach((c) => { const w = c.offsetWidth, h = c.offsetHeight, t = 3; const pts = c.style.getPropertyValue('--p').match(/[\d.]+/g).map(Number), P = []; for (let i = 0; i < pts.length; i += 2) P.push([pts[i] * w / 100, pts[i + 1] * h / 100]); const n = P.length, L = P.map((a, i) => { const b = P[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return [a[0] - dy / l * t, a[1] + dx / l * t, dx, dy]; }); c.style.setProperty('--q', `polygon(${L.map((b, i) => { const a = L[(i + n - 1) % n], d = a[2] * b[3] - a[3] * b[2], u = ((b[0] - a[0]) * b[3] - (b[1] - a[1]) * b[2]) / d; return `${(a[0] + a[2] * u).toFixed(1)}px ${(a[1] + a[3] * u).toFixed(1)}px`; }).join(',')})`); }); },
+    voir(id) { vu = id; M(id).lu = true; $('.zoom')?.remove(); $('#fen').insertAdjacentHTML('beforeend', this.zoom(M(id))); $$('.case').forEach((e) => { const l = M(e.dataset.voir).lu; e.classList.toggle('lu', l); e.classList.toggle('neuf', !l); }); } },
+  e: { html: () => msgs.map((m, i) => `<article class="carte" data-i="${i}" style="--c:${m.c}"><div class="haut" data-k="${m.k}">${image(m) ? `<img src="${image(m)}" alt="">` : `<em>${m.k}</em>`}</div><div class="txt"><h2>${m.ti}</h2><p>${m.tx}</p>${m.lot ? lotBouton(m, 'Récupérer') : ''}</div></article>`).join('') + `<nav><button data-pas="-1" aria-label="Précédent">‹</button>${msgs.map(() => '<i></i>').join('')}<button data-pas="1" aria-label="Suivant">›</button></nav>`,
+    avant() { page = Math.max(0, msgs.findIndex((m) => !m.lu)); }, apres() { this.range(); },
+    range() { msgs[page].lu = true; $$('.carte').forEach((c, i) => { c.style.setProperty('--p', Math.min(3, Math.max(0, i - page))); c.classList.toggle('partie', i < page); c.classList.toggle('cachee', i - page > 2); }); $$('.fe nav i').forEach((p, i) => { p.className = (i === page ? 'on' : '') + (msgs[i].lu ? '' : ' neuf'); }); majCoin(); },
+    pas(d) { const p = Math.min(msgs.length - 1, Math.max(0, page + d)); if (p === page) return; page = p; son('souffle'); this.range(); } },
+};
+FEN.c.html = FEN.c.html.bind(FEN.c); { const c = FEN.c, l = c.lettre; c.html = () => { const m = M(vu); return `<button class="croix" data-ferme aria-label="Fermer">✕</button><div class="pile defile">${msgs.map((x, i) => `<button class="env${x.lu ? '' : ' neuf'}${x === m ? ' on' : ''}" data-voir="${x.id}" style="--c:${x.c};--i:${i}"><b>${x.ti}</b><small>${x.da}</small><span class="timbre"><i>${x.k}</i></span></button>`).join('')}</div>${l(m)}`; }; }
+
+function ouvrir() {
+  if (etat.c === 'i') return;
+  ouvert = etat.f; vu = null; const F = FEN[ouvert], el = $('#fen'); F.avant && F.avant();
+  el.hidden = false; el.className = 'f' + ouvert; el.innerHTML = F.html(); el.style.cssText = '';
+  if (ouvert !== 'c') { el.style.top = '5.8rem'; el.style.right = ouvert === 'b' ? '3.6rem' : '2.4rem'; }
+  $('#voile').classList.toggle('on', ouvert === 'c' || ouvert === 'e' || TEL); F.apres && F.apres(true); majCoin();
+}
+function fermer() { ouvert = null; $('#fen').hidden = true; $('#voile').classList.remove('on'); majCoin(); }
+function refaire() { const el = $('#fen'), F = FEN[ouvert], y = $('.defile', el)?.scrollTop; el.style.animation = 'none'; el.innerHTML = F.html(); $$('.env, .case, .lettre, .zoom', el).forEach((e) => { e.style.animation = 'none'; }); if ($('.defile', el)) $('.defile', el).scrollTop = y; F.apres && F.apres(false); }
+
+// ── Récupérer : l'objet s'envole vers le solde (ou l'avatar), le compteur grimpe ──
+function envoler(m, de) {
+  const a = de.getBoundingClientRect(), but = $$(m.lot.rubis ? '#coin .solde img' : '#coin .zav').find((e) => e.offsetParent) || $('#coin .zav'), z = but.getBoundingClientRect(), nb = m.lot.rubis ? 9 : 1;
+  for (let i = 0; i < nb; i++) {
+    const g = new Image(), t = m.lot.rubis ? 26 : 90; g.src = m.lot.img; g.className = 'vole'; g.style.cssText = `width:${t}px;height:${t}px;left:${a.left + a.width / 2 - t / 2}px;top:${a.top + a.height / 2 - t / 2}px`; document.body.append(g);
+    const dx = z.left + z.width / 2 - a.left - a.width / 2, dy = z.top + z.height / 2 - a.top - a.height / 2, ex = (Math.random() - .5) * (nb > 1 ? 170 : 40), ey = nb > 1 ? 30 + Math.random() * 80 : -30;
+    g.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: `translate(${ex}px,${ey}px) scale(1.1)`, opacity: 1, offset: .35, easing: 'cubic-bezier(.6,0,.9,.6)' }, { transform: `translate(${dx}px,${dy}px) scale(.35)`, opacity: 1 }], { duration: 760, delay: i * 45, fill: 'both', easing: 'cubic-bezier(.2,.9,.3,1)' }).onfinish = () => { g.remove(); if (!i) arrive(m); };
+  }
+}
+function arrive(m) {
+  son('pop'); if (!m.lot.rubis) { $('#coin .zav').animate([{ scale: 1 }, { scale: 1.22 }, { scale: 1 }], { duration: 380, easing: 'ease-out' }); return; }
+  const de = rubis, t0 = performance.now(); rubis += m.lot.rubis; $$('.solde').forEach((s) => { s.classList.remove('recoit'); void s.offsetWidth; s.classList.add('recoit'); });
+  (function pas(t) { const p = Math.min(1, (t - t0) / 700); $$('.solde b').forEach((b) => { b.textContent = Math.round(de + m.lot.rubis * (1 - (1 - p) ** 3)).toLocaleString('fr-FR'); }); if (p < 1) requestAnimationFrame(pas); })(t0);
+}
+function prendre(id, el) {
+  const m = M(id); if (m.pris) return; m.pris = true; m.lu = true; frais = m.id;
+  if (ouvert === 'c') { el.classList.add('casse'); el.disabled = true; son('casse'); setTimeout(() => { if (ouvert !== 'c' || vu !== m.id) return; $('.lettre').outerHTML = FEN.c.lettre(m); $('.lettre').style.animation = 'none'; son('pop'); if (m.lot.rubis) envoler(m, $('.butin')); else arrive(m); frais = null; }, 330); }
+  else { son(ouvert === 'b' ? 'bois' : 'clic'); envoler(m, el); refaire(); frais = null; }
+  majCoin();
+}
+
+document.addEventListener('click', (e) => {
+  const q = (s) => e.target.closest(s); let x;
+  if ((x = q('[data-z]'))) { etat.z = x.dataset.z; history.replaceState(null, '', '#' + adresse()); son('clic'); dessinerCoin(); return barre(); }
+  if ((x = q('[data-prend]'))) return prendre(x.dataset.prend, x);
+  if (q('[data-tout]')) { msgs.filter((m) => m.lot && !m.pris).forEach((m, i) => { m.pris = m.lu = true; setTimeout(() => envoler(m, $(`.m[data-id="${m.id}"] .vi`)), i * 160); }); son('clic'); refaire(); return majCoin(); }
+  if ((x = q('[data-voir]'))) { son('clic'); FEN[ouvert].voir(+x.dataset.voir); return majCoin(); }
+  if (q('[data-retour]')) { son('clic'); vu = null; return $('.zoom').remove(); }
+  if ((x = q('[data-pas]'))) return FEN.e.pas(+x.dataset.pas);
+  if (q('[data-ferme]') || (ouvert && e.target.isConnected && !q('#fen, #coin, #barre'))) return fermer();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('#cadre').classList.remove('on'); $('#cadre').innerHTML = ''; if (ouvert) fermer(); barre(); } if (ouvert === 'e' && e.key.startsWith('Arrow')) FEN.e.pas(e.key === 'ArrowRight' ? 1 : -1); });
+// La pile se balaie au doigt ou à la souris.
+let x0 = null; document.addEventListener('pointerdown', (e) => { x0 = ouvert === 'e' && e.target.closest('.carte') && !e.target.closest('button') ? e.clientX : null; });
+document.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) FEN.e.pas(e.clientX < x0 ? 1 : -1); x0 = null; });
+
+// ── La barre ──
+const adresse = () => new URLSearchParams(etat).toString();
+function barre() {
+  $('#barre').innerHTML = Object.entries(CHOIX).filter(([, c]) => !c.cache).map(([k, c]) => `<span>${c.nom}</span>` + Object.keys(c.v).map((v) => `<button data-c="${k}" data-v="${v}" class="${etat[k] === v ? 'on' : ''}">${c.v[v]}</button>`).join('')).join('') + `<span></span><button data-tel class="${$('#cadre').classList.contains('on') ? 'on' : ''}">Téléphone</button>`;
+}
+$('#barre').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const cadre = $('#cadre');
+  if ('tel' in b.dataset) cadre.classList.toggle('on'); else etat[b.dataset.c] = b.dataset.v;
+  history.replaceState(null, '', '#' + adresse()); const rouvre = b.dataset.c === 'f' || (ouvert && b.dataset.c !== 'n');
+  if (ouvert) fermer(); if (b.dataset.c !== 'f' || !nonLus()) remplir(); dessinerCoin(); barre(); if (rouvre && !cadre.classList.contains('on')) ouvrir();
+  cadre.innerHTML = cadre.classList.contains('on') ? `<iframe src="${location.pathname}?tel&o=${b.dataset.c === 'f' ? 1 : ''}#${adresse()}" title="Téléphone"></iframe>` : '';
+};
+remplir(); dessinerCoin(); barre();
+if (new URLSearchParams(location.search).get('o')) setTimeout(ouvrir, 250);
+</script>
+</body>
+</html>

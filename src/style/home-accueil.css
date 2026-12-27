@@ -2183,3 +2183,121 @@ body.m-rem { --acc: #5ea8f0; --plinthe: #0e2440; }
     .v2-home .v2-marque-dec { font-size: 1.55rem; }
     .v2-home .v2-nav:not(.tiroir) .v2-nav-lien { padding: 8px 16px; font-size: 15px; }
 }
+
+/* ════════════════════════════════════════════════════════════════
+   🧩 LA ZONE DE PROFIL « D'UNE PIÈCE » (27 déc. 2026, Adem)
+   ════════════════════════════════════════════════════════════════
+   Banc /prototypes/messagerie, piste 6. Mégaphone | courrier | pseudo et
+   solde, avatar : une seule plaque aux coins coupés, des filets entre les
+   cases. L'or n'y dit que deux choses : « il y a du nouveau » et l'XP.
+   ⚠️ TOUT EST EN `--u`, l'unité de la plaque : 1 rem, et 1,18 en 2K — où la
+   racine a déjà grandi. Un seul nombre à changer pour tout agrandir.
+   ⚠️ La plaque reste un `::before` découpé (voir home.css) : un clip-path sur
+   le groupe rognerait la pastille du courrier. Le survol, lui, est par CASE :
+   allumer tout le bloc dirait que tout ouvre la même chose. */
+.v2-home { --u: 1rem; --moi-av: calc(var(--u) * 2.2); }
+.v2-home .v2-topbar.site .zp,
+.v2-home .v2-topbar.site .zp.invite,
+.v2-home .v2-topbar.site .zp:not(.invite) { margin: 0 0 0 auto; position: relative; top: calc(var(--u) * .18); height: calc(var(--u) * 3.6); padding: 0 calc(var(--u) * 1) 0 0; gap: 0; align-items: center; }
+.v2-home .zp:hover::before { background: rgba(9, 12, 18, .78); border-color: rgba(190, 215, 255, .16); }
+.v2-home .zp .v2-moi-log { align-items: flex-end; gap: calc(var(--u) * .42); margin: 0; max-width: none; padding: 0 calc(var(--u) * 1.25) 0 calc(var(--u) * 1.3); height: 100%; justify-content: center; opacity: 1; cursor: pointer; }
+.v2-home .zp .v2-moi-ancre { order: 1; }
+.v2-home .zp .v2-moi-av img { opacity: 1; }
+.v2-home .v2-topbar.site .zp .v2-moi-xp { inset: calc(var(--u) * -.36); }
+/* ⚠️ `max-width: none` au-dessus : home.css borne ce bloc à 9 rem, retraits compris — un pseudo long passait
+   sous l enveloppe. La borne est ici, sur le nom : 16 caractères y tiennent entiers. */
+.v2-home .zp .v2-moi-nom { max-width: calc(var(--u) * 15); overflow: hidden; text-overflow: ellipsis; font-size: calc(var(--u) * 1.2); transition: color .15s; }
+.v2-home .zp .v2-moi-log:hover .v2-moi-nom { color: #ffd700; }
+
+.v2-home .zp-ic { position: relative; flex: none; width: calc(var(--u) * 3.5); height: 100%; display: grid; place-items: center; padding: 0; background: none; border: 0; color: #b4bfce; cursor: pointer; transition: color .15s, background-color .15s; }
+.v2-home .zp-ic::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 1px; background: rgba(190, 215, 255, .15); }
+.v2-home .zp-ic:first-child { clip-path: polygon(0 10px, 10px 0, 100% 0, 100% 100%, 0 100%); }
+.v2-home .zp-ic:hover, .v2-home .zp-ic.neuf, .v2-home .zp-ic.ouv { color: #ffd700; }
+.v2-home .zp-ic:hover, .v2-home .zp-ic.ouv { background: rgba(255, 215, 0, .08); }
+.v2-home .zp-ic:focus-visible { outline: 2px solid #ffd700; outline-offset: -4px; }
+.v2-home .zp-etat { width: auto; padding: 0 calc(var(--u) * 1.05); font: 600 calc(var(--u) * .8)/1 Poppins, sans-serif; color: #8b97a8; white-space: nowrap; }
+.v2-home .zp-rubis { width: auto; padding: 0 calc(var(--u) * 1.05); grid-auto-flow: column; justify-content: center; gap: calc(var(--u) * .5); color: #ffdf8a; font: 700 calc(var(--u) * .95)/1 Poppins, sans-serif; font-variant-numeric: tabular-nums; text-decoration: none; }
+.v2-home .zp-rubis b { font-weight: inherit; }
+.v2-home .zp-rubis img { height: calc(var(--u) * 1.3); width: auto; display: block; }
+.v2-home .zp-meg svg { width: calc(var(--u) * 1.4); fill: currentColor; display: block; }
+.v2-home .zp-meg.neuf svg { animation: v2-info-crie 2s ease-in-out infinite; }
+.v2-home .zp-pt { display: none; position: absolute; top: calc(var(--u) * .85); right: calc(var(--u) * .85); width: calc(var(--u) * .55); height: calc(var(--u) * .55); border-radius: 50%; background: #e0243f; box-shadow: 0 0 0 2px #0b0f16; }
+.v2-home .zp-meg.neuf .zp-pt { display: block; }
+.v2-home .zp-courrier svg { width: calc(var(--u) * 1.5); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; display: block; overflow: visible; }
+.v2-home .zp-courrier.neuf svg { animation: zp-sursaut 2.6s infinite; }
+@keyframes zp-sursaut { 0%, 70%, 100% { translate: 0; } 78% { translate: 0 -4px; } 86% { translate: 0; } 91% { translate: 0 -2px; } }
+.v2-home .zp-n { position: absolute; top: calc(var(--u) * .5); right: calc(var(--u) * .5); min-width: calc(var(--u) * 1.1); height: calc(var(--u) * 1.1); padding: 0 calc(var(--u) * .26); display: grid; place-items: center; font: 700 calc(var(--u) * .74)/1 Rajdhani, sans-serif; color: #fff; background: #c8102e; border-radius: 1rem; box-shadow: 0 0 0 2px #0b0f16; }
+
+/* ── ✉️ Le volet du courrier ── */
+.cou-voile { position: fixed; inset: 0; z-index: 900; background: rgba(6, 5, 11, .55); animation: cou-voile .18s ease-out; }
+@keyframes cou-voile { from { opacity: 0; } }
+.cou { --or: #ffc94a; position: fixed; z-index: 901; top: var(--cou-haut, 5.28rem); right: var(--cou-droite, 2.112rem); width: 22.88rem; max-height: calc(100dvh - var(--cou-haut, 5.28rem) - 1.76rem); display: flex; flex-direction: column; color: #e9eef5; font: 600 .88rem Rajdhani, sans-serif;
+  background: linear-gradient(165deg, #141b26fb, #0a0e14fb); border: 1px solid #bed7ff24; clip-path: polygon(0 18px, 18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%); animation: cou-tombe .16s cubic-bezier(.2, .9, .25, 1); }
+@keyframes cou-tombe { from { opacity: 0; translate: 0 -.6rem; } }
+.cou button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.cou-tete { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 3.344rem; padding: .44rem 1.144rem; }
+.cou-tete h2 { margin: 0; font: 400 1.012rem 'Dela Gothic One', sans-serif; color: #fff; }
+.cou .cou-tout { padding: .264rem .792rem; font-weight: 700; color: #111; background: var(--or); border-radius: 3px; }
+.cou .cou-tout:hover, .cou .cou-pr:hover { background: #ffe08c; }
+.cou-vide { margin: 0; padding: 1.232rem 1.144rem 2.112rem; text-align: center; color: #8b97a8; border-top: 1px solid #bed7ff14; font-size: .924rem; }
+.cou-liste { min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #8886 transparent; }
+.cou-m { --c: #f472b6; position: relative; border-top: 1px solid #bed7ff14; } .cou-m.cadeau { --c: #ffc94a; } .cou-m.rang { --c: #6f9dff; } .cou-m.reponse { --c: #4fc883; }
+.cou-m::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--or); scale: 1 0; transition: scale .25s cubic-bezier(.2, .9, .25, 1); } .cou-m.neuf::before { scale: 1 1; }
+.cou .cou-l { width: 100%; display: grid; grid-template-columns: 2.728rem 1fr auto; gap: .836rem; align-items: center; padding: .704rem 1.144rem; text-align: left; } .cou .cou-l:hover { background: #bed7ff0d; } .cou .cou-l:focus-visible { outline: 2px solid var(--or); outline-offset: -3px; }
+.cou-vi { width: 2.728rem; height: 2.728rem; display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--c) 22%, #0b0f16); clip-path: polygon(0 7px, 7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%); font: 400 1.32rem 'Yuji Syuku', serif; color: var(--c); }
+.cou-vi img { width: 100%; height: 100%; object-fit: contain; padding: .22rem; } .cou-vi img.plein { object-fit: cover; padding: 0; }
+.cou-ti { font-size: .968rem; font-weight: 700; line-height: 1.15; color: #aeb9c8; overflow-wrap: anywhere; } .cou-m.neuf .cou-ti { color: #fff; } .cou-da { color: #7a879b; font-size: .774rem; white-space: nowrap; }
+.cou-plus { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .22s cubic-bezier(.2, .9, .25, 1), visibility .22s; } .cou-m.ouv .cou-plus { grid-template-rows: 1fr; visibility: visible; } .cou-plus > div { overflow: hidden; }
+.cou-plus p { margin: 0; padding: 0 1.144rem .88rem 4.708rem; font-size: .924rem; line-height: 1.35; color: #c8d1dd; white-space: pre-line; overflow-wrap: anywhere; } .cou-plus .cou-err { color: #ff8f9c; }
+.cou-lot { display: flex; align-items: center; gap: .704rem; margin: 0 1.144rem .968rem 4.708rem; padding: .528rem .66rem; background: #ffffff0d; } .cou-lot img { width: 2.288rem; height: 2.288rem; object-fit: contain; } .cou-lot b { flex: 1; font-size: .924rem; line-height: 1.15; }
+.cou .cou-pr { padding: .37rem .88rem; font-weight: 700; color: #111; background: var(--or); } .cou .cou-pr:disabled { opacity: .5; cursor: default; } .cou-pris { display: inline-block; color: #6fdc9a; font-weight: 700; white-space: nowrap; }
+/* Ouvert ET sans cadeau en attente : la ligne s'éteint. Un cadeau pas encore pris reste allumé. */
+.cou-da i { display: block; margin-top: .16rem; font-style: normal; text-align: right; }
+.cou-m.lu { background: #0000006b; } .cou-m.lu .cou-vi { filter: grayscale(.75) brightness(.6); } .cou-m.lu .cou-ti { color: #768293; } .cou-m.lu .cou-da { color: #5b6677; }
+.cou-m.lu.ouv .cou-ti { color: #aeb9c8; } .cou-m.lu .cou-piece { color: #929dac; } .cou-m.lu .cou-piece b { color: #667183; } .cou-m.lu .cou-paquet ul { border-color: #bed7ff2b; } .cou-m.lu .cou-pris { color: #4f9c70; }
+/* 🎁 Le paquet : la liste des patch notes, puis un seul bouton. */
+.cou-ti small { display: block; margin: .1825rem 0 0 .19rem; font-size: .86rem; font-weight: 600; color: var(--or); }
+.cou-paquet { margin: 0 1.144rem 1rem 4.708rem; } .cou-paquet .cou-pr { width: 100%; padding: .5rem; font-size: 1rem; }
+.cou-paquet ul { list-style: none; margin: 0 0 .85rem; padding: 0 0 0 .8rem; border-left: 2px solid color-mix(in srgb, var(--or) 55%, transparent); }
+.cou-piece { list-style: none; padding: .14rem 0; font-size: .94rem; line-height: 1.25; color: #dfe6ef; } .cou-piece b { display: inline-block; min-width: 3.6rem; color: #8b97a8; font-weight: 600; }
+/* 📣 Le même volet pour les patch notes : la version à la place de la vignette. */
+.cou.notes { width: 25.52rem; }
+.notes .cou-l { grid-template-columns: 2.904rem 1fr auto; }
+.cou-ver { font: 400 .924rem 'Dela Gothic One', sans-serif; color: #7a879b; } .notes .ouv .cou-ver { color: var(--or); } .notes .ouv .cou-ti { color: #fff; }
+.pn { --c: #ffc94a; margin: 0 1.144rem .968rem 4.884rem; }
+.pn h3 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 .44rem; font: 700 .836rem Rajdhani, sans-serif; color: var(--c); }
+.pn ul { margin: 0; padding: 0 0 0 .836rem; list-style: none; border-left: 2px solid color-mix(in srgb, var(--c) 45%, transparent); display: grid; gap: .44rem; }
+.pn li { font-size: .924rem; line-height: 1.3; color: #c8d1dd; } .pn li b { margin-right: .6em; color: #fff; font-weight: 700; }
+/* 🎮 L'étiquette d'un nouveau mode, sur la ligne repliée seulement : ouverte, la note le dit. */
+.pn-tag { display: inline-block; margin-left: .616rem; padding: .141rem .528rem; font-style: normal; font-size: .757rem; line-height: 1.15; vertical-align: .08em; color: var(--or); background: rgba(255, 201, 74, .13); border-radius: 3px; } .ouv .pn-tag { display: none; }
+.cou .pn-aff { display: grid; margin: -.352rem -.352rem -.352rem 0; padding: .352rem; color: #8b97a8; transition: color .15s; } .cou .pn-aff:hover { color: var(--or); }
+.cou .pn-aff:focus-visible { outline: 2px solid var(--or); } .pn-aff svg { width: 1.188rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.cou-eclat { position: fixed; z-index: 950; pointer-events: none; rotate: 45deg; }
+.cou-vole { position: fixed; z-index: 950; pointer-events: none; object-fit: contain; filter: drop-shadow(0 0 .6rem #ffd24a); }
+
+/* ⚠️ Un coin COUPÉ perd sa bordure : le clip-path la tranche avec le reste. Les deux
+   biais sont donc redessinés dans le fond (7,07 px = 10 px de côté, 12,73 px = 18). */
+.v2-home .zp::before, .v2-home .zp:hover::before { background: linear-gradient(135deg, rgba(190, 215, 255, .2) 8.2px, transparent 8.6px) border-box, linear-gradient(315deg, rgba(190, 215, 255, .2) 8.2px, transparent 8.6px) border-box, rgba(9, 12, 18, .78); }
+.cou { background: linear-gradient(135deg, #bed7ff30 13.9px, transparent 14.3px) border-box, linear-gradient(315deg, #bed7ff30 13.9px, transparent 14.3px) border-box, linear-gradient(165deg, #141b26fb, #0a0e14fb); }
+
+/* 🖥️ 2K : la plaque et le volet prennent un cran de plus que la racine. */
+@media (min-width: 2000px) {
+    .v2-home .v2-topbar.site { height: 5.8rem; }   /* 100 px partout ailleurs : la plaque y touchait le haut de l'écran */
+    .v2-home { --u: 1.18rem; --moi-av: calc(var(--u) * 2.2); }
+    .cou { width: 25.52rem; font-size: .968rem; } .cou.notes { width: 28.16rem; } .pn li { font-size: 1.012rem; } .pn h3 { font-size: .924rem; } .cou-ver { font-size: 1.012rem; }
+    .cou-tete h2 { font-size: 1.144rem; } .cou-ti { font-size: 1.074rem; } .cou-da { font-size: .862rem; } .cou-plus p, .cou-lot b { font-size: 1.012rem; }
+}
+/* 📱 Téléphone : pas de plaque, l'enveloppe et l'avatar seulement (le mégaphone vit dans le tiroir). */
+@media (max-width: 768px) {
+    .v2-home .zp-meg, .v2-home .zp-rubis, .v2-home .zp-etat { display: none; }
+    .v2-home .v2-topbar.site .zp, .v2-home .v2-topbar.site .zp.invite, .v2-home .v2-topbar.site .zp:not(.invite) { top: 0; margin: 0 .4rem 0 auto; height: auto; padding: .5rem .6rem .5rem 0; }
+    .v2-home .zp .v2-moi-log { display: none; }
+    .v2-home .zp-courrier, .v2-home .zp-ic:first-child { width: 2.75rem; height: 2.75rem; margin-right: .55rem; clip-path: none; } .v2-home .zp-ic::after { display: none; }
+    .v2-home .zp-ic:hover, .v2-home .zp-ic.ouv { background: none; }
+    .v2-home .zp-n { top: .2rem; right: .15rem; }
+    .cou-voile { background: rgba(6, 5, 11, .7); }
+    .cou, .cou.notes { left: 10px; right: 10px; width: auto; max-height: calc(100dvh - var(--cou-haut, 4.4rem) - .88rem); }
+    .pn { margin-left: 1.144rem; }
+    .cou-plus p { padding-left: 1.144rem; } .cou-lot, .cou-paquet { margin-left: 1.144rem; }
+}
+@media (prefers-reduced-motion: reduce) { .v2-home .zp-ic svg, .cou { animation: none !important; } .cou-plus, .cou-m::before { transition: none; } }

@@ -1072,8 +1072,10 @@ async function rendreAchats(id) {
     });
     const cos = COS.normaliserCosmetiques(c.cosmetiques);
     for (const r of Object.keys(cos.possede)) {
-        for (const oid of cos.possede[r]) { const o = COS.objetCosmetique(r, oid); if (o && !o.gratuit) { rembourse += o.prix || 0; n++; } }
-        cos.possede[r] = [];
+        // Un `exclusif` (cadeau) n a pas ete achete : il reste.
+        const garde = cos.possede[r].filter((oid) => COS.objetCosmetique(r, oid).exclusif);
+        for (const oid of cos.possede[r]) { const o = COS.objetCosmetique(r, oid); if (o && !o.gratuit && !o.exclusif) { rembourse += o.prix || 0; n++; } }
+        cos.possede[r] = garde;
     }
     const neuf = COS.normaliserCosmetiques({ possede: cos.possede, equipe: {} });
     const valeurs = {

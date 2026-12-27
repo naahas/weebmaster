@@ -47,6 +47,8 @@
         { id: 'a-snk',     nom: 'Mikasa',    serie: 'Attack on Titan',        mini: 'minifond20.webp', rarete: 'rare', prix: 15000 },
         { id: 'a-asuka',   nom: 'Asuka',     serie: 'Evangelion',             mini: 'minifond21.webp', rarete: 'rare', gratuit: true },
         { id: 'a-reze',    nom: 'Reze',      serie: 'Chainsaw Man',           mini: 'minifond22.webp', rarete: 'rare', prix: 15000 },
+        { id: 'a-noel',    nom: 'Goku de Noël', serie: 'Dragon Ball',         mini: 'minifond23.webp', rarete: 'legendaire', prix: 40000 },
+        { id: 'a-pikachu', nom: 'Pikachu de Noël', serie: 'Pokémon',          mini: 'minifond26.webp', rarete: 'legendaire', exclusif: true },
         { id: 'a-naruto',  nom: 'Naruto',    serie: 'Naruto',                 mini: 'minifond19.webp', rarete: 'rare', gratuit: true },
         { id: 'a-itachi',  nom: 'Itachi',    serie: 'Naruto',                 mini: 'minifond7.webp',  rarete: 'commun', prix: 25000 },
         { id: 'a-giyu',    nom: 'Giyû',      serie: 'Demon Slayer',           mini: 'minifond8.webp',  rarete: 'commun', gratuit: true },
@@ -58,7 +60,7 @@
         { id: 'm-erza',    nom: 'Erza',      serie: 'Fairy Tail',             mini: 'minifondmob.webp',  grand: 'mobilefond3.webp', mobile: true, rarete: 'rare', gratuit: true },
         { id: 'm-rem',     nom: 'Rem',       serie: 'Re:Zero',                mini: 'minifondmob5.webp', grand: 'mobilefond5.webp', mobile: true, rarete: 'commun', prix: 10000 },
     // ⚠️ Prix POSES A LA MAIN (Adem, 18 dec. 2026) : ils priment sur celui de la rarete.
-    ].map((o) => ({ ...o, desc: o.serie, prix: o.gratuit ? 0 : (o.prix != null ? o.prix : prixDe(o.rarete)) }));
+    ].map((o) => ({ ...o, desc: o.serie, prix: o.exclusif ? null : o.gratuit ? 0 : (o.prix != null ? o.prix : prixDe(o.rarete)) }));
 
     // ── Bombes de BombAnime ── une peau ne change que le REMPLISSAGE du corps,
     // la couleur de la corde et de l etincelle, plus un motif dessine DANS le
@@ -86,7 +88,15 @@
           c: { bombe: '#9fdcf5', corde: '#e6f6ff', fl1: '#bff1ff', fl2: '#2a9fd6', ch: ['#ffffff', '#3fb6ff', '#0b4f8a'], cr: ['#e9fbff', '#18d4ff', '#0a3fa0'] } },
         { id: 'sakura',    nom: 'Sakura',     rarete: 'commun',     desc: 'Rose, avec sa fleur qui tourne.',
           c: { bombe: '#ff9cbf', ch: ['#ffe1ee', '#ff4f9a', '#8a1446'], cr: ['#ffd0e0', '#ff1a5e', '#5c0626'] } },
-    ].map((o) => ({ ...o, prix: o.gratuit ? 0 : (o.prix != null ? o.prix : prixDe(o.rarete)) }));
+        // 🎄 Noel (27 dec. 2026). `exclusif` : offert, JAMAIS vendu (prix null) — ni achetable, ni montre en
+        // boutique, ni repris par « Tout rendre ». Donne par le courrier (/admin).
+        { id: 'neige', nom: 'Boule à neige', rarete: 'legendaire', exclusif: true, desc: 'La tempête se lève quand elle chauffe.',
+          c: { bombe: '#23477f', corde: '#cfe3f6', fl1: '#ffe08a', fl2: '#4a9be8', ch: ['#fff4d8', '#ff9f4a', '#4a2060'], cr: ['#ffd0c0', '#ff3d3d', '#4a0a30'] } },
+        { id: 'sapin', nom: 'Sapin', rarete: 'epique', exclusif: true, desc: 'Les ampoules s’affolent à la fin.',
+          c: { bombe: '#0f4c2a', corde: '#e6b13c', fl1: '#ffd84a', fl2: '#ff3b46', ch: ['#f0ffc8', '#b8c83a', '#1c4a1c'], cr: ['#ffd8b0', '#f0401e', '#4a0a0a'] } },
+        { id: 'sucre', nom: 'Sucre d’orge', rarete: 'epique', prix: 15000, desc: 'La spirale s’emballe à la fin.',
+          c: { bombe: '#c8102e', corde: '#fff2ea', fl1: '#ffd84a', fl2: '#c8102e', ch: ['#fff6dc', '#ffc27a', '#b0601e'], cr: ['#fffbe0', '#ffd23c', '#e06a1e'] } },
+    ].map((o) => ({ ...o, prix: o.exclusif ? null : o.gratuit ? 0 : (o.prix != null ? o.prix : prixDe(o.rarete)) }));
 
     // ── Bateaux de Dive ── ×2 comme les cadres : la flotte se voit de tous.
     const BATEAUX = [
@@ -142,7 +152,13 @@
         { id: 'diamant',  nom: 'Diamant',          rarete: 'epique',     prix: 20000, fx: 'prisme', nb: 3, desc: 'Un éclat de prisme à chaque lettre.' },
         { id: 'vortex',   nom: 'Vortex',           rarete: 'legendaire', prix: 35000, fx: 'aspire', nb: 5, desc: 'Chaque lettre aspire la lumière.' },
         { id: 'ombre',    nom: 'Ombre',            rarete: 'mythique',   prix: 40000, fx: 'fumee', nb: 1, desc: 'Les lettres sortent de la brume.' },
-    ].map((o) => ({ ...o, prix: o.gratuit ? 0 : o.prix }));
+        // 🎄 Noel (27 dec. 2026) : deux offertes (`exclusif`, voir les bombes), trois en vente.
+        { id: 'cadeau',    nom: 'Papier cadeau', rarete: 'legendaire', exclusif: true, fx: 'bolduc', nb: 3, tic: true, desc: 'Le paquet gigote, le ruban vole.' },
+        { id: 'guirlande', nom: 'Guirlande',     rarete: 'epique',     exclusif: true, tic: true, desc: 'Chaque lettre s’allume comme une ampoule.' },
+        { id: 'congere',   nom: 'Sous la neige', rarete: 'epique',     prix: 15000, fx: 'flocon', nb: 2, desc: 'Des flocons tombent à chaque lettre.' },
+        { id: 'orge',      nom: 'Sucre d’orge',  rarete: 'rare',       prix: 10000, fx: 'berlingot', nb: 2, desc: 'Des bonbons sautent à chaque lettre.' },
+        { id: 'epices',    nom: 'Pain d’épices', rarete: 'rare',       prix: 10000, fx: 'miette', nb: 4, desc: 'Écrit au glaçage, et ça fait des miettes.' },
+    ].map((o) => ({ ...o, prix: o.exclusif ? null : o.gratuit ? 0 : o.prix }));
 
     const RAYONS_COSMETIQUES = { cadres: CADRES, fonds: FONDS, bombes: BOMBES, bateaux: BATEAUX, decors: DECORS_DIVE, bulles: BULLES };
     // Le nom de l emplacement equipe, par rayon (une seule piece portee a la fois).

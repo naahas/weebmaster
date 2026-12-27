@@ -1,0 +1,42 @@
+<base href="/">
+<!-- 🎁 PAGE DE TEST du cadeau de Noël : ce fragment s'insère en tête du VRAI home.html (route /prototypes/cadeau).
+     Tout est isolé : la mémoire du navigateur, le verrou d'onglet et l'API du courrier sont remplacés ici. Rien ne part au serveur. -->
+<script>
+(() => {
+    const mem = new Map(Object.entries({ pseudo: 'Joueur', 'sm-annonce': '1.8', 'sm-fond': 'a-pikachu', 'sm-fonds-possedes': '["a-pikachu"]' }));
+    Object.defineProperty(window, 'localStorage', { value: {
+        getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k),
+        clear: () => mem.clear(), key: (i) => [...mem.keys()][i] ?? null, get length() { return mem.size; } } });
+    window.BroadcastChannel = class { postMessage() {} close() {} addEventListener() {} };
+    const P = (rayon, id, nom) => ({ rayon, id, nom });
+    const LOT = { nom: '7 cadeaux', objets: [P('fonds', 'a-pikachu', 'Pikachu de Noël'), P('bombes', 'neige', 'Boule à neige'), P('bombes', 'sapin', 'Sapin'),
+        P('bulles', 'cadeau', 'Papier cadeau'), P('bulles', 'guirlande', 'Guirlande'), P('titres', 'perefouettard', 'Titre « Père Fouettard »'), P('titres', 'dureveillon', 'Titre « du réveillon »')] };
+    const MSG = { id: 1, le: new Date().toISOString(), sorte: 'cadeau', titre: 'Joyeux Noël !', texte: 'Merci de jouer ici. Voilà de quoi fêter ça.', lot: LOT, lu: false, pris: false };
+    // Un second message, déjà ouvert : c'est lui qui montre la ligne éteinte.
+    const VIEUX = { id: 2, le: new Date(Date.now() - 3 * 864e5).toISOString(), sorte: 'reponse', titre: 'Ton idée est en jeu', texte: 'Le Shiritori est arrivé dans BombAnime. Merci !', lot: null, lu: true, pris: false };
+    const RAPPEL = { id: 3, le: new Date().toISOString(), sorte: 'nouvelle', titre: 'Rappel : bug et oubli', texte: "N'hésite pas à signaler un bug dans la page d'accueil si tu en trouves un, ou une bonne réponse oubliée dans un mode.", lot: null, lu: false, pris: false };
+    const LISTE = () => JSON.parse(JSON.stringify([MSG, RAPPEL, VIEUX]));
+    const guet = setInterval(() => {
+        const e = [...document.querySelectorAll('body *')].find((x) => x._vnode && x._vnode.component), vm = e && e._vnode.component.proxy;
+        if (!vm || vm.booting) return;
+        clearInterval(guet);
+        vm.appelerCourrier = async (route, c) => {
+            if (route === '/lu') { for (const m of [MSG, RAPPEL]) if (c.ids.includes(m.id)) m.lu = true; return { success: true }; }
+            if (route === '/prendre') {
+                await new Promise((r) => setTimeout(r, 250));
+                MSG.pris = MSG.lu = true;
+                vm.poserMesCosmetiques({ possede: { fonds: ['a-pikachu'], bombes: ['neige', 'sapin'], bulles: ['cadeau', 'guirlande'] }, equipe: {} });
+                vm.mesTitres = ['perefouettard', 'dureveillon'];
+                return { success: true, lot: LOT };
+            }
+            return { messages: LISTE() };
+        };
+        const b = document.createElement('button');
+        b.textContent = '↻ Recommencer le test';
+        b.style.cssText = 'position:fixed;left:50%;bottom:1rem;translate:-50% 0;z-index:9000;padding:.55rem 1rem;border:0;background:#ffc94a;color:#141009;font:700 1rem Rajdhani,sans-serif;cursor:pointer';
+        b.onclick = () => { MSG.pris = MSG.lu = RAPPEL.lu = false; vm.courrierVu = null; vm.courrier = LISTE(); vm.courrierOuvert = true; };
+        document.body.append(b);
+        vm.estConnecte = true;
+    }, 100);
+})();
+</script>

@@ -1468,7 +1468,8 @@ function fxBulle(o, b, slot) {
     for (let k = 0; k < (o.nb || 1); k++) {
         const f = document.createElement('div'); f.className = 'bu-fx ' + o.fx;
         const a = Math.random() * Math.PI * 2;
-        f.style.left = (x0 - 4) + 'px'; f.style.top = (y0 - 4) + 'px';
+        const y = o.fx === 'flocon' ? br.top - sr.top - 8 : o.fx === 'bolduc' ? br.top - sr.top : o.fx === 'miette' ? br.bottom - sr.top - 4 : y0 - 4;
+        f.style.left = (x0 - 4) + 'px'; f.style.top = y + 'px';
         f.style.setProperty('--dx', (Math.cos(a) * (14 + Math.random() * 16)).toFixed(1) + 'px');
         f.style.setProperty('--dy', (Math.sin(a) * (12 + Math.random() * 12)).toFixed(1) + 'px');
         slot.appendChild(f); setTimeout(() => f.remove(), 1500);

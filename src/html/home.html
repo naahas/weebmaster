@@ -554,10 +554,10 @@
                              ⚠️ Un BOUTON parmi des liens : il ouvre une fenêtre, il ne
                              mène nulle part. Le tiroir se referme d'abord, sinon le
                              journal s'ouvrirait dessous. -->
-                        <button class="v2-nav-lien v2-nav-maj" v-if="isMobile && surHub" :class="{ neuf: annonceAVoir }"
-                                @click="menuOuvert = false; ouvrirAnnonce()">
+                        <button class="v2-nav-lien v2-nav-maj" v-if="isMobile && surHub" :class="{ neuf: notesNeuves }"
+                                @click="menuOuvert = false; basculerNotes()">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4a1 1 0 0 0 1 1h2l1 5h3l-1-5 9 4V5l-9 4H4a1 1 0 0 0-1 1zm18 0v4a2 2 0 0 0 0-4z"/></svg>
-                            Nouveautés
+                            Notes
                             <i class="v2-nav-maj-pt" aria-hidden="true"></i>
                         </button>
 
@@ -645,12 +645,7 @@
                          ne montrerait rien.
                          ℹ️ Il pulse plus fort tant que la version n a pas ete
                          vue (`neuf`), doucement ensuite. -->
-                    <button class="v2-info-maj" v-if="surHub" :class="{ neuf: annonceAVoir }"
-                            @click="ouvrirAnnonce" title="Notes de mise à jour" aria-label="Notes de mise à jour">
-                        <span class="v2-info-maj-onde" aria-hidden="true"></span>
-                        <svg class="v2-info-maj-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4a1 1 0 0 0 1 1h2l1 5h3l-1-5 9 4V5l-9 4H4a1 1 0 0 0-1 1zm18 0v4a2 2 0 0 0 0-4z"/></svg>
-                        <span class="v2-info-maj-pt" aria-hidden="true"></span>
-                    </button>
+                    <!-- ℹ️ Depuis le 27 déc. 2026 il est DANS la plaque (`.zp-meg`, plus bas). -->
                     <!-- 💎 LE SOLDE, a gauche de l avatar.
                          ⚠️ RIEN POUR UN INVITE : un « 0 » promettrait une
                          monnaie qui ne se garde nulle part, et un tiret
@@ -690,11 +685,28 @@
                          (smoney2.webp), jamais le meme fichier reecrit —
                          src/img est servi avec du cache, l ancien resterait
                          chez les joueurs. -->
-                    <span class="v2-moi-rubis" v-if="estConnecte" title="Rubis">
-                        <img src="smoney.webp" alt="" draggable="false">
-                        <b>{{ compteRubis.toLocaleString('fr-FR') }}</b>
-                    </span>
-                    <div class="v2-moi-grp" :class="{ ouvert: profilOuvert, invite: !estConnecte }">
+                    <!-- 🧩 « D'UNE PIÈCE » (27 déc. 2026, banc /prototypes/messagerie) : mégaphone,
+                         courrier, rubis, pseudo et avatar dans UNE seule plaque. Le solde a sa
+                         case, qui mène à la boutique : sous le pseudo, il le poussait au bord
+                         (Adem). Un invité y lit « Non connecté » et n'a pas
+                         d'enveloppe, rien ne se garde sans compte. Styles : `.zp`, en fin de
+                         home-accueil.css. -->
+                    <div class="v2-moi-grp zp" :class="{ ouvert: profilOuvert, invite: !estConnecte }">
+                    <button class="zp-ic zp-meg" v-if="surHub" :class="{ neuf: notesNeuves, ouv: notesOuvert }"
+                            @click="basculerNotes" title="Notes" aria-label="Notes de mise à jour">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4a1 1 0 0 0 1 1h2l1 5h3l-1-5 9 4V5l-9 4H4a1 1 0 0 0-1 1zm18 0v4a2 2 0 0 0 0-4z"/></svg>
+                        <span class="zp-pt" aria-hidden="true"></span>
+                    </button>
+                    <button class="zp-ic zp-courrier" v-if="estConnecte" :class="{ neuf: courrierNonLus > 0, ouv: courrierOuvert }"
+                            @click="basculerCourrier" title="Courrier"
+                            :aria-label="'Courrier' + (courrierNonLus ? ', ' + courrierNonLus + ' non lus' : '')">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14"/><path d="M2.5 6l9.5 7.5L21.5 6"/></svg>
+                        <span class="zp-n" v-if="courrierNonLus">{{ courrierNonLus }}</span>
+                    </button>
+                    <a class="zp-ic zp-rubis" v-if="estConnecte" title="Boutique" :aria-label="compteRubis + ' rubis, ouvrir la boutique'"
+                       :href="surHub && boutiqueOuverte ? '/boutique' : null"
+                       @click="surHub && boutiqueOuverte ? allerPage($event, '/boutique', '店', 'Boutique') : $event.preventDefault()"><img src="smoney.webp" alt="" draggable="false"><b>{{ compteRubis.toLocaleString('fr-FR').replace(/\s/g, '\u00a0') }}</b></a>
+                    <button class="zp-ic zp-etat" v-else-if="username" @click="basculerProfil" title="Mon profil">Non connecté</button>
                     <!-- 🔑 « SE CONNECTER », RATTACHE A L AVATAR. Pour un invite,
                          l avatar seul ne dit pas qu on peut se connecter : c est
                          un portrait dans un coin, et rien n annonce qu il ouvre
@@ -720,19 +732,13 @@
                          arrivee. Le `&& username` ne couvre que l instant d amorcage,
                          avant que checkAuth ait repondu — sans lui, un bouton vide
                          clignoterait au chargement. -->
-                    <!-- ⚠️ LE PSEUDO GAGNE UNE SECONDE LIGNE : SON ÉTAT. Le
+                    <!-- ⚠️ L'ÉTAT D'UN INVITÉ A SA CASE, à gauche du pseudo. Le
                          nom seul ne disait pas si la progression est gardée.
                          « NON CONNECTÉ » est en gris et non en rouge : jouer
-                         sans compte est un usage normal, pas une alerte.
-                         ⚠️ Le tout reste UN SEUL bouton cliquable, pas deux :
-                         deux cibles collées l'une sur l'autre pour la même
-                         action, c'est une cible qu'on rate une fois sur deux. -->
+                         sans compte est un usage normal, pas une alerte. -->
                     <button class="v2-moi-log" v-if="username"
                             @click="basculerProfil" title="Mon profil">
                         <span class="v2-moi-nom">{{ username }}</span>
-                        <span class="v2-moi-etat" :class="{ hors: !estConnecte }">{{
-                            estConnecte ? rangJoueur.nom : 'Non connecté'
-                        }}</span>
                     </button>
                     <!-- ⚠️ `inscrit` existe POUR LE LISERE DU PORTRAIT. Avec le
                          double anneau, l or ne dit plus qu une chose :
@@ -1417,6 +1423,73 @@
                      qu aucun ancetre ne porte de transform — exactement le pari
                      qu on refuse de prendre sur ce projet. -->
                 <div class="v2-profil-voile" v-if="profilOuvert" @click="fermerProfil"></div>
+
+                <!-- ════════════════════════════════════════════════════════
+                     ✉️ LE COURRIER (27 déc. 2026) — le volet de l'enveloppe
+                     ════════════════════════════════════════════════════════
+                     Seul Adem écrit (panneau /admin, onglet Courrier). ⚠️ À la
+                     racine de `.v2-home`, comme le voile : il est `fixed`, et se
+                     cale sous la plaque par `--cou-haut` / `--cou-droite`, mesurés
+                     à l'ouverture. -->
+                <div class="cou-voile" v-if="courrierOuvert || notesOuvert" @click="courrierOuvert = notesOuvert = false"></div>
+                <!-- 📣 LES PATCH NOTES (27 déc. 2026) — le volet du mégaphone, sur le même
+                     habit que le courrier. Le texte vit dans src/script/patch-notes.js ;
+                     rien à toucher ici pour une nouvelle version. -->
+                <aside class="cou notes" v-if="notesOuvert" aria-label="Notes de mise à jour">
+                    <header class="cou-tete"><h2>Notes</h2></header>
+                    <div class="cou-liste">
+                        <article v-for="n in notes" :key="n.v" class="cou-m" :class="{ ouv: notesVue === n.v }">
+                            <button class="cou-l" @click="notesVue = notesVue === n.v ? null : n.v" :aria-expanded="notesVue === n.v">
+                                <span class="cou-ver">{{ n.v }}</span>
+                                <span class="cou-ti">{{ n.titre }}<i class="pn-tag" v-if="n.mode">Nouveau mode</i></span>
+                                <span class="cou-da">{{ courrierDate(n) }}</span>
+                            </button>
+                            <div class="cou-plus"><div>
+                                <section class="pn">
+                                    <h3>Nouveau
+                                        <button class="pn-aff" v-if="n.affiche" @click="notesOuvert = false; ouvrirAnnonce()" title="Voir l'affiche" aria-label="Voir l'affiche">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="1.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M3.5 17.5l5.5-5 3.5 3 3-2.7 5 4.2"/></svg>
+                                        </button>
+                                    </h3>
+                                    <ul><li v-for="(l, i) in n.neuf" :key="i"><b>{{ l[0] }}</b>{{ l[1] }}</li></ul>
+                                </section>
+                            </div></div>
+                        </article>
+                    </div>
+                </aside>
+                <aside class="cou" v-if="courrierOuvert" aria-label="Courrier">
+                    <header class="cou-tete">
+                        <h2>Courrier</h2>
+                        <button class="cou-tout" v-if="courrierAPrendre.length > 1" @click="toutPrendreCourrier">Tout récupérer</button>
+                    </header>
+                    <p class="cou-vide" v-if="!courrier.length">Rien pour l'instant.</p>
+                    <div class="cou-liste" v-else>
+                        <article v-for="m in courrier" :key="m.id" class="cou-m" :data-cou="m.id"
+                                 :class="[m.sorte, { neuf: !m.lu, lu: m.lu && (!m.lot || m.pris), ouv: courrierVu === m.id }]">
+                            <button class="cou-l" @click="voirCourrier(m)" :aria-expanded="courrierVu === m.id">
+                                <span class="cou-vi"><img v-if="courrierImage(m)" :class="{ plein: m.lot.rayon === 'fonds' }" :src="courrierImage(m)" alt="" draggable="false"><span v-else>{{ courrierKanji(m) }}</span></span>
+                                <span class="cou-ti">{{ m.titre }}<small v-if="m.lot && !m.pris">{{ m.lot.objets ? 'Récupère tes cadeaux' : 'Récupère ton cadeau' }}</small></span>
+                                <span class="cou-da">{{ courrierDate(m) }}<i v-if="m.lu && (!m.lot || m.pris)">✓ Lu</i></span>
+                            </button>
+                            <div class="cou-plus"><div>
+                                <p v-if="m.texte">{{ m.texte }}</p>
+                                <!-- 🎁 Un paquet : une ligne par pièce, sans image (Adem), un seul bouton. -->
+                                <div class="cou-paquet" v-if="m.lot && m.lot.objets">
+                                    <ul><li class="cou-piece" v-for="(x, xi) in m.lot.objets" :key="xi"><b v-if="courrierGenre(x)">{{ courrierGenre(x) }}</b>{{ x.rayon === 'titres' ? x.nom.replace(/^Titre « | »$/g, '') : x.nom }}</li></ul>
+                                    <span class="cou-pris" v-if="m.pris">✓ Récupéré</span>
+                                    <button class="cou-pr" v-else @click="prendreCourrier(m)">Récupérer</button>
+                                </div>
+                                <div class="cou-lot" v-else-if="m.lot">
+                                    <img v-if="courrierImage(m)" :src="courrierImage(m)" alt="" draggable="false">
+                                    <b>{{ m.lot.nom }}</b>
+                                    <span class="cou-pris" v-if="m.pris">✓ Récupéré</span>
+                                    <button class="cou-pr" v-else @click="prendreCourrier(m)">Récupérer</button>
+                                </div>
+                                <p class="cou-err" v-if="courrierErreur === m.id">Ça n'a pas marché, réessaie.</p>
+                            </div></div>
+                        </article>
+                    </div>
+                </aside>
 
                 <!-- ════════════════════════════════════════════════════════
                      🌐 LA PAGE « PARTIES PUBLIQUES » (19 déc. 2026)
@@ -8784,7 +8857,7 @@
 
                 <section class="jq5-affiche">
                     <div class="jq5-gauche">
-                        <p class="jq5-haut"><span class="jq5-pastille">Mise à jour 1.8</span><span>22 · 12 · 2026</span></p>
+                        <p class="jq5-haut"><span class="jq5-pastille">Mise à jour 1.7</span><span>22 · 12 · 2026</span></p>
                         <small class="jq5-kicker">Un cadeau de <b class="jq5-mode">Shonen Master</b></small>
                         <h2 id="jq5-titre" class="jq5-titre">Merci, <span>Fondateurs</span></h2>
                         <p class="jq5-desc">Tous les joueurs inscrits avec <b>au moins cinq parties</b> reçoivent sept cadeaux :
@@ -9441,6 +9514,7 @@
     <!-- 闘 Rumble : l'empreinte des gestes, puis l'écran qui s'en sert. -->
     <script src="rumble-cle.js"></script>
     <script src="rumble-ecran.js"></script>
+    <script src="patch-notes.js"></script>
     <script src="app.js"></script>
 </body>
 

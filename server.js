@@ -13,6 +13,7 @@ const { db, supabase, SERIES_FILTERS, getFilterSeries, invaliderBanque, toutesLe
 // publique, `comptes.ACTIF` vaut false et le jeu tourne exactement comme
 // avant, sans bouton de connexion. Un compte n est JAMAIS requis pour jouer.
 const comptes = require('./server-comptes');
+const courrier = require('./server-courrier');
 // 📕 La jaquette de la série d'une question, pour le tome du Classique.
 const { jaquetteDe } = require('./quiz-illustrations');
 // ⚠️ LE MEME FICHIER QUE CELUI QUE LE NAVIGATEUR CHARGE (home.html le prend
@@ -810,7 +811,7 @@ function avatarDeBot() {
 // savoir du bot.
 function habillerBot(playerId) {
     const COS = require('./src/script/cosmetiques.js');
-    const payantes = (COS.BULLES || []).filter((b) => !b.gratuit);
+    const payantes = (COS.BULLES || []).filter((b) => !b.gratuit && b.prix);
     if (!payantes.length) return;
     const b = payantes[Math.floor(Math.random() * payantes.length)];
     cosmetiquesJoueurs.set(playerId, { bulle: b.id });
@@ -4277,6 +4278,15 @@ app.get('/prototypes/bomb-shiritori', (req, res) => {
 app.get('/prototypes/bomb-bulles', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-bomb-bulles.html');
 });
+// 🎄 Noel : cinq bombes, cinq bulles, des titres.
+app.get('/prototypes/noel', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-noel.html');
+});
+// 🎁 Le cadeau de Noel, cliquable : le vrai accueil, isole (voir le fragment). Rien n est envoye.
+app.get('/prototypes/cadeau', (req, res) => {
+    const lire = (f) => fs.readFileSync(__dirname + '/src/html/' + f, 'utf8');
+    res.type('html').send(lire('home.html').replace('<head>', () => '<head>' + lire('prototypes-cadeau.html')));
+});
 app.get('/prototypes/bombes', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-bombes.html');
 });
@@ -5247,6 +5257,9 @@ app.get('/prototypes/salon-attente', (req, res) => {
 // 🎴 Le meme ecran, passe a la DA de l accueil (papier, encre, or) : cinq
 // pistes, avec mode, nombre de joueurs et vue telephone au banc.
 // Banc des réglages du salon : planche, marque-pages, touches (25 déc. 2026).
+app.get('/prototypes/messagerie', (req, res) => {
+    res.sendFile(__dirname + '/src/html/prototypes-messagerie.html');
+});
 app.get('/prototypes/salon-reglages', (req, res) => {
     res.sendFile(__dirname + '/src/html/prototypes-salon-reglages.html');
 });
@@ -5708,6 +5721,62 @@ function noterVisiteBoutique(corps, compte) {
         } else console.error('Visites boutique :', error.message);
     }, () => {});
 }
+
+// 🖱️ QUI OUVRE LE MÉGAPHONE ET LE COURRIER (docs/clics-accueil.sql, onglet Courrier du panneau).
+// Même forme que les visites de la boutique : une ligne au plus par personne, par icône et
+// par dix minutes, rien hors production, et une table absente ne gêne personne.
+const CLICS_VUS = new Map();
+let clicsAbsentsA = 0;
+app.post('/api/clic', async (req, res) => {
+    res.status(204).end();   // la page n attend rien
+    try {
+        const b = req.body || {};
+        if (!['notes', 'courrier'].includes(b.icone) || !supabase || SANS_HISTORIQUE || Date.now() - clicsAbsentsA < 60000) return;
+        const u = b.jeton ? await comptes.verifierJeton(b.jeton) : null;
+        const joueur = typeof b.joueur === 'string' && b.joueur ? b.joueur.slice(0, 60) : null;
+        if (!u && !joueur) return;
+        const clef = b.icone + ':' + (u ? u.id : joueur), avant = CLICS_VUS.get(clef);
+        if (avant && Date.now() - avant < 10 * 60000) return;
+        CLICS_VUS.set(clef, Date.now());
+        if (CLICS_VUS.size > 5000) CLICS_VUS.delete(CLICS_VUS.keys().next().value);
+        const { error } = await supabase.from('clics_accueil').insert({ icone: b.icone, compte_id: u ? u.id : null, joueur,
+            pseudo: typeof b.pseudo === 'string' ? b.pseudo.slice(0, 30) : null });
+        if (error) { clicsAbsentsA = Date.now(); console.error('🚨 Clics de l accueil :', error.message, '(docs/clics-accueil.sql passé ?)'); }
+    } catch (e) { /* un compteur ne casse jamais rien */ }
+});
+
+// ✉️ LA MESSAGERIE — l enveloppe de la zone de profil (server-courrier.js).
+// ⚠️ Le jeton du compte a chaque appel, comme la boutique : c est lui, jamais un
+// identifiant envoye par la page, qui dit de quelle boite il s agit.
+app.post('/api/courrier', async (req, res) => {
+    const u = await comptes.verifierJeton(req.body && req.body.jeton);
+    if (!u) return res.status(401).json({ error: 'Connecte-toi.' });
+    try { res.json({ messages: await courrier.lire(u.id) }); }
+    catch (e) { res.json({ messages: [] }); }
+});
+app.post('/api/courrier/lu', async (req, res) => {
+    const u = await comptes.verifierJeton(req.body && req.body.jeton);
+    if (!u) return res.status(401).json({ error: 'Connecte-toi.' });
+    try { res.json({ success: await courrier.marquerLus(u.id, req.body.ids) }); }
+    catch (e) { res.json({ success: false }); }
+});
+app.post('/api/courrier/prendre', async (req, res) => {
+    const u = await comptes.verifierJeton(req.body && req.body.jeton);
+    if (!u) return res.status(401).json({ error: 'Connecte-toi.' });
+    try {
+        const r = await courrier.prendre(u.id, req.body.id);
+        if (!r.ok && r.raison !== 'deja') return res.status(r.raison === 'introuvable' ? 404 : 500).json({ error: 'Réessaie dans un instant.' });
+        const c = await comptes.lireCompte(u.id);
+        if (r.ok && c) {
+            poussierProfil(u.id, c);
+            if ((r.lot.objets || [r.lot]).some((x) => x.rayon && x.rayon !== 'titres')) {
+                const lu = await comptes.lireCosmetiques(u.id);
+                if (lu) poserCosmetiques(u.id, lu.cos);
+            }
+        }
+        res.json({ success: true, deja: !r.ok, rubis: c ? c.rubis || 0 : null });
+    } catch (e) { res.status(500).json({ error: 'Réessaie dans un instant.' }); }
+});
 
 // 👤 CE QUE LE JOUEUR POSSEDE ET CE QU IL PORTE, pour la boutique.
 //
@@ -11724,7 +11793,7 @@ app.get('/admin/site/achats', async (req, res) => {
                 return { rayon, id, nom: x ? x.nom + (x.type === 'suffixe' ? ' (suffixe)' : '') : id, prix: x && x.prix || 0, rarete: x && x.rarete || null, achete: !!(x && x.source === 'boutique') };
             }
             const o = COS.objetCosmetique(rayon, id);
-            return { rayon, id, nom: o ? o.nom : id, prix: o && o.prix || 0, rarete: o && o.rarete || null, achete: !!(o && !o.gratuit) };
+            return { rayon, id, nom: o ? o.nom : id, prix: o && o.prix || 0, rarete: o && o.rarete || null, achete: !!(o && !o.gratuit && !o.exclusif) };
         };
         const [journal, comptesL] = await Promise.all([comptes.listerAchats(), comptes.inventaires()]);
         const possessions = [];
@@ -11747,6 +11816,72 @@ app.get('/admin/site/achats', async (req, res) => {
     } catch (e) {
         res.status(500).json({ error: e.message || 'Lecture impossible.' });
     }
+});
+
+// ✉️ Le courrier vu du panneau : ce qui est parti, qui l a lu, et l envoi.
+app.get('/admin/site/courrier', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    try {
+        const [messages, liste] = await Promise.all([courrier.lister(), comptes.listerComptes()]);
+        const gens = (liste || []).map((c) => ({ id: c.id, pseudo: c.pseudo_impose || c.pseudo || '(sans pseudo)', parties: c.parties || 0 }));
+        const nom = new Map(gens.map((g) => [g.id, g.pseudo]));
+        res.json({ table: messages !== null, messages: (messages || []).map((m) => ({ ...m, a: m.compte_id ? nom.get(m.compte_id) || 'compte supprimé' : null })), comptes: gens, catalogue: courrier.catalogue() });
+    } catch (e) { res.status(500).json({ error: e.message || 'Lecture impossible.' }); }
+});
+app.post('/admin/site/courrier/envoyer', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    const b = req.body || {};
+    if (b.compteId && !(await comptes.lireCompte(b.compteId))) return res.status(404).json({ error: 'Compte introuvable.' });
+    const r = await courrier.envoyer(b);
+    if (!r.ok) return res.status(400).json({ error: r.raison });
+    // Les connectés le voient arriver sans recharger. ⚠️ Vers des sockets nommées, jamais `io.emit`.
+    for (const [socketId, s] of io.sockets.sockets) {
+        const id = s.data && s.data.compteId;
+        if (id && (!b.compteId || b.compteId === id)) io.to(socketId).emit('courrier-neuf');
+    }
+    res.json({ success: true, id: r.id });
+});
+// Les noms derrière « N lus » et « N récupérés ».
+app.get('/admin/site/courrier/lecteurs', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    try {
+        const [l, gens] = await Promise.all([courrier.lecteurs(req.query.id), comptes.inventaires()]);
+        if (!l) return res.status(404).json({ error: 'Message introuvable.' });
+        const de = new Map(gens.map((c) => [c.id, c])), vus = new Set(l.etats.map((e) => e.compte_id));
+        const qui = (id) => { const c = de.get(id); return { pseudo: (c && c.pseudo) || '(sans pseudo)', avatar: c ? srcAvatarServeur(c.avatar) : null }; };
+        res.json({
+            pris: l.etats.filter((e) => e.pris_le).sort((a, b) => (a.pris_le < b.pris_le ? 1 : -1)).map((e) => ({ ...qui(e.compte_id), le: e.pris_le })),
+            lus: l.etats.filter((e) => !e.pris_le).sort((a, b) => (a.lu_le < b.lu_le ? 1 : -1)).map((e) => ({ ...qui(e.compte_id), le: e.lu_le })),
+            // Seulement pour un message à liste figée : on sait alors qui ne l a pas ouvert.
+            jamais: l.pour ? l.pour.filter((id) => de.has(id) && !vus.has(id)).map(qui) : null,
+        });
+    } catch (e) { res.status(500).json({ error: e.message || 'Lecture impossible.' }); }
+});
+// 🖱️ Les clics sur le mégaphone et l enveloppe, une ligne par personne. Les comptes d Adem sont retirés.
+app.get('/admin/site/clics', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    if (!supabase) return res.status(503).json({ error: 'Base indisponible.' });
+    try {
+        const { data, error } = await supabase.from('clics_accueil').select('icone, compte_id, joueur, pseudo, cree_le')
+            .order('cree_le', { ascending: false }).limit(1000);
+        if (error) {
+            if (['42P01', 'PGRST205'].includes(error.code) || /clics_accueil/.test(error.message || '')) return res.json({ table: false });
+            throw error;
+        }
+        const de = new Map((await comptes.inventaires()).map((c) => [c.id, c])), parQui = new Map();
+        for (const v of data) {
+            const c = de.get(v.compte_id), pseudo = (c && c.pseudo) || v.pseudo || null;
+            if (pseudo && HOTES_SANS_HISTORIQUE.has(pseudo.trim().toLowerCase())) continue;
+            const clef = v.compte_id || 'j:' + v.joueur;
+            if (!parQui.has(clef)) parQui.set(clef, { pseudo, connecte: !!v.compte_id, avatar: c ? srcAvatarServeur(c.avatar) : null, notes: 0, courrier: 0, derniere: v.cree_le });
+            parQui.get(clef)[v.icone === 'notes' ? 'notes' : 'courrier']++;
+        }
+        res.json({ table: true, gens: [...parQui.values()] });
+    } catch (e) { res.status(500).json({ error: e.message || 'Lecture impossible.' }); }
+});
+app.post('/admin/site/courrier/retirer', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    res.json({ success: await courrier.retirer(req.body && req.body.id) });
 });
 
 // 👁 Les visites de la boutique, groupées par visiteur (vue « Visites » de l onglet Achats).

@@ -6790,6 +6790,10 @@ body.game-active:has(.poll-game-container) #particles-js {
             mask-image: linear-gradient(270deg, transparent 0, #000 150px);
 }
 
+/* neofond26 (Pikachu) : le groupe est en bas ; sur un écran plus large que
+   l'image, on rogne surtout le ciel pour qu'il reste au-dessus du pied. */
+.sm-plan.f26 img { object-position: center 80%; }
+
 /* neofond12 (Sinbad) : il est allongé dans le BAS de l'image, et sur un
    écran plus large que le fichier (1,8:1) le `cover` centré rognait
    autant en bas qu'en haut — il tombait au ras de l'écran (Adem, 10 déc.
@@ -7424,6 +7428,18 @@ body.a-asuka {
     --acc: #c8503c; --plinthe: #5c1e16;
     --btn-a: #c4503b; --btn-b: #8a2a1e; --btn-txt: #fff1ea;
     --btn-h1: #d6634c; --btn-h2: #e87a60;
+}
+/* 🎅 Noël (f23) : le rouge du manteau de Goku. */
+body.a-noel {
+    --acc: #d8483a; --plinthe: #5a1512;
+    --btn-a: #d8443a; --btn-b: #a3211f; --btn-txt: #fff5ee;
+    --btn-h1: #e65a4c; --btn-h2: #f0776a;
+}
+/* ⚡ Noël (f26) : le jaune de Pikachu et de l'écharpe. */
+body.a-pikachu {
+    --acc: #f2c230; --plinthe: #6b4e0a;
+    --btn-a: #ffd84d; --btn-b: #e8a81c; --btn-txt: #1c1403;
+    --btn-h1: #ffe37a; --btn-h2: #fff0b8;
 }
 body.a-snk {
     --acc: #c0545e; --plinthe: #5e1f26;
@@ -22596,47 +22612,7 @@ body.v2-sheet-open .v2-hoststop {
    l'écran tout seul, sans rien à défaire en le quittant. */
 body:has(.v2-room) #particles-js { display: none; }
 
-/* ══════════════════════════════════════════════════════════════════
-   📰 LE POINT INFO — à gauche du solde, sur l'accueil (7 déc. 2026)
-   Rouvre le journal de mise à jour. Un pavé rond d'or à tranche, comme
-   les autres touches de l'accueil, un MÉGAPHONE dessus (retenu au banc
-   /prototypes/journal-icone, parmi douze — le « i » disait « aide »
-   autant que « nouveautés ») et une onde qui s'en échappe.
-   ⚠️ IL PREND LE `margin-left: auto` qui poussait le solde (ou, pour un
-   invité, le groupe) à droite : la marge automatique va au PREMIER
-   élément du coin, sinon tout l'espace libre s'insérerait entre le point
-   et le solde. Les deux suivants retrouvent donc une marge fixe.
-   ⚠️ L'onde est un ENFANT, pas une ombre animée sur le bouton : son
-   échelle ne doit pas déplacer le pavé, qui garde sa tranche immobile.
-   ℹ️ `neuf` (version pas encore vue) : l'onde bat plus vite, le
-   mégaphone secoue la tête et un point rouge paraît. Vue, il ne reste
-   que l'onde lente — le point reste trouvable sans réclamer l'attention.
-   ══════════════════════════════════════════════════════════════════ */
-.v2-info-maj {
-    position: relative;
-    display: inline-grid;
-    place-items: center;
-    flex: 0 0 auto;
-    width: 2rem;
-    height: 2rem;
-    margin: 0 0 0 auto;
-    padding: 0;
-    color: #111;
-    background: radial-gradient(circle at 35% 30%, #ffe9a3, #ffc94a 55%, #d99a1c);
-    border: 2px solid #000;
-    border-radius: 50%;
-    box-shadow: 1px 1px 0 #7a5a12, 2px 2px 0 #7a5a12, 3px 3px 0 #000;
-    cursor: pointer;
-    transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s ease;
-}
-.v2-info-maj-i {
-    position: relative;
-    z-index: 1;
-    width: 1.15rem;
-    height: 1.15rem;
-    fill: #111;
-}
-.v2-info-maj.neuf .v2-info-maj-i { animation: v2-info-crie 2s ease-in-out infinite; }
+/* 📣 Les deux animations du mégaphone (tiroir du téléphone, plaque de profil). */
 @keyframes v2-info-crie {
     0%, 60%, 100% { rotate: 0deg; }
     66% { rotate: 14deg; }
@@ -22644,55 +22620,10 @@ body:has(.v2-room) #particles-js { display: none; }
     82% { rotate: 8deg; }
     90% { rotate: -4deg; }
 }
-.v2-info-maj-pt {
-    position: absolute;
-    top: -3px;
-    right: -3px;
-    z-index: 2;
-    width: 0.62rem;
-    height: 0.62rem;
-    border-radius: 50%;
-    background: #ff4d4d;
-    border: 2px solid #0a0909;
-    display: none;
-}
-.v2-info-maj.neuf .v2-info-maj-pt { display: block; }
-.v2-info-maj-onde {
-    position: absolute;
-    inset: -2px;
-    border: 2px solid #ffc94a;
-    border-radius: 50%;
-    pointer-events: none;
-    animation: v2-info-onde 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
-}
-.v2-info-maj.neuf .v2-info-maj-onde { animation-duration: 1.5s; }
-.v2-info-maj.neuf { animation: v2-info-bat 1.5s ease-in-out infinite; }
-@keyframes v2-info-onde {
-    0%   { transform: scale(1);   opacity: 0.85; }
-    70%  { transform: scale(1.9); opacity: 0; }
-    100% { transform: scale(1.9); opacity: 0; }
-}
 @keyframes v2-info-bat {
     0%, 100% { scale: 1; }
     12%      { scale: 1.12; }
     24%      { scale: 1; }
-}
-.v2-info-maj:hover {
-    transform: translate(-1px, -1px);
-    box-shadow: 1px 1px 0 #7a5a12, 2px 2px 0 #7a5a12, 3px 3px 0 #7a5a12, 4px 4px 0 #000;
-}
-.v2-info-maj:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
-.v2-info-maj:focus-visible { outline: 2px solid #ffc94a; outline-offset: 3px; }
-.v2-home .v2-topbar.site .v2-info-maj ~ .v2-moi-rubis { margin-left: 1rem; }
-.v2-home .v2-topbar.site .v2-info-maj ~ .v2-moi-grp.invite { margin-left: 1rem; }
-/* ⚠️ PAS SUR TÉLÉPHONE, pour l'instant : le logo y est CENTRÉ dans la
-   barre, et le point tombait en plein sur « MASTER ». À reloger (menu
-   burger ?) le jour où on le veut là aussi. */
-@media (max-width: 768px) {
-    .v2-info-maj { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .v2-info-maj-onde, .v2-info-maj.neuf, .v2-info-maj.neuf .v2-info-maj-i { animation: none; }
 }
 
 /* ❓ LES RÈGLES DU MODE — un rond à côté du badge, à sa couleur. Pour tous :

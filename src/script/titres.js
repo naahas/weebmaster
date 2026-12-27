@@ -329,6 +329,9 @@ const TITRES_CATALOGUE = [
     // 'boutique'), ni rembourses par « Tout rendre ». Ils ne se gagneront plus : c est ce qui leur donne leur prix.
     { id: 'fondateur',    nom: 'Fondateur',     type: 'prefixe', source: 'cadeau', prix: null },
     { id: 'delagenese',   nom: 'de la genèse',  type: 'suffixe', source: 'cadeau', prix: null },
+    // 🎄 Noel 2026 — offerts des trois parties, par le courrier.
+    { id: 'perefouettard', nom: 'Père Fouettard', type: 'prefixe', source: 'cadeau', prix: null },
+    { id: 'dureveillon',   nom: 'du réveillon',   type: 'suffixe', source: 'cadeau', prix: null },
 ];
 
 // ════════════════════════════════════════════════════════════════
