@@ -595,9 +595,12 @@ function creerModule(deps) {
     const SUGGESTION_MAX = 40, SUGGESTION_REPLI = 80;
     function apprendre(liste, evitees) {
         const exemples = (liste && liste._exemplesClefs) || new Set();
-        const plusCitees = unique((liste || []).slice(0, 12).map((r) => r.nom)).slice(0, 4);
+        // Ni surnom ni alias ici non plus : « Jinrui Saikyou no Heishi »
+        // (Levi, en J) n'apprend rien à personne. Voir `parSurnom`.
+        const montrables = (liste || []).filter((r) => !r.parSurnom);
+        const plusCitees = unique(montrables.slice(0, 12).map((r) => r.nom)).slice(0, 4);
         const dejaVus = new Set(plusCitees.map((n) => A.norm(n)));
-        const dispo = (liste || []).filter((r) => !evitees.has(r.clefs[0])
+        const dispo = montrables.filter((r) => !evitees.has(r.clefs[0])
             && !exemples.has(r.clefs[0]) && !dejaVus.has(A.norm(r.nom)));
         const prix = (r) => CONFIG.PALIERS[r.palier] || 0;
         let faciles = dispo.filter((r) => prix(r) <= SUGGESTION_MAX);

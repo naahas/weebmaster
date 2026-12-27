@@ -214,6 +214,7 @@ src/img/               avatars, questionpic
   un echange ne renouvelle pas le marche. Reglages : **main** (3, 4 ou 5 — l objectif suit tout seul : 3 paires, 2 sets de 3, ou 3 sets de 3) et **animes** (8/10/12) |
 | `bombanime` | BombAnime | Bombe tournante : citer un perso d'une série, alphabet à compléter, défis + bonus. Réglages du salon : **série** (21 au choix), **temps du tour** (5–12 s, 8 par défaut), **vies** (1 ou 2, 2 par défaut), **bot** (non par défaut — un seul partenaire, qui joue vraiment), **mèche** (*Par tour* par défaut, ou *Continue*), **mouvement** (oui par défaut — la mèche se consume-t-elle à l écran), **ordre** (*Horaire* par défaut, ou *Aléatoire* — voir plus bas) ; le **correcteur** (une lettre de tolérance, voir plus bas) est toujours actif ; quinze joueurs au plus |
 | `codanime`  | Codanime  | Codenames aux portraits, 4 à 8 joueurs. Deux camps, chacun un **espion** et ses **agents**, une grille de 5×5 portraits. L'espion voit les camps et annonce **un mot et un nombre** ; ses agents désignent les cartes. Réglages : **séries** (une liste ; vide = tout le vivier), **chrono** (oui par défaut), **temps par tour** (90 s par défaut, par pas de 15), **temps d'indice**, **noms** (affichés par défaut) et **piège** (oui par défaut — voir plus bas). Données dans `codanimedata.json`, portraits dans `src/img/rushpic/` sous jeton |
+| `rumble`    | Rumble    | Une suite de **défis courts** que tout le monde joue EN MÊME TEMPS (la chasse, les intrus, les couples, les camps, les paires, le puzzle, les anagrammes). Deux modes : **Points** (5/3/2 puis 1) et **Survie** (seuls ~62 % des vivants passent). Fermé en production pour l'instant — voir « Rumble » plus bas |
 | `clash`     | Clash     | Deux cartes face à face, laquelle a le plus gros chiffre ? Le perdant est remplacé. Deux modes, **Marathon** (série, ∞ ou 20–50 duels) et **Survie** (vies, dernier en lice) — voir plus bas. Réglages : **thème** (Popularité ou Épisodes — l'axe comparé, voir plus bas), **sous-thème** (le filtre DANS l'axe : Tout ou Protagonistes sur Popularité, Anime sur Épisodes — voir plus bas), **nouvelles cartes** (oui par défaut — deux visages neufs à chaque duel, voir plus bas) et **montée** (oui par défaut — l'écart se resserre avec la série). Données dans `clash-favoris.json` et `clash-episodes.json`, images dans `src/img/rushpic/` et `src/img/animepic/`. Podium et XP depuis le 10 déc. 2026, sauf Marathon ∞ |
 
 ⚠️ **L'ORDRE de passage.** *Horaire* (le défaut) est l'ordre de toujours : la bombe tourne dans
@@ -749,7 +750,7 @@ retenu sous `sm-chat` (REPLIÉ par défaut, partout). Serveur : `chat-envoyer` /
 / `chat-refus`, section « LE CHAT EN PARTIE » de server.js. ⚠️ Pseudo et avatar viennent de l'ENTRÉE du salon, jamais du
 message ; texte rendu en `{{ }}`. En mémoire seulement (40 messages), vidé à chaque `start-game`. Une ligne grise
 « X regarde la partie » (une fois par personne et par partie) et « X a quitté la partie » (Quitter, ou onglet fermé depuis
-20 s). Réglage **Chat** dans le tiroir de l hôte, tous les modes (`chatActif`, oui par défaut, `/admin/set-chat`) : coupé, le serveur refuse tout. Un clic hors du chat le replie. ⚠️ En Codanime, les messages des spectateurs (tribune ET badge) ne partent qu'aux spectateurs pendant la partie, historique compris : ils voient la grille de l'espion (`chatVoitLesSpect`, `npm run test:codanime-chat`). 0,7 s entre deux messages, 140 caractères, la liste PARTOUT des pseudos interdits refuse. `npm run test:chat`.
+20 s). Réglage **Chat** dans le tiroir de l hôte, tous les modes (`chatActif`, oui par défaut, `/admin/set-chat`) : coupé, le serveur refuse tout. Un clic hors du chat le replie. ⚠️ En Codanime, les messages des spectateurs (tribune ET badge) ne partent qu'aux spectateurs pendant la partie, historique compris : ils voient la grille de l'espion (`chatVoitLesSpect`, `npm run test:codanime-chat`). ⏳ **Dans le salon, avant le lancement, le chat est ouvert à tous MÊME COUPÉ** (`chatSalon`, 26 déc. 2026) : le réglage ne vaut qu'une fois la partie lancée, et le fil du salon continue dedans. Sur téléphone, son bouton est à côté du logo (`.sm-chat.salon`). 0,7 s entre deux messages, 140 caractères, la liste PARTOUT des pseudos interdits refuse. `npm run test:chat`.
 
 **🎁 Le journal 1.8** (22 déc. 2026, `ANNONCE_VERSION`) — « Merci, Fondateurs » : le cadeau aux comptes inscrits
 avec **au moins cinq parties**, distribué une fois par `node scripts/cadeau-fondateur.js --ecrire` (sans le drapeau :
@@ -1239,6 +1240,10 @@ durée — `CLASSEMENT_RECORDS.rush.second` (`valeurSeconde` / `filtreSecond`, s
 'portraits'` : les parties d'avant le réglage n'ont pas de `contenu` et comptent en Portraits.
 En Openings le libellé devient « Extraits trouvés d'affilée ».
 `reglagesDeLaPartie` note `contenu` (et `opType` en openings).
+
+⚠️ **DEEZER DÉPEND DU PAYS DU SERVEUR** (26 déc. 2026) : l'OP1 de Yu Yu Hakusho jouait en local et restait muet en
+ligne. Six extraits absents aux États-Unis ont été remplacés ; vérifier `available_countries` (US) avant d'en ajouter un.
+Un extrait sans lien est marqué `muette` et sort du tirage jusqu'au redémarrage.
 
 ℹ️ **514 extraits sur 153 séries** (351 OP, 163 ED) depuis la troisième sélection d'Adem, le
 12 déc. 2026 (516 retenus, deux hors jeu : One Piece « Crazy Rainbow » et Monster « Grain »).
@@ -2200,9 +2205,62 @@ Moteur dans `server-dive.js`, décor dans `src/script/dive-monde.js`.
 - **Toutes les initiales sauf Q** depuis le 12 déc. 2026 (`INITIALES`, 25 lettres) ; X n'a que 8
   personnages connus et ne sort qu'en difficile.
 
+- ⚠️ **Sur « commence par J », on n'affiche qu'un nom qui commence par J** (26 déc. 2026) : « Levi » y était
+  suggéré, entré par un alias suivi de japonais que le refus des autres écritures jetait. `sansOriginal` retire la
+  parenthèse AVANT ce refus, et un personnage sans nom de la bonne lettre sort de la liste. Vérifié sur les 25 lettres.
+
 « **Terminer la plongée** », la seule sortie de la sans-fond, est **en haut à gauche** et pour
 l'hôte seul. Le coin est libre : le bouton « quitter » que Dive pose au même endroit
 (`.v2-hoststop.en-haut`) n'existe que pour les autres joueurs.
+
+## 👊 Rumble — la course aux défis (25 déc. 2026)
+
+Né du « mode défis » (héritier d'Ascension, sans la tour). Moteur pur puis raccord dans
+`server-rumble.js` ; écran dans `src/script/rumble-ecran.js` (conteneur vide `#rb`, comme le
+quiz : Vue n'y touche jamais) ; feuille `home-rumble.css` (préfixe `rb-`) ; données
+`rumbledata.json`. Porté du banc `/prototypes-mode-defis.html`. 🔒 **Fermé en production** : la carte
+est `soon: !EN_LOCAL` et `/admin/toggle-game` refuse. L'ouvrir : les deux, plus la fiche de
+`/regles` et `/faq`, la vignette `npm run apercus`, l'onglet du classement, et sortir `rumble`
+de `BAREME_CACHES`.
+
+· **Réglages** : Mode (Points / Survie), Format (Solo / Équipe, en Points seulement — le score
+  d'un camp est une MOYENNE par joueur), Défis (10 / 15 / 20, en Points), Fin du défi (Au temps /
+  Top 3, borné à la moitié du salon). Une route : `/admin/rumble/reglage`.
+· **30 s pour tous les défis.** Tirage par sac : un défi ne revient que quand les autres sont
+  passés, et la difficulté monte à chaque tour de sac (niveaux 1 à 3).
+· **En Survie**, si les arrivés manquent, les plus avancés complètent. ⚠️ Mais si PERSONNE ne finit à temps, personne
+  n'est éliminé (Adem) — trois manches de suite au plus (`BLANCS_MAX`), sinon un salon déserté tournerait sans fin.
+  « x/y qualifiés » se compte en direct au-dessus des joueurs (donc plus de « N places » en Survie), et l'entracte dit les survivants.
+· La chasse ne demande jamais deux œuvres à la fois (Adem). À gauche : les POINTS, jamais la place.
+· ⚠️ **LE CLIENT JUGE SUR PLACE, le serveur tient les places.** Le serveur envoie l'EMPREINTE
+  (`rumbleCle(grain, geste)`, `rumble-cle.js`, lu des deux côtés) de chaque bon geste : la carte
+  explose à l'appui, sans aller-retour. Le geste est revérifié côté serveur. Prix assumé : un
+  curieux peut retrouver les bonnes réponses dans la console.
+· ⚠️ **Aucune date du serveur sur le fil** : `intro`, `reste` et `gel` sont des durées.
+· ⚠️ Pénalité **sans texte** : l'écran rougit et bat jusqu'à la reprise. Pas de nom sur les cartes.
+  La liste de gauche ne montre jamais l'avancée, seulement qui a FINI. Tout cela est d'Adem.
+· **L'écran** (26 déc. 2026, bancs `/prototypes/rumble-haut` et `/prototypes-rumble-timer.html`) : la consigne en grand en haut au
+  centre (une seule ligne, `tenir()` la rétrécit), le compte X/Y à sa droite, les joueurs à gauche. Le temps est un
+  **camembert collé devant la consigne**, sans chiffre, rouge et battant sur les 5 dernières secondes (une ligne sur le bord
+  de l'aire a été essayée et retirée). « Défi 3 / 10 » (et les places) pend au bord haut de l'aire, la scène commence dessous.
+· **Les passages** (26 déc. 2026) : au début, le nom se lève au milieu et la consigne GLISSE à sa place en haut (`titre()`, la
+  même ligne du début à la fin) ; entre deux, « Manche terminée · Prochaine dans 3 s » en petit (`entracte()`), sur la durée
+  `suite` que le serveur envoie avec le bilan. À l'écran on dit **manche**, plus « défi ». Un éliminé de Survie reçoit
+  l'étiquette du spectateur (`rumbleElimine`, app.js), à droite sur téléphone.
+· Une mauvaise carte (chasse, intrus) coûte **2 s**. `leurres` (rumbledata.json) : des intrus de la même série.
+· ⚠️ **Pas de tableau à la fin d'un défi** (Adem) : tout se joue dans la liste. En Points, « +5 »
+  jaillit à côté du joueur et son total grimpe (`pointsMontent`) ; en Survie, le portrait des
+  éliminés vole en éclats et leur ligne disparaît (`eclatent`). Le score de camp est au-dessus.
+  Pas de modèle au puzzle, pas de « x fois premier » au podium.
+· 🎴 **Le pavé vedette de l'accueil est à lui, en « Bientôt »** (27 déc. 2026) : `annonce: true` dans `modes[]` (Clash a perdu
+  `nouveau`). Couleur rose et Mitsuri, ceux de Choice. ⚠️ Fermé, on ne sert QUE `ombre` (`rumble-ombre2.webp`, déjà noir), jamais
+  `img` : le personnage ne se retrouve pas dans la page. Pas de `desc` avant la sortie (Adem). ⚠️ Les traits qui tournent sont une IMAGE
+  (`rumble-traits.webp`, motif tous les 18°) : en dégradé conique masqué, l'accueil bloquait 134 ms. À la sortie, `annonce` devient
+  `nouveau`. Pour voir chez soi ce que verra la production : `http://prod.localhost:7000` (`EN_LOCAL` y est faux).
+· ⚠️ Sur téléphone, la consigne a sa rangée à hauteur FIXE : la scène est mesurée au départ du
+  défi, et un haut qui grandissait coupait les cartes du bas.
+· `npm run test:rumble` (le moteur, sans serveur). `RUMBLE_FORCE=puzzle` impose un défi. Les bots
+  de mise au point finissent à des moments tirés au hasard.
 
 ## Ascension — le visage de la cible, à l'Œil
 

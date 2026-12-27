@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banc · Rumble, le timer rond</title><link rel="icon" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/home-rumble.css">
+<style>
+/* Le banc : la barre porte les huit timers EN MARCHE, l'écran vit dans un cadre (?vue) pour que le téléphone ait ses vraies mesures. */
+html,body{height:100%;margin:0;overflow:hidden;background:#050505}
+.banc{height:100%;display:flex;flex-direction:column;font:600 15px Rajdhani,sans-serif;color:#d8cfbb}
+.barre{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px;background:#15130f;border-bottom:1px solid #2b2618}
+.barre button{font:inherit;color:inherit;cursor:pointer;background:#1f1c15;border:1px solid #35301f;border-radius:6px;padding:5px 11px}
+.barre button[data-p]{display:flex;align-items:center;gap:9px;padding:5px 12px 5px 7px}.barre button[data-p] .tm{--t0:40px}
+.barre button.on{border-color:#ffd24a;box-shadow:inset 0 0 0 1px #ffd24a;color:#ffd24a}.barre s{text-decoration:none;width:1px;height:22px;background:#35301f;margin:0 6px}
+.barre .rg{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.barre em{font-style:normal;color:#978d79;font-weight:500}
+.cadre{flex:1;min-height:0;display:grid;place-items:center}.cadre iframe{border:0;width:100%;height:100%;background:#0a0908}
+.cadre.tel iframe{width:390px;height:min(100%,800px);border-radius:22px;outline:6px solid #1c1a16}
+
+/* ── LE TIMER : --r va de 1 à 0, --t est sa couleur, --t0 sa taille ── */
+.banc,.rb{--t:#ffd24a}.fin{--t:#e5484d}
+.tm{position:relative;flex:none;width:var(--t0);height:var(--t0);display:grid;place-items:center;font-size:var(--t0);line-height:1}
+.tm svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tm circle,.tm path{fill:none;stroke:var(--t)}.tm .f{stroke:#ffffff1a}.tm .plein{fill:#0a0908;stroke:none}
+.tm .r{stroke-dasharray:calc(var(--r)*100) 100;transform:rotate(-90deg);transform-origin:50px 50px}
+.tm b{position:relative;font:400 .4em/1 'Dela Gothic One';color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tm b small{font-size:.55em;color:#8f8674;margin-left:.06em}
+.fin .tm{animation:bat .42s ease-in-out infinite alternate}@keyframes bat{to{transform:scale(1.09)}}
+.t0 circle{stroke-width:6}.t1 circle{stroke-width:17}.t1 b{font-size:.29em}
+.t2 .r{stroke-width:42}.t2 .f{stroke-width:4;stroke:var(--t)}.t2 b,.t4 b,.t6 b{text-shadow:0 0 .1em #000,.05em .05em 0 #000,-.05em .05em 0 #000,.05em -.05em 0 #000,-.05em -.05em 0 #000}
+.t3 circle.pt{fill:var(--t);stroke:none;transition:opacity .35s,r .35s}.t3 .pt.off{opacity:.14;r:2.4}.t3 b{font-size:.36em}
+.t4 .eau{fill:var(--t);stroke:none;opacity:.9}.t4 .bord{stroke-width:5}
+.t5 .aig{stroke-width:5;stroke-linecap:round}.t5 .aig,.t5 .tr{transform:rotate(calc((1 - var(--r))*360deg));transform-origin:50px 50px}.t5 .g{stroke:#8f867499;stroke-width:4}
+.t5 .av{stroke:var(--t);opacity:.26;stroke-width:24}.t5 .bord{stroke-width:4}.t5 b{font-size:.3em}
+.t6 .ds{fill:var(--t);stroke:none;transform:scale(var(--r));transform-origin:50px 50px}.t6 .f{stroke-width:3;stroke:#ffffff38}
+.t7 path{stroke-width:9;stroke-linecap:round;stroke-dasharray:calc(var(--r)*100 - 5) 200}.t7 .f{stroke-dasharray:none;stroke-width:3}
+
+/* ── où il se pose ── */
+.rb{--t0:3.9rem}
+.chat{position:absolute;z-index:3;right:0;bottom:0;padding:.55rem 1rem;background:#0d0c0a;border:1px solid #35301f;font-size:1rem}
+.quit{position:absolute;left:1.8rem;bottom:1.6rem;background:#fff;color:#111;padding:.45rem .9rem;font-size:.75rem;letter-spacing:.12em}
+.pc{position:absolute;border:3px solid #000;border-radius:9px;object-fit:cover;box-shadow:.3rem .4rem 0 #0009;translate:-50% -50%}
+.lb{font-size:.8rem;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:#8f8674;white-space:nowrap}.lb b{font:400 1.12rem/1 'Dela Gothic One';letter-spacing:0;color:var(--or)}
+/* A · à cheval sur le bord haut du jeu */
+.a .rb-tete{height:clamp(5rem,11.5vh,7.2rem);padding-bottom:1.6rem}.a .rb-corps{row-gap:.9rem}.a .rb-cpt{top:calc(50% - .8rem)}
+.med{position:absolute;z-index:60;left:50%;bottom:-.9rem;transform:translate(-50%,50%);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.7rem}
+.med .tm{border-radius:50%;background:#0a0908;box-shadow:0 0 0 .3rem #0a0908}.med .lb{padding-top:2.1rem}.med .lb:first-child{text-align:right}
+/* B · collé à la consigne */
+.b .rb-cons,.c .rb-cons{align-items:center;gap:1.1rem}
+/* C · autour du compte */
+.c .rb-cpt{--t0:5.2rem;right:0}.c .tm b{display:grid;justify-items:center;font-size:.4em;color:var(--or);margin-top:.12em}.c .tm b small{font-size:.42em;margin:.1em 0 0}.c .t1 b{font-size:.33em}
+/* D · dans le coin du jeu */
+.coin{position:absolute;z-index:60;left:.7rem;top:.7rem}
+@media(max-width:900px){.rb{--t0:3rem}.chat{position:absolute;right:.6rem;top:.6rem;bottom:auto;padding:.35rem .55rem;font-size:.8rem}.quit{left:.75rem;bottom:.7rem}
+ .a .rb-tete{height:3.6rem;padding-bottom:0}.a .rb-cpt{top:auto}.a .rb-corps{row-gap:.5rem}.med{bottom:auto;top:1.05rem;transform:translate(-50%,0)}.a .med{top:0;transform:translate(-50%,-38%)}.a .rb-gauche{margin-bottom:.9rem}.med .lb{padding-top:1.1rem;font-size:.66rem}
+ .b .rb-cons{gap:.6rem}.c .rb-cpt{--t0:3.6rem}.coin{left:.45rem;top:.45rem}.coin .tm{--t0:2.5rem}}
+</style></head><body><script>
+const cerc=(c,r=46)=>`<circle class="${c}" cx="50" cy="50" r="${r}"/>`,arc=(r)=>`<circle class="r" cx="50" cy="50" r="${r}" pathLength="100"/>`;
+const TIMERS=[
+['L’anneau',()=>cerc('f')+arc(46)],
+['L’anneau épais',()=>cerc('f',41)+arc(41)],
+['Le camembert',()=>cerc('plein',48)+arc(21)+cerc('f',47)],
+['Les points',()=>Array.from({length:20},(_,i)=>{const a=i/20*2*Math.PI;return`<circle class="pt" cx="${50+45*Math.sin(a)}" cy="${50-45*Math.cos(a)}" r="4.6"/>`}).reverse().join('')],
+['Le niveau',()=>`${cerc('plein',46)}<clipPath id="ID"><circle cx="50" cy="50" r="40"/></clipPath><g clip-path="url(#ID)"><rect class="eau" x="0" width="100" height="100"/></g>${cerc('bord',46)}`],
+['L’aiguille',()=>cerc('plein',46)+`<circle class="av r" cx="50" cy="50" r="30" pathLength="100" style="scale:-1 1"/>`+Array.from({length:12},(_,i)=>`<path class="g" d="M50 ${i%3?11:10}V${i%3?15:19}" transform="rotate(${i*30} 50 50)"/>`).join('')+cerc('bord',47)+'<path class="aig" d="M50 50V14"/>'],
+['La pastille',()=>cerc('f',47)+cerc('ds',44)],
+['Les deux arcs',()=>cerc('f',46)+'<path d="M50 96A46 46 0 0 1 50 4" pathLength="100"/><path d="M50 96A46 46 0 0 0 50 4" pathLength="100"/>'],
+];
+const PLACES=[['Sur le bord du jeu','À cheval sur le bord haut, au centre : on le voit sans quitter les cartes.'],['Collé à la consigne','Juste devant le texte, sur la même ligne.'],['Autour du compte','Le 4/10 est DEDANS : un seul objet à regarder.'],['Dans le coin du jeu','Petit, en haut à gauche des cartes.']];
+const DEDANS=['N° du défi','Secondes','Rien'];
+let id=0;const tm=(p,x)=>`<div class="tm t${p}"><svg viewBox="0 0 100 100">${TIMERS[p][1]().replaceAll('ID','tm'+ ++id)}</svg>${x?`<b>${x}</b>`:''}</div>`;
+/* Ce que le CSS ne sait pas faire seul : les points qui s'éteignent, l'eau qui descend. */
+const bouge=(el,r)=>{el.style.setProperty('--r',r);el.classList.toggle('fin',r*30<5);
+ el.querySelectorAll('.t3').forEach(t=>t.querySelectorAll('.pt').forEach((c,i)=>c.classList.toggle('off',i>=Math.ceil(r*20))));el.querySelectorAll('.eau').forEach(e=>e.setAttribute('y',90-80*r))};
+const lire=()=>{const p=new URLSearchParams(location.hash.slice(1)),n=(k,d)=>+(p.get(k)??d);return{p:n('p',0),l:n('l',0),x:n('x',0),tel:n('tel',0),s:n('s',0),v:n('v',0)}};
+const duree=(e)=>e.v?10000:30000;
+if(!location.search.includes('vue')){
+ let e=lire(),t0=performance.now();const b=document.createElement('div');b.className='banc';document.body.append(b);
+ b.innerHTML='<div class="barre"></div><div class="cadre"><iframe src="?vue'+location.hash+'"></iframe></div>';
+ const f=b.querySelector('iframe'),bt=(k,v,on,t)=>`<button data-${k}="${v}" class="${on?'on':''}">${t}</button>`;
+ const poser=()=>{const h='#'+Object.entries(e).map(([k,v])=>k+'='+(+v)).join('&');history.replaceState(null,'',h);
+  b.querySelector('.barre').innerHTML=TIMERS.map((x,i)=>bt('p',i,i===e.p,tm(i)+`${i+1} · ${x[0]}`)).join('')
+  +'<div class="rg"><b>Place</b>'+PLACES.map((x,i)=>bt('l',i,i===e.l,x[0])).join('')+`<em>${PLACES[e.l][1]}</em></div>`
+  +'<div class="rg"><b>Dedans</b>'+(e.l===2?'<em>le compte, toujours</em>':DEDANS.map((x,i)=>i||e.l===0?bt('x',i,i===(e.l&&!e.x?2:e.x),x):'').join(''))+'<s></s>'+[['tel','Téléphone'],['s','Survie'],['v','Accéléré (10 s)']].map(([k,t])=>bt('k',k,e[k],t)).join('')+'<button data-fin>Voir les dernières secondes</button><em>Touches 1 à 8.</em></div>';
+  b.querySelector('.cadre').classList.toggle('tel',!!e.tel);f.contentWindow.postMessage(h,'*')};
+ b.onclick=(v)=>{const t=v.target.closest('button');if(!t)return;const d=t.dataset;if(d.p)e.p=+d.p;else if(d.l)e.l=+d.l;else if(d.x)e.x=+d.x;else if(d.k)e[d.k]=+!e[d.k];else{f.contentWindow.postMessage('fin','*');return}poser()};
+ const touche=(k)=>{if(/^[1-8]$/.test(k)){e.p=k-1;poser()}};
+ addEventListener('keydown',(v)=>touche(v.key));addEventListener('message',(v)=>{if(typeof v.data==='string'&&v.data[0]==='k')touche(v.data[1])});f.onload=poser;poser();
+ (function t(){bouge(b.querySelector('.barre'),1-((performance.now()-t0)%12000)/12000);requestAnimationFrame(t)})();
+}else{
+ let e=lire(),n=3,t0=performance.now(),pause=0,sec=-1;const N=10,el=document.createElement('div');document.body.append(el);
+ const CONS=[['Range chaque personnage dans <b>son camp</b>',10],['Reforme les <b>couples</b>, deux par deux',5],['Trouve tous les détenteurs d’un <b>titan</b>',6],['Trouve tous les persos <b>féminins de My Hero Academia</b>',7],['Retourne les cartes : trouve les duos de la <b>même série</b>',5],['Remets les lettres <b>dans l’ordre</b>',3]];
+ const J=[['naahas','aizen',12],['kaka','deku',9],['Senpai171','eren',7],['Kaiju508','asuna',6],['Ramen677','bakugo',4],['Ronin513','dio',3],['Yokai78','edward',1]];
+ const C=['mikasa','eren','armin','levi','sasha','jean','connie','ymir','floch','reiner','annie','erwin','hange','zeke','falco','gabi','luffy','zoro','nami','naruto','sasuke','sakura','goku','vegeta','gojo','nobara'];
+ const dessine=()=>{sec=-1;el.className='rb '+'abcd'[e.l];const c=CONS[n%6],mot=e.s?'Manche':'Défi',tel=innerWidth<=900,cpt=`4<small>/${c[1]}</small>`;
+  const N1=e.l===0&&e.x===0,x=e.l===2?cpt:N1?n:e.x===1?'<span class="s"></span>':'',dans=N1;
+  const t=tm(e.p,x),onglet=`<div class="rb-num">${mot}<b>${n}</b>${e.s?'<span>3 places</span>':`<i></i>${N}`}</div>`;
+  const cols=tel?4:7,rows=tel?5:2,k=C.slice(0,cols*rows);
+  el.innerHTML=`<div class="rb-corps"><div class="rb-gauche"><div class="rb-eqs"></div><div class="rb-liste">${J.map((j,i)=>`<div class="rb-j${i?'':' moi'}"><img src="/${j[1]}.webp"><span>${j[0]}</span><em>${e.s?'':j[2]}</em></div>`).join('')}</div></div>
+  <div class="rb-aire">${e.l===0?'':onglet}${e.l===3?`<div class="coin">${t}</div>`:''}<div class="rb-scene">${k.map((s,i)=>`<img class="pc" src="/rushpic/${s}.webp" onerror="this.src='/rushpic/mikasa.webp'" style="left:${(i%cols+.5)/cols*92+4}%;top:${((i/cols|0)+.5)/rows*94+2}%;width:${tel?19:9.5}%;aspect-ratio:225/330;rotate:${(i*37)%13-6}deg">`).join('')}</div></div>
+  <div class="rb-tete"><div class="rb-cons">${e.l===1?t:''}<span>${c[0].replace(/ :/g,'\u00a0:')}</span></div><div class="rb-cpt">${e.l===2?t:`<b>4</b><i>/${c[1]}</i>`}</div></div></div><div class="quit">← QUITTER</div><div class="chat">Chat</div>`;
+  const co=el.querySelector('.rb-cons');co.style.fontSize='';if(!tel){const lib=co.clientWidth,q=[...co.children].reduce((s,c)=>s+c.offsetWidth,0)+(co.children.length>1?22:0);if(q>lib)co.style.fontSize=parseFloat(getComputedStyle(co).fontSize)*lib/q*.98+'px'}
+  if(e.l===0){const m=document.createElement('div');m.className='med';m.innerHTML=`<span class="lb">${mot}${dans?'':` <b>${n}</b>`}</span>${t}<span class="lb">${e.s?'3 places':'sur '+N}</span>`;(tel?el.querySelector('.rb-aire').parentNode:el.querySelector('.rb-tete')).append(m);if(tel){const a=el.querySelector('.rb-aire');m.style.top=a.offsetTop+'px'}}
+ };
+ (function tic(){const d=duree(e),p=performance.now();let r=Math.max(0,1-(p-t0)/d);
+  if(r===0){if(!pause)pause=p;else if(p-pause>900){pause=0;t0=p;n=n>=N?1:n+1;dessine();r=1}}
+  bouge(el,r);const s=Math.ceil(r*30);if(s!==sec){sec=s;const q=el.querySelector('.s');if(q)q.textContent=s}
+  requestAnimationFrame(tic)})();
+ addEventListener('message',(v)=>{if(v.data==='fin'){t0=performance.now()-duree(e)*.78;pause=0;return}if(typeof v.data!=='string'||v.data[0]!=='#')return;const a=e.v;history.replaceState(null,'',v.data);e=lire();if(a!==e.v)t0=performance.now();dessine()});
+ addEventListener('keydown',(v)=>parent.postMessage('k'+v.key,'*'));addEventListener('resize',dessine);dessine();document.fonts.ready.then(dessine);
+}
+</script></body></html>

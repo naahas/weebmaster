@@ -10,6 +10,7 @@
     "test:anilist": "node --max-old-space-size=2048 scripts/test-anilist-donnees.js",
     "test:dive-questions": "node --max-old-space-size=3072 scripts/test-dive-questions.js",
     "test:dive-moteur": "node --max-old-space-size=3072 scripts/test-dive-moteur.js",
+    "test:rumble": "node scripts/test-rumble.js",
     "test:clash": "node scripts/test-clash.js",
     "dive:questions": "node --max-old-space-size=3072 scripts/lister-dive-questions.js",
     "test:host": "node scripts/test-host-controls.js",

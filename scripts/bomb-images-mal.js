@@ -41,14 +41,14 @@ const SERIES = {
     // Fukkatsu no F, Super Hero, Daima, et le spécial Bardock.
     //   894 896 897 898 899 900 901 902 903 904 905 906 14837 25389 48903 56894 986
     Hxh: [11061, 136],                                     // 2011, 1999
-    Snk: [16498, 25777, 35760, 38524, 40028, 48583, 51535],
+    Snk: [16498, 25777, 35760, 38524, 40028, 48583, 51535, 25781],
     BlackClover: [34572],
     Bleach: [269, 41467],                                  // série, Sennen Kessen-hen
     DemonSlayer: [38000, 40456, 47778, 51019, 55701],
     Reborn: [1604],
     DeathNote: [1535],
     FairyTail: [6702, 22043, 35972],
-    JujutsuKaisen: [40748, 48561, 51009],
+    JujutsuKaisen: [40748, 48561, 51009, 57658],
     ChainsawMan: [44511],
     Gintama: [918, 9969, 15417, 28977, 34096],
     Fma: [5114, 121],                                      // Brotherhood, 2003

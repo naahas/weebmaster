@@ -263,6 +263,10 @@ function decouperManuelle(brut, famille) {
     return liste;
 }
 
+// « Hachibi (八尾) » → « Hachibi ». On ne coupe que si la parenthèse ne
+// contient aucune lettre latine, sinon on amputerait un vrai titre.
+const sansOriginal = (n) => String(n).replace(/\s*[(（][^)）a-zA-Z]*[)）]\s*$/, '').trim() || String(n);
+
 // ⚠️ UN SEUL PARCOURS DES 88 627 PERSONNAGES, et il sert à tout : le
 // regroupement par série, et le compte de « connus » de chaque série.
 // Refaire ce parcours par question coûtait 300 ms à chaque tour.
@@ -687,7 +691,11 @@ function listeReponses(question) {
         return membres.map((i) => {
             const p = base.c[i];
             const clefs = new Set();
-            const poser = (n) => {
+            const poser = (brut) => {
+                // ⚠️ LA PARENTHÈSE D'ÉCRITURE D'ABORD, LE REFUS ENSUITE :
+                // « Hachibi (八尾) » est un nom latin suivi de son original.
+                // Refusé en bloc, l'alias sortait des clefs (26 déc. 2026).
+                const n = sansOriginal(brut);
                 const k = A.norm(n);
                 // ⚠️ UN CHIFFRE SEUL N'EST PAS UNE CLÉ, UNE LETTRE SEULE SI.
                 // Les alias d'AniList sont écrits dans toutes les langues, et
@@ -764,7 +772,8 @@ function listeReponses(question) {
             // tel quel au dévoilement, c'est illisible et ça n'apprend rien.
             // On ne coupe QUE si la parenthèse ne contient aucune lettre
             // latine — sinon on amputerait un vrai titre.
-            const propre = (n) => String(n).replace(/\s*\([^)a-zA-Z]*\)\s*$/, '').trim() || n;
+            // (`sansOriginal`, en tête de fichier.)
+            const propre = sansOriginal;
             const brut = A.palierParFavoris(p[4] || 0, max);
             // ⚠️ PAR INITIALE, LE NOM COMPLET PLUTÔT QUE LE NOM DE FAMILLE
             // SEUL. Vu le 5 décembre 2026 en suggestion : « Ackerman » sur une
@@ -784,7 +793,13 @@ function listeReponses(question) {
                 });
                 affiche = complets.find(utilisable) || null;
             }
-            const choisi = affiche || noms.find(utilisable) || p[0];
+            // ⚠️ SUR UNE LETTRE, PAS DE REPLI SUR SON VRAI NOM : « Levi »
+            // était suggéré sur une question en J, où il n'entrait que par
+            // un alias devenu inutilisable (vu par Adem, 26 déc. 2026).
+            // Aucun nom de la bonne lettre : il n'est pas de cette liste.
+            const choisi = affiche || noms.find(utilisable)
+                || (src.type === 'initiale' ? null : p[0]);
+            if (!choisi) return null;
             // `parSurnom` : il n'entre dans cette liste que par un alias
             // (« Straw Hat » pour Luffy, en S). Valable comme réponse, mais
             // pas comme suggestion — voir `texteAffiche` dans server-dive.js.
@@ -793,7 +808,7 @@ function listeReponses(question) {
             return { nom: propre(choisi), parSurnom,
                      palier: Math.min(brut, A.plafondSerie(p[6]), A.plafondFavoris(p[4])),
                      clefs: [...clefs], poids: p[4] || 0 };
-        }).filter((e) => e.clefs.length);
+        }).filter((e) => e && e.clefs.length);
     }
 
     // Œuvres : le rang décide, la liste est déjà triée par popularité.

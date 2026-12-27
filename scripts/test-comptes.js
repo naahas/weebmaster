@@ -146,7 +146,7 @@ verif('aucun argument ne fait pas tomber', 50, c.xpDeLaPartie('codanime').xp);
 // attraper exactement ça ne les regardait pas. Une liste ecrite a la main
 // vieillit — on la releve en ajoutant un mode, jamais plus tard.
 const MODES_DU_JEU = ['classic', 'rivalry', 'bombanime', 'rush', 'ascension',
-                      'collect', 'choice', 'codanime', 'dive', 'clash'];
+                      'collect', 'choice', 'codanime', 'dive', 'clash', 'rumble'];
 // ⚔️ Un mode peut legitimement ne rien payer (Clash), mais il doit le dire :
 // soit il a sa ligne de bareme, soit il est dans `SANS_CREDIT`. Jamais ni
 // l un ni l autre — c est ce cas-la, et lui seul, qui paie le defaut en

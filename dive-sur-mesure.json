@@ -992,7 +992,10 @@
     {
       "famille": "persos",
       "texte": "Cite un <em>Vizard</em> de Bleach",
-      "reponses": "Shinji|Hirako:10;Ichigo:15;Hiyori:15;Kensei|Muguruma:25;Mashiro|Kuna:35;Lisa|Yadomaru:30;Love|Aikawa:40;Rose|Rojuro|Otoribashi:40;Hachigen|Hachi|Ushoda:50"
+      "reponses": "Hirako Shinji|Shinji|Hirako:10;Ichigo:15;Hiyori:15;Kensei|Muguruma:25;Mashiro|Kuna:35;Lisa|Yadomaru:30;Love|Aikawa:40;Rose|Rojuro|Otoribashi:40;Hachigen|Hachi|Ushoda:50",
+      "suggestions": [
+        "Hirako Shinji"
+      ]
     },
     {
       "famille": "persos",

@@ -127,7 +127,7 @@ function typeValide(t) { return TYPES.includes(t); }
 
 // Le vivier d'un réglage : les identifiants des chansons de ce type.
 function lot(type) {
-    return CHANSONS.filter(c => type === 'tout' || c.type === type).map(c => c.id);
+    return CHANSONS.filter(c => !c.muette && (type === 'tout' || c.type === type)).map(c => c.id);
 }
 function compte(type) { return lot(type).length; }
 function chanson(id) { return parId.get(id) || null; }
@@ -190,6 +190,7 @@ async function lienExtrait(c, frais) {
     let url = null;
     if (c.deezerId) {
         const t = await (await fetch('https://api.deezer.com/track/' + c.deezerId)).json();
+        if (t && t.error && t.error.code === 4) throw new Error('quota Deezer');   // passager, pas muette
         url = t && t.preview;
     } else {
         const d = await (await fetch('https://itunes.apple.com/lookup?country=JP&id=' + c.itunesId)).json();
@@ -209,6 +210,14 @@ async function servirSon(jeton, res) {
         if (!r || !r.ok) {                       // lien périmé : on en redemande un
             url = await lienExtrait(c, true);
             r = url && await fetch(url);
+        }
+        // 🔇 Aucun lien alors que le service a répondu : la chanson n'existe pas dans le PAYS DU
+        // SERVEUR (Heroku est aux États-Unis, Deezer en retient quelques-unes) ou a été retirée.
+        // Elle ne sort plus au tirage jusqu'au redémarrage. ⚠️ En local, depuis la France, on
+        // ne le voit pas : regarder `available_countries` → US avant d'ajouter une chanson.
+        if (!url) {
+            c.muette = true;
+            console.warn('🔇 Rush Opening : pas de son pour ' + c.serie + ' ' + c.type + c.num + ' « ' + c.titre + ' » (' + (c.deezerId || 'it' + c.itunesId) + ')');
         }
         if (!r || !r.ok) return res.status(502).end();
         res.set({ 'Content-Type': c.deezerId ? 'audio/mpeg' : 'audio/mp4', 'Cache-Control': 'private, max-age=3600' });

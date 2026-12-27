@@ -716,7 +716,7 @@ const MIN_CLASSIQUE = 5;
 // 🌐 Où est le VISAGE dans l image de chaque mode, en % (x, y) : les cartes
 // de « Parties publiques » zooment dessus (object-view-box). Relevé à l œil
 // sur les détourages de 1400 px. Un mode absent retombe sur [50, 22].
-const VISAGES_MODES = { clash: [55, 25], bombanime: [48, 30], classic: [47, 9, 40], rivalry: [47, 9, 40], rush: [48, 23], dive: [50, 22], codanime: [50, 22] };
+const VISAGES_MODES = { clash: [55, 25], bombanime: [48, 30], classic: [47, 9, 40], rivalry: [47, 9, 40], rush: [48, 23], dive: [50, 22], codanime: [50, 22], rumble: [54, 15] };
 
 // ⚔️ LES PALIERS DU RUSH (refonte « La Lame », 8 déc. 2026). Neuf noms et
 // un palier zéro muet. Chaque palier se remplit en CINQ crans : 1 réponse =
@@ -777,14 +777,10 @@ const ANNONCE_CLEF = 'sm-annonce';
 //   -g 30 / -sc_threshold 0 → une image-cle par seconde, donc le
 //        rebouclage et les sauts sont instantanes.
 // Resultat sur la source d essai : 8,3 Mo → 272 Ko, meme nettete.
-// ⚠️ `test-opt.mp4` EST LE CLIP D ESSAI DU PROTOTYPE, PAS UNE VRAIE
-// CAPTURE DU CLASSIQUE. Il est branche ici pour que le mecanisme se voie
-// et s eprouve sur un mode ; a remplacer par une vraie capture, ou a
-// retirer de la table, avant une mise en ligne. Et le fichier doit etre
-// VERSIONNE : il est encore hors depot, donc absent en production.
-const APERCUS = {
-    classic: '/test-opt.mp4',
-};
+// ⏸️ VIDE DEPUIS LE 26 DEC. 2026 (Adem) : le clip du Classique montrait un
+// ancien BombAnime. Une entree `mode: '/clip.mp4'` suffit a rallumer l œil
+// d un mode — le fichier doit etre versionne, sinon il manque en ligne.
+const APERCUS = {};
 
 // ════════════════════════════════════════════════════════════════
 // ⚔️ LA FRAPPE — LE MINUTAGE DE LA TRANSITION DE PAGE
@@ -1541,6 +1537,10 @@ createApp({
                 galOuverte: false,
             },
 
+            // 闘 RUMBLE — les réglages seuls : la partie vit dans rumble-ecran.js.
+            rumble: { mode: 'points', nbDefis: 10, fin: 'temps', format: 'solo' },
+            rumbleElimine: false,   // en Survie : on regarde la suite, avec l'étiquette du spectateur
+
             // ⚔️ CLASH — l etat d un duel, et rien d autre.
             //
             // ⚠️ `gauche.valeur` ET `droite.valeur` VALENT `null` TANT QUE LE
@@ -1981,7 +1981,7 @@ createApp({
                 // une nouveaute — disons un mois.
                 { id: 'dive',      name: 'Dive',      kind: 'Solo',   min: '1', max: '30', img: 'aqua.webp',
                   // ⚠️ `nouveau` EST PASSÉ À CLASH avec la 1.4 (10 déc. 2026).
-                  kj: '深', coul: '#22d3ee', dx: 'calc(51.5% - 311px - 2rem)',
+                  kj: '深', coul: '#22d3ee', dx: 'calc(51.5% - 311px - 2rem)', sh: 'calc(100% - 0.19rem)',
                   // ⚠️ `accroche` NE SERT QU A LA BANNIERE DE L ACCUEIL, pas
                   // a la carte — celle-ci a deja `desc`, qui explique la
                   // regle en trois phrases. Ici il faut UNE phrase qui donne
@@ -2111,13 +2111,27 @@ createApp({
                 // 2026. Les deux camps de la Survie ne sont pas des équipes — on
                 // choisit un camp à chaque duel, mais on joue chacun pour soi.
                 { id: 'clash',     name: 'Clash',     kind: 'Solo',   min: '1', max: '∞',
-                  // ⚔️ OUVERT À TOUS avec la 1.4 (10 déc. 2026) : plus de `soon`,
-                  // plus d'`annonce`, plus de code — et `nouveau`, qui lui donne
-                  // la bandelette de l'accueil à la place de Dive.
-                  nouveau: true, img: 'clash-levi.webp',
+                  // ⚔️ OUVERT À TOUS avec la 1.4 (10 déc. 2026). Il a tenu le pavé
+                  // vedette (`nouveau`) jusqu'au 27 déc. 2026 : Rumble l'a pris.
+                  img: 'clash-levi.webp',
                   kj: '比', coul: '#839d4d', dx: 'calc(4% + 0.9rem)', dy: '0.9rem', sh: '93%',
                   accroche: 'Deux personnages, un seul chiffre les sépare.',
                   desc: "Deux cartes face à face : laquelle a le plus gros chiffre ? Marathon : la plus longue série gagne. Survie : tout le salon choisit son camp, une erreur coûte une vie, le dernier en lice l'emporte." },
+                // 闘 RUMBLE (25 déc. 2026) : ouvert à la maison, « bientôt » en ligne —
+                // et la route est fermée avec (`/admin/toggle-game`). Les deux se
+                // lèvent ensemble. ℹ️ Mitsuri et le rose de Choice, mode jamais
+                // sorti (Adem, 27 déc. 2026).
+                // `annonce` lui donne le pavé vedette de l'accueil, en « Bientôt »
+                // et en silhouette, même à la maison. Le jour de la sortie :
+                // `annonce` devient `nouveau`.
+                // ⚠️ PAS DE `desc` tant qu'il n'est pas sorti (Adem, 27 déc. 2026) :
+                // on fait monter l'attente, on n'explique pas. Celle d'avant :
+                // « Le même défi pour tout le monde, au même moment : fouiller une
+                // foule, former les couples, trier, reconstituer… Le premier qui
+                // finit marque le plus. En Survie, les derniers tombent. »
+                { id: 'rumble',    name: 'Rumble',    kind: 'Solo / Équipe', min: '1', max: '∞',
+                  soon: !EN_LOCAL, annonce: true, img: 'mitsuri3.webp', ombre: 'rumble-ombre2.webp',
+                  kj: '闘', coul: '#f472b6', dx: '12.2%', dy: '2.5%', sh: '94%' },
                 // Les modes a venir se rajoutent ici avec « soon: true » : le badge
                 // « bientot » et le bouton verrouille sont deja cables pour eux.
             ],
@@ -3087,9 +3101,13 @@ createApp({
         },
         // Le bouton « quitter » vit HORS de l enveloppe Papier (il est commun à
         // tous les modes) : il reçoit donc lui-même le thème, pour ses variables.
-        // 💬 Le chat se montre en partie et sur le podium, aux joueurs comme à la tribune
+        // 💬 Le chat se montre en partie et sur le podium, aux joueurs comme à la tribune — et
+        // dans le salon en attendant le lancement, où le réglage de l hôte ne le coupe pas (Adem).
+        chatSalon() {
+            return !!this.roomCode && this.isGameActive && !this.gameInProgress && !this.gameEnded && (this.hasJoined || this.enAttentePlace);
+        },
         chatVisible() {
-            return this.chatActif && !!this.roomCode && (this.gameInProgress || this.gameEnded) && (this.hasJoined || this.spectateur);
+            return this.chatSalon || (this.chatActif && !!this.roomCode && (this.gameInProgress || this.gameEnded) && (this.hasJoined || this.spectateur));
         },
         // 🕵️ Codanime : le serveur garde les messages des spectateurs entre eux.
         chatEntreSpect() {
@@ -3607,7 +3625,7 @@ createApp({
             // Quiz et Codanime partagent `.v2-end`.
             if ((this.podiumPlayers || []).length > 0) return true;
             const m = (this.gameEndData || {}).gameMode;
-            if (m === 'rush' || m === 'ascension' || m === 'bombanime' || m === 'clash') return true;
+            if (m === 'rush' || m === 'ascension' || m === 'bombanime' || m === 'clash' || m === 'rumble') return true;
             if (this.lobbyMode === 'choice' && this.ch && this.ch.classement) return true;
             return false;
         },
@@ -3693,6 +3711,28 @@ createApp({
                         s: String(j.record || 0), u: 'série', avant: true,
                         sub: just(j.bonnes) + ' sur ' + (j.duels || 0) });
                 if (survie && !d.gagnant) ent = lignes.length > 1 ? 'AUCUN SURVIVANT' : 'FIN DE PARTIE';
+            } else if (d.gameMode === 'rumble') {
+                cle = 'rumble';
+                const survie = d.mode === 'survie', L = d.classement || [];
+                if (d.equipes) {
+                    titre = 'Points par joueur';
+                    const noms = d.teamNames || this.teamNames || {};
+                    equipes = d.equipes.map((e, i) => {
+                        const membres = L.filter(j => j.team === e.team);
+                        return {
+                            cle: e.team, l: this.lettreCamp(e.team), nom: noms[e.team] || ('Équipe ' + this.lettreCamp(e.team)),
+                            c: 'var(--camp-' + e.team + ')', rg: i + 1, score: String(e.score).replace('.', ','), u: 'pts',
+                            moi: membres.some(j => j.playerId === this.playerId),
+                            joueurs: membres.map(j => ({ id: j.playerId, nom: j.username, av: av(j.playerId, j.avatarUrl), s: fmt(j.points), u: 'pts' })),
+                        };
+                    });
+                } else {
+                    titre = survie ? 'Dernier en lice' : 'Classement';
+                    lignes = L.map((j, i) => ({ rg: i + 1, id: j.playerId, nom: j.username, av: av(j.playerId, j.avatarUrl),
+                        s: survie ? (j.elimine ? 'Manche ' + (j.elimineAu || 0) : 'Survivant') : fmt(j.points), u: survie ? '' : 'pts',
+                        sub: '' }));
+                    if (survie && !d.gagnant) ent = 'AUCUN SURVIVANT';
+                }
             } else if (lm === 'choice' && this.ch && this.ch.classement) {
                 cle = 'choice';
                 lignes = this.ch.classement.map((j, i) => ({ rg: i + 1, id: j.playerId, nom: j.username, av: av(j.playerId), s: String(j.manche || 0), u: 'manche' }));
@@ -4215,13 +4255,24 @@ createApp({
             return f ? f.name : 'Tout';
         },
 
+        // Le salon se joue-t-il en camps ? Le Format du quiz, ou celui de Rumble en Points.
+        parCamps() {
+            return this.lobbyMode === 'rivalry'
+                || (this.lobbyMode === 'rumble' && this.rumble.mode !== 'survie' && this.rumble.format === 'equipe');
+        },
+
+        // 闘 L'écran de Rumble est-il à l'écran ? Son observateur le monte et le démonte.
+        rumbleActif() {
+            return this.lobbyMode === 'rumble' && this.gameInProgress && !this.gameEnded && this.isAuthenticated;
+        },
+
         // Le serveur refuse en dessous de 2 joueurs : on grise plutot que d avertir
         canStart() {
             if (this.playerCount < this.minPourDemarrer) return false;
             // En camps, le serveur refuse de lancer s il n y a qu un camp
             // peuplé. Le bouton le dit avant, plutôt que de laisser l hôte
             // cliquer dans le vide.
-            if (this.lobbyMode === 'rivalry' && this.campsEnJeu.length < 2) return false;
+            if (this.parCamps && this.campsEnJeu.length < 2) return false;
             // 🕵️ Codanime veut DEUX espions et au moins un agent de chaque
             // côté. Le serveur refuse déjà, mais il le fait après le clic :
             // le bouton doit le dire avant, sinon on clique dans le vide.
@@ -4368,6 +4419,8 @@ createApp({
             // l'écran ne doit pas réclamer un second joueur qui ne changerait
             // rien à la partie.
             if (this.lobbyMode === 'clash') return 1;
+            // 闘 En Points on peut s'entraîner seul ; la Survie veut un adversaire.
+            if (this.lobbyMode === 'rumble') return this.rumble.mode === 'survie' ? 2 : 1;
             return 2;
         },
 
@@ -4424,13 +4477,13 @@ createApp({
             // bouton « Trier », et l on ne voyait qui jouait avec qui qu après
             // avoir pensé à cliquer. Le tri est stable : dans un camp, l ordre
             // d arrivée tient.
-            if (this.lobbyMode !== 'rivalry') return l;
+            if (!this.parCamps) return l;
             return l.slice().sort((a, b) => (a.team || 99) - (b.team || 99));
         },
 
         // La signature de l ordre affiché : ce que surveille le glissement.
         ordreDuSalon() {
-            if (this.lobbyMode !== 'rivalry' && this.lobbyMode !== 'codanime') return '';
+            if (!this.parCamps && this.lobbyMode !== 'codanime') return '';
             return (this.joueursAffiches || []).map(p => p.playerId + ':' + (p.team || '') + ':' + (this.lobbyMode === 'codanime' ? this.codCampDe(p.playerId) : '')).join('|');
         },
 
@@ -4449,7 +4502,7 @@ createApp({
             // 2 soient remplis. Un camp n existant plus que s il a du monde,
             // la seule chose à refuser est qu il n y en ait qu UN — on ne joue
             // pas un affrontement tout seul.
-            if (this.lobbyMode === 'rivalry' && this.campsEnJeu.length < 2) {
+            if (this.parCamps && this.campsEnJeu.length < 2) {
                 return 'Il faut au moins deux camps avec des joueurs';
             }
             // ⚠️ La MÊME source que `canStart`, jamais un second message
@@ -4955,7 +5008,7 @@ createApp({
 
         // Le camp du joueur : la liste du salon fait foi, la valeur locale dépanne
         monCamp() {
-            if (this.lobbyMode !== 'rivalry') return null;
+            if (!this.parCamps) return null;
             // En jeu la liste du salon peut dater : les résultats font alors foi
             const listes = [
                 (this.questionResults && this.questionResults.playersData) || [],
@@ -5780,9 +5833,30 @@ createApp({
             },
         },
 
+        // 闘 Le même geste pour toutes les façons d'entrer et de sortir (départ,
+        // rafraîchissement, tribune, podium, accueil) : l'écran suit ce seul état.
+        rumbleActif: {
+            flush: 'post',
+            handler(oui) {
+                if (typeof RumbleEcran === 'undefined') return;
+                if (!oui) { this.rumbleElimine = false; RumbleEcran.fermer(); return; }
+                RumbleEcran.monter(this.$refs.rb || document.getElementById('rb'), {
+                    emettre: (evt, d) => this.socket && this.socket.emit(evt, d),
+                    moi: () => this.playerId,
+                    avatar: (f) => this.srcAvatar(f),
+                    tribune: () => this.spectateur,
+                    elimine: (oui) => { if (this.rumbleElimine !== oui) this.rumbleElimine = oui; },
+                });
+            },
+        },
+
         // 👁 La roulette du compteur de spectateurs (banc /prototypes/spect-compteur, piste A)
         chatVisible(oui) {
-            if (oui && this.socket) this.socket.emit('chat-historique');
+            if (oui && this.socket) {
+                this.socket.emit('chat-historique');
+                // Après un rafraîchissement, le serveur ne nous a pas encore remis dans le salon : on redemande.
+                setTimeout(() => { if (this.chatVisible && this.socket && !this.chat.messages.length) this.socket.emit('chat-historique'); }, 1500);
+            }
             if (!oui) { this.chat.messages = []; this.chat.nonLus = 0; this.chat.texte = ''; }
         },
         nbSpectateurs(apres, avant) {
@@ -8916,6 +8990,7 @@ createApp({
                 // muter, mais rien ne garantit qu un futur appel fera pareil.
                 if (Array.isArray(r.dive.familles)) this.dive.familles = r.dive.familles.slice();
             }
+            if (r.rumble) for (const k of ['mode', 'nbDefis', 'fin', 'format']) poser(this.rumble, k, r.rumble[k]);
             if (r.clash) {
                 poser(this.clash, 'sousMode', r.clash.sousMode);
                 poser(this.clash, 'montee', r.clash.montee);
@@ -10556,7 +10631,7 @@ createApp({
             // 👁 Rush, Clash, Dive : on suit un joueur (l'hôte par défaut), et
             // le serveur renvoie SON état par la même reprise qu'un
             // rafraîchissement. Codanime : la grille de l'espion.
-            const reprises = { rush: 'rush-get-state', clash: 'clash-get-state', dive: 'dive-get-state', codanime: 'codanime-get-state' };
+            const reprises = { rush: 'rush-get-state', clash: 'clash-get-state', dive: 'dive-get-state', codanime: 'codanime-get-state', rumble: 'rumble-get-state' };
             if (reprises[this.lobbyMode]) {
                 document.body.classList.add('game-active');
                 this.socket.emit(reprises[this.lobbyMode]);
@@ -13209,6 +13284,10 @@ createApp({
             return this.applySetting('/admin/clash/reglage', { cle, valeur }, () => { this.clash[cle] = valeur; });
         },
 
+        rumblePoser(cle, valeur) {
+            return this.applySetting('/admin/rumble/reglage', { cle, valeur }, () => { this.rumble[cle] = valeur; });
+        },
+
         // Le verdict : les deux chiffres montent, puis la perdante casse.
         clashVerdict(v) {
             if (!v || !v.ok) return;
@@ -14657,7 +14736,7 @@ createApp({
         // qui appelle l'hôte à corriger quelque chose. Or il n'y a rien à
         // corriger, c'est lui qui les a mis là.
         codTitreAvant(i) {
-            const riv = this.lobbyMode === 'rivalry';
+            const riv = this.parCamps;
             if (this.lobbyMode !== 'codanime' && !riv) return null;
             const l = this.joueursAffiches || [];
             if (!l[i]) return null;
@@ -15776,6 +15855,7 @@ createApp({
                     if (state.bombanime.timer) this.bombanime.timer = state.bombanime.timer;
                     if (state.bombanime.lives) this.bombanime.lives = state.bombanime.lives;
                 }
+                if (state.rumble) this.appliquerReglagesSalon({ rumble: state.rumble });
 
                 // 🆕 Restaurer le mode Rivalité
                 if (state.lobbyMode) {
@@ -16311,6 +16391,7 @@ createApp({
                 // Après un rafraîchissement l'écran revenait avec deux cartes
                 // VIDES — pas de portrait, pas de nom, et le clic refusé sans
                 // que rien ne l'explique.
+                if (this.lobbyMode === 'rumble' && !this.spectateur) this.socket.emit('rumble-get-state');
                 if (this.lobbyMode === 'clash') {
                     this.socket.emit('clash-get-state');
                     console.log('⚔️ Demande état Clash après connexion');
@@ -18587,6 +18668,35 @@ createApp({
             // d hote ecraserait la descente en cours.
             this.socket.on('dive-config', (data) => {
                 Object.assign(this.dive, data);
+            });
+
+            // 闘 RUMBLE. Les messages vont droit au module, qui dessine et juge.
+            this.socket.on('rumble-config', (d) => this.appliquerReglagesSalon({ rumble: d }));
+            this.socket.on('rumble-game-started', (d) => {
+                if (this.departDepuisAttente()) return;
+                RumbleEcran.debut(d);
+                this.gameInProgress = true;
+                this.gameEnded = false;
+                document.body.classList.add('game-active');
+            });
+            this.socket.on('rumble-defi', (d) => { if (this.rumbleActif) RumbleEcran.defi(d); });
+            this.socket.on('rumble-arrive', (d) => RumbleEcran.arrive(d));
+            this.socket.on('rumble-bilan', (d) => RumbleEcran.bilan(d));
+            this.socket.on('rumble-parti', (d) => RumbleEcran.parti(d));
+            this.socket.on('rumble-reprise', (e) => {
+                if (!e || !e.active) return;
+                this.lobbyMode = 'rumble';
+                RumbleEcran.reprise(e);
+                this.gameInProgress = true;
+                this.gameEnded = false;
+                document.body.classList.add('game-active');
+            });
+            this.socket.on('rumble-fin', (data) => {
+                this.gameEnded = true;
+                this.gameInProgress = false;
+                this.gameStartedOnServer = false;
+                this.gameEndData = { ...data, gameMode: 'rumble' };
+                document.body.classList.remove('game-active');
             });
 
             // ⚔️ CLASH. Les réglages, puis le jeu : le duel arrive, le

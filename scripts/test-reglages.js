@@ -57,12 +57,13 @@ const ATTENDUS = {
     // 🎯 `theme: 'fans'` est le réglage du 7 déc. 2026, et il tombe sous la
     // même règle : c'est le seul axe qui compte au classement.
     clash: { sousMode: 'nouveaux', montee: true, filtre: 'tout', theme: 'fans' },
+    rumble: { mode: 'points', nbDefis: 10, fin: 'temps', format: 'solo' },
 };
 
 // Les blocs par mode, écrits UNE fois : la boucle les vérifie tous sur
 // chaque salon, et la liste des manquants se construit à partir d'eux.
 const BLOCS = ['bombanime', 'rush', 'collect', 'ascension', 'choice', 'codanime',
-               'dive', 'clash'];
+               'dive', 'clash', 'rumble'];
 
 async function ouvrir(mode) {
     const r = await fetch(BASE + '/admin/toggle-game', {
@@ -117,7 +118,7 @@ const fermer = (jeton) => fetch(BASE + '/admin/toggle-game', {
     // ── 2. Tous les modes annoncent TOUS leurs réglages ──
     console.log('\n── chaque mode dit ses réglages ──');
     for (const mode of ['classic', 'bombanime', 'rush', 'collect', 'ascension',
-                        'choice', 'codanime', 'dive', 'clash']) {
+                        'choice', 'codanime', 'dive', 'clash', 'rumble']) {
         const o = await ouvrir(mode);
         const r = o.reglages || {};
 

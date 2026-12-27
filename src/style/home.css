@@ -22964,6 +22964,10 @@ body:has(.clash) .v2-hoststop.quit-papier { width: auto; height: auto; }
     /* 🕵️ Codanime et ⚔️ Clash : en bas à droite, à la hauteur de « Quitter » */
     .sm-chat.c-codanime .sm-chat-ferme,
     .sm-chat.c-clash .sm-chat-ferme { top: auto; bottom: 0.9rem; right: 0.9rem; }
+
+    /* ⏳ Dans le salon, avant le lancement : à côté du logo, quel que soit le mode —
+       le bord droit porte le code, le mode et le « ? ». Après les règles des modes. */
+    .sm-chat.salon .sm-chat-ferme { top: 1.3rem; bottom: auto; left: 4.4rem; right: auto; width: 34px; height: 34px; }
 }
 
 /* ══════════════════════════════════════════════════════════════════

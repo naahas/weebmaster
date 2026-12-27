@@ -1024,9 +1024,10 @@
   "titre": "LINE",
   "artiste": "Sukima Switch",
   "img": "animepic/naruto.webp",
-  "deezerId": 442410792,
+  "deezerId": 1503127172,
   "dzTitre": "Line",
-  "dzArtiste": "Sukimaswitch"
+  "dzArtiste": "Sukimaswitch",
+  "corrige": "26 dec. 2026 : l extrait d avant (442410792) n existe pas aux Etats-Unis chez Deezer, donc muet en ligne"
  },
  {
   "id": 58404,
@@ -2616,9 +2617,10 @@
   "titre": "Seven Deadly Sins",
   "artiste": "MAN WITH A MISSION",
   "img": "animepic/seven-deadly-sins.webp",
-  "deezerId": 442437862,
+  "deezerId": 975977712,
   "dzTitre": "Seven Deadly Sins",
-  "dzArtiste": "MAN WITH A MISSION"
+  "dzArtiste": "MAN WITH A MISSION",
+  "corrige": "26 dec. 2026 : l extrait d avant (442437862) n existe pas aux Etats-Unis chez Deezer, donc muet en ligne"
  },
  {
   "id": 63724,
@@ -2694,9 +2696,10 @@
   "titre": "Ah Yeah!!",
   "artiste": "Sukima Switch",
   "img": "animepic/haikyuu.webp",
-  "deezerId": 442409122,
-  "dzTitre": "Ah Yeah!!",
-  "dzArtiste": "Sukimaswitch"
+  "deezerId": 442718682,
+  "dzTitre": "Ah Yeah!! (Anime Version)",
+  "dzArtiste": "Sukimaswitch",
+  "corrige": "26 dec. 2026 : l extrait d avant (442409122) n existe pas aux Etats-Unis chez Deezer, donc muet en ligne"
  },
  {
   "id": 44565,
@@ -2891,9 +2894,10 @@
   "titre": "Fly Me to the Moon",
   "artiste": "Claire",
   "img": "animepic/evangelion.webp",
-  "deezerId": 75234232,
-  "dzTitre": "Fly Me to the Moon",
-  "dzArtiste": "Claire Colton"
+  "itunesId": 258928093,
+  "dzTitre": "FLY ME TO THE MOON",
+  "dzArtiste": "CLAIRE",
+  "corrige": "26 dec. 2026 : l extrait d avant (75234232) n existe pas aux Etats-Unis chez Deezer, donc muet en ligne"
  },
  {
   "id": 57213,
@@ -3496,9 +3500,10 @@
   "titre": "SPIN",
   "artiste": "Kroi",
   "img": "animepic/jojo.webp",
-  "deezerId": 4277265512,
+  "itunesId": 6810484116,
   "dzTitre": "SPIN",
-  "dzArtiste": "Kroi"
+  "dzArtiste": "Kroi",
+  "corrige": "26 dec. 2026 : l extrait d avant (4277265512) n existe pas aux Etats-Unis chez Deezer, donc muet en ligne"
  },
  {
   "id": 67350,
@@ -6049,9 +6054,10 @@
   "titre": "Hohoemi no Bakudan",
   "artiste": "Matsuko Mawatari",
   "img": "animepic/yu-yu-hakusho.webp",
-  "deezerId": 2723166832,
+  "deezerId": 472474342,
   "dzTitre": "Hohoemi no Bakudan",
-  "dzArtiste": "Matsuko Mawatari"
+  "dzArtiste": "Matsuko Mawatari",
+  "corrige": "26 dec. 2026 : l extrait d avant (2723166832) n existe pas aux Etats-Unis chez Deezer, donc muet en ligne"
  },
  {
   "id": 10301,

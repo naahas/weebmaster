@@ -79,6 +79,7 @@
     <link rel="stylesheet" href="home-dive.css">
     <link rel="stylesheet" href="home-annonce.css">
     <link rel="stylesheet" href="home-clash.css">
+    <link rel="stylesheet" href="home-rumble.css">
     <link rel="stylesheet" href="home-quiz.css">
     <link rel="stylesheet" href="cosmetiques.css">
     <!-- ══════════════════════════════════════════════════════════════
@@ -1473,7 +1474,7 @@
                         <div class="pp-vide" v-if="ppCharge && !salonsPublics.length">
                             <span aria-hidden="true">無</span>
                             <b>Aucun salon ouvert pour l'instant</b>
-                            <p>Les salons apparaissent ici tant que leur partie n'a pas commencé.</p>
+                            <p>Les salons apparaissent ici dès qu'ils ouvrent, même en pleine partie.</p>
                             <button @click="creerPublic">
                                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><path d="M1.6 8h12.8M8 1.4c2 2 2.6 4.3 2.6 6.6S10 12.6 8 14.6M8 1.4C6 3.4 5.4 5.7 5.4 8S6 12.6 8 14.6"/></svg>
                                 Créer un salon public
@@ -1772,11 +1773,14 @@
                                     <i></i><i></i>
                                     <span class="pv-braises"><i v-for="n in 8" :key="n"></i></span>
                                 </span>
+                                <!-- 闘 Rumble : des lignes de vitesse qui jaillissent de
+                                     derrière la silhouette, et un halo qui bat. -->
+                                <span class="pv-rafale" v-else-if="modeAVenir.id === 'rumble'" aria-hidden="true"></span>
                                 <span class="pv-bulles" v-else aria-hidden="true">
                                     <i v-for="(b, i) in bullesVedette" :key="i" :style="b"></i>
                                 </span>
                                 <img v-if="modeAVenir.img" class="pv-vedette-art"
-                                     :src="'/' + modeAVenir.img" alt="" aria-hidden="true">
+                                     :src="'/' + (modeAVenir.nouveau ? modeAVenir.img : (modeAVenir.ombre || modeAVenir.img))" alt="" aria-hidden="true">
                                 <span class="pv-kj" aria-hidden="true">{{ modeAVenir.kj }}</span>
                                 <small>{{ modeAVenir.nouveau ? 'Nouveau mode' : 'Prochain mode' }}</small>
                                 <b class="pv-echo" :data-t="modeAVenir.name">{{ modeAVenir.name }}</b>
@@ -2114,7 +2118,7 @@
                                      cas, celui d'un fichier annoncé mais pas déposé. -->
                                 <img class="sm-art" v-if="!isMobile && currentMode.img"
                                      :class="{ ombre: currentMode.soon }"
-                                     :src="currentMode.img" :alt="currentMode.name"
+                                     :src="currentMode.soon && currentMode.ombre ? currentMode.ombre : currentMode.img" :alt="currentMode.name"
                                      draggable="false" @error="$event.target.style.visibility = 'hidden'">
                                 <div class="sm-mtxt">
                                     <div class="sm-chips">
@@ -2171,7 +2175,7 @@
                                     <!-- 🌐 LES DEUX SCEAUX DE LA PORTE (20 déc. 2026) — ceux qui débordaient
                                          du pavé Créer de l'accueil, posés ici : le choisi se redresse,
                                          l'autre recule. Sans texte à côté (Adem, 20 déc. 2026). -->
-                                    <div class="sm-porte" role="group" aria-label="Visibilité du salon">
+                                    <div class="sm-porte" v-if="!currentMode.soon" role="group" aria-label="Visibilité du salon">
                                         <button type="button" class="pv-sceau public" :class="{ on: porteSalon === 'public' }" :aria-pressed="porteSalon === 'public'"
                                                 title="Salon public : visible de tous dans « Trouver parties »" @click="choisirPorte('public')">
                                             <i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><path d="M1.6 8h12.8M8 1.4c2 2 2.6 4.3 2.6 6.6S10 12.6 8 14.6M8 1.4C6 3.4 5.4 5.7 5.4 8S6 12.6 8 14.6"/></svg></i><em>Public</em>
@@ -2748,7 +2752,7 @@
                                 <button class="v2-bot-dort" v-if="masterPossible" data-bot :class="{ on: masterPresent }"
                                         :title="masterPresent ? 'Retirer le bot' : 'Ajouter un bot'" :aria-label="masterPresent ? 'Retirer le bot' : 'Ajouter un bot'"
                                         @click="basculerMaster(!masterPresent)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle class="oeil" cx="9" cy="14" r=".9"/><circle class="oeil" cx="15" cy="14" r=".9"/></svg><i v-if="!masterPresent" aria-hidden="true">z</i></button>
-                                <span class="v2-camps-compte" v-if="lobbyMode === 'rivalry'">
+                                <span class="v2-camps-compte" v-if="parCamps">
                                     <span v-for="c in campsDuSalon" :key="c.team" :class="'team-' + c.team" :title="c.nom">
                                         <i></i><b>{{ c.n }}</b>
                                     </span>
@@ -2765,7 +2769,7 @@
 
                             </div>
                             <div class="v2-room-players-grid" v-if="lobbyPlayers.length"
-                                 :class="{ 'par-camps': lobbyMode === 'codanime' || lobbyMode === 'rivalry', rivalite: lobbyMode === 'rivalry' }">
+                                 :class="{ 'par-camps': lobbyMode === 'codanime' || parCamps, rivalite: parCamps }">
                                 <template v-for="(p, iJ) in joueursAffiches" :key="p.playerId">
                                 <!-- 🕵️ Les deux camps de Codanime sont SÉPARÉS à l'écran.
                                      Le séparateur force un retour à la ligne (la grille est
@@ -2841,7 +2845,7 @@
                                      Le menu ne montre que les camps OUVERTS — ceux en jeu, plus
                                      un de libre pour en créer un. On ne déroule jamais cinq
                                      entrées dans une partie qui en a deux. -->
-                                <span class="v2-team-pick" v-if="isHost && lobbyMode === 'rivalry'">
+                                <span class="v2-team-pick" v-if="isHost && parCamps">
                                     <button class="v2-team-flag"
                                             :class="['team-' + (p.team || 0), { ouvert: campMenu === p.playerId }]"
                                             @click.stop="ouvrirCampMenu(p.playerId)"
@@ -3474,7 +3478,7 @@
                                 <div class="v2-set static" :class="{ eteint: dive.sansFond }">
                                     <svg class="v2-set-ic" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="13" rx="1.5"/><path d="M7.5 4h11a1.5 1.5 0 0 1 1.5 1.5v11"/></svg>
                                     <span class="v2-set-label">Questions</span>
-                                    <input class="v2-range" type="range" min="10" max="30" step="1"
+                                    <input class="v2-range" type="range" min="10" max="30" step="5"
                                            :value="dive.questions" :disabled="dive.sansFond"
                                            @input="dive.questions = parseInt($event.target.value)"
                                            @change="applySetting('/admin/dive/set-questions', { nb: dive.questions }, () => {})">
@@ -3884,6 +3888,55 @@
                                  décroissance sont un ÉQUILIBRAGE, pas un choix
                                  de partie : les offrir donnerait un tiroir que
                                  personne ne saurait régler. ══════════════════ -->
+                            <!-- 闘 RUMBLE. La Survie n'a ni format, ni nombre de défis, ni fin à choisir. -->
+                            <template v-else-if="lobbyMode === 'rumble'">
+                                <div class="v2-set" data-info="rumble-mode">
+                                    <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>
+                                    <span class="v2-set-label">Mode</span>
+                                    <span class="v2-set-value">{{ rumble.mode === 'survie' ? 'Survie' : 'Points' }}</span>
+                                    <span class="v2-set-opts">
+                                        <button class="v2-set-opt" :class="{ on: rumble.mode !== 'survie' }" @click="rumblePoser('mode', 'points')">Points</button>
+                                        <button class="v2-set-opt" :class="{ on: rumble.mode === 'survie' }" @click="rumblePoser('mode', 'survie')">Survie</button>
+                                    </span>
+                                </div>
+                                <template v-if="rumble.mode !== 'survie'">
+                                    <div class="v2-set">
+                                        <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+                                        <span class="v2-set-label">Format</span>
+                                        <span class="v2-set-value">{{ rumble.format === 'equipe' ? 'Équipe' : 'Solo' }}</span>
+                                        <span class="v2-set-opts">
+                                            <button class="v2-set-opt" :class="{ on: rumble.format !== 'equipe' }" @click="rumblePoser('format', 'solo')">Solo</button>
+                                            <button class="v2-set-opt" :class="{ on: rumble.format === 'equipe' }" @click="rumblePoser('format', 'equipe')">Équipe</button>
+                                        </span>
+                                    </div>
+                                    <div class="v2-set" v-if="parCamps">
+                                        <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+                                        <span class="v2-set-label">Mélanger</span>
+                                        <span class="v2-set-value">{{ campsEnJeu.length }}</span>
+                                        <span class="v2-set-opts">
+                                            <button v-for="n in [2, 3, 4, 5]" :key="'rm' + n" class="v2-set-opt" :class="{ on: campsEnJeu.length === n }"
+                                                    @click="shuffleTeams(n)" :disabled="shuffleBusy || playerCount < n">{{ n }}</button>
+                                        </span>
+                                    </div>
+                                    <div class="v2-set">
+                                        <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                                        <span class="v2-set-label">Manches</span>
+                                        <span class="v2-set-value">{{ rumble.nbDefis }}</span>
+                                        <span class="v2-set-opts">
+                                            <button v-for="n in [10, 15, 20]" :key="'rd' + n" class="v2-set-opt" :class="{ on: rumble.nbDefis === n }" @click="rumblePoser('nbDefis', n)">{{ n }}</button>
+                                        </span>
+                                    </div>
+                                    <div class="v2-set" data-info="rumble-fin">
+                                        <svg class="v2-set-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></svg>
+                                        <span class="v2-set-label">Fin de manche</span>
+                                        <span class="v2-set-value">{{ rumble.fin === 'top' ? 'Top 3' : 'Au temps' }}</span>
+                                        <span class="v2-set-opts">
+                                            <button class="v2-set-opt" :class="{ on: rumble.fin !== 'top' }" @click="rumblePoser('fin', 'temps')">Au temps</button>
+                                            <button class="v2-set-opt" :class="{ on: rumble.fin === 'top' }" @click="rumblePoser('fin', 'top')">Top 3</button>
+                                        </span>
+                                    </div>
+                                </template>
+                            </template>
                             <template v-else-if="lobbyMode === 'clash'">
                                 <!-- ⚔️ MARATHON OU SURVIE (Adem, 10 déc. 2026). ⚠️ DEUX
                                      modes, pas trois : le « sans fin » est le Marathon
@@ -4322,6 +4375,17 @@
                     </span>
                 </template>
 
+                <template v-if="isHost && lobbyMode === 'rumble'">
+                    <span class="v2-set-info" data-pour="rumble-mode" tabindex="0">!
+                        <span class="v2-set-bulle"><b>Points</b> : plus on finit tôt, plus on marque.<br><b>Survie</b> :
+                            les derniers de chaque défi sont éliminés.</span>
+                    </span>
+                    <span class="v2-set-info" data-pour="rumble-fin" tabindex="0" v-if="rumble.mode !== 'survie'">!
+                        <span class="v2-set-bulle"><b>Au temps</b> : tout le monde peut finir.<br><b>Top 3</b> : le
+                            défi s'arrête au troisième arrivé.</span>
+                    </span>
+                </template>
+
                 <template v-if="isHost && lobbyMode === 'ascension'">
                     <span class="v2-set-info" data-pour="asc-timer" tabindex="0">!
                         <span class="v2-set-bulle">Le temps laissé sur chaque étage. Dépassé,
@@ -4518,7 +4582,7 @@
             <!-- 👁 La tribune (20 déc. 2026) : combien regardent, vu de TOUTE la page,
                  et pour le spectateur lui-même ce qu'il est en train de faire. -->
             <transition name="v2-regard">
-            <div class="v2-regard" v-if="(gameInProgress || gameEnded) && nbSpectateurs > 0 && !spectateur"
+            <div class="v2-regard" v-if="(gameInProgress || gameEnded) && nbSpectateurs > 0 && !spectateur && !rumbleElimine"
                  :title="nbSpectateurs + ' spectateur' + (nbSpectateurs > 1 ? 's' : '')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sm-chif"></span>
             </div>
@@ -4530,7 +4594,7 @@
             <!-- ⚠️ TÉLÉPORTÉ SOUS <body> : posé ici, il héritait de l empilement de son conteneur
                  et le panneau des lettres de BombAnime passait par-dessus. -->
             <teleport to="body">
-            <div class="sm-chat" v-if="chatVisible" :class="['c-' + (lobbyMode === 'rivalry' ? 'classic' : lobbyMode), { ouvert: chat.ouvert, tribune: spectateur }]" @click="chatClic">
+            <div class="sm-chat" v-if="chatVisible" :class="['c-' + (lobbyMode === 'rivalry' ? 'classic' : lobbyMode), { ouvert: chat.ouvert, tribune: spectateur, salon: chatSalon, hote: isHost }]" @click="chatClic">
                 <button class="sm-chat-ferme" v-if="!chat.ouvert" @click.stop="basculerChat" aria-label="Ouvrir le chat">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat<span class="sm-chat-pastille" v-if="chat.nonLus">{{ chat.nonLus > 99 ? '99+' : chat.nonLus }}</span>
                 </button>
@@ -4553,7 +4617,7 @@
             </div>
             </teleport>
             <!-- 👁 Le spectateur arrivé en cours de BombAnime : une étiquette noire en bas, là où serait sa saisie -->
-            <div class="v2-tribune-bas" :class="'t-' + lobbyMode" v-if="spectateur && gameInProgress && ['bombanime', 'clash', 'rush', 'dive'].includes(lobbyMode)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sm-chif"></span><i class="sep"></i><span class="v2-tribune-txt">{{ tribuneTexte }}</span></div>
+            <div class="v2-tribune-bas" :class="'t-' + lobbyMode" v-if="(spectateur && gameInProgress && ['bombanime', 'clash', 'rush', 'dive', 'rumble'].includes(lobbyMode)) || rumbleElimine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><template v-if="nbSpectateurs > 0 || !rumbleElimine"><span class="sm-chif"></span><i class="sep"></i></template><span class="v2-tribune-txt">{{ tribuneTexte }}</span></div>
 
             <button class="v2-hoststop"
                     :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive', 'quit-papier': !(lobbyMode === 'bombanime' && bombPapier), nuit: lobbyMode === 'rush' && rushNuit }, bpQuitClasse]"
@@ -6558,6 +6622,11 @@
                      ses enfants : posés dedans, ils ne sortiraient jamais du
                      cadre. Ils vivent donc dans `.clash-eclats`, calque frère
                      dimensionné sur la carte. -->
+                <!-- 闘 Rumble : un conteneur vide, dessiné par src/script/rumble-ecran.js -->
+                <template v-if="lobbyMode === 'rumble' && !gameEnded">
+                    <div class="rb" id="rb" ref="rb"></div>
+                </template>
+
                 <template v-if="lobbyMode === 'clash' && !gameEnded">
                     <div class="clash">
                         <div class="clash-scene" :class="{ jouable: !clash.attend && !spectateur }">
@@ -9369,6 +9438,9 @@
     <script src="ascension-ecran.js"></script>
     <!-- 👥 La foule de Clash Survie : un calque sur <body>, hors de Vue. -->
     <script src="clash-foule.js"></script>
+    <!-- 闘 Rumble : l'empreinte des gestes, puis l'écran qui s'en sert. -->
+    <script src="rumble-cle.js"></script>
+    <script src="rumble-ecran.js"></script>
     <script src="app.js"></script>
 </body>
 

@@ -325,6 +325,42 @@
 }
 .pv-vedette.v-clash:hover .pv-lames > i,
 .pv-vedette.v-clash:hover .pv-braises i { animation-duration: 1.3s; }
+/* 闘 RUMBLE EN VEDETTE (27 déc. 2026) — « Bientôt », et le personnage reste
+   dans le NOIR : on annonce qui arrive sans le dévoiler. Derrière lui, des
+   lignes de vitesse qui glissent et un halo blanc qui bat.
+   ⚠️ La silhouette est un fichier DÉJÀ NOIR (`ombre` dans modes[], 1100 px) :
+   pas de filtre à calculer, quatre fois moins lourd, et personne ne retrouve le
+   personnage dans la page. Le jour de la sortie, `nouveau` montre `img`. */
+.pv-vedette.v-rumble .pv-face {
+    background: radial-gradient(circle at 68% 46%, #fff 0 8%, color-mix(in srgb, var(--tc) 62%, #fff) 36%,
+                                color-mix(in srgb, var(--tc) 88%, #2a0518) 100%);
+}
+.pv-rafale { position: absolute; left: 68%; top: 46%; width: 0; height: 0; z-index: -2; pointer-events: none; }
+/* ⚠️ LES TRAITS SONT UNE IMAGE (rumble-traits.webp), plus un dégradé
+   conique masqué : celui-là se redessinait à chaque image et l'accueil
+   ramait. Motif périodique tous les 18° (360 / 18 = 20) : la boucle se referme sans saut. */
+.pv-rafale::before {
+    content: ''; position: absolute; left: -22rem; top: -22rem; width: 44rem; height: 44rem;
+    background: url('/rumble-traits.webp') center / 100% 100% no-repeat;
+    will-change: transform; animation: pv-rafale 2.4s linear infinite;
+}
+.pv-rafale::after {
+    content: ''; position: absolute; left: -170px; top: -170px; width: 340px; height: 340px; border-radius: 50%;
+    background: radial-gradient(circle, #fff 0 22%, rgba(255, 255, 255, 0) 68%);
+    will-change: transform, opacity; animation: pv-halo 1.8s ease-in-out infinite;
+}
+@keyframes pv-rafale { to { transform: rotate(18deg); } }
+@keyframes pv-halo { 50% { transform: scale(1.35); opacity: .65; } }
+.pv-vedette.v-rumble:hover .pv-rafale::after { animation-duration: .7s; }
+/* « Prochain mode » sur un papier : les mèches noires passent derrière. */
+.pv-vedette.v-rumble .pv-face > small { background: var(--pv-papier); color: var(--pv-encre); text-shadow: none; padding: 2px 6px; }
+/* L'étiquette passe à GAUCHE : à droite elle tombait sur la tête. */
+.pv-vedette.v-rumble .pv-badge { left: 12px; right: auto; rotate: -10deg; }
+/* Zoomée sur le visage et la main tendue, à l'endroit (Adem, 27 déc. 2026). */
+.pv-vedette.v-rumble .pv-vedette-art { right: -23%; bottom: -69%; height: 170%; }
+.pv-vedette.v-rumble:not(.neuf) .pv-vedette-art { filter: none; }
+.pv-vedette.v-rumble small, .pv-vedette.v-rumble b { position: relative; z-index: 2; text-shadow: 2px 2px 0 var(--pv-papier), -2px -2px 0 var(--pv-papier), 2px -2px 0 var(--pv-papier), -2px 2px 0 var(--pv-papier); }
+@media (prefers-reduced-motion: reduce) { .pv-rafale::before, .pv-rafale::after { animation: none; } }
 /* un mode qui n'est pas encore sorti ne se clique pas */
 div.pv-vedette { cursor: default; }
 div.pv-vedette .pv-face { transform: none !important; }

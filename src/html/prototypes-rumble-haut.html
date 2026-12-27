@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banc · Rumble, le haut de l'écran</title><link rel="icon" href="/favicon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/home-rumble.css">
+<style>
+/* Le banc : une barre de choix, et l'écran dans un cadre (?vue) pour que le téléphone ait ses vraies mesures. */
+html,body{height:100%;margin:0;overflow:hidden;background:#050505}
+.banc{height:100%;display:flex;flex-direction:column;font:600 15px Rajdhani,sans-serif;color:#d8cfbb}
+.barre{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px;background:#15130f;border-bottom:1px solid #2b2618}
+.barre button{font:inherit;color:inherit;cursor:pointer;background:#1f1c15;border:1px solid #35301f;border-radius:6px;padding:5px 11px}
+.barre button.on{background:#ffd24a;color:#111;border-color:#ffd24a}.barre s{text-decoration:none;width:1px;height:22px;background:#35301f;margin:0 6px}
+.barre p{margin:0;flex-basis:100%;color:#978d79;font-weight:500;min-height:19px}
+.cadre{flex:1;min-height:0;display:grid;place-items:center}.cadre iframe{border:0;width:100%;height:100%;background:#0a0908}
+.cadre.tel iframe{width:390px;height:min(100%,800px);border-radius:22px;outline:6px solid #1c1a16}
+
+/* L'écran */
+.chat{position:absolute;z-index:3;right:0;bottom:0;padding:.55rem 1rem;background:#0d0c0a;border:1px solid #35301f;font-size:1rem}
+.quit{position:absolute;left:1.8rem;bottom:1.6rem;background:#fff;color:#111;padding:.45rem .9rem;font-size:.75rem;letter-spacing:.12em}
+@media(max-width:900px){.chat{right:.6rem;top:.6rem;bottom:auto;padding:.35rem .55rem;font-size:.8rem}.quit{left:.75rem;bottom:.7rem}}
+.rb-camps{position:absolute;inset:0}
+.nvo{animation:nvo .45s cubic-bezier(.2,1.4,.4,1)}@keyframes nvo{from{transform:translateY(.7em);opacity:0}}
+.fin{--t:var(--rouge)}.rb{--t:var(--or)}
+.bat{animation:bat .5s ease-in-out infinite alternate}@keyframes bat{to{opacity:.55}}
+
+/* le numéro, commun à plusieurs pistes */
+.nm{display:inline-flex;align-items:baseline;gap:.5rem;font-size:.8rem;font-weight:600;letter-spacing:.26em;text-transform:uppercase;line-height:1;color:#8f8674;white-space:nowrap}
+.nm b{display:inline-block;font:400 1.12rem/1 'Dela Gothic One';letter-spacing:0;color:var(--or)}
+.nm i{align-self:center;width:1.1rem;height:1px;background:#8f867480;rotate:-58deg;margin:0 -.3rem}
+.ht{flex:none;padding:.95rem 1.6rem 0}
+.lig{display:flex;align-items:center;gap:1.2rem;height:1.6rem}
+
+/* 1 Les ailes */
+.ailes{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1.5rem;height:1.7rem}
+.ailes u{height:.28rem;background:#ffffff12;border-radius:1rem;overflow:hidden}.ailes u::before{content:'';display:block;height:100%;background:var(--t);transform:scaleX(var(--r));transform-origin:right;border-radius:inherit}.ailes u:last-child::before{transform-origin:left}
+.ailes .nm b{font-size:1.45rem}
+/* 2 Le cadran */
+.cadran{display:flex;justify-content:center;align-items:center;gap:1rem;margin:-.35rem 0 -.5rem}
+.cadran>span{width:5.5rem;font-size:.8rem;font-weight:600;letter-spacing:.26em;text-transform:uppercase;color:#8f8674}.cadran>span:first-child{text-align:right}
+.cadran div{position:relative;width:4rem;height:4rem;display:grid;place-items:center}
+.cadran svg{position:absolute;inset:0;rotate:-90deg;overflow:visible}.cadran circle{fill:none;stroke:#ffffff14;stroke-width:7}.cadran circle+circle{stroke:var(--t);stroke-dasharray:calc(var(--r)*100) 100}
+.cadran b{font:400 1.55rem/1 'Dela Gothic One';color:var(--or)}
+/* 3 Les perles */
+.perles{display:flex;justify-content:center;align-items:center;gap:.55rem;height:1.6rem}
+.perles>i{width:.5rem;height:.5rem;border-radius:1rem;background:#ffffff1c}.perles>i.fait{background:var(--orf)}
+.perles u{position:relative;width:min(22rem,42vw);height:.62rem;border-radius:1rem;background:#ffffff14;overflow:hidden;animation:ouvre .5s cubic-bezier(.2,.9,.3,1)}@keyframes ouvre{from{width:.5rem}}
+.perles u::before{content:'';position:absolute;inset:0;background:var(--t);border-radius:inherit;transform:translateX(calc((var(--r) - 1)*100%))}
+.perles .nm{margin-right:.7rem}
+/* 4 Le contour */
+.contour{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}.contour rect{fill:none;stroke-width:10px;width:100%;height:100%;rx:.6rem;stroke:var(--t);stroke-dasharray:calc(var(--r)*100) 100}
+.onglet{position:absolute;z-index:7;top:0;left:50%;transform:translateX(-50%);padding:.7rem 1.3rem .6rem;background:#0a0908;border-radius:0 0 .7rem .7rem}
+/* 5 La mèche */
+.meche{flex:1;position:relative;height:1.6rem}.meche::before{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:#ffffff1a}
+.meche u{position:absolute;left:0;top:50%;height:.3rem;margin-top:-.15rem;width:calc(var(--r)*100%);border-radius:1rem;background:repeating-linear-gradient(115deg,#0000 0 .3rem,#0006 .3rem .5rem),linear-gradient(90deg,#7a6523,var(--t))}
+.meche u::after{content:'';position:absolute;right:-.75rem;top:50%;width:1.5rem;height:1.5rem;margin-top:-.75rem;border-radius:50%;background:radial-gradient(circle,#fff 8%,var(--t) 26%,#ff7a1a77 45%,#0000 68%);animation:braise .13s infinite alternate}@keyframes braise{to{transform:scale(1.28) rotate(20deg);opacity:.8}}
+/* 6 Les secondes */
+.secs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:-.3rem 0 -.35rem}.secs b.s{font:400 2.7rem/1 'Dela Gothic One';color:var(--t);font-variant-numeric:tabular-nums;text-shadow:.07em .07em 0 #0008;min-width:2ch;text-align:center}
+.fin .secs b.s.tic{animation:tic .3s}@keyframes tic{0%{transform:scale(1.35)}}
+/* 7 L'étiquette */
+.etiq{position:relative;width:min(26rem,56vw);height:2.3rem;margin:-.15rem auto -.1rem;transform:skewX(-9deg);border:.15rem solid #000;box-shadow:.22rem .22rem 0 #2b2618;background:#1b1812}
+.etiq div{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:.55rem;font-size:.85rem;letter-spacing:.2em;text-transform:uppercase;color:#8f8674}.etiq div b{font:400 1.25rem/1 'Dela Gothic One';letter-spacing:0;color:var(--pap)}
+.etiq div:last-child{background:var(--t);color:#1118;clip-path:inset(0 calc(100% - var(--r)*100%) 0 0)}.etiq div:last-child b{color:#111}.etiq div>*{transform:skewX(9deg)}
+/* 8 Les crans */
+.crans{flex:1;display:grid;grid-template-columns:repeat(30,1fr);gap:.22rem;height:.62rem}.crans i{background:var(--t);transform:skewX(-24deg);transition:background .35s,opacity .35s,scale .35s}.crans i.off{background:#ffffff12;scale:1 .55}
+/* 9 Sur le côté */
+.cote{position:absolute;z-index:6;top:0;bottom:0;right:0;width:.5rem;background:#ffffff10}.cote::before{content:'';position:absolute;inset:0;background:var(--t);transform:scaleY(var(--r));transform-origin:bottom}
+.droit{display:flex;justify-content:center;margin-bottom:-.2rem}
+.sanshaut .rb-corps{padding-top:1.3rem}
+@media(max-width:900px){.ht{padding:.85rem 5rem 0 .75rem}.perles u{width:26vw}.perles{gap:.32rem;justify-content:flex-start}.perles>i{width:.36rem;height:.36rem}.perles .nm{display:none}.cadran>span{width:3.4rem;font-size:.7rem}.cadran div{width:3.2rem;height:3.2rem}.cadran b{font-size:1.25rem}
+ .crans{gap:.1rem}.ailes{gap:.7rem}.etiq{width:100%}.sanshaut .rb-droite{padding-right:4.4rem;position:relative}.droit{position:absolute;left:0;top:0}.droit .nm{font-size:.62rem}.droit .nm b{font-size:.8rem}.sanshaut.p9 .rb-droite{height:5.1rem;align-items:flex-end}.sanshaut.p9 .rb-cons{flex:1;min-height:0}.cadran{margin:-.4rem 0 .1rem}.secs b.s{font-size:2.1rem}}
+
+/* La disposition : où vont la consigne et les joueurs (ordinateur seulement) */
+@media(min-width:901px){
+ .d1 .rb-corps{grid-template-columns:clamp(13rem,17vw,21rem) minmax(0,1fr) clamp(9.5rem,10.2vw,13rem)}.d1 .rb-droite{order:-1}.d1 .rb-gauche{order:3}
+ .d2 .rb-corps,.d3 .rb-corps{grid-template-rows:auto minmax(0,1fr);row-gap:.9rem}
+ .d2 .rb-corps{grid-template-columns:clamp(9.5rem,10.2vw,13rem) minmax(0,1fr) clamp(9.5rem,10.2vw,13rem)}
+ .d3 .rb-corps{grid-template-columns:clamp(2rem,6vw,8rem) minmax(0,1fr) clamp(9.5rem,10.2vw,13rem)}
+ .d2 .rb-scene,.d3 .rb-scene{grid-column:2;grid-row:2}.d2 .rb-gauche{grid-column:1;grid-row:2}.d3 .rb-gauche{grid-column:3;grid-row:2}
+ .d2 .rb-droite,.d3 .rb-droite{grid-column:2;grid-row:1;position:relative;padding:.7rem 0 .3rem;gap:.5rem;min-height:4.6rem}
+ .d2 .rb-cons,.d3 .rb-cons{min-height:0;font-size:clamp(1.4rem,2.15vw,2.5rem);line-height:1.15}
+ .d2 .rb-cons{padding:0 9rem}.d2 .rb-cpt{position:absolute;right:.2rem;top:50%;translate:0 -50%;font-size:clamp(2.6rem,3.5vw,4rem)}
+ .d3 .rb-droite{flex-direction:row;justify-content:space-between;text-align:left;gap:2rem}.d3 .rb-cpt{font-size:clamp(2.6rem,3.5vw,4rem)}
+ .d2 .rb-sous,.d3 .rb-sous{display:none}.d3 .droit{position:absolute;left:0;top:-.4rem}
+}
+</style></head><body><script>
+const PISTES=[
+['Actuel','Ce qu’on a aujourd’hui.'],
+['Les ailes','Le numéro au milieu, deux traits fins qui se referment sur lui.'],
+['Le cadran','Un anneau au centre qui se vide, le numéro du défi dedans.'],
+['Les perles','Une perle par défi ; celui qu’on joue s’ouvre et sert de chrono. Tout est dans une ligne.'],
+['Le contour','Le temps fait le tour de l’aire de jeu, le numéro pend en haut. Plus de barre au-dessus.'],
+['La mèche','Numéro et temps sur la même ligne, la mèche brûle avec une braise au bout.'],
+['Les secondes','Le temps en chiffres, en grand au centre. Aucune barre.'],
+['L’étiquette','Le numéro et le chrono sont le même objet : l’étiquette se vide.'],
+['Les crans','Trente crans, un par seconde, qui s’éteignent un à un.'],
+['Sur le côté','Le temps descend le long de l’aire de jeu, le numéro au-dessus de la consigne. Plus rien en haut.'],
+];
+const DISPO=[['Consigne à droite','Aujourd’hui : les joueurs à gauche, la consigne et le compte à droite.'],['Consigne à gauche','On lit la consigne d’abord, les joueurs passent à droite.'],['Consigne en haut, au centre','Grosse, juste au-dessus du jeu ; les joueurs à gauche, du vide à droite.'],['Consigne en haut, à gauche','Grosse, alignée sur le jeu, le compte en face ; les joueurs à droite.']];
+const lire=()=>{const p=new URLSearchParams(location.hash.slice(1));return{p:+(p.get('p')??1),d:+(p.get('d')??0),tel:p.get('tel')==='1',survie:p.get('s')==='1',vite:p.get('v')==='1'}};
+if(!location.search.includes('vue')){
+ let e=lire();const b=document.createElement('div');b.className='banc';document.body.append(b);
+ b.innerHTML='<div class="barre"></div><div class="cadre"><iframe src="?vue'+location.hash+'"></iframe></div>';
+ const f=b.querySelector('iframe'),poser=()=>{const h=`#p=${e.p}&d=${e.d}&tel=${+e.tel}&s=${+e.survie}&v=${+e.vite}`;history.replaceState(null,'',h);
+  b.querySelector('.barre').innerHTML=PISTES.map((x,i)=>`<button data-p="${i}" class="${i===e.p?'on':''}">${i} · ${x[0]}</button>`).join('')+'<s></s>'
+  +[['tel','Téléphone'],['survie','Survie'],['vite','Accéléré (10 s)']].map(([k,t])=>`<button data-k="${k}" class="${e[k]?'on':''}">${t}</button>`).join('')+'<button data-fin>Voir la fin du temps</button><p>'+PISTES[e.p][1]+' <span style="opacity:.6">Touches 0 à 9.</span></p>'+'<b>Disposition</b>'+DISPO.map((x,i)=>`<button data-d="${i}" class="${i===e.d?'on':''}">${x[0]}</button>`).join('')+`<span style="color:#978d79;margin-left:8px">${e.tel?'Sur ordinateur seulement : le téléphone garde la consigne en haut.':DISPO[e.d][1]}</span>`;
+  b.querySelector('.cadre').classList.toggle('tel',e.tel);f.contentWindow.postMessage(h,'*')};
+ b.onclick=(v)=>{const t=v.target.closest('button');if(!t)return;if(t.dataset.p)e.p=+t.dataset.p;else if(t.dataset.d)e.d=+t.dataset.d;else if(t.dataset.k)e[t.dataset.k]=!e[t.dataset.k];else{f.contentWindow.postMessage('fin','*');return}poser()};
+ addEventListener('keydown',(v)=>{if(/^\d$/.test(v.key)){e.p=+v.key;poser()}});addEventListener('message',(v)=>{if(/^k\d$/.test(v.data)){e.p=+v.data[1];poser()}});f.onload=poser;poser();
+}else{
+ let e=lire(),n=3,N=10,t0=performance.now(),pause=0,sec=-1;
+ const el=document.createElement('div');document.body.append(el);
+ const num=()=>e.survie?`<span class="nm">Manche<b class="nvo">${n}</b></span>`:`<span class="nm">Défi<b class="nvo">${n}</b><i></i>${N}</span>`;
+ const HAUT=[
+  ()=>`<div class="rb-haut"><div class="rb-num">${e.survie?`Manche<b>${n}</b>`:`Défi<b>${n}</b><i></i>${N}`}</div></div><div class="rb-tps"><i style="transform:scaleX(var(--r));background:var(--t)"></i></div>`,
+  ()=>`<div class="ht"><div class="ailes"><u></u>${num()}<u></u></div></div>`,
+  ()=>`<div class="ht"><div class="cadran"><span>${e.survie?'Manche':'Défi'}</span><div><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/><circle cx="50" cy="50" r="45" pathLength="100"/></svg><b class="nvo">${n}</b></div><span>${e.survie?'':'sur '+N}</span></div></div>`,
+  ()=>`<div class="ht"><div class="perles">${num()}${e.survie?'<u></u>':Array.from({length:N},(_,i)=>i+1===n?'<u></u>':`<i class="${i+1<n?'fait':''}"></i>`).join('')}</div></div>`,
+  ()=>'',
+  ()=>`<div class="ht"><div class="lig">${num()}<div class="meche"><u></u></div></div></div>`,
+  ()=>`<div class="ht"><div class="secs">${num()}<b class="s"></b><span></span></div></div>`,
+  ()=>{const x=e.survie?`<span>Manche</span><b>${n}</b>`:`<span>Défi</span><b>${n}</b><span>/ ${N}</span>`;return`<div class="ht"><div class="etiq"><div>${x}</div><div>${x}</div></div></div>`},
+  ()=>`<div class="ht"><div class="lig">${num()}<div class="crans">${'<i></i>'.repeat(30)}</div></div></div>`,
+  ()=>'',
+ ];
+ const CONS=[['Range chaque personnage dans <b>son camp</b>',10],['Reforme les <b>couples</b>, deux par deux',5],['Trouve tous les détenteurs d’un <b>titan</b>',6],['Trouve tous les persos <b>féminins de My Hero Academia</b>',7],['Retourne les cartes : trouve les duos de la <b>même série</b>',5],['Remets les lettres <b>dans l’ordre</b>',3]];
+ const J=[['naahas','aizen',12],['kaka','deku',9],['Senpai171','eren',7],['Kaiju508','asuna',6],['Ramen677','bakugo',4],['Ronin513','dio',3],['Yokai78','edward',1]];
+ const dessine=()=>{
+  el.className='rb d'+e.d+' p'+e.p+([4,9].includes(e.p)?' sanshaut':'');sec=-1;
+  el.innerHTML=HAUT[e.p]()+`<div class="rb-corps"><div class="rb-gauche"><div class="rb-eqs"></div><div class="rb-liste">${J.map((j,i)=>`<div class="rb-j${i?'':' moi'}"><img src="/${j[1]}.webp"><span>${j[0]}</span><em>${e.survie?'':j[2]}</em></div>`).join('')}</div></div>
+  <div class="rb-scene"><div class="rb-camps" style="display:flex;align-items:center;justify-content:space-around">${['attack-on-titan','dragon-ball-z'].map(x=>`<img src="/animepic/${x}.webp" style="height:62%;max-width:26%;object-fit:cover;border:.16rem solid #000;border-radius:.75rem">`).join('<img src="/rushpic/mikasa.webp" style="height:46%;max-width:34%;object-fit:cover;border:.16rem solid #000;border-radius:.6rem;box-shadow:.35rem .35rem 0 #0009">')}</div>
+  ${e.p===4?`<svg class="contour"><rect pathLength="100"/></svg><div class="onglet">${num()}</div>`:''}${e.p===9?'<div class="cote"></div>':''}</div>
+  <div class="rb-droite">${e.p===9?`<div class="droit">${num()}</div>`:''}<div class="rb-cons"><span>${CONS[n%CONS.length][0]}</span></div><div class="rb-cpt"><b>4</b><i>/${CONS[n%CONS.length][1]}</i></div><small class="rb-sous"></small></div></div><div class="quit">← QUITTER</div><div class="chat">Chat</div>`;
+ };
+ (function tic(){const d=e.vite?10000:30000,p=performance.now();let r=Math.max(0,1-(p-t0)/d);
+  if(r===0){if(!pause)pause=p;else if(p-pause>900){pause=0;t0=p;n=n>=N?1:n+1;dessine();r=1}}
+  el.style.setProperty('--r',r);el.classList.toggle('fin',r*30<5);
+  const s=Math.ceil(r*30);if(s!==sec){sec=s;const b=el.querySelector('b.s');if(b){b.textContent=s;b.classList.remove('tic');void b.offsetWidth;b.classList.add('tic')}el.querySelectorAll('.crans i').forEach((c,i)=>c.classList.toggle('off',i>=s))}
+  requestAnimationFrame(tic)})();
+ addEventListener('message',(v)=>{if(v.data==='fin'){t0=performance.now()-(e.vite?10000:30000)*.78;pause=0;return}if(typeof v.data!=='string'||v.data[0]!=='#')return;const a=e;history.replaceState(null,'',v.data);e=lire();if(a.vite!==e.vite)t0=performance.now();dessine()});
+ addEventListener('keydown',(v)=>{if(/^\d$/.test(v.key))parent.postMessage('k'+v.key,'*')});dessine();
+}
+</script></body></html>

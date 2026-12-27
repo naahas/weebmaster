@@ -39,7 +39,7 @@ function fonction(nom) {
     throw new Error('accolades : ' + nom);
 }
 const NOMS = ['formeSouple', 'bombUneLettreDEcart', 'bombMemePersonnage', 'bombToutesLesFormes',
-    'bombCorrigerUneLettre', 'estManganime', 'bombNomsABloquer', 'validateBombanimeCharacter'];
+    'bombCorrigerUneLettre', 'estManganime', 'bombNomsABloquer', 'lettreImposeeDe', 'validateBombanimeCharacter'];
 const code = 'const BOMB_PLANCHER_TOLERANCE = ' + src.match(/^const BOMB_PLANCHER_TOLERANCE = (\d+);/m)[1] + ';\n'
     + 'let BOMB_TOUTES_FORMES = null;\n' + NOMS.map(fonction).join('\n\n');
 

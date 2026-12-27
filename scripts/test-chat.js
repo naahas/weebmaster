@@ -47,10 +47,20 @@ const brancher = async (S, id, nom, avatar) => {
     const hote = await brancher(A, 'chat-h', 'HOTE', 'gojo.webp');
     const j2 = await brancher(A, 'chat-j2', 'JOUEUR2', 'levi.webp');
     const autre = await brancher(B, 'chat-x', 'AILLEURS', 'luffy.webp');
+    // 0 — dans le salon, avant le lancement : on parle, même chat coupé dans les réglages
+    await A.post('/admin/set-chat', { actif: false });
+    j2.s.emit('chat-envoyer', { texte: 'on lance ?' });
+    await wait(300);
+    check('en attente du lancement, on parle même chat coupé', hote.vu.chat.some(x => x.texte === 'on lance ?'));
+    await A.post('/admin/set-chat', { actif: true });
+    await wait(500);
     const d = await A.post('/admin/start-game');
     check('la partie démarre', d.status === 200, JSON.stringify(d.body).slice(0, 80));
     await wait(400);
-    check('le départ vide le fil (chat-historique [])', hote.vu.histo.some(l => Array.isArray(l) && l.length === 0));
+    hote.s.emit('chat-historique');
+    await wait(200);
+    check('le fil du salon continue dans la partie', (hote.vu.histo[hote.vu.histo.length - 1] || []).some(x => x.texte === 'on lance ?'));
+    hote.vu.chat.length = 0;
 
     // 1
     j2.s.emit('chat-envoyer', { texte: '  salut   tout le monde ', pseudo: 'USURPE', playerId: 'chat-h' });

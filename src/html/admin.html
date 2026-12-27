@@ -2190,7 +2190,7 @@ const mode = p => REPLI[p.mode] || p.mode || 'inconnu';
 const NOMS = { classic: 'Classique', bombanime: 'BombAnime', rush: 'Rush',
                ascension: 'Ascension', collect: 'Collect',
                codanime: 'Codanime', choice: 'Choice', dive: 'Dive',
-               clash: 'Clash' };
+               clash: 'Clash', rumble: 'Rumble' };
 
 // ── Les formats ─────────────────────────────────────────────────────
 function duree(s) {
@@ -3003,6 +3003,11 @@ function lignesReglages(p) {
             met('Chrono', g.chrono, oui);
         }
         if (g.mode) met('Arène', g.mode === 'survie' || g.communs ? 'en commun' : 'chacun son rythme');
+    } else if (k === 'rumble') {
+        met('Mode', g.mode, v => v === 'survie' ? 'Survie' : 'Points');
+        met('Format', g.equipes, v => v ? 'Équipe' : 'Solo');
+        met('Défis', g.nbDefis, v => String(v));
+        met('Fin du défi', g.fin, v => v === 'top' ? 'Top 3' : 'Au temps');
     }
     if (g.hote) L.push(['Hôte', g.hote]);
 
@@ -3024,6 +3029,9 @@ function sousMode(p, k) {
         const t = g.mode === 'survie' ? 'Survie'
             : 'Marathon · ' + (+g.nbDuels ? g.nbDuels + ' duels' : '∞');
         return '<span class="sous-mode" data-b="' + ech(g.mode) + '">' + ech(t) + '</span>';
+    }
+    if (k === 'rumble' && g && g.mode) {
+        return '<span class="sous-mode" data-b="' + ech(g.mode) + '">' + (g.mode === 'survie' ? 'Survie' : 'Points' + (g.equipes ? ' · Équipe' : '')) + '</span>';
     }
     // 🎵 Rush : Portraits ou Sons (et lesquels) à côté de l'étiquette. Rien pour
     // une partie d'avant le réglage, qui ne porte pas `contenu`.

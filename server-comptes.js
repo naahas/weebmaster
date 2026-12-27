@@ -464,6 +464,10 @@ const XP_MODES = {
     // 45 s : une Survie a deux peut se jouer en cinq duels, et c est une
     // vraie partie ; plus court, c est un salon ouvert pour rien.
     clash:     { partie:  80, victoire: 150, seuil: 4, duree: 45, rubis: 300, rubisVictoire:  800 },
+    // 闘 Rumble (25 dec. 2026) : dix defis de 30 s, cinq a six minutes — le
+    // poids d Ascension, dont il est l heritier. Une Survie courte (trois
+    // joueurs) se joue en une minute, d ou le plancher.
+    rumble:    { partie: 100, victoire: 200, seuil: 4, duree: 60, rubis: 400, rubisVictoire: 1000 },
     // Choice n est pas encore ouvert au public (`soon: true` sur sa carte),
     // mais il se joue a la maison et il appelle `recordFinishedGame`. Sa
     // ligne est donc la : l oublier le ferait tomber sur le defaut en
