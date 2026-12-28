@@ -480,7 +480,6 @@ const QuizEcran = (() => {
     function rendre() {
         if (!racine || !E) return;
         const t = tel(), q = E.q;
-        const OEIL_T = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         racine.className = `qz th-${theme} ${CLASSES_FIXES} e-${t ? 'barre' : 'carte'} ${t ? 'tel' : ''} ${revele() ? 'revele' : ''}`;
         const nbDefis = E.defis.filter((d) => d.fait < d.but).length;
         const ongletsHote = E.hote && t ? `<div class="hote-bas" id="cote-hote">${htmlBoutonsHote('tab')}</div>` : '';
@@ -508,7 +507,7 @@ const QuizEcran = (() => {
                     ${htmlReponses()}
                     ${coteHote}
                 </div>
-                ${E.spect ? (E.tribune ? `<div class="pastille tribune">${OEIL_T}<span class="sm-chif"></span><i class="sep"></i>Spectateur · tu joueras à la prochaine</div>` : `<div class="pastille">👁 Tu es spectateur</div>`) : ''}
+                ${E.spect && !E.tribune ? `<div class="pastille">👁 Tu es spectateur</div>` : ''}
             </div>
             ${t ? '<div class="z-cote" id="qz-cote"></div>' : `<div class="z-cote"><div class="cote-pile"><div class="cote-lat ${E.tribune ? 'tribune' : ''}" id="qz-cote"></div>${E.hote ? `<div class="hote hote-cote"><button class="btn auto-ic ${E.auto ? 'on' : ''}" id="qz-auto" title="Enchaîner les questions automatiquement">${ICONE_AUTO}<em></em></button><button class="btn fort encre" id="qz-suiv"><span>Question suivante ›</span></button></div>` : ''}</div></div>`}
             <div class="z-bas bas">

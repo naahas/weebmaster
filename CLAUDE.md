@@ -653,20 +653,14 @@ Porté du banc `/prototypes/salons-publics` (piste M, cartes « Carte »). Le co
     donc du spectateur arrivé pendant le décompte du départ — il relance désormais `entrerSpectateur`. Et un état
     « pas de manche » reçu en tribune passe par `tribuneSansManche` : partie finie (arrivé pendant son enregistrement)
     → `devenirJoueur`. Le filet redemande jusqu'à 60 s.
-  · Le spectateur lit « 👁 N | Spectateur · tu joueras à la prochaine » sur une ÉTIQUETTE NOIRE EN BAS, compteur dedans : au quiz c'est la
-    `.pastille` (qui dit « Tu es spectateur » à l'éliminé), posée en absolu sous la carte pour ne pas la remonter ;
-    en BombAnime `.v2-tribune-bas`, à la place de la saisie.
+  · L'étiquette « 👁 N | Spectateur · tu joueras à la prochaine » a été **retirée partout** (Adem, 28 déc. 2026) : le chat dit
+    déjà « X regarde la partie ». Le **compteur œil + nombre** (`.v2-regard`) est parti le même jour, côté joueurs comme spectateurs :
+    plus rien en jeu ne compte la tribune. Le serveur envoie toujours `spectateurs` (événement, `lobby-update`, `/game/state`), sans lecteur.
   · 🔑 **Le code du salon n'est PLUS affiché en jeu** (retiré le 20 déc. 2026, après un jour) : il voyage dans le lien.
     Le CSS de `.sm-code` et `.bp-code` reste, sans porteur.
-  · Les joueurs ont le compteur `.v2-regard` en haut au centre, étiquette noire œil + nombre (sur téléphone : à hauteur de l'icône de thème au quiz,
-    dans la barre du haut en BombAnime),
-    **absent à zéro** (fondu à l'apparition et au départ). Le nombre change en **roulette** (piste A du banc
-    `/prototypes/spect-compteur`) : les afficheurs `.sm-chif` n'ont AUCUN enfant dans le gabarit, app.js les remplit
-    (`remplirCompteurs`, depuis `updated()` et après chaque `QuizEcran.maj`) et les fait rouler (`roulerCompteurs`).
-    Événement `spectateurs`, champ `spectateurs` de `lobby-update` et `/game/state`.
   · 📱 **BombAnime sur téléphone : alphabet et défis dans UNE modale** (« Lettres & défis » : les cases du perso caché, puis la grille des lettres, puis les défis — sans liseré de couleur),
-    ouverte par un seul bouton de la barre — c'est ce qui libère le centre du haut pour le compteur. Les boutons image et
-    thème (`.bp-theme`) sont calés sur UN bouton de barre ; en remettre un second les ferait chevaucher le compteur.
+    ouverte par un seul bouton de la barre. Les boutons image et
+    thème (`.bp-theme`) sont calés sur UN bouton de barre ; en remettre un second les décalerait.
     Au quiz, l'onglet « Q N » est à gauche des badges sur téléphone aussi, et les défis s'y lisent en lignes.
   · ⚠️ **`oublierTribune()` à chaque sortie et à chaque entrée comme joueur** (fermeture du salon, entrée « 参 Salon »,
     `leaveRoom`, `quitterSalonLocalement`). Le drapeau survivait à la fermeture : rejoindre ensuite un salon EN ATTENTE
@@ -685,22 +679,15 @@ Porté du banc `/prototypes/salons-publics` (piste M, cartes « Carte »). Le co
       la ligne suivie prend le liseré « moi », et la liste monte à huit. Le choix est retenu (`sm-suivi`, sessionStorage)
       et **relu une seule fois, au chargement** (`_suiviAvant`) : la reprise passe deux fois par `entrerSpectateur`, et
       la réponse du premier passage (l'hôte) écrasait la mémoire avant que le second la lise.
-    · Le serveur dit qui l'on suit (`suivi` { playerId, username }, `annoncerSuivi`) ; l'étiquette, elle, dit TOUJOURS
-      « Spectateur · tu joueras à la prochaine » (Adem, 21 déc. 2026 — « Tu suis X » retiré ; le suivi se lit au liseré
-      du classement). En Survie de Clash, la série et les cœurs (ceux de l'hôte) sont retirés du bandeau.
+    · Le serveur dit qui l'on suit (`suivi` { playerId, username }, `annoncerSuivi`) ; le suivi se lit au liseré du classement.
+      En Survie de Clash, la série et les cœurs (ceux de l'hôte) sont retirés du bandeau.
     · 🌊 Dive : « moi » dans le monde est le joueur suivi (`moiDive`) — sans ça le spectateur avait son propre bateau
       au centre et l'hôte paraissait deux fois.
-    · L'étiquette est **fixe en bas de l'écran** au Rush, à Dive et à BombAnime (Adem, 21 déc. 2026 — elle avait pris la
-      place du champ un jour) ; à Clash, **en haut à droite au bureau** (horde et votants en bas). Au Rush sur téléphone,
-      elle est **à droite, à la hauteur de « Quitter »** (coin bas-gauche), resserrée pour tenir à côté.
     · Les huit méthodes de jeu (`clashChoisir`, `envoyerDive`, `passerRush`…) sortent d'emblée pour un spectateur.
   · 🕵️ **Codanime** : la tribune reçoit la **grille de l'espion** — son playerId est mis dans `etat.spectateurs`
     pour la partie (`diffuserEtat` lui envoie la vue), et noté dans `codanime.tribune` pour qu'à « Rejouer » il entre
     comme joueur et non avec un badge. ⚠️ **Salon Codanime plein : il ENTRE avec le badge spectateur**, visible dans le
     lobby de l'hôte (qui peut lui rendre une place) — chaque badge relevant le plafond, c'est borné à `SPECTATEURS_MAX`.
-  · 👁 Le compteur des joueurs (`.v2-regard`) quitte le haut-centre là où il est pris : à gauche du bouton de thème au
-    Rush (en bas à droite sur téléphone, à la hauteur de « Quitter »), coin haut-droit à Clash, Dive et Codanime (bureau ; Codanime reste centré sur
-    téléphone). Règles en fin de section tribune de `home.css`.
   · `npm run smoke` le tient (l'arrivant entre en tribune, n'est pas joueur). ⚠️ En passant :
     `bombanime-typing` partait par `socket.broadcast.emit`, c'est-à-dire à TOUT le site ; il vise la room.
 · 🤖 **Le bot de BombAnime compte pour un sur la carte** (Adem, 20 déc. 2026) : il occupe une vraie place
@@ -2235,6 +2222,12 @@ Moteur dans `server-dive.js`, décor dans `src/script/dive-monde.js`.
   une suggestion recopiée ne paie que le premier palier, mais trouvée seule quand elle n'était pas
   affichée, elle paie ce qu'elle vaut.
 
+- 🎲 **Le tirage** (28 déc. 2026, `tirer` dans dive-questions.js) : chaque question a la même chance. ⚠️ Il donnait un
+  tiers des places à chaque FAMILLE, or « industrie » n'a que quatre questions : elles tombaient dans 100 % des parties de
+  quinze. La variété tient par l'espacement — jamais deux fois la même forme de suite, six questions entre deux du même
+  univers (`UNIVERS`, à compléter quand on ajoute une série). Et chaque joueur a sa mémoire (`retenir` / `vuesPar`,
+  server-dive.js, 120 questions, perdue au redémarrage), qui le suit de salon en salon : elle PÈSE, elle n'exclut pas.
+  `npm run test:dive-questions` exige qu'aucune question ne passe 15 % des parties.
 - **Le bonus des listes exhaustives** (12 déc. 2026, `DIVE_CONFIG.BONUS_LISTE`) : dans les
   questions écrites à la main (« Cite un Namek »), une réponse au cran 40 ou plus vaut
   `prix × 1,5 + 350 m` — Saonel (60) passe de 585 à 1 230 m. Sous 40 rien ne bouge, et une
@@ -2285,8 +2278,7 @@ de `BAREME_CACHES`.
   de l'aire a été essayée et retirée). « Défi 3 / 10 » (et les places) pend au bord haut de l'aire, la scène commence dessous.
 · **Les passages** (26 déc. 2026) : au début, le nom se lève au milieu et la consigne GLISSE à sa place en haut (`titre()`, la
   même ligne du début à la fin) ; entre deux, « Manche terminée · Prochaine dans 3 s » en petit (`entracte()`), sur la durée
-  `suite` que le serveur envoie avec le bilan. À l'écran on dit **manche**, plus « défi ». Un éliminé de Survie reçoit
-  l'étiquette du spectateur (`rumbleElimine`, app.js), à droite sur téléphone.
+  `suite` que le serveur envoie avec le bilan. À l'écran on dit **manche**, plus « défi ».
 · Une mauvaise carte (chasse, intrus) coûte **2 s**. `leurres` (rumbledata.json) : des intrus de la même série.
 · ⚠️ **Pas de tableau à la fin d'un défi** (Adem) : tout se joue dans la liste. En Points, « +5 »
   jaillit à côté du joueur et son total grimpe (`pointsMontent`) ; en Survie, le portrait des

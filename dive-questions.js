@@ -588,43 +588,101 @@ function jouable(question, difficulte) {
     return question.connus >= seuil;
 }
 
-function tirer({ nb = 7, familles = ['persos', 'oeuvres', 'industrie'], difficulte = 'normal', exclure = [] } = {}) {
-    const toutes = construire();
-    const dehors = new Set(exclure);
-    const dispo = toutes.filter((x) => familles.includes(x.famille)
-        && jouable(x, difficulte) && !dehors.has(x.id));
-    if (!dispo.length) return [];
+// ⚠️ CHAQUE QUESTION A LA MÊME CHANCE, ET C'EST TOUT LE SUJET (28 déc. 2026).
+// Le tirage donnait un tiers des places à chaque FAMILLE. C'était juste quand
+// les manuelles étaient une poignée ; mais « industrie » n'a que quatre
+// questions, donc sur quinze les quatre tombaient À TOUS LES COUPS (mesuré :
+// 100 % des premières parties, « Cite un mangaka » compris), toujours aux
+// mêmes rangs. Une part par famille ne marche que si les familles se valent.
+//
+// La variété se tient maintenant par l'ESPACEMENT, pas par des parts :
+//   · deux questions de la même FORME (série, initiale, année, studio…) ne se
+//     suivent jamais ;
+//   · deux questions du même UNIVERS (One Piece : une douzaine de listes à la
+//     main, plus « un personnage de One Piece ») ont `ECART_UNIVERS` autres
+//     questions entre elles.
+// Quand plus rien ne respecte les deux, on lâche l'écart le moins gênant :
+// jamais une partie plus courte à cause d'une règle de confort.
+//
+// `dejaVues` : id → combien des joueurs présents l'ont eue récemment. Elle ne
+// sert pas à exclure mais à PESER : à dix joueurs l'union de leurs mémoires
+// couvrirait le catalogue, et il ne resterait rien à tirer.
+const ECART_UNIVERS = 6;
+const UNIVERS = [
+    ['onepiece', /one piece|chapeau de paille|barbe blanche|barbe noire|kaido|big mom/i],
+    ['naruto', /naruto|boruto|sharingan|brume|taka/i],
+    ['bleach', /bleach|gotei/i],
+    ['dragonball', /dragon ball/i],
+    ['pokemon', /pok[ée]mon/i],
+    ['hxh', /hunter|zoldyck/i],
+    ['demonslayer', /demon slayer/i],
+    ['jojo', /jojo/i],
+    ['snk', /titan/i],
+    ['mha', /hero academia/i],
+    ['fairytail', /fairy tail/i],
+    ['blackclover', /black clover/i],
+    ['jjk', /jujutsu/i],
+    ['csm', /chainsaw/i],
+    ['reborn', /reborn/i],
+    ['kuroko', /kuroko/i],
+    ['fate', /fate/i],
+    ['sds', /seven deadly|sept péchés/i],
+    ['fma', /fullmetal/i],
+    ['saintseiya', /saint seiya/i],
+    ['deathnote', /death note/i],
+    ['haikyu', /haikyu/i],
+    ['gintama', /gintama/i],
+    ['evangelion', /evangelion/i],
+    ['opm', /one[- ]punch/i],
+    ['bluelock', /blue lock/i],
+    ['assassination', /assassination/i],
+];
+function universDe(q) {
+    if (q.univers !== undefined) return q.univers;
+    // Les quatre d'industrie se ressemblent (« un manga publié dans… ») : elles
+    // s'espacent entre elles comme si elles parlaient de la même série.
+    if (q.famille === 'industrie') return (q.univers = 'industrie');
+    const u = q.src.type === 'main' || q.src.type === 'serie'
+        ? UNIVERS.find(([, motif]) => motif.test(q.texte)) : null;
+    return (q.univers = u ? u[0] : null);
+}
 
-    // ⚠️ ON ÉQUILIBRE LES FAMILLES AU LIEU DE TIRER À PLAT. Les questions
-    // « personnage de telle série » sont des centaines quand les manuelles
-    // sont une poignée : un tirage uniforme donnerait sept fois la même
-    // forme de question, et le joueur ne verrait jamais l'Akatsuki.
-    const paquets = familles.map((f) => dispo.filter((x) => x.famille === f)).filter((p) => p.length);
+function tirer({ nb = 7, familles = ['persos', 'oeuvres', 'industrie'], difficulte = 'normal', exclure = [], dejaVues = null } = {}) {
+    const dehors = new Set(exclure);
+    // Un énoncé n'entre qu'une fois : AniList a deux « Berserk », donc deux
+    // questions qui se lisent pareil. La première est la plus connue.
+    const enonces = new Set();
+    const reste = construire().filter((x) => {
+        if (!familles.includes(x.famille) || !jouable(x, difficulte) || dehors.has(x.id)) return false;
+        if (enonces.has(x.texte)) return false;
+        enonces.add(x.texte);
+        return true;
+    });
+    const poids = (x) => 1 / (1 + 8 * ((dejaVues && dejaVues.get(x.id)) || 0));
     const choisies = [];
-    // ⚠️ ON ÉVITE AUSSI DE RÉPÉTER LA FORME, pas seulement la famille.
-    // Mesuré sur un tirage : deux « personnage dont le nom commence par… »
-    // sur sept questions. Les deux appartiennent bien à des familles
-    // différentes de celles de leurs voisines, l'équilibrage par famille
-    // était donc satisfait — mais le joueur, lui, voyait deux fois la même
-    // question avec une lettre différente. La forme (`src.type`) compte
-    // autant que la famille.
-    // Le `secours` rouvre les types déjà pris quand il ne reste plus que
-    // ceux-là : mieux vaut répéter une forme que rendre six questions sur
-    // sept demandées.
-    const typesPris = new Set();
-    let tour = 0;
-    while (choisies.length < nb && paquets.some((p) => p.length)) {
-        const p = paquets[tour++ % paquets.length];
-        if (!p.length) continue;
-        let candidats = p.filter((x) => !typesPris.has(x.src.type));
-        const secours = !candidats.length;
-        if (secours) candidats = p;
-        const choix = candidats[Math.floor(Math.random() * candidats.length)];
-        p.splice(p.indexOf(choix), 1);
-        typesPris.add(choix.src.type);
+    const dernierRang = new Map();   // univers → rang de sa dernière question
+    while (choisies.length < nb && reste.length) {
+        const rang = choisies.length;
+        const forme = rang ? choisies[rang - 1].src.type : null;
+        // « main » n'est pas une forme : ces questions-là n'ont rien en commun.
+        const formeLibre = (x) => x.src.type === 'main' || x.src.type !== forme;
+        const universLibre = (x) => {
+            const u = universDe(x);
+            return !u || !dernierRang.has(u) || rang - dernierRang.get(u) > ECART_UNIVERS;
+        };
+        let candidats = reste.filter((x) => formeLibre(x) && universLibre(x));
+        if (!candidats.length) candidats = reste.filter(universLibre);
+        if (!candidats.length) candidats = reste.filter(formeLibre);
+        if (!candidats.length) candidats = reste;
+        let t = Math.random() * candidats.reduce((s, x) => s + poids(x), 0);
+        let choix = candidats[candidats.length - 1];
+        for (const x of candidats) { t -= poids(x); if (t <= 0) { choix = x; break; } }
+        reste.splice(reste.indexOf(choix), 1);
+        const u = universDe(choix);
+        if (u) dernierRang.set(u, rang);
         choisies.push(choix);
     }
-    return choisies.slice(0, nb);
+    return choisies;
 }
 
 // ── La liste des réponses d'une question ────────────────────────────

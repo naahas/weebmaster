@@ -354,9 +354,6 @@
 /* Sur téléphone la série est cachée : le code passe à droite, SOUS la rangée de boutons du haut */
 /* Sur téléphone, pas de code du tout (Adem) : la série y est déjà cachée, la place manque */
 @media (max-width: 759px) { .bp-code { display: none; } }
-/* Le compteur de spectateurs (home.css, .v2-regard) : sur téléphone la rangée de boutons du haut
-   garde la place du second bouton (alphabet et défis sont fusionnés) : il s'y loge, à la même hauteur. */
-@media (max-width: 600px) { body:has(.bp-scene) .v2-regard { top: 22px; } }
 /* La modale « Lettres & défis » : l'alphabet en tête, séparé des défis par un filet */
 .bombanime-modal-content .bp-carnet-lettres { margin: 2px 0 14px; padding-bottom: 14px; border-bottom: 2px solid color-mix(in srgb, currentColor 18%, transparent); }
 

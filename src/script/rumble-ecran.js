@@ -381,7 +381,6 @@ const RumbleEcran = (() => {
     }
     function lister(repos) {
         const l = $('.rb-liste'); if (!l) return;
-        const m = moi(); R.elimine(!!(m && m.elimine && !m.parti));
         const T = enJeu().sort((a, b) => (a.rang || 999) - (b.rang || 999) || (b.pts || 0) - (a.pts || 0));
         const cle = T.map((j) => j.playerId + (j.rang ? '#' : ':') + slot(j)).join(); if (cle === vueListe) return; vueListe = cle;
         const av = {}; [...l.children].forEach((e) => { av[e.dataset.p] = { r: e.getBoundingClientRect(), f: e.classList.contains('fini'), s: allure(e) }; });

@@ -1622,7 +1622,6 @@ createApp({
 
             // 闘 RUMBLE — les réglages seuls : la partie vit dans rumble-ecran.js.
             rumble: { mode: 'points', nbDefis: 10, fin: 'temps', format: 'solo' },
-            rumbleElimine: false,   // en Survie : on regarde la suite, avec l'étiquette du spectateur
 
             // ⚔️ CLASH — l etat d un duel, et rien d autre.
             //
@@ -2379,7 +2378,6 @@ createApp({
             enAttentePlace: false,
             // 👁 Rush, Clash, Dive : le joueur que la tribune regarde { playerId, username }.
             suivi: null,
-            nbSpectateurs: 0,
             chatActif: true,   // 💬 le réglage « Chat » du salon (l hôte le coupe)
             // 💬 Le chat en partie (23 dec. 2026). REPLIÉ par défaut, partout (Adem) ;
             // le choix est retenu (`sm-chat` : '1' ou '0').
@@ -5780,14 +5778,9 @@ createApp({
             });
         },
 
-        // 👁 Ce que dit l'étiquette du spectateur.
         // 🌊 « Moi » dans le monde de Dive : le joueur suivi, pour la tribune.
         moiDive() {
             return this.spectateur && this.suivi ? this.suivi.playerId : this.playerId;
-        },
-        tribuneTexte() {
-            // Toujours le même texte (Adem, 21 déc. 2026) : le joueur suivi se lit au classement.
-            return 'Spectateur · tu joueras à la prochaine';
         },
         rushClassementVif() {
             return [...(this.rush.classement || [])]
@@ -5930,7 +5923,6 @@ createApp({
             handler(v) {
                 if (typeof QuizEcran === 'undefined') return;
                 QuizEcran.maj(v, this.$refs.qz || document.getElementById('qz'), this.qzRappels());
-                this.remplirCompteurs();
             },
         },
 
@@ -5940,18 +5932,16 @@ createApp({
             flush: 'post',
             handler(oui) {
                 if (typeof RumbleEcran === 'undefined') return;
-                if (!oui) { this.rumbleElimine = false; RumbleEcran.fermer(); return; }
+                if (!oui) { RumbleEcran.fermer(); return; }
                 RumbleEcran.monter(this.$refs.rb || document.getElementById('rb'), {
                     emettre: (evt, d) => this.socket && this.socket.emit(evt, d),
                     moi: () => this.playerId,
                     avatar: (f) => this.srcAvatar(f),
                     tribune: () => this.spectateur,
-                    elimine: (oui) => { if (this.rumbleElimine !== oui) this.rumbleElimine = oui; },
                 });
             },
         },
 
-        // 👁 La roulette du compteur de spectateurs (banc /prototypes/spect-compteur, piste A)
         chatVisible(oui) {
             if (oui && this.socket) {
                 this.socket.emit('chat-historique');
@@ -5959,9 +5949,6 @@ createApp({
                 setTimeout(() => { if (this.chatVisible && this.socket && !this.chat.messages.length) this.socket.emit('chat-historique'); }, 1500);
             }
             if (!oui) { this.chat.messages = []; this.chat.nonLus = 0; this.chat.texte = ''; }
-        },
-        nbSpectateurs(apres, avant) {
-            this.$nextTick(() => this.roulerCompteurs(avant, apres));
         },
 
         // 🗼 L'écran d'Ascension : même montage que le quiz. Un état nul ne vide
@@ -6151,7 +6138,6 @@ createApp({
 
     // 💥 Re-injecter les effets crack/shatter après chaque re-render Vue
     updated() {
-        this.remplirCompteurs();
         if (this.bombanime.active && this.bombanime.playersData.some(p => p.lives <= 1)) {
             clearTimeout(this._crackTimer);
             this._crackTimer = setTimeout(() => this.updateBombanimeEffects(), 15);
@@ -10660,32 +10646,6 @@ createApp({
         // rafraîchissement (`/game/state`), sans jamais se croire joueur :
         // `hasJoined` reste faux, `spectateur` vrai, zéro vie — donc ni saisie
         // à BombAnime ni réponse au quiz (`estSpectateur` → « Tu es spectateur »).
-        // 👁 Les afficheurs `.sm-chif` n'ont PAS d'enfant dans le gabarit : Vue n'y touche donc jamais,
-        // et la roulette peut y faire vivre deux chiffres le temps du passage. Un afficheur vide
-        // (il vient de paraître, ou le quiz a refait son écran) reçoit le compte sans animation.
-        remplirCompteurs() {
-            document.querySelectorAll('.sm-chif:empty').forEach((el) => {
-                const b = document.createElement('b'); b.textContent = this.nbSpectateurs; el.appendChild(b);
-            });
-        },
-        roulerCompteurs(avant, apres) {
-            const bas = apres < avant;
-            document.querySelectorAll('.sm-chif').forEach((el) => {
-                // De 1 à 0, la pilule s'efface : on ne lui fait pas rouler un « 0 » en partant.
-                if (apres === 0 && el.closest('.v2-regard')) return;
-                el.querySelectorAll('b.sort').forEach(b => b.remove());
-                const vieux = el.querySelector('b');
-                if (vieux && vieux.textContent === String(apres)) return;
-                const neuf = document.createElement('b');
-                neuf.textContent = apres;
-                if (vieux) {
-                    vieux.className = 'sort' + (bas ? ' bas' : '');
-                    neuf.className = 'entre' + (bas ? ' bas' : '');
-                    setTimeout(() => vieux.remove(), 280);
-                }
-                el.appendChild(neuf);
-            });
-        },
         // 👁 Oublier la tribune. ⚠️ À appeler PARTOUT où l'on quitte un salon ou où l'on y entre comme
         // joueur : le drapeau survivait à la fermeture du salon, et le joueur qui rejoignait ensuite un
         // salon EN ATTENTE y entrait comme joueur côté serveur, spectateur côté client — sans saisie,
@@ -10695,7 +10655,6 @@ createApp({
             this.enAttentePlace = false;
             this.suivi = null;
             try { sessionStorage.removeItem('sm-suivi'); } catch (e) { /* rien */ }
-            this.nbSpectateurs = 0;
             this._spectOk = null;
             this._repriseTribune = null;
             this._tribuneReprise = null;
@@ -10719,7 +10678,6 @@ createApp({
             if (state.questionTime) this.gameTime = state.questionTime;
             if (state.questionsCount) { this.totalQuestions = state.questionsCount; this.questionsCount = state.questionsCount; }
             if (state.players) this.lobbyPlayers = state.players;
-            if (state.spectateurs !== undefined) this.nbSpectateurs = state.spectateurs;
             this.playerLives = 0;
             this.playerPoints = 0;
             this.gameEnded = false;
@@ -10832,7 +10790,6 @@ createApp({
             if (state.lobbyMode) this.lobbyMode = state.lobbyMode;
             if (state.players) this.lobbyPlayers = state.players;
             if (state.playerCount !== undefined) this.playerCount = state.playerCount;
-            if (state.spectateurs !== undefined) this.nbSpectateurs = state.spectateurs;
             // Lancée entre-temps : on regarde.
             if (state.inProgress) { this.enAttentePlace = false; this.entrerSpectateur(); }
         },
@@ -10870,7 +10827,6 @@ createApp({
             this.hasJoined = false;
             this.spectateur = false;
             this.enAttentePlace = false;
-            this.nbSpectateurs = 0;
             try { sessionStorage.removeItem('sm-tribune'); } catch (e) { /* rien */ }
             this.selectedTeam = null;
             this.roomCode = null;
@@ -15848,7 +15804,6 @@ createApp({
             this.spectateur = false;
             this.enAttentePlace = false;
             try { sessionStorage.removeItem('sm-tribune'); } catch (e) { /* rien */ }
-            this.nbSpectateurs = 0;
             // Le sceau de la réponse vit sur <body>, hors de la vue : quitter
             // l'écran ne l'emporte pas. Répondre puis partir le laissait posé
             // sur l'accueil jusqu'au rechargement.
@@ -16420,7 +16375,6 @@ createApp({
                     this.entrerSpectateur();
                 }
             });
-            this.socket.on('spectateurs', (d) => { this.nbSpectateurs = (d && d.n) || 0; });
             // 💬 Le chat
             this.socket.on('chat-message', (m) => { if (this.chatVisible) this.recevoirChat(m); });
             this.socket.on('chat-historique', (liste) => {
@@ -17056,7 +17010,6 @@ createApp({
                     && data.players.some(p => p.playerId === this.playerId)) {
                     this.enAttentePlace = false;
                 }
-                if (data.spectateurs !== undefined) this.nbSpectateurs = data.spectateurs;
                 if (data.players) this.lobbyPlayers = data.players;
                 // 🤖 Le mode accepte-t-il le Master ? ⚠️ `!== undefined` et
                 // non une garde de vérité : `false` est une réponse, et un

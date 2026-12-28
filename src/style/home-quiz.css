@@ -1582,9 +1582,6 @@ html[data-qz-theme="papier"] .qz:empty { background: #cbbd9f; }
 /* 🔑 Le code du salon, en jeu : une étiquette noire à côté du logo, rien d autre */
 .qz .sm-code { font: 700 13px var(--f-txt); letter-spacing: .22em; padding: 4px 9px 4px 11px; background: #111; color: #f3ead6; box-shadow: 2px 2px 0 color-mix(in srgb, var(--encre) 35%, transparent); transform: rotate(-2deg); user-select: all; }
 .qz .sm-code.tel-code { position: absolute; left: 68px; top: 16px; z-index: 5; font-size: 11px; }
-.qz .pastille.tribune { display: inline-flex; align-items: center; gap: 7px; }
-.qz .pastille.tribune svg { width: 14px; height: 14px; flex: none; }
-.qz .pastille.tribune .sep { width: 1px; height: 11px; background: color-mix(in srgb, var(--sur-encre) 30%, transparent); margin: 0 2px; }
 /* 挑 Les défis sur téléphone, en LIGNES (Adem, 20 déc. 2026) : la colonne de cachets centrés
    laissait la moitié droite du panneau vide et le texte en corps 11. Cachet réduit à gauche,
    nom et consigne au milieu, gain à droite — chaque défi se lit d'un regard. */

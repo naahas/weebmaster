@@ -105,6 +105,33 @@ function laTriche(texte) {
     return String(texte || '').trim().toLowerCase() === TRICHE;
 }
 
+// ── Ce que chaque joueur a déjà eu ───────────────────────────────────
+// La mémoire du SALON (`etat.vues`) meurt avec lui : qui change de salon
+// revoyait les mêmes questions. Celle-ci suit le joueur, invité compris, par
+// son playerId. ⚠️ EN MÉMOIRE SEULEMENT, elle repart de zéro au redémarrage du
+// dyno : assez pour une soirée, et pas une écriture en base par question.
+const MEMOIRE_JOUEUR = 120;      // sur ~300 : il en reste toujours à découvrir
+const MEMOIRE_JOUEURS_MAX = 3000;
+const memoire = new Map();       // playerId → [ids], la plus récente à la fin
+function retenir(playerId, id) {
+    if (!playerId || !id) return;
+    const l = (memoire.get(playerId) || []).filter((x) => x !== id);
+    l.push(id);
+    if (l.length > MEMOIRE_JOUEUR) l.shift();
+    // Retiré puis remis : la Map reste dans l'ordre du dernier passage, et
+    // c'est le plus ancien qu'on oublie.
+    memoire.delete(playerId);
+    memoire.set(playerId, l);
+    if (memoire.size > MEMOIRE_JOUEURS_MAX) memoire.delete(memoire.keys().next().value);
+}
+function vuesPar(joueurs) {
+    const n = new Map();
+    for (const j of joueurs) {
+        for (const id of memoire.get(j.playerId) || []) n.set(id, (n.get(id) || 0) + 1);
+    }
+    return n;
+}
+
 function creerModule(deps) {
     const { diffuser, versJoueur, recordFinishedGame, CONFIG } = deps;
 
@@ -216,11 +243,13 @@ function creerModule(deps) {
         // route existe encore. Pour le remettre : `difficulte: etat.difficulte`
         // dans les deux appels ci-dessous, et décommenter la ligne du panneau.
         const TOUT = 'difficile';
+        const dejaVues = vuesPar(joueurs.filter((j) => !j.estBot && !j.estMaster));
         let tirage = Q.tirer({
             nb: voulues,
             familles: etat.familles,
             difficulte: TOUT,
             exclure: etat.sansFond ? [] : etat.vues,
+            dejaVues,
         });
         if (tirage.length < minimum && etat.vues.length) {
             etat.vues = [];
@@ -228,6 +257,7 @@ function creerModule(deps) {
                 nb: voulues,
                 familles: etat.familles,
                 difficulte: TOUT,
+                dejaVues,
             });
         }
         if (tirage.length < minimum) {
@@ -376,7 +406,10 @@ function creerModule(deps) {
         // au plus et que `terminer` vide. Voir `listeDe`.
         etat.liste = listeDe(etat, question);
         etat.reponses = new Map();
-        for (const [, e] of etat.joueurs) { e.tentatives = 0; }
+        for (const [id, e] of etat.joueurs) {
+            e.tentatives = 0;
+            if (!e.master && !e.bot && !e.parti) retenir(id, question.id);
+        }
         const souffle = souffleDe(etat, etat.numero);
         etat.finA = Date.now() + souffle * 1000;
 
@@ -823,6 +856,7 @@ function creerModule(deps) {
         if (!question) { finirPour(gameState, playerId); return; }
 
         e.question = question;
+        if (!e.bot) retenir(playerId, question.id);
         e.liste = listeDe(etat, question);
         e.aRepondu = false;
         e.reponse = null;
@@ -1500,7 +1534,7 @@ function creerModule(deps) {
     // sans lui, un test devrait laisser expirer un souffle de cinq secondes
     // par question pour éprouver un raté. Le jeu, lui, ne l'appelle jamais
     // de l'extérieur — c'est le minuteur du joueur qui le déclenche.
-    return { demarrer, saisir, resoudre, resoudrePour, terminer, classement, etatPour,
+    return { demarrer, poser, saisir, resoudre, resoudrePour, terminer, classement, etatPour,
              souffleDe, pret, avancer, quitter, prixPalier,
              // 🏁 Pour les suites seulement : c'est le seul chemin vers « il a
              // fini » qui ne demande pas de jouer quinze souffles.

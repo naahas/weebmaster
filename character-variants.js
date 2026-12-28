@@ -522,6 +522,7 @@ const CHARACTER_VARIANTS = {
         ["DAKI", "WARABIHIME"],
         ["HOTARU HAGANEZUKA", "HAGANEZUKA HOTARU", "HOTARU", "HAGANEZUKA"],
         ["GYUTARO", "GYUTAROU"],
+        ["ZOHAKUTEN", "ZOUHAKUTEN"],
         ["SAKONJI UROKODAKI", "UROKODAKI SAKONJI", "SAKONJI", "UROKODAKI"],
         ["KAGAYA UBUYASHIKI", "UBUYASHIKI", "OYAKATA SAMA", "OYAKATA", "KAGAYA"],
         ["ENMU", "EMMU", "EMU", "TAMIO ENMU"],
@@ -974,7 +975,27 @@ const CHARACTER_VARIANTS = {
         ["AINZ", "MOMONGA"],
         ["ARITA", "HARUYUKI"],
         ["MIYUKI", "SHIROGANE"],
-        ["MORIATY", "WILLIAM"]
+        ["MORIATY", "WILLIAM"],
+        // Ajouts du 27 dec. 2026, seconde page (prototypes-prota-50).
+        ["SHIN CHAN", "SHINNOSUKE"],
+        ["TYSON", "KINOMIYA", "TAKAO"],
+        ["GINGKA", "GINGA"],
+        ["DAN", "DAN KUSO"],
+        ["NATHAN", "KEITA"],
+        ["PERCEVAL", "PERCIVAL"],
+        ["LLENN", "KAREN"],
+        ["PHOENIX WRIGHT", "PHOENIX", "NARUHODO"],
+        ["SUZU", "BELLE"],
+        ["KOJI KABUTO", "KABUTO"],
+        ["HITOMI", "TAM"],
+        ["JEANNE", "YOU HAZUKI"],
+        ["UESUGI", "TATSUYA UESUGI"],
+        ["AMU", "HINAMORI"],
+        ["YUKINO", "MIYAZAWA"],
+        ["TSUKUSHI", "MAKINO"],
+        ["NEGISHI", "KRAUSER"],
+        ["KOICHI", "HAIMAWARI"],
+        ["EIICHIRO", "MARUO"]
     ],
 
     // ============================================
@@ -1712,6 +1733,8 @@ const THEME_MAPPING = {
 // À n'utiliser que pour de vrais homonymes. Ce n'est pas un moyen de rattraper
 // une entrée mal nommée : là, c'est l'entrée qu'il faut renommer.
 const NE_PAS_LIER = {
+    // Shin est celui de 86, pas le gamin de Kasukabe.
+    "Protagonist": [["SHIN", "SHIN CHAN"]],
     // Gyro s'appelle Julius Caesar Zeppeli : ce n'est pas Caesar.
     "Jojo": [["CAESAR ZEPPELI", "JULIUS CAESAR ZEPPELI"],
         ["HOLY", "HOLY JOESTAR KIRA"], ["HOLY", "HOLY KIRA"], ["ANNE", "MERLAI ANNE"]],

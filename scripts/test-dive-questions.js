@@ -302,6 +302,27 @@ function ok(titre, condition, detail) {
        new Set(tirage.map((q) => q.id)).size === tirage.length);
     ok('`exclure` est respecté',
        !Q.tirer({ nb: 7, exclure: tirage.map((q) => q.id) }).some((q) => tirage.find((x) => x.id === q.id)));
+    // ⚠️ 28 déc. 2026 : « Cite un mangaka » tombait dans 100 % des parties de
+    // quinze, parce que chaque famille avait un tiers des places.
+    {
+        const N = 600; const n = new Map(); let collees = 0; let voisines = 0;
+        for (let i = 0; i < N; i++) {
+            const p = Q.tirer({ nb: 15, difficulte: 'difficile' });
+            p.forEach((q, k) => {
+                n.set(q.texte, (n.get(q.texte) || 0) + 1);
+                if (k && q.src.type !== 'main' && q.src.type === p[k - 1].src.type) collees++;
+                if (/one piece/i.test(q.texte) && p.slice(k + 1, k + 7).some((x) => /one piece/i.test(x.texte))) voisines++;
+            });
+        }
+        const [pire, fois] = [...n].sort((a, b) => b[1] - a[1])[0];
+        ok('⚠️ aucune question ne revient dans plus de 15 % des parties', fois / N < 0.15, `${Math.round(100 * fois / N)} % : ${pire}`);
+        ok('deux questions de même forme ne se suivent jamais', collees === 0, `${collees}`);
+        ok('deux questions One Piece ont six autres entre elles', voisines === 0, `${voisines}`);
+        const vues = new Map(tirage.map((q) => [q.id, 1]));
+        let retour = 0;
+        for (let i = 0; i < 200; i++) retour += Q.tirer({ nb: 7, dejaVues: vues }).filter((q) => vues.has(q.id)).length;
+        ok('⚠️ ce qu’un joueur a déjà eu revient rarement', retour / 200 < 0.12, `${retour / 200} par partie`);
+    }
     ok('un filtre de familles est respecté',
        Q.tirer({ nb: 5, familles: ['persos'] }).every((q) => q.famille === 'persos'));
 

@@ -4652,14 +4652,6 @@
                  même endroit. Dive y a le coin libre, puisque sa profondeur
                  est centrée. Le jour où un autre mode libère son angle, il
                  suffit de l'ajouter ici. -->
-            <!-- 👁 La tribune (20 déc. 2026) : combien regardent, vu de TOUTE la page,
-                 et pour le spectateur lui-même ce qu'il est en train de faire. -->
-            <transition name="v2-regard">
-            <div class="v2-regard" v-if="(gameInProgress || gameEnded) && nbSpectateurs > 0 && !spectateur && !rumbleElimine"
-                 :title="nbSpectateurs + ' spectateur' + (nbSpectateurs > 1 ? 's' : '')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="sm-chif"></span>
-            </div>
-            </transition>
             <!-- 💬 LE CHAT EN PARTIE (23 déc. 2026), piste « Verre » du banc /prototypes/chat :
                  joueurs et tribune dans un seul fil, collé au coin bas-droit, repliable.
                  ⚠️ Le texte est rendu en {{ }}, jamais en v-html. @keydown.stop : la frappe
@@ -4689,8 +4681,6 @@
                 </div>
             </div>
             </teleport>
-            <!-- 👁 Le spectateur arrivé en cours de BombAnime : une étiquette noire en bas, là où serait sa saisie -->
-            <div class="v2-tribune-bas" :class="'t-' + lobbyMode" v-if="(spectateur && gameInProgress && ['bombanime', 'clash', 'rush', 'dive', 'rumble'].includes(lobbyMode)) || rumbleElimine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><template v-if="nbSpectateurs > 0 || !rumbleElimine"><span class="sm-chif"></span><i class="sep"></i></template><span class="v2-tribune-txt">{{ tribuneTexte }}</span></div>
 
             <button class="v2-hoststop"
                     :class="[{ rangee: questionEnCours, 'en-haut': lobbyMode === 'dive', 'quit-papier': !(lobbyMode === 'bombanime' && bombPapier), nuit: lobbyMode === 'rush' && rushNuit }, bpQuitClasse]"

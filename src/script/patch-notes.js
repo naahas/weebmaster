@@ -19,10 +19,12 @@ const PATCH_NOTES = [
     { v: '1.7.2', le: '2026-12-27', titre: 'Spécial Noël', neuf: [
         ['Cadeau', '7 objets de Noël exclusifs pour les joueurs actuels'],
         ['Boutique', '1 fond, 1 bombe et 3 bulles de Noël'],
-        ['Boutique', 'Fond Violet Evergarden'],
+        ['Fonds', 'Violet Evergarden, offert à tous'],
         ['Rush', '100 openings et endings de plus'],
         ['BombAnime', 'JoJo, Demon Slayer, Black Clover et My Hero Academia complétés'],
         ['BombAnime', 'Recherche dans la liste des séries'],
+        ['BombAnime', '50 protagonistes de plus'],
+        ['Dive', 'Questions bien plus variées, et 2 nouvelles'],
     ] },
     { v: '1.7.1', le: '2026-12-27', titre: 'Shiritori et chat', neuf: [
         ['BombAnime', 'Mode Shiritori'],

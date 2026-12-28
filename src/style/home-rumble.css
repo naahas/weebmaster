@@ -216,9 +216,3 @@
     .rb-camp small { display: none; } .rb-camp h3 { font-size: .82rem; padding-inline: .2rem; } .rb-pile { width: min(37vw, 22vh); }
 }
 @media (prefers-reduced-motion: reduce) { .rb-an * { animation: none !important; } }
-
-/* La bande du bas : le compteur de la tribune (joueurs) ou l'étiquette du spectateur, au centre. */
-body:has(.rb) .v2-regard { top: auto; bottom: .9rem; }
-body:has(.rb) .v2-tribune-bas { bottom: .9rem; padding: .4rem .75rem; font-size: .68rem; letter-spacing: .16em; animation: rb-fond .5s; }
-/* Sur téléphone, à droite : au centre elle passait sur « Quitter ». */
-@media (max-width: 600px) { body:has(.rb) .v2-tribune-bas { left: auto; right: .75rem; transform: none; padding: .4rem .55rem; gap: .35rem; font-size: .6rem; letter-spacing: .05em; } }

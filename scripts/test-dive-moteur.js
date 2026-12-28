@@ -342,6 +342,23 @@ const apresEntree = () => attendre(ENTREE_MS + MARGE);
     ok('la deuxième partie ne repose AUCUNE question de la première',
        communes.length === 0, `${communes.length} en commun : ${communes.slice(0, 3).join(', ')}`);
     ok('et elle en sert bien dix', p2q.length === 10, `${p2q.length}`);
+    // La mémoire suit le JOUEUR d'un salon à l'autre (28 déc. 2026).
+    {
+        let revues = 0; const deja = new Set();
+        const gens = [{ playerId: 'fidele', username: 'Fidele' }];
+        for (let s = 0; s < 6; s++) {
+            const t = salon(gens, { questions: 10, tourParTour: true });
+            t.mod.demarrer(t.gs, gens);
+            for (let k = 0; k < 10; k++) {
+                t.gs.dive.numero = k; t.mod.poser(t.gs);
+                const id = t.gs.dive.question.id;
+                if (deja.has(id)) revues++;
+                deja.add(id);
+            }
+            t.mod.terminer(t.gs);
+        }
+        ok('⚠️ six salons neufs d’affilée : le même joueur ne revoit presque rien', revues <= 6, `${revues} sur 60`);
+    }
     // ⚠️ LE FILET : au bout de quelques parties le vivier s'épuise, et un
     // salon qui refuserait de lancer la septième partie de la soirée serait
     // pire que des répétitions. On repart alors du catalogue entier.
