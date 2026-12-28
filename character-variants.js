@@ -955,7 +955,7 @@ const CHARACTER_VARIANTS = {
         ["HACHIMAN" , "HIKIGAYA"],
         ["NANAHARA", "SHUYA"],
         ["OKAZAKI", "TOMOYA"],
-        ["TOKITA", "ASHURA"], 
+        ["TOKITA", "ASHURA", "OHMA", "OUMA"], 
         ["MARK EVANS", "MARK" ,"ENDOU" , "ENDO"],
         ["JIN MORI", "MORI JIN"],
         ["RYO", "NICKY LARSON" , "NICKY"],
@@ -995,7 +995,22 @@ const CHARACTER_VARIANTS = {
         ["TSUKUSHI", "MAKINO"],
         ["NEGISHI", "KRAUSER"],
         ["KOICHI", "HAIMAWARI"],
-        ["EIICHIRO", "MARUO"]
+        ["EIICHIRO", "MARUO"],
+        // Ajouts du 28 dec. 2026 (prototypes-prota-50b). MORI seul est Buntaro, pas Jin Mori (NE_PAS_LIER).
+        ["LEO", "KIMBA"],
+        ["DANIEL", "DANIEL PARK"],
+        ["FLAM", "CAPITAINE FLAM"],
+        ["GIGI", "MINKY MOMO"],
+        ["TOM", "TOM SAWYER"],
+        ["VAN", "VAN FANEL"],
+        ["LUCIA", "LUCHIA"],
+        ["DEVILMAN", "AKIRA FUDO"],
+        ["HARUKA", "NANASE"],
+        ["KAFKA", "HIBINO"],
+        ["RIN", "OKUMURA"],
+        ["KENSHIN", "HIMURA"],
+        ["ALLEN", "WALKER"],
+        ["BUNTARO", "MORI"]
     ],
 
     // ============================================
@@ -1734,7 +1749,7 @@ const THEME_MAPPING = {
 // une entrée mal nommée : là, c'est l'entrée qu'il faut renommer.
 const NE_PAS_LIER = {
     // Shin est celui de 86, pas le gamin de Kasukabe.
-    "Protagonist": [["SHIN", "SHIN CHAN"]],
+    "Protagonist": [["SHIN", "SHIN CHAN"], ["MORI", "JIN MORI"], ["MORI", "MORI JIN"], ["MOMO", "MINKY MOMO"]],
     // Gyro s'appelle Julius Caesar Zeppeli : ce n'est pas Caesar.
     "Jojo": [["CAESAR ZEPPELI", "JULIUS CAESAR ZEPPELI"],
         ["HOLY", "HOLY JOESTAR KIRA"], ["HOLY", "HOLY KIRA"], ["ANNE", "MERLAI ANNE"]],
