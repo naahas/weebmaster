@@ -486,6 +486,10 @@ une veine diagonale à 2 % qui rattrape la platitude d'un dégradé sur dix-huit
 même paire** : laissés dorés, deux filets d'or encadrant une touche bleu ciel se lisaient
 comme un reste, pas comme un choix.
 
+🎆 **Le feu du Nouvel An** (`src/script/feu-nouvel-an.js`, chargé avant app.js) : du 31 déc. 2026 20 h au 2 janv. 2027 0 h,
+heure de Paris. Il pose seul son canevas derrière les pavés et ne fait rien hors de ses dates ; l'an prochain, changer les
+trois dates et `ANNEE`. `/?feu` et `/?minuit` le montrent. Pas de décompte (Adem).
+
 ### `設 PRÉFÉRENCES` — deux étages, au pied du panneau de profil
 
 `prefsVue` vaut `null` (panneau normal), **`'menu'`** (la liste des réglages) ou **`'fond'`** (le
@@ -2440,7 +2444,8 @@ finir une vraie partie d'Ascension appelle `onGameEnd`, qui écrit en production
   l'une bloque tous ses noms ET tes entrées qui la désignent (`bombNomsABloquer`, un jeton
   `§AL<n>` par œuvre dans `usedNames`). Tes groupes de `character-variants.js` gagnent toujours
   sur une chaîne de suites (DB ≠ DB Super, Yu-Gi-Oh ≠ GX).
-  ⚠️ **Rien de flou** (Adem) : la clé ne réécrit que le même titre (casse, ponctuation,
+  🔤 **Une lettre d'écart depuis le 30 déc. 2026** (`corriger`, « angerl voice »), en tout dernier étage :
+  huit lettres au moins, une seule œuvre possible, sinon refus. Avant lui, la clé ne réécrit que le même titre (casse, ponctuation,
   ou→o), et garde `+ % & !` — « Blood » et « Blood+ » restent deux œuvres. Seule libéralité :
   une mention de saison en fin de saisie est retirée.
   ⚠️ **On affiche ce que le joueur a TAPÉ**, et c'est ce qui nourrit son alphabet — afficher

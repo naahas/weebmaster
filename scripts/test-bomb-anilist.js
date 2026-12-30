@@ -186,6 +186,23 @@ console.log('\n4. Hors Manganime, rien ne change');
     if (v.valid === false && diff === 0) console.log(`  ✓ ${autre} : AniList ignoré, blocages identiques`);
 }
 
+// ── 4 bis. Une lettre d'écart sur les titres AniList (30 déc. 2026) ──
+console.log('\n4 bis. La faute d une lettre');
+{
+    const st = (o = {}) => { const e = etat(); Object.assign(e.bombanime, o); return e; };
+    for (const [faute, juste] of [['ANGERL VOICE', 'ANGEL VOICE'], ['I WANT TO EAT YOUR PANCRES', 'I WANT TO EAT YOUR PANCREAS'], ['ASSASSIN PRIDE', 'ASSASSINS PRIDE']]) {
+        const v = NEUF.validateBombanimeCharacter(st(), faute, SERIE);
+        vrai(v.valid && v.normalizedName === juste, `« ${faute} » devrait donner « ${juste} » : ${JSON.stringify(v)}`);
+        const non = NEUF.validateBombanimeCharacter(st({ correcteur: false }), faute, SERIE);
+        vrai(!non.valid, `correcteur éteint, « ${faute} » passe quand même`);
+        if (v.valid) console.log(`  ✓ ${faute} → ${v.normalizedName}`);
+    }
+    for (const n of ['ZZQQXXKW', 'MONKEY D LUFFY', 'PORTGAS D ACE']) {
+        const v = NEUF.validateBombanimeCharacter(st(), n, SERIE);
+        vrai(!v.valid, `« ${n} » est accepté : ${JSON.stringify(v)}`);
+    }
+}
+
 // ── 5. La vitesse ──
 console.log('\n5. La vitesse');
 {

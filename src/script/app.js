@@ -6545,6 +6545,7 @@ createApp({
                 if (err || typeof serveur !== 'number') return;
                 const rtt = Date.now() - t0;
                 this.decalageHorloge = serveur - (t0 + rtt / 2);
+                if (typeof FeuNouvelAn !== 'undefined') FeuNouvelAn.horloge(this.decalageHorloge);
             });
         },
 

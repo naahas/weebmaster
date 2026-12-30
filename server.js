@@ -13492,29 +13492,40 @@ function validateBombanimeCharacter(gameState, name, serie) {
     // le titre exact d'une œuvre n'est pas une faute de frappe, et la
     // « corriger » vers un voisin de la liste lui volerait son œuvre — c'est
     // le garde « ailleurs » de `bombCorrigerUneLettre`, appliqué à AniList.
-    // ⚠️ RIEN DE FLOU ICI, par décision d'Adem : la clé ne fait que réécrire
-    // le même titre (casse, ponctuation, ou→o). Pas de faute rattrapée.
+    // ⚠️ RIEN DE FLOU À CET ÉTAGE : la clé ne fait que réécrire le même titre
+    // (casse, ponctuation, ou→o). La faute d'une lettre vient en DERNIER.
+    const parOeuvre = (w, texte) => {
+        // Ce qu'on affiche est ce qu'il a TAPÉ, et c'est aussi ce qui
+        // nourrit son alphabet : afficher le titre anglais d'AniList lui
+        // donnerait les lettres de « The Devil is a Part-Timer! » pour avoir
+        // tapé « Maou ». ⚠️ Mais le blocage, lui, se fait par l'ŒUVRE —
+        // `bombNomsABloquer`, avec son jeton et tes entrées.
+        const affiche = texte.replace(/\s+/g, ' ').slice(0, 60);
+        if (lettre && premiereLettre(affiche) !== lettre) return { valid: false, reason: 'wrong_letter' };
+        const pris = gameState.bombanime.usedNames;
+        if (pris.has(bombAnilist.jeton(w)) || pris.has(affiche)
+            || bombAnilist.manuelsDe(w).some(e => pris.has(e))) {
+            return { valid: false, reason: 'already_used' };
+        }
+        return { valid: true, normalizedName: affiche, oeuvre: w };
+    };
     if (!manuel && estManganime(serie)) {
         const w = bombAnilist.chercher(saisi);
-        if (w !== null) {
-            // Ce qu'on affiche est ce qu'il a TAPÉ, et c'est aussi ce qui
-            // nourrit son alphabet : afficher le titre anglais d'AniList lui
-            // donnerait les lettres de « The Devil is a Part-Timer! » pour avoir
-            // tapé « Maou ». ⚠️ Mais le blocage, lui, se fait par l'ŒUVRE —
-            // `bombNomsABloquer`, avec son jeton et tes entrées.
-            const affiche = saisi.replace(/\s+/g, ' ').slice(0, 60);
-            if (lettre && premiereLettre(affiche) !== lettre) return { valid: false, reason: 'wrong_letter' };
-            const pris = gameState.bombanime.usedNames;
-            if (pris.has(bombAnilist.jeton(w)) || pris.has(affiche)
-                || bombAnilist.manuelsDe(w).some(e => pris.has(e))) {
-                return { valid: false, reason: 'already_used' };
-            }
-            return { valid: true, normalizedName: affiche, oeuvre: w };
-        }
+        if (w !== null) return parOeuvre(w, saisi);
     }
 
     const canonique = manuel
         || (correcteurOn ? bombCorrigerUneLettre(souple, characters, serie) : null);
+
+    // La même tolérance d'une lettre sur les titres AniList, après tout le
+    // reste. Rien si la liste a elle-même des voisins (elle vient de refuser,
+    // donc c'est ambigu) ou si le mot est juste ailleurs dans la banque.
+    if (!canonique && correcteurOn && estManganime(serie)
+        && !bombToutesLesFormes().has(souple)
+        && !characters.some(c => bombUneLettreDEcart(formeSouple(c), souple))) {
+        const c = bombAnilist.corriger(saisi);
+        if (c) return parOeuvre(c.oeuvre, c.titre);
+    }
 
     if (!canonique) return { valid: false, reason: 'character_not_found' };
 

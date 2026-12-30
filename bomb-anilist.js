@@ -14,8 +14,9 @@
 //   · UNE ŒUVRE = L'ŒUVRE D'ORIGINE. Toutes les saisons, les suites, le
 //     manga et son anime ne font qu'une ; citer l'une bloque toutes les
 //     autres, ET les entrées manuelles qui la désignent.
-//   · RIEN DE FLOU : pas de faute de frappe ici, seulement les écritures
-//     d'un même titre (`cle` plus bas).
+//   · UNE LETTRE D'ÉCART, PAS PLUS, depuis le 30 déc. 2026 (`corriger`), et
+//     en tout dernier. Avant : rien de flou, seulement les écritures d'un
+//     même titre (`cle` plus bas).
 //   · INSTANTANÉ : aucune requête pendant la partie. Le fichier est
 //     préparé d'avance par `npm run bomb:anilist` et lu au démarrage.
 //
@@ -101,6 +102,47 @@ function chercher(saisi) {
     const court = String(saisi).replace(SAISON_SAISIE, '').trim();
     return court && court !== String(saisi).trim() ? chercherBrut(court) : null;
 }
+
+// 🔤 UNE LETTRE D'ÉCART (30 déc. 2026) — « ANGERL VOICE », « …YOUR PANCRES ».
+// Même promesse que `bombCorrigerUneLettre` : une seule œuvre à cette
+// distance, sinon on refuse. Si tu visais X, X est forcément parmi elles.
+// ⚠️ HUIT LETTRES AU MOINS. Mesuré : à partir de 8, 227 fautes sur 240
+// rattrapées et aucun mauvais titre ; à 6-7, un nom quelconque tombait une
+// fois sur cinq à une lettre d'une œuvre obscure.
+// On cherche d'abord sur la CLÉ (≈ 2 000 lectures de table, aucune regex),
+// puis on refait la correction sur la saisie : c'est elle qu'on affiche.
+const PLANCHER_FAUTE = 8;
+const SIGNES = 'abcdefghijklmnopqrstuvwxyz0123456789';
+function voisins(s, signes, voir) {
+    for (let i = 0; i <= s.length; i++) {
+        const a = s.slice(0, i), b = s.slice(i), c = s.slice(i + 1);
+        if (i < s.length && voir(a + c)) return;
+        for (const x of signes) {
+            if (voir(a + x + b)) return;
+            if (i < s.length && voir(a + x + c)) return;
+        }
+    }
+}
+function corriger(saisi) {
+    if (!D) return null;
+    const k = cleSouple(saisi);
+    if (k.length < PLANCHER_FAUTE || k.length > 60) return null;
+    const trouvees = new Set();
+    voisins(k, SIGNES, x => {
+        const w = D.sm.has(x) ? D.sm.get(x) : D.lm.get(x);
+        if (w !== undefined) trouvees.add(w);
+        return trouvees.size > 1;
+    });
+    if (trouvees.size !== 1) return null;
+    const [w] = trouvees;
+    let titre = null;
+    voisins(String(saisi).toUpperCase(), SIGNES.toUpperCase(), x => {
+        if (chercherBrut(x) !== w) return false;
+        titre = x;
+        return true;
+    });
+    return { oeuvre: w, titre: titre || titreDe(w).toUpperCase() };
+}
 function oeuvreDuManuel(nom) {
     if (!D) return null;
     const w = D.mm.get(String(nom).toUpperCase());
@@ -142,5 +184,5 @@ function clesDesOeuvres(garde) {
     return m;
 }
 
-module.exports = { cle, cleSouple, charger, estPret, chercher, oeuvreDuManuel, manuelsDe, titreDe, jaquetteDe, jeton, entreesVues,
+module.exports = { cle, cleSouple, charger, estPret, chercher, corriger, oeuvreDuManuel, manuelsDe, titreDe, jaquetteDe, jeton, entreesVues,
     populaires, popularite, clesDesOeuvres, essaye: () => essaye };

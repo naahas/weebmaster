@@ -16,6 +16,12 @@
 // ⚠️ Renumérotées le 27 déc. 2026 (la 1.5 des affiches est devenue 1.4.1, tout a
 // reculé d'un cran) : les commentaires du code gardent les anciens numéros.
 const PATCH_NOTES = [
+    { v: '1.7.3', le: '2026-12-30', titre: 'Nouvel An', neuf: [
+        ['Accueil', 'Feux d’artifice du Nouvel An'],
+        ['BombAnime', 'One Piece : 100 persos de plus'],
+        ['BombAnime', 'Plein d’autres noms acceptés dans tous les filtres'],
+        ['BombAnime', 'Manganime : une faute d’une lettre est corrigée sur tous les titres'],
+    ] },
     { v: '1.7.2', le: '2026-12-27', titre: 'Spécial Noël', neuf: [
         ['Cadeau', '7 objets de Noël exclusifs pour les joueurs actuels'],
         ['Boutique', '1 fond, 1 bombe et 3 bulles de Noël'],
@@ -23,7 +29,7 @@ const PATCH_NOTES = [
         ['Rush', '100 openings et endings de plus'],
         ['BombAnime', 'JoJo, Demon Slayer, Black Clover et My Hero Academia complétés'],
         ['BombAnime', 'Recherche dans la liste des séries'],
-        ['BombAnime', 'Plus de 80 protagonistes ajoutés'],
+        ['BombAnime', '75 protagonistes de plus'],
         ['Dive', 'Questions bien plus variées, et 2 nouvelles'],
     ] },
     { v: '1.7.1', le: '2026-12-27', titre: 'Shiritori et chat', neuf: [

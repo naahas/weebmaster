@@ -2301,3 +2301,18 @@ body.m-rem { --acc: #5ea8f0; --plinthe: #0e2440; }
     .cou-plus p { padding-left: 1.144rem; } .cou-lot, .cou-paquet { margin-left: 1.144rem; }
 }
 @media (prefers-reduced-motion: reduce) { .v2-home .zp-ic svg, .cou { animation: none !important; } .cou-plus, .cou-m::before { transition: none; } }
+
+/* ════════════════════════════════════════════════════════════════
+   🎆 LE FEU DU NOUVEL AN (feu-nouvel-an.js)
+   ════════════════════════════════════════════════════════════════ */
+/* Entre l'illustration et la météo, donc jamais devant un bouton. */
+.sm-feu { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: background-color 1.6s; }
+.sm-feu.nuit { background-color: #050812b8; }
+/* Le mot de minuit : au milieu du ciel, à gauche du bloc. */
+.feu-mot { position: fixed; z-index: 5; left: 0; top: 0; width: 55vw; height: 100%; display: grid; place-items: center; pointer-events: none; font-family: 'Dela Gothic One', sans-serif; text-align: center; }
+.feu-mot em { font-style: normal; font-size: 4.2rem; line-height: 1.05; color: #ffc94a; paint-order: stroke; -webkit-text-stroke: .6rem #0b0f16; margin-top: 34vh; animation: feu-mot 7s both; }
+@keyframes feu-mot { 0%, 10% { opacity: 0; translate: 0 1.5rem; } 16%, 88% { opacity: 1; translate: 0; } 100% { opacity: 0; } }
+@media (max-width: 768px) {
+    .feu-mot { width: 100%; height: 62%; }
+    .feu-mot em { font-size: 2.5rem; margin-top: 30vh; }
+}

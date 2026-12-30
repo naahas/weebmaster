@@ -69,6 +69,10 @@ const CHARACTER_VARIANTS = {
         //     donc le citer le bloque. Seul un renommage de l entrée le
         //     règlerait.
         ["GOKU BLACK", "BLACK GOKU", "BLACK"],
+        // La tortue de mer, pas son maitre : TORTUE et KAME sont dans SEULEMENT_EXACT.
+        ["UMIGAME", "TORTUE", "KAME", "TURTLE"],
+        ["RASPBERRY", "RASBERRY"],
+        ["BABY", "BABY VEGETA"],
         ["TORTUE GENIAL", "TORTUE GENIALE", "MUTEN ROSHI", "ROSHI", "MASTER ROSHI", "KAME SENNIN"],
         ["GOHAN", "SON GOHAN", "SONGOHAN"],
         ["GOTEN", "SON GOTEN", "SONGOTEN"],
@@ -156,6 +160,8 @@ const CHARACTER_VARIANTS = {
         // Juzo Biwa, l ancien partenaire d Itachi (absent de l export AniList).
         ["JUZO BIWA", "JUZO", "JUUZOU BIWA", "JUUZOU", "JUUZO BIWA", "JUUZO"],
         ["FUGUKI SUIKAZAN", "FUGUKI"],
+        ["ASUMA", "AZUMA"],
+        ["JUUBI", "JUBI"],
         // Ajouts AniList du 24 dec. 2026 (bancs prototypes-*-candidats).
         ["FUUKA", "FUKA"],
         ["RYUUZETSU", "RYUZETSU"],
@@ -222,6 +228,11 @@ const CHARACTER_VARIANTS = {
     // ONE PIECE
     // ============================================
     "OnePiece": [
+        // Ajouts du 30 dec. 2026. LILY seul est Lili Nefertari, pas Lily Enstomach (SEULEMENT_EXACT).
+        ["CHARLOTTE PEROSPERO", "PEROSPERO", "SLURP"],
+        ["LILI NEFERTARI", "LILI", "LILY", "LILLIE", "LILIE"],
+        ["HODY JONES", "HODY", "JONES"],
+        ["GIN", "JIN"],
         // « BOA » seul vise Hancock, pas ses soeurs (SEULEMENT_EXACT).
         ["BOA HANCOCK", "HANCOCK", "BOA"],
         // Ajouts AniList du 24 dec. 2026 (bancs prototypes-*-candidats).
@@ -234,7 +245,7 @@ const CHARACTER_VARIANTS = {
         ["NAMI"],
         ["USOPP"],
         ["CHOPPER", "TONY TONY CHOPPER"],
-        ["ROBIN", "NICO ROBIN"],
+        ["ROBIN", "NICO ROBIN", "MISS ALL SUNDAY", "NICO"],
         ["FRANKY"],
         ["BROOK"],
         ["JINBE", "JINBEI"],
@@ -245,10 +256,10 @@ const CHARACTER_VARIANTS = {
         ["FUJITORA", "ISSHO"],
         ["COBY" , "KOBBY" , "KOBY"],
         ["RYOKUGYU", "ARAMAKI"],
-        ["BELL MERE", "BELLMERE"],
+        ["BELL MERE", "BELLMERE", "BELMER"],
         ["BIG MOM", "CHARLOTTE LINLIN", "LINLIN"],
         ["BARBE NOIRE", "TEACH", "MARSHALL D TEACH", "BLACKBEARD"],
-        ["BARBE BLANCHE", "WHITEBEARD", "EDWARD NEWGATE", "NEWGATE"],
+        ["BARBE BLANCHE", "WHITEBEARD", "EDWARD NEWGATE", "NEWGATE", "EDWARD"],
         ["BAGGY", "BUGGY"],
         ["CAESAR", "CAESAR CLOWN", "CESAR", "CESAR CLOWN"],
         ["CHOUCHOU", "SHUSHU"],
@@ -257,7 +268,7 @@ const CHARACTER_VARIANTS = {
         // pas : les quatre formes comptent pour un seul personnage.
         ["SCOPPER GABAN", "GABAN", "SCOPPER GABBAN", "GABBAN"],
         ["BANCHINA", "BANKINA"],
-        ["IMU", "IM"],
+        ["IMU", "IM", "NERONA IMU", "SAINT NERONA IMU"],
         ["SAINT SHEPHERD JU PETER" , "PETER" , "JUPITER"],
         ["JABRA", "JABURA"],
         ["AKAINU", "SAKAZUKI"],
@@ -265,7 +276,7 @@ const CHARACTER_VARIANTS = {
         ["GOLD ROGER", "GOL D ROGER", "GOL D. ROGER"],
         ["JAGUAR D SAUL", "JAGUAR D. SAUL" , "SAURO" , "JAGUAR D SAURO"],
         ["MORGE", "MOHJI"],
-        ["NYON", "GLORIOSA"],
+        ["NYON", "GLORIOSA", "NYON BA", "NYON BABA"],
         ["SHAKKY", "SHAKUYAKU"],
         ["EMETH" , "EMET"],
         ["THATCH", "SATCH"],
@@ -273,8 +284,8 @@ const CHARACTER_VARIANTS = {
         ["MONKEY D GARP", "MONKEY D. GARP"],
         ["PORTGAS D ACE", "PORTGAS D. ACE"],
         ["PORTGAS D ROUGE", "PORTGAS D. ROUGE"],
-        ["MR 1", "DAZ BONEZ", "DAZ BONES"],
-        ["MR 2", "BON CLAY"],
+        ["MR 1", "DAZ BONEZ", "DAZ BONES", "DAZ"],
+        ["MR 2", "BON CLAY", "BENTHAM", "MR 2 BON CLAY"],
         ["MR 3", "GALDINO"],
         ["SHIRYU", "SHILEW"],
         ["VIOLA", "VIOLET"],
@@ -282,7 +293,7 @@ const CHARACTER_VARIANTS = {
         ["TRAFALGAR LAW", "TRAFALGAR D WATER LAW", "TRAFALGAR D. WATER LAW"],
         ["ZEPHYR", "Z"],
         ["LAFITTE" , "LAFFITTE"],
-        ["ICEBERG", "ICEBURG"],
+        ["ICEBERG", "ICEBURG", "ICEBARG"],
         ["HATCHAN", "OCTO", "HACHI"],
         ["CAPITAINE JOHN", "CAPTAIN JOHN", "JOHN"],
         ["ROCKS D XEBEC", "XEBEC", "ROCKS"],
@@ -301,6 +312,43 @@ const CHARACTER_VARIANTS = {
         ["HYOGORO", "HYOUGOROU", "HYOGOROU"],
         ["KYOSHIRO", "KYOUSHIROU", "DENJIRO"],
         ["KILLER", "KAMAZOU"],
+        // Ajouts du 28 dec. 2026 (prototypes-onepiece-candidats2). NICO, EDWARD et MARIA seuls : SEULEMENT_EXACT.
+        ["THOUSAND SUNNY", "SUNNY"],
+        ["EUSTASS KID", "KID", "EUSTASS", "KIDD"],
+        ["SILVERS RAYLEIGH", "RAYLEIGH", "SILVERS"],
+        ["BEGE", "CAPONE BEGE", "CAPONE", "CAPONE GANG BEGE"],
+        ["VICTORIA CINDRY", "VICTORIA", "CINDRY"],
+        ["DEMALO BLACK", "DEMALO", "DEMARO BLACK"],
+        ["BOA MARIGOLD", "MARIGOLD"],
+        ["PYTHAGORAS", "PYTHAGORE"],
+        ["KOMIR", "COMIL"],
+        ["SENOR PINK", "PINK"],
+        ["CAVENDISH", "HAKUBA"],
+        ["AVALO PIZARRO", "PIZARRO", "AVALO"],
+        ["MOMOO", "MEUH MEUH", "MOHMOO"],
+        ["NEFERTARI TITI", "TITI"],
+        ["SHIMOTSUKI FURIKO", "FURIKO"],
+        ["LOMBRIC", "ITOMIMIZU"],
+        ["LUVEN", "REUVEN"],
+        ["BOE SANDERSONIA", "SANDERSONIA", "BOA SANDERSONIA"],
+        ["PAULIE", "PAULY"],
+        ["KING", "ALBER"],
+        ["CALGARA", "KALGARA"],
+        ["MISS GOLDENWEEK", "MARIANNE"],
+        ["MISS VALENTINE", "MIKITA"],
+        ["MISS DOUBLEFINGER", "ZALA"],
+        ["VAN AUGUR", "AUGUR", "VAN AUGER", "AUGER"],
+        ["GAN FALL", "GAN FORR"],
+        ["MR 5", "GEM"],
+        ["ZUNISHA", "ZUNESH", "ZUNESHA"],
+        ["MISS MERRY CHRISTMAS", "DROPHY"],
+        ["DECKEN", "VANDER DECKEN IX", "VANDER DECKEN"],
+        ["STELLY", "STERRY"],
+        ["WEEVIL", "EDWARD WEEVIL", "WEEBLE", "EDWARD WEEBLE"],
+        ["ASTRID", "ESTRID"],
+        ["BASILIC", "BASILISK"],
+        ["CHARLOTTE JOSCARPONE", "JOSCARPONE"],
+        ["CHARLOTTE MASCARPONE", "MASCARPONE"],
     ],
 
     // ============================================
@@ -333,7 +381,8 @@ const CHARACTER_VARIANTS = {
         ["KURORO", "LUCIFER", "KURORO LUCIFER", "CHROLLO", "CHROLLO LUCILFER", "KUROLO", "KUROLO LUCILFER", "CHROLLO LUCIFER", "LUCILFER"],
         ["CANARY", "KANARIA"],
         ["PITOU", "PITO", "NEFERUPITO", "NEFERPITOU"],
-        ["KNOV", "NOVU"],
+        ["KNOV", "NOVU", "NOV", "KNOVU"],
+        ["SUB", "SABU"],
         ["KITE", "KAITO"],
         ["POKKLE", "POKKURU"],
         ["SHALNARK", "SHARNALK"],
@@ -396,6 +445,7 @@ const CHARACTER_VARIANTS = {
         // ils partagent « NESS » sans que l un contienne l autre.
         ["DITA NESS", "DIETER NESS", "DITA", "NESS"],
         ["EREN JAGER", "EREN YEAGER", "EREN JAEGER"],
+        ["EREN KRUGER", "KRUGER"],
         ["CARLA JAGER", "CARLA YEAGER", "CARLA JAEGER"],
         ["GRISHA JAGER", "GRISHA YEAGER", "GRISHA JAEGER"],
         ["ZEKE", "ZEKE JAGER", "ZEKE YEAGER", "ZEKE JAEGER", "SIEG", "SIEG JAGER", "SIEG YEAGER", "SIEG JAEGER"],
@@ -430,7 +480,8 @@ const CHARACTER_VARIANTS = {
         ["LARA", "LARA TEYBER", "LARA TYBUR"],
         ["OLUO", "OLUO BOZADO", "OLUO BOZARD"],
         ["PETRA", "PETRA RALLE", "PETRA RAL"],
-        ["ARTUR BLOUSE", "ARTUR", "ARTUR BRAUS"],
+        ["ARTUR BLOUSE", "ARTUR", "ARTUR BRAUS", "ARTHUR", "ARTHUR BLOUSE", "ARTHUR BRAUS"],
+        ["FIENE", "FIENE TEYBER", "FINE", "FINE TYBUR"],
         ["SAMUEL LINKE-JACKSON", "SAMUEL"],
         ["LISA BLOUSE", "LISA", "LISA BRAUS"],
         ["BARTO", "BART"],
@@ -489,13 +540,17 @@ const CHARACTER_VARIANTS = {
         ["KIRINJI", "TENJIRO"],
         ["KIRIO", "HIKIFUNE"],
         ["ULQUIORRA SCHIFFER", "ULQUIORRA CIFER"],
-        ["BAZZARD BLACK", "BAZZ B", "BAZZ-B"],
+        ["BAZZARD BLACK", "BAZZ B", "BAZZ-B", "BAZZ"],
+        ["KYORAKU SHUNSUI", "KYORAKU", "SHUNSUI"],
+        ["SAJIN KOMAMURA", "KOMAMURA", "SAJIN", "SAJIN KONAMURA", "KONAMURA"],
+        ["GGIO VEGA", "GGIO", "VEGA", "VEGA GGIO"],
+        ["JIROUBOU IKKANZAKA", "JIROBO IKKANZAKA", "JIROBO", "JIROUBOU"],
         ["SUNG SUN", "SUNG-SUN" , "SUN SUN"],
         ["ROI DES ESPRITS", "ROI SPIRITUEL", "SOUL KING"],
         ["SZAYELAPORRO GRANDZ", "SZAYELAPORRO", "SZAYEL"],
         ["NELLIEL TU ODELSCHWANCK", "NELLIEL", "NEL", "NEL TU"],
         ["PESSHE GATIISHE", "PESCHE GUATICHE", "PESCHE", "PESSHE"],
-        ["TIER HARRIBEL", "TIA HALLIBEL", "HALLIBEL", "HARRIBEL", "HALIBEL"],
+        ["TIER HARRIBEL", "TIA HALLIBEL", "HALLIBEL", "HARRIBEL", "HALIBEL", "TIER", "TIA"],
     ],
 
     // ============================================
@@ -612,6 +667,8 @@ const CHARACTER_VARIANTS = {
     // MANGANIME
     // ============================================
     "Manganime": [
+        ["FAIRY TAIL", "FT"],
+        ["SAMURAI CHAMPLOO", "SAMOURAI CHAMPLOO", "SAMOURAI SHAMPLOO", "SAMURAI SHAMPLOO"],
         // ⚠️ DB et DBZ ne font QU UNE reponse, et c est voulu — la question a
         // ete posee et tranchee. A l ecran ce sont deux animes, mais c est le
         // MEME MANGA : « Z » est un decoupage de l anime, Toriyama n a jamais
@@ -765,7 +822,7 @@ const CHARACTER_VARIANTS = {
         ["MON VOISIN TOTORO" , "TOTORO"],
         ["LES ENFANTS DU TEMPS" , "TENKI NO KO"],
         ["GRAVE OF THE FIREFLIES" , "LE TOMBEAU DES LUCIOLES"],
-        ["THE QUINTESSENTIAL QUINTUPLETS" , "QUINTESSENTIAL QUINTUPLETS" , "GOTOBUN NO HANAYOME" , "GOTOUBUN" , "5 TOUBUN" , "5TOUBUN"],
+        ["THE QUINTESSENTIAL QUINTUPLETS" , "QUINTESSENTIAL QUINTUPLETS" , "GOTOBUN NO HANAYOME" , "GOTOUBUN" , "TQQ" , "5 TOUBUN" , "5TOUBUN"],
         ["STEIN'S GATE" , "STEINS GATE", "STEINS;GATE"],
         ["PONYO SUR LA FALAISE" , "PONYO"],
         ["TO YOUR ETERNITY" , "FUMETSU NO ANATA E"],
@@ -910,6 +967,13 @@ const CHARACTER_VARIANTS = {
     // PROTAGONIST
     // ============================================
     "Protagonist": [
+        ["SACHA", "SASHA"],
+        ["BOJJI", "BOJI"],
+        ["KOKO", "KOKO HEKMATYAR"],
+        ["ALPHONSE", "ALPHONSE ELRIC"],
+        ["MIERUKO", "MIERUKO CHAN", "MIKO", "MIKO YOTSUYA"],
+        // Sana Kurata, de Kodocha.
+        ["SANA", "SANA KURATA"],
         ["MADOKA", "KANAME", "MADOKA KANAME", "KANAME MADOKA"],
         ["ANOS", "ANOS VOLDIGOAD"],
         // ⚠️ UN GROUPE EST INDISPENSABLE ICI, et c est le cas d ecole : la
@@ -1017,6 +1081,7 @@ const CHARACTER_VARIANTS = {
     // FULLMETAL ALCHEMIST
     // ============================================
     "FullmetalAlchemist": [
+        ["GLUTTONY", "GLUTONNY", "GLUTONY"],
         ["AL" , "ALPHONSE ELRIC" , "ALPHONSE"],
         ["ED" , "EDWARD ELRIC" , "EDWARD"],
         ["ROY", "MUSTANG"],
@@ -1218,6 +1283,7 @@ const CHARACTER_VARIANTS = {
     // FAIRY TAIL
     // ============================================
     "FairyTail": [
+        ["CAPRICORN", "CAPRICO"],
         // Ajouts AniList du 24 dec. 2026 (bancs prototypes-*-candidats).
         ["ELIGOAL", "ERIGOR"],
         ["NULLPUDING", "NALPUDDING"],
@@ -1264,7 +1330,8 @@ const CHARACTER_VARIANTS = {
         ["YUJI", "YUJI ITADORI", "ITADORI", "ITADORI YUJI"],
         ["TOGE", "INUMAKI"],
         ["OGI ZENIN", "OGI", "OUGI"],
-        ["KIYOTAKA IJICHI", "KIYOTAKA", "IJICHI"],
+        ["KIYOTAKA IJICHI", "KIYOTAKA", "IJICHI", "ICHIJI", "KIYOTAKA ICHIJI"],
+        ["REGGIE STAR", "REGGIE", "LAZY STAR", "LAZY"],
         ["JUNPEI", "JUMPEI", "JUMPEI YOSHINO"],
         ["KAMO NORITOSHI", "NORITOSHI KAMO"],
         ["TAKADA CHAN", "TAKADA-CHAN", "TAKADA", "NOBUKO TAKADA", "NOBUKO"],
@@ -1390,6 +1457,7 @@ const CHARACTER_VARIANTS = {
         ["EMI FUKUKADO", "EMI", "FUKUKADO", "MS JOKE"],
         ["MITSUKI BAKUGO", "MITSUKI"],
         ["OBORO SHIRAKUMO", "OBORO", "SHIRAKUMO", "LOUD CLOUD"],
+        ["KUROGIRI", "BLACK MIST"],
         ["SHINYA KAMIHARA", "SHINYA", "KAMIHARA", "EDGESHOT"],
         ["TOMOKO SHIRETOKO", "TOMOKO", "SHIRETOKO", "RAGDOLL"],
         ["IBARA SHIOZAKI", "IBARA", "SHIOZAKI", "VINE"],
@@ -1748,6 +1816,8 @@ const THEME_MAPPING = {
 // À n'utiliser que pour de vrais homonymes. Ce n'est pas un moyen de rattraper
 // une entrée mal nommée : là, c'est l'entrée qu'il faut renommer.
 const NE_PAS_LIER = {
+    // Eren Kruger (la Chouette) n est pas Eren Yeager.
+    "Snk": [["EREN", "EREN KRUGER"]],
     // Shin est celui de 86, pas le gamin de Kasukabe.
     "Protagonist": [["SHIN", "SHIN CHAN"], ["MORI", "JIN MORI"], ["MORI", "MORI JIN"], ["MOMO", "MINKY MOMO"]],
     // Gyro s'appelle Julius Caesar Zeppeli : ce n'est pas Caesar.
@@ -1761,12 +1831,16 @@ const NE_PAS_LIER = {
         ["MERRY", "MISS MERRY CHRISTMAS"],
         // Deux personnages differents.
         ["ANN", "BEE ANN"],
+        ["QUEEN", "QUEEN MAMA CHANTER"],
+        ["GIN", "GIN RUMMY"],
     ],
     "FairyTail": [
         // Belserion n est pas Irene Belserion.
         ["BELSERION", "IRENE BELSERION"], ["BELSERION", "EILEEN BELSERION"],
     ],
     "Dbz": [
+        // Baby dans le corps de Vegeta, c est Baby.
+        ["VEGETA", "BABY VEGETA"],
         // Goku Black s'écrit dans les deux ordres, et les deux contiennent
         // « GOKU » comme mot entier : il faut donc les deux paires.
         ["GOKU", "GOKU BLACK"],
@@ -1823,13 +1897,13 @@ const NE_PAS_LIER = {
 // deux autres portes ouvertes. C18 et C16 n'ont pas de « SUPER » dans la
 // banque — rien à protéger pour eux tant que personne n'en ajoute.
 const SEULEMENT_EXACT = {
-    "OnePiece": ["BOA"],
+    "OnePiece": ["BOA", "LILY", "NICO", "EDWARD", "MARIA"],
     "MyHeroAcademia": ["MASTER", "SHINYA", "KASHIKO", "TERUO", "TODOROKI", "BAKUGO", "MIDORIYA", "TOYA", "SHIGARAKI", "ASUI", "TAKAMI", "JIRO", "IIDA", "YU", "HAIMAWARI", "SHIMURA", "SOUL", "SHIELD", "RYUKO", "TOKAGE", "TSUKAUCHI", "KEN", "JUZO", "KENDO", "RIKIYA", "YOTSUBASHI", "KENJI"],
     "BlackClover": ["YAMI", "SILVA", "GRINBERRYALL", "VERMILLION", "IDEALE", "FAUST", "AGRIPPA", "ADLAI", "ZOGRATIS", "SCARLET", "VAUDE", "KIRA", "RAGUS"],
     "DemonSlayer": ["KAMADO", "HASHIBIRA", "AGATSUMA", "RENGOKU", "KOCHO", "UZUI", "TOKITO", "SHINAZUGAWA", "KIBUTSUJI", "UBUYASHIKI", "SUMI", "KANATA"],
     // JoJo : KUJO est Jotaro, ZEPPELI est Will… sans condamner le reste de la famille.
     "Jojo": ["KUJO", "HIGASHIKATA", "ZEPPELI", "BRANDO", "KIRA", "VALENTINE", "NIJIMURA", "HIROSE", "AVDOL", "POLNAREFF", "COSTELLO", "PUCCI", "PENDLETON", "STROHEIM", "VON STROHEIM", "MARIO", "CAESAR", "DARBY", "D ARBY", "D'ARBY", "BUCCIARATI", "KAKYOIN", "STEEL", "GHIRGA", "GEORGE", "JOSUKE 8", "JOSUKE HIGASHIKATA 8", "JEAN", "BUCCELLATI"],
-    "Dbz": ["SHENRON", "C17", "C 17", "C-17"],
+    "Dbz": ["TORTUE", "KAME", "SHENRON", "C17", "C 17", "C-17"],
     // FMA : un nom de FAMILLE seul ne doit pas condamner toute la famille.
     // « HUGHES » vise Maes (groupe d alias), pas Elicia ni Gracia ; idem
     // ARMSTRONG (Alex), BRADLEY (King Bradley, pas Selim), et les deux
