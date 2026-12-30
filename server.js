@@ -1246,6 +1246,50 @@ const SANS_HISTORIQUE = process.env.NODE_ENV !== 'production'
     && process.env.HISTORIQUE_LOCAL !== '1';
 const HOTES_SANS_HISTORIQUE = new Set(['naahas', 'nahass', 'slayer']);
 
+// ═══ 📣 « UNE PARTIE SE LANCE » — la notif Discord d'Adem (30 déc. 2026) ═════
+// Un message dans son salon Discord privé quand quelqu'un d'autre que lui lance
+// une partie. L'adresse du webhook vit dans DISCORD_WEBHOOK_PARTIES (Heroku) :
+// le dépôt est public, et qui la connaît peut écrire dans le salon.
+// · Sans la variable, rien. Hors production, rien non plus, même si elle est posée.
+// · Une fois par salon et par demi-heure : dix Rush d'affilée ne sonnent pas dix fois.
+// · Adem se reconnaît à son COMPTE (empreinte, `cleDeCompte`) : il change de pseudo.
+//   S'il est déjà dans le salon, joueur ou spectateur, on ne lui apprend rien.
+// ⚠️ Jamais d'`await` ni d'erreur qui remonte : Discord en panne ne doit rien coûter à la partie.
+const COMPTES_ADEM = new Set(['55f1e693762e5963', '38c2143dadcf836b']);
+const NOTIF_REPOS_MS = 30 * 60 * 1000;
+function estAdem(p) {
+    return !!p && (COMPTES_ADEM.has(cleDeCompte(p.playerId))
+        || HOTES_SANS_HISTORIQUE.has(String(p.username || '').trim().toLowerCase()));
+}
+function prevenirAdem(g) {
+    try {
+        const url = process.env.DISCORD_WEBHOOK_PARTIES;
+        if (!url || process.env.NODE_ENV !== 'production') return;
+        if (g.notifA && Date.now() - g.notifA < NOTIF_REPOS_MS) return;
+        const gens = humainsDuSalon(g);
+        if ([...gens, ...g.spectateurs.values(), { playerId: g.hostPlayerId }].some(estAdem)) return;
+        g.notifA = Date.now();
+
+        const hote = gens.find(p => p.playerId === g.hostPlayerId) || gens[0];
+        // Un pseudo est du texte libre : on neutralise la mise en forme de Discord.
+        const nom = String((hote && hote.username) || 'Quelqu’un').replace(/[\\*_~`|>[\]()#]/g, '\\$&');
+        const mode = MODE_LABELS[g.lobbyMode === 'rivalry' ? 'classic' : g.lobbyMode] || g.lobbyMode;
+        const n = gens.length;
+        fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(5000),
+            body: JSON.stringify({
+                content: `🎮 **${nom}** lance un **${mode}** · ${[tagsSalon(g)[0], n + (n > 1 ? ' joueurs' : ' joueur')].filter(Boolean).join(' · ')}\n`
+                    + `https://shonenmaster.com/${g.roomCode}`,
+                allowed_mentions: { parse: [] },   // un pseudo « @everyone » ne sonne personne
+                flags: 4,                          // pas d'aperçu du lien
+            }),
+        }).then(r => { if (!r.ok) console.warn('📣 Notif Discord refusée :', r.status); })
+          .catch(e => console.warn('📣 Notif Discord perdue :', e.name));
+    } catch (e) { console.warn('📣 Notif Discord :', e.message); }
+}
+
 // ═══ 🌍 LA LANGUE DES VISITEURS (20 déc. 2026) ═══════════════════════════
 // Une mesure, pas une fonction : savoir quelle part du trafic est anglophone
 // AVANT de traduire quoi que ce soit. La langue vient de l'en-tête
@@ -8414,6 +8458,9 @@ app.post('/admin/start-game', async (req, res) => {
     if (gameState.inProgress) {
         return res.status(400).json({ error: 'Partie déjà en cours' });
     }
+    // 📣 Tous les modes répondent par ici, chacun par son propre `return` : on écoute la
+    // réponse plutôt que d ajouter un appel par mode. 200 = la partie est vraiment lancée.
+    res.on('finish', () => { if (res.statusCode === 200) prevenirAdem(gameState); });
     // 👁 Ceux qui attendaient une place regardent la partie, et entreront à « Rejouer ».
     if (gameState.spectateurs) for (const s of gameState.spectateurs.values()) s.attente = false;
     if (gameState.reserves) gameState.reserves.clear();

@@ -2993,6 +2993,11 @@ la garde qui la lisait est retirée.
 `NODE_ENV`, `PORT` (7000), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `QUESTION_ADMIN_CODE`,
 `PANEL_ADMIN_CODE`, `CLASH_CODE`.
 
+📣 `DISCORD_WEBHOOK_PARTIES` (Heroku seulement) : adresse du webhook Discord privé d Adem. Posée, chaque
+partie lancée par un autre que lui le prévient (`prevenirAdem`, server.js), une fois par salon et par
+demi-heure. Absente ou hors production : rien. ⚠️ Adem s y reconnaît à son COMPTE (`COMPTES_ADEM`, des
+empreintes `cleDeCompte`), pas au pseudo : il en change.
+
 ℹ️ `CLASH_CODE` est **morte** depuis la 1.4 (10 déc. 2026) : Clash est ouvert à tous et la
 garde de `/admin/toggle-game` qui la lisait est retirée. Ne pas la poser.
 
