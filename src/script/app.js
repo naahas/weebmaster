@@ -224,6 +224,16 @@ const DECORS = [
     // est un miroir — l'aperçu de la boutique montre donc l'original (`grand`).
     { src: 'neofond27.webp', cls: 'f27', teinte: 'a-violet', meteo: 'petales-blancs', nom: 'Violet',
       mini: 'minifond27.webp', serie: 'Violet Evergarden' },
+    // 📚 FRIEREN (30 déc. 2026, image d'Adem) — Frieren endormie sur ses grimoires, à la
+    // lueur d'une lanterne. Elle est à gauche ; le bloc se pose sur la bibliothèque.
+    // Météo « sable » : la poussière d'or flotte déjà dans la lumière de l'image. Offert à tous.
+    { src: 'neofond28.webp', cls: 'f28', teinte: 'a-frieren', meteo: 'sable', nom: 'Frieren',
+      mini: 'minifond28.webp', serie: 'Frieren' },
+    // ❄️ SPY X FAMILY (30 déc. 2026, image d'Adem) — Yor, Anya et Bond dans une rue enneigée,
+    // les arbres illuminés. Ils sont à gauche ; le ciel et la neige clairs de droite passent
+    // sous le voile renforcé. Météo « neige ». Offert à tous.
+    { src: 'neofond29.webp', cls: 'f29', teinte: 'a-yor', meteo: 'neige', nom: 'Yor',
+      mini: 'minifond29.webp', serie: 'Spy x Family' },
 ];
 
 // ⚠️ LE DÉCOR SE CHOISIT AVANT LE PREMIER RENDU, et c'est pour ça que ces

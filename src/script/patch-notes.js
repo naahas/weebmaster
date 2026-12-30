@@ -20,6 +20,7 @@
 const PATCH_NOTES = [
     { v: '1.7.3', le: '2026-12-30', titre: 'Nouvel An', neuf: [
         ['Accueil', 'Feux d’artifice du Nouvel An'],
+        ['Fonds', 'Frieren et Spy x Family, offerts à tous'],
     ] },
     { v: '1.7.2', le: '2026-12-27', titre: 'Spécial Noël', neuf: [
         ['Cadeau', '7 objets de Noël exclusifs pour les joueurs actuels'],

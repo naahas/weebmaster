@@ -6798,6 +6798,10 @@ body.game-active:has(.poll-game-container) #particles-js {
    l'image, on rogne autant en haut qu'en bas. */
 .sm-plan.f27 img { object-position: center 45%; }
 
+/* neofond29 (Yor) : ils marchent au ras du bas ; sur un écran plus large que l'image,
+   on rogne le ciel, jamais leurs pieds. */
+.sm-plan.f29 img { object-position: center 92%; }
+
 /* neofond12 (Sinbad) : il est allongé dans le BAS de l'image, et sur un
    écran plus large que le fichier (1,8:1) le `cover` centré rognait
    autant en bas qu'en haut — il tombait au ras de l'écran (Adem, 10 déc.
@@ -7058,7 +7062,9 @@ body.game-active:has(.poll-game-container) #particles-js {
 .sm-plan.f20::after,
 .sm-plan.f21::after,
 .sm-plan.f22::after,
-.sm-plan.f27::after {
+.sm-plan.f27::after,
+.sm-plan.f28::after,
+.sm-plan.f29::after {
     background:
         linear-gradient(265deg,
             rgba(8, 11, 17, 0.96) 30%, rgba(8, 11, 17, 0.88) 46%,
@@ -7433,6 +7439,18 @@ body.a-violet {
     --acc: #8a5f9e; --plinthe: #3d2347;
     --btn-a: #d3b4dc; --btn-b: #7d5089; --btn-txt: #220f29;
     --btn-h1: #e2cde9; --btn-h2: #f7f0f9;
+}
+/* Frieren (f28) : l'ambre de la lanterne sur le tapis. */
+body.a-frieren {
+    --acc: #d98a45; --plinthe: #5a2a14;
+    --btn-a: #f0b671; --btn-b: #b8602f; --btn-txt: #260e04;
+    --btn-h1: #f6cd97; --btn-h2: #fdeeda;
+}
+/* Yor (f29) : l'orange brûlé de son manteau. */
+body.a-yor {
+    --acc: #d2592c; --plinthe: #5e2210;
+    --btn-a: #dc6a38; --btn-b: #a63d18; --btn-txt: #fff4ea;
+    --btn-h1: #e67d4c; --btn-h2: #ee9468;
 }
 /* Asuka (f21) : le rouge de son manteau, assez sombre pour un libellé clair. */
 body.a-asuka {
