@@ -7,6 +7,8 @@
 //
 // COURT : une ligne = ['Mode ou page', 'la nouveauté en quelques mots'], et une
 // seule liste par version, sans description de mode ni détail (Adem, 27 déc. 2026).
+// 🚫 Rien de futile (Adem, 30 déc. 2026) : ni noms ou persos ajoutés à BombAnime, ni petite
+// correction. Seulement ce qu'un joueur remarque : mode, réglage, cadeau, boutique, évènement.
 // 🎮 `mode: true` : la version apporte un mode, sa ligne repliée porte l'étiquette « Nouveau mode ».
 // 📏 Numéros : 1.x pour une grosse mise à jour, 1.x.y pour une petite.
 // ⚠️ N'écrire que ce qui est VRAIMENT en ligne : une note publiée avant sa
@@ -18,23 +20,17 @@
 const PATCH_NOTES = [
     { v: '1.7.3', le: '2026-12-30', titre: 'Nouvel An', neuf: [
         ['Accueil', 'Feux d’artifice du Nouvel An'],
-        ['BombAnime', 'One Piece : 100 persos de plus'],
-        ['BombAnime', 'Plein d’autres noms acceptés dans tous les filtres'],
-        ['BombAnime', 'Manganime : une faute d’une lettre est corrigée sur tous les titres'],
     ] },
     { v: '1.7.2', le: '2026-12-27', titre: 'Spécial Noël', neuf: [
         ['Cadeau', '7 objets de Noël exclusifs pour les joueurs actuels'],
         ['Boutique', '1 fond, 1 bombe et 3 bulles de Noël'],
         ['Fonds', 'Violet Evergarden, offert à tous'],
         ['Rush', '100 openings et endings de plus'],
-        ['BombAnime', 'JoJo, Demon Slayer, Black Clover et My Hero Academia complétés'],
         ['BombAnime', 'Recherche dans la liste des séries'],
-        ['BombAnime', '75 protagonistes de plus'],
         ['Dive', 'Questions bien plus variées, et 2 nouvelles'],
     ] },
     { v: '1.7.1', le: '2026-12-27', titre: 'Shiritori et chat', neuf: [
         ['BombAnime', 'Mode Shiritori'],
-        ['BombAnime', 'Filtres de séries plus complets'],
         ['Chat', 'Dans le salon et en partie'],
     ] },
     { v: '1.7', affiche: true, le: '2026-12-22', titre: 'Merci, Fondateurs', neuf: [
