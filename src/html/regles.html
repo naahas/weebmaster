@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Les règles des modes — ShonenMaster</title>
     <meta name="description"
-        content="Comment se joue chaque mode de ShonenMaster : Classique, BombAnime, Rush, Codanime, Dive. Règles, réglages et nombre de joueurs.">
+        content="Comment se joue chaque mode de ShonenMaster : Classique, BombAnime, Rush, Codanime, Dive, Clash. Règles, réglages et nombre de joueurs.">
     <meta name="theme-color" content="#0c0b0a">
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
     <link rel="apple-touch-icon" href="/favicon-192.png">
@@ -82,7 +82,7 @@
             border: 2px solid var(--encre); border-radius: 4px; box-shadow: 3px 3px 0 var(--encre);
             transform: rotate(-4deg);
         }
-        .r-tete h2 { margin: 0; font: 400 clamp(1.5rem, 2.6vw, 2rem)/1 var(--choc); color: var(--papier); }
+        .r-tete h2 { margin: 0; white-space: nowrap; font: 400 clamp(1.5rem, 2.6vw, 2rem)/1 var(--choc); color: var(--papier); }
         /* Le nombre de joueurs se lit AVEC le nom : c est la premiere chose
            qu on vient verifier quand on choisit un mode a cinq. Une
            etiquette papier, comme la pastille de joueurs de l accueil. */
@@ -171,6 +171,7 @@
                 <a href="#codanime" style="--mc:#bf8a5f"><span class="kj">密</span>Codanime</a>
                 <a href="#dive" style="--mc:#22d3ee"><span class="kj">深</span>Dive</a>
                 <a href="#clash" style="--mc:#839d4d"><span class="kj">比</span>Clash</a>
+                <a href="#salon" style="--mc:#ffc94a"><span class="kj">室</span>Le salon</a>
             </nav>
 
             <article class="l-texte">
@@ -184,14 +185,26 @@
                     </div>
                     <p class="r-resume">Le quiz anime et manga. <strong>La même question s'affiche pour tout le
                         monde en même temps</strong>, avec un temps limité pour répondre.</p>
-                    <p>Deux façons de jouer selon le réglage de l'hôte : en <strong>vies</strong>, une mauvaise
-                        réponse en coûte une, et le joueur sort quand elles sont épuisées ; en
+                    <p>Deux façons de jouer selon le réglage de l'hôte : en <strong>vies</strong>, une mauvaise
+                        réponse en coûte une, et le joueur sort quand elles sont épuisées ; en
                         <strong>points</strong>, personne ne sort, la rapidité rapporte un bonus et c'est le
                         meilleur score à la fin qui l'emporte. Une égalité au sommet se règle par un
-                        <strong>départage</strong>, qui ne regarde plus la vitesse : seulement qui sait.</p>
-                    <p>Le mode se joue aussi <strong>en équipes</strong> — c'est le réglage « Format ». L'hôte
-                        répartit les joueurs dans les camps ; chaque camp marque ensemble, et le classement de fin
+                        <strong>départage</strong>, qui ne regarde plus la vitesse : seulement qui sait.</p>
+                    <p>Le mode se joue aussi <strong>en équipes</strong> — c'est le réglage « Format ». L'hôte
+                        répartit les joueurs dans les camps ; chaque camp marque ensemble, et le classement de fin
                         oppose les camps plutôt que les joueurs.</p>
+
+                    <div class="r-reglages">
+                        <h3>Bonus et défis</h3>
+                        <ul>
+                            <li><b>La jauge</b> — tes bonnes réponses la remplissent et débloquent les bonus un par un.</li>
+                            <li><b>Les défis</b> — trois par partie, chacun en offre un de plus.</li>
+                            <li><b>50/50</b> — retire la moitié des réponses.</li>
+                            <li><b>Joker</b> — montre la bonne réponse.</li>
+                            <li><b>Bouclier</b> — en vies, protège d'une erreur.</li>
+                            <li><b>×2</b> — en points, double la question.</li>
+                        </ul>
+                    </div>
 
                     <div class="r-reglages">
                         <h3>Ce que l'hôte règle</h3>
@@ -222,14 +235,26 @@
                     <p class="r-resume">Une série est choisie, la bombe passe d'un joueur à l'autre, et
                         <strong>chacun doit citer un personnage de cette série avant qu'elle n'explose sur
                         lui</strong>. Un nom déjà donné ne compte pas. Le dernier survivant gagne.</p>
-                    <p><strong>Le nom doit être entier.</strong> Taper « naru » ne vaut pas Naruto ; un seul des
-                        noms d'un personnage suffit, mais en entier — et citer « Kakarot » condamne aussi
-                        « Goku ». Une faute de frappe d'une lettre passe à partir de cinq lettres, à
+                    <p><strong>Le nom doit être entier.</strong> Taper « naru » ne vaut pas Naruto ; un seul des
+                        noms d'un personnage suffit, mais en entier — et citer « Kakarot » condamne aussi
+                        « Goku ». Une faute de frappe d'une lettre passe à partir de cinq lettres, à
                         condition qu'elle ne puisse désigner qu'un seul personnage.</p>
-                    <p>Un joueur qui part en cours de partie <strong>reste à la table</strong>, éteint : la bombe
+                    <p>Certaines listes changent ce qu'on cite : des <strong>œuvres</strong> dans Manganime (animes,
+                        mangas et films, toutes les saisons d'une série comptant pour une seule), des
+                        <strong>studios</strong> dans Studios.</p>
+                    <p>Un joueur qui part en cours de partie <strong>reste à la table</strong>, éteint : la bombe
                         le saute. Cela évite que le cercle se redistribue au milieu d'un tour.</p>
                     <p>Pour s'entraîner seul, l'hôte peut <strong>ajouter un bot</strong> depuis la liste des
-                        joueurs : un partenaire qui joue vraiment.</p>
+                        joueurs : un partenaire qui joue vraiment.</p>
+
+                    <div class="r-reglages">
+                        <h3>Alphabet et défis</h3>
+                        <ul>
+                            <li><b>L'alphabet</b> — chaque nom donne toutes ses lettres. Les vingt réunies, tu regagnes une vie, sans dépasser le nombre de départ.</li>
+                            <li><b>Les défis</b> — une lettre imposée, un nom long, dix réponses d'affilée… ou le personnage caché de la manche.</li>
+                            <li><b>Vie</b> et <b>perso gratuit</b> — ce que rapportent les défis, à utiliser quand tu veux.</li>
+                        </ul>
+                    </div>
 
                     <div class="r-reglages">
                         <h3>Ce que l'hôte règle</h3>
@@ -237,14 +262,14 @@
                             <li><b>Série</b> — l'œuvre dans laquelle il faut piocher.</li>
                             <li><b>Vies</b> — une ou deux explosions avant de sortir.</li>
                             <li><b>Temps</b> — de 5 à 12 secondes par tour.</li>
-                            <li><b>Mèche</b> — <b>par tour</b>, elle repart à chaque réponse ; <b>continue</b>,
+                            <li><b>Mèche</b> — <b>par tour</b>, elle repart à chaque réponse ; <b>continue</b>,
                                 une seule mèche brûle toute la manche.</li>
                             <li><b>Mouvement</b> — voir ou non la mèche se consumer.</li>
                             <li><b>Ordre</b> — <b>horaire</b>, ou <b>aléatoire</b> : chacun passe une fois par
                                 tour, jamais deux fois de suite.</li>
                             <li><b>Shiritori</b> — chaque réponse doit commencer par la dernière lettre de la
                                 précédente.</li>
-                            <li><b>Bonus</b> — les défis et les bonus de la manche.</li>
+                            <li><b>Bonus</b> — jouer avec ou sans les défis.</li>
                         </ul>
                     </div>
                 </section>
@@ -258,15 +283,15 @@
                     </div>
                     <p class="r-resume">Des portraits s'enchaînent, l'un après l'autre. Il faut <strong>taper le
                         nom du personnage</strong> — il se valide tout seul, sans touche Entrée. Un portrait
-                        manqué, et la série casse : c'est <strong>la plus longue série d'affilée</strong> qui gagne, pas le
+                        manqué, et la série casse : c'est <strong>la plus longue série d'affilée</strong> qui gagne, pas le
                         total.</p>
                     <p>La manche est chronométrée pour tout le monde en même temps, chacun sur son écran. Deux
                         <strong>jokers</strong> passent un personnage <strong>sans casser la série</strong> — un
                         clic sur l'ampoule, ou la touche Entrée.</p>
-                    <p>Deux variantes : <strong>Pixel</strong>, où le portrait arrive en gros blocs et se précise peu
+                    <p>Deux variantes : <strong>Pixel</strong>, où le portrait arrive en gros blocs et se précise peu
                         à peu, et <strong>Sons</strong>, où l'on reconnaît l'anime à son opening ou à son
-                        ending.</p>
-                    <p>Seul ? L'hôte peut <strong>ajouter un bot</strong> à battre, depuis la liste des joueurs.</p>
+                        ending et où on le choisit dans les suggestions.</p>
+                    <p>Seul ? L'hôte peut <strong>ajouter un bot</strong> à battre, depuis la liste des joueurs.</p>
 
                     <div class="r-reglages">
                         <h3>Ce que l'hôte règle</h3>
@@ -275,10 +300,10 @@
                             <li><b>Mode</b> — <b>normal</b>, ou <b>pixel</b>.</li>
                             <li><b>Contenu</b> — des <b>portraits</b>, ou des <b>sons</b>.</li>
                             <li><b>Filtre</b> — tout, mainstream, Big 3, romance ou sport.</li>
-                            <li><b>Chansons</b> — en sons : openings, endings, ou les deux.</li>
-                            <li><b>Timer</b> — de 5 à 12 secondes par portrait, ou aucune limite ; de 5 à 20
+                            <li><b>Chansons</b> — en sons : openings, endings, ou les deux.</li>
+                            <li><b>Timer</b> — de 5 à 12 secondes par portrait, ou aucune limite ; de 5 à 20
                                 secondes par extrait en sons.</li>
-                            <li><b>Séquence</b> — <b>commune</b>, les mêmes portraits pour tous ; <b>propre</b>,
+                            <li><b>Séquence</b> — <b>commune</b>, les mêmes portraits pour tous ; <b>propre</b>,
                                 chacun la sienne.</li>
                             <li><b>Multiplicateur</b> — chaque dizaine d'affilée fait monter la valeur d'une
                                 réponse.</li>
@@ -300,9 +325,12 @@
                         équipe — <strong>avec un seul mot</strong>, et un nombre.</p>
                     <p>Les agents <strong>marquent</strong> les cartes dont ils parlent, puis l'un d'eux en
                         <strong>engage</strong> une en cliquant son propre visage dessus. Une carte du bon camp,
-                        l'équipe continue — jusqu'au nombre annoncé, plus un ; une carte neutre ou adverse, le tour
+                        l'équipe continue — jusqu'au nombre annoncé, plus un ; une carte neutre ou adverse, le tour
                         passe. Et <strong>l'assassin fait perdre sur-le-champ</strong> l'équipe qui le retourne.</p>
-                    <p>Le premier camp à retrouver tous ses portraits gagne.</p>
+                    <p>Annoncer <strong>0</strong> ou <strong>∞</strong> donne des coups illimités pour le tour. Le premier
+                        camp à retrouver tous ses portraits gagne.</p>
+                    <p>L'hôte peut aussi mettre un joueur en <strong>spectateur</strong> : il voit la grille de
+                        l'espion, sans pouvoir jouer.</p>
 
                     <div class="r-reglages">
                         <h3>Ce que l'hôte règle</h3>
@@ -324,20 +352,22 @@
                         <h2>Dive</h2>
                         <span class="r-joueurs"><b>1</b> à <b>30</b> joueurs</span>
                     </div>
-                    <p class="r-resume">Une question ouverte — « un personnage de One Piece », « un studio
-                        d'animation »… Chacun propose sa réponse. <strong>Plus elle est rare, plus on descend
+                    <p class="r-resume">Une question ouverte — « un personnage de One Piece », « un studio
+                        d'animation »… Chacun propose sa réponse. <strong>Plus elle est rare, plus on descend
                         profond.</strong> Le plus profond à la fin l'emporte.</p>
                     <p>Chaque question a son <strong>souffle</strong> : sans réponse avant la fin, on ne descend
                         pas. En tour par tour, tout le monde répond à la même question en même temps, et
                         <strong>ceux qui donnent la même réponse se partagent les mètres</strong>.</p>
-                    <p>La <strong>plongée sans fond</strong> n'a pas de fin : on descend tant qu'on tient, le
+                    <p>Quelques exemples sont parfois écrits sous la question. Tu peux les recopier, mais ils
+                        <strong>rapportent le minimum</strong>.</p>
+                    <p>La <strong>plongée sans fond</strong> n'a pas de fin : on descend tant qu'on tient, le
                         souffle se resserre, et deux questions manquées renvoient à la surface. Ce qui compte,
                         c'est le record.</p>
 
                     <div class="r-reglages">
                         <h3>Ce que l'hôte règle</h3>
                         <ul>
-                            <li><b>Rythme</b> — <b>mêlée</b>, chacun à son rythme ; <b>tour par tour</b>, tous
+                            <li><b>Rythme</b> — <b>mêlée</b>, chacun à son rythme ; <b>tour par tour</b>, tous
                                 ensemble.</li>
                             <li><b>Questions</b> — de 10 à 30.</li>
                             <li><b>Sans fond</b> — la plongée sans fin.</li>
@@ -358,11 +388,11 @@
                         <h2>Clash</h2>
                         <span class="r-joueurs"><b>1</b> joueur et plus</span>
                     </div>
-                    <p class="r-resume">Deux cartes face à face, un seul chiffre les sépare : <strong>laquelle
-                        a le plus de favoris</strong> — ou, selon le thème, le plus d'épisodes ou de tomes ? Tu choisis, la
+                    <p class="r-resume">Deux cartes face à face, un seul chiffre les sépare : <strong>laquelle
+                        a le plus de favoris</strong> — ou, selon le thème, le plus d'épisodes ou de tomes ? Tu choisis, la
                         carte se retourne, et le perdant est remplacé.</p>
                     <p>En <strong>Marathon</strong>, c'est <strong>la plus longue série de bonnes réponses</strong>
-                        qui gagne. Avec un nombre de duels fixé, tout le salon répond au même duel ; à l'infini,
+                        qui gagne. Avec un nombre de duels fixé, tout le salon répond au même duel ; à l'infini,
                         chacun avance à son rythme. Plus la série monte, plus l'écart entre les deux cartes se
                         resserre.</p>
                     <p>En <strong>Survie</strong>, tout le salon choisit son camp en même temps. <strong>Une
@@ -376,7 +406,7 @@
                                 quand un deuxième joueur arrive.</li>
                             <li><b>Duels</b> — en Marathon, de 20 à 50, ou à l'infini.</li>
                             <li><b>Vies</b> — en Survie, d'une à trois.</li>
-                            <li><b>Bot</b> — la Survie se joue à deux au moins : seul, ajoute-le.</li>
+                            <li><b>Bot</b> — la Survie se joue à deux au moins : seul, ajoute-le.</li>
                             <li><b>Thème</b> — <b>Popularité</b> (les favoris des personnages),
                                 <b>Épisodes</b> (la longueur des séries) ou <b>Tomes</b> (celle des mangas).</li>
                             <li><b>Sous-thème</b> — tout le casting, ou les seuls protagonistes.</li>
@@ -386,6 +416,30 @@
                             <li><b>Montée</b> — en Marathon, l'écart se resserre avec la série, ou il reste le même.</li>
                             <li><b>Mouvement</b> — en Survie, voir les joueurs rejoindre leur camp pendant le duel,
                                 ou seulement au verdict.</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- ════════════════════════════════════════════════ -->
+                <!-- 室 LE SALON : ce qui est commun à tous les modes. -->
+                <section class="r-mode" id="salon" data-kj="室" style="--mc:#ffc94a">
+                    <div class="r-tete">
+                        <span class="r-kj" aria-hidden="true">室</span>
+                        <h2>Le salon</h2>
+                        <span class="r-joueurs">Tous les modes</span>
+                    </div>
+                    <p class="r-resume">L'hôte règle la partie et la lance. Les autres entrent par
+                        <strong>« Trouver parties »</strong>, par le code ou par le lien du salon.</p>
+                    <p>Partie déjà lancée, ou salon plein ? On entre en <strong>spectateur</strong>, et l'on joue dès
+                        qu'une place est libre.</p>
+
+                    <div class="r-reglages">
+                        <h3>Ce que l'hôte règle</h3>
+                        <ul>
+                            <li><b>Public</b> ou <b>privé</b> — entrer d'un clic, ou seulement avec le code.</li>
+                            <li><b>Invités</b> — accepter ou non les joueurs sans compte.</li>
+                            <li><b>Chat</b> — l'ouvrir ou le couper pendant la partie.</li>
+                            <li><b>Exclure</b> — retirer un joueur du salon.</li>
                         </ul>
                     </div>
                 </section>
