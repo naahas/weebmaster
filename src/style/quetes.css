@@ -29,12 +29,12 @@
 .qt-tete h2 { margin: 0; font: 400 1.55rem/1 'Dela Gothic One', sans-serif; white-space: nowrap; } .qt-tete span { margin-left: auto; color: #9a9388; white-space: nowrap; }
 .qt-x { width: 2.2rem; height: 2.2rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: #9a9388; cursor: pointer; transition: background .15s, color .15s; }
 .qt-x:hover { background: #ffffff17; color: #fff; } .qt-x svg { width: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
-.qt-lg { display: flex; align-items: center; gap: 1.6rem; min-height: 5.5rem; padding-block: .6rem; box-sizing: border-box; } .qt-lg .co { flex: 1; min-width: 0; } .qt-lg .tx { display: block; font-size: 1.45rem; font-weight: 700; line-height: 1.12; }
+.qt-lg { display: flex; align-items: center; gap: 1.6rem; min-height: 5rem; padding-block: .55rem; box-sizing: border-box; } .qt-lg .co { flex: 1; min-width: 0; } .qt-lg .tx { display: block; font-size: 1.25rem; font-weight: 700; line-height: 1.12; }
 .qt-lg .ba { display: flex; align-items: center; gap: 1.1rem; margin-top: .7rem; } .qt-lg .qt-tr { flex: 1; height: .375rem; } .qt-lg .av { width: 4rem; text-align: right; color: #b9af9f; font-size: 1.2rem; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.qt-lg > .qt-pr, .qt-lg > .qt-go { flex: none; width: 7.6rem; box-sizing: border-box; text-align: right; font-size: 1.4rem; } .qt-lg > .qt-go { padding: .85rem 0; font-size: 1.25rem; text-align: center; } .qt-lg.pris .tx { color: #8a8276; }
+.qt-lg > .qt-pr, .qt-lg > .qt-go { flex: none; width: 7.6rem; box-sizing: border-box; text-align: right; font-size: 1.25rem; } .qt-lg > .qt-go { padding: .85rem 0; font-size: 1.25rem; text-align: center; } .qt-lg.pris .tx { color: #8a8276; }
 .qt-bo .qt-bn { margin: .8rem 0 .4rem; } .qt-bo > .qt-go { display: block; margin: .9rem auto .6rem; }
 .qt-voir { display: block; margin: .8rem auto 0; padding: .5rem 1rem; border: 0; background: none; color: #9a9388; font: 700 1.05rem/1.2 Rajdhani, sans-serif; cursor: pointer; transition: color .15s; } .qt-voir:hover { color: #fff; }
-.qt-err { margin: .4rem 0 0; text-align: center; color: #ff8a80; }
+.qt-bo > .qt-cnx { font-size: 1rem; } .qt-err { margin: .4rem 0 0; text-align: center; color: #ff8a80; }
 
 /* ── La case de la plaque : un anneau, un arc par quête ── */
 .v2-home .ob-case svg { width: calc(var(--u) * 1.95); height: calc(var(--u) * 1.95); display: block; overflow: visible; }
@@ -53,11 +53,11 @@
 @keyframes ob-saut { 0%, 55%, 100% { translate: 0 0; } 68% { translate: 0 -.24rem; } 80% { translate: 0 0; } 88% { translate: 0 -.08rem; } }
 
 @media (max-width: 768px) {
-    .qt-go { padding: .65rem .85rem; font-size: 1rem; } .qt-pr { font-size: 1rem; }
+    .qt-go { padding: .65rem .85rem; font-size: 1rem; } .qt-bo > .qt-cnx { width: 100%; padding: .8rem .4rem; font-size: .82rem; } .qt-pr { font-size: 1rem; }
     .qt-bo { padding: 1.5rem 1.2rem .9rem; } .qt-tete { gap: .5rem; } .qt-tete h2 { font-size: 1.3rem; }
-    .qt-lg { min-height: 5rem; gap: 1rem; } .qt-lg .tx { font-size: 1.26rem; } .qt-lg .ba { gap: .7rem; margin-top: .55rem; } .qt-lg .av { width: 3.4rem; font-size: 1.05rem; } .qt-lg > .qt-pr, .qt-lg > .qt-go { width: 5.8rem; font-size: 1.15rem; } .qt-lg > .qt-go { padding: .75rem 0; font-size: 1.08rem; }
+    .qt-lg { min-height: 5rem; gap: 1rem; } .qt-lg .tx { font-size: 1.12rem; } .qt-lg .ba { gap: .7rem; margin-top: .55rem; } .qt-lg .av { width: 3.4rem; font-size: 1.05rem; } .qt-lg > .qt-pr, .qt-lg > .qt-go { width: 5.8rem; font-size: 1.15rem; } .qt-lg > .qt-go { padding: .75rem 0; font-size: 1.08rem; }
     .qt-bn { height: 3.5rem; padding: 0 1rem; gap: .55rem; } .qt-bn .tx, .qt-bn .av, .qt-bn .qt-pr { font-size: 1.15rem; } .qt-bn .av { margin-right: auto; } .qt-bn .bu { font-size: .82rem; } .qt-bn .qt-go { padding: .6rem .85rem; font-size: 1.02rem; }
-    .v2-home:has(.ob-case) .v2-marque { translate: -3.6rem 0; }
+    .v2-home:has(.ob-case) .v2-marque { translate: -3.6rem 0; } .v2-home .v2-marque.hors-hub { display: none; }
     .v2-home .zp .ob-case { width: 2.75rem; height: 2.75rem; margin-right: .15rem; clip-path: none; } .v2-home .ob-case svg { width: 1.75rem; height: 1.75rem; }
     .v2-home .zp .ob-case .zp-pt { top: .1rem; right: .1rem; }
     .v2-home .smm-actes .smm-gros.ob-mob { --c: #7d7462; position: relative; background: #f2ece0; color: #111; overflow: visible; }

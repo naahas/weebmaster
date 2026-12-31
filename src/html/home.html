@@ -418,7 +418,7 @@
                          et l'hexagone seraient deux éléments de flex et
                          l'écart de 0,58rem se glisserait entre SHONEN et
                          MASTER. -->
-                    <button class="v2-marque" @click="reloadHome"
+                    <button class="v2-marque" :class="{ 'hors-hub': !surHub }" @click="reloadHome"
                             title="Accueil" aria-label="ShonenMaster — retour à l'accueil">
                         <!-- ✒️ Le logo « décalé » (22 déc. 2026, repris de la boutique) :
                              « Shonen » plein, « Master » glissé à droite en contour d'or sur une barre. -->
@@ -1527,7 +1527,7 @@
                             <button class="qt-go" :data-cle="quetes.jour.bonus.cle" @click="prendreQuete(quetes.jour.bonus)">+{{ quetes.jour.bonus.prix }} <img class="qt-gem" src="smoney.webp" alt="rubis" draggable="false"></button></div>
                         <button class="qt-go qt-tout" v-if="quetesAPrendre.length > 1" @click="prendreQuete(quetesAPrendre)">Tout récupérer</button>
                         <p class="qt-err" v-if="quetesErreur">Ça n'a pas marché, réessaie.</p>
-                        <button class="qt-go" v-if="quetes.invite" @click="quetesOuvertes = false; basculerProfil()">Connecte-toi pour les gagner</button>
+                        <button class="qt-go qt-cnx" v-if="quetes.invite" @click="quetesOuvertes = false; basculerProfil()">Connecte-toi pour gagner des récompenses</button>
                         <button class="qt-voir" v-if="surHub" @click="quetesOuvertes = false; allerPage($event, '/quetes', '任', 'Quêtes')">Toutes les quêtes</button>
                     </div>
                 </div>

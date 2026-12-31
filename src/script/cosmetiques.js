@@ -57,7 +57,7 @@
         { id: 'a-pikachu', nom: 'Pikachu de Noël', serie: 'Pokémon',          mini: 'minifond26.webp', rarete: 'legendaire', exclusif: true },
         { id: 'a-naruto',  nom: 'Naruto',    serie: 'Naruto',                 mini: 'minifond19.webp', rarete: 'rare', gratuit: true },
         { id: 'a-itachi',  nom: 'Itachi',    serie: 'Naruto',                 mini: 'minifond7.webp',  rarete: 'commun', prix: 25000 },
-        { id: 'a-giyu',    nom: 'Giyû',      serie: 'Demon Slayer',           mini: 'minifond8.webp',  rarete: 'commun', gratuit: true },
+        { id: 'a-giyu',    nom: 'Giyû',      serie: 'Demon Slayer',           mini: 'minifond8.webp',  rarete: 'commun', prix: 30000 },
         { id: 'a-toga',    nom: 'Toga',      serie: 'My Hero Academia',       mini: 'minifond6.webp',  rarete: 'commun', prix: 18000 },
         { id: 'a-rem',     nom: 'Rem',       serie: 'Re:Zero',                mini: 'minifond9.webp',  rarete: 'commun', prix: 50000 },
         // 📱 Les fonds du FIL MOBILE (portrait, `mobile: true`) : meme rayon, meme achat, mais la boutique ne

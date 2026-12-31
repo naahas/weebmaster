@@ -301,7 +301,7 @@ function fondPrefere() {
 // ⚠️ `sauf` SERT À NE JAMAIS RETIRER DEUX FOIS LA MÊME. En mode aléatoire,
 // cliquer sur « Aléatoire » doit montrer qu'il s'est passé quelque chose :
 // un tirage qui retombe sur l'image affichée se lit comme un bouton mort.
-// 💎 LES FONDS DE LA BOUTIQUE (12 déc. 2026) : quatre décors sont gratuits,
+// 💎 LES FONDS DE LA BOUTIQUE (12 déc. 2026) : quelques décors sont gratuits,
 // les autres s'achètent. ⚠️ Ce qu'on possède est retenu sur l'appareil
 // (`sm-fonds-possedes`, réécrit à chaque profil reçu) parce que le décor se
 // tire dans `data()`, AVANT que le serveur ait répondu : sans cette mémoire,
