@@ -465,6 +465,35 @@ function brancher(code, pseudo, id) {
         body: JSON.stringify({ motDePasse: MDP, playerId: 'hote-sur' }),
     });
 
+    titre('8. SURVIE À DEUX AU MOINS, ET LE BOT');
+
+    const ouv4 = await (await fetch(BASE + '/admin/toggle-game', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ motDePasse: MDP, lobbyMode: 'clash', playerId: 'j-sol' }),
+    })).json();
+    const poster4 = (route, corps) => fetch(BASE + '/admin/' + route, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Host-Token': ouv4.hostToken }, body: JSON.stringify(corps),
+    }).then(async (r) => ({ statut: r.status, corps: await r.json().catch(() => ({})) }));
+    const sol = await brancher(ouv4.roomCode, 'Sol', 'j-sol');
+    let liste = []; sol.s.on('lobby-update', (d) => { liste = d.players || []; });
+    const bot4 = async (actif) => { sol.s.emit('bombanime-toggle-bot', { actif, hostToken: ouv4.hostToken }); await dodo(300); };
+    await bot4(true);
+    dire(!liste.some((p) => p.username === 'Master'), 'en Marathon, pas de bot');
+    await poster4('clash/reglage', { cle: 'mode', valeur: 'survie' });
+    const seul = await poster4('start-game', {});
+    dire(!seul.corps.success, '⚠️ seul en Survie, la partie ne part pas', JSON.stringify(seul.corps));
+    await bot4(true);
+    dire(liste.some((p) => p.username === 'Master'), 'le bot s’ajoute en Survie');
+    const part = await poster4('start-game', {});
+    dire(part.corps.success === true, 'et la partie part à deux', JSON.stringify(part.corps));
+    await dodo(600);
+    sol.s.emit('clash-choix', { cote: 'gauche' });
+    await dodo(3600);
+    const v4 = sol.recu.verdicts[0];
+    dire(v4 && (v4.votes || []).length === 2, '🤖 le bot a choisi son camp', JSON.stringify(v4 && v4.votes));
+    await poster4('toggle-game', { motDePasse: MDP, playerId: 'j-sol' });
+    sol.s.close();
+
     console.log(`\n${ok} verts, ${ko} rouge${ko > 1 ? 's' : ''}`);
     process.exit(ko ? 1 : 0);
 })();

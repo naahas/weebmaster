@@ -632,9 +632,12 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
 .co-l b { overflow-wrap: anywhere; } .co-l small { color: var(--tres-doux); } .co-l p { grid-column: 1 / -1; margin: 0; color: var(--doux, #a9a6b8); font-size: .88rem; white-space: pre-line; overflow-wrap: anywhere; }
 .co-l .nb button { font: inherit; color: inherit; background: none; border: 0; padding: .3rem .5rem; border-radius: 6px; cursor: pointer; text-align: right; } .co-l .nb button:hover, .co-l .nb button[aria-expanded="true"] { background: rgba(255,255,255,.08); }
 .co-qui { grid-column: 1 / -1; display: grid; gap: .5rem; padding: .5rem 0 .2rem; } .co-qui h4 { margin: 0 0 .3rem; font-size: .8rem; color: var(--tres-doux); font-weight: 600; } .co-qui .ac-av { width: 1.3rem; height: 1.3rem; margin-left: -.3rem; }
-.co-clic { grid-template-columns: 8.5rem minmax(0, 1fr) 5rem 6.5rem 6.5rem; }
+/* 👁 L'onglet Visites : le bilan par page, puis une ligne par joueur. */
+.vi-bilan { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid rgba(255,255,255,.07); } .vi-bilan:empty { display: none; }
+.vi-bilan div { padding: .85rem 1rem; display: grid; gap: .15rem; } .vi-bilan div + div { border-left: 1px solid rgba(255,255,255,.05); } .vi-bilan small, .vi-bilan span { font-size: .8rem; color: var(--tres-doux); } .vi-bilan b { font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.vi-l { grid-template-columns: 8.5rem minmax(9rem, 1fr) repeat(6, 6.4rem); } .vi-l .rien { color: var(--tres-doux); font-weight: 400; } .vi-l small { font-weight: 400; color: var(--tres-doux); }
 .co-l .lot { color: var(--or); font-weight: 600; } .co-l .nb { font-size: .85rem; text-align: right; font-variant-numeric: tabular-nums; }
-@media (max-width: 860px) { .co-corps { display: block; overflow-y: auto; } .co-corps.clics .co-form { display: none; } .co-clic { grid-template-columns: minmax(0, 1fr) 4.5rem 4.5rem; } .co-clic > :nth-child(1), .co-clic > :nth-child(3) { display: none; } .co-form { border-right: 0; } }
+@media (max-width: 860px) { .co-corps { display: block; overflow-y: auto; } .vi-bilan { grid-template-columns: repeat(3, minmax(0, 1fr)); } .vi-bilan div:nth-child(4) { border-left: 0; } .vi-l { width: 46rem; grid-template-columns: 7rem 10rem repeat(6, minmax(0, 1fr)); } .co-form { border-right: 0; } }
 
 .etat {
     color: var(--tres-doux); text-align: center; padding: 2.2rem 1rem;
@@ -1490,6 +1493,11 @@ body:not(.entre) { overflow: hidden; }
             Courrier
             <span class="compte" id="compte-cour"></span>
         </button>
+        <button class="onglet" data-vue="visites" aria-selected="false">
+            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-oeil"/></svg>
+            Visites
+            <span class="compte" id="compte-vi"></span>
+        </button>
         <button class="onglet" data-vue="choice" aria-selected="false">
             <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-balance"/></svg>
             Vrai / Faux
@@ -1816,11 +1824,7 @@ body:not(.entre) { overflow: hidden; }
         <div class="carte">
             <div class="carte-tete">
                 <svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-courrier"/></svg>
-                Écrire aux joueurs <small id="co-note"></small>
-                <span class="filtres" id="co-filtres">
-                    <button class="filtre" data-c="messages" aria-pressed="true">Messages</button>
-                    <button class="filtre" data-c="clics" aria-pressed="false">Clics</button>
-                </span>
+                Écrire aux joueurs
             </div>
             <div class="co-corps">
                 <form class="co-form" id="co-form" autocomplete="off">
@@ -1841,6 +1845,23 @@ body:not(.entre) { overflow: hidden; }
                 </form>
                 <div class="defile" id="co-liste"><div class="etat">Lecture…</div></div>
             </div>
+        </div>
+    </section>
+
+    <!-- 👁 LES VISITES — qui ouvre les quêtes, le classement, les rangs, le mégaphone, le courrier. -->
+    <section class="vue vue-pleine" data-vue="visites">
+        <div class="carte">
+            <div class="carte-tete">
+                <svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-oeil"/></svg>
+                Qui ouvre quoi
+                <span class="filtres" id="vi-filtres">
+                    <button class="filtre" data-v="1" aria-pressed="false">24 h</button>
+                    <button class="filtre" data-v="7" aria-pressed="true">7 jours</button>
+                    <button class="filtre" data-v="30" aria-pressed="false">30 jours</button>
+                </span>
+            </div>
+            <div class="vi-bilan" id="vi-bilan"></div>
+            <div class="defile" id="vi-liste"><div class="etat">Lecture…</div></div>
         </div>
     </section>
 
@@ -2306,6 +2327,7 @@ const TITRES = {
     signalements: ['Signalements', 'Les questions du Classique signalées au drapeau par les hôtes'],
     achats: ['Achats', 'Tout ce que les joueurs ont acheté à la boutique'],
     courrier: ['Courrier', 'Les messages et les cadeaux que les joueurs reçoivent dans leur enveloppe'],
+    visites: ['Visites', 'Les pages et les icônes de l’accueil que les joueurs ouvrent'],
 };
 // Chaque section ne va chercher ses données qu'à sa première ouverture :
 // tout charger au départ ferait trois requêtes dont deux inutiles.
@@ -2339,6 +2361,7 @@ document.querySelectorAll('.onglet').forEach(o => {
         if (v === 'signalements' && !CHARGE.signalements) { CHARGE.signalements = true; lireSignalements(); }
         if (v === 'achats' && !CHARGE.achats) { CHARGE.achats = true; lireAchats(); }
         if (v === 'courrier' && !CHARGE.courrier) { CHARGE.courrier = true; lireCourrier(); }
+        if (v === 'visites' && !CHARGE.visites) { CHARGE.visites = true; lireVisites(); }
     };
 });
 
@@ -2594,30 +2617,33 @@ let CO = { comptes: [], catalogue: [] };
 const CO_RAYONS = { fonds: 'Fond d’accueil', bombes: 'Bombe', bateaux: 'Bateau', decors: 'Décor de Dive', bulles: 'Bulle', titres: 'Titre' };
 const CO_SORTES = { nouvelle: 'Nouvelle', cadeau: 'Cadeau', rang: 'Rang', reponse: 'Réponse' };
 
-// 🖱️ Qui ouvre le mégaphone et l'enveloppe, une ligne par personne.
-let CO_VUE = 'messages';
-document.querySelectorAll('#co-filtres .filtre').forEach((b) => {
+const coQuand = (d) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+// 👁 ── LES VISITES ── les icônes de l'accueil et les pages, une ligne par personne.
+const VI = [['page-quetes', 'Page quêtes'], ['quetes', 'Icône quêtes'], ['page-classement', 'Classement'], ['page-rangs', 'Rangs'], ['notes', 'Mégaphone'], ['courrier', 'Courrier']];
+let VI_JOURS = 7;
+document.querySelectorAll('#vi-filtres .filtre').forEach((b) => {
     b.onclick = () => {
-        CO_VUE = b.dataset.c;
-        document.querySelectorAll('#co-filtres .filtre').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-        $('co-liste').parentNode.classList.toggle('clics', CO_VUE === 'clics');
-        $('co-note').textContent = ''; $('co-liste').innerHTML = '<div class="etat">Lecture…</div>';
-        lireCourrier();
+        VI_JOURS = +b.dataset.v;
+        document.querySelectorAll('#vi-filtres .filtre').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        lireVisites();
     };
 });
-const coQuand = (d) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-async function lireClics() {
-    const zone = $('co-liste');
+async function lireVisites() {
+    const zone = $('vi-liste'), jours = VI_JOURS;
     try {
-        const r = await appel('/admin/site/clics'), d = await r.json().catch(() => ({}));
+        const r = await appel('/admin/site/clics?jours=' + jours), d = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(d.error || ('Erreur ' + r.status));
-        if (CO_VUE !== 'clics') return;
+        if (jours !== VI_JOURS) return;
         if (!d.table) { zone.innerHTML = '<div class="etat">La table n’existe pas encore : colle <b>docs/clics-accueil.sql</b> dans l’éditeur SQL de Supabase.</div>'; return; }
-        $('co-note').textContent = d.gens.length ? d.gens.filter((g) => g.notes).length + ' au mégaphone · ' + d.gens.filter((g) => g.courrier).length + ' au courrier' : '';
-        zone.innerHTML = !d.gens.length ? '<div class="etat">Personne n’a encore cliqué.</div>'
-            : '<div class="ac-ligne co-clic tete"><span>Dernier clic</span><span>Joueur</span><span>Statut</span><span class="ac-prix">Mégaphone</span><span class="ac-prix">Courrier</span></div>'
-            + d.gens.map((g) => '<div class="ac-ligne co-clic"><span class="ac-quand">' + coQuand(g.derniere) + '</span><span class="ac-qui">' + acAv(g.avatar) + '<span>' + ech(g.pseudo || '—') + '</span></span><span>'
-                + (g.connecte ? 'Compte' : 'Invité') + '</span><span class="ac-prix">' + (g.notes || '—') + '</span><span class="ac-prix">' + (g.courrier || '—') + '</span></div>').join('');
+        $('compte-vi').textContent = d.gens.length || '';
+        $('vi-bilan').innerHTML = VI.map(([k, nom]) => {
+            const l = d.gens.filter((g) => g.n[k]), fois = l.reduce((s, g) => s + g.n[k], 0);
+            return '<div><small>' + nom + '</small><b>' + l.length + '</b><span>joueur' + (l.length > 1 ? 's' : '') + ' · ' + fois + ' fois</span></div>';
+        }).join('');
+        zone.innerHTML = !d.gens.length ? '<div class="etat">Personne sur cette période.</div>'
+            : '<div class="ac-ligne vi-l tete"><span>Dernière fois</span><span>Joueur</span>' + VI.map(([, nom]) => '<span class="ac-prix">' + nom + '</span>').join('') + '</div>'
+            + d.gens.map((g) => '<div class="ac-ligne vi-l"><span class="ac-quand">' + coQuand(g.derniere) + '</span><span class="ac-qui">' + acAv(g.avatar) + '<span>' + ech(g.pseudo || '—') + (g.connecte ? '' : ' <small>invité</small>') + '</span></span>'
+                + VI.map(([k]) => '<span class="ac-prix' + (g.n[k] ? '' : ' rien') + '">' + (g.n[k] || '—') + '</span>').join('') + '</div>').join('');
     } catch (e) { zone.innerHTML = '<div class="etat">' + ech(e.message) + '</div>'; }
 }
 // Les noms, sous le message : récupéré, seulement ouvert, jamais ouvert.
@@ -2636,7 +2662,6 @@ async function coLecteurs(b) {
 }
 async function lireCourrier() {
     const zone = $('co-liste');
-    if (CO_VUE === 'clics') lireClics();
     try {
         const r = await appel('/admin/site/courrier');
         const d = await r.json().catch(() => ({}));
@@ -2649,7 +2674,6 @@ async function lireCourrier() {
         }
         coForme();
         $('compte-cour').textContent = d.messages.length || '';
-        if (CO_VUE !== 'messages') return;
         if (!d.table) { zone.innerHTML = '<div class="etat">La table n’existe pas encore : colle docs/courrier.sql dans l’éditeur SQL de Supabase.</div>'; return; }
         zone.innerHTML = !d.messages.length ? '<div class="etat">Aucun message envoyé.</div>' : d.messages.map((m) =>
             '<div class="co-l"><span><b>' + ech(m.titre) + '</b><br><small>' + CO_SORTES[m.sorte] + ' · ' +
@@ -2658,7 +2682,7 @@ async function lireCourrier() {
             (m.lot ? ' · <span class="lot">' + ech(m.lot.objets ? m.lot.objets.map((x) => x.nom).join(', ') : m.lot.nom) + '</span>' : '') + '</small></span>' +
             '<span class="nb"><button title="Voir qui" aria-expanded="false" data-qui="' + m.id + '" data-lot="' + (m.lot ? 1 : '') + '">' + m.lus + ' lu' + (m.lus > 1 ? 's' : '') + (m.lot ? '<br>' + m.pris + ' récupéré' + (m.pris > 1 ? 's' : '') : '') + '</button></span>' +
             '<button class="mini danger" data-co="' + m.id + '">Retirer</button>' + (m.texte ? '<p>' + ech(m.texte) + '</p>' : '') + '</div>').join('');
-    } catch (e) { if (CO_VUE === 'messages') zone.innerHTML = '<div class="etat">' + ech(e.message) + '</div>'; }
+    } catch (e) { zone.innerHTML = '<div class="etat">' + ech(e.message) + '</div>'; }
 }
 // Ce qui s'affiche dépend du destinataire et de la récompense choisis.
 function coForme() {
@@ -4657,6 +4681,7 @@ $('b-relire').onclick = async () => {
             CHARGE.retours ? lireRetours() : null,
             CHARGE.achats ? lireAchats() : null,
             CHARGE.courrier ? lireCourrier() : null,
+            CHARGE.visites ? lireVisites() : null,
             CHARGE.achats ? (AC_VISITES = null, AC_VUE === 'visites' ? lireVisitesBoutique() : null) : null,
             lireSignalements(),   // toujours : sa pastille est lue dès l'entrée
         ].filter(Boolean));

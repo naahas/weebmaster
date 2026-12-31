@@ -14,6 +14,7 @@ const { db, supabase, SERIES_FILTERS, getFilterSeries, invaliderBanque, toutesLe
 // avant, sans bouton de connexion. Un compte n est JAMAIS requis pour jouer.
 const comptes = require('./server-comptes');
 const courrier = require('./server-courrier');
+const quetes = require('./server-quetes');
 // 📕 La jaquette de la série d'une question, pour le tome du Classique.
 const { jaquetteDe } = require('./quiz-illustrations');
 // ⚠️ LE MEME FICHIER QUE CELUI QUE LE NAVIGATEUR CHARGE (home.html le prend
@@ -1354,11 +1355,15 @@ setInterval(() => { viderLangues().catch(() => {}); }, 5 * 60 * 1000).unref();
 // et resoudre le vainqueur par son nom aurait donc credite les deux. C est
 // aussi le seul trou qu un joueur aurait eu interet a creuser : deux comptes,
 // le meme pseudo, et le bonus de victoire tombe deux fois.
-async function recordFinishedGame({ mode, playersCount, winnerName, duration, gagnants, gameState }) {
+//
+// `ordre` : les playerId du premier au dernier, tels que le podium les montre. Il donne le
+// rang de chacun parmi les HUMAINS, invités compris (`details.rang`) — la colonne `place`, elle,
+// ne classe que les comptes et sur le score du palmarès. Absent en camps : seul le camp gagnant est premier.
+async function recordFinishedGame({ mode, playersCount, winnerName, duration, gagnants, gameState, ordre }) {
     // 🎖️ L XP des inscrits. Lancee AVANT l ecriture de l historique et SANS
     // `await` : les deux sont independantes, et une table `game_history`
     // absente ne doit pas empecher un joueur de monter de niveau.
-    crediterXpDeLaPartie(gameState, mode, gagnants, duration).catch(() => {});
+    crediterXpDeLaPartie(gameState, mode, gagnants, duration, ordre).catch(() => {});
     // ⏳ Le podium commence ici : voir `INACTIF_PODIUM_MS`.
     if (gameState) gameState.podiumDepuis = Date.now();
 
@@ -1669,7 +1674,7 @@ function recoltePourLeClassement(gameState, mode) {
     }
 }
 
-async function crediterXpDeLaPartie(gameState, mode, gagnants, duree) {
+async function crediterXpDeLaPartie(gameState, mode, gagnants, duree, ordre) {
     if (!comptes.ACTIF || !gameState || !gameState.players) return;
     // ⚔️ UNE PARTIE QUI NE PAIE RIEN : les modes de `SANS_CREDIT`, et le
     // MARATHON A L INFINI de Clash (10 dec. 2026). Marathon a N duels et
@@ -1831,6 +1836,12 @@ async function crediterXpDeLaPartie(gameState, mode, gagnants, duree) {
         scores.set(l.id, recueil.score ? recueil.score(l.id) : null);
         detailsParJoueur.set(l.id, recueil.details ? recueil.details(l.id) : {});
     }
+    // 🥇 Le rang d'arrivée (« finis dans les 3 premiers »), écrit dans `details`.
+    const arrivee = (ordre || []).filter((id) => distincts.has(id));
+    for (const l of lignes) {
+        const rang = gagne.has(l.id) ? 1 : arrivee.indexOf(l.id) + 1;   // un départage laisse deux ex aequo aux points
+        if (rang) detailsParJoueur.set(l.id, { ...detailsParJoueur.get(l.id), rang });
+    }
     // ⚠️ Meme raison pour ces deux-la : `reglages` survit a la remise a zero
     // (ce sont des reglages de SALON, gardes expres), mais `players` peut
     // avoir ete vide par `resetGameState`. On les fige pendant qu ils existent
@@ -1932,10 +1943,7 @@ async function crediterXpDeLaPartie(gameState, mode, gagnants, duree) {
     // donc bien ecrite sur le compte, mais l ecran ne recevait jamais le gain :
     // podium sans « +XP », jauge figee, et l impression que rien n etait
     // credite. Seule l ecriture des lignes de classement est coupee.
-    if (SANS_HISTORIQUE) {
-        console.log(`🧪 ${mode} — ${lignes.length + abandons.length} ligne(s) de classement `
-            + 'NON ecrites (mise au point).');
-    } else comptes.enregistrerParties(lignes.map((l) => ({
+    const aEcrire = lignes.map((l) => ({
         compte_id: l.id,
         partie_id: partieId,
         mode,
@@ -1999,7 +2007,16 @@ async function crediterXpDeLaPartie(gameState, mode, gagnants, duree) {
         score: scores.has(a.id) ? scores.get(a.id) : null,
         details: detailsParJoueur.get(a.id) || {},
         abandon: true,
-    })))).catch(() => { /* le jeu n en depend pas */ });
+    })));
+    // 任 Les quêtes se lisent dans ces lignes : on prévient chacun une fois qu elles sont écrites.
+    const quetesOnt = new Set(aEcrire.map((l) => l.compte_id));
+    const prevenirQuetes = () => { for (const [socketId, p] of gameState.players) if (quetesOnt.has(p.playerId)) io.to(socketId).emit('quetes-maj'); };
+    if (SANS_HISTORIQUE) {
+        console.log(`🧪 ${mode} — ${aEcrire.length} ligne(s) de classement `
+            + 'NON ecrites (mise au point).');
+        quetes.noterEssai(aEcrire);
+        prevenirQuetes();
+    } else comptes.enregistrerParties(aEcrire).then(prevenirQuetes).catch(() => { /* le jeu n en depend pas */ });
 
     // Renvoyer a chacun SON total : c est ce qui fait monter la barre sans
     // rechargement.
@@ -2167,6 +2184,10 @@ function emitGameEnded(gameState, payload) {
         winnerName: payload.winner?.username || payload.winner?.name || null,
         duration: payload.duration,
         gagnants: gagnantsDuQuiz(gameState, payload),
+        // Le même tri que le podium (app.js) ; rien en camps.
+        ordre: gameState.lobbyMode === 'rivalry' ? null : [...(payload.playersData || [])].sort((a, b) => (gameState.mode === 'points'
+            ? (b.points || 0) - (a.points || 0)
+            : (b.lives || 0) - (a.lives || 0) || (b.correctAnswers || 0) - (a.correctAnswers || 0))).map((p) => p.playerId),
         gameState,
     });
 }
@@ -2182,6 +2203,7 @@ function emitBombanimeGameEnded(gameState, payload) {
         // les autres, mais aucun compte : `estUnCompte` l ecarte de lui-meme,
         // il n y a rien a filtrer ici.
         gagnants: payload.winner?.playerId ? [payload.winner.playerId] : [],
+        ordre: (payload.ranking || []).map((r) => r.playerId),
         gameState,
     });
 }
@@ -2605,6 +2627,15 @@ function questionSansReponse(q) {
 // bouton dans un mode ou le serveur refuse — c est la maladie du plafond
 // ecrit deux fois, deja vue sur `dev-add-bots`.
 const MODES_AVEC_MASTER = ['bombanime', 'rush', 'ascension'];
+// ⚔️ Clash l accepte en SURVIE seulement (30 dec. 2026) : elle se joue a deux au
+// moins, il faut donc un adversaire a qui est seul. Le Marathon n en a pas l usage.
+function masterPermis(g) {
+    return MODES_AVEC_MASTER.includes(g.lobbyMode) || (g.lobbyMode === 'clash' && g.clash.mode === 'survie');
+}
+function retirerMaster(gameState) {
+    for (const [id, p] of gameState.players) if (p.estMaster) { gameState.players.delete(id); cosmetiquesJoueurs.delete(p.playerId); return true; }
+    return false;
+}
 
 function plafondDuSalon(gameState) {
     if (gameState.lobbyMode === 'bombanime') return BOMBANIME_CONFIG.MAX_PLAYERS;
@@ -3849,7 +3880,7 @@ function broadcastLobbyUpdate(gameState) {
         // refuse la bascule, c est donc a lui de dire si le bouton a un sens.
         // Une liste cote client aurait propose le Master dans un mode ou
         // l evenement part dans le vide, sans un mot.
-        masterPossible: MODES_AVEC_MASTER.includes(gameState.lobbyMode),
+        masterPossible: masterPermis(gameState),
         // 🕵️ La composition de Codanime voyage AVEC la liste des joueurs.
         //
         // ⚠️ C'est le seul endroit où elle ne peut pas être périmée. Elle
@@ -5606,6 +5637,8 @@ app.get('/boutique', (req, res) => {
     res.sendFile(__dirname + '/src/html/boutique.html');
 });
 
+app.get('/quetes', (req, res) => res.sendFile(__dirname + '/src/html/quetes.html'));
+
 // 💰 ACHETER UN TITRE.
 //
 // ⚠️ LE PRIX NE VIENT JAMAIS DU NAVIGATEUR. La requête ne porte qu un
@@ -5766,16 +5799,17 @@ function noterVisiteBoutique(corps, compte) {
     }, () => {});
 }
 
-// 🖱️ QUI OUVRE LE MÉGAPHONE ET LE COURRIER (docs/clics-accueil.sql, onglet Courrier du panneau).
+// 🖱️ QUI OUVRE QUOI : les icônes de l accueil et les pages (docs/clics-accueil.sql, onglet Visites du panneau).
 // Même forme que les visites de la boutique : une ligne au plus par personne, par icône et
 // par dix minutes, rien hors production, et une table absente ne gêne personne.
+const CLICS_SUIVIS = ['notes', 'courrier', 'quetes', 'page-quetes', 'page-classement', 'page-rangs'];
 const CLICS_VUS = new Map();
 let clicsAbsentsA = 0;
 app.post('/api/clic', async (req, res) => {
     res.status(204).end();   // la page n attend rien
     try {
         const b = req.body || {};
-        if (!['notes', 'courrier'].includes(b.icone) || !supabase || SANS_HISTORIQUE || Date.now() - clicsAbsentsA < 60000) return;
+        if (!CLICS_SUIVIS.includes(b.icone) || !supabase || SANS_HISTORIQUE || Date.now() - clicsAbsentsA < 60000) return;
         const u = b.jeton ? await comptes.verifierJeton(b.jeton) : null;
         const joueur = typeof b.joueur === 'string' && b.joueur ? b.joueur.slice(0, 60) : null;
         if (!u && !joueur) return;
@@ -5819,6 +5853,32 @@ app.post('/api/courrier/prendre', async (req, res) => {
             }
         }
         res.json({ success: true, deja: !r.ok, rubis: c ? c.rubis || 0 : null });
+    } catch (e) { res.status(500).json({ error: 'Réessaie dans un instant.' }); }
+});
+
+// 任 LES QUÊTES (server-quetes.js). Sans jeton, les mêmes quêtes à zéro : un invité voit ce
+// qu il gagnerait. Table absente ou base muette : `ferme`, et rien ne s affiche.
+app.post('/api/quetes', async (req, res) => {
+    const jeton = req.body && req.body.jeton;
+    const u = jeton ? await comptes.verifierJeton(jeton) : null;
+    if (jeton && !u) return res.status(401).json({ error: 'Connecte-toi.' });
+    try {
+        const [e, c] = await Promise.all([quetes.etat(u ? u.id : null), u ? comptes.lireCompte(u.id) : null]);
+        res.json({ ...e, rubis: c ? c.rubis || 0 : null });
+    } catch (e) { res.json({ ferme: true }); }
+});
+app.post('/api/quetes/prendre', async (req, res) => {
+    const u = await comptes.verifierJeton(req.body && req.body.jeton);
+    if (!u) return res.status(401).json({ error: 'Connecte-toi.' });
+    try {
+        const r = await quetes.prendre(u.id, req.body.cles || req.body.cle);
+        if (!r.ok && r.raison !== 'deja') return res.status(r.raison === 'ecriture' ? 500 : 409).json({ error: r.raison === 'introuvable' ? 'Cette quête est terminée.' : 'Réessaie dans un instant.' });
+        const c = await comptes.lireCompte(u.id);
+        if (r.ok && c) {
+            poussierProfil(u.id, c);
+            if (r.lots.some((x) => x.rayon)) { const lu = await comptes.lireCosmetiques(u.id); if (lu) poserCosmetiques(u.id, lu.cos); }
+        }
+        res.json({ success: true, deja: !r.ok, lots: r.lots || [], rubis: c ? c.rubis || 0 : null });
     } catch (e) { res.status(500).json({ error: 'Réessaie dans un instant.' }); }
 });
 
@@ -7580,6 +7640,11 @@ app.post('/admin/clash/reglage', (req, res) => {
     gameState.clash[cle] = v;
     if (cle === 'nbDuels' || cle === 'mode') gameState.clash.modeTouche = true;
     diffuserReglagesClash(gameState);
+    // Le bot n existe qu en Survie : en sortir le retire, y entrer le propose.
+    if (cle === 'mode') {
+        if (!masterPermis(gameState)) retirerMaster(gameState);
+        broadcastLobbyUpdate(gameState);
+    }
     res.json({ success: true, ...reglagesModeClash(gameState) });
 });
 
@@ -8590,6 +8655,9 @@ app.post('/admin/start-game', async (req, res) => {
     // fichier de 87 ko lu d'un coup au premier démarrage, pas un socle de
     // 22 Mo chargé en tâche de fond. Rien à attendre.
     if (gameState.lobbyMode === 'clash') {
+        if (gameState.clash.mode === 'survie' && new Set([...gameState.players.values()].map((p) => p.playerId)).size < 2) {
+            return res.status(400).json({ success: false, error: 'La Survie se joue à deux : invite quelqu’un ou ajoute le bot.' });
+        }
         const r = clash.demarrer(gameState, [...gameState.players.values()]);
         if (!r.success) return res.status(400).json({ success: false, error: r.error });
         return res.json({ success: true, mode: 'clash', sousMode: gameState.clash.sousMode });
@@ -11915,27 +11983,30 @@ app.get('/admin/site/courrier/lecteurs', async (req, res) => {
         });
     } catch (e) { res.status(500).json({ error: e.message || 'Lecture impossible.' }); }
 });
-// 🖱️ Les clics sur le mégaphone et l enveloppe, une ligne par personne. Les comptes d Adem sont retirés.
+// 🖱️ Les clics et les visites, une ligne par personne, sur `jours` jours. Les comptes d Adem sont retirés.
 app.get('/admin/site/clics', async (req, res) => {
     if (!gardePanneau(req, res)) return;
     if (!supabase) return res.status(503).json({ error: 'Base indisponible.' });
     try {
-        const { data, error } = await supabase.from('clics_accueil').select('icone, compte_id, joueur, pseudo, cree_le')
-            .order('cree_le', { ascending: false }).limit(1000);
-        if (error) {
-            if (['42P01', 'PGRST205'].includes(error.code) || /clics_accueil/.test(error.message || '')) return res.json({ table: false });
-            throw error;
-        }
+        const jours = Math.min(90, Math.max(1, parseInt(req.query.jours, 10) || 7)), depuis = new Date(Date.now() - jours * 864e5).toISOString();
+        const data = await toutesLesLignes(() => supabase.from('clics_accueil').select('icone, compte_id, joueur, pseudo, cree_le')
+            .gte('cree_le', depuis).order('cree_le', { ascending: false }).order('id', { ascending: false }));
         const de = new Map((await comptes.inventaires()).map((c) => [c.id, c])), parQui = new Map();
         for (const v of data) {
-            const c = de.get(v.compte_id), pseudo = (c && c.pseudo) || v.pseudo || null;
-            if (pseudo && HOTES_SANS_HISTORIQUE.has(pseudo.trim().toLowerCase())) continue;
-            const clef = v.compte_id || 'j:' + v.joueur;
-            if (!parQui.has(clef)) parQui.set(clef, { pseudo, connecte: !!v.compte_id, avatar: c ? srcAvatarServeur(c.avatar) : null, notes: 0, courrier: 0, derniere: v.cree_le });
-            parQui.get(clef)[v.icone === 'notes' ? 'notes' : 'courrier']++;
+            // Une page ouverte par son adresse n envoie pas de jeton : le playerId d un inscrit EST son compte.
+            const id = v.compte_id || (de.has(v.joueur) ? v.joueur : null);
+            const c = de.get(id), pseudo = (c && c.pseudo) || v.pseudo || null;
+            if ((id && COMPTES_ADEM.has(cleDeCompte(id))) || (pseudo && HOTES_SANS_HISTORIQUE.has(pseudo.trim().toLowerCase()))) continue;
+            const clef = id || 'j:' + v.joueur;
+            if (!parQui.has(clef)) parQui.set(clef, { pseudo, connecte: !!id, avatar: c ? srcAvatarServeur(c.avatar) : null, n: {}, derniere: v.cree_le });
+            const n = parQui.get(clef).n;
+            n[v.icone] = (n[v.icone] || 0) + 1;
         }
         res.json({ table: true, gens: [...parQui.values()] });
-    } catch (e) { res.status(500).json({ error: e.message || 'Lecture impossible.' }); }
+    } catch (e) {
+        if (['42P01', 'PGRST205'].includes(e.code) || /clics_accueil/.test(e.message || '')) return res.json({ table: false });
+        res.status(500).json({ error: e.message || 'Lecture impossible.' });
+    }
 });
 app.post('/admin/site/courrier/retirer', async (req, res) => {
     if (!gardePanneau(req, res)) return;
@@ -15788,6 +15859,7 @@ function terminerRush(gameState) {
         // vainqueur meme s il a quitte la manche, et c est voulu — son record
         // tient.
         gagnants: gagnant && gagnant.playerId ? [gagnant.playerId] : [],
+        ordre: classement.map((l) => l.playerId),
         gameState,
     });
 
@@ -16785,7 +16857,7 @@ io.on('connection', (socket) => {
     const basculerMaster = (data) => {
         const gameState = roomDeSocket(socket);
         if (!gameState || gameState.inProgress) return;
-        if (!MODES_AVEC_MASTER.includes(gameState.lobbyMode)) return;
+        if (!masterPermis(gameState)) return;
         if (!gameState.hostToken || !data || data.hostToken !== gameState.hostToken) return;
 
         // ⚠️ `estMaster` ET NON `estBot`. Les deux se ressemblent et ne font
@@ -16832,9 +16904,7 @@ io.on('connection', (socket) => {
             habillerBot(id);
             console.log(`🤖 ${nom} rejoint le salon — ${gameState.players.size} joueur(s)`);
         } else {
-            if (!existant) return;
-            gameState.players.delete(existant[0]);
-            cosmetiquesJoueurs.delete(existant[1].playerId);
+            if (!retirerMaster(gameState)) return;
             console.log(`🤖 Master retiré — ${gameState.players.size} joueur(s)`);
         }
 

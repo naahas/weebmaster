@@ -574,7 +574,7 @@
     // fichiers de 50 Ko qu'on ne verra peut-être jamais n'ont rien à faire au
     // chargement de la page. Les quatre font 600×448, le même cadre que le
     // Sunny : la bulle et le décalage de masse restent justes.
-    const BATO_IMG = { sunny: '/bateau/sunny.webp', merry: '/bateau/merry.webp', maxim: '/bateau/maxim.webp', dutchman: '/bateau/dutchman.webp', bigmom: '/bateau/bigmom.webp', flamingo: '/bateau/flamingo.webp' };
+    const BATO_IMG = { sunny: '/bateau/sunny.webp', merry: '/bateau/merry.webp', maxim: '/bateau/maxim.webp', dutchman: '/bateau/dutchman.webp', bigmom: '/bateau/bigmom.webp', flamingo: '/bateau/flamingo.webp', nelson: '/bateau/nelson.webp' };
     const BATOS = {};
     function imageBato(id) {
         const k = BATO_IMG[id] ? id : 'merry';

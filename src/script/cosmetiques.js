@@ -43,6 +43,9 @@
         { id: 'a-violet',  nom: 'Violet',    serie: 'Violet Evergarden',      mini: 'minifond27.webp', grand: 'neofond27g.webp', rarete: 'epique', gratuit: true },
         { id: 'a-frieren', nom: 'Frieren',   serie: 'Frieren',                mini: 'minifond28.webp', rarete: 'epique', gratuit: true },
         { id: 'a-yor',     nom: 'Yor',       serie: 'Spy x Family',           mini: 'minifond29.webp', rarete: 'epique', gratuit: true },
+        { id: 'a-sabo',    nom: 'Sabo',      serie: 'One Piece',              mini: 'minifond30.webp', rarete: 'epique', prix: 25000 },
+        { id: 'a-maomao',  nom: 'Maomao',    serie: 'Les Carnets de l’Apothicaire', mini: 'minifond31.webp', rarete: 'epique', prix: 25000 },
+        { id: 'a-boruto',  nom: 'Boruto',    serie: 'Boruto',                 mini: 'minifond32.webp', rarete: 'epique', prix: 25000 },
         { id: 'a-saber',   nom: 'Saber',     serie: 'Fate',                   mini: 'minifond14.webp', rarete: 'epique', prix: 30000 },
         { id: 'a-sinbad',  nom: 'Sinbad',    serie: 'Magi',                   mini: 'minifond12.webp', rarete: 'epique', prix: 75000 },
         { id: 'a-atelier', nom: 'Coco',      serie: 'L’Atelier des Sorciers', mini: 'minifond15.webp', rarete: 'rare', prix: 15000 },
@@ -110,7 +113,9 @@
         { id: 'dutchman', nom: 'Hollandais Volant', rarete: 'epique',     prix: 15000,     img: '/bateau/dutchman.webp', desc: 'Le vaisseau fantôme. Visible par tous les plongeurs.' },
         { id: 'bigmom',   nom: 'Queen Mama',         rarete: 'epique',     prix: 20000,     img: '/bateau/bigmom.webp',   desc: 'Le navire de Big Mom. Visible par tous les plongeurs.' },
         { id: 'flamingo', nom: 'Numancia Flamingo', rarete: 'epique', prix: 30000,     img: '/bateau/flamingo.webp', desc: 'Le navire de Doflamingo. Visible par tous les plongeurs.' },
-    ].map((o) => ({ ...o, prix: o.gratuit ? 0 : (o.prix != null ? o.prix : prixDe(o.rarete, 2)) }));
+        // 任 Se gagne aux quêtes (dix dans la semaine, server-quetes.js), ne se vend jamais.
+        { id: 'nelson',   nom: 'Nelson',            rarete: 'epique', exclusif: true,  img: '/bateau/nelson.webp',   desc: 'Le navire de la 8e branche. Visible par tous les plongeurs.' },
+    ].map((o) => ({ ...o, prix: o.exclusif ? null : o.gratuit ? 0 : (o.prix != null ? o.prix : prixDe(o.rarete, 2)) }));
 
     // ── Les decors de Dive (18 dec. 2026, Adem) : ils etaient un REGLAGE DU SALON, ils deviennent des
     // articles. Chacun plonge dans le sien : ecrans differents, memes profondeurs et memes paliers.
@@ -161,6 +166,19 @@
         { id: 'congere',   nom: 'Sous la neige', rarete: 'epique',     prix: 15000, fx: 'flocon', nb: 2, desc: 'Des flocons tombent à chaque lettre.' },
         { id: 'orge',      nom: 'Sucre d’orge',  rarete: 'rare',       prix: 10000, fx: 'berlingot', nb: 2, desc: 'Des bonbons sautent à chaque lettre.' },
         { id: 'epices',    nom: 'Pain d’épices', rarete: 'rare',       prix: 10000, fx: 'miette', nb: 4, desc: 'Écrit au glaçage, et ça fait des miettes.' },
+        // 任 Les bulles des quetes : une par semaine au palier de dix (BULLES, server-quetes.js), jamais vendues.
+        { id: 'lanterne', nom: 'Lanterne', rarete: 'epique', exclusif: true, fx: 'luciole', nb: 2, tic: true, desc: 'Le papier s’éclaire, des lucioles montent.' },
+        { id: 'tresor', nom: 'Trésor', rarete: 'epique', exclusif: true, fx: 'piece', nb: 2, tic: true, desc: 'Une plaque d’or. Des pièces sautent.' },
+        { id: 'foudre', nom: 'Foudre', rarete: 'epique', exclusif: true, fx: 'zeb', nb: 2, tic: true, desc: 'Un éclair la traverse à chaque lettre.' },
+        { id: 'papillon', nom: 'Papillon', rarete: 'epique', exclusif: true, fx: 'papi', nb: 1, desc: 'Un papillon s’envole à chaque lettre.' },
+        { id: 'neon', nom: 'Néon', rarete: 'epique', exclusif: true, desc: 'Chaque lettre grésille puis s’allume.' },
+        { id: 'kintsugi', nom: 'Kintsugi', rarete: 'epique', exclusif: true, fx: 'feuille', nb: 2, tic: true, desc: 'Laque noire réparée à l’or.' },
+        { id: 'planche', nom: 'Planche', rarete: 'epique', exclusif: true, fx: 'trait', nb: 4, tic: true, desc: 'Le cri de manga, lettre par lettre.' },
+        { id: 'nuage', nom: 'Nuage', rarete: 'epique', exclusif: true, fx: 'pluie', nb: 3, tic: true, desc: 'Tout doux. Il pleut des couleurs.' },
+        { id: 'lune', nom: 'Lune rouge', rarete: 'epique', exclusif: true, fx: 'chauve', nb: 1, tic: true, desc: 'Une chauve-souris file à chaque lettre.' },
+        { id: 'prime', nom: 'Prime', rarete: 'epique', exclusif: true, fx: 'berry', nb: 1, tic: true, desc: 'L’avis de recherche. Des billets s’envolent.' },
+        { id: 'vitrail', nom: 'Vitrail', rarete: 'epique', exclusif: true, fx: 'eclatv', nb: 2, tic: true, desc: 'Des éclats de verre de toutes les couleurs.' },
+        { id: 'holo', nom: 'Holo', rarete: 'epique', exclusif: true, fx: 'lustre', nb: 2, desc: 'La carte rare, ses reflets défilent.' },
     ].map((o) => ({ ...o, prix: o.exclusif ? null : o.gratuit ? 0 : o.prix }));
 
     const RAYONS_COSMETIQUES = { cadres: CADRES, fonds: FONDS, bombes: BOMBES, bateaux: BATEAUX, decors: DECORS_DIVE, bulles: BULLES };

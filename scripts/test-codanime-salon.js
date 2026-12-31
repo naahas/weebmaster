@@ -40,11 +40,14 @@ const post = async (chemin, corps, jeton) => {
     const gens = [['e1', 'EspionA'], ['a1', 'AgentA'], ['e2', 'EspionB'], ['a2', 'AgentB']];
     const socks = {};
     const vu = {};
+    const sieges = {};
     for (const [id, nom] of gens) {
         const s = io(BASE, { transports: ['websocket'] });
         await new Promise(r => s.on('connect', r));
         vu[id] = { etats: [], cartes: [], fin: null, refus: [] };
         s.on('codanime-etat', (d) => vu[id].etats.push(d));
+        // Le jeton de siège, sans lequel le serveur ne rebranche personne.
+        s.on('siege', (d) => { sieges[id] = { [d.roomCode]: d.jeton }; });
         s.on('codanime-carte', (d) => vu[id].cartes.push(d));
         s.on('codanime-fin', (d) => { vu[id].fin = d; });
         s.on('codanime-refus', (d) => vu[id].refus.push(d));
@@ -83,7 +86,7 @@ const post = async (chemin, corps, jeton) => {
     const refus = await post('/admin/codanime/set-series', { serie: 'tokyoghoul' }, jeton);
     dire(refus.statut === 400, 'une série trop courte est refusée par la route');
     const pris = await post('/admin/codanime/set-series', { serie: 'naruto' }, jeton);
-    dire(pris.statut === 200 && pris.corps.serie === 'naruto', 'Naruto est accepté');
+    dire(pris.statut === 200 && (pris.corps.series || []).includes('naruto'), 'Naruto est accepté');
 
     titre('Le départ');
     const dep = await post('/admin/start-game', {}, jeton);
@@ -117,7 +120,7 @@ const post = async (chemin, corps, jeton) => {
     dire(eA.grille.every(c => c.camp), 'l\'espion reçoit les 25 camps');
     const fuites = ag.grille.filter(c => !c.revelee && c.camp !== null);
     dire(fuites.length === 0, 'l\'agent n\'en reçoit AUCUN', fuites.length + ' fuites');
-    dire(!ag.grille.some(c => c.nom || c.anime), 'ni nom ni série chez l\'agent');
+    dire(ag.grille.every(c => c.nom), 'les noms sont affichés, c\'est le réglage par défaut');
     dire(ag.grille.every(c => /^\/pic\//.test(c.img)),
         'les portraits passent sous JETON — le nom du fichier dirait qui c\'est');
 
@@ -322,7 +325,7 @@ const post = async (chemin, corps, jeton) => {
         // déduction (le plus frais), qui est juste mais qui n'est qu'un
         // dernier recours ; c'est exactement ce que rejoue la suite quand on
         // la relance deux fois de suite sur le même serveur.
-        neuve.emit('register-authenticated', { playerId: agent3, username: 'Repris', roomCode: code });
+        neuve.emit('register-authenticated', { playerId: agent3, username: 'Repris', roomCode: code, sieges: sieges[agent3] });
         await wait(700);
         socks[agent3] = neuve;
 

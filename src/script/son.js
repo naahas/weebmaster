@@ -448,7 +448,28 @@ const Son = (() => {
         note(c, c.currentTime, f, f, 0.035, 'sine', fort ? 0.14 : 0.09, 0.001);
     }
 
+    // 任 LES RUBIS QUI ARRIVENT (quetes-effet.js) : chaque pièce sonne un cran plus haut,
+    // sur cinq notes qui vont toujours ensemble, puis un accord ferme. ⚠️ Plafonné à deux
+    // octaves : « Tout récupérer » en envoie quarante.
+    function piece(k = 0) {
+        if (!actif) return;
+        const c = pret(() => piece(k));
+        if (!c) return;
+        const i = Math.min(k, 10), f = 784 * 2 ** ([0, 2, 4, 7, 9][i % 5] / 12 + Math.floor(i / 5));
+        note(c, c.currentTime, f, f, 0.1, 'sine', 0.085, 0.002);
+        note(c, c.currentTime, f * 2, f * 2, 0.05, 'triangle', 0.03, 0.001);
+    }
+    function gain() {
+        if (!actif) return;
+        const c = pret(gain);
+        if (!c) return;
+        const t = c.currentTime + 0.03;
+        [1047, 1319, 1568, 2093].forEach((f, i) => note(c, t + i * 0.045, f, f, 0.5, 'sine', 0.07, 0.003));
+        note(c, t, 196, 131, 0.14, 'sine', 0.16);
+    }
+
     return {
+        piece, gain,
         clic, frappe, souffle, tour, indice, casse, pop, bois, equipe,
         rushFrappe, rushPalier, rushTic, codDebut,
         estActif: () => actif,

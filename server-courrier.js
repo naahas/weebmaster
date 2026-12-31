@@ -197,4 +197,4 @@ function catalogue() {
     return r;
 }
 
-module.exports = { lire, marquerLus, prendre, envoyer, lister, lecteurs, retirer, catalogue, lotValide, lotPourClient };
+module.exports = { lire, marquerLus, prendre, donner, envoyer, lister, lecteurs, retirer, catalogue, lotValide, lotPourClient };

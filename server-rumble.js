@@ -556,6 +556,7 @@ function creerModule(deps) {
                 winnerName: nom,
                 gagnants: gagnants.map((l) => l.playerId),
                 duration: etat.demarreA ? Math.round((Date.now() - etat.demarreA) / 1000) : 0,
+                ordre: parCamps ? null : table.map((l) => l.playerId),
                 gameState: gs,
             });
         }

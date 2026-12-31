@@ -234,6 +234,19 @@ const DECORS = [
     // sous le voile renforcé. Météo « neige ». Offert à tous.
     { src: 'neofond29.webp', cls: 'f29', teinte: 'a-yor', meteo: 'neige', nom: 'Yor',
       mini: 'minifond29.webp', serie: 'Spy x Family' },
+    // 🐇 ONE PIECE (30 déc. 2026, image d'Adem) — Sabo et ses lapins dans une forêt de nuit.
+    // Il est à gauche. Météo « lucioles » : elles brillent déjà dans l'image. En boutique.
+    { src: 'neofond30.webp', cls: 'f30', teinte: 'a-sabo', meteo: 'lucioles', nom: 'Sabo',
+      mini: 'minifond30.webp', serie: 'One Piece' },
+    // 🍵 LES CARNETS DE L'APOTHICAIRE (30 déc. 2026, image d'Adem) — Maomao et Jinshi prennent
+    // le thé. Ils sont à gauche ; la véranda claire de droite passe sous le voile renforcé.
+    // Météo « petales-blancs » : les fleurs du jardin. En boutique.
+    { src: 'neofond31.webp', cls: 'f31', teinte: 'a-maomao', meteo: 'petales-blancs', nom: 'Maomao',
+      mini: 'minifond31.webp', serie: 'Les Carnets de l’Apothicaire' },
+    // 🍃 BORUTO (30 déc. 2026, image d'Adem) — Boruto de dos, au-dessus de Konoha. Il est à
+    // gauche ; le village, très clair, passe sous le voile renforcé. En boutique.
+    { src: 'neofond32.webp', cls: 'f32', teinte: 'a-boruto', meteo: 'feuilles', nom: 'Boruto',
+      mini: 'minifond32.webp', serie: 'Boruto' },
 ];
 
 // ⚠️ LE DÉCOR SE CHOISIT AVANT LE PREMIER RENDU, et c'est pour ça que ces
@@ -597,7 +610,9 @@ const Meteo = (() => {
                 cx.strokeStyle = `rgba(${n.c}, ${a})`;
                 cx.beginPath(); cx.moveTo(x, n.y); cx.lineTo(x + n.l * 0.18, y2); cx.stroke();
             }
-        } else if (mode === 'spores') {
+        } else if (mode === 'spores' || mode === 'lucioles') {
+            // Les lucioles (fond de Sabo) : les mêmes spores, en or.
+            const or = mode === 'lucioles';
             for (const s of spores) {
                 s.ph += s.vp; s.pu += s.vpu;
                 const x = s.x + Math.cos(s.ph) * s.amp;
@@ -607,12 +622,12 @@ const Meteo = (() => {
                 // Halo et cœur séparés : un seul disque flou donne une
                 // tache, un cœur net dans un halo donne une source.
                 const g = cx.createRadialGradient(x, s.y, 0, x, s.y, s.r * 4.5);
-                g.addColorStop(0, `rgba(150, 255, 170, ${a})`);
-                g.addColorStop(0.35, `rgba(80, 200, 110, ${a * 0.4})`);
-                g.addColorStop(1, 'rgba(60, 170, 90, 0)');
+                g.addColorStop(0, `rgba(${or ? '255, 232, 140' : '150, 255, 170'}, ${a})`);
+                g.addColorStop(0.35, `rgba(${or ? '214, 178, 70' : '80, 200, 110'}, ${a * 0.4})`);
+                g.addColorStop(1, or ? 'rgba(190, 150, 50, 0)' : 'rgba(60, 170, 90, 0)');
                 cx.fillStyle = g;
                 cx.beginPath(); cx.arc(x, s.y, s.r * 4.5, 0, Math.PI * 2); cx.fill();
-                cx.fillStyle = `rgba(205, 255, 215, ${a * 0.9})`;
+                cx.fillStyle = `rgba(${or ? '255, 248, 214' : '205, 255, 215'}, ${a * 0.9})`;
                 cx.beginPath(); cx.arc(x, s.y, s.r * 0.5, 0, Math.PI * 2); cx.fill();
                 s.y += s.v;
                 if (s.y > H + 10) { s.y = -10; s.x = Math.random() * (L + 60); }
@@ -826,10 +841,9 @@ const RUSH_PALIERS = Object.freeze([
 // retenue sous `sm-annonce`. Pour la prochaine, changer CE chiffre ET le
 // contenu du gabarit — l'un sans l'autre remontrerait l'ancienne annonce, ou
 // cacherait la nouvelle à tous ceux qui ont vu la précédente.
-// ⚠️ C'est une CLEF, plus le numéro affiché : l'affiche de cette clef est devenue la
-// 1.7 (27 déc. 2026). La prochaine 1.8 doit donc s'écrire autrement ('1.8-rumble'),
-// sinon ceux qui ont fermé celle-ci ne la verraient jamais.
-const ANNONCE_VERSION = '1.8';
+// ⚠️ C'est une CLEF, pas le numéro affiché : '1.8' tout court était « Merci, Fondateurs »
+// (devenue la 1.7), et ceux qui l'ont fermée ne verraient pas celle-ci.
+const ANNONCE_VERSION = '1.8-quetes';
 const ANNONCE_CLEF = 'sm-annonce';
 // 📣 La dernière version des patch notes (patch-notes.js) que ce navigateur a ouverte.
 const NOTES_CLEF = 'sm-notes';
@@ -887,6 +901,7 @@ const PAGES_INTERNES = {
     '/classement': { kj: '位', nom: 'Classement' },
     '/rangs': { kj: '段', nom: 'Rangs' },
     '/boutique': { kj: '店', nom: 'Boutique' },
+    '/quetes': { kj: '任', nom: 'Quêtes', frais: true },   // relue à chaque ouverture : elle bouge à chaque partie
 };
 // Au-delà, une page rouverte RAFRAÎCHIT ses données (le classement a pu bouger,
 // une partie finie entre-temps). Jamais un rechargement du document : mesuré,
@@ -935,7 +950,7 @@ const SONNENT = [
 
     '.sm-ligne', '.sm-lancer', '.sm-bsc', '.sm-retour', '.sm-oeil', // les modes
     '.sm-att-bouton', '.sm-att-copie',                              // le salon d attente
-    '.zp-ic', '.zp .v2-moi-log', '.cou-l', '.cou-pr', '.cou-tout',  // la plaque et le courrier (27 déc. 2026)
+    '.zp-ic', '.zp .v2-moi-log', '.cou-l', '.cou-pr', '.cou-tout', '.ob-mob', '.qt-x', '.qt-voir',  // la plaque et le courrier (27 déc. 2026)
     '.v2-marque', '.v2-nav-lien', '.v2-moi-av',                     // la barre du haut
     '.ann-btn', '.ann-plus', '.ann-croix',                          // l annonce de mise a jour
     '.jq-btn', '.jq-plus', '.jq-croix',                             // le journal (1.4) et le mot d accueil
@@ -1140,6 +1155,8 @@ createApp({
             notes: Object.freeze(NOTES), notesOuvert: false, notesVue: null,
             notesNeuves: (() => { try { return !!NOTES.length && localStorage.getItem(NOTES_CLEF) !== NOTES[0].v; } catch (e) { return false; } })(),
             courrier: [], courrierOuvert: false, courrierVu: null, courrierErreur: null,
+            // 任 Les quêtes telles que le serveur les rend, ou null (pas encore lues, ou fermées).
+            quetes: null, quetesOuvertes: false, quetesErreur: false, quetesHeure: Date.now(),
             // 🎖️ Les deux emplacements du titre porte, par leur IDENTIFIANT
             // de catalogue — jamais leur nom : corriger un nom ne doit pas
             // faire perdre son titre a un joueur. `composerTitre` les
@@ -3095,7 +3112,10 @@ createApp({
         // majorite ne se connectera jamais. Qui clique sur son avatar
         // declenche le meme chargement a ce moment-la.
         // Pas de `await` : la connexion ne doit RIEN retarder de l affichage.
-        if (this.sessionPossible()) this.chargerAuth();
+        // 任 Un inscrit lit ses quêtes quand sa session arrive (l'observateur d'`estConnecte`) ;
+        // un invité, ou une session périmée, lit les mêmes à zéro.
+        if (this.sessionPossible()) this.chargerAuth().then(() => { if (!this.estConnecte) this.chargerQuetes(); });
+        else this.chargerQuetes();
         
         // 🆕 Restaurer l'équipe sélectionnée après refresh
         const savedTeam = localStorage.getItem('selectedTeam');
@@ -3646,6 +3666,35 @@ createApp({
         },
 
         courrierNonLus() { return this.courrier.filter((m) => !m.lu).length; },
+        // 任 Ce qui se récupère : le jour (la case, qui ouvre la fenêtre du jour), puis tout (le pavé, qui ouvre la page).
+        quetesAPrendre() {
+            const q = this.quetes;
+            return !q || q.invite ? [] : [...q.jour.quetes, q.jour.bonus].filter((x) => x.fini && !x.pris);
+        },
+        quetesPretesJour() { return this.quetesAPrendre.length; },
+        quetesPretes() {
+            const q = this.quetes;
+            return !q || q.invite ? 0 : this.quetesPretesJour + [...q.semaine.quetes, ...q.semaine.paliers].filter((x) => x.fini && !x.pris).length;
+        },
+        // Le compte du pavé, « faites / total », jour et semaine. Le « ! » (quetesPretes) dit qu'il y a à récupérer.
+        quetesCompte() {
+            const q = this.quetes;
+            if (!q || q.invite) return null;
+            const l = [...q.jour.quetes, ...q.semaine.quetes], n = l.filter((x) => x.fini).length;
+            return { fait: n, total: l.length };
+        },
+        // Le point rouge de la case : il en reste à faire aujourd'hui. Pas pour un invité, qui n'en gagne aucune.
+        quetesRestent() { return !!this.quetes && !this.quetes.invite && !this.quetesToutPris; },
+        quetesToutPris() { return !!this.quetes && this.quetes.jour.quetes.every((x) => x.pris); },
+        // L'anneau : autant d'arcs que de quêtes du jour, chacun rempli de son avancée.
+        quetesArcs() {
+            const l = this.quetes ? this.quetes.jour.quetes : [], tour = 2 * Math.PI * 11, arc = tour / l.length - 4.2;
+            return l.map((x, i) => ({ cle: x.cle, vide: arc + ' ' + tour, plein: arc * Math.min(1, x.n / x.but) + ' ' + tour, tour: 'rotate(' + (-90 + i * 360 / l.length + 11) + ' 14 14)' }));
+        },
+        quetesReste() {
+            const m = this.quetes ? Math.max(0, Math.floor((this.quetes.finA - this.quetesHeure) / 6e4)) : 0;
+            return m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min';
+        },
         courrierAPrendre() { return this.courrier.filter((m) => m.lot && !m.pris); },
         surHub() {
             return this.surAccueil && this.homeScreen === 'hub';
@@ -4525,7 +4574,8 @@ createApp({
             // Le serveur l'accepte déjà — il démarre à un joueur — donc
             // l'écran ne doit pas réclamer un second joueur qui ne changerait
             // rien à la partie.
-            if (this.lobbyMode === 'clash') return 1;
+            // La Survie veut un adversaire, joueur ou bot (30 déc. 2026).
+            if (this.lobbyMode === 'clash') return this.clash.mode === 'survie' ? 2 : 1;
             // 闘 En Points on peut s'entraîner seul ; la Survie veut un adversaire.
             if (this.lobbyMode === 'rumble') return this.rumble.mode === 'survie' ? 2 : 1;
             return 2;
@@ -5911,14 +5961,18 @@ createApp({
             if (c) try { c.f.contentWindow.postMessage({ sm: 'rafraichir' }, location.origin); } catch (e) { /* rien */ }
         },
         // ✉️ La boîte suit le compte : lue à la connexion, vidée à la déconnexion.
-        estConnecte(v) { if (v) this.chargerCourrier(); else { this.courrier = []; this.courrierOuvert = false; } },
+        estConnecte(v) { this.chargerQuetes(); if (v) this.chargerCourrier(); else { this.courrier = []; this.courrierOuvert = false; } },
         // 🟪 Le mode Pixel repeint chaque nouveau portrait (lancerPixelRush).
         'rush.portrait'() { this.$nextTick(() => this.lancerPixelRush()); },
         // 🟪 Le journal 1.6 : ses portraits se dépixelisent tant qu'il est ouvert.
-        annonceAffichee(v) { if (v) this.$nextTick(() => { this.animerAnnoncePixel(); this.animerAnnonceBoutique(); }); },
+        annonceAffichee(v) { if (v) this.$nextTick(() => { this.animerAnnonceBoutique(); }); },
         // 🪟 De retour sur le hub (après une partie) : on précharge classement
         // et rangs s'ils ne l'ont pas encore été. Voir `prechargerPagesInternes`.
-        surHub(v) { if (v) { this.prechargerPagesInternes(); this.clashRetirerSceau(true); } },
+        surHub(v) {
+            if (!v) { this.quetesOuvertes = false; return; }
+            this.prechargerPagesInternes(); this.clashRetirerSceau(true);
+            if (this._quetesA && Date.now() - this._quetesA > 30000) this.chargerQuetes();
+        },
         // ⚔️ Le sceau 決 de Clash vit sur <body>, hors de l'écran de jeu :
         // quitter en plein duel le laissait collé sur l'accueil jusqu'au
         // filet de 15 s (Adem, 13 déc. 2026). Toute sortie de partie l'emporte.
@@ -11431,26 +11485,26 @@ createApp({
                 c.pret.then(() => { try { c.f.contentWindow.postMessage({ sm: 'rayon', rayon }, location.origin); } catch (e) { /* rien */ } });
             }
         },
-        annonceJouer() {
+        annonceQuetes() {
             this.fermerAnnonce();
-            this.goToModes();
+            this.ouvrirInterne('/quetes');
         },
         // La bulle du centre : un nom tape lettre a lettre, tenu, puis la peau suivante.
         // S arrete seule quand la feuille quitte la page.
         animerAnnonceBoutique() {
             if (this._annBu || typeof Cosmetiques === 'undefined') return;
-            // 🎁 La 1.8 offre la Galaxie : la bulle du centre ne change plus de peau, seulement de nom.
-            const PEAUX = document.querySelector('.jq8') ? ['galaxie'] : ['galaxie', 'sakura', 'glitch', 'vortex', 'brasier', 'aqua', 'terminal', 'ombre'];
-            const NOMS = [['ROCK LEE', 'gojo'], ['ITACHI', 'naruto'], ['MIKASA', 'levi'], ['NAMI', 'luffy'], ['RENGOKU', 'tanjiro'], ['MAKIMA', 'denji'], ['AIZEN', 'ichigo'], ['KILLUA', 'bakugo']];
+            // Des bulles que la semaine peut donner (BULLES, server-quetes.js).
+            const PEAUX = ['lanterne', 'nuage', 'foudre', 'papillon', 'neon', 'kintsugi'];
+            const NOMS = ['GOJO', 'NARUTO', 'LEVI', 'LUFFY', 'TANJIRO', 'DENJI', 'ICHIGO', 'KILLUA'];
             let k = 0;
             const tour = () => {
-                if (!document.querySelector('.jq7')) { this._annBu = null; return; }
+                if (!document.querySelector('.jq9')) { this._annBu = null; return; }
                 const o = Cosmetiques.objetCosmetique('bulles', PEAUX[k % PEAUX.length]) || { id: 'galaxie', nom: 'Galaxie', rarete: 'legendaire' };
-                const [nom, av] = NOMS[k % NOMS.length]; k++;
+                const nom = NOMS[k % NOMS.length], av = nom.toLowerCase(); k++;
                 this.annBulle = { id: o.id, nom: o.nom, rarete: o.rarete, av, texte: '' };
                 let i = 0;
                 const lettre = () => {
-                    if (!document.querySelector('.jq7')) { this._annBu = null; return; }
+                    if (!document.querySelector('.jq9')) { this._annBu = null; return; }
                     if (i < nom.length) { this.annBulle.texte = nom.slice(0, ++i); this._annBu = setTimeout(lettre, 120 + Math.random() * 90); }
                     else this._annBu = setTimeout(tour, 1500);
                 };
@@ -11546,8 +11600,8 @@ createApp({
             if (c) {
                 // Rouvert après deux minutes : on lui demande de relire ses
                 // données, sans recharger le document.
-                if (c.fermeA && Date.now() - c.fermeA > CADRE_PERIME_MS) {
-                    c.fermeA = 0;
+                if (c.vieux || (c.fermeA && (PAGES_INTERNES[url].frais || Date.now() - c.fermeA > CADRE_PERIME_MS))) {
+                    c.fermeA = 0; c.vieux = false;
                     c.pret = c.pret.then(() => {
                         const p = this.attendrePret(c, 1500);
                         try { c.f.contentWindow.postMessage({ sm: 'rafraichir' }, location.origin); } catch (e) { /* rien */ }
@@ -11591,6 +11645,7 @@ createApp({
         ouvrirInterne(url, histoire = true) {
             const p = PAGES_INTERNES[url];
             if (!p) return;
+            if (url !== '/boutique') this.noterClic('page-' + url.slice(1));   // la boutique compte ses visites elle-même
             this.frapper(p.kj, p.nom, () => {
                 const c = this.cadreDe(url);
                 const montrer = () => {
@@ -11646,6 +11701,8 @@ createApp({
             }), 2500);
         },
         brancherPagesInternes() {
+            // La page /quetes, dans son cadre, se sert de NOTRE session.
+            window.smJeton = () => (this.estConnecte ? this.jetonFrais() : null);
             if (document.readyState === 'complete') this.prechargerPagesInternes();
             else window.addEventListener('load', () => this.prechargerPagesInternes(), { once: true });
             window.addEventListener('popstate', () => {
@@ -11880,7 +11937,7 @@ createApp({
                 if (this.estConnecte && Array.isArray(d.messages)) this.courrier = d.messages;
             } catch (e) { /* la boîte reste comme elle est : jamais une gêne pour jouer */ }
         },
-        // 🖱️ Qui ouvre le mégaphone et le courrier : lu dans /admin. Ne fait jamais rien attendre.
+        // 🖱️ Qui ouvre quoi (icônes et pages) : lu dans /admin, onglet Visites. Ne fait jamais rien attendre.
         async noterClic(icone) {
             try {
                 const jeton = this.estConnecte ? await this.jetonFrais() : null;
@@ -11976,24 +12033,65 @@ createApp({
             if (typeof Son !== 'undefined') Son.pop();
             const art = document.querySelector('.cou-m[data-cou="' + m.id + '"]');
             if (!art || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            const r = art.querySelector(art.classList.contains('ouv') ? '.cou-pr' : '.cou-l').getBoundingClientRect();
-            const u = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
-            for (let i = 0; i < 22; i++) {
-                const g = document.createElement('i'), t = (3 + Math.random() * 5) * u;
-                g.className = 'cou-eclat';
-                g.style.cssText = 'width:' + t + 'px;height:' + t + 'px;left:' + (r.left + Math.random() * r.width) + 'px;top:' + (r.top + r.height / 2) + 'px;background:' + ['#ffc94a', '#fff3cf', '#ffe08c'][i % 3];
-                document.body.append(g);
-                const x = (Math.random() - 0.5) * 130 * u, y = (-40 - Math.random() * 120) * u;
-                g.animate([
-                    { transform: 'none', opacity: 1 },
-                    { transform: 'translate(' + x + 'px,' + y + 'px)', opacity: 1, offset: 0.55, easing: 'ease-in' },
-                    { transform: 'translate(' + x * 1.25 + 'px,' + (y + 50 * u) + 'px) scale(.2)', opacity: 0 },
-                ], { duration: 650 + Math.random() * 350, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'both' }).onfinish = () => g.remove();
-            }
+            QuetesEffet.etincelles(art.querySelector(art.classList.contains('ouv') ? '.cou-pr' : '.cou-l').getBoundingClientRect());
             this.$nextTick(() => {
                 art.querySelectorAll('.cou-piece').forEach((l) => l.animate([{ color: '#ffc94a' }, {}], 600));
                 const p = art.querySelector('.cou-pris');
                 if (p) p.animate([{ opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1.1, offset: 0.6 }, { opacity: 1, scale: 1 }], { duration: 260, easing: 'ease-out' });
+            });
+        },
+        // ════════════════════════════════════════════════════════════════
+        // 任 LES QUÊTES (30 déc. 2026) — server-quetes.js, page /quetes
+        // ════════════════════════════════════════════════════════════════
+        // ⚠️ Rien n'est calculé ici : l'avancée, le prix et « fini » viennent du serveur, qui
+        // les lit dans les parties jouées. `quetes` reste à null tant qu'il répond « fermé »
+        // (table absente en ligne) : la case, le pavé et la fenêtre n'existent alors pas.
+        async appelerQuetes(suite, corps) {
+            const jeton = this.estConnecte ? await this.jetonFrais() : null;
+            const r = await fetch('/api/quetes' + suite, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton, ...corps }) });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.error || 'Erreur');
+            return d;
+        },
+        async chargerQuetes() {
+            const n = (this._quetesN = (this._quetesN || 0) + 1);
+            try {
+                const d = await this.appelerQuetes('', {});
+                if (n !== this._quetesN) return;   // une réponse plus fraîche arrive
+                this.quetes = d.jour ? Object.freeze({ ...d, finA: Date.now() + d.jour.reste }) : null;
+                this._quetesA = Date.now();
+                const c = this._cadres && this._cadres['/quetes'];   // la page déjà chargée relira en s'ouvrant
+                if (c && !c.f.classList.contains('vu')) c.vieux = true;
+            } catch (e) { /* elles restent comme elles sont */ }
+        },
+        quetePart(q) { return Math.min(1, q.n / q.but); },
+        basculerQuetes() {
+            this.courrierOuvert = this.notesOuvert = false;
+            this.quetesOuvertes = !this.quetesOuvertes;
+            if (this.quetesOuvertes) this.noterClic('quetes');
+            this.quetesErreur = false; this.quetesHeure = Date.now();
+            if (this.quetesOuvertes) this.chargerQuetes();
+        },
+        // Une seule, ou tout ce qui est prêt aujourd'hui (« Tout récupérer »).
+        // L'effet part au clic, sans attendre le serveur (quetes-effet.js) ; un refus remet
+        // la quête à prendre. ⚠️ Les prises se suivent (`_quetesFile`) : on peut en cliquer
+        // une seconde pendant que les rubis de la première volent encore.
+        async prendreQuete(l) {
+            l = [].concat(l).filter((q) => q.fini && !q.pris);
+            if (!l.length) return;
+            this.quetesErreur = false;
+            const racine = document.querySelector('.qt-bo'), base = this.compteRubis;
+            const apres = QuetesEffet.prendre({ racine, prises: l, base });
+            const poser = (pris) => { const f = (x) => (l.some((q) => q.cle === x.cle) ? { ...x, pris } : x), j = this.quetes.jour; this.quetes = Object.freeze({ ...this.quetes, jour: { ...j, quetes: j.quetes.map(f), bonus: f(j.bonus) } }); };
+            poser(true);
+            this.$nextTick(apres);
+            this._quetesFile = (this._quetesFile || Promise.resolve()).then(async () => {
+                try {
+                    const d = await this.appelerQuetes('/prendre', { cles: l.map((q) => q.cle) });
+                    if (typeof d.rubis === 'number') this.monterRubis(d.rubis);
+                    const c = this._cadres && this._cadres['/quetes'];
+                    if (c) c.vieux = true;
+                } catch (err) { poser(false); this.quetesErreur = true; this.chargerQuetes(); }
             });
         },
         // Le solde grimpe jusqu'au total du SERVEUR, en 0,7 s. ⚠️ La dernière image pose ce
@@ -12281,6 +12379,11 @@ createApp({
                     if (o.fx === 'flocon') { y = br.top - sr.top - 8; x = x0 - 4 + (Math.random() - .5) * 26; }
                     if (o.fx === 'bolduc') y = br.top - sr.top;
                     if (o.fx === 'miette') y = br.bottom - sr.top - 4;
+                    // Les bulles des quetes : ce qui s envole part du haut, ce qui tombe du bas.
+                    if (['papi', 'chauve', 'luciole', 'berry', 'piece'].includes(o.fx)) y = br.top - sr.top - 4;
+                    if (o.fx === 'pluie' || o.fx === 'feuille') y = br.bottom - sr.top - 2;
+                    if (o.fx === 'pluie') x = x0 - 6 + (Math.random() - .5) * 24;
+                    f.style.setProperty('--a', a + 'rad');
                     f.style.left = x + 'px'; f.style.top = y + 'px';
                     f.style.setProperty('--dx', (Math.cos(a) * (14 + Math.random() * 16)).toFixed(1) + 'px');
                     f.style.setProperty('--dy', (Math.sin(a) * (12 + Math.random() * 12)).toFixed(1) + 'px');
@@ -12295,6 +12398,7 @@ createApp({
         // La boutique, dans son cadre, vient d'acheter ou d'équiper.
         recevoirBoutique(d) {
             if (typeof d.rubis === 'number') this.compteRubis = d.rubis;
+            if (d.quetes) this.chargerQuetes();
             if (d.cosmetiques) this.poserMesCosmetiques(d.cosmetiques);
             if (d.fond) {
                 this.fondChoisi = d.fond;
@@ -12758,6 +12862,7 @@ createApp({
 
             const calques = [
                 ['confirmAction', null],
+                ['quetesOuvertes', false],
                 ['courrierOuvert', false],
                 ['notesOuvert', false],
                 ['seriesBombOuvertes', false],
@@ -16993,6 +17098,8 @@ createApp({
             // ✉️ Un message vient de partir du panneau. ⚠️ Étalé sur 4 s : un envoi à tous
             // ferait sinon relire la base par tous les connectés au même instant.
             this.socket.on('courrier-neuf', () => { setTimeout(() => { if (this.estConnecte) this.chargerCourrier(); }, Math.random() * 4000); });
+            // 任 Une partie vient d'être écrite : les quêtes ont pu avancer.
+            this.socket.on('quetes-maj', () => this.chargerQuetes());
             this.socket.on('compte-cosmetiques', (cos) => this.poserMesCosmetiques(cos));
             this.socket.on('cosmetiques-salon', (t) => {
                 if (t && typeof t === 'object') this.cosJoueurs = { ...this.cosJoueurs, ...t };

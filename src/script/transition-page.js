@@ -54,6 +54,16 @@
         if (DANS_CADRE) window.parent.postMessage({ sm: 'pret' }, location.origin);
     };
 
+    // 👁 Classement, rangs et quêtes ouverts par leur ADRESSE (favori, lien, F5) : l'accueil
+    // ne les voit pas passer. Lu dans /admin, onglet Visites. Dans le cadre, c'est lui qui compte.
+    if (!DANS_CADRE && /^\/(classement|rangs|quetes)$/.test(location.pathname)) {
+        try {
+            fetch('/api/clic', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+                icone: 'page-' + location.pathname.slice(1),
+                joueur: localStorage.getItem('playerId') || '', pseudo: localStorage.getItem('pseudo') || '' }) }).catch(function () {});
+        } catch (e) { /* un compteur ne casse jamais rien */ }
+    }
+
     var sobre = window.matchMedia &&
                 window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

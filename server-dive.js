@@ -1452,6 +1452,7 @@ function creerModule(deps) {
             winnerName: gagnant ? gagnant.username : null,
             gagnants: gagnant ? [gagnant.playerId] : [],
             duration: etat.demarreA ? Math.round((Date.now() - etat.demarreA) / 1000) : 0,
+            ordre: table.map((l) => l.playerId),
             gameState,
         });
     }

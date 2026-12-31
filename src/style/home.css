@@ -6802,6 +6802,10 @@ body.game-active:has(.poll-game-container) #particles-js {
    on rogne le ciel, jamais leurs pieds. */
 .sm-plan.f29 img { object-position: center 92%; }
 
+/* neofond32 (Boruto) : « dézoome légèrement » (Adem). L'image ne prend plus que 90 % de la
+   largeur, calée à gauche ; son bord droit fond sous le voile, là où se pose le bloc. */
+.sm-plan.f32 img { width: 90%; -webkit-mask-image: linear-gradient(90deg, #000 72%, transparent); mask-image: linear-gradient(90deg, #000 72%, transparent); }
+
 /* neofond12 (Sinbad) : il est allongé dans le BAS de l'image, et sur un
    écran plus large que le fichier (1,8:1) le `cover` centré rognait
    autant en bas qu'en haut — il tombait au ras de l'écran (Adem, 10 déc.
@@ -7064,7 +7068,10 @@ body.game-active:has(.poll-game-container) #particles-js {
 .sm-plan.f22::after,
 .sm-plan.f27::after,
 .sm-plan.f28::after,
-.sm-plan.f29::after {
+.sm-plan.f29::after,
+.sm-plan.f30::after,
+.sm-plan.f31::after,
+.sm-plan.f32::after {
     background:
         linear-gradient(265deg,
             rgba(8, 11, 17, 0.96) 30%, rgba(8, 11, 17, 0.88) 46%,
@@ -7451,6 +7458,24 @@ body.a-yor {
     --acc: #d2592c; --plinthe: #5e2210;
     --btn-a: #dc6a38; --btn-b: #a63d18; --btn-txt: #fff4ea;
     --btn-h1: #e67d4c; --btn-h2: #ee9468;
+}
+/* Sabo (f30) : l'or des lucioles, tiré vers la mousse. */
+body.a-sabo {
+    --acc: #c9b04e; --plinthe: #4d4318;
+    --btn-a: #e6d483; --btn-b: #9c8636; --btn-txt: #1d1804;
+    --btn-h1: #f0e3a6; --btn-h2: #fbf6dc;
+}
+/* Maomao (f31) : le vert de jade de sa robe. */
+body.a-maomao {
+    --acc: #6fae88; --plinthe: #234a37;
+    --btn-a: #a9dcb9; --btn-b: #4f9171; --btn-txt: #08211a;
+    --btn-h1: #c6ebd1; --btn-h2: #eefaf1;
+}
+/* Boruto (f32) : la doublure rouge de sa cape. */
+body.a-boruto {
+    --acc: #c8404f; --plinthe: #5a1620;
+    --btn-a: #c84253; --btn-b: #8c2231; --btn-txt: #fff0ef;
+    --btn-h1: #d65b6a; --btn-h2: #e27c88;
 }
 /* Asuka (f21) : le rouge de son manteau, assez sombre pour un libellé clair. */
 body.a-asuka {

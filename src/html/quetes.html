@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quêtes — ShonenMaster</title>
+<link rel="apple-touch-icon" href="/favicon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Poppins:wght@700&family=Dela+Gothic+One&family=Bebas+Neue&family=Yuji+Syuku&family=Bangers&family=Rye&family=Tilt+Neon&family=Cinzel:wght@800&family=Shippori+Mincho:wght@700;800&family=Press+Start+2P&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cosmetiques.css">
+<link rel="stylesheet" href="/transition.css">
+<link rel="stylesheet" href="/quetes.css">
+<script src="/son.js"></script>
+<script src="/quetes-effet.js"></script>
+<script src="/transition-page.js"></script>
+<!--
+  任 LES QUÊTES, en entier (30 déc. 2026) : « Tableau de bord », retenu au banc
+  /prototypes-quetes-page.html. À gauche le solde et les paliers, à droite le jour puis la semaine par mode.
+  Ouverte dans l'accueil (PAGES_INTERNES, app.js) ou seule, tapée dans la barre.
+  La page ne calcule rien : avancée, prix et « récupérable » viennent de /api/quetes.
+-->
+<style>
+@media (min-width: 2000px) { html { font-size: clamp(16px, .83vw, 26px); } }
+* { box-sizing: border-box; } html { background: #0e0f13; } body { margin: 0; min-height: 100dvh; overflow-x: hidden; color: #f3eee3; font: 600 1.1rem/1.2 Rajdhani, sans-serif; -webkit-font-smoothing: antialiased; }
+main { --dx: #a29c92; --li: #ffffff14; --ac: #cfc8ba; display: grid; grid-template-columns: 20rem minmax(0, 1fr); gap: 5.5rem; align-items: start; width: 90rem; max-width: calc(100vw - 2.4rem); margin: 0 auto; padding: 2.4rem 0 5rem; }
+h1, h2 { margin: 0; font: 400 1.45rem/1 'Dela Gothic One', sans-serif; white-space: nowrap; } h1 { font-size: 2.3rem; } h3 { margin: 0; padding-bottom: .65rem; font: 700 1.2rem/1 Rajdhani, sans-serif; } h3::before { content: ''; display: inline-block; width: .55rem; height: .55rem; margin-right: .65rem; border-radius: 50%; background: var(--mc); vertical-align: .08em; }
+/* À gauche, ce qui ne bouge pas : le solde, « Tout récupérer », les paliers de la semaine. */
+aside { position: sticky; top: 2.4rem; display: grid; gap: 2.2rem; } .tete { display: flex; align-items: center; gap: 1.1rem; }
+.dos { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #ffffff12; color: inherit; } .dos:hover { background: #ffffff26; } .dos svg { width: 1.25rem; margin-right: .12rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .dos:focus-visible { outline: 3px solid #ffc94a; outline-offset: 3px; }
+.solde { justify-self: start; font: 700 2.3rem/1 Poppins, sans-serif; white-space: nowrap; } .solde b { font-weight: inherit; font-variant-numeric: tabular-nums; }
+.pv h2 { margin-bottom: .9rem; } .pa { position: relative; display: grid; grid-template-columns: 1.5rem 1fr auto; align-items: center; gap: .9rem; min-height: 4.2rem; } .pa > i { z-index: 1; justify-self: center; width: 1.05rem; height: 1.05rem; border: .2rem solid #4b4a4c; border-radius: 50%; background: #0e0f13; } .pa.fini > i { background: #ffc94a; border-color: #ffc94a; } .pa:not(:last-child)::after { content: ''; position: absolute; left: .67rem; top: 50%; width: .16rem; height: 100%; background: #35343a; } .pa.suivi::after { background: #ffc94a; opacity: .6; }
+.sec { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1rem; } .te { color: var(--dx); white-space: nowrap; } .se .sec { margin-bottom: 1.8rem; } .jo { margin-bottom: 3.8rem; } .modes { columns: 2; column-gap: 4.5rem; } .mg { break-inside: avoid; padding-bottom: 2.6rem; }
+/* Une quête : son nom, sa récompense, sa barre. */
+.li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .7rem 1.4rem; padding: 1rem 0; border-top: 1px solid var(--li); } .li .tx { font-size: 1.28rem; font-weight: 700; line-height: 1.15; } .li .qt-nt { margin-top: .25rem; font-size: .8em; color: var(--dx); } .li .ba { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1.1rem; } .qt-tr { height: .3rem; --tr: #ffffff16; } .av { color: var(--dx); white-space: nowrap; font-size: 1.05rem; font-variant-numeric: tabular-nums; } .av b { color: #f3eee3; } .pret { --ac: #ffc94a; }
+.li > :is(.rc, .qt-go) { justify-self: end; } .jo .li { grid-template-columns: minmax(0, 1fr) 20rem 7.4rem; column-gap: 2.6rem; min-height: 4.6rem; } .jo .li .ba { grid-column: 2; grid-row: 1; }
+/* Terminée : elle garde sa place et sa hauteur, elle est juste grisée (Adem). */
+.pris { --ac: #6b6761; } .pris .tx, .pris .av b { color: var(--dx); } .pris .tx { opacity: .75; } .pris .av, .pris .qt-tr { opacity: .6; }
+/* La récompense : une pilule plate. Discrète tant qu'elle se mérite, dorée quand elle est à prendre. (Ni relief ni bloc : Adem, 31 déc.) */
+.rc, main .qt-go { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-width: 7.4rem; height: 2.3rem; padding: 0 1rem; border: 0; border-radius: 3rem; font: 700 1.08rem/1 Poppins, sans-serif; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s, scale .12s; }
+.rc { background: #ffc94a1f; color: #ffd778; } .rc:hover { background: #ffc94a38; } .rc:active { scale: .96; } .rc.qt-fc { justify-content: flex-end; height: 2.3rem; background: none; cursor: default; } .rc:focus-visible { outline: 3px solid #ffc94a; outline-offset: 3px; } .rc.non { animation: non .26s; } @keyframes non { 25% { transform: translateX(-.28rem); } 60% { transform: translateX(.22rem); } 85% { transform: translateX(-.1rem); } }
+main .qt-go.large { width: 100%; height: 2.9rem; font-size: 1.12rem; } .ob.rc:not(.qt-fc), .ob.qt-go { height: 3.5rem; } .ob.qt-go { gap: .8rem; } .ob .qt-ob { height: 2.9rem; margin: 0; } .ob .bu { font-size: .92rem; padding: .2em .7em; }
+.arrive .qt-tr::before { animation: remplit .38s cubic-bezier(.2, .8, .3, 1); } @keyframes remplit { from { transform: translateX(-100%); } }
+.vide { padding: 4rem 0; text-align: center; font-size: 1.3rem; color: var(--dx); }
+@media (min-width: 769px) and (max-width: 1250px) { main { grid-template-columns: 16.5rem minmax(0, 1fr); gap: 2.8rem; } .modes { column-gap: 2.2rem; } .jo .li { grid-template-columns: minmax(0, 1fr) 11rem 7.4rem; column-gap: 1.6rem; } h1 { font-size: 2rem; } }
+@media (min-width: 769px) and (max-width: 1000px) { .modes { columns: 1; } }
+/* Téléphone : une seule colonne — le jour, les paliers, la semaine. */
+@media (max-width: 768px) {
+    main { display: flex; flex-direction: column; align-items: stretch; gap: 0; position: relative; padding: 1.2rem 0 3rem; } aside, .ps { display: contents; } .tete { order: 1; margin-bottom: 1.3rem; } .tete ~ .large { order: 2; margin-bottom: 2.4rem; } .jo { order: 3; margin-bottom: 2.4rem; } .pv { order: 4; margin-bottom: 2.6rem; } .se { order: 5; } .vide { order: 6; }
+    h1 { font-size: 1.75rem; } h2 { font-size: 1.3rem; } .solde { position: absolute; right: 0; top: 1.75rem; font-size: 1.2rem; } .modes { columns: 1; } .li .tx { font-size: 1.2rem; } .jo .li { grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.2rem; min-height: 0; } .jo .li .ba { grid-column: 1 / -1; grid-row: 2; } .rc, main .qt-go { min-width: 6.6rem; font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .arrive .qt-tr::before, .rc.non { animation: none; } }
+</style>
+</head>
+<body>
+<main id="m"></main>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const nb = (n) => n.toLocaleString('fr-FR').replace(/\s/g, '\u00a0');
+const GEM = '<img class="qt-gem" src="/smoney.webp" alt="rubis" draggable="false">';
+const COCHE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.6 4.5L19 7.5"/></svg>';
+// L'ordre des blocs et leur couleur. ⚠️ Couleurs reprises de `modes[]` (app.js).
+const MODES = [['general', 'Tous les modes', '#ffc94a'], ['rush', 'Rush', '#ff7a5c'], ['bombanime', 'BombAnime', '#4ade80'], ['classic', 'Classique', '#b79bff'], ['dive', 'Dive', '#22d3ee'], ['clash', 'Clash', '#ff8fc0']];
+let E = null, solde = 0, file = Promise.resolve(), enCours = 0, finJour = 0, finSem = 0, ratee = null;
+
+// ── La session ── Dans l'accueil, c'est lui qui la tient : pas de second client Supabase.
+let sb;
+async function jeton() {
+    try { if (window.parent !== window && window.parent.smJeton) return await window.parent.smJeton(); } catch (e) { /* seule */ }
+    try {
+        if (sb === undefined) {
+            const cfg = await (await fetch('/api/auth-config')).json();
+            sb = cfg && cfg.actif ? (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/+esm')).createClient(cfg.url, cfg.cle) : null;
+        }
+        const { data } = sb ? await sb.auth.getSession() : {};
+        return (data && data.session && data.session.access_token) || null;
+    } catch (e) { return null; }
+}
+// 🧪 localhost:7000/quetes?essai : presque tout est à récupérer, rien ne part au serveur. Pour regarder l'effet.
+const ESSAI = location.hostname === 'localhost' && location.search === '?essai';
+async function appeler(route, corps) {
+    if (ESSAI && route.endsWith('/prendre')) return { success: true };
+    const r = await fetch(route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton: await jeton(), ...corps }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Erreur');
+    return j;
+}
+async function charger() {
+    try {
+        const d = await appeler('/api/quetes', {});
+        if (ESSAI && d.jour) { d.invite = false; d.rubis = 48250; [...d.jour.quetes, d.jour.bonus, ...d.semaine.quetes.filter((x, i) => i % 3), ...d.semaine.paliers.slice(0, 3)].forEach((x) => { x.n = x.but; x.fini = true; }); d.semaine.finies = d.semaine.quetes.filter((x) => x.fini).length; }
+        E = d; if (d.jour) { solde = d.rubis || 0; finJour = Date.now() + d.jour.reste; finSem = Date.now() + d.semaine.reste; }
+    } catch (e) { if (!E) E = { erreur: true }; }
+}
+
+// ── Le dessin ──
+const duree = (fin) => { const m = Math.max(0, Math.floor((fin - Date.now()) / 6e4)), h = Math.floor(m / 60); return h >= 24 ? Math.ceil(h / 24) + ' jours' : h ? h + ' h ' + String(m % 60).padStart(2, '0') : m + ' min'; };
+const etat = (x) => (x.pris ? 'pris' : x.fini ? 'pret' : ''), part = (x) => `--p:${Math.min(1, x.n / x.but)}`;
+const compte = (x) => (x.unite ? `<b>${nb(x.n)}</b>\u00a0${x.unite}` : `<b>${nb(x.n)}</b> / ${nb(x.but)}`);
+const bulle = (x) => `<span class="bu-vitrine bu bu-${x.bulle}"><span class="bu-t"><span class="bw">${[...'LUFFY'].map((k) => `<span class="bl">${k}</span>`).join('')}</span></span></span>`;
+// Ce qu'on gagne : des rubis, une bulle, ou une image (un bateau).
+const gain = (x) => (x.prix ? `${nb(x.prix)} ${GEM}` : x.bulle ? bulle(x) : `<img class="qt-ob" src="${x.img}" alt="${x.nom}" draggable="false">`);
+// Le bouton de la récompense. Pas encore gagnée, il se laisse cliquer et secoue la tête.
+const fin = (x) => { const o = x.prix ? '' : ` ob" title="${x.nom}`;
+    return x.pris ? `<span class="rc qt-fc">${COCHE}</span>` : x.fini && !E.invite ? `<button class="qt-go${o}" data-cle="${x.cle}">${ratee === x.cle ? 'Réessayer' : x.prix ? '+' + gain(x) : gain(x) + ' Prendre'}</button>` : `<button class="rc${o}" data-pas>${gain(x)}</button>`; };
+const ligne = (x) => `<div class="li ${etat(x)}" data-q="${x.cle}" style="${part(x)}"><span class="tx">${x.texte}${x.note ? `<small class="qt-nt">${x.note}</small>` : ''}</span>${fin(x)}<span class="ba"><span class="qt-tr"></span><span class="av">${compte(x)}</span></span></div>`;
+const palier = (x, i, l) => `<div class="pa ${etat(x)} ${x.fini ? 'fini' : ''} ${l[i + 1] && l[i + 1].fini ? 'suivi' : ''}" data-q="${x.cle}"><i></i><span class="te">${x.but} quêtes</span>${fin(x)}</div>`;
+const sec = (t, f) => `<header class="sec"><h2>${t}</h2><span class="te" data-fin="${f}">encore ${duree(f)}</span></header>`;
+function dessiner(arrive) {
+    const m = $('#m'); m.classList.toggle('arrive', !!arrive);
+    const tete = '<header class="tete"><a class="dos" href="/" aria-label="Retour au jeu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a><h1>Quêtes</h1></header>';
+    if (!E || !E.jour) { m.innerHTML = `<aside>${tete}</aside>` + (E ? `<p class="vide">${E.ferme ? 'Bientôt.' : 'Ça n’a pas chargé, réessaie dans un instant.'}</p>` : ''); return; }
+    m.innerHTML = `<aside>${tete}${E.invite ? '<button class="qt-go large" data-cnx>Connecte-toi pour les gagner</button>' : `<span class="solde"><b>${nb(Math.round(QuetesEffet.nombre(solde)))}</b> ${GEM}</span>${pretes().length > 1 ? '<button class="qt-go large" data-tout>Tout récupérer</button>' : ''}`}
+        <div class="pv"><h2>${E.semaine.finies} sur ${E.semaine.quetes.length}</h2>${E.semaine.paliers.map(palier).join('')}</div></aside>
+        <div class="ps"><section class="jo">${sec('Aujourd’hui', finJour)}${[...E.jour.quetes, { ...E.jour.bonus, texte: 'Finis les trois' }].map(ligne).join('')}</section>
+        <section class="se">${sec('Cette semaine', finSem)}<div class="modes">${MODES.map(([k, nom, c]) => `<section class="mg" style="--mc:${c}"><h3>${nom}</h3>${E.semaine.quetes.filter((x) => x.mode === k).map(ligne).join('')}</section>`).join('')}</div></section></div>`;
+}
+
+// ── Récupérer ── L'effet part au clic (quetes-effet.js) ; un refus relit tout.
+const toutes = () => [...E.jour.quetes, E.jour.bonus, ...E.semaine.quetes, ...E.semaine.paliers];
+const pretes = () => (E.invite ? [] : toutes().filter((x) => x.fini && !x.pris));
+// Une seule, ou tout ce qui est prêt. ⚠️ Les prises se suivent (`file`) : on peut en cliquer
+// une autre pendant que les rubis de la première volent encore.
+function prendre(l) {
+    if (!l.length) return;
+    ratee = null; enCours++;
+    const apres = QuetesEffet.prendre({ racine: document, prises: l, base: solde, cible: () => $('.solde'), fin: () => { const b = $('.solde b'); if (b) b.textContent = nb(solde); } });
+    solde += l.reduce((s, x) => s + (x.prix || 0), 0);
+    l.forEach((x) => { x.pris = true; }); dessiner(); apres();
+    file = file.then(async () => {
+        try {
+            const d = await appeler('/api/quetes/prendre', { cles: l.map((x) => x.cle) });
+            enCours--;
+            if (typeof d.rubis === 'number' && !enCours && d.rubis !== solde) { solde = d.rubis; if (!QuetesEffet.enCours()) dessiner(); }
+            window.parent.postMessage({ sm: 'boutique', rubis: d.rubis, quetes: true }, location.origin);
+        } catch (e) { enCours--; ratee = l.length > 1 ? null : l[0].cle; await charger(); dessiner(); }
+    });
+}
+document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cle]'); if (b) return void prendre(pretes().filter((x) => x.cle === b.dataset.cle));
+    const p = e.target.closest('[data-pas]'); if (p) { p.classList.remove('non'); void p.offsetWidth; return void p.classList.add('non'); }
+    const t = e.target.closest('[data-tout]'); if (t) return void prendre(pretes());
+    if (e.target.closest('[data-cnx]')) { if (window.parent !== window) window.parent.postMessage({ sm: 'profil' }, location.origin); else location.href = '/'; }
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { const d = $('.dos'); if (d) d.click(); } });
+// Le temps qui reste, et minuit : de nouvelles quêtes.
+setInterval(() => {
+    if (!E || !E.jour) return;
+    if (Date.now() > finJour + 1500 && !enCours) { finJour = Infinity; charger().then(() => dessiner(true)); return; }
+    document.querySelectorAll('[data-fin]').forEach((t) => { t.textContent = 'encore ' + duree(+t.dataset.fin); });
+}, 20000);
+addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.sm !== 'rafraichir') return;
+    charger().then(() => { ratee = null; dessiner(true); scrollTo(0, 0); if (window.smPagePrete) window.smPagePrete(); });
+});
+dessiner();
+charger().then(() => { dessiner(true); requestAnimationFrame(() => requestAnimationFrame(() => { if (window.smPagePrete) window.smPagePrete(); })); });
+</script>
+</body>
+</html>

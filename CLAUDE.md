@@ -747,6 +747,10 @@ message ; texte rendu en `{{ }}`. En mémoire seulement (40 messages), vidé à 
 « X regarde la partie » (une fois par personne et par partie) et « X a quitté la partie » (Quitter, ou onglet fermé depuis
 20 s). Réglage **Chat** dans le tiroir de l hôte, tous les modes (`chatActif`, oui par défaut, `/admin/set-chat`) : coupé, le serveur refuse tout. Un clic hors du chat le replie. ⚠️ En Codanime, les messages des spectateurs (tribune ET badge) ne partent qu'aux spectateurs pendant la partie, historique compris : ils voient la grille de l'espion (`chatVoitLesSpect`, `npm run test:codanime-chat`). ⏳ **Dans le salon, avant le lancement, le chat est ouvert à tous MÊME COUPÉ** (`chatSalon`, 26 déc. 2026) : le réglage ne vaut qu'une fois la partie lancée, et le fil du salon continue dedans. Sur téléphone, son bouton est à côté du logo (`.sm-chat.salon`). 0,7 s entre deux messages, 140 caractères, la liste PARTOUT des pseudos interdits refuse. `npm run test:chat`.
 
+**任 L'affiche 1.8, « Les défis arrivent »** (30 déc. 2026, `ANNONCE_VERSION = '1.8-quetes'`) — les quêtes : trois papiers déboulent, se
+remplissent et se font tamponner 済 (tout en CSS, `.jq.jq5.jq9`). En bas, la bulle de la semaine (`animerAnnonceBoutique`) et les trois fonds.
+Le HTML et le CSS des 1.7 / 1.8 d'avant (`.jq7`, `.jq8`) sont retirés, dans git. Ce qui suit est l'historique.
+
 **🎁 Le journal 1.8** (22 déc. 2026, `ANNONCE_VERSION`) — « Merci, Fondateurs » : le cadeau aux comptes inscrits
 avec **au moins cinq parties**, distribué une fois par `node scripts/cadeau-fondateur.js --ecrire` (sans le drapeau :
 essai à blanc ; il AJOUTE, ne remplace ni n'équipe rien). Sept pièces : les titres **Fondateur** / **de la genèse**
@@ -803,8 +807,10 @@ fois : c'est ce que reprendront les défis. Un cosmétique `exclusif: true` (cos
 d'avoir déployé son catalogue donnerait une boîte vide en ligne : la base est la même. `npm run test:courrier`.
 ✨ L'effet de récupération (étincelles, `eclaterPaquet`) part AU CLIC, avant la réponse ; refusé, le bouton revient avec l'erreur. Un message lu et sans
 cadeau en attente s'éteint (`.cou-m.lu`). Page d'essai sans rien envoyer : `/prototypes/cadeau`.
-🖱️ Onglet Courrier du panneau : cliquer « N lus » donne les NOMS (récupéré, ouvert, pas encore ouvert) ; la vue « Clics » dit qui ouvre le mégaphone et
-l'enveloppe (`/api/clic`, table `clics_accueil`, [docs/clics-accueil.sql](docs/clics-accueil.sql) à passer à la main).
+🖱️ Onglet Courrier du panneau : cliquer « N lus » donne les NOMS (récupéré, ouvert, pas encore ouvert) .
+👁 **Onglet Visites** du panneau (30 déc. 2026) : qui ouvre la page et l'icône des quêtes, le classement, les rangs, le mégaphone, le courrier
+(`/api/clic`, `CLICS_SUIVIS`, table `clics_accueil`). Une page ouverte par l'accueil est comptée par `ouvrirInterne`, par son adresse par
+`transition-page.js`. Une fois par personne et par dix minutes, rien hors production. La boutique garde ses visites dans Achats.
 ⚠️ « Parties déjà jouées au moins » se juge À L'ENVOI : les comptes sont figés dans `lot.pour` (jamais envoyé au client). Atteindre
 le seuil plus tard ne donne rien (Adem : « faut que ça reste exclusif »).
 ❄️ La météo « neige » est au fond de Noël : un flocon peint une fois puis recopié, la profondeur règle taille et vitesse.
@@ -2249,6 +2255,33 @@ Moteur dans `server-dive.js`, décor dans `src/script/dive-monde.js`.
 « **Terminer la plongée** », la seule sortie de la sans-fond, est **en haut à gauche** et pour
 l'hôte seul. Le coin est libre : le bouton « quitter » que Dive pose au même endroit
 (`.v2-hoststop.en-haut`) n'existe que pour les autres joueurs.
+
+## 任 Les quêtes (30 déc. 2026)
+
+Trois par jour (tirées parmi quatre), vingt par semaine (cinq générales, trois par mode : Rush, BombAnime, Classique, Dive, Clash),
+**les mêmes pour tout le monde**. Textes, chiffres et prix : Adem. Moteur et catalogue dans `server-quetes.js`,
+fenêtre du jour sur l'accueil (« Barres »), page `/quetes` (« Tableau de bord » depuis le 31 déc. : solde et paliers fixes à gauche, le reste à droite ; terminée, une quête reste à sa place, grisée, ouverte dans l'accueil), style commun `quetes.css`.
+
+· ⚠️ **Rien n'est compté au fil de l'eau** : l'avancée se LIT dans `parties_jouees`. Seules les prises ont une table,
+  `quetes_prises` ([docs/quetes.sql](docs/quetes.sql), à passer à la main). Absente en ligne, l'API rend `ferme` et rien ne s'affiche.
+· ⚠️ **Le tirage vient de la DATE** (heure de Paris, semaine du lundi). Toucher au catalogue change donc le tirage EN COURS : à faire un lundi.
+· Une victoire compte dès trois joueurs, un top 3 dès quatre (`details.rang`, posé par le paramètre `ordre` de
+  `recordFinishedGame`). Toutes les quêtes « Gagne… » suivent cette règle, la Survie de Clash comprise (Adem). Un abandon ne compte pas, sauf un Marathon ∞ de
+  dix duels. La Dive sans fond n'enregistre rien, donc ne compte pas.
+· « Tout récupérer » (`cles` : une liste) prend puis verse en UNE écriture. Paliers à 5 / 10 / 15 / 20 quêtes ; celui de 10 donne
+  la bulle de la semaine, ou 2 000 rubis si on l'a déjà. `BULLES` est un CALENDRIER : douze bulles `exclusif`, une par semaine dans
+  l'ordre (Lanterne le 28 déc. 2026, Trésor le 4 janv. 2027…) ; changer la suivante, c'est échanger deux noms.
+  ⚠️ Un palier peut porter un `lot` ([rayon, objet] : le bateau **Nelson** à 15) : donné tant que le joueur ne l'a pas, sous sa
+  propre clef (`palier.15.nelson`), puis le palier rend sa récompense d'habitude. Ces objets sont `exclusif` : jamais vendus.
+· L'icône du haut : un point rouge tant qu'il reste une quête du jour (`quetesRestent`), un rubis au centre quand il y a à récupérer. Le pavé porte
+  toujours « 8 / 23 » (`quetesCompte`) et un « ! » doré au coin quand il y a à récupérer (banc `/prototypes-quetes-icones.html`). Classique : « 5 joueurs minimum », à changer avec `MIN_CLASSIQUE`.
+· Hors production, les parties d'essai comptent en mémoire (`noterEssai`), et les prises aussi tant que la table manque.
+  ⚠️ Les RUBIS, eux, sont versés pour de vrai : la base locale est celle de prod.
+· **L'effet de récupération** (`src/script/quetes-effet.js`, commun aux deux pages) : le bouton devient la coche, les rubis volent
+  jusqu'au solde un par un (`Son.piece(k)` monte, `Son.gain` ferme). Il part au clic, sans attendre le serveur.
+  Solde hors de l'écran : il vient en pastille, en haut. Il sert aussi les étincelles du courrier.
+· `npm run test:quetes` (sans serveur, base simulée).
+· Clash en **Survie** demande deux joueurs ; le bot (Master) s'y ajoute (`masterPermis`, `chanceDuMaster`).
 
 ## 👊 Rumble — la course aux défis (25 déc. 2026)
 

@@ -372,7 +372,7 @@ div.pv-vedette .pv-face { transform: none !important; }
    du mode). C'est le papier lui-même passé à l'ombre : on lit le bloc
    comme une plaque épaisse, et le dernier filet reste à l'encre pour
    détacher l'arête du décor. */
-.pv-clas .pv-face, .pv-rang .pv-face, .pv-bout .pv-face, .pv-code { --c: #7d7462; }
+.pv-clas .pv-face, .pv-rang .pv-face, .pv-bout .pv-face, .ob-pave .pv-face, .pv-code { --c: #7d7462; }
 
 /* ── Classement, Rangs : kanji en haut, titre en bas ────────────── */
 .pv-clas .pv-face, .pv-rang .pv-face {

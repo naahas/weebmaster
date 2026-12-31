@@ -82,6 +82,7 @@
     <link rel="stylesheet" href="home-rumble.css">
     <link rel="stylesheet" href="home-quiz.css">
     <link rel="stylesheet" href="cosmetiques.css">
+    <link rel="stylesheet" href="quetes.css">
     <!-- ══════════════════════════════════════════════════════════════
          🖥️ LE RENDU LOGICIEL SE DETECTE, IL NE SE DEMANDE PAS
          ══════════════════════════════════════════════════════════════
@@ -174,7 +175,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Archivo:wght@300;400;500;600&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=Bebas+Neue&family=Russo+One&family=Space+Grotesk:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Yuji+Syuku&family=Dela+Gothic+One&family=Bangers&family=Press+Start+2P&family=Zen+Maru+Gothic:wght@700&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Archivo:wght@300;400;500;600&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=Bebas+Neue&family=Russo+One&family=Space+Grotesk:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Yuji+Syuku&family=Dela+Gothic+One&family=Bangers&family=Rye&family=Tilt+Neon&family=Cinzel:wght@800&family=Press+Start+2P&family=Zen+Maru+Gothic:wght@700&display=swap"
         rel="stylesheet">
 
     <!-- ── L icone du site ──
@@ -702,6 +703,22 @@
                             :aria-label="'Courrier' + (courrierNonLus ? ', ' + courrierNonLus + ' non lus' : '')">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14"/><path d="M2.5 6l9.5 7.5L21.5 6"/></svg>
                         <span class="zp-n" v-if="courrierNonLus">{{ courrierNonLus }}</span>
+                    </button>
+                    <!-- 任 Les quêtes (30 déc. 2026) : un arc par quête du jour. Styles : quetes.css. -->
+                    <button class="zp-ic ob-case" v-if="quetes" :class="{ neuf: quetesPretesJour > 0, ouv: quetesOuvertes }"
+                            @click="basculerQuetes" title="Quêtes du jour"
+                            :aria-label="'Quêtes du jour' + (quetesPretesJour ? ', ' + quetesPretesJour + ' à récupérer' : '')">
+                        <svg viewBox="0 0 28 28" aria-hidden="true">
+                            <template v-for="a in quetesArcs" :key="a.cle">
+                                <circle cx="14" cy="14" r="11" :stroke-dasharray="a.vide" :transform="a.tour"/>
+                                <circle class="f" cx="14" cy="14" r="11" :stroke-dasharray="a.plein" :transform="a.tour"/>
+                            </template>
+                            <image v-if="quetesPretesJour" href="smoney.webp" x="7" y="7" width="14" height="14"/>
+                            <path v-else-if="quetesToutPris" d="M9.5 14.4l3.2 3.1 5.8-6.4"/>
+                            <circle v-else class="c" cx="14" cy="14" r="3.4"/>
+                        </svg>
+                        <!-- Un rubis au centre : à récupérer. Le point rouge : il en reste aujourd'hui. -->
+                        <span class="zp-pt" v-if="quetesRestent || quetesPretesJour"></span>
                     </button>
                     <a class="zp-ic zp-rubis" v-if="estConnecte" title="Boutique" :aria-label="compteRubis + ' rubis, ouvrir la boutique'"
                        :href="surHub && boutiqueOuverte ? '/boutique' : null"
@@ -1491,6 +1508,31 @@
                     </div>
                 </aside>
 
+                <!-- 任 LES QUÊTES DU JOUR, au milieu (30 déc. 2026) — banc /prototypes/quetes2,
+                     modèle « Barres ». Les vingt de la semaine sont sur /quetes. -->
+                <transition name="qt-f">
+                <div class="qt-mo" v-if="quetesOuvertes && quetes" role="dialog" aria-label="Quêtes du jour" @click.self="quetesOuvertes = false">
+                    <div class="qt-bo">
+                        <header class="qt-tete"><h2>Quêtes du jour</h2><span>Encore {{ quetesReste }}</span>
+                            <button class="qt-x" @click="quetesOuvertes = false" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
+                        <div class="qt-lg" v-for="q in quetes.jour.quetes" :key="q.cle" :data-q="q.cle" :class="{ pris: q.pris }" :style="{ '--p': quetePart(q) }">
+                            <div class="co"><span class="tx">{{ q.texte }}<small class="qt-nt" v-if="q.note && !q.pris">{{ q.note }}</small></span>
+                                <span class="ba" v-if="!q.pris"><span class="qt-tr"></span><span class="av">{{ q.n }} / {{ q.but }}</span></span></div>
+                            <span class="qt-fc" v-if="q.pris"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.6 4.5L19 7.5"/></svg></span>
+                            <button class="qt-go" v-else-if="q.fini && !quetes.invite" :data-cle="q.cle" @click="prendreQuete(q)">+{{ q.prix.toLocaleString('fr-FR') }} <img class="qt-gem" src="smoney.webp" alt="rubis" draggable="false"></button>
+                            <span class="qt-pr" v-else>{{ q.prix.toLocaleString('fr-FR') }} <img class="qt-gem" src="smoney.webp" alt="rubis" draggable="false"></span>
+                        </div>
+                        <!-- Le cadeau des trois ne paraît que PRÊT : son avancée se lit sur la page. -->
+                        <div class="qt-bn pret" v-if="quetes.jour.bonus.fini && !quetes.jour.bonus.pris && !quetes.invite" :data-q="quetes.jour.bonus.cle" style="--p:1"><span class="tx">Les {{ quetes.jour.bonus.but }} sont finies</span>
+                            <button class="qt-go" :data-cle="quetes.jour.bonus.cle" @click="prendreQuete(quetes.jour.bonus)">+{{ quetes.jour.bonus.prix }} <img class="qt-gem" src="smoney.webp" alt="rubis" draggable="false"></button></div>
+                        <button class="qt-go qt-tout" v-if="quetesAPrendre.length > 1" @click="prendreQuete(quetesAPrendre)">Tout récupérer</button>
+                        <p class="qt-err" v-if="quetesErreur">Ça n'a pas marché, réessaie.</p>
+                        <button class="qt-go" v-if="quetes.invite" @click="quetesOuvertes = false; basculerProfil()">Connecte-toi pour les gagner</button>
+                        <button class="qt-voir" v-if="surHub" @click="quetesOuvertes = false; allerPage($event, '/quetes', '任', 'Quêtes')">Toutes les quêtes</button>
+                    </div>
+                </div>
+                </transition>
+
                 <!-- ════════════════════════════════════════════════════════
                      🌐 LA PAGE « PARTIES PUBLIQUES » (19 déc. 2026)
                      ════════════════════════════════════════════════════════
@@ -1757,7 +1799,7 @@
                              montait, il sortait de sous le curseur, retombait,
                              y revenait — et le son de survol rejouait en boucle
                              (vu sur la maquette le 5 décembre 2026). -->
-                        <div class="pv-grille avec-portes" :class="{ 'sans-vedette': !modeAVenir }">
+                        <div class="pv-grille avec-portes" :class="{ 'sans-vedette': !modeAVenir, 'avec-quetes': quetes }">
                             <!-- 🌐 La porte du salon (privé / public) se choisit sur l'écran
                                  des modes, au-dessus de « Créer un salon » (20 déc. 2026). -->
                             <button class="pv-carte pv-creer" @click="pressChoice($event, 'create')">
@@ -1943,6 +1985,13 @@
                                 <span class="pv-fl" aria-hidden="true" v-if="boutiqueOuverte">▸</span></span>
                             <!-- La bandelette « Nouveau » de la 1.7 est retirée avec la 1.8 (22 déc. 2026). -->
                         </a>
+                        <a class="pv-carte ob-pave" v-if="quetes" href="/quetes"
+                           @click="allerPage($event, '/quetes', '任', 'Quêtes')">
+                            <span class="pv-face"><span class="pv-kj" aria-hidden="true">任</span>
+                                <span class="pv-txt"><b class="pv-echo" data-t="Quêtes">Quêtes</b><small>Défis à compléter</small></span>
+                                <span class="ob-n" v-if="quetesCompte">{{ quetesCompte.fait }}<s>/ {{ quetesCompte.total }}</s></span></span>
+                            <span class="ob-ex" v-if="quetesPretes" role="img" aria-label="Récompense à récupérer">!</span>
+                        </a>
                         </div>
                     </div></div>
                 </section>
@@ -2074,6 +2123,10 @@
                             <i aria-hidden="true">探</i><b>Trouver parties</b>
                             <small class="smm-pub" :class="{ vide: !salonsPublics.length }" :key="salonsPublics.length"><i aria-hidden="true"></i>{{ salonsPublics.length }}</small>
                             <u aria-hidden="true">▸</u>
+                        </button>
+                        <button class="smm-gros ob-mob" v-if="quetes" @click="allerPage($event, '/quetes', '任', 'Quêtes')">
+                            <i aria-hidden="true">任</i><b>Quêtes</b><span class="ob-n" v-if="quetesCompte">{{ quetesCompte.fait }}<s>/ {{ quetesCompte.total }}</s></span><u aria-hidden="true">▸</u>
+                            <span class="ob-ex" v-if="quetesPretes" role="img" aria-label="Récompense à récupérer">!</span>
                         </button>
                         <!-- ⚠️ PLUS DE LIGNE D'ERREUR SOUS LES BOUTONS. Elle
                              apparaissait et disparaissait sous eux, donc elle
@@ -8820,89 +8873,56 @@
              Pour la revoir : Alt + Maj + N, ou `?annonce` dans l'adresse. -->
         <transition name="ann">
         <div class="ann-voile" v-if="annonceAffichee" @click.self="fermerAnnonce()">
-            <!-- 🎵 LA 1.5 (12 déc. 2026) — le Rush Opening en affiche, inspirée de la
-                 fenêtre de mise à jour de Yuro : une nuit d'encre, un titre énorme,
-                 un éventail de jaquettes, un ruban qui défile et une rangée de
-                 chiffres — retirée à sa demande, comme tout chiffre. Ensuite deux encarts seulement : proposer ses openings
-                 (vers /signaler?type=suggestion) et un coin pour Clash. Pas de pied :
-                 « Plus tard » est dans l'affiche, et le seul lien vers /signaler est
-                 l'encart des suggestions — le dire deux fois, c'est la même info
-                 deux fois à l'écran. La 1.4 (Clash, papier) est dans git. -->
-            <!-- 🟪 LA 1.6 (13 déc. 2026) — le MODE PIXEL en affiche, sur la même feuille :
-                 les cinq portraits de l'éventail sont des canevas qui se dépixelisent en
-                 boucle, décalés (animerAnnoncePixel, app.js). La 1.5 est dans git. -->
-            <!-- 🛍️ LA 1.7 (18 déc. 2026) — LA BOUTIQUE en affiche, sur la même feuille de nuit.
-                 L'éventail montre de VRAIES pièces du catalogue, une par rayon, cernées à la
-                 couleur de leur rareté : un fond, un bateau, une bulle au centre qui tape des
-                 noms en changeant de peau (animerAnnonceBoutique, app.js), un titre, un décor.
-                 Des rubis flottent autour. En bas : gagner des rubis, et « vu de tous » (bulles
-                 et bateaux). Clash a quitté le journal. La 1.6 (mode Pixel) est dans git. -->
-            <!-- 🎁 LA 1.8 (22 déc. 2026) — LE CADEAU AUX PREMIERS JOUEURS, sur la feuille de la 1.7.
-                 Les comptes inscrits avec au moins cinq parties reçoivent sept pièces (scripts/cadeau-fondateur.js) :
-                 les titres exclusifs Fondateur / de la genèse, la bombe Perle noire, la bulle Galaxie, le Hollandais
-                 Volant, les fonds Reze et Mikasa. L'éventail les montre ; la bulle du centre reste en Galaxie
-                 (animerAnnonceBoutique lit .jq8). La 1.7 (la Boutique) est dans git. -->
-            <div class="jq jq5 jq7 jq8" role="dialog" aria-labelledby="jq5-titre">
+            <!-- 任 LA 1.8 (30 déc. 2026) — LES QUÊTES en affiche, « Les défis arrivent » (Adem), sur la
+                 même feuille de nuit. Trois quêtes en papier déboulent de la droite puis se remplissent
+                 l'une après l'autre : barre pleine, tampon 済, un rubis s'envole. Tout est en CSS.
+                 En bas : la bulle de la semaine, qui tape des noms en changeant de peau
+                 (animerAnnonceBoutique, app.js), et les trois fonds. L'affiche « Merci, Fondateurs » est dans git. -->
+            <div class="jq jq5 jq9" role="dialog" aria-labelledby="jq5-titre">
                 <button class="jq-croix" @click="fermerAnnonce()" aria-label="Fermer">✕</button>
 
                 <section class="jq5-affiche">
                     <div class="jq5-gauche">
-                        <p class="jq5-haut"><span class="jq5-pastille">Mise à jour 1.7</span><span>22 · 12 · 2026</span></p>
-                        <small class="jq5-kicker">Un cadeau de <b class="jq5-mode">Shonen Master</b></small>
-                        <h2 id="jq5-titre" class="jq5-titre">Merci, <span>Fondateurs</span></h2>
-                        <p class="jq5-desc">Tous les joueurs inscrits avec <b>au moins cinq parties</b> reçoivent sept cadeaux :
-                            les titres exclusifs <b>Fondateur</b> et <b>de la genèse</b>, introuvables en boutique, la bombe
-                            <b>Perle noire</b>, la bulle <b>Galaxie</b>, le <b>Hollandais Volant</b> pour Dive, et les fonds
-                            <b>Reze</b> et <b>Mikasa</b>.</p>
+                        <p class="jq5-haut"><span class="jq5-pastille">Mise à jour 1.8</span><span>31 · 12 · 2026</span></p>
+                        <h2 id="jq5-titre" class="jq5-titre">Les défis <span>arrivent</span></h2>
+                        <p class="jq5-desc"><b>Trois quêtes</b> par jour, <b>vingt</b> par semaine.
+                            Joue comme d'habitude, elles avancent toutes seules : il ne reste qu'à récupérer tes <b>rubis</b>.</p>
                         <div class="jq5-actions">
-                            <button type="button" class="jq5-jouer" @click="annonceBoutique()">Voir ma collection <i aria-hidden="true">→</i></button>
+                            <button type="button" class="jq5-jouer" @click="annonceQuetes()">Voir les quêtes <i aria-hidden="true">→</i></button>
                             <button type="button" class="jq5-tard" @click="fermerAnnonce()">Plus tard</button>
                         </div>
                     </div>
-                    <div class="jq7-vitrine" aria-hidden="true">
-                        <div class="jq7-p r-legendaire"><img src="/minifond22.webp" alt="" draggable="false"><small>Fond · Reze</small></div>
-                        <div class="jq7-p r-epique jq7-mer"><img src="/bateau/dutchman.webp" alt="" draggable="false"><small>Bateau</small></div>
-                        <div class="jq7-p r-exclusif jq7-titrep"><b>Fondateur</b><i>de la genèse</i><small>Titre exclusif</small></div>
-                        <div class="jq7-p jq7-centre r-legendaire">
-                            <div class="jq7-scene">
-                                <img class="jq7-av" :src="'/avatarpic/' + annBulle.av + '.webp'" alt="" draggable="false">
-                                <span class="bu-vitrine frappe bu bu-galaxie"><span class="bu-t"><template v-for="(m, mi) in bulleMots(annBulle.texte)" :key="'m' + mi">{{ mi ? ' ' : '' }}<span class="bw"><span class="bl" v-for="c in m" :key="c.i">{{ c.c }}</span></span></template></span></span>
+                    <div class="jq9-pile" aria-hidden="true">
+                        <div class="jq9-q" v-for="(q, i) in [['Gagne une partie', 800], ['Joue à 3 modes différents', 800], ['Joue 10 parties', '2 000']]" :key="i" :style="{ '--i': i }">
+                            <div class="jq9-f">
+                                <b>{{ q[0] }}</b><span class="jq9-px">{{ q[1] }}<img src="/smoney.webp" alt="" draggable="false"></span>
+                                <i class="jq9-ba"></i><span class="jq9-ta">済</span>
                             </div>
-                            <small>Bulle · Galaxie</small>
+                            <img class="jq9-vol" src="/smoney.webp" alt="" draggable="false">
                         </div>
-                        <div class="jq7-p r-legendaire"><img src="/minifond20.webp" alt="" draggable="false"><small>Fond · Mikasa</small></div>
-                        <!-- 💣 La Perle noire, seule, posée devant l éventail. -->
-                        <span class="jq7-trio jq8-perle">
-                            <span class="sm-mb" :style="styleMiniBombe('perle')">
-                                <svg viewBox="-55 -108 110 156" aria-hidden="true"><rect class="mb-col" x="-10" y="-48" width="20" height="13" rx="2"/><path class="mb-m1" d="M0 -46 C 4.5 -58, -4.5 -71, 0 -79 S 3 -90, 0 -92"/><path class="mb-m2" d="M0 -46 C 4.5 -58, -4.5 -71, 0 -79 S 3 -90, 0 -92"/><polygon class="mb-fl" transform="translate(0 -92)" points="0,-13 2.3,-5.5 9.2,-9.2 5.5,-2.3 13,0 5.5,2.3 9.2,9.2 2.3,5.5 0,13 -2.3,5.5 -9.2,9.2 -5.5,2.3 -13,0 -5.5,-2.3 -9.2,-9.2 -2.3,-5.5"/><circle class="mb-ombre" cx="5" cy="6" r="38"/></svg>
-                                <span class="cz-peau mb-corps peau-perle"><span class="deco"></span></span>
-                                <svg viewBox="-55 -108 110 156" aria-hidden="true"><circle class="mb-cercle" r="38"/><path class="mb-reflet" d="M-26 -9 A 27 27 0 0 1 -9 -26"/></svg>
-                            </span>
-                        </span>
-                        <span class="jq7-rubis jq8-eclats"><i v-for="n in 6" :key="n"></i></span>
                     </div>
                 </section>
 
                 <div class="jq5-ruban" aria-hidden="true">
                     <div class="jq5-ruban-pis">
-                        <span v-for="n in 2" :key="n">Merci ✦ Fondateur de la genèse ✦ Perle noire ✦ Galaxie ✦ Hollandais Volant ✦ Reze ✦ Mikasa ✦ Merci ✦ Fondateur de la genèse ✦ Perle noire ✦ Galaxie ✦ Hollandais Volant ✦ Reze ✦ Mikasa ✦&nbsp;</span>
+                        <span v-for="n in 2" :key="n"><template v-for="k in 2" :key="k">Rush ✦ BombAnime ✦ Dive ✦ Clash ✦ Classique ✦ De nouvelles quêtes chaque jour ✦&nbsp;</template></span>
                     </div>
                 </div>
 
                 <div class="jq5-bas">
-                    <button type="button" class="jq5-carte jq5-propose" @click="annonceBoutique()">
-                        <span class="jq5-num">01</span>
-                        <small>Déjà à toi</small>
-                        <b>Équipe tes cadeaux</b>
-                        <span>Ils t'attendent dans ta collection : un clic sur le cintre, et ils sont portés.</span>
-                        <em>Ma collection <i aria-hidden="true">→</i></em>
+                    <button type="button" class="jq5-carte jq5-propose jq9-bulle" @click="annonceQuetes()">
+                        <small>Chaque semaine</small>
+                        <b>Une bulle à gagner</b>
+                        <span>Termine dix quêtes, elle est à toi.</span>
+                        <div class="jq9-sc" aria-hidden="true">
+                            <img :src="'/avatarpic/' + annBulle.av + '.webp'" alt="" draggable="false">
+                            <span class="bu-vitrine frappe bu" :class="'bu-' + annBulle.id"><span class="bu-t"><template v-for="(m, mi) in bulleMots(annBulle.texte)" :key="'m' + mi">{{ mi ? ' ' : '' }}<span class="bw"><span class="bl" v-for="c in m" :key="c.i">{{ c.c }}</span></span></template></span></span>
+                        </div>
                     </button>
-                    <button type="button" class="jq5-carte jq7-tous" @click="annonceJouer()">
-                        <span class="jq7-flotte" aria-hidden="true"><img v-for="n in 4" :key="n" src="/bateau/dutchman.webp" alt="" draggable="false"></span>
-                        <small><b class="jq5-mode">Vu de tous</b></small>
-                        <b>Montre-les en partie</b>
-                        <span>Ta bulle dans BombAnime, ton bateau dans Dive : tout le salon les voit.</span>
-                        <em>Jouer <i aria-hidden="true">→</i></em>
+                    <button type="button" class="jq5-carte jq9-fonds" @click="annonceBoutique()">
+                        <i v-for="n in [30, 31, 32]" :key="n" :style="{ backgroundImage: 'url(/midfond' + n + '.webp)' }" aria-hidden="true"></i>
+                        <b>Trois fonds en boutique</b>
+                        <span>Sabo, Maomao et Boruto.</span>
                     </button>
                 </div>
             </div>
@@ -9492,6 +9512,7 @@
          ligne. Il est partage avec le classement, qui est une page a part :
          un seul moteur, donc un seul interrupteur de sourdine. -->
     <script src="son.js"></script>
+    <script src="quetes-effet.js"></script>
     <!-- 🌊 Le monde de Dive. AVANT app.js, comme les autres, parce que la
          méthode qui monte l'écran l'appelle directement.
          ⚠️ Le charger ne COÛTE RIEN tant que personne ne joue à Dive : le

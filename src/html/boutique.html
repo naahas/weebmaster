@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700;800&family=Rajdhani:wght@600;700&family=Dela+Gothic+One&family=Shippori+Mincho:wght@700;800&family=Press+Start+2P&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700;800&family=Rajdhani:wght@600;700&family=Dela+Gothic+One&family=Shippori+Mincho:wght@700;800&family=Yuji+Syuku&family=Bangers&family=Rye&family=Tilt+Neon&family=Cinzel:wght@800&family=Press+Start+2P&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/cosmetiques.css">
 <link rel="stylesheet" href="/transition.css">
 <script src="/titres.js"></script>
@@ -1468,8 +1468,8 @@ function fxBulle(o, b, slot) {
     for (let k = 0; k < (o.nb || 1); k++) {
         const f = document.createElement('div'); f.className = 'bu-fx ' + o.fx;
         const a = Math.random() * Math.PI * 2;
-        const y = o.fx === 'flocon' ? br.top - sr.top - 8 : o.fx === 'bolduc' ? br.top - sr.top : o.fx === 'miette' ? br.bottom - sr.top - 4 : y0 - 4;
-        f.style.left = (x0 - 4) + 'px'; f.style.top = y + 'px';
+        const y = o.fx === 'flocon' ? br.top - sr.top - 8 : ['bolduc', 'papi', 'chauve', 'luciole', 'berry', 'piece'].includes(o.fx) ? br.top - sr.top : ['miette', 'pluie', 'feuille'].includes(o.fx) ? br.bottom - sr.top - 4 : y0 - 4;
+        f.style.left = (x0 - 4) + 'px'; f.style.top = y + 'px'; f.style.setProperty('--a', a + 'rad');
         f.style.setProperty('--dx', (Math.cos(a) * (14 + Math.random() * 16)).toFixed(1) + 'px');
         f.style.setProperty('--dy', (Math.sin(a) * (12 + Math.random() * 12)).toFixed(1) + 'px');
         slot.appendChild(f); setTimeout(() => f.remove(), 1500);

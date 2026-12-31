@@ -888,14 +888,20 @@ function creerModule(deps) {
         fairVoterLesBots(gameState);
     }
 
+    // 🤖 Le MASTER (Survie, 30 déc. 2026) joue comme quelqu'un qui connaît : plus
+    // l'écart est grand, plus il voit juste — une chance sur deux à égalité, 93 % à dix
+    // contre un. Il se trompe donc de plus en plus, comme nous, quand l'écart se resserre.
+    function chanceDuMaster(c) {
+        const [a, b] = [c.gauche.valeur, c.droite.valeur].map((v) => Math.max(1, v));
+        return Math.min(0.93, 0.55 + 0.16 * Math.log2(Math.max(a, b) / Math.min(a, b)));
+    }
+
     // 🤖 LES BOTS DE MISE AU POINT CHOISISSENT UN CAMP (Adem, 10 déc. 2026).
     // Passifs ailleurs, ils comptaient ici parmi ceux qu'on ATTEND : chaque
     // duel commun traînait jusqu'au bout du chrono, et sans chrono il ne se
     // révélait jamais. Un délai au hasard pour qu'on VOIE les votes arriver
     // un par un (c'est ce qu'on règle avec eux), et le bon camp six fois sur
     // dix — au hasard pur, une Survie à dix bots se viderait en trois duels.
-    // ⚠️ `estBot` sans `estMaster` : le Master n'existe pas en Clash, mais le
-    // jour où il y viendra, il aura sa propre façon de jouer.
     function fairVoterLesBots(gameState) {
         const etat = gameState.clash;
         const c = etat.commun;
@@ -906,11 +912,12 @@ function creerModule(deps) {
         const autre = bon === 'gauche' ? 'droite' : 'gauche';
         const plafond = avecChrono(etat) ? DUREE_CHRONO - 1500 : 4000;
         for (const p of gameState.players.values()) {
-            if (!p.estBot || p.estMaster) continue;
+            if (!p.estBot) continue;
             const j = etat.joueurs[p.playerId];
             if (!j || j.elimine || j.parti) continue;
-            const cote = hasard() < 0.6 ? bon : autre;
-            const delai = 700 + Math.floor(hasard() * Math.max(500, plafond - 700));
+            const cote = hasard() < (p.estMaster ? chanceDuMaster(c) : 0.6) ? bon : autre;
+            // Le Master ne fait pas attendre : on est souvent seul contre lui.
+            const delai = p.estMaster ? 900 + Math.floor(hasard() * 1800) : 700 + Math.floor(hasard() * Math.max(500, plafond - 700));
             m.bots.push(setTimeout(() => voter(gameState, p.playerId, cote), delai));
         }
     }
@@ -1196,6 +1203,7 @@ function creerModule(deps) {
                 winnerName: gagnant ? gagnant.username : null,
                 gagnants: gagnant ? [gagnant.playerId] : [],
                 duration: etat.demarreA ? Math.round((Date.now() - etat.demarreA) / 1000) : 0,
+                ordre: table.map((l) => l.playerId),
                 gameState,
             });
         }

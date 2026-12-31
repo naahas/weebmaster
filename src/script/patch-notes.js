@@ -18,6 +18,13 @@
 // ⚠️ Renumérotées le 27 déc. 2026 (la 1.5 des affiches est devenue 1.4.1, tout a
 // reculé d'un cran) : les commentaires du code gardent les anciens numéros.
 const PATCH_NOTES = [
+    { v: '1.8', affiche: true, le: '2026-12-31', titre: 'Les défis arrivent', neuf: [
+        ['Quêtes', '3 par jour et 20 par semaine, pour gagner des rubis'],
+        ['Quêtes', 'Une bulle exclusive à gagner chaque semaine'],
+        ['Quêtes', 'Un bateau exclusif : le Nelson'],
+        ['Clash', 'La Survie se joue aussi contre un bot'],
+        ['Boutique', '3 fonds : Sabo, Maomao et Boruto'],
+    ] },
     { v: '1.7.3', le: '2026-12-30', titre: 'Nouvel An', neuf: [
         ['Accueil', 'Feux d’artifice du Nouvel An'],
         ['Fonds', 'Frieren et Spy x Family, offerts à tous'],
@@ -34,7 +41,7 @@ const PATCH_NOTES = [
         ['BombAnime', 'Mode Shiritori'],
         ['Chat', 'Dans le salon et en partie'],
     ] },
-    { v: '1.7', affiche: true, le: '2026-12-22', titre: 'Merci, Fondateurs', neuf: [
+    { v: '1.7', le: '2026-12-22', titre: 'Merci, Fondateurs', neuf: [
         ['Salons publics', 'Trouve une partie ouverte'],
         ['Cadeau', '7 objets offerts aux joueurs inscrits'],
         ['Boutique', '+30 titres et +3 fonds d’accueil'],
