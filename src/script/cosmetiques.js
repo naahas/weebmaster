@@ -55,7 +55,7 @@
         { id: 'a-reze',    nom: 'Reze',      serie: 'Chainsaw Man',           mini: 'minifond22.webp', rarete: 'rare', prix: 15000 },
         { id: 'a-noel',    nom: 'Goku de Noël', serie: 'Dragon Ball',         mini: 'minifond23.webp', rarete: 'legendaire', prix: 40000 },
         { id: 'a-pikachu', nom: 'Pikachu de Noël', serie: 'Pokémon',          mini: 'minifond26.webp', rarete: 'legendaire', exclusif: true },
-        { id: 'a-naruto',  nom: 'Naruto',    serie: 'Naruto',                 mini: 'minifond19.webp', rarete: 'rare', gratuit: true },
+        { id: 'a-naruto',  nom: 'Naruto',    serie: 'Naruto',                 mini: 'minifond19.webp', rarete: 'rare', prix: 42000 },
         { id: 'a-itachi',  nom: 'Itachi',    serie: 'Naruto',                 mini: 'minifond7.webp',  rarete: 'commun', prix: 25000 },
         { id: 'a-giyu',    nom: 'Giyû',      serie: 'Demon Slayer',           mini: 'minifond8.webp',  rarete: 'commun', prix: 30000 },
         { id: 'a-toga',    nom: 'Toga',      serie: 'My Hero Academia',       mini: 'minifond6.webp',  rarete: 'commun', prix: 18000 },
