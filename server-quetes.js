@@ -98,12 +98,12 @@ const SEMAINE = {
     ],
 };
 const PAR_MODE = 3;
+const BULLE_DEJA = 2000;
 // Tous les cinq quêtes finies. `lot` : [rayon, objet], donné tant que le joueur ne l'a pas ; ensuite
 // le palier rend sa récompense d'habitude. La bulle change chaque semaine ; possédée, elle vaut des rubis.
-const PALIERS = [{ n: 5, rubis: 1000 }, { n: 10, bulle: true }, { n: 15, lot: ['bateaux', 'nelson'], rubis: 1500 }, { n: 20, rubis: 5000 }];
+const PALIERS = [{ n: 5, rubis: 1000 }, { n: 10, bulle: true, rubis: BULLE_DEJA }, { n: 15, lot: ['bateaux', 'nelson'], rubis: 1500 }, { n: 20, rubis: 5000 }];
 // Une par semaine, dans cet ordre, à partir du lundi 28 déc. 2026 (Trésor le 4 janv.). Au bout, on recommence.
 const BULLES = ['lanterne', 'tresor', 'foudre', 'papillon', 'neon', 'kintsugi', 'planche', 'nuage', 'lune', 'prime', 'vitrail', 'holo'];
-const BULLE_DEJA = 2000;
 
 // ── LE HASARD, le même pour tous ────────────────────────────────
 function des(graine) {
@@ -214,15 +214,16 @@ async function etat(idCompte, ms = Date.now()) {
     const jour = quetesDuJour(p.jour).map(lire(duJour)), semaine = quetesDeLaSemaine(p.lundi).map(lire(lignes));
     const finis = (l) => l.filter((q) => q.fini || q.pris).length, fj = finis(jour), fs = finis(semaine), bulle = bulleDeLaSemaine(p.lundi);
     const palier = (cle, n, but, lot) => ({ cle, n: Math.min(n, but), but, fini: n >= but, pris: pris.has(cle), ...lot });
-    // ⚠️ Le lot a SA clef (`palier.10.nelson`) : pris cette semaine, c'est lui qu'on montre coché, et non
+    // ⚠️ Le lot a SA clef (`palier.15.nelson`) : pris cette semaine, c'est lui qu'on montre coché, et non
     // la bulle d'habitude — elle serait à prendre en plus, puisque le joueur possède désormais l'objet.
     const unPalier = (x) => {
         const cle = `s${p.lundi}:palier.${x.n}`, [rayon, id] = x.lot || [], clLot = `${cle}.${id}`;
-        if (x.lot && (pris.has(clLot) || (!pris.has(cle) && !aLui(rayon, id)))) {
-            const o = COS.objetCosmetique(rayon, id);
+        const o = x.lot && COS.objetCosmetique(rayon, id), b = x.bulle && bulle && COS.objetCosmetique('bulles', bulle);
+        if (o && (pris.has(clLot) || (!pris.has(cle) && !aLui(rayon, id)))) {
             return palier(clLot, fs, x.n, { lot: { rayon, id }, nom: o.nom, ...(rayon === 'bulles' ? { bulle: id } : { img: o.img }) });
         }
-        return palier(cle, fs, x.n, x.bulle ? { bulle, nom: 'Bulle ' + COS.objetCosmetique('bulles', bulle).nom } : { prix: x.rubis });
+        // Plus rien à offrir (déjà possédé, ou rien au calendrier) : des rubis, affichés comme tels.
+        return palier(cle, fs, x.n, b && (pris.has(cle) || !aLui('bulles', bulle)) ? { bulle, nom: 'Bulle ' + b.nom } : { prix: x.rubis });
     };
     return {
         invite: !idCompte,

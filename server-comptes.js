@@ -1247,6 +1247,20 @@ async function enregistrerParties(lignes) {
     } catch (e) { return false; }
 }
 
+// 🎁 Le panneau donne ou reprend UN objet, exclusif ou non, sans toucher aux rubis. Repris alors
+// qu il le portait, l emplacement retombe sur celui de depart.
+async function donnerCosmetique(id, rayon, idObjet, oui) {
+    const o = COS.objetCosmetique(rayon, idObjet), slot = COS.EMPLACEMENT[rayon];
+    if (!o || o.gratuit) return null;
+    const lu = await lireCosmetiques(id);
+    if (!lu) return null;
+    const reste = lu.cos.possede[rayon].filter((x) => x !== idObjet), equipe = { ...lu.cos.equipe };
+    if (!oui && equipe[slot] === idObjet) equipe[slot] = COS.COSMETIQUES_DEFAUT[slot];
+    const cos = { possede: { ...lu.cos.possede, [rayon]: oui ? [...reste, idObjet] : reste }, equipe };
+    const { data, error } = await supabase.from('comptes').update({ cosmetiques: cos }).eq('id', id).select('cosmetiques').maybeSingle();
+    return error || !data ? null : COS.normaliserCosmetiques(data.cosmetiques);
+}
+
 module.exports = {
     ACTIF, configPourNavigateur, verifierJeton, identifier,
     // 🏆 Le classement (docs/classement.sql).
@@ -1254,7 +1268,7 @@ module.exports = {
     xpDeLaPartie, partieAssezLongue, crediter,
     listerComptes, lireCompte, majCompte, supprimerCompte, colonnesPanneauPretes,
     // 💎 La boutique.
-    acheterTitre, lireCosmetiques, equipementsDe, acheterObjet, equiperObjet,
+    acheterTitre, lireCosmetiques, equipementsDe, acheterObjet, equiperObjet, donnerCosmetique,
     noterAchat, effacerAchats, listerAchats, inventaires, rendreAchats,
     // 📜 L historique des questions, lie au compte (docs/questions-vues.sql).
     lireQuestionsVues, enregistrerQuestionsVues,

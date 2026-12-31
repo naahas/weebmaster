@@ -16419,7 +16419,8 @@ createApp({
 
         // ========== Socket.IO ==========
         initSocket() {
-            this.socket = io({ autoConnect: false });
+            // `maj` : cette page sait se recharger seule (« version », plus bas) ; le serveur n'a pas à le lui dire.
+            this.socket = io({ autoConnect: false, query: { maj: 1 } });
 
             // 🪑 LES JETONS DE SIEGE PARTENT AVEC LES DEUX EVENEMENTS QUI
             // REPRENNENT UNE PLACE, d'où qu'ils soient émis.
@@ -17524,6 +17525,24 @@ createApp({
                 console.log('🔄 Refresh forcé par l\'admin');
                 location.reload();
             });
+            // 🔄 Le serveur a redémarré (mise à jour) : on recharge, même en pleine partie — elle n'existe
+            // plus là-bas. Un peu étalé : tout le site se rebranche à la même seconde.
+            this.socket.on('version', (v) => {
+                if (!this._version || this._version === v) { this._version = v; return; }
+                const salon = !!this.roomCode;
+                this.quitterSalonLocalement();
+                try {
+                    if (salon) sessionStorage.setItem('sm-maj', '1');
+                    if (/^\/[A-Za-z0-9]{4}\/?$/.test(location.pathname)) history.replaceState(null, '', '/');
+                } catch (e) { /* navigation privée */ }
+                setTimeout(() => location.reload(), Math.random() * 1200);
+            });
+            try {
+                if (sessionStorage.getItem('sm-maj')) {
+                    sessionStorage.removeItem('sm-maj');
+                    setTimeout(() => this.showNotification('Le site vient d\'être mis à jour, ton salon a été fermé.', 'info', true), 1500);
+                }
+            } catch (e) { /* navigation privée */ }
 
             // 🆕 Écouter quand un joueur répond
             this.socket.on('player-answered', (data) => {

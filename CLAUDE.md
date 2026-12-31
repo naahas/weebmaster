@@ -807,6 +807,7 @@ fois : c'est ce que reprendront les défis. Un cosmétique `exclusif: true` (cos
 d'avoir déployé son catalogue donnerait une boîte vide en ligne : la base est la même. `npm run test:courrier`.
 ✨ L'effet de récupération (étincelles, `eclaterPaquet`) part AU CLIC, avant la réponse ; refusé, le bouton revient avec l'erreur. Un message lu et sans
 cadeau en attente s'éteint (`.cou-m.lu`). Page d'essai sans rien envoyer : `/prototypes/cadeau`.
+🎁 Onglet Comptes, « objets » sous le pseudo : donner ou reprendre UN objet à un compte, exclusifs compris (`/admin/site/compte/objets`).
 🖱️ Onglet Courrier du panneau : cliquer « N lus » donne les NOMS (récupéré, ouvert, pas encore ouvert) .
 👁 **Onglet Visites** du panneau (30 déc. 2026) : qui ouvre la page et l'icône des quêtes, le classement, les rangs, le mégaphone, le courrier
 (`/api/clic`, `CLICS_SUIVIS`, table `clics_accueil`). Une page ouverte par l'accueil est comptée par `ouvrirInterne`, par son adresse par
@@ -2269,7 +2270,7 @@ fenêtre du jour sur l'accueil (« Barres »), page `/quetes` (« Tableau de bor
   `recordFinishedGame`). Toutes les quêtes « Gagne… » suivent cette règle, la Survie de Clash comprise (Adem). Un abandon ne compte pas, sauf un Marathon ∞ de
   dix duels. La Dive sans fond n'enregistre rien, donc ne compte pas.
 · « Tout récupérer » (`cles` : une liste) prend puis verse en UNE écriture. Paliers à 5 / 10 / 15 / 20 quêtes ; celui de 10 donne
-  la bulle de la semaine, ou 2 000 rubis si on l'a déjà. `BULLES` est un CALENDRIER : douze bulles `exclusif`, une par semaine dans
+  la bulle de la semaine, ou 2 000 rubis si on l'a déjà (affichés comme tels ; pareil si le calendrier n'a rien). `BULLES` est un CALENDRIER : douze bulles `exclusif`, une par semaine dans
   l'ordre (Lanterne le 28 déc. 2026, Trésor le 4 janv. 2027…) ; changer la suivante, c'est échanger deux noms.
   ⚠️ Un palier peut porter un `lot` ([rayon, objet] : le bateau **Nelson** à 15) : donné tant que le joueur ne l'a pas, sous sa
   propre clef (`palier.15.nelson`), puis le palier rend sa récompense d'habitude. Ces objets sont `exclusif` : jamais vendus.
@@ -2705,6 +2706,10 @@ Le workflow GitHub `.github/workflows/main.yml` ping `keep_alive` 3x/semaine pou
 veille du projet Supabase free tier.
 
 ## Mettre en ligne
+
+🔄 **Chaque redémarrage recharge la page de tout le monde, même en pleine partie** (Adem, 31 déc. 2026) : la partie est morte
+avec le processus, et un onglet se rebranchait sinon en gardant l'ancienne version. Le serveur envoie `version` à la connexion
+(`DEMARRAGE`), la page recharge si elle change. Une page sans `query.maj` (d'avant ce mécanisme) reçoit `force-refresh`.
 
 Le travail se fait sur `v2` ; `main` est ce que Heroku déploie et n’en est jamais
 qu’un ancêtre — personne ne commite dessus directement. Deux lignes suffisent donc,

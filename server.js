@@ -12366,6 +12366,27 @@ app.get('/admin/site/titres', (req, res) => {
     res.json({ titres: titres.TITRES_CATALOGUE });
 });
 
+// 🎁 LES OBJETS D UN COMPTE (31 déc. 2026) : tout le catalogue, exclusifs compris — ils ne
+// sont pas en boutique, et sans ça on ne pouvait ni les essayer ni les offrir un par un.
+app.get('/admin/site/compte/objets', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    const lu = await comptes.lireCosmetiques(req.query.id);
+    if (!lu) return res.status(404).json({ error: 'Compte introuvable.' });
+    res.json({ objets: objetsPourPanneau(lu.cos) });
+});
+app.post('/admin/site/compte/objets', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    const { id, rayon, objet, donner } = req.body || {};
+    const cos = await comptes.donnerCosmetique(id, rayon, objet, donner === true);
+    if (!cos) return res.status(400).json({ error: 'Impossible pour cet objet.' });
+    poserCosmetiques(id, cos);
+    res.json({ success: true, objets: objetsPourPanneau(cos) });
+});
+function objetsPourPanneau(cos) {
+    return Object.entries(require('./src/script/cosmetiques').RAYONS_COSMETIQUES).flatMap(([rayon, l]) => l.filter((o) => !o.gratuit)
+        .map((o) => ({ rayon, id: o.id, nom: o.nom, exclusif: !!o.exclusif, aLui: cos.possede[rayon].includes(o.id) })));
+}
+
 // 💎 LE MONTANT DE RUBIS, sans second mot de passe.
 //
 // ⚠️ Volontairement plus ouvert que `/chiffres`, et ce n'est pas un oubli :
@@ -15924,7 +15945,17 @@ const io = new Server(server, {
     }
 });
 
+// 🔄 LE SITE A REDÉMARRÉ : tout le monde recharge, en partie ou non (Adem, 31 déc. 2026). La partie est
+// morte avec l ancien processus, et sans ça un onglet se rebranchait en gardant l ancienne version.
+// La page retient la première valeur reçue ; une autre, et elle se recharge (app.js, « version »).
+const DEMARRAGE = Date.now().toString(36);
+const RAPPELS_IP = new Map();   // les pages d avant ce mécanisme : dix rechargements au plus par adresse
 io.on('connection', (socket) => {
+    socket.emit('version', DEMARRAGE);
+    if (!socket.handshake.query.maj) {
+        const de = socket.handshake.headers['x-forwarded-for']?.split(',')[0] || socket.handshake.address, n = RAPPELS_IP.get(de) || 0;
+        if (n < 10) { RAPPELS_IP.set(de, n + 1); socket.emit('force-refresh'); }
+    }
     // 🛡️ Protection anti-spam connexions
     const ip = socket.handshake.headers['x-forwarded-for']?.split(',')[0] || socket.handshake.address;
     const currentConnections = connectionsByIP.get(ip) || 0;

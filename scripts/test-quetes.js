@@ -78,7 +78,7 @@ const toutes = (e) => [...e.jour.quetes, e.jour.bonus, ...e.semaine.quetes, ...e
     dire(lots.every((x) => (COS.objetCosmetique(x.lot.rayon, x.lot.id) || {}).exclusif), 'et ils ne se vendent pas');
     const gardees = T.quetes_prises; T.quetes_prises = [];   // une autre semaine : l'objet est déjà à lui
     const apres = (await Q.etat('moi')).semaine.paliers;
-    dire(apres.every((x) => !x.lot) && !!apres.find((x) => x.bulle), 'déjà possédés, les paliers rendent la bulle et les rubis');
+    dire(apres.every((x) => x.prix > 0 && !x.lot && !x.bulle), `rien de neuf à offrir : des rubis, affichés (${apres.map((x) => x.prix).join(', ')})`);
     T.quetes_prises = gardees;
     dire((await Q.prendre('moi', toutes(e).map((x) => x.cle))).raison === 'deja' && solde() === avant + du2, 'la reprendre ne paie rien');
     console.log(rouge ? `\n✗ ${rouge} rouge(s)` : '\n✓ tout est vert'); process.exit(rouge ? 1 : 0);

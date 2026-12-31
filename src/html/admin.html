@@ -927,6 +927,8 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
     margin-right: -.18rem; padding: 0 .12rem; border-radius: 4px;
 }
 .tit .x:hover { opacity: 1; color: var(--rouge); }
+.obj-aide { margin-top: .15rem; font-size: .9rem; color: var(--doux); }
+.obj-liste { max-height: min(56vh, 520px); overflow-y: auto; padding-right: .35rem; } .obj-liste h4 { margin: 1rem 0 .5rem; font-size: .85rem; font-weight: 700; color: var(--doux); } .obj-liste h4:first-child { margin-top: 0; } .obj-liste .tit.on { cursor: pointer; }
 .tit-vide { color: var(--doux); font-size: .85rem; padding: .35rem 0; }
 
 /* 🔍 LA RECHERCHE. Elle vit dans le chapeau de la carte, à droite, là où les
@@ -2080,6 +2082,27 @@ body:not(.entre) { overflow: hidden; }
      quatre-vingt-neuf titres, une liste sans filtre n'est pas utilisable.
      ⚠️ La modale est LARGE : les titres sont des pastilles, et dans une
      modale étroite elles se seraient empilées sur trente lignes. -->
+<!-- 🎁 Les objets d'un compte : un clic donne, un clic reprend. Même fenêtre que les titres. -->
+<div class="voile" id="voile-obj">
+    <div class="modale tit-modale">
+        <div class="tit-chapeau">
+            <img class="tit-av" id="obj-av" src="" alt="">
+            <div><div class="tit-qui" id="obj-qui"></div><div class="obj-aide">Un clic donne, un clic reprend. Les siens sont dorés.</div></div>
+            <button class="tit-x" id="obj-fermer" title="Fermer">✕</button>
+        </div>
+        <div class="tit-corps">
+            <div class="tit-tete">
+                Objets
+                <span class="cp-rech" style="margin-left:auto">
+                    <svg viewBox="0 0 24 24"><use href="#i-loupe"/></svg>
+                    <input type="text" id="obj-rech" placeholder="Chercher…" autocomplete="off">
+                </span>
+            </div>
+            <div class="obj-liste" id="obj-liste"></div>
+        </div>
+    </div>
+</div>
+
 <div class="voile" id="voile-tit">
     <div class="modale tit-modale">
         <!-- Le bandeau : qui, et ce qu'il porte. C'est la question qu'on se
@@ -4353,6 +4376,7 @@ function peindreComptes() {
             '" title="Voir et donner des titres">' +
             (porte ? ech(porte) : '+ titre') +
             (combien ? ' <i>' + combien + '</i>' : '') + '</span>');
+        sous.push('<span class="cp-marque titre" data-obj="' + ech(c.id) + '" title="Donner ou reprendre des objets">objets</span>');
         // ⚠️ « connecté » et pas « vu » : `vu_le` s'écrit à chaque
         // enregistrement de socket avec un jeton valide, donc à chaque
         // ouverture ou rafraîchissement de la page. Ce n'est PAS la dernière
@@ -4404,6 +4428,7 @@ function peindreComptes() {
     // liste muette après le premier filtre, sans erreur dans la console.
     zone.querySelectorAll('[data-ch]').forEach(el => { el.onclick = () => corrigerCompte(el); });
     zone.querySelectorAll('[data-tit]').forEach(el => { el.onclick = () => ouvrirTitres(el.dataset.tit); });
+    zone.querySelectorAll('[data-obj]').forEach(el => { el.onclick = () => ouvrirObjets(el.dataset.obj); });
     zone.querySelectorAll('.mini[data-cp]').forEach(b => {
         b.onclick = () => ouvrirCompteSup(b.dataset.cp, b.dataset.id);
     });
@@ -4568,6 +4593,41 @@ async function majTitres(quoi) {
         // La ligne derrière la modale doit suivre : elle affiche le titre porté.
         peindreComptes();
     } catch (e) { alert(e.message); }
+}
+
+// 🎁 LES OBJETS (31 déc. 2026) : ceux des quêtes et de Noël ne sont pas en boutique.
+let OBJ_ID = null, OBJETS = [];
+const RAYON_NOM = { bulles: 'Bulles', bombes: 'Bombes', bateaux: 'Bateaux', decors: 'Décors de Dive', fonds: 'Fonds', cadres: 'Cadres' };
+async function ouvrirObjets(id) {
+    const c = COMPTES.find(x => x.id === id); if (!c) return;
+    OBJ_ID = id; OBJETS = [];
+    $('obj-av').src = c.avatarUrl || ''; $('obj-qui').textContent = c.pseudo || '(sans pseudo)'; $('obj-rech').value = '';
+    $('obj-liste').innerHTML = '<span class="tit-vide">Chargement…</span>';
+    $('voile-obj').classList.add('ouvert');
+    majObjets('/admin/site/compte/objets?id=' + encodeURIComponent(id));
+}
+function fermerObjets() { $('voile-obj').classList.remove('ouvert'); OBJ_ID = null; }
+$('obj-fermer').onclick = fermerObjets;
+$('voile-obj').onclick = e => { if (e.target === $('voile-obj')) fermerObjets(); };
+$('obj-rech').oninput = () => peindreObjets();
+async function majObjets(url, corps) {
+    const pour = OBJ_ID;
+    try {
+        const r = await appel(url, corps ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) } : undefined);
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || 'Erreur ' + r.status);
+        if (OBJ_ID === pour) { OBJETS = d.objets; peindreObjets(); }
+    } catch (e) { alert(e.message); }
+}
+function peindreObjets() {
+    const q = $('obj-rech').value.toLowerCase().trim(), vus = OBJETS.filter(o => !q || o.nom.toLowerCase().includes(q));
+    const groupe = (titre, l) => l.length ? '<h4>' + titre + '</h4><div class="tit-liste">' + l.map(o =>
+        '<span class="tit' + (o.aLui ? ' on' : '') + '" data-r="' + o.rayon + '" data-o="' + ech(o.id) + '" title="' + (o.aLui ? 'Le reprendre' : 'Le donner') + '">' + ech(o.nom) + '</span>').join('') + '</div>' : '';
+    const r = Object.keys(RAYON_NOM);
+    $('obj-liste').innerHTML = (r.map(k => groupe(RAYON_NOM[k] + ' · exclusif', vus.filter(o => o.rayon === k && o.exclusif))).join('') +
+        r.map(k => groupe(RAYON_NOM[k], vus.filter(o => o.rayon === k && !o.exclusif))).join('')) || '<span class="tit-vide">Rien ici.</span>';
+    $('obj-liste').querySelectorAll('[data-o]').forEach(el => el.onclick = () =>
+        majObjets('/admin/site/compte/objets', { id: OBJ_ID, rayon: el.dataset.r, objet: el.dataset.o, donner: !el.classList.contains('on') }));
 }
 
 // ── Les deux gestes irréversibles ───────────────────────────────────
