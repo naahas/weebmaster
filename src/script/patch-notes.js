@@ -18,7 +18,11 @@
 // ⚠️ Renumérotées le 27 déc. 2026 (la 1.5 des affiches est devenue 1.4.1, tout a
 // reculé d'un cran) : les commentaires du code gardent les anciens numéros.
 const PATCH_NOTES = [
-    { v: '1.8', affiche: true, le: '2026-12-31', titre: 'Les défis arrivent', neuf: [
+    { v: '1.8.1', affiche: true, le: '2027-01-01', titre: 'Entre amis', neuf: [
+        ['Amis', 'Ajoute tes amis et rejoins leur partie d’un clic'],
+        ['Parrainage', 'Invite tes amis et gagne des récompenses'],
+    ] },
+    { v: '1.8', le: '2026-12-31', titre: 'Les défis arrivent', neuf: [
         ['Quêtes', '3 par jour et 20 par semaine, pour gagner des rubis'],
         ['Quêtes', 'Une bulle exclusive à gagner chaque semaine'],
         ['Quêtes', 'Un bateau exclusif : le Nelson'],

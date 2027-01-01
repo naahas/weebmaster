@@ -105,6 +105,9 @@ button { font-family: inherit; color: inherit; }
 .onglet .compte { font-size: .8rem; }
 .rail-titre { font-size: .72rem; padding: 0 1.4rem .75rem; }
 .rail-bas { margin-top: auto; }
+/* Treize onglets : sous 900 px de haut, le bas du rail sortait de l'écran. */
+@media (min-width: 1001px) { .rail { overflow-y: auto; scrollbar-width: none; } .rail > * { flex-shrink: 0; } }
+.mini[hidden] { display: none; }
 .rail-lien.danger:hover { color: var(--rouge); background: rgba(251,113,133,.07); }
 
 /* La pastille du direct, dans le rail : elle doit se voir sans changer d'onglet. */
@@ -633,11 +636,19 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
 .co-l .nb button { font: inherit; color: inherit; background: none; border: 0; padding: .3rem .5rem; border-radius: 6px; cursor: pointer; text-align: right; } .co-l .nb button:hover, .co-l .nb button[aria-expanded="true"] { background: rgba(255,255,255,.08); }
 .co-qui { grid-column: 1 / -1; display: grid; gap: .5rem; padding: .5rem 0 .2rem; } .co-qui h4 { margin: 0 0 .3rem; font-size: .8rem; color: var(--tres-doux); font-weight: 600; } .co-qui .ac-av { width: 1.3rem; height: 1.3rem; margin-left: -.3rem; }
 /* 👁 L'onglet Visites : le bilan par page, puis une ligne par joueur. */
-.vi-bilan { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid rgba(255,255,255,.07); } .vi-bilan:empty { display: none; }
+.vi-bilan { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid rgba(255,255,255,.07); } .vi-bilan:empty { display: none; }
 .vi-bilan div { padding: .85rem 1rem; display: grid; gap: .15rem; } .vi-bilan div + div { border-left: 1px solid rgba(255,255,255,.05); } .vi-bilan small, .vi-bilan span { font-size: .8rem; color: var(--tres-doux); } .vi-bilan b { font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.vi-l { grid-template-columns: 8.5rem minmax(9rem, 1fr) repeat(6, 6.4rem); } .vi-l .rien { color: var(--tres-doux); font-weight: 400; } .vi-l small { font-weight: 400; color: var(--tres-doux); }
+.vi-l { grid-template-columns: 8.5rem minmax(9rem, 1fr) repeat(7, 6rem); } .vi-l .rien { color: var(--tres-doux); font-weight: 400; } .vi-l small { font-weight: 400; color: var(--tres-doux); }
+/* 友 L'onglet Amis. */
+.am-bilan { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.am-l { grid-template-columns: minmax(11rem, 1fr) repeat(5, 7.5rem); } .am-l .rien { color: var(--tres-doux); font-weight: 400; } .am-l .plus { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; border-radius: 6px; padding: .2rem .55rem; margin-right: -.55rem; cursor: pointer; } .am-l .plus:hover, .am-l .plus[aria-expanded="true"] { background: rgba(255,255,255,.1); }
+.am-j { grid-template-columns: 8.5rem minmax(0, 1fr) minmax(0, 1fr) 8.5rem; } .am-oui { color: var(--vert); } .am-att { color: var(--or); }
+/* 💣 L'onglet Persos : où en est chaque nom, pendant qu'on tape. */
+.pe-etats { display: grid; gap: .45rem; } .pe-etats:empty { display: none; }
+.pe-e { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 .55rem; font-size: .86rem; line-height: 1.4; } .pe-e::before { content: ''; width: .6rem; height: .6rem; margin-top: .33rem; border-radius: 50%; background: var(--k); } .pe-e b { overflow-wrap: anywhere; } .pe-e span { grid-column: 2; color: var(--k); } .pe-e small { grid-column: 2; color: var(--or); font-size: .8rem; }
+.pe-e.neuf { --k: var(--vert); } .pe-e.deja { --k: var(--rouge); } .pe-e.proche { --k: var(--or); }
 .co-l .lot { color: var(--or); font-weight: 600; } .co-l .nb { font-size: .85rem; text-align: right; font-variant-numeric: tabular-nums; }
-@media (max-width: 860px) { .co-corps { display: block; overflow-y: auto; } .vi-bilan { grid-template-columns: repeat(3, minmax(0, 1fr)); } .vi-bilan div:nth-child(4) { border-left: 0; } .vi-l { width: 46rem; grid-template-columns: 7rem 10rem repeat(6, minmax(0, 1fr)); } .co-form { border-right: 0; } }
+@media (max-width: 860px) { .co-corps { display: block; overflow-y: auto; } .vi-bilan { grid-template-columns: repeat(3, minmax(0, 1fr)); } .vi-bilan div:nth-child(4) { border-left: 0; } .vi-l { width: 52rem; grid-template-columns: 7rem 10rem repeat(7, minmax(0, 1fr)); } .vi-bilan.am-bilan { grid-template-columns: repeat(2, minmax(0, 1fr)); } .am-l { width: 44rem; } .am-j { width: 34rem; } .co-form { border-right: 0; } }
 
 .etat {
     color: var(--tres-doux); text-align: center; padding: 2.2rem 1rem;
@@ -1409,6 +1420,12 @@ body:not(.entre) { overflow: hidden; }
     <g id="i-cadenas" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 018 0v3"/>
     </g>
+    <g id="i-amis" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c0-3.6 2.6-5.8 6.2-5.8s6.2 2.2 6.2 5.8"/><path d="M15.6 4.9a3.3 3.3 0 0 1 0 6.2"/><path d="M18 14.7c2 .8 3.2 2.6 3.2 5.3"/>
+    </g>
+    <g id="i-bombe" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="10.5" cy="14" r="7"/><path d="M15.5 9l2-2"/><path d="M17.5 7c.4-2 1.6-3 3.5-3"/>
+    </g>
     <g id="i-oeil" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.7"/>
     </g>
@@ -1500,10 +1517,20 @@ body:not(.entre) { overflow: hidden; }
             Visites
             <span class="compte" id="compte-vi"></span>
         </button>
+        <button class="onglet" data-vue="amis" aria-selected="false">
+            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-amis"/></svg>
+            Amis
+            <span class="compte" id="compte-am"></span>
+        </button>
         <button class="onglet" data-vue="choice" aria-selected="false">
             <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-balance"/></svg>
             Vrai / Faux
             <span class="compte" id="compte-choice"></span>
+        </button>
+        <button class="onglet" data-vue="persos" aria-selected="false">
+            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-bombe"/></svg>
+            Persos BombAnime
+            <span class="compte" id="compte-pe"></span>
         </button>
         <button class="onglet" data-vue="suggestions" aria-selected="false">
             <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-ampoule"/></svg>
@@ -1864,6 +1891,44 @@ body:not(.entre) { overflow: hidden; }
             </div>
             <div class="vi-bilan" id="vi-bilan"></div>
             <div class="defile" id="vi-liste"><div class="etat">Lecture…</div></div>
+        </div>
+    </section>
+
+    <!-- 友 LES AMIS — qui en a combien, et qui demande à qui. -->
+    <section class="vue vue-pleine" data-vue="amis">
+        <div class="carte">
+            <div class="carte-tete">
+                <svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-amis"/></svg>
+                Les amis
+                <span class="filtres" id="am-filtres">
+                    <button class="filtre" data-v="gens" aria-pressed="true">Par joueur</button>
+                    <button class="filtre" data-v="journal" aria-pressed="false">Derniers ajouts</button>
+                </span>
+            </div>
+            <div class="vi-bilan am-bilan" id="am-bilan"></div>
+            <div class="defile" id="am-liste"><div class="etat">Lecture…</div></div>
+        </div>
+    </section>
+
+    <!-- 💣 LES PERSONNAGES DE BOMBANIME — ajoutés d'ici, en jeu tout de suite (server-bomb-ajouts.js). -->
+    <section class="vue vue-pleine" data-vue="persos">
+        <div class="carte">
+            <div class="carte-tete">
+                <svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-bombe"/></svg>
+                <span id="pe-tete">Ajouter un personnage</span>
+            </div>
+            <div class="co-corps">
+                <form class="co-form" id="pe-form" autocomplete="off">
+                    <div class="champ"><label for="pe-serie">Filtre</label><select id="pe-serie"></select></div>
+                    <div class="champ"><label for="pe-nom">Nom</label><input id="pe-nom" maxlength="40"></div>
+                    <div class="champ"><label for="pe-surnoms">Surnoms, séparés par une virgule</label><textarea id="pe-surnoms" maxlength="400" rows="2"></textarea></div>
+                    <div class="pe-etats" id="pe-etats"></div>
+                    <button class="mini vif co-envoi" id="pe-envoi">Ajouter</button>
+                    <button class="mini" type="button" id="pe-annuler" hidden>Annuler la modification</button>
+                    <div class="co-dit" id="pe-dit"></div>
+                </form>
+                <div class="defile" id="pe-liste"><div class="etat">Lecture…</div></div>
+            </div>
         </div>
     </section>
 
@@ -2350,6 +2415,8 @@ const TITRES = {
     signalements: ['Signalements', 'Les questions du Classique signalées au drapeau par les hôtes'],
     achats: ['Achats', 'Tout ce que les joueurs ont acheté à la boutique'],
     courrier: ['Courrier', 'Les messages et les cadeaux que les joueurs reçoivent dans leur enveloppe'],
+    amis: ['Amis', 'Qui a des amis, qui en demande, et qui a amené du monde'],
+    persos: ['Persos BombAnime', 'Ajouter un personnage à un filtre : il est en jeu tout de suite'],
     visites: ['Visites', 'Les pages et les icônes de l’accueil que les joueurs ouvrent'],
 };
 // Chaque section ne va chercher ses données qu'à sa première ouverture :
@@ -2384,6 +2451,8 @@ document.querySelectorAll('.onglet').forEach(o => {
         if (v === 'signalements' && !CHARGE.signalements) { CHARGE.signalements = true; lireSignalements(); }
         if (v === 'achats' && !CHARGE.achats) { CHARGE.achats = true; lireAchats(); }
         if (v === 'courrier' && !CHARGE.courrier) { CHARGE.courrier = true; lireCourrier(); }
+        if (v === 'amis') lireAmis();
+        if (v === 'persos' && !CHARGE.persos) { CHARGE.persos = true; lirePersos(); }
         if (v === 'visites' && !CHARGE.visites) { CHARGE.visites = true; lireVisites(); }
     };
 });
@@ -2642,7 +2711,7 @@ const CO_SORTES = { nouvelle: 'Nouvelle', cadeau: 'Cadeau', rang: 'Rang', repons
 
 const coQuand = (d) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 // 👁 ── LES VISITES ── les icônes de l'accueil et les pages, une ligne par personne.
-const VI = [['page-quetes', 'Page quêtes'], ['quetes', 'Icône quêtes'], ['page-classement', 'Classement'], ['page-rangs', 'Rangs'], ['notes', 'Mégaphone'], ['courrier', 'Courrier']];
+const VI = [['page-quetes', 'Page quêtes'], ['quetes', 'Icône quêtes'], ['page-classement', 'Classement'], ['page-rangs', 'Rangs'], ['notes', 'Mégaphone'], ['courrier', 'Courrier'], ['amis', 'Amis']];
 let VI_JOURS = 7;
 document.querySelectorAll('#vi-filtres .filtre').forEach((b) => {
     b.onclick = () => {
@@ -2669,6 +2738,150 @@ async function lireVisites() {
                 + VI.map(([k]) => '<span class="ac-prix' + (g.n[k] ? '' : ' rien') + '">' + (g.n[k] || '—') + '</span>').join('') + '</div>').join('');
     } catch (e) { zone.innerHTML = '<div class="etat">' + ech(e.message) + '</div>'; }
 }
+// 友 ── LES AMIS ── relus à chaque ouverture de l'onglet.
+let AM = null, AM_VUE = 'gens';
+document.querySelectorAll('#am-filtres .filtre').forEach((b) => {
+    b.onclick = () => {
+        AM_VUE = b.dataset.v;
+        document.querySelectorAll('#am-filtres .filtre').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        rendreAmis();
+    };
+});
+async function lireAmis() {
+    try {
+        const r = await appel('/admin/site/amis'), d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || ('Erreur ' + r.status));
+        AM = d;
+        rendreAmis();
+    } catch (e) { $('am-liste').innerHTML = '<div class="etat">' + ech(e.message) + '</div>'; }
+}
+const amQui = (x) => '<span class="ac-qui">' + acAv(x.avatar) + '<span>' + ech(x.pseudo) + (x.vip ? ' <small class="am-att">VIP</small>' : '') + '</span></span>';
+function rendreAmis() {
+    const zone = $('am-liste');
+    if (!AM) return;
+    if (!AM.table) { zone.innerHTML = '<div class="etat">Les tables n’existent pas encore : colle <b>docs/amis.sql</b> dans l’éditeur SQL de Supabase.</div>'; return; }
+    const G = AM.gens, somme = (f) => G.reduce((s, g) => s + f(g), 0), ont = (f) => G.filter(f).length;
+    $('compte-am').textContent = ont((g) => g.amis.length) || '';
+    const s = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
+    $('am-bilan').innerHTML = [
+        ['Ouvrent l’icône', ont((g) => g.clics), s(somme((g) => g.clics), 'ouverture')],
+        ['Ont un ami', ont((g) => g.amis.length), s(somme((g) => g.amis.length) / 2, 'amitié')],
+        ['Ont demandé', ont((g) => g.envoyees), s(somme((g) => g.envoyees), 'demande')],
+        ['En attente', somme((g) => g.recues), 'sans réponse'],
+        ['Amenés par un lien', somme((g) => g.venus + g.attente), s(somme((g) => g.venus), 'validé')],
+    ].map(([t, n, p]) => '<div><small>' + t + '</small><b>' + n + '</b><span>' + p + '</span></div>').join('');
+    if (AM_VUE === 'journal') {
+        zone.innerHTML = !AM.journal.length ? '<div class="etat">Aucune demande pour l’instant.</div>'
+            : '<div class="ac-ligne am-j tete"><span>Quand</span><span>Joueur</span><span>A ajouté</span><span class="ac-prix">Réponse</span></div>' + AM.journal.map((l) =>
+                '<div class="ac-ligne am-j"><span class="ac-quand">' + coQuand(l.le) + '</span>' + amQui(l.de) + amQui(l.a) +
+                '<span class="ac-prix ' + (l.accepte ? 'am-oui' : 'am-att') + '"' + (l.accepte ? ' title="' + coQuand(l.accepte) + '"' : '') + '>' + (l.invite ? 'Par son lien' : l.accepte ? 'Acceptée' : 'En attente') + '</span></div>').join('');
+        return;
+    }
+    const nb = (n) => '<span class="ac-prix' + (n ? '' : ' rien') + '">' + (n || '—') + '</span>';
+    zone.innerHTML = !G.length ? '<div class="etat">Personne pour l’instant.</div>'
+        : '<div class="ac-ligne am-l tete"><span>Joueur</span><span class="ac-prix">Amis</span><span class="ac-prix">A demandé</span><span class="ac-prix">À répondre</span><span class="ac-prix">A amené</span><span class="ac-prix">Ouvertures</span></div>' + G.map((g, i) =>
+            '<div class="ac-ligne am-l">' + amQui(g) +
+            (g.amis.length ? '<span class="ac-prix"><button class="plus" aria-expanded="false" title="Voir qui" data-am="' + i + '">' + g.amis.length + '</button></span>' : nb(0)) +
+            nb(g.envoyees) + nb(g.recues) + '<span class="ac-prix' + (g.venus + g.attente ? '' : ' rien') + '">' + (g.venus + g.attente ? g.venus + (g.attente ? ' <small>+ ' + g.attente + ' en attente</small>' : '') : '—') + '</span>' + nb(g.clics) + '</div>').join('');
+}
+$('am-liste').onclick = (e) => {
+    const b = e.target.closest('[data-am]');
+    if (!b) return;
+    const ligne = b.closest('.am-l'), deja = ligne.querySelector('.co-qui');
+    b.setAttribute('aria-expanded', String(!deja));
+    if (deja) return deja.remove();
+    ligne.insertAdjacentHTML('beforeend', '<div class="co-qui"><div class="ac-puces">' + AM.gens[+b.dataset.am].amis.map((x) =>
+        '<span class="ac-puce" title="depuis le ' + coQuand(x.le) + '">' + acAv(x.avatar) + ech(x.pseudo) + '</span>').join('') + '</div></div>');
+};
+
+// 💣 ── LES PERSONNAGES DE BOMBANIME ──
+// PE_ID : la ligne qu'on modifie. PE_APRES : ce qu'il reste à faire de la suggestion d'où l'on vient.
+let PE = { persos: [] }, PE_ID = null, PE_APRES = null, PE_TOUR = 0, PE_MIN = 0;
+const peNoms = () => [$('pe-nom').value, ...$('pe-surnoms').value.split(/[,;\n]/)].map((x) => x.trim()).filter(Boolean);
+const pePoste = async (geste, corps) => {
+    const r = await appel('/admin/site/persos/' + geste, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ('Erreur ' + r.status));
+    return d;
+};
+const peDit = (t, non) => { $('pe-dit').textContent = t; $('pe-dit').classList.toggle('non', !!non); };
+async function lirePersos() {
+    const zone = $('pe-liste');
+    try {
+        const r = await appel('/admin/site/persos'), d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || ('Erreur ' + r.status));
+        PE = d;
+        const garde = $('pe-serie').value;
+        $('pe-serie').innerHTML = d.series.map((x) => '<option value="' + x.id + '">' + x.id + ' (' + x.n + ')</option>').join('');
+        if (garde) $('pe-serie').value = garde;
+        $('compte-pe').textContent = d.persos.length || '';
+        zone.innerHTML = !d.table ? '<div class="etat">La table n’existe pas encore : colle <b>docs/bombanime-ajouts.sql</b> dans l’éditeur SQL de Supabase.</div>'
+            : !d.persos.length ? '<div class="etat">Aucun personnage ajouté d’ici.</div>' : d.persos.map((p) =>
+                '<div class="co-l"><span><b>' + ech(p.noms[0]) + '</b>' + (p.noms.length > 1 ? ' · ' + ech(p.noms.slice(1).join(', ')) : '') +
+                '<br><small>' + ech(p.serie) + ' · ' + coQuand(p.cree_le) + (p.fondu ? ' · déjà dans la banque' : '') + '</small></span>' +
+                '<button class="mini" data-modif="' + p.id + '">Modifier</button><button class="mini danger" data-suppr="' + p.id + '">Supprimer</button></div>').join('');
+    } catch (e) { zone.innerHTML = '<div class="etat">' + ech(e.message) + '</div>'; }
+}
+// Où en est chaque nom dans le filtre choisi. ⚠️ Une réponse en retard sur la frappe est jetée.
+async function peTester() {
+    const noms = peNoms(), tour = ++PE_TOUR;
+    if (!noms.length) { $('pe-etats').innerHTML = ''; return; }
+    try {
+        const d = await pePoste('tester', { serie: $('pe-serie').value, noms, id: PE_ID });
+        if (tour !== PE_TOUR) return;
+        $('pe-etats').innerHTML = d.noms.map((x) => '<div class="pe-e ' + x.etat + '"><b>' + ech(x.nom) + '</b><span>' +
+            (x.etat === 'deja' ? 'Déjà en jeu' + (x.comme.toUpperCase() !== x.nom ? ' (' + ech(x.comme) + ')' : '')
+                : x.etat === 'proche' ? 'Pas en jeu, mais accepté comme ' + ech(x.comme) : 'Pas encore en jeu') + '</span>' +
+            (x.nbLies ? '<small>Bloquerait aussi ' + ech(x.lies.join(', ')) + (x.nbLies > x.lies.length ? '…' : '') + '</small>' : '') + '</div>').join('');
+    } catch (e) { if (tour === PE_TOUR) $('pe-etats').innerHTML = ''; }
+}
+const peBientot = () => { peDit(''); clearTimeout(PE_MIN); PE_MIN = setTimeout(peTester, 250); };
+$('pe-nom').oninput = $('pe-surnoms').oninput = $('pe-serie').onchange = peBientot;
+function peRemplir(id, serie, noms) {
+    PE_ID = id; PE_APRES = null;
+    if (serie) $('pe-serie').value = serie;
+    $('pe-nom').value = noms[0] || ''; $('pe-surnoms').value = noms.slice(1).join(', ');
+    $('pe-tete').textContent = id ? 'Modifier un personnage' : 'Ajouter un personnage';
+    $('pe-envoi').textContent = id ? 'Enregistrer' : 'Ajouter';
+    $('pe-annuler').hidden = !id;
+    peDit(''); peTester(); $('pe-nom').focus();
+}
+$('pe-annuler').onclick = () => peRemplir(null, '', []);
+async function versPersos(serie, nom, apres) {
+    CHARGE.persos = true;
+    document.querySelector('.onglet[data-vue="persos"]').click();
+    await lirePersos();
+    const s = PE.series && PE.series.find((x) => x.id.toLowerCase() === String(serie).trim().toLowerCase());
+    peRemplir(null, s && s.id, [nom]);
+    PE_APRES = apres;
+    if (!s) peDit('Filtre « ' + serie + ' » inconnu : choisis-le.', true);
+}
+$('pe-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const corps = { serie: $('pe-serie').value, noms: peNoms(), id: PE_ID }, b = $('pe-envoi');
+    if (!corps.noms.length) return;
+    b.disabled = true;
+    try {
+        let d = await pePoste('enregistrer', corps);
+        if (d.confirmer) {
+            if (!confirm(d.confirmer + '\n\nAjouter quand même ?')) return;
+            d = await pePoste('enregistrer', { ...corps, force: true });
+        }
+        const apres = PE_APRES, dit = corps.noms[0].toUpperCase() + (PE_ID ? ' est modifié.' : ' est en jeu.');
+        peRemplir(null, '', []);
+        peDit(dit);
+        await lirePersos();
+        if (apres) apres();
+    } catch (x) { peDit(x.message, true); } finally { b.disabled = false; }
+};
+$('pe-liste').onclick = async (e) => {
+    const m = e.target.closest('[data-modif]'), s = e.target.closest('[data-suppr]');
+    const p = PE.persos.find((x) => x.id === +((m && m.dataset.modif) || (s && s.dataset.suppr)));
+    if (!p) return;
+    if (m) return peRemplir(p.id, p.serie, p.noms);
+    if (!confirm('Retirer ' + p.noms[0] + ' du jeu ?')) return;
+    try { await pePoste('supprimer', { id: p.id }); if (PE_ID === p.id) peRemplir(null, '', []); await lirePersos(); } catch (x) { peDit(x.message, true); }
+};
 // Les noms, sous le message : récupéré, seulement ouvert, jamais ouvert.
 async function coLecteurs(b) {
     const ligne = b.closest('.co-l'), deja = ligne.querySelector('.co-qui');
@@ -4101,12 +4314,15 @@ function rendreRefus() {
         '<span class="s-nom" style="cursor:default">' + ech(x.nom) + '</span>' +
         '<span class="s-serie" style="cursor:default">' + ech(x.serie) + '</span>' +
         '<span class="s-meta">' + ech(quandSug(x.dernier)) + '</span>' +
-        '<span class="s-actions">' +
+        '<span class="s-actions"><button class="mini vif" data-plus>Ajouter</button>' +
         (x.statut !== 'retenu' ? bouton('retenu', 'Retenir', 'ok') : '') +
         (x.statut !== 'ecarte' ? bouton('ecarte', 'Écarter', 'non') : '') +
         (x.statut !== 'nouveau' ? bouton('nouveau', 'Remettre à trier', '') : '') +
         bouton('supprimer', 'Supprimer', 'danger') +
         '</span></div>').join('');
+    zone.querySelectorAll('[data-plus]').forEach(b => {
+        b.onclick = () => { const x = RF_TOUT[+b.closest('.s').dataset.i]; versPersos(x.serie, x.nom, lireRefus); };
+    });
     zone.querySelectorAll('.mini[data-st]').forEach(b => {
         b.onclick = async () => {
             const x = RF_TOUT[+b.closest('.s').dataset.i];
@@ -4175,10 +4391,15 @@ async function lireSuggestions() {
             '" title="Cliquer pour corriger">' + ech(s.anime) + '</span>' +
             '<span class="s-meta">par ' + ech(s.submitted_by || 'anonyme') +
             ' · ' + ech(quandSug(s.created_at)) + '</span>' +
-            '<span class="s-actions">' +
+            '<span class="s-actions"><button class="mini vif" data-plus="' + s.id + '">Ajouter</button>' +
             '<button class="mini danger" data-s="del" data-id="' + s.id + '">Supprimer</button>' +
             '</span></div>').join('');
 
+        zone.querySelectorAll('[data-plus]').forEach(b => {
+            // Ce qui est à l'écran, corrections comprises. Ajouté, la suggestion s'efface.
+            const l = b.closest('.s');
+            b.onclick = () => versPersos(l.querySelector('.s-serie').textContent, l.querySelector('.s-nom').textContent, () => supprimerSuggestion(+b.dataset.plus));
+        });
         zone.querySelectorAll('.mini[data-s]').forEach(b => {
             b.onclick = () => supprimerSuggestion(parseInt(b.dataset.id, 10));
         });
@@ -4742,6 +4963,8 @@ $('b-relire').onclick = async () => {
             CHARGE.achats ? lireAchats() : null,
             CHARGE.courrier ? lireCourrier() : null,
             CHARGE.visites ? lireVisites() : null,
+            AM ? lireAmis() : null,
+            CHARGE.persos ? lirePersos() : null,
             CHARGE.achats ? (AC_VISITES = null, AC_VUE === 'visites' ? lireVisitesBoutique() : null) : null,
             lireSignalements(),   // toujours : sa pastille est lue dès l'entrée
         ].filter(Boolean));

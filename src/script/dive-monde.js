@@ -646,6 +646,7 @@
     // bateaux dans la même eau, et la profondeur seule dit qui mène. Ce qui
     // distingue le joueur, c'est son liseré vif et son halo — eux ont un
     // cercle sourd et pas de lueur.
+    let sceauVip = null;   // l image du badge, demandee au premier VIP croise
     const autres = [];
 
     // ── L'ÉCHO : le voisin vient de boucler sa réponse ──────────────
@@ -886,7 +887,13 @@
             if (!nomsLisibles) return;
             cx.globalAlpha = e;
             cx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-            cx.fillText(a.nom, x, y + AUTRE_R + Math.max(3, police * 0.5));
+            const yn = y + AUTRE_R + Math.max(3, police * 0.5);
+            cx.fillText(a.nom, x, yn);
+            // 認 Le badge VIP, au bout du nom. ⚠️ Une image pas encore arrivée ne se dessine pas.
+            if (a.vip) {
+                if (!sceauVip) { sceauVip = new Image(); sceauVip.src = '/vip.svg'; }
+                if (sceauVip.naturalWidth) { const l = police * 1.15, bas = cx.textBaseline === 'top' ? police * 0.5 : cx.textBaseline === 'middle' ? 0 : -police * 0.35; cx.drawImage(sceauVip, x + cx.measureText(a.nom).width / (cx.textAlign === 'center' ? 2 : 1) + police * 0.28, yn + bas - l / 2, l, l); }
+            }
             cx.globalAlpha = 1;
         });
     }
@@ -1316,6 +1323,7 @@
                     autres.push(e);
                 }
                 e.nom = v.nom || '';
+                e.vip = !!v.vip;
                 e.bateau = v.bateau || 'merry';
                 // ⚠️ UN REPOSITIONNEMENT SANS VOYAGE N'INTERROMPT PAS UN
                 // VOYAGE EN COURS, et c'est LE bug des bateaux qui se

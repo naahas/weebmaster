@@ -83,6 +83,7 @@
     <link rel="stylesheet" href="home-quiz.css">
     <link rel="stylesheet" href="cosmetiques.css">
     <link rel="stylesheet" href="quetes.css">
+    <link rel="stylesheet" href="amis.css">
     <!-- ══════════════════════════════════════════════════════════════
          🖥️ LE RENDU LOGICIEL SE DETECTE, IL NE SE DEMANDE PAS
          ══════════════════════════════════════════════════════════════
@@ -704,6 +705,14 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14"/><path d="M2.5 6l9.5 7.5L21.5 6"/></svg>
                         <span class="zp-n" v-if="courrierNonLus">{{ courrierNonLus }}</span>
                     </button>
+                    <!-- 友 Les amis (1er janv. 2027) : en vert, ceux qui sont en ligne ; en rouge, les
+                         demandes à lire. Styles : amis.css. -->
+                    <button class="zp-ic zp-amis" v-if="estConnecte && amis" :class="{ demande: amis.demandes.length > 0, ouv: amisOuverts }"
+                            @click="basculerAmis" title="Amis"
+                            :aria-label="'Amis' + (amis.demandes.length ? ', ' + amis.demandes.length + ' demandes' : amisEnLigne ? ', ' + amisEnLigne + ' en ligne' : '')">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.7"/><path d="M2.5 20c0-4 2.8-6.2 6.5-6.2s6.5 2.2 6.5 6.2"/><path d="M15.6 4.6a3.7 3.7 0 0 1 0 6.8M18.3 14.4c2 .9 3.2 2.8 3.2 5.6"/></svg>
+                        <span class="zp-n" v-if="amis.demandes.length || amisEnLigne">{{ amis.demandes.length || amisEnLigne }}</span>
+                    </button>
                     <!-- 任 Les quêtes (30 déc. 2026) : un arc par quête du jour. Styles : quetes.css. -->
                     <button class="zp-ic ob-case" v-if="quetes" :class="{ neuf: quetesPretesJour > 0, ouv: quetesOuvertes }"
                             @click="basculerQuetes" title="Quêtes du jour"
@@ -722,7 +731,7 @@
                     </button>
                     <a class="zp-ic zp-rubis" v-if="estConnecte" title="Boutique" :aria-label="compteRubis + ' rubis, ouvrir la boutique'"
                        :href="surHub && boutiqueOuverte ? '/boutique' : null"
-                       @click="surHub && boutiqueOuverte ? allerPage($event, '/boutique', '店', 'Boutique') : $event.preventDefault()"><img src="smoney.webp" alt="" draggable="false"><b>{{ compteRubis.toLocaleString('fr-FR').replace(/\s/g, '\u00a0') }}</b></a>
+                       @click="surHub && boutiqueOuverte ? allerPage($event, '/boutique', '店', 'Boutique') : $event.preventDefault()"><img src="smoney.webp" alt="" draggable="false"><b>{{ (rubisGel === null ? compteRubis : rubisGel).toLocaleString('fr-FR').replace(/\s/g, '\u00a0') }}</b></a>
                     <button class="zp-ic zp-etat" v-else-if="username" @click="basculerProfil" title="Mon profil">Non connecté</button>
                     <!-- 🔑 « SE CONNECTER », RATTACHE A L AVATAR. Pour un invite,
                          l avatar seul ne dit pas qu on peut se connecter : c est
@@ -755,7 +764,7 @@
                          sans compte est un usage normal, pas une alerte. -->
                     <button class="v2-moi-log" v-if="username"
                             @click="basculerProfil" title="Mon profil">
-                        <span class="v2-moi-nom">{{ username }}</span>
+                        <span class="v2-moi-nom">{{ username }}<i class="vip-s" v-if="estVip(playerId)"></i></span>
                     </button>
                     <!-- ⚠️ `inscrit` existe POUR LE LISERE DU PORTRAIT. Avec le
                          double anneau, l or ne dit plus qu une chose :
@@ -1448,7 +1457,86 @@
                      racine de `.v2-home`, comme le voile : il est `fixed`, et se
                      cale sous la plaque par `--cou-haut` / `--cou-droite`, mesurés
                      à l'ouverture. -->
-                <div class="cou-voile" v-if="courrierOuvert || notesOuvert" @click="courrierOuvert = notesOuvert = false"></div>
+                <div class="cou-voile" v-if="courrierOuvert || notesOuvert || (amisOuverts && amis)" @click="courrierOuvert = notesOuvert = amisOuverts = false"></div>
+                <!-- 友 LES AMIS (1er janv. 2027) — server-amis.js. Le serveur dit tout : qui, où, et
+                     ce qui se récupère. -->
+                <aside class="am volet" v-if="amisOuverts && amis" aria-label="Amis">
+                    <div class="am-hd">
+                        <div class="am-on">
+                            <button :class="{ la: amisOnglet === 'amis' }" @click="ongletAmis('amis')">Amis</button>
+                            <button :class="{ la: amisOnglet === 'demandes' }" @click="ongletAmis('demandes')">Demandes<em v-if="amis.demandes.length">{{ amis.demandes.length }}</em></button>
+                            <button :class="{ la: amisOnglet === 'parrainage' }" @click="ongletAmis('parrainage')">Parrainage</button>
+                        </div>
+                        <button class="am-x" @click="amisOuverts = false" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                    </div>
+                    <label class="am-ch" v-if="amisOnglet === 'amis'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input type="text" placeholder="Ajouter un ami" :value="amisQ" @input="chercherAmis($event.target.value)" maxlength="30" autocomplete="off" spellcheck="false" aria-label="Pseudo à ajouter"></label>
+                    <p class="am-err" v-if="amisErreur || (joinError && joinError !== 'Code de salon invalide')">{{ amisErreur || joinError }}</p>
+                    <div class="am-li" v-if="amisOnglet !== 'parrainage'">
+                        <template v-for="a in amisVus" :key="a.cle">
+                            <div class="am-pe sur" v-if="amisSur === a.cle">
+                                <div class="am-co"><span class="am-no"><span>Retirer {{ a.pseudo }} ?</span></span></div>
+                                <button class="am-bt doux" @click="amisSur = null">Garder</button>
+                                <button class="am-bt" @click="agirAmi('retirer', a)">Retirer</button>
+                            </div>
+                            <div class="am-pe sur" v-else-if="amisSur === '#' + a.cle && a.prive">
+                                <span class="am-fa"><img :src="a.avatar" alt="" draggable="false"></span>
+                                <div class="am-co"><span class="am-no"><span>Salon privé</span></span><span class="am-et">Entre le code</span></div>
+                                <input class="am-code" :class="{ ko: joinShake }" :value="ppCodePrive" @input="saisirCodePrive($event.target.value)" @keydown.esc.stop="amisSur = null; joinError = ''" maxlength="4" placeholder="XXXX" autocomplete="off" spellcheck="false" autocapitalize="characters" autocorrect="off" :aria-label="'Code du salon de ' + a.pseudo">
+                                <button class="am-x" @click="amisSur = null; joinError = ''" aria-label="Annuler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                            </div>
+                            <div class="am-pe" v-else :class="[a.genre, { ligne: a.ligne }]">
+                                <span class="am-fa"><img :src="a.avatar" alt="" draggable="false"></span>
+                                <div class="am-co"><span class="am-no"><span>{{ a.pseudo }}</span><i class="vip-s" v-if="a.vip"></i></span><span class="am-et">{{ a.etat }}</span></div>
+                                <template v-if="a.genre === 'demande'">
+                                    <button class="am-x" @click="agirAmi('refuser', a)" :aria-label="'Refuser ' + a.pseudo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                                    <button class="am-bt am-oui" @click="agirAmi('accepter', a)">Accepter</button>
+                                </template>
+                                <template v-else-if="a.genre === 'joueur'">
+                                    <span class="am-fait" v-if="a.envoyee">Envoyée</span>
+                                    <button class="am-bt" v-else @click="agirAmi('ajouter', a)">Ajouter</button>
+                                </template>
+                                <template v-else>
+                                    <button class="am-x ot" @click="amisSur = a.cle" :aria-label="'Retirer ' + a.pseudo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                                    <button class="am-bt" v-if="a.code || a.prive" :disabled="!!a.code && joinAttente === a.code" @click="rejoindreAmi(a)"><svg v-if="a.prive" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.4" fill="currentColor"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>Rejoindre</button>
+                                </template>
+                            </div>
+                        </template>
+                        <div class="am-rien" v-if="!amisVus.length && !amisCherche">{{ amisOnglet === 'demandes' ? 'Aucune demande.' : amisQ.trim().length > 1 ? 'Aucun joueur à ce nom.' : 'Personne pour l’instant.' }}</div>
+                        <template v-if="amisOnglet === 'amis' && !amisQ.trim() && amisRecentsVus.length">
+                            <div class="am-ti">Joués récemment</div>
+                            <div class="am-pe joueur" v-for="a in amisRecentsVus" :key="a.cle">
+                                <span class="am-fa"><img :src="a.avatar" alt="" draggable="false"></span>
+                                <div class="am-co"><span class="am-no"><span>{{ a.pseudo }}</span><i class="vip-s" v-if="a.vip"></i></span><span class="am-et">{{ a.etat }}</span></div>
+                                <span class="am-fait" v-if="a.envoyee">Envoyée</span>
+                                <button class="am-bt" v-else @click="agirAmi('ajouter', a)">Ajouter</button>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="am-pa" v-else>
+                        <div class="am-lk"><span>shonenmaster.com/ami/{{ amis.parrainage.code }}</span><button class="am-bt" @click="copierParrainage">{{ amisCopie ? 'Copié' : 'Copier' }}</button></div>
+                        <p>Parrainage validé à partir d’une partie complète à 3 joueurs minimum.</p>
+                        <div class="am-pl">
+                            <div v-for="p in amisPaliers" :key="p.n" :class="{ at: p.atteint }" :style="{ '--p': p.part }" :data-q="p.cle">
+                                <span class="am-nm">{{ p.n }} ami{{ p.n > 1 ? 's' : '' }}</span>
+                                <span class="qt-fc" v-if="p.pris" aria-label="Récupéré"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7.5"/></svg></span>
+                                <component v-else :is="p.atteint ? 'button' : 'span'" :class="p.atteint ? 'qt-go' : 'am-lo'" :data-cle="p.cle" @click="p.atteint && prendrePalier(p, $event)"><img v-if="p.rubis" src="smoney.webp" alt="rubis"><i class="am-b4" v-if="p.sorte === 'bombe'"></i><i class="vip-s" v-if="p.sorte === 'vip'"></i>{{ p.rubis ? p.rubis.toLocaleString('fr-FR') : p.sorte === 'vip' ? 'Badge VIP' : 'Bombe exclusive' }}</component>
+                            </div>
+                        </div>
+                        <div class="am-fi" v-if="amis.parrainage.attente.length"><div v-for="f in amis.parrainage.attente" :key="f.cle"><img :src="f.avatar" alt=""><span>{{ f.pseudo }}</span><em>En attente</em></div></div>
+                    </div>
+                </aside>
+                <!-- 友 Arrivé par le lien d'un ami, sans compte. Fermée, le parrain reste retenu. -->
+                <template v-if="parrain && surHub">
+                    <div class="am-voile" @click="parrain = null"></div>
+                    <div class="am arr" :class="{ long: parrain.pseudo.length > 12 }" role="dialog" aria-modal="true" :aria-label="parrain.pseudo + ' t’invite'">
+                        <button class="am-x" @click="parrain = null" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                        <div class="arr-duo"><span><img :src="parrain.avatar" alt="" draggable="false"></span><span><img :src="srcAvatar(avatar)" alt="" draggable="false"></span></div>
+                        <h2>{{ parrain.pseudo }} t’invite</h2>
+                        <p>Crée ton compte, joue une partie à 3 et gagne <span class="am-lo"><img src="smoney.webp" alt="rubis">{{ parrain.cadeau.toLocaleString('fr-FR') }}</span></p>
+                        <div class="arr-b"><button class="am-bt" @click="connecterAvec('discord')"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.2.5c1.6.4 2.9 1 4.2 1.8a14 14 0 0 0-11-.4l.5-.2.4-1.2a19.7 19.7 0 0 0-5.1 1.9C1.3 8.8.4 13 .8 17.2a19.9 19.9 0 0 0 6 3c.5-.6.9-1.3 1.2-2-.6-.3-1.3-.6-1.9-1l.5-.4a14.2 14.2 0 0 0 12 0l.5.4c-.6.4-1.2.7-1.9 1 .3.7.7 1.4 1.2 2a19.8 19.8 0 0 0 6-3c.5-4.9-.8-9-3.1-12.8zM8.1 14.7c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4zm7.8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4z"/></svg>Discord</button><button class="am-bt" @click="connecterAvec('twitch')"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>Twitch</button></div>
+                        <button class="arr-p" @click="parrain = null">Jouer sans compte</button>
+                    </div>
+                </template>
                 <!-- 📣 LES PATCH NOTES (27 déc. 2026) — le volet du mégaphone, sur le même
                      habit que le courrier. Le texte vit dans src/script/patch-notes.js ;
                      rien à toucher ici pour une nouvelle version. -->
@@ -1739,7 +1827,7 @@
                                        aria-label="Ton pseudo">
                                 <button v-else class="sm-nom" @click="editPseudo()"
                                         title="Changer de pseudo">
-                                    <span>{{ username }}</span>
+                                    <span>{{ username }}<span class="vip-s" v-if="estVip(playerId)"></span></span>
                                     <i aria-hidden="true">✎</i>
                                 </button>
 
@@ -2070,7 +2158,7 @@
                                v-model="pseudoInput" maxlength="16" spellcheck="false"
                                @keyup.enter="setPseudo()" @blur="setPseudo()" aria-label="Ton pseudo">
                         <button v-else class="smm-nom" @click="editPseudo()">
-                            {{ username }}<i aria-hidden="true">✎</i>
+                            {{ username }}<span class="vip-s" v-if="estVip(playerId)"></span><i aria-hidden="true">✎</i>
                         </button>
 
                         <div class="smm-rg" v-if="estConnecte">
@@ -2964,7 +3052,7 @@
                                         <span v-if="cadreJoueur(p.playerId)" class="cz-cadre dedans" :class="'c-' + cadreJoueur(p.playerId)" aria-hidden="true"><span class="halo"></span><span class="bague"></span><span v-if="cadreDouble(cadreJoueur(p.playerId))" class="bague2"></span><span class="fx"><i v-for="k in cadreFx(cadreJoueur(p.playerId))" :key="k"></i></span></span>
                                     </span>
                                     <span class="v2-room-player-name"
-                                          :class="{ compte: p.compte }">{{ p.username }}</span>
+                                          :class="{ compte: p.compte && !estVip(p.playerId) }">{{ p.username }}<i class="vip-s" v-if="estVip(p.playerId)"></i></span>
                                 </button>
                                 <!-- ⚠️ La pastille BASCULAIT entre deux camps. Avec cinq, une
                                      bascule n a plus de sens : elle ouvre un choix.
@@ -4705,6 +4793,17 @@
                  même endroit. Dive y a le coin libre, puisque sa profondeur
                  est centrée. Le jour où un autre mode libère son angle, il
                  suffit de l'ajouter ici. -->
+            <!-- 🔔 UNE DEMANDE D'AMI ARRIVE (`annoncerAmi`) : sur <body>, par-dessus les pages ouvertes dans l'accueil. -->
+            <teleport to="body">
+                <transition name="na">
+                    <div class="na" v-if="amiNotif" :key="amiNotif.cle" :class="{ ok: amiNotif.ok }" role="status"
+                         @pointerenter="glisserAmi" @pointerleave="glisserAmi" @pointerdown="glisserAmi" @pointermove="glisserAmi" @pointerup="glisserAmi">
+                        <img :src="amiNotif.avatar" alt="" draggable="false">
+                        <div class="na-tx"><b>{{ amiNotif.pseudo }}</b><span>{{ amiNotif.dit || 'Demande d’ami' }}</span></div>
+                        <button type="button" @click="accepterAmi" :aria-label="amiNotif.ok ? 'Ajouté' : null"><svg v-if="amiNotif.ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg><span>Accepter</span></button>
+                    </div>
+                </transition>
+            </teleport>
             <!-- 💬 LE CHAT EN PARTIE (23 déc. 2026), piste « Verre » du banc /prototypes/chat :
                  joueurs et tribune dans un seul fil, collé au coin bas-droit, repliable.
                  ⚠️ Le texte est rendu en {{ }}, jamais en v-html. @keydown.stop : la frappe
@@ -4723,7 +4822,7 @@
                             <template v-if="m.sys">{{ m.texte }}</template>
                             <template v-else>
                                 <img class="sm-chat-av" :src="m.avatar" alt="">
-                                <div><b :style="{ color: m.spect ? '' : chatCouleur(m.playerId) }">{{ m.pseudo }}</b>{{ m.texte }}</div>
+                                <div><b :style="{ color: m.spect ? '' : chatCouleur(m.playerId) }">{{ m.pseudo }}<i class="vip-s" v-if="estVip(m.playerId)"></i></b>{{ m.texte }}</div>
                             </template>
                         </div>
                     </div>
@@ -5811,7 +5910,7 @@
                                             <path d="M2.5 12S6.2 5.5 12 5.5 21.5 12 21.5 12 17.8 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3.2"/>
                                         </svg>
                                     </span>
-                                    <span class="cod-siege-n">{{ j.username }}</span>
+                                    <span class="cod-siege-n">{{ j.username }}<i class="vip-s" v-if="estVip(j.playerId)"></i></span>
                                 </span>
                             </div>
                             </div>
@@ -6028,7 +6127,7 @@
                                             <path d="M2.5 12S6.2 5.5 12 5.5 21.5 12 21.5 12 17.8 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3.2"/>
                                         </svg>
                                     </span>
-                                    <span class="cod-siege-n">{{ j.username }}</span>
+                                    <span class="cod-siege-n">{{ j.username }}<i class="vip-s" v-if="estVip(j.playerId)"></i></span>
                                 </span>
                             </div>
                             </div>
@@ -6472,7 +6571,7 @@
                                         <li v-for="(j, i) in dive.finClassement" :key="j.playerId"
                                             :class="{ moi: j.playerId === playerId }">
                                             <b>{{ i + 1 }}</b>
-                                            <span>{{ j.username }}</span>
+                                            <span>{{ j.username }}<i class="vip-s" v-if="estVip(j.playerId)"></i></span>
                                             <!-- 📊 Où en est chacun : le compte de
                                                  questions résolues, « fini », ou
                                                  « sorti » pour un absent. Absent du
@@ -6877,7 +6976,7 @@
                             <div v-for="v in clashVotants()" :key="v.id" class="clash-votant" :class="{ moi: v.moi }">
                                 <i class="clash-souffle" aria-hidden="true"></i>
                                 <img :src="v.src" alt="" draggable="false">
-                                <span>{{ v.pseudo }}</span>
+                                <span>{{ v.pseudo }}<i class="vip-s" v-if="estVip(v.id)"></i></span>
                             </div>
                         </div>
 
@@ -7005,7 +7104,7 @@
                                     <span class="r">{{ i + 1 }}</span>
                                     <img class="a" :src="srcAvatar(j.avatarUrl)" alt="" draggable="false"
                                          @error="$event.target.remove()">
-                                    <span class="n">{{ j.username }}</span>
+                                    <span class="n">{{ j.username }}<i class="vip-s" v-if="estVip(j.playerId)"></i></span>
                                     <span class="s">{{ j.serie }}</span>
                                 </li>
                             </transition-group>
@@ -7325,7 +7424,7 @@
                                             </span>
                                         </div>
                                     </div>
-                                    <div class="bp-nom">{{ player.username }}</div>
+                                    <div class="bp-nom">{{ player.username }}<i class="vip-s" v-if="estVip(player.playerId)"></i></div>
                                     <div class="bp-vies">
                                         <i v-for="n in Math.min(4, Math.max(2, player.lives))" :key="n" :class="{ perdu: n > player.lives }">
                                             <svg viewBox="0 0 24 24"><path d="M12 21.5 3.2 12.9A5.3 5.3 0 0 1 12 5.6a5.3 5.3 0 0 1 8.8 7.3Z"/></svg>
@@ -8064,7 +8163,7 @@
                 <template v-if="podium.vainqueur">
                     <div class="pod-med"><img :src="podium.vainqueur.av" alt="" draggable="false" @error="$event.target.src='novice.png'"></div>
                     <div class="pod-ent">{{ podium.mode }} · {{ podium.ent }}</div>
-                    <h1 :style="{ '--n': Math.max(5, podium.vainqueur.nom.length) }">{{ podium.vainqueur.nom }}</h1>
+                    <h1 :style="{ '--n': Math.max(5, podium.vainqueur.nom.length) }">{{ podium.vainqueur.nom }}<i class="vip-s" v-if="estVip(podium.vainqueur.id)"></i></h1>
                     <div class="pod-sc">{{ podium.vainqueur.avant ? podium.vainqueur.u + ' ' + podium.vainqueur.s : podium.vainqueur.s + ' ' + podium.vainqueur.u }}<template v-if="podium.vainqueur.sub"> — {{ podium.vainqueur.sub }}</template></div>
                 </template>
                 <template v-else>
@@ -8100,7 +8199,7 @@
                          :class="['p' + p.rg, { moi: p.moi, vu: i >= pod.seuil }]">
                         <i>{{ p.rg }}</i>
                         <img class="pod-av" :src="p.av" alt="" draggable="false" @error="$event.target.src='novice.png'">
-                        <span>{{ p.nom }}</span>
+                        <span>{{ p.nom }}<i class="vip-s" v-if="estVip(p.id)"></i></span>
                         <b><small>{{ p.u }}</small>{{ p.s }}</b>
                     </div>
                     <div class="pod-place" v-if="podium.moi" :class="{ vu: pod.moi }">
@@ -8873,56 +8972,41 @@
              Pour la revoir : Alt + Maj + N, ou `?annonce` dans l'adresse. -->
         <transition name="ann">
         <div class="ann-voile" v-if="annonceAffichee" @click.self="fermerAnnonce()">
-            <!-- 任 LA 1.8 (30 déc. 2026) — LES QUÊTES en affiche, « Les défis arrivent » (Adem), sur la
-                 même feuille de nuit. Trois quêtes en papier déboulent de la droite puis se remplissent
-                 l'une après l'autre : barre pleine, tampon 済, un rubis s'envole. Tout est en CSS.
-                 En bas : la bulle de la semaine, qui tape des noms en changeant de peau
-                 (animerAnnonceBoutique, app.js), et les trois fonds. L'affiche « Merci, Fondateurs » est dans git. -->
-            <div class="jq jq5 jq9" role="dialog" aria-labelledby="jq5-titre">
+            <!-- 友 LA 1.8.1 (1er janv. 2027) — « Entre amis », montrée à tout le monde, même à qui avait
+                 fermé celle des quêtes (d'où la clef neuve). Les amis en grand, le parrainage et les
+                 quêtes en deux cartes (Adem). Même feuille de nuit que les précédentes (.jq5). -->
+            <div class="jq jq5 jq10" role="dialog" aria-labelledby="jq5-titre">
                 <button class="jq-croix" @click="fermerAnnonce()" aria-label="Fermer">✕</button>
-
                 <section class="jq5-affiche">
                     <div class="jq5-gauche">
-                        <p class="jq5-haut"><span class="jq5-pastille">Mise à jour 1.8</span><span>31 · 12 · 2026</span></p>
-                        <h2 id="jq5-titre" class="jq5-titre">Les défis <span>arrivent</span></h2>
-                        <p class="jq5-desc"><b>Trois quêtes</b> par jour, <b>vingt</b> par semaine.
-                            Joue comme d'habitude, elles avancent toutes seules : il ne reste qu'à récupérer tes <b>rubis</b>.</p>
+                        <p class="jq5-haut"><span class="jq5-pastille">Mise à jour 1.8.1</span></p>
+                        <h2 id="jq5-titre" class="jq5-titre">Entre <span>amis</span></h2>
+                        <p class="jq5-desc"><b>Ajoute tes amis</b>, vois qui est en ligne et rejoins leur partie d'un clic.</p>
                         <div class="jq5-actions">
-                            <button type="button" class="jq5-jouer" @click="annonceQuetes()">Voir les quêtes <i aria-hidden="true">→</i></button>
+                            <button type="button" class="jq5-jouer" @click="annonceAmis('amis')">Ajouter un ami <i aria-hidden="true">→</i></button>
                             <button type="button" class="jq5-tard" @click="fermerAnnonce()">Plus tard</button>
                         </div>
                     </div>
-                    <div class="jq9-pile" aria-hidden="true">
-                        <div class="jq9-q" v-for="(q, i) in [['Gagne une partie', 800], ['Joue à 3 modes différents', 800], ['Joue 10 parties', '2 000']]" :key="i" :style="{ '--i': i }">
-                            <div class="jq9-f">
-                                <b>{{ q[0] }}</b><span class="jq9-px">{{ q[1] }}<img src="/smoney.webp" alt="" draggable="false"></span>
-                                <i class="jq9-ba"></i><span class="jq9-ta">済</span>
-                            </div>
-                            <img class="jq9-vol" src="/smoney.webp" alt="" draggable="false">
-                        </div>
+                    <div class="jq10-sc" aria-hidden="true">
+                        <div class="jq10-c"></div>
+                        <div class="jq10-p un"><img src="/avatarpic/nami.webp" alt="" draggable="false"><span><b>Mina</b>Demande d'ami</span><em>友</em></div>
+                        <div class="jq10-p deux"><img src="/avatarpic/zoro.webp" alt="" draggable="false"><span><b>Sora</b>BombAnime</span><u>Rejoindre</u></div>
                     </div>
                 </section>
-
                 <div class="jq5-ruban" aria-hidden="true">
                     <div class="jq5-ruban-pis">
-                        <span v-for="n in 2" :key="n"><template v-for="k in 2" :key="k">Rush ✦ BombAnime ✦ Dive ✦ Clash ✦ Classique ✦ De nouvelles quêtes chaque jour ✦&nbsp;</template></span>
+                        <span v-for="n in 2" :key="n"><template v-for="k in 3" :key="k">Ajoute tes amis ✦ Rejoins leur partie ✦ Jouez ensemble ✦&nbsp;</template></span>
                     </div>
                 </div>
-
                 <div class="jq5-bas">
-                    <button type="button" class="jq5-carte jq5-propose jq9-bulle" @click="annonceQuetes()">
-                        <small>Chaque semaine</small>
-                        <b>Une bulle à gagner</b>
-                        <span>Termine dix quêtes, elle est à toi.</span>
-                        <div class="jq9-sc" aria-hidden="true">
-                            <img :src="'/avatarpic/' + annBulle.av + '.webp'" alt="" draggable="false">
-                            <span class="bu-vitrine frappe bu" :class="'bu-' + annBulle.id"><span class="bu-t"><template v-for="(m, mi) in bulleMots(annBulle.texte)" :key="'m' + mi">{{ mi ? ' ' : '' }}<span class="bw"><span class="bl" v-for="c in m" :key="c.i">{{ c.c }}</span></span></template></span></span>
-                        </div>
+                    <button type="button" class="jq5-carte jq5-propose" @click="annonceAmis('parrainage')">
+                        <b>Parrainage</b>
+                        <span>Invite tes amis et gagne des récompenses</span>
+                        <i class="jq10-av" aria-hidden="true"><img v-for="a in ['luffy', 'gojo', 'rem']" :key="a" :src="'/avatarpic/' + a + '.webp'" alt="" draggable="false"><u>+</u></i>
                     </button>
-                    <button type="button" class="jq5-carte jq9-fonds" @click="annonceBoutique()">
-                        <i v-for="n in [30, 31, 32]" :key="n" :style="{ backgroundImage: 'url(/midfond' + n + '.webp)' }" aria-hidden="true"></i>
-                        <b>Trois fonds en boutique</b>
-                        <span>Sabo, Maomao et Boruto.</span>
+                    <button type="button" class="jq5-carte jq10-q" @click="annonceQuetes()">
+                        <b>Quêtes</b>
+                        <span>Chaque jour, des rubis à gagner</span>
                     </button>
                 </div>
             </div>

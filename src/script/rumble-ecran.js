@@ -385,7 +385,7 @@ const RumbleEcran = (() => {
         const cle = T.map((j) => j.playerId + (j.rang ? '#' : ':') + slot(j)).join(); if (cle === vueListe) return; vueListe = cle;
         const av = {}; [...l.children].forEach((e) => { av[e.dataset.p] = { r: e.getBoundingClientRect(), f: e.classList.contains('fini'), s: allure(e) }; });
         if (repos) el.classList.add('repos');
-        l.innerHTML = T.map((j) => `<div class="${classes(j)}"${camp(j)}>${visage(j)}<span>${texte(j.username)}</span><em>${slot(j)}</em></div>`).join('');
+        l.innerHTML = T.map((j) => `<div class="${classes(j)}"${camp(j)}>${visage(j)}<span>${texte(j.username)}${R.vip(j.playerId) ? '<i class="vip-s"></i>' : ''}</span><em>${slot(j)}</em></div>`).join('');
         [...l.children].forEach((e, k) => { e.dataset.p = T[k].playerId; });
         equipes();
         if (calme) return;

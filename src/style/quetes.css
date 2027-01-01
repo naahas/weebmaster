@@ -57,9 +57,13 @@
     .qt-bo { padding: 1.5rem 1.2rem .9rem; } .qt-tete { gap: .5rem; } .qt-tete h2 { font-size: 1.3rem; }
     .qt-lg { min-height: 5rem; gap: 1rem; } .qt-lg .tx { font-size: 1.12rem; } .qt-lg .ba { gap: .7rem; margin-top: .55rem; } .qt-lg .av { width: 3.4rem; font-size: 1.05rem; } .qt-lg > .qt-pr, .qt-lg > .qt-go { width: 5.8rem; font-size: 1.15rem; } .qt-lg > .qt-go { padding: .75rem 0; font-size: 1.08rem; }
     .qt-bn { height: 3.5rem; padding: 0 1rem; gap: .55rem; } .qt-bn .tx, .qt-bn .av, .qt-bn .qt-pr { font-size: 1.15rem; } .qt-bn .av { margin-right: auto; } .qt-bn .bu { font-size: .82rem; } .qt-bn .qt-go { padding: .6rem .85rem; font-size: 1.02rem; }
-    .v2-home:has(.ob-case) .v2-marque { translate: -3.6rem 0; } .v2-home .v2-marque.hors-hub { display: none; }
-    .v2-home .zp .ob-case { width: 2.75rem; height: 2.75rem; margin-right: .15rem; clip-path: none; } .v2-home .ob-case svg { width: 1.75rem; height: 1.75rem; }
-    .v2-home .zp .ob-case .zp-pt { top: .1rem; right: .1rem; }
+    /* Pas d'icône ici (Adem, 1er janv. 2027 : « trop serré ») : le pavé Quêtes du bas porte déjà le compte et le « ! ». */
+    .v2-home .zp .ob-case { display: none; }
+    .v2-home .v2-marque.hors-hub { display: none; }
+    /* Le logo suit le menu, à gauche : au centre, il touchait l'enveloppe. Il est DANS le flux, rien ne peut plus passer dessus. */
+    .v2-home .v2-topbar.site .v2-burger { order: -2; margin-right: 0; }
+    .v2-home .v2-topbar.site .v2-marque { order: -1; position: static; margin: 0 auto 0 .15rem; } .v2-home .v2-topbar.site { gap: .5rem; }
+    .v2-home .v2-topbar.site .v2-marque, .v2-home .v2-topbar.site .v2-marque:hover, .v2-home .v2-topbar.site .v2-marque:active { transform: none; }
     .v2-home .smm-actes .smm-gros.ob-mob { --c: #7d7462; position: relative; background: #f2ece0; color: #111; overflow: visible; }
     .ob-mob .ob-n { font-size: 1.3rem; } .ob-mob .ob-n s { font-size: 1.05rem; } .ob-mob .ob-n + u { margin-left: .9rem; } .ob-mob .ob-ex { top: -.9rem; right: -.6rem; }
 }

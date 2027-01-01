@@ -15,6 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rajdhani:wght@500;600;700&family=Poppins:wght@400;600;700&family=Bebas+Neue&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="/classement.css">
+    <link rel="stylesheet" href="/amis.css">
 
     <!-- ⚠️ LES RANGS SONT CHARGÉS, JAMAIS RECOPIÉS. Les huit paliers, leurs
          couleurs et leurs divisions vivent dans `niveaux.js`, et le jeu les
@@ -408,6 +409,8 @@ function statsPodium(l, def) {
 // 👤 L'étiquette « TOI », À CÔTÉ DU PSEUDO et pas en `::after` : ici
 // `::after` porte déjà la trame en pointillés (`.trame`), et les pavés sont
 // en `overflow: hidden` — une étiquette qui déborde du bord y serait rognée.
+// 認 Le badge VIP (amis.css).
+function vip(l) { return l.vip ? '<i class="vip-s"></i>' : ''; }
 function toi(l) {
     return estMoi(l) ? '<span class="c-toi">TOI</span>' : '';
 }
@@ -420,7 +423,7 @@ function pave(l, place, def) {
         + '<span class="c-place" aria-label="' + place + 'e place">' + place + '</span>'
         + (place === 1 ? '<span class="c-etoile" aria-hidden="true">王</span>' : '')
         + avatar(l)
-        + '<div class="c-nom">' + echappe(l.pseudo) + toi(l) + '</div>'
+        + '<div class="c-nom">' + echappe(l.pseudo) + vip(l) + toi(l) + '</div>'
         + rangHtml(l)
         + '<div class="c-val">' + def.format(l.valeur) + '</div>'
         + statsPodium(l, def)
@@ -434,7 +437,7 @@ function ligne(l, place, def) {
         + 'style="' + rc(l) + ';--i:' + (place - 4) + '">'
         + '<span class="c-num">' + place + '</span>'
         + avatar(l)
-        + '<span class="c-nom">' + echappe(l.pseudo || '—') + toi(l)
+        + '<span class="c-nom">' + echappe(l.pseudo || '—') + vip(l) + toi(l)
           + (appoint ? '<span class="c-sous">' + echappe(appoint) + '</span>' : '') + '</span>'
         + rangHtml(l, 'c-tampon')
         + '<span class="c-val">' + def.format(l.valeur) + '</span>'
@@ -593,7 +596,7 @@ function peindreFiche(l, position, total, devant, def) {
     boite.innerHTML = cheminee(6)
         + '<div class="c-lab">Ta place</div>'
         + '<div class="c-fiche-l">' + avatar(l)
-          + '<div class="c-fiche-id"><div class="c-nom">' + echappe(l.pseudo) + '</div>' + rangHtml(l) + '</div>'
+          + '<div class="c-fiche-id"><div class="c-nom">' + echappe(l.pseudo) + vip(l) + '</div>' + rangHtml(l) + '</div>'
           + '<div class="c-fiche-place">' + position + '</div></div>'
         + (p !== null ? '<div class="c-barre" style="--p:' + p + '%"><i></i></div>' : '')
         + '<div class="c-fiche-sous">' + sous + '</div>';
@@ -670,7 +673,7 @@ async function chercher(pseudo) {
         boite.innerHTML = '<div class="c-ligne ep-fine teinte trame" style="' + rc(l) + '">'
             + '<span class="c-num">' + d.position + '<sup>e</sup></span>'
             + avatar(l)
-            + '<span class="c-nom">' + echappe(l.pseudo)
+            + '<span class="c-nom">' + echappe(l.pseudo) + vip(l)
               + '<span class="c-sous">sur ' + fmt(d.total) + ' joueurs classés</span></span>'
             + '<span class="c-val">' + def.format(l.valeur) + '</span></div>';
         boite.hidden = false;

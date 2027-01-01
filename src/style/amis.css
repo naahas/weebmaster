@@ -1,0 +1,98 @@
+/* 友 LES AMIS, LE PARRAINAGE ET LE BADGE VIP (1er janv. 2027) — server-amis.js
+   Banc : /prototypes-amis.html (volet, paliers) et /prototypes-badge-vip.html (sceau).
+   Lu par home.html ; classement.html n'en prend que le badge. */
+
+/* 認 Le badge VIP : un sceau, posé après le pseudo, à sa taille. */
+.vip-s { display: inline-block; flex: none; width: 1.12em; height: 1.12em; margin-left: .32em; vertical-align: -.18em; background: url(/vip.svg) center / contain no-repeat; }
+h1 > .vip-s { width: .7em; height: .7em; margin-left: .2em; vertical-align: .08em; }
+/* Là où un pseudo long se coupe, le sceau sort du texte : sinon les points de suspension le mangent. */
+.rush-top .n:has(> .vip-s), .cod-siege-n:has(> .vip-s), .c-ligne:not(.moi) .c-nom:has(> .vip-s) { position: relative; box-sizing: border-box; width: fit-content; max-width: 100%; padding-right: 1.44em; }
+.rush-top .n > .vip-s, .cod-siege-n > .vip-s, .c-ligne:not(.moi) .c-nom > .vip-s { position: absolute; right: 0; top: 50%; translate: 0 -50%; margin: 0; }
+
+/* ── La case de la plaque ── */
+.v2-home .zp-amis svg { width: calc(var(--u) * 1.55); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.v2-home .zp-amis .zp-n { background: #2f9e5f; } .v2-home .zp-amis.demande .zp-n { background: #c8102e; }
+
+/* ── Les pièces ── */
+.am { --or: #ffc94a; --gris: #9a9388; --vert: #5fd08a; --fd: #16140f; box-sizing: border-box; font: 600 1.05rem/1.2 Rajdhani, sans-serif; color: #f2ece0; background: var(--fd); }
+.am *, .am ::before, .am ::after { box-sizing: border-box; }
+.am button, .am input { font: inherit; color: inherit; border: 0; background: none; } .am button { cursor: pointer; }
+.am button:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.am h2, .am p { margin: 0; } .am h2 { font: 400 1.4rem/1.1 'Dela Gothic One', sans-serif; }
+.am .am-bt { flex: none; padding: .48rem .85rem; border-radius: 2rem; font: 700 .85rem/1 Poppins, sans-serif; white-space: nowrap; background: var(--or); color: #14110b; transition: background .15s, scale .15s; }
+.am .am-bt:hover { background: #ffdb85; } .am-bt:active { scale: .96; } .am .am-bt:disabled { opacity: .55; cursor: default; }
+.am .am-bt.doux { background: #ffffff17; color: #f2ece0; } .am .am-bt.doux:hover { background: #ffffff2b; }
+.am .am-x { flex: none; width: 2.3rem; height: 2.3rem; padding: 0; display: grid; place-items: center; border-radius: 50%; color: var(--gris); transition: background .15s, color .15s; } .am .am-x:hover { background: #ffffff17; color: #fff; }
+.am-x svg { width: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+
+/* ── Le volet, sous la plaque (`placerVolet`) ── */
+.am.volet { position: fixed; z-index: 901; top: var(--cou-haut, 5.4rem); right: var(--cou-droite, 2rem); width: 24rem; max-height: min(40rem, 100dvh - var(--cou-haut, 5.4rem) - 1.5rem); padding: 1rem; display: flex; flex-direction: column; gap: .8rem; border-radius: 1.6rem; box-shadow: 0 1.5rem 4rem #000b; animation: am-tombe .13s cubic-bezier(.2, .9, .3, 1); }
+@keyframes am-tombe { from { opacity: 0; translate: 0 -.5rem; } }
+.am-hd { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; } .am-on { display: flex; gap: .1rem; }
+.am .am-on button { padding: .45rem .8rem; border-radius: 2rem; white-space: nowrap; font-size: 1.08rem; font-weight: 700; color: var(--gris); } .am .am-on button:hover { color: #fff; } .am .am-on button.la { background: #ffffff17; color: #fff; }
+.am-on em { display: inline-grid; place-items: center; min-width: 1.15rem; height: 1.15rem; margin-left: .4rem; padding: 0 .3rem; border-radius: 1rem; background: #d8263a; color: #fff; font: 700 .78rem Poppins, sans-serif; }
+.am-ch { position: relative; flex: none; display: flex; align-items: center; } .am-ch svg { position: absolute; left: 1rem; width: 1.1rem; fill: none; stroke: var(--gris); stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
+.am .am-ch input { width: 100%; height: 2.8rem; padding: 0 1rem 0 2.7rem; border-radius: 2rem; background: #ffffff10; outline: 0; font-size: 1.1rem; transition: background .15s; } .am-ch input::placeholder { color: var(--gris); opacity: 1; } .am-ch input:focus { background: #ffffff1c; }
+.am-err { flex: none; padding: 0 .7rem; color: #ff8f9c; }
+
+.am-li { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #fff3 transparent; }
+.am-pe { position: relative; display: flex; align-items: center; gap: .9rem; min-height: 3.9rem; padding: .35rem .7rem; border-radius: 1rem; transition: background .12s; } .am-pe:hover, .am-pe.sur { background: #ffffff0b; }
+.am-fa { position: relative; flex: none; width: 2.7rem; height: 2.7rem; } .am-fa img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.am-pe.ligne .am-fa::after { content: ''; position: absolute; right: -.05rem; bottom: -.05rem; width: .85rem; height: .85rem; border-radius: 50%; background: var(--vert); border: .16rem solid var(--fd); }
+.am-pe.off .am-fa img { filter: grayscale(1) brightness(.6); } .am-pe.off .am-no { color: #8a8276; }
+.am-co { flex: 1; min-width: 0; } .am-no { display: flex; align-items: center; font-size: 1.2rem; font-weight: 700; line-height: 1.15; } .am-no span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-et { display: block; margin-top: .1rem; font-size: .98rem; color: var(--gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .am-pe.joue .am-et { color: var(--vert); }
+.am-fait { flex: none; padding: 0 .4rem; color: var(--gris); font-weight: 700; }
+.am-pe .ot { opacity: 0; margin-left: -2.4rem; } .am-pe:not(:hover) .ot { pointer-events: none; } .am-pe:hover .ot, .am-pe .ot:focus-visible { opacity: 1; margin-left: 0; }
+.am-bt svg { width: .95em; margin: -.1em .4em -.1em -.1em; vertical-align: -.1em; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.am .am-code { flex: none; width: 6.4rem; height: 2.5rem; padding: 0 0 0 .25em; border-radius: 2rem; background: #ffffff17; outline: 0; text-align: center; text-transform: uppercase; font: 700 1.15rem/1 Poppins, sans-serif; letter-spacing: .22em; color: #fff; } .am-code::placeholder { color: #ffffff45; } .am .am-code:focus { box-shadow: 0 0 0 2px var(--or); } .am .am-code.ko { box-shadow: 0 0 0 2px #ff6b7c; animation: am-non .3s; }
+@keyframes am-non { 25% { translate: -.3rem 0; } 50% { translate: .3rem 0; } 75% { translate: -.2rem 0; } }
+@media (hover: none) { .am-pe .ot { opacity: .6; margin-left: 0; pointer-events: auto !important; } }
+.am-ti { padding: .9rem .7rem .35rem; color: var(--gris); font-size: .98rem; } .am-rien { padding: 1.4rem .7rem .6rem; font-size: 1.15rem; color: var(--gris); }
+
+/* ── Le parrainage : une ligne par palier ── */
+.am-pa { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; gap: 1.3rem; padding: .5rem .4rem .6rem; }
+.am-pa p { font-size: 1.15rem; line-height: 1.3; color: #cfc6b6; text-wrap: balance; }
+.am-lk { flex: none; display: flex; align-items: center; gap: .6rem; height: 3rem; padding: 0 .35rem 0 1.1rem; border-radius: 2rem; background: #ffffff10; } .am-lk span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; user-select: all; } .am .am-lk .am-bt { padding: .65rem .9rem; min-width: 4.8rem; }
+.am-pl > div { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 3.5rem; padding-left: 1.9rem; }
+.am-pl > div::before { content: ''; position: absolute; left: .1rem; top: 50%; translate: 0 -50%; width: .85rem; height: .85rem; border-radius: 50%; background: #3a362e; z-index: 1; } .am-pl > div.at::before { background: var(--or); }
+.am-pl > div + div::after { content: ''; position: absolute; left: .43rem; bottom: 50%; width: .19rem; height: 100%; background: linear-gradient(var(--or) calc(var(--p) * 100%), #3a362e 0); }
+.am-nm { font-size: 1.2rem; font-weight: 700; } .am-pl > div:not(.at) .am-nm { color: var(--gris); }
+.am-lo { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; font-weight: 700; } .am-lo img { height: 1.25rem; } .am-lo .vip-s { width: 1.6rem; height: 1.6rem; margin: 0; }
+.am-b4 { width: 1.7rem; height: 1.7rem; border-radius: 50%; background: url(/parrain/etoiles.svg) center / 100% no-repeat, radial-gradient(circle at 34% 28%, #ffd98a, #f58a12 52%, #b04a04); }
+.am .qt-go { padding: .5rem .9rem; font-size: .95rem; display: inline-flex; align-items: center; gap: .4rem; background: var(--or); color: #14110b; } .am .qt-go:hover { background: #ffdb85; } .am .qt-go img { height: 1.1rem; } .am .qt-fc { width: 1.9rem; height: 1.9rem; } .am .qt-fc svg { width: 1.05rem; }
+.am-fi { display: grid; gap: .55rem; } .am-fi > div { display: flex; align-items: center; gap: .7rem; } .am-fi img { width: 1.9rem; height: 1.9rem; border-radius: 50%; object-fit: cover; } .am-fi span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .am-fi em { font-style: normal; color: var(--gris); }
+
+/* ── Arrivé par un lien de parrainage ── */
+.am-voile { position: fixed; inset: 0; z-index: 960; background: #06070ad1; }
+.am.arr { position: fixed; z-index: 961; inset: 0; margin: auto; width: min(26rem, calc(100vw - 1.6rem)); height: max-content; padding: 2.2rem 2rem 1.1rem; display: grid; justify-items: center; gap: .9rem; text-align: center; border-radius: 1.8rem; background: radial-gradient(60% 46% at 50% 0, #ffc94a2b, #ffc94a00), var(--fd); box-shadow: 0 1.5rem 4rem #000b; animation: am-pose .15s cubic-bezier(.2, .9, .3, 1); }
+@keyframes am-pose { from { opacity: 0; scale: .97; } }
+/* Ton portrait vient rejoindre le sien. */
+.arr-duo { display: flex; margin-bottom: .2rem; } .arr-duo span { position: relative; border-radius: 50%; padding: .28rem; background: var(--fd); animation: arr-toi .42s .1s cubic-bezier(.3, 1.35, .5, 1) both; } .arr-duo img { display: block; width: 6rem; height: 6rem; border-radius: 50%; object-fit: cover; }
+.arr-duo span:first-child { z-index: 1; margin-right: -1.1rem; animation-name: arr-lui; } .arr-duo span:first-child::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 .18rem var(--or); }
+@keyframes arr-lui { from { translate: -4.5rem 0; opacity: 0; } } @keyframes arr-toi { from { translate: 4.5rem 0; opacity: 0; } } @media (prefers-reduced-motion: reduce) { .arr-duo span { animation: none; } }
+.am.arr h2 { font-size: 1.8rem; max-width: 100%; overflow-wrap: anywhere; } .am.arr.long h2 { font-size: 1.45rem; } .arr p { font-size: 1.2rem; line-height: 1.5; color: #b9b1a3; text-wrap: balance; } .arr .am-lo { gap: .3rem; color: #fff; vertical-align: -.25em; }
+.arr > .am-x { position: absolute; right: .9rem; top: .9rem; }
+.arr-b { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; width: 100%; margin-top: .4rem; } .am .arr-b .am-bt { display: flex; align-items: center; justify-content: center; gap: .55rem; height: 3rem; padding: 0; font-size: 1rem; } .arr-b .am-bt svg { width: 1.2rem; margin: 0; fill: currentColor; stroke: none; }
+.am .arr-p { padding: .6rem; color: var(--gris); font-size: 1rem; } .am .arr-p:hover { color: #fff; }
+
+@media (min-width: 2000px) { .am.volet { width: 26rem; } }
+@media (max-width: 768px) {
+    .v2-home .v2-topbar.site .zp .zp-ic:not(.zp-meg, .zp-rubis) { width: 2.75rem; height: 2.75rem; margin-right: 0; } .v2-home .v2-topbar.site .zp .zp-ic.zp-amis { margin-right: .8rem; } .v2-home .zp-amis svg { width: 1.55rem; }
+    .am.volet { left: .6rem; right: .6rem; width: auto; }
+    .am .am-on button { padding: .5rem .7rem; }
+}
+@media (prefers-reduced-motion: reduce) { .am { animation: none !important; } }
+
+/* ── 🔔 La notif « demande d'ami » : une pilule qui tombe du haut, 5 s (`annoncerAmi`) ── */
+.na { position: fixed; z-index: 9500; left: 0; right: 0; top: calc(.9rem + env(safe-area-inset-top)); margin: 0 auto; width: fit-content; max-width: calc(100vw - 1.2rem); box-sizing: border-box; display: flex; align-items: center; gap: .8rem; padding: .5rem .65rem .5rem .55rem; border-radius: 3rem; font: 600 1rem/1.2 Rajdhani, sans-serif; color: #f2ece0; background: #262219; box-shadow: 0 .8rem 2.4rem #000a; touch-action: none; user-select: none; }
+.na > img { flex: none; width: 2.7rem; height: 2.7rem; border-radius: 50%; object-fit: cover; }
+.na-tx { min-width: 0; margin-right: .7rem; } .na-tx b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.2rem; font-weight: 700; line-height: 1.15; color: #fff; } .na-tx span { display: block; white-space: nowrap; color: #a49c8e; }
+.na button { position: relative; flex: none; margin: 0; padding: .62rem 1rem; border: 0; border-radius: 2rem; cursor: pointer; font: 700 .88rem/1 Poppins, sans-serif; white-space: nowrap; background: #ffc94a; color: #14110b; transition: background .15s, color .15s, scale .15s; }
+.na button:hover { background: #ffdb85; } .na button:active { scale: .96; } .na button:focus-visible { outline: 2px solid #ffc94a; outline-offset: 2px; }
+.na.ok button, .na.ok button:hover { background: #5fd08a26; color: #6fdc99; cursor: default; transition: none; }
+/* Le mot reste là, invisible : la pilule ne change pas de largeur. */
+.na.ok button span { visibility: hidden; } .na button svg { position: absolute; inset: 0; margin: auto; width: 1.3rem; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; } .na button path { stroke-dasharray: 22; animation: na-coche .18s ease-out both; } @keyframes na-coche { from { stroke-dashoffset: 22; } }
+.na-enter-active { animation: na-tombe .26s cubic-bezier(.2, 1.25, .4, 1) both; } .na-leave-active { animation: na-file .17s cubic-bezier(.5, 0, .9, .5) both; }
+@keyframes na-tombe { from { translate: 0 -130%; } } @keyframes na-file { to { translate: 0 -150%; } }
+@media (prefers-reduced-motion: reduce) { .na-enter-active, .na-leave-active, .na button path { animation-duration: .01s; } }

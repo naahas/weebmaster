@@ -12,6 +12,8 @@
     "test:dive-moteur": "node --max-old-space-size=3072 scripts/test-dive-moteur.js",
     "test:rumble": "node scripts/test-rumble.js",
     "test:quetes": "node scripts/test-quetes.js",
+    "test:amis": "node scripts/test-amis.js",
+    "test:bomb-ajouts": "node scripts/test-bomb-ajouts.js",
     "test:clash": "node scripts/test-clash.js",
     "dive:questions": "node --max-old-space-size=3072 scripts/lister-dive-questions.js",
     "test:host": "node scripts/test-host-controls.js",

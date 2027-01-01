@@ -206,12 +206,14 @@ async function verifierJeton(jeton) {
 //
 // Rend LA CHAINE A ECRIRE, ou `null` quand il n y a rien a faire. Pure,
 // donc rejouable sans base — voir `npm run test:comptes`.
-function pseudoAPoser(duJeu, duFournisseur, existant) {
-    // Celui du JEU gagne, et il se reecrit des qu il change. Le nom du
-    // fournisseur ne sert QUE d amorce, au tout premier login, quand le
-    // compte n a encore rien : passe cette amorce, il ne doit plus jamais
-    // revenir — c est le defaut d origine, et il reste interdit.
-    const voulu = duJeu || (existant ? null : duFournisseur);
+// ⚠️ ET ELLE A ENCORE CHANGE (1er janv. 2027) : sur un compte qui a deja un pseudo,
+// seul un CHANGEMENT VOULU l ecrit (`choisi`, pose par le champ du profil). Chaque
+// connexion reposait avant le pseudo du navigateur : le meme compte ouvert sur deux
+// navigateurs changeait de nom a chaque rechargement de l un ou de l autre, et la
+// recherche d amis ne le trouvait plus. Sinon c est le navigateur qui adopte celui du compte.
+function pseudoAPoser(duJeu, duFournisseur, existant, choisi) {
+    // Le nom du fournisseur ne sert QUE d amorce, au tout premier login.
+    const voulu = existant ? (choisi ? duJeu : null) : (duJeu || duFournisseur);
     if (!voulu) return null;
     // ⚠️ Rien a changer : on ne reecrit pas. Un upsert par connexion de
     // socket, pour reposer la meme chaine, ferait une ecriture inutile a
@@ -229,7 +231,7 @@ function pseudoAPoser(duJeu, duFournisseur, existant) {
 // ⚠️ `avatar` et `pseudo` ne sont ecrits QUE s ils sont fournis. Un `undefined`
 // passe a Supabase effacerait la valeur existante — un joueur qui se reconnecte
 // sans avoir encore choisi d avatar perdrait le sien.
-async function toucherCompte(idCompte, { pseudo, pseudoFournisseur, avatar } = {}) {
+async function toucherCompte(idCompte, { pseudo, pseudoFournisseur, pseudoChoisi, avatar } = {}) {
     if (!ACTIF || !tableComptesOk || !idCompte) return null;
 
     const ligne = { id: idCompte, vu_le: new Date().toISOString() };
@@ -246,7 +248,7 @@ async function toucherCompte(idCompte, { pseudo, pseudoFournisseur, avatar } = {
             console.error('🚨 La table « comptes » n existe pas — passe docs/comptes.sql. Connexion sans profil.');
             return null;
         }
-        const aEcrire = pseudoAPoser(pseudo, pseudoFournisseur, deja && deja.pseudo);
+        const aEcrire = pseudoAPoser(pseudo, pseudoFournisseur, (deja && deja.pseudo) || (eLecture ? '?' : null), pseudoChoisi);   // lecture ratee : on ne renomme pas
         if (aEcrire) ligne.pseudo = aEcrire;
 
         // 🎖️ LE TITRE DE DEPART, pose A LA CREATION ET NULLE PART AILLEURS.
@@ -331,7 +333,7 @@ async function toucherCompte(idCompte, { pseudo, pseudoFournisseur, avatar } = {
 // ⚠️ La fonction est PASSEE EN PARAMETRE plutot qu importee : `pseudoPropre`
 // vit dans server.js, qui requiert ce fichier — l importer ici ferait une
 // boucle.
-async function identifier(jeton, { pseudo, avatar, nettoyer } = {}) {
+async function identifier(jeton, { pseudo, pseudoChoisi, avatar, nettoyer } = {}) {
     const u = await verifierJeton(jeton);
     if (!u) return null;
 
@@ -345,7 +347,7 @@ async function identifier(jeton, { pseudo, avatar, nettoyer } = {}) {
     const duJeu = pseudo ? (tamis(pseudo) || null) : null;
     const duFournisseur = u.nomFournisseur ? (tamis(u.nomFournisseur) || null) : null;
 
-    const profil = await toucherCompte(u.id, { pseudo: duJeu, pseudoFournisseur: duFournisseur, avatar });
+    const profil = await toucherCompte(u.id, { pseudo: duJeu, pseudoFournisseur: duFournisseur, pseudoChoisi, avatar });
     return {
         playerId: u.id,
         compte: true,
@@ -659,14 +661,9 @@ async function crediter(lignes) {
                 // test, l upsert la nommerait et echouerait en entier — on
                 // perdrait l xp AUSSI, pour une colonne accessoire.
                 if (colonnesPanneauOk !== false) ligne.rubis = (r.rubis || 0) + (l.rubis || 0);
-                // 🏷️ LA SECONDE COUCHE DE SYNCHRONISATION DU PSEUDO.
-                //
-                // La premiere est la connexion de socket. Celle-ci rattrape
-                // le cas qui lui echappe : un joueur qui change de pseudo EN
-                // COURS DE SESSION, sans recharger la page — sa socket est
-                // deja enregistree, `register-authenticated` ne repassera
-                // pas. Sans ce filet, la base garderait l ancien jusqu au
-                // prochain rechargement, qui peut ne jamais venir.
+                // 🏷️ Le pseudo du compte ne bouge pas ici : changer le sien envoie
+                // desormais son jeton (`setPseudo`). Celui du salon ne sert que
+                // d amorce a un compte qui n en aurait aucun.
                 //
                 // ⚠️⚠️ LA COLONNE EST DANS TOUTES LES LIGNES, OU DANS AUCUNE.
                 // Elle n y figurait que si le pseudo avait change — et
@@ -677,7 +674,7 @@ async function crediter(lignes) {
                 // Trois comptes se sont retrouves sans nom au classement
                 // (6 dec. 2026). On renvoie donc l actuel quand rien ne
                 // change : meme requete, aucun cout de plus.
-                ligne.pseudo = l.pseudo || r.pseudo || null;
+                ligne.pseudo = r.pseudo || l.pseudo || null;
                 return ligne;
             });
         if (!aEcrire.length) return null;

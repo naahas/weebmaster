@@ -102,6 +102,24 @@
           c: { bombe: '#0f4c2a', corde: '#e6b13c', fl1: '#ffd84a', fl2: '#ff3b46', ch: ['#f0ffc8', '#b8c83a', '#1c4a1c'], cr: ['#ffd8b0', '#f0401e', '#4a0a0a'] } },
         { id: 'sucre', nom: 'Sucre d’orge', rarete: 'epique', prix: 15000, desc: 'La spirale s’emballe à la fin.',
           c: { bombe: '#c8102e', corde: '#fff2ea', fl1: '#ffd84a', fl2: '#c8102e', ch: ['#fff6dc', '#ffc27a', '#b0601e'], cr: ['#fffbe0', '#ffd23c', '#e06a1e'] } },
+        // 友 Le parrainage (1er janv. 2027) : « Quatre étoiles » à 3 amis (server-amis.js). Les autres
+        // sont prêtes et n attendent qu un prix ou une occasion : retirer `exclusif` les met en vente.
+        { id: 'fil', nom: 'Fil du destin', rarete: 'legendaire', exclusif: true, desc: 'Le fil rouge ne casse jamais.',
+          c: { bombe: '#8c0a16', corde: '#e8323a', fl1: '#ffb0a0', fl2: '#e01e2a', ch: ['#ffd0c0', '#ff5a3c', '#4a0408'], cr: ['#ffe0a0', '#ff1e1e', '#3a0004'] } },
+        { id: 'etoiles', nom: 'Quatre étoiles', rarete: 'mythique', exclusif: true, desc: 'La boule à quatre étoiles.',
+          c: { bombe: '#f58a12', corde: '#ffd27a', fl1: '#fff0a0', fl2: '#ff5a1a', ch: ['#fff6c8', '#ff9a1a', '#8a2c04'], cr: ['#ffe48a', '#ff4a10', '#6a0a02'] } },
+        { id: 'tourbillon', nom: 'Tourbillon', rarete: 'epique', exclusif: true, desc: 'Le tourbillon s’emballe quand elle chauffe.',
+          c: { bombe: '#1a56b8', corde: '#bfe6ff', fl1: '#e8f9ff', fl2: '#3f9cf0', ch: ['#ffffff', '#2f8cff', '#0a2a7a'], cr: ['#e8fdff', '#18c8ff', '#06206a'] } },
+        { id: 'oeil', nom: 'Œil rouge', rarete: 'legendaire', exclusif: true, desc: 'Les trois virgules tournent.',
+          c: { bombe: '#a00812', corde: '#d8b0a8', fl1: '#ff9a8a', fl2: '#c40d18', ch: ['#ff8a70', '#e81420', '#3a0006'], cr: ['#ffb090', '#ff0a14', '#4a0008'] } },
+        { id: 'magma', nom: 'Magma', rarete: 'legendaire', exclusif: true, desc: 'La lave respire sous la roche.',
+          c: { bombe: '#e23a08', corde: '#8a7068', fl1: '#ffe27a', fl2: '#ff5a10', ch: ['#fff0a0', '#ffa01e', '#a02004'], cr: ['#fffbe0', '#ffd23a', '#e04a08'] } },
+        { id: 'kintsugi', nom: 'Kintsugi', rarete: 'epique', exclusif: true, desc: 'Porcelaine recollée à l’or.',
+          c: { bombe: '#efe6d2', corde: '#d9a12c', fl1: '#fff0bd', fl2: '#d9a12c', ch: ['#fff8e0', '#ffc98a', '#b06a2a'], cr: ['#fff0d0', '#ff7a5a', '#8a1e14'] } },
+        { id: 'trou', nom: 'Trou noir', rarete: 'mythique', exclusif: true, desc: 'Rien n’en ressort.',
+          c: { bombe: '#0a0820', corde: '#ffb45a', fl1: '#fff3d0', fl2: '#ff8a2a', ch: ['#7a4ad8', '#4a1e8c', '#0a0418'], cr: ['#ff9a4a', '#b8240a', '#1a0204'] } },
+        { id: 'orage', nom: 'Orage', rarete: 'epique', exclusif: true, desc: 'La foudre tombe de plus en plus souvent.',
+          c: { bombe: '#2c3358', corde: '#aab4d8', fl1: '#f0ecff', fl2: '#8a6bff', ch: ['#b0a8ff', '#5a48c8', '#140f3a'], cr: ['#e8e0ff', '#8a4aff', '#22085a'] } },
     ].map((o) => ({ ...o, prix: o.exclusif ? null : o.gratuit ? 0 : (o.prix != null ? o.prix : prixDe(o.rarete)) }));
 
     // ── Bateaux de Dive ── ×2 comme les cadres : la flotte se voit de tous.

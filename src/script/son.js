@@ -468,8 +468,22 @@ const Son = (() => {
         note(c, t, 196, 131, 0.14, 'sine', 0.16);
     }
 
+    // 友 LES DEMANDES D'AMI (banc /prototypes-sons-ami.html, « Goutte » et « Montée »).
+    // ⚠️ L'arrivée ne vient pas d'un geste : sans contexte en marche, on se tait. Sinon elle
+    // sonnerait au clic suivant, toute seule.
+    function amiArrive() {
+        if (!actif || !ctx || ctx.state !== 'running') return;
+        note(ctx, ctx.currentTime, 430, 989, 0.075, 'sine', 0.2, 0.002);
+    }
+    function amiOui() {
+        if (!actif) return;
+        const c = pret(amiOui);
+        if (!c) return;
+        [523, 659, 784].forEach((f, i) => note(c, c.currentTime + i * 0.065, f, f, i === 2 ? 0.36 : 0.12, 'sine', 0.1));
+    }
+
     return {
-        piece, gain,
+        piece, gain, amiArrive, amiOui,
         clic, frappe, souffle, tour, indice, casse, pop, bois, equipe,
         rushFrappe, rushPalier, rushTic, codDebut,
         estActif: () => actif,

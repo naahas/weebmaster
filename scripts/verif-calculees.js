@@ -36,6 +36,24 @@ for (const [n, lignes] of ou) {
                 ') — seule la dernière existe');
     }
 }
+// ⚠️ ET DANS TOUTES LES SECTIONS (computed, watch, methods…), pas seulement les noms en « col ».
+// Deux observateurs `surHub` ont cohabité trois semaines : le premier, effacé, devait fermer les
+// volets et relire les quêtes au retour d'une partie (1er janv. 2027).
+{
+    const vus = new Map();
+    let section = '';
+    app.split('\n').forEach((l, i) => {
+        const t = l.match(/^    (\w+)\s*[:(].*\{\s*$/);
+        if (t) section = t[1];
+        else if (/^    \}/.test(l)) section = '';
+        const k = ['computed', 'watch', 'methods'].includes(section) && l.match(/^        (?:async\s+|get\s+)?\*?['"]?([\w$.]+)['"]?\s*(?:\(.*\{|:\s)/);
+        if (!k) return;
+        const c = section + '.' + k[1];
+        if (vus.has(c)) { if (!ou.has(k[1])) ko.push(c + '  → défini deux fois (lignes ' + vus.get(c) + ' et ' + (i + 1) + ') — seule la dernière existe'); }
+        else vus.set(c, i + 1);
+    });
+    if (vus.size < 500) ko.push('la recherche de doublons ne lit que ' + vus.size + ' noms : les sections de app.js ont changé de forme');
+}
 for (const c of calculees) {
     if (new RegExp('\\b' + c + '\\s*\\(').test(html)) {
         ko.push(c + '  → propriété calculée, appelée avec des parenthèses');

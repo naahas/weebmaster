@@ -180,6 +180,7 @@ const QuizEcran = (() => {
 
     const fmt = (n) => (Number(n) || 0).toLocaleString('fr-FR');
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const sceauVip = (j) => (j && j.vip ? '<i class="vip-s"></i>' : '');   // le badge VIP (amis.css)
     const sup = (r) => r === 1 ? 'er' : 'e';
     const $ = (id) => document.getElementById(id);
     const qs = (s) => racine && racine.querySelector(s);
@@ -439,7 +440,7 @@ const QuizEcran = (() => {
     // ── Le panneau de droite, à la révélation ──
     function htmlPlacement() {
         const P = E.placement;
-        const ligne = (l, moi) => `<div class="lg ${moi ? 'lg-moi' : ''} ${l.rg <= 3 ? 'lg-med lg-m' + l.rg : ''}" style="--dy:0"><span class="r">${l.rg}<sup>${sup(l.rg)}</sup></span><b>${moi ? 'Toi' : esc(l.n)}</b><em>${l.val}</em></div>`;
+        const ligne = (l, moi) => `<div class="lg ${moi ? 'lg-moi' : ''} ${l.rg <= 3 ? 'lg-med lg-m' + l.rg : ''}" style="--dy:0"><span class="r">${l.rg}<sup>${sup(l.rg)}</sup></span><b>${moi ? 'Toi' : esc(l.n)}${sceauVip(l)}</b><em>${l.val}</em></div>`;
         const top = P.top.map((l) => ligne(l, l.moi)).join('');
         const dansTop = P.top.some((l) => l.moi);
         const moi = P.rang && !dansTop ? '<div class="lg-saut"><i></i><i></i><i></i></div>' + ligne({ rg: P.rang, val: P.val }, true) : '';
@@ -457,7 +458,7 @@ const QuizEcran = (() => {
     }
     function htmlLateral() {
         const r = E.rapide;
-        const rapide = r ? `<div class="rapide"><span>Plus rapide</span><b>${esc(r.n)}</b><em>${r.t} s</em></div>` : '';
+        const rapide = r ? `<div class="rapide"><span>Plus rapide</span><b>${esc(r.n)}${sceauVip(r)}</b><em>${r.t} s</em></div>` : '';
         let titre, kj, corps;
         if (E.equipe) {
             const val = (c) => points() ? c.score : c.vies;
@@ -797,7 +798,7 @@ const QuizEcran = (() => {
         const repart = Array.from({ length: n }, (_, i) => `<div class="st-rp ${i === E.bon ? 'bon' : ''}" style="--c: var(--c${i}); --p:${E.pcts[i] || 0}%; --k:${i}">
             <span class="mk">${REPERES[i]}</span><b>${esc(q.reponses[i])}</b><i></i><em>${E.pcts[i] || 0}%</em></div>`).join('');
         const rapides = justes.filter((j) => j.ms > 0).sort((a, b) => a.ms - b.ms).slice(0, 3).map((j, k) => `<div class="st-rap" style="--k:${k}">
-            <span class="med m${k}">${k + 1}</span><img src="${esc(j.a)}" alt=""><b>${esc(j.n)}</b><em>${(j.ms / 1000).toFixed(1).replace('.', ',')} s</em></div>`).join('') || '<p class="st-vide">Personne n\'a trouvé.</p>';
+            <span class="med m${k}">${k + 1}</span><img src="${esc(j.a)}" alt=""><b>${esc(j.n)}${sceauVip(j)}</b><em>${(j.ms / 1000).toFixed(1).replace('.', ',')} s</em></div>`).join('') || '<p class="st-vide">Personne n\'a trouvé.</p>';
         const histo = HISTO.map((h, k) => `<i style="--h:${Math.round(h / hMax * 100)}%; --k:${k}"></i>`).join('');
         return `<div class="st-voile" id="qz-st-voile"><div class="st" role="dialog" aria-label="Statistiques de la question">
             <header><span class="kj">統</span><h3>Statistiques</h3><span class="st-q">${q.departage ? 'Départage' : 'Question ' + q.num}</span><button class="st-x" data-ferme title="Fermer">✕</button></header>
@@ -867,7 +868,7 @@ const QuizEcran = (() => {
         // Ni gain (« −1 ♥ », « +x ») ni pastille ✓ / ✗ en bout de ligne : la
         // réponse sous le pseudo, en vert ou en rouge, le dit déjà.
         const val = points() ? `<b class="val">${fmt(j.pts)}</b>` : coeursMini(j.vies);
-        return `<div class="jo-l ${mort ? 'elim' : ''}" style="--k:${rg}"><span class="rg">${rg + 1}</span><img src="${esc(j.a)}" alt=""><div class="id"><b>${esc(j.n)}</b><div class="jo-q">${reponse}</div></div><div class="jo-v">${val}</div></div>`;
+        return `<div class="jo-l ${mort ? 'elim' : ''}" style="--k:${rg}"><span class="rg">${rg + 1}</span><img src="${esc(j.a)}" alt=""><div class="id"><b>${esc(j.n)}${sceauVip(j)}</b><div class="jo-q">${reponse}</div></div><div class="jo-v">${val}</div></div>`;
     }
     function htmlJoueursCorps() {
         const tri = (a, b) => points() ? b.pts - a.pts : b.vies - a.vies || b.pts - a.pts;

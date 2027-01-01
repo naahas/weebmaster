@@ -71,11 +71,15 @@ verif('compte neuf AVEC un pseudo de jeu : c est lui qu on pose',
 verif('⚠️ le fournisseur ne revient JAMAIS sur un compte qui a deja un pseudo',
     null, c.pseudoAPoser(null, 'nahass#0', 'Naahas'));
 
-// ⚠️ CE QUI A CHANGE : le pseudo du jeu se RESYNCHRONISE. Avant, il n etait
+// ⚠️ Un compte ouvert sur deux navigateurs : celui qui se connecte ne renomme PAS le
+// compte avec son pseudo a lui. Seul un changement voulu (4e parametre) l ecrit.
+verif('⚠️ une simple connexion ne renomme pas le compte',
+    null, c.pseudoAPoser('Senpai174', 'nahass#0', 'Naahas'));
+// Le pseudo du jeu se RESYNCHRONISE. Avant, il n etait
 // jamais envoye au serveur — la colonne restait figee sur le nom Discord du
 // premier jour et le panneau montrait un pseudo que plus personne ne portait.
 verif('⚠️ le pseudo du jeu a change : on le reecrit',
-    'Senpai174', c.pseudoAPoser('Senpai174', 'nahass#0', 'Naahas'));
+    'Senpai174', c.pseudoAPoser('Senpai174', 'nahass#0', 'Naahas', true));
 verif('⚠️ il n a PAS change : on n ecrit rien',
     null, c.pseudoAPoser('Naahas', 'nahass#0', 'Naahas'));
 

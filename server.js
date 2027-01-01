@@ -14,6 +14,7 @@ const { db, supabase, SERIES_FILTERS, getFilterSeries, invaliderBanque, toutesLe
 // avant, sans bouton de connexion. Un compte n est JAMAIS requis pour jouer.
 const comptes = require('./server-comptes');
 const courrier = require('./server-courrier');
+const amis = require('./server-amis');
 const quetes = require('./server-quetes');
 // 📕 La jaquette de la série d'une question, pour le tome du Classique.
 const { jaquetteDe } = require('./quiz-illustrations');
@@ -2011,6 +2012,13 @@ async function crediterXpDeLaPartie(gameState, mode, gagnants, duree, ordre) {
     // 任 Les quêtes se lisent dans ces lignes : on prévient chacun une fois qu elles sont écrites.
     const quetesOnt = new Set(aEcrire.map((l) => l.compte_id));
     const prevenirQuetes = () => { for (const [socketId, p] of gameState.players) if (quetesOnt.has(p.playerId)) io.to(socketId).emit('quetes-maj'); };
+    // 友 Le parrainage : la première partie finie à trois humains ou plus. Le filleul reçoit son
+    // cadeau au courrier, le parrain voit son palier avancer (server-amis.js).
+    amis.valider(lignes.map((l) => l.id), nbJoueurs).then((faits) => {
+        if (!faits.length) return;
+        for (const x of faits) versCompte(x.filleul, 'courrier-neuf');
+        for (const x of faits) versCompte(x.parrain, 'amis-maj');
+    }).catch((e) => console.error('Parrainage :', e.message));
     if (SANS_HISTORIQUE) {
         console.log(`🧪 ${mode} — ${aEcrire.length} ligne(s) de classement `
             + 'NON ecrites (mise au point).');
@@ -3054,6 +3062,11 @@ function roomParJeton(jeton) {
     return null;
 }
 
+// Une AUTRE socket que celle-ci est-elle encore branchée ?
+function socketVivante(id, socket) {
+    const s = id && id !== socket.id ? io.sockets.sockets.get(id) : null;
+    return !!(s && s.connected);
+}
 function roomDeSocket(socket) {
     return roomParCode(socket.data && socket.data.roomCode);
 }
@@ -5802,7 +5815,7 @@ function noterVisiteBoutique(corps, compte) {
 // 🖱️ QUI OUVRE QUOI : les icônes de l accueil et les pages (docs/clics-accueil.sql, onglet Visites du panneau).
 // Même forme que les visites de la boutique : une ligne au plus par personne, par icône et
 // par dix minutes, rien hors production, et une table absente ne gêne personne.
-const CLICS_SUIVIS = ['notes', 'courrier', 'quetes', 'page-quetes', 'page-classement', 'page-rangs'];
+const CLICS_SUIVIS = ['notes', 'courrier', 'amis', 'quetes', 'page-quetes', 'page-classement', 'page-rangs'];
 const CLICS_VUS = new Map();
 let clicsAbsentsA = 0;
 app.post('/api/clic', async (req, res) => {
@@ -5822,6 +5835,50 @@ app.post('/api/clic', async (req, res) => {
         if (error) { clicsAbsentsA = Date.now(); console.error('🚨 Clics de l accueil :', error.message, '(docs/clics-accueil.sql passé ?)'); }
     } catch (e) { /* un compteur ne casse jamais rien */ }
 });
+
+// ════════════════════════════════════════════════════════════════
+// 友 LES AMIS ET LE PARRAINAGE — le raccord de server-amis.js
+// ════════════════════════════════════════════════════════════════
+// Tout passe par la socket (`amis.ecouter`), dont l identite est prouvee. Seule l arrivee par
+// un lien est une route : le visiteur n a pas encore de compte.
+function versCompte(id, evt, d) {
+    for (const [socketId, s] of io.sockets.sockets) if (s.data && s.data.compteId === id) io.to(socketId).emit(evt, d);
+}
+// Ou sont ces comptes en ce moment : { ligne } sur le site, { mode, code } dans un salon ou l on
+// peut entrer (ou regarder). ⚠️ Un salon PRIVE donne son code lui aussi : c est un ami.
+function presenceDe(ids) {
+    const voulus = new Set(ids), la = new Map();
+    if (!voulus.size) return la;
+    for (const s of io.sockets.sockets.values()) if (s.data && voulus.has(s.data.compteId)) la.set(s.data.compteId, { ligne: true });
+    for (const g of rooms.values()) {
+        if (!g.isActive) continue;
+        // 🔒 Salon privé : même un ami tape le code (Adem, 1er janv. 2027), donc il ne part pas.
+        const ouvert = !g.inProgress || MODES_SPECTATEUR.has(g.lobbyMode), code = ouvert && g.public ? g.roomCode : null, prive = ouvert && !g.public, mode = g.lobbyMode === 'rivalry' ? 'classic' : g.lobbyMode;
+        for (const p of [...g.players.values(), ...(g.spectateurs ? g.spectateurs.values() : [])]) {
+            if (la.has(p.playerId) && !p.disconnectedAt && !p.parti && !p.pendingRemoval) la.set(p.playerId, { ligne: true, mode, code, prive });
+        }
+    }
+    return la;
+}
+app.get('/ami/:code', (req, res) => res.redirect('/?ami=' + encodeURIComponent(String(req.params.code).slice(0, 8))));
+app.get('/api/ami/:code', async (req, res) => {
+    try { const q = await amis.quiInvite(req.params.code); res.json(q ? { ...q, trouve: true } : { trouve: false }); }
+    catch (e) { res.json({ trouve: false }); }
+});
+function brancherAmis() {
+    amis.brancher({
+        cleDeCompte, presence: presenceDe, avatar: srcAvatarServeur,
+        prevenir: (ids) => ids.forEach((id) => versCompte(id, 'amis-maj')),
+        // Un palier recupere : son solde, sa bombe, ou son badge, sur toutes ses fenetres.
+        recompense: async (id, r) => {
+            const c = await comptes.lireCompte(id);
+            if (c) poussierProfil(id, c);
+            const l = (r.vip || (r.lot && r.lot.rayon)) && await comptes.lireCosmetiques(id);
+            if (l) poserCosmetiques(id, l.cos);
+            return c ? c.rubis || 0 : null;
+        },
+    });
+}
 
 // ✉️ LA MESSAGERIE — l enveloppe de la zone de profil (server-courrier.js).
 // ⚠️ Le jeton du compte a chaque appel, comme la boutique : c est lui, jamais un
@@ -6222,6 +6279,7 @@ function ligneDeClassement(r, valeur) {
         taux: r.taux === null || r.taux === undefined ? null : Number(r.taux),
         serie: r.meilleure_serie || 0,
         valeur,
+        vip: amis.estVip(r.compte_id) || undefined,
     };
 }
 
@@ -12240,6 +12298,81 @@ app.post('/admin/site/refus', async (req, res) => {
     }
 });
 
+// ════════════════════════════════════════════════════════════════
+// 💣 BOMBANIME — AJOUTER UN PERSONNAGE DEPUIS LE PANNEAU (server-bomb-ajouts.js)
+// ════════════════════════════════════════════════════════════════
+const bombAjouts = require('./server-bomb-ajouts.js');
+{
+    const volumes = { ...BOMBANIME_VOLUMES };
+    bombAjouts.brancher({
+        supabase, listes: BOMBANIME_CHARACTERS, bloquer: getAllNamesToBlock, souple: formeSouple,
+        groupes: (serie) => { const k = BOMB_THEME_MAPPING[serie] || serie; return BOMB_VARIANTS[k] || (BOMB_VARIANTS[k] = []); },
+        // Un titre AniList est déjà accepté au Manganime, sans être dans la liste.
+        anilist: (nom, serie) => {
+            const w = estManganime(serie) && bombAnilist.estPret() ? bombAnilist.chercher(nom) : null;
+            return w === null ? null : bombAnilist.titreDe(w);
+        },
+        valider: (nom, serie) => validateBombanimeCharacter({ bombanime: { usedNames: new Set() } }, nom, serie).normalizedName || null,
+        change: (poses) => {
+            BOMB_TOUTES_FORMES = null;
+            Object.assign(BOMBANIME_VOLUMES, volumes);
+            for (const p of poses) BOMBANIME_VOLUMES[p.serie]++;   // un groupe, un personnage
+        },
+    });
+}
+app.get('/admin/site/persos', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    try {
+        const persos = await bombAjouts.charger().catch((e) => { if (bombAjouts.tablePrete()) throw e; return []; });
+        res.json({ table: bombAjouts.tablePrete(), persos, series: Object.keys(BOMBANIME_CHARACTERS).map((id) => ({ id, n: BOMBANIME_VOLUMES[id] })) });
+    } catch (e) { res.status(500).json({ error: e.message || 'Lecture impossible.' }); }
+});
+app.post('/admin/site/persos/:geste(tester|enregistrer|supprimer)', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    const b = req.body || {};
+    try {
+        if (req.params.geste === 'tester') return res.json({ noms: bombAjouts.tester(b.serie, b.noms, b.id) || [] });
+        const r = req.params.geste === 'supprimer' ? await bombAjouts.supprimer(b.id) : await bombAjouts.enregistrer(b);
+        if (r.confirmer) return res.json({ confirmer: r.confirmer });
+        return r.ok ? res.json({ success: true }) : res.status(400).json({ error: r.dit });
+    } catch (e) { res.status(500).json({ error: e.message || 'Échec.' }); }
+});
+
+// 友 Les amis vus du panneau : combien chacun en a, qui demande à qui, et les parrainages.
+app.get('/admin/site/amis', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    if (!supabase) return res.status(503).json({ error: 'Base indisponible.' });
+    try {
+        const tout = (t, champs, ...ordre) => toutesLesLignes(() => ordre.reduce((q, o) => q.order(o), supabase.from(t).select(champs)));
+        const [liens, parrainages, clics, gens] = await Promise.all([
+            tout('amis', 'a, b, de, cree_le, accepte_le', 'a', 'b'), tout('parrainages', 'filleul, parrain, cree_le, valide_le', 'filleul'),
+            toutesLesLignes(() => supabase.from('clics_accueil').select('compte_id').eq('icone', 'amis').order('id')).catch(() => []),
+            comptes.inventaires()]);
+        const de = new Map(gens.map((c) => [c.id, { pseudo: c.pseudo || '(sans pseudo)', avatar: srcAvatarServeur(c.avatar) }]));
+        const fiches = new Map(), fiche = (id) => {
+            if (!fiches.has(id)) fiches.set(id, { ...de.get(id), vip: amis.estVip(id), amis: [], envoyees: 0, recues: 0, venus: 0, attente: 0, clics: 0 });
+            return fiches.get(id);
+        };
+        const parLien = new Set(parrainages.map((p) => p.filleul + p.parrain)), journal = [];
+        for (const l of liens) {
+            const vers = l.de === l.a ? l.b : l.a;
+            if (!de.has(l.de) || !de.has(vers)) continue;
+            const invite = parLien.has(l.de + vers), le = l.accepte_le;
+            journal.push({ de: de.get(l.de), a: de.get(vers), le: l.cree_le, accepte: le, invite });
+            if (le) { fiche(l.de).amis.push({ ...de.get(vers), le }); fiche(vers).amis.push({ ...de.get(l.de), le }); } else { fiche(vers).recues++; }
+            if (!invite) fiche(l.de).envoyees++;
+        }
+        for (const p of parrainages) if (de.has(p.parrain)) fiche(p.parrain)[p.valide_le ? 'venus' : 'attente']++;
+        for (const c of clics) if (de.has(c.compte_id)) fiche(c.compte_id).clics++;
+        journal.sort((x, y) => (x.le < y.le ? 1 : -1));
+        res.json({ table: true, journal: journal.slice(0, 300),
+            gens: [...fiches.values()].sort((x, y) => y.amis.length - x.amis.length || y.envoyees - x.envoyees || y.clics - x.clics) });
+    } catch (e) {
+        if (['42P01', 'PGRST205'].includes(e.code)) return res.json({ table: false });
+        res.status(500).json({ error: e.message || 'Lecture impossible.' });
+    }
+});
+
 app.get('/admin/site/comptes', async (req, res) => {
     if (!gardePanneau(req, res)) return;
     const lignes = await comptes.listerComptes();
@@ -12500,14 +12633,14 @@ function poussierProfil(idCompte, profil) {
 // Un invite n y figure pas : il porte les defauts.
 const cosmetiquesJoueurs = new Map();
 
-function equipePublic(e) {
+function equipePublic(e, id) {
     // Le FOND ne regarde que soi (c est l accueil) : il ne part pas aux autres.
-    return e ? { cadre: e.cadre || null, bombe: e.bombe || 'classique', bateau: e.bateau || 'merry', bulle: e.bulle || 'papier' } : null;
+    return e ? { cadre: e.cadre || null, bombe: e.bombe || 'classique', bateau: e.bateau || 'merry', bulle: e.bulle || 'papier', vip: amis.estVip(id) } : null;
 }
 
 // Pousse l equipement d un joueur a tous les salons ou il figure.
 function diffuserCosmetiques(playerId) {
-    const e = equipePublic(cosmetiquesJoueurs.get(playerId));
+    const e = equipePublic(cosmetiquesJoueurs.get(playerId), playerId);
     if (!e) return;
     for (const r of rooms.values()) {
         if ([...r.players.values()].some((p) => p.playerId === playerId)) {
@@ -12520,7 +12653,7 @@ function diffuserCosmetiques(playerId) {
 function cosmetiquesDuSalon(gameState) {
     const t = {};
     for (const p of gameState.players.values()) {
-        const e = equipePublic(cosmetiquesJoueurs.get(p.playerId));
+        const e = equipePublic(cosmetiquesJoueurs.get(p.playerId), p.playerId);
         if (e) t[p.playerId] = e;
     }
     return t;
@@ -12531,7 +12664,7 @@ async function chargerCosmetiques(socket, playerId) {
         const lu = await comptes.lireCosmetiques(playerId);
         if (!lu) return;
         cosmetiquesJoueurs.set(playerId, lu.cos.equipe);
-        socket.emit('compte-cosmetiques', lu.cos);
+        socket.emit('compte-cosmetiques', { ...lu.cos, vip: amis.estVip(playerId) });
         diffuserCosmetiques(playerId);
     } catch (e) { /* les cosmetiques sont un agrement : jamais bloquants */ }
 }
@@ -12541,7 +12674,7 @@ async function chargerCosmetiques(socket, playerId) {
 function poserCosmetiques(playerId, cos) {
     cosmetiquesJoueurs.set(playerId, cos.equipe);
     for (const [socketId, s] of io.sockets.sockets) {
-        if (s.data && s.data.compteId === playerId) io.to(socketId).emit('compte-cosmetiques', cos);
+        if (s.data && s.data.compteId === playerId) io.to(socketId).emit('compte-cosmetiques', { ...cos, vip: amis.estVip(playerId) });
     }
     diffuserCosmetiques(playerId);
 }
@@ -15950,7 +16083,9 @@ const io = new Server(server, {
 // La page retient la première valeur reçue ; une autre, et elle se recharge (app.js, « version »).
 const DEMARRAGE = Date.now().toString(36);
 const RAPPELS_IP = new Map();   // les pages d avant ce mécanisme : dix rechargements au plus par adresse
+brancherAmis();
 io.on('connection', (socket) => {
+    amis.ecouter(socket);
     socket.emit('version', DEMARRAGE);
     if (!socket.handshake.query.maj) {
         const de = socket.handshake.headers['x-forwarded-for']?.split(',')[0] || socket.handshake.address, n = RAPPELS_IP.get(de) || 0;
@@ -16088,6 +16223,8 @@ io.on('connection', (socket) => {
                 // portait. Celui du fournisseur ne sert plus que d'amorce,
                 // quand le compte est tout neuf (server-comptes.js).
                 pseudo: data.username,
+                // Posé par `setPseudo` seulement : une connexion ne renomme pas le compte.
+                pseudoChoisi: data.pseudoChoisi === true,
                 // ⚠️ Le tamis s'applique aux DEUX — celui du jeu comme celui
                 // du fournisseur. Un pseudo Discord peut être déplacé lui
                 // aussi, et il s'affichera sur l'écran d'un streamer.
@@ -16099,6 +16236,16 @@ io.on('connection', (socket) => {
                 // retenir que cet identifiant a un compte, et allumer le
                 // losange sur l entree DE CETTE SOCKET.
                 socket.data.compteId = data.playerId;
+                // 🏷️ Le nom du COMPTE fait foi, pas celui que ce navigateur a gardé. Changé ici,
+                // il part aussi aux autres navigateurs ouverts sur le même compte.
+                socket.data.comptePseudo = pseudoPropre((r.profil && r.profil.pseudo) || '') || null;
+                if (data.pseudoChoisi === true && socket.data.comptePseudo) {
+                    for (const [, s] of io.sockets.sockets) {
+                        if (s === socket || !s.data || s.data.compteId !== data.playerId) continue;
+                        s.data.comptePseudo = socket.data.comptePseudo;
+                        s.emit('compte-pseudo', { pseudo: socket.data.comptePseudo });
+                    }
+                }
                 marquerCompte(data.playerId, socket.id);
                 // ⚠️ Le profil part vers CETTE socket seulement, jamais au
                 // salon : les statistiques d'un joueur ne regardent que lui.
@@ -16110,6 +16257,7 @@ io.on('connection', (socket) => {
                 // tout seul.
                 if (r.profil) {
                     socket.emit('compte-profil', {
+                        pseudo: socket.data.comptePseudo || undefined,
                         parties: r.profil.parties || 0,
                         victoires: r.profil.victoires || 0,
                         xp: r.profil.xp || 0,
@@ -16364,7 +16512,10 @@ io.on('connection', (socket) => {
         // À la fin, son client renvoie `join-lobby` et il devient joueur.
         if (gameState.inProgress) {
             for (const p of gameState.players.values()) {
-                if (p.playerId === data.playerId) return socket.emit('error', { message: 'Partie déjà en cours' });
+                if (p.playerId !== data.playerId) continue;
+                return socket.emit('error', socketVivante(p.socketId, socket)
+                    ? { dejaIci: true, message: 'Tu joues déjà cette partie sur un autre appareil' }
+                    : { message: 'Partie déjà en cours' });
             }
             ajouterSpectateur(gameState, socket, data, false);
             return;
@@ -16433,11 +16584,23 @@ io.on('connection', (socket) => {
             try { await socket.data.compteEnCours; } catch (e) { /* il reste invite */ }
         }
 
+        // 🏷️ Le nom du compte, pas celui de ce navigateur.
+        if (socketInscrite(socket, data.playerId) && socket.data.comptePseudo) data.username = socket.data.comptePseudo;
+
         // ⚠️ `socketInscrite` ET NON `estUnCompte` : la porte demande une
         // PREUVE, pas une declaration. `estUnCompte` ne regarde qu un
         // identifiant, et les identifiants circulent — `lobby-update` les
         // envoie a tout le salon. Quiconque en recopiait un passait.
         const estLHote = !!data.hostToken && data.hostToken === gameState.hostToken;
+        // 👥 LE MÊME COMPTE DANS DEUX NAVIGATEURS. Il n'a qu'une place : le dernier arrivé la
+        // prend et l'autre est ramené à l'accueil (plus bas). Deux refus : la place de l'HÔTE,
+        // dont le salon n'aurait plus personne pour le lancer, et celle d'un compte que cette
+        // socket n'a pas prouvé être le sien (les identifiants circulent dans `lobby-update`).
+        if (isReconnection && !estLHote && socketVivante(existingSocketId, socket)
+            && (data.playerId === gameState.hostPlayerId
+                || (estUnCompte(data.playerId) && !socketInscrite(socket, data.playerId)))) {
+            return socket.emit('error', { dejaIci: true, message: 'Tu es déjà dans ce salon sur un autre appareil' });
+        }
         if (!isReconnection && !estLHote
             && !porteOuverteAuxInvites(gameState)
             && !socketInscrite(socket, data.playerId)) {
@@ -16506,7 +16669,8 @@ io.on('connection', (socket) => {
                 gameState.players.delete(existingSocketId);
                 gameState.answers.delete(existingSocketId);
 
-                // Déconnecter l'ancien socket (sans envoyer kicked pour éviter de reset le localStorage).
+                // ⚠️ Sortir l'ancienne socket du salon, SANS la couper : coupée par le serveur, elle ne
+                // se reconnecte jamais, et l'autre navigateur restait devant un salon mort.
                 // ⚠️ 'register-authenticated' a pu déjà rebrancher l'entrée sur la socket
                 // courante : sans ce garde-fou on coupait la connexion qu'on vient
                 // d'accepter, et le joueur restait sourd aux diffusions pendant
@@ -16514,7 +16678,9 @@ io.on('connection', (socket) => {
                 if (existingSocketId !== socket.id) {
                     const oldSocket = io.sockets.sockets.get(existingSocketId);
                     if (oldSocket) {
-                        oldSocket.disconnect(true);
+                        oldSocket.leave(gameState.roomCode);
+                        if (oldSocket.data.roomCode === gameState.roomCode) oldSocket.data.roomCode = null;
+                        oldSocket.emit('place-prise', { code: gameState.roomCode });
                     }
                 }
             }

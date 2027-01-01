@@ -164,6 +164,7 @@ server.js              6.2k lignes — serveur + modes classic / rivalry / bomba
 dbs.js                 client Supabase : questions + suggestions BombAnime uniquement
 pseudos-interdits.js   les pseudos refuses : deux listes, l une cherchee partout,
                        l autre en mot entier. Voir l en-tete du fichier
+server-amis.js         les amis et le parrainage. Voir la section « Les amis et le parrainage »
 server-codanime.js     mode Codanime : le moteur (pur, eprouvable sans serveur) puis son
                        raccord au salon. Voir la section Codanime plus bas
 server-collect.js      mode Collect : le moteur (pur, eprouvable sans serveur) puis son
@@ -747,7 +748,11 @@ message ; texte rendu en `{{ }}`. En mémoire seulement (40 messages), vidé à 
 « X regarde la partie » (une fois par personne et par partie) et « X a quitté la partie » (Quitter, ou onglet fermé depuis
 20 s). Réglage **Chat** dans le tiroir de l hôte, tous les modes (`chatActif`, oui par défaut, `/admin/set-chat`) : coupé, le serveur refuse tout. Un clic hors du chat le replie. ⚠️ En Codanime, les messages des spectateurs (tribune ET badge) ne partent qu'aux spectateurs pendant la partie, historique compris : ils voient la grille de l'espion (`chatVoitLesSpect`, `npm run test:codanime-chat`). ⏳ **Dans le salon, avant le lancement, le chat est ouvert à tous MÊME COUPÉ** (`chatSalon`, 26 déc. 2026) : le réglage ne vaut qu'une fois la partie lancée, et le fil du salon continue dedans. Sur téléphone, son bouton est à côté du logo (`.sm-chat.salon`). 0,7 s entre deux messages, 140 caractères, la liste PARTOUT des pseudos interdits refuse. `npm run test:chat`.
 
-**任 L'affiche 1.8, « Les défis arrivent »** (30 déc. 2026, `ANNONCE_VERSION = '1.8-quetes'`) — les quêtes : trois papiers déboulent, se
+**友 L'affiche 1.8.1, « Entre amis »** (1er janv. 2027, `ANNONCE_VERSION = '1.8.1-amis'`) — les amis en grand (Toga et Twice, demande
+tamponnée 友), le parrainage et les quêtes en deux cartes ; `.jq.jq5.jq10`, fin de `home-annonce.css`. Aucune récompense chiffrée (Adem).
+Un clic mène au bon endroit (`annonceAmis`) ; un invité arrive sur la connexion. Une version sans cadre, en deux images coupées en biais, a été écartée.
+
+**任 L'affiche 1.8, « Les défis arrivent »** (30 déc. 2026, retirée, dans git) — les quêtes : trois papiers déboulent, se
 remplissent et se font tamponner 済 (tout en CSS, `.jq.jq5.jq9`). En bas, la bulle de la semaine (`animerAnnonceBoutique`) et les trois fonds.
 Le HTML et le CSS des 1.7 / 1.8 d'avant (`.jq7`, `.jq8`) sont retirés, dans git. Ce qui suit est l'historique.
 
@@ -809,6 +814,12 @@ d'avoir déployé son catalogue donnerait une boîte vide en ligne : la base est
 cadeau en attente s'éteint (`.cou-m.lu`). Page d'essai sans rien envoyer : `/prototypes/cadeau`.
 🎁 Onglet Comptes, « objets » sous le pseudo : donner ou reprendre UN objet à un compte, exclusifs compris (`/admin/site/compte/objets`).
 🖱️ Onglet Courrier du panneau : cliquer « N lus » donne les NOMS (récupéré, ouvert, pas encore ouvert) .
+💣 **Onglet Persos BombAnime** (1er janv. 2027) : ajouter un personnage et ses surnoms à un filtre, en jeu tout de suite. En base
+(`bombanime_ajouts`, [docs/bombanime-ajouts.sql](docs/bombanime-ajouts.sql), à passer à la main), posé PAR-DESSUS bombdata.json par
+`server-bomb-ajouts.js`. La page dit en direct si chaque nom est déjà en jeu dans ce filtre (AniList compris au Manganime) et avec qui il se
+confondrait. « Ajouter » existe aussi sur les noms refusés et les suggestions. ⚠️ Un ajout recopié ensuite dans bombdata.json est reconnu
+(« déjà dans la banque ») : on peut alors supprimer sa ligne. `npm run test:bomb-ajouts` (sans serveur ni base).
+友 **Onglet Amis** : combien chacun en a, qui demande à qui, parrainages, ouvertures de l'icône (`/admin/site/amis`).
 👁 **Onglet Visites** du panneau (30 déc. 2026) : qui ouvre la page et l'icône des quêtes, le classement, les rangs, le mégaphone, le courrier
 (`/api/clic`, `CLICS_SUIVIS`, table `clics_accueil`). Une page ouverte par l'accueil est comptée par `ouvrirInterne`, par son adresse par
 `transition-page.js`. Une fois par personne et par dix minutes, rien hors production. La boutique garde ses visites dans Achats.
@@ -2274,7 +2285,7 @@ fenêtre du jour sur l'accueil (« Barres »), page `/quetes` (« Tableau de bor
   l'ordre (Lanterne le 28 déc. 2026, Trésor le 4 janv. 2027…) ; changer la suivante, c'est échanger deux noms.
   ⚠️ Un palier peut porter un `lot` ([rayon, objet] : le bateau **Nelson** à 15) : donné tant que le joueur ne l'a pas, sous sa
   propre clef (`palier.15.nelson`), puis le palier rend sa récompense d'habitude. Ces objets sont `exclusif` : jamais vendus.
-· L'icône du haut : un point rouge tant qu'il reste une quête du jour (`quetesRestent`), un rubis au centre quand il y a à récupérer. Le pavé porte
+· L'icône du haut (ordinateur seulement : sur téléphone le pavé suffit, et le logo est à gauche) : un point rouge tant qu'il reste une quête du jour (`quetesRestent`), un rubis au centre quand il y a à récupérer. Le pavé porte
   toujours « 8 / 23 » (`quetesCompte`) et un « ! » doré au coin quand il y a à récupérer (banc `/prototypes-quetes-icones.html`). Classique : « 5 joueurs minimum », à changer avec `MIN_CLASSIQUE`.
 · Hors production, les parties d'essai comptent en mémoire (`noterEssai`), et les prises aussi tant que la table manque.
   ⚠️ Les RUBIS, eux, sont versés pour de vrai : la base locale est celle de prod.
@@ -2283,6 +2294,26 @@ fenêtre du jour sur l'accueil (« Barres »), page `/quetes` (« Tableau de bor
   Solde hors de l'écran : il vient en pastille, en haut. Il sert aussi les étincelles du courrier.
 · `npm run test:quetes` (sans serveur, base simulée).
 · Clash en **Survie** demande deux joueurs ; le bot (Master) s'y ajoute (`masterPermis`, `chanceDuMaster`).
+
+## 友 Les amis et le parrainage (1er janv. 2027)
+
+Un volet sur l'accueil (icône de la plaque, comptes seulement) : Amis, Demandes, Parrainage. Moteur dans
+`server-amis.js`, style `amis.css` (préfixe `am-`), tables [docs/amis.sql](docs/amis.sql), **à passer à la main**.
+Absentes : en mémoire hors production, et RIEN ne s'affiche en ligne ; le serveur ressonde chaque minute.
+
+· **La liste** : présence (« Hors ligne », sans durée), « Rejoindre » vers le salon de l'ami. 🔒 Privé, le code ne part pas (`prive: true`) et se tape dans la ligne (Adem). Pas de messages.
+  Une demande refusée ne se renvoie pas avant un jour (en silence). Aucune invitation surgissante pour l'instant.
+· 🔔 **Une demande reçue s'annonce** par une pilule en haut de l'écran, 5 s (`annoncerAmi`, `.na`), partout sauf en partie : elle attend
+  alors la fin. Celles arrivées hors ligne n'ont que la pastille.
+· **Le lien** `/ami/XXXXX` mène à `/?ami=` ; le code attend 30 jours dans `sm-parrain`. ⚠️ Il ne vaut que pour un compte de moins de
+  24 h. Parrain et filleul deviennent amis tout seuls.
+· ⚠️ **Un parrainage est validé après UNE partie finie à trois humains ou plus** (Adem ; `amis.valider`, dans
+  `crediterXpDeLaPartie`). Le filleul reçoit 5 000 rubis par le courrier.
+· **Paliers** : 1 = 2 000 rubis, 3 = la bombe Quatre étoiles, 5 = 20 000 rubis, 10 = le **badge VIP**.
+· Le sceau VIP (`.vip-s`, `vip.svg`, `estVip(playerId)`) suit le pseudo partout, classement compris ; il voyage dans
+  `equipePublic`. Le nom, lui, reste de sa couleur. ⚠️ Là où un pseudo se coupe, le sceau est hors du texte (`amis.css`).
+· Sept autres bombes du même banc sont au catalogue en `exclusif` (jamais vendues tant qu'elles n'ont pas de prix).
+· ⚠️ L'identifiant d'un compte ne sort jamais : la page n'a que son empreinte (`cle`). `npm run test:amis` (sans serveur).
 
 ## 👊 Rumble — la course aux défis (25 déc. 2026)
 
@@ -3573,19 +3604,18 @@ le déshabille** (sans quoi il garderait à l'écran un titre qu'il ne possède 
 
 ### Le pseudo d'un compte, et les deux colonnes du panneau
 
-`comptes.pseudo` **se resynchronise** sur le pseudo du jeu. Il ne le faisait pas : il n'était
-jamais envoyé au serveur, donc il restait figé sur le nom Discord du premier login — le commentaire
-promettait « ensuite c'est celui du jeu qui gagne », mais le pseudo du jeu n'arrivait pas. Deux
-couches, et il faut les deux :
+`comptes.pseudo` **fait foi** (1er janv. 2027) : à la connexion, c'est le navigateur qui adopte le nom du compte
+(`adopterPseudo`, champ `pseudo` de `compte-profil`), et `join-lobby` reprend `socket.data.comptePseudo`. Avant, chaque
+connexion écrivait le pseudo du navigateur : un compte ouvert sur deux navigateurs changeait de nom sans arrêt, et la
+recherche d'amis ne le trouvait plus.
 
-1. **À la connexion de socket** — `register-authenticated` passe `pseudo: data.username`.
-2. **À la fin de chaque partie** — `crediterXpDeLaPartie` le joint au crédit. C'est le filet pour
-   qui change de pseudo **en cours de session** : sa socket est déjà enregistrée,
-   `register-authenticated` ne repassera pas.
+⚠️ **Seul un changement voulu l'écrit** : `setPseudo` envoie le jeton et `pseudoChoisi`. Le drapeau `sm-pseudo-choisi`
+reste posé jusqu'à la confirmation du serveur, et les autres navigateurs du compte reçoivent `compte-pseudo`.
+`pseudoAPoser(duJeu, duFournisseur, existant, choisi)` décide ; le nom du fournisseur n'est qu'une amorce du premier login.
 
-`pseudoAPoser(duJeu, duFournisseur, existant)` décide, et rend la chaîne à écrire ou `null`. ⚠️ Le
-nom du fournisseur reste une **amorce** : passé le premier login, il ne revient jamais — c'était le
-défaut d'origine et il reste fermé.
+👥 **Un compte n'a qu'une place par salon.** Il y entre depuis un second navigateur : le dernier arrivé prend la place,
+l'autre reçoit `place-prise` et revient à l'accueil (sa socket n'est plus coupée). Refusé (`dejaIci`) si cette place est
+celle de l'HÔTE, encore branché ailleurs, ou si la partie est en cours.
 
 ⚠️⚠️ **DANS `crediter`, LA COLONNE `pseudo` EST DANS TOUTES LES LIGNES DE L'UPSERT, OU DANS
 AUCUNE.** Elle n'y figurait que pour les joueurs dont le pseudo avait changé — or l'upsert est

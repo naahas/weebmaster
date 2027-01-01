@@ -843,7 +843,7 @@ const RUSH_PALIERS = Object.freeze([
 // cacherait la nouvelle à tous ceux qui ont vu la précédente.
 // ⚠️ C'est une CLEF, pas le numéro affiché : '1.8' tout court était « Merci, Fondateurs »
 // (devenue la 1.7), et ceux qui l'ont fermée ne verraient pas celle-ci.
-const ANNONCE_VERSION = '1.8-quetes';
+const ANNONCE_VERSION = '1.8.1-amis';
 const ANNONCE_CLEF = 'sm-annonce';
 // 📣 La dernière version des patch notes (patch-notes.js) que ce navigateur a ouverte.
 const NOTES_CLEF = 'sm-notes';
@@ -950,7 +950,7 @@ const SONNENT = [
 
     '.sm-ligne', '.sm-lancer', '.sm-bsc', '.sm-retour', '.sm-oeil', // les modes
     '.sm-att-bouton', '.sm-att-copie',                              // le salon d attente
-    '.zp-ic', '.zp .v2-moi-log', '.cou-l', '.cou-pr', '.cou-tout', '.ob-mob', '.qt-x', '.qt-voir',  // la plaque et le courrier (27 déc. 2026)
+    '.zp-ic', '.zp .v2-moi-log', '.cou-l', '.cou-pr', '.cou-tout', '.ob-mob', '.qt-x', '.qt-voir', '.am button:not(.am-oui)',  // la plaque et le courrier (27 déc. 2026)
     '.v2-marque', '.v2-nav-lien', '.v2-moi-av',                     // la barre du haut
     '.ann-btn', '.ann-plus', '.ann-croix',                          // l annonce de mise a jour
     '.jq-btn', '.jq-plus', '.jq-croix',                             // le journal (1.4) et le mot d accueil
@@ -1149,6 +1149,8 @@ createApp({
             // minimale, meme bonus de victoire — et s en distingue par son
             // echelle : environ cinq fois, parce qu elle achete des titres.
             compteRubis: 0,
+            // Le solde de la plaque, figé le temps que des rubis y volent : l'effet écrit le nombre lui-même.
+            rubisGel: null,
             // ✉️ Le courrier (27 déc. 2026) : la liste du serveur, le message déplié,
             // celui dont la récompense est en route, celui dont la prise a échoué.
             // 📣 Les patch notes, derrière le mégaphone. `notesVue` = la version dépliée.
@@ -1157,6 +1159,10 @@ createApp({
             courrier: [], courrierOuvert: false, courrierVu: null, courrierErreur: null,
             // 任 Les quêtes telles que le serveur les rend, ou null (pas encore lues, ou fermées).
             quetes: null, quetesOuvertes: false, quetesErreur: false, quetesHeure: Date.now(),
+            // 友 Les amis (server-amis.js) : ce que dit le serveur, l'onglet, la recherche, et
+            // celui qui m'invite (`parrain`) quand j'arrive par un lien /ami/XXXXX.
+            amis: null, amisOuverts: false, amisOnglet: 'amis', amisQ: '', amisTrouves: null, amisCherche: false,
+            amisRecents: [], amiNotif: null, amisSur: null, amisErreur: '', amisCopie: false, parrain: null,
             // 🎖️ Les deux emplacements du titre porte, par leur IDENTIFIANT
             // de catalogue — jamais leur nom : corriger un nom ne doit pas
             // faire perdre son titre a un joueur. `composerTitre` les
@@ -2416,7 +2422,6 @@ createApp({
             // l'accueil soit posé : surgir pendant le chargement, c'est
             // couvrir l'écran avant qu'on ait vu ce qu'il y avait dessous.
             // 🛍️ La bulle du journal 1.7, qui tape des noms en changeant de peau.
-            annBulle: { id: 'galaxie', nom: 'Galaxie', rarete: 'legendaire', av: 'gojo', texte: '' },
             annonceAVoir: (() => { try { return localStorage.getItem(ANNONCE_CLEF) !== ANNONCE_VERSION; } catch (e) { return false; } })(),
             annoncePrete: false,
             // 帰 Le mot d'accueil : un joueur qui REVIENT (pseudo déjà posé),
@@ -2972,6 +2977,13 @@ createApp({
         } catch (e) { /* navigation privée : pas de mot d'accueil */ }
         try {
             const q = new URLSearchParams(location.search);
+            if (q.has('ami')) {
+                history.replaceState(history.state, '', location.pathname);
+                if (/^[A-Z2-9]{5}$/i.test(q.get('ami'))) this.lireParrain(q.get('ami').toUpperCase());
+            } else {
+                const p = JSON.parse(localStorage.getItem('sm-parrain') || 'null');
+                if (p && Date.now() - p.le > 30 * 864e5) localStorage.removeItem('sm-parrain');
+            }
             if (q.has('retour')) {
                 this.retourNuit = q.get('retour') !== 'papier';
                 this.annonceAVoir = false;
@@ -3363,7 +3375,7 @@ createApp({
             const joueurs = source.map(p => {
                 const choix = rv && p.selectedAnswer != null ? reponses.indexOf(p.selectedAnswer) : -1;
                 return {
-                    n: p.username, a: '/' + this.srcAvatar(p.avatarUrl || p.avatar),
+                    n: p.username, vip: this.estVip(p.playerId), a: '/' + this.srcAvatar(p.avatarUrl || p.avatar),
                     pts: p.points || 0, vies: p.lives != null ? p.lives : this.gameLives,
                     camp: p.team || null, choix, ok: rv && !!p.isCorrect,
                     ms: rv ? (p.responseTime || 0) : 0, gain: (p.pointsEarned || 0) + (p.speedBonus || 0),
@@ -3379,7 +3391,7 @@ createApp({
                 const moi = this.rankedPlayers[rang - 1];
                 placement = {
                     rang, avant: rang ? rang + (this.rangDelta || 0) : 0,
-                    top: this.rankedPlayers.slice(0, 3).map((p, i) => ({ rg: i + 1, n: p.username, val: val(p), moi: p.playerId === this.playerId })),
+                    top: this.rankedPlayers.slice(0, 3).map((p, i) => ({ rg: i + 1, n: p.username, vip: this.estVip(p.playerId), val: val(p), moi: p.playerId === this.playerId })),
                     val: moi ? val(moi) : '',
                 };
             }
@@ -3659,12 +3671,34 @@ createApp({
         // salon, rafraîchissement) la verra en revenant à l'accueil, pas
         // par-dessus sa question. Elle n'est marquée vue qu'à la fermeture.
         annonceAffichee() {
-            return this.annonceAVoir && this.annoncePrete && this.surHub;
+            return this.annonceAVoir && this.annoncePrete && this.surHub && !this.parrain;
         },
         retourAffiche() {
             return this.retourAVoir && this.retourPret && this.surHub && !this.annonceAVoir;
         },
 
+        // 友 LES AMIS — les lignes du volet, prêtes à dessiner.
+        amisEnLigne() { return this.amis ? this.amis.amis.filter((a) => a.ligne).length : 0; },
+        amisVus() {
+            const d = this.amis, cle = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            if (!d) return [];
+            const demandes = d.demandes.map((a) => ({ ...a, genre: 'demande', etat: this.amiRang(a) }));
+            if (this.amisOnglet === 'demandes') return demandes;
+            const mode = (id) => (this.modes.find((m) => m.id === id) || { name: 'En partie' }).name;
+            const amis = d.amis.map((a) => ({ ...a, genre: a.mode ? 'joue' : a.ligne ? 'la' : 'off', etat: a.frais ? '\u00a0' : a.mode ? mode(a.mode) : a.ligne ? 'En ligne' : 'Hors ligne' }));
+            const q = cle(this.amisQ.trim());
+            if (!q) return amis;
+            const vus = amis.filter((a) => cle(a.pseudo).includes(q)), connus = new Set([...d.amis, ...d.demandes].map((a) => a.cle));
+            return [...vus, ...demandes.filter((a) => cle(a.pseudo).includes(q)), ...(this.amisTrouves || []).filter((a) => !connus.has(a.cle)).map(this.amiJoueur)];
+        },
+        amisRecentsVus() {
+            const d = this.amis, connus = new Set(d ? [...d.amis, ...d.demandes].map((a) => a.cle) : []);
+            return this.amisRecents.filter((a) => !connus.has(a.cle)).map(this.amiJoueur);
+        },
+        amisPaliers() {
+            const p = this.amis && this.amis.parrainage;
+            return p ? p.paliers.map((x, i) => { const de = i ? p.paliers[i - 1].n : 0; return { ...x, cle: 'p' + x.n, atteint: p.venus >= x.n, part: Math.max(0, Math.min(1, (p.venus - de) / (x.n - de))) }; }) : [];
+        },
         courrierNonLus() { return this.courrier.filter((m) => !m.lu).length; },
         // 任 Ce qui se récupère : le jour (la case, qui ouvre la fenêtre du jour), puis tout (le pavé, qui ouvre la page).
         quetesAPrendre() {
@@ -5961,22 +5995,29 @@ createApp({
             if (c) try { c.f.contentWindow.postMessage({ sm: 'rafraichir' }, location.origin); } catch (e) { /* rien */ }
         },
         // ✉️ La boîte suit le compte : lue à la connexion, vidée à la déconnexion.
-        estConnecte(v) { this.chargerQuetes(); if (v) this.chargerCourrier(); else { this.courrier = []; this.courrierOuvert = false; } },
+        estConnecte(v) { this.chargerQuetes(); if (v) this.chargerCourrier(); else { this.courrier = []; this.courrierOuvert = false; this.amis = null; this.amisOuverts = false; } },
         // 🟪 Le mode Pixel repeint chaque nouveau portrait (lancerPixelRush).
         'rush.portrait'() { this.$nextTick(() => this.lancerPixelRush()); },
-        // 🟪 Le journal 1.6 : ses portraits se dépixelisent tant qu'il est ouvert.
-        annonceAffichee(v) { if (v) this.$nextTick(() => { this.animerAnnonceBoutique(); }); },
         // 🪟 De retour sur le hub (après une partie) : on précharge classement
         // et rangs s'ils ne l'ont pas encore été. Voir `prechargerPagesInternes`.
         surHub(v) {
-            if (!v) { this.quetesOuvertes = false; return; }
+            // ⚠️ UN SEUL observateur `surHub` : il y en a eu deux, et le second effaçait celui-ci en silence.
+            if (!v) { this.quetesOuvertes = this.amisOuverts = false; Meteo.arreter(); return; }
+            // Le canevas de la météo est NEUF à chaque retour (`v-if`) : on la redémarre dessus.
+            this.$nextTick(() => { if (this.$refs.meteo) Meteo.demarrer(this.$refs.meteo, this.decor.meteo); });
+            this.chargerAmis();
             this.prechargerPagesInternes(); this.clashRetirerSceau(true);
             if (this._quetesA && Date.now() - this._quetesA > 30000) this.chargerQuetes();
         },
         // ⚔️ Le sceau 決 de Clash vit sur <body>, hors de l'écran de jeu :
         // quitter en plein duel le laissait collé sur l'accueil jusqu'au
         // filet de 15 s (Adem, 13 déc. 2026). Toute sortie de partie l'emporte.
-        gameInProgress(v) { if (!v) this.clashRetirerSceau(true); },
+        gameInProgress(v) {
+            if (!v) { this.clashRetirerSceau(true); setTimeout(() => this.annoncerAmi(), 1200); return; }
+            // 🔔 La partie part : la demande affichée se remet en file pour après.
+            const n = this.amiNotif;
+            if (n) { if (!n.ok) this._amisFile = [n, ...(this._amisFile || [])]; clearInterval(this._tAmi); this.amiNotif = null; }
+        },
 
         // 📝 L'écran du quiz suit son état. `post` : le conteneur #qz doit
         // exister quand on l'appelle, et il naît dans le même rendu que l'état.
@@ -6002,6 +6043,7 @@ createApp({
                     moi: () => this.playerId,
                     avatar: (f) => this.srcAvatar(f),
                     tribune: () => this.spectateur,
+                    vip: (id) => this.estVip(id),
                 });
             },
         },
@@ -6118,12 +6160,7 @@ createApp({
         // toute une partie. Au retour, on redémarre sur le canvas NEUF que
         // Vue vient de recréer : garder l'ancienne référence dessinerait
         // dans un élément détaché.
-        surHub(ouvert) {
-            if (!ouvert) { Meteo.arreter(); return; }
-            this.$nextTick(() => {
-                if (this.$refs.meteo) Meteo.demarrer(this.$refs.meteo, this.decor.meteo);
-            });
-        },
+        // → dans `surHub`, plus haut.
 
         // ⚠️ QUITTER L ECRAN DES MODES DOIT COUPER L APERCU, et le survol avec.
         // On peut partir autrement qu en sortant de la liste par le bas :
@@ -8772,6 +8809,7 @@ createApp({
             // pendant que sa propre carte affichait « Profil local ».
             // Constate en jouant, d un navigateur a l autre.
             try { this.socket.emit('compte-deconnecte'); } catch (e) {}
+            try { localStorage.removeItem('sm-pseudo-choisi'); } catch (e) { /* rien */ }
 
             await this.animerDevidage();
 
@@ -11489,28 +11527,15 @@ createApp({
             this.fermerAnnonce();
             this.ouvrirInterne('/quetes');
         },
-        // La bulle du centre : un nom tape lettre a lettre, tenu, puis la peau suivante.
-        // S arrete seule quand la feuille quitte la page.
-        animerAnnonceBoutique() {
-            if (this._annBu || typeof Cosmetiques === 'undefined') return;
-            // Des bulles que la semaine peut donner (BULLES, server-quetes.js).
-            const PEAUX = ['lanterne', 'nuage', 'foudre', 'papillon', 'neon', 'kintsugi'];
-            const NOMS = ['GOJO', 'NARUTO', 'LEVI', 'LUFFY', 'TANJIRO', 'DENJI', 'ICHIGO', 'KILLUA'];
-            let k = 0;
-            const tour = () => {
-                if (!document.querySelector('.jq9')) { this._annBu = null; return; }
-                const o = Cosmetiques.objetCosmetique('bulles', PEAUX[k % PEAUX.length]) || { id: 'galaxie', nom: 'Galaxie', rarete: 'legendaire' };
-                const nom = NOMS[k % NOMS.length], av = nom.toLowerCase(); k++;
-                this.annBulle = { id: o.id, nom: o.nom, rarete: o.rarete, av, texte: '' };
-                let i = 0;
-                const lettre = () => {
-                    if (!document.querySelector('.jq9')) { this._annBu = null; return; }
-                    if (i < nom.length) { this.annBulle.texte = nom.slice(0, ++i); this._annBu = setTimeout(lettre, 120 + Math.random() * 90); }
-                    else this._annBu = setTimeout(tour, 1500);
-                };
-                this._annBu = setTimeout(lettre, 380);
-            };
-            this._annBu = setTimeout(tour, 250);
+        // 友 L affiche 1.8.1 : le volet des amis, sur l onglet demande. Un invite arrive sur la connexion.
+        annonceAmis(onglet) {
+            this.fermerAnnonce();
+            this.$nextTick(() => {
+                if (!this.estConnecte) { if (!this.profilOuvert) this.basculerProfil(); return; }
+                if (!this.amis) return;
+                if (!this.amisOuverts) this.basculerAmis();
+                this.ongletAmis(onglet);
+            });
         },
         annonceJouerClash() {
             this.fermerAnnonce();
@@ -11946,7 +11971,7 @@ createApp({
             } catch (e) { /* tant pis */ }
         },
         basculerCourrier() {
-            this.notesOuvert = false;
+            this.notesOuvert = this.amisOuverts = false;
             this.courrierOuvert = !this.courrierOuvert;
             if (!this.courrierOuvert) return;
             this.noterClic('courrier');
@@ -11956,7 +11981,7 @@ createApp({
         },
         // 📣 Le mégaphone. L'ouvrir vaut lecture : le point rouge s'en va.
         basculerNotes() {
-            this.courrierOuvert = false;
+            this.courrierOuvert = this.amisOuverts = false;
             this.notesOuvert = !this.notesOuvert;
             if (!this.notesOuvert) return;
             this.noterClic('notes');
@@ -12041,6 +12066,197 @@ createApp({
             });
         },
         // ════════════════════════════════════════════════════════════════
+        // 友 LES AMIS ET LE PARRAINAGE (1er janv. 2027) — server-amis.js
+        // ════════════════════════════════════════════════════════════════
+        // Tout passe par la socket : le serveur y connaît déjà le compte. `amis` reste à null
+        // tant qu'il répond « fermé » (tables absentes en ligne) : la case n'existe alors pas.
+        demanderAmis(evt, corps) {
+            return new Promise((ok, ko) => {
+                if (!this.socket || !this.socket.connected) return ko(new Error('Pas de connexion.'));
+                this.socket.timeout(9000).emit(evt, corps || {}, (e, d) => (e || !d || d.erreur ? ko(new Error((d && d.erreur) || 'Ça n’a pas marché, réessaie.')) : ok(d)));
+            });
+        },
+        poserAmis(d) {
+            this.amis = d.ferme || !this.estConnecte ? null : Object.freeze({ amis: d.amis, demandes: d.demandes, envoyees: d.envoyees, parrainage: d.parrainage });
+            if (!this.amis) { this._amisConnues = null; return; }
+            // 🔔 Une demande arrivée PENDANT la visite s'annonce ; celles d'avant ont leur pastille.
+            const avant = this._amisConnues;
+            this._amisConnues = new Set(d.demandes.map((a) => a.cle));
+            if (avant) { this._amisFile = [...(this._amisFile || []), ...d.demandes.filter((a) => !avant.has(a.cle))]; this.annoncerAmi(); }
+        },
+        // 🔔 LA NOTIF « DEMANDE D'AMI » (banc /prototypes-notif-ami.html, piste Pilule) : 5 s en haut de
+        // n'importe quel écran, JAMAIS en partie — elle attend alors la fin. Une à la fois. La souris
+        // dessus arrête le temps, un glissé vers le haut la chasse. Sans réponse, elle reste dans Demandes.
+        annoncerAmi() {
+            if (this.amiNotif || this.gameInProgress || document.hidden) return;
+            let a;
+            do a = (this._amisFile || []).shift(); while (a && !(this._amisConnues && this._amisConnues.has(a.cle)));
+            if (!a || (this.amisOuverts && this.amisOnglet === 'demandes')) return;
+            this.amiNotif = { ...a, ok: false, dit: '' };
+            Son.amiArrive();
+            this._amiReste = 5000; this._amiPause = false; this._amiY = null;
+            let t = performance.now();
+            clearInterval(this._tAmi);
+            this._tAmi = setInterval(() => {
+                const m = performance.now();
+                if (!this._amiPause && !document.hidden) this._amiReste -= m - t;
+                t = m;
+                if (this._amiReste <= 0) this.rangerAmi();
+            }, 50);
+        },
+        rangerAmi() {
+            clearInterval(this._tAmi);
+            this.amiNotif = null;
+            setTimeout(() => this.annoncerAmi(), 350);
+        },
+        // ⚠️ Un nom en `_` ne s'écrit pas depuis le gabarit (il partirait sur window) : tout passe ici.
+        glisserAmi(e) {
+            if (e.type === 'pointerenter') this._amiPause = e.pointerType === 'mouse' && !!this.amiNotif && !this.amiNotif.ok;
+            else if (e.type === 'pointerdown') this._amiY = e.clientY;
+            else if (e.type !== 'pointermove') { this._amiY = null; if (e.type === 'pointerleave') this._amiPause = false; }
+            else if (this._amiY != null && this._amiY - e.clientY > 22) { this._amiY = null; this.rangerAmi(); }
+        },
+        // La coche s'affiche au clic ; un refus du serveur le reprend et le dit.
+        async accepterAmi() {
+            const n = this.amiNotif;
+            if (!n || n.ok) return;
+            n.ok = true; this._amiPause = false; this._amiReste = 1100;
+            if (await this.agirAmi('accepter', n) || this.amiNotif !== n) return;
+            n.ok = false; n.dit = this.amisErreur || 'Ça n’a pas marché.'; this.amisErreur = ''; this._amiReste = 2500;
+        },
+        async chargerAmis(recents) {
+            if (!this.estConnecte) return;
+            const n = (this._amisN = (this._amisN || 0) + 1);
+            try {
+                const d = await this.demanderAmis('amis-lire', { recents: !!recents });
+                if (n !== this._amisN) return;   // une action, ou une lecture plus fraîche, est passée devant
+                this.poserAmis(d);
+                if (d.recents) this.amisRecents = d.recents;
+            } catch (e) { /* la liste reste comme elle est */ }
+        },
+        // Le compte est reconnu par le serveur : on lit la liste, on dit qui nous a amené, et la
+        // présence se rafraîchit seule — vite quand le volet est ouvert, sinon de loin en loin.
+        comptePret() {
+            this.chargerAmis();
+            try {
+                const p = JSON.parse(localStorage.getItem('sm-parrain') || 'null');
+                if (p) this.demanderAmis('amis-parrain', { code: p.code }).then(() => localStorage.removeItem('sm-parrain')).catch(() => { /* à la prochaine visite */ });
+            } catch (e) { /* navigation privée */ }
+            if (this._amisTic) return;
+            document.addEventListener('visibilitychange', () => this.annoncerAmi());
+            let tours = 0;
+            this._amisTic = setInterval(() => { if (this.surHub && !document.hidden && (this.amisOuverts || ++tours % 4 === 0)) this.chargerAmis(); }, 15000);
+        },
+        basculerAmis() {
+            this.courrierOuvert = this.notesOuvert = this.quetesOuvertes = false;
+            this.amisOuverts = !this.amisOuverts;
+            if (!this.amisOuverts) return;
+            this.noterClic('amis');
+            this.ongletAmis(this.amis.demandes.length ? 'demandes' : 'amis');
+            this.amisQ = ''; this.amisTrouves = null; this.joinError = '';
+            this.placerVolet();
+            this.chargerAmis(true);
+        },
+        ongletAmis(o) { this.amisOnglet = o; this.amisSur = null; this.amisErreur = ''; },
+        amiRang(a) { const r = titrePourNiveau(niveauPourXp(a.xp || 0)); return (r && r.nom) || ''; },
+        amiJoueur(a) { return { ...a, genre: 'joueur', etat: this.amiRang(a), envoyee: this.amis.envoyees.includes(a.cle) }; },
+        chercherAmis(texte) {
+            this.amisQ = texte; this.amisSur = null; this.amisErreur = '';
+            clearTimeout(this._tAmis);
+            const q = texte.trim();
+            this.amisCherche = q.length > 1;
+            if (q.length < 2) { this.amisTrouves = null; return; }
+            this._tAmis = setTimeout(async () => {
+                let l = [];
+                try { l = (await this.demanderAmis('amis-chercher', { texte: q })).joueurs; } catch (e) { this.amisErreur = e.message; }
+                if (this.amisQ.trim() !== q) return;
+                this.amisTrouves = l; this.amisCherche = false;
+            }, 260);
+        },
+        // ⚡ L'écran bouge AU CLIC, le serveur confirme après (Adem : on sentait l'aller-retour). Un refus
+        // relit la liste. Plusieurs clics d'affilée partent l'un derrière l'autre, et seule la dernière
+        // réponse se pose : une plus ancienne ferait réapparaître ce qu'on vient d'accepter.
+        async agirAmi(action, a) {
+            if (!this.amis) return false;
+            if (action === 'accepter') Son.amiOui();
+            this.amisErreur = ''; this.amisSur = null;
+            const d = this.amis, sans = (l) => l.filter((x) => x.cle !== a.cle);
+            const { ok, dit, genre, etat, ...lui } = a;
+            this.amis = Object.freeze({ ...d, demandes: sans(d.demandes), amis: action === 'accepter' ? [{ ...lui, frais: true }, ...sans(d.amis)] : sans(d.amis),
+                envoyees: action === 'ajouter' ? [...d.envoyees.filter((c) => c !== a.cle), a.cle] : d.envoyees });
+            this._amisN = (this._amisN || 0) + 1;
+            this._amiVols = (this._amiVols || 0) + 1;
+            const envoi = (this._amiFil || Promise.resolve()).then(() => this.demanderAmis('amis-agir', { action, cle: a.cle }));
+            this._amiFil = envoi.catch(() => { /* dit plus bas */ });
+            let r = null, erreur = '';
+            try { r = await envoi; } catch (e) { erreur = e.message; }
+            this._amiVols--;
+            if (erreur) this.amisErreur = erreur;
+            if (this._amiVols) return !erreur;
+            if (!r) { this.chargerAmis(); return false; }
+            this._amisN++;
+            this.poserAmis(r);
+            // Refusée il y a peu : le serveur n'insiste pas, mais ici elle est « envoyée ».
+            if (action === 'ajouter' && this.amis && ![...this.amis.amis, ...this.amis.demandes].some((x) => x.cle === a.cle) && !this.amis.envoyees.includes(a.cle)) this.amis = Object.freeze({ ...this.amis, envoyees: [...this.amis.envoyees, a.cle] });
+            return true;
+        },
+        // Le volet reste ouvert le temps de la réponse : un refus (salon plein, fermé) s'y lit.
+        // 🔒 Salon privé : sa ligne devient un champ, qui part seul au 4e caractère (`saisirCodePrive`).
+        rejoindreAmi(a) {
+            this.joinError = ''; this.amisErreur = '';
+            if (a.code) { this.joinCode = a.code; this.joinRoom(); return; }
+            this.ppCodePrive = ''; this.amisSur = '#' + a.cle;
+            this.$nextTick(() => { const c = document.querySelector('.am-code'); if (c) c.focus(); });
+        },
+        async copierParrainage() {
+            if (!(await this.copierTexte(location.origin + '/ami/' + this.amis.parrainage.code))) return;
+            this.amisCopie = true;
+            clearTimeout(this._tCopie);
+            this._tCopie = setTimeout(() => { this.amisCopie = false; }, 1500);
+        },
+        // Comme une quête : l'effet part au clic, un refus remet le palier à prendre.
+        async prendrePalier(p, ev) {
+            const d = this.amis, racine = document.querySelector('.am.volet'), rect = ev.currentTarget.getBoundingClientRect();
+            // Les rubis rejoignent le solde de la plaque. ⚠️ Il n'est rendu à Vue qu'une fois les rubis
+            // ARRIVÉS et la réponse reçue : le vrai total vient avant la fin du vol, et le nombre sautait.
+            const plaque = () => document.querySelector('.zp-rubis');
+            let arrives, apres = null;
+            const vol = new Promise((r) => { arrives = r; });
+            if (p.rubis) {
+                this.rubisGel = this.compteRubis;
+                apres = QuetesEffet.prendre({ racine, prises: [{ cle: p.cle, prix: p.rubis }], base: this.compteRubis, cible: plaque, fin: arrives });
+            }
+            if (!apres) QuetesEffet.etincelles(rect);
+            this.amisErreur = '';
+            this._amisN = (this._amisN || 0) + 1;
+            this.amis = Object.freeze({ ...d, parrainage: { ...d.parrainage, paliers: d.parrainage.paliers.map((x) => (x.n === p.n ? { ...x, pris: true } : x)) } });
+            if (apres) this.$nextTick(apres);
+            try {
+                const x = await this.demanderAmis('amis-palier', { n: p.n });
+                this.poserAmis(x);
+                if (typeof x.rubis === 'number') this.compteRubis = x.rubis;
+            } catch (e) { this.amis = d; this.amisErreur = e.message; }
+            if (!p.rubis) return;
+            await vol;
+            this.rubisGel = null;
+            await this.$nextTick();
+            const b = plaque() && plaque().querySelector('b');
+            if (b) b.textContent = this.compteRubis.toLocaleString('fr-FR').replace(/\s/g, '\u00a0');   // refusé : Vue n'y voit aucun changement
+        },
+        // Arrivé par un lien d'ami. Le code est retenu trente jours : le compte se crée souvent
+        // plus tard, et la connexion quitte la page. ⚠️ Rien ne s'affiche à qui a déjà une session.
+        async lireParrain(code) {
+            try { localStorage.setItem('sm-parrain', JSON.stringify({ code, le: Date.now() })); } catch (e) { /* navigation privée */ }
+            if (this.sessionPossible()) return;
+            try {
+                const d = await (await fetch('/api/ami/' + encodeURIComponent(code))).json();
+                if (d.trouve && !this.estConnecte) this.parrain = d;
+                else if (!d.trouve) localStorage.removeItem('sm-parrain');
+            } catch (e) { /* le jeu s'ouvre comme d'habitude */ }
+        },
+        // 認 Le badge VIP d'un joueur : il voyage avec ses cosmétiques.
+        estVip(playerId) { return !!playerId && !!this.cosDe(playerId).vip; },
+        // ════════════════════════════════════════════════════════════════
         // 任 LES QUÊTES (30 déc. 2026) — server-quetes.js, page /quetes
         // ════════════════════════════════════════════════════════════════
         // ⚠️ Rien n'est calculé ici : l'avancée, le prix et « fini » viennent du serveur, qui
@@ -12066,7 +12282,7 @@ createApp({
         },
         quetePart(q) { return Math.min(1, q.n / q.but); },
         basculerQuetes() {
-            this.courrierOuvert = this.notesOuvert = false;
+            this.courrierOuvert = this.notesOuvert = this.amisOuverts = false;
             this.quetesOuvertes = !this.quetesOuvertes;
             if (this.quetesOuvertes) this.noterClic('quetes');
             this.quetesErreur = false; this.quetesHeure = Date.now();
@@ -12237,11 +12453,13 @@ createApp({
             // ⚠️ Moi aussi, dans la table des joueurs : c'est elle que lit le
             // gabarit, et le serveur ne me renvoie mon équipement qu'en salon.
             const moi = this.playerId || (this.currentUser && this.currentUser.playerId);
-            if (moi) this.cosJoueurs = { ...this.cosJoueurs, [moi]: { cadre: c.equipe.cadre, bombe: c.equipe.bombe, bateau: c.equipe.bateau, bulle: c.equipe.bulle } };
+            // La boutique ne connaît pas le badge : sans réponse du serveur, on garde le sien.
+            const vip = cos.vip === undefined ? this.estVip(moi) : !!cos.vip;
+            if (moi) this.cosJoueurs = { ...this.cosJoueurs, [moi]: { cadre: c.equipe.cadre, bombe: c.equipe.bombe, bateau: c.equipe.bateau, bulle: c.equipe.bulle, vip } };
             // 💾 Gardé sur l'appareil : après un rechargement, le serveur ne le
             // renvoie qu'une seconde plus tard, et l'on voyait le Sunny et la
             // bombe classique pendant ce temps (17 déc. 2026).
-            try { localStorage.setItem('sm-mon-equipe', JSON.stringify({ cadre: c.equipe.cadre, bombe: c.equipe.bombe, bateau: c.equipe.bateau, decor: c.equipe.decor, bulle: c.equipe.bulle })); } catch (e) { /* navigation privée */ }
+            try { localStorage.setItem('sm-mon-equipe', JSON.stringify({ cadre: c.equipe.cadre, bombe: c.equipe.bombe, bateau: c.equipe.bateau, decor: c.equipe.decor, bulle: c.equipe.bulle, vip })); } catch (e) { /* navigation privée */ }
         },
         // Ce que porte un joueur, par son `playerId` (défauts pour un invité).
         cosDe(playerId) {
@@ -12864,6 +13082,8 @@ createApp({
                 ['confirmAction', null],
                 ['quetesOuvertes', false],
                 ['courrierOuvert', false],
+                ['amisOuverts', false],
+                ['parrain', null],
                 ['notesOuvert', false],
                 ['seriesBombOuvertes', false],
                 // ⚠️ Le jumeau de Codanime a sa propre ligne : Échap ne
@@ -13911,7 +14131,7 @@ createApp({
             M.voisins((classement || [])
                 .filter((c) => c.playerId !== this.moiDive)
                 .map((c) => ({
-                    id: c.playerId, nom: c.username, bateau: this.cosDe(c.playerId).bateau,
+                    id: c.playerId, nom: c.username, vip: this.estVip(c.playerId), bateau: this.cosDe(c.playerId).bateau,
                     de: avant && avant.has(c.playerId) ? avant.get(c.playerId) : c.profondeur,
                     a: c.profondeur,
                 })), duree || 0);
@@ -16022,12 +16242,33 @@ createApp({
             // part : une exception sonore s entend comme une erreur.
             Son.clic();
 
+            // 🏷️ Connecté, le nom est celui du COMPTE : on l'envoie avec le jeton et `pseudoChoisi`.
+            // Le drapeau reste posé jusqu'à ce que le serveur le confirme (`compte-profil`) : une
+            // coupure au mauvais moment ne perd pas le changement.
+            if (this.estConnecte) { try { localStorage.setItem('sm-pseudo-choisi', '1'); } catch (e) { /* rien */ } }
+            const jeton = this.estConnecte ? await this.jetonFrais() : null;
             if (this.socket && this.socket.connected) {
                 this.socket.emit('register-authenticated', {
                     playerId: this.playerId,
-                    username: this.username
+                    username: this.username,
+                    avatar: this.avatar,
+                    roomCode: this.roomCode || null,
+                    jeton,
                 });
             }
+        },
+
+        // Le nom du compte, venu du serveur : ce navigateur l'adopte, sauf si un changement fait
+        // ici attend encore d'être enregistré.
+        adopterPseudo(nom) {
+            if (!nom) return;
+            try {
+                if (nom === this.username) { localStorage.removeItem('sm-pseudo-choisi'); return; }
+                if (localStorage.getItem('sm-pseudo-choisi')) return;
+                localStorage.setItem('pseudo', nom);
+            } catch (e) { /* rien */ }
+            this.username = nom;
+            if (!this.editingPseudo) this.pseudoInput = nom;
         },
 
         // ⏎ ENTREE VAUT CONFIRMATION : on valide, puis on referme le panneau.
@@ -16442,6 +16683,7 @@ createApp({
                 if ((evenement === 'register-authenticated' || evenement === 'reconnect-player')
                     && charge && typeof charge === 'object') {
                     charge = Object.assign({}, charge, { sieges: this.mesSieges() });
+                    try { if (charge.jeton && localStorage.getItem('sm-pseudo-choisi')) charge.pseudoChoisi = true; } catch (e) { /* rien */ }
                 }
                 return emettre(evenement, charge, ...reste);
             };
@@ -17074,6 +17316,7 @@ createApp({
 
             this.socket.on('compte-profil', (p) => {
                 if (!p) return;
+                this.adopterPseudo(p.pseudo);
                 this.compteParties = p.parties || 0;
                 this.compteVictoires = p.victoires || 0;
                 this.compteXp = p.xp || 0;
@@ -17090,7 +17333,21 @@ createApp({
                 // ⚠️ Un champ ABSENT veut dire « ce n est pas une
                 // recompense » — c est la connexion ou le panneau.
                 if (p.gain) this.preparerCeremonie(p.gain);
+                if (!this._amisLus) { this._amisLus = true; this.comptePret(); }
             });
+            this.socket.on('compte-pseudo', (d) => {
+                try { localStorage.removeItem('sm-pseudo-choisi'); } catch (e) { /* rien */ }
+                this.adopterPseudo(d && d.pseudo);
+            });
+            // 👥 Le même compte vient d'entrer dans ce salon depuis un autre navigateur.
+            this.socket.on('place-prise', (d) => {
+                if (!d || d.code !== this.roomCode) return;
+                this.quitterSalonLocalement();
+                this.direBandeau('Tu as rejoint ce salon sur un autre appareil');
+            });
+            // 友 Une demande, une réponse, un filleul de plus. Et une socket neuve se refait connaître.
+            this.socket.on('amis-maj', () => this.chargerAmis());
+            this.socket.on('disconnect', () => { this._amisLus = false; });
 
             // 🎨 Mes cosmétiques (connexion, achat depuis la boutique) : ce que
             // je possède et ce que je porte. Et ceux de chaque joueur des salons
@@ -17379,6 +17636,14 @@ createApp({
                         localStorage.removeItem('hasJoinedLobby');
                         localStorage.removeItem('lobbyPlayerId');
                     } catch (e) {}
+                    return;
+                }
+                // 👥 Ce compte y est déjà, ailleurs.
+                if (data.dejaIci) {
+                    this.pendingJoinCode = null;
+                    this.joinPending = false;
+                    this.quitterSalonLocalement();
+                    this.direBandeau(data.message);
                     return;
                 }
                 // 🚫 Exclu il y a moins de 15 s : on N'ENTRE PAS. Sans cette

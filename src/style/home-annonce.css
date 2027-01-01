@@ -5,7 +5,7 @@
    papier tramé, cerné d'encre, une TRANCHE qu'on voit (les ombres
    empilées d'un pixel), l'or pour ce qui compte, le rouge pour ce qui
    presse. La 1.3 (nuit et cuivre, Dive) est dans git.
-   ⚠️ Le voile reste à 0,93, plus sombre que celui du panneau de profil
+   ⚠️ Le voile est à 0,89, plus sombre que celui du panneau de profil
    (0,84) : l'annonce est une page qu'on lit seule.
    ⚠️ z-index 1000 : au niveau des modales, au-dessus des voiles (900).
    ⚠️ Les variables sont redites ici et non lues sur `.v2-home` : le voile
@@ -22,7 +22,7 @@
     display: grid; place-items: safe center; padding: 28px 24px 40px; overflow-y: auto; overflow-x: hidden;
     background:
         radial-gradient(rgba(242, 236, 224, .07) 1.2px, transparent 1.5px) 0 0 / 9px 9px,
-        rgba(4, 4, 4, .93);
+        rgba(4, 4, 4, .89);
     backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
 
@@ -611,49 +611,25 @@
 @media (max-width: 700px) { .jq6-blocs { gap: 3px; bottom: -4px; } .jq6-blocs i { width: calc(3px + var(--k) * 2px); } }
 
 
-/* ── 任 La 1.8 : « Les défis arrivent » ─────────────────────────── */
-/* Trois quêtes en papier, dans la perspective des pavés de l accueil. L ENVELOPPE (.jq9-q) déboule
-   une fois ; la feuille (.jq9-f) encaisse le tampon en boucle : deux transform, donc deux éléments.
-   Un tour dure 9 s, chaque quête part 1,7 s après la précédente (--i). */
-.jq9 .jq5-affiche { grid-template-columns: 1.02fr 1fr; } .jq9 .jq5-titre { line-height: 1; }
-.jq9-pile { position: relative; display: grid; align-content: center; gap: 22px; height: 300px; padding-right: 54px; perspective: 900px; }
-.jq9-pile::before { content: ""; position: absolute; inset: -60px -10px -50px -90px; pointer-events: none;
-    background: radial-gradient(closest-side, rgba(255, 201, 74, .3), transparent), repeating-conic-gradient(from 4deg at 55% 50%, rgba(255, 201, 74, .1) 0 3deg, transparent 3deg 12deg);
-    -webkit-mask: radial-gradient(closest-side, #000 30%, transparent); mask: radial-gradient(closest-side, #000 30%, transparent); }
-.jq9-q { position: relative; transform: translateX(calc(var(--i) * 13px - 20px)) rotateY(-13deg) rotateX(4deg); animation: jq9-arrive .5s cubic-bezier(.16, 1.1, .3, 1) both; animation-delay: calc(.35s + var(--i) * .16s); }
-@keyframes jq9-arrive { 0% { transform: translateX(560px) rotateY(-50deg) rotate(9deg); } 72% { transform: translateX(calc(var(--i) * 13px - 34px)) rotateY(-13deg) rotateX(4deg) rotate(-1.5deg); } }
-.jq9-f { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 11px 14px; padding: 14px 18px 15px; background: radial-gradient(rgba(0, 0, 0, .12) 1.1px, transparent 1.4px) 0 0 / 7px 7px, var(--papier5); color: #111; border: 3px solid #000;
-    box-shadow: 1px 1px 0 #7d7462, 2px 2px 0 #7d7462, 3px 3px 0 #7d7462, 4px 4px 0 #7d7462, 5px 5px 0 #7d7462, 6px 6px 0 #7d7462, 7px 7px 0 #7d7462, 8px 8px 0 #000, 14px 18px 22px rgba(0, 0, 0, .55);
-    animation: jq9-coup 9s linear infinite; }
-.jq9-f b { font: 700 20px/1.1 var(--jq-ui); }
-.jq9-px { display: flex; align-items: center; gap: 5px; font: 700 21px/1 var(--jq-ui); } .jq9-px img { width: 23px; height: 23px; object-fit: contain; }
-.jq9-ba { grid-column: 1 / -1; position: relative; height: 9px; overflow: hidden; background: #1111112b; border-radius: 9px; }
-.jq9-ba::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #e08a00, var(--or5)); border-radius: 9px; transform: translateX(-100%); animation: jq9-barre 9s cubic-bezier(.5, 0, .3, 1) infinite; }
-.jq9-px { animation: jq9-pris 9s linear infinite; } @keyframes jq9-pris { 0%, 16.5% { opacity: 1; } 17.5%, 93% { opacity: 0; } 97%, 100% { opacity: 1; } }
-.jq9-ta { position: absolute; right: 22px; top: 50%; width: 62px; height: 62px; margin-top: -33px; display: grid; place-items: center; border: 4px solid #c8102e; border-radius: 50%; color: #c8102e; font: 400 33px/1 var(--jq-choc); opacity: 0; animation: jq9-tampon 9s linear infinite; }
-.jq9-vol { position: absolute; z-index: 3; right: 16px; top: 6px; width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 0 12px #ffc94aaa); opacity: 0; animation: jq9-vol 9s ease-out infinite; }
-.jq9-f, .jq9-px, .jq9-ba::before, .jq9-ta, .jq9-vol { animation-delay: calc(1.3s + var(--i) * 1.7s); }
-@keyframes jq9-barre { 0% { transform: translateX(-100%); } 15%, 93% { transform: none; } 97%, 100% { transform: translateX(-100%); } }
-@keyframes jq9-tampon { 0%, 15.5% { opacity: 0; transform: scale(2.6) rotate(12deg); } 17.5%, 93% { opacity: 1; transform: rotate(-12deg); } 96%, 100% { opacity: 0; transform: rotate(-12deg); } }
-@keyframes jq9-coup { 0%, 17% { transform: none; } 18% { transform: translate(3px, 4px) scale(.985); } 21%, 100% { transform: none; } }
-@keyframes jq9-vol { 0%, 17% { opacity: 0; transform: scale(.5); } 19% { opacity: 1; transform: translateY(-12px) scale(1.15); } 24% { opacity: 1; } 29%, 100% { opacity: 0; transform: translate(10px, -78px) rotate(24deg) scale(.8); } }
-/* Les deux cartes du bas. ⚠️ Trois classes : « .jq5-carte > span » en pèse autant. */
-.jq5-bas .jq9-bulle > span { max-width: 52%; } .jq9-bulle { display: grid; align-content: center; } .jq9-bulle b { max-width: 58%; }
-.jq9-sc { position: absolute !important; right: 22px; top: 0; bottom: 0; width: 40%; display: grid; place-content: center; justify-items: center; gap: 12px; }
-.jq9-sc > img { width: 76px; height: 76px; object-fit: cover; border: 3px solid #000; border-radius: 50%; background: #14120e; } .jq9-sc .bu-vitrine { font-size: 17px; min-height: 1.2em; white-space: nowrap; }
-.jq5-bas .jq9-fonds { background: #111; color: #fff; display: grid; align-content: end; min-height: 190px; }
-.jq9-fonds::before { display: none; }
-.jq5-bas .jq9-fonds > i { position: absolute; z-index: 0; top: 0; bottom: 0; left: calc(var(--k) * 33.34%); width: 33.4%; background: center / auto 150%; }
-.jq9-fonds > i:nth-of-type(1) { --k: 0; background-position: 16% 53%; } .jq9-fonds > i:nth-of-type(2) { --k: 1; background-position: 31% 82%; border-inline: 3px solid #000; box-sizing: border-box; } .jq9-fonds > i:nth-of-type(3) { --k: 2; background-position: 15% 12%; }
-.jq9-fonds::after { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(transparent 42%, rgba(0, 0, 0, .92) 82%); }
-.jq9-fonds b { text-shadow: 2px 2px 0 #000; } .jq5-bas .jq9-fonds > span { color: #e6dcc9; }
-@media (prefers-reduced-motion: reduce) { .jq9-pile *, .jq9-ba::before { animation: none !important; } .jq9-ba::before { transform: translateX(-35%); } }
+/* ── 友 La 1.8.1, « Entre amis » : les amis en grand, le parrainage et les quêtes en bas ── */
+.jq10 .jq5-affiche { grid-template-columns: 1fr 1.16fr; min-height: 390px; } .jq10 .jq5-titre { line-height: 1; font-size: 66px; } .jq10 .jq5-titre span { font-size: 1.12em; margin-top: 12px; padding: 2px 18px 8px; } .jq10 .jq5-pastille { transform: none; }
+.jq10 .jq5-desc { font-size: 17.5px; max-width: 330px; }
+.jq10-sc { position: relative; height: 330px; }
+.jq10-sc::before { content: ""; position: absolute; inset: -70px -20px -60px -70px; background: repeating-conic-gradient(from 4deg at 50% 50%, rgba(255, 201, 74, .15) 0 3deg, transparent 3deg 12deg); -webkit-mask: radial-gradient(closest-side, #000 40%, transparent); mask: radial-gradient(closest-side, #000 40%, transparent); }
+.jq10-c { position: absolute; left: -4px; top: 14px; width: 376px; height: 292px; border: 4px solid #000; background: url(/affiche-amis.webp) 50% 22% / 112%; box-shadow: 0 0 0 3px var(--papier5), 10px 12px 0 3px #000; transform: rotate(2.4deg); }
+.jq10-p { position: absolute; height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 9px; background: var(--papier5); color: #111; border: 3px solid #000; box-shadow: 6px 6px 0 #000; transform: rotate(-2deg); }
+.jq10-p.un { left: -26px; bottom: 50px; width: 262px; } .jq10-p.deux { left: 84px; bottom: -14px; width: 318px; transform: rotate(1deg); }
+.jq10-p img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; } .jq10-p span { flex: 1; font: 600 15px/1.05 var(--jq-ui); color: #1f7a45; white-space: nowrap; } .jq10-p.un span { color: #6a5f4d; } .jq10-p b { display: block; font: 700 19px/1.05 var(--jq-ui); color: #111; }
+.jq10-p u { padding: 8px 12px; background: #111; color: var(--or5); font: 400 12px/1 var(--jq-choc); text-decoration: none; text-transform: uppercase; }
+.jq10-p em { position: absolute; right: -16px; top: -16px; width: 64px; height: 64px; display: grid; place-items: center; border: 4px solid #c8102e; border-radius: 50%; background: var(--papier5); color: #c8102e; font: 400 32px/1 var(--jq-choc); animation: jq10-tampon 7s 1s infinite both; }
+@keyframes jq10-tampon { 0% { opacity: 0; transform: scale(2.2) rotate(8deg); } 4%, 94% { opacity: 1; transform: rotate(-12deg); } 98%, 100% { opacity: 0; transform: rotate(-12deg); } }
+.jq10 .jq5-bas { grid-template-columns: 1fr 1fr; } .jq10 .jq5-carte { min-height: 138px; display: grid; align-content: center; justify-items: start; } .jq10 .jq5-carte > span { max-width: 56%; font-size: 16.5px; font-weight: 600; }
+.jq5-carte > .jq10-av { position: absolute; right: 18px; top: 50%; translate: 0 -50%; display: flex; } .jq10-av > * { width: 46px; height: 46px; margin-left: -15px; border: 3px solid #111; border-radius: 50%; object-fit: cover; background: #111; } .jq10-av u { display: grid; place-items: center; color: var(--or5); font: 400 24px/1 var(--jq-choc); text-decoration: none; }
+.jq10 .jq10-q { background: #0a0808 url(/affiche-quetes.webp) 100% 19% / 62% no-repeat; } .jq10 .jq10-q::before { opacity: 1; background: linear-gradient(90deg, #0a0808 40%, transparent 72%); } .jq10 .jq10-q b { color: var(--or5); } .jq10 .jq10-q > span { color: #e6dcc9; max-width: 50%; }
+@media (prefers-reduced-motion: reduce) { .jq10-p em { animation: none; } }
 @media (max-width: 700px) {
-    .jq9 .jq5-affiche { grid-template-columns: 1fr; }
-    .jq9 .jq5-actions { flex-wrap: nowrap; } .jq9 .jq5-jouer { padding: 13px 15px; font-size: 13px; white-space: nowrap; } .jq9 .jq5-tard { padding: 12px 12px; font-size: 12px; letter-spacing: .1em; white-space: nowrap; }
-    .jq9-pile { order: -1; height: auto; gap: 17px; padding: 34px 22px 26px 14px; }
-    .jq9-f { padding: 9px 13px 10px; gap: 8px 10px; } .jq9-f b { font-size: 16px; } .jq9-px { font-size: 17px; } .jq9-px img { width: 19px; height: 19px; } .jq9-ba { height: 7px; }
-    .jq9-ta { width: 46px; height: 46px; margin-top: -25px; right: 16px; border-width: 3px; font-size: 24px; } .jq9-vol { width: 30px; height: 30px; }
-    .jq9-q { transform: translateX(calc(var(--i) * 7px - 8px)) rotateY(-10deg) rotateX(4deg); }
-    .jq9-sc { right: 12px; } .jq9-sc > img { width: 58px; height: 58px; } .jq9-sc .bu-vitrine { font-size: 14px; }
+    .jq10 .jq5-affiche { grid-template-columns: minmax(0, 1fr); } .jq10 .jq5-haut { display: none; } .jq10 .jq5-titre { display: flex; align-items: center; gap: 12px; font-size: min(38px, 9.4vw); } .jq10 .jq5-titre span { margin: 0; padding: 2px 13px 6px; font-size: 1em; } .jq10 .jq5-desc { font-size: 16px; margin-top: 14px; } .jq10 .jq5-actions { flex-wrap: nowrap; margin-top: 16px; } .jq10 .jq5-jouer { padding: 13px 15px; font-size: 13px; white-space: nowrap; } .jq10 .jq5-tard { padding: 12px; font-size: 12px; letter-spacing: .1em; white-space: nowrap; }
+    .jq10-sc { order: -1; height: 236px; margin: 8px 0 14px; } .jq10-c { left: 6px; right: 26px; width: auto; height: 206px; background-size: 104%; }
+    .jq10-p { height: 46px; gap: 9px; } .jq10-p.un { left: -6px; bottom: 44px; width: 206px; } .jq10-p.deux { left: auto; right: 0; bottom: -6px; width: 252px; } .jq10-p img { width: 30px; height: 30px; } .jq10-p b { font-size: 16px; } .jq10-p span { font-size: 13.5px; } .jq10-p u { padding: 7px 9px; font-size: 10.5px; } .jq10-p em { width: 50px; height: 50px; font-size: 24px; }
+    .jq10 .jq5-bas { grid-template-columns: 1fr; gap: 14px; padding-top: 26px; } .jq10 .jq5-carte { min-height: 86px; padding-block: 10px; } .jq10 .jq5-carte > span { max-width: 62%; } .jq10 .jq5-carte b { font-size: 20px; } .jq10-av > * { width: 42px; height: 42px; margin-left: -16px; } .jq10-av > img:first-child { display: none; } .jq10 .jq10-q { background-size: 52%; } .jq10 .jq10-q::before { background: linear-gradient(90deg, #0a0808 50%, transparent 78%); }
 }
