@@ -144,7 +144,7 @@ const CHARACTER_VARIANTS = {
         ["IWAN", "IWNE"],
         ["RHUMUSH", "RYMUSH", "RUMSSHI", "RUMUSH"],
         ["LIQUIR", "LIQUIIR"],
-        ["VERMOUD", "VERMOUDH", "BELMOD"],
+        ["VERMOUD", "VERMOUDH", "BELMOD", "VERMOUTH"],
         ["GIN", "JIN", "GEENE"],
 
         // Le Grand Prêtre, père des anges. « GRAND PRETRE » et « LE GRAND
@@ -388,6 +388,7 @@ const CHARACTER_VARIANTS = {
         ["SHALNARK", "SHARNALK"],
         ["TZESUGERA", "TSEZUGERA", "TSEZGUERRA", "TSEZGUERA"],
         ["LIST", "RIST"],
+        ["ETA", "EETA"],
         ["CLUCK", "KURUKKU"],
         ["GEL", "GELU"],
         ["NICOLAS", "NICOLA"],
@@ -510,6 +511,20 @@ const CHARACTER_VARIANTS = {
     // BLEACH
     // ============================================
     "Bleach": [
+        // Nemu est la septieme Nemuri (Nanago). La huitieme, Hachigo, est un autre personnage.
+        ["NEMU", "KUROTSUCHI NEMU", "NEMURI", "NANAGO", "NEMURI NANAGO"],
+        ["HACHIGO", "NEMURI HACHIGO"],
+        // Prenoms et noms seuls ajoutes le 1er janv. 2027 (Adem).
+        ["TSUKISHIMA", "TSUKISHIMA SHUKURO", "SHUKURO"],
+        ["MADARAME IKKAKU", "IKKAKU", "MADARAME"],
+        ["COYOTE STARK", "STARK", "COYOTE"],
+        ["CHOJIRO SASAKIBE", "SASAKIBE", "CHOJIRO"],
+        ["BERENICE GABRIELLI", "BERENICE", "GABRIELLI"],
+        ["NNOITRA GILGA", "NNOITRA", "GILGA"],
+        ["YAMADA HANATARO", "HANATARO", "YAMADA"],
+        ["ASGUIARO EBERN", "ASGUIARO", "EBERN"],
+        ["CHOE NENG POWW", "CHOE", "NENG POWW"],
+        ["IZUMI ISHIDA", "IZUMI"],
         // Ajouts AniList du 24 dec. 2026 (bancs prototypes-*-candidats).
         ["KARIYA JIN", "KARIYA", "JIN"],
         ["TESLA", "TESRA", "TESLA LINDOCRUZ"],
@@ -968,6 +983,8 @@ const CHARACTER_VARIANTS = {
     // ============================================
     "Protagonist": [
         ["SACHA", "SASHA"],
+        // Deux graphies du meme nom. RYU et RYUU restent deux reponses, comme YU et YUU (Adem).
+        ["SUDO", "SUDOU"], ["KYO", "KYOU"],
         ["BOJJI", "BOJI"],
         ["KOKO", "KOKO HEKMATYAR"],
         ["ALPHONSE", "ALPHONSE ELRIC"],
@@ -1348,6 +1365,8 @@ const CHARACTER_VARIANTS = {
         ["SUKUNA", "RYOMEN SUKUNA"],
         ["TOJI FUSHIGURO", "TOJI", "TOJI ZENIN"],
         ["KINJI HAKARI", "HAKARI", "KINJI"],
+        // NITTA tout court, c est Akari (Adem), pas son frere Arata.
+        ["AKARI NITTA", "AKARI", "NITTA"],
         ["ATSUYA KUSAKABE", "KUSAKABE", "ATSUYA"],
         ["TAKUMA INO", "INO", "TAKUMA"],
         ["MASAMICHI YAGA", "YAGA", "MASAMICHI"],
@@ -1816,6 +1835,9 @@ const THEME_MAPPING = {
 // À n'utiliser que pour de vrais homonymes. Ce n'est pas un moyen de rattraper
 // une entrée mal nommée : là, c'est l'entrée qu'il faut renommer.
 const NE_PAS_LIER = {
+    "Bleach": [["NEMURI", "NEMURI HACHIGO"],
+        // Shino est la petite soeur : MADARAME tout court, c est Ikkaku. Izumi n est pas Uryu.
+        ["MADARAME", "SHINO MADARAME"], ["ISHIDA", "IZUMI ISHIDA"]],
     // Eren Kruger (la Chouette) n est pas Eren Yeager.
     "Snk": [["EREN", "EREN KRUGER"]],
     // Shin est celui de 86, pas le gamin de Kasukabe.
@@ -1824,6 +1846,7 @@ const NE_PAS_LIER = {
     "Jojo": [["CAESAR ZEPPELI", "JULIUS CAESAR ZEPPELI"],
         ["HOLY", "HOLY JOESTAR KIRA"], ["HOLY", "HOLY KIRA"], ["ANNE", "MERLAI ANNE"]],
     "JujutsuKaisen": [
+        ["NITTA", "ARATA NITTA"],
         // ITADORI tout court, c est Yuji : ni sa mere, ni son pere, ni son grand-pere.
         ["ITADORI", "KAORI ITADORI"], ["ITADORI", "JIN ITADORI"], ["ITADORI", "WASUKE ITADORI"],
     ],
