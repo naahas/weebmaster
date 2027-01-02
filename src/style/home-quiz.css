@@ -398,20 +398,7 @@
 .qz .chrono.urgent.c-focus .rayons { background: repeating-conic-gradient(var(--accent) 0 2.2deg, transparent 2.2deg 8.5deg); animation-duration: 1.6s; }
 .qz .c-focus .disque { position: absolute; inset: 24%; border-radius: 50%; background: var(--carte2); border: var(--bw) solid var(--encre); box-shadow: var(--sh-s); }
 .qz .c-focus b { position: relative; font: 400 34px/1 var(--f-chiffre); }
-.qz .c-tranche { position: absolute; right: -20px; top: -30px; width: 64px; height: 64px; background: var(--carte2); border: var(--bw) solid var(--encre); box-shadow: var(--sh-s); rotate: -4deg; display: grid; place-items: center; }
-.qz .c-tranche::before { content: '刻'; position: absolute; left: 5px; top: 3px; font: 400 12px 'Yuji Syuku'; color: var(--accent); }
-.qz .c-tranche b,
-.qz .c-tranche .mo { font: 400 40px/1 var(--f-chiffre); }
-.qz .c-tranche .mo { position: absolute; inset: 0; display: grid; place-items: center; background: var(--carte2); color: var(--encre); z-index: 2; }
-.qz .c-tranche .mo.h { clip-path: polygon(0 0, 100% 0, 100% 36%, 0 64%); animation: qz-moH .5s cubic-bezier(.3,.6,.4,1) forwards; }
-.qz .c-tranche .mo.b { clip-path: polygon(0 64%, 100% 36%, 100% 100%, 0 100%); animation: qz-moB .5s cubic-bezier(.3,.6,.4,1) forwards; }
-@keyframes qz-moH { 0%, 18% { transform: none; } 100% { transform: translate(-18px, -14px) rotate(-10deg); opacity: 0; } }
-@keyframes qz-moB { 0%, 18% { transform: none; } 100% { transform: translate(18px, 14px) rotate(8deg); opacity: 0; } }
-.qz .c-tranche .entaille { position: absolute; left: -24%; right: -24%; top: 50%; height: 3px; margin-top: -1.5px; background: #fff; box-shadow: 0 0 10px #fff, 0 0 0 1.5px var(--encre); rotate: -16deg; z-index: 3; animation: qz-entaille .38s ease-out forwards; }
-.qz .chrono.urgent .entaille { background: var(--accent); box-shadow: 0 0 10px var(--accent), 0 0 0 1.5px var(--encre); }
-@keyframes qz-entaille { 0% { scale: 0 1; opacity: 1; } 45% { scale: 1 1; opacity: 1; } 100% { scale: 1 .3; opacity: 0; } }
-.qz .chrono.urgent.c-tranche { background: color-mix(in srgb, var(--accent) 16%, var(--carte2)); }
-.qz.tel :is(.c-choc, .c-enso, .c-focus, .c-tranche) { right: -8px; top: -40px; scale: .72; transform-origin: 100% 0; }
+.qz.tel :is(.c-choc, .c-enso, .c-focus) { right: -8px; top: -40px; scale: .72; transform-origin: 100% 0; }
 .qz.tel { grid-template: "hud" auto "carte" 1fr "cote" auto "bas" auto / 1fr !important; padding: 54px 14px 18px; gap: 14px; }
 .qz.tel .z-defis { display: none; }
 .qz.tel .carte { padding: 20px 14px 16px; }
@@ -1527,11 +1514,8 @@ html[data-qz-theme="papier"] .qz:empty { background: #cbbd9f; }
    · la tranche démarre SOUS le chrono au lieu de passer devant lui. */
 .qz .jg.monte .jg-fill { transition: width .5s cubic-bezier(.55,0,.9,.55), height .5s cubic-bezier(.55,0,.9,.55), opacity .45s; }
 .qz .jg-tranche { width: 10px; top: 46px; border-top: 2px solid var(--encre); border-radius: 0 0 calc(var(--rad) - 2px) 0; }
-.qz .c-tranche { z-index: 4; }
-/* La tranche reprend TOUTE la hauteur de la carte ; c'est le chrono qui
-   s'écarte vers l'intérieur pour la laisser filer dessous (Adem, 14 déc.). */
+/* La tranche reprend TOUTE la hauteur de la carte (Adem, 14 déc.). */
 .qz .jg-tranche { top: 0; border-top: 0; border-radius: 0 calc(var(--rad) - 2px) calc(var(--rad) - 2px) 0; }
-.qz .carte:has(.jg-tranche) .c-tranche { right: 28px; }
 /* Au passage de palier, plus de démarrage lent : il percute vite. */
 .qz .jg.monte .jg-fill { transition: width .38s cubic-bezier(.4,.1,.9,.6), height .38s cubic-bezier(.4,.1,.9,.6), opacity .45s; }
 
@@ -1598,3 +1582,158 @@ html[data-qz-theme="papier"] .qz:empty { background: #cbbd9f; }
 .qz.tel .num-tab i { font-size: 14px; }
 .qz.tel .num-tab b { font-size: 18px; }
 .qz.tel .num-tab em { font-size: 12px; }
+
+/* ═══ ⏳ LES MINUTEURS — chat, bougie, éventail (2 janv. 2027) ═══
+   Dessins et fins dans quiz-minuteurs.js. Posés sur le bord haut de la
+   carte, à droite. La classe `qm-fini` joue la fin, `qm-fige` y saute
+   d'un coup (écran redessiné pendant la révélation). */
+.qz .qm { position: absolute; bottom: 100%; z-index: 4; pointer-events: none; color: var(--encre); transform-origin: 100% 100%; }
+.qz .qm svg { display: block; overflow: visible; }
+.qz .qm text { font-family: var(--f-chiffre); text-anchor: middle; fill: var(--sur-encre); }
+.qz.tel .qm { scale: .78; }
+@keyframes qm-tremble { 0%, 100% { translate: 0 0; } 25% { translate: -2px 1px; } 50% { translate: 1px -1px; } 75% { translate: 2px 1px; } }
+.qz .qm-eventail.qm-fini .qm-v { opacity: 0; transition: opacity .15s; }
+
+/* Le chat. À la fin il se tasse, bondit, et retombe DERRIÈRE la carte ;
+   la tête et les pattes ressortent ensuite au-dessus du bord.
+   ⚠️ C'est `qm-bord` qui fait « derrière » : son clip-path coupe tout ce
+   qui passe sous le bord de la carte (y = 95 du dessin, soit 61 px au-dessus
+   du bas de la boîte). Il ne s'arme qu'au SOMMET du saut — assis, la queue
+   du chat pend devant la carte et serait tranchée. */
+.qz .qm-chat { --chat: #111; right: 30px; margin-bottom: -58px; }
+.qz.th-nuit .qm-chat { --chat: #0a0a0b; }
+.qz.tel .qm-chat { right: 26px; margin-bottom: -15px; }
+.qz .qm-chat .qm-poil { fill: var(--chat); stroke: var(--encre); stroke-width: 2.5; stroke-linejoin: round; }
+.qz .qm-chat .qm-oeil { fill: var(--or); transform-box: fill-box; transform-origin: 50% 50%; transition: fill .2s; }
+.qz .qm-chat .qm-pup { fill: #111; transform-box: fill-box; transform-origin: 50% 50%; }
+.qz .qm-chat text { fill: var(--encre); }
+.qz .qm-chat .qm-med { fill: var(--carte2); stroke: var(--or); stroke-width: 2.5; }
+.qz .qm-chat.qm-urgent .qm-oeil { fill: var(--accent); }
+.qz .qm-chat.qm-urgent .qm-corps { animation: qm-tremble .2s linear infinite; }
+.qz .qm-pattes { position: absolute; inset: 0; opacity: 0; }
+.qz .qm-pattes .qm-doigts { fill: none; stroke: color-mix(in srgb, #fff 45%, var(--chat)); stroke-width: 1.5; stroke-linecap: round; }
+.qz .qm-chat .qm-bete { transform-origin: 46px 97px; }
+.qz .qm-chat .qm-queue { transform-origin: 72px 92px; }
+.qz .qm-chat .qm-yeux { transform-origin: 46px 32px; }
+.qz .qm-chat.qm-fini .qm-bord { animation: qm-bord 1.7s linear forwards; }
+.qz .qm-chat.qm-fini .qm-bete { animation: qm-plonge 1.7s forwards; }
+.qz .qm-chat.qm-fini .qm-queue { animation: qm-queue 1.7s forwards, qm-queue2 1.5s ease-in-out 1.7s infinite alternate; }
+.qz .qm-chat.qm-fini .qm-pattes { animation: qm-pattes .26s cubic-bezier(.3,1.5,.5,1) 1.02s forwards; }
+.qz .qm-chat.qm-fini .qm-regard { transform: translate(-2px, 2px); transition: transform .25s 1.5s; }
+.qz .qm-chat.qm-fini .qm-yeux { animation: qm-cligne 3.2s linear 1.9s infinite; }
+@keyframes qm-bord { 0%, 22% { clip-path: inset(-400px -200px -200px); } 22.01%, 100% { clip-path: inset(-400px -200px 61px); } }
+@keyframes qm-plonge {
+  0% { transform: none; animation-timing-function: ease-out; }
+  10% { transform: scale(1.1, .76); animation-timing-function: cubic-bezier(.15,.7,.4,1); }
+  24% { transform: translateY(-62px) scale(.93, 1.12); animation-timing-function: cubic-bezier(.6,0,.9,.5); }
+  40%, 62% { transform: translateY(112px) scale(.96, 1.06); animation-timing-function: cubic-bezier(.2,.9,.3,1); }
+  76% { transform: translateY(43px); animation-timing-function: ease-in-out; }
+  86%, 100% { transform: translateY(49px); }
+}
+@keyframes qm-queue { 0%, 10% { transform: none; } 22% { transform: rotate(-128deg); } 40% { transform: rotate(-150deg); } 41%, 62% { transform: translate(20px, 0) rotate(-150deg); } 84%, 100% { transform: translate(24px, -36px) rotate(-172deg); } }
+@keyframes qm-queue2 { from { transform: translate(24px, -36px) rotate(-172deg); } to { transform: translate(24px, -36px) rotate(-146deg); } }
+@keyframes qm-pattes { from { opacity: 1; transform: translateY(12px) scaleY(.2); } to { opacity: 1; transform: none; } }
+@keyframes qm-cligne { 0%, 46% { transform: none; } 48.5% { transform: scaleY(.08); } 51%, 100% { transform: none; } }
+
+/* La bougie. Un souffle venu de la droite couche la flamme, des étincelles
+   partent, la mèche rougeoie et fume. */
+.qz .qm-bougie { right: 32px; margin-bottom: -25px; }
+.qz.tel .qm-bougie { right: 30px; margin-bottom: 8px; }
+.qz .qm-bougie .qm-cire { fill: #f8f1e0; stroke: var(--encre); stroke-width: 2.5; }
+.qz.th-nuit .qm-bougie .qm-cire { fill: #d9cdb2; stroke: #15130f; }
+.qz .qm-bougie .qm-feu, .qz .qm-bougie .qm-fl { transform-box: fill-box; transform-origin: 50% 100%; }
+.qz .qm-bougie .qm-feu { transform-box: view-box; transform-origin: 33px -4px; }
+.qz .qm-bougie .qm-fl { animation: qm-flamme .42s ease-in-out infinite alternate; }
+.qz .qm-bougie .qm-fl.qm-i { animation-duration: .31s; }
+@keyframes qm-flamme { from { transform: scale(.94, .96) skewX(-3deg); } to { transform: scale(1.06, 1.1) skewX(4deg); } }
+.qz .qm-bougie .qm-lueur { fill: var(--or); opacity: .16; }
+.qz .qm-bougie .qm-pl { fill: var(--encre); transition: fill .2s; }
+.qz .qm-bougie.qm-urgent .qm-pl { fill: var(--accent); }
+.qz .qm-bougie.qm-urgent text { fill: #fff; }
+.qz .qm-bougie.qm-urgent .qm-fl { animation-duration: .14s; }
+.qz .qm-souffle path, .qz .qm-fumee path { fill: none; stroke-linecap: round; stroke-dasharray: 0 2; opacity: 0; }
+.qz .qm-souffle path { stroke: var(--encre); stroke-width: 2.5; }
+.qz .qm-fumee path { stroke: color-mix(in srgb, var(--encre) 55%, transparent); stroke-width: 3; }
+.qz .qm-etinc circle { fill: #f0782a; opacity: 0; }
+.qz .qm-braise { fill: #ff6a2b; opacity: 0; filter: drop-shadow(0 0 5px #ff7a30); }
+.qz .qm-bougie.qm-fini .qm-nb { opacity: 0; transition: opacity .25s .2s; }
+.qz .qm-bougie.qm-fini .qm-feu { animation: qm-soufflee .48s ease-in forwards; }
+.qz .qm-bougie.qm-fini .qm-souffle path { animation: qm-trait .5s ease-out forwards; }
+.qz .qm-bougie.qm-fini .qm-souffle path:nth-child(2) { animation-delay: .05s; }
+.qz .qm-bougie.qm-fini .qm-souffle path:nth-child(3) { animation-delay: .1s; }
+.qz .qm-bougie.qm-fini .qm-etinc circle { animation: qm-etinc .7s ease-out .36s; }
+.qz .qm-bougie.qm-fini .qm-braise { animation: qm-braise 2.6s ease-out .4s forwards; }
+.qz .qm-bougie.qm-fini .qm-fumee path { animation: qm-fume 2.6s linear .5s 3; }
+.qz .qm-bougie.qm-fini .qm-fumee path:nth-child(2) { animation-delay: 1.3s; }
+@keyframes qm-soufflee { 0% { transform: none; } 30% { transform: skewX(18deg) scale(1.1, .95); } 72% { transform: skewX(52deg) scale(1, .5); opacity: 1; } 100% { transform: skewX(64deg) scale(.25, .08); opacity: 0; } }
+@keyframes qm-trait { 0% { opacity: .8; stroke-dasharray: 0 2; stroke-dashoffset: 0; } 45% { opacity: .8; stroke-dasharray: .5 2; stroke-dashoffset: -.2; } 100% { opacity: 0; stroke-dasharray: .1 2; stroke-dashoffset: -.9; } }
+@keyframes qm-etinc { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+@keyframes qm-braise { 0% { opacity: 0; } 8% { opacity: 1; } 45% { opacity: .55; } 60% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes qm-fume { 0% { opacity: 0; stroke-width: 2.5; stroke-dasharray: .02 2; stroke-dashoffset: 0; } 15% { opacity: 1; } 45% { stroke-dasharray: .55 2; stroke-dashoffset: -.1; } 100% { opacity: 0; stroke-width: 6; stroke-dasharray: .3 2; stroke-dashoffset: -.75; } }
+
+/* L'éventail. Il claque, se lève, et s'abat fermé sur le bord de la carte. */
+.qz .qm-eventail { right: 96px; margin-bottom: -4px; }
+.qz.tel .qm-eventail { right: 66px; margin-bottom: 26px; scale: .7; }
+.qz .qm-eventail .qm-lame { transition: transform .3s cubic-bezier(.3,1.4,.5,1); }
+.qz .qm-eventail .qm-pap { stroke: var(--encre); stroke-width: 1.6; stroke-linejoin: round; }
+.qz .qm-eventail .qm-pap.qm-a { fill: var(--carte2); }
+.qz .qm-eventail .qm-pap.qm-b { fill: color-mix(in srgb, var(--encre) 13%, var(--carte2)); }
+.qz .qm-eventail .qm-ban { fill: var(--accent); stroke: var(--encre); stroke-width: 1.6; }
+.qz .qm-eventail .qm-ban.qm-b { fill: color-mix(in srgb, #000 20%, var(--accent)); }
+.qz .qm-eventail .qm-os { stroke: var(--encre); stroke-width: 2.4; }
+.qz .qm-eventail .qm-moy { fill: var(--encre); transition: fill .2s, transform .25s .1s; }
+.qz .qm-eventail.qm-urgent .qm-moy { fill: var(--accent); }
+.qz .qm-eventail.qm-urgent text { fill: #fff; }
+.qz .qm-eventail.qm-urgent svg { animation: qm-tremble .22s linear infinite; }
+.qz .qm-choc path { fill: none; stroke: var(--encre); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 20 60; opacity: 0; }
+.qz .qm-eventail.qm-fini .qm-lame { transition: transform .17s cubic-bezier(.5,0,.8,.6); }
+.qz .qm-eventail.qm-fini .qm-moy { transform: scale(.42); }
+.qz .qm-eventail.qm-fini .qm-bras { animation: qm-abat .98s .16s both; }
+.qz .qm-eventail.qm-fini .qm-choc path { animation: qm-choc .34s ease-out .69s; }
+@keyframes qm-abat {
+  0% { transform: none; animation-timing-function: cubic-bezier(.2,.8,.4,1); }
+  38% { transform: rotate(56deg); animation-timing-function: cubic-bezier(.7,0,1,.6); }
+  54% { transform: rotate(-5deg); animation-timing-function: ease-out; }
+  67% { transform: rotate(5deg); animation-timing-function: ease-in; }
+  80% { transform: rotate(-5deg); animation-timing-function: ease-out; }
+  89% { transform: rotate(-1deg); animation-timing-function: ease-in; }
+  100% { transform: rotate(-5deg); }
+}
+@keyframes qm-choc { 0% { opacity: 1; stroke-dashoffset: 18; } 45% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: -20; } }
+
+/* Écran redessiné en pleine révélation : tout de suite à l'état final. */
+.qz .qm-fige :is(.qm-bord, .qm-bete, .qm-pattes, .qm-feu, .qm-bras) { animation-duration: 1ms !important; animation-delay: 0s !important; }
+.qz .qm-fige :is(.qm-queue, .qm-yeux) { animation-delay: 0s !important; }
+.qz .qm-fige .qm-queue { animation: qm-queue2 1.5s ease-in-out infinite alternate; }
+.qz .qm-fige :is(.qm-souffle path, .qm-etinc circle, .qm-choc path) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .qz .qm *:not(.qm-bord, .qm-bete, .qm-pattes, .qm-feu) { animation: none !important; }
+  .qz .qm.qm-fini :is(.qm-bord, .qm-bete, .qm-pattes, .qm-feu) { animation-duration: 1ms !important; animation-delay: 0s !important; }
+}
+
+/* ═══ 🖼 LES FONDS — ville, bibliothèque, mur de mangas, cerisier (2 janv. 2027) ═══
+   Dessins dans quiz-fonds.js. Le calque passe SOUS la trame de l'écran
+   (z-index -1) et apporte son propre fond, un peu plus chaud que l'ancien
+   en sombre : c'est sur lui que les forces ont été réglées. */
+.qz .qf { --fond: #cbbd9f; --t1: #c0b08e; --t2: #b2a07b; --t3: #9a865f; --clair: #ddd0b4; --rose: #c27f78; position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--fond); transition: background .4s; }
+.qz.th-nuit .qf { --fond: #0e0c09; --t1: #1b160e; --t2: #2d2517; --t3: #483a20; --clair: #2a2318; --rose: #6b3540; }
+/* Le grand kanji 戦 de l ancien fond, dans les deux thèmes */
+.qz.fo-kanji.te-acier:has(> .qf)::after { display: none; }
+.qz .qf-couche { position: absolute; inset: 0; opacity: var(--jour); }
+.qz.th-nuit .qf-couche { opacity: var(--nuit); }
+.qz .qf-couche > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; will-change: transform; }
+.qz .qf-entre { animation: qf-entre .6s ease-out; }
+.qz .qf-couche.qf-sort { opacity: 0; transition: opacity .6s ease-in; }
+@keyframes qf-entre { from { opacity: 0; } }
+/* ⚠️ Le gris est sur la COLONNE, qui bouge, et pas sur le mur : posé sur le
+   mur, il serait recalculé à chaque image du défilement. */
+.qz .qf-mur { position: absolute; inset: -22% -8%; display: flex; gap: 22px; justify-content: center; transform: rotate(-8deg); opacity: .3; }
+.qz.th-nuit .qf-mur { opacity: .17; }
+.qz .qf-col { display: flex; will-change: transform; flex-direction: column; gap: 22px; flex: none; width: 168px; filter: grayscale(1) contrast(.85); animation: qf-monte 90s linear infinite alternate; }
+.qz .qf-col:nth-child(even) { margin-top: -120px; animation-direction: alternate-reverse; }
+.qz .qf-mur img { width: 168px; height: 246px; object-fit: cover; display: block; }
+@keyframes qf-monte { from { transform: translateY(-60px); } to { transform: translateY(60px); } }
+.qz .qf-petale { position: absolute; top: -30px; width: 13px; height: 10px; background: var(--rose); border-radius: 90% 10% 90% 10%; animation: qf-tombe var(--d) linear var(--r) infinite; }
+@keyframes qf-tombe { from { transform: translate(0, 0) rotate(0); } to { transform: translate(var(--x), 108vh) rotate(620deg); } }
+@media (min-width: 2000px) { .qz .qf-mur { scale: 1.34; } }
+@media (prefers-reduced-motion: reduce) { .qz .qf * { animation: none !important; } }

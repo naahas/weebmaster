@@ -3313,6 +3313,12 @@ animations préfixées `qz-`. Porté depuis le banc `/prototypes/quiz-refonte`.
   réponse de la précédente. « Peut répondre » reprend exactement la porte de `submit-answer`
   (branché, pas parti, pas éliminé en vies) — en cas de doute on inclut, le pire est d'attendre
   le chrono. Pas d'anticipation pendant le départage en camps, qui a son propre circuit.
+- 🖼 **Le fond et le minuteur sont tirés par le SERVEUR, un de chaque pour toute la partie, les mêmes pour tout
+  le salon** (2 janv. 2027, `tirerDecorQuiz`) : ville, bibliothèque, mur de mangas, cerisier ; chat, bougie, éventail.
+  Jamais ceux de la partie d'avant. Ils voyagent dans chaque question (`decor`), donc dans `/game/state`. Dessins dans
+  `quiz-fonds.js` (`.qf`, forces `jour` / `nuit` choisies par Adem) et `quiz-minuteurs.js` (`.qm`), style en fin de
+  `home-quiz.css`. ⚠️ En ajouter un : le nom va AUSSI dans `QUIZ_FONDS` / `QUIZ_MINUTEURS` (server.js). ⚠️ `rendre()`
+  vide tout sauf `.qf`, sinon le fond clignote. Gratuits, jamais en boutique (Adem). Banc : `/prototypes-quiz-timer.html`.
 - Survol des réponses « Lame » (sur `::after` — `::before` porte la barre des % à la révélation).
   Choisi sur un banc `/prototypes/quiz-boutons`, supprimé une fois le choix porté.
 - ⚠️ **Les jokers passent UNIQUEMENT par l'état** : le 50/50 et le Joker remplissent

@@ -18,6 +18,10 @@
 // ⚠️ Renumérotées le 27 déc. 2026 (la 1.5 des affiches est devenue 1.4.1, tout a
 // reculé d'un cran) : les commentaires du code gardent les anciens numéros.
 const PATCH_NOTES = [
+    { v: '1.8.2', le: '2027-01-02', titre: 'Le quiz se décore', neuf: [
+        ['Classique', '4 décors, un différent à chaque partie'],
+        ['Classique', '3 nouveaux minuteurs : le chat, la bougie et l’éventail'],
+    ] },
     { v: '1.8.1', affiche: true, le: '2027-01-01', titre: 'Entre amis', neuf: [
         ['Amis', 'Ajoute tes amis et rejoins leur partie d’un clic'],
         ['Parrainage', 'Invite tes amis et gagne des récompenses'],

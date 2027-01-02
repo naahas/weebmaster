@@ -225,8 +225,14 @@ const db = {
             availableQuestions = questions;
         }
 
-        const shuffled = availableQuestions.sort(() => 0.5 - Math.random());
-        return shuffled.slice(0, count);
+        // 🎲 Fisher-Yates sur une copie : `sort(() => 0.5 - Math.random())` favorisait
+        // certaines questions.
+        const melange = [...availableQuestions];
+        for (let i = melange.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [melange[i], melange[j]] = [melange[j], melange[i]];
+        }
+        return melange.slice(0, count);
     },
 
     async getAllQuestions() {

@@ -269,6 +269,16 @@ function melangerReponses(liste) {
     }
     return t;
 }
+// 🖼 Le décor du quiz : UN fond et UN minuteur pour toute la partie, les mêmes pour tout
+// le salon (Adem, 2 janv. 2027). Il voyage dans chaque question, donc aussi dans
+// `/game/state` : un rafraîchissement ou un spectateur retrouve le même.
+// Les dessins vivent dans quiz-fonds.js et quiz-minuteurs.js ; les noms doivent y exister.
+const QUIZ_FONDS = ['ville', 'biblio', 'mur', 'cerisier'];
+const QUIZ_MINUTEURS = ['chat', 'bougie', 'eventail'];
+function tirerDecorQuiz(avant) {
+    const un = (noms, sauf) => { const n = noms.filter((x) => x !== sauf); return n[Math.floor(Math.random() * n.length)]; };
+    return { fond: un(QUIZ_FONDS, avant && avant.fond), minuteur: un(QUIZ_MINUTEURS, avant && avant.minuteur) };
+}
 const RUSH_PERSOS = RUSH_DATA.personnages;
 const RUSH_FILTRES = RUSH_DATA.filtres;
 
@@ -8873,6 +8883,7 @@ app.post('/admin/start-game', async (req, res) => {
         gameState.showResults = false;
         gameState.lastQuestionResults = null;
         gameState.recentSeries = [];
+        gameState.decorQuiz = tirerDecorQuiz(gameState.decorQuiz);
         
         // 🔥 FIX: Reset des flags tiebreaker (pouvaient rester à true si l'admin a fermé le lobby pendant un tiebreaker)
         gameState.isTiebreaker = false;
@@ -9065,7 +9076,7 @@ app.post('/admin/start-game', async (req, res) => {
                     answers: finalAnswers.map(a => a.text),
                     serie: question.serie, jaquette: jaquetteDe(question.serie),
                     difficulty: question.difficulty,
-                    timeLimit: gameState.questionTime,
+                    timeLimit: gameState.questionTime, decor: gameState.decorQuiz,
                 };
 
                 gameState.currentQuestion = {
@@ -9700,7 +9711,7 @@ app.post('/admin/trigger-auto-next', (req, res) => {
                 answers: finalAnswers.map(a => a.text),
                 serie: question.serie, jaquette: jaquetteDe(question.serie),
                 difficulty: question.difficulty,
-                timeLimit: gameState.questionTime,
+                timeLimit: gameState.questionTime, decor: gameState.decorQuiz,
             };
 
             gameState.currentQuestion = {
@@ -9934,7 +9945,7 @@ app.post('/admin/next-question', async (req, res) => {
             answers: finalAnswers.map(a => a.text),
             serie: question.serie, jaquette: jaquetteDe(question.serie),
             difficulty: question.difficulty, // ✅ Important pour le calcul des points
-            timeLimit: gameState.questionTime,
+            timeLimit: gameState.questionTime, decor: gameState.decorQuiz,
         };
 
         gameState.currentQuestion = {
@@ -10526,7 +10537,7 @@ function revealAnswers(gameState, correctAnswer) {
                     answers: finalAnswers.map(a => a.text),
                     serie: question.serie, jaquette: jaquetteDe(question.serie),
                     difficulty: question.difficulty,
-                    timeLimit: gameState.questionTime,
+                    timeLimit: gameState.questionTime, decor: gameState.decorQuiz,
                 };
 
                 gameState.currentQuestion = {
@@ -10829,7 +10840,7 @@ async function sendTiebreakerQuestion(gameState) {
             answers: finalAnswers.map(a => a.text),
             serie: question.serie, jaquette: jaquetteDe(question.serie),
             difficulty: 'extreme',
-            timeLimit: gameState.questionTime,
+            timeLimit: gameState.questionTime, decor: gameState.decorQuiz,
             isTiebreaker: true,
         };
 
@@ -11018,7 +11029,7 @@ async function sendRivalryTiebreakerQuestion(gameState) {
             // La difficulté brute, pas un libellé : le barème des points s'appuie
             // dessus, et le panel affiche ce badge tel quel.
             difficulty: difficulty,
-            timeLimit: gameState.questionTime,
+            timeLimit: gameState.questionTime, decor: gameState.decorQuiz,
             // Le panel n'a qu'un seul repère de départage : sans lui, la mention
             // n'apparaissait jamais en mode camps.
             isTiebreaker: true,

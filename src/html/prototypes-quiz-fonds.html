@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc : fonds du Classique</title>
+<link rel="icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Bebas+Neue&family=Yuji+Syuku&family=Dela+Gothic+One&family=Bangers&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/home-quiz.css"><link rel="stylesheet" href="/amis.css">
+<style>
+/* Le vrai écran du quiz (home-quiz.css + quiz-ecran.js) posé sur un fond à nous.
+   --t1 / --t2 / --t3 : trois tons au-dessus du fond, du plus discret au plus marqué. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
+#fond { position: fixed; inset: 0; overflow: hidden; transition: background .4s; }
+#fond.papier { --fond: #cbbd9f; --t1: #c0b08e; --t2: #b2a07b; --t3: #9a865f; --clair: #ddd0b4; --vif: #b8543f; --rose: #c27f78; --point: #2a1c1016; }
+#fond.nuit   { --fond: #0e0c09; --t1: #1b160e; --t2: #2d2517; --t3: #483a20; --clair: #0a0806; --vif: #8a6a2c; --rose: #6b3540; --point: #ffffff0e; }
+#fond { background: var(--fond); }
+#fond::after { content: ''; position: absolute; inset: 0; background: radial-gradient(var(--point) 1px, transparent 1.4px) 0 0 / 9px 9px; }
+#couche { position: absolute; inset: 0; opacity: var(--force, .8); }
+#couche > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#scene { position: fixed; inset: 0; }
+#scene .qz { background: transparent !important; }
+#scene .qz::before, #scene .qf { display: none; }
+body:not(.actuel) #scene .qz::after { display: none !important; }
+
+/* mouvements : lents, et seulement des transform */
+body.bouge .tourne { animation: tourne 240s linear infinite; transform-origin: 50% 50%; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+body.bouge .derive { animation: derive 46s ease-in-out infinite alternate; }
+body.bouge .derive.r { animation-direction: alternate-reverse; animation-duration: 58s; }
+@keyframes derive { from { transform: translateX(-34px); } to { transform: translateX(34px); } }
+body.bouge .houle { animation: houle 16s ease-in-out infinite alternate; }
+@keyframes houle { from { transform: translateY(0); } to { transform: translateY(-14px); } }
+
+/* mur de mangas */
+.mur { position: absolute; inset: -22% -8%; display: flex; gap: 22px; justify-content: center; transform: rotate(-8deg); filter: grayscale(1) contrast(.85); }
+.mur .col { display: flex; flex-direction: column; gap: 22px; flex: none; width: 168px; }
+.mur .col:nth-child(even) { margin-top: -120px; }
+.mur img { width: 168px; height: 246px; object-fit: cover; display: block; }
+#fond.papier .mur { mix-blend-mode: multiply; opacity: .3; }
+#fond.nuit .mur { opacity: .17; }
+body.bouge .mur .col { animation: monte 90s linear infinite alternate; }
+body.bouge .mur .col:nth-child(even) { animation-direction: alternate-reverse; }
+@keyframes monte { from { transform: translateY(-60px); } to { transform: translateY(60px); } }
+
+/* pétales */
+.petale { position: absolute; top: -30px; width: 13px; height: 10px; background: var(--rose); border-radius: 90% 10% 90% 10%; display: none; }
+body.bouge .petale { display: block; animation: tombe var(--d) linear var(--r) infinite; }
+@keyframes tombe { from { transform: translate(0, 0) rotate(0); } to { transform: translate(var(--x), 108vh) rotate(620deg); } }
+@media (prefers-reduced-motion: reduce) { #couche * { animation: none !important; } }
+
+/* la barre du banc */
+#barre { position: fixed; z-index: 900; left: 50%; bottom: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); background: #15171df2; color: #e8e9ee; border: 1px solid #333846; border-radius: 12px; padding: 10px 12px; font: 600 13px/1.3 system-ui, sans-serif; box-shadow: 0 10px 40px #0008; }
+#barre .l { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; }
+#barre .l + .l { margin-top: 8px; gap: 12px; color: #a9adbd; }
+#barre button { font: inherit; color: #c9ccd8; background: #20232c; border: 1px solid #343947; border-radius: 8px; padding: 6px 11px; cursor: pointer; }
+#barre button:hover { border-color: #ffd24a; color: #fff; }
+#barre button.on { background: #ffd24a; border-color: #ffd24a; color: #14151a; }
+#barre input[type=range] { width: 130px; vertical-align: middle; accent-color: #ffd24a; }
+#barre kbd { font: 600 11px system-ui; border: 1px solid #454b5c; border-radius: 4px; padding: 1px 5px; }
+body.cache #barre { display: none; }
+#mot { color: #e8e9ee; font-weight: 500; }
+body.nu #barre { display: none; }
+#tel { position: fixed; inset: 0; z-index: 800; background: #08090ce8; display: none; place-items: start center; padding-top: 14px; }
+body.tel #tel { display: grid; }
+#tel iframe { width: 390px; height: min(800px, calc(100vh - 150px)); border: 8px solid #2a2d36; border-radius: 30px; background: #000; }
+</style></head>
+<body>
+<div id="fond"><div id="couche"></div></div>
+<script>document.getElementById('fond').className = localStorage.getItem('sm-quiz-theme') === 'nuit' ? 'nuit' : 'papier';</script>
+<div id="scene"><div class="qz" id="qz"></div></div>
+<div id="tel"></div>
+<div id="barre">
+  <div class="l" id="pistes"></div>
+  <div class="l"><span id="mot"></span></div>
+  <div class="l">
+    <button id="b-theme">Clair / Sombre</button>
+    <label>Force <input type="range" id="force" min="20" max="100" step="5"> <b id="fv"></b></label>
+    <button id="b-bouge">Mouvement</button>
+    <button id="b-rev">Révélation</button>
+    <button id="b-serie">Autre question</button>
+    <button id="b-tel">Téléphone</button>
+    <span><kbd>←</kbd> <kbd>→</kbd> changer · <kbd>H</kbd> cacher la barre</span>
+  </div>
+</div>
+<script src="/quiz-minuteurs.js"></script>
+<script src="/quiz-fonds.js"></script>
+<script src="/quiz-ecran.js"></script>
+<script>
+const W = 1920, H = 1080;
+// Un hasard fixe : le même dessin à chaque rechargement, sinon on ne compare rien.
+const graine = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const svg = (c, cale = 'xMidYMax') => `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="${innerWidth <= 760 && cale !== "rond" ? cale.replace("xMid", "xMin") : cale.replace("rond", "xMidYMid")} slice" aria-hidden="true">${c}</svg>`;
+const n1 = (v) => Math.round(v * 10) / 10;
+
+// ── 1. La ville ────────────────────────────────────────────────
+function ville() {
+  const a = graine(7);
+  const rang = (base, hmin, hmax, ton, fen) => {
+    let x = -20, d = '', f = '';
+    while (x < W + 20) {
+      const l = 62 + a() * 110, cote = Math.abs((x + l / 2) - W / 2) / (W / 2);
+      const h = hmin + (hmax - hmin) * (.25 + .75 * cote) * (.6 + a() * .4), y = base - h;
+      d += `M${n1(x)} ${H}V${n1(y)}H${n1(x + l)}V${H}Z`;
+      const k = a();
+      if (k < .25) d += `M${n1(x + l * .3)} ${n1(y)}v-26h26v26Z`;                       // local technique
+      else if (k < .45) d += `M${n1(x + l * .5)} ${n1(y)}v-58h3v58Z M${n1(x + l * .5 - 11)} ${n1(y - 44)}h25v3h-25Z`; // antenne
+      else if (k < .6) d += `M${n1(x + l * .2)} ${n1(y)}v-10h5v-22h30v22h5v10Z`;        // citerne
+      if (fen) for (let fy = y + 20; fy < H - 20; fy += 27) for (let fx = x + 13; fx < x + l - 16; fx += 21) if (a() < .34) f += `M${n1(fx)} ${n1(fy)}h9v12h-9Z`;
+      x += l + (a() < .2 ? 14 : 0);
+    }
+    return `<path d="${d}" fill="var(--${ton})"/>` + (fen ? `<path d="${f}" fill="var(--t3)" opacity=".75"/>` : '');
+  };
+  const poteau = (x, s) => `<g stroke="var(--t3)" fill="none"><path d="M${x} ${H}V330" stroke-width="11"/><path d="M${x - 74} 372H${x + 74}M${x - 52} 424H${x + 52}" stroke-width="7"/><path d="M${x - 64} 372v-15M${x - 30} 372v-15M${x + 30} 372v-15M${x + 64} 372v-15" stroke-width="6"/></g><rect x="${x + s * 10 - (s < 0 ? 30 : 0)}" y="446" width="30" height="48" rx="5" fill="var(--t3)"/>`;
+  const fil = (y, c) => `M-40 ${y - 60}Q70 ${y + 34} 196 ${y}Q960 ${y + c} 1724 ${y}Q1850 ${y + 34} 1960 ${y - 60}`;
+  return svg(`<circle cx="1560" cy="250" r="128" fill="var(--t1)"/>${rang(H, 210, 620, 't1', false)}${rang(H, 90, 430, 't2', true)}
+    ${poteau(196, 1)}${poteau(1724, -1)}<path d="${fil(357, 250)}${fil(374, 300)}${fil(425, 330)}" fill="none" stroke="var(--t3)" stroke-width="2.5"/>`);
+}
+// ── 2. Les montagnes ───────────────────────────────────────────
+function montagnes() {
+  const a = graine(21);
+  const crete = (base, amp, pas, ton) => {
+    let d = `M-20 ${H}L-20 ${base}`, haut = false;
+    for (let x = 0; x <= W + pas; x += pas * (.7 + a() * .6)) {
+      const cote = Math.min(1, Math.abs(x - W / 2) / (W / 2) + .18);
+      haut = !haut;
+      d += `L${n1(x)} ${n1(base - (haut ? amp * cote * (.65 + a() * .5) : amp * cote * .18 * a()))}`;
+    }
+    return `<path d="${d}L${W + 20} ${base}V${H}Z" fill="var(--${ton})" stroke="var(--${ton})" stroke-width="14" stroke-linejoin="round"/>`;
+  };
+  const brume = (x, y, l) => `<path d="M${x} ${y}h${l}M${x + 60} ${y + 20}h${l * .62}" stroke="var(--fond)" stroke-width="9" stroke-linecap="round" opacity=".7"/>`;
+  return svg(`<circle cx="1565" cy="290" r="150" fill="var(--vif)" opacity=".5"/>
+    ${crete(800, 420, 190, 't1')}<g class="derive">${brume(60, 690, 330)}${brume(1400, 650, 380)}</g>
+    ${crete(925, 330, 150, 't2')}<g class="derive r">${brume(-40, 860, 420)}${brume(1500, 830, 360)}</g>
+    ${crete(1040, 190, 118, 't3')}`);
+}
+// ── 3. Les vagues (seigaiha) ───────────────────────────────────
+function vagues() {
+  let e = ''; const r = 62;
+  for (let j = 0, y = 360; y < H + r; y += r / 2, j++) for (let x = (j % 2 ? 0 : -r); x < W + 2 * r; x += 2 * r) {
+    const cote = Math.abs(x - W / 2) / (W / 2), seuil = 820 - cote * 560 + 40 * Math.sin(x / 170);
+    if (y < seuil) continue;
+    e += `<g transform="translate(${x} ${y})"><circle r="${r}" fill="var(--t1)" stroke="var(--t2)" stroke-width="3"/><circle r="${r * .7}" fill="none" stroke="var(--t2)" stroke-width="3"/><circle r="${r * .4}" fill="var(--t2)"/></g>`;
+  }
+  return svg(`<g class="houle">${e}</g>`);
+}
+// ── 4. Les cases de manga ──────────────────────────────────────
+function cases() {
+  const defs = `<defs>
+    <pattern id="pt1" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="7" cy="7" r="3.1" fill="var(--t2)"/></pattern>
+    <pattern id="pt2" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="10" cy="10" r="6.4" fill="var(--t2)"/></pattern>
+    <pattern id="ph" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="4" height="13" fill="var(--t2)"/></pattern></defs>`;
+  const c = (p, f) => `<polygon points="${p}" fill="${f}" stroke="var(--t3)" stroke-width="5" stroke-linejoin="miter"/>`;
+  const foc = (id, x, y, p) => { const a = graine(x + y); let d = ''; for (let k = 0; k < 74; k++) { const t = k / 74 * 6.283 + a() * .05, g = .012 + a() * .022, r = 120 + a() * 110; d += `M${n1(x + Math.cos(t) * r)} ${n1(y + Math.sin(t) * r)}L${n1(x + Math.cos(t - g) * 900)} ${n1(y + Math.sin(t - g) * 900)}L${n1(x + Math.cos(t + g) * 900)} ${n1(y + Math.sin(t + g) * 900)}Z`; } return `<clipPath id="${id}"><polygon points="${p}"/></clipPath>${c(p, 'var(--t1)')}<path d="${d}" fill="var(--t2)" clip-path="url(#${id})"/>${c(p, 'none')}`; };
+  const vit = (id, p) => { const a = graine(5); let d = ''; for (let k = 0; k < 46; k++) { const y = 640 + k * 11 + a() * 8; d += `M1180 ${n1(y)}L2000 ${n1(y - 96 - a() * 5)}L2000 ${n1(y - 90 + a() * 5)}Z`; } return `<clipPath id="${id}"><polygon points="${p}"/></clipPath>${c(p, 'var(--fond)')}<path d="${d}" fill="var(--t2)" clip-path="url(#${id})"/>${c(p, 'none')}`; };
+  return svg(`${defs}${c('-20,-20 620,-20 540,318 -20,262', 'url(#pt1)')}${c('646,-20 1290,-20 1368,236 567,318', 'var(--t1)')}${foc('fa', 1690, 190, '1316,-20 1940,-20 1940,430 1448,388')}
+    ${foc('fb', 190, 560, '-20,288 560,345 470,760 -20,812')}${c('586,345 1396,262 1470,560 1210,700 497,742', 'var(--t1)')}${c('1456,414 1940,457 1940,640 1496,562', 'url(#ph)')}
+    ${c('-20,838 640,768 720,1100 -20,1100', 'url(#pt2)')}${c('668,764 1206,726 1300,1100 748,1100', 'url(#ph)')}${vit('vi', '1234,716 1490,588 1940,668 1940,1100 1328,1100')}`, 'xMidYMid');
+}
+// ── 5. La trame ────────────────────────────────────────────────
+function trame() {
+  let g = '', p = ''; const pas = 25;
+  for (let j = 0, y = 0; y < H + pas; y += pas * .5, j++) for (let x = j % 2 ? pas / 2 : 0; x < W + pas; x += pas) {
+    const d1 = 1 - Math.hypot((x - 0) / 980, (y - H) / 900), d2 = 1 - Math.hypot((x - W) / 980, y / 900), v = Math.max(d1, d2);
+    if (v <= .03) continue;
+    const r = n1(Math.min(12.5, v * 15)); const s = `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+    if (d1 > d2) g += s; else p += s;
+  }
+  return svg(`<path d="${g}" fill="var(--t2)"/><path d="${p}" fill="var(--t2)"/>`, 'xMidYMid');
+}
+// ── 6. Les rayons ──────────────────────────────────────────────
+function rayons() {
+  let d = ''; const n = 30, R = 1500;
+  for (let k = 0; k < n; k++) { const t = k / n * 6.28318, g = 3.14159 / n * .92; d += `M0 0L${n1(Math.cos(t - g / 1) * R)} ${n1(Math.sin(t - g / 1) * R)}L${n1(Math.cos(t) * R)} ${n1(Math.sin(t) * R)}Z`; }
+  return svg(`<defs><radialGradient id="rg"><stop offset=".22" stop-color="#000"/><stop offset=".62" stop-color="#fff"/></radialGradient><mask id="rm" maskUnits="userSpaceOnUse" x="-1500" y="-1500" width="3000" height="3000"><circle r="1500" fill="url(#rg)"/></mask></defs>
+    <g transform="translate(960 470)" mask="url(#rm)"><g class="tourne" style="transform-box:view-box;transform-origin:0 0"><path d="${d}" fill="var(--t2)"/></g></g>`, 'rond');
+}
+// ── 7. La bibliothèque ─────────────────────────────────────────
+function biblio() {
+  const a = graine(33); let e = '';
+  for (let r = 0; r < 4; r++) {
+    const sol = 262 + r * 272; let x = -14;
+    while (x < W + 20) {
+      const serie = 3 + Math.floor(a() * 7), l = 26 + Math.floor(a() * 20), h = 176 + Math.floor(a() * 48), ton = a() < .6 ? 't1' : 't2', det = ton === 't1' ? 't2' : 't3', motif = Math.floor(a() * 3);
+      for (let k = 0; k < serie && x < W + 20; k++) {
+        e += `<rect x="${x}" y="${sol - h}" width="${l}" height="${h}" fill="var(--${ton})" stroke="var(--fond)" stroke-width="2"/>`;
+        if (motif === 0) e += `<path d="M${x + l / 2} ${sol - h + 26}v${h * .46}" stroke="var(--${det})" stroke-width="${n1(l * .26)}"/><circle cx="${x + l / 2}" cy="${sol - 22}" r="${n1(l * .2)}" fill="var(--${det})"/>`;
+        else if (motif === 1) e += `<rect x="${x + 1}" y="${sol - h + 16}" width="${l - 2}" height="26" fill="var(--${det})"/><path d="M${x + l / 2} ${sol - h + 60}v${h * .4}" stroke="var(--${det})" stroke-width="5"/>`;
+        else e += `<rect x="${x + 1}" y="${sol - 62}" width="${l - 2}" height="38" fill="var(--${det})"/><path d="M${x + l / 2} ${sol - h + 20}v${h * .42}" stroke="var(--${det})" stroke-width="${n1(l * .3)}" stroke-dasharray="${n1(l * .34)} 5"/>`;
+        x += l;
+      }
+      if (a() < .38) { const g = 30; e += `<g transform="rotate(${-10 - a() * 5} ${x + 44} ${sol})"><rect x="${x + 16}" y="${sol - 190}" width="${g}" height="190" fill="var(--t2)" stroke="var(--fond)" stroke-width="2"/></g>`; x += 70; }
+      else if (a() < .4) x += 46;
+    }
+    e += `<rect x="0" y="${sol}" width="${W}" height="13" fill="var(--t3)"/>`;
+  }
+  return svg(e, 'xMidYMid');
+}
+// ── 8. Les nuages ──────────────────────────────────────────────
+function nuages() {
+  const nu = (x, y, s, ton, sens) => {
+    const b = [[0, 0, 520], [70, 46, 640], [-60, 92, 560], [40, 138, 380]];
+    const pil = (o) => b.map(([dx, dy, l]) => `<rect x="${sens > 0 ? dx - 200 : -dx - l + 200}" y="${dy}" width="${l}" height="48" rx="24" ${o}/>`).join('');
+    return `<g transform="translate(${x} ${y}) scale(${s})">${pil('fill="var(--t3)" stroke="var(--t3)" stroke-width="7"')}${pil(`fill="var(--${ton})"`)}</g>`;
+  };
+  return svg(`<g class="derive">${nu(-60, 70, 1.05, 't1', 1)}${nu(1990, 560, 1.15, 't1', -1)}${nu(-130, 800, 1.25, 't2', 1)}</g><g class="derive r">${nu(1960, 120, .9, 't2', -1)}${nu(-170, 430, .8, 't2', 1)}${nu(1980, 890, 1.1, 't2', -1)}</g>`, 'xMidYMid');
+}
+// ── 9. Le cerisier ─────────────────────────────────────────────
+function cerisier() {
+  const a = graine(12); let br = '', fl = '';
+  const fleur = (x, y, r) => { const t0 = a() * 6; let s = ''; for (let k = 0; k < 5; k++) { const t = t0 + k * 1.2566; s += `<ellipse cx="${n1(x + Math.cos(t) * r * .62)}" cy="${n1(y + Math.sin(t) * r * .62)}" rx="${n1(r * .56)}" ry="${n1(r * .42)}" transform="rotate(${n1(t * 57.3)} ${n1(x + Math.cos(t) * r * .62)} ${n1(y + Math.sin(t) * r * .62)})"/>`; } fl += `<g fill="var(--rose)" opacity="${n1(.6 + a() * .4)}">${s}</g><circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r * .2)}" fill="var(--fond)"/>`; };
+  const pousse = (x, y, t, l, e, n) => {
+    const x2 = x + Math.cos(t) * l, y2 = y + Math.sin(t) * l, m = (a() - .5) * l * .3;
+    br += `<path d="M${n1(x)} ${n1(y)}Q${n1((x + x2) / 2 + m)} ${n1((y + y2) / 2 - m)} ${n1(x2)} ${n1(y2)}" stroke-width="${n1(e)}"/>`;
+    if (n <= 2) for (let k = 0; k < 3; k++) fleur(x2 + (a() - .5) * 62, y2 + (a() - .5) * 62, 13 + a() * 12);
+    if (!n) return;
+    pousse(x2, y2, t + (a() - .5) * .3, l * .8, e * .7, n - 1);
+    pousse(x2, y2, t + (a() < .5 ? -1 : 1) * (.45 + a() * .45), l * .68, e * .55, n - 1);
+  };
+  pousse(1960, 60, 2.72, 210, 24, 5); pousse(-50, 1010, -.5, 180, 22, 5);
+  let pe = ''; for (let k = 0; k < 11; k++) pe += `<i class="petale" style="left:${n1(a() * 100)}%;--d:${n1(17 + a() * 14)}s;--r:-${n1(a() * 30)}s;--x:${n1(-240 + a() * 130)}px;opacity:${n1(.5 + a() * .5)}"></i>`;
+  return svg(`<g fill="none" stroke="var(--t3)" stroke-linecap="round">${br}</g>${fl}`, 'xMidYMid') + pe;
+}
+// ── 10. Le mur de mangas ───────────────────────────────────────
+const COUV = ['one-piece','berserk-1997','spy-family','naruto','bleach','death-note','demon-slayer','tokyo-revengers','fire-force','black-clover','fairy-tail','chainsaw-man','jujutsu-kaisen','haikyuu','blue-lock','dandadan','frieren','vinland-saga','gintama','dr-stone','soul-eater','mob-psycho-100','one-punch-man','tokyo-ghoul'];
+function mur() {
+  let h = ''; for (let c = 0; c < 13; c++) { h += '<div class="col">'; for (let l = 0; l < 7; l++) h += `<img src="/animepic/${COUV[(c * 5 + l * 7) % COUV.length]}.webp" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`; h += '</div>'; }
+  return `<div class="mur">${h}</div>`;
+}
+
+const PISTES = [
+  ['actuel', 'Actuel', () => '', 'Le fond de maintenant : la petite trame et le kanji 戦 dans le coin.', 80],
+  ['ville', 'Ville', ville, 'Toits de Tokyo, poteaux et fils électriques. Plus haut sur les côtés, bas au milieu.', 75],
+  ['montagnes', 'Montagnes', montagnes, 'Trois crêtes et un soleil rouge, qui devient une lune dorée en sombre.', 75],
+  ['cases', 'Cases', cases, 'Une page de manga vide : cases penchées, trames, lignes de vitesse.', 60],
+  ['biblio', 'Bibliothèque', biblio, 'Des rangées de mangas, dans l’esprit du tome posé à gauche.', 65],
+  ['mur', 'Mur de mangas', mur, 'De vraies jaquettes, en une seule couleur. Le seul fond qui charge des images.', 80],
+  ['cerisier', 'Cerisier', cerisier, 'Deux branches dans les coins, quelques pétales qui tombent.', 75],
+  ['nuages', 'Nuages', nuages, 'Nuages d’estampe sur les bords, qui dérivent très lentement.', 65],
+  ['vagues', 'Vagues', vagues, 'Le motif japonais en écailles, qui monte sur les côtés.', 70],
+  ['trame', 'Trame', trame, 'De gros points d’impression qui grossissent vers deux coins.', 65],
+  ['rayons', 'Rayons', rayons, 'Un soleil de rayons derrière la carte, effacé au centre.', 70],
+];
+const QS = [
+  ['Fullmetal Alchemist', 'easy', "Parmi ces personnages, qui est l'Alchimiste de Flamme ?", ['Lin Yao', 'May Chang', 'Edward Elric', 'Roy Mustang'], 3, '/mangapic/fullmetal-alchemist.webp'],
+  ['Fire Force', 'extreme', 'Pour quoi Arthur prend-il les pigeons ?', ['Des griffons', 'Des dragons', 'Des phénix', 'Des fées'], 0, '/animepic/fire-force.webp'],
+  ['Naruto', 'medium', 'Quelle phobie Tsunade développe-t-elle après la mort de son compagnon ?', ['Le feu', 'Le sang', "L'orage", 'Les serpents'], 1, '/animepic/naruto.webp'],
+  ['Tokyo Revengers', 'easy', "Qu'exige Mikey sur son plat au restaurant ?", ['Une bougie', 'Un parasol', 'Un drapeau', 'Une cerise'], 2, '/animepic/tokyo-revengers.webp'],
+];
+const $ = (i) => document.getElementById(i);
+const par = new URLSearchParams(location.hash.slice(1));
+const S = { f: Math.max(0, PISTES.findIndex((p) => p[0] === (par.get('f') || 'ville'))), force: +par.get('i') || 0, bouge: par.get('m') !== '0', q: (+par.get('q') || 0) % QS.length, rev: par.get('r') === '1', tel: false };
+if (par.get('nu')) document.body.classList.add('nu');
+
+const noms = ['naahas', 'Kenza', 'Milo', 'Sora', 'Yanis'];
+function etat() {
+  const [serie, diff, texte, reponses, bon, jaquette] = QS[S.q], rv = S.rev;
+  return { cle: S.q + '|q', hote: true, mode: 'points', equipe: false, camp: null, camps: [],
+    moi: { pseudo: 'naahas', avatar: '/logo-sm.png', ligne: 'Hôte' },
+    q: { num: S.q + 4, total: 20, serie, diff, texte, reponses, departage: false, jaquette },
+    duree: 15, finA: fin, phase: rv ? 'revele' : 'question', choix: rv ? bon : -1, bon: rv ? bon : -1, masquees: [], pcts: rv ? reponses.map((_, i) => i === bon ? 60 : i === (bon + 1) % 4 ? 40 : 0) : [],
+    vies: 3, viesMax: 3, points: 3500, spect: false, tribune: false, x2: false, x4: false, bouclier: false, bonus: true,
+    combo: { niv: 1, part: 40, phase: '' }, jokers: { '5050': 2, reveal: 1, doublex2: 0 }, jokerRefuse: null,
+    defis: [{ id: 'streak3', nom: 'Précis', desc: "3 bonnes réponses d'affilée", gain: '5050', but: 3, fait: 3 }, { id: 'first', nom: 'Rapide', desc: 'Etre le plus rapide à bien répondre', gain: 'reveal', but: 1, fait: 1 }, { id: 'streak12', nom: 'Légendaire', desc: "12 bonnes réponses d'affilée", gain: 'doublex2', but: 12, fait: 3 }],
+    placement: rv ? { rang: 2, avant: 3, top: noms.slice(1, 4).map((n, i) => ({ rg: i + 1, n: i === 1 ? 'naahas' : n, val: String(5200 - i * 850), moi: i === 1 })), val: '4 350' } : null,
+    rapide: rv ? { n: 'Kenza', t: '1.42' } : null, sauve: false,
+    joueurs: noms.map((n, i) => ({ n, a: '/logo-sm.png', pts: 5200 - i * 700, vies: 3, camp: null, choix: rv ? (i < 3 ? bon : (bon + 1) % 4) : -1, ok: i < 3, ms: 1400 + i * 600, gain: i < 3 ? 1000 : 0, perdu: false })),
+    preuve: '', auto: false, autoCompte: 0, peutSuivre: rv, motifs: [], erreur: '' };
+}
+let fin = Date.now() + 15000;
+const rien = () => {};
+const R = { repondre: rien, joker: rien, quitter: rien, auto: rien, signaler: rien, suivante: () => { S.rev = false; S.q = (S.q + 1) % QS.length; jouer(); } };
+function jouer() { fin = Date.now() + 15000; QuizEcran.maj(etat(), $('qz'), R); }
+setInterval(() => { if (!S.rev && Date.now() > fin) jouer(); }, 400);
+
+function suivreTheme() { const nuit = $('qz').classList.contains('th-nuit'); $('fond').className = nuit ? 'nuit' : 'papier'; }
+new MutationObserver(suivreTheme).observe($('qz'), { attributes: true, attributeFilter: ['class'] });
+
+let monte = null;
+function peindre() {
+  const p = PISTES[S.f], force = S.force || p[4];
+  if (monte !== p[0]) { $('couche').innerHTML = p[2](); monte = p[0]; }
+  document.body.classList.toggle('actuel', p[0] === 'actuel');
+  document.body.classList.toggle('bouge', S.bouge);
+  $('couche').style.setProperty('--force', force / 100);
+  $('pistes').innerHTML = PISTES.map((x, i) => `<button data-i="${i}" class="${i === S.f ? 'on' : ''}">${i ? i + '. ' : ''}${x[1]}</button>`).join('');
+  $('mot').textContent = p[3];
+  $('force').value = force; $('fv').textContent = force + ' %';
+  $('b-bouge').classList.toggle('on', S.bouge); $('b-rev').classList.toggle('on', S.rev); $('b-tel').classList.toggle('on', S.tel);
+  const h = `f=${p[0]}${S.force ? '&i=' + S.force : ''}${S.bouge ? '' : '&m=0'}`;
+  if (!par.get('nu')) history.replaceState(null, '', '#' + h);
+  document.body.classList.toggle('tel', S.tel);
+  if (S.tel) { $('tel').innerHTML = `<iframe src="/prototypes-quiz-fonds.html?${Date.now()}#${h}&nu=1"></iframe>`; } else $('tel').innerHTML = '';
+}
+const va = (i) => { S.f = (i + PISTES.length) % PISTES.length; S.force = 0; peindre(); };
+$('pistes').onclick = (e) => { const b = e.target.closest('button'); if (b) va(+b.dataset.i); };
+$('force').oninput = (e) => { S.force = +e.target.value; $('couche').style.setProperty('--force', S.force / 100); $('fv').textContent = S.force + ' %'; };
+$('force').onchange = peindre;
+$('b-bouge').onclick = () => { S.bouge = !S.bouge; peindre(); };
+$('b-theme').onclick = () => { const b = $('qz-theme'); if (b) b.click(); if (S.tel) peindre(); };
+$('b-rev').onclick = () => { S.rev = !S.rev; jouer(); peindre(); };
+$('b-serie').onclick = () => { S.rev = false; S.q = (S.q + 1) % QS.length; jouer(); peindre(); };
+$('b-tel').onclick = () => { S.tel = !S.tel; peindre(); };
+addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowRight') va(S.f + 1); else if (e.key === 'ArrowLeft') va(S.f - 1); else if (e.key.toLowerCase() === 'h') document.body.classList.toggle('cache'); });
+if (par.get('t')) { localStorage.setItem('sm-quiz-theme', par.get('t')); }
+peindre(); jouer(); suivreTheme();
+if (par.get('t') === 'nuit' && !$('qz').classList.contains('th-nuit')) $('qz-theme').click();
+</script>
+</body></html>

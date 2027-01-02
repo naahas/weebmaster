@@ -3420,6 +3420,8 @@ createApp({
                     serie: q.serie || '', diff: q.difficulty || 'medium', texte: q.question || '',
                     reponses, departage: !!q.isTiebreaker, jaquette: q.jaquette || '',
                 },
+                // 🖼 Le fond et le minuteur de la partie, tirés par le serveur
+                decor: q.decor || null,
                 duree: this.qzDuree || this.gameTime, finA: this.qzFin,
                 phase: rv ? 'revele' : 'question',
                 choix: this.selectedAnswer ? this.selectedAnswer - 1 : -1,

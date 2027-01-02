@@ -6,7 +6,7 @@
 //
 // ⚠️ CE N'EST PAS DU VUE, ET C'EST VOULU. L'écran est dessiné en
 // chaînes et en classes, exactement comme au banc : ses effets (la
-// tranche du chrono, les pièces qui volent jusqu'au score, le rang qui
+// fin du minuteur, les pièces qui volent jusqu'au score, le rang qui
 // roule) sont des manipulations du DOM image par image, et les réécrire
 // en gabarit aurait été réécrire le banc — avec le risque de le trahir.
 // Vue ne pose qu'un <div id="qz"> vide et ne touche jamais à ses
@@ -166,7 +166,7 @@ const QuizEcran = (() => {
     // L'ÉTAT LOCAL — seulement ce qui sert à animer une transition
     // ══════════════════════════════════════════════════════════════
     let racine = null, E = null, R = {};
-    const L = { cle: null, phase: null, derniereSec: -1, viesAvant: null, pointsAvant: null, perdue: -1, joCamp: null, structure: '', boucle: 0 };
+    const L = { cle: null, phase: null, derniereSec: -1, viesAvant: null, pointsAvant: null, perdue: -1, joCamp: null, structure: '', boucle: 0, min: null, minCle: null, minNom: null, fondCle: null, fondNom: null };
     // ☀️ PAPIER PAR DÉFAUT depuis le 9 déc. 2026 (Adem) : la nuit ne se prend
     // plus que si on l'a choisie. Un choix déjà fait, dans un sens ou dans
     // l'autre, est respecté.
@@ -486,7 +486,13 @@ const QuizEcran = (() => {
         const ongletsHote = E.hote && t ? `<div class="hote-bas" id="cote-hote">${htmlBoutonsHote('tab')}</div>` : '';
         const coteHote = E.hote && !t ? `<div class="cote-hote" id="cote-hote">${htmlBoutonsHote('btn ic')}</div>` : '';
         const num = `<span class="qnum ${L.arrivee ? 'pop' : ''}">${q.departage ? '<b>Départage</b>' : `Question <b>${q.num}</b>${E.hote && q.total ? ` <em>/ ${q.total}</em>` : ''}`}</span>`;
-        racine.innerHTML = `
+        const voulu = (E.decor || {}).fond;
+        if (QuizFonds.NOMS.includes(voulu)) L.fondNom = voulu;
+        else if (L.fondCle !== E.cle) { L.fondCle = E.cle; L.fondNom = QuizFonds.tirer(); }
+        QuizFonds.poser(racine, L.fondNom, t);
+        // On vide tout SAUF le fond : refait à chaque question, il clignoterait.
+        [...racine.childNodes].forEach((n) => { if (!n.classList || !n.classList.contains('qf')) n.remove(); });
+        racine.insertAdjacentHTML('beforeend', `
             ${t ? '' : `<div class="sm-logo"><img class="m" src="/logo-sm.png" alt=""></div>`}
             <div class="sm-coin">${t ? '' : `<button class="sm-theme" id="qz-theme" title="${theme === 'nuit' ? 'Passer en clair' : 'Passer en sombre'}">${theme === 'nuit' ? SOLEIL : LUNE}</button><div class="sm-profil"><div class="id"><b>${esc(E.moi.pseudo)}</b><small>${E.hote ? '♛ Hôte' : esc(E.moi.ligne)}</small></div><img src="${esc(E.moi.avatar)}" alt=""></div>`}</div>
             ${E.bonus && t ? `<button class="etoile-tel" id="qz-defis-tel" title="Défis">★<i>${nbDefis}</i></button>` : ''}
@@ -499,7 +505,6 @@ const QuizEcran = (() => {
                 ${!t ? `<div class="tabs tabs-d" id="qz-jokers">${htmlJokers()}</div>` : ''}
                 <div class="carte avec-onglet carte-onglet" id="qz-carte">${htmlJauge()}
                     <div class="filigrane">${esc(q.serie)}</div>
-                    <div class="chrono c-tranche" id="qz-chrono"><b id="qz-ch-n">${Math.ceil(E.duree)}</b></div>
                     ${htmlBadges()}
                     ${t ? `<div class="pied pied-tel" id="qz-pied"><div class="pied-g"><div class="jk-bas" id="qz-jk-bas">${htmlJokers()}</div>${ongletsHote}</div>${E.tribune ? '' : `<div class="vies-tab" id="qz-vies">${htmlVies()}</div>`}<span id="qz-effet">${htmlEffet()}</span><span id="qz-sauve" class="qz-sauve"></span></div>`
                         : `<div class="pied" id="qz-pied">${E.equipe && E.camp ? `<div class="camp-bas" style="--cc:${E.camp.c}"><span class="kj">陣</span><b>${esc(E.camp.nom)}</b></div>` : ''}${E.tribune ? '' : `<div class="vies-tab" id="qz-vies">${htmlVies()}</div>`}<span id="qz-effet">${htmlEffet()}</span><span id="qz-sauve" class="qz-sauve"></span></div>`}
@@ -515,10 +520,11 @@ const QuizEcran = (() => {
                 <div class="bas-g"><button class="btn" id="qz-quitter">⇠ Quitter</button></div>
                 ${E.hote && t ? '<div class="hote"><button class="btn fort" id="qz-suiv">Suivante ›</button></div>' : '<span></span>'}
             </div>
-            ${E.erreur ? `<div class="qz-erreur">${esc(E.erreur)}</div>` : ''}`;
+            ${E.erreur ? `<div class="qz-erreur">${esc(E.erreur)}</div>` : ''}`);
         L.structure = cleStructure();
         brancher();
         L.lat = false;
+        poserMinuteur();
         appliquer(true);
     }
     // 📕 LE TOME — la série en volume relié, à gauche de la carte. Il vit DANS
@@ -601,8 +607,8 @@ const QuizEcran = (() => {
             b.classList.toggle('eteinte', !rv && E.masquees.includes(i));
         });
         racine.classList.toggle('revele', rv);
-        const ch = $('qz-chrono');
-        if (ch) ch.style.visibility = rv ? 'hidden' : '';
+        // Le minuteur joue sa fin et reste là, calmé, jusqu'à la question suivante
+        if (rv && L.min) L.min.finir(premier);
         const ch2 = $('qz-cote-hote') || $('cote-hote');
         if (ch2) { if (rv && !ch2.classList.contains('montre') && !premier) SFX.apparait(); ch2.classList.toggle('montre', rv); }
         const suiv = $('qz-suiv');
@@ -731,37 +737,29 @@ const QuizEcran = (() => {
     }
 
     // ══════════════════════════════════════════════════════════════
-    // LE CHRONO — la tranche : le chiffre est coupé net à chaque seconde
+    // LE CHRONO — un des trois minuteurs de quiz-minuteurs.js, choisi par le
+    // serveur pour toute la partie (`E.decor`). Sans lui (les bancs), on tire ici,
+    // et le tirage est retenu sous la clef de la question.
     // ══════════════════════════════════════════════════════════════
-    function trancher(ch, ancien) {
-        const crees = ['mo h', 'mo b', 'entaille'].map((c) => {
-            const e = document.createElement('span');
-            e.className = c;
-            if (c !== 'entaille') e.textContent = ancien;
-            ch.appendChild(e);
-            return e;
-        });
-        setTimeout(() => crees.forEach((e) => e.remove()), 560);
+    function poserMinuteur() {
+        const voulu = (E.decor || {}).minuteur;
+        if (QuizMinuteurs.NOMS.includes(voulu)) L.minNom = voulu;
+        else if (L.minCle !== E.cle) { L.minCle = E.cle; L.minNom = QuizMinuteurs.tirer(); }
+        L.min = QuizMinuteurs.poser($('qz-carte'), L.minNom, Math.max(1, E.duree));
+        if (E.finA && !revele()) L.min.maj(resteSec());
     }
+    const resteSec = () => Math.max(0, Math.min(E.duree, (E.finA - Date.now()) / 1000));
     function boucle() {
         L.boucle = 0;
         if (!racine || !E) return;
         // L'écran a quitté la page (fin de partie, sortie du salon) : on s'arrête
         if (!racine.isConnected) { demonter(); return; }
         if (E.phase === 'question' && E.finA) {
-            const duree = Math.max(1, E.duree) * 1000;
-            const reste = Math.max(0, E.finA - Date.now());
-            const part = Math.min(1, reste / duree), sec = Math.ceil(reste / 1000);
-            const ch = $('qz-chrono');
-            if (ch) {
-                ch.style.setProperty('--part', part.toFixed(4));
-                ch.classList.toggle('urgent', sec <= 3 && sec > 0);
-                if (sec !== L.derniereSec) {
-                    const ancien = L.derniereSec; L.derniereSec = sec;
-                    if (ancien >= 0 && sec > 0 && sec <= 5) SFX.tic(sec <= 3);
-                    const n = $('qz-ch-n'); if (n) n.textContent = sec;
-                    if (ancien >= 0 && ancien !== sec) trancher(ch, ancien);
-                }
+            const reste = resteSec(), sec = Math.ceil(reste);
+            if (L.min) { L.min.maj(reste); if (reste <= 0) L.min.finir(); }
+            if (sec !== L.derniereSec) {
+                if (L.derniereSec >= 0 && sec > 0 && sec <= 5) SFX.tic(sec <= 3);
+                L.derniereSec = sec;
             }
         }
         L.boucle = requestAnimationFrame(boucle);
@@ -947,7 +945,7 @@ const QuizEcran = (() => {
     }
     function demonter() {
         if (L.boucle) cancelAnimationFrame(L.boucle);
-        L.boucle = 0; L.cle = null; L.phase = null; L.structure = '';
+        L.boucle = 0; L.cle = null; L.phase = null; L.structure = ''; L.min = null; L.minCle = null; L.fondCle = null;
         E = null; racine = null;
     }
     return { maj, demonter };

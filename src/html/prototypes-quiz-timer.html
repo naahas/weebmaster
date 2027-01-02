@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc : minuteurs et fonds du Classique</title>
+<link rel="icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Bebas+Neue&family=Yuji+Syuku&family=Dela+Gothic+One&family=Bangers&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/home-quiz.css"><link rel="stylesheet" href="/amis.css">
+<style>
+/* Le vrai écran du quiz et les vrais minuteurs (quiz-minuteurs.js) : rien n'est redessiné ici. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
+#scene { position: fixed; inset: 0; }
+/* la barre du banc */
+#barre { position: fixed; z-index: 900; left: 50%; bottom: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); background: #15171df2; color: #e8e9ee; border: 1px solid #333846; border-radius: 12px; padding: 10px 12px; font: 600 13px/1.3 system-ui, sans-serif; box-shadow: 0 10px 40px #0008; }
+#barre .l { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; }
+#barre .l + .l { margin-top: 8px; gap: 12px; color: #a9adbd; }
+#barre button { font: inherit; color: #c9ccd8; background: #20232c; border: 1px solid #343947; border-radius: 8px; padding: 6px 11px; cursor: pointer; }
+#barre button:hover { border-color: #ffd24a; color: #fff; }
+#barre button.on { background: #ffd24a; border-color: #ffd24a; color: #14151a; }
+#barre input[type=range] { width: 130px; vertical-align: middle; accent-color: #ffd24a; }
+#barre kbd { font: 600 11px system-ui; border: 1px solid #454b5c; border-radius: 4px; padding: 1px 5px; }
+body.cache #barre { display: none; }
+#mot { color: #e8e9ee; font-weight: 500; }
+body.nu #barre { display: none; }
+#tel { position: fixed; inset: 0; z-index: 800; background: #08090ce8; display: none; place-items: start center; padding-top: 14px; }
+body.tel #tel { display: grid; }
+#tel iframe { width: 390px; height: min(800px, calc(100vh - 150px)); border: 8px solid #2a2d36; border-radius: 30px; background: #000; }
+</style></head>
+<body>
+<div id="scene"><div class="qz" id="qz"></div></div>
+<div id="tel"></div>
+<div id="barre">
+  <div class="l" id="pistes"></div>
+  <div class="l" id="fonds"></div>
+  <div class="l">
+    <button id="b-fin">Voir la fin</button>
+    <button id="b-tot">Tout le monde a répondu</button>
+    <button id="b-re">Recommencer</button>
+    <button id="b-theme">Clair / Sombre</button>
+    <label>Durée <input type="range" id="duree" min="10" max="20" step="5"> <b id="dv"></b></label>
+    <label>Force du fond <input type="range" id="force" min="10" max="100" step="5"> <b id="fv"></b></label>
+    <button id="b-tel">Téléphone</button>
+    <span><kbd>←</kbd> <kbd>→</kbd> changer · <kbd>Espace</kbd> voir la fin · <kbd>H</kbd> cacher la barre</span>
+  </div>
+</div>
+<script src="/quiz-minuteurs.js"></script>
+<script src="/quiz-fonds.js"></script>
+<script src="/quiz-ecran.js"></script>
+<script>
+const $ = (i) => document.getElementById(i);
+const PISTES = [['hasard', 'Au hasard, comme en jeu'], ['chat', 'Chat'], ['bougie', 'Bougie'], ['eventail', 'Éventail']];
+const QS = [
+  ['Fullmetal Alchemist', 'easy', "Parmi ces personnages, qui est l'Alchimiste de Flamme ?", ['Lin Yao', 'May Chang', 'Edward Elric', 'Roy Mustang'], 3, '/mangapic/fullmetal-alchemist.webp'],
+  ['Fire Force', 'extreme', 'Pour quoi Arthur prend-il les pigeons ?', ['Des griffons', 'Des dragons', 'Des phénix', 'Des fées'], 0, '/animepic/fire-force.webp'],
+  ['Naruto', 'medium', 'Quelle phobie Tsunade développe-t-elle après la mort de son compagnon ?', ['Le feu', 'Le sang', "L'orage", 'Les serpents'], 1, '/animepic/naruto.webp'],
+  ['Tokyo Revengers', 'easy', "Qu'exige Mikey sur son plat au restaurant ?", ['Une bougie', 'Un parasol', 'Un drapeau', 'Une cerise'], 2, '/animepic/tokyo-revengers.webp'],
+];
+
+const FONDS = [['hasard', 'Au hasard'], ['ville', 'Ville'], ['biblio', 'Bibliothèque'], ['mur', 'Mur de mangas'], ['cerisier', 'Cerisier']];
+const par = new URLSearchParams(location.hash.slice(1));
+const S = { f: Math.max(0, PISTES.findIndex((p) => p[0] === par.get('f'))), d: +par.get('d') || 15, b: Math.max(0, FONDS.findIndex((p) => p[0] === par.get('b'))), q: 0, rev: false, tel: false };
+if (par.get('nu')) document.body.classList.add('nu');
+const tirage = QuizMinuteurs.tirer, tirageF = QuizFonds.tirer;
+QuizFonds.tirer = () => S.b ? FONDS[S.b][0] : tirageF();
+QuizMinuteurs.tirer = () => S.f ? PISTES[S.f][0] : tirage();
+const noms = ['naahas', 'Kenza', 'Milo', 'Sora', 'Yanis'];
+function etat() {
+  const [serie, diff, texte, reponses, bon, jaquette] = QS[S.q], rv = S.rev;
+  return { cle: S.q + '|q', hote: true, mode: 'points', equipe: false, camp: null, camps: [],
+    moi: { pseudo: 'naahas', avatar: '/logo-sm.png', ligne: 'Hôte' },
+    q: { num: S.q + 4, total: 20, serie, diff, texte, reponses, departage: false, jaquette },
+    duree: S.d, finA: fin, phase: rv ? 'revele' : 'question', choix: rv ? bon : -1, bon: rv ? bon : -1, masquees: [], pcts: rv ? reponses.map((_, i) => i === bon ? 60 : i === (bon + 1) % 4 ? 40 : 0) : [],
+    vies: 3, viesMax: 3, points: 3500, spect: false, tribune: false, x2: false, x4: false, bouclier: false, bonus: true,
+    combo: { niv: 1, part: 40, phase: '' }, jokers: { '5050': 2, reveal: 1, doublex2: 0 }, jokerRefuse: null,
+    defis: [{ id: 'streak3', nom: 'Précis', desc: "3 bonnes réponses d'affilée", gain: '5050', but: 3, fait: 3 }, { id: 'first', nom: 'Rapide', desc: 'Etre le plus rapide à bien répondre', gain: 'reveal', but: 1, fait: 1 }, { id: 'streak12', nom: 'Légendaire', desc: "12 bonnes réponses d'affilée", gain: 'doublex2', but: 12, fait: 3 }],
+    placement: rv ? { rang: 2, avant: 3, top: noms.slice(1, 4).map((n, i) => ({ rg: i + 1, n: i === 1 ? 'naahas' : n, val: String(5200 - i * 850), moi: i === 1 })), val: '4 350' } : null,
+    rapide: rv ? { n: 'Kenza', t: '1.42' } : null, sauve: false,
+    joueurs: noms.map((n, i) => ({ n, a: '/logo-sm.png', pts: 5200 - i * 700, vies: 3, camp: null, choix: rv ? (i < 3 ? bon : (bon + 1) % 4) : -1, ok: i < 3, ms: 1400 + i * 600, gain: i < 3 ? 1000 : 0, perdu: false })),
+    preuve: '', auto: false, autoCompte: 0, peutSuivre: rv, motifs: [], erreur: '' };
+}
+
+let fin = 0, passe = 0, suite = 0;
+const rien = () => {};
+const R = { repondre: rien, joker: rien, quitter: rien, auto: rien, signaler: rien, suivante: rien };
+const envoyer = () => { const e = etat(); e.cle = passe + '|q'; QuizEcran.maj(e, $('qz'), R); };
+function jouer(reste = S.d) { clearTimeout(suite); S.rev = false; fin = Date.now() + reste * 1000; passe++; envoyer(); }
+function reveler() { S.rev = true; envoyer(); suite = setTimeout(() => { S.q = (S.q + 1) % QS.length; jouer(); }, 6000); }
+setInterval(() => { if (!S.rev && Date.now() >= fin + 120) reveler(); }, 40);
+function peindre() {
+  document.body.classList.toggle('tel', S.tel);
+  $('pistes').innerHTML = PISTES.map((x, i) => `<button data-i="${i}" class="${i === S.f ? 'on' : ''}">${x[1]}</button>`).join('');
+  $('fonds').innerHTML = FONDS.map((x, i) => `<button data-i="${i}" class="${i === S.b ? 'on' : ''}">${x[1]}</button>`).join('');
+  $('duree').value = S.d; $('dv').textContent = S.d + ' s'; $('b-tel').classList.toggle('on', S.tel);
+  const h = 'f=' + PISTES[S.f][0] + '&b=' + FONDS[S.b][0] + (S.d !== 15 ? '&d=' + S.d : '');
+  if (!par.get('nu')) history.replaceState(null, '', '#' + h);
+  $('tel').innerHTML = S.tel ? `<iframe src="/prototypes-quiz-timer.html?${Date.now()}#${h}&nu=1"></iframe>` : '';
+}
+const aussi = (m) => { if (S.tel) $('tel').querySelector('iframe').contentWindow.postMessage(m, '*'); };
+const va = (i) => { S.f = (i + PISTES.length) % PISTES.length; peindre(); jouer(); };
+const GESTES = { fin: () => jouer(4), tot: () => { if (!S.rev) reveler(); }, re: () => jouer() };
+for (const g in GESTES) $('b-' + g).onclick = () => { GESTES[g](); aussi(g); };
+addEventListener('message', (e) => { if (GESTES[e.data]) GESTES[e.data](); });
+$('pistes').onclick = (e) => { const b = e.target.closest('button'); if (b) va(+b.dataset.i); };
+$('fonds').onclick = (e) => { const b = e.target.closest('button'); if (b) { S.b = +b.dataset.i; peindre(); jouer(); } };
+// La force affichée est celle du fond à l'écran, dans le thème à l'écran. La changer ici n'écrit rien dans le jeu.
+const couche = () => document.querySelector('#qz .qf-couche:last-child'), cleForce = () => $('qz').classList.contains('th-nuit') ? '--nuit' : '--jour';
+setInterval(() => { const c = couche(); if (c && document.activeElement !== $('force')) $('force').value = Math.round(c.style.getPropertyValue(cleForce()) * 100); $('fv').textContent = $('force').value + ' %'; }, 200);
+$('force').oninput = (e) => couche().style.setProperty(cleForce(), e.target.value / 100);
+$('force').onchange = (e) => e.target.blur();
+$('duree').oninput = (e) => { S.d = +e.target.value; peindre(); jouer(); };
+$('b-theme').onclick = () => { const b = $('qz-theme'); if (b) b.click(); if (S.tel) peindre(); };
+$('b-tel').onclick = () => { S.tel = !S.tel; peindre(); };
+addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowRight') va(S.f + 1); else if (e.key === 'ArrowLeft') va(S.f - 1); else if (e.key === ' ') { e.preventDefault(); $('b-fin').click(); } else if (e.key.toLowerCase() === 'h') document.body.classList.toggle('cache'); });
+peindre(); jouer();
+</script>
+</body></html>
