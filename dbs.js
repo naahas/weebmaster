@@ -89,7 +89,7 @@ const SERIES_FILTERS = {
         name: 'Mainstream',
         icon: '⭐',
         series: [
-            'One Piece', 'Naruto', 'Bleach', 'Hunter x Hunter',
+            'One Piece', 'Naruto', 'Bleach', 'Hunter Hunter',
             'Shingeki no Kyojin', 'Fullmetal Alchemist', 'Death Note',
             'Dragon Ball', 'Demon Slayer', 'Jojo\'s Bizarre Adventure', 'My Hero Academia',
             'Fairy Tail', 'Tokyo Ghoul', 'Nanatsu no Taizai', 'Kuroko no Basket', 'Chainsaw Man' , 'Black Clover'

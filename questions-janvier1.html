@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saisie — janvier1 — ShonenMaster</title>
+<style>:root{
+    --fond:#0d0e12; --carte:#15171d; --bord:#242731; --or:#ffd24a;
+    --texte:#e8e9ee; --pale:#8b8fa0; --vert:#4ade80; --rouge:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:2rem 1rem 6rem;background:var(--fond);color:var(--texte);
+       font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .page{max-width:56rem;margin:0 auto}
+  h1{font-size:1.5rem;margin:0 0 .3rem}
+  .sous{color:var(--pale);margin:0 0 2rem;font-size:.9rem}
+  .barre{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:2rem}
+  .puce{font-size:.72rem;padding:.25rem .6rem;border-radius:999px;
+        border:1px solid var(--bord);background:var(--carte);color:var(--pale)}
+  .puce.compte{border-color:rgba(255,210,74,.35);color:var(--or)}
+  .puce.faite{border-color:rgba(74,222,128,.35);color:var(--vert)}
+
+  /* Le code du back-office. Il n'ouvre plus la page — il n'autorise que les
+     envois — d'ou un champ discret, qui ne se signale en rouge que vide. */
+  .codeboite{display:flex;align-items:center;gap:.7rem;background:var(--carte);
+             border:1px solid var(--bord);border-radius:.5rem;padding:.6rem .9rem;
+             margin-bottom:1.2rem;font-size:.85rem}
+  .codeboite label{color:var(--pale);white-space:nowrap}
+  .codeboite input{flex:1;min-width:0;background:rgba(0,0,0,.35);color:var(--texte);
+                   border:1px solid var(--bord);border-radius:.4rem;
+                   padding:.4rem .6rem;font:inherit;letter-spacing:.08em}
+  .codeboite input:focus{outline:none;border-color:rgba(255,210,74,.5)}
+  .codeboite.manque{border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.08)}
+  .codeboite.manque label{color:#ffb0b0}
+
+  .q{background:var(--carte);border:1px solid var(--bord);border-radius:.8rem;
+     padding:1.1rem 1.2rem;margin-bottom:1.2rem;position:relative}
+  /* Une carte partie : très effacée, mais toujours lisible et rouvrable. */
+  .q.envoyee{opacity:.4;border-color:rgba(74,222,128,.3)}
+  .q.envoyee:hover{opacity:.85}
+  /* Une carte retouchée porte un liseré : on voit d'un coup d'œil ce qu'on a
+     changé par rapport au lot d'origine. */
+  .q.modifiee{border-left:3px solid var(--or)}
+  .tete{display:flex;align-items:center;gap:.6rem;margin-bottom:.9rem}
+  .num{font-weight:700;color:var(--or);font-size:1.05rem}
+  .diff{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;
+        padding:.2rem .55rem;border-radius:.3rem;font-weight:700}
+  .veryeasy{background:rgba(0,255,136,.15);color:#00ff88}
+  .easy{background:rgba(0,200,255,.15);color:#00c8ff}
+  .medium{background:rgba(255,200,0,.15);color:#ffc800}
+  .hard{background:rgba(255,100,0,.15);color:#ff6400}
+  .veryhard{background:rgba(255,50,50,.15);color:#ff3232}
+  .extreme{background:rgba(190,80,255,.18);color:#c77dff}
+  .grappe{font-size:.68rem;color:var(--pale);text-transform:uppercase;letter-spacing:.05em}
+
+  .champ{display:grid;grid-template-columns:7.5rem 1fr auto;gap:.5rem;
+         align-items:start;padding:.3rem 0}
+  .etiq{color:var(--pale);font-size:.78rem;padding-top:.4rem;white-space:nowrap}
+
+  /* ── les champs éditables ──────────────────────────────────────────
+     Ils se fondent dans la carte au repos et ne se révèlent qu'au survol :
+     la page reste une liste qu'on lit, pas un formulaire qu'on subit. */
+  .ed{width:100%;background:transparent;color:var(--texte);font:inherit;
+      border:1px solid transparent;border-radius:.35rem;padding:.25rem .45rem;
+      transition:border-color .15s,background .15s}
+  .ed:hover{border-color:var(--bord);background:rgba(255,255,255,.02)}
+  .ed:focus{outline:none;border-color:var(--or);background:rgba(255,210,74,.05)}
+  textarea.ed{resize:vertical;overflow:hidden;min-height:2.1rem;line-height:1.45}
+  .ed.url{font-size:.8rem;color:#7aa7ff}
+  .ed.court{max-width:11rem}
+  select.ed{cursor:pointer;max-width:9rem;border-color:var(--bord)}
+  select.ed option{background:var(--carte);color:var(--texte)}
+
+  /* série · difficulté · spoil sur une rangée */
+  .trio{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+        padding:.35rem 0 .1rem}
+  .trio .etiq{padding-top:0}
+  .trio .etiq:first-child{width:7.5rem}
+  label.sp{display:flex;align-items:center;gap:.35rem;color:var(--pale);
+           font-size:.78rem;cursor:pointer;user-select:none;margin-left:.4rem}
+
+  .reps{margin-top:.8rem;border-top:1px solid var(--bord);padding-top:.7rem}
+  .rep{display:grid;grid-template-columns:1.2rem 1fr;gap:.5rem;
+       align-items:center;padding:.1rem 0}
+  .rep input[type=radio]{accent-color:var(--vert);cursor:pointer;margin:0}
+  .rep.bonne .ed{color:var(--vert);font-weight:600}
+
+  .src{margin-top:.9rem;padding:.6rem .8rem;background:rgba(255,255,255,.028);
+       border-left:2px solid var(--bord);border-radius:0 .3rem .3rem 0;
+       font-size:.8rem;color:var(--pale);font-style:italic}
+  .note{margin-top:.5rem;padding:.6rem .8rem;background:rgba(255,210,74,.06);
+        border-left:2px solid rgba(255,210,74,.4);border-radius:0 .3rem .3rem 0;
+        font-size:.8rem;color:#d8c48a;font-style:normal}
+  .note b{color:var(--or)}
+
+  /* ── le pied de carte ──────────────────────────────────────────── */
+  .pied{display:flex;align-items:center;gap:.7rem;margin-top:1rem;
+        padding-top:.8rem;border-top:1px solid var(--bord)}
+  .statut{font-size:.8rem;color:var(--pale);flex:1;min-width:0}
+  .statut.ok{color:var(--vert)}
+  .statut.ko{color:var(--rouge)}
+  button.envoi{background:var(--or);border:0;color:#12131a;font-weight:700;
+               border-radius:.45rem;font-size:.82rem;padding:.45rem 1rem;
+               cursor:pointer;white-space:nowrap;transition:filter .15s}
+  button.envoi:hover:not(:disabled){filter:brightness(1.12)}
+  button.envoi:disabled{background:rgba(74,222,128,.18);color:var(--vert);cursor:default}
+  button.lien{background:transparent;border:1px solid var(--bord);color:var(--pale);
+              border-radius:.35rem;font-size:.7rem;padding:.25rem .55rem;cursor:pointer;
+              white-space:nowrap;transition:all .15s}
+  button.lien:hover{border-color:var(--or);color:var(--or)}
+  /* « renvoyer » ne s'offre que sur une carte déjà partie. */
+  button.reprise{display:none}
+  .q.envoyee button.reprise{display:inline-block}
+
+  .filtres{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1.6rem}
+  button.f{background:var(--carte);border:1px solid var(--bord);color:var(--pale);
+           border-radius:999px;font-size:.75rem;padding:.3rem .8rem;cursor:pointer;transition:all .15s}
+  button.f:hover{border-color:var(--or);color:var(--or)}
+  button.f.actif{border-color:var(--or);color:var(--fond);background:var(--or);font-weight:600}
+  .puce.veryeasy{color:#00ff88}.puce.easy{color:#00c8ff}.puce.medium{color:#ffc800}
+  .puce.hard{color:#ff6400}.puce.veryhard{color:#ff3232}.puce.extreme{color:#c77dff}
+
+  @media (max-width:640px){
+    .champ{grid-template-columns:1fr;gap:.15rem}
+    .champ .etiq{padding-top:0}
+    .trio .etiq:first-child{width:auto}
+    .ed.court{max-width:100%}
+  }
+</style></head><body>
+<div class="page">
+  <h1>50 questions : Fire Force, Death Note, Naruto, Tokyo Revengers</h1>
+  <p class="sous">Tout se modifie sur place : la question, les six réponses, la bonne réponse, la série,
+     la difficulté, le spoil et le lien de preuve. « Ajouter à la banque » envoie la question telle qu'elle est affichée,
+     une par une. Les retouches et les envois sont retenus dans ce navigateur.<br>
+     Aucune n'est marquée spoil : c'est à toi de juger. Sous chaque question, la phrase du wiki d'où elle sort.</p>
+  <div class="barre" id="barre"></div>
+  <div class="filtres" id="filtres"></div>
+  <div id="liste"></div>
+</div>
+<script>
+const QUESTIONS = [{"g":"Fire Force","d":"veryeasy","t":"Pour quoi se prend Arthur ?","b":1,"r":["Un chevalier","Un samouraï","Un pirate","Un ninja","Un super-héros","Un magicien"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Arthur_Boyle","src":"se référant aux filles qu'il rencontre en tant que princesses et à l'Église de la 8ème brigade comme son château"},{"g":"Fire Force","d":"veryeasy","t":"Quel est le rêve de Shinra ?","b":1,"r":["Devenir un héros","Devenir empereur","Devenir capitaine","Devenir chevalier","Devenir prêtre","Devenir immortel"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Shinra_Kusakabe","src":"son rêve est de devenir un héros pouvant sauver tout le monde"},{"g":"Fire Force","d":"easy","t":"Que fait Shinra malgré lui quand il est stressé ?","b":1,"r":["Il sourit","Il pleure","Il s'endort","Il bégaie","Il éternue","Il saigne du nez"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Shinra_Kusakabe","src":"lorsqu'il est tendu, celui-ci [son sourire] devient grand et crispé au point où les gens le croient démon"},{"g":"Fire Force","d":"easy","t":"Comment s'appelle le petit frère de Shinra ?","b":1,"r":["Sho","Ren","Kaito","Haru","Yuta","Joker"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Sho_Kusakabe","src":"Sho Kusakabe (Petit frère)"},{"g":"Fire Force","d":"easy","t":"À quel animal ressemblent les flammes de Tamaki ?","b":1,"r":["Un chat","Un renard","Un loup","Un papillon","Un serpent","Un phénix"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Tamaki_Kotatsu","src":"fait apparaître deux queues de chats enflammées […] et des oreilles de chats enflammées au-dessus de sa tête"},{"g":"Fire Force","d":"medium","t":"Quelle est la particularité du capitaine Obi ?","b":1,"r":["Il n'a aucun pouvoir","Il est aveugle","Il est immortel","Il ne dort jamais","Il ne sent pas la douleur","Il contrôle la glace"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Akitaru_%C3%94bi","src":"lui même n'ayant aucun pouvoir"},{"g":"Fire Force","d":"medium","t":"Quel autre manga a créé l'auteur de Fire Force ?","b":1,"r":["Soul Eater","Blue Exorcist","D.Gray-man","Noragami","Dr. Stone","Black Clover"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Atshushi_Ohkubo","src":"oeuvres : Soul Eater","n":"Le titre de la page wiki contient bien une faute (« Atshushi »), le lien est bon."},{"g":"Fire Force","d":"medium","t":"De quoi Maki croit-elle souvent qu'on la traite ?","b":1,"r":["De gorille cyclope","D'ogresse des cavernes","De mammouth en jupe","De troll en armure","De taureau enragé","De géante poilue"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Maki_Oze","src":"elle interprète souvent les surnoms de travers, croyant qu'on l'insulte de \"gorille cyclope\""},{"g":"Fire Force","d":"medium","t":"Dans quel quartier de Tokyo se trouve la 7e brigade ?","b":1,"r":["Asakusa","Shibuya","Akihabara","Ginza","Harajuku","Roppongi"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/7%C3%A8me_brigade","src":"la base de la 7ème brigade se situe dans le quartier d'Asakusa"},{"g":"Fire Force","d":"hard","t":"En quoi la mère de Shinra s'est-elle transformée lors de l'incendie ?","b":1,"r":["En démon cornu","En dragon de feu","En statue de cendre","En loup enflammé","En oiseau de feu","En ange noir"],"s":"Fire Force","p":"https://fire-force.fandom.com/wiki/Mari_Kusakabe","src":"she turned into a Demon Infernal with two curly white horns","n":"Lien anglais : la fiche française ne parle que de « torche humaine », sans les cornes."},{"g":"Fire Force","d":"hard","t":"Que fait Karim grâce à sa trompette ?","b":1,"r":["Il gèle les flammes","Il endort ses ennemis","Il appelle des renforts","Il crache du feu","Il soigne les blessés","Il attire les torches humaines"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Karim_Fulham","src":"Il se sert d'une trompette pour faire refroidir l'air et geler les flammes"},{"g":"Fire Force","d":"hard","t":"Que rêve de faire revenir Vulcan dans le monde ?","b":1,"r":["Les animaux","La neige","Les avions","Les forêts","Les océans","La musique"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Vulcan_Joseph","src":"Ayant pour but de repeupler la Terre de tous les animaux qui existaient auparavant"},{"g":"Fire Force","d":"hard","t":"Qu'était Hibana quand elle était enfant ?","b":1,"r":["Bonne sœur","Mendiante","Danseuse","Princesse","Voleuse","Actrice"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Hibana","src":"Hibana était une sœur lors de sa jeunesse"},{"g":"Fire Force","d":"hard","t":"Par quel mot se termine la prière pour les torches humaines ?","b":1,"r":["Latum","Ignis","Amen","Requiem","Solarum","Cinerum"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Torches_humaines","src":"Redeviens poussière, et ton âme retournera dans les flammes. Latum.","n":"On lit aussi « Látom » ou « Latom » selon la traduction. J'ai gardé la graphie du wiki français."},{"g":"Fire Force","d":"veryhard","t":"Comment s'appelle la centrale qui alimente Tokyo en énergie ?","b":1,"r":["Amaterasu","Susanoo","Tsukuyomi","Kagutsuchi","Raijin","Izanami"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/G%C3%A9n%C3%A9rateur_Amaterasu","src":"Il alimente à lui tout seul la totalité de la ville en énergie"},{"g":"Fire Force","d":"veryhard","t":"Quel numéro servait de nom à Joker quand il était assassin ?","b":1,"r":["52","13","21","47","66","99"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Joker","src":"il a grandi et excellé au sein du groupe d'assassin des Ombres du Saint-Empire, sous le nom de Five-two"},{"g":"Fire Force","d":"veryhard","t":"Quel animal parlant Shinra rencontre-t-il en Chine ?","b":1,"r":["Une taupe","Un panda","Un singe","Un lézard","Un tigre","Une tortue"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Scop","src":"Scop est une taupe qui parle, habitante de l'Oasis dans la Péninsule Chinoise"},{"g":"Fire Force","d":"veryhard","t":"Qu'ont perdu Joker et Burns lors de leur Adora link ?","b":1,"r":["Un œil","Un bras","La voix","La mémoire","L'odorat","Leurs pouvoirs"],"s":"Fire Force","p":"https://fire-force.fandom.com/wiki/Joker","src":"After experiencing an Adolla Link and losing his left eye in the process","n":"Fiche anglaise de Burns, même scène : « The Link caused Burn's right eye to set ablaze and damaged Five-Two's left eye in the same way »."},{"g":"Fire Force","d":"extreme","t":"Pour quoi Arthur prend-il les pigeons ?","b":1,"r":["Des griffons","Des dragons","Des phénix","Des fées","Des espions","Des anges"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Arthur_Boyle","src":"il croit que les pigeons sont des griffons"},{"g":"Fire Force","d":"extreme","t":"En quelle année débute l'histoire de Fire Force ?","b":1,"r":["198","98","150","250","312","2098"],"s":"Fire Force","p":"https://fire-force.fandom.com/fr/wiki/Grand_Cataclysme","src":"un évènement capital s'étant produit il y a 250 ans précédant l'an 198","n":"La chronologie du wiki anglais place l'arrivée de Shinra à la 8e brigade en « Year 198 »."},{"g":"Death Note","d":"easy","t":"Dans quoi Light cache-t-il une mini-télé pour tuer malgré les caméras ?","b":1,"r":["Un paquet de chips","Un dictionnaire","Une boîte de chocolats","Une console de jeu","Un cartable","Un réveil"],"s":"Death Note","p":"https://deathnote.fandom.com/wiki/Light_Yagami","src":"he has placed a snippet of the notebook and a mini-LCD TV within a potato chip bag","n":"Lien anglais : aucune page du wiki français ne raconte la scène."},{"g":"Death Note","d":"medium","t":"Quel objet porté par Light cache un morceau du Death Note ?","b":1,"r":["Sa montre","Sa ceinture","Sa cravate","Sa bague","Sa chaussure","Son stylo"],"s":"Death Note","p":"https://deathnote.fandom.com/fr/wiki/Montre_de_Light_Yagami","src":"Light Yagami se sert de cette particularité pour y cacher un morceau de papier du Death Note"},{"g":"Death Note","d":"hard","t":"Sous quel nom L s'inscrit-il à l'université de Light ?","b":1,"r":["Hideki Ryuga","Ryuzaki","Kenji Asakura","Takumi Hirano","Shota Minami","Ryo Amagi"],"s":"Death Note","p":"https://deathnote.fandom.com/fr/wiki/L","src":"Hideki Ryûga","n":"La fiche anglaise le dit mot pour mot : « decides to enroll at To-Oh University […] using the well-known name of […] Hideki Ryuga ». « Ryuzaki » est le piège : c'est son nom auprès des enquêteurs."},{"g":"Death Note","d":"veryhard","t":"À qui Ryuk a-t-il volé le Death Note que trouve Light ?","b":1,"r":["Sidoh","Jealous","Velmu","Gorth","Nazar","Kharon"],"s":"Death Note","p":"https://deathnote.fandom.com/fr/wiki/Ry%C3%BBk","src":"Après avoir dérobé le Death Note de Sidoh, Ryûk le laisse tomber dans le monde des humains"},{"g":"Death Note","d":"extreme","t":"Sous quel faux nom Naomi Misora se présente-t-elle à Light ?","b":1,"r":["Shoko Maki","Yumi Kirisaki","Aya Morinaga","Rika Tachikawa","Kaori Shimizu","Shiori Akino"],"s":"Death Note","p":"https://deathnote.fandom.com/fr/wiki/Naomi_Misora","src":"Alias = Shoko Maki"},{"g":"Naruto","d":"veryeasy","t":"Comment s'appelle le chien de Kiba ?","b":1,"r":["Akamaru","Pakkun","Shiromaru","Hachiko","Inumaru","Kibamaru"],"s":"Naruto","p":"https://naruto.fandom.com/fr/wiki/Akamaru","src":"À un très jeune âge, Akamaru fut donné à Kiba par sa mère, Tsume"},{"g":"Naruto","d":"easy","t":"Quel est le surnom de Minato ?","b":1,"r":["L'Éclair jaune","Le Croc blanc","Le Faucon doré","Le Vent rouge","L'Ombre bleue","La Lame d'argent"],"s":"Naruto","p":"https://naruto.fandom.com/fr/wiki/Minato_Namikaze","src":"surnommé l'« Éclair Jaune de Konoha »"},{"g":"Naruto","d":"easy","t":"Avec quoi Deidara fabrique-t-il ses bombes ?","b":1,"r":["De l'argile","Du papier","Du sable","Du verre","De l'encre","Du bois"],"s":"Naruto","p":"https://naruto.fandom.com/fr/wiki/Deidara","src":"combinant ses sculptures d'argile et le Bakuton"},{"g":"Naruto","d":"medium","t":"Quelle forme a le porte-monnaie de Naruto ?","b":1,"r":["Une grenouille","Un renard","Un cochon","Un bol de ramen","Un escargot","Un poisson"],"s":"Naruto","p":"https://naruto.fandom.com/fr/wiki/Naruto_Uzumaki","src":"porte un portefeuille en forme de grenouille verte joufflue qu'il appelle « Gama-chan »"},{"g":"Naruto","d":"medium","t":"De quoi Tsunade a-t-elle la phobie ?","b":1,"r":["Du sang","Des serpents","Du feu","De l'eau","De l'orage","Du vide"],"s":"Naruto","p":"https://naruto.fandom.com/fr/wiki/Tsunade","src":"apeurée par le sang de son bien-aimé qui recouvrit ses mains, Tsunade devint hématophobe"},{"g":"Naruto","d":"hard","t":"D'où vient le prénom de Naruto ?","b":1,"r":["Du héros d'un livre de Jiraiya","D'un ancien Hokage","D'un crapaud de Jiraiya","Du grand-père de Kushina","D'un coéquipier de Minato","D'un ancêtre du clan Uzumaki"],"s":"Naruto","p":"https://naruto.fandom.com/fr/wiki/Naruto_Uzumaki","src":"Les parents de Naruto le nommèrent ainsi d'après le personnage principal du premier livre de Jiraya"},{"g":"Naruto","d":"hard","t":"Combien de Sharingan Danzo cache-t-il dans son bras ?","b":1,"r":["10","3","5","7","13","20"],"s":"Naruto","p":"https://naruto.fandom.com/fr/wiki/Danz%C3%B4_Shimura","src":"Les bandages cachaient dix Sharingan supplémentaires greffés dans son bras"},{"g":"Naruto","d":"hard","t":"Comment meurt Kisame ?","b":1,"r":["Dévoré par ses requins","Noyé dans sa prison d'eau","Tué par son épée","Décapité par Killer Bee","Foudroyé par Kakashi","Brûlé par Itachi"],"s":"Naruto","p":"https://naruto.fandom.com/fr/wiki/Kisame_Hoshigaki","src":"Il s'enferma dans une bulle aqueuse où il se fit dévorer par ses propres requins"},{"g":"Naruto","d":"veryhard","t":"Combien de parchemins explosifs Konan utilise-t-elle contre Tobi ?","b":1,"r":["600 milliards","6 milliards","600 millions","6 millions","600 000","60 000"],"s":"Naruto","p":"https://naruto.fandom.com/fr/wiki/Konan","src":"une mer faite de papier avec plus 600 milliards de parchemins explosifs"},{"g":"Naruto","d":"extreme","t":"Combien de mudras Zabuza enchaîne-t-il pour son Dragon aqueux ?","b":1,"r":["44","12","21","32","58","66"],"s":"Naruto","p":"https://naruto.fandom.com/fr/wiki/Suiton_-_Dragon_Aqueux","src":"Durant la première apparition de cette technique, 44 mudrâ furent utilisés pour l'exécuter","n":"C'est le combat contre Kakashi, qui les copie en même temps que lui."},{"g":"Tokyo Revengers","d":"veryeasy","t":"Quel est le surnom de Manjiro Sano ?","b":1,"r":["Mikey","Draken","Jiro","Manji","Sonny","Ryker"],"s":"Tokyo Revengers","p":"https://tokyo-revengers.fandom.com/fr/wiki/Manjiro_Sano","src":"surnom = Mikey"},{"g":"Tokyo Revengers","d":"veryeasy","t":"Que représente le tatouage sur la tempe de Draken ?","b":1,"r":["Un dragon","Un tigre","Un serpent","Un aigle","Un démon","Une carpe"],"s":"Tokyo Revengers","p":"https://tokyo-revengers.fandom.com/fr/wiki/Ken_Ryuguji","src":"exposant son tatouage de dragon situé sur la tempe gauche"},{"g":"Tokyo Revengers","d":"easy","t":"Quel est le vrai prénom de Draken ?","b":1,"r":["Ken","Takashi","Ryo","Daiki","Tatsuya","Shun"],"s":"Tokyo Revengers","p":"https://tokyo-revengers.fandom.com/fr/wiki/Ken_Ryuguji","src":"Ken Ryuguji"},{"g":"Tokyo Revengers","d":"easy","t":"Qu'exige Mikey sur son plat au restaurant ?","b":1,"r":["Un drapeau","Une bougie","Un parasol","Une cerise","Un jouet","Une étoile"],"s":"Tokyo Revengers","p":"https://tokyo-revengers.fandom.com/fr/wiki/Manjiro_Sano","src":"peut taper une crise parce qu'il n'a pas de drapeau sur le plat qu'il a commandé"},{"g":"Tokyo Revengers","d":"easy","t":"Que veulent offrir Baji et Kazutora à Mikey pour son anniversaire ?","b":1,"r":["Une moto","Un blouson","Un chien","Une montre","Un collier","Un katana"],"s":"Tokyo Revengers","p":"https://tokyo-revengers.fandom.com/fr/wiki/Kazutora_Hanemiya","src":"Baji et Kazutora ont décidé de voler une moto pour lui"},{"g":"Tokyo Revengers","d":"medium","t":"Quel motif orne le collier que Takemichi offre à Hinata ?","b":1,"r":["Un trèfle à quatre feuilles","Un cœur","Une étoile","Un papillon","Une lune","Une fleur de cerisier"],"s":"Tokyo Revengers","p":"https://tokyo-revengers.fandom.com/fr/wiki/Hinata_Tachibana","src":"un collier d'un trèfle à quatre feuilles autour du cou que Takemichi qui avait offert en quatrième"},{"g":"Tokyo Revengers","d":"medium","t":"Qui a tué le grand frère de Mikey ?","b":1,"r":["Kazutora","Baji","Kisaki","Hanma","Izana","Sanzu"],"s":"Tokyo Revengers","p":"https://tokyo-revengers.fandom.com/fr/wiki/Kazutora_Hanemiya","src":"Kazutora a alors frappé Shinichiro à la tête"},{"g":"Tokyo Revengers","d":"medium","t":"Quel jour le Toman affronte-t-il Valhalla ?","b":1,"r":["Halloween","Noël","Le Nouvel An","La Saint-Valentin","Tanabata","L'anniversaire de Mikey"],"s":"Tokyo Revengers","p":"https://tokyo-revengers.fandom.com/fr/wiki/Valhalla","src":"Bain de Sang d'Halloween"},{"g":"Tokyo Revengers","d":"hard","t":"Quel commerce Baji rêvait-il d'ouvrir ?","b":1,"r":["Une animalerie","Un garage de motos","Un salon de tatouage","Un restaurant de ramen","Une librairie","Une salle d'arcade"],"s":"Tokyo Revengers","p":"https://tokyo-revengers.fandom.com/fr/wiki/Keisuke_Baji","src":"Le métier qu'il envisage de faire est d'ouvrir une animalerie pour recueillir les animaux abandonnés"},{"g":"Tokyo Revengers","d":"hard","t":"Hanma a « Punition » tatoué sur une main. Qu'y a-t-il sur l'autre ?","b":1,"r":["Péché","Vengeance","Mort","Pardon","Chaos","Enfer"],"s":"Tokyo Revengers","p":"https://tokyo-revengers.fandom.com/fr/wiki/Shuji_Hanma","src":"Les kanjis 'Péché' et 'Punition' sont tatoués sur ses mains gauche et droite"},{"g":"Tokyo Revengers","d":"hard","t":"Quel métier exerce Hakkai une fois adulte ?","b":1,"r":["Mannequin","Policier","Avocat","Boxeur","Cuisinier","Coiffeur"],"s":"Tokyo Revengers","p":"https://tokyo-revengers.fandom.com/fr/wiki/Hakkai_Shiba","src":"Dans le présent, il travaille comme mannequin à succès international"},{"g":"Tokyo Revengers","d":"hard","t":"Qui a eu l'idée de créer le Toman ?","b":1,"r":["Baji","Mikey","Draken","Mitsuya","Kazutora","Pachin"],"s":"Tokyo Revengers","p":"https://tokyo-revengers.fandom.com/fr/wiki/Tokyo_Manjikai","src":"Mikey prévoit alors de les combattre, et Baji soumet l'idée de créer un gang avec Mikey"},{"g":"Tokyo Revengers","d":"veryhard","t":"Dans quel sanctuaire le Toman se réunit-il ?","b":1,"r":["Musashi","Meiji","Yasukuni","Kanda","Hie","Nezu"],"s":"Tokyo Revengers","p":"https://tokyo-revengers.fandom.com/fr/wiki/Tokyo_Manjikai","src":"point de rendez-vous = Sanctuaire Musashi"},{"g":"Tokyo Revengers","d":"veryhard","t":"Qui a dessiné le dragon tatoué sur Draken ?","b":1,"r":["Mitsuya","Mikey","Emma","Hakkai","Inupi","Lui-même"],"s":"Tokyo Revengers","p":"https://tokyo-revengers.fandom.com/fr/wiki/Ken_Ryuguji","src":"ils ont tous les deux obtenu le dessin du dragon que Mitsuya a peint à l'époque puis tatoué sur leurs tempes"},{"g":"Tokyo Revengers","d":"extreme","t":"À quelle date le Toman a-t-il été fondé ?","b":1,"r":["Le 19 juin","Le 20 août","Le 4 juillet","Le 3 août","Le 31 octobre","Le 1er janvier"],"s":"Tokyo Revengers","p":"https://tokyo-revengers.fandom.com/fr/wiki/Tokyo_Manjikai","src":"Le Toman a été formé le 19 Juin 2003"}];
+const LIB = {"veryeasy":"Very Easy","easy":"Easy","medium":"Medium","hard":"Hard","veryhard":"Very Hard","extreme":"Extreme"};
+const ORDRE = ["veryeasy","easy","medium","hard","veryhard","extreme"];
+// ⚠️ Clef du brouillon en localStorage (saisie:<lot>).
+const LOT = "janvier1";
+// Poste de saisie d'un lot de questions.
+//
+// La page est servie par /saisie/<lot> : elle est donc de MEME ORIGINE que
+// l'API, ce qui lui permet d'appeler /api/add-question directement.
+//
+// ⚠️ Le code du back-office n'est plus exige pour OUVRIR la page, seulement
+// pour ENVOYER. On le prend dans l'adresse (?code=…) si elle en porte un,
+// sinon dans ce navigateur : colle une fois dans le champ du haut, il est
+// retenu, et les lots suivants s'ouvrent par /saisie/<lot> tout court.
+//
+// ⚠️ Retenu DANS LE NAVIGATEUR, jamais renvoye par le serveur : la page
+// servie ne contient pas le code, donc l'ouvrir ne le donne a personne.
+// ⚠️ `let` et non `const` : le champ le change en cours de route, et chaque
+// envoi doit lire la valeur du moment, pas celle du chargement.
+const CLEF_CODE = 'saisie:code';
+let CODE = new URLSearchParams(location.search).get('code') || '';
+try {
+    if (CODE) localStorage.setItem(CLEF_CODE, CODE);
+    else CODE = localStorage.getItem(CLEF_CODE) || '';
+} catch (e) {}
+const CLEF = 'saisie:' + LOT;
+
+// ── l'état de travail ────────────────────────────────────────────────
+// On garde en mémoire du navigateur les questions TELLES QU'ÉDITÉES, et non
+// seulement les cases cochées : une correction perdue au rafraîchissement
+// serait à refaire de tête. La signature protège d'un lot régénéré entre-temps,
+// dont les questions ne seraient plus dans le même ordre.
+const SIGNATURE = QUESTIONS.length + '|' + (QUESTIONS[0] ? QUESTIONS[0].t : '');
+
+function charger() {
+    try {
+        const brut = JSON.parse(localStorage.getItem(CLEF) || 'null');
+        if (brut && brut.sig === SIGNATURE) return brut;
+    } catch (e) {}
+    return { sig: SIGNATURE, q: JSON.parse(JSON.stringify(QUESTIONS)), envoyees: [] };
+}
+const etat = charger();
+function sauver() {
+    try { localStorage.setItem(CLEF, JSON.stringify(etat)); } catch (e) {}
+}
+
+// ── petits outils ────────────────────────────────────────────────────
+function el(balise, classe, texte) {
+    const n = document.createElement(balise);
+    if (classe) n.className = classe;
+    if (texte !== undefined) n.textContent = texte;
+    return n;
+}
+function ligne(etiq, controle, extra) {
+    const d = el('div', 'champ');
+    d.appendChild(el('span', 'etiq', etiq));
+    d.appendChild(controle);
+    if (extra) d.appendChild(extra);
+    return d;
+}
+function grandir(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = (ta.scrollHeight + 2) + 'px';
+}
+
+// ── ce qui interdit l'envoi ──────────────────────────────────────────
+function valider(q) {
+    const t = (q.t || '').trim();
+    if (!t) return 'Le texte de la question est vide.';
+    if (!ORDRE.includes(q.d)) return 'Difficulté inconnue.';
+    if (!(q.s || '').trim()) return 'La série est vide.';
+    const p = (q.p || '').trim();
+    if (!p) return 'Pas de lien de preuve.';
+    if (!/^https?:/i.test(p)) return 'Le lien de preuve doit commencer par http.';
+    if (!Array.isArray(q.r) || q.r.length !== 6) return 'Il faut exactement 6 réponses.';
+    const vides = q.r.filter(r => !String(r || '').trim()).length;
+    if (vides) return vides + ' réponse(s) vide(s).';
+    const nettes = q.r.map(r => String(r).trim().toLowerCase());
+    if (new Set(nettes).size !== 6) return 'Deux réponses sont identiques.';
+    if (!(q.b >= 1 && q.b <= 6)) return 'Aucune bonne réponse désignée.';
+    return null;
+}
+
+// ── l'envoi ──────────────────────────────────────────────────────────
+async function envoyer(i, carte, bouton, statut) {
+    const q = etat.q[i];
+    const pb = valider(q);
+    if (pb) { statut.className = 'statut ko'; statut.textContent = pb; return; }
+
+    bouton.disabled = true;
+    statut.className = 'statut'; statut.textContent = 'envoi…';
+    try {
+        const rep = await fetch('/api/add-question', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                adminCode: CODE,
+                question: String(q.t).trim(),
+                answers: q.r.map(r => String(r).trim()),
+                correctAnswer: q.b,
+                serie: String(q.s).trim(),
+                difficulty: q.d,
+                proof_url: String(q.p).trim(),
+                is_spoil: !!q.sp,
+            }),
+        });
+        const d = await rep.json().catch(() => ({}));
+        if (rep.ok && d.success) {
+            etat.envoyees[i] = true; sauver();
+            carte.classList.add('envoyee');
+            statut.className = 'statut ok'; statut.textContent = '✓ ajoutée à la banque';
+            bouton.textContent = 'ajoutée';
+            compter();
+        } else {
+            bouton.disabled = false;
+            statut.className = 'statut ko';
+            statut.textContent = d.error || ('Refus du serveur (' + rep.status + ')');
+        }
+    } catch (e) {
+        bouton.disabled = false;
+        statut.className = 'statut ko';
+        statut.textContent = 'Serveur injoignable — est-il lancé ?';
+    }
+}
+
+// ── une carte ────────────────────────────────────────────────────────
+const liste = document.getElementById('liste');
+
+etat.q.forEach((q, i) => {
+    const c = el('div', 'q'); c.id = 'q' + i;
+    c.dataset.g = q.g || 'divers';
+    if (etat.envoyees[i]) c.classList.add('envoyee');
+
+    let touche = false;
+    function marquer() {
+        sauver();
+        if (!touche) { touche = true; c.classList.add('modifiee'); }
+    }
+
+    // en-tête : numéro, pastille de difficulté (qui suit le menu), grappe
+    const tete = el('div', 'tete');
+    tete.appendChild(el('span', 'num', String(i + 1)));
+    const past = el('span', 'diff ' + q.d, LIB[q.d]);
+    tete.appendChild(past);
+    tete.appendChild(el('span', 'grappe', q.g || ''));
+    c.appendChild(tete);
+
+    // texte de la question
+    const ta = el('textarea', 'ed texte'); ta.value = q.t; ta.rows = 1;
+    ta.oninput = () => { q.t = ta.value; grandir(ta); marquer(); };
+    c.appendChild(ligne('Texte', ta));
+    setTimeout(() => grandir(ta), 0);
+
+    // série · difficulté · spoil, sur une seule rangée
+    const trio = el('div', 'trio');
+    const iS = el('input', 'ed court'); iS.value = q.s || '';
+    iS.oninput = () => { q.s = iS.value; marquer(); };
+    trio.appendChild(el('span', 'etiq', 'Série')); trio.appendChild(iS);
+
+    const sel = el('select', 'ed');
+    ORDRE.forEach(d => { const o = el('option', null, LIB[d]); o.value = d; sel.appendChild(o); });
+    sel.value = q.d;
+    sel.onchange = () => {
+        q.d = sel.value; past.className = 'diff ' + q.d; past.textContent = LIB[q.d];
+        marquer(); compter();
+    };
+    trio.appendChild(el('span', 'etiq', 'Difficulté')); trio.appendChild(sel);
+
+    const sp = el('input'); sp.type = 'checkbox'; sp.checked = !!q.sp;
+    sp.onchange = () => { q.sp = sp.checked; marquer(); };
+    const lsp = el('label', 'sp'); lsp.appendChild(sp);
+    lsp.appendChild(document.createTextNode('spoil'));
+    trio.appendChild(lsp);
+    c.appendChild(trio);
+
+    // lien de preuve, avec un bouton pour l'ouvrir
+    const iP = el('input', 'ed url'); iP.value = q.p || ''; iP.type = 'url';
+    iP.oninput = () => { q.p = iP.value; marquer(); };
+    const ouvrir = el('button', 'lien', 'ouvrir ↗');
+    ouvrir.onclick = () => {
+        const u = iP.value.trim();
+        if (u) window.open(u, '_blank', 'noopener');
+    };
+    c.appendChild(ligne('Preuve', iP, ouvrir));
+
+    // les six réponses : le rond désigne la bonne
+    const reps = el('div', 'reps');
+    const ronds = [];
+    q.r.forEach((r, k) => {
+        const l = el('div', 'rep' + (k + 1 === q.b ? ' bonne' : ''));
+        const rd = el('input'); rd.type = 'radio'; rd.name = 'b' + i;
+        rd.checked = (k + 1 === q.b);
+        rd.onchange = () => {
+            q.b = k + 1; marquer();
+            ronds.forEach((x, j) => x.parentElement.classList.toggle('bonne', j === k));
+        };
+        ronds.push(rd);
+        l.appendChild(rd);
+        const ir = el('input', 'ed'); ir.value = r;
+        ir.oninput = () => { q.r[k] = ir.value; marquer(); };
+        l.appendChild(ir);
+        reps.appendChild(l);
+    });
+    c.appendChild(reps);
+
+    if (q.src) c.appendChild(el('div', 'src', '« ' + q.src + ' »'));
+    if (q.n) { const n = el('div', 'note'); n.innerHTML = q.n; c.appendChild(n); }
+
+    // le pied : envoyer, et ce que le serveur répond
+    const pied = el('div', 'pied');
+    const statut = el('span', 'statut', etat.envoyees[i] ? '✓ ajoutée à la banque' : '');
+    if (etat.envoyees[i]) statut.className = 'statut ok';
+    const bt = el('button', 'envoi', etat.envoyees[i] ? 'ajoutée' : 'Ajouter à la banque');
+    bt.disabled = !!etat.envoyees[i];
+    bt.onclick = () => envoyer(i, c, bt, statut);
+
+    // Rouvrir une carte déjà envoyée reste possible, mais il faut le vouloir :
+    // le serveur ne refuse pas un doublon, il l'insère.
+    const reprise = el('button', 'lien reprise', 'renvoyer');
+    reprise.onclick = () => {
+        if (!confirm('Cette question a déjà été ajoutée. La renvoyer créerait un doublon en base. Continuer ?')) return;
+        etat.envoyees[i] = false; sauver();
+        c.classList.remove('envoyee');
+        bt.disabled = false; bt.textContent = 'Ajouter à la banque';
+        statut.className = 'statut'; statut.textContent = '';
+        compter();
+    };
+    pied.appendChild(statut); pied.appendChild(reprise); pied.appendChild(bt);
+    c.appendChild(pied);
+
+    liste.appendChild(c);
+});
+
+// ── la barre de comptage, qui suit les envois et les difficultés ─────
+function compter() {
+    const restantes = etat.q.filter((q, i) => !etat.envoyees[i]);
+    const parD = {};
+    restantes.forEach(q => parD[q.d] = (parD[q.d] || 0) + 1);
+    const envoyees = etat.q.length - restantes.length;
+    document.getElementById('barre').innerHTML =
+        ORDRE.filter(d => parD[d]).map(d =>
+            '<span class="puce ' + d + '">' + LIB[d] + ' ' + parD[d] + '</span>').join('')
+        + '<span class="puce compte">' + restantes.length + ' restante'
+        + (restantes.length > 1 ? 's' : '') + '</span>'
+        + (envoyees ? '<span class="puce faite">' + envoyees + ' ajoutée'
+            + (envoyees > 1 ? 's' : '') + '</span>' : '');
+}
+compter();
+
+// ── filtres par grappe, plus « à saisir » ────────────────────────────
+const grappes = [...new Set(etat.q.map(q => q.g || 'divers'))];
+const fz = document.getElementById('filtres');
+let filtreActif = null;
+
+function bouton(texte, valeur) {
+    const b = el('button', 'f', texte);
+    b.onclick = () => {
+        filtreActif = valeur;
+        document.querySelectorAll('.f').forEach(x => x.classList.remove('actif'));
+        b.classList.add('actif');
+        appliquer();
+    };
+    fz.appendChild(b);
+    return b;
+}
+function appliquer() {
+    document.querySelectorAll('.q').forEach((c, i) => {
+        const ok = !filtreActif
+            || (filtreActif === '__restantes__' ? !etat.envoyees[i] : c.dataset.g === filtreActif);
+        c.style.display = ok ? '' : 'none';
+    });
+}
+bouton('tout (' + etat.q.length + ')', null).classList.add('actif');
+bouton('à saisir', '__restantes__');
+grappes.forEach(g => bouton(
+    g + ' (' + etat.q.filter(q => (q.g || 'divers') === g).length + ')', g));
+
+// ── le code du back-office : un champ, retenu par le navigateur ──────
+// Il ne bloque plus l'ouverture de la page. Vide, la boite passe en rouge :
+// les envois seraient refuses, mais la relecture, elle, reste possible.
+{
+    const boite = document.createElement('div');
+    boite.className = 'codeboite' + (CODE ? '' : ' manque');
+    const etiq = document.createElement('label');
+    etiq.textContent = 'Code du back-office';
+    etiq.setAttribute('for', 'champ-code');
+    const champ = document.createElement('input');
+    champ.id = 'champ-code';
+    champ.type = 'password';
+    champ.autocomplete = 'off';
+    champ.placeholder = 'colle une fois, retenu ensuite';
+    champ.value = CODE;
+    champ.addEventListener('input', () => {
+        CODE = champ.value.trim();
+        try {
+            if (CODE) localStorage.setItem(CLEF_CODE, CODE);
+            else localStorage.removeItem(CLEF_CODE);
+        } catch (e) {}
+        boite.classList.toggle('manque', !CODE);
+    });
+    boite.appendChild(etiq);
+    boite.appendChild(champ);
+    document.querySelector('.page').insertBefore(boite, document.getElementById('barre'));
+}
+
+</script></body></html>
