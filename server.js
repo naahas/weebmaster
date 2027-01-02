@@ -257,6 +257,18 @@ const ASCENSION_ETAGES = [10, 15, 20];
 const ASCENSION_TIMERS = [20, 30, 45];
 
 const RUSH_DATA = require('./rushdata.json');
+
+// 🎲 Le mélange des réponses du quiz (Fisher-Yates) : chaque place a la même chance.
+// ⚠️ Surtout pas `sort(() => 0.5 - Math.random())` : la bonne réponse, placée en tête
+// avant le mélange, ressortait première 29 % du temps au lieu de 17.
+function melangerReponses(liste) {
+    const t = [...liste];
+    for (let i = t.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [t[i], t[j]] = [t[j], t[i]];
+    }
+    return t;
+}
 const RUSH_PERSOS = RUSH_DATA.personnages;
 const RUSH_FILTRES = RUSH_DATA.filtres;
 
@@ -9040,9 +9052,9 @@ app.post('/admin/start-game', async (req, res) => {
                 const correctAnswerObj = allAnswers.find(a => a.index === question.coanswer);
                 const wrongAnswers = allAnswers.filter(a => a.index !== question.coanswer);
                 const wrongAnswersNeeded = gameState.answersCount - 1;
-                const shuffledWrong = wrongAnswers.sort(() => 0.5 - Math.random()).slice(0, wrongAnswersNeeded);
+                const shuffledWrong = melangerReponses(wrongAnswers).slice(0, wrongAnswersNeeded);
                 const selectedAnswers = [correctAnswerObj, ...shuffledWrong];
-                const finalAnswers = selectedAnswers.sort(() => 0.5 - Math.random());
+                const finalAnswers = melangerReponses(selectedAnswers);
                 const newCorrectIndex = finalAnswers.findIndex(a => a.index === question.coanswer) + 1;
 
                 const questionData = {
@@ -9675,9 +9687,9 @@ app.post('/admin/trigger-auto-next', (req, res) => {
             const correctAnswerObj = allAnswers.find(a => a.index === question.coanswer);
             const wrongAnswers = allAnswers.filter(a => a.index !== question.coanswer);
             const wrongAnswersNeeded = gameState.answersCount - 1;
-            const shuffledWrong = wrongAnswers.sort(() => 0.5 - Math.random()).slice(0, wrongAnswersNeeded);
+            const shuffledWrong = melangerReponses(wrongAnswers).slice(0, wrongAnswersNeeded);
             const selectedAnswers = [correctAnswerObj, ...shuffledWrong];
-            const finalAnswers = selectedAnswers.sort(() => 0.5 - Math.random());
+            const finalAnswers = melangerReponses(selectedAnswers);
             const newCorrectIndex = finalAnswers.findIndex(a => a.index === question.coanswer) + 1;
 
             const questionData = {
@@ -9907,10 +9919,10 @@ app.post('/admin/next-question', async (req, res) => {
         const wrongAnswers = allAnswers.filter(a => a.index !== question.coanswer);
 
         const wrongAnswersNeeded = gameState.answersCount - 1;
-        const shuffledWrong = wrongAnswers.sort(() => 0.5 - Math.random()).slice(0, wrongAnswersNeeded);
+        const shuffledWrong = melangerReponses(wrongAnswers).slice(0, wrongAnswersNeeded);
 
         const selectedAnswers = [correctAnswerObj, ...shuffledWrong];
-        const finalAnswers = selectedAnswers.sort(() => 0.5 - Math.random());
+        const finalAnswers = melangerReponses(selectedAnswers);
 
         const newCorrectIndex = finalAnswers.findIndex(a => a.index === question.coanswer) + 1;
 
@@ -10501,9 +10513,9 @@ function revealAnswers(gameState, correctAnswer) {
                 const correctAnswerObj = allAnswers.find(a => a.index === question.coanswer);
                 const wrongAnswers = allAnswers.filter(a => a.index !== question.coanswer);
                 const wrongAnswersNeeded = gameState.answersCount - 1;
-                const shuffledWrong = wrongAnswers.sort(() => 0.5 - Math.random()).slice(0, wrongAnswersNeeded);
+                const shuffledWrong = melangerReponses(wrongAnswers).slice(0, wrongAnswersNeeded);
                 const selectedAnswers = [correctAnswerObj, ...shuffledWrong];
-                const finalAnswers = selectedAnswers.sort(() => 0.5 - Math.random());
+                const finalAnswers = melangerReponses(selectedAnswers);
                 const newCorrectIndex = finalAnswers.findIndex(a => a.index === question.coanswer) + 1;
 
                 const questionData = {
@@ -10804,9 +10816,9 @@ async function sendTiebreakerQuestion(gameState) {
         const correctAnswerObj = allAnswers.find(a => a.index === question.coanswer);
         const wrongAnswers = allAnswers.filter(a => a.index !== question.coanswer);
         const wrongAnswersNeeded = gameState.answersCount - 1;
-        const shuffledWrong = wrongAnswers.sort(() => 0.5 - Math.random()).slice(0, wrongAnswersNeeded);
+        const shuffledWrong = melangerReponses(wrongAnswers).slice(0, wrongAnswersNeeded);
         const selectedAnswers = [correctAnswerObj, ...shuffledWrong];
-        const finalAnswers = selectedAnswers.sort(() => 0.5 - Math.random());
+        const finalAnswers = melangerReponses(selectedAnswers);
         const newCorrectIndex = finalAnswers.findIndex(a => a.index === question.coanswer) + 1;
 
         const questionData = {
@@ -10991,9 +11003,9 @@ async function sendRivalryTiebreakerQuestion(gameState) {
         const correctAnswerObj = allAnswers.find(a => a.index === question.coanswer);
         const wrongAnswers = allAnswers.filter(a => a.index !== question.coanswer);
         const wrongAnswersNeeded = gameState.answersCount - 1;
-        const shuffledWrong = wrongAnswers.sort(() => 0.5 - Math.random()).slice(0, wrongAnswersNeeded);
+        const shuffledWrong = melangerReponses(wrongAnswers).slice(0, wrongAnswersNeeded);
         const selectedAnswers = [correctAnswerObj, ...shuffledWrong];
-        const finalAnswers = selectedAnswers.sort(() => 0.5 - Math.random());
+        const finalAnswers = melangerReponses(selectedAnswers);
         const newCorrectIndex = finalAnswers.findIndex(a => a.index === question.coanswer) + 1;
 
         const questionData = {
