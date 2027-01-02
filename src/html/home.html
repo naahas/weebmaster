@@ -729,7 +729,7 @@
                         <!-- Un rubis au centre : à récupérer. Le point rouge : il en reste aujourd'hui. -->
                         <span class="zp-pt" v-if="quetesRestent || quetesPretesJour"></span>
                     </button>
-                    <a class="zp-ic zp-rubis" v-if="estConnecte" title="Boutique" :aria-label="compteRubis + ' rubis, ouvrir la boutique'"
+                    <a class="zp-ic zp-rubis" v-if="estConnecte" :class="{ devant: quetesOuvertes && quetes }" title="Boutique" :aria-label="compteRubis + ' rubis, ouvrir la boutique'"
                        :href="surHub && boutiqueOuverte ? '/boutique' : null"
                        @click="surHub && boutiqueOuverte ? allerPage($event, '/boutique', '店', 'Boutique') : $event.preventDefault()"><img src="smoney.webp" alt="" draggable="false"><b>{{ (rubisGel === null ? compteRubis : rubisGel).toLocaleString('fr-FR').replace(/\s/g, '\u00a0') }}</b></a>
                     <button class="zp-ic zp-etat" v-else-if="username" @click="basculerProfil" title="Mon profil">Non connecté</button>
@@ -1542,7 +1542,7 @@
                      rien à toucher ici pour une nouvelle version. -->
                 <aside class="cou notes" v-if="notesOuvert" aria-label="Notes de mise à jour">
                     <header class="cou-tete"><h2>Notes</h2></header>
-                    <div class="cou-liste">
+                    <div class="cou-liste" ref="notesListe">
                         <article v-for="n in notes" :key="n.v" class="cou-m" :class="{ ouv: notesVue === n.v }">
                             <button class="cou-l" @click="notesVue = notesVue === n.v ? null : n.v" :aria-expanded="notesVue === n.v">
                                 <span class="cou-ver">{{ n.v }}</span>

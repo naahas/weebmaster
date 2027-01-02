@@ -1072,39 +1072,49 @@ createApp({
             // pendant qu'on attend le lancement.
             //
             // ⚠️ Un nom de mode s'écrit « {bombanime} », jamais en clair :
-            // « astuceHtml() » le remplace par sa pastille, et c'est le CSS
-            // qui tient la couleur. L'écrire en dur ici obligerait à revenir
-            // dans ce fichier le jour où une teinte change.
+            // « astuceHtml() » y met le nom et la couleur lus dans `modes`.
             //
             // ⚠️ Toute phrase ajoutée ici est LUE PAR DES JOUEURS : elle doit
-            // être vraie. Celles qui citent un nombre (15 joueurs, 8 épreuves,
-            // 5 joueurs minimum) ont été relevées dans le code, pas estimées.
+            // être vraie, courte, et se relit quand le jeu change (revues le
+            // 2 janv. 2027). Les nombres sont relevés dans le code, pas estimés.
             astuces: [
-                'Après avoir créé un salon, vous pouvez partager le lien en cliquant sur le code en haut de l\'écran.',
-                'Vous pouvez choisir un avatar sur l\'écran d\'accueil, il apparaîtra dans tous les modes de jeu.',
-                'Une partie en mode {bombanime} ne peut accueillir que 15 joueurs au maximum.',
-                'Dragon Ball est actuellement la série avec le plus de questions disponibles en mode {classic}.',
-                'De nouveaux événements inter-communautaires seront bientôt disponibles.',
-                'En mode {bombanime}, vous pouvez regagner des vies en complétant les défis et l\'alphabet affiché à l\'écran.',
-                'En mode {classic}, vous pouvez gagner des bonus en complétant des défis et en répondant juste.',
-                'Seules les parties avec au minimum 5 joueurs sont affichées sur l\'écran d\'accueil du site.',
-                'En mode {bombanime} sur mobile, vous avez deux façons de valider une réponse : l\'icône envoyer à côté du champ de texte, ou la touche Entrée du clavier.',
-                'Un réglage multiplicateur est disponible en mode {rush}, il permet de booster votre score après une longue série de bonnes réponses.',
-                'Manganime et Protagoniste sont deux filtres non exhaustifs en mode {bombanime}, n\'hésitez pas à faire des suggestions après une partie.',
-                'Il est possible de proposer des personnages manquants en mode {bombanime} après une partie.',
-                'Beaucoup de paramètres sont disponibles en mode {classic} : format solo ou par équipe, mode vies ou points, difficulté, séries, et bien d\'autres encore.',
-                'Une série de bonnes réponses peut rapporter des bonus en mode {classic}.',
-                'Vous pouvez masquer le classement en temps réel en mode {rush} en cliquant simplement dessus.',
-                'Il existe actuellement 8 types de mini-jeux différents en mode {ascension}.',
-                'Vous avez la possibilité de jouer par équipe en mode {classic}.',
-                'Il est possible de jouer contre un bot pour s\'entraîner en mode {bombanime}.',
-                'Actuellement, {bombanime} est le seul mode pouvant se jouer en solo contre un bot.',
-                'En mode {collect}, l\'objectif est de réunir des cartes du même anime avant vos adversaires.',
-                'Si vous avez des suggestions à faire sur le site, n\'hésitez surtout pas à me contacter sur TikTok via le lien en page d\'accueil.',
-                'En mode {collect}, les 3 classes de cartes (orange, turquoise et violet) ne sont utiles que pendant un vol de carte.',
-                'Le mode {classic} est temporairement réservé, mais reste jouable.',
-                'Plus de 2000 questions sont disponibles sur ShonenMaster.',
-                'Sur ordinateur, vous pouvez fermer un salon plus rapidement avec la touche Échap.',
+                "Clique sur le code du salon pour copier le lien d'invitation.",
+                "Ton avatar se change depuis l'accueil et te suit dans tous les modes.",
+                "{bombanime} se joue jusqu'à 15 dans un même salon.",
+                "One Piece, Dragon Ball et Naruto sont les séries avec le plus de questions en {classic}.",
+                "En {bombanime}, compléter l'alphabet rend une vie. Certains défis aussi.",
+                "En {classic}, les bonnes réponses et les défis débloquent des bonus.",
+                "Sur mobile, {bombanime} se valide avec la flèche ou la touche Entrée.",
+                "Avec le multiplicateur du {rush}, chaque série de 10 rapporte plus de points.",
+                "Un nom manque en {bombanime} ? Signale-le sur l'écran de fin.",
+                "{classic} se joue en solo ou en équipe, avec des vies ou aux points.",
+                "En {rush}, clique sur le classement pour le masquer.",
+                "L'hôte peut ajouter un bot en {bombanime}, en {rush} et en Survie de {clash}.",
+                "Une idée, un bug ? Le bouton « Signaler un bug » est sur l'accueil.",
+                "{classic} se lance à partir de 5 joueurs.",
+                "Plus de 2 000 questions t'attendent en {classic}.",
+                "Sur ordinateur, Échap permet de quitter le salon.",
+                "Trois quêtes par jour et vingt par semaine rapportent des rubis.",
+                "Une bulle exclusive pour {bombanime} est à gagner chaque semaine avec les quêtes.",
+                "Les quêtes du jour se récupèrent avant minuit.",
+                "Ajoute tes amis pour rejoindre leur salon d'un clic.",
+                "Dix parrainages donnent le badge VIP.",
+                "Les rubis se gagnent en jouant, jamais avec de l'argent.",
+                "Titres, fonds, bombes, bulles : tout est dans la boutique.",
+                "Avec un compte, tu gardes ton XP, ton rang et tes rubis.",
+                "Tu peux rejoindre une partie commencée à tout moment dans « Trouver parties ».",
+                "Les victoires comptent au classement à partir de 3 joueurs.",
+                "En {rush}, appuie sur Entrée pour utiliser un joker sans casser ta série.",
+                "{rush} se joue aussi à l'oreille, avec plus de 600 openings et endings.",
+                "En {bombanime}, une faute de frappe est corrigée dès 5 lettres.",
+                "En {bombanime} Shiritori, ton perso commence par la dernière lettre du précédent.",
+                "En {dive}, plus ta réponse est rare, plus tu descends.",
+                "En {dive}, recopier une suggestion rapporte le minimum.",
+                "En Survie de {clash}, si tout le monde se trompe, personne ne perd de vie.",
+                "{clash} compare la popularité, les épisodes ou les tomes.",
+                "En {codanime}, clique sur ton avatar posé sur une carte pour la valider.",
+                "En {codanime}, une erreur donne la main à l'autre camp.",
+                "Seuls les modes {classic}, {bombanime} et {rush} ont un thème clair et un thème sombre.",
             ],
             // L'ordre est mélangé une fois au démarrage : sans cela tout le
             // monde lirait toujours la même phrase en entrant dans un salon,
@@ -5980,6 +5990,9 @@ createApp({
     },
 
     watch: {
+        notesVue() { this.$nextTick(this.calerNotes); },
+        fondChoisi() { this.direMonFond(); },
+        fondMobileChoisi() { this.direMonFond(); },
         // 👤 Le panneau refermé au-dessus d'une page interne (la boutique) : elle relit
         // pseudo, avatar et titres, qui ont pu changer dedans.
         profilOuvert(v) {
@@ -11989,6 +12002,17 @@ createApp({
             this.notesNeuves = false;
             try { localStorage.setItem(NOTES_CLEF, this.notesVue || ''); } catch (e) { /* navigation privée */ }
             this.placerVolet();
+            this.$nextTick(this.calerNotes);
+        },
+        // Sept versions à l'écran, le reste au défilement. La note dépliée s'ajoute : elle ne
+        // doit pas en chasser. Mesuré, les lignes n'ont pas la même hauteur en 2K.
+        calerNotes() {
+            const l = this.$refs.notesListe;
+            if (!l) return;
+            let h = 0;
+            [...l.children].slice(0, 7).forEach(a => { h += a.querySelector('.cou-l').getBoundingClientRect().height + 1; });
+            const ouv = l.querySelector('.cou-m.ouv .cou-plus > div');
+            l.style.maxHeight = Math.ceil(h + (ouv ? ouv.scrollHeight : 0)) + 'px';
         },
         // Sous la plaque, et à son bord droit : mesuré, la racine grandit en 2K.
         placerVolet() {
@@ -12217,15 +12241,7 @@ createApp({
         // Comme une quête : l'effet part au clic, un refus remet le palier à prendre.
         async prendrePalier(p, ev) {
             const d = this.amis, racine = document.querySelector('.am.volet'), rect = ev.currentTarget.getBoundingClientRect();
-            // Les rubis rejoignent le solde de la plaque. ⚠️ Il n'est rendu à Vue qu'une fois les rubis
-            // ARRIVÉS et la réponse reçue : le vrai total vient avant la fin du vol, et le nombre sautait.
-            const plaque = () => document.querySelector('.zp-rubis');
-            let arrives, apres = null;
-            const vol = new Promise((r) => { arrives = r; });
-            if (p.rubis) {
-                this.rubisGel = this.compteRubis;
-                apres = QuetesEffet.prendre({ racine, prises: [{ cle: p.cle, prix: p.rubis }], base: this.compteRubis, cible: plaque, fin: arrives });
-            }
+            const apres = p.rubis ? this.envolerRubis(racine, [{ cle: p.cle, prix: p.rubis }]) : null;
             if (!apres) QuetesEffet.etincelles(rect);
             this.amisErreur = '';
             this._amisN = (this._amisN || 0) + 1;
@@ -12236,11 +12252,26 @@ createApp({
                 this.poserAmis(x);
                 if (typeof x.rubis === 'number') this.compteRubis = x.rubis;
             } catch (e) { this.amis = d; this.amisErreur = e.message; }
-            if (!p.rubis) return;
-            await vol;
+            if (p.rubis) this.rubisRecus();
+        },
+        // 💎 Les rubis rejoignent le solde de la plaque, en haut à droite (quêtes du jour, paliers d'amis).
+        // ⚠️ Le nombre affiché (`rubisGel`) n'est rendu à Vue qu'une fois les rubis ARRIVÉS et le
+        // serveur entendu : le vrai total vient avant la fin du vol, et le nombre sautait.
+        envolerRubis(racine, prises) {
+            if (this.rubisGel === null) this.rubisGel = this.compteRubis;
+            this._rubisDus = (this._rubisDus || 0) + prises.reduce((s, x) => s + x.prix, 0);
+            this._rubisAttend = (this._rubisAttend || 0) + 1;
+            return QuetesEffet.prendre({
+                racine, prises, base: this.rubisGel, cible: () => document.querySelector('.zp-rubis'),
+                fin: () => { this.rubisGel += this._rubisDus; this._rubisDus = 0; this.rendreRubis(); },
+            });
+        },
+        rubisRecus() { this._rubisAttend--; this.rendreRubis(); },
+        async rendreRubis() {
+            if (this._rubisAttend || this._rubisDus || this.rubisGel === null) return;
             this.rubisGel = null;
             await this.$nextTick();
-            const b = plaque() && plaque().querySelector('b');
+            const b = document.querySelector('.zp-rubis b');
             if (b) b.textContent = this.compteRubis.toLocaleString('fr-FR').replace(/\s/g, '\u00a0');   // refusé : Vue n'y voit aucun changement
         },
         // Arrivé par un lien d'ami. Le code est retenu trente jours : le compte se crée souvent
@@ -12296,18 +12327,18 @@ createApp({
             l = [].concat(l).filter((q) => q.fini && !q.pris);
             if (!l.length) return;
             this.quetesErreur = false;
-            const racine = document.querySelector('.qt-bo'), base = this.compteRubis;
-            const apres = QuetesEffet.prendre({ racine, prises: l, base });
+            const apres = this.envolerRubis(document.querySelector('.qt-bo'), l);
             const poser = (pris) => { const f = (x) => (l.some((q) => q.cle === x.cle) ? { ...x, pris } : x), j = this.quetes.jour; this.quetes = Object.freeze({ ...this.quetes, jour: { ...j, quetes: j.quetes.map(f), bonus: f(j.bonus) } }); };
             poser(true);
             this.$nextTick(apres);
             this._quetesFile = (this._quetesFile || Promise.resolve()).then(async () => {
                 try {
                     const d = await this.appelerQuetes('/prendre', { cles: l.map((q) => q.cle) });
-                    if (typeof d.rubis === 'number') this.monterRubis(d.rubis);
+                    if (typeof d.rubis === 'number') this.compteRubis = d.rubis;
                     const c = this._cadres && this._cadres['/quetes'];
                     if (c) c.vieux = true;
                 } catch (err) { poser(false); this.quetesErreur = true; this.chargerQuetes(); }
+                this.rubisRecus();
             });
         },
         // Le solde grimpe jusqu'au total du SERVEUR, en 0,7 s. ⚠️ La dernière image pose ce
@@ -12658,6 +12689,18 @@ createApp({
             document.body.classList.remove(this.fondMobile.teinte);
             this.fondMobile = f;
             document.body.classList.add(f.teinte);
+        },
+        // 🖼️ Dit au serveur le fond de CET appareil (onglet Comptes du panneau). Comptes seulement,
+        // et une fois le choix posé : essayer dix fonds de suite n'écrit que le dernier. Un fond
+        // qu'on ne possède plus n'est pas affiché — l'accueil tire au hasard, on dit donc « auto ».
+        direMonFond() {
+            clearTimeout(this._fondT);
+            this._fondT = setTimeout(() => {
+                if (!this.estConnecte || !this.socket || !this.socket.connected) return;
+                const id = this.isMobile ? this.fondMobileChoisi : this.fondChoisi;
+                const libre = this.fondsAffiches.some((f) => f.teinte === id);
+                this.socket.emit('mon-fond', { appareil: this.isMobile ? 'mob' : 'pc', fond: libre ? id : 'auto' });
+            }, 1500);
         },
         // Le choix « on » d'une tuile, sur l'un ou l'autre appareil.
         fondEstChoisi(id) {
@@ -17090,6 +17133,9 @@ createApp({
                 if (data.shiritori !== undefined) this.bombanime.shiritori = data.shiritori;
             });
 
+            // 📣 Un mot envoyé à tout le site depuis /admin, avant une mise en ligne.
+            this.socket.on('annonce-site', (d) => this.showNotification(d && d.texte, 'pilule'));
+
             this.socket.on('game-deactivated', (d) => {
                 // ⏳ Fermé par le serveur pour inactivité : tout le monde
                 // repart à l'accueil, hôte compris, et le podium aussi — le
@@ -17124,11 +17170,14 @@ createApp({
                 }
                 // 👁 La tribune d'un salon fermé n'existe plus, quel que soit l'écran où l'on est
                 // (après le garde-fou : une fermeture ignorée ne doit pas défaire une entrée toute fraîche)
+                const restait = (this.hasJoined || this.spectateur) && !this.isHost;
                 this.oublierTribune();
                 
                 // Le salon vient de fermer alors qu'on lit encore le classement
                 // final : on le garde à l'écran, le bouton Retour fera le reste.
                 if (this.gameEnded) {
+                    // Sans ce mot, il attendait un « Rejouer » qui ne viendra plus.
+                    if (restait) this.showNotification('L’hôte a quitté le salon', 'pilule');
                     this.isGameActive = false;
                     this.gameInProgress = false;
                     this.hasJoined = false;
@@ -17358,7 +17407,7 @@ createApp({
             this.socket.on('courrier-neuf', () => { setTimeout(() => { if (this.estConnecte) this.chargerCourrier(); }, Math.random() * 4000); });
             // 任 Une partie vient d'être écrite : les quêtes ont pu avancer.
             this.socket.on('quetes-maj', () => this.chargerQuetes());
-            this.socket.on('compte-cosmetiques', (cos) => this.poserMesCosmetiques(cos));
+            this.socket.on('compte-cosmetiques', (cos) => { this.poserMesCosmetiques(cos); this.direMonFond(); });
             this.socket.on('cosmetiques-salon', (t) => {
                 if (t && typeof t === 'object') this.cosJoueurs = { ...this.cosJoueurs, ...t };
             });
@@ -21025,6 +21074,7 @@ createApp({
         // vingt-six appels ne donnaient donc aucun retour au joueur.
         // « discret » : sans cadre ni fond, à la même place. Pour ce qui n'est pas
         // un incident mais une explication — le salon qu'on referme, par exemple.
+        // Le type « pilule » : la forme de la notif d'ami, et plus longtemps.
         showNotification(message, type = 'info', discret = false) {
             if (!message) return;
             const n = { id: ++this._notifSeq, message, type, discret };
@@ -21034,7 +21084,7 @@ createApp({
             setTimeout(() => {
                 const i = this.notifs.indexOf(n);
                 if (i !== -1) this.notifs.splice(i, 1);
-            }, 3200);
+            }, type === 'pilule' ? 6000 : 3200);
         },
 
 
@@ -22403,14 +22453,9 @@ createApp({
         // pas si ces phrases venaient un jour de la base.
         astuceHtml(texte) {
             if (!texte) return '';
-            const noms = {
-                classic: 'Classique', rivalry: 'Classique', bombanime: 'BombAnime',
-                rush: 'Rush', collect: 'Collect', ascension: 'Ascension',
-            };
-            return texte.replace(/\{(\w+)\}/g, (tout, mode) => {
-                const nom = noms[mode];
-                if (!nom) return tout;
-                return '<b class="v2-astuce-mode mode-' + mode + '">' + nom + '</b>';
+            return texte.replace(/\{(\w+)\}/g, (tout, id) => {
+                const m = this.modes.find((x) => x.id === id);
+                return m ? `<b class="v2-astuce-mode" style="color:${m.coul}">${m.name}</b>` : tout;
             });
         },
 

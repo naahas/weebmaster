@@ -1035,6 +1035,39 @@ async function listerAchats(max = 1000) {
     tableAchatsOk = true;
     return data || [];
 }
+// 🖼️ LE FOND CHOISI (docs/fonds-choisis.sql) — pour le panneau seulement : le jeu lit
+// toujours celui du navigateur. ⚠️ Deux colonnes et pas une case de `cosmetiques` : celle-ci
+// se relit puis se reecrit en entier, et un achat tombe entre les deux serait perdu.
+const FONDS_NOTES = new Map();   // `id:appareil` → deja en base
+let fondsAbsentsA = 0;           // colonnes absentes : retenu une minute
+async function noterFond(id, appareil, fond) {
+    const colonne = { pc: 'fond_pc', mob: 'fond_mob' }[appareil];
+    if (!ACTIF || !tableComptesOk || !id || !colonne) return false;
+    if (fond !== 'auto') {
+        const o = COS.objetCosmetique('fonds', fond);
+        if (!o || !!o.mobile !== (appareil === 'mob')) return false;
+    }
+    const clef = id + ':' + appareil;
+    if (FONDS_NOTES.get(clef) === fond || Date.now() - fondsAbsentsA < 60000) return false;
+    const { error } = await supabase.from('comptes').update({ [colonne]: fond }).eq('id', id);
+    if (error) {
+        fondsAbsentsA = Date.now();
+        console.error('🚨 Fond choisi non enregistré :', error.message, '(docs/fonds-choisis.sql passé ?)');
+        return false;
+    }
+    if (FONDS_NOTES.size > 5000) FONDS_NOTES.clear();
+    FONDS_NOTES.set(clef, fond);
+    return true;
+}
+// `Map id → { pc, mob }`, ou null si les colonnes n existent pas.
+async function fondsChoisis() {
+    if (!ACTIF || !tableComptesOk) return null;
+    const { data, error } = await supabase.from('comptes').select('id, fond_pc, fond_mob')
+        .order('vu_le', { ascending: false }).limit(1000);
+    if (error || !data) return null;
+    return new Map(data.map((l) => [l.id, { pc: l.fond_pc, mob: l.fond_mob }]));
+}
+
 // Ce que chaque compte possede : titres de la boutique et cosmetiques payants.
 // ⚠️ Pagine (plafond de mille lignes de PostgREST) ; et si la colonne
 // `cosmetiques` manque, on retombe sur les seuls titres.
@@ -1266,6 +1299,7 @@ module.exports = {
     listerComptes, lireCompte, majCompte, supprimerCompte, colonnesPanneauPretes,
     // 💎 La boutique.
     acheterTitre, lireCosmetiques, equipementsDe, acheterObjet, equiperObjet, donnerCosmetique,
+    noterFond, fondsChoisis,
     noterAchat, effacerAchats, listerAchats, inventaires, rendreAchats,
     // 📜 L historique des questions, lie au compte (docs/questions-vues.sql).
     lireQuestionsVues, enregistrerQuestionsVues,

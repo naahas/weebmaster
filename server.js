@@ -2367,6 +2367,7 @@ function ajouterSpectateur(g, socket, data, attente) {
         g.codanime.tribune = g.codanime.tribune || new Set();
         g.codanime.tribune.add(String(data.playerId));
     }
+    quitterLesAutresSalons(socket, data.playerId, g);
     socket.join(g.roomCode);
     socket.data.roomCode = g.roomCode;
     socket.emit('spectateur-ok', { code: g.roomCode, lobbyMode: g.lobbyMode, plein: !!attente, hote: g.hostPlayerId || null });   // hote : la tribune montre SA bombe
@@ -3067,6 +3068,46 @@ function socketVivante(id, socket) {
     const s = id && id !== socket.id ? io.sockets.sockets.get(id) : null;
     return !!(s && s.connected);
 }
+// 🚪 UN JOUEUR N'EST QUE DANS UN SALON (3 janv. 2027). Entrer quelque part le sort d'ailleurs.
+// Rien ne le faisait : qui ouvrait un salon sans avoir fermé le précédent (autre appareil, retour
+// par un lien) restait compté présent dans les deux, et la liste montrait deux fois le même hôte.
+// ⚠️ L'identifiant ne prouve rien (il circule dans `lobby-update`) : il faut être sur la MÊME
+// socket, ou avoir prouvé son compte. Sinon n'importe qui fermerait le salon d'un autre.
+function quitterLesAutresSalons(socket, playerId, garde) {
+    const prouve = socketInscrite(socket, playerId);
+    for (const r of [...rooms.values()]) {
+        if (r === garde) continue;
+        if (r.spectateurs && r.spectateurs.has(socket.id)) retirerSpectateur(r, socket.id);
+        for (const [sid, p] of [...r.players]) {
+            if (p.playerId !== playerId || p.estBot || !(prouve || sid === socket.id)) continue;
+            const hote = r.hostPlayerId === playerId;
+            // Il est vraiment là-bas, sur un autre appareil : on n'y touche que s'il tient les
+            // DEUX salons et que l'ancien ne joue pas.
+            if (socketVivante(sid, socket) && (r.inProgress || !hote || garde.hostPlayerId !== playerId)) continue;
+            // ⚠️ AVANT de congédier : sa socket recevrait « salon fermé » pour celui où il arrive.
+            if (sid === socket.id) socket.leave(r.roomCode);
+            if (r.inProgress) {
+                p.parti = true;
+                if (!p.disconnectedAt) { p.disconnectedAt = Date.now(); p.disconnectedSocketId = sid; }
+                continue;
+            }
+            if (p.pendingRemoval) { clearTimeout(p.pendingRemoval); delete p.pendingRemoval; }
+            if (hote) {
+                console.log(`🚪 Salon ${r.roomCode} fermé : son hôte est passé dans ${garde.roomCode}`);
+                congedierSalon(r);
+                break;
+            }
+            r.players.delete(sid);
+            r.answers.delete(sid);
+            if (r.lobbyMode === 'codanime') {
+                codanime.retirerDuSalon(r, playerId);
+                diffuserReglagesCodanime(r);
+            }
+            broadcastLobbyUpdate(r);
+        }
+        if (rooms.has(r.roomCode)) socket.leave(r.roomCode);
+    }
+}
 function roomDeSocket(socket) {
     return roomParCode(socket.data && socket.data.roomCode);
 }
@@ -3146,9 +3187,11 @@ const INACTIF_SALON_MS = parseInt(process.env.INACTIF_SALON_MS, 10) || 20 * 60 *
 // Ferme un salon en prévenant ceux qui y sont, comme le bouton de l'hôte.
 function congedierSalon(gameState, payload) {
     diffuser(gameState, 'game-deactivated', payload);
-    for (const s of io.sockets.adapter.rooms.get(gameState.roomCode) || []) {
+    for (const s of [...(io.sockets.adapter.rooms.get(gameState.roomCode) || [])]) {
         const sock = io.sockets.sockets.get(s);
-        if (sock) { sock.leave(gameState.roomCode); sock.data.roomCode = null; }
+        if (!sock) continue;
+        sock.leave(gameState.roomCode);
+        if (sock.data.roomCode === gameState.roomCode) sock.data.roomCode = null;
     }
     fermerRoom(gameState);
 }
@@ -11830,11 +11873,37 @@ app.get('/admin/site/langues', async (req, res) => {
     res.json({ enBase, total, jours: [...parJour].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([jour, langues]) => ({ jour, langues })) });
 });
 
+// 📜 L historique, pages lues ENSEMBLE : une page de mille à la fois, l ouverture
+// du panneau attendait quatre allers-retours à la suite. Avec `apres`, seules les
+// parties plus neuves que cet identifiant : c est ce que demande le rafraîchissement.
+async function lireHistorique(champs, apres) {
+    const base = () => supabase.from('game_history').select(champs).order('created_at', { ascending: false });
+    if (apres) return toutesLesLignes(() => base().gt('id', apres));
+    const { count, error } = await supabase.from('game_history').select('id', { count: 'exact', head: true });
+    if (error) throw error;
+    const pages = Math.max(1, Math.ceil((count || 0) / 1000));
+    const rep = await Promise.all(Array.from({ length: pages }, (_, i) =>
+        base().order('id', { ascending: false }).range(i * 1000, i * 1000 + 999)));
+    return rep.flatMap((r) => { if (r.error) throw r.error; return r.data || []; });
+}
+
+// 📣 Prévenir tous ceux qui sont sur le site, avant une mise en ligne qui coupe les
+// parties. ⚠️ Le SEUL `io.emit` voulu du projet : ce message-là s adresse à tout le monde.
+app.post('/admin/site/annonce', (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    const texte = String((req.body && req.body.texte) || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!texte) return res.status(400).json({ error: 'Message vide.' });
+    io.emit('annonce-site', { texte });
+    console.log('📣 Annonce envoyée à tout le site : ' + texte);
+    res.json({ success: true, touches: io.engine.clientsCount });
+});
+
 app.get('/admin/site/stats', async (req, res) => {
     if (!gardePanneau(req, res)) return;
+    const apres = parseInt(req.query.apres, 10) || 0;
     try {
-        // ⚠️ toutesLesLignes() et non select() : PostgREST s arrête à mille
-        // lignes SANS RIEN DIRE, et l historique finira par les dépasser.
+        // ⚠️ lireHistorique() et non select() : PostgREST s arrête à mille
+        // lignes SANS RIEN DIRE, et l historique les dépasse.
         // ⚠️ Et l ordre se demande À LA BASE : un select() sans order() rend
         // les PREMIÈRES lignes, pas les dernières.
         // ⚠️ `reglages` n existe qu à partir du jour où le SQL a été joué :
@@ -11844,15 +11913,9 @@ app.get('/admin/site/stats', async (req, res) => {
         const champs = 'id,mode,players_count,winner_name,duration,created_at';
         let parties;
         try {
-            parties = await toutesLesLignes(() => supabase
-                .from('game_history')
-                .select(champs + ',reglages')
-                .order('created_at', { ascending: false }));
+            parties = await lireHistorique(champs + ',reglages', apres);
         } catch (e) {
-            parties = await toutesLesLignes(() => supabase
-                .from('game_history')
-                .select(champs)
-                .order('created_at', { ascending: false }));
+            parties = await lireHistorique(champs, apres);
         }
         // 🧪 `ecritLHistorique` vaut toujours vrai en production. Hors ligne
         // il dit si le serveur enregistre ses parties : sans lui, un panneau
@@ -12373,11 +12436,46 @@ app.get('/admin/site/amis', async (req, res) => {
     }
 });
 
+// 🪪 La fiche d un joueur : ce que la liste des comptes ne dit pas. Chaque lecture est
+// indépendante : une table absente vide sa ligne, pas la fiche.
+app.get('/admin/site/compte/fiche', async (req, res) => {
+    if (!gardePanneau(req, res)) return;
+    const id = String(req.query.id || '');
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: 'Compte inconnu.' });
+    const lu = (q) => toutesLesLignes(q).catch(() => []);
+    const [parties, achats, liens, parrainages, quetes] = await Promise.all([
+        lu(() => supabase.from('parties_jouees').select('mode, gagnant, place, joueurs, duree, score, abandon, cree_le').eq('compte_id', id).order('cree_le', { ascending: false })),
+        lu(() => supabase.from('achats').select('rayon, objet, prix, cree_le').eq('compte_id', id).order('cree_le', { ascending: false })),
+        lu(() => supabase.from('amis').select('a, b, accepte_le').or('a.eq.' + id + ',b.eq.' + id).order('a')),
+        lu(() => supabase.from('parrainages').select('filleul, parrain, valide_le').or('filleul.eq.' + id + ',parrain.eq.' + id).order('filleul')),
+        lu(() => supabase.from('quetes_prises').select('cle').eq('compte_id', id).order('cle')),
+    ]);
+    const COS = require('./src/script/cosmetiques.js');
+    const nomObjet = (rayon, o) => { const x = rayon === 'titres' ? titres.TITRES_PAR_ID[o] : COS.objetCosmetique(rayon, o); return x ? x.nom : o; };
+    res.json({
+        parties,
+        achats: achats.map((l) => ({ nom: nomObjet(l.rayon, l.objet), rayon: l.rayon, prix: l.prix, le: l.cree_le })),
+        amis: liens.filter((l) => l.accepte_le).map((l) => (l.a === id ? l.b : l.a)),
+        demandes: liens.filter((l) => !l.accepte_le).length,
+        parrain: (parrainages.find((p) => p.filleul === id) || {}).parrain || null,
+        amenes: parrainages.filter((p) => p.parrain === id).map((p) => ({ id: p.filleul, valide: !!p.valide_le })),
+        quetes: quetes.filter((q) => !/:palier/.test(q.cle)).length,
+        vip: amis.estVip(id),
+    });
+});
+
 app.get('/admin/site/comptes', async (req, res) => {
     if (!gardePanneau(req, res)) return;
-    const lignes = await comptes.listerComptes();
+    const [lignes, fonds] = await Promise.all([comptes.listerComptes(), comptes.fondsChoisis()]);
     if (!lignes) return res.status(503).json({ error: 'Table « comptes » illisible (SQL passé ?).' });
+    // 🖼️ Le nom et la vignette viennent du catalogue, jamais de la page.
+    const decrireFond = (id) => {
+        if (!id) return null;
+        const o = id === 'auto' ? null : require('./src/script/cosmetiques.js').objetCosmetique('fonds', id);
+        return o ? { id, nom: o.nom, mini: '/' + o.mini } : { id: 'auto', nom: 'Aléatoire', mini: null };
+    };
     res.json({
+        fondsPrets: !!fonds,
         // Le panneau le DIT plutôt que de laisser cliquer sur un bouton
         // qui échouera : sans les deux colonnes, titre et pseudo imposé
         // n'existent pas en base.
@@ -12396,6 +12494,8 @@ app.get('/admin/site/comptes', async (req, res) => {
                 // a donne Bêta-testeur » — avec un seul champ, on ne saurait
                 // plus ce qu on ecrase.
                 titreNiveau: niveaux.titrePourNiveau(niveau).nom,
+                fondPc: decrireFond(((fonds && fonds.get(c.id)) || {}).pc),
+                fondMob: decrireFond(((fonds && fonds.get(c.id)) || {}).mob),
                 // ⚠️ La couleur du rang vient du MEME tableau que son nom
                 // (`TITRES_JOUEUR`, src/script/niveaux.js). La recopier dans
                 // la page du panneau aurait fait deux palettes a tenir
@@ -16182,6 +16282,12 @@ io.on('connection', (socket) => {
     // entrait dans un salon ferme aux invites en affichant « Profil local ».
     socket.on('compte-deconnecte', () => oublierCompteDeLaSocket(socket));
 
+    // 🖼️ Le fond d accueil de ce compte, pour l onglet Comptes du panneau. Rien n en revient.
+    socket.on('mon-fond', (d) => {
+        if (!socket.data.compteId || !d || typeof d.fond !== 'string') return;
+        comptes.noterFond(socket.data.compteId, d.appareil, d.fond).catch(() => {});
+    });
+
     socket.on('register-authenticated', (data) => {
         // Le pseudo passe au tamis dès l'entrée : tout ce qui suit le reprend.
         if (data) data.username = pseudoPropre(data.username) || 'Joueur';
@@ -16694,6 +16800,7 @@ io.on('connection', (socket) => {
             return socket.emit('error', { message: 'La partie vient de démarrer' });
         }
 
+        quitterLesAutresSalons(socket, data.playerId, gameState);
         // Sans ça, la socket n'entendrait aucune diffusion : elles visent la room
         socket.join(gameState.roomCode);
         socket.data.roomCode = gameState.roomCode;

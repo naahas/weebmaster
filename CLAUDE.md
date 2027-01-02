@@ -2291,7 +2291,7 @@ fenêtre du jour sur l'accueil (« Barres »), page `/quetes` (« Tableau de bor
   ⚠️ Les RUBIS, eux, sont versés pour de vrai : la base locale est celle de prod.
 · **L'effet de récupération** (`src/script/quetes-effet.js`, commun aux deux pages) : le bouton devient la coche, les rubis volent
   jusqu'au solde un par un (`Son.piece(k)` monte, `Son.gain` ferme). Il part au clic, sans attendre le serveur.
-  Solde hors de l'écran : il vient en pastille, en haut. Il sert aussi les étincelles du courrier.
+  Dans la fenêtre du jour, les rubis vont au solde de la plaque (`envolerRubis`, app.js). Solde hors de l'écran (téléphone, page défilée) : il vient en pastille, en haut. Il sert aussi les étincelles du courrier.
 · `npm run test:quetes` (sans serveur, base simulée).
 · Clash en **Survie** demande deux joueurs ; le bot (Master) s'y ajoute (`masterPermis`, `chanceDuMaster`).
 
@@ -2881,6 +2881,10 @@ la garde qui la lisait est retirée.
   `/admin/site/signalements` et `/admin/site/signalement` (traite / supprimer, colonne
   `resolved`), derriere `gardePanneau`.
 
+  🖼️ **Le fond d accueil de chaque compte** se lit dans l onglet Comptes (2 janv. 2027) : `comptes.fond_pc` et `fond_mob`
+  ([docs/fonds-choisis.sql](docs/fonds-choisis.sql), à passer à la main), écrits par l événement `mon-fond` à la connexion et à
+  chaque changement. Le jeu, lui, lit toujours `localStorage`. Vide = le joueur n est pas revenu depuis, `auto` = Aléatoire.
+
   👤 **L onglet Comptes** liste les inscrits avec leur niveau (calcule par le serveur depuis
   `src/script/niveaux.js`, jamais recalcule dans la page), leur XP, leurs parties et leurs
   victoires. Tout s y corrige **sur place** — un clic sur le pseudo ou sur le titre, on tape,
@@ -3028,6 +3032,20 @@ la garde qui la lisait est retirée.
   essaie des milliers de codes a la seconde. Et un 401 recu en cours de route
   ramene a l ecran de saisie — le code a change sur le serveur — plutot que
   d afficher « Erreur 401 » dans chaque bloc.
+
+  🧭 **Refonte du 2 janv. 2027** (ce qui precede decrit les donnees, toujours justes ; la mise en page, c est ceci).
+  Six rubriques dans le rail, leurs vues en onglets en haut : Accueil (le direct, les chiffres et TOUTES les parties), Statistiques (les diagrammes), **Joueurs** (Comptes, Amis, Achats,
+  Visites), **A traiter** (questions signalees, retours, suggestions, noms refuses, une seule pastille),
+  **Banques** (questions, Vrai / Faux, persos), Courrier. Table `RUBRIQUES` ; la vue est dans le hash (`/admin#stats`).
+  - ⚠️ **On ne dessine que la vue ouverte, et seules les parties autour de l ecran existent** (`fenetre`, entre deux cales).
+    ⚠️ Toutes les lignes ont donc la MEME hauteur : rien n y passe a la ligne. L ancienne page
+    posait 123 000 noeuds et gelait plus de 3 s ; 3 000 et aucun gel. Ne jamais reverser une liste entiere d un coup.
+  - Les nouvelles parties se demandent seules (`/admin/site/stats?apres=<id>`, toutes les 50 s, onglet visible).
+  - Cliquer une partie ou un compte ouvre sa **fiche a droite** (`/admin/site/compte/fiche` : 30 jours d activite,
+    modes, quetes, amis, parrainage, achats, fonds). Ctrl K cherche un joueur de partout.
+  - **« Prevenir les joueurs »** (`/admin/site/annonce`) : une pilule chez tous ceux qui sont sur le site. C est le
+    SEUL `io.emit` voulu du serveur. A cote, « Mise a jour possible » dit qu aucune partie ne tourne.
+  - Tout est en rem (`html` en clamp) : le 2K grandit d un bloc. Sous 1000 px le rail passe en haut et la page defile.
 
   Trois choix de forme, qui tiennent ensemble :
   - **La page ne defile pas.** C est la contrainte qui decide de toute la mise
@@ -3735,6 +3753,10 @@ Trois parades, toutes justifiables séparément :
   l'entrée laissée derrière ressemble donc, champ pour champ, à celle de quelqu'un de branché.
   C'est `pendingRemoval` qui les sépare. Le symptôme qui a mené là : `test:codanime-salon` ne
   passait qu'**une fois par démarrage du serveur**, et échouait à toutes les relances suivantes.
+- 🚪 **Un joueur n'est que dans UN salon** (3 janv. 2027, `quitterLesAutresSalons`, server.js). Entrer quelque part le sort
+  d'ailleurs, et l'hôte qui ouvre un second salon referme l'ancien : la liste et `/admin` montraient deux fois le même hôte.
+  Il faut la même socket ou un compte prouvé, jamais le seul `playerId`. Une partie en cours n'est pas coupée aux autres.
+  `npm run test:un-salon`.
 - ⚠️ `home.html` est un template Vue inline : un `v-else` séparé de son `v-if` par un autre
   élément casse toute la page (écran blanc). `npm run check` attrape ce cas, et depuis qu il
   analyse aussi les expressions (`prefixIdentifiers`), il attrape également un `@click` dont

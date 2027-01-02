@@ -20,153 +20,210 @@
    en page : hauteur bloquée à 100dvh, barre latérale fixe, et deux vues
    qu'on échange au lieu d'empiler. Seul le tableau des parties défile, à
    l'intérieur de son cadre. */
+/* ⚠️ TOUT EST EN rem, et la racine suit la largeur de l'écran : 16 px sur un
+   1920, 21 px sur un 2560. C'est ce qui donne la même page sur les deux sans
+   zoomer. Une taille écrite en pixels resterait petite en 2K. */
+html { font-size: clamp(15px, .84vw, 24px); }
 :root {
-    --fond: #090a0f;
-    --panneau: #0e1016;
-    --carte: #13161f;
-    --carte-haut: #171b26;
-    --bord: rgba(255,255,255,.07);
-    --bord-fort: rgba(255,255,255,.14);
-    --texte: #f2f4f9;
-    --doux: #7d8598;
-    --tres-doux: #565d6e;
-    --accent: #6d5cff;
-    --accent-clair: #9b8cff;
-    --cyan: #22d3ee;
-    --vert: #34d399;
-    --or: #fbbf24;
-    --rose: #f472b6;
-    --rouge: #fb7185;
-    --rail: 16.5rem;
+    color-scheme: dark;
+    --fond: #0d0c0a;
+    --panneau: #12110e;
+    --carte: #181612;
+    --carte-haut: #211e18;
+    --bord: rgba(255,240,210,.075);
+    --bord-fort: rgba(255,240,210,.16);
+    --texte: #f5f0e6;
+    --doux: #aba391;
+    --tres-doux: #8c8473;
+    --accent: #ffc94a;
+    --accent-clair: #ffd673;
+    --encre: #1a1508;
+    --cyan: #5cc8dc;
+    --vert: #5fd39a;
+    --or: #ffb155;
+    --rose: #f291bd;
+    --rouge: #ff7d76;
 }
-* { margin: 0; padding: 0; box-sizing: border-box; }
+* { margin: 0; padding: 0; box-sizing: border-box; scrollbar-width: thin; scrollbar-color: rgba(255,240,210,.2) transparent; }
 html, body { height: 100%; }
 body {
     background: var(--fond);
     color: var(--texte);
     font-family: 'Outfit', system-ui, -apple-system, sans-serif;
-    font-size: 15px;
+    font-size: .95rem;
     display: flex;
     /* ⚠️ C'est ici que se joue « pas de défilement de page ». */
     overflow: hidden;
 }
 svg { display: block; flex: 0 0 auto; }
 button { font-family: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: .125rem solid var(--accent); outline-offset: .125rem; }
 
 /* ════════════════════════════════════════════
-   LE RAIL
-   ════════════════════════════════════════════ */
+   LE RAIL — six rubriques
+   ════════════════════════════════════════════
+   Il y avait treize onglets, et il en venait un à chaque nouveauté. Les vues
+   voisines sont maintenant rangées sous une même rubrique, et se choisissent
+   en haut de la scène. */
 .rail {
-    width: var(--rail); flex: 0 0 auto;
-    background: var(--panneau);
+    width: 13.5rem; flex: 0 0 auto; background: var(--panneau);
     border-right: 1px solid var(--bord);
-    display: flex; flex-direction: column;
-    padding: 1.4rem 0 1rem;
+    display: flex; flex-direction: column; gap: .2rem; padding: 1.1rem .7rem .9rem;
 }
-.marque {
-    display: flex; align-items: center; gap: .7rem;
-    padding: 0 1.25rem 1.5rem;
+.marque { display: flex; align-items: center; gap: .65rem; padding: 0 .6rem 1.3rem; text-decoration: none; color: inherit; font-weight: 600; font-size: 1.05rem; }
+.marque img { width: 2.2rem; height: 2.2rem; object-fit: contain; }
+.rub, .rail-lien {
+    display: flex; align-items: center; gap: .75rem; width: 100%;
+    padding: .72rem .8rem; border: 0; border-radius: .6rem; background: none;
+    color: var(--doux); font-size: 1rem; text-align: left; text-decoration: none; cursor: pointer;
 }
-.marque img {
-    width: 34px; height: 34px; object-fit: contain;
-    /* Le logo est un PNG sur fond sombre : une lueur le détache du rail. */
-    filter: drop-shadow(0 2px 8px rgba(109,92,255,.45));
-}
-.marque b { font-size: 1.02rem; font-weight: 600; letter-spacing: -.01em; }
-.marque span { display: block; font-size: .7rem; color: var(--tres-doux); font-weight: 400; }
-
-.rail-titre {
-    font-size: .66rem; font-weight: 600; letter-spacing: .13em;
-    text-transform: uppercase; color: var(--tres-doux);
-    padding: 0 1.25rem .6rem;
-}
-.rail-groupe { padding-bottom: 1.4rem; }
-.onglet, .rail-lien {
-    display: flex; align-items: center; gap: .7rem; width: 100%;
-    padding: .62rem 1.25rem; border: 0; background: none; cursor: pointer;
-    font-size: .89rem; font-weight: 500; color: var(--doux);
-    text-decoration: none; text-align: left;
-    border-left: 2px solid transparent;
-    transition: color .15s, background .15s, border-color .15s;
-}
-.onglet:hover, .rail-lien:hover { color: var(--texte); background: rgba(255,255,255,.03); }
-.onglet[aria-selected="true"] {
-    color: var(--texte); background: rgba(109,92,255,.1);
-    border-left-color: var(--accent);
-}
-.onglet[aria-selected="true"] svg { color: var(--accent-clair); }
-.onglet .compte {
-    margin-left: auto; font-size: .72rem; font-weight: 600;
-    color: var(--tres-doux); font-variant-numeric: tabular-nums;
-}
-/* ↕ Onglets agrandis (18 dec. 2026) : on les vise d un coup d oeil, pas en plissant les yeux. */
-.onglet, .rail-lien { padding: .85rem 1.4rem; gap: .85rem; font-size: 1rem; }
-.onglet svg, .rail-lien svg { width: 19px; height: 19px; flex: 0 0 auto; }
-.onglet .compte { font-size: .8rem; }
-.rail-titre { font-size: .72rem; padding: 0 1.4rem .75rem; }
+.rub svg, .rail-lien svg { width: 1.2rem; height: 1.2rem; }
+.rub:hover, .rail-lien:hover { color: var(--texte); background: rgba(255,240,210,.045); }
+.rub[aria-current="true"] { background: var(--accent); color: var(--encre); font-weight: 600; }
+.rub b { margin-left: auto; font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rub b.pastille { background: var(--rouge); color: #2a0806; border-radius: 99px; padding: .08rem .48rem; }
+.rub[aria-current="true"] b.pastille { background: var(--encre); color: var(--accent); }
 .rail-bas { margin-top: auto; }
-/* Treize onglets : sous 900 px de haut, le bas du rail sortait de l'écran. */
-@media (min-width: 1001px) { .rail { overflow-y: auto; scrollbar-width: none; } .rail > * { flex-shrink: 0; } }
-.mini[hidden] { display: none; }
-.rail-lien.danger:hover { color: var(--rouge); background: rgba(251,113,133,.07); }
-
-/* La pastille du direct, dans le rail : elle doit se voir sans changer d'onglet. */
-.temoin {
-    margin-left: auto; display: flex; align-items: center; gap: .35rem;
-    font-size: .72rem; font-weight: 600; color: var(--tres-doux);
-    font-variant-numeric: tabular-nums;
-}
-.temoin.actif { color: var(--vert); }
-.point { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.temoin.actif .point { animation: battre 1.9s ease-out infinite; }
-@keyframes battre {
-    0%   { box-shadow: 0 0 0 0 rgba(52,211,153,.6); }
-    70%  { box-shadow: 0 0 0 9px rgba(52,211,153,0); }
-    100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); }
-}
+.rail-bas .rail-lien { font-size: .92rem; padding: .55rem .8rem; }
 
 /* ════════════════════════════════════════════
    LA SCÈNE
    ════════════════════════════════════════════ */
-.scene {
-    flex: 1; min-width: 0; height: 100dvh;
-    display: flex; flex-direction: column;
-    padding: 1.4rem 1.6rem 1.2rem;
-    gap: 1rem;
-    /* Halo discret, fixe : il ne doit pas suivre un défilement. */
-    background:
-        radial-gradient(900px 420px at 18% -8%, rgba(109,92,255,.1), transparent 62%),
-        radial-gradient(700px 380px at 95% 4%, rgba(34,211,238,.06), transparent 62%);
+.scene { flex: 1; min-width: 0; height: 100dvh; display: flex; flex-direction: column; padding: 1rem 1.25rem 1.1rem; gap: .9rem; }
+.tete { display: flex; align-items: center; gap: 1.1rem; flex: 0 0 auto; height: 2.6rem; }
+.tete h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
+/* Les vues d'une rubrique, et la période de l'accueil : la même rangée. */
+.onglets, .segment { display: flex; gap: .15rem; padding: .2rem; border-radius: .7rem; background: var(--carte); border: 1px solid var(--bord); }
+.onglet, .segment button {
+    display: flex; align-items: center; gap: .5rem; padding: .42rem .85rem; border: 0; border-radius: .5rem;
+    background: none; color: var(--doux); font-size: .92rem; white-space: nowrap; cursor: pointer;
 }
-.scene-tete { display: flex; align-items: baseline; gap: .8rem; flex: 0 0 auto; }
-.scene-tete h1 { font-size: 1.32rem; font-weight: 600; letter-spacing: -.02em; }
-.scene-tete p { color: var(--doux); font-size: .84rem; }
-.scene-tete .relu { margin-left: auto; color: var(--tres-doux); font-size: .76rem; }
-.relire {
-    border: 1px solid var(--bord); background: rgba(255,255,255,.04);
-    color: var(--doux); cursor: pointer; border-radius: 9px;
-    padding: .34rem; display: inline-grid; place-items: center;
-    align-self: center;
-    transition: color .15s, border-color .15s, background .15s;
-}
-.relire:hover { color: var(--texte); border-color: var(--bord-fort); background: rgba(255,255,255,.09); }
-.relire:disabled { cursor: default; color: var(--accent-clair); border-color: rgba(109,92,255,.4); }
-/* ⚠️ La rotation est posée sur le SVG et non sur le bouton : sur le bouton,
-   elle ferait tourner aussi sa bordure et son fond, ce qui se voit. */
+.onglet:hover, .segment button:hover { color: var(--texte); }
+.onglet[aria-selected="true"], .segment button[aria-pressed="true"] { background: rgba(255,240,210,.11); color: var(--texte); font-weight: 600; }
+.onglet .compte { font-size: .82rem; font-weight: 400; color: var(--tres-doux); font-variant-numeric: tabular-nums; }
+.onglet .compte.pastille { background: var(--rouge); color: #2a0806; font-weight: 600; border-radius: 99px; padding: .02rem .42rem; }
+.onglet .compte:empty { display: none; }
+
+.cherche { margin-left: auto; position: relative; width: 17rem; }
+.cherche > svg { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); width: 1rem; height: 1rem; color: var(--tres-doux); pointer-events: none; }
+.cherche input { width: 100%; font: inherit; font-size: .95rem; color: var(--texte); background: var(--carte); border: 1px solid var(--bord); border-radius: .7rem; padding: .58rem 3.9rem .58rem 2.2rem; outline: none; }
+.cherche input:focus { border-color: var(--accent); }
+.cherche input::placeholder { color: var(--tres-doux); }
+.cherche kbd { position: absolute; right: .7rem; top: 50%; transform: translateY(-50%); font: inherit; font-size: .76rem; color: var(--tres-doux); pointer-events: none; }
+.g-res { position: absolute; z-index: 30; top: calc(100% + .35rem); left: 0; right: 0; background: var(--carte-haut); border: 1px solid var(--bord-fort); border-radius: .7rem; padding: .3rem; box-shadow: 0 1rem 2.5rem rgba(0,0,0,.6); }
+.g-res button { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .45rem .55rem; border: 0; border-radius: .5rem; background: none; text-align: left; font-size: .95rem; cursor: pointer; }
+.g-res button:hover, .g-res button.la { background: rgba(255,240,210,.09); }
+.g-res small { margin-left: auto; color: var(--tres-doux); font-size: .82rem; white-space: nowrap; }
+.g-res p { padding: .55rem; color: var(--tres-doux); font-size: .9rem; }
+.relire { border: 1px solid var(--bord); background: var(--carte); color: var(--doux); cursor: pointer; border-radius: .7rem; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; flex: none; }
+.relire:hover { color: var(--texte); border-color: var(--bord-fort); }
+.relire:disabled { cursor: default; color: var(--accent); }
 .relire:disabled svg { animation: tourne .7s linear infinite; }
 @keyframes tourne { to { transform: rotate(360deg); } }
 
-/* ⚠️ Une seule vue à la fois. La règle avait sauté le jour où il n'y en avait
-   plus qu'une : les trois sections s'empilaient alors toutes ensemble, quel que
-   soit l'onglet choisi. Le JS ne fait que poser la classe, c'est ICI que ça se
-   joue. */
-.vue { flex: 1; min-height: 0; display: none; flex-direction: column; gap: 1rem; }
+/* ⚠️ `display: none` par défaut : sans cette règle, toutes les vues
+   s'empilent. Le JS ne fait que poser la classe. */
+.vue { flex: 1; min-height: 0; display: none; flex-direction: column; gap: .9rem; }
 .vue.active { display: flex; }
+
+/* ════════════════════════════════════════════
+   L'ACCUEIL — tout tient sur un écran
+   ════════════════════════════════════════════ */
+.direct { flex: 0 0 auto; display: flex; align-items: center; gap: 1.1rem; min-height: 4.9rem; padding: .7rem 1.1rem; border-radius: .9rem; background: var(--carte); border: 1px solid var(--bord); }
+.direct-n { display: flex; align-items: baseline; gap: .5rem; white-space: nowrap; }
+.direct-n b { font-size: 2.3rem; font-weight: 700; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.direct-n span { color: var(--doux); }
+.salons { flex: 1; min-width: 0; display: flex; gap: .5rem; overflow-x: auto; align-items: stretch; }
+.salons > p { align-self: center; color: var(--tres-doux); }
+.salon { flex: 0 0 auto; display: grid; grid-template-columns: auto auto; gap: .1rem .8rem; align-items: center; text-align: left; border: 1px solid var(--bord); border-radius: .65rem; padding: .45rem .75rem; background: rgba(0,0,0,.25); cursor: pointer; }
+.salon:hover { border-color: var(--bord-fort); background: rgba(255,240,210,.05); }
+.salon b { font-weight: 600; } .salon .jauge { justify-self: start; }
+.salon small { grid-column: 1 / -1; color: var(--doux); font-size: .84rem; }
+.feu { display: flex; align-items: center; gap: .8rem; padding-left: 1.1rem; border-left: 1px solid var(--bord); white-space: nowrap; }
+.feu p { display: flex; align-items: center; gap: .5rem; color: var(--doux); font-size: .92rem; }
+.feu p::before { content: ''; width: .6rem; height: .6rem; border-radius: 50%; background: var(--vert); }
+.feu.non p::before { background: var(--or); }
+
+.chiffres { flex: 0 0 auto; display: grid; gap: .9rem; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.chiffre { background: var(--carte); border: 1px solid var(--bord); border-radius: .9rem; padding: .75rem 1rem .8rem; min-width: 0; }
+.chiffre h3 { font-size: .9rem; font-weight: 400; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chiffre p { display: flex; align-items: baseline; gap: .55rem; margin-top: .15rem; white-space: nowrap; }
+.chiffre p b { font-size: 1.75rem; font-weight: 700; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.chiffre p span { font-size: .86rem; color: var(--tres-doux); overflow: hidden; text-overflow: ellipsis; }
+.chiffre p .mieux { color: var(--vert); }
+.chiffre p .moins { color: var(--rouge); }
+
+.tableau { flex: 1; min-height: 0; display: grid; gap: .9rem; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) minmax(0, 1.05fr); }
+.tableau > .carte { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.tableau > .large { grid-column: 1 / -1; }
+.tableau .defile { padding: .2rem 0; }
+
+/* Les barres : une seule teinte, c'est une quantité. Le survol vise toute la
+   colonne, pas la barre — à deux parties par jour, elle fait trois pixels. */
+.gb { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / auto minmax(0, 1fr); gap: .35rem .6rem; padding: .9rem 1.1rem .7rem; }
+.gb-y { display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-size: .78rem; line-height: 1; color: var(--tres-doux); font-variant-numeric: tabular-nums; }
+.gb-c { display: flex; align-items: stretch; background: linear-gradient(var(--bord), var(--bord)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--bord), var(--bord)) 0 50% / 100% 1px no-repeat; border-bottom: 1px solid var(--bord-fort); min-height: 0; }
+.gb-c > span { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; }
+.gb-c > span > i { display: block; width: 100%; max-width: 1.9rem; background: var(--accent); opacity: .82; border-radius: .25rem .25rem 0 0; }
+.gb-c > span:hover { background: rgba(255,240,210,.05); }
+.gb-c > span:hover > i { opacity: 1; }
+.gb-x { grid-column: 2; position: relative; height: 1rem; font-size: .78rem; color: var(--tres-doux); }
+.gb-x span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.gb.mince { padding: .2rem 0 0; height: 4.6rem; flex: none; }
+
+#bulle { position: fixed; z-index: 90; pointer-events: none; background: #2c2820; border: 1px solid var(--bord-fort); border-radius: .5rem; padding: .35rem .6rem; font-size: .86rem; white-space: nowrap; box-shadow: 0 .6rem 1.6rem rgba(0,0,0,.5); }
+
+.mode { display: grid; grid-template-columns: 6.6rem minmax(0, 1fr) 11.5rem; align-items: center; gap: .8rem; padding: .36rem 1.1rem; }
+.mode small { color: var(--tres-doux); font-size: .84rem; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.barre { height: .5rem; border-radius: 0 .25rem .25rem 0; background: rgba(255,240,210,.05); }
+.barre > i { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: var(--accent); opacity: .82; }
+
+
+/* ════════════════════════════════════════════
+   LISTE À GAUCHE, FICHE À DROITE — les parties et les comptes
+   ════════════════════════════════════════════ */
+.duo { flex: 1; min-height: 0; display: grid; gap: .9rem; grid-template-columns: minmax(0, 1fr) 27rem; }
+.duo > .carte { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.outils { display: flex; align-items: center; gap: .6rem; padding: .65rem 1rem; border-bottom: 1px solid var(--bord); flex-wrap: wrap; }
+.outils input[type="search"] { font: inherit; font-size: .92rem; width: 15rem; color: var(--texte); background: rgba(0,0,0,.28); border: 1px solid var(--bord); border-radius: .55rem; padding: .42rem .7rem; outline: none; }
+.outils input[type="search"]:focus { border-color: var(--accent); }
+.outils .a-droite { margin-left: auto; display: flex; align-items: center; gap: .6rem; }
+.outils .note { color: var(--tres-doux); font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.fiche-v { flex: 1; min-height: 0; overflow-y: auto; padding: 1.1rem; display: flex; flex-direction: column; gap: 1.15rem; }
+.fiche-v h4 { font-size: .9rem; font-weight: 600; color: var(--doux); margin-bottom: .45rem; }
+.f-tete { display: flex; align-items: center; gap: .9rem; }
+.f-tete > img { width: 4.2rem; height: 4.2rem; border-radius: 50%; object-fit: cover; flex: none; }
+.f-tete h2 { font-size: 1.35rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.f-tete p { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .5rem; margin-top: .3rem; color: var(--doux); font-size: .92rem; }
+.f-x { margin-left: auto; align-self: flex-start; width: 2rem; height: 2rem; border: 0; border-radius: .5rem; background: none; color: var(--doux); font-size: 1rem; cursor: pointer; }
+.f-x:hover { background: rgba(255,240,210,.09); color: var(--texte); }
+.f-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+.f-4 > * { background: rgba(255,240,210,.04); border: 0; border-radius: .6rem; padding: .55rem .6rem; text-align: left; min-width: 0; }
+.f-4 b { display: block; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.f-4 small { color: var(--tres-doux); font-size: .82rem; white-space: nowrap; }
+.f-4 .rub-n { cursor: pointer; }
+.f-4 .rub-n:hover { background: rgba(255,240,210,.1); }
+.f-4 .rub-n b { color: var(--accent); }
+.f-l { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .32rem 1rem; font-size: .94rem; }
+.f-l dt { color: var(--tres-doux); }
+.f-l dd { text-align: right; overflow-wrap: anywhere; display: flex; justify-content: flex-end; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.f-s { display: grid; gap: .1rem; }
+.f-s > * { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .34rem .5rem; border: 0; border-radius: .45rem; background: none; font-size: .95rem; text-align: left; }
+.f-s > * > :last-child { margin-left: auto; color: var(--doux); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.f-s .n { min-width: 1.2rem; color: var(--tres-doux); font-variant-numeric: tabular-nums; }
+.f-s .gagne { color: var(--accent); font-weight: 600; }
+.f-s button { cursor: pointer; }
+.f-s button:hover { background: rgba(255,240,210,.07); }
+.f-s button .nom { text-decoration: underline; text-decoration-color: var(--bord-fort); text-underline-offset: .2rem; }
+.f-bas { display: flex; flex-wrap: wrap; gap: .45rem; padding: .8rem 1.1rem; border-top: 1px solid var(--bord); }
+.f-bas .danger { margin-left: auto; }
 
 /* ── Les cartes ──────────────────────────── */
 .carte {
     background: var(--carte); border: 1px solid var(--bord);
-    border-radius: 14px;
+    border-radius: 0.875rem;
 }
 .carte-tete {
     display: flex; align-items: center; gap: .55rem;
@@ -204,65 +261,12 @@ button { font-family: inherit; color: inherit; }
 }
 .carte-corps { padding: 1.15rem; }
 
-/* ── Le bandeau du direct ────────────────── */
-.direct {
-    flex: 0 0 auto; display: flex; align-items: center; gap: 1rem;
-    padding: .85rem 1.15rem; border-radius: 14px;
-    background: var(--carte); border: 1px solid var(--bord);
-}
-.direct.actif {
-    background: linear-gradient(100deg, rgba(52,211,153,.09), var(--carte) 45%);
-    border-color: rgba(52,211,153,.24);
-}
-.direct-rond {
-    width: 36px; height: 36px; border-radius: 10px; flex: 0 0 auto;
-    display: grid; place-items: center;
-    background: rgba(255,255,255,.05); color: var(--doux);
-}
-.direct.actif .direct-rond { background: rgba(52,211,153,.14); color: var(--vert); }
-.direct-texte b { font-size: .92rem; font-weight: 600; }
-.direct-texte p { color: var(--doux); font-size: .81rem; }
-.direct-texte p.langues { margin-top: .25rem; font-size: .76rem; }
-.direct-texte p.langues b { color: var(--texte, inherit); font-weight: 600; }
-.salons {
-    margin-left: auto; display: flex; gap: .5rem;
-    overflow-x: auto; max-width: 62%; padding-bottom: 2px;
-}
-.salon {
-    border: 1px solid var(--bord); border-radius: 10px;
-    padding: .45rem .7rem; background: rgba(0,0,0,.3); flex: 0 0 auto;
-}
-.salon-haut { display: flex; align-items: center; gap: .5rem; }
-.salon-code {
-    font-family: 'JetBrains Mono', monospace; font-weight: 700;
-    letter-spacing: .08em; font-size: .88rem;
-}
-.salon-bas { color: var(--doux); font-size: .73rem; margin-top: .12rem; }
-/* L'hôte du salon. Un seul nom suffit : lister tous les joueurs dans une
-   bulle donnait une liste qu'on ne lit pas. */
-.salon-hote {
-    display: flex; align-items: center; gap: .4rem;
-    color: var(--tres-doux); font-size: .72rem; margin-top: .35rem;
-}
-.salon-hote > span:first-child { flex: 1; }
-.salon-hote svg { width: 11px; height: 11px; }
-/* Le bouton « qui est dedans ». Discret : le salon se lit sans lui, il
-   n'est là que pour la question qu'on se pose parfois. */
-.salon-qui {
-    border: 1px solid var(--bord); background: rgba(255,255,255,.04);
-    color: var(--doux); cursor: pointer; border-radius: 7px;
-    padding: .2rem .4rem; display: inline-flex; align-items: center; gap: .25rem;
-    font-size: .7rem; font-weight: 600; font-family: inherit;
-    transition: color .15s, border-color .15s, background .15s;
-}
-.salon-qui:hover { color: var(--texte); border-color: var(--bord-fort); background: rgba(255,255,255,.09); }
-
 /* La liste des joueurs, dans sa modale. */
 .gens { display: flex; flex-direction: column; gap: .4rem; margin-bottom: 1.2rem; }
 .gens > div {
     display: flex; align-items: center; gap: .55rem;
-    padding: .5rem .7rem; border-radius: 9px;
-    background: rgba(255,255,255,.03); border: 1px solid var(--bord);
+    padding: .5rem .7rem; border-radius: 0.5625rem;
+    background: rgba(255,240,210,.03); border: 1px solid var(--bord);
     font-size: .9rem;
 }
 .gens .rang {
@@ -272,102 +276,33 @@ button { font-family: inherit; color: inherit; }
 .gens .marque-hote { color: var(--or); display: inline-grid; place-items: center; }
 .gens .marque-bot {
     margin-left: auto; font-size: .68rem; font-weight: 700; text-transform: uppercase;
-    letter-spacing: .05em; padding: .1rem .38rem; border-radius: 5px;
-    background: rgba(255,255,255,.07); color: var(--tres-doux);
+    letter-spacing: .05em; padding: .1rem .38rem; border-radius: 0.3125rem;
+    background: rgba(255,240,210,.07); color: var(--tres-doux);
 }
 /* Le visage. object-fit: cover — les portraits n'ont pas tous le même
    format, un « contain » laisserait des bandes autour. */
 .gens .frimousse {
-    width: 30px; height: 30px; border-radius: 8px; object-fit: cover;
-    background: rgba(255,255,255,.05); flex: 0 0 auto;
+    width: 1.875rem; height: 1.875rem; border-radius: 0.5rem; object-fit: cover;
+    background: rgba(255,240,210,.05); flex: 0 0 auto;
 }
 .jauge {
     font-size: .64rem; font-weight: 700; text-transform: uppercase;
-    letter-spacing: .05em; padding: .1rem .4rem; border-radius: 5px;
+    letter-spacing: .05em; padding: .1rem .4rem; border-radius: 0.3125rem;
 }
-.jauge.joue { background: rgba(52,211,153,.15); color: var(--vert); }
-.jauge.attend { background: rgba(255,255,255,.07); color: var(--doux); }
-
-/* ── Les chiffres ────────────────────────── */
-.chiffres {
-    flex: 0 0 auto; display: grid; gap: .8rem;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-}
-.chiffre {
-    background: var(--carte); border: 1px solid var(--bord);
-    border-radius: 14px; padding: .95rem 1.1rem;
-    display: flex; flex-direction: column; gap: .45rem;
-}
-.chiffre-tete {
-    display: flex; align-items: center; gap: .45rem;
-    color: var(--doux); font-size: .74rem; font-weight: 600;
-    text-transform: uppercase; letter-spacing: .06em;
-}
-.chiffre-tete svg { width: 14px; height: 14px; }
-.chiffre-val {
-    font-size: 1.85rem; font-weight: 700; line-height: 1.05;
-    letter-spacing: -.035em; font-variant-numeric: tabular-nums;
-}
-.chiffre-note { color: var(--tres-doux); font-size: .76rem; margin-top: -.15rem; }
-
-/* ── La rangée du bas de la vue d'ensemble ─ */
-.duo { flex: 1; min-height: 0; display: grid; gap: 1rem; grid-template-columns: 22rem 1fr; }
-.duo > .carte { display: flex; flex-direction: column; min-height: 0; }
-.duo > .carte > .carte-corps { flex: 1; min-height: 0; overflow-y: auto; }
-@media (max-width: 1250px) { .duo { grid-template-columns: 1fr; } }
-
-/* ── Les modes ───────────────────────────── */
-.mode {
-    padding: .85rem .9rem; border-radius: 11px;
-    background: rgba(255,255,255,.022); border: 1px solid var(--bord);
-    margin-bottom: .6rem;
-}
-.mode:last-child { margin-bottom: 0; }
-.mode-tete { display: flex; align-items: baseline; gap: .5rem; margin-bottom: .1rem; }
-.mode-nom { font-weight: 600; font-size: 1rem; }
-.mode-part {
-    margin-left: auto; font-weight: 700; font-size: 1.05rem;
-    font-variant-numeric: tabular-nums; letter-spacing: -.02em;
-}
-/* Le détail passe SOUS le nom : à côté, il poussait le pourcentage hors du
-   cadre dès que la colonne se rétrécissait. */
-.mode-detail {
-    color: var(--tres-doux); font-size: .78rem; display: block;
-    margin-bottom: .55rem;
-}
-.barre { height: 7px; border-radius: 99px; background: rgba(255,255,255,.05); overflow: hidden; }
-.barre > i {
-    display: block; height: 100%; border-radius: 99px; background: var(--accent);
-    /* La largeur arrive après le premier rendu : la transition la fait pousser. */
-    width: 0; transition: width .8s cubic-bezier(.22,1,.36,1);
-}
-.mode[data-m="bombanime"] .barre > i { background: linear-gradient(90deg, var(--or), #f97316); }
-.mode[data-m="rush"]      .barre > i { background: linear-gradient(90deg, var(--vert), var(--cyan)); }
-.mode[data-m="collect"]   .barre > i { background: linear-gradient(90deg, var(--rose), #a855f7); }
-.mode[data-m="ascension"] .barre > i { background: linear-gradient(90deg, var(--cyan), #3b82f6); }
-.mode[data-m="classic"]   .barre > i { background: linear-gradient(90deg, var(--accent-clair), var(--accent)); }
-/* Les deux camps de Codanime, dans leur ordre : le bleu puis le rouge. Aucune
-   autre barre ne va du bleu au rouge, elle se reconnaît sans lire. */
-.mode[data-m="codanime"]  .barre > i { background: linear-gradient(90deg, #2f9bff, #ff3b5c); }
-.mode[data-m="choice"]    .barre > i { background: linear-gradient(90deg, #a3e635, #65a30d); }
-/* 🌊 Dive : sa propre règle de profondeur, couchée. Le cyan de la surface, le
-   violet des abysses, l'ambre du Challenger Deep — exactement les teintes que
-   le joueur voit défiler en descendant. C'est la seule barre à trois arrêts et
-   la seule à traverser tout le spectre : elle se reconnaît sans lire, ce qui
-   est tout ce qu'on demande à ces barres. */
-.mode[data-m="dive"]      .barre > i { background: linear-gradient(90deg, #22d3ee, #8b5cf6, #f59e0b); }
+.jauge.joue { background: rgba(95,211,154,.15); color: var(--vert); }
+.jauge.attend { background: rgba(255,240,210,.07); color: var(--doux); }
 
 /* ── Le tableau ──────────────────────────── */
 .filtres { display: flex; gap: .35rem; flex-wrap: wrap; margin-left: auto; }
 .filtre {
     font-size: .76rem; font-weight: 600; padding: .28rem .65rem;
-    border-radius: 7px; cursor: pointer; background: transparent;
+    border-radius: 0.4375rem; cursor: pointer; background: transparent;
     color: var(--doux); border: 1px solid var(--bord); transition: all .15s;
 }
 .filtre:hover { color: var(--texte); border-color: var(--bord-fort); }
 .filtre[aria-pressed="true"] {
-    background: rgba(109,92,255,.16); color: var(--accent-clair);
-    border-color: rgba(109,92,255,.4);
+    background: rgba(255,201,74,.16); color: var(--accent-clair);
+    border-color: rgba(255,201,74,.4);
 }
 /* ⚠️ C'est le SEUL endroit qui défile de la page. */
 .defile { flex: 1; min-height: 0; overflow-y: auto; }
@@ -386,11 +321,11 @@ thead th {
 td.coche, th.coche { width: 1%; padding-right: 0; cursor: pointer; }
 th.coche { cursor: default; }
 input[type="checkbox"] {
-    width: 16px; height: 16px; cursor: pointer; vertical-align: middle;
+    width: 1rem; height: 1rem; cursor: pointer; vertical-align: middle;
     accent-color: var(--accent);
 }
-tbody tr.cochee { background: rgba(109,92,255,.11); }
-tbody tr.cochee:hover { background: rgba(109,92,255,.15); }
+tbody tr.cochee { background: rgba(255,201,74,.11); }
+tbody tr.cochee:hover { background: rgba(255,201,74,.15); }
 
 /* ── La barre de sélection ───────────────── */
 /* Elle prend la place de rien : elle se déplie entre l'en-tête et le tableau,
@@ -398,8 +333,8 @@ tbody tr.cochee:hover { background: rgba(109,92,255,.15); }
 .selection {
     display: none; align-items: center; gap: .8rem;
     padding: .7rem 1.15rem;
-    background: rgba(109,92,255,.09);
-    border-bottom: 1px solid rgba(109,92,255,.22);
+    background: rgba(255,201,74,.09);
+    border-bottom: 1px solid rgba(255,201,74,.22);
 }
 .selection.ouverte { display: flex; }
 .selection b { font-size: .87rem; font-weight: 600; }
@@ -407,14 +342,14 @@ tbody tr.cochee:hover { background: rgba(109,92,255,.15); }
 .selection .a-droite { margin-left: auto; display: flex; gap: .5rem; }
 .mini {
     font-size: .8rem; font-weight: 600; padding: .38rem .8rem;
-    border-radius: 8px; cursor: pointer; border: 1px solid var(--bord-fort);
-    background: rgba(255,255,255,.04);
+    border-radius: 0.5rem; cursor: pointer; border: 1px solid var(--bord-fort);
+    background: rgba(255,240,210,.04);
     display: inline-flex; align-items: center; gap: .4rem;
     transition: background .15s, border-color .15s, color .15s;
 }
-.mini:hover { background: rgba(255,255,255,.09); }
-.mini.danger { border-color: rgba(251,113,133,.45); color: var(--rouge); }
-.mini.danger:hover { background: rgba(251,113,133,.15); }
+.mini:hover { background: rgba(255,240,210,.09); }
+.mini.danger { border-color: rgba(255,125,118,.45); color: var(--rouge); }
+.mini.danger:hover { background: rgba(255,125,118,.15); }
 .mini:disabled { opacity: .5; cursor: default; }
 thead th:last-child { text-align: right; }
 /* ⚠️ Les lignes respirent : le tableau est la vue qu on PARCOURT, pas celle
@@ -422,32 +357,32 @@ thead th:last-child { text-align: right; }
    perdait sa ligne en revenant de la case a cocher au bouton de suppression,
    qui sont aux deux bouts. L en-tete reste collant, donc rien ne se perd a
    les ecarter.  */
-td { padding: 1.05rem .9rem; border-bottom: 1px solid rgba(255,255,255,.045); }
+td { padding: 1.05rem .9rem; border-bottom: 1px solid rgba(255,240,210,.045); }
 tbody tr { transition: background .12s; }
-tbody tr:hover { background: rgba(255,255,255,.028); }
+tbody tr:hover { background: rgba(255,240,210,.028); }
 tbody tr.part { opacity: 0; transition: opacity .2s; }
 .etiq {
     font-size: .78rem; font-weight: 600; padding: .22rem .58rem;
-    border-radius: 6px; white-space: nowrap;
-    background: rgba(109,92,255,.15); color: var(--accent-clair);
+    border-radius: 0.375rem; white-space: nowrap;
+    background: rgba(255,201,74,.15); color: var(--accent-clair);
 }
 /* Le barème du quiz, collé à son étiquette : rouge pour Vies, or pour Points */
 .sous-mode {
     font-size: .72rem; font-weight: 700; letter-spacing: .03em; white-space: nowrap;
-    margin-left: .35rem; padding: .18rem .48rem; border-radius: 6px;
-    border: 1px solid rgba(255,255,255,.14); color: var(--doux, #9aa0ad);
+    margin-left: .35rem; padding: .18rem .48rem; border-radius: 0.375rem;
+    border: 1px solid rgba(255,240,210,.14); color: var(--doux, #9aa0ad);
 }
 .sous-mode[data-b="lives"]  { color: #ff7a85; border-color: rgba(255,122,133,.35); }
-.sous-mode[data-b="points"] { color: #fbbf24; border-color: rgba(251,191,36,.35); }
+.sous-mode[data-b="points"] { color: #fbbf24; border-color: rgba(255,177,85,.35); }
 .sous-mode[data-b="survie"]   { color: #ff7a85; border-color: rgba(255,122,133,.35); }
 .sous-mode[data-b="marathon"] { color: #7dd3fc; border-color: rgba(125,211,252,.35); }
 .sous-mode[data-b="openings"]  { color: #c4b5fd; border-color: rgba(196,181,253,.35); }
 .sous-mode[data-b="shiritori"] { color: #ff7a85; border-color: rgba(255,122,133,.35); }
 .sous-mode[data-b="pixel"]     { color: #f472b6; border-color: rgba(244,114,182,.4); }
-.etiq[data-m="bombanime"] { background: rgba(251,191,36,.13); color: var(--or); }
-.etiq[data-m="rush"]      { background: rgba(52,211,153,.13); color: var(--vert); }
+.etiq[data-m="bombanime"] { background: rgba(255,177,85,.13); color: var(--or); }
+.etiq[data-m="rush"]      { background: rgba(95,211,154,.13); color: var(--vert); }
 .etiq[data-m="collect"]   { background: rgba(244,114,182,.13); color: var(--rose); }
-.etiq[data-m="ascension"] { background: rgba(34,211,238,.13); color: var(--cyan); }
+.etiq[data-m="ascension"] { background: rgba(92,200,220,.13); color: var(--cyan); }
 /* ⚠️ Ici la couleur ne porte pas l'identité — l'étiquette écrit le nom du
    mode. Elle sert à retrouver la même ligne d'un bloc à l'autre, d'où le
    choix des deux creux qui restaient : le vermillon (≈5°, à 40° de l'ambre
@@ -463,79 +398,21 @@ tbody tr.part { opacity: 0; transition: opacity .2s; }
    violet du Classique — au-dessus des 20° qui avaient fait rejeter le rouge
    des camps contre le rose de Collect. */
 .etiq[data-m="dive"]      { background: rgba(79,139,255,.14); color: #4f8bff; }
-/* ── Le point info des réglages ──────────── */
-/* Une bulle en CSS et non un attribut « title » : le title met une bonne
-   seconde à sortir, et on survole ces lignes en les parcourant vite. */
-.info {
-    position: relative; display: inline-grid; place-items: center;
-    width: 17px; height: 17px; border-radius: 50%;
-    border: 1px solid var(--bord-fort); color: var(--tres-doux);
-    font-size: .64rem; font-weight: 700; cursor: default;
-    margin-left: .4rem; vertical-align: middle;
-    transition: color .15s, border-color .15s;
-}
-.info:hover { color: var(--accent-clair); border-color: var(--accent); }
-.info > span {
-    position: absolute; bottom: calc(100% + 7px); left: 50%;
-    transform: translateX(-50%);
-    background: var(--carte-haut); border: 1px solid var(--bord-fort);
-    border-radius: 9px; padding: .5rem .65rem;
-    font-size: .76rem; font-weight: 400; color: var(--texte);
-    white-space: nowrap; text-align: left; line-height: 1.5;
-    box-shadow: 0 10px 30px rgba(0,0,0,.55);
-    opacity: 0; visibility: hidden; transition: opacity .13s;
-    z-index: 5; pointer-events: none;
-}
-.info:hover > span, .info:focus > span { opacity: 1; visibility: visible; }
-.info:focus { outline: none; border-color: var(--accent); color: var(--accent-clair); }
-.info b { font-weight: 600; color: var(--doux); }
-
-/* 🏅 Le score du gagnant, sobre, à côté de son nom ; la bulle donne tous
-   les joueurs (celluleScores). */
-.score-g { margin-left: .45rem; color: var(--doux); font-variant-numeric: tabular-nums; font-size: .82rem; }
-.score-g small { color: var(--tres-doux); font-size: .7rem; margin-left: .15rem; }
-.scores-l { display: grid; grid-template-columns: auto auto auto auto; column-gap: .55rem; row-gap: .12rem; }
-.scores-l > b { font-weight: 500; color: var(--texte); }
-.scores-l > b.gagne { color: #fbbf24; }
-.scores-l > i { font-style: normal; color: var(--doux); text-align: right; padding-right: .7rem; font-variant-numeric: tabular-nums; }
-
-/* Les réglages d'une partie, appariés sur deux colonnes — voir le commentaire
-   de « bulleReglages ». Quatre pistes : libellé, valeur, libellé, valeur. */
-.reg {
-    display: grid;
-    grid-template-columns: auto auto auto auto;
-    column-gap: .55rem; row-gap: .12rem;
-    align-items: baseline;
-}
-.reg > b { white-space: nowrap; }
-/* La valeur colle à son libellé, et c'est la paire SUIVANTE qui prend l'air :
-   sans cette marge, « Vies 2 Temps 15s » se lisait comme une seule phrase. */
-.reg > i {
-    font-style: normal; white-space: nowrap;
-    color: var(--texte); padding-right: .5rem;
-}
-.reg > i:last-of-type { padding-right: 0; }
-/* L'hôte prend la ligne entière : ce n'est pas un réglage. */
-.reg > .pleine:nth-last-child(2) { grid-column: 1; margin-top: .22rem; }
-.reg > .pleine:last-child { grid-column: 2 / -1; margin-top: .22rem; }
-/* ⚠️ Les premières lignes du tableau n'ont pas de place au-dessus : leur
-   bulle passe dessous. */
-tbody tr:nth-child(-n+3) .info > span { bottom: auto; top: calc(100% + 7px); }
-
+.score-g { margin-left: .35rem; color: var(--doux); font-size: .88rem; font-variant-numeric: tabular-nums; }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .doux { color: var(--tres-doux); }
 td.actions { text-align: right; width: 1%; }
 .jeter {
     border: 1px solid transparent; background: none; cursor: pointer;
-    color: var(--tres-doux); padding: .28rem; border-radius: 7px;
+    color: var(--tres-doux); padding: .28rem; border-radius: 0.4375rem;
     display: inline-grid; place-items: center;
     /* Discret au repos : la colonne ne doit pas crier « supprime-moi ». */
     opacity: 0; transition: opacity .15s, color .15s, background .15s, border-color .15s;
 }
 tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
-.jeter:hover { color: var(--rouge); background: rgba(251,113,133,.1); border-color: rgba(251,113,133,.3); }
+.jeter:hover { color: var(--rouge); background: rgba(255,125,118,.1); border-color: rgba(255,125,118,.3); }
 .jeter[data-sur="1"] {
-    opacity: 1; color: var(--rouge); background: rgba(251,113,133,.14);
+    opacity: 1; color: var(--rouge); background: rgba(255,125,118,.14);
     border-color: var(--rouge);
 }
 
@@ -547,7 +424,7 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
    ou ferait exploser la hauteur de la rangée. */
 .ret {
     padding: .85rem 1rem;
-    border-bottom: 1px solid var(--bord, rgba(255,255,255,.07));
+    border-bottom: 1px solid var(--bord, rgba(255,240,210,.07));
 }
 .ret.faite { opacity: .45; }
 .ret-tete {
@@ -558,8 +435,8 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
     font-size: .82rem;
     margin-bottom: .45rem;
 }
-.ret-qui { color: var(--doux, #8b8699); }
-.ret-quand { margin-left: auto; color: var(--doux, #8b8699); font-variant-numeric: tabular-nums; }
+.ret-qui { color: var(--doux, #aba391); }
+.ret-quand { margin-left: auto; color: var(--doux, #aba391); font-variant-numeric: tabular-nums; }
 /* ⚠️ `pre-wrap` : le joueur a saisi des retours a la ligne, ils veulent
    dire quelque chose — « voila ce que je faisais / voila ce qui est
    arrive ». Les ecraser rend le texte deux fois plus penible a lire. */
@@ -573,7 +450,7 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
 .ret-ctx {
     margin: 0 0 .6rem;
     font-size: .74rem;
-    color: var(--doux, #8b8699);
+    color: var(--doux, #aba391);
     overflow-wrap: anywhere;
 }
 .ret-actions { display: flex; gap: .4rem; }
@@ -583,65 +460,65 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
    sans ouvrir le formulaire. ── */
 .sg-motifs { display: flex; flex-wrap: wrap; gap: .3rem; }
 .sg-motif {
-    font-size: .74rem; font-weight: 600; padding: .1rem .5rem; border-radius: 99px;
-    background: rgba(251,113,133,.13); color: var(--rouge); border: 1px solid rgba(251,113,133,.35);
+    font-size: .74rem; font-weight: 600; padding: .1rem .5rem; border-radius: 6.1875rem;
+    background: rgba(255,125,118,.13); color: var(--rouge); border: 1px solid rgba(255,125,118,.35);
 }
 .sg-precision { margin: 0 0 .5rem; font-size: .85rem; color: var(--accent-clair, #f0c75e); white-space: pre-wrap; }
 .sg-q { margin: 0 0 .35rem; font-weight: 600; line-height: 1.45; }
-.sg-meta { font-size: .76rem; color: var(--doux, #8b8699); margin-bottom: .5rem; }
+.sg-meta { font-size: .76rem; color: var(--doux, #aba391); margin-bottom: .5rem; }
 .sg-change { color: var(--accent-clair, #f0c75e); }
 .sg-reps { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .3rem; margin: 0 0 .6rem; }
 .sg-rep {
-    font-size: .8rem; padding: .25rem .5rem; border-radius: 5px;
-    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07);
+    font-size: .8rem; padding: .25rem .5rem; border-radius: 0.3125rem;
+    background: rgba(255,240,210,.04); border: 1px solid rgba(255,240,210,.07);
     overflow-wrap: anywhere;
 }
-.sg-rep.bonne { background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.45); color: #6ee7b7; font-weight: 600; }
+.sg-rep.bonne { background: rgba(95,211,154,.12); border-color: rgba(95,211,154,.45); color: #6ee7b7; font-weight: 600; }
 .sg-absente { font-size: .8rem; color: var(--rouge); margin: 0 0 .6rem; }
 
 /* ── 🧾 Les achats de la boutique (17 déc. 2026) ── */
 .ac-ligne { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) minmax(0, 1.4fr) 6rem 6.5rem; gap: .8rem; align-items: center;
-    padding: .8rem 1rem; border-bottom: 1px solid rgba(255,255,255,.05); font-size: .9rem; }
+    padding: .8rem 1rem; border-bottom: 1px solid rgba(255,240,210,.05); font-size: .9rem; }
 /* 🖼️ L avatar devant le pseudo (18 dec. 2026). */
 .ac-qui { display: flex; align-items: center; gap: .6rem; }
 .ac-qui span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ac-av { flex: none; width: 2.1rem; height: 2.1rem; border-radius: 50%; object-fit: cover; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
+.ac-av { flex: none; width: 2.1rem; height: 2.1rem; border-radius: 50%; object-fit: cover; background: rgba(255,240,210,.06); border: 1px solid rgba(255,240,210,.12); }
 .ac-compte-tete .ac-av { align-self: center; }
-.ac-ligne.tete { position: sticky; top: 0; background: var(--fond-carte, #16141c); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--tres-doux); z-index: 1; }
-.ac-quand { color: var(--doux, #8b8699); font-size: .8rem; }
+.ac-ligne.tete { position: sticky; top: 0; background: var(--fond-carte, #211e18); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--tres-doux); z-index: 1; }
+.ac-quand { color: var(--doux, #aba391); font-size: .8rem; }
 .ac-qui { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ac-obj { display: flex; align-items: center; gap: .45rem; min-width: 0; }
 .ac-obj span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ac-rar { flex: none; width: .6rem; height: .6rem; border-radius: 50%; background: #9a9aa2; }
 .ac-rar.r-rare { background: #4ea8ff; } .ac-rar.r-epique { background: #b56cff; } .ac-rar.r-legendaire { background: #ffa500; } .ac-rar.r-mythique { background: #ff3d71; }
-.ac-rayon { font-size: .74rem; color: var(--doux, #8b8699); }
+.ac-rayon { font-size: .74rem; color: var(--doux, #aba391); }
 .ac-prix { text-align: right; font-variant-numeric: tabular-nums; color: #f0c75e; font-weight: 600; }
-.ac-compte { padding: .75rem 1rem; border-bottom: 1px solid rgba(255,255,255,.05); }
+.ac-compte { padding: .75rem 1rem; border-bottom: 1px solid rgba(255,240,210,.05); }
 .ac-compte-tete { display: flex; align-items: center; gap: .7rem; margin-bottom: .45rem; }
-.ac-compte-tete b { font-size: .95rem; } .ac-compte-tete small { color: var(--doux, #8b8699); font-size: .76rem; }
+.ac-compte-tete b { font-size: .95rem; } .ac-compte-tete small { color: var(--doux, #aba391); font-size: .76rem; }
 .ac-compte-tete .ac-prix { margin-left: auto; }
 .ac-puces { display: flex; flex-wrap: wrap; gap: .3rem; }
-.ac-puce { display: inline-flex; align-items: center; gap: .35rem; font-size: .76rem; padding: .15rem .55rem; border-radius: 99px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
-.ac-note { padding: .7rem 1rem; font-size: .8rem; color: var(--accent-clair, #f0c75e); border-bottom: 1px solid rgba(255,255,255,.05); }
+.ac-puce { display: inline-flex; align-items: center; gap: .35rem; font-size: .76rem; padding: .15rem .55rem; border-radius: 6.1875rem; background: rgba(255,240,210,.05); border: 1px solid rgba(255,240,210,.08); }
+.ac-note { padding: .7rem 1rem; font-size: .8rem; color: var(--accent-clair, #f0c75e); border-bottom: 1px solid rgba(255,240,210,.05); }
 
 /* ✉️ L'onglet Courrier : le formulaire à gauche, ce qui est parti à droite. */
 .co-corps { flex: 1; min-height: 0; display: grid; grid-template-columns: 20rem minmax(0, 1fr); }
-.co-form { overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: .8rem; border-right: 1px solid rgba(255,255,255,.07); }
+.co-form { overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: .8rem; border-right: 1px solid rgba(255,240,210,.07); }
 .co-form [hidden] { display: none; }
 .co-paquet { display: flex; flex-wrap: wrap; gap: .35rem; } .co-paquet:empty { display: none; }
 .co-envoi { justify-content: center; text-align: center; padding: .6rem; font-size: .9rem; }
 .co-dit { font-size: .85rem; color: var(--vert); min-height: 1.2em; } .co-dit.non { color: var(--rouge); }
-.co-l { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .2rem 1.2rem; align-items: center; padding: .75rem 1rem; border-bottom: 1px solid rgba(255,255,255,.06); }
-.co-l b { overflow-wrap: anywhere; } .co-l small { color: var(--tres-doux); } .co-l p { grid-column: 1 / -1; margin: 0; color: var(--doux, #a9a6b8); font-size: .88rem; white-space: pre-line; overflow-wrap: anywhere; }
-.co-l .nb button { font: inherit; color: inherit; background: none; border: 0; padding: .3rem .5rem; border-radius: 6px; cursor: pointer; text-align: right; } .co-l .nb button:hover, .co-l .nb button[aria-expanded="true"] { background: rgba(255,255,255,.08); }
+.co-l { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .2rem 1.2rem; align-items: center; padding: .75rem 1rem; border-bottom: 1px solid rgba(255,240,210,.06); }
+.co-l b { overflow-wrap: anywhere; } .co-l small { color: var(--tres-doux); } .co-l p { grid-column: 1 / -1; margin: 0; color: var(--doux, #aba391); font-size: .88rem; white-space: pre-line; overflow-wrap: anywhere; }
+.co-l .nb button { font: inherit; color: inherit; background: none; border: 0; padding: .3rem .5rem; border-radius: 0.375rem; cursor: pointer; text-align: right; } .co-l .nb button:hover, .co-l .nb button[aria-expanded="true"] { background: rgba(255,240,210,.08); }
 .co-qui { grid-column: 1 / -1; display: grid; gap: .5rem; padding: .5rem 0 .2rem; } .co-qui h4 { margin: 0 0 .3rem; font-size: .8rem; color: var(--tres-doux); font-weight: 600; } .co-qui .ac-av { width: 1.3rem; height: 1.3rem; margin-left: -.3rem; }
 /* 👁 L'onglet Visites : le bilan par page, puis une ligne par joueur. */
-.vi-bilan { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid rgba(255,255,255,.07); } .vi-bilan:empty { display: none; }
-.vi-bilan div { padding: .85rem 1rem; display: grid; gap: .15rem; } .vi-bilan div + div { border-left: 1px solid rgba(255,255,255,.05); } .vi-bilan small, .vi-bilan span { font-size: .8rem; color: var(--tres-doux); } .vi-bilan b { font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.vi-bilan { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid rgba(255,240,210,.07); } .vi-bilan:empty { display: none; }
+.vi-bilan div { padding: .85rem 1rem; display: grid; gap: .15rem; } .vi-bilan div + div { border-left: 1px solid rgba(255,240,210,.05); } .vi-bilan small, .vi-bilan span { font-size: .8rem; color: var(--tres-doux); } .vi-bilan b { font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .vi-l { grid-template-columns: 8.5rem minmax(9rem, 1fr) repeat(7, 6rem); } .vi-l .rien { color: var(--tres-doux); font-weight: 400; } .vi-l small { font-weight: 400; color: var(--tres-doux); }
 /* 友 L'onglet Amis. */
 .am-bilan { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.am-l { grid-template-columns: minmax(11rem, 1fr) repeat(5, 7.5rem); } .am-l .rien { color: var(--tres-doux); font-weight: 400; } .am-l .plus { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; border-radius: 6px; padding: .2rem .55rem; margin-right: -.55rem; cursor: pointer; } .am-l .plus:hover, .am-l .plus[aria-expanded="true"] { background: rgba(255,255,255,.1); }
+.am-l { grid-template-columns: minmax(11rem, 1fr) repeat(5, 7.5rem); } .am-l .rien { color: var(--tres-doux); font-weight: 400; } .am-l .plus { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; border-radius: 0.375rem; padding: .2rem .55rem; margin-right: -.55rem; cursor: pointer; } .am-l .plus:hover, .am-l .plus[aria-expanded="true"] { background: rgba(255,240,210,.1); }
 .am-j { grid-template-columns: 8.5rem minmax(0, 1fr) minmax(0, 1fr) 8.5rem; } .am-oui { color: var(--vert); } .am-att { color: var(--or); }
 /* 💣 L'onglet Persos : où en est chaque nom, pendant qu'on tape. */
 .pe-etats { display: grid; gap: .45rem; } .pe-etats:empty { display: none; }
@@ -660,11 +537,11 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
    ════════════════════════════════════════════ */
 .vue-pleine > .carte { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tete-actions { margin-left: auto; display: flex; gap: .5rem; }
-.mini.vif { background: var(--accent); border-color: transparent; color: #fff; }
-.mini.vif:hover { background: #7e6fff; }
+.mini.vif, .bouton.plein { background: var(--accent); border-color: transparent; color: var(--encre); }
+.mini.vif:hover, .bouton.plein:hover { background: var(--accent-clair); }
 .compte.pastille {
-    background: var(--accent); color: #fff; border-radius: 99px;
-    padding: .05rem .4rem; font-size: .68rem; min-width: 18px; text-align: center;
+    background: var(--accent); color: #fff; border-radius: 6.1875rem;
+    padding: .05rem .4rem; font-size: .68rem; min-width: 1.125rem; text-align: center;
 }
 
 /* La ligne de filtres, au-dessus de la liste. */
@@ -675,19 +552,19 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
 .filtres-ligne select, .filtres-ligne input {
     font-family: inherit; font-size: .82rem; color: var(--texte);
     background: rgba(0,0,0,.28); border: 1px solid var(--bord);
-    border-radius: 8px; padding: .4rem .55rem; outline: none;
+    border-radius: 0.5rem; padding: .4rem .55rem; outline: none;
     transition: border-color .15s;
 }
 .filtres-ligne select:focus, .filtres-ligne input:focus { border-color: var(--accent); }
-.filtres-ligne input[type="search"] { flex: 1; min-width: 200px; }
+.filtres-ligne input[type="search"] { flex: 1; min-width: 12.5rem; }
 .filtres-ligne option { background: var(--carte-haut); }
 
 /* ── Une question dans la liste ──────────── */
 .q {
-    padding: 1.1rem 1.15rem; border-bottom: 1px solid rgba(255,255,255,.04);
+    padding: 1.1rem 1.15rem; border-bottom: 1px solid rgba(255,240,210,.04);
     transition: background .12s;
 }
-.q:hover { background: rgba(255,255,255,.022); }
+.q:hover { background: rgba(255,240,210,.022); }
 .q-haut { display: flex; align-items: flex-start; gap: .7rem; }
 .q-txt { flex: 1; min-width: 0; font-size: 1rem; line-height: 1.45; font-weight: 500; }
 .q-meta { display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; flex: 0 0 auto; }
@@ -701,29 +578,29 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
 @media (max-width: 700px) { .q-rep { grid-template-columns: 1fr; } }
 .q-rep > span {
     font-size: .86rem; color: var(--doux);
-    background: rgba(255,255,255,.03); border: 1px solid var(--bord);
-    border-radius: 7px; padding: .4rem .6rem;
+    background: rgba(255,240,210,.03); border: 1px solid var(--bord);
+    border-radius: 0.4375rem; padding: .4rem .6rem;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 /* La bonne réponse se voit d'un coup d'œil : c'est ce qu'on vérifie en
    relisant une question. */
 .q-rep > span.bonne {
-    background: rgba(52,211,153,.1); border-color: rgba(52,211,153,.35); color: var(--vert);
+    background: rgba(95,211,154,.1); border-color: rgba(95,211,154,.35); color: var(--vert);
     font-weight: 600;
 }
 .q-actions { display: flex; gap: .4rem; margin-top: .6rem; opacity: 0; transition: opacity .15s; }
 .q:hover .q-actions, .q:focus-within .q-actions { opacity: 1; }
 .dif {
     font-size: .68rem; font-weight: 700; text-transform: uppercase;
-    letter-spacing: .04em; padding: .12rem .4rem; border-radius: 5px;
-    background: rgba(255,255,255,.07); color: var(--doux); white-space: nowrap;
+    letter-spacing: .04em; padding: .12rem .4rem; border-radius: 0.3125rem;
+    background: rgba(255,240,210,.07); color: var(--doux); white-space: nowrap;
 }
-.dif[data-d="veryeasy"] { background: rgba(52,211,153,.14); color: var(--vert); }
-.dif[data-d="easy"]     { background: rgba(34,211,238,.13); color: var(--cyan); }
-.dif[data-d="medium"]   { background: rgba(109,92,255,.16); color: var(--accent-clair); }
-.dif[data-d="hard"]     { background: rgba(251,191,36,.13); color: var(--or); }
+.dif[data-d="veryeasy"] { background: rgba(95,211,154,.14); color: var(--vert); }
+.dif[data-d="easy"]     { background: rgba(92,200,220,.13); color: var(--cyan); }
+.dif[data-d="medium"]   { background: rgba(255,201,74,.16); color: var(--accent-clair); }
+.dif[data-d="hard"]     { background: rgba(255,177,85,.13); color: var(--or); }
 .dif[data-d="veryhard"] { background: rgba(244,114,182,.13); color: var(--rose); }
-.dif[data-d="extreme"]  { background: rgba(251,113,133,.15); color: var(--rouge); }
+.dif[data-d="extreme"]  { background: rgba(255,125,118,.15); color: var(--rouge); }
 .pt-spoil { color: var(--rouge); font-size: .7rem; font-weight: 700; }
 .q-preuve { display: inline-grid; place-items: center; color: var(--tres-doux); }
 .q-preuve.a { color: var(--cyan); }
@@ -733,14 +610,14 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
 .rf-n { font-variant-numeric: tabular-nums; color: var(--doux); font-size: .8rem; min-width: 7.5rem; }
 .rf-n b { color: var(--texte); font-size: .95rem; }
 .rf-serie { margin-left: .6rem; font-family: inherit; font-size: .8rem; color: var(--texte);
-            background: rgba(0,0,0,.3); border: 1px solid var(--bord-fort); border-radius: 8px; padding: .25rem .4rem; }
+            background: rgba(0,0,0,.3); border: 1px solid var(--bord-fort); border-radius: 0.5rem; padding: .25rem .4rem; }
 
 /* ── Une suggestion ──────────────────────── */
 .s {
     display: flex; align-items: center; gap: .9rem; flex-wrap: wrap;
-    padding: 1.15rem 1.15rem; border-bottom: 1px solid rgba(255,255,255,.04);
+    padding: 1.15rem 1.15rem; border-bottom: 1px solid rgba(255,240,210,.04);
 }
-.s:hover { background: rgba(255,255,255,.022); }
+.s:hover { background: rgba(255,240,210,.022); }
 /* Le nom et la série se corrigent SUR PLACE : un clic, on tape, Entrée.
    Les joueurs les saisissent au clavier en pleine partie, les fautes sont
    la règle — et un bouton « modifier » puis une modale pour changer trois
@@ -754,109 +631,39 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
 .s-champ {
     font-family: inherit; font-size: .92rem; font-weight: 600; color: var(--texte);
     background: rgba(0,0,0,.35); border: 1px solid var(--accent);
-    border-radius: 7px; padding: .18rem .45rem; outline: none;
-    min-width: 120px;
+    border-radius: 0.4375rem; padding: .18rem .45rem; outline: none;
+    min-width: 7.5rem;
 }
-.s-champ.serie { font-size: .8rem; font-weight: 400; min-width: 90px; }
-.s.corrigee { background: rgba(52,211,153,.07); }
+.s-champ.serie { font-size: .8rem; font-weight: 400; min-width: 5.625rem; }
+.s.corrigee { background: rgba(95,211,154,.07); }
 
-/* ── 👤 LES COMPTES ────────────────────────────────────────────────
-   Une rangée par compte, comme les suggestions : le tableau du direct
-   aurait demandé huit colonnes dont quatre vides la plupart du temps
-   (titre spécial, pseudo imposé), et une colonne vide se lit comme une
-   donnée manquante plutôt que comme « rien à signaler ». */
-/* ⚠️ Cet onglet est AGRANDI par rapport au reste du panneau, volontairement.
-   Les autres vues sont des listes qu'on parcourt à la recherche d'une ligne ;
-   celle-ci, on la LIT — un pseudo, un niveau, trois chiffres, et l'on décide.
-   Aux tailles du tableau des parties, les comptes se lisaient comme une
-   facture. */
-.cp {
-    display: flex; align-items: center; gap: 1.15rem;
-    padding: 1.25rem 1.4rem; border-bottom: 1px solid rgba(255,255,255,.04);
-}
-/* ↕ Lignes agrandies (18 dec. 2026) et barre de tri. */
-.cp { padding: 1.7rem 1.6rem; gap: 1.35rem; }
-.cp .cp-av { width: 62px; height: 62px; }
-.cp-tri { margin-left: auto; display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
-.cp-tri button { padding: .38rem .8rem; border-radius: 6px; background: none; border: 0; color: var(--doux); font: inherit; font-size: .8rem; cursor: pointer; transition: background .15s, color .15s; }
-.cp-tri button:hover { color: var(--txt, #fff); }
-.cp-tri button.on { background: var(--accent); color: #fff; }
-.cp-tri + .cp-rech { margin-left: .7rem; }
-.cp:hover { background: rgba(255,255,255,.022); }
-.cp-av { width: 50px; height: 50px; border-radius: 50%; flex: 0 0 auto; object-fit: cover; }
-/* Le logo du fournisseur, posé sur le bord de l'avatar comme une pastille.
-   ⚠️ `position: relative` sur l'enveloppe et pas sur l'image : une image en
-   `position: relative` se décale, elle ne devient pas un repère. */
-.cp-port { position: relative; flex: 0 0 auto; line-height: 0; }
-.cp-prov {
-    position: absolute; right: -2px; bottom: -2px;
-    width: 19px; height: 19px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    /* Le fond reprend celui de la carte : sans lui, le logo se pose sur les
-       cheveux du portrait et devient illisible. */
-    background: var(--carte);
-    box-shadow: 0 0 0 1.5px rgba(255,255,255,.07);
-}
-.cp-prov svg { width: 12px; height: 12px; display: block; }
-.cp-prov.d { color: #5865F2; }
-.cp-prov.t { color: #9146FF; }
-/* `min-width: 0` : sans lui un pseudo à rallonge pousse les chiffres hors
-   du cadre au lieu de se couper. C'est le défaut des enfants de flex. */
-.cp-qui { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .3rem; }
-/* Le pseudo et son rang sur la même ligne. `baseline` et non `center` : les
-   deux sont du texte, et les aligner par le milieu faisait flotter le badge
-   au-dessus de la ligne de base du pseudo. */
-.cp-tete { display: flex; align-items: baseline; gap: .6rem; min-width: 0; }
-.cp-rang {
-    font-size: .68rem; font-weight: 700; letter-spacing: .1em;
-    text-transform: uppercase; padding: .2rem .5rem; border-radius: 6px;
-    flex: 0 0 auto; white-space: nowrap;
-}
-.cp-nom { font-weight: 600; font-size: 1.16rem; cursor: text;
-          border-bottom: 1px dashed transparent; transition: border-color .15s;
-          overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cp-nom:hover { border-color: rgba(255,255,255,.3); }
-.cp-sous { font-size: .86rem; color: var(--doux); display: flex; gap: .65rem;
-           flex-wrap: wrap; align-items: center; }
-/* Les deux marques de ce qu'on a POSÉ à la main. Elles sont colorées parce
-   qu'elles sont rares : sur vingt comptes il y en aura deux, et c'est
-   exactement ce qu'on vient chercher dans cette vue. */
-.cp-marque { padding: .14rem .55rem; border-radius: 6px; font-weight: 600;
-             font-size: .82rem; cursor: text; }
-.cp-marque.titre  { background: rgba(255,122,156,.16); color: #ff7a9c; }
-.cp-marque.impose { background: rgba(251,113,133,.16); color: var(--rouge); }
-.cp-niv { font-variant-numeric: tabular-nums; }
-.cp-chiffres { display: flex; gap: 1.7rem; flex: 0 0 auto; }
-.cp-c { display: flex; flex-direction: column; align-items: center; gap: .14rem; min-width: 62px; }
-.cp-c b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
-.cp-c span { font-size: .68rem; letter-spacing: .09em; text-transform: uppercase; color: var(--doux);
-             display: inline-flex; align-items: center; gap: .25rem; }
-/* 💎 La seule des quatre colonnes qui soit coloree : c est une monnaie, elle
-   doit se distinguer d un compteur. Le rubis est rouge par definition — on
-   l eclaircit (#ff8a8a plutot que `--rouge`) pour qu il ne se lise pas comme
-   le rouge d alerte des boutons « Supprimer », juste a cote. */
-/* ⚠️ Doré, comme le gemme : il porte le S du logo et il est or. Un chiffre
-   rouge à côté d'un jeton doré faisait deux monnaies. */
-.cp-c.rub b { color: #f0c75e; }
-/* ⚠️ La HAUTEUR décide : le gemme fait 149 × 160, un carré l'écraserait. */
-.cp-gem { height: 15px; width: auto; display: block; }
-/* Le montant se modifie sur place : pointillé au survol, pour que le geste
-   s'apprenne une fois. */
-.cp-c.rub b { cursor: text; border-bottom: 1px dashed transparent; transition: border-color .15s; }
-.cp-c.rub b:hover { border-color: rgba(240,199,94,.55); }
-.cp-actions { display: flex; gap: .45rem; flex: 0 0 auto; }
-.cp-champ {
-    font-family: inherit; font-size: 1.1rem; font-weight: 600; color: var(--texte);
-    background: rgba(0,0,0,.35); border: 1px solid var(--accent);
-    border-radius: 7px; padding: .2rem .5rem; outline: none; min-width: 160px;
-}
-/* Le montant : étroit et centré, il remplace un nombre dans une colonne de
-   62 px. À 160 px il aurait poussé les trois autres compteurs hors du cadre. */
-.cp-champ.nb { min-width: 0; width: 76px; text-align: center; font-size: 1rem; }
+/* ── 👤 LES COMPTES ──────────────────────────────────────────────────────
+   Une rangée serrée par compte ; tout le reste (titres, objets, rubis, achats,
+   dernières parties, les deux gestes irréversibles) vit dans sa fiche, à droite. */
+.cp { display: grid; grid-template-columns: 2.9rem minmax(0, 1fr) repeat(4, 5.6rem); align-items: center; gap: .9rem; width: 100%; padding: .55rem 1.1rem; border: 0; border-bottom: 1px solid rgba(255,240,210,.045); background: none; text-align: left; font-size: .95rem; cursor: pointer; }
+.cp:hover { background: rgba(255,240,210,.04); }
+.cp.la { background: rgba(255,201,74,.1); box-shadow: inset .2rem 0 0 var(--accent); }
+.cp-tetes { display: grid; grid-template-columns: 2.9rem minmax(0, 1fr) repeat(4, 5.6rem); gap: .9rem; padding: .5rem 1.1rem; position: sticky; top: 0; z-index: 2; background: var(--carte-haut); color: var(--tres-doux); font-size: .84rem; }
+.cp-tetes span:nth-child(n+3), .cp > span:nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; }
+.cp-tetes span:first-child { grid-column: 1 / 3; }
+.cp-tetes span:nth-child(n+2) { text-align: right; }
+.cp-port { position: relative; line-height: 0; }
+.cp-av { width: 2.7rem; height: 2.7rem; border-radius: 50%; object-fit: cover; }
+.cp-prov { position: absolute; right: -.1rem; bottom: -.1rem; width: 1.15rem; height: 1.15rem; border-radius: 50%; display: grid; place-items: center; background: var(--carte); }
+.cp-prov svg { width: .75rem; height: .75rem; }
+.cp-prov.d { color: #7983f5; } .cp-prov.t { color: #a970ff; }
+.cp-qui { min-width: 0; }
+.cp-tete { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+.cp-nom { font-weight: 600; font-size: 1.02rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-rang { font-size: .78rem; font-weight: 600; padding: .08rem .45rem; border-radius: .35rem; white-space: nowrap; }
+.cp-sous { display: block; color: var(--tres-doux); font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: .1rem; }
+.cp-sous em { font-style: italic; color: var(--rose); }
+.cp .or { color: var(--accent); }
 .cp-vide { padding: 2.8rem 1.4rem; text-align: center; color: var(--doux); }
-/* Le compte de titres possédés, dans la pastille : discret, c'est une
-   précision sur le titre affiché, pas une donnée de plus. */
-.cp-marque.titre i { font-style: normal; opacity: .6; font-size: .72rem; }
+.cp-champ { font: inherit; font-weight: 600; color: var(--texte); background: rgba(0,0,0,.35); border: 1px solid var(--accent); border-radius: .4rem; padding: .1rem .35rem; outline: none; width: 100%; min-width: 0; }
+.cp-fond { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; }
+.cp-fond img { width: 2.9rem; height: 1.63rem; object-fit: cover; border-radius: .25rem; display: block; }
+.cp-port .vip, .f-tete .vip { color: var(--accent); font-weight: 600; }
 
 /* ── 🎖️ LA MODALE DES TITRES ─────────────────────────────────── */
 /* ⚠️ Elle ne passe PAS par `.modale` tel quel : sa largeur est fixe et son
@@ -869,7 +676,7 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
    420 px au lieu de 760, les deux colonnes se serraient et « EN DONNER UN »
    se coupait en deux lignes. Mesuré deux fois : la première correction, qui
    n'ajoutait que `max-width`, n'a rien changé. */
-.modale.tit-modale { width: min(760px, 94vw); max-width: 760px; padding: 0; overflow: hidden; }
+.modale.tit-modale { width: min(47.5rem, 94vw); max-width: 47.5rem; padding: 0; overflow: hidden; }
 
 /* Le bandeau teinté : le même parti pris que la carte de profil du jeu —
    l'en-tête porte une couleur, le corps non, et la frontière se voit sans un
@@ -880,7 +687,7 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
     background: linear-gradient(135deg, rgba(201,162,39,.14), rgba(201,162,39,.03));
     border-bottom: 1px solid rgba(201,162,39,.16);
 }
-.tit-av { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
+.tit-av { width: 2.875rem; height: 2.875rem; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
 .tit-qui { font-size: 1.1rem; font-weight: 700; }
 /* Ce qu'il porte, en italique doré : le même habillage que dans le jeu, pour
    qu'on reconnaisse la même chose aux deux endroits. */
@@ -888,9 +695,9 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
 .tit-porte:empty::before { content: 'Aucun titre porté'; font-style: normal; color: var(--doux); }
 .tit-x {
     margin-left: auto; background: none; border: 0; cursor: pointer;
-    color: var(--doux); font-size: 1.05rem; padding: .3rem .5rem; border-radius: 8px;
+    color: var(--doux); font-size: 1.05rem; padding: .3rem .5rem; border-radius: 0.5rem;
 }
-.tit-x:hover { background: rgba(255,255,255,.07); color: var(--texte); }
+.tit-x:hover { background: rgba(255,240,210,.07); color: var(--texte); }
 
 .tit-corps { padding: 1.25rem 1.35rem 1.35rem; }
 .tit-bloc + .tit-bloc { margin-top: 1.4rem; }
@@ -907,21 +714,21 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
 .tit-col-tete {
     font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
     color: var(--tres-doux); padding-bottom: .5rem; margin-bottom: .6rem;
-    border-bottom: 1px solid rgba(255,255,255,.06);
+    border-bottom: 1px solid rgba(255,240,210,.06);
     display: flex; justify-content: space-between;
 }
 .tit-col-tete b { font-weight: 700; opacity: .55; }
-.tit-deux .tit-liste { max-height: 212px; overflow-y: auto; padding-right: .35rem; }
+.tit-deux .tit-liste { max-height: 13.25rem; overflow-y: auto; padding-right: .35rem; }
 
 .tit {
     display: inline-flex; align-items: center; gap: .4rem;
-    padding: .38rem .7rem; border-radius: 999px; cursor: pointer;
+    padding: .38rem .7rem; border-radius: 62.4375rem; cursor: pointer;
     font-size: .86rem; line-height: 1.1;
-    border: 1px solid rgba(255,255,255,.09);
-    background: rgba(255,255,255,.035);
+    border: 1px solid rgba(255,240,210,.09);
+    background: rgba(255,240,210,.035);
     transition: background .14s, border-color .14s, transform .1s;
 }
-.tit:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); }
+.tit:hover { background: rgba(255,240,210,.1); border-color: rgba(255,240,210,.22); }
 .tit:active { transform: scale(.97); }
 /* ℹ️ Plus de liseré de couleur : la COLONNE dit déjà préfixe ou suffixe, et
    un troisième signal sur chaque pastille faisait du bruit. Il ne reste que
@@ -932,14 +739,14 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
 .tit.on { background: rgba(201,162,39,.15); border-color: rgba(201,162,39,.45); color: #e8c75a; cursor: default; }
 .tit.on:hover { background: rgba(201,162,39,.15); border-color: rgba(201,162,39,.45); }
 .tit.sien { cursor: default; }
-.tit.sien:hover { background: rgba(255,255,255,.035); border-color: rgba(255,255,255,.09); }
+.tit.sien:hover { background: rgba(255,240,210,.035); border-color: rgba(255,240,210,.09); }
 .tit .x {
     opacity: .4; font-size: .82rem; font-weight: 400; cursor: pointer;
-    margin-right: -.18rem; padding: 0 .12rem; border-radius: 4px;
+    margin-right: -.18rem; padding: 0 .12rem; border-radius: 0.25rem;
 }
 .tit .x:hover { opacity: 1; color: var(--rouge); }
 .obj-aide { margin-top: .15rem; font-size: .9rem; color: var(--doux); }
-.obj-liste { max-height: min(56vh, 520px); overflow-y: auto; padding-right: .35rem; } .obj-liste h4 { margin: 1rem 0 .5rem; font-size: .85rem; font-weight: 700; color: var(--doux); } .obj-liste h4:first-child { margin-top: 0; } .obj-liste .tit.on { cursor: pointer; }
+.obj-liste { max-height: min(56vh, 32.5rem); overflow-y: auto; padding-right: .35rem; } .obj-liste h4 { margin: 1rem 0 .5rem; font-size: .85rem; font-weight: 700; color: var(--doux); } .obj-liste h4:first-child { margin-top: 0; } .obj-liste .tit.on { cursor: pointer; }
 .tit-vide { color: var(--doux); font-size: .85rem; padding: .35rem 0; }
 
 /* 🔍 LA RECHERCHE. Elle vit dans le chapeau de la carte, à droite, là où les
@@ -947,34 +754,34 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
    aurait fait un second niveau de titre pour un seul champ. */
 .cp-rech { margin-left: auto; display: flex; align-items: center; gap: .5rem;
            background: rgba(0,0,0,.3); border: 1px solid var(--bord-fort);
-           border-radius: 9px; padding: .3rem .65rem; transition: border-color .15s; }
+           border-radius: 0.5625rem; padding: .3rem .65rem; transition: border-color .15s; }
 .cp-rech:focus-within { border-color: var(--accent); }
-.cp-rech svg { width: 14px; height: 14px; color: var(--doux); flex: 0 0 auto; }
+.cp-rech svg { width: 0.875rem; height: 0.875rem; color: var(--doux); flex: 0 0 auto; }
 .cp-rech input {
     font-family: inherit; font-size: .88rem; color: var(--texte);
-    background: none; border: 0; outline: none; width: 190px;
+    background: none; border: 0; outline: none; width: 11.875rem;
 }
 .cp-rech input::placeholder { color: var(--doux); }
 .s-serie {
-    font-size: .78rem; padding: .2rem .55rem; border-radius: 6px;
-    background: rgba(109,92,255,.15); color: var(--accent-clair);
+    font-size: .78rem; padding: .2rem .55rem; border-radius: 0.375rem;
+    background: rgba(255,201,74,.15); color: var(--accent-clair);
 }
 .s-meta { color: var(--tres-doux); font-size: .77rem; }
 .s-actions { margin-left: auto; display: flex; gap: .4rem; }
 .s-etat {
     font-size: .68rem; font-weight: 700; text-transform: uppercase;
-    letter-spacing: .04em; padding: .12rem .4rem; border-radius: 5px;
+    letter-spacing: .04em; padding: .12rem .4rem; border-radius: 0.3125rem;
 }
-.s-etat[data-e="pending"]  { background: rgba(251,191,36,.14); color: var(--or); }
-.s-etat[data-e="approved"] { background: rgba(52,211,153,.14); color: var(--vert); }
-.s-etat[data-e="rejected"] { background: rgba(251,113,133,.14); color: var(--rouge); }
-.mini.ok { border-color: rgba(52,211,153,.4); color: var(--vert); }
-.mini.ok:hover { background: rgba(52,211,153,.13); }
-.mini.non { border-color: rgba(251,191,36,.4); color: var(--or); }
-.mini.non:hover { background: rgba(251,191,36,.13); }
+.s-etat[data-e="pending"]  { background: rgba(255,177,85,.14); color: var(--or); }
+.s-etat[data-e="approved"] { background: rgba(95,211,154,.14); color: var(--vert); }
+.s-etat[data-e="rejected"] { background: rgba(255,125,118,.14); color: var(--rouge); }
+.mini.ok { border-color: rgba(95,211,154,.4); color: var(--vert); }
+.mini.ok:hover { background: rgba(95,211,154,.13); }
+.mini.non { border-color: rgba(255,177,85,.4); color: var(--or); }
+.mini.non:hover { background: rgba(255,177,85,.13); }
 
 /* ── La modale du formulaire ─────────────── */
-.modale.large { max-width: 900px; }
+.modale.large { max-width: 56.25rem; }
 .form-lignes { display: grid; gap: .8rem; grid-template-columns: 1fr 1fr; }
 @media (max-width: 800px) { .form-lignes { grid-template-columns: 1fr; } }
 .champ { display: flex; flex-direction: column; gap: .3rem; }
@@ -986,17 +793,17 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
 .champ input, .champ select, .champ textarea {
     font-family: inherit; font-size: .88rem; color: var(--texte);
     background: rgba(0,0,0,.28); border: 1px solid var(--bord);
-    border-radius: 9px; padding: .52rem .65rem; outline: none;
+    border-radius: 0.5625rem; padding: .52rem .65rem; outline: none;
     transition: border-color .15s;
 }
-.champ textarea { resize: vertical; min-height: 68px; line-height: 1.45; }
+.champ textarea { resize: vertical; min-height: 4.25rem; line-height: 1.45; }
 .champ input:focus, .champ select:focus, .champ textarea:focus { border-color: var(--accent); }
 .champ option { background: var(--carte-haut); }
 .deux { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 /* La réponse choisie comme bonne se colore dans le formulaire : on voit ce
    qu'on va enregistrer sans relire le sélecteur. */
-.champ.est-bonne input { border-color: rgba(52,211,153,.5); background: rgba(52,211,153,.06); }
-.modale-corps { max-height: min(70vh, 640px); overflow-y: auto; padding-right: .3rem; }
+.champ.est-bonne input { border-color: rgba(95,211,154,.5); background: rgba(95,211,154,.06); }
+.modale-corps { max-height: min(70vh, 40rem); overflow-y: auto; padding-right: .3rem; }
 .mot {
     font-size: .8rem; color: var(--tres-doux); margin-right: auto;
     align-self: center;
@@ -1012,8 +819,8 @@ tbody tr:hover .jeter, .jeter:focus-visible { opacity: 1; }
     display: grid; place-items: center; padding: 1.5rem;
     background: var(--fond);
     background-image:
-        radial-gradient(760px 420px at 50% 0%, rgba(109,92,255,.16), transparent 62%),
-        radial-gradient(520px 320px at 50% 100%, rgba(34,211,238,.07), transparent 62%);
+        radial-gradient(47.5rem 26.25rem at 50% 0%, rgba(255,201,74,.16), transparent 62%),
+        radial-gradient(32.5rem 20rem at 50% 100%, rgba(92,200,220,.07), transparent 62%);
 }
 body.entre .porte { display: none; }
 /* ⚠️ Et tant qu'on n'est pas entré, RIEN d'autre ne s'affiche : sans cela le
@@ -1023,9 +830,9 @@ body:not(.entre) { overflow: hidden; }
 
 .porte-carte {
     background: var(--carte); border: 1px solid var(--bord);
-    border-radius: 18px; padding: 2rem 1.9rem 1.7rem;
-    width: 100%; max-width: 355px; text-align: center;
-    box-shadow: 0 28px 80px rgba(0,0,0,.6);
+    border-radius: 1.125rem; padding: 2rem 1.9rem 1.7rem;
+    width: 100%; max-width: 22.1875rem; text-align: center;
+    box-shadow: 0 1.75rem 5rem rgba(0,0,0,.6);
 }
 /* Invisible a l oeil, mais present pour le navigateur : voir le commentaire
    du champ dans le gabarit. */
@@ -1035,20 +842,20 @@ body:not(.entre) { overflow: hidden; }
     opacity: 0; pointer-events: none;
 }
 .porte-carte img {
-    width: 54px; height: 54px; object-fit: contain; margin: 0 auto .9rem;
-    filter: drop-shadow(0 3px 14px rgba(109,92,255,.5));
+    width: 3.375rem; height: 3.375rem; object-fit: contain; margin: 0 auto .9rem;
+    filter: drop-shadow(0 3px 0.875rem rgba(255,201,74,.5));
 }
 .porte-carte h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: .25rem; }
 .porte-carte p { color: var(--tres-doux); font-size: .83rem; margin-bottom: 1.4rem; }
 .porte-champ {
     display: flex; align-items: center; gap: .55rem;
-    border: 1px solid var(--bord-fort); border-radius: 11px;
+    border: 1px solid var(--bord-fort); border-radius: 0.6875rem;
     padding: 0 .85rem; background: rgba(0,0,0,.28);
     transition: border-color .18s, box-shadow .18s;
 }
 .porte-champ:focus-within {
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(109,92,255,.17);
+    box-shadow: 0 0 0 3px rgba(255,201,74,.17);
 }
 .porte-champ svg { color: var(--tres-doux); }
 .porte-champ input {
@@ -1059,17 +866,17 @@ body:not(.entre) { overflow: hidden; }
 .porte-champ input::placeholder { color: var(--tres-doux); letter-spacing: 0; }
 .porte-voir {
     border: 0; background: none; cursor: pointer; color: var(--tres-doux);
-    padding: .3rem; border-radius: 6px; display: grid; place-items: center;
+    padding: .3rem; border-radius: 0.375rem; display: grid; place-items: center;
 }
 .porte-voir:hover { color: var(--doux); }
 .porte-carte button.porte-valider {
     width: 100%; margin-top: .85rem; padding: .72rem;
-    border: 0; border-radius: 11px; cursor: pointer;
+    border: 0; border-radius: 0.6875rem; cursor: pointer;
     background: var(--accent); color: #fff;
     font-family: inherit; font-size: .92rem; font-weight: 600;
     transition: background .15s, opacity .15s;
 }
-.porte-carte button.porte-valider:hover { background: #7e6fff; }
+.porte-carte button.porte-valider:hover { background: #ffd673; }
 .porte-carte button.porte-valider:disabled { opacity: .6; cursor: default; }
 
 /* Pas de message d'erreur : la carte tremble, et le champ rougit. Un texte
@@ -1081,9 +888,9 @@ body:not(.entre) { overflow: hidden; }
 .modale.refus input { border-color: var(--rouge); }
 @keyframes refus {
     0%, 100% { transform: translateX(0); }
-    20% { transform: translateX(-7px); }
-    40% { transform: translateX(6px); }
-    60% { transform: translateX(-4px); }
+    20% { transform: translateX(-0.4375rem); }
+    40% { transform: translateX(0.375rem); }
+    60% { transform: translateX(-0.25rem); }
     80% { transform: translateX(2px); }
 }
 
@@ -1092,26 +899,26 @@ body:not(.entre) { overflow: hidden; }
     position: fixed; inset: 0; background: rgba(4,5,9,.78);
     display: none; align-items: center; justify-content: center;
     padding: 1.5rem; z-index: 50;
-    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(0.25rem); backdrop-filter: blur(0.25rem);
 }
 .voile.ouvert { display: flex; }
 .modale {
     background: var(--carte-haut); border: 1px solid var(--bord-fort);
-    border-radius: 16px; padding: 1.5rem; max-width: 420px; width: 100%;
-    box-shadow: 0 24px 70px rgba(0,0,0,.65);
+    border-radius: 1rem; padding: 1.5rem; max-width: 26.25rem; width: 100%;
+    box-shadow: 0 1.5rem 4.375rem rgba(0,0,0,.65);
 }
 .modale h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: .5rem; }
 .modale p { color: var(--doux); font-size: .87rem; line-height: 1.55; margin-bottom: 1.2rem; }
 .modale-actions { display: flex; gap: .55rem; justify-content: flex-end; }
 .bouton {
     font-size: .85rem; font-weight: 600; padding: .55rem 1rem;
-    border-radius: 9px; cursor: pointer; border: 1px solid var(--bord-fort);
-    background: rgba(255,255,255,.04);
+    border-radius: 0.5625rem; cursor: pointer; border: 1px solid var(--bord-fort);
+    background: rgba(255,240,210,.04);
     transition: background .15s, border-color .15s;
 }
-.bouton:hover { background: rgba(255,255,255,.09); }
-.bouton.danger { border-color: rgba(251,113,133,.4); color: var(--rouge); }
-.bouton.danger:hover { background: rgba(251,113,133,.14); }
+.bouton:hover { background: rgba(255,240,210,.09); }
+.bouton.danger { border-color: rgba(255,125,118,.4); color: var(--rouge); }
+.bouton.danger:hover { background: rgba(255,125,118,.14); }
 .bouton:disabled { opacity: .5; cursor: default; }
 
 /* ════════════════════════════════════════════
@@ -1129,8 +936,8 @@ body:not(.entre) { overflow: hidden; }
     font-family: inherit; font-size: .92rem; font-weight: 700;
     letter-spacing: .1em;
     color: var(--doux);
-    background: rgba(255,255,255,.04);
-    border: 1px solid var(--bord-fort); border-radius: 9px;
+    background: rgba(255,240,210,.04);
+    border: 1px solid var(--bord-fort); border-radius: 0.5625rem;
     cursor: pointer;
     transition: color .15s, background .15s, border-color .15s;
 }
@@ -1148,177 +955,110 @@ body:not(.entre) { overflow: hidden; }
     display: flex; align-items: center; gap: .5rem;
     margin-top: .7rem; font-size: .82rem; color: var(--doux); cursor: pointer;
 }
-.c-case input { width: 15px; height: 15px; accent-color: var(--accent); }
+.c-case input { width: 0.9375rem; height: 0.9375rem; accent-color: var(--accent); }
 
 /* Une ligne de la liste. L'énoncé porte un filet de couleur à gauche :
    c'est la réponse, lisible sans rien lire. */
 .vf {
     display: flex; align-items: flex-start; gap: .8rem;
     padding: .85rem 1rem;
-    border-bottom: 1px solid rgba(255,255,255,.045);
+    border-bottom: 1px solid rgba(255,240,210,.045);
     border-left: 3px solid transparent;
 }
 .vf[data-rep="1"] { border-left-color: var(--vf-vrai); }
 .vf[data-rep="0"] { border-left-color: var(--vf-faux); }
-.vf:hover { background: rgba(255,255,255,.02); }
+.vf:hover { background: rgba(255,240,210,.02); }
 .vf-txt { flex: 1; min-width: 0; }
 .vf-enonce { font-size: .92rem; line-height: 1.45; }
 .vf-meta { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin-top: .45rem; }
 .vf-rep {
     font-size: .68rem; font-weight: 700; letter-spacing: .1em;
-    padding: .16rem .5rem; border-radius: 5px;
+    padding: .16rem .5rem; border-radius: 0.3125rem;
 }
 .vf[data-rep="1"] .vf-rep { color: var(--vf-vrai); background: rgba(47,155,255,.13); }
 .vf[data-rep="0"] .vf-rep { color: var(--vf-faux); background: rgba(255,59,92,.12); }
 .vf-actions { display: flex; gap: .4rem; flex: 0 0 auto; opacity: 0; transition: opacity .15s; }
 .vf:hover .vf-actions, .vf:focus-within .vf-actions { opacity: 1; }
 
+/* ── Les listes longues : ce qui est hors du cadre n'est ni mis en page ni peint. */
+.q, .ret, .cp, .s, .vf, .ac-compte { content-visibility: auto; contain-intrinsic-size: auto 5rem; }
+.ac-qui, .ret-qui { cursor: pointer; }
+.ac-qui:hover > span, .ret-qui:hover { text-decoration: underline; text-underline-offset: .2rem; }
+
 /* ── Écrans étroits ──────────────────────── */
 @media (max-width: 1000px) {
-    /* ⚠️ `body` est un flex EN LIGNE (rail | scène). Coucher le rail ne
-       suffit donc pas : il faut RETOURNER LE CONTENEUR, sinon le rail
-       large de 100 % reste la PREMIÈRE COLONNE et la scène se retrouve
-       écrasée dans ce qu'il en reste — mesuré à 180 px sur un écran de
-       390, chaque mot sur sa ligne et la page partie de travers.
-       `height: auto` rend le défilement au DOCUMENT : avec `html, body`
-       bloqués à 100 %, c'était le corps qui défilait, et le rail collant
-       n'avait alors plus rien contre quoi coller. */
+    /* ⚠️ Le rail se couche en haut, la page reprend sa hauteur naturelle et
+       défile. Les fiches, elles, passent par-dessus tout l'écran. */
+    html { font-size: 16px; }
     html, body { height: auto; }
     body { flex-direction: column; overflow: visible; }
-    .rail {
-        position: sticky; top: 0; width: 100%; flex-direction: row;
-        align-items: center; padding: .6rem .8rem; gap: .3rem;
-        border-right: 0; border-bottom: 1px solid var(--bord); z-index: 10;
-        overflow-x: auto;
-    }
-    .marque { padding: 0 .8rem 0 0; }
-    .marque div, .rail-titre { display: none; }
-    .rail-groupe { display: flex; padding: 0; }
-    .rail-bas { margin-top: 0; display: flex; }
-    .onglet, .rail-lien {
-        width: auto; padding: .45rem .7rem; border-left: 0;
-        border-bottom: 2px solid transparent; white-space: nowrap;
-    }
-    .onglet[aria-selected="true"] { border-left: 0; border-bottom-color: var(--accent); }
-    .scene { height: auto; min-height: calc(100dvh - 56px); padding: 1rem; }
-
-    /* ⚠️ `min-width: auto` est le défaut d'un élément de grille COMME d'un
-       élément flex : le tableau des parties, large de 34 rem, poussait donc
-       sa colonne, puis sa carte, puis la scène — et c'est la PAGE ENTIÈRE
-       qui partait à droite au lieu du seul tableau. Un `overflow-x` plus bas
-       ne sert à rien tant que la chaîne au-dessus peut grandir avec lui. */
-    .vue, .duo > .carte, .vue-pleine > .carte, .carte-corps { min-width: 0; }
-
-    /* La scène ayant repris sa hauteur naturelle, les listes n'avaient plus
-       de quoi se borner : les 94 parties se déroulaient d'affilée et la page
-       faisait 6 400 px — cocher une ligne du bas obligeait à tout remonter
-       pour atteindre « Supprimer ». Elles gardent donc leur propre
-       défilement. Aucune ne piège le doigt : chacune est le DERNIER bloc de
-       sa vue, il n'y a rien dessous qu'on pourrait ne plus atteindre. */
-    .defile { max-height: 68dvh; }
-
-    .duo { grid-template-columns: 1fr; }
-    .salons { max-width: 100%; margin-left: 0; }
-    .direct { flex-wrap: wrap; }
-}
-
-/* ════════════════════════════════════════════
-   📱 LE TÉLÉPHONE
-   ⚠️ La règle du bureau — « la page ne défile pas » — est déjà levée à
-   1000 px : le rail s'y couche et la scène reprend sa hauteur naturelle.
-   Ce bloc-ci ne traite donc que ce qui reste trop LARGE, et rien d'autre.
-   ════════════════════════════════════════════ */
-@media (max-width: 600px) {
-    .scene { padding: .8rem .7rem 1.4rem; gap: .8rem; }
-
-    /* Le titre et son sous-titre étaient alignés sur la même ligne de base :
-       à 390 px ils se chevauchaient. Ils s'empilent, et « relu à » passe
-       dessous plutôt que de pousser le titre hors de l'écran. */
-    .scene-tete { flex-wrap: wrap; gap: .2rem .6rem; }
-    .scene-tete h1 { font-size: 1.15rem; width: 100%; }
-    .scene-tete p { font-size: .78rem; }
-    .scene-tete .relu { margin-left: 0; }
-
-    /* Deux colonnes de compteurs tiennent à 390 px, trois non : le libellé
-       se coupait au milieu d'un mot. On abaisse le minimum au lieu de figer
-       deux colonnes — sur un écran de 320 px, deux cartes de 130 px auraient
-       été plus serrées que lisibles, et `auto-fit` retombe alors sur une. */
-    .chiffres { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .6rem; }
-    .chiffre { padding: .75rem .8rem; }
-
-    /* Le bandeau du direct : les vignettes de salon défilent déjà toutes
-       seules, il ne manquait que de leur rendre la largeur entière. */
-    .direct { padding: .7rem .8rem; gap: .7rem; }
-    .salons { width: 100%; max-width: 100%; }
-
-    /* En-têtes de carte : le bouton d'action tombait hors du cadre. */
+    .rail { position: sticky; top: 0; z-index: 20; width: 100%; flex-direction: row; align-items: center; gap: .15rem; padding: .45rem .6rem; border-right: 0; border-bottom: 1px solid var(--bord); overflow-x: auto; scrollbar-width: none; }
+    .marque { padding: 0 .3rem 0 0; } .marque span { display: none; }
+    .rub, .rail-bas .rail-lien { width: auto; padding: .5rem .7rem; font-size: .92rem; white-space: nowrap; gap: .45rem; }
+    .rail-bas { margin: 0; display: flex; }
+    .scene { height: auto; min-height: calc(100dvh - 3.6rem); padding: .8rem; }
+    .tete { height: auto; flex-wrap: wrap; gap: .6rem; }
+    .onglets, .segment { order: 5; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .onglets { width: 100%; }
+    .cherche { flex: 1; width: auto; min-width: 0; } .cherche kbd { display: none; } .cherche input { padding-right: .8rem; }
+    .direct { flex-wrap: wrap; } .salons { order: 5; flex-basis: 100%; } .feu { margin-left: auto; padding-left: 0; border: 0; flex-wrap: wrap; justify-content: flex-end; }
+    .chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .tableau { display: flex; flex-direction: column; }
+    .tableau > .carte { flex: none; }
+    .tableau .gb { height: 13rem; flex: none; }
+    .duo { grid-template-columns: minmax(0, 1fr); }
+    .defile { max-height: 72dvh; }
+    .fiche { position: fixed; inset: 0; z-index: 40; border-radius: 0; display: none !important; }
+    .fiche.ouverte { display: flex !important; }
     .carte-tete { flex-wrap: wrap; row-gap: .5rem; }
-    .carte-tete .tete-actions { margin-left: auto; }
-    .carte-corps { padding: .85rem; }
-
-    /* Les filtres prennent toute la largeur au lieu d'être repoussés à
-       droite, où il ne restait plus de place. */
-    .filtres { margin-left: 0; width: 100%; }
-    .filtres-ligne { padding: .6rem .8rem; }
-    .filtres-ligne select, .filtres-ligne input { font-size: .8rem; }
-    .filtres-ligne input[type="search"] { min-width: 0; width: 100%; }
-
-    /* ⚠️ Le tableau des parties garde SES SEPT COLONNES et défile
-       horizontalement, au lieu d'en cacher. Masquer « Vainqueur » ou
-       « Durée » aurait rendu la vue inutilisable pour ce qu'on vient y
-       faire — relire une partie et décider si on la garde. Le creux des
-       lignes redescend, lui : celui du bureau donnait des lignes de deux
-       centimètres de haut. */
+    .filtres { margin-left: 0; }
+}
+@media (min-width: 1001px) { .fiche .f-x.mob { display: none; } }
+@media (max-width: 600px) {
+    .outils input[type="search"] { width: 100%; }
+    .outils .a-droite { margin-left: 0; flex-wrap: wrap; }
     .defile { overflow-x: auto; }
-    .defile > table { min-width: 34rem; }
-    td { padding: .7rem .5rem; }
-    thead th { padding: .55rem .5rem; font-size: .64rem; }
-    table { font-size: .86rem; }
-
-    /* La barre de sélection : les deux boutons passaient sous le bord. */
-    .selection { flex-wrap: wrap; row-gap: .5rem; padding: .6rem .8rem; }
-    .selection .a-droite { margin-left: 0; width: 100%; }
-    .selection .a-droite .mini { flex: 1; justify-content: center; }
-
-    /* Les modales touchaient les bords de l'écran. */
-    .voile { padding: .8rem; }
-    .modale { padding: 1.1rem; border-radius: 14px; }
-    .modale-actions { flex-wrap: wrap; }
-    .modale-actions .bouton { flex: 1; justify-content: center; }
-    .modale-corps { max-height: 72vh; }
-
-    /* Une question de la banque : ses champs étaient en deux colonnes. */
-    .q { padding: .9rem .8rem; }
-
-    /* Le rail : à 390 px, « ShonenMaster » sous le logo mangeait la place
-       des trois onglets, qui se mettaient alors à défiler. */
-    .marque img { width: 28px; height: 28px; }
-    .marque b { font-size: .92rem; }
-    .onglet, .rail-lien { padding: .4rem .55rem; font-size: .84rem; }
-
-    /* La bulle des réglages tenait sur UNE ligne (`nowrap`) : large de
-       300 px, elle sortait du cadre défilant qui la coupe. */
-    .info > span { white-space: normal; width: max-content; max-width: 62vw; }
-    /* ⚠️ Une seule paire par ligne : à 62vw, quatre colonnes ne tiennent pas
-       et la grille déborderait de la bulle au lieu de se replier. */
-    .reg { grid-template-columns: auto auto; }
-    .reg > i { padding-right: 0; }
-    .reg > .pleine:last-child { grid-column: 2; }
+    .defile > table { min-width: 36rem; }
+    .cp, .cp-tetes { grid-template-columns: 2.9rem minmax(0, 1fr) 4rem 4rem; gap: .6rem; padding-left: .8rem; padding-right: .8rem; }
+    .cp > span:nth-child(n+5), .cp-tetes span:nth-child(n+4) { display: none; }
+    .mode { grid-template-columns: 5.6rem minmax(0, 1fr) 7.4rem; } .mode small i { display: none; }
+    .filtres-ligne input[type="search"] { min-width: 0; width: 100%; }
+    .selection { flex-wrap: wrap; row-gap: .5rem; }
+    .selection .a-droite { margin-left: 0; width: 100%; } .selection .a-droite .mini { flex: 1; justify-content: center; }
+    .voile { padding: .8rem; } .modale { padding: 1.1rem; }
+    .modale-actions { flex-wrap: wrap; } .modale-actions .bouton { flex: 1; justify-content: center; }
+    .s-actions { margin-left: 0; }
+    .q-haut { flex-wrap: wrap; } .q-haut > :first-child { flex: 1 0 100%; }
+    .tableau .gb-x span:nth-child(even):not(:last-child) { display: none; }
 }
 
-/* ════════════════════════════════════════════
-   👆 LES APPAREILS SANS SURVOL
-   ⚠️ Trois commandes ne se montraient qu'au `:hover` — la corbeille d'une
-   partie, les actions d'une question, et le point info. Au doigt il n'y a
-   PAS de survol : elles étaient simplement introuvables, et la page avait
-   l'air de ne rien savoir faire. Ce n'est pas une question de largeur mais
-   de pointeur, d'où `hover: none` plutôt qu'un seuil en pixels.
-   ════════════════════════════════════════════ */
+/* 👆 SANS SURVOL : trois commandes ne se montraient qu'au `:hover`. Au doigt
+   elles étaient introuvables — c'est une question de pointeur, pas de largeur. */
 @media (hover: none) {
     .jeter, .q-actions, .vf-actions { opacity: 1; }
-    /* Discrètes quand même : visibles, mais elles ne crient pas. */
     .jeter { color: var(--tres-doux); }
 }
+/* ── Ce que la refonte change dans les listes d'avant ── */
+table { table-layout: fixed; }
+.defile > table td { height: 2.95rem; padding: 0 .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.defile > table th:nth-child(1) { width: 2.6rem; } .defile > table th:nth-child(2) { width: 19%; }
+.defile > table th:nth-child(4) { width: 9%; } .defile > table th:nth-child(5) { width: 12%; }
+.defile > table th:nth-child(6) { width: 26%; } .defile > table th:nth-child(7) { width: 3.6rem; }
+.defile > table .cale td { padding: 0; border: 0; } tbody tr.cale, tbody tr.cale:hover { background: none; cursor: default; }
+#p-defile { overflow-anchor: none; } .defile > table td.coche, .defile > table td.actions { text-overflow: clip; }
+tbody tr { cursor: pointer; }
+tbody tr.la, tbody tr.la:hover { background: rgba(255,201,74,.1); box-shadow: inset .2rem 0 0 var(--accent); }
+thead th, .ac-ligne.tete, .champ > label, .dif, .jauge, .tit-tete, .tit-col-tete, .gens .marque-bot { text-transform: none; letter-spacing: 0; font-weight: 400; }
+thead th, .ac-ligne.tete { font-size: .84rem; background: var(--carte-haut); }
+.ac-ligne.tete .ac-prix { font-weight: 400; color: inherit; }
+.champ > label { font-size: .88rem; }
+.dif, .jauge, .s-etat { font-size: .8rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.etiq[data-m="classic"] { background: rgba(183,166,255,.14); color: #b9abff; }
+.etiq[data-m="clash"]   { background: rgba(245,240,230,.11); color: #e9e0cd; }
+.etiq[data-m="rumble"]  { background: rgba(242,145,189,.14); color: var(--rose); }
+.etiq { text-align: center; }
+/* Les six réponses sur une rangée : une question tient en deux lignes au lieu de cinq. */
+@media (min-width: 1001px) { .q-rep { grid-template-columns: repeat(6, minmax(0, 1fr)); } .q { padding: .8rem 1.1rem; } .q-actions { position: absolute; right: 1.1rem; bottom: .7rem; margin: 0; background: var(--carte-haut); border-radius: .5rem; } .q { position: relative; } }
 </style>
 </head>
 <body>
@@ -1333,6 +1073,9 @@ body:not(.entre) { overflow: hidden; }
   <defs>
     <g id="i-direct" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M3 12h3l3 8 4-16 3 8h5"/>
+    </g>
+    <g id="i-barres" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 21h18M6.5 17v-5M12 17V5M17.5 17V9"/>
     </g>
     <g id="i-liste" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>
@@ -1473,222 +1216,138 @@ body:not(.entre) { overflow: hidden; }
 
 <!-- ── LE RAIL ─────────────────────────────── -->
 <nav class="rail">
-    <a class="marque" href="/" target="_blank" title="ShonenMaster">
-        <img src="/logo-sm.png" alt="ShonenMaster" draggable="false">
-        <div><b>Panneau</b><span>ShonenMaster</span></div>
-    </a>
-
-    <div class="rail-groupe">
-        <div class="rail-titre">Suivi</div>
-        <button class="onglet" data-vue="ensemble" aria-selected="true">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-direct"/></svg>
-            Vue d'ensemble
-            <span class="temoin" id="temoin"><span class="point"></span><span id="temoin-n">0</span></span>
-        </button>
-        <button class="onglet" data-vue="comptes" aria-selected="false">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-gens"/></svg>
-            Comptes
-            <span class="compte" id="compte-comptes"></span>
-        </button>
-        <button class="onglet" data-vue="questions" aria-selected="false">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-crayon"/></svg>
-            Questions
-            <span class="compte" id="compte-questions"></span>
-        </button>
-        <!-- 🚩 Ce que les hotes signalent au drapeau, en plein Classique. -->
-        <button class="onglet" data-vue="signalements" aria-selected="false">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-drapeau"/></svg>
-            Signalements
-            <span class="compte pastille" id="compte-sig" hidden>0</span>
-        </button>
-        <!-- 🧾 Tout ce qui s est acheté à la boutique, par qui (17 déc. 2026). -->
-        <button class="onglet" data-vue="achats" aria-selected="false">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-rubis"/></svg>
-            Achats
-            <span class="compte" id="compte-achats"></span>
-        </button>
-        <button class="onglet" data-vue="courrier" aria-selected="false">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-courrier"/></svg>
-            Courrier
-            <span class="compte" id="compte-cour"></span>
-        </button>
-        <button class="onglet" data-vue="visites" aria-selected="false">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-oeil"/></svg>
-            Visites
-            <span class="compte" id="compte-vi"></span>
-        </button>
-        <button class="onglet" data-vue="amis" aria-selected="false">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-amis"/></svg>
-            Amis
-            <span class="compte" id="compte-am"></span>
-        </button>
-        <button class="onglet" data-vue="choice" aria-selected="false">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-balance"/></svg>
-            Vrai / Faux
-            <span class="compte" id="compte-choice"></span>
-        </button>
-        <button class="onglet" data-vue="persos" aria-selected="false">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-bombe"/></svg>
-            Persos BombAnime
-            <span class="compte" id="compte-pe"></span>
-        </button>
-        <button class="onglet" data-vue="suggestions" aria-selected="false">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-ampoule"/></svg>
-            <!-- ⚠️ « BombAnime » DANS LE NOM, pas seulement dans le
-                 sous-titre : l onglet « Retours » juste en dessous recueille
-                 aussi des suggestions, celles du formulaire /signaler. Deux
-                 boites, deux contenus — le rail doit le dire sans qu on
-                 ouvre.
-                 ⚠️ Mais ABREGE DANS LE RAIL, et en entier dans le titre de la
-                 section : « Suggestions BombAnime » tenait sur deux lignes la
-                 ou tous les autres onglets en font une, et c est le mot qui
-                 distingue les deux boites — « BombAnime » — qu il fallait
-                 garder lisible. -->
-            Sugg. BombAnime
-            <span class="compte pastille" id="compte-sug" hidden>0</span>
-        </button>
-        <!-- 🔎 Les noms que BombAnime a refusés comme inconnus, relevés par le
-             serveur lui-même : « Signaler un oubli » ne recevait rien. -->
-        <button class="onglet" data-vue="refus" aria-selected="false">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-loupe"/></svg>
-            Noms refusés
-            <span class="compte" id="compte-refus"></span>
-        </button>
-        <!-- 📮 ⚠️ A NE PAS CONFONDRE AVEC « Suggestions » juste au-dessus :
-             celui-la ne parle que des PERSONNAGES proposés depuis BombAnime.
-             Celui-ci recueille ce que les joueurs écrivent depuis /signaler —
-             bugs, idées, remarques. Deux boîtes, deux usages. -->
-        <button class="onglet" data-vue="retours" aria-selected="false">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-crayon"/></svg>
-            Retours
-            <span class="compte pastille" id="compte-ret" hidden>0</span>
-        </button>
-    </div>
-
+    <a class="marque" href="/" target="_blank" title="Ouvrir le jeu"><img src="/logo-sm.png" alt="" draggable="false"> <span>Panneau</span></a>
+    <button class="rub" data-rub="accueil" aria-current="true"><svg viewBox="0 0 24 24"><use href="#i-direct"/></svg> Accueil <b id="temoin"></b></button>
+    <button class="rub" data-rub="stats"><svg viewBox="0 0 24 24"><use href="#i-barres"/></svg> Statistiques</button>
+    <button class="rub" data-rub="joueurs"><svg viewBox="0 0 24 24"><use href="#i-gens"/></svg> Joueurs</button>
+    <button class="rub" data-rub="atraiter"><svg viewBox="0 0 24 24"><use href="#i-drapeau"/></svg> À traiter <b class="pastille" id="n-atraiter" hidden></b></button>
+    <button class="rub" data-rub="banques"><svg viewBox="0 0 24 24"><use href="#i-crayon"/></svg> Banques</button>
+    <button class="rub" data-rub="courrier"><svg viewBox="0 0 24 24"><use href="#i-courrier"/></svg> Courrier</button>
     <div class="rail-bas">
-        <div class="rail-titre">Raccourcis</div>
-        <a class="rail-lien" href="/" target="_blank">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-manette"/></svg> Le jeu
-        </a>
-        <button class="rail-lien danger" id="b-vider">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-poubelle"/></svg> Vider l'historique
-        </button>
-        <button class="rail-lien" id="b-sortir">
-            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-sortir"/></svg> Se déconnecter
-        </button>
+        <button class="rail-lien" id="b-sortir"><svg viewBox="0 0 24 24"><use href="#i-sortir"/></svg> Se déconnecter</button>
     </div>
 </nav>
 
-<!-- ── LA SCÈNE ────────────────────────────── -->
 <main class="scene">
-
-    <div class="scene-tete">
-        <h1 id="scene-titre">Vue d'ensemble</h1>
-        <p id="scene-sous">Ce qui se joue, et ce qui a été joué</p>
-        <span class="relu" id="relu"></span>
-        <button class="relire" id="b-relire" title="Tout relire">
-            <svg width="15" height="15" viewBox="0 0 24 24"><use href="#i-relire"/></svg>
-        </button>
-    </div>
-
-    <!-- ── Vue : ensemble ── -->
-    <section class="vue active" data-vue="ensemble">
-        <div class="direct" id="direct">
-            <div class="direct-rond"><svg width="19" height="19" viewBox="0 0 24 24"><use href="#i-direct"/></svg></div>
-            <div class="direct-texte">
-                <b id="direct-titre">En ce moment</b>
-                <p id="direct-doux">Lecture…</p>
-                <p class="langues" id="langues" title="Langue du navigateur des visiteurs distincts, par jour, sur 14 jours"></p>
-            </div>
-            <div class="salons" id="salons"></div>
+    <header class="tete">
+        <h1 id="scene-titre">Accueil</h1>
+        <div class="segment" id="periode">
+            <button data-j="7" aria-pressed="false">7 jours</button>
+            <button data-j="30" aria-pressed="true">30 jours</button>
+            <button data-j="90" aria-pressed="false">90 jours</button>
         </div>
+        <!-- Les vues de la rubrique en cours. ⚠️ Les boutons gardent leur classe et leur
+             data-vue : d'autres endroits du script cliquent dessus. -->
+        <div class="onglets" id="onglets" hidden>
+            <button class="onglet" data-rub="joueurs" data-vue="comptes" aria-selected="false" hidden>Comptes <span class="compte" id="compte-comptes"></span></button>
+            <button class="onglet" data-rub="joueurs" data-vue="amis" aria-selected="false" hidden>Amis <span class="compte" id="compte-am"></span></button>
+            <button class="onglet" data-rub="joueurs" data-vue="achats" aria-selected="false" hidden>Achats <span class="compte" id="compte-achats"></span></button>
+            <button class="onglet" data-rub="joueurs" data-vue="visites" aria-selected="false" hidden>Visites <span class="compte" id="compte-vi"></span></button>
+            <button class="onglet" data-rub="atraiter" data-vue="signalements" aria-selected="false" hidden>Questions signalées <span class="compte pastille" id="compte-sig" hidden>0</span></button>
+            <button class="onglet" data-rub="atraiter" data-vue="retours" aria-selected="false" hidden>Retours <span class="compte pastille" id="compte-ret" hidden>0</span></button>
+            <button class="onglet" data-rub="atraiter" data-vue="suggestions" aria-selected="false" hidden>Suggestions <span class="compte pastille" id="compte-sug" hidden>0</span></button>
+            <button class="onglet" data-rub="atraiter" data-vue="refus" aria-selected="false" hidden>Noms refusés <span class="compte" id="compte-refus"></span></button>
+            <button class="onglet" data-rub="banques" data-vue="questions" aria-selected="false" hidden>Questions <span class="compte" id="compte-questions"></span></button>
+            <button class="onglet" data-rub="banques" data-vue="choice" aria-selected="false" hidden>Vrai / Faux <span class="compte" id="compte-choice"></span></button>
+            <button class="onglet" data-rub="banques" data-vue="persos" aria-selected="false" hidden>Persos BombAnime <span class="compte" id="compte-pe"></span></button>
+        </div>
+        <div class="cherche" id="cherche">
+            <svg viewBox="0 0 24 24"><use href="#i-loupe"/></svg>
+            <input type="text" id="g-rech" name="recherche-joueur" placeholder="Chercher un joueur" aria-label="Chercher un joueur" autocomplete="off" spellcheck="false" readonly data-1p-ignore data-lpignore="true" data-form-type="other">
+            <kbd>Ctrl K</kbd>
+            <div class="g-res" id="g-res" hidden></div>
+        </div>
+        <button class="relire" id="b-relire" title="Tout relire">
+            <svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-relire"/></svg>
+        </button>
+    </header>
 
+    <!-- ═══ L'accueil ═══ -->
+    <section class="vue active" data-vue="accueil">
+        <div class="direct" id="direct">
+            <div class="direct-n"><b id="en-ligne">–</b> <span id="en-ligne-mot">en ligne</span></div>
+            <div class="salons" id="salons"></div>
+            <div class="feu" id="feu">
+                <p id="feu-mot"></p>
+                <button class="mini" id="b-prevenir">Prévenir les joueurs</button>
+            </div>
+        </div>
         <div class="chiffres" id="chiffres"></div>
-
+        <!-- Toutes les parties, et celle qu'on a choisie à droite. -->
         <div class="duo">
             <div class="carte">
-                <div class="carte-tete">
-                    <svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-cible"/></svg>
-                    Par mode <small>· classés au temps de jeu</small>
+                <div class="outils">
+                    <span class="filtres" id="filtres" style="margin-left:0"></span>
+                    <span class="a-droite">
+                        <span class="note" id="parties-note"></span>
+                        <input type="search" id="p-rech" name="recherche-parties" placeholder="Vainqueur, hôte, joueur" autocomplete="off" spellcheck="false" readonly data-1p-ignore data-lpignore="true" data-form-type="other">
+                        <button class="mini danger" id="b-vider" title="Vider tout l'historique" aria-label="Vider tout l'historique"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#i-poubelle"/></svg></button>
+                    </span>
                 </div>
-                <div class="carte-corps" id="modes"><div class="etat">Lecture…</div></div>
+                <div class="selection" id="selection">
+                    <b id="sel-n"></b>
+                    <span class="doux" id="sel-detail"></span>
+                    <span class="a-droite">
+                        <button class="mini" id="sel-rien">Tout décocher</button>
+                        <button class="mini danger" id="sel-jeter">
+                            <svg width="14" height="14" viewBox="0 0 24 24"><use href="#i-poubelle"/></svg>
+                            <span id="sel-jeter-txt">Supprimer</span>
+                        </button>
+                    </span>
+                </div>
+                <div class="defile" id="p-defile">
+                    <table>
+                        <thead><tr>
+                            <!-- Pas de case « tout cocher » : elle armait la suppression de TOUTES les parties. -->
+                            <th class="coche"></th>
+                            <th>Quand</th><th>Mode</th><th>Joueurs</th>
+                            <th>Durée</th><th>Vainqueur</th><th></th>
+                        </tr></thead>
+                        <tbody id="lignes"><tr><td colspan="7"><div class="etat">Lecture…</div></td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+            <aside class="carte fiche" id="p-fiche"></aside>
+        </div>
+    </section>
+
+    <!-- ═══ Les statistiques ═══ -->
+    <section class="vue" data-vue="stats">
+        <div class="tableau">
+            <div class="carte large">
+                <div class="carte-tete">Parties par jour</div>
+                <div class="gb" id="g-jours"></div>
             </div>
             <div class="carte">
-                <div class="carte-tete">
-                    <svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-liste"/></svg>
-                    Les parties <small id="parties-note"></small>
-                    <span class="filtres" id="filtres"></span>
-                </div>
-            <div class="selection" id="selection">
-                <b id="sel-n"></b>
-                <span class="doux" id="sel-detail"></span>
-                <span class="a-droite">
-                    <button class="mini" id="sel-rien">Tout décocher</button>
-                    <button class="mini danger" id="sel-jeter">
-                        <svg width="14" height="14" viewBox="0 0 24 24"><use href="#i-poubelle"/></svg>
-                        <span id="sel-jeter-txt">Supprimer</span>
-                    </button>
-                </span>
+                <div class="carte-tete">Par mode</div>
+                <div class="defile" id="modes"><div class="etat">Lecture…</div></div>
             </div>
-            <div class="defile">
-                <table>
-                    <thead><tr>
-                        <!-- ⚠️ Pas de case « tout cocher » ici, et c'est voulu :
-                             elle armait la suppression de TOUTES les parties
-                             d'un clic, à côté du bouton qui les jette. « Vider
-                             l'historique » existe déjà pour ça, avec sa
-                             confirmation. La colonne reste, pour l'alignement. -->
-                        <th class="coche"></th>
-                        <th>Quand</th><th>Mode</th><th>Joueurs</th>
-                        <th>Durée</th><th>Vainqueur</th><th></th>
-                    </tr></thead>
-                    <tbody id="lignes"><tr><td colspan="7"><div class="etat">Lecture…</div></td></tr></tbody>
-                </table>
-            </div>
+            <div class="carte">
+                <div class="carte-tete">Heures de jeu</div>
+                <div class="gb" id="g-heures"></div>
             </div>
         </div>
     </section>
 
-    <!-- ── Vue : questions ──────────────────────────────────────────
-         Ajouter, lister et modifier au même endroit. Le formulaire vit
-         dans une modale plutôt qu'en haut de page : la liste garde
-         toute la hauteur, et c'est elle qu'on lit. -->
-    <!-- ── 👤 LES COMPTES ────────────────────────────────────────────
-         ⚠️ Tout s y corrige SUR PLACE : un clic sur le pseudo, sur le
-         titre, et l on tape. Une modale par champ, sur une vue qu on
-         ouvre justement pour corriger deux choses, personne ne s en
-         servirait — c est la leçon des suggestions.
-         Les deux gestes IRREVERSIBLES, eux, passent par la modale du
-         second mot de passe : remettre les compteurs a zero et
-         supprimer le compte. -->
-    <section class="vue vue-pleine" data-vue="comptes">
-        <div class="carte">
-            <div class="carte-tete">
-                <svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-gens"/></svg>
-                Les inscrits <small id="cp-note"></small>
-                <!-- ⚠️ `type="text"` et pas `search` : Chrome colle une croix
-                     native au champ `search`, qui ne se style pas et jure
-                     avec le reste de la page. On filtre à la frappe, il n'y a
-                     donc rien à soumettre — d'où l'absence de bouton. -->
-                <!-- ↕ Le tri (18 dec. 2026) : niveau = XP, donc un seul critere pour les deux. -->
-                <span class="cp-tri" id="cp-tri">
-                    <button type="button" data-tri="vu" class="on">Connexion</button>
-                    <button type="button" data-tri="neuf">Plus récents</button>
-                    <button type="button" data-tri="xp-desc">Niveau ↓</button>
-                    <button type="button" data-tri="xp-asc">Niveau ↑</button>
-                </span>
-                <span class="cp-rech">
-                    <!-- ⚠️ `viewBox` même quand la taille vient du CSS : il ne
-                         décide pas de la taille affichée mais du système de
-                         coordonnées, et sans lui le cercle de la loupe est
-                         coupé — on voyait un arc. -->
-                    <svg viewBox="0 0 24 24"><use href="#i-loupe"/></svg>
-                    <input type="text" id="cp-rech" placeholder="Chercher un pseudo…" autocomplete="off">
-                </span>
+    <section class="vue" data-vue="comptes">
+        <div class="duo">
+            <div class="carte">
+                <div class="outils">
+                    <span class="segment" id="cp-tri">
+                        <button type="button" data-tri="vu" aria-pressed="true">Connexion</button>
+                        <button type="button" data-tri="neuf" aria-pressed="false">Inscription</button>
+                        <button type="button" data-tri="xp" aria-pressed="false">Niveau</button>
+                        <button type="button" data-tri="parties" aria-pressed="false">Parties</button>
+                        <button type="button" data-tri="rubis" aria-pressed="false">Rubis</button>
+                    </span>
+                    <span class="a-droite">
+                        <span class="note" id="cp-note"></span>
+                        <input type="search" id="cp-rech" name="recherche-comptes" placeholder="Chercher un pseudo" autocomplete="off" spellcheck="false" readonly data-1p-ignore data-lpignore="true" data-form-type="other">
+                    </span>
+                </div>
+                <div class="defile" id="cp-liste"><div class="etat">Lecture…</div></div>
             </div>
-            <div class="defile" id="cp-liste">
-                <div class="etat">Lecture…</div>
-            </div>
+            <aside class="carte fiche" id="cp-fiche"></aside>
         </div>
     </section>
 
@@ -2041,7 +1700,7 @@ body:not(.entre) { overflow: hidden; }
                 <span class="mot" id="q-mot"></span>
                 <button type="button" class="bouton" id="q-annuler">Fermer</button>
                 <button type="submit" class="bouton" id="q-valider"
-                        style="background:var(--accent);border-color:transparent;color:#fff">Ajouter</button>
+                        style="background:var(--accent);border-color:transparent;color:var(--encre)">Ajouter</button>
             </div>
         </form>
     </div>
@@ -2115,7 +1774,7 @@ body:not(.entre) { overflow: hidden; }
                 <span class="mot" id="c-mot"></span>
                 <button type="button" class="bouton" id="c-annuler">Fermer</button>
                 <button type="submit" class="bouton" id="c-valider"
-                        style="background:var(--accent);border-color:transparent;color:#fff">Ajouter</button>
+                        style="background:var(--accent);border-color:transparent;color:var(--encre)">Ajouter</button>
             </div>
         </form>
     </div>
@@ -2124,6 +1783,22 @@ body:not(.entre) { overflow: hidden; }
 <!-- ⚠️ La suppression d'une question exige un SECOND mot de passe. Une
      question effacée ne se retrouve pas, et la banque est écrite à la main
      depuis des mois : être entré dans le panneau ne suffit pas à effacer. -->
+<div class="voile" id="voile-prev">
+    <div class="modale">
+        <h3>Prévenir les joueurs</h3>
+        <p>Le message s'affiche en haut de l'écran de tous ceux qui sont sur le site.</p>
+        <div class="champ" style="margin-bottom:1rem">
+            <label for="prev-texte">Message</label>
+            <input type="text" id="prev-texte" maxlength="120" autocomplete="off">
+        </div>
+        <div class="modale-actions">
+            <span class="mot" id="prev-mot"></span>
+            <button class="bouton" id="prev-annuler">Annuler</button>
+            <button class="bouton plein" id="prev-go">Envoyer à tous</button>
+        </div>
+    </div>
+</div>
+
 <div class="voile" id="voile-gens">
     <div class="modale">
         <h3 id="gens-titre">Salon</h3>
@@ -2329,7 +2004,6 @@ function revenirALaPorte() {
 }
 
 let PARTIES = [];
-let SEUILS = { seuilCompteur: 3, seuilListe: 5 };
 let FILTRE = 'tout';
 // Les identifiants cochés. Un Set et non un tableau : on coche et décoche vite,
 // et l appartenance se teste à chaque redessin de ligne.
@@ -2397,65 +2071,104 @@ const icone = (nom, t) => '<svg width="' + (t || 16) + '" height="' + (t || 16) 
 // ⚠️ Deux images d'attente avant de poser la taille : écrite tout de suite,
 // elle serait la valeur de départ et la transition n'aurait rien à jouer —
 // les barres apparaîtraient pleines au lieu de pousser.
-function pousser(sel, cle, prop) {
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-        document.querySelectorAll(sel).forEach(b => { b.style[prop] = b.dataset[cle] + '%'; });
-    }));
-}
-
-// ── Les onglets ─────────────────────────────────────────────────────
-const TITRES = {
-    ensemble: ["Vue d'ensemble", 'Ce qui se joue, et ce qui a été joué'],
-    comptes: ['Comptes', 'Les joueurs inscrits, leur progression et leurs titres'],
-    questions: ['Questions', 'La banque du mode Classique'],
-    choice: ['Vrai / Faux', 'La banque du mode Choice'],
-    suggestions: ['Suggestions BombAnime', 'Les personnages que les joueurs proposent en jeu'],
-    refus: ['Noms refusés', 'BombAnime : les noms inconnus refusés au moins deux fois'],
-    retours: ['Retours', 'Bugs, idées et remarques envoyés depuis /signaler'],
-    signalements: ['Signalements', 'Les questions du Classique signalées au drapeau par les hôtes'],
-    achats: ['Achats', 'Tout ce que les joueurs ont acheté à la boutique'],
-    courrier: ['Courrier', 'Les messages et les cadeaux que les joueurs reçoivent dans leur enveloppe'],
-    amis: ['Amis', 'Qui a des amis, qui en demande, et qui a amené du monde'],
-    persos: ['Persos BombAnime', 'Ajouter un personnage à un filtre : il est en jeu tout de suite'],
-    visites: ['Visites', 'Les pages et les icônes de l’accueil que les joueurs ouvrent'],
+// ════════════════════════════════════════════════════════════════
+// 🧭 SIX RUBRIQUES, ET LEURS VUES
+// ════════════════════════════════════════════════════════════════
+// Une rubrique à une seule vue n'affiche pas d'onglet. La vue s'écrit dans
+// l'adresse (#comptes) : un rafraîchissement ramène au même endroit.
+const RUBRIQUES = {
+    accueil: ['Accueil', ['accueil']],
+    stats: ['Statistiques', ['stats']],
+    joueurs: ['Joueurs', ['comptes', 'amis', 'achats', 'visites']],
+    atraiter: ['À traiter', ['signalements', 'retours', 'suggestions', 'refus']],
+    banques: ['Banques', ['questions', 'choice', 'persos']],
+    courrier: ['Courrier', ['courrier']],
 };
-// Chaque section ne va chercher ses données qu'à sa première ouverture :
-// tout charger au départ ferait trois requêtes dont deux inutiles.
+const rubriqueDe = v => Object.keys(RUBRIQUES).find(r => RUBRIQUES[r][1].includes(v));
+let VUE = 'accueil';
+const DERNIERE_VUE = {};
+
 const CHARGE = {};
-document.querySelectorAll('.onglet').forEach(o => {
-    o.onclick = () => {
-        const v = o.dataset.vue;
-        document.querySelectorAll('.onglet').forEach(x =>
-            x.setAttribute('aria-selected', String(x === o)));
-        document.querySelectorAll('.vue').forEach(s =>
-            s.classList.toggle('active', s.dataset.vue === v));
-        $('scene-titre').textContent = TITRES[v][0];
-        $('scene-sous').textContent = TITRES[v][1];
-        if (v === 'questions' && !CHARGE.questions) {
-            CHARGE.questions = true;
-            // Filet : si un gestionnaire de mots de passe a quand meme garni
-            // la recherche, on repart d un champ vide plutot que d afficher
-            // « aucune question ne correspond » sans raison visible.
-            $('q-rech').value = '';
-            lireQuestions();
-        }
-        if (v === 'choice' && !CHARGE.choice) {
-            CHARGE.choice = true;
-            $('c-rech').value = '';   // même filet que la recherche du quiz
-            lireChoice();
-        }
-        if (v === 'comptes' && !CHARGE.comptes) { CHARGE.comptes = true; lireComptes(); }
-        if (v === 'suggestions' && !CHARGE.suggestions) { CHARGE.suggestions = true; lireSuggestions(); }
-        if (v === 'refus' && !CHARGE.refus) { CHARGE.refus = true; lireRefus(); }
-        if (v === 'retours' && !CHARGE.retours) { CHARGE.retours = true; lireRetours(); }
-        if (v === 'signalements' && !CHARGE.signalements) { CHARGE.signalements = true; lireSignalements(); }
-        if (v === 'achats' && !CHARGE.achats) { CHARGE.achats = true; lireAchats(); }
-        if (v === 'courrier' && !CHARGE.courrier) { CHARGE.courrier = true; lireCourrier(); }
-        if (v === 'amis') lireAmis();
-        if (v === 'persos' && !CHARGE.persos) { CHARGE.persos = true; lirePersos(); }
-        if (v === 'visites' && !CHARGE.visites) { CHARGE.visites = true; lireVisites(); }
+// Ce qu'une vue va chercher à sa première ouverture, et elle seule.
+const LECTURES = {
+    questions: () => { $('q-rech').value = ''; lireQuestions(); },
+    choice: () => { $('c-rech').value = ''; lireChoice(); },
+    comptes: () => lireComptes(), suggestions: () => lireSuggestions(), refus: () => lireRefus(),
+    retours: () => lireRetours(), signalements: () => lireSignalements(), achats: () => lireAchats(),
+    courrier: () => lireCourrier(), amis: () => lireAmis(), persos: () => lirePersos(), visites: () => lireVisites(),
+};
+function aller(v) {
+    const r = rubriqueDe(v);
+    if (!r) return;
+    VUE = v; DERNIERE_VUE[r] = v;
+    document.querySelectorAll('.rub').forEach(b => b.setAttribute('aria-current', String(b.dataset.rub === r)));
+    document.querySelectorAll('.onglet').forEach(o => {
+        o.hidden = o.dataset.rub !== r;
+        o.setAttribute('aria-selected', String(o.dataset.vue === v));
+    });
+    document.querySelectorAll('.vue').forEach(s => s.classList.toggle('active', s.dataset.vue === v));
+    // Sur téléphone, rail et onglets défilent de côté : l'entrée prise reste à l'écran.
+    if (innerWidth <= 1000) document.querySelectorAll('.rub[aria-current="true"], .onglet[aria-selected="true"]').forEach(b => { b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+    $('onglets').hidden = RUBRIQUES[r][1].length < 2;
+    $('periode').hidden = v !== 'accueil' && v !== 'stats';
+    $('scene-titre').textContent = RUBRIQUES[r][0];
+    history.replaceState(null, '', location.pathname + (v === 'accueil' ? '' : '#' + v));
+    if (LECTURES[v] && !CHARGE[v]) { CHARGE[v] = true; LECTURES[v](); }
+    dessiner();
+}
+document.querySelectorAll('.onglet').forEach(o => { o.onclick = () => aller(o.dataset.vue); });
+document.querySelectorAll('.rub').forEach(b => {
+    b.onclick = () => {
+        const r = b.dataset.rub, vues = RUBRIQUES[r][1];
+        // « À traiter » s'ouvre là où il y a quelque chose, pas sur une liste vide.
+        aller(r === 'atraiter' ? vues.find(v => combienATraiter(v)) || vues[0] : DERNIERE_VUE[r] || vues[0]);
     };
 });
+
+const A_TRAITER = { signalements: 'compte-sig', retours: 'compte-ret', suggestions: 'compte-sug', refus: 'compte-refus' };
+const combienATraiter = v => Number($(A_TRAITER[v]).textContent) || 0;
+function majATraiter() {
+    // ⚠️ Les noms refusés ne comptent pas dans la pastille : il y en a toujours, elle
+    // resterait allumée pour de bon et ne dirait plus rien.
+    const n = ['signalements', 'retours', 'suggestions'].reduce((s, v) => s + combienATraiter(v), 0);
+    $('n-atraiter').textContent = n;
+    $('n-atraiter').hidden = !n;
+}
+
+// ── La bulle : une seule pour toute la page, elle suit ce qu'on survole.
+const BULLE = document.createElement('div');
+BULLE.id = 'bulle'; BULLE.hidden = true;
+document.body.appendChild(BULLE);
+document.addEventListener('pointerover', e => {
+    const c = e.target.closest && e.target.closest('[data-bulle]');
+    BULLE.hidden = !c;
+    if (!c) return;
+    BULLE.textContent = c.dataset.bulle;
+    const r = c.getBoundingClientRect(), b = BULLE.getBoundingClientRect();
+    BULLE.style.left = Math.max(8, Math.min(innerWidth - b.width - 8, r.left + r.width / 2 - b.width / 2)) + 'px';
+    BULLE.style.top = Math.max(8, r.top - b.height - 6) + 'px';
+});
+
+// ── Des barres verticales. `l` : [{ v, bulle, x }], `x` n'est posé que sur les repères.
+function barres(l, mince) {
+    const haut = Math.max(1, ...l.map(c => c.v));
+    // Un plafond rond : 84 parties se lisent sous 100, pas sous 84.
+    const pas = [1, 2, 4, 5, 6, 8, 10].map(k => k * 10 ** Math.floor(Math.log10(haut)));
+    const max = haut < 4 ? 4 : pas.find(p => p >= haut);
+    const col = '<div class="gb-c">' + l.map(c => '<span data-bulle="' + ech(c.bulle) + '">'
+        + (c.v ? '<i style="height:' + (c.v / max * 100).toFixed(2) + '%"></i>' : '') + '</span>').join('') + '</div>';
+    if (mince) return '<div class="gb mince" style="grid-template:minmax(0,1fr)/minmax(0,1fr)">' + col + '</div>';
+    return '<div class="gb-y"><span>' + max + '</span><span>' + (max / 2).toLocaleString('fr-FR') + '</span><span>0</span></div>' + col
+        + '<div class="gb-x">' + l.map((c, i) => c.x ? '<span style="left:' + ((i + .5) / l.length * 100).toFixed(2) + '%">' + ech(c.x) + '</span>' : '').join('') + '</div>';
+}
+const cleJour = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+// Les n derniers jours, du plus ancien à aujourd'hui, avec ce qui tombe dedans.
+function parJour(liste, n, date, poids) {
+    const jours = new Map();
+    for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); jours.set(cleJour(d), { d, n: 0, t: 0 }); }
+    for (const x of liste) { const j = jours.get(cleJour(new Date(x[date]))); if (j) { j.n++; j.t += x[poids] || 0; } }
+    return [...jours.values()];
+}
 
 // ════════════════════════════════════════════════════════════════
 // 🧾 LES ACHATS DE LA BOUTIQUE
@@ -2586,6 +2299,7 @@ async function lireSignalements() {
         const n = d.aTraiter || 0;
         $('compte-sig').textContent = n;
         $('compte-sig').hidden = !n;
+        majATraiter();
         rendreSignalements();
     } catch (e) {
         zone.innerHTML = '<div class="etat">' + ech(e.message) + '</div>';
@@ -2693,7 +2407,7 @@ async function majSignalement(id, quoi) {
 let R_FILTRE = 'atraiter';
 let R_TOUT = [];
 
-const R_ETIQ = { bug: '🐛 Bug', suggestion: '💡 Idée', autre: '💬 Autre' };
+const R_ETIQ = { bug: 'Bug', suggestion: 'Idée', autre: 'Autre' };
 
 document.querySelectorAll('#r-filtres .filtre').forEach((b) => {
     b.onclick = () => {
@@ -2909,7 +2623,6 @@ async function lireCourrier() {
                 d.catalogue.map((x) => '<option value="' + x.rayon + '">' + ech(CO_RAYONS[x.rayon] || x.rayon) + '</option>').join('');
         }
         coForme();
-        $('compte-cour').textContent = d.messages.length || '';
         if (!d.table) { zone.innerHTML = '<div class="etat">La table n’existe pas encore : colle docs/courrier.sql dans l’éditeur SQL de Supabase.</div>'; return; }
         zone.innerHTML = !d.messages.length ? '<div class="etat">Aucun message envoyé.</div>' : d.messages.map((m) =>
             '<div class="co-l"><span><b>' + ech(m.titre) + '</b><br><small>' + CO_SORTES[m.sorte] + ' · ' +
@@ -2995,6 +2708,7 @@ async function lireRetours() {
         const n = d.aTraiter || 0;
         $('compte-ret').textContent = n;
         $('compte-ret').hidden = !n;
+        majATraiter();
         rendreRetours();
     } catch (e) {
         zone.innerHTML = '<div class="etat">' + ech(e.message) + '</div>';
@@ -3076,57 +2790,57 @@ async function lireDirect() {
         if (!r.ok) throw new Error('Erreur ' + r.status);
         d = await r.json();
     } catch (e) {
-        $('direct-doux').textContent = e.message;
+        $('salons').innerHTML = '<p>' + ech(e.message) + '</p>';
         return;
     }
-
-    const vide = d.salons.length === 0;
-    $('direct').classList.toggle('actif', !vide);
-    $('direct-titre').textContent = vide ? 'Aucun salon ouvert' : 'En ce moment';
-    // Le nombre de connectés se met à jour même sans salon : quelqu'un peut
-    // être sur l'accueil, en train de saisir son pseudo.
-    majEnLigne(d.surLeSite, d.joueursEnLigne);
-
-    if (vide) {
-        $('direct-doux').textContent = d.surLeSite
-            ? (d.surLeSite > 1 ? d.surLeSite + ' personnes sur le site' : '1 personne sur le site')
-            : 'Personne sur le site.';
-        $('salons').innerHTML = '';
-        return;
-    }
-    const j = d.joueursEnLigne, p = d.partiesEnCours;
-    $('direct-doux').innerHTML =
-        '<strong>' + j + '</strong> joueur' + (j > 1 ? 's' : '') + ' dans <strong>' +
-        d.salons.length + '</strong> salon' + (d.salons.length > 1 ? 's' : '') +
-        (p ? ' · <strong>' + p + '</strong> partie' + (p > 1 ? 's' : '') + ' en cours' : '');
-
-    // ⚠️ Un seul nom : celui de l'hôte. Lister tous les joueurs donnait une
-    // bulle qu'on ne lit pas, et qui débordait à quinze.
-    $('salons').innerHTML = d.salons.map(s =>
-        '<div class="salon">' +
-        '<div class="salon-haut"><span class="salon-code">' + ech(s.code) + '</span>' +
-        '<span class="jauge ' + (s.enPartie ? 'joue' : 'attend') + '">' +
-        (s.enPartie ? 'en jeu' : 'salon') + '</span></div>' +
-        '<div class="salon-bas">' + ech(s.modeLabel) + (s.shiritori ? ' · Shiritori' : '') + ' · ' + s.joueurs + ' joueur' +
-        (s.joueurs > 1 ? 's' : '') +
-        (s.enPartie && s.depuis ? ' · ' + duree(s.depuis / 1000) : '') + '</div>' +
-        '<div class="salon-hote">' +
-        (s.hote ? icone('couronne', 11) + ech(s.hote) : '<span></span>') +
-        '<button class="salon-qui" data-code="' + ech(s.code) + '" title="Voir les joueurs">' +
-        icone('gens', 12) + s.joueurs + '</button>' +
-        '</div></div>').join('');
-
-    // ⚠️ On garde la derniere reponse : la modale doit pouvoir se remplir au
-    // clic sans relancer une requete, et se rafraichir toute seule si elle
-    // est ouverte quand le direct revient.
+    const finies = DIRECT && DIRECT.partiesEnCours > d.partiesEnCours;
     DIRECT = d;
-    $('salons').querySelectorAll('.salon-qui').forEach(b => {
-        b.onclick = () => montrerJoueurs(b.dataset.code);
-    });
+    $('en-ligne').textContent = d.surLeSite;
+    // Le bot siège dans le salon sans être « en ligne » : on ne le compte pas.
+    const bots = s => s.noms.filter(j => j.bot).length, dedans = d.joueursEnLigne - d.salons.reduce((a, s) => a + bots(s), 0);
+    $('en-ligne-mot').textContent = 'en ligne' + (dedans ? ', dont ' + dedans + ' en salon' : '');
+    $('temoin').textContent = d.surLeSite || '';
+    const p = d.partiesEnCours;
+    $('feu').classList.toggle('non', p > 0);
+    $('feu-mot').textContent = p ? p + ' partie' + (p > 1 ? 's' : '') + ' en cours' : 'Mise à jour possible';
+    $('feu-mot').title = p ? 'Une mise à jour couperait ' + (p > 1 ? 'ces parties' : 'cette partie') : 'Aucune partie ne serait coupée';
+    // ⚠️ L'hôte est TOUJOURS montré : c'est lui qui dit de quel salon on parle.
+    $('salons').innerHTML = d.salons.length ? d.salons.map(s =>
+        '<button class="salon" data-code="' + ech(s.code) + '" title="Voir les joueurs">' +
+        '<b>' + ech(s.hote || s.code) + '</b>' +
+        '<span class="jauge ' + (s.enPartie ? 'joue' : 'attend') + '">' + (s.enPartie ? 'en jeu' : 'attend') + '</span>' +
+        '<small>' + ech(s.modeLabel) + (s.shiritori ? ' Shiritori' : '') + ' · ' + (s.joueurs - bots(s)) + ' joueur' + (s.joueurs - bots(s) > 1 ? 's' : '') + (bots(s) ? ' et le bot' : '') +
+        (s.enPartie && s.depuis ? ' · ' + duree(s.depuis / 1000) : '') + '</small></button>').join('')
+        : '<p>Aucun salon ouvert</p>';
     if (GENS_CODE) remplirGens(GENS_CODE);
+    if (finies) setTimeout(lireNeuves, 2500);   // le temps que la partie s'écrive en base
 }
+$('salons').onclick = e => { const b = e.target.closest('.salon'); if (b) montrerJoueurs(b.dataset.code); };
 
-// ── Qui est dans le salon ───────────────────────────────────────────
+// 📣 Prévenir tout le site avant une mise à jour.
+$('b-prevenir').onclick = () => {
+    $('prev-texte').value = 'Mise à jour dans 2 minutes : la page va se recharger.';
+    $('prev-mot').textContent = '';
+    $('voile-prev').classList.add('ouvert');
+    setTimeout(() => $('prev-texte').select(), 30);
+};
+const fermerPrev = () => $('voile-prev').classList.remove('ouvert');
+$('prev-annuler').onclick = fermerPrev;
+$('voile-prev').onclick = e => { if (e.target === $('voile-prev')) fermerPrev(); };
+$('prev-texte').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('prev-go').click(); } };
+$('prev-go').onclick = async () => {
+    const texte = $('prev-texte').value.trim();
+    if (!texte) return;
+    $('prev-go').disabled = true;
+    try {
+        const r = await appel('/admin/site/annonce', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texte }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || 'Erreur ' + r.status);
+        fermerPrev();
+    } catch (e) { $('prev-mot').textContent = e.message; $('prev-mot').className = 'mot mal'; }
+    $('prev-go').disabled = false;
+};
+
 let DIRECT = null;
 let GENS_CODE = null;
 
@@ -3175,23 +2889,15 @@ function remplirGens(code) {
 // n'y tiendrait pas. Les cinq premières langues, en part du total.
 const NOMS_LANGUES = { fr: 'français', en: 'anglais', es: 'espagnol', pt: 'portugais', de: 'allemand', it: 'italien',
     ar: 'arabe', nl: 'néerlandais', ja: 'japonais', ru: 'russe', pl: 'polonais', tr: 'turc', inconnu: 'inconnue' };
+let LANGUES = null;
 async function lireLangues() {
-    const p = $('langues');
     try {
         const r = await appel('/admin/site/langues');
         if (!r.ok) throw new Error('Erreur ' + r.status);
-        const d = await r.json();
-        const tot = Object.values(d.total || {}).reduce((a, b) => a + b, 0);
-        if (!tot) { p.textContent = 'Langues : aucun visiteur relevé pour l’instant.'; return; }
-        const rangs = Object.entries(d.total).sort((a, b) => b[1] - a[1]);
-        const tete = rangs.slice(0, 5).map(([l, n]) => '<b>' + ech(NOMS_LANGUES[l] || l) + '</b> ' + Math.round(n * 100 / tot) + ' %').join(' · ');
-        const reste = rangs.length > 5 ? ' · autres ' + Math.round(rangs.slice(5).reduce((a, x) => a + x[1], 0) * 100 / tot) + ' %' : '';
-        p.innerHTML = 'Langues (' + d.jours.length + ' j, ' + tot + ' visiteurs) : ' + tete + reste +
-            (d.enBase ? '' : ' <span title="Table langues_visiteurs absente : comptes en mémoire, perdus au redémarrage">· en mémoire</span>');
-    } catch (e) { p.textContent = 'Langues : ' + e.message; }
+        LANGUES = await r.json();
+    } catch (e) { LANGUES = null; }
+    if (VUE === 'accueil') grandsChiffres();
 }
-
-// ── L'historique ────────────────────────────────────────────────────
 async function lireStats() {
     try {
         const r = await appel('/admin/site/stats');
@@ -3201,7 +2907,6 @@ async function lireStats() {
         }
         const d = await r.json();
         PARTIES = d.parties || [];
-        SEUILS = { seuilCompteur: d.seuilCompteur, seuilListe: d.seuilListe };
         dessiner();
     } catch (e) {
         $('modes').innerHTML = '<div class="etat">' + ech(e.message) + '</div>';
@@ -3209,100 +2914,132 @@ async function lireStats() {
             ech(e.message) + '</div></td></tr>';
     }
 }
+// Seulement ce qui s'est joué depuis : quelques lignes au lieu de tout l'historique.
+async function lireNeuves() {
+    if (!PARTIES.length || document.hidden) return;
+    try {
+        const haut = PARTIES.reduce((m, p) => Math.max(m, p.id), 0);
+        const r = await appel('/admin/site/stats?apres=' + haut);
+        const neuves = r.ok ? (await r.json()).parties || [] : [];
+        const deja = new Set(PARTIES.slice(0, 200).map(p => p.id));
+        const ajout = neuves.filter(p => !deja.has(p.id));
+        if (!ajout.length) return;
+        PARTIES = ajout.concat(PARTIES);
+        // ⚠️ On ne refait pas la liste sous les yeux de qui la parcourt ou y coche.
+        if (VUE !== 'accueil' || ($('p-defile').scrollTop < 40 && !COCHES.size)) dessiner();
+    } catch (e) { /* le prochain passage réessaiera */ }
+}
 
+// ⚠️ Seule la vue OUVERTE se dessine. Tout dessiner d'avance, c'était mettre les
+// 3 300 parties dans la page à l'entrée : 123 000 éléments et trois secondes de gel.
 function dessiner() {
-    grandsChiffres();
-    parModes();
-    lesFiltres();
-    leTableau();
-    $('relu').textContent = 'relu à ' + new Date().toLocaleTimeString('fr-FR');
+    if (VUE === 'accueil') { grandsChiffres(); lesFiltres(); leTableau(); }
+    if (VUE === 'stats') { graphiques(); parModes(); }
 }
 
-// ⚠️ À part du reste : ce chiffre vient du direct, rafraîchi toutes les dix
-// secondes, alors que les autres viennent de l'historique, lu une fois. Le
-// faire passer par dessiner() le figerait au chargement.
-let EN_LIGNE = { site: 0, salons: 0 };
-function majEnLigne(site, salons) {
-    EN_LIGNE = { site: site || 0, salons: salons || 0 };
-    const c = $('c-enligne');
-    if (!c) return;
-    c.querySelector('.chiffre-val').textContent = EN_LIGNE.site;
-    c.querySelector('.chiffre-note').textContent = EN_LIGNE.salons
-        ? 'dont ' + EN_LIGNE.salons + ' en salon'
-        : 'personne en salon';
+// ════════════════════════════════════════════════════════════════
+// 🏠 L'ACCUEIL
+// ════════════════════════════════════════════════════════════════
+let JOURS = 30;
+$('periode').onclick = e => {
+    const b = e.target.closest('[data-j]');
+    if (!b) return;
+    JOURS = +b.dataset.j;
+    $('periode').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    if (VUE === 'accueil') grandsChiffres(); else dessiner();
+};
+const agesEnJours = (l, champ) => l.map(x => (Date.now() - new Date(x[champ]).getTime()) / 864e5);
+// La période affichée, et la même juste avant, pour l'écart.
+const duree2 = s => s < 3600 ? Math.round(s / 60) + ' min' : Math.round(s / 3600).toLocaleString('fr-FR') + ' h';
+function ecart(a, b) {
+    if (!b) return '';
+    const p = Math.round((a - b) / b * 100);
+    return '<span class="' + (p >= 0 ? 'mieux' : 'moins') + '" title="Par rapport aux ' + JOURS + ' jours d’avant">' + (p > 0 ? '+' : '') + p + ' %</span>';
 }
-
+const fmtN = n => (Number(n) || 0).toLocaleString('fr-FR');
 function grandsChiffres() {
-    const P = PARTIES;
-    const secondes = P.reduce((a, p) => a + (p.duration || 0), 0);
-    const maintenant = Date.now();
-    const depuis = h => P.filter(p => maintenant - new Date(p.created_at).getTime() < h * 3600e3).length;
-    const gros = P.reduce((m, p) => Math.max(m, p.players_count || 0), 0);
-
-    const cases = [
-        // ⚠️ Celle-ci est remplie par majEnLigne(), pas ici : elle vit au
-        // rythme du direct. On lui donne son id pour qu'il la retrouve.
-        ['direct', 'En ligne', EN_LIGNE.site,
-            EN_LIGNE.salons ? 'dont ' + EN_LIGNE.salons + ' en salon' : 'personne en salon',
-            'c-enligne'],
-        ['jeux', 'Parties jouées', P.length, ''],
-        ['soleil', "Aujourd'hui", depuis(24), ''],
-        ['horloge', 'Temps de jeu', duree(secondes),
-            P.length ? 'en moyenne ' + duree(secondes / P.length) + ' par partie' : ''],
-        ['couronne', 'Record de table', gros ? gros + ' joueurs' : '—', ''],
-        ['historique', 'Dernière partie', P.length ? ilYA(P[0].created_at) : '—',
-            P.length ? (NOMS[mode(P[0])] || mode(P[0])) + ' · ' +
-                       (P[0].players_count || 0) + ' joueurs' : ''],
-    ];
-    $('chiffres').innerHTML = cases.map(c =>
-        '<div class="chiffre"' + (c[4] ? ' id="' + c[4] + '"' : '') + '>' +
-        '<div class="chiffre-tete">' + icone(c[0], 14) + ech(c[1]) + '</div>' +
-        '<div class="chiffre-val">' + ech(c[2]) + '</div>' +
-        '<div class="chiffre-note">' + ech(c[3] || '') + '</div></div>').join('');
-}
-
-// Le classement par mode dit ce que les gens PRÉFÈRENT. On classe au temps de
-// jeu et non au nombre de parties : une partie de BombAnime pèse dix manches
-// de Rush, les compter à l'unité donnerait le Rush gagnant à tort.
-function parModes() {
-    if (!PARTIES.length) { $('modes').innerHTML = '<div class="etat">Aucune partie.</div>'; return; }
-    const m = new Map();
+    const t = { n: 0, t: 0, j: 0 }, avant = { n: 0, t: 0, j: 0 };
     for (const p of PARTIES) {
-        const k = mode(p);
-        const e = m.get(k) || { n: 0, t: 0, j: 0 };
+        const a = (Date.now() - new Date(p.created_at).getTime()) / 864e5;
+        const o = a < JOURS ? t : a < 2 * JOURS ? avant : null;
+        if (!o) continue;
+        o.n++; o.t += p.duration || 0; o.j += p.players_count || 0;
+    }
+    const nes = agesEnJours(COMPTES, 'cree_le'), vus = agesEnJours(COMPTES, 'vu_le');
+    const neufs = nes.filter(a => a < JOURS).length;
+    const cases = [
+        ['Parties', fmtN(t.n), ecart(t.n, avant.n)],
+        ['Temps de jeu', duree2(t.t), ecart(t.t, avant.t)],
+        ['Joueurs par partie', t.n ? (t.j / t.n).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : '–',
+            avant.n && t.n ? ecart(t.j / t.n, avant.j / avant.n) : ''],
+        ['Nouveaux comptes', COMPTES.length ? fmtN(neufs) : '–', ecart(neufs, nes.filter(a => a >= JOURS && a < 2 * JOURS).length)],
+        ['Comptes venus', COMPTES.length ? fmtN(vus.filter(a => a < JOURS).length) : '–', COMPTES.length ? '<span>sur ' + COMPTES.length + '</span>' : ''],
+        langue(),
+    ];
+    $('chiffres').innerHTML = cases.map(c => '<div class="chiffre"' + (c[3] ? ' data-bulle="' + ech(c[3]) + '"' : '') + '><h3>' + c[0] + '</h3><p><b>' + c[1] + '</b>' + c[2] + '</p></div>').join('');
+}
+function langue() {
+    const rangs = Object.entries((LANGUES && LANGUES.total) || {}).sort((a, b) => b[1] - a[1]);
+    const tot = rangs.reduce((s, x) => s + x[1], 0);
+    if (!tot) return ['Langue des visiteurs', '–', ''];
+    const part = x => (NOMS_LANGUES[x[0]] || x[0]) + ' ' + Math.round(x[1] * 100 / tot) + ' %';
+    return ['Langue des visiteurs', Math.round(rangs[0][1] * 100 / tot) + ' %', '<span>' + ech(NOMS_LANGUES[rangs[0][0]] || rangs[0][0]) + '</span>',
+        'Sur 14 jours, ' + tot + ' visiteurs : ' + rangs.slice(0, 5).map(part).join(', ')];
+}
+function graphiques() {
+    const l = parJour(PARTIES, JOURS, 'created_at', 'duration');
+    const pas = JOURS <= 7 ? 1 : JOURS <= 30 ? 4 : 14;
+    $('g-jours').innerHTML = barres(l.map((j, i) => ({
+        v: j.n,
+        bulle: j.d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' : ' + j.n + ' partie' + (j.n > 1 ? 's' : '') + (j.t ? ', ' + duree2(j.t) + ' de jeu' : ''),
+        x: (l.length - 1 - i) % pas ? '' : i === l.length - 1 ? 'auj.' : j.d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }),
+    })));
+    const h = Array(24).fill(0), debut = Date.now() - JOURS * 864e5;
+    for (const p of PARTIES) { const d = new Date(p.created_at); if (d.getTime() >= debut) h[d.getHours()]++; }
+    // La journée se lit de 6 h à 5 h : la soirée, qui déborde après minuit, reste d'un seul tenant.
+    const ordre = h.map((_, i) => (i + 6) % 24);
+    $('g-heures').innerHTML = barres(ordre.map((k, i) => ({ v: h[k], bulle: 'De ' + k + ' h à ' + (k + 1) % 24 + ' h : ' + h[k] + ' partie' + (h[k] > 1 ? 's' : ''), x: i % 3 ? '' : k + ' h' })));
+}
+function parModes() {
+    const debut = Date.now() - JOURS * 864e5, m = new Map();
+    for (const p of PARTIES) {
+        if (new Date(p.created_at).getTime() < debut) continue;
+        const k = mode(p), e = m.get(k) || { n: 0, t: 0, j: 0 };
         e.n++; e.t += p.duration || 0; e.j += p.players_count || 0;
         m.set(k, e);
     }
-    const tot = PARTIES.reduce((a, p) => a + (p.duration || 0), 0) || 1;
-    const rangs = [...m.entries()].sort((a, b) => b[1].t - a[1].t);
-
-    $('modes').innerHTML = rangs.map(r => {
-        const k = r[0], e = r[1];
-        const part = Math.round(e.t / tot * 100);
-        return '<div class="mode" data-m="' + ech(k) + '">' +
-            '<div class="mode-tete"><span class="mode-nom">' + ech(NOMS[k] || k) + '</span>' +
-            '<span class="mode-detail">' + e.n + ' partie' + (e.n > 1 ? 's' : '') + ' · ' +
-            duree(e.t) + ' · ' + (e.j / e.n).toFixed(1) + ' joueurs</span>' +
-            '<span class="mode-part">' + part + '%</span></div>' +
-            '<div class="barre"><i data-p="' + part + '"></i></div></div>';
-    }).join('');
-    pousser('.barre > i', 'p', 'width');
+    // Au TEMPS et non au nombre : une partie de BombAnime pèse dix manches de Rush.
+    const rangs = [...m.entries()].sort((a, b) => b[1].t - a[1].t), haut = rangs.length ? rangs[0][1].t || 1 : 1;
+    $('modes').innerHTML = rangs.length ? rangs.map(([k, e]) =>
+        '<div class="mode" data-bulle="' + (e.j / e.n).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' joueurs et ' + duree(e.t / e.n) + ' par partie en moyenne"><span>' + ech(NOMS[k] || k) + '</span>'
+        + '<div class="barre"><i style="width:' + (e.t / haut * 100).toFixed(1) + '%"></i></div>'
+        + '<small>' + duree2(e.t) + '<i style="font-style:normal"> · ' + fmtN(e.n) + ' partie' + (e.n > 1 ? 's' : '') + '</i></small></div>').join('')
+        : '<div class="etat">Aucune partie sur cette période.</div>';
 }
-
+// ════════════════════════════════════════════════════════════════
+// 🎮 LES PARTIES
+// ════════════════════════════════════════════════════════════════
+let P_RECH = '', CHOISIE = null;
 function lesFiltres() {
-    const modes = [...new Set(PARTIES.map(mode))];
-    const l = [['tout', 'Tout']].concat(modes.map(m => [m, NOMS[m] || m]));
-    $('filtres').innerHTML = l.map(f =>
-        '<button class="filtre" data-f="' + ech(f[0]) + '" aria-pressed="' +
-        (FILTRE === f[0]) + '">' + ech(f[1]) + '</button>').join('');
-    $('filtres').querySelectorAll('.filtre').forEach(b => {
-        b.onclick = () => { FILTRE = b.dataset.f; DERNIERE = null; lesFiltres(); leTableau(); };
-    });
+    const n = new Map();
+    for (const p of PARTIES) n.set(mode(p), (n.get(mode(p)) || 0) + 1);
+    const l = [['tout', 'Tout']].concat([...n.entries()].sort((a, b) => b[1] - a[1]).map(([m]) => [m, NOMS[m] || m]));
+    $('filtres').innerHTML = l.map(f => '<button class="filtre" data-f="' + ech(f[0]) + '" aria-pressed="' + (FILTRE === f[0]) + '">' + ech(f[1]) + '</button>').join('');
 }
+$('filtres').onclick = e => {
+    const b = e.target.closest('[data-f]');
+    if (!b) return;
+    FILTRE = b.dataset.f; DERNIERE = null; lesFiltres(); leTableau(); $('p-defile').scrollTop = 0;
+};
+let _tRech = 0;
+$('p-rech').oninput = () => {
+    clearTimeout(_tRech);
+    _tRech = setTimeout(() => { P_RECH = sansAccents($('p-rech').value.trim()); DERNIERE = null; leTableau(); $('p-defile').scrollTop = 0; }, 120);
+};
+// ⚠️ Des champs en lecture seule jusqu'au premier clic : Chrome les garnissait d'un e-mail.
+['p-rech', 'cp-rech', 'g-rech'].forEach(id => ['focus', 'pointerdown'].forEach(ev => $(id).addEventListener(ev, () => $(id).removeAttribute('readonly'))));
+const sansAccents = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-// Les réglages d'une partie, mis en mots. ⚠️ Le libellé se fabrique ICI et
-// non en base : un texte figé à l'enregistrement vieillirait mal, alors que
-// les valeurs brutes, elles, restent justes.
 const SERIES_BOMB = {
     Prota: 'Protagonistes', Manganime: 'Manganime', Studio: 'Studios',
     Naruto: 'Naruto', OnePiece: 'One Piece', Dbz: 'Dragon Ball', Hxh: 'Hunter x Hunter',
@@ -3506,95 +3243,109 @@ function sousMode(p, k) {
     return '<span class="sous-mode" data-b="' + ech(g.bareme || '') + '">' + ech(morceaux.join(' · ')) + '</span>';
 }
 
-function bulleReglages(p) {
-    const L = lignesReglages(p);
-    // ⚠️ Rien pour les parties d'avant la colonne « reglages » : on n'affiche
-    // pas un point info vide, il ferait croire à une panne.
-    if (!L) return '';
-    // ⚠️ `tabindex` : la bulle ne s'ouvrait qu'au SURVOL, donc jamais au
-    // doigt — les réglages d'une partie étaient illisibles sur téléphone.
-    // Rendu focusable, un appui l'ouvre et un appui à côté la referme.
-    // ⚠️ DEUX COLONNES, et ce n'est pas un choix de forme. Le tableau défile
-    // dans un cadre en « overflow-y: auto » : une bulle posée en absolu y est
-    // COUPÉE dès qu'elle dépasse. À onze réglages en Classique, une liste d'une
-    // colonne faisait deux cents pixels de haut et se perdait hors du cadre.
-    // Appariées, les mêmes tiennent en six lignes — la hauteur d'avant.
-    //
-    // L'hôte reste SEUL sur la dernière ligne : ce n'est pas un réglage, et
-    // l'apparier avec un en ferait lire deux de la même nature.
-    const hote = (L[L.length - 1] || [])[0] === 'Hôte' ? L.pop() : null;
-    const cases = L.map(x => '<b>' + ech(x[0]) + '</b><i>' + ech(x[1]) + '</i>').join('');
-    const pied = hote
-        ? '<b class="pleine">' + ech(hote[0]) + '</b><i class="pleine">' + ech(hote[1]) + '</i>'
-        : '';
-    return '<span class="info" tabindex="0" role="button" aria-label="Réglages">i'
-        + '<span><span class="reg">' + cases + pied + '</span></span></span>';
-}
-
-// 🏅 Les scores (13 déc. 2026, `reglages.scores` écrit par le serveur) : le
-// chiffre du gagnant à côté de son nom, et au survol de la bulle tous les
-// joueurs, sur deux colonnes pour la même raison que les réglages. Rien pour
-// une partie d'avant, ni pour un mode sans chiffre (Codanime).
+const motScore = (u, s) => u === 's' ? duree(s) : u === 'série' ? 'série de ' + ech(s) : (Number.isInteger(s) ? fmtN(s) : ech(s)) + (u ? ' ' + ech(u) : '');
 function celluleScores(p) {
     const sc = p.reglages && p.reglages.scores;
-    if (!sc || !Array.isArray(sc.l) || !sc.l.length) return '';
-    const fmt = v => sc.u === 's' ? duree(v) : String(v);
-    const unite = sc.u === 's' ? '' : sc.u;
-    const g = sc.l.find(x => x.g);
-    let h = g ? '<span class="score-g">' + ech(fmt(g.s)) + (unite ? '<small>' + ech(unite) + '</small>' : '') + '</span>' : '';
-    if (sc.l.length > 1 || !g) {
-        h += '<span class="info" tabindex="0" role="button" aria-label="Scores">i<span><span class="scores-l">'
-            + sc.l.map(x => '<b' + (x.g ? ' class="gagne"' : '') + '>' + ech(x.n) + (x.b ? ' (bot)' : '') + '</b><i>'
-                + ech(fmt(x.s)) + (unite ? ' ' + ech(unite) : '') + '</i>').join('')
-            + '</span></span></span>';
-    }
-    return h;
+    const g = sc && Array.isArray(sc.l) && sc.l.find(x => x.g);
+    if (!g) return '';
+    return ' <span class="score-g">' + motScore(sc.u, g.s) + '</span>';
 }
+
+// ⚠️ SEULES LES LIGNES AUTOUR DE L'ÉCRAN EXISTENT (une soixantaine), deux cales
+// vides tenant la place du reste. Toute la liste d'un coup gelait la page, et
+// l'empiler par paquets la gelait encore en descendant. Ça tient parce que toutes
+// les lignes ont la MÊME hauteur : une cellule ne doit jamais passer à la ligne.
+const MARGE = 20;
+let VUES_P = [], FEN = [0, 0], HAUT_L = 0;
+const ligneP = p => {
+    const k = mode(p);
+    return '<tr class="' + (COCHES.has(p.id) ? 'cochee' : '') + (p.id === CHOISIE ? ' la' : '') + '" data-id="' + p.id + '">' +
+        '<td class="coche"><input type="checkbox" aria-label="Cocher"' + (COCHES.has(p.id) ? ' checked' : '') + '></td>' +
+        '<td class="num">' + ech(ilYA(p.created_at)) + '<span class="doux"> · ' + ech(heure(p.created_at)) + '</span></td>' +
+        '<td><span class="etiq" data-m="' + ech(k) + '">' + ech(NOMS[k] || k) + '</span>' + sousMode(p, k) + '</td>' +
+        '<td class="num">' + (p.players_count || 0) + '</td>' +
+        '<td class="num">' + duree(p.duration) + '</td>' +
+        '<td>' + (p.winner_name ? ech(p.winner_name) : '<span class="doux">—</span>') + celluleScores(p) + '</td>' +
+        '<td class="actions"><button class="jeter" title="Supprimer cette partie">' + icone('poubelle', 15) + '</button></td></tr>';
+};
+const cale = n => n > 0 ? '<tr class="cale" aria-hidden="true"><td colspan="7" style="height:' + n * HAUT_L + 'px"></td></tr>' : '';
+function fenetre(force) {
+    const z = $('p-defile'), n = VUES_P.length;
+    if (!n) return;
+    if (!HAUT_L) {
+        $('lignes').innerHTML = ligneP(VUES_P[0]);
+        HAUT_L = $('lignes').firstChild.getBoundingClientRect().height || 47;
+    }
+    const vues = Math.ceil(z.clientHeight / HAUT_L), haut = Math.floor(z.scrollTop / HAUT_L);
+    // On ne redessine que si l'on approche du bord de ce qui est déjà là.
+    if (!force && (haut - FEN[0] > 6 || !FEN[0]) && (FEN[1] - haut - vues > 6 || FEN[1] === n)) return;
+    const a = Math.max(0, Math.min(haut, n - vues) - MARGE), b = Math.min(n, a + vues + 2 * MARGE);
+    FEN = [a, b];
+    $('lignes').innerHTML = cale(a) + VUES_P.slice(a, b).map(ligneP).join('') + cale(n - b);
+}
+$('p-defile').addEventListener('scroll', () => fenetre(false), { passive: true });
+window.onresize = () => { if (VUE === 'accueil') { HAUT_L = 0; fenetre(true); } };
 
 function leTableau() {
-    const vues = FILTRE === 'tout' ? PARTIES : PARTIES.filter(p => mode(p) === FILTRE);
-    $('parties-note').textContent = '· ' + vues.length;
-    if (!vues.length) {
-        $('lignes').innerHTML = '<tr><td colspan="7"><div class="etat">Aucune partie.</div></td></tr>';
-        majSelection();
-        return;
-    }
-    // Plus de coupe à 150 : le cadre défile, et il faut pouvoir atteindre
-    // n'importe quelle ligne pour la supprimer.
-    $('lignes').innerHTML = vues.map(p => {
-        const n = p.players_count || 0;
-        const k = mode(p);
-        return '<tr class="' + (COCHES.has(p.id) ? 'cochee' : '') + '" data-id="' + p.id + '">' +
-            '<td class="coche"><input type="checkbox" data-id="' + p.id + '"' +
-            (COCHES.has(p.id) ? ' checked' : '') + '></td>' +
-            '<td class="num">' + ech(ilYA(p.created_at)) +
-            '<span class="doux"> · ' + ech(heure(p.created_at)) + '</span></td>' +
-            '<td><span class="etiq" data-m="' + ech(k) + '">' + ech(NOMS[k] || k) + '</span>' + sousMode(p, k) +
-            bulleReglages(p) + '</td>' +
-            '<td class="num">' + n + '</td>' +
-            '<td class="num">' + duree(p.duration) + '</td>' +
-            '<td>' + (p.winner_name ? ech(p.winner_name) : '<span class="doux">—</span>') + celluleScores(p) + '</td>' +
-            '<td class="actions"><button class="jeter" data-id="' + p.id +
-            '" title="Supprimer cette partie">' + icone('poubelle', 15) + '</button></td></tr>';
-    }).join('');
-    $('lignes').querySelectorAll('.jeter').forEach(b => { b.onclick = () => jeter(b); });
-
-    // ⚠️ La zone de clic est la CELLULE, pas la case de 16 px. On écoute donc
-    // sur la cellule, et l on arrête l événement quand il vient déjà de la
-    // case — sinon un clic dessus compterait deux fois et s annulerait.
-    $('lignes').querySelectorAll('td.coche').forEach(td => {
-        td.onclick = e => {
-            const c = td.querySelector('input');
-            if (e.target !== c) c.checked = !c.checked;
-            cocher(parseInt(c.dataset.id, 10), c.checked, e.shiftKey);
-        };
-    });
+    VUES_P = lignesVisibles();
+    $('parties-note').textContent = fmtN(VUES_P.length) + ' partie' + (VUES_P.length > 1 ? 's' : '');
+    $('lignes').innerHTML = VUES_P.length ? '' : '<tr><td colspan="7"><div class="etat">Aucune partie.</div></td></tr>';
+    fenetre(true);
+    if (!VUES_P.some(p => p.id === CHOISIE)) CHOISIE = VUES_P.length ? VUES_P[0].id : null;
+    choisirPartie(CHOISIE, false);
     majSelection();
 }
+$('lignes').onclick = e => {
+    const tr = e.target.closest('tr[data-id]');
+    if (!tr) return;
+    const id = +tr.dataset.id, corbeille = e.target.closest('.jeter'), case_ = e.target.closest('td.coche');
+    if (corbeille) return jeter(corbeille, id);
+    if (case_) {
+        const c = case_.querySelector('input');
+        if (e.target !== c) c.checked = !c.checked;
+        return cocher(id, c.checked, e.shiftKey);
+    }
+    choisirPartie(id, true);
+};
 
-// ── Cocher ──────────────────────────────────────────────────────────
+// Le détail d'une partie : ses scores et ses réglages, à droite, sans rien survoler.
+function choisirPartie(id, ouvrir) {
+    CHOISIE = id;
+    $('lignes').querySelectorAll('tr.la').forEach(t => t.classList.remove('la'));
+    const tr = $('lignes').querySelector('tr[data-id="' + id + '"]');
+    if (tr) tr.classList.add('la');
+    const z = $('p-fiche'), p = PARTIES.find(x => x.id === id);
+    if (!p) { z.innerHTML = ''; z.classList.remove('ouverte'); return; }
+    const k = mode(p), sc = p.reglages && p.reglages.scores, L = lignesReglages(p) || [];
+    const fmt = v => motScore(sc.u, v);
+    const date = new Date(p.created_at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    z.innerHTML = '<div class="fiche-v"><div class="f-tete"><div><h2>' + ech(p.winner_name || 'Sans vainqueur') + '</h2><p><span class="etiq" data-m="' + ech(k) + '">' + ech(NOMS[k] || k) + '</span>' + sousMode(p, k) + '</p></div>'
+        + '<button class="f-x mob" data-fermer aria-label="Fermer">✕</button></div>'
+        + '<dl class="f-l"><dt>Quand</dt><dd>' + ech(date) + ', ' + heure(p.created_at) + '</dd><dt>Durée</dt><dd>' + duree(p.duration) + '</dd><dt>Joueurs</dt><dd>' + (p.players_count || 0) + '</dd></dl>'
+        + (sc && Array.isArray(sc.l) && sc.l.length ? '<div><h4>Scores</h4><div class="f-s">' + sc.l.map((x, i) => {
+            const c = !x.b && compteDe(x.n), b = c ? 'button data-joueur="' + ech(c.id) + '"' : 'div';
+            return '<' + b + '><span class="n">' + (i + 1) + '</span><span class="nom' + (x.g ? ' gagne' : '') + '">' + ech(x.n) + (x.b ? ' (bot)' : '') + '</span><span>' + ech(fmt(x.s)) + '</span></' + (c ? 'button' : 'div') + '>';
+        }).join('') + '</div></div>' : '')
+        + (L.length ? '<div><h4>Réglages</h4><dl class="f-l">' + L.map(x => '<dt>' + ech(x[0]) + '</dt><dd>' + ech(x[1]) + '</dd>').join('') + '</dl></div>' : '') + '</div>';
+    if (ouvrir) z.classList.add('ouverte');
+}
+// Fermer une fiche (téléphone), ou suivre un pseudo vers son compte.
+['p-fiche', 'cp-fiche'].forEach(id => $(id).addEventListener('click', e => {
+    if (e.target.closest('[data-fermer]')) return $(id).classList.remove('ouverte');
+    const j = e.target.closest('[data-joueur]');
+    if (j) ouvrirFiche(j.dataset.joueur);
+}));
+
+// Les lignes visibles selon le filtre et la recherche : c'est sur elles, et pas sur
+// tout l'historique, que porte une plage cochée à la majuscule.
 function lignesVisibles() {
-    return FILTRE === 'tout' ? PARTIES : PARTIES.filter(p => mode(p) === FILTRE);
+    return PARTIES.filter(p => {
+        if (FILTRE !== 'tout' && mode(p) !== FILTRE) return false;
+        if (!P_RECH) return true;
+        const g = p.reglages || {};
+        if (p._t === undefined) Object.defineProperty(p, '_t', { value: sansAccents([p.winner_name, g.hote, ...((g.scores && g.scores.l) || []).map(x => x.n)].join('\n')) });
+        return p._t.includes(P_RECH);
+    });
 }
 
 function cocher(id, oui, plage) {
@@ -3637,7 +3388,7 @@ function majSelection() {
     const joueurs = vus.reduce((a, p) => a + (p.players_count || 0), 0);
     $('sel-detail').textContent = n
         ? '· ' + duree(vus.reduce((a, p) => a + (p.duration || 0), 0)) +
-          ' de jeu · ' + (joueurs / n).toFixed(1) + ' joueurs en moyenne'
+          ' de jeu · ' + (joueurs / n).toFixed(1).replace('.', ',') + ' joueurs en moyenne'
         : '';
     $('sel-jeter-txt').textContent = 'Supprimer ' + (n > 1 ? 'les ' + n : '');
 }
@@ -3673,7 +3424,7 @@ $('sel-jeter').onclick = async () => {
 // et confirmer chaque ligne serait insupportable. Un premier clic arme le
 // bouton, un second confirme — et l'armement retombe tout seul.
 let arme = null;
-async function jeter(b) {
+async function jeter(b, id) {
     if (arme && arme !== b) arme.removeAttribute('data-sur');
     if (b.dataset.sur !== '1') {
         b.dataset.sur = '1';
@@ -3685,7 +3436,6 @@ async function jeter(b) {
     clearTimeout(jeter._t);
     arme = null;
     b.disabled = true;
-    const id = parseInt(b.dataset.id, 10);
     try {
         const r = await appel('/admin/site/supprimer', {
             method: 'POST',
@@ -3694,28 +3444,22 @@ async function jeter(b) {
         });
         const m = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(m.error || 'Erreur ' + r.status);
-        // On retire la ligne sur place plutôt que de tout relire : la liste ne
-        // sursaute pas, et le défilement reste où on l'avait laissé.
-        const tr = b.closest('tr');
-        tr.classList.add('part');
-        setTimeout(() => tr.remove(), 200);
         PARTIES = PARTIES.filter(p => p.id !== id);
         COCHES.delete(id);
         if (DERNIERE === id) DERNIERE = null;
+        // La ligne part seule : refaire la liste ramènerait tout en haut.
+        const i = VUES_P.findIndex(p => p.id === id);
+        if (i >= 0) VUES_P.splice(i, 1);
+        if (VUES_P.length) fenetre(true); else leTableau();
+        if (CHOISIE === id) choisirPartie(VUES_P.length ? VUES_P[Math.min(Math.max(i, 0), VUES_P.length - 1)].id : null, false);
+        $('parties-note').textContent = fmtN(VUES_P.length) + ' parties';
         majSelection();
-        $('parties-note').textContent = '· ' + (FILTRE === 'tout'
-            ? PARTIES.length : PARTIES.filter(p => mode(p) === FILTRE).length);
-        grandsChiffres();
-        parModes();
     } catch (e) {
         b.disabled = false;
         alert(e.message);
     }
 }
 
-// ════════════════════════════════════════════
-// LES QUESTIONS
-// ════════════════════════════════════════════
 let QUESTIONS = [];
 let SERIES = [];
 // Le mot de passe de suppression, retenu le temps d'un ménage. ⚠️ Jamais
@@ -4298,6 +4042,7 @@ function rendreRefus() {
     const zone = $('rf-liste');
     const nouveaux = RF_TOUT.filter(x => x.statut === 'nouveau').length;
     $('compte-refus').textContent = nouveaux || '';
+    majATraiter();
     const vus = RF_TOUT.filter(x => x.statut === RF_FILTRE && (!RF_SERIE || x.serie === RF_SERIE));
     $('rf-note').textContent = '· ' + vus.length;
     $('rf-copier').hidden = !(RF_FILTRE === 'retenu' && vus.length);
@@ -4372,6 +4117,7 @@ async function lireSuggestions() {
         const attente = (suggestions || []).length;
         $('compte-sug').textContent = attente;
         $('compte-sug').hidden = attente === 0;
+        majATraiter();
         $('s-note').textContent = '· ' + (suggestions || []).length;
 
         if (!suggestions || !suggestions.length) {
@@ -4496,7 +4242,7 @@ async function supprimerSuggestion(id) {
 // ════════════════════════════════════════════════════════════════════
 // 👤 LES COMPTES
 // ════════════════════════════════════════════════════════════════════
-let COMPTES = [];
+let COMPTES = [], CP_NOTE = '';
 
 async function lireComptes() {
     // Le catalogue D'ABORD : sans lui, la liste afficherait « + titre » à
@@ -4514,9 +4260,11 @@ async function lireComptes() {
         // un titre qui ne s'enregistrera pas : les deux colonnes sont arrivées
         // après la table, et une base pas à jour est le cas normal au premier
         // déploiement.
-        $('cp-note').textContent = (COMPTES.length ? '· ' + COMPTES.length : '')
-            + (d.colonnesPretes === false ? '  ·  titre et pseudo imposé indisponibles (docs/comptes.sql à passer)' : '');
+        CP_NOTE = d.fondsPrets === false ? 'Fonds indisponibles : docs/fonds-choisis.sql à passer'
+            : d.colonnesPretes === false ? 'Titres indisponibles : docs/comptes.sql à passer' : '';
+        FICHES.clear();
         peindreComptes();
+        if (VUE === 'accueil') grandsChiffres();
     } catch (e) {
         zone.innerHTML = '<div class="etat">' + ech(e.message) + '</div>';
     }
@@ -4559,132 +4307,193 @@ function composerTitrePanneau(p, s) {
     return bouts.join(' ');
 }
 
-function peindreComptes() {
-    const zone = $('cp-liste');
-    if (!COMPTES.length) {
-        zone.innerHTML = '<div class="cp-vide">Personne ne s\'est encore connecté.</div>';
-        return;
-    }
-    // 🔍 Le filtre cherche dans les DEUX pseudos : on peut chercher quelqu'un
-    // par le nom qu'il s'est donné même quand un autre lui est imposé.
-    const q = ($('cp-rech').value || '').toLowerCase().trim();
-    const vus = (q
-        ? COMPTES.filter(c => (c.pseudo || '').toLowerCase().includes(q))
-        : COMPTES).slice().sort(TRIS_COMPTES[CP_TRI] || TRIS_COMPTES.vu);
-
-    if (!vus.length) {
-        zone.innerHTML = '<div class="cp-vide">Aucun pseudo ne correspond à « ' + ech(q) + ' ».</div>';
-        return;
-    }
-    zone.innerHTML = vus.map(c => {
-        // ℹ️ Le pseudo ne se CHANGE PLUS depuis le panneau, et la marque
-        // « imposé » est partie avec. C'est le pseudo du joueur, point.
-        const nom = c.pseudo || '(sans pseudo)';
-        const sous = [];
-        // ⚠️ Le RANG est monté sur la première ligne, en badge à côté du
-        // pseudo : c'est ce qu'on lit en premier d'un joueur, et il se
-        // perdait en petit sous le pseudo, entre le niveau et l'heure.
-        // Il ne reste ici que le niveau et la progression, qui sont des
-        // chiffres — leur place est dans la ligne des chiffres.
-        sous.push('<span class="cp-niv">Niveau ' + c.niveau +
-            ' · ' + c.xpDansNiveau + '/' + c.xpDuNiveau + ' XP</span>');
-        // 🎖️ Le titre PORTE, et le compte de ce qu il possède. Un clic ouvre
-        // sa collection. ⚠️ Plus de champ texte : le titre se prend dans le
-        // catalogue, il ne s'écrit pas.
-        const porte = composerTitrePanneau(c.titre_prefixe, c.titre_suffixe);
-        const combien = (c.titres || []).length;
-        sous.push('<span class="cp-marque titre" data-tit="' + ech(c.id) +
-            '" title="Voir et donner des titres">' +
-            (porte ? ech(porte) : '+ titre') +
-            (combien ? ' <i>' + combien + '</i>' : '') + '</span>');
-        sous.push('<span class="cp-marque titre" data-obj="' + ech(c.id) + '" title="Donner ou reprendre des objets">objets</span>');
-        // ⚠️ « connecté » et pas « vu » : `vu_le` s'écrit à chaque
-        // enregistrement de socket avec un jeton valide, donc à chaque
-        // ouverture ou rafraîchissement de la page. Ce n'est PAS la dernière
-        // partie jouée, et « vu » laissait croire que si.
-        sous.push('<span>connecté ' + ech(quandSug(c.vu_le)) + '</span>');
-
-        const p = PROV[c.fournisseur];
-        const port = '<span class="cp-port">' +
-            '<img class="cp-av" src="' + ech(c.avatarUrl) + '" alt="">' +
-            (p ? '<span class="cp-prov ' + p[0] + '" title="Connecté avec ' + p[1] + '">' +
-                 '<svg viewBox="0 0 24 24"><use href="#i-' + ech(c.fournisseur) + '"/></svg></span>' : '') +
-            '</span>';
-
-        return '<div class="cp">' + port +
-            '<span class="cp-qui">' +
-                '<span class="cp-tete">' +
-                    '<span class="cp-nom">' + ech(nom) + '</span>' +
-                    // 🏅 LE RANG, en badge. ⚠️ La couleur arrive du serveur en
-                    // hexadécimal ; on lui colle « 26 » pour obtenir le même ton
-                    // à 15 % en fond. Un hex à huit chiffres évite de convertir
-                    // en rgba dans la page, donc d'y recopier la palette.
-                    '<span class="cp-rang" style="color:' + ech(c.rangCouleur) +
-                        ';background:' + ech(c.rangCouleur) + '26">' + ech(c.titreNiveau) + '</span>' +
-                '</span>' +
-                '<span class="cp-sous">' + sous.join('') + '</span>' +
-            '</span>' +
-            '<span class="cp-chiffres">' +
-                '<span class="cp-c"><b>' + c.xp + '</b><span>XP</span></span>' +
-                // 💎 L icone SEULE, sans le mot : c est ainsi que la monnaie
-                // s affiche dans la barre du jeu, et le panneau doit montrer
-                // la meme chose que ce que voit le joueur.
-                // Le montant se MODIFIE : clic, on tape. Voir `corrigerCompte`.
-                // ⚠️ Le MEME fichier que dans le jeu, pas un tracé approchant :
-                // le panneau doit montrer exactement ce que le joueur voit.
-                '<span class="cp-c rub"><b data-ch="rubis" data-id="' + ech(c.id) +
-                    '" title="Cliquer pour changer le montant">' + (c.rubis || 0) + '</b>' +
-                    '<span><img class="cp-gem" src="/smoney.webp" alt=""></span></span>' +
-                '<span class="cp-c"><b>' + c.parties + '</b><span>Parties</span></span>' +
-                '<span class="cp-c"><b>' + c.victoires + '</b><span>Victoires</span></span>' +
-            '</span>' +
-            '<span class="cp-actions">' +
-                '<button class="mini" data-cp="zero" data-id="' + ech(c.id) + '">Reset</button>' +
-                '<button class="mini danger" data-cp="del" data-id="' + ech(c.id) + '">Supprimer</button>' +
-            '</span></div>';
-    }).join('');
-
-    // ⚠️ Les gestionnaires se reposent À CHAQUE PEINTURE : `innerHTML` jette
-    // les anciens nœuds avec leurs écouteurs. Oublier cette ligne rendrait la
-    // liste muette après le premier filtre, sans erreur dans la console.
-    zone.querySelectorAll('[data-ch]').forEach(el => { el.onclick = () => corrigerCompte(el); });
-    zone.querySelectorAll('[data-tit]').forEach(el => { el.onclick = () => ouvrirTitres(el.dataset.tit); });
-    zone.querySelectorAll('[data-obj]').forEach(el => { el.onclick = () => ouvrirObjets(el.dataset.obj); });
-    zone.querySelectorAll('.mini[data-cp]').forEach(b => {
-        b.onclick = () => ouvrirCompteSup(b.dataset.cp, b.dataset.id);
-    });
+function pastilleFond(f, titre, avant = '', apres = '') {
+    return '<span class="cp-fond" title="' + titre + '">' + avant
+        + (f.mini ? '<img src="' + ech(f.mini) + '" alt="" loading="lazy">' : '') + ech(f.nom) + apres + '</span>';
+}
+// 🖼️ Combien de comptes portent chaque fond, par appareil. Il ne compte que ceux qui sont revenus.
+// Les fonds les plus portés : ce que montre la fiche tant qu'aucun joueur n'est choisi.
+function fondsPortes() {
+    const bloc = (nom, champ) => {
+        const par = new Map();
+        for (const c of COMPTES) { const f = c[champ]; if (f) par.set(f.id, { f, n: ((par.get(f.id) || {}).n || 0) + 1 }); }
+        return !par.size ? '' : '<div><h4>' + nom + '</h4><div class="f-s">' + [...par.values()].sort((a, b) => b.n - a.n).slice(0, 8)
+            .map(({ f, n }) => '<div>' + pastilleFond(f) + '<span>' + n + '</span></div>').join('') + '</div></div>';
+    };
+    const neufs = COMPTES.slice().sort((a, b) => tDate(b.cree_le) - tDate(a.cree_le)).slice(0, 8);
+    return (neufs.length ? '<div><h4>Derniers inscrits</h4><div class="f-s">' + neufs.map(c => '<button data-joueur="' + ech(c.id) + '"><img class="ac-av" src="' + ech(c.avatarUrl) + '" alt=""><span>' + ech(nomDe(c)) + '</span><span>' + ech(quandSug(c.cree_le)) + '</span></button>').join('') + '</div></div>' : '')
+        + bloc('Fonds portés sur ordinateur', 'fondPc') + bloc('Fonds portés sur téléphone', 'fondMob');
 }
 
-// 🔍 On filtre À LA FRAPPE, sans bouton : la liste tient à l'écran, il n'y a
-// rien à soumettre. ⚠️ Et on repeint seulement — aucune requête : les
-// comptes sont déjà tous en mémoire, interroger le serveur à chaque touche
-// serait une requête par lettre pour un tri qu'on sait faire ici.
-$('cp-rech').oninput = () => peindreComptes();
-// ↕ Le tri des comptes. ⚠️ Le niveau se deduit de l XP : trier sur l XP trie aussi sur le niveau,
-// et departage deux joueurs du meme niveau. La date manquante tombe en dernier.
 const tDate = (d) => (d ? Date.parse(d) || 0 : 0);
-const TRIS_COMPTES = {
-    vu:        (a, b) => tDate(b.vu_le) - tDate(a.vu_le),
-    neuf:      (a, b) => tDate(b.cree_le) - tDate(a.cree_le),
-    'xp-desc': (a, b) => (b.xp || 0) - (a.xp || 0),
-    'xp-asc':  (a, b) => (a.xp || 0) - (b.xp || 0),
+const TRIS_COMPTES = { vu: c => tDate(c.vu_le), neuf: c => tDate(c.cree_le), xp: c => c.xp || 0, parties: c => c.parties || 0, rubis: c => c.rubis || 0 };
+let CP_TRI = 'vu', CP_SENS = -1, CP_ID = null;
+// Le compte d'un pseudo, s'il n'y en a qu'un : deux joueurs peuvent porter le même.
+const compteDe = (pseudo) => { const q = String(pseudo || '').toLowerCase(), l = COMPTES.filter(c => (c.pseudo || '').toLowerCase() === q); return l.length === 1 ? l[0] : null; };
+const nomDe = (c) => c.pseudo || '(sans pseudo)';
+const portrait = (c) => {
+    const p = PROV[c.fournisseur];
+    return '<span class="cp-port"><img class="cp-av" src="' + ech(c.avatarUrl) + '" alt="" loading="lazy">' +
+        (p ? '<span class="cp-prov ' + p[0] + '" title="Connecté avec ' + p[1] + '"><svg viewBox="0 0 24 24"><use href="#i-' + ech(c.fournisseur) + '"/></svg></span>' : '') + '</span>';
 };
-let CP_TRI = 'vu';
+const rangDe = (c) => '<span class="cp-rang" style="color:' + ech(c.rangCouleur) + ';background:' + ech(c.rangCouleur) + '26">' + ech(c.titreNiveau) + '</span>';
+
+function peindreComptes() {
+    const zone = $('cp-liste'), garde = zone.scrollTop;
+    const q = sansAccents($('cp-rech').value.trim()), cle = TRIS_COMPTES[CP_TRI];
+    const vus = (q ? COMPTES.filter(c => sansAccents(c.pseudo).includes(q)) : COMPTES).slice().sort((a, b) => CP_SENS * (cle(a) - cle(b)));
+    $('cp-note').textContent = CP_NOTE || vus.length + ' compte' + (vus.length > 1 ? 's' : '');
+    zone.innerHTML = !vus.length ? '<div class="cp-vide">' + (COMPTES.length ? 'Aucun pseudo ne correspond.' : 'Personne ne s’est encore connecté.') + '</div>'
+        : '<div class="cp-tetes"><span>Joueur</span><span>Niveau</span><span>Parties</span><span>Victoires</span><span>Rubis</span></div>' + vus.map(c => {
+            // Le titre de départ est porté par presque tous : il ne dit rien ici.
+            const porte = c.titre_prefixe === 'vagabond' && c.titre_suffixe === 'delaube' ? '' : composerTitrePanneau(c.titre_prefixe, c.titre_suffixe);
+            return '<button class="cp' + (c.id === CP_ID ? ' la' : '') + '" data-id="' + ech(c.id) + '">' + portrait(c) +
+                '<span class="cp-qui"><span class="cp-tete"><span class="cp-nom">' + ech(nomDe(c)) + '</span>' + rangDe(c) + '</span>' +
+                '<span class="cp-sous">' + ech(CP_TRI === 'neuf' ? 'inscrit ' + quandSug(c.cree_le) : 'venu ' + quandSug(c.vu_le)) + (porte ? ' · <em>' + ech(porte) + '</em>' : '') + '</span></span>' +
+                '<span>' + c.niveau + '</span><span>' + fmtN(c.parties) + '</span><span>' + fmtN(c.victoires) + '</span><span class="or">' + fmtN(c.rubis) + '</span></button>';
+        }).join('');
+    zone.scrollTop = garde;
+    peindreFiche();
+}
+$('cp-rech').oninput = () => peindreComptes();
 $('cp-tri').onclick = (e) => {
     const b = e.target.closest('[data-tri]'); if (!b) return;
+    // Un second clic sur le même tri le retourne.
+    CP_SENS = b.dataset.tri === CP_TRI ? -CP_SENS : -1;
     CP_TRI = b.dataset.tri;
-    $('cp-tri').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    $('cp-tri').querySelectorAll('button').forEach(x => {
+        x.setAttribute('aria-pressed', String(x === b));
+        x.textContent = x.textContent.replace(/ [↑↓]$/, '') + (x === b && CP_SENS > 0 ? ' ↑' : '');
+    });
     peindreComptes();
     $('cp-liste').scrollTop = 0;
 };
+$('cp-liste').onclick = (e) => { const b = e.target.closest('.cp'); if (b) choisirCompte(b.dataset.id); };
 
-// Un clic change le nombre en champ. Entrée valide, Échap annule, perdre le
-// focus valide aussi — on clique souvent à côté après avoir tapé. Même
-// geste que la correction d'une suggestion, pour ne pas avoir deux façons
-// de corriger dans la même page.
-//
-// ℹ️ Il ne reste qu'UN champ corrigible : le montant de rubis. Le pseudo ne
-// se change plus depuis le panneau, et le titre se prend dans le catalogue.
+// ── 🪪 La fiche ─────────────────────────────────────────────────────────
+// Ce que la liste sait déjà s'affiche tout de suite ; le reste (parties, achats,
+// amis) arrive après, et se garde tant qu'on ne relit pas le panneau.
+let FICHES = new Map();
+function choisirCompte(id) {
+    CP_ID = id;
+    $('cp-liste').querySelectorAll('.cp').forEach(x => x.classList.toggle('la', x.dataset.id === id));
+    peindreFiche();
+    $('cp-fiche').classList.add('ouverte');
+    const v = $('cp-fiche').querySelector('.fiche-v'); if (v) v.scrollTop = 0;
+}
+async function ouvrirFiche(id) {
+    if (!COMPTES.some(c => c.id === id)) return;
+    aller('comptes');
+    choisirCompte(id);
+    const l = $('cp-liste').querySelector('.cp[data-id="' + id + '"]');
+    if (l) l.scrollIntoView({ block: 'center' });
+}
+async function lireFiche(id) {
+    FICHES.set(id, null);
+    try {
+        const r = await appel('/admin/site/compte/fiche?id=' + encodeURIComponent(id)), d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || 'Erreur ' + r.status);
+        FICHES.set(id, d);
+    } catch (e) { FICHES.set(id, { erreur: e.message }); }
+    if (CP_ID === id) peindreFiche();
+}
+const carre = (b, s, plus = '') => '<div' + plus + '><b>' + b + '</b><small>' + s + '</small></div>';
+function peindreFiche() {
+    const z = $('cp-fiche'), c = COMPTES.find(x => x.id === CP_ID);
+    if (!c) { CP_ID = null; z.classList.remove('ouverte'); z.innerHTML = '<div class="fiche-v">' + fondsPortes() + '</div>'; return; }
+    if (!FICHES.has(c.id)) lireFiche(c.id);
+    const f = FICHES.get(c.id), v = z.querySelector('.fiche-v'), haut = v ? v.scrollTop : 0;
+    const porte = composerTitrePanneau(c.titre_prefixe, c.titre_suffixe);
+    const fait = (t, d) => d ? '<dt>' + t + '</dt><dd>' + d + '</dd>' : '';
+    const jour = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    const lien = (id) => { const x = COMPTES.find(y => y.id === id); return x ? '<button class="mini" data-joueur="' + ech(x.id) + '">' + ech(nomDe(x)) + '</button>' : ''; };
+    z.innerHTML = '<div class="fiche-v"><div class="f-tete"><img src="' + ech(c.avatarUrl) + '" alt=""><div><h2>' + ech(nomDe(c)) + '</h2><p>' + rangDe(c)
+        + (f && f.vip ? '<span class="vip">VIP</span>' : '') + (porte ? '<em>' + ech(porte) + '</em>' : '') + '</p></div><button class="f-x" data-lacher title="Fermer la fiche" aria-label="Fermer la fiche">✕</button></div>'
+        + '<div class="f-4">' + carre(c.niveau, 'Niveau', ' data-bulle="' + fmtN(c.xp) + ' XP, encore ' + fmtN(c.xpDuNiveau - c.xpDansNiveau) + ' avant le niveau ' + (c.niveau + 1) + '"') + carre(fmtN(c.parties), 'Parties') + carre(fmtN(c.victoires), 'Victoires')
+        + '<div class="rub-n" role="button" title="Changer le montant"><b data-ch="rubis" data-id="' + ech(c.id) + '"' + (c.rubis > 999999 ? ' style="font-size:.95rem;line-height:1.55rem"' : '') + '>' + fmtN(c.rubis) + '</b><small>Rubis</small></div></div>'
+        + (f && f.parties ? activite(f.parties) : '')
+        + '<dl class="f-l">' + fait('Inscrit', jour(c.cree_le) + (PROV[c.fournisseur] ? ', ' + PROV[c.fournisseur][1] : '')) + fait('Dernière venue', ech(quandSug(c.vu_le)))
+        + fait('Fond, ordinateur', c.fondPc && pastilleFond(c.fondPc)) + fait('Fond, téléphone', c.fondMob && pastilleFond(c.fondMob))
+        + (f && !f.erreur ? fait('Quêtes récupérées', f.quetes || '') + fait('Venu grâce à', f.parrain && lien(f.parrain))
+            + fait('A amené', f.amenes.map(x => lien(x.id)).join('')) + fait('Amis', f.amis.map(lien).join('')) : '') + '</dl>'
+        + (!f ? '<div class="etat">Lecture…</div>' : f.erreur ? '<div class="etat">' + ech(f.erreur) + '</div>' : parcours(f)) + '</div>'
+        + '<div class="f-bas"><button class="mini" data-acte="titres">Titres</button><button class="mini" data-acte="objets">Objets</button><button class="mini" data-acte="ecrire">Écrire</button>'
+        + '<button class="mini danger" data-acte="zero">Remettre à zéro</button><button class="mini danger" data-acte="del" title="Supprimer le compte" aria-label="Supprimer le compte" style="margin:0">' + icone('poubelle', 15) + '</button></div>';
+    const n = z.querySelector('.fiche-v'); if (n) n.scrollTop = haut;
+}
+function activite(l) {
+    const j = parJour(l, 30, 'cree_le', 'duree');
+    return !j.some(x => x.n) ? '' : '<div><h4>30 derniers jours</h4>' + barres(j.map(x => ({ v: x.n, bulle: x.d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' : ' + x.n + ' partie' + (x.n > 1 ? 's' : '') })), true) + '</div>';
+}
+function parcours(f) {
+    const m = new Map();
+    for (const p of f.parties) { const k = mode(p), e = m.get(k) || { n: 0, v: 0 }; e.n++; if (p.gagnant) e.v++; m.set(k, e); }
+    const l = [...m.entries()].sort((a, b) => b[1].n - a[1].n);
+    const depense = f.achats.reduce((s, a) => s + (a.prix || 0), 0);
+    return (l.length ? '<div><h4>Ses modes</h4><div class="f-s">' + l.map(([k, e]) => '<div><span class="etiq" data-m="' + ech(k) + '">' + ech(NOMS[k] || k) + '</span><span>' + e.n + ' partie' + (e.n > 1 ? 's' : '') + ', ' + e.v + ' gagnée' + (e.v > 1 ? 's' : '') + '</span></div>').join('') + '</div></div>' : '')
+        + (f.parties.length ? '<div><h4>Ses dernières parties</h4><div class="f-s">' + f.parties.slice(0, 8).map(p => '<div><span class="etiq" data-m="' + ech(mode(p)) + '">' + ech(NOMS[mode(p)] || mode(p)) + '</span><span class="' + (p.gagnant ? 'gagne' : 'doux') + '">'
+            + (p.abandon ? 'a quitté' : p.place ? p.place + (p.place === 1 ? 'er' : 'e') + ' sur ' + p.joueurs : p.joueurs + ' joueur' + (p.joueurs > 1 ? 's' : '')) + '</span><span>' + ech(ilYA(p.cree_le)) + '</span></div>').join('') + '</div></div>' : '')
+        + (f.achats.length ? '<div><h4>Ses achats, ' + fmtN(depense) + ' rubis</h4><div class="ac-puces">' + f.achats.map(a => '<span class="ac-puce" data-bulle="' + ech(coQuand(a.le)) + ', ' + fmtN(a.prix) + ' rubis">' + ech(a.nom) + '</span>').join('') + '</div></div>' : '');
+}
+$('cp-fiche').addEventListener('click', (e) => {
+    if (e.target.closest('[data-lacher]')) { CP_ID = null; return peindreComptes(); }
+    const r = e.target.closest('.rub-n');
+    if (r && !r.querySelector('input')) return corrigerCompte(r.querySelector('[data-ch]'));
+    const b = e.target.closest('[data-acte]');
+    if (!b) return;
+    const a = b.dataset.acte;
+    if (a === 'titres') ouvrirTitres(CP_ID);
+    else if (a === 'objets') ouvrirObjets(CP_ID);
+    else if (a === 'ecrire') ecrireA(CP_ID);
+    else ouvrirCompteSup(a, CP_ID);
+});
+async function ecrireA(id) {
+    const c = COMPTES.find(x => x.id === id);
+    CHARGE.courrier = true;
+    aller('courrier');
+    await lireCourrier();
+    $('co-a').value = nomDe(c); coForme(); $('co-titre').focus();
+}
+
+// ── La recherche du haut : un pseudo, sa fiche. Ctrl K l'ouvre de partout.
+let G_LA = 0;
+function rendreRecherche() {
+    const q = sansAccents($('g-rech').value.trim()), z = $('g-res');
+    z.hidden = !q;
+    if (!q) return;
+    const l = COMPTES.filter(c => sansAccents(c.pseudo).includes(q)).sort((a, b) => sansAccents(a.pseudo).indexOf(q) - sansAccents(b.pseudo).indexOf(q) || (b.parties || 0) - (a.parties || 0)).slice(0, 7);
+    G_LA = Math.min(G_LA, l.length);
+    z.innerHTML = l.map((c, i) => '<button data-joueur="' + ech(c.id) + '"' + (i === G_LA ? ' class="la"' : '') + '><img class="ac-av" src="' + ech(c.avatarUrl) + '" alt="">' + ech(nomDe(c)) + '<small>' + c.parties + ' parties</small></button>').join('')
+        + '<button data-parties' + (G_LA === l.length ? ' class="la"' : '') + '>' + icone('manette', 16) + 'Parties avec « ' + ech($('g-rech').value.trim()) + ' »</button>';
+}
+function validerRecherche(b) {
+    if (!b) return;
+    const q = $('g-rech').value;
+    $('g-rech').value = ''; $('g-res').hidden = true; $('g-rech').blur();
+    if (b.dataset.joueur) return ouvrirFiche(b.dataset.joueur);
+    $('p-rech').value = q; P_RECH = sansAccents(q.trim()); FILTRE = 'tout';
+    aller('accueil');
+}
+$('g-rech').oninput = () => { G_LA = 0; rendreRecherche(); };
+$('g-rech').onkeydown = (e) => {
+    const n = $('g-res').querySelectorAll('button').length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (n) G_LA = (G_LA + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; rendreRecherche(); }
+    if (e.key === 'Enter') validerRecherche($('g-res').querySelector('.la'));
+    if (e.key === 'Escape') { $('g-rech').value = ''; $('g-res').hidden = true; $('g-rech').blur(); }
+};
+$('g-res').onpointerdown = (e) => { e.preventDefault(); validerRecherche(e.target.closest('button')); };
+$('g-rech').addEventListener('blur', () => { $('g-res').hidden = true; });
+document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('g-rech').removeAttribute('readonly'); $('g-rech').focus(); }
+});
+// Un pseudo cliqué dans Amis, Achats, Visites ou Retours mène à sa fiche.
+document.addEventListener('click', (e) => {
+    const q = e.target.closest && e.target.closest('.ac-qui, .ret-qui');
+    if (!q) return;
+    const s = q.querySelector('span'), c = compteDe(((s && !q.matches('.ret-qui') ? s : q).firstChild || {}).textContent);
+    if (c) ouvrirFiche(c.id);
+});
+
 function corrigerCompte(el) {
     if (el.dataset.enCours) return;
     el.dataset.enCours = '1';
@@ -4928,7 +4737,6 @@ $('cpt-go').onclick = async () => {
         if (action === 'del') COMPTES = COMPTES.filter(x => x.id !== id);
         else Object.assign(COMPTES.find(x => x.id === id) || {}, d.compte);
         $('compte-comptes').textContent = COMPTES.length || '';
-        $('cp-note').textContent = COMPTES.length ? '· ' + COMPTES.length : '';
         peindreComptes();
         fermerCompteSup();
     } catch (e) {
@@ -4966,7 +4774,7 @@ $('b-relire').onclick = async () => {
             AM ? lireAmis() : null,
             CHARGE.persos ? lirePersos() : null,
             CHARGE.achats ? (AC_VISITES = null, AC_VUE === 'visites' ? lireVisitesBoutique() : null) : null,
-            lireSignalements(),   // toujours : sa pastille est lue dès l'entrée
+            CHARGE.signalements ? lireSignalements() : null,
         ].filter(Boolean));
     } catch (e) { /* chaque lecture affiche déjà son propre échec */ }
     // Un tour complet au minimum : sans ça, sur une réponse instantanée,
@@ -4986,6 +4794,9 @@ $('b-annuler').onclick = () => $('voile').classList.remove('ouvert');
 $('voile').onclick = e => { if (e.target === $('voile')) $('voile').classList.remove('ouvert'); };
 document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
+    if ($('voile-prev').classList.contains('ouvert')) { fermerPrev(); return; }
+    if ($('voile-obj').classList.contains('ouvert')) { fermerObjets(); return; }
+    if ($('voile-c').classList.contains('ouvert')) { fermerChoice(); return; }
     // La plus haute d'abord : fermer celle du dessous laisserait l'autre.
     if ($('voile-gens').classList.contains('ouvert')) { fermerGens(); return; }
     if ($('voile-sup').classList.contains('ouvert')) { fermerSuppression(); return; }
@@ -5038,16 +4849,18 @@ function entrer(code, retenir) {
     // adresse e-mail et renvoyait « aucune question ne correspond ».
     // Plus de champ de mot de passe dans le document, plus de chasse.
     if (PORTE.parentNode) PORTE.remove();
+    const v = (location.hash || '').slice(1);
+    // ⚠️ Ces cinq-là se lisent dès l'entrée, quelle que soit la vue : les compteurs de
+    // l'accueil et la recherche du haut en vivent.
+    for (const k of ['comptes', 'signalements', 'retours', 'suggestions', 'refus']) { CHARGE[k] = true; LECTURES[k](); }
+    aller(rubriqueDe(v) ? v : 'accueil');
     lireStats();
     lireDirect();
     lireLangues();
-    // 🚩 La pastille des signalements dès l entrée : une alerte qu il faut
-    // ouvrir l onglet pour voir n alerte personne.
-    lireSignalements();
-    // Le direct seul se rafraîchit : relire tout l'historique toutes les dix
-    // secondes ferait une requête paginée pour rien.
     clearInterval(entrer._t);
-    entrer._t = setInterval(lireDirect, 10000);
+    // Onglet caché : on ne demande rien. Toutes les cinq fois, les parties neuves.
+    let tour = 0;
+    entrer._t = setInterval(() => { if (document.hidden) return; lireDirect(); if (++tour % 5 === 0) lireNeuves(); }, 10000);
 }
 
 $('porte-voir').onclick = () => {

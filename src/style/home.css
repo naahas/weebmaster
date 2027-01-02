@@ -15556,6 +15556,18 @@ body.v2-sheet-open .v2-hoststop {
     text-shadow: 0 0.1rem 0.7rem rgba(0, 0, 0, 0.9);
 }
 
+/* La pilule de la notif d ami (`.na`, amis.css), sans bouton : l hote parti du podium. */
+.v2-notif.t-pilule {
+    width: fit-content;
+    padding: 0.85rem 1.5rem;
+    border: 0;
+    border-radius: 3rem;
+    font: 700 1.15rem/1.2 Rajdhani, sans-serif;
+    color: #fff;
+    background: #262219;
+    box-shadow: 0 0.8rem 2.4rem rgba(0, 0, 0, 0.67);
+}
+
 .v2-notif-enter-active { transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.2, 0.85, 0.3, 1); }
 .v2-notif-leave-active { transition: opacity 0.25s ease, transform 0.25s ease; position: absolute; }
 .v2-notif-enter-from { opacity: 0; transform: translateY(-0.7rem); }
@@ -17395,14 +17407,6 @@ body.v2-sheet-open .v2-hoststop {
    de l'accueil : un joueur qui a choisi « BombAnime » en vert doit
    retrouver le même vert ici. */
 .v2-astuce-mode { font-weight: 700; }
-.v2-astuce-mode.mode-classic   { color: #ffd24a; }
-.v2-astuce-mode.mode-rivalry   { color: #ffd24a; }
-.v2-astuce-mode.mode-bombanime { color: #22c55e; }
-.v2-astuce-mode.mode-rush      { color: #ffffff; }
-.v2-astuce-mode.mode-ascension { color: #7fb4ff; }
-.v2-astuce-mode.mode-collect   { color: #c3c9d4; }
-.v2-astuce-mode.mode-choice    { color: #f472b6; }
-.v2-astuce-mode.mode-codanime  { color: #bf8a5f; }
 
 /* ⚠️ La transition, en `mode="out-in"` : l'ancienne phrase s'efface
    AVANT que la nouvelle entre. Un fondu croisé aurait demandé de les

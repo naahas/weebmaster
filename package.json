@@ -19,6 +19,7 @@
     "test:host": "node scripts/test-host-controls.js",
     "test:tie": "node scripts/test-departage.js",
     "test:hote": "node scripts/test-hote.js",
+    "test:un-salon": "node scripts/test-un-salon.js",
     "test:rooms": "node scripts/test-rooms.js",
     "test:charge": "node scripts/test-charge.js",
     "test:mixte": "node scripts/test-mixte.js",
